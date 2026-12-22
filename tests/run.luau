@@ -791,6 +791,174 @@ do
 	check((rootPart.Position - door).Magnitude < Layout0.roomSize, "My room brings the player home")
 end
 
+-- roofs and the conveyor loop
+do
+	local Layout = load("MapLayout")
+	local BeltPath = load("BeltPath")
+	local root = Mock.workspace.Factories
+	local loop = Layout.beltLoop
+
+	-- the path closes on itself with no jumps, and each tangent points where it goes next
+	local previousX, previousZ = BeltPath.at(0)
+	local smooth, forward = true, true
+	for i = 1, math.ceil(BeltPath.length) do
+		local s = math.min(i, BeltPath.length)
+		local x, z = BeltPath.at(s)
+		local _, _, dx, dz = BeltPath.at(s - 0.5)
+		smooth = smooth and math.sqrt((x - previousX) ^ 2 + (z - previousZ) ^ 2) <= 1.01
+		forward = forward and (x - previousX) * dx + (z - previousZ) * dz > 0
+		previousX, previousZ = x, z
+	end
+	check(smooth and forward, "the belt path is one smooth loop")
+
+	-- a rider left on the middle of the belt goes all the way round, both corners of each end
+	local x, z, corners = 0, loop.z0, {}
+	local surfaces = {}
+	for _, part in root.Hall.Belts:GetChildren() do
+		if part.Name == "Belt" or part.Name == "Corner" then
+			table.insert(surfaces, part)
+		end
+	end
+	for _ = 1, 4000 do
+		for _, part in surfaces do
+			local d = V.new(x, 0.1, z) - part.Position
+			if math.abs(d.X) <= part.Size.X / 2 and math.abs(d.Z) <= part.Size.Z / 2 then
+				x += part.AssemblyLinearVelocity.X * 0.05
+				z += part.AssemblyLinearVelocity.Z * 0.05
+				if part.Name == "Corner" then
+					corners[part] = true
+				end
+				break
+			end
+		end
+	end
+	local turned = 0
+	for _ in corners do
+		turned += 1
+	end
+	check(turned == 4 and math.abs(x) <= loop.x1 + loop.width and math.abs(z) <= loop.z1 + loop.width, "the belt carries a rider round")
+
+	-- the tip of every arrow leads the way the belt carries
+	local arrows = {}
+	for _, part in Mock.workspace.BeltArrows:GetChildren() do
+		if part.Name == "BeltArrow" then
+			table.insert(arrows, part)
+		end
+	end
+	local leading = #arrows > 0
+	for i = 1, #arrows, 2 do
+		local a, b = arrows[i].CFrame, arrows[i + 1].CFrame
+		local function ends(c, size)
+			return c * V.new(size / 2, 0, 0), c * V.new(-size / 2, 0, 0)
+		end
+		local a1, a2 = ends(a, arrows[i].Size.X)
+		local b1, b2 = ends(b, arrows[i + 1].Size.X)
+		local tip, near = V.zero, math.huge
+		for _, p in { a1, a2 } do
+			for _, q in { b1, b2 } do
+				if (p - q).Magnitude < near then
+					tip, near = (p + q) / 2, (p - q).Magnitude
+				end
+			end
+		end
+		local centre = (a.Position + b.Position) / 2
+		-- nearest point of the path, for the direction of travel there
+		local best, bx, bz = math.huge, 0, 0
+		for s = 0, BeltPath.length, 0.5 do
+			local px, pz, dx, dz = BeltPath.at(s)
+			local d = (px - centre.X) ^ 2 + (pz - centre.Z) ^ 2
+			if d < best then
+				best, bx, bz = d, dx, dz
+			end
+		end
+		leading = leading and near < 0.1 and (tip.X - centre.X) * bx + (tip.Z - centre.Z) * bz > 0
+	end
+	check(leading, "belt arrows point the way of travel")
+
+	-- every roof piece lets the camera and players through, and hides from above
+	local Collection = Mock.game:GetService("CollectionService")
+	local roofs = Collection:GetTagged("Roof")
+	local open = #roofs > 0
+	for _, part in roofs do
+		open = open and not part.CanCollide and part.Anchored
+	end
+	check(open, "roofs do not collide")
+	for i = 1, 6 do
+		check(root["Plot" .. i].Shell:FindFirstChild("Roof"), "room " .. i .. " has a roof")
+	end
+	check(root.Hall:FindFirstChild("Roof"), "the hall has a roof")
+	-- the box over a smash pad stays empty up to the raised skylight
+	local bay = Layout.smashBay
+	local clear = true
+	for _, part in root.Plot1.Shell.Roof:GetChildren() do
+		local origin = CF.new(Layout.rooms[1].x, 0, Layout.rooms[1].z)
+		local d = part.Position - origin * V.new(bay.x, 0, bay.z)
+		local inside = math.abs(d.X) < 14.5 + part.Size.X / 2 - 0.5 and math.abs(d.Z) < 14.5 + part.Size.Z / 2 - 0.5
+		if inside and part.Position.Y - part.Size.Y / 2 < 32 then
+			clear = part.Name == "Lip" or part.Name == "LanternWall"
+			if not clear then
+				break
+			end
+		end
+	end
+	check(clear, "nothing hangs over the smash pad")
+	local camera = Mock.workspace.CurrentCamera
+	Mock.step(1) -- let a "face the player" turn finish first
+	local was = camera.CFrame
+	camera.CFrame = CF.new(0, 60, 0)
+	Mock.step(0.1)
+	check(roofs[1].LocalTransparencyModifier == 1, "roofs hide from a camera above them")
+	camera.CFrame = CF.new(0, 8, 0)
+	Mock.step(0.1)
+	check(roofs[1].LocalTransparencyModifier == 0, "and show again indoors")
+	camera.CFrame = was
+end
+
+-- the atmosphere: it shifts by area and the setting turns it off
+do
+	local Lighting = Mock.game:GetService("Lighting")
+	local Collection = Mock.game:GetService("CollectionService")
+	local grade = Lighting:FindFirstChild("MoodColor")
+	check(grade and Lighting:FindFirstChild("ArcadeHaze"), "the mood effects are made")
+	local function tintAt(position)
+		rootPart.CFrame = CF.new(position)
+		Mock.step(3)
+		return grade.TintColor
+	end
+	local hall = tintAt(V.new(0, 3, 0))
+	local room = tintAt(V.new(load("MapLayout").rooms[1].x, 3, load("MapLayout").rooms[1].z))
+	check(math.abs(hall.R - room.R) + math.abs(hall.G - room.G) + math.abs(hall.B - room.B) > 0.05, "a room has its own mood")
+	local accents = Collection:GetTagged("MoodLight")
+	check(#accents > 0, "there are accent lights")
+	local choices = Mock.require(client:FindFirstChild("Settings"))
+	for _, value in { 0, 1 } do
+		choices.set("mood", value)
+		Mock.step(0.3)
+		local follows = grade.Enabled == (value == 1)
+		for _, light in accents do
+			follows = follows and light.Enabled == (value == 1)
+		end
+		check(follows, "the atmosphere setting turns the mood " .. (if value == 1 then "on" else "off"))
+	end
+
+	-- all three light types are used, and the costly shadows follow their setting
+	local kinds, shafts = {}, 0
+	for _, d in Mock.workspace.Factories:GetDescendants() do
+		if d:IsA("Light") then
+			kinds[d.ClassName] = true
+		elseif d:IsA("Beam") then
+			shafts += 1
+		end
+	end
+	check(kinds.PointLight and kinds.SpotLight and kinds.SurfaceLight and shafts > 0, "point, spot, surface lights and shafts")
+	local casting = Collection:GetTagged("ShadowLight")
+	check(#casting > 0 and #casting <= 14, "only a few lamps cast shadows")
+	for _, value in { 0, 1 } do
+		choices.set("shadows", value)
+		check(casting[1].Shadows == (value == 1), "shadow lamps follow the setting")
+	end
+end
+
 -- expanding the room: walls move out, wall fixtures move with them, and it is saved
 do
 	local Rooms = load("Rooms")

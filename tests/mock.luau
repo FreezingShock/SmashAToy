@@ -278,16 +278,25 @@ function methods.ClearAllChildren(self)
 		methods.Destroy(child)
 	end
 end
+local tagged: { [string]: { any } } = {}
+local tagSignals: { [string]: any } = {}
+function methods.AddTag(self, tag)
+	tagged[tag] = tagged[tag] or {}
+	if not table.find(tagged[tag], self) then
+		table.insert(tagged[tag], self)
+		if tagSignals[tag] then
+			tagSignals[tag]:Fire(self)
+		end
+	end
+end
+function methods.HasTag(self, tag)
+	return table.find(tagged[tag] or {}, self) ~= nil
+end
 function methods.SetAttribute(self, name, value)
 	rawget(self, "_attributes")[name] = value
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
-end
-local tagged: { [string]: { any } } = {}
-function methods.AddTag(self, tag)
-	tagged[tag] = tagged[tag] or {}
-	table.insert(tagged[tag], self)
 end
 function methods.GetPropertyChangedSignal(_, _name)
 	return signal()
@@ -455,6 +464,10 @@ service("CollectionService", {
 		end
 		return out
 	end,
+	GetInstanceAddedSignal = function(_, tag)
+		tagSignals[tag] = tagSignals[tag] or signal()
+		return tagSignals[tag]
+	end,
 })
 service("UserInputService")
 service("StarterGui", { SetCoreGuiEnabled = function() end })
@@ -530,7 +543,7 @@ local function run(script: any)
 			return loaded[module]
 		end,
 	}
-	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
+	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
 	local source = sources[script]
