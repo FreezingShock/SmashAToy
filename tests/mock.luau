@@ -369,11 +369,13 @@ function methods.GetPivot(self)
 end
 -- who a model always stays loaded for
 function methods.AddPersistentPlayer(self, player)
+	assert(player:IsDescendantOf(Mock.game), "PersistentPerPlayer player isn't in datamodel")
 	local list = rawget(self, "_persistent") or {}
 	rawset(self, "_persistent", list)
 	table.insert(list, player)
 end
 function methods.RemovePersistentPlayer(self, player)
+	assert(player:IsDescendantOf(Mock.game), "PersistentPerPlayer player isn't in datamodel")
 	local list = rawget(self, "_persistent") or {}
 	local i = table.find(list, player)
 	if i then

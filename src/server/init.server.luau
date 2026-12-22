@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Bags = require(Shared.Bags)
+local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
@@ -121,7 +122,7 @@ type Session = {
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
@@ -204,6 +205,7 @@ local function snapshot(session: Session)
 				id = toy.id,
 				name = toy.name,
 				rarity = toy.rarity,
+				power = Breaking.power(toy, Config.Rarity[toy.rarity].tier, record.trait, record.size),
 				mult = record.mult,
 				trait = record.trait,
 				size = record.size,
@@ -239,6 +241,7 @@ local function snapshot(session: Session)
 				id = pad.toy.id,
 				name = pad.toy.name,
 				rarity = pad.toy.rarity,
+				power = padInfo.power,
 				left = pad.grid.count,
 				total = pad.grid.total,
 				trait = padInfo.trait,
@@ -365,7 +368,7 @@ local function setPad(session: Session, toy: any, mult: number, removed: number,
 	session.pad = view
 	-- bag space per voxel: a whole toy always fills its tier's target, however detailed it is
 	local unit = Economy.ToyTiers[tier].voxels / view.grid.total
-	session.padInfo = { tier = tier, mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, stocked = stocked }
+	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, stocked = stocked }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)
 	if removed > 0 then
@@ -443,8 +446,8 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	if toward then
 		Loose.gather(session.player, toward)
 	end
-	local n = Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total,
-		tool.power * Checkout.perk(session, "power") / Traits.health(info.size))
+	local n = Rules.voxelsPerSwing(session.data, Economy, info.power, view.grid.total,
+		tool.power * Checkout.perk(session, "power"))
 	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	spill(session, removed, at, tool.pieces, tool.fling, toward)
 
@@ -537,7 +540,7 @@ Crew.init({
 		-- chips from the top down, so little is left hanging to fall off
 		local px, pz = math.random(0, view.grid.gx), math.random(0, view.grid.gz)
 		local py = view.grid.gy
-		local n = math.min(left, Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total, power / Traits.health(info.size)))
+		local n = math.min(left, Rules.voxelsPerSwing(session.data, Economy, info.power, view.grid.total, power))
 		local at = view:position(px, py, pz, 1, 1, 1).Position
 		-- a hit can drop a whole hanging piece, so shrink it until it stays above the floor
 		local keys = view.grid:nearest(px, py, pz, n)
@@ -1046,32 +1049,67 @@ local function bankLoose(player: Player, data: Rules.Data)
 	Rules.bank(data, Economy, voxels, value)
 end
 
+-- one step of a player leaving: a step that fails is reported, and the save and the room still get their turn
+local function leaveStep(name: string, run: () -> ())
+	local ok, problem = pcall(run)
+	if not ok then
+		warn(`[Leave] {name}: {problem}`)
+	end
+end
+
 local function removePlayer(player: Player)
 	local session = sessions[player]
 	if not session then
 		return
 	end
 	sessions[player] = nil
-	Npcs.forget(player)
-	ClawGame.cancel(session)
-	Crew.clear(session)
-	bankLoose(player, session.data)
-	session.save.close()
 	local plot = session.plot
-	if session.pad then
-		session.pad:destroy()
-	end
-	plot.trophies:ClearAllChildren()
-	plot.loose:ClearAllChildren()
-	World.setSize(plot, 0)
-	World.setStage(plot, 0)
-	World.setUnlocked(plot, nil)
-	ClawUpgrade.reset(plot)
-	plot.sign.Text = "OPEN FACTORY"
-	plot.sign.TextColor3 = signColors[plot]
-	plot.model:SetAttribute("Owner", nil)
-	plot.machine:RemovePersistentPlayer(player)
-	plot.owner = nil
+	leaveStep("conversation", function()
+		Npcs.forget(player)
+	end)
+	leaveStep("claw game", function()
+		ClawGame.cancel(session)
+	end)
+	leaveStep("loose parts", function()
+		bankLoose(player, session.data)
+	end)
+	leaveStep("save", session.save.close)
+	leaveStep("workers", function()
+		Crew.clear(session)
+	end)
+	leaveStep("toy", function()
+		if session.pad then
+			session.pad:destroy()
+		end
+	end)
+	leaveStep("trophies", function()
+		plot.trophies:ClearAllChildren()
+		plot.loose:ClearAllChildren()
+	end)
+	leaveStep("room size", function()
+		World.setSize(plot, 0)
+	end)
+	leaveStep("room stage", function()
+		World.setStage(plot, 0)
+	end)
+	leaveStep("vending", function()
+		World.setUnlocked(plot, nil)
+	end)
+	leaveStep("claw machine", function()
+		ClawUpgrade.reset(plot)
+	end)
+	leaveStep("streaming", function()
+		-- Roblox forgets a player who has left, and errors when asked to; one whose save moved away is still here
+		if player:IsDescendantOf(game) then
+			plot.machine:RemovePersistentPlayer(player)
+		end
+	end)
+	leaveStep("sign", function()
+		plot.sign.Text = "OPEN FACTORY"
+		plot.sign.TextColor3 = signColors[plot]
+		plot.model:SetAttribute("Owner", nil)
+	end)
+	plot.owner = nil -- last, so nobody moves into a room that is still being cleared
 end
 
 local joining: { [Player]: boolean } = {}
@@ -1085,9 +1123,13 @@ local function addPlayer(player: Player)
 		onClosing = function(data)
 			local session = sessions[player]
 			if session then
-				ClawGame.cancel(session) -- shutting down mid-game gives the fee back
+				leaveStep("claw game", function()
+					ClawGame.cancel(session) -- shutting down mid-game gives the fee back
+				end)
 			end
-			bankLoose(player, data)
+			leaveStep("loose parts", function()
+				bankLoose(player, data)
+			end)
 		end,
 		onLost = function()
 			if sessions[player] then

@@ -2,6 +2,7 @@
 
 Newest first. Format: `- date: what to do, because what happened.` A lesson about one area goes in its card under `docs/areas/`. Promotion ladder: `docs/improvement.md`.
 
+- 2026-12-22: wrap each step of a player leaving in `leaveStep`, because a Roblox call that errors for a player already gone stopped the cleanup and kept their room taken for good.
 - 2026-12-22: never send a workspace model to a client in a remote; send the room's name and look it up with `client/Machine.luau`, because rooms stream in late, the model arrived as nil, and the claw took coins without opening.
 - 2026-12-22: render a press or toggle state and look at it, because the sinking button passed its tests while its lip was hidden under its own border.
 - 2026-12-22: time a slow test run by section before living with it, because a 6 minute suite was only the mock re-reading Roblox's class database, fixed by caching it.
