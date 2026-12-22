@@ -25,6 +25,7 @@ export type Data = {
 	pad: Pad?,
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
+	expansion: number, -- how far the room has been expanded, from 0
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
@@ -43,6 +44,7 @@ function Rules.newData(): Data
 		pad = nil,
 		tools = {},
 		starter = false,
+		expansion = 0,
 		shelved = {},
 		seen = {},
 		claimed = {},
@@ -135,6 +137,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	data.expansion = math.clamp(whole(saved.expansion, 0), 0, #economy.RoomExpansions.cost)
 	return data
 end
 
@@ -343,6 +346,21 @@ function Rules.nearestSlot(x: number, count: number, spacing: number): number
 		end
 	end
 	return best
+end
+
+-- price of the next room expansion, or nil when the room is as big as it gets
+function Rules.expansionCost(data: Data, economy: any): number?
+	return economy.RoomExpansions.cost[data.expansion + 1]
+end
+
+function Rules.expand(data: Data, economy: any): boolean
+	local cost = Rules.expansionCost(data, economy)
+	if not cost or data.coins < cost then
+		return false
+	end
+	data.coins -= cost
+	data.expansion += 1
+	return true
 end
 
 function Rules.storeStage(data: Data, stages: { number }): number

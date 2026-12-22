@@ -505,6 +505,66 @@ do
 	check((rootPart.Position - door).Magnitude < 40, "My room brings the player home")
 end
 
+-- expanding the room: walls move out, wall fixtures move with them, and it is saved
+do
+	local Rooms = load("Rooms")
+	local Layout = load("MapLayout")
+	local claw = plot.ClawMachine:GetPivot().Position
+	local vend = plot.Vending:GetChildren()[1]:GetPivot().Position
+	local floor = plot.Shell.Floor.Size
+	check(floor.X == 72 and floor.Z == 72, "a room starts at 72 x 72")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	Mock.saved.player_42.coins = 100000
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	for level = 1, Rooms.MAX do
+		local before = coins()
+		toServer:FireServer("expand")
+		Mock.step(0.3)
+		local width, depth = Rooms.size(level)
+		floor = plot.Shell.Floor.Size
+		check(floor.X == width and floor.Z == depth, `level {level} floor is {width} x {depth}`)
+		check(plot:GetAttribute("Expansion") == level, "the plot says its level")
+		check(before > coins(), "the expansion was charged")
+	end
+	check((plot.ClawMachine:GetPivot().Position - claw).Magnitude == 16, "the claw moved out with the left wall")
+	check((plot.Vending:GetChildren()[1]:GetPivot().Position - vend).Magnitude == 48, "back machines moved with the back wall")
+	check(math.abs((plot.ClawMachine:GetAttribute("Origin").Position - plot.ClawMachine:GetPivot().Position).X) < 0.01, "the claw origin follows")
+	local spent = coins()
+	toServer:FireServer("expand")
+	Mock.step(0.3)
+	check(coins() == spent, "a full room cannot be expanded")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(Mock.saved.player_42.expansion == Rooms.MAX, "the room size is saved")
+	check(plot.Shell.Floor.Size.Z == 72 and (plot.ClawMachine:GetPivot().Position - claw).Magnitude < 0.01, "a freed room shrinks back")
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	check(plot.Shell.Floor.Size.Z == 120, "the room is restored on rejoin")
+
+	-- no two fixtures overlap, and all stay inside the walls, at every size
+	for level = 0, Rooms.MAX do
+		local edge, back, front = Rooms.bounds(level)
+		local boxes = {}
+		for _, spec in Layout.items do
+			local x, z = Rooms.position(spec, level)
+			local w, d = spec.w, spec.d
+			if spec.id == "trophies" then
+				w = Rooms.shelfWidth(spec, level)
+			end
+			if spec.yaw % 180 == 90 then
+				w, d = d, w
+			end
+			check(x - w / 2 >= -edge and x + w / 2 <= edge and z - d / 2 >= back and z + d / 2 <= front, `{spec.id} is inside at level {level}`)
+			for _, other in boxes do
+				check(x + w / 2 <= other[1] or x - w / 2 >= other[2] or z + d / 2 <= other[3] or z - d / 2 >= other[4], `{spec.id} overlaps at level {level}`)
+			end
+			table.insert(boxes, { x - w / 2, x + w / 2, z - d / 2, z + d / 2 })
+		end
+	end
+end
+
 -- a saved asset replaces the parts version
 do
 	local ModelLoader = Mock.run(server:FindFirstChild("ModelLoader"))

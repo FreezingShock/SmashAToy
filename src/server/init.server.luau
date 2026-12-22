@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
 local VoxelGrid = require(Shared.VoxelGrid)
@@ -130,6 +131,8 @@ local function snapshot(session: Session)
 		stats[key] = Rules.stat(data, Economy, key)
 		costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
 	end
+	-- the room is bought beside the upgrades, but saved on its own
+	costs.room = { level = data.expansion, max = #Economy.RoomExpansions.cost, cost = Rules.expansionCost(data, Economy) }
 	local tiers = {}
 	for i, info in Economy.ToyTiers do
 		local names = {}
@@ -164,6 +167,7 @@ local function snapshot(session: Session)
 end
 
 local function refreshPlot(session: Session)
+	World.setSize(session.plot, session.data.expansion)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
 	World.setUnlocked(session.plot, session.data.tier)
 end
@@ -600,6 +604,22 @@ handlers.buy = function(session, key)
 	end
 end
 
+handlers.expand = function(session)
+	if session.game then
+		return
+	end
+	if Rules.expand(session.data, Economy) then
+		refreshPlot(session)
+		refreshTrophies(session)
+		send(session.player, "bought", { key = "room" })
+		local width, depth = Rooms.size(session.data.expansion)
+		toast(session.player, `Room expanded to {width} x {depth}!`, "good")
+		session.dirty = true
+	else
+		toast(session.player, "Not enough coins yet.", "warn")
+	end
+end
+
 handlers.buyTool = function(session, id)
 	local tool = Tools.get(id)
 	if not tool or session.game or Rules.ownsTool(session.data, tool) then
@@ -799,6 +819,7 @@ local function removePlayer(player: Player)
 	plot.prizes:ClearAllChildren()
 	plot.trophies:ClearAllChildren()
 	plot.loose:ClearAllChildren()
+	World.setSize(plot, 0)
 	World.setStage(plot, 0)
 	World.setUnlocked(plot, nil)
 	plot.sign.Text = "OPEN FACTORY"

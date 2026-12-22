@@ -40,6 +40,9 @@ Economy.Upgrades = {
 	},
 }
 
+-- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3
+Economy.RoomExpansions = { cost = { 600, 6000, 45000 } }
+
 Economy.Qte = {
 	-- beats: Drop, Grip, then carryBeats from the toy tier. Perfect = 2, Good = 1, Miss = 0.
 	points = { Perfect = 2, Good = 1, Miss = 0 },
