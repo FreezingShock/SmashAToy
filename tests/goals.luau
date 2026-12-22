@@ -98,7 +98,7 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	check(quest.root.Visible and find("Done") == nil, "a first draw celebrates")
 	check(press(40) == "SHOW ME" and shown == 1, "far from the claw")
 	check(press(8) == "PLAY" and opened[1] == "machine", "no PLAY at the claw")
-	check(press(300) == "MY ROOM" and homes == 1, "no way home")
+	check(press(300) == "MY ARCADE" and homes == 1, "no way home")
 
 	check(not find("Drawer").Visible, "drawer starts open")
 	find("Card").Activated:Fire()
