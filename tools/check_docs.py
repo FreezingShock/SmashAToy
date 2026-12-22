@@ -97,6 +97,9 @@ bonus = [float(x) for x in re.findall(r"(?:Common|Uncommon|Rare|Epic|Legendary|M
 shelves = ast.literal_eval(values["BONUS"])
 check("toy bonus", bonus, [shelf[0] for shelf in shelves])
 check("unlock cost", [float(t[2]) for t in tiers], ast.literal_eval(values["UNLOCK"]))
+stages = re.findall(r"stageCost = \{ (\d+), (\d+) \}", luau)
+check("claw stage cost", [float(c) for pair in stages for c in pair], [c for pair in ast.literal_eval(values["STAGE"]) for c in pair])
+check("claw stage value", [float(x) for x in re.search(r"Economy\.StageValue = \{(.*?)\}", luau).group(1).split(",")], ast.literal_eval(values["STAGE_VALUE"]))
 
 for call_key, call in zip(values["UP"].keys, values["UP"].values):
     name = ast.literal_eval(call_key)

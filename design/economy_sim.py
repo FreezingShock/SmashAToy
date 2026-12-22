@@ -15,7 +15,9 @@ UP={
  'claw':dict(base=45,g=1.9,max=6),
  'bag':dict(base=35,g=1.8,max=10),
  'buyer':dict(base=80,g=2.1,max=10)}
-UNLOCK=[0,150,1800,8000,28000,100000,320000]
+UNLOCK=[0,75,900,4000,14000,50000,160000] # next rarity, once the claw machine is at stage 3
+STAGE=[[30,45],[360,540],[1600,2400],[5600,8400],[20000,30000],[64000,96000],[120000,180000]] # stages 2 and 3
+STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
 BONUS=[[.005],[.005],[.01],[.01],[.02],[.025],[.04]] # first win per shelf; the sim does not count it
 # traits: (one in, value). sizes: (one in, value, health). Same numbers as Economy.luau
 TRAITS=dict(poisonous=(60,1.25),zombified=(70,1.3),frozen=(85,1.4),candied=(100,1.5),fiery=(120,1.75),electric=(160,2),
@@ -98,28 +100,29 @@ def grab(t,claw,sd,r):
     pts+=2 if e<=p else 1 if e<=g else 0
   f=pts/(2*(1+n))
   return (3 if f==1 else 2 if f>=.6 else 1),kept,gold
-def cycle(t,u,sd,r,pit=None):
+def cycle(t,u,sd,r,pit=None,stage=1):
   T=7+(3.6 if DRIFTS else 0)+1.5+.8*(t['squeezes']-1)+8 # aim, arrows, drop and squeezes, flight and reveal
   q,kept,gold=grab(t,u['claw'],sd,r)
   v,h=prize(r,pit,kept) if pit else MEAN if kept else ANY
   hits=-(-t['hp']*h//P(u['hammer'])); T+=3+hits*SWING*1.25
   trips=-(-t['chunks']//bag(u['bag'])); T+=trips*7+t['chunks']*.12
-  return T,t['value']*v*MULT[q]*gold*buyer(u['buyer'])-t['play'],q
-def ev(ti,u,sd,seed=1):
-  r=random.Random(seed);A=[cycle(TOYS[ti],u,sd,r) for _ in range(150)]
+  return T,t['value']*v*STAGE_VALUE[stage-1]*MULT[q]*gold*buyer(u['buyer'])-t['play'],q
+def ev(ti,u,sd,stage=1,seed=1):
+  r=random.Random(seed);A=[cycle(TOYS[ti],u,sd,r,stage=stage) for _ in range(150)]
   return sum(a[1] for a in A)/sum(a[0] for a in A)
 def cost(k,l):
   c=round(UP[k]['base']*UP[k]['g']**l/5)*5
   return c*2 if c>=500 else c # the 2026-12-22 retune
 def play(sd,seed,log=False,maxT=12*3600):
-  r=random.Random(seed);u=dict(hammer=0,claw=0,bag=0,buyer=0);tier=0;c=0;T=0;ev_=[];n=0;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{})
+  r=random.Random(seed);u=dict(hammer=0,claw=0,bag=0,buyer=0);tier=0;stage=1;c=0;T=0;ev_=[];n=0;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{})
   def E(ti,u):
-    k=(ti,tuple(u.values()))
-    if k not in cache: cache[k]=ev(ti,u,sd)
+    s=3 if ti<tier else stage
+    k=(ti,s,tuple(u.values()))
+    if k not in cache: cache[k]=ev(ti,u,sd,s)
     return cache[k]
   while T<maxT:
     best=max((i for i in range(tier+1) if i==0 or c>=TOYS[i]['play']),key=lambda i:E(i,u))
-    dt,g,q=cycle(TOYS[best],u,sd,r,pits[best]);T+=dt+3;c+=g;n+=1
+    dt,g,q=cycle(TOYS[best],u,sd,r,pits[best],3 if best<tier else stage);T+=dt+3;c+=g;n+=1
     if best==0 and c-g<TOYS[0]['play']: c+=TOYS[0]['play'] # broke players play Common for free
     while True:
       cur=max(E(i,u) for i in range(tier+1));o=[]
@@ -127,7 +130,12 @@ def play(sd,seed,log=False,maxT=12*3600):
         if u[k]<UP[k]['max']:
           v=dict(u);v[k]+=1;gain=max(E(i,v) for i in range(tier+1))-cur
           o.append((cost(k,u[k])/max(gain,1e-6),k,cost(k,u[k])))
-      if tier<6: o.append((UNLOCK[tier+1]/max(.35*cur,1e-6),'tier',UNLOCK[tier+1]))
+      # one path at the sign: two stages, then the next rarity. People want the rarity, so a stage is
+      # judged by the whole way there; the last machine's stages only by their value.
+      if stage<3 or tier<6:
+        step=STAGE[tier][stage-1] if stage<3 else UNLOCK[tier+1]
+        way=sum(STAGE[tier][stage-1:])+(UNLOCK[tier+1] if tier<6 else 0)
+        o.append((way/max((.35 if tier<6 else .05*(3-stage))*cur,1e-6),'sign',step))
       if not o: return T,ev_,n
       _,k,p=min(o)
       if c<p: 
@@ -135,7 +143,8 @@ def play(sd,seed,log=False,maxT=12*3600):
         if not aff: break
         _,k,p=min(aff)
       c-=p
-      if k=='tier': tier+=1;ev_.append((T/60,'TIER%d'%(tier+1)))
+      if k=='sign' and stage<3: stage+=1;ev_.append((T/60,'stage%d.%d'%(tier+1,stage)))
+      elif k=='sign': tier+=1;stage=1;ev_.append((T/60,'TIER%d'%(tier+1)))
       else: u[k]+=1;ev_.append((T/60,k+str(u[k])))
   return T,ev_,n
 if __name__=='__main__':

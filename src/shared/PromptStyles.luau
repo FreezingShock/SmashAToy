@@ -7,7 +7,8 @@
 --   PromptEnter  pop, drop, toss, rise, spin, slide or bounce (walking away plays the matching exit)
 --   PromptIdle   bob, swing, pulse, wiggle or none
 --   PromptNotice studs at which the small beacon appears
---   PromptLift   studs the prompt floats above its part
+--   PromptLift   studs the card floats above its part
+--   PromptBeaconLift  the same for the small beacon (left out: PromptLift)
 local PromptStyles = {}
 
 PromptStyles.Tag = "SmashPrompt"
@@ -20,12 +21,14 @@ export type Style = {
 	idle: string,
 	notice: number,
 	lift: number,
+	beaconLift: number,
 }
 
 PromptStyles.Default = { face = "violet", icon = "gear", enter = "pop", idle = "bob", notice = 22, lift = 2.2 }
 
 PromptStyles.Presets = {
-	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26 },
+	-- the beacon sits on the front panel, under the prizes and their labels
+	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26, beaconLift = 0 },
 	sell = { face = "yellow", icon = "bag", enter = "toss", idle = "wiggle" },
 	upgrades = { face = "lime", icon = "up", enter = "rise", idle = "pulse" },
 	toolShop = { face = "orange", icon = "hammer", enter = "spin", idle = "bob", notice = 26 },
@@ -45,6 +48,7 @@ local ATTRIBUTES = {
 	idle = "PromptIdle",
 	notice = "PromptNotice",
 	lift = "PromptLift",
+	beaconLift = "PromptBeaconLift",
 }
 
 -- the default, then the preset, then the object's own attributes
@@ -60,6 +64,7 @@ function PromptStyles.resolve(prompt: Instance): Style
 			style[key] = value
 		end
 	end
+	style.beaconLift = style.beaconLift or style.lift
 	return style
 end
 

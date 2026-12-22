@@ -47,7 +47,7 @@ for i, info in Economy.ToyTiers do
 			table.insert(list, { id = toy.id, name = toy.name, won = won, bonus = Economy.ToyBonus[toy.rarity] })
 		end
 	end
-	tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost, playCost = info.playCost, toys = list }
+	tiers[i] = { rarity = info.rarity, value = info.value, playCost = info.playCost, toys = list }
 end
 local costs, stats = {}, {}
 for key, level in data.upgrades do

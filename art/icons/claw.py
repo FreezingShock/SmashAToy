@@ -1,10 +1,13 @@
 """The claw machine's own art: grade medals, the three timing games, and a machine for each rarity."""
 import math
+import pathlib
 
 import numpy as np
 
 from icons import icon
 from voxicon import X, Y, Z
+
+MACHINES = np.load(pathlib.Path(__file__).parent / 'machines.npz')
 
 
 def _medal(i, ring, face, ribbon, tails):
@@ -108,73 +111,41 @@ def grip_path(i):
 
 
 # the machine every shelf is played on, richer with each rarity
-def _machine(i, main, trim, light, prize):
-    i.rbox(-7.6, -11.6, 7.6, -4, 1, main, z=(-6, 6))
-    i.box(-7, -4, 7, 6.4, 'ink', z=(-6, 4))
-    for s in (-1, 1):
-        i.box(min(s * 7.6, s * 6), -4, max(s * 7.6, s * 6), 6.4, trim, z=(-6, 6))
-    i.rbox(-7.6, 6, 7.6, 10, 1, main, z=(-6, 6))
-    i.front((Y > 7) & (Y < 9) & (abs(X) < 6) & ((np.floor(X) % 3) != 0), light, True)
-    # claw and prizes
-    i.box(-.6, 3.4, .6, 6.4, 'steel', z=(2, 4)).box(-2.4, 2.4, 2.4, 3.6, 'white', z=(1, 5))
-    for s in (-1, 1):
-        i.add((i.m_line(s * 2.2, 2.4, s * 3, .6, .7) | i.m_line(s * 3, .6, s * 1.8, -1, .7)) & (Z > 2) & (Z < 4), 'white')
-    for x, h, c in ((-4, 2.4, light), (0, 3.2, prize), (4, 2, trim)):
-        i.rbox(x - 1.8, -4, x + 1.8, -4 + h, .6, c, z=(0, 5))
-    i.front((abs(X) < .9) & (Y > -2.4) & (Y < -1.4) & (abs(X) > .3), 'ink')
-    # joystick, button, hatch
-    i.box(-7.6, -5.4, 7.6, -4, trim, z=(-6, 8)).ell(-3.6, -2.8, 7, 1.5, color='red').disc(3, -4.8, 1, light, z=(6, 9), neon=True)
-    i.rbox(-3.4, -10.6, 3.4, -7, .8, 'ink', z=(4, 7))
+def _machine(i, rarity):
+    # the real cabinet at stage 3; voxelize.py makes the file from the game's part lists
+    i.v, i.neon = MACHINES['claw_' + rarity].astype(int), MACHINES[f'claw_{rarity}_neon']
 
 
 @icon('Claw', 'steel', 'Common machine')
 def claw_common(i):
-    _machine(i, 'steel', 'grey', 'white', 'orange')
+    _machine(i, 'common')
 
 
 @icon('Claw', 'green', 'Uncommon machine')
 def claw_uncommon(i):
-    _machine(i, 'green', 'lime', 'yellow', 'pink')
-    for s in (-1, 1):
-        i.add((((X - s * 3) / 3) ** 2 + ((Y - 10.6) / 1.4) ** 2 < 1) & (abs(Z) < 3), 'lime')
+    _machine(i, 'uncommon')
 
 
 @icon('Claw', 'blue', 'Rare machine')
 def claw_rare(i):
-    _machine(i, 'blue', 'cyan', 'white', 'yellow')
-    i.crystal(0, 9.6, 2.6, 2.6, 'cyan', neon=True)
-    for s in (-1, 1):
-        i.crystal(s * 5, 9.6, 2, 1.8, 'cyan')
+    _machine(i, 'rare')
 
 
 @icon('Claw', 'purple', 'Epic machine')
 def claw_epic(i):
-    _machine(i, 'purple', 'violet', 'pink', 'lime')
-    i.poly([(1, 12), (-3, 9.6), (-.4, 9.6), (-1.6, 7), (3, 10), (.6, 10)], 'yellow', z=(5, 8), neon=True)
-    for s in (-1, 1):
-        i.poly([(s * 7.6, 6), (s * 10.6, 11), (s * 5, 10)], 'pink', z=(-2, 2))
+    _machine(i, 'epic')
 
 
 @icon('Claw', 'yellow', 'Legendary machine')
 def claw_legendary(i):
-    _machine(i, 'gold', 'orange', 'white', 'red')
-    i.poly([(-6, 9.6), (-7, 12), (-3.4, 10.8), (0, 12), (3.4, 10.8), (7, 12), (6, 9.6)], 'yellow', z=(-4, 4))
-    i.disc(0, 8, 1.6, 'red', z=(5, 8), neon=True)
+    _machine(i, 'legendary')
 
 
 @icon('Claw', 'pink', 'Mythic machine')
 def claw_mythic(i):
-    _machine(i, 'pink', 'purple', 'white', 'cyan')
-    for s in (-1, 1):  # horns
-        i.add((i.m_line(s * 5, 9, s * 8.4, 9.6, 1.4) | i.m_line(s * 8.4, 9.6, s * 9.4, 12, 1)) & (abs(Z) < 2), 'violet')
-    i.add((((abs(X) - 1.4) ** 2 + (Y - 9) ** 2 < 2.6) | ((abs(X) < 2.6 - (9 - Y)) & (Y < 9) & (Y > 6))) & (Z > 5) & (Z < 8), 'white', True)
+    _machine(i, 'mythic')
 
 
 @icon('Claw', 'cyan', 'Divine machine')
 def claw_divine(i):
-    _machine(i, 'white', 'cyan', 'yellow', 'violet')
-    for s in (-1, 1):  # wings
-        for k in range(3):
-            i.add(i.m_line(s * 7, 1 + k * 2, s * (11.4 - k * .8), 3.6 + k * 2.6, 1.3) & (abs(Z + 2) < 1.6), 'white' if k % 2 == 0 else 'cyan')
-    r = np.hypot(X / 1.0, Z / .8)
-    i.add((r < 5) & (r > 3.2) & (Y > 10.6) & (Y < 12), 'yellow', True)
+    _machine(i, 'divine')
