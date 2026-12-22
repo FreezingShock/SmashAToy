@@ -11,6 +11,7 @@ UP={
  'bag':dict(base=35,g=1.8,max=6),
  'buyer':dict(base=80,g=2.1,max=6)}
 UNLOCK=[0,150,900,4000]
+BONUS=[[.02,.02],[.03,.03],[.05,.05],[.08,.12]] # per toy on each shelf, first win only
 P=lambda l:10*1.45**l
 SWING=.55
 bag=lambda l:20+12*l
@@ -38,14 +39,16 @@ def ev(ti,u,sd,seed=1):
   return sum(a[1] for a in A)/sum(a[0] for a in A)
 def cost(k,l): return round(UP[k]['base']*UP[k]['g']**l/5)*5
 def play(sd,seed,log=False,maxT=4*3600):
-  r=random.Random(seed);u=dict(hammer=0,claw=0,bag=0,buyer=0);tier=0;c=0;T=0;ev_=[];n=0;spent=0;cache=CACHE.setdefault(sd,{})
+  r=random.Random(seed);u=dict(hammer=0,claw=0,bag=0,buyer=0);tier=0;c=0;T=0;ev_=[];n=0;spent=0;won={};cache=CACHE.setdefault(sd,{})
   def E(ti,u):
     k=(ti,tuple(u.values()))
     if k not in cache: cache[k]=ev(ti,u,sd)
     return cache[k]
   while T<maxT:
     best=max(range(tier+1),key=lambda i:E(i,u))
-    dt,g,q=cycle(TOYS[best],u,sd,r);T+=dt+3;c+=g;n+=1
+    dt,g,q=cycle(TOYS[best],u,sd,r);T+=dt+3;n+=1
+    if q: i=r.randrange(2);won[(best,i)]=BONUS[best][i]
+    c+=g*(1+sum(won.values()))
     while True:
       cur=max(E(i,u) for i in range(tier+1));o=[]
       for k in UP:

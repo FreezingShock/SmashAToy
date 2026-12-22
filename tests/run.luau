@@ -38,6 +38,13 @@ do
 	check(Rules.unlockTier(data, Economy, 2), "tier 2 unlocks")
 	data.bagValue, data.bagVoxels = 10.7, 5
 	check(Rules.sell(data, Economy) == 10 and data.bagVoxels == 0, "sell floors and empties")
+	local shelf = { a = { rarity = "Common" }, b = { rarity = "Legendary" } }
+	data.won = { a = 3, b = 1, gone = 2 }
+	local bonus = Rules.toyBonus(data, Economy, shelf)
+	check(math.abs(bonus - 0.14) < 1e-9, "toy bonus counts each known toy once")
+	data.upgrades.buyer = 0
+	data.bagValue, data.bagVoxels = 100, 5
+	check(Rules.sell(data, Economy, bonus) == 114, "toy bonus raises the sale")
 	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
 	check(bad.coins == 0 and bad.tier == 4 and bad.upgrades.claw == 0 and bad.upgrades.bag == 6 and bad.pad == nil, "sanitize")
 end
@@ -194,6 +201,7 @@ local first = play(1, false)
 check(first.result.grade == "Win", "first grab wins even with no presses, got " .. first.result.grade)
 local toyFolder = find("Toy")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
+check(string.find(texts(), "New toy!", 1, true), "first win announces the bonus")
 
 local padPosition = find("PadTop").Position
 local function smashAll()

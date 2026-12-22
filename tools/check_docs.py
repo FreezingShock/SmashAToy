@@ -53,6 +53,9 @@ toys = [{k.arg: ast.literal_eval(k.value) for k in call.keywords} for call in va
 tiers = re.findall(r"value = (\d+), health = (\d+).*?unlockCost = (\d+)", luau)
 check("tier value", [float(t[0]) for t in tiers], [t["value"] for t in toys])
 check("tier health", [float(t[1]) for t in tiers], [t["hp"] for t in toys])
+bonus = [float(x) for x in re.findall(r"(?:Common|Uncommon|Rare|Epic|Legendary) = (0\.\d+)", re.search(r"Economy\.ToyBonus = \{(.*?)\}", luau).group(1))]
+shelves = ast.literal_eval(values["BONUS"])
+check("toy bonus", bonus, [shelves[0][0], shelves[1][0], shelves[2][0], shelves[3][0], shelves[3][1]])
 check("unlock cost", [float(t[2]) for t in tiers], ast.literal_eval(values["UNLOCK"]))
 
 for call_key, call in zip(values["UP"].keys, values["UP"].values):

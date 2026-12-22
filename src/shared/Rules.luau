@@ -118,9 +118,25 @@ function Rules.collect(data: Data, economy: any, voxels: number, value: number):
 	return taken, takenValue
 end
 
+-- Sum of the bonuses of every toy ever won. Ids that are no longer in the game are ignored, not removed.
+function Rules.toyBonus(data: Data, economy: any, toys: { [string]: any }): number
+	local bonus = 0
+	for id, count in data.won do
+		if count > 0 and toys[id] then
+			bonus += economy.ToyBonus[toys[id].rarity] or 0
+		end
+	end
+	return bonus
+end
+
+-- what one coin of part value is worth at the counter
+function Rules.sellMultiplier(data: Data, economy: any, bonus: number?): number
+	return Rules.stat(data, economy, "buyer") * (1 + (bonus or 0))
+end
+
 -- Sells the whole bag. Fractions of a coin stay in the bag for next time.
-function Rules.sell(data: Data, economy: any): number
-	local multiplier = Rules.stat(data, economy, "buyer")
+function Rules.sell(data: Data, economy: any, bonus: number?): number
+	local multiplier = Rules.sellMultiplier(data, economy, bonus)
 	local earned = math.floor(data.bagValue * multiplier + 1e-6)
 	data.coins += earned
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)

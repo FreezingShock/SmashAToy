@@ -107,6 +107,10 @@ local function near(player: Player, position: Vector3, distance: number): boolea
 	return root ~= nil and (root.Position - position).Magnitude <= distance
 end
 
+local function toyBonus(session: Session): number
+	return Rules.toyBonus(session.data, Economy, toys)
+end
+
 local function snapshot(session: Session)
 	local data = session.data
 	local stats, costs = {}, {}
@@ -118,14 +122,15 @@ local function snapshot(session: Session)
 	for i, info in Economy.ToyTiers do
 		local names = {}
 		for _, toy in toysByTier[i] do
-			table.insert(names, { name = toy.name, won = data.won[toy.id] or 0 })
+			table.insert(names, { name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
 		end
 		tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost, toys = names }
 	end
 	local pad = session.pad
 	send(session.player, "state", {
 		coins = data.coins,
-		bagValue = data.bagValue * stats.buyer,
+		bagValue = data.bagValue * Rules.sellMultiplier(data, Economy, toyBonus(session)),
+		toyBonus = toyBonus(session),
 		bagVoxels = data.bagVoxels,
 		capacity = stats.bag,
 		tier = data.tier,
@@ -334,6 +339,10 @@ local function finishGame(session: Session, game_: Game)
 	local scrap = 0
 	if won then
 		data.won[toy.id] = (data.won[toy.id] or 0) + 1
+		if data.won[toy.id] == 1 then
+			local percent = math.round(Economy.ToyBonus[toy.rarity] * 100)
+			toast(session.player, `New toy! Every sale now pays {percent}% more.`, "good")
+		end
 	else
 		scrap = Economy.ToyTiers[game_.tier].value * mult
 		data.bagValue += scrap
@@ -344,7 +353,7 @@ local function finishGame(session: Session, game_: Game)
 		name = toy.name,
 		rarity = toy.rarity,
 		won = won,
-		scrap = math.floor(scrap * Rules.stat(data, Economy, "buyer")),
+		scrap = math.floor(scrap * Rules.sellMultiplier(data, Economy, toyBonus(session))),
 	})
 	-- let the claw animation land before the toy appears on the pad
 	task.delay(1.6, function()
@@ -770,7 +779,7 @@ for _, plot in plots do
 		if not session then
 			return
 		end
-		local earned = Rules.sell(session.data, Economy)
+		local earned = Rules.sell(session.data, Economy, toyBonus(session))
 		if earned > 0 then
 			send(player, "sold", { coins = earned })
 		else

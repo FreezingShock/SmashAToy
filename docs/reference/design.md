@@ -22,7 +22,9 @@ Pick a machine (tier), aim the claw, time Drop, Grip and Carry, smash the toy, c
 
 Four tiers (Common, Uncommon, Rare, Epic; Legendary toys share tier 4) and four upgrades (Hammer, Claw, Bag, Buyer). The plot gains decorations as you upgrade.
 
-Simulated pacing for an average player (model, not playtests): tier 2 at about 4 minutes, tier 4 at about 29, everything bought at about 43.
+Simulated pacing for an average player (model, not playtests): tier 2 at about 4 minutes, tier 4 at about 26, everything bought at about 36 (29 and 43 before toy bonuses).
+
+The first win of each toy adds a permanent bonus to every sale: Common 2%, Uncommon 3%, Rare 5%, Epic 8%, Legendary 12%, 40% for all eight. Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 
 ## Why it is different
 

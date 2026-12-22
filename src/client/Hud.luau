@@ -101,13 +101,13 @@ local function drawShop()
 end
 
 local function drawMachine()
-	panelTitle.Text = "Pick a prize shelf"
+	panelTitle.Text = `Prize shelves  •  toy bonus +{math.round(state.toyBonus * 100)}%`
 	for i, tier in state.tiers do
 		local frame = row(96, i)
 		local unlocked = i <= state.tier
 		local names = {}
 		for _, toy in tier.toys do
-			table.insert(names, if toy.won > 0 then `{toy.name} ✓{toy.won}` else toy.name)
+			table.insert(names, if toy.won > 0 then `{toy.name} ✓{toy.won}` else `{toy.name} (new: +{math.round(toy.bonus * 100)}%)`)
 		end
 		text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -170, 0, 24), TextXAlignment = Enum.TextXAlignment.Left,
 			Text = `{tier.rarity} toys`, Parent = frame })

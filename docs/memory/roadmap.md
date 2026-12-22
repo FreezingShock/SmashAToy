@@ -2,13 +2,14 @@
 
 ## Next
 
+- Toy bonuses cut simulated full progression from 43 to 36 minutes. After playtests, decide whether upgrade costs should rise.
+
 1. Play test in Roblox Studio: physics, UI layout, input, phone screen. Nothing else is trustworthy until this is done.
 2. Tune timing windows with real players (the model says a casual player slips on 27% of starter grabs).
 3. Search "Smash a Toy" on Roblox and in the USPTO database before publishing.
 
 ## Suggested by the Orvale handoff, not decided
 
-- A job for toys you have won (coin bonus or smash power; only the best of each family counts). Today they are shelf trophies.
 - Something to smash at spawn: a new player gets a hammer and an empty pad.
 - Toy book with greyed-out unseen toys and milestone rewards.
 - Short skippable tutorial; a finished step never un-finishes.
