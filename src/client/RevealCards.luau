@@ -147,7 +147,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	local specs = {
 		{ title = "If fully smashed", icon = "worth", color = C.gold, coins = true, text = "0", total = result.value },
 		{ title = "In its Core", icon = "core", color = s.color, coins = true, text = "0", total = result.core },
-		{ title = if gold ~= "" then `Grab x{result.gradeMult}{gold}` else `Grab x{result.gradeMult} value`, icon = grade.icon, color = grade.color, text = string.upper(result.grade),
+		{ title = if (result.gradeMult or 1) > 1 then `Your grab: x{result.gradeMult}{gold}` else `Your grab{gold}`, icon = grade.icon, color = grade.color, text = string.upper(result.grade),
 			tint = grade.color, right = true, stamp = true },
 		if isNew
 			then { title = "Every sale, forever", icon = "bonus", color = C.green, text = `+{math.round(result.bonus * 1000) / 10}%`,

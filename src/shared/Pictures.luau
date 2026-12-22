@@ -10,7 +10,7 @@ local Pictures = {}
 -- `art` names ArtIds, `icons` any icon on the sheet, `deals` any deal on the sheet.
 Pictures.Groups = {
 	{ id = "title", art = { "button", "logo", "crest_shop", "crest_upgrades", "crest_prizes", "crest_book", "crest_items",
-		"crest_settings", "burst" }, icons = { "play" } },
+		"crest_settings", "burst" }, icons = { "play", "info" } },
 	{ id = "play", art = { "card", "wallet", "coinpile", "dock", "bar", "notch", "tag", "badge", "chevron", "notice", "seal", "stripes", "marquee",
 		"marquee_a", "marquee_b", "badges", "badges_face" },
 		icons = { "coin", "hammer", "gear", "check", "anvil", "bag_1" } },

@@ -53,6 +53,7 @@ Nate liked it (12-22); match it:
 
 ## Lessons
 
+- The door wall has one pilaster each side, at x = 28.5; something hung there drops that pilaster (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`).

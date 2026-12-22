@@ -279,7 +279,15 @@ function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: n
 	-- either side of the door
 	local run = width / 2 - Layout.door.width / 2 - 1
 	for _, s in { -1, 1 } do
-		Surfaces.wall(parent, origin * face(s * (width / 2 - run / 2), front, 180), run, accent, { 0 })
+		local x = s * (width / 2 - run / 2)
+		local posts = { 0 }
+		for _, spec in Layout.items do
+			-- the upgrades board hangs on this wall, where the pilaster would be
+			if spec.kind == "board" and math.abs(spec.x - x) < spec.w / 2 + 1.5 then
+				posts = {}
+			end
+		end
+		Surfaces.wall(parent, origin * face(x, front, 180), run, accent, posts)
 	end
 	-- the same upper layers carry on over the door
 	local over, gap = origin * face(0, front, 180), Layout.door.width + 2

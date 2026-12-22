@@ -73,10 +73,13 @@ check(unlock == nil or unlock.focus.tab == "workers", "offers something already 
 local Quest = Mock.require(client:FindFirstChild("Quest"))
 for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	local layout = HudLayout.get(view[1], view[2], false)
-	local shown, homes, opened = 0, 0, {}
+	local shown, homes, played, opened = 0, 0, 0, {}
 	local quest = Quest.new(Mock.Instance.new("Frame"), layout, {
 		show = function()
 			shown += 1
+		end,
+		play = function()
+			played += 1
 		end,
 		home = function()
 			homes += 1
@@ -104,7 +107,7 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	end
 	check(quest.root.Visible and find("Done") == nil, "a first draw celebrates")
 	check(press(40) == "SHOW ME" and shown == 1, "far from the claw")
-	check(press(8) == "PLAY" and opened[1] == "machine", "no PLAY at the claw")
+	check(press(8) == "PLAY" and played == 1 and #opened == 0, "no PLAY at the claw")
 	check(press(300) == "MY ARCADE" and homes == 1, "no way home")
 
 	check(not find("Drawer").Visible, "drawer starts open")
@@ -116,7 +119,7 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	check(find("UnlockPrice").Text == "READY!" and find("Badge").Visible, "an affordable unlock is not flagged")
 	find("UnlockButton").Activated:Fire()
 	Mock.step(1)
-	check(opened[2] == "upgrades" and not find("Drawer").Visible, "BUY IT does not open UPGRADES")
+	check(opened[1] == "upgrades" and not find("Drawer").Visible, "BUY IT does not open UPGRADES")
 
 	quest.draw(state({ toy = { name = "Biscuit Bot", left = 900, total = 1000 } }))
 	check(find("Done") ~= nil, "no celebration for winning a toy")

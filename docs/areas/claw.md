@@ -15,6 +15,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 
 ## Lessons
 
+- A shortcut may skip PRIZES only for a free play: a play that costs coins goes through it, where ODDS is (the guide card's PLAY, `Hud.luau`).
 - A ticket is just a fee of 0 (`Rules.playFee`), so every screen that shows a price follows. Suites on `tests/arcade` turn tickets off; `tests/tickets` turns them on.
 - The server judges a drag from timed points it replays, never from "done" sent by the client. Give fingers slack (`Config.Claw.DotSlack`), or the game is harder on a phone.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the previews.

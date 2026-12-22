@@ -342,6 +342,18 @@ local ART: { [string]: { string } } = {
 		"....llll....",
 		"....LLLL....",
 	},
+	info = {
+		"...cccccc...",
+		".cccwwwwccc.",
+		".cccwwwwccc.",
+		"cccccccccccc",
+		"cccwwwwwcccc",
+		"ccccwwwwcccc",
+		"ccccwwwwcccc",
+		".cccwwwwccc.",
+		".ccwwwwwwcc.",
+		"...CCCCCC...",
+	},
 	lock = {
 		"....gggg....",
 		"...gg..gg...",

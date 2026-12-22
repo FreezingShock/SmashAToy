@@ -59,6 +59,8 @@ export type ToyHud = {
 	meter: (share: number?, left: number?, calm: boolean?) -> (),
 	-- the y just under everything showing, for pop-ups
 	bottom: () -> number,
+	-- false puts the whole ticket away (the player has left the pad) without losing what it shows
+	near: (on: boolean) -> (),
 }
 
 function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ())?): ToyHud
@@ -76,8 +78,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local barTop = tall - edge - barHeight - (if phone then 2 else 3)
 	local face = Theme.Faces.cyan
 
+	local holder = Ui.clear({ Name = "NearPad", Size = UDim2.fromScale(1, 1), Parent = parent })
 	local root = Ui.clear({ Name = "ToyHealth", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, size.top),
-		Size = UDim2.fromOffset(width, tall), Visible = false, Parent = parent })
+		Size = UDim2.fromOffset(width, tall), Visible = false, Parent = holder })
 	local ticket = Ui.clear({ Name = "Ticket", Size = UDim2.fromOffset(width, tall), Parent = root })
 	local _, setBody = Ticket.body(ticket, width, tall, face)
 	local content = Ui.clear({ Name = "Content", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = ticket })
@@ -436,6 +439,12 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	return {
 		root = root,
 		draw = draw,
+		near = function(on: boolean)
+			if on ~= holder.Visible then
+				holder.Visible = on
+				changed()
+			end
+		end,
 		hits = function(count: number?)
 			if shown and count ~= hitsShown then
 				setHits(count, true)
@@ -454,7 +463,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			end
 		end,
 		bottom = function(): number
-			if not root.Visible or shown == nil then
+			if not holder.Visible or not root.Visible or shown == nil then
 				return size.top
 			end
 			return size.top + height() + size.tag

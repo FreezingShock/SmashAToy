@@ -95,7 +95,7 @@ do
 	check(total(Odds.traits()) == 100 and total(Odds.sizes()) == 100, "traits and sizes add up to 100%")
 	check(#Odds.traits() == #Traits.List + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
 	-- Roblox: rounded no shorter than four places past the first digit that is not zero
-	check(Odds.text(10) == "10%" and Odds.text(100 / 60) == "1.66667%" and Odds.text(100 / 3000) == "0.033333%", "chances are rounded far enough")
+	check(Odds.text(10) == "10%" and Odds.text(100 / 60) == "1.6667%" and Odds.text(100 / 3000) == "0.033333%" and Odds.text(100 / 7) == "14.286%" and Odds.text(100) == "100%", "chances are rounded far enough")
 end
 
 -- the timing games' rules ------------------------------------------------------

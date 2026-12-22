@@ -49,11 +49,15 @@ function Odds.arrows(): { Line }
 	}
 end
 
--- 10%, 14.28571%, 0.033333%
+-- As short as Roblox allows: four decimal places past the first digit that is not zero.
+-- 10%, 14.286%, 1.6667%, 0.033333%
 function Odds.text(percent: number): string
-	local places = math.max(5, 4 - math.floor(math.log10(percent)))
+	local places = math.max(0, 4 - math.floor(math.log10(percent)))
 	local text = string.format(`%.{places}f`, percent)
-	return (string.gsub(string.gsub(text, "0+$", ""), "%.$", "")) .. "%"
+	if places > 0 then
+		text = string.gsub(string.gsub(text, "0+$", ""), "%.$", "")
+	end
+	return text .. "%"
 end
 
 return Odds

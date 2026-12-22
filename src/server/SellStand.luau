@@ -172,6 +172,9 @@ local function platform(k: Kit)
 end
 
 local function counter(k: Kit)
+	-- unseen and solid: the teller's booth, so nobody walks or jumps in behind the counter. It stops
+	-- short of the Sell prompt in front, and ignores raycasts, so prompts see through it.
+	k.box("Booth", Vector3.new(16.6, 10, 8), Vector3.new(0, 5, -0.6), DARK, { Transparency = 1, CanCollide = true })
 	k.box("Counter", Vector3.new(13.6, 3.1, 2.6), Vector3.new(0, 1.75, 2.4), GREEN, solid())
 	k.box("CounterBase", Vector3.new(14, 0.5, 3), Vector3.new(0, 0.4, 2.4), BRASS, solid(METAL))
 	k.box("CounterTop", Vector3.new(14.4, 0.4, 3.4), Vector3.new(0, 3.5, 2.4), GOLD, solid(FOIL))
