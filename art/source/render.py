@@ -1,5 +1,5 @@
 """Cycles renders of toy JSON files. Run: python render.py <toy.json> <out.png> [size] [azimuth]"""
-import bpy, json, math, sys
+import bpy, bmesh, json, math, sys
 from mathutils import Vector
 
 def lin(c): return tuple(((x/255)/12.92 if x/255 <= 0.04045 else (((x/255)+0.055)/1.055)**2.4) for x in c)
@@ -22,17 +22,15 @@ _mesh = {}
 def box(pos, size, material, bevel=0.07, gap=0.0):
     """Box from min corner, in Blender coordinates."""
     s = tuple(round(v-gap, 3) for v in size)
-    key = (s, bevel)
+    key = (s, round(bevel, 3))
     if key not in _mesh:
-        hx,hy,hz = (v/2 for v in s)
-        vs=[(x,y,z) for x in (-hx,hx) for y in (-hy,hy) for z in (-hz,hz)]
-        fs=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
-        me=bpy.data.meshes.new("b"); me.from_pydata(vs,[],fs); me.materials.append(None); _mesh[key]=me
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+        bmesh.ops.scale(bm, vec=s, verts=bm.verts)
+        if bevel: bmesh.ops.bevel(bm, geom=list(bm.edges), offset=min(bevel, min(s)*0.3), segments=2, affect="EDGES", profile=0.5)
+        me = bpy.data.meshes.new("b"); bm.to_mesh(me); bm.free(); me.materials.append(None); _mesh[key] = me
     o = bpy.data.objects.new("b", _mesh[key]); bpy.context.collection.objects.link(o)
     o.location = [p+v/2 for p,v in zip(pos,size)]
     o.material_slots[0].link = "OBJECT"; o.material_slots[0].material = material
-    if bevel:
-        mod=o.modifiers.new("bv","BEVEL"); mod.width=bevel; mod.segments=2
     return o
 
 def add_toy(path, origin=(0,0,0), scale=1.0):
@@ -55,7 +53,7 @@ def reset(bg=(30,26,56), strength=1.0):
     bpy.ops.preferences.addon_enable(module="cycles")
     s = bpy.context.scene; s.render.engine = "CYCLES"
     s.cycles.samples = 40; s.cycles.use_denoising = True; s.cycles.max_bounces = 4
-    w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes=True
+    w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True
     n = w.node_tree.nodes["Background"]; n.inputs[0].default_value=(*lin(bg),1); n.inputs[1].default_value=strength
     s.view_settings.view_transform = "Standard"
     return s
