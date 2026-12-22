@@ -33,17 +33,18 @@ function Buying.playing(session: Session): boolean
 end
 
 -- a request names the thing, or is { id, tier = true } to buy every level up to its next tier
-function Buying.wanted(payload: any): (string?, boolean)
+function Buying.wanted(payload: any): (string?, Rules.Reach)
 	if type(payload) == "table" then
-		return if type(payload.id) == "string" then payload.id else nil, payload.tier == true
+		return if type(payload.id) == "string" then payload.id else nil, if payload.tier == true then "tier" else "one"
 	end
-	return if type(payload) == "string" then payload else nil, false
+	return if type(payload) == "string" then payload else nil, "one"
 end
 
--- Pays for levels and tells the client, which shows it happen. Returns true if a new tier was reached.
-function Buying.climb(session: Session, kind: string, id: string, step: Rules.Step, toTier: boolean): (boolean, boolean)
+-- Pays for levels and tells the client, which shows it happen. Returns whether anything was bought,
+-- and whether a new tier was reached.
+function Buying.climb(session: Session, kind: string, id: string, step: Rules.Step, reach: Rules.Reach): (boolean, boolean)
 	local before = Tiers.of(step.level, step.max)
-	local count, price = Rules.climb(session.data, step, toTier)
+	local count, price = Rules.climb(session.data, step, reach)
 	if count == 0 then
 		Buying.short(session, price)
 		return false, false
