@@ -16,7 +16,7 @@ local Panels = {}
 local UPGRADES = {
 	{ id = "hammer", name = "Hammer", about = "Knocks off more voxels per swing", icon = "hammer", hue = "red",
 		field = "damage", show = "%d power" },
-	{ id = "claw", name = "Claw", about = "Wider timing windows", icon = "claw", hue = "pink",
+	{ id = "claw", name = "Claw", about = "Easier perfect grabs", icon = "claw", hue = "pink",
 		field = "perfectWindow", show = "%.3fs perfect" },
 	{ id = "bag", name = "Parts bag", about = "Carry more before selling", icon = "bag", hue = "orange",
 		field = "capacity", show = "%d parts" },
@@ -355,12 +355,13 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 			end
 			Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -6), Size = UDim2.new(1, -side - 24, 0, 22),
 				TextSize = if compact then 13 else 19, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
-				Text = `Parts worth about {Ui.number(tier.value)} coins  •  {collected}`, Parent = row })
+				Text = `Parts worth about {Ui.number(tier.value)}  •  {collected}`, Parent = row })
 
 			local nextUp = i == state.tier + 1
 			local label, face = "LOCKED", "grey"
 			if unlocked then
-				label, face = "PLAY", "lime"
+				label = if tier.playCost == 0 then "PLAY FREE" else `PLAY {Ui.number(tier.playCost)}`
+				face = if state.coins >= tier.playCost then "lime" else "grey"
 			elseif nextUp then
 				label = `UNLOCK {Ui.number(tier.unlockCost)}`
 				face = if state.coins >= tier.unlockCost then "yellow" else "grey"

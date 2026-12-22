@@ -13,14 +13,58 @@ Config.Debris = {
 	SettleTime = 0.8,
 }
 
-Config.Qte = {
-	Lead = 0.9, -- seconds from a beat starting to the needle reaching a centred target
-	Intro = 1.0, -- pause before the first beat
+-- The claw machine. Positions are studs from the machine's floor centre, front toward +Z.
+-- The model (Models/claw_machine.luau), the server and the client all read these.
+Config.Claw = {
+	Floor = 4, -- top of the pit floor
+	ToySize = 1.85, -- longest side of a toy in the pit
+	-- one toy per spot: two full rows, and a short front row beside the shaft
+	Cells = {
+		{ -4.4, -2.5 }, { -2.2, -2.5 }, { 0, -2.5 }, { 2.2, -2.5 }, { 4.4, -2.5 },
+		{ -4.4, -0.25 }, { -2.2, -0.25 }, { 0, -0.25 }, { 2.2, -0.25 }, { 4.4, -0.25 },
+		{ 0, 2.05 }, { 2.2, 2.05 }, { 4.4, 2.05 },
+	},
+	Jitter = 0.08, -- studs a toy may stand off its spot
+	Turn = 10, -- degrees a toy may be turned
+	Hole = { x = -3.5, z = 2.3, w = 3.1, d = 2.5 },
+	Stick = { x = -1.2, z = 5.25 },
+	Button = { x = 1.7, z = 5.25 },
+
+	-- the claw at rest: trolley height, hub height, and where the prongs hinge on the hub
+	Pivot = 12.5,
+	Hub = 11.5,
+	Hinge = { r = 0.55, y = -0.3 },
+	Prongs = { 90, 210, 330 }, -- degrees around the hub
+	PalmBelow = 0.6, -- hub centre to the pad that touches a toy
+	TipBelow = 2.35, -- hub centre to the prong tips
+	Range = { x = 4.9, z = 3 }, -- how far the claw travels from the centre
+	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
+
+	-- control
+	Speed = 5.4, -- studs per second at full stick
+	Response = 9, -- how fast the claw reaches that speed
+	AimLower = 2, -- how far the claw hangs while aiming
+	CarryLower = 0.9,
+
+	-- timing, in seconds
+	DropTime = 0.75, -- press to touching the toy
+	FirstSqueeze = 0.75, -- touching to the first squeeze
+	SqueezeGap = 0.8,
+	RingLead = 0.8, -- how long a ring takes to close
+	EarlyPress = 0.4, -- presses further ahead of the target than this do not count
+	LiftTime = 0.95,
+	CarrySpeed = 6.5, -- studs per second
+	Retry = 7, -- least time left after an empty grab
+	LastCall = 0.25, -- a drop this close to the end of the clock takes the nearest toy
 	Latency = 0.6, -- how late a press message may arrive
-	ClawRange = 4.5, -- studs either side of centre
-	SlotSpacing = 2.8, -- studs between prizes in the machine
-	Slots = 4, -- prizes on a shelf; a bigger pool shows a random few each play
-	ClawPeriod = 3.2, -- seconds for one full sweep
+	PlayRange = 16, -- studs from the machine a game can start
+	IdleRange = 90, -- studs within which your own machine shows its toys
+
+	-- the reveal, in a chamber at the bottom of the shaft
+	ChamberAt = { 0, -160, 0 },
+	RevealSize = 5.2, -- longest side of the prize
+	SkipAfter = 0.7, -- a click this soon after a phase starts is left over from the last one
+	AutoClose = 14,
 }
 
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these

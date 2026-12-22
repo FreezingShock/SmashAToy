@@ -2,27 +2,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ToyStyle = require(ReplicatedStorage.Shared.ToyStyle)
 local VoxelGrid = require(ReplicatedStorage.Shared.VoxelGrid)
 local Build = require(script.Parent.Build)
 
 local ToyView = {}
 ToyView.__index = ToyView
 
-local MATERIALS = {
-	Trim = Enum.Material.SmoothPlastic,
-	Rubber = Enum.Material.Plastic,
-	Glass = Enum.Material.Glass,
-	Plastic = Enum.Material.SmoothPlastic,
-	Metal = Enum.Material.Metal,
-	Gem = Enum.Material.Neon,
-	Neon = Enum.Material.Neon,
-}
-
-function ToyView.style(toy: any, paletteIndex: number): (Color3, Enum.Material, string)
-	local entry = toy.palette[paletteIndex]
-	local c = entry.color
-	return Color3.fromRGB(c[1], c[2], c[3]), MATERIALS[entry.kind] or Enum.Material.SmoothPlastic, entry.kind
-end
+ToyView.style = ToyStyle.of
 
 -- `cframe` is the centre of the toy's floor
 function ToyView.new(parent: Instance, toy: any, cframe: CFrame, scale: number, interactive: boolean)

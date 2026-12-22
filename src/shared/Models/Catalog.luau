@@ -23,7 +23,7 @@ local list: { Entry } = {
 		kind = "claw",
 		name = "Claw machine",
 		parts = require(Models.claw_machine),
-		required = { "Claw", "Hub", "Cable", "PromptPoint" },
+		required = { "Claw", "Hub", "Cable", "Trolley", "Bridge", "Prong1", "Prong2", "Prong3", "Stick", "Button", "PromptPoint" },
 	},
 }
 
