@@ -9,8 +9,10 @@ Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
 -- loose pieces: the server's numbers (Loose.luau), then how they look (client/Voxels.luau)
 Config.Debris = {
 	MaxPerPlayer = 72, -- loose pieces; past this, new voxels go into existing pieces
-	MaxEdge = 2.8, -- studs, so a Colossal toy does not drop boulders
-	Gap = 0.55, -- studs kept clear between pieces lying on the pad, so each label can be read
+	MaxEdge = 1.7, -- studs, so pieces look like voxels and not boulders, whatever the toy's size
+	Gap = 0.5, -- studs kept clear between pieces lying on the pad
+	TagRoom = 2.2, -- and at least this from middle to middle, so each price tag can be read
+	LeastVoxels = 2, -- a light hit makes fewer pieces rather than crumbs worth nothing
 	CollectRadius = 6,
 	See = 110, -- studs from the pad within which other players see the pieces
 

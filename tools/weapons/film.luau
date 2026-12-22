@@ -1,14 +1,18 @@
--- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front]
+-- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose] [pick] [hud.json] [phone]
+-- `pick` is when, in seconds, the character stops hitting and walks round picking the pieces up; the
+-- play screen's side of it is then written to hud.json. Lay it over the film with
+--   node tools/ui-preview/popups.mjs <hud.json> <out folder> "" <film.mp4>
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
--- The walking animation, Roblox's particles and loose parts are only roughly stood in for.
+-- The walking animation and Roblox's particles are only roughly stood in for.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Mock = require("../../tests/mock")
 
-local id, out, kind, long, toyId, view = table.unpack(process.args)
+local id, out, kind, long, toyId, view, pickAt, hudOut, device = table.unpack(process.args)
+local pick = tonumber(pickAt)
 kind, toyId, view = kind or "r15", toyId or "burger_frog", view or "side"
 local seconds, FPS = tonumber(long) or 3, 30
 local V, CF, Color3 = roblox.Vector3, roblox.CFrame, roblox.Color3
@@ -187,35 +191,76 @@ local function along(points, t: number): number
 	end
 	return a.Value + (b.Value - a.Value) * math.clamp((t - a.Time) / (b.Time - a.Time), 0, 1)
 end
-local loose = {}
-local function spill(voxels, from)
-	for i = 1, #voxels, math.max(1, math.floor(#voxels / info.pieces)) do
-		local v = voxels[i]
-		local where = toyView:position(v.x, v.y, v.z, 1, 1, 1)
-		local away = (where.Position - from) * V.new(1, 0, 1)
-		table.insert(loose, {
-			cf = where, velocity = (V.new((math.random() - 0.5) * 3, 0.7 + math.random(), 0) * 11 - (if away.Magnitude > 0.1 then away.Unit else V.zero) * 5) * info.fling,
-			color = toyView:style({ x = v.x, y = v.y, z = v.z, w = 1, h = 1, d = 1, p = v.p }).color, size = 0.6 + math.random() * 0.5,
-			spin = V.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 12,
-		})
-	end
-end
-
 local Attack, React, Particles, Fx = get(client, "Attack"), get(client, "React"), get(client, "Particles"), get(client, "Fx")
+local stepTweens = require("../ui-preview/tweens")(Mock)
+local Voxels, Loose, ToyPad, Rules = get(client, "Voxels"), get(server, "Loose"), get(server, "ToyPad"), get(shared, "Rules")
 Fx.init()
 Attack.init()
+Voxels.init()
+
+-- the play screen, for the counters at the top right
+local write = require("../ui-preview/write")
+local state, screen, images
+local screens = {}
+if hudOut then
+	images = write.images(function(name)
+		return get(shared, name)
+	end, true)
+	rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = device == "phone"
+	Mock.workspace.CurrentCamera.ViewportSize = if device == "phone" then roblox.Vector2.new(844, 390) else roblox.Vector2.new(1280, 720)
+	local playerGui = Mock.Instance.new("PlayerGui", player)
+	local Hud = get(client, "Hud")
+	Hud.init(function() end, function() end)
+	local data = Rules.newData()
+	state = { coins = 6200, bagValue = 312, sellRate = 1.5, toyBonus = 0, bagVoxels = 60, capacity = 330, tier = 1, upgrades = {}, stats = {}, tiers = {},
+		bag = 3, bags = 3, stash = {}, stashMax = 9, tools = {}, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
+		workers = {}, resting = {}, loose = 0, playing = false, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
+	for key, upgrade in Economy.Upgrades do
+		state.stats[key] = Rules.stat(data, Economy, key)
+		state.upgrades[key] = { level = 0, max = #upgrade.cost, cost = upgrade.cost[1] }
+	end
+	for i, tier in Economy.ToyTiers do
+		state.tiers[i] = { rarity = tier.rarity, value = tier.value, playCost = 10, toys = {} }
+	end
+	Hud.setState(state)
+	for _, d in playerGui:GetDescendants() do -- past the title, whose tour would move this film's camera
+		if d.ClassName == "TextLabel" and string.match(d.Text or "", "^%s*PLAY$") then
+			local button = d
+			while button.ClassName ~= "TextButton" do
+				button = button.Parent
+			end
+			button.Activated:Fire()
+			break
+		end
+	end
+	screen = { update = Hud.update, set = Hud.setState, root = playerGui:FindFirstChildOfClass("ScreenGui"):FindFirstChild("Root") }
+end
+
+-- the pad and the bag, as the server has them
+Loose.init(function(_, message, payload)
+	Voxels[message](payload)
+end)
+Voxels.setState(state or { bagVoxels = 0, capacity = 330, sellRate = 1.5 })
+local tier = Economy.ToyTiers[Config.Rarity[toy.rarity].tier]
+local session = { player = player, pad = toyView, plot = { padPosition = V.zero, padCFrame = CF.identity }, data = Rules.newData(),
+	padInfo = { unit = tier.voxels / toyView.grid.total, perVoxel = tier.value * 0.8 / toyView.grid.total } }
+local function bag(voxels: number, value: number): (number, number)
+	if state then
+		state.bagVoxels += voxels
+		state.bagValue += value * state.sellRate
+	end
+	return voxels, value
+end
+
 Mock.workspace.CurrentCamera.CFrame = CF.new(start)
 
 local function strike(target)
 	local x, y, z = toyView:toVoxel(target)
 	local fx, _, fz = toyView:toVoxel(start)
-	local n = math.max(6, math.floor(toyView.grid.total * 0.02 * math.min(info.power, 8)))
-	local removed = toyView:remove(Cuts.pick(toyView.grid, info.cut, { x = x, y = y, z = z, fromX = fx, fromZ = fz }, n, info.shape, math.random))
-	spill(removed, target)
-	local fallen = toyView.grid:floating()
-	if #fallen > 0 then
-		spill(toyView:remove(fallen), target)
-	end
+	local n = math.max(6, math.floor(toyView.grid.total * (if view == "loose" then 0.09 else 0.02) * math.min(info.power, if view == "loose" then 5 else 8)))
+	local removed, fallen = toyView:carve(Cuts.pick(toyView.grid, info.cut, { x = x, y = y, z = z, fromX = fx, fromZ = fz }, n, info.shape, math.random))
+	ToyPad.spill(session, removed, target, { pieces = info.pieces, fling = info.fling, blast = info.blast })
+	ToyPad.spill(session, fallen, target, { pieces = info.pieces, fling = info.fling, falls = true })
 	local first = removed[1]
 	local shown = if first and info.bites then toyView:position(first.x, first.y, first.z, 1, 1, 1).Position else target
 	Particles.play("chips", shown, { color = Color3.fromRGB(255, 200, 90), amount = math.clamp(#removed, 6, 30) / 16 })
@@ -300,12 +345,16 @@ if far then
 	local back = if id == "nuke" then 1.7 elseif id == "anvil" then 1.25 else 1
 	cam = { at = { (16 + tall * 0.8) * back, tall * 0.55 + 4 * back, -(deep + 8) - 5 * back }, look = { 0, tall * (if back > 1 then 0.75 else 0.45), -(deep + 5) }, fov = 48 }
 end
+if view == "loose" then
+	cam = { at = { 17, 9, -(deep + 9) }, look = { 0, 3, -(deep + 1) }, fov = 48 }
+end
+Mock.workspace.CurrentCamera.CFrame = CF.lookAt(V.new(table.unpack(cam.at)), V.new(table.unpack(cam.look)))
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
 for frame = 1, math.floor(seconds * FPS) do
 	for _ = 1, SUB do
-		if Mock.now >= ready and Mock.now - began < seconds - 0.5 then
+		if Mock.now >= ready and Mock.now - began < (pick or seconds) - 0.5 then
 			ready = Mock.now + math.max(info.interval, info.cooldown)
 			hits += 1
 			-- where a player would point: the near side, moving about a little
@@ -331,6 +380,20 @@ for frame = 1, math.floor(seconds * FPS) do
 		end
 		Mock.step(1 / FPS / SUB, 1 / FPS / SUB)
 		React.update()
+		stepTweens()
+		if screen then
+			screen.update()
+		end
+		if pick and Mock.now - began > pick then
+			-- round the toy, a little further out than its corner
+			local t = Mock.now - began - pick
+			local angle, far_ = -math.pi / 2 - t * 1.1, deep + 5.5
+			local at = V.new(math.cos(angle) * far_, 3, math.sin(angle) * far_)
+			made.HumanoidRootPart.CFrame = CF.lookAt(at, at + V.new(math.sin(angle), 0, -math.cos(angle)))
+			if Loose.step(player, at, bag, Config.Debris.CollectRadius) > 0 and screen then
+				screen.set(state)
+			end
+		end
 		settle()
 		followTrail()
 	end
@@ -379,18 +442,36 @@ for frame = 1, math.floor(seconds * FPS) do
 			if b.light then 1 else 0, if b.flat then 2 elseif b.along then 1 else 0, round(b.turn + b.spin * b.age), round(v.X), round(v.Y), round(v.Z),
 		})
 	end
-	for _, piece in loose do
-		piece.velocity += V.new(0, -70 * dt, 0)
-		piece.cf = CF.new(piece.velocity * dt) * piece.cf * CF.Angles(piece.spin.X * dt, piece.spin.Y * dt, piece.spin.Z * dt)
-		if piece.cf.Position.Y < piece.size / 2 then
-			piece.cf = CF.new(piece.cf.Position.X, piece.size / 2, piece.cf.Position.Z) * piece.cf.Rotation
-			piece.velocity *= V.new(0.6, -0.3, 0.6)
-			piece.spin *= 0.6
+	local voxelFolder, tags = Mock.workspace:FindFirstChild("LooseVoxels"), {}
+	for _, d in voxelFolder:GetDescendants() do
+		if d:IsA("BasePart") and d.Position.Y < 500 then
+			putPart(d)
+			local glow = d.Parent:FindFirstChildOfClass("Highlight")
+			if glow and glow.Enabled then
+				local c = glow.OutlineColor
+				parts[#parts].outline = { round(c.R), round(c.G), round(c.B) }
+			end
+		elseif d.ClassName == "BillboardGui" and d.Enabled then
+			local at = d.Adornee.Position + d.StudsOffsetWorldSpace
+			local texts = {}
+			for _, label in d:GetDescendants() do
+				if label.ClassName == "TextLabel" then
+					table.insert(texts, label.Text)
+				end
+			end
+			table.insert(tags, { at = { round(at.X), round(at.Y), round(at.Z) }, wide = round(d.Size.X.Scale), tall = round(d.Size.Y.Scale),
+				value = texts[1], space = if d:GetChildren()[2].Visible then texts[2] else nil })
 		end
-		put(piece.cf, V.one * piece.size, piece.color)
 	end
-	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp }))
+	if screen then
+		table.insert(screens, write.gui(screen.root))
+	end
+	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp, tags = tags }))
 end
 fs.writeFile(out, table.concat(lines, "\n"))
+if hudOut then
+	local size = Mock.workspace.CurrentCamera.ViewportSize
+	fs.writeFile(hudOut, serde.encode("json", { images = images, size = { size.X, size.Y }, fps = FPS, frames = screens }))
+end
 print(`{id}: {#lines} frames, {hits} swings, {#order} joints`)
 process.exit(0)

@@ -67,7 +67,7 @@ function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vecto
 		return
 	end
 	local round = area(session)
-	for _, chunk in VoxelGrid.chunk(voxels, how.pieces) do
+	for _, chunk in VoxelGrid.chunk(voxels, math.min(how.pieces, math.ceil(#voxels / Config.Debris.LeastVoxels))) do
 		local style = view:style(chunk)
 		local cf = view:position(chunk.x, chunk.y, chunk.z, chunk.w, chunk.h, chunk.d)
 		Loose.add(session.player, {

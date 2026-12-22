@@ -273,9 +273,9 @@ local function shockwave(at: Vector3, blast: number)
 	end
 	local part = takePart(home())
 	part.Shape = Enum.PartType.Ball
-	part.Material, part.Color, part.Reflectance = Enum.Material.ForceField, Color3.fromRGB(255, 196, 92), 0
+	part.Material, part.Color, part.Reflectance = Enum.Material.ForceField, Color3.fromRGB(255, 214, 140), 0
 	part.Size, part.CFrame = Vector3.one, CFrame.new(at)
-	wave = { part = part, began = os.clock(), size = 14 + blast * 10 }
+	wave = { part = part, began = os.clock(), size = 9 + blast * 5 }
 	Particles.play("blast", at, { scale = 0.8 + blast * 0.3 })
 end
 
@@ -503,10 +503,11 @@ local function stepPiece(piece: Piece, now: number): boolean
 	if t >= path.delay + VoxelFlight.Crack and not piece.sleeping and path.crumbs == nil then
 		path.crumbs = true
 		local way = (path.to - path.from.Position) * Vector3.new(1, 0, 1)
-		crumble(path.from.Position, piece.size, piece.color, piece.material, if piece.ember then 3 else 2, way * 1.6, path.to.Y - piece.size.Y / 2)
+		crumble(path.from.Position, piece.size, piece.color, piece.material, if piece.ember then 4 else 3, way * 1.6, path.to.Y - piece.size.Y / 2)
 	end
 	if not piece.touched and t >= piece.touch then
 		piece.touched = true
+		sorted = math.min(sorted, now - 0.15) -- its price tag goes up any moment
 		if piece.own then
 			click("up_cubes", 0.8 + math.random() * 0.4)
 		end
@@ -517,7 +518,6 @@ local function stepPiece(piece: Piece, now: number): boolean
 	if t >= piece.rests and not piece.hot then
 		piece.path = nil
 		piece.part.Size = piece.size
-		sorted = 0 -- its price tag may go up now
 		return grow > 0
 	end
 	return true
@@ -585,7 +585,7 @@ local function stepWave(now: number)
 	end
 	local out = 1 - (1 - t) ^ 3
 	wave.part.Size = Vector3.one * math.max(1, wave.size * out)
-	wave.part.Transparency = 0.1 + 0.9 * t
+	wave.part.Transparency = 0.35 + 0.65 * t
 end
 
 -- hands the price tags to the nearest of this player's pieces, a few times a second
@@ -602,7 +602,7 @@ local function label(now: number)
 	local near = {}
 	for _, piece in pile do
 		local far = (piece.at - eye).Magnitude
-		if not piece.path and far < D.LabelRange then
+		if piece.touched and far < D.LabelRange then
 			table.insert(near, { piece = piece, far = if piece.core then 0 else far })
 		elseif piece.tag then
 			PriceTag.free(piece.tag)

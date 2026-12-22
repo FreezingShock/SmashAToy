@@ -163,7 +163,7 @@ end
 function VoxelFlight.spot(area: Area, want: Vector3, size: Vector3, taken: { Vector3 }, gap: number): Vector3
 	local half = math.max(size.X, size.Z) / 2
 	local best, bestRoom = area.middle, -1
-	for i = 0, 40 do
+	for i = 0, 64 do
 		local far = gap * 0.62 * math.sqrt(i)
 		local angle = i * 2.399963 -- the golden angle: an even spread
 		local x, z, y = allowed(area, want.X - area.middle.X + math.cos(angle) * far,

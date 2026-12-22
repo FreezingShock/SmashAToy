@@ -9,7 +9,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 
 local C = Theme.Colors
-local WIDE, TALL = 2.5, 1.35 -- studs, just under the room a piece keeps around itself
+local WIDE, TALL = 2.2, 1.2 -- studs, about the room a piece keeps around itself (Config.Debris.TagRoom)
 
 local PriceTag = {}
 
@@ -76,7 +76,7 @@ function PriceTag.take(parent: Instance, part: BasePart, piece: Priced): Tag
 	local tag = table.remove(spare) or build()
 	PriceTag.set(tag, piece)
 	tag.gui.Adornee = part
-	tag.gui.StudsOffsetWorldSpace = Vector3.new(0, piece.size.Y / 2 + TALL / 2 + 0.1, 0)
+	tag.gui.StudsOffsetWorldSpace = Vector3.new(0, piece.size.Y / 2 + TALL / 2 + 0.05, 0)
 	tag.gui.Enabled = true
 	if tag.gui.Parent ~= parent then
 		tag.gui.Parent = parent

@@ -5,7 +5,8 @@
 -- Units are design units: the HUD's root is scaled by `factor`, so a length here times `factor`
 -- is real pixels. Top edges count down from the top of the screen, bottom edges up from the bottom.
 --
---   top right      the coin counter with the settings gear beside it, the bag count under it, then boost timers
+--   top right      the coin counter with the settings gear beside it, the bag count under it with "+12" beside it
+--                  while parts fly in, then boost timers
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
 --   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ROOM), halfway down; under
 --                  it, in Studio only, the test save label
@@ -97,8 +98,8 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		sprint = sprint,
 		corner = corner,
 		gain = if compact
-			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right, width = corner.width, height = 20 }
-			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 10, width = 128, height = corner.bag },
+			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right + 8, width = corner.width - 8, height = 20 }
+			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 18, width = 128, height = corner.bag },
 		boost = { top = corner.top + corner.height + corner.bag + (if compact then 34 else 16), size = pick(56, 62, 42) },
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },

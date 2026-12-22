@@ -115,7 +115,7 @@ local function places(pile: Pile, except: Piece?): { Vector3 }
 end
 
 local function gapFor(size: Vector3): number
-	return math.max(size.X, size.Z) + D.Gap
+	return math.max(math.max(size.X, size.Z) + D.Gap, D.TagRoom)
 end
 
 -- picks where a piece lands and how it gets there
