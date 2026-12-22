@@ -62,6 +62,8 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Players start in their own room, except on their first visit, which starts in the hall | Nate's request | Nate; the guide card leading a new player home is Claude's |
 | Going to your room and respawning use one voxel animation, above all menus, safe to spam | Nate's request | Nate; a 1.5 s respawn is Claude's |
 | The teleport's voxels form a funny picture: toys on a trip, joke death screens | Nate's request | Nate; which jokes and the 0.45 s hold are Claude's |
+| Gear upgrades also stand in the Arcade and are bought there, one level or all; one animation for every upgrade, kept apart from how toys break | To make it obvious that things can be upgraded | Nate; places, table designs and the styles are Claude's |
+| The Arcade shows the level the server wrote, and a level bought in the menu plays once the menu shuts | Two copies of a level could disagree | Claude |
 
 ## Screens, sound and shop
 

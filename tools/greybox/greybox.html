@@ -267,6 +267,12 @@ function buildItem(room, item) {
     put(0, 2, 0, w, h - 2, 0.6, G.dark, { solid: true });
     for (const sx of [-3.5, 3.5]) put(sx, 0, 0, 0.6, 2, 0.6, G.dark, { solid: true });
     label('UPGRADES', p.x, h + 2, p.z, { color: '#FFFF55', size: 2.6 });
+  } else if (kind === 'gear') {
+    put(0, 0, 0, w, 2.6, d, G.prop, { solid: true });
+    item.gear.forEach((id, i) => {
+      const x = (i - (item.gear.length - 1) / 2) * 6;
+      put(x, 2.6, 0, 4, 4, 4, G.block); label(id.toUpperCase(), at(x, 0).x, h + 1, at(x, 0).z, { color: '#FFFF55', size: 1.6 });
+    });
   } else if (kind === 'shop') {
     const c = PAL[item.color];
     put(0, 0, d / 2 - 1.5, w, 3.4, 3, G.prop, { solid: true });

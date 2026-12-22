@@ -18,6 +18,7 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | claw | cyan | claw | drop | swing |
 | sell | yellow | bag | toss | wiggle |
 | upgrades | lime | up | rise | pulse |
+| gear | lime | the gear's own | rise | pulse |
 | toolShop | orange | hammer | spin | bob |
 | vending | cyan, rarity rim | machine | bounce | bob |
 | talk | pink | chat | pop | bob |

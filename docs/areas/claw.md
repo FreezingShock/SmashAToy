@@ -45,7 +45,6 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 | `src/shared/Drift.luau` | Pure: the arrows that push the claw |
 | `src/shared/Grip.luau` | Pure: the three timing games and how a hit is judged |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
-| `src/shared/ClawMorph.luau` | Pure: where every cube of an upgrade is |
 | `src/client/ClawGame.luau` | The claw as played: steering, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
 | `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |
@@ -55,7 +54,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 | `src/client/Reveal.luau` | The reveal scene |
 | `src/client/RevealCards.luau` | Its name ribbon and side cards |
 | `src/client/RevealLight.luau` | Its own lighting, put back on close |
-| `src/client/ClawUpgrade.luau` | The upgrade show and its camera |
+| `src/client/ClawUpgrade.luau` | The machine's upgrade: its parts and camera. The animation is `Morph` ([effects](effects.md)) |
 | `src/client/ClawIdle.luau` | Moving parts and lights of machines nearby |
 | `src/client/Machine.luau` | Finds a room's machine on the client, and says when all of it has loaded |
 | `src/client/Motion.luau` | Easing for the claw's scenes |
