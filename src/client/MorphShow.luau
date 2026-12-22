@@ -21,9 +21,10 @@ local INK = Color3.fromRGB(14, 10, 34)
 -- The most small voxels at once: { computer, phone, slow device }. MorphLod sizes the cubes to fit.
 MorphShow.Budget = {
 	machine = { 420, 240, 150 },
-	podium = { 260, 160, 100 },
-	stand = { 220, 130, 80 },
-	far = { 130, 90, 60 }, -- somebody else's
+	-- these also stand in them all the time (MorphModel)
+	podium = { 760, 320, 200 },
+	stand = { 480, 260, 160 },
+	far = { 260, 160, 100 }, -- somebody else's
 }
 function MorphShow.budget(name: string): number
 	local set = (MorphShow.Budget :: any)[name]
@@ -33,6 +34,7 @@ end
 export type Change = {
 	from: { any }, to: { any }, -- parts in machine space (see Morph)
 	word: string, grand: number, glow: Color3, limit: number,
+	was: number?, stays: boolean?, -- see Morph.Stands
 	style: string?, quick: boolean?,
 	pace: number?, -- how many times faster than usual
 	sound: ((name: string, pitch: number) -> ())?,
@@ -283,7 +285,7 @@ function MorphShow.new(props: { name: string, mover: any, origin: CFrame, scale:
 			finish()
 		end
 		change = new
-		plan = Morph.plan(new.from, new.to, new.grand, new.word, new.glow, new.limit, math.random, new.style)
+		plan = Morph.plan(new.from, new.to, new.grand, new.word, new.glow, new.limit, math.random, new.style, { was = new.was, stays = new.stays })
 		addCues(new)
 		begin()
 		return plan

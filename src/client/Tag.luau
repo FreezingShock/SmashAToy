@@ -78,6 +78,9 @@ end
 -- Custom labels: one for a character's job, each with its own theme above (skill make-label)
 local JOBS: { [string]: { text: string, color: string, icon: string } } = {
 	parts_buyer = { text = "Parts buyer", color = "FFC21E", icon = "coin" },
+	scrap_dealer = { text = "Scrap dealer", color = "FF9A2E", icon = "scrap" },
+	tool_shop = { text = "Tool shop", color = "FF5A4A", icon = "hammer" },
+	bag_shop = { text = "Bag shop", color = "3CC8F0", icon = "bag" },
 }
 
 function Tag.job(id: string): Spec
@@ -194,6 +197,22 @@ local THEMES: { [string]: Theme_ } = {
 		{ rows = { ".XXX.", "XXXXX", ".XXX." }, at = { 0.5 }, color = "FFB81E" },
 		{ rows = { ".....", "..X..", "....." }, at = { 0.5 }, color = "FFF2A8" },
 		{ rows = STAR, at = { 0.3, 0.97 }, color = "FFFFFF", top = true } } },
+	-- scrap: rusty iron with bolts and offcuts
+	job_scrap_dealer = { colors = { "6E3410", "C8641E", "F09038", "C8641E", "6E3410" }, across = true, stamps = {
+		{ rows = { ".XXX.", "XXXXX", "XXXXX", ".XXX." }, at = { 0.14, 0.86 }, color = "B8C0CC" },
+		{ rows = { ".....", "..X..", "..X..", "....." }, at = { 0.14, 0.86 }, color = "4A5260" },
+		{ rows = { "XXXX.", ".XXXX" }, at = { 0.5 }, color = "8A94A4" },
+		{ rows = BEAD, at = { 0.32, 0.68 }, color = "FFD080", top = true } } },
+	-- tools: red paint over a row of hammer heads
+	job_tool_shop = { colors = { "8C1424", "D83040", "FF6A50", "D83040", "8C1424" }, across = true, stamps = {
+		{ rows = { "XXXXX", "XXXXX", "..X..", "..X.." }, at = { 0.14, 0.5, 0.86 }, color = "C8D0DC" },
+		{ rows = { ".....", ".....", "..X..", "..X.." }, at = { 0.14, 0.5, 0.86 }, color = "B07840" },
+		{ rows = STAR, at = { 0.32, 0.97 }, color = "FFE070", top = true } } },
+	-- bags: bright canvas with little packs hanging off it
+	job_bag_shop = { colors = { "0C5C8C", "1C9CD0", "5CE0F8", "1C9CD0", "0C5C8C" }, across = true, stamps = {
+		{ rows = { ".X.X.", "XXXXX", "XXXXX", "XXXXX" }, at = { 0.14, 0.5, 0.86 }, color = "FF8CC8" },
+		{ rows = { ".....", ".....", ".XXX.", "....." }, at = { 0.14, 0.5, 0.86 }, color = "FFFFFF" },
+		{ rows = STAR, at = { 0.32, 0.97 }, color = "FFFFFF", top = true } } },
 	size_tiny = ruler({ "70F0C8", "28A882" }, { 0.08, 0.18, 0.29, 0.39, 0.5, 0.61, 0.71, 0.82, 0.92 }, 1),
 	size_small = ruler({ "A8D4FF", "5A8CD0" }, { 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 }, 1),
 	size_large = ruler({ "FFD678", "CC9428" }, { 0.12, 0.31, 0.5, 0.69, 0.88 }, 2),
