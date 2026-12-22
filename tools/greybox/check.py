@@ -27,5 +27,19 @@ for n, (a, p, ka) in enumerate(things):
         elif gap < 6:
             both_machines = {ka, kb} <= {"machine", "claw"}
             print(f"{'bay spacing' if both_machines else 'TIGHT'}: {a} / {b} gap {gap:g}")
+# center hall: inside the hall, off the belts and the spawn pad, no overlaps
+H = L["hall"]
+hall = [(i["label"], box(i)) for i in L["hallItems"]]
+keep_clear = [("Belt", (b["x0"], b["x1"], b["z"] - b["width"] / 2, b["z"] + b["width"] / 2)) for b in L["belts"]]
+a = L["atrium"]["spawnSize"] / 2
+keep_clear.append(("Spawn pad", (-a, a, -a, a)))
+def hits(p, q):
+    return min(p[1], q[1]) > max(p[0], q[0]) and min(p[3], q[3]) > max(p[2], q[2])
+for n, (name, p) in enumerate(hall):
+    if p[0] < H["minX"] or p[1] > H["maxX"] or max(-p[2], p[3]) > H["concourseHalfWidth"]:
+        print("OUTSIDE HALL", name, p); bad += 1
+    for other, q in hall[n + 1:] + keep_clear:
+        if hits(p, q):
+            print("OVERLAP", name, other); bad += 1
 print("errors:", bad)
 raise SystemExit(1 if bad else 0)

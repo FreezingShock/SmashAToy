@@ -1,16 +1,16 @@
 {
-  "note": "Arcade hall greybox layout. Studs, Y up, origin in the spawn atrium, concourse along X. Item x/z are room-local (door on +Z). yaw is degrees about Y; an item's front faces +Z at yaw 0. w is width, d is depth, h is height.",
-  "hall": { "minX": -112, "maxX": 112, "concourseHalfWidth": 20 },
+  "note": "Arcade hall greybox layout. hallItems and belts use world x/z; belt dir is +1 toward +X. Studs, Y up, origin in the spawn atrium, concourse along X. Item x/z are room-local (door on +Z). yaw is degrees about Y; an item's front faces +Z at yaw 0. w is width, d is depth, h is height.",
+  "hall": { "minX": -136, "maxX": 136, "concourseHalfWidth": 52 },
   "wall": { "height": 24, "thickness": 1 },
   "door": { "width": 16, "height": 14 },
   "roomSize": 72,
   "rooms": [
-    { "n": 1, "x": -76, "z": -56, "yaw": 0, "color": "red" },
-    { "n": 2, "x": 0, "z": -56, "yaw": 0, "color": "blue" },
-    { "n": 3, "x": 76, "z": -56, "yaw": 0, "color": "gold" },
-    { "n": 4, "x": -76, "z": 56, "yaw": 180, "color": "green" },
-    { "n": 5, "x": 0, "z": 56, "yaw": 180, "color": "light-purple" },
-    { "n": 6, "x": 76, "z": 56, "yaw": 180, "color": "aqua" }
+    { "n": 1, "x": -76, "z": -88, "yaw": 0, "color": "red" },
+    { "n": 2, "x": 0, "z": -88, "yaw": 0, "color": "blue" },
+    { "n": 3, "x": 76, "z": -88, "yaw": 0, "color": "gold" },
+    { "n": 4, "x": -76, "z": 88, "yaw": 180, "color": "green" },
+    { "n": 5, "x": 0, "z": 88, "yaw": 180, "color": "light-purple" },
+    { "n": 6, "x": 76, "z": 88, "yaw": 180, "color": "aqua" }
   ],
   "items": [
     { "id": "common", "label": "Common", "kind": "machine", "rarity": "white", "x": -21, "z": -32, "w": 12, "d": 8, "h": 18, "yaw": 0 },
@@ -24,6 +24,31 @@
     { "id": "sell", "label": "Sell", "kind": "counter", "x": 22, "z": 26, "w": 10, "d": 4, "h": 4, "yaw": 180 },
     { "id": "upgrades", "label": "Upgrades", "kind": "board", "x": -17, "z": 32, "w": 10, "d": 1, "h": 9, "yaw": 180 },
     { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 34.5, "z": 0, "w": 48, "d": 2, "h": 12, "yaw": 270 }
+  ],
+  "hallItems": [
+    {"id": "hall-event", "label": "Event", "kind": "machine", "rarity": "yellow", "x": -30, "z": 5, "w": 12, "d": 8, "h": 18, "yaw": 0},
+    {"id": "hall-limited", "label": "Limited", "kind": "machine", "rarity": "yellow", "x": -44, "z": 5, "w": 12, "d": 8, "h": 18, "yaw": 0},
+    {"id": "hall-daily", "label": "Daily", "kind": "machine", "rarity": "yellow", "x": -30, "z": -5, "w": 12, "d": 8, "h": 18, "yaw": 180},
+    {"id": "hall-seasonal", "label": "Seasonal", "kind": "machine", "rarity": "yellow", "x": -44, "z": -5, "w": 12, "d": 8, "h": 18, "yaw": 180},
+    {"id": "hall-featured", "label": "Featured", "kind": "machine", "rarity": "yellow", "x": 30, "z": 5, "w": 12, "d": 8, "h": 18, "yaw": 0},
+    {"id": "hall-drop", "label": "Drop", "kind": "machine", "rarity": "yellow", "x": 44, "z": 5, "w": 12, "d": 8, "h": 18, "yaw": 0},
+    {"id": "hall-stack", "label": "Stack", "kind": "machine", "rarity": "yellow", "x": 30, "z": -5, "w": 12, "d": 8, "h": 18, "yaw": 180},
+    {"id": "hall-vault", "label": "Vault", "kind": "machine", "rarity": "yellow", "x": 44, "z": -5, "w": 12, "d": 8, "h": 18, "yaw": 180},
+    {"id": "shop-tools", "label": "Tool shop", "kind": "shop", "color": "red", "x": -66, "z": 7, "w": 20, "d": 12, "h": 12, "yaw": 0},
+    {"id": "shop-decor", "label": "Room decor", "kind": "shop", "color": "light-purple", "x": -66, "z": -7, "w": 20, "d": 12, "h": 12, "yaw": 180},
+    {"id": "shop-boosts", "label": "Boosts", "kind": "shop", "color": "aqua", "x": 66, "z": 7, "w": 20, "d": 12, "h": 12, "yaw": 0},
+    {"id": "shop-exchange", "label": "Toy exchange", "kind": "shop", "color": "green", "x": 66, "z": -7, "w": 20, "d": 12, "h": 12, "yaw": 180},
+    {"id": "drum", "label": "Prize drum", "kind": "drum", "x": 94, "z": 0, "w": 10, "d": 10, "h": 14, "yaw": 0},
+    {"id": "bench1", "label": "Seating", "kind": "bench", "x": -94, "z": 8, "w": 10, "d": 3, "h": 2, "yaw": 0},
+    {"id": "bench2", "label": "Seating", "kind": "bench", "x": -94, "z": -8, "w": 10, "d": 3, "h": 2, "yaw": 0},
+    {"id": "bench3", "label": "Seating", "kind": "bench", "x": -82, "z": 0, "w": 3, "d": 10, "h": 2, "yaw": 0},
+    {"id": "statue", "label": "Rare toy statue", "kind": "statue", "x": 118, "z": 0, "w": 8, "d": 8, "h": 11, "yaw": 0}
+  ],
+  "belts": [
+    {"z": -30, "x0": -112, "x1": -8, "width": 8, "dir": 1, "speed": 10},
+    {"z": -30, "x0": 8, "x1": 112, "width": 8, "dir": 1, "speed": 10},
+    {"z": 30, "x0": -112, "x1": -8, "width": 8, "dir": -1, "speed": 10},
+    {"z": 30, "x0": 8, "x1": 112, "width": 8, "dir": -1, "speed": 10}
   ],
   "smashBay": { "x": 9, "z": -4, "size": 36, "padSize": 14, "padTop": 1.2, "fenceW": 27, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
   "firstSpawn": { "x": -18, "z": 23, "face": "claw" },
