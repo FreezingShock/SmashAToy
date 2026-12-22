@@ -55,7 +55,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Buy buttons while a worker earns | shop | Presses never lost |
 | The collection book, settings | ui | Layout on a computer and a phone |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
-| New walls, floors and neon | map | Brightness in the hall and a room, brick and tile scale, flicker where layers overlap, the neon wave, frame rate on a phone, Lighting.Technology |
+| Walls, floors and neon, second pass | map | Walk-in shops inside and behind, corner columns, ceiling coffers and girders; frame rate on a real phone |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
 | Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
