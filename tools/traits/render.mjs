@@ -9,7 +9,7 @@ const [json, out] = process.argv.slice(2);
 const here = path.dirname(new URL(import.meta.url).pathname);
 const js = await build({ entryPoints: [path.join(here, 'preview.js')], bundle: true, write: false, format: 'iife', nodePaths: [path.resolve('node_modules')] });
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1800, height: 1320 } });
+const page = await browser.newPage({ viewport: { width: 1800, height: 2200 } });
 page.on('pageerror', (e) => console.error(e.message));
 await page.setContent(`<style>body{margin:0;background:#1a1430}canvas{display:block}
 div{position:absolute;text-align:center;font-family:'Fredoka One','Baloo 2','Nunito',sans-serif;text-shadow:0 2px 4px #000}

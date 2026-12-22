@@ -75,7 +75,7 @@ Economy.Drop = {
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
-Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.02, Mythic = 0.025, Divine = 0.04 }
+Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015 }
 
 -- How hard each voxel kind is to break (the toy's "type"), beside plastic. A toy's breaking power
 -- is its rarity's health x this averaged over its voxels x trait x size (shared/Breaking).
@@ -84,18 +84,26 @@ Economy.Materials = { Plastic = 1, Trim = 1, Metal = 1.8, Rubber = 1.4, Neon = 0
 -- What a prize can roll on top of its rarity: at most one trait and one size, two separate rolls.
 -- oneIn = one toy in this many has it, value = multiplier on the toy's parts. Looks are in Traits.luau.
 Economy.Traits = {
-	poisonous = { oneIn = 60, value = 1.5, health = 1.1 },
-	zombified = { oneIn = 70, value = 1.6, health = 1.15 },
-	frozen = { oneIn = 85, value = 1.8, health = 1.2 },
-	candied = { oneIn = 100, value = 2, health = 1.2 },
-	fiery = { oneIn = 120, value = 2.3, health = 1.3 },
-	electric = { oneIn = 160, value = 2.75, health = 1.4 },
-	shadow = { oneIn = 220, value = 3.25, health = 1.5 },
-	golden = { oneIn = 300, value = 5, health = 1.6 },
-	emerald = { oneIn = 450, value = 6, health = 1.8 },
-	diamond = { oneIn = 800, value = 9, health = 2 },
-	rainbow = { oneIn = 1500, value = 13, health = 2.25 },
-	galaxy = { oneIn = 3000, value = 22, health = 2.5 },
+	wooden = { oneIn = 65, value = 1.4, health = 1.05 },
+	poisonous = { oneIn = 80, value = 1.5, health = 1.1 },
+	zombified = { oneIn = 95, value = 1.6, health = 1.15 },
+	rusty = { oneIn = 100, value = 1.7, health = 1.15 },
+	frozen = { oneIn = 115, value = 1.8, health = 1.2 },
+	candied = { oneIn = 135, value = 2, health = 1.2 },
+	fiery = { oneIn = 160, value = 2.3, health = 1.3 },
+	inked = { oneIn = 190, value = 2.5, health = 1.35 },
+	electric = { oneIn = 215, value = 2.75, health = 1.4 },
+	shadow = { oneIn = 300, value = 3.25, health = 1.5 },
+	chrome = { oneIn = 350, value = 4, health = 1.55 },
+	golden = { oneIn = 400, value = 5, health = 1.6 },
+	emerald = { oneIn = 600, value = 6, health = 1.8 },
+	ruby = { oneIn = 800, value = 7.5, health = 1.9 },
+	diamond = { oneIn = 1100, value = 9, health = 2 },
+	glitched = { oneIn = 1500, value = 11, health = 2.1 },
+	rainbow = { oneIn = 2000, value = 13, health = 2.25 },
+	aurora = { oneIn = 3000, value = 17, health = 2.4 },
+	galaxy = { oneIn = 4000, value = 22, health = 2.5 },
+	celestial = { oneIn = 8000, value = 35, health = 2.75 },
 }
 -- health = multiplier on the toy's breaking power (shared/Breaking). Only a Colossal toy takes more bag space.
 Economy.Sizes = {

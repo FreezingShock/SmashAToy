@@ -117,8 +117,10 @@ local function hold(s: Session, id: string)
 			object.Parent = backpack
 		end
 	end
-	local found = assert(backpack:FindFirstChild(tool.name), `{id} is not in the backpack`)
-	found.Parent = character
+	if not tool.bare then -- the fists are what is left in empty hands
+		local found = assert(backpack:FindFirstChild(tool.name), `{id} is not in the backpack`)
+		found.Parent = character
+	end
 	return tool
 end
 

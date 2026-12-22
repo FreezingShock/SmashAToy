@@ -15,7 +15,8 @@ local TAG = "ToyAura" -- set by Shared/Aura.luau
 local SIGN = "ToySign"
 local INTERVAL = 1 / 20
 local nextTick = 0
-local baseRate: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+-- not weak-keyed (Roblox can drop those early, and a scaled rate would be read as the base)
+local baseRate: { [ParticleEmitter]: number } = {}
 
 local colorsOf: { [string]: { Color3 } } = {}
 local function colors(trait: Traits.Trait): { Color3 }
@@ -35,6 +36,12 @@ function Auras.update()
 	nextTick = now + INTERVAL
 	for _, sign in CollectionService:GetTagged(SIGN) do
 		Tag.sign(sign :: BillboardGui)
+	end
+	for emitter, rate in baseRate do
+		if not emitter:IsDescendantOf(game) then
+			emitter.Rate = rate
+			baseRate[emitter] = nil
+		end
 	end
 	local amount = Settings.get("particles")
 	for _, anchor in CollectionService:GetTagged(TAG) do

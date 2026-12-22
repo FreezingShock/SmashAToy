@@ -100,13 +100,20 @@ for _, x in { -0.27, 0.27 } do -- a face, so it is clear which way it looks
 	made["Eye" .. x] = eye
 	joint("Face", "Head", "Eye" .. x, CF.new(x, 0.08, -0.6), CF.identity)
 end
-local tool = get(server, "ToolView").new(info)
-tool.Parent = character
-local hand = made.RightHand or made["Right Arm"]
-local gripAt = if kind == "r6" then CF.new(0, -1, 0) else CF.new(0, -0.15, 0)
-local grip = Mock.Instance.new("Weld", hand)
-grip.Name, grip.Part0, grip.Part1 = "RightGrip", hand, tool:FindFirstChild("Handle")
-grip.C0, grip.C1 = gripAt * CF.Angles(-math.pi / 2, 0, 0), tool.Grip
+local tool
+if info.bare then
+	-- nothing in the hands; GLOVES=0..5 picks the pair worn
+	get(server, "GloveView").wear(character, tonumber(process.env.GLOVES) or 1)
+	tool = character
+else
+	tool = get(server, "ToolView").new(info)
+	tool.Parent = character
+	local hand = made.RightHand or made["Right Arm"]
+	local gripAt = if kind == "r6" then CF.new(0, -1, 0) else CF.new(0, -0.15, 0)
+	local grip = Mock.Instance.new("Weld", hand)
+	grip.Name, grip.Part0, grip.Part1 = "RightGrip", hand, tool:FindFirstChild("Handle")
+	grip.C0, grip.C1 = gripAt * CF.Angles(-math.pi / 2, 0, 0), tool.Grip
+end
 
 -- the engine's part of the job: put every joined part where its joint says ----------
 local joints, offsets = {}, {}
@@ -279,9 +286,12 @@ local function comboSpot(n: number)
 	local from = CF.Angles(0, angle, 0) * V.new(start.X, 0, start.Z).Unit * Config.Attack.Ring + V.new(0, 3, 0)
 	local fx, _, fz = toyView:toVoxel(from)
 	local best, top = nil, -math.huge
-	for _, spot in Aim.candidates(grid, fx, fz, grid.gy, 14) do
+	-- punches land level with the player's chest, as in client/AutoAim
+	local level = if info.bare then select(2, toyView:toVoxel(V.new(0, 3.8, 0))) else nil
+	for _, spot in Aim.candidates(grid, fx, fz, level or grid.gy, 14) do
 		local score = Aim.score(grid, info.cut, info.shape, 20, spot, fx, fz)
 			- 20 * Aim.blocked(grid, spot, fx, fz, 1.5 / SCALE, 4.5 / SCALE)
+			- (if level then 6 * math.abs(spot.y - level) * SCALE else 0)
 		if score > top then
 			best, top = spot, score
 		end
@@ -425,6 +435,9 @@ for frame = 1, math.floor(seconds * FPS) do
 			-- where a player would point: the near side, moving about a little
 			local spots = { { 0, 3.4 }, { 0.8, 2.6 }, { -0.9, 4.2 }, { 0.3, 5.2 } }
 			local spot = if info.interval < 0.3 and id ~= "nunchucks" then { 0, 3 } else spots[(hits - 1) % #spots + 1]
+			if info.bare then
+				spot = { spots[(hits - 1) % #spots + 1][1], 3.2 } -- level with the player, as AutoAim does
+			end
 			local near = deep
 			for _, part in toyView.body:GetChildren() do
 				local p, s = part.Position, part.Size / 2
@@ -538,14 +551,11 @@ for frame = 1, math.floor(seconds * FPS) do
 			end
 		elseif d.ClassName == "BillboardGui" and d.Enabled then
 			local at = d.Adornee.Position + d.StudsOffsetWorldSpace
-			local texts = {}
-			for _, label in d:GetDescendants() do
-				if label.ClassName == "TextLabel" then
-					table.insert(texts, label.Text)
-				end
-			end
+			local space, stack, rim = d:FindFirstChild("Space"), d:FindFirstChild("Stack"), d:FindFirstChild("Rim")
+			local edge = rim:FindFirstChildOfClass("Frame").BackgroundColor3
 			table.insert(tags, { at = { round(at.X), round(at.Y), round(at.Z) }, wide = round(d.Size.X.Scale), tall = round(d.Size.Y.Scale),
-				value = texts[1], space = if d:GetChildren()[2].Visible then texts[2] else nil })
+				value = d.Coins.Number.Text, space = if space.Visible then space.Number.Text else nil, stack = if stack.Visible then stack.Number.Text else nil,
+				core = d.Core.Visible, rim = { math.round(edge.R * 255), math.round(edge.G * 255), math.round(edge.B * 255) } })
 		end
 	end
 	-- hit numbers, and the blocks round a hit

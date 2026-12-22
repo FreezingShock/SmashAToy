@@ -84,6 +84,26 @@ function Rig.solve(self, turns: Frames): (CFrame, CFrame)
 	return chest, hand
 end
 
+-- A hand part, and how far below its middle the fist is (R6 has only an arm).
+function Rig.fist(self, side: string): (BasePart?, number)
+	local character = self.root.Parent
+	local name = if side == "left" then "Left" else "Right"
+	local hand = character:FindFirstChild(name .. "Hand")
+	if hand then
+		return hand, 0
+	end
+	return character:FindFirstChild(name .. " Arm"), 0.8
+end
+
+-- where one hand ends up, seen from the root part, and how far below that its fist is
+function Rig.limb(self, turns: Frames, side: string): (CFrame, number)
+	local joints = self.joints
+	local chest = through(joints.body, turns.body) * through(joints.waist, turns.waist)
+	local hand = chest * through(joints[side], turns[side]) * through(joints[side .. "Elbow"], turns[side .. "Elbow"])
+		* through(joints[side .. "Wrist"], turns[side .. "Wrist"])
+	return hand, if joints[side .. "Elbow"] then 0 else 0.8
+end
+
 -- bends the left arm so its hand meets `target`, a point seen from the root part
 function Rig.reach(self, turns: Frames, chest: CFrame, target: Vector3)
 	local shoulder = self.joints.left

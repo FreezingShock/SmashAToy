@@ -188,6 +188,19 @@ Effects.List = {
 		layer(STARS, { n = 8, tint = "white" }),
 	},
 	-- where the close-up weapons meet the toy
+	punch = { -- fists
+		layer(FLASH, { size = { 0.8, 2.4, 0.6 }, tint = { 255, 236, 200 } }),
+		layer(RING, { size = { 0.3, 3.4, 4.2 }, life = { 0.2, 0.2 }, tint = { 255, 236, 200 } }),
+		layer(STARS, { n = 3, tint = { 255, 225, 90 }, speed = { 8, 16 }, life = { 0.2, 0.35 } }),
+		layer(CUBES, { n = 4, size = { 0.35, 0.3, 0.1 }, speed = { 8, 16 }, tint = "white" }),
+	},
+	slam = { -- the fists' finisher
+		layer(FLASH, { size = { 2.5, 6, 2 }, tint = { 255, 220, 120 } }),
+		layer(RING, { size = { 1, 9, 12 }, life = { 0.35, 0.35 }, tint = { 255, 200, 90 } }),
+		layer(RING, { flat = true, size = { 0.8, 11, 14 }, life = { 0.45, 0.45 }, delay = 0.05, tint = "white" }),
+		layer(STARS, { n = 10, tint = { 255, 225, 90 }, speed = { 14, 28 } }),
+		layer(PUFF, { n = 9, size = { 0.8, 2.4, 3 }, speed = { 8, 16 } }),
+	},
 	pound = { -- hammer
 		layer(FLASH, { size = { 1.5, 4, 1 }, tint = { 255, 214, 90 } }),
 		layer(RING, { size = { 0.6, 6, 7.5 }, life = { 0.3, 0.3 }, tint = { 255, 214, 90 } }),

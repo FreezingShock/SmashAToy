@@ -6,10 +6,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Fonts = require(Shared.Fonts)
 local GearInfo = require(Shared.GearInfo)
 local Layout = require(Shared.MapLayout)
 local Tiers = require(Shared.Tiers)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 
 local GearStands = {}
 
@@ -155,23 +157,26 @@ local function plateText(id: string, level: number): string
 	return `{string.upper(GearInfo.name(id, level))}  {if level >= most then "MAX" else `LV {level}`}`
 end
 
+-- Stands last as long as the server. Not weak: Roblox drops an Instance from a weak table once no
+-- script holds it, even while it stands in the world.
+local plates: { [Instance]: PixelSign.Sign } = {}
+
 local function setLevel(stand: Instance, level: number)
 	if stand:GetAttribute("Level") == level then
 		return
 	end
 	local id = stand:GetAttribute("Id") :: string
-	local label = (stand :: any).Plate.SurfaceGui.TextLabel :: TextLabel
-	label.Text = plateText(id, level)
-	label.TextColor3 = Color3.fromRGB(table.unpack(Tiers.get(GearInfo.tier(id, level)).glow))
+	local glow = Color3.fromRGB(table.unpack(Tiers.get(GearInfo.tier(id, level)).glow))
+	plates[stand].write(plateText(id, level))
+	plates[stand].tint(glow)
 	stand:SetAttribute("Level", level) -- last: clients look when it changes
 end
 
 local function newStand(parent: Instance, id: string, frame: CFrame, x: number, spec: Spec): { one: ProximityPrompt, all: ProximityPrompt }
 	local stand = Build.model(parent, "Gear_" .. id)
 	stand.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local plate = Build.part(stand, { Name = "Plate", Size = v(4.6, 0.8, 0.16), CFrame = frame * CFrame.new(x, 1.45, spec.d / 2 + 0.12),
-		Color = DARK, CanCollide = false, CastShadow = false })
-	Build.label(plate, "", Color3.new(1, 1, 1))
+	plates[stand] = PixelSign.new(stand, { name = "Plate", at = frame * CFrame.new(x, 1.45, spec.d / 2 + 0.12), size = v(4.6, 0.9, 0.16), title = "", rim = DARK,
+		font = Fonts.name, step = 0.1, small = true })
 	local point = Build.part(stand, { Name = "PromptPoint", Size = Vector3.one, CFrame = frame * CFrame.new(x, TOP + 1, spec.d / 2),
 		Transparency = 1, CanCollide = false, CanQuery = false })
 	-- two rows of one card (docs/reference/prompts.md); the owner's client writes the prices on them

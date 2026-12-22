@@ -1,5 +1,6 @@
 -- The gear upgrades standing in an Arcade: they look like the menu's, are bought there one level or
 -- all at once, and the menu and the Arcade always show the same level.
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -204,6 +205,16 @@ game.players.PlayerRemoving:Fire(player)
 Mock.step(1)
 for _, id in Economy.GearOrder do
 	check(stand(id):GetAttribute("Level") == 0, id .. " goes back when its owner leaves")
+end
+
+-- Roblox drops an Instance from a weak table while it still stands in the world, and the plates went
+-- with it. The mock keeps it, so look for the pattern itself: no server code may key one by Instance.
+for _, name in fs.readDir(Arcade.root .. "/src/server") do
+	if string.find(name, "%.luau$") then
+		for line in string.gmatch(fs.readFile(Arcade.root .. "/src/server/" .. name), "[^\n]+") do
+			check(not (string.find(line, "__mode", 1, true) and string.find(line, "%[Instance%]")), name .. " keys a weak table by Instance: " .. line)
+		end
+	end
 end
 
 Arcade.done("gear stand")

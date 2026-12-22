@@ -15,6 +15,7 @@ description: Add or change a smashing tool or weapon. Use when the task mentions
 ## Lessons
 
 - Tools change break speed only, never what parts sell for.
+- A weapon with no Tool instance (Fists) needs `client/AutoAim`, `Attack`, the server's `holds` and the test suites to treat empty hands as it.
 - Eight tools first felt like one hit with different numbers: draw one hit of each side by side.
 
 ## Improve this skill

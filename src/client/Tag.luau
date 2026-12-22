@@ -161,6 +161,35 @@ local THEMES: { [string]: Theme_ } = {
 		{ rows = STAR, at = { 0.04, 0.6 }, color = "FFFFFF", top = true },
 		{ rows = STAR, at = { 0.3, 0.92 }, color = "8CE8FF" },
 		{ rows = { "XX", "XX" }, at = { 0.18, 0.52, 0.74 }, color = "FF9CE8" } } },
+	trait_wooden = { colors = { "D89A58", "8A5228" }, stamps = {
+		{ rows = { "XXXXXX", ".XX..." }, at = { 0.2, 0.66 }, color = "6A3C1C" },
+		{ rows = { ".XX", "XXX", "XX." }, at = { 0.42, 0.93 }, color = "8CE048", top = true } } },
+	trait_rusty = { colors = { "E8803C", "7A3418" }, stamps = {
+		{ rows = { "XX", "XX" }, at = { 0.05, 0.95 }, color = "C8D0DC", top = true },
+		{ rows = { "XXXXX", ".XXX.", "..X.." }, at = { 0.24, 0.7 }, color = "5A2412" },
+		{ rows = BEAD, at = { 0.48 }, color = "7CC8B4" } } },
+	trait_inked = { colors = { "F4F2E8", "A8A8B4" }, stamps = {
+		{ rows = { "XXXXX", ".XXX.", "..X..", "..X.." }, at = { 0.2, 0.68 }, color = "2A2A38" },
+		{ rows = { "XXX", ".X." }, at = { 0.44, 0.9 }, color = "2A2A38" } } },
+	trait_chrome = { colors = { "7C88A4", "E8F0FF", "98A6C4", "F8FCFF", "7C88A4" }, across = true, stamps = {
+		{ rows = { "XXXXXXXX" }, at = { 0.5 }, color = "C8D6F0" },
+		{ rows = STAR, at = { 0.06, 0.8 }, color = "FFFFFF", top = true } } },
+	trait_ruby = { colors = { "FF4A74", "98082E" }, stamps = {
+		{ rows = { ".XXX.", "XXXXX", ".XXX.", "..X.." }, at = { 0.22, 0.78 }, color = "FF7A9C" },
+		{ rows = STAR, at = { 0.5 }, color = "FFD0DC" } } },
+	trait_glitched = { colors = { "FF2896", "3A2278", "14C8E0", "3A2278", "FF2896" }, across = true, stamps = {
+		{ rows = { "XXXXXX", "..XXXX" }, at = { 0.12, 0.7 }, color = "14ECFF", top = true },
+		{ rows = { "XXXX", "XX.." }, at = { 0.32, 0.9 }, color = "82FF46" },
+		{ rows = { "XX" }, at = { 0.54 }, color = "FF4AA8" } } },
+	trait_aurora = { colors = { "0C3C70", "18C890", "5AF0B0", "3080E8", "7A38C8" }, across = true, stamps = {
+		{ rows = { "X", "X", "X" }, at = { 0.12, 0.2, 0.28 }, color = "7CFFC4", top = true },
+		{ rows = { "X", "X" }, at = { 0.62, 0.7, 0.78 }, color = "B07CFF", top = true },
+		{ rows = STAR, at = { 0.46, 0.95 }, color = "E8FFF4" } } },
+	trait_celestial = { colors = { "D89A20", "FFF4D0", "FFFFFF", "FFF4D0", "D89A20" }, across = true, stamps = {
+		{ rows = { ".XXXXX.", "X.....X" }, at = { 0.5 }, color = "FFD040", top = true },
+		{ rows = { "XX...", "XXXX.", ".XXXX" }, at = { 0.03 }, color = "FFFFFF", top = true },
+		{ rows = { "...XX", ".XXXX", "XXXX." }, at = { 0.97 }, color = "FFFFFF", top = true },
+		{ rows = STAR, at = { 0.24, 0.76 }, color = "FFE070" } } },
 	-- a buyer's plate: banded gold with coins stacked along the edges
 	job_parts_buyer = { colors = { "A85E00", "F2A900", "FFDA55", "F2A900", "A85E00" }, across = true, stamps = {
 		{ rows = { ".XXX.", "XXXXX", "XXXXX", ".XXX." }, at = { 0.14, 0.86 }, color = "FFD93A" },
