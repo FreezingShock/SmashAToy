@@ -32,6 +32,11 @@
 | `src/server/Vendor/ProfileStore.luau` | Third-party save library, unmodified ([ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), Apache-2.0, fetched 2026-12-22): session lock, autosave, shutdown write |
 | `src/server/Build.luau` | Part helper |
 | `src/client/Map.luau` | Moving arrows on the hall belts |
+| `src/server/Npcs.luau` | Places the characters, runs conversations and the hall parts cart |
+| `src/shared/Cast.luau` | Every character and the avatar builder, workers included |
+| `src/shared/Dialogue.luau` | Every conversation as data |
+| `src/client/Talk.luau` | Dialogue box, 1/2/3 keys, camera |
+| `src/client/Actors.luau` | Character animation from the `CastAct` attribute |
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |

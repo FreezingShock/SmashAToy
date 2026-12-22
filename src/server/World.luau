@@ -248,12 +248,6 @@ local function buildCounter(model: Model, origin: CFrame, accent: Color3): Proxi
 	end
 	part("Counter", Vector3.new(10, 3.4, 4), Vector3.new(0, 1.7, 0), WOOD, { Material = Enum.Material.WoodPlanks })
 	part("CounterTop", Vector3.new(10.6, 0.4, 4.6), Vector3.new(0, 3.6, 0), DARK)
-	part("BuyerBody", Vector3.new(2.6, 3, 1.4), Vector3.new(0, 4.4, -3.4), Color3.fromRGB(70, 150, 110))
-	part("BuyerHead", Vector3.new(1.8, 1.8, 1.8), Vector3.new(0, 6.8, -3.4), Color3.fromRGB(245, 205, 160))
-	part("BuyerCap", Vector3.new(2.1, 0.5, 2.1), Vector3.new(0, 7.9, -3.4), accent)
-	for _, sx in { -0.4, 0.4 } do
-		part("Eye", Vector3.new(0.25, 0.25, 0.1), Vector3.new(sx, 7, -2.5), DARK)
-	end
 	for _, sx in { -4.5, 4.5 } do
 		part("Post", Vector3.new(0.4, 11, 0.4), Vector3.new(sx, 5.5, -4), DARK)
 	end
