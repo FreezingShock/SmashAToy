@@ -4,22 +4,17 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor gear_stands conveyor rise sell_stand sunlight`.
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map collection decor conveyor rise sell_stand sunlight`.
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor conveyor queue_line rise sell_stand sunlight`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map collection decor gear_stands conveyor queue_line rise sell_stand sunlight`.
 
 ## Rooms
 
 - One server, 6 rooms, 3 a side, every one 96×96. Bigger rooms are switched off (Nate, "for now"): `Economy.RoomExpansions.open = true` brings them back. Keep the code, JSON `roomLevels` and saved `data.expansion`. Read a size through `Rules.roomLevel`, never the save.
 - Each lot is reserved at full size. The door wall never moves; items marked `"wall"` or `"front-right"` in the JSON move with their wall.
 - Ask `World.itemCFrame(plot, id)` where something is now. Never cache it.
-- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open to walk along (Nate).
-- The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
-- One claw machine per room, upgraded at the sign.
 - Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
 
 ## Entrances
@@ -59,7 +54,6 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 - Turn cameras: `Map.face`.
 - Keep folder names unique: tests find them by name.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
-- Animate each part from its true place.
 - Keep the mock from walking the whole map each frame.
 - Animate each part from its true place, not `PivotTo` nudges.
 - A swinging model needs a `PrimaryPart` at its hinge.
@@ -80,8 +74,6 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 | `src/client/Collection.luau` | Their toys and prompts |
 | `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/Doors.luau` | What the rooms' and shops' prompts open |
-| `src/server/Room.luau` | A room as it changes |
-| `src/server/Doors.luau` | What prompts open |
 | `src/server/HallShow.luau` | Statue and leaderboard |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |

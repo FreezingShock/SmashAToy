@@ -62,6 +62,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| The claw takes a won toy to its place | claw | Win with an empty pad, then with a toy on it, then the same common toy again. Full version for a first win or Epic and up, about a second for repeats. Look for: the wall covers the whole screen (phone too), the claw holds the toy as it leaves the hatch, the view is on the toy or back at the machine at the end, a click skips, nothing stays hidden |
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
 | Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
