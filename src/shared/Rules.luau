@@ -1,6 +1,8 @@
 --!strict
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
+local Settings = require(script.Parent.Settings)
+
 local Rules = {}
 
 -- Bump this and add a step to MIGRATIONS whenever the meaning or shape of a saved field changes.
@@ -31,6 +33,7 @@ export type Data = {
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
+	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 }
 
 function Rules.newData(): Data
@@ -51,6 +54,7 @@ function Rules.newData(): Data
 		shelved = {},
 		seen = {},
 		claimed = {},
+		settings = {},
 	}
 end
 
@@ -156,6 +160,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	end
 	data.starter = saved.starter == true
 	data.expansion = math.clamp(whole(saved.expansion, 0), 0, #economy.RoomExpansions.cost)
+	data.settings = Settings.sanitize(saved.settings)
 	return data
 end
 
