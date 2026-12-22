@@ -1,4 +1,4 @@
--- The two big windows: the shop (tools and upgrades) and the prize shelves.
+-- The big windows: the shop (tools and upgrades), the prize shelves and the settings.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -7,6 +7,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Icons = require(script.Parent.Icons)
+local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local TraitOdds = require(script.Parent.TraitOdds)
 local Ui = require(script.Parent.Ui)
@@ -36,6 +37,7 @@ export type Actions = {
 	held: () -> string,
 	play: (number) -> (),
 	close: () -> (),
+	menu: () -> (), -- the title screen
 	open: (string) -> (), -- switch to "shop" or "machine"
 }
 
@@ -69,7 +71,7 @@ function Panels.affordable(state: any): number
 	return count
 end
 
-local function frame(parent: Instance, compact: boolean, rim: Color3, title: string): (Frame, Frame)
+local function frame(parent: Instance, compact: boolean, rim: Color3, title: string, signWidth: number?): (Frame, Frame)
 	local window = Ui.window({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -81,7 +83,7 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 	local pad = if compact then 16 else 28
 	local header = Ui.clear({ Name = "Header", Position = UDim2.fromOffset(pad, if compact then 12 else 22),
 		Size = UDim2.new(1, -pad * 2, 0, if compact then 44 else 60), Parent = window })
-	local sign = Ui.text({ Size = UDim2.new(0, if compact then 130 else 230, 1, 0), FontFace = Theme.Fonts.sign,
+	local sign = Ui.text({ Size = UDim2.new(0, signWidth or (if compact then 130 else 230), 1, 0), FontFace = Theme.Fonts.sign,
 		TextSize = if compact then 34 else 58, Text = title, TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
 	Theme.neon(sign, rim)
@@ -383,6 +385,64 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 	end
 
 	return { name = "machine", root = window, draw = draw }
+end
+
+-- settings ----------------------------------------------------------------------
+
+function Panels.settings(parent: Instance, compact: boolean, actions: Actions): Panel
+	local violet = Theme.Faces.violet[1]
+	local window, header = frame(parent, compact, violet, "SETTINGS", if compact then 200 else 350)
+	local close = if compact then 44 else 58
+	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
+		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
+	Ui.button({ parent = header, face = "violet", text = "TITLE SCREEN", glow = false,
+		size = UDim2.fromOffset(if compact then 150 else 220, if compact then 40 else 54), anchor = Vector2.new(1, 0),
+		position = UDim2.new(1, -close - 18, 0, 2), textSize = if compact then 17 else 26 }, actions.menu)
+
+	local pad = if compact then 16 else 28
+	local top = if compact then 66 else 100
+	local list = scroller({ Position = UDim2.fromOffset(pad - 8, top - 8),
+		Size = UDim2.new(1, -pad * 2 + 16, 1, -top - pad + 16), Parent = window })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = list })
+
+	local width, height, gap = if compact then 64 else 92, if compact then 40 else 46, if compact then 6 else 10
+	local buttons: { [string]: { [number]: Ui.Button } } = {}
+	local function draw()
+		for _, setting in Settings.List do
+			for value, button in buttons[setting.id] do
+				button.setFace(if Settings.get(setting.id) == value then "lime" else "grey")
+			end
+		end
+	end
+
+	for i, setting in Settings.List do
+		local row = Ui.box({ Name = "Setting_" .. setting.id, Size = UDim2.new(1, -4, 0, height + 14),
+			LayoutOrder = i, Parent = list }, 14)
+		-- room on the right for this setting's buttons
+		local used = #setting.choices * (width + gap)
+		Ui.text({ Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -used - 24, 0, if compact then 22 else 28),
+			TextSize = if compact then 16 else 24, TextColor3 = C.cream, Text = setting.name,
+			TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Parent = row })
+		Ui.text({ Position = UDim2.fromOffset(14, if compact then 29 else 34), Size = UDim2.new(1, -used - 24, 0, if compact then 18 else 22),
+			FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 16, TextColor3 = C.soft, Text = setting.about,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
+			Parent = row })
+		buttons[setting.id] = {}
+		for j, choice in setting.choices do
+			local button = Ui.button({ parent = row, face = "grey", text = choice.label, glow = false,
+				size = UDim2.fromOffset(width, height), anchor = Vector2.new(0, 0.5),
+				position = UDim2.new(1, -used + (j - 1) * (width + gap) - 4, 0.5, 0),
+				textSize = if compact then 17 else 22 }, function()
+				Settings.set(setting.id, choice.value)
+				draw()
+			end)
+			button.root.Name = `Choice_{setting.id}_{choice.label}`
+			buttons[setting.id][choice.value] = button
+		end
+	end
+
+	return { name = "settings", root = window, draw = draw }
 end
 
 -- the window pieces other screens are built from
