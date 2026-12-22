@@ -16,7 +16,7 @@ function GlowLooks.of(color: Color3): { Color3 }
 	end
 	local h, s, v = color:ToHSV()
 	local gray = s < 0.12
-	local deep = Color3.fromHSV(h, if gray then s else math.min(1, s * 1.15), v * 0.38)
+	local deep = Color3.fromHSV(h, if gray then s else math.min(1, s * 1.15), v * (if gray then 0.55 else 0.38)) -- a dark gray is lost against the hall
 	local plain = Color3.fromHSV(h, if gray then s else math.min(1, s * 1.1), v)
 	local light = color:Lerp(Color3.new(1, 1, 1), if gray then 0.6 else 0.35)
 	local out = { deep, deep, plain, light, light, plain }

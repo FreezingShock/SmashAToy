@@ -248,7 +248,8 @@ shoot("live-bought", function(root, compact)
 end)
 state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
-shop("live-cart", nil, { "Cart_boom_box", "Cart_double_coins", "Cart_boost_power", "Cart_coins_3", "CartButton" })
+shop("live-cart", nil, { "Cart_boom_box", "PageCart", "PageBack", "Cart_double_coins", "PageCart", "PageBack", "Cart_boost_power", "PageCart", "PageBack",
+	"Cart_coins_3", "PageCart", "PageBack", "CartButton" })
 state.store.member, state.store.passes, state.store.purchases = true, { vip = true, titan_arms = true }, { first_warmup = 1, coins_1 = 1 }
 shop("mine", nil)
 shop("mine-passes", "passes")
@@ -431,15 +432,29 @@ do
 	Hud.toast("Sell your parts at the counter.", "warn", { kind = "bagFull", bag = 3 })
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
-	-- a boost's details
-	for _, d in gui:GetDescendants() do
-		if d.Name == "Boost_power" then
-			d.MouseEnter:Fire()
-			Mock.step(0.3)
-			screens.boosts = write.gui(gui:FindFirstChild("Root"))
-			d.MouseLeave:Fire()
+	-- the tooltip of one thing, `at` being where it is drawn: x, y, width, height
+	local function tip(shot: string, name: string, at: { number }, inside: string?)
+		for _, d in gui:GetDescendants() do
+			if d.Name == name and d:IsA("GuiObject") and (not inside or d.Parent.Name == inside) then
+				local props, Vector2 = rawget(d, "_props"), require("@lune/roblox").Vector2
+				props.AbsolutePosition, props.AbsoluteSize = Vector2.new(at[1], at[2]), Vector2.new(at[3], at[4])
+				d.MouseEnter:Fire()
+				Mock.step(1.2)
+				screens[shot] = write.gui(gui:FindFirstChild("Root"))
+				d.MouseLeave:Fire()
+				Mock.step(0.6)
+				return
+			end
 		end
+		error("nothing on the play screen is called " .. name)
 	end
+	Mock.step(4)
+	tip("tip-menu", "Side_book", { 118, 315, 92, 92 })
+	tip("tip-coins", "Coins", { 1032, 16, 230, 60 })
+	tip("tip-core", "CoreLegendary", { 1100, 151, 91, 26 })
+	tip("tip-boost", "Boost_power", { 1142, 230, 56, 72 })
+	tip("tip-weapon", "Slot_saw", { 570, 636, 66, 66 })
+	tip("tip-toy", "Ticket", { 330, 14, 625, 96 }, "ToyHealth")
 	-- the guide card with its drawer open
 	local function openGuide(name: string)
 		for _, d in gui:GetDescendants() do
@@ -518,6 +533,7 @@ do
 	Hud.meter(0.62)
 	Mock.step(1)
 	screens["hud-busy-phone"] = write.gui(gui:FindFirstChild("Root"))
+	tip("tip-core-phone", "CoreLegendary", { 706, 128, 70, 20 })
 	for _, view in { { "hud-busy", 1280, 720, false }, { "hud-tablet", 1024, 768, true } } do
 		rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = view[4]
 		-- the HUD is rebuilt going between phone and not, so go through a phone each time

@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>Weapons</title><style>@font-face{font-family:Teko;font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}*{margin:0}body{background:#0b0718;overflow:hidden}</style>
+<!doctype html><meta charset="utf-8"><title>Weapons</title><style>@font-face{font-family:Teko;font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}@font-face{font-family:Bangers;src:url(/m/@fontsource/bangers/files/bangers-latin-400-normal.woff2)}*{margin:0}body{background:#0b0718;overflow:hidden}</style>
 <script type="module">
 import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
@@ -44,7 +44,7 @@ function build(parts) {
 }
 const image = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.src = src })
 const [icons1, icons2] = await Promise.all([image('/i/icons_1.png'), image('/i/icons_2.png')])
-await document.fonts.load('60px Teko').catch(() => {})
+await Promise.all([document.fonts.load('60px Teko'), document.fonts.load('60px Bangers')]).catch(() => {})
 // a price tag: the coin and value, and the bag and space when it is close
 function tag({ at, wide, tall, value, space }) {
   const c = document.createElement('canvas'); c.width = 250; c.height = 135; const g = c.getContext('2d')
@@ -65,13 +65,32 @@ function picture([name, x, y, z, size, clear, r, g, bl, glows, way, turn, vx, vy
   if (way === 1) { a.copy(s.position).project(camera); b.set(x + vx * .02, y + vy * .02, z + vz * .02).project(camera); s.material.rotation = Math.atan2(b.y - a.y, (b.x - a.x) * W / H) } else if (!way) s.material.rotation = turn
   return s
 }
+// the numbers of a hit are drawn over everything, in screen pixels (the game's screen is taken as 720 high)
+const paper = document.createElement('canvas'); paper.width = W; paper.height = H; const ink = paper.getContext('2d')
+const css = c => `rgb(${c})`
+function numbers(list) {
+  ink.globalAlpha = 1; ink.drawImage(renderer.domElement, 0, 0)
+  for (const n of list) {
+    a.set(...n.at).project(camera); if (a.z > 1) continue
+    const k = H / 720, coin = n.tall * .56
+    ink.save(); ink.translate((a.x + 1) / 2 * W, (1 - a.y) / 2 * H + n.up * k); ink.rotate(n.lean * Math.PI / 180); ink.scale(n.scale * k, n.scale * k)
+    ink.globalAlpha = 1 - n.clear; ink.textAlign = 'center'; ink.textBaseline = 'middle'; ink.lineJoin = 'round'; ink.strokeStyle = '#17102e'
+    const line = (text, x, y, size, font, fill) => { ink.font = `${size}px ${font}`; ink.lineWidth = size * .28; ink.strokeText(text, x, y); ink.fillStyle = fill; ink.fillText(text, x, y) }
+    const fade = ink.createLinearGradient(0, -n.tall / 2, 0, n.tall / 2); fade.addColorStop(0, css(n.top)); fade.addColorStop(1, css(n.bottom))
+    line(n.text, 0, 0, n.tall, 'Bangers', fade)
+    if (n.extra) line(n.extra, 0, -n.tall * .72, coin, 'Bangers', css(n.blue))
+    if (n.coins) { const wide = n.coins.length * coin * .46, left = (coin - wide) / 2; ink.drawImage(icons1, 0, 0, 204, 204, left - coin, n.tall * .76 - coin / 2, coin, coin); ink.textAlign = 'left'; line(n.coins, left + 4, n.tall * .76 + coin * .08, coin * 1.4, 'Teko', css(n.gold)) }
+    ink.restore()
+  }
+  return paper.toDataURL('image/jpeg', .92)
+}
 const lamp = new THREE.PointLight('#fff', 0, 40, 1.4); scene.add(lamp); let shown = null
-window.draw = ({ parts, cam, sprites, lamp: lit, tags }) => {
+window.draw = ({ parts, cam, sprites, lamp: lit, tags, numbers: hits }) => {
   camera.fov = cam.fov || 40; camera.position.set(...cam.at); camera.up.set(...(cam.up || [0, 1, 0])); camera.lookAt(...cam.look); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
   if (shown) { scene.remove(shown); shown.children.forEach(m => { if (m.renderOrder === 10) m.material.map.dispose(); m.material.dispose(); m.dispose?.() }) }
   shown = build(parts); if (sprites?.length) sprites.forEach(p => shown.add(picture(p))); if (tags?.length) tags.forEach(t => shown.add(tag(t))); scene.add(shown)
   lamp.intensity = lit ? lit.bright * 22 : 0; if (lit) { lamp.color.setRGB(...lit.color); lamp.position.set(lit.pos[0], lit.pos[1] + 3, lit.pos[2]) }
-  composer.render(); return renderer.domElement.toDataURL('image/jpeg', .92)
+  composer.render(); if (hits?.length) return numbers(hits); return renderer.domElement.toDataURL('image/jpeg', .92)
 }
 window.ready = true
 </script>

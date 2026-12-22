@@ -6,6 +6,8 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Anim = require(script.Parent.Anim)
 local HudParts = require(script.Parent.HudParts)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local Windows = require(script.Parent.Windows)
 
@@ -28,9 +30,12 @@ function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, pre
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
 	local badges: { [string]: (string?) -> () } = {}
 	for i, info in Windows.Buttons do
-		local _button, badge = Ui.sideButton({ parent = nav, face = info.face, size = size, icon = info.icon, text = info.text,
+		local button, badge = Ui.sideButton({ parent = nav, face = info.face, size = size, icon = info.icon, text = info.text,
 			order = i }, function()
 			press(info.opens)
+		end)
+		Tooltip.attach(button.root, function()
+			return Tips.menu(info)
 		end)
 		if info.opens then
 			badges[info.opens] = badge

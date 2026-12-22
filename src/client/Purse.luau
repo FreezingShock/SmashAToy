@@ -9,6 +9,8 @@ local Anim = require(script.Parent.Anim)
 local CoinFly = require(script.Parent.CoinFly)
 local Fx = require(script.Parent.Fx)
 local HudParts = require(script.Parent.HudParts)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 
 local Purse = {}
@@ -54,6 +56,7 @@ function Purse.make(parent: Frame, fitted: HudLayout.Layout, small: boolean, onL
 	wallet, coins = HudParts.wallet(purse, layout)
 	wallet.AnchorPoint = Vector2.new(1, 0)
 	wallet.Position = UDim2.fromScale(1, 0)
+	Tooltip.attach(wallet, Tips.coins, { side = "bottom", tap = true })
 	return purse
 end
 
