@@ -99,6 +99,9 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Redone signs and joining (#242, not merged) | map | 2026-12-22 | Four joins in a row clean; SMASH A TOY and RICHEST SMASHERS fully readable |
 | Fists and gloves, fixes (#237, not merged) | smashing | 2026-12-22 | Gloves hidden while a tool is held; LV 13 reads GOLD with its pip; punching near a loose piece leaves it, no errors |
 | Toy health bar arriving and leaving (#248, not merged) | hud | 2026-12-22 | Arrives in 0.65 s, leaves in 0.7 s; nothing stuck after quick back and forth; a hit during the entrance reads right; desktop and phone preview |
+| UPGRADES sign arrows (#244, not merged) | claw | 2026-12-22 | Arrows light upward and the top one bobs; claw machine and claw sign still move after walking away and back |
+| Price card icons (#245, not merged) | hud | 2026-12-22 | Coin and backpack keep their shape on small, full, stacked, Core and bag-full cards, desktop and phone preview |
+| Calmer outlines on piles (#249, not merged) | effects | 2026-12-22 | 97-part pile much calmer; 8 parts clearly outlined; claw goal outline lit; a gold Core's own outline is hard to see against its beam |
 
 ## Still to check
 
