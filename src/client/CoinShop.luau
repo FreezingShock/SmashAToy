@@ -11,6 +11,7 @@ local Workers = require(Shared:WaitForChild("Workers"))
 
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
+local Rich = require(script.Parent.Rich)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -206,7 +207,7 @@ local function card(entry: Entry, order: number, on: boolean, compact: boolean, 
 	local holder = Ui.make("TextButton", { Name = "Card_" .. entry.id, BackgroundColor3 = C.card, Text = "",
 		AutoButtonColor = true, LayoutOrder = order, Parent = parent })
 	Ui.round(9, holder)
-	Ui.rim(holder, if on then C.text else C.edge)
+	Ui.rim(holder, if on then C.text else face[1]:Lerp(C.card, 0.35))
 	if on then
 		Theme.glow(holder, face[1], 18, 0.2)
 	end
@@ -217,7 +218,7 @@ local function card(entry: Entry, order: number, on: boolean, compact: boolean, 
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	Ui.text({ Position = UDim2.fromOffset(4, art + 8), Size = UDim2.new(1, -8, 0, if compact then 30 else 50),
-		TextSize = if compact then 12 else 17, Text = entry.name, Parent = holder })
+		TextSize = if compact then 13 else 18, TextColor3 = Rich.tone(entry.hue), Text = entry.name, Parent = holder })
 	local line = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4),
 		Size = UDim2.new(1, 0, 0, if compact then 16 else 24), Parent = holder })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
@@ -232,6 +233,12 @@ local function card(entry: Entry, order: number, on: boolean, compact: boolean, 
 	holder.Activated:Connect(pick)
 end
 
+-- what a value in the description is about; money and the rest is gold
+local VALUE: { [string]: Color3 } = {
+	Power = Rich.tone("orange"), Speed = C.blue, Recharge = Rich.tone("pink"), Level = Rich.tone("violet"),
+	Now = C.text, Next = C.green, Walks = C.blue, Reach = C.green, Waits = C.blue, ["Swings every"] = C.blue, ["Restocks in"] = C.blue,
+}
+
 local function describe(entry: Entry, compact: boolean, detail: Frame)
 	local art = if compact then 54 else 112
 	local icon = Icons.new(entry.icon, art, detail)
@@ -240,11 +247,11 @@ local function describe(entry: Entry, compact: boolean, detail: Frame)
 	local y = if compact then 8 else art + 14
 	local align = if compact then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	Ui.text({ Position = UDim2.fromOffset(left, y), Size = UDim2.new(1, -left - 8, 0, if compact then 22 else 30),
-		TextSize = if compact then 16 else 26, TextScaled = compact, TextColor3 = C.cream, Text = entry.name,
+		TextSize = if compact then 16 else 26, TextScaled = compact, TextColor3 = Rich.tone(entry.hue), Text = entry.name,
 		TextXAlignment = align, Parent = detail })
 	Ui.text({ Position = UDim2.fromOffset(left, y + (if compact then 24 else 34)),
 		Size = UDim2.new(1, -left - 8, 0, if compact then 32 else 44), FontFace = Theme.Fonts.body,
-		TextSize = if compact then 12 else 16, TextColor3 = C.soft, Text = entry.about, TextXAlignment = align, Parent = detail })
+		TextSize = if compact then 12 else 16, TextColor3 = C.soft, RichText = true, Text = Rich.marks(entry.about, C.green), TextXAlignment = align, Parent = detail })
 	local rowY = if compact then 70 else art + 96
 	local rowHeight = if compact then 24 else 36
 	for i, row in entry.rows do
@@ -252,7 +259,7 @@ local function describe(entry: Entry, compact: boolean, detail: Frame)
 			Size = UDim2.new(1, -20, 0, rowHeight), Parent = detail }, 9)
 		for column = 1, 2 do
 			Ui.text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), FontFace = Theme.Fonts.body,
-				TextSize = if compact then 12 else 16, TextColor3 = if column == 1 then C.muted else C.text, Text = row[column],
+				TextSize = if compact then 12 else 16, TextColor3 = if column == 1 then C.muted else VALUE[row[1]] or C.gold, Text = row[column],
 				TextXAlignment = if column == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Parent = line })
 		end
 	end

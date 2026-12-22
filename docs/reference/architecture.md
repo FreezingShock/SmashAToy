@@ -39,7 +39,7 @@
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; prize shelf and settings windows |
 | `src/shared/Store.luau`, `StoreIds.luau`, `DealSheet.luau` | Robux catalog and rules; Roblox ids; where each picture is |
 | `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |
-| `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau` | Shop window; its coin sections; one deal's card; live Robux prices |
+| `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau`, `Rich.luau` | Shop window; its coin sections; one deal's card; live Robux prices; colored words |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Sounds, shake, thrown tools |
 | `src/client/Particles.luau` | Every particle, see [particles](particles.md) |
