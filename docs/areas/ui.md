@@ -2,7 +2,7 @@
 
 HUD, menus, shop, popups.
 
-**Owns:** `src/client/Hud.luau`, `src/client/Ui.luau`, `src/client/Fx.luau`, `src/client/init.client.luau`
+**Owns:** `src/client/Hud.luau`, `src/client/Ui.luau`, `src/client/Fx.luau`, `src/client/init.client.luau`, `src/client/Book.luau`
 
 **Read:** [ui](../reference/ui.md), popup timings in [game-feel](../reference/game-feel.md)
 
@@ -16,8 +16,10 @@ HUD, menus, shop, popups.
 ## Lessons
 
 - Screenshot anything visual before calling it done; passing tests say nothing about looks.
+- A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
 
 ## Gaps
 
 - Toasts have no cap and repeats stack.
-- No toy book or tutorial.
+- No tutorial.
+- The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.

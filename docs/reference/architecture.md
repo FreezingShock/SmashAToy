@@ -18,12 +18,17 @@
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
+| `src/shared/Codex.luau` | Collection book: sets, set rewards, what to aim for next |
+| `src/client/Book.luau` | The book screen (toys, tools, machines) |
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Input, camera, claw animation |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
+| `src/shared/Workers.luau` | Hired workers: levels, prices and hiring rules |
+| `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
+| `src/client/WorkerView.luau` | Builds and animates the worker bots from those |
 
 Flow: the client sends requests on the `ToServer` remote, the server checks them and changes state, and replies on `ToClient`. The client only draws.
 

@@ -20,6 +20,22 @@ Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's valu
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
 Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.02, Mythic = 0.025, Divine = 0.04 }
 
+-- one-time coins for filling the collection book: { half the set, the whole set }.
+-- Coins only, so sets never stack onto the sell bonus above.
+Economy.CodexRewards = {
+	toys = {
+		Common = { 30, 120 },
+		Uncommon = { 90, 330 },
+		Rare = { 270, 900 },
+		Epic = { 700, 2400 },
+		Legendary = { 1900, 6300 },
+		Mythic = { 5000, 16500 },
+		Divine = { 12500, 42000 },
+	},
+	tools = { 500, 5000 },
+	machines = { 100, 500 },
+}
+
 Economy.Upgrades = {
 	hammer = {
 		cost = { 30, 55, 110, 205, 390, 745, 1410, 2680, 5095, 9680, 18395, 34945, 66400, 126160, 239700, 455435 }, -- price of level 1, 2, ...
