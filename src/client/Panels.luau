@@ -7,6 +7,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Workers = require(Shared:WaitForChild("Workers"))
 
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
@@ -79,6 +80,13 @@ function Panels.affordable(state: any): number
 			count += 1
 		end
 	end
+	for _, info in Workers.List do
+		local level = state.workers[info.id] or 0
+		local cost = Workers.cost(info.id, level)
+		if cost and state.coins >= cost and (level > 0 or state.tier >= info.tier) then
+			count += 1
+		end
+	end
 	return count
 end
 
@@ -148,7 +156,7 @@ Panels.kit = { frame = frame, closeAndCoins = closeAndCoins, scroller = scroller
 function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus: { tab: string, item: string? }?): Panel
 	local window, header = frame(parent, compact, C.pink, "SHOP")
 	local coins = closeAndCoins(header, compact, actions.close)
-	local tab, selected = "tools", { tools = "hammer", upgrades = "hammer" }
+	local tab, selected = "tools", { tools = "hammer", upgrades = "hammer", workers = "sweeper" }
 	local last: any = nil
 	local draw: (any) -> ()
 	if focus then
@@ -159,13 +167,14 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 	end
 
 	local tabs = {}
-	for i, entry in { { "tools", "TOOLS", "orange", "hammer" }, { "upgrades", "UPGRADES", "lime", "up" } } do
-		local width = if compact then 110 else 190
+	for i, entry in { { "tools", "TOOLS", "orange", "hammer" }, { "upgrades", "UPGRADES", "lime", "up" },
+		{ "workers", "WORKERS", "cyan", "friends" } } do
+		local width = if compact then 110 else 170
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
 			icon = if compact then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
 			position = UDim2.fromOffset((if compact then 140 else 250) + (i - 1) * (width + 14), 2),
-			textSize = if compact then 17 else 27 }, function()
+			textSize = if compact then 17 else 22 }, function()
 			tab = entry[1]
 			draw(last)
 		end)
@@ -221,7 +230,9 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 		end)
 	end
 
-	local function describe(info: any, rows: { { string } }, label: string, face: string, sign: string?, act: () -> ())
+	-- `extra` adds a small second button above the main one
+	local function describe(info: any, rows: { { string } }, label: string, face: string, sign: string?, act: () -> (),
+		extra: { label: string, face: string, act: () -> () }?)
 		clear(detail)
 		local art = if compact then 54 else 112
 		local icon = Icons.new(info.icon, art, detail)
@@ -251,6 +262,12 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 		Ui.button({ parent = detail, face = face, text = label, icon = sign, size = UDim2.new(1, -24, 0, height),
 			anchor = Vector2.new(0, 1), position = UDim2.new(0, 12, 1, -10),
 			textSize = if compact then 20 else 32 }, act)
+		if extra then
+			local small = if compact then 30 else 48
+			Ui.button({ parent = detail, face = extra.face, text = extra.label, glow = false,
+				size = UDim2.new(1, -24, 0, small), anchor = Vector2.new(0, 1),
+				position = UDim2.new(0, 12, 1, -height - 18), textSize = if compact then 15 else 22 }, extra.act)
+		end
 	end
 
 	draw = function(state: any)
@@ -294,6 +311,51 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 						{ "Speed", tool.interval .. "s a hit" },
 						{ "Recharge", if tool.cooldown > 0 then tool.cooldown .. "s" else "None" },
 					}, label, face, icon, act)
+				end
+			end
+		elseif tab == "workers" then
+			for i, worker in Workers.List do
+				local level = state.workers[worker.id] or 0
+				local cost = Workers.cost(worker.id, level)
+				local locked = level == 0 and state.tier < worker.tier
+				local rarity = Economy.ToyTiers[worker.tier].rarity
+				local info = { id = worker.id, name = `{worker.name} the {worker.job}`, about = worker.about,
+					icon = worker.icon, hue = worker.hue }
+				local tag = if locked then "LOCKED" elseif cost then Ui.number(cost) else "MAX"
+				card(i, info, tag, if not cost then C.green
+					elseif not locked and state.coins >= cost then C.cream else C.red,
+					cost ~= nil and not locked, selected.workers == worker.id)
+				if selected.workers == worker.id then
+					local label, face, act = "MAXED", "grey", function() end
+					if locked then
+						label = `NEEDS {string.upper(rarity)}`
+					elseif cost and state.coins >= cost then
+						label, face, act = if level == 0 then "HIRE" else "LEVEL UP", "lime", function()
+							actions.send("hire", worker.id)
+						end
+					elseif cost then
+						label = "NEED " .. Ui.number(cost - state.coins)
+					end
+					local now = math.max(1, level)
+					local rows = { { "Level", `{level} of {Workers.MaxLevel}` } }
+					if worker.id == "sweeper" then
+						table.insert(rows, { "Walks", `{worker.speed[now]} studs/s` })
+						table.insert(rows, { "Reach", `{(worker.reach :: { number })[now]} studs` })
+					else
+						local pace = ({ cashier = "Waits", basher = "Swings every", stocker = "Restocks in" } :: any)[worker.id]
+						table.insert(rows, { pace, `{worker.work[now]}s` })
+						local pays = ({ cashier = "You keep", basher = "Parts worth", stocker = "Toy worth" } :: any)[worker.id]
+						table.insert(rows, { pays, `{math.round((worker.rate :: { number })[now] * 100)}%` })
+					end
+					local rest = nil
+					if level > 0 then
+						local resting = state.resting[worker.id] == true
+						rest = { label = if resting then "BACK TO WORK" else "TAKE A BREAK",
+							face = if resting then "cyan" else "grey", act = function()
+								actions.send("restWorker", worker.id)
+							end }
+					end
+					describe(info, rows, label, face, if level == 0 then "friends" else "up", act, rest)
 				end
 			end
 		else

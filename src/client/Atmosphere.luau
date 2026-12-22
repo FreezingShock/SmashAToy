@@ -1,0 +1,174 @@
+-- The arcade's mood, on this player's screen only: haze, a colour grade that shifts from area
+-- to area, floating dust, the coloured accent lights and the light shafts. The "mood" setting turns it all off for
+-- slower phones. The base lighting is set by server/Lights.
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MapLayout"))
+local Settings = require(script.Parent.Settings)
+
+local Atmosphere = {}
+
+type Mood = { tint: Color3, haze: Color3, density: number, saturation: number, contrast: number }
+
+local ACCENTS: { [string]: Color3 } = {
+	red = Color3.fromRGB(255, 85, 85),
+	blue = Color3.fromRGB(85, 140, 255),
+	gold = Color3.fromRGB(255, 180, 40),
+	green = Color3.fromRGB(85, 230, 110),
+	["light-purple"] = Color3.fromRGB(255, 100, 235),
+	aqua = Color3.fromRGB(75, 225, 225),
+}
+local WHITE = Color3.new(1, 1, 1)
+
+-- Tints stay close to white, so toys, rarity colours and text keep their own colours.
+local HALL: Mood = { tint = Color3.fromRGB(240, 238, 255), haze = Color3.fromRGB(112, 92, 170), density = 0.27, saturation = 0.14, contrast = 0.08 }
+local SHOP: Mood = { tint = Color3.fromRGB(255, 244, 230), haze = Color3.fromRGB(170, 120, 110), density = 0.16, saturation = 0.1, contrast = 0.05 }
+
+local function roomMood(accent: Color3): Mood
+	return {
+		tint = WHITE:Lerp(accent, 0.07),
+		haze = accent:Lerp(Color3.fromRGB(60, 45, 110), 0.65),
+		density = 0.2,
+		saturation = 0.1,
+		contrast = 0.06,
+	}
+end
+
+local rooms: { Mood } = {}
+for i, room in Layout.rooms do
+	rooms[i] = roomMood(ACCENTS[room.color] or WHITE)
+end
+
+-- the mood of the area around a point
+local function moodAt(position: Vector3): Mood
+	if math.abs(position.Z) > Layout.hall.concourseHalfWidth then
+		local best, near = 1, math.huge
+		for i, room in Layout.rooms do
+			local d = math.abs(room.x - position.X) + math.abs(room.z - position.Z)
+			if d < near then
+				best, near = i, d
+			end
+		end
+		return rooms[best]
+	end
+	for _, spec in Layout.hallItems do
+		if spec.kind == "shop" and math.abs(position.X - spec.x) <= spec.w / 2 and math.abs(position.Z - spec.z) <= spec.d / 2 then
+			return SHOP
+		end
+	end
+	return HALL
+end
+
+local haze: any, grade: any, dust: any, emitter: any
+
+local function lights(on: boolean)
+	for _, light in CollectionService:GetTagged("MoodLight") do
+		(light :: any).Enabled = on
+	end
+end
+
+-- Shadow-casting lamps are the costly ones; they follow the "World shadows" setting
+local function shadows()
+	for _, light in CollectionService:GetTagged("ShadowLight") do
+		(light :: any).Shadows = Settings.on("shadows")
+	end
+end
+
+local function apply()
+	local on = Settings.on("mood")
+	local bloom = Lighting:FindFirstChild("ArcadeBloom") :: any
+	if bloom then
+		bloom.Enabled = on
+	end
+	grade.Enabled = on
+	haze.Parent = if on then Lighting else nil
+	emitter.Rate = if on then 14 * Settings.get("particles") else 0
+	lights(on)
+end
+
+function Atmosphere.init()
+	haze = Instance.new("Atmosphere")
+	haze.Name = "ArcadeHaze"
+	haze.Offset = 0
+	haze.Glare = 0
+	haze.Haze = 1.4
+	haze.Density = HALL.density
+	haze.Color = HALL.haze
+	haze.Decay = Color3.fromRGB(58, 40, 100)
+
+	grade = Instance.new("ColorCorrectionEffect")
+	grade.Name = "MoodColor"
+	grade.TintColor = HALL.tint
+	grade.Saturation = HALL.saturation
+	grade.Contrast = HALL.contrast
+	grade.Parent = Lighting
+
+	-- an unseen box of slow glowing motes that travels with the player
+	dust = Instance.new("Part")
+	dust.Name = "DustMotes"
+	dust.Anchored = true
+	dust.CanCollide = false
+	dust.CanQuery = false
+	dust.CanTouch = false
+	dust.CastShadow = false
+	dust.Transparency = 1
+	dust.Size = Vector3.new(56, 16, 56)
+	emitter = Instance.new("ParticleEmitter")
+	emitter.Color = ColorSequence.new(Color3.fromRGB(255, 225, 250), Color3.fromRGB(170, 220, 255))
+	emitter.LightEmission = 1
+	emitter.LightInfluence = 0
+	emitter.Size = NumberSequence.new(0.14)
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.45),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.Lifetime = NumberRange.new(5, 9)
+	emitter.Speed = NumberRange.new(0.15, 0.5)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Parent = dust
+	dust.Parent = Workspace
+
+	-- lights that stream in or are rebuilt later follow the setting too
+	CollectionService:GetInstanceAddedSignal("MoodLight"):Connect(function(light)
+		(light :: any).Enabled = Settings.on("mood")
+	end)
+	CollectionService:GetInstanceAddedSignal("ShadowLight"):Connect(function(light)
+		(light :: any).Shadows = Settings.on("shadows")
+	end)
+	Settings.changed(function(id)
+		if id == "mood" or id == "particles" then
+			apply()
+		elseif id == "shadows" then
+			shadows()
+		end
+	end)
+	apply()
+	shadows()
+end
+
+local last = os.clock()
+
+function Atmosphere.update()
+	local now = os.clock()
+	local ease = 1 - math.exp(-3 * math.clamp(now - last, 0, 0.1))
+	last = now
+
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: any
+	local position: Vector3 = if root then root.Position else Workspace.CurrentCamera.CFrame.Position
+	local mood = moodAt(position)
+
+	grade.TintColor = grade.TintColor:Lerp(mood.tint, ease)
+	grade.Saturation += (mood.saturation - grade.Saturation) * ease
+	grade.Contrast += (mood.contrast - grade.Contrast) * ease
+	haze.Color = haze.Color:Lerp(mood.haze, ease)
+	haze.Density += (mood.density - haze.Density) * ease
+	dust.CFrame = CFrame.new(position.X, 11, position.Z)
+end
+
+return Atmosphere
