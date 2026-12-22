@@ -123,6 +123,8 @@ function Cabinet.draw(k: any, look: any)
 		end
 	end)
 
+	-- a machine that glows yellow gets pale pegs, so its gold ones stand out
+	local plain = if t.glow[1] > 200 and t.glow[2] > 200 then { 176, 226, 255 } else t.glow
 	-- pegs, and bumpers on the walls in the rows that reach them
 	for row = 1, ROWS do
 		local y = K.LastRow + (ROWS - row) * K.Row
@@ -134,7 +136,7 @@ function Cabinet.draw(k: any, look: any)
 				neon("BumperGlow", side * (EDGE - 0.36), y, 0.05, 0.1, 0.24, 1.4, t.glow)
 			else
 				cyl("PegStem", "z", x, y, -0.3, 1.2, 0.2, Kit.Steel, { material = "Metal", collide = false })
-				cyl(`Peg_{row}_{column}`, "z", x, y, 0.42, 0.3, K.Peg, t.glow, { group = "Pegs", material = "Neon", collide = false })
+				cyl(`Peg_{row}_{column}`, "z", x, y, 0.42, 0.3, K.Peg, plain, { group = "Pegs", material = "Neon", collide = false })
 			end
 		end
 	end

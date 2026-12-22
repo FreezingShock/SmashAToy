@@ -37,6 +37,7 @@ local ToyModel = require(script.Parent.ToyModel)
 local K = Config.Drop
 local C = Theme.Colors
 local GOLD = Color3.fromRGB(255, 205, 50)
+local BIGGER = 1.4 -- a gold peg against a plain one
 local OPEN_WAIT = 2 -- seconds a paid drop waits for the machine before the capsule goes back
 local HOP = 0.34 -- how high the capsule jumps off a peg
 local STREAKS = 9 -- lines of wind
@@ -52,7 +53,7 @@ local shown: { [number]: { cup: Drop.Cup, toy: any } } = {}
 local shownAt: CFrame? = nil
 local folder: Folder? = nil
 local toysHidden = false
-local painted: { [BasePart]: Color3 } = {} -- gold pegs, and their own color
+local painted: { [BasePart]: { color: Color3, size: Vector3 } } = {} -- gold pegs, as they were before
 local paintedFor: any = nil
 local game_: any = nil
 local opening: any = nil
@@ -143,15 +144,15 @@ local function gild(machine: Model, pegs: { [string]: boolean })
 	for peg in pegs do
 		local part = group and group:FindFirstChild("Peg_" .. peg) :: BasePart?
 		if part and not painted[part] then
-			painted[part] = part.Color
-			part.Color = GOLD
+			painted[part] = { color = part.Color, size = part.Size }
+			part.Color, part.Size = GOLD, part.Size * Vector3.new(1, BIGGER, BIGGER)
 		end
 	end
 end
 
 local function unpaint()
-	for part, color in painted do
-		part.Color = color
+	for part, was in painted do
+		part.Color, part.Size = was.color, was.size
 	end
 	table.clear(painted)
 	paintedFor = nil
@@ -512,11 +513,11 @@ local function dive(g: any)
 		local began = os.clock()
 		Motion.over(K.Dive, function()
 			local t = os.clock() - began
-			slot.toy:move(start * CFrame.new(0, -26 * t * t, 0) * CFrame.Angles(t * 0.8, t * 2, 0))
+			slot.toy:move(start * CFrame.new(0, -32 * t * t, 0) * CFrame.Angles(t * 0.8, t * 2, 0))
 			-- in over the front of the cup, then straight down its shaft behind the toy
 			local f = Motion.smooth(math.min(1, t / (K.Dive - 0.06)))
 			local over = Vector3.new(x, 6.9, K.Deep - 0.3)
-			g.eye = eye:Lerp(over, f):Lerp(over:Lerp(Vector3.new(x, 1.6, K.Deep), f), f)
+			g.eye = eye:Lerp(over, f):Lerp(over:Lerp(Vector3.new(x, 3, K.Deep), f), f)
 			g.look = look:Lerp(Vector3.new(x, -6, K.Deep - 0.5), math.min(1, f * 1.5))
 			PlayStage.view(g, g.eye, g.look, 78, 9)
 			ClawHud.cover(g.color, math.clamp((t - (K.Dive - 0.15)) / 0.14, 0, 1))
@@ -597,10 +598,11 @@ local function bounce(g: any, row: number)
 		Fx.play("claw_touch", 1.1 + row * 0.09)
 	end
 	if part then
+		local own = if painted[part] then GOLD else part.Color
 		-- the peg flashes white and cools down again
 		part.Color = Color3.new(1, 1, 1)
 		task.delay(0.12, function()
-			part.Color = if painted[part] then GOLD else g.pegColor
+			part.Color = own
 		end)
 	end
 end
