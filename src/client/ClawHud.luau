@@ -70,25 +70,24 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	end))
 
 	aimLayer = Ui.clear({ Name = "Aim", Size = UDim2.fromScale(1, 1), Parent = root })
-	local top = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 10 else 20),
-		Size = UDim2.fromOffset(if compact then 430 else 640, if compact then 44 else 66), Parent = aimLayer })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, if compact then 8 else 14), Parent = top })
-	local plate = Ui.plate(top, if compact then 15 else 22)(rarity, color)
-	plate.LayoutOrder = 1
-	local clockBox = Ui.box({ Size = UDim2.fromOffset(if compact then 62 else 92, if compact then 38 else 56), LayoutOrder = 2,
-		BackgroundColor3 = C.window, Parent = top }, if compact then 10 else 16)
+	-- in the corner, since the claw hangs across the top middle
+	local top = Ui.clear({ Position = if compact then UDim2.fromOffset(16, 12) else UDim2.fromOffset(28, 24),
+		Size = UDim2.fromOffset(if compact then 190 else 290, if compact then 120 else 180), Parent = aimLayer })
+	Ui.plate(top, if compact then 15 else 24)(rarity, color)
+	local clockBox = Ui.box({ AnchorPoint = Vector2.new(1, 0), Position = if compact then UDim2.new(1, -16, 0, 12) else UDim2.new(1, -28, 0, 24),
+		Size = if compact then UDim2.fromOffset(78, 50) else UDim2.fromOffset(120, 76), BackgroundColor3 = C.window, Parent = aimLayer },
+		if compact then 12 else 18)
 	Ui.border(clockBox, 3, C.gold)
-	clock = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.hint, TextSize = if compact then 17 else 26,
+	clock = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.hint, TextSize = if compact then 22 else 36,
 		TextColor3 = C.gold, Text = "", Parent = clockBox })
-	prize = Ui.box({ Size = UDim2.fromOffset(if compact then 210 else 310, if compact then 38 else 56), LayoutOrder = 3,
+	prize = Ui.box({ Position = UDim2.fromOffset(0, if compact then 36 else 52), Size = UDim2.new(1, 0, 0, if compact then 62 else 96),
 		BackgroundColor3 = C.window, Parent = top }, if compact then 10 else 16)
 	Ui.border(prize, 3, color)
-	prizeName = Ui.text({ Position = UDim2.fromOffset(10, 3), Size = UDim2.new(1, -20, 0.56, 0), TextWrapped = false,
-		TextSize = if compact then 15 else 22, Text = "", Parent = prize })
-	prizeWorth = Ui.text({ Position = UDim2.new(0, 10, 0.54, 0), Size = UDim2.new(1, -20, 0.4, 0), FontFace = Theme.Fonts.body,
-		TextSize = if compact then 11 else 15, TextColor3 = C.cream, Text = "", Parent = prize })
+	prizeName = Ui.text({ Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0.6, -5), TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = prize })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 17 else 26, Parent = prizeName })
+	prizeWorth = Ui.text({ Position = UDim2.new(0, 12, 0.62, 0), Size = UDim2.new(1, -24, 0.32, 0), FontFace = Theme.Fonts.body,
+		TextSize = if compact then 12 else 18, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = prize })
 
 	local dropSize = if compact then UDim2.fromOffset(136, 78) else UDim2.fromOffset(220, 108)
 	Ui.button({ parent = aimLayer, face = "red", text = "DROP!", size = dropSize, anchor = Vector2.new(1, 1),
@@ -106,11 +105,11 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	Ui.border(stickKnob, 3)
 	if not touch then
 		local hint = Ui.box({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 44, 1, -44),
-			Size = UDim2.fromOffset(270, 76), BackgroundColor3 = C.window, BackgroundTransparency = 0.1, Parent = aimLayer }, 16)
+			Size = UDim2.fromOffset(232, 76), BackgroundColor3 = C.window, BackgroundTransparency = 0.1, Parent = aimLayer }, 16)
 		Ui.border(hint, 3, C.pink)
 		for i, line in { "WASD or drag to steer", "SPACE to drop" } do
 			Ui.text({ Position = UDim2.fromOffset(16, 8 + (i - 1) * 30), Size = UDim2.new(1, -24, 0, 30),
-				FontFace = Theme.Fonts.body, TextSize = 21, TextXAlignment = Enum.TextXAlignment.Left,
+				FontFace = Theme.Fonts.body, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left,
 				Text = line, Parent = hint })
 		end
 	end
@@ -181,13 +180,14 @@ function ClawHud.pull(): Vector2
 	return pull
 end
 
-function ClawHud.aim(secondsLeft: number, name: string?, worth: number?)
+function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, oneIn: number?)
 	local left = math.max(0, math.ceil(secondsLeft))
 	clock.Text = tostring(left)
 	clock.TextColor3 = if left <= 5 then C.red else C.gold
 	prizeName.Text = name or "Line up a toy"
 	prizeName.TextColor3 = if name then C.text else C.muted
-	prizeWorth.Text = if worth then `Parts worth about {Ui.number(worth)}` else "You win the one you touch"
+	local odds = if oneIn and oneIn > 1 then `  •  1 in {Ui.number(oneIn)}` else ""
+	prizeWorth.Text = if worth then `Worth {Ui.number(worth)}{odds}` else "You win the one you touch"
 	stickKnob.Position = UDim2.fromScale(0.5 + pull.X * 0.32, 0.5 + pull.Y * 0.32)
 end
 

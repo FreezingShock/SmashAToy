@@ -187,10 +187,11 @@ local label
 for _, d in Mock.workspace:FindFirstChild("ClawToys"):GetDescendants() do
 	label = label or (d.Name == "Label" and d)
 end
-check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE GOLDEN"), "the toy in the machine names its roll")
+check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
 spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
-check(string.find(claw:texts(), "Huge Golden", 1, true), "so does the screen while aiming")
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in 24,000", 1, true),
+	"the screen names it with its odds before the claw drops")
 claw:press()
 Mock.step(0.2)
 check(not label.Enabled, "the labels get out of the claw's way")

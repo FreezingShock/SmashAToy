@@ -55,7 +55,8 @@ function ClawPlayer.press(_)
 end
 
 -- walks up, opens the menu and pays for a game
-function ClawPlayer.start(self)
+function ClawPlayer.start(self, tier: number?)
+	local skip = (tier or 1) - 1 -- the shelves are listed from Common up
 	self.last = {}
 	local point = self:find("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
@@ -66,9 +67,12 @@ function ClawPlayer.start(self)
 	for _, d in self.player:FindFirstChild("PlayerGui"):GetDescendants() do
 		if d.ClassName == "TextButton" then
 			for _, label in d:GetDescendants() do
-				if label.ClassName == "TextLabel" and string.find(label.Text or "", "^PLAY [%dF]") and not self.last.aim then
-					d.Activated:Fire()
-					Mock.step(0.6)
+				if label.ClassName == "TextLabel" and string.find(label.Text or "", "^PLAY [%dF]") then
+					skip -= 1
+					if skip == -1 then
+						d.Activated:Fire()
+						Mock.step(0.6)
+					end
 				end
 			end
 		end
@@ -116,7 +120,7 @@ end
 
 -- one whole game; returns the server's result
 function ClawPlayer.play(self, tier: number, skill: boolean): any
-	self:start()
+	self:start(tier)
 	assert(self.pit.tier == tier, "the machine holds the rarity that was picked")
 	local spot = 8
 	local prize = self.pit.toys[spot]

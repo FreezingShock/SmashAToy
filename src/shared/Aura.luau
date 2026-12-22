@@ -10,16 +10,6 @@ local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
--- 20000 -> "20,000"
-local function commas(n: number): string
-	local text = string.format("%d", n)
-	local count
-	repeat
-		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-	until count == 0
-	return text
-end
-
 -- Returns an invisible part the caller keeps sized to the toy. `body` holds only the toy's voxels.
 function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: string?, label: boolean): Part
 	local anchor = Instance.new("Part")
@@ -72,7 +62,10 @@ function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: strin
 	if label then
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "Label"
-		gui.Size = UDim2.fromScale(2.7, 0.9)
+		-- one word a line, narrow enough that neighbours in the claw machine never overlap
+		local words = string.gsub(string.upper(Traits.prefix(traitId, sizeId)), " ", "\n")
+		local lines = select(2, string.gsub(words, "\n", "")) + 1
+		gui.Size = UDim2.fromScale(2.2, 0.62 * lines)
 		gui.ExtentsOffsetWorldSpace = Vector3.new(0, 1, 0)
 		gui.StudsOffset = Vector3.new(0, 0.6, 0)
 		gui.LightInfluence = 0
@@ -85,7 +78,7 @@ function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: strin
 		text.TextScaled = true
 		text.TextColor3 = rgb(Traits.color(traitId, sizeId) :: { number })
 		text.TextStrokeTransparency = 0
-		text.Text = `{string.upper(Traits.prefix(traitId, sizeId))}\n1 in {commas(Traits.oneIn(traitId, sizeId))}`
+		text.Text = words
 		text.Parent = gui
 		gui.Parent = anchor
 	end

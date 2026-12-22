@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0 }
+local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -398,7 +398,11 @@ end
 function methods.Kick(_, reason)
 	table.insert(Mock.errors, "kicked: " .. reason)
 end
-function methods.Emit() end
+function methods.Emit(self, count)
+	if Mock.onEmit then
+		Mock.onEmit(self, count)
+	end
+end
 
 -- world ----------------------------------------------------------------------
 local game = Instance_.new("DataModel")
@@ -545,7 +549,11 @@ local function run(script: any)
 		task = taskLib,
 		Instance = Instance_,
 		Random = random,
-		TweenInfo = { new = function() return {} end },
+		TweenInfo = {
+			new = function(time, style, direction)
+				return { Time = time or 1, EasingStyle = style, EasingDirection = direction }
+			end,
+		},
 		typeof = function(v)
 			if type(v) == "table" and getmetatable(v) == meta then
 				return "Instance"

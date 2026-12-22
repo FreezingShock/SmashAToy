@@ -3,7 +3,7 @@
 -- and the toy spins in front of its rarity's rays with its name, grade and worth.
 --
 -- The chamber is built on this client only, far under the map, the first time it is needed.
--- Words stay in the top quarter and bottom quarter of the screen and the toy in the middle.
+-- The name stays in the top quarter and the cards at the sides, so nothing covers the toy.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -34,8 +34,8 @@ local TUBE = 4.6 -- half the width of the shaft
 local TUBE_LOW, TUBE_HIGH = 15, 66
 local BACK = -13 -- the wall behind the toy
 local RAYS = 14
-local EYE = Vector3.new(0, MIDDLE + 1.1, 17.6)
-local LOOK = Vector3.new(0, MIDDLE - 0.1, 0)
+local EYE = Vector3.new(0, MIDDLE + 1.7, 14.4)
+local LOOK = Vector3.new(0, MIDDLE + 0.35, 0)
 local FOV = 45
 
 type Turner = { part: BasePart, offset: CFrame }
@@ -181,7 +181,7 @@ end
 
 local function lights(key: number, fill: number, back: number, color: Color3)
 	room.key.Brightness, room.fill.Brightness, room.back.Brightness = key, fill, back
-	room.fill.Color, room.back.Color = color, color
+	room.fill.Color, room.back.Color = color:Lerp(C.text, 0.55), color
 end
 
 local function dress(theme: any, color: Color3, accent: Color3)
@@ -198,6 +198,7 @@ local function dress(theme: any, color: Color3, accent: Color3)
 		ray.Transparency = 1
 	end
 	room.halo.Color, room.halo.Transparency = color, 1
+	room.plate.Color = color:Lerp(Theme.hex("0F0B22"), 0.72)
 	room.ring.Color = Theme.hex("3A3266")
 	room.embers.Color = ColorSequence.new(color, accent)
 	room.embers.Rate = 0
@@ -239,7 +240,7 @@ function Reveal.update(dt: number)
 	for i, ray in room.rays do
 		local angle = CFrame.Angles(0, 0, s.turn + i / RAYS * math.pi * 2)
 		ray.CFrame = HOME * room.sun * angle * CFrame.new(0, 13 * s.rays + 1, 0)
-		ray.Transparency = 1 - 0.62 * s.rays
+		ray.Transparency = 1 - 0.5 * s.rays
 	end
 	for _, gear in room.gears do
 		local turned = gear.at * CFrame.Angles(0, 0, s.turn * gear.way * 5)
@@ -373,11 +374,11 @@ local function words(result: any)
 	Theme.outline(name, nil, 0.1)
 	Theme.shadow(name, if trait or grown then s.accent else s.color, 16)
 
-	-- cards along the bottom
+	-- cards down both sides: what it is worth on the left, what the grab added on the right
 	local cards = {}
 	local function card(title: string, rim: Color3): Frame
 		local frame = Ui.box({ Name = "Card", Size = UDim2.fromOffset(if compact then 158 else 236, if compact then 62 else 104),
-			AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = C.window, BackgroundTransparency = 0.05, Visible = false,
+			BackgroundColor3 = C.window, BackgroundTransparency = 0.05, Visible = false,
 			Parent = layer }, if compact then 12 else 18)
 		Ui.border(frame, 3, rim)
 		Ui.text({ Position = UDim2.fromOffset(6, if compact then 5 else 10), Size = UDim2.new(1, -12, 0, if compact then 16 else 24),
@@ -407,12 +408,16 @@ local function words(result: any)
 	if isNew then
 		big(card("Every sale, forever", C.green), `+{math.round(result.bonus * 1000) / 10}%`, C.green)
 	end
-	local gap = if compact then 10 else 16
-	local width = (if compact then 158 else 236) + gap
-	local low = if compact then -32 else -62
-	local places = {}
-	for i in cards do
-		places[i] = UDim2.new(0.5, (i - (#cards + 1) / 2) * width, 1, low)
+	local edge, gap = if compact then 24 else 44, if compact then 10 else 18
+	local places, starts = {}, {}
+	for i, frame in cards do
+		local right, row = i > 2, (i - 1) % 2
+		local rows = if right then #cards - 2 else 2
+		-- one card alone sits level with the middle of the pair across from it
+		local y = (row - (rows - 1) / 2) * (frame.Size.Y.Offset + gap)
+		frame.AnchorPoint = Vector2.new(if right then 1 else 0, 0.5)
+		places[i] = UDim2.new(if right then 1 else 0, if right then -edge else edge, 0.58, y)
+		starts[i] = places[i] + UDim2.fromOffset(if right then 320 else -320, 0)
 	end
 	s.layer = layer
 
@@ -449,7 +454,7 @@ local function words(result: any)
 		if not live() then
 			return
 		end
-		pop(frame, places[i], places[i] + UDim2.fromOffset(0, 140), 0.3)
+		pop(frame, places[i], starts[i], 0.3)
 		Fx.play("smash", 0.9 + i * 0.1)
 		if i <= 2 then
 			local label, total = if i == 1 then worth else core, if i == 1 then result.value else result.core
@@ -484,7 +489,7 @@ function Reveal.show(result: any, quick: boolean)
 	s.toy:paint(nil)
 	room.ring.Color = s.color
 	room.halo.Color, room.halo.Transparency = s.color, 0.1
-	lights(1.5, 0.9, 2.2, s.color)
+	lights(2.6, 1.3, 2.4, s.color)
 	room.key.Color = Theme.hex("FFF6E8")
 	wave(s.color, 60, 0.8)
 	s.shake = 0.35 + s.tier * 0.09
