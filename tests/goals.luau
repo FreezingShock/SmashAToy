@@ -1,0 +1,126 @@
+-- lune run tests/goals            (from the game folder)
+-- The guide card: what it says at each step, what to save for, and its buttons.
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local Mock = require("./mock")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+local _, client, shared = Mock.loadProject(root)
+local function load(name: string)
+	return Mock.require(shared:FindFirstChild(name))
+end
+local Goals, Economy, Tools, HudLayout = load("Goals"), load("Economy"), load("Tools"), load("HudLayout")
+
+local function state(over: { [string]: any }?): any
+	local s: any = {
+		coins = 0, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
+		tiers = { { playCost = 20 } }, tools = { hammer = true }, workers = {},
+		upgrades = { hammer = { level = 0, cost = 30 }, claw = { level = 0, cost = 45 }, bag = { level = 0, cost = 35 },
+			buyer = { level = 0, cost = 80 }, room = { level = 0, cost = 600 } },
+	}
+	for key, value in over or {} do
+		s[key] = value
+	end
+	return s
+end
+
+-- the loop, in order
+local function step(over: { [string]: any }?): (string, any)
+	local goal = Goals.now(state(over))
+	return Goals.Steps[goal.step].id, goal
+end
+local id, goal = step()
+check(id == "win" and goal.target == "claw" and goal.count == "PLAY 20" and goal.progress == 0, "a new player is not sent to the claw")
+id, goal = step({ toy = { name = "Biscuit Bot", left = 600, total = 1000, core = 200 } })
+check(id == "smash" and goal.target == "pad" and goal.count == "50%", "smashing does not count the Core out")
+id, goal = step({ loose = 12 })
+check(id == "grab" and goal.count == "12 LEFT" and not goal.progress, "loose parts")
+id, goal = step({ bagValue = 40, bagVoxels = 110 })
+check(id == "sell" and goal.target == "sell" and goal.count == "BAG 50%", "selling")
+id, goal = step({ bagValue = 90, bagVoxels = 220, toy = { name = "x", left = 1, total = 2 } })
+check(id == "sell" and goal.count == "BAG FULL", "a full bag does not come first")
+id, goal = step({ stash = { {} } })
+check(goal.action == "items", "a waiting toy sends the player to the claw")
+check(Goals.now(state({ playing = true })) == nil, "shows during the claw game")
+
+-- what to save for: the cheapest thing left, wherever it is sold
+local unlock = Goals.unlock(state({ coins = 15 }))
+check(unlock.name == "Hammer power" and unlock.focus.tab == "gear" and unlock.progress == 0.5 and not unlock.ready, "cheapest: " .. unlock.name)
+local all = {}
+for _, tool in Tools.List do
+	all[tool.id] = true
+end
+unlock = Goals.unlock(state({ coins = 1e9, tools = all, upgrades = {} }))
+check(unlock ~= nil and unlock.ready, "nothing left though the claw machine can grow")
+unlock = Goals.unlock(state({ tools = all, upgrades = {}, tier = #Economy.ToyTiers,
+	clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1, workers = { sweeper = 5, basher = 5, stocker = 5, seller = 5 } }))
+check(unlock == nil or unlock.focus.tab == "workers", "offers something already maxed")
+
+-- the card ---------------------------------------------------------------------------
+local Quest = Mock.require(client:FindFirstChild("Quest"))
+for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
+	local layout = HudLayout.get(view[1], view[2], false)
+	local shown, homes, opened = 0, 0, {}
+	local quest = Quest.new(Mock.Instance.new("Frame"), layout, {
+		show = function()
+			shown += 1
+		end,
+		home = function()
+			homes += 1
+		end,
+		open = function(name)
+			table.insert(opened, name)
+		end,
+	})
+	local function find(name: string): any
+		for _, child in quest.root:GetDescendants() do
+			if child.Name == name then
+				return child
+			end
+		end
+		return nil
+	end
+	quest.draw(state())
+	quest.setVisible(true)
+	Mock.step(1)
+	local button = find("QuestButton")
+	local function press(studs: number?): string
+		quest.near(studs)
+		button.Activated:Fire()
+		return button:FindFirstChild("Body"):FindFirstChild("Label").Text
+	end
+	check(quest.root.Visible and find("Done") == nil, "a first draw celebrates")
+	check(press(40) == "SHOW ME" and shown == 1, "far from the claw")
+	check(press(8) == "PLAY" and opened[1] == "machine", "no PLAY at the claw")
+	check(press(300) == "MY ROOM" and homes == 1, "no way home")
+
+	check(not find("Drawer").Visible, "drawer starts open")
+	find("Card").Activated:Fire()
+	Mock.step(1)
+	check(find("Drawer").Visible, "tapping does not open the drawer")
+	check(string.find(find("UnlockName").Text, "Hammer power", 1, true), "no next unlock")
+	quest.draw(state({ coins = 50 }))
+	check(find("UnlockPrice").Text == "READY!" and find("Badge").Visible, "an affordable unlock is not flagged")
+	find("UnlockButton").Activated:Fire()
+	Mock.step(1)
+	check(opened[2] == "upgrades" and not find("Drawer").Visible, "BUY IT does not open UPGRADES")
+
+	quest.draw(state({ toy = { name = "Biscuit Bot", left = 900, total = 1000 } }))
+	check(find("Done") ~= nil, "no celebration for winning a toy")
+	check(string.find(find("Words").Text, if layout.compact then "Smash" else "Biscuit Bot", 1, true), "words: " .. find("Words").Text)
+	Mock.step(3)
+	check(find("Done") == nil, "the stamp stays")
+	quest.draw(state())
+	check(find("Done") == nil, "going backwards is not finishing")
+	quest.setVisible(false)
+	check(not quest.root.Visible, "the guide switch does not hide it")
+end
+
+print(`OK: {passed} checks passed`)
+process.exit(0)

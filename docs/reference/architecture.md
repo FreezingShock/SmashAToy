@@ -61,7 +61,8 @@
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Tools, guidance beam, messages from the server |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
-| `src/client/ToyHud.luau`, `HudParts.luau`, `src/shared/HudLayout.luau` | The health bar of the toy on the pad; the coin counter, menu tray and next-step card; where everything on the play screen sits |
+| `src/client/ToyHud.luau`, `HudParts.luau`, `src/shared/HudLayout.luau` | The health bar of the toy on the pad; the coin counter and menu tray; where everything on the play screen sits |
+| `src/client/Quest.luau`, `src/shared/Goals.luau` | The guide card (next step, loop, next unlock) and the rules behind its words |
 | `src/shared/Notices.luau`, `src/client/Popups.luau` | Every kind of pop-up as data; the ticket and the marquee that show them |
 | `src/client/Hotbar.luau`, `Inventory.luau` | The bag meter and tool slots along the bottom; the backpack window with the bag summary, toys, bags and tools |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; prize shelf and settings windows |
