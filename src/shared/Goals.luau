@@ -4,6 +4,7 @@
 
 local Bags = require(script.Parent.Bags)
 local Economy = require(script.Parent.Economy)
+local Rules = require(script.Parent.Rules)
 local Tools = require(script.Parent.Tools)
 local Workers = require(script.Parent.Workers)
 
@@ -77,10 +78,12 @@ export type Unlock = {
 }
 
 local GEAR = {
-	hammer = { "Hammer power", "hammer" },
 	claw = { "Claw grip", "claw" },
 	bag = { "Next bag", "bag" },
 	buyer = { "Buyer deal", "deal" },
+	magnet = { "Parts magnet", "magnet" },
+	core = { "Core cracker", "core" },
+	frenzy = { "Frenzy battery", "power" },
 	room = { "Bigger room", "expand" },
 }
 
@@ -97,7 +100,16 @@ function Goals.unlock(s: any): Unlock?
 			offer(tool.name, tool.id, tool.cost, { tab = "tools", item = tool.id })
 		end
 	end
-	for _, key in { "hammer", "claw", "bag", "buyer", "room" } do
+	-- the weapon you rely on: the best one, not all fourteen
+	local strongest = Tools.List[1]
+	for _, tool in Tools.List do
+		if s.tools[tool.id] and Rules.toolLevel(s, tool.id) >= Rules.toolLevel(s, strongest.id) then
+			strongest = tool
+		end
+	end
+	local level = Rules.toolLevel(s, strongest.id)
+	offer(`{strongest.name} level {level + 1}`, strongest.id, Rules.weaponCost(s, Economy, level), { tab = "tools", item = strongest.id })
+	for _, key in { "claw", "bag", "buyer", "magnet", "core", "frenzy", "room" } do
 		local upgrade = s.upgrades[key]
 		if upgrade and upgrade.cost then
 			local name, icon = GEAR[key][1], GEAR[key][2]

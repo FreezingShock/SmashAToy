@@ -2,16 +2,41 @@
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
 local Settings = require(script.Parent.Settings)
+local Tiers = require(script.Parent.Tiers)
 
 local Rules = {}
 
 -- Bump this and add a step to MIGRATIONS whenever the meaning or shape of a saved field changes.
 -- A new field with an empty default needs neither.
-Rules.VERSION = 1
+Rules.VERSION = 2
 
 -- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place
 local MIGRATIONS: { [number]: (any) -> () } = {
 	[0] = function(_saved) end, -- saves from before versions have the same fields
+	-- the one hammer upgrade became a level on every weapon, and workers went from 5 levels to 10
+	[1] = function(saved)
+		local upgrades = saved.upgrades
+		local level = if type(upgrades) == "table" and type(upgrades.hammer) == "number" then upgrades.hammer else 0
+		local levels = { hammer = level }
+		if type(saved.tools) == "table" then
+			for id, owned in saved.tools do
+				if owned == true then
+					levels[id] = level -- as strong as it was yesterday
+				end
+			end
+		end
+		saved.toolLevels = levels
+		if type(upgrades) == "table" then
+			upgrades.hammer = nil
+		end
+		if type(saved.workers) == "table" then
+			for id, was in saved.workers do
+				if type(was) == "number" and was >= 1 then
+					saved.workers[id] = math.min(math.floor(was), 5) * 2 - 1 -- the same strength on the new scale
+				end
+			end
+		end
+	end,
 }
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
@@ -24,7 +49,8 @@ export type Data = {
 	coins: number,
 	bagValue: number,
 	bagVoxels: number,
-	upgrades: { hammer: number, claw: number, bag: number, buyer: number },
+	upgrades: { claw: number, bag: number, buyer: number, magnet: number, core: number, frenzy: number },
+	toolLevels: { [string]: number }, -- each owned weapon's own level, by tool id
 	tier: number,
 	clawStage: number, -- 1 to 3: how grand the claw machine of the newest rarity is
 	grabs: number,
@@ -55,7 +81,8 @@ function Rules.newData(): Data
 		coins = 0,
 		bagValue = 0,
 		bagVoxels = 0,
-		upgrades = { hammer = 0, claw = 0, bag = 0, buyer = 0 },
+		upgrades = { claw = 0, bag = 0, buyer = 0, magnet = 0, core = 0, frenzy = 0 },
+		toolLevels = {},
 		tier = 1,
 		clawStage = 1,
 		grabs = 0,
@@ -187,6 +214,13 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.tools = flags(saved.tools)
+	if type(saved.toolLevels) == "table" then
+		for id, level in saved.toolLevels do
+			if type(id) == "string" then
+				data.toolLevels[id] = math.min(whole(level, 0), #economy.Weapon.cost)
+			end
+		end
+	end
 	data.seen = flags(saved.seen)
 	data.claimed = flags(saved.claimed)
 	data.pad = padFrom(saved.pad)
@@ -200,7 +234,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	if type(saved.workers) == "table" then
 		for id, level in saved.workers do
 			if type(id) == "string" then
-				data.workers[id] = math.clamp(whole(level, 0), 0, 5)
+				data.workers[id] = math.clamp(whole(level, 0), 0, #economy.WorkerPrice + 1)
 			end
 		end
 	end
@@ -268,7 +302,8 @@ function Rules.restorePad(data: Data, known: (string) -> boolean)
 	end
 end
 
-local STAT_FIELD = { hammer = "damage", claw = "perfectWindow", bag = "capacity", buyer = "sellMultiplier" }
+local STAT_FIELD = { claw = "perfectWindow", bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
+Rules.StatField = STAT_FIELD
 
 -- the number of the bag being worn (see Bags.luau)
 function Rules.equippedBag(data: Data): number
@@ -306,16 +341,7 @@ function Rules.nextCost(data: Data, economy: any, key: string): number?
 end
 
 function Rules.buy(data: Data, economy: any, key: string): boolean
-	local cost = Rules.nextCost(data, economy, key)
-	if not cost or data.coins < cost then
-		return false
-	end
-	data.coins -= cost
-	;(data.upgrades :: any)[key] += 1
-	if key == "bag" then
-		data.bag = 0 -- put the new one on
-	end
-	return true
+	return economy.Upgrades[key] ~= nil and Rules.climb(data, Rules.gearStep(data, economy, key), false) > 0
 end
 
 -- The claw machine climbs one path: stages 1 to 3 of a rarity, then the next rarity.
@@ -423,8 +449,122 @@ function Rules.buyTool(data: Data, tool: any): boolean
 		return false
 	end
 	data.coins -= tool.cost
-	data.tools[tool.id] = true
+	Rules.addTool(data, tool.id)
 	return true
+end
+
+-- weapons ---------------------------------------------------------------------------------
+-- `data` here is the save or the client's copy of the state: both have tools and toolLevels
+
+function Rules.toolLevel(data: any, id: string): number
+	return data.toolLevels[id] or 0
+end
+
+-- the highest level among the weapons this player has
+function Rules.bestLevel(data: any): number
+	local best = Rules.toolLevel(data, "hammer")
+	for id in data.tools do
+		best = math.max(best, Rules.toolLevel(data, id))
+	end
+	return best
+end
+
+local LEVELS_A_TIER = 4 -- of a weapon
+
+-- A new weapon arrives at the start of your best one's tier, so it is worth using at once.
+function Rules.addTool(data: any, id: string)
+	local best = Rules.bestLevel(data)
+	data.tools[id] = true
+	data.toolLevels[id] = math.max(Rules.toolLevel(data, id), best - best % LEVELS_A_TIER)
+end
+
+-- coins for the level after `level`; cheaper up to the level your best weapon already has
+function Rules.weaponCost(data: any, economy: any, level: number): number?
+	local full = economy.Weapon.cost[level + 1]
+	if full and level < Rules.bestLevel(data) then
+		return math.max(5, math.floor(full * economy.Weapon.catchUp / 5 + 0.5) * 5)
+	end
+	return full
+end
+
+-- damage of one plain hit at a level
+function Rules.toolDamage(economy: any, tool: any, level: number): number
+	return economy.Weapon.damage[level + 1] * tool.power
+end
+
+-- what a weapon's tier adds: the chance of a double hit, or the share of its recharge that is left
+function Rules.toolPerk(economy: any, tool: any, level: number): (number, number)
+	local tier = Tiers.of(level, #economy.Weapon.cost)
+	if tool.cooldown > 0 then
+		return 0, 1 - economy.Weapon.recharge * tier
+	end
+	return economy.Weapon.bigHit * tier, 1
+end
+
+-- buying several levels at once ---------------------------------------------------------------
+
+-- What it takes to get from `level` to the next tier: how many levels and the coins for all of them.
+-- `costAt(level)` is the price of the level after it, nil at the top.
+function Rules.toNextTier(level: number, max: number, costAt: (number) -> number?): (number, number)
+	local goal = Tiers.next(level, max)
+	local total = 0
+	if not goal then
+		return 0, 0
+	end
+	for at = level, goal - 1 do
+		total += costAt(at) or 0
+	end
+	return goal - level, total
+end
+
+export type Step = { level: number, max: number, cost: (number) -> number?, set: (number) -> () }
+
+-- Buys one level, or with `toTier` every level up to the next tier. All or nothing.
+-- Returns the levels bought and what they cost, or 0 and what they would cost (nil at the top).
+function Rules.climb(data: Data, step: Step, toTier: boolean): (number, number?)
+	local count, price = 1, step.cost(step.level)
+	if not price or step.level >= step.max then
+		return 0, nil
+	end
+	if toTier then
+		count, price = Rules.toNextTier(step.level, step.max, step.cost)
+	end
+	if data.coins < price :: number then
+		return 0, price
+	end
+	data.coins -= price :: number
+	step.set(step.level + count)
+	return count, price
+end
+
+function Rules.weaponStep(data: Data, economy: any, id: string): Step
+	return {
+		level = Rules.toolLevel(data, id),
+		max = #economy.Weapon.cost,
+		cost = function(level)
+			return Rules.weaponCost(data, economy, level)
+		end,
+		set = function(level)
+			data.toolLevels[id] = level
+		end,
+	}
+end
+
+function Rules.gearStep(data: Data, economy: any, key: string): Step
+	local cost = economy.Upgrades[key].cost
+	return {
+		level = (data.upgrades :: any)[key],
+		max = #cost,
+		cost = function(level)
+			return cost[level + 1]
+		end,
+		set = function(level)
+			(data.upgrades :: any)[key] = level
+			if key == "bag" then
+				data.bag = 0 -- put the new one on
+			end
+		end,
+	}
 end
 
 -- shop purchases: one thing out of Store.contents. A party is the server's job, it reaches everyone.
@@ -432,7 +572,7 @@ function Rules.give(data: Data, content: any)
 	if content.coins then
 		data.coins += content.coins
 	elseif content.tool then
-		data.tools[content.tool] = true
+		Rules.addTool(data, content.tool)
 	elseif content.boost then
 		Rules.addBoost(data, content.boost, content.minutes * 60)
 	end
@@ -452,10 +592,9 @@ function Rules.recordReceipt(data: Data, id: string)
 	end
 end
 
--- voxels one hit removes; `toughness` is the toy's breaking power (shared/Breaking), `power` the
--- tool's multiple of a hammer swing
-function Rules.voxelsPerSwing(data: Data, economy: any, toughness: number, total: number, power: number?): number
-	return math.max(1, math.floor(Rules.stat(data, economy, "hammer") * (power or 1) * total / toughness + 0.5))
+-- voxels one hit of `damage` removes; `toughness` is the toy's breaking power (shared/Breaking)
+function Rules.voxelsPerSwing(damage: number, toughness: number, total: number): number
+	return math.max(1, math.floor(damage * total / toughness + 0.5))
 end
 
 function Rules.judge(errorSeconds: number?, perfect: number, good: number): string
@@ -517,7 +656,7 @@ function Rules.expand(data: Data, economy: any): boolean
 end
 
 function Rules.storeStage(data: Data, stages: { number }): number
-	local levels = data.tier - 1
+	local levels = data.tier - 1 + Rules.bestLevel(data)
 	for _, level in data.upgrades :: any do
 		if type(level) == "number" then
 			levels += level

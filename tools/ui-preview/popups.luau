@@ -95,9 +95,8 @@ for key, upgrade in Economy.Upgrades do
 	stats[key] = Rules.stat(data, Economy, key)
 	costs[key] = { level = 0, max = #upgrade.cost, cost = upgrade.cost[1] }
 end
-costs.room = { level = 0, max = 3, cost = 100 }
 local state = { coins = 6200, bagValue = 312, toyBonus = 0, bagVoxels = 60, capacity = stats.bag, tier = 1, upgrades = costs, stats = stats, tiers = {},
-	bag = 3, bags = 3, stash = {}, stashMax = 9, tools = { nunchucks = true, bat = true }, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
+	bag = 3, bags = 3, stash = {}, stashMax = 9, tools = { nunchucks = true, bat = true }, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
 	workers = {}, resting = {}, loose = 0, playing = false, toy = { id = "biscuit_bot", name = "Biscuit Bot", rarity = "Common", left = 600, total = 1000 },
 	store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 for i, info in Economy.ToyTiers do

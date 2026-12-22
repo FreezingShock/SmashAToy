@@ -2,6 +2,8 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Every weapon has its own 20 levels; weapons, gear and workers climb six named tiers that change their looks; UPGRADES shows the thing on a podium and rebuilds it from cubes | Nate's request: individual weapon upgrades, tiers, an immersive shop that shows upgrades happening | Nate; tier names, perks, the three new gear upgrades and the layout are Claude's, open to change |
+| 2026-12-22 | Upgrade prices are minutes of typical play at a rarity, from a fixed table, not the player's live income | Nate asked for costs based on how much you make; live prices could be cheated by idling or hoarding | Nate asked; the fixed table is Claude's reading, open to change |
 | 2026-12-22 | Going to your room and respawning break the player into voxels that cover the screen and rebuild them there; respawning takes 1.5 s instead of Roblox's 5 | Nate's request | Nate; the cover as a big blocky picture of the player, the times and the shorter respawn are Claude's, open to change |
 | 2026-12-22 | The sell spot is a corner bank: teller counter, vault door, lit marquee, turning gold coin and piles of money, angled into the room's front-right corner | Nate asked for a grander, money-themed stand | Nate; the bank design, the "SMASH BANK" name and sizes are Claude's, open to change |
 | 2026-12-22 | Two pop-up designs: a prize ticket for small news, a marquee for big moments, with icons and count-up numbers | Nate asked for both to be reworked separately | Nate; the ticket and marquee looks, sizes and timings are Claude's, open to change |

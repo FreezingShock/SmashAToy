@@ -57,4 +57,4 @@ Claw, smashing, tools, economy and saving.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat and brace every arrow.
 - The arrow drift has only been played on the mock engine. How hard it pushes and the brace window need a play test. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
-- Workers are `Cast` characters (`worker_*`); held tools are in `WorkerView.TOOLS`. Not seen in Studio.
+- Workers are `Cast` characters (`worker_*`); tools and tier outfits are in `src/shared/Outfit.luau`. Not seen in Studio.

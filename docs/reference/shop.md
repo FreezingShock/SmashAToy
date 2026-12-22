@@ -14,7 +14,7 @@ Nothing is on sale yet (`Store.Open` is false). The window says OPENING SOON, an
 | Boosts | Timed perks | Time runs only while playing |
 | Coins | Coin packs | The first purchase of each pack is doubled |
 
-What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): tools, gear and workers in `src/client/Upgrades.luau`. Add a section to `Upgrades.Sections`. Neither menu links to the other. The counters, the upgrades sign, the characters and the book all open UPGRADES.
+What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear and workers in `src/client/Upgrades.luau`. Tiles on the left, the chosen thing on a podium (`UpgradeStage.luau`), its next level and price on the right. A level sends a ripple of cubes up it; a tier takes it apart and rebuilds it with the claw machine's own shift (`ClawMorph`). The screen compares each state from the server with the last one to know what to play. Add a section to `Upgrades.Sections`; a new weapon needs nothing here, new gear needs a model in `src/shared/Models/GearModels.luau` and a line in `GEAR`. Neither menu links to the other. The counters, the upgrades sign, the characters and the book all open UPGRADES.
 
 ## How a purchase works
 
