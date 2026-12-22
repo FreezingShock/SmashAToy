@@ -34,7 +34,7 @@ HUD, menus, shop, popups.
 
 - Characters and dialogue have not been seen in Studio: camera framing, sizes on a phone, animation and the two stacked prompts at a counter.
 - The frame art and logo are uploaded (`src/shared/ArtIds.luau`). The title was seen in Studio at its first three stops; the other stops, Reduce Motion, the return from PLAY and the drawn HUD have not been.
-- All seven icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
+- All eight icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
 - Give things that sit side by side in a list one icon each. Bags sharing one picture could only be told apart by reading. New icons never go on an uploaded sheet: they would count as ready and draw blank.
 - No tutorial.
 - The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.

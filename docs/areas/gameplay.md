@@ -16,6 +16,7 @@ Claw, smashing, tools, economy and saving.
 
 ## Lessons
 
+- Keep claw overlays out of the top middle, where the claw hangs: a card row there hid it. Nate wants the arrow cards in a centred row along the bottom.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
 - Judge a drag by where the finger went, sent as timed points the server replays, not by "done" from the client. Give fingers slack (`Config.Claw.DotSlack`) or the same game is harder on a phone.
 - Moving things round a prize must stay behind it or below its base: blocks that rose in front hid the toy on film.
@@ -45,16 +46,15 @@ Claw, smashing, tools, economy and saving.
 ## Gaps
 
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
-- `design/economy_sim.py` does not count toy bonuses, codex rewards or workers and their stations, and prices have not been playtested since they were doubled.
+- `design/economy_sim.py` does not count toy bonuses, codex rewards or workers and their stations, and models the bag in chunks. Prices have not been playtested since they were doubled.
 - Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
 - The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
-- `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
 - Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.
-- Prize Drum spin with earned tokens only: designed, not built.
-- Vending machines have no buying, stock or odds.
+- Not built: the Prize Drum spin (earned tokens only) and vending buying, stock and odds.
 - Saving has never run against real data stores: it needs a published test place with API access.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
-- Client press time is trusted within 0.6 s, so a cheat script can hit every beat. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
+- Client press time is trusted within 0.6 s, so a cheat script can hit every beat and brace every arrow.
+- The arrow drift has only been played on the mock engine. How hard it pushes and the brace window need a play test. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
 - Only the two built-in Roblox sounds.
 - Workers are `Cast` characters (`worker_*`); held tools are in `WorkerView.TOOLS`. Not seen in Studio.

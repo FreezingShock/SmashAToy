@@ -1,4 +1,4 @@
-import random,json,statistics as st
+import math,random,json,statistics as st
 # --- economy under test ---
 import sys
 TOYS=[
@@ -37,9 +37,9 @@ def roll(r):
     if x<0: v*=a; h=b; break
   return v,h
 def stock(r): return [roll(r) for _ in range(PIT)]
-def prize(r,pit):
+def prize(r,pit,kept=True): # kept: the arrows left the claw over the toy it was aimed at
   if not VARIANTS: return 1,1
-  i=max(range(PIT),key=lambda i:(pit[i][0],-pit[i][1])) if r.random()<AIM else r.randrange(PIT)
+  i=max(range(PIT),key=lambda i:(pit[i][0],-pit[i][1])) if kept and r.random()<AIM else r.randrange(PIT)
   won=pit[i]; pit[i]=roll(r)
   for _ in range(FRESH):
     plain=[j for j in range(PIT) if j!=i and pit[j]==(1,1)]
@@ -48,6 +48,8 @@ def prize(r,pit):
 VR=random.Random(99); _pit=stock(VR)
 _all=[prize(VR,_pit) for _ in range(100000)]
 MEAN=(sum(v for v,_ in _all)/len(_all),sum(h for _,h in _all)/len(_all)) # for judging what to buy
+_any=[roll(VR) for _ in range(100000)]
+ANY=(sum(v for v,_ in _any)/1e5,sum(h for _,h in _any)/1e5) # a toy nobody chose
 P=lambda l:10*1.45**l
 SWING=.55
 bag=lambda l:20+12*l
@@ -60,10 +62,31 @@ GAMES=True # False: rings only, as before 2026-12-22
 AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, before claw upgrades
 STUDS=4      # how many studs off a player aims per second they press off the beat
 MULT={1:1.0,2:1.10,3:1.25}
+# arrow drift, between the drop and the grab. Same numbers as Economy.Drift
+DRIFT=dict(cards=4,blank=.25,gold=.08,goldValue=.25,push=1,goldPush=1.8,tierGrow=.05,steady=.06,bracePerfect=.8,braceGood=.5,perfect=.08,good=.18)
+DRIFTS='--still' not in sys.argv
+CELLS=[(x,z) for z in (-2.5,-.25) for x in (-4.4,-2.2,0,2.2,4.4)]+[(0,2.05),(2.2,2.05),(4.4,2.05)] # Config.Claw.Cells
+RAILS=(4.9,3) # Config.Claw.Range
+def drift(t,claw,sd,r,off):
+  # returns how far off a toy the claw lands, whether it is still the toy aimed at, and the gold arrows' multiplier
+  D=DRIFT; grow=perfect(claw)/perfect(0); i=r.randrange(len(CELLS)); a=r.random()*math.tau; v=1
+  x,z=CELLS[i][0]+math.cos(a)*off,CELLS[i][1]+math.sin(a)*off
+  for _ in range(D['cards']):
+    c=r.random()
+    if c<D['blank']: continue
+    s=D['push']*(1+D['tierGrow']*(t['tier']-1))*(1-D['steady']*claw)
+    if c<D['blank']+D['gold']: s*=D['goldPush']; v+=D['goldValue']
+    e=abs(r.gauss(0,sd)); s*=1-(D['bracePerfect'] if e<=D['perfect']*grow else D['braceGood'] if e<=D['good']*grow else 0)
+    dx,dz=r.choice(((1,0),(-1,0),(0,1),(0,-1)))
+    x,z=max(-RAILS[0],min(RAILS[0],x+dx*s)),max(-RAILS[1],min(RAILS[1],z+dz*s))
+  j=min(range(len(CELLS)),key=lambda j:math.dist(CELLS[j],(x,z)))
+  return math.dist(CELLS[j],(x,z)),j==i,v
 CACHE={}
 def grab(t,claw,sd,r):
   grow=perfect(claw)/perfect(0)
-  off=abs(r.gauss(0,sd*STUDS)); pts=2 if off<=AIM_PERFECT*grow else 1 if off<=AIM_GOOD*grow else 0
+  off,kept,gold=abs(r.gauss(0,sd*STUDS)),True,1
+  if DRIFTS: off,kept,gold=drift(t,claw,sd,r,off)
+  pts=2 if off<=AIM_PERFECT*grow else 1 if off<=AIM_GOOD*grow else 0
   # one of three timing games, equally often (never twice running, which evens out the same)
   game=r.choice(('rings','dots','path')) if GAMES else 'rings'
   n=t['squeezes'] if game=='rings' else t['squeezes']*2+1
@@ -74,14 +97,14 @@ def grab(t,claw,sd,r):
     else: e,p,g=abs(r.gauss(.03+.4*sd,.4*sd)),PATH[0]*grow,PATH[1]*grow
     pts+=2 if e<=p else 1 if e<=g else 0
   f=pts/(2*(1+n))
-  return 3 if f==1 else 2 if f>=.6 else 1
+  return (3 if f==1 else 2 if f>=.6 else 1),kept,gold
 def cycle(t,u,sd,r,pit=None):
-  T=7+1.5+.8*(t['squeezes']-1)+8 # aim, drop and squeezes, flight and reveal
-  q=grab(t,u['claw'],sd,r)
-  v,h=prize(r,pit) if pit else MEAN
+  T=7+(3.6 if DRIFTS else 0)+1.5+.8*(t['squeezes']-1)+8 # aim, arrows, drop and squeezes, flight and reveal
+  q,kept,gold=grab(t,u['claw'],sd,r)
+  v,h=prize(r,pit,kept) if pit else MEAN if kept else ANY
   hits=-(-t['hp']*h//P(u['hammer'])); T+=3+hits*SWING*1.25
   trips=-(-t['chunks']//bag(u['bag'])); T+=trips*7+t['chunks']*.12
-  return T,t['value']*v*MULT[q]*buyer(u['buyer'])-t['play'],q
+  return T,t['value']*v*MULT[q]*gold*buyer(u['buyer'])-t['play'],q
 def ev(ti,u,sd,seed=1):
   r=random.Random(seed);A=[cycle(TOYS[ti],u,sd,r) for _ in range(150)]
   return sum(a[1] for a in A)/sum(a[0] for a in A)
@@ -122,6 +145,9 @@ if __name__=='__main__':
     med=lambda f:round(st.median(f(x) for x in R),1)
     tt=lambda x,k:next((t for t,e in x[1] if e==k),999)
     print(name,'first',med(lambda x:x[1][0][0]),*['T%d %s'%(i,med(lambda x:tt(x,'TIER%d'%i))) for i in (2,3,4,5,6,7)],'done',med(lambda x:x[0]/60),'grabs',med(lambda x:x[2]),'maxgap',med(lambda x:max(b[0]-a[0] for a,b in zip(x[1],x[1][1:]))))
-    rr=random.Random(5);g=[grab(TOYS[0],0,sd,rr) for _ in range(9999)];g3=[grab(TOYS[6],6,sd,rr) for _ in range(9999)]
+    rr=random.Random(5);g=[grab(TOYS[0],0,sd,rr)[0] for _ in range(9999)];g3=[grab(TOYS[6],6,sd,rr)[0] for _ in range(9999)]
+    if DRIFTS:
+      for t,c in ((0,0),(6,0),(6,6)):
+        d=[grab(TOYS[t],c,sd,rr)[1:] for _ in range(9999)]; print('   T%d claw%d lands on the toy aimed at %.0f%%, gold x%.3f'%(t+1,c,sum(k for k,_ in d)/99.99,sum(g for _,g in d)/9999))
     print('   T1 claw0 win/clean/mint',[round(g.count(i)/9999,2) for i in (1,2,3)],' T7 claw6',[round(g3.count(i)/9999,2) for i in (1,2,3)])
   print([ (round(t,1),e) for t,e in play(.08,3)[1]])
