@@ -12,6 +12,7 @@ end
 local Flight, Config = get(Arcade.shared, "VoxelFlight"), get(Arcade.shared, "Config")
 local Loose = get(Arcade.server, "Loose")
 local D = Config.Debris
+local MANY = D.MaxPerPlayer + 28 -- drops, more than the limit
 local function near(a: number, b: number): boolean
 	return math.abs(a - b) < 1e-3
 end
@@ -102,7 +103,7 @@ local function held(): (number, number)
 	return voxels, value
 end
 do
-	for _ = 1, 100 do
+	for _ = 1, MANY do
 		drop(3, 5)
 	end
 	drop(1, 40, { core = true })
@@ -110,7 +111,7 @@ do
 	check(#inbox(me, "loose") == 1, "one hit is one message, however many pieces")
 	check(Loose.count(me) == D.MaxPerPlayer + 1, "pieces stay within the limit, and a Core always gets its own")
 	local voxels, value = held()
-	check(near(voxels, 301) and near(value, 540), "past the limit nothing is lost")
+	check(near(voxels, 3 * MANY + 1) and near(value, 5 * MANY + 40), "past the limit nothing is lost")
 	local most = 0
 	for _, piece in Loose.list(me) do
 		most = math.max(most, piece.voxels)
@@ -133,7 +134,7 @@ do
 	end, 50)
 	check(near(got, 10), "a bag takes what fits")
 	local left, leftValue = held()
-	check(near(left + got, 301) and near(leftValue + worth, 540), "and the rest stays on the floor")
+	check(near(left + got, 3 * MANY + 1) and near(leftValue + worth, 5 * MANY + 40), "and the rest stays on the floor")
 	local lines, partial = inbox(me, "taken")[1].list, 0
 	for _, line in lines do
 		partial += if line[4] > 0 then 1 else 0
@@ -161,6 +162,53 @@ do
 	check(near(v, left) and near(w, leftValue) and Loose.count(me) == 0, "leaving hands back all of it")
 end
 
+-- big breaks ----------------------------------------------------------------------
+do
+	local VoxelGrid = get(Arcade.shared, "VoxelGrid")
+	local voxels = {}
+	for x = 0, 11 do
+		for y = 0, 13 do
+			for z = 0, 9 do
+				table.insert(voxels, { x = x, y = y, z = z, p = 1, core = false })
+			end
+		end
+	end
+	local chunks = VoxelGrid.chunk(voxels, 200)
+	local sum, least, most = 0, math.huge, 0
+	for _, chunk in chunks do
+		sum += chunk.voxels
+		least, most = math.min(least, chunk.voxels), math.max(most, chunk.voxels)
+	end
+	check(#chunks == 200 and sum == #voxels and most - least <= 1, "a big break makes as many pieces as asked, losing nothing")
+end
+
+-- old pieces join up ------------------------------------------------------------------
+do
+	sent = {}
+	for i = 1, 12 do
+		drop(2, 3, { cframe = CF.new(i % 3, 2, 3) })
+	end
+	drop(1, 40, { core = true })
+	local function idle()
+		return 0, 0
+	end
+	Mock.step(3)
+	Loose.step(me, nil, idle)
+	check(Loose.count(me) == 13, "fresh pieces stay as they fell")
+	Mock.step(D.GroupAfter)
+	Loose.step(me, nil, idle)
+	local voxels, value = held()
+	check(Loose.count(me) < 13 and near(voxels, 25) and near(value, 76), "old pieces join up and hold what they held")
+	local count, cores = 0, 0
+	for _, piece in Loose.list(me) do
+		count += if piece.core then 0 else piece.count
+		cores += if piece.core then 1 else 0
+		check(piece.core or piece.size.X <= D.GroupEdge + 1e-6, "a pile is not a boulder")
+	end
+	check(count == 12 and cores == 1 and #inbox(me, "merge") == 1, "a pile counts its pieces, and the Core is left alone")
+	Loose.drain(me)
+end
+
 -- what is drawn -------------------------------------------------------------------------
 do
 	local Voxels, Gains, Hotbar = get(Arcade.client, "Voxels"), get(Arcade.client, "Gains"), get(Arcade.client, "Hotbar")
@@ -173,7 +221,7 @@ do
 		meter = { a, b }
 	end
 	Voxels.init()
-	Voxels.setState({ bagVoxels = 0, capacity = 300, sellRate = 2 })
+	Voxels.setState({ bagVoxels = 0, capacity = 3 * MANY, sellRate = 2 })
 	Loose.init(function(player, kind, payload)
 		if player == me then
 			Voxels[kind](payload)
@@ -187,7 +235,7 @@ do
 		end
 		return n
 	end
-	for _ = 1, 100 do
+	for _ = 1, MANY do
 		drop(3, 5, { blast = 1 })
 	end
 	local crumbs = 0
@@ -218,7 +266,7 @@ do
 			check(value and tonumber(value) and tonumber(value) >= 10, `a tag shows what the piece sells for, got {value}`)
 		end
 	end
-	Voxels.setState({ bagVoxels = 300, capacity = 300, sellRate = 2 })
+	Voxels.setState({ bagVoxels = 3 * MANY, capacity = 3 * MANY, sellRate = 2 })
 	local red = 0
 	for _, d in folder:GetDescendants() do
 		red += if d.ClassName == "Highlight" and d.OutlineColor.G < 0.5 then 1 else 0
@@ -229,7 +277,7 @@ do
 	Loose.step(me, V.new(0, 1, 0), function(a, b)
 		return a, b
 	end, 50)
-	check(near(meter[1], 300) and near(meter[2], 500), "the meter waits for the parts in the air")
+	check(near(meter[1], 3 * MANY) and near(meter[2], 5 * MANY), "the meter waits for the parts in the air")
 	check(Voxels.stats().pieces == 0 and Voxels.stats().tags == 0, "taken pieces lose their tags at once")
 	local seen = 0
 	for _ = 1, 90 do
@@ -240,7 +288,7 @@ do
 		seen = voxels
 	end
 	local showing, voxels, value, flying = Gains.shown()
-	check(near(voxels, 300) and near(value, 500) and flying == 0 and meter[1] == 0, "the +N ends on exactly what was picked up")
+	check(near(voxels, 3 * MANY) and near(value, 5 * MANY) and flying == 0 and meter[1] == 0, "the +N ends on exactly what was picked up")
 	check(Voxels.stats().pulls == 0, "everything has landed")
 	for _ = 1, 90 do
 		Mock.step(1 / 60, 1 / 60)
@@ -250,7 +298,7 @@ do
 	check(not showing, "and then it goes away")
 
 	-- the same again uses the same parts
-	for _ = 1, 100 do
+	for _ = 1, MANY do
 		drop(3, 5, { blast = 1 })
 	end
 	Mock.step(3)
@@ -260,6 +308,19 @@ do
 	end
 	check(again <= folderParts + 40, `parts are used again, had {folderParts}, now {again}`)
 	check(count("BillboardGui") <= D.Labels + 1, "and so are tags")
+	-- left lying, they join up on screen too
+	for _ = 1, 40 do
+		drop(3, 5)
+	end
+	Mock.step(3)
+	local lying = Voxels.stats().pieces
+	Mock.step(D.GroupAfter)
+	Loose.step(me, nil, function() return 0, 0 end)
+	for _ = 1, 90 do
+		Mock.step(1 / 60, 1 / 60)
+	end
+	local joined = Voxels.stats()
+	check(joined.pieces == Loose.count(me) and joined.pieces < lying and joined.pulls == 0 and joined.moving == 0, `piles replace the pieces, {lying} to {joined.pieces}`)
 	Loose.drain(me)
 	check(Voxels.stats().pieces == 0, "a cleared pad is empty on screen too")
 	check(PriceTag.short(0.52) == "0.5" and PriceTag.short(3) == "3" and PriceTag.short(12) == "12" and PriceTag.short(1250) == "1,250"

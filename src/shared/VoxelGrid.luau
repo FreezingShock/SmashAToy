@@ -324,56 +324,68 @@ end
 
 export type Chunk = { x: number, y: number, z: number, w: number, h: number, d: number, p: number, voxels: number }
 
--- Groups removed voxels into at most `maxChunks` debris pieces. No voxel is lost.
+-- place along a Z-order curve: voxels near each other in the list are near each other in the toy
+local function curve(v: Voxel): number
+	local out, bit, x, y, z = 0, 1, v.x, v.y, v.z
+	while x > 0 or y > 0 or z > 0 do
+		out += (x % 2 + 2 * (z % 2) + 4 * (y % 2)) * bit
+		bit *= 8
+		x, y, z = x // 2, y // 2, z // 2
+	end
+	return out
+end
+
+-- Groups removed voxels into `maxChunks` debris pieces of nearly equal size, fewer only when there
+-- are not that many voxels. No voxel is lost.
 function VoxelGrid.chunk(voxels: { Voxel }, maxChunks: number): { Chunk }
 	if #voxels == 0 or maxChunks < 1 then
 		return {}
 	end
-	local size = 2
-	local groups: { { Voxel } } = {}
-	while true do
-		local byCell: { [string]: { Voxel } } = {}
-		groups = {}
-		for _, v in voxels do
-			local id = `{v.x // size},{v.y // size},{v.z // size}`
-			local group = byCell[id]
-			if not group then
-				group = {}
-				byCell[id] = group
-				table.insert(groups, group)
-			end
-			table.insert(group, v)
-		end
-		if #groups <= maxChunks or size >= 8 then
-			break
-		end
-		size += 1
+	local order: { { v: Voxel, at: number } } = {}
+	for _, v in voxels do
+		table.insert(order, { v = v, at = curve(v) })
 	end
-	while #groups > maxChunks do
-		local extra = table.remove(groups) :: { Voxel }
-		local target = groups[(#groups % maxChunks) + 1]
-		for _, v in extra do
-			table.insert(target, v)
-		end
-	end
+	table.sort(order, function(a, b)
+		return a.at < b.at
+	end)
+	local n = math.min(maxChunks, #order)
 	local chunks = {}
-	for _, group in groups do
-		local first = group[1]
+	local from = 1
+	for i = 1, n do
+		local to = (#order * i) // n
+		local count = to - from + 1
+		local first = order[from].v
 		local x0, y0, z0, x1, y1, z1 = first.x, first.y, first.z, first.x, first.y, first.z
-		for _, v in group do
+		local sx, sy, sz = 0, 0, 0
+		local colors: { [number]: number } = {}
+		local p, most = first.p, 0
+		for j = from, to do
+			local v = order[j].v
 			x0, y0, z0 = math.min(x0, v.x), math.min(y0, v.y), math.min(z0, v.z)
 			x1, y1, z1 = math.max(x1, v.x), math.max(y1, v.y), math.max(z1, v.z)
+			sx, sy, sz = sx + v.x + 0.5, sy + v.y + 0.5, sz + v.z + 0.5
+			colors[v.p] = (colors[v.p] or 0) + 1
+			if colors[v.p] > most then
+				p, most = v.p, colors[v.p]
+			end
 		end
+		-- no wider than a cube of that many voxels, so a run that jumps across the toy stays small
+		local side = 1
+		while side < 3 and side * side * side < count do
+			side += 1
+		end
+		local w, h, d = math.min(x1 - x0 + 1, side), math.min(y1 - y0 + 1, side), math.min(z1 - z0 + 1, side)
 		table.insert(chunks, {
-			x = x0,
-			y = y0,
-			z = z0,
-			w = math.min(x1 - x0 + 1, 3),
-			h = math.min(y1 - y0 + 1, 3),
-			d = math.min(z1 - z0 + 1, 3),
-			p = first.p,
-			voxels = #group,
+			x = math.floor(sx / count - w / 2 + 0.5),
+			y = math.floor(sy / count - h / 2 + 0.5),
+			z = math.floor(sz / count - d / 2 + 0.5),
+			w = w,
+			h = h,
+			d = d,
+			p = p,
+			voxels = count,
 		})
+		from = to + 1
 	end
 	return chunks
 end

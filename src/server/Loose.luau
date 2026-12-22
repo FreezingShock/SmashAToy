@@ -6,6 +6,7 @@
 -- Messages, all with `who`, the UserId the pieces belong to:
 --   loose  add = pieces (see `pack`), grow = { id, voxels, value }, at = the hit, blast = its size or 0
 --   taken  list = { id, voxels, value, voxels left, value left }, to = who took them, if not the owner
+--   merge  list = { id, voxels, value, count, position, size, from = { id } }, old pieces joining up
 --   toss   list = { id, path }          shift  by = Vector3          clear
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +30,7 @@ export type Piece = {
 	material: Enum.Material,
 	reflectance: number,
 	lands: number, -- os.clock() when it touches the ground
+	count: number, -- pieces in it: more than 1 once old ones have joined up
 }
 export type Spec = {
 	cframe: CFrame, size: Vector3, color: Color3, material: Enum.Material, reflectance: number?,
@@ -46,6 +48,7 @@ type Pile = {
 	viewers: { [Player]: boolean },
 	box: { add: { any }, grow: { any }, at: Vector3, blast: number }?, -- waiting to be sent
 	looked: number,
+	grouped: number,
 }
 
 local piles: { [Player]: Pile } = {}
@@ -60,7 +63,7 @@ end
 local function pileOf(player: Player): Pile
 	local pile = piles[player]
 	if not pile then
-		pile = { list = {}, viewers = { [player] = true }, looked = 0 } :: Pile
+		pile = { list = {}, viewers = { [player] = true }, looked = 0, grouped = 0 } :: Pile
 		piles[player] = pile
 	end
 	return pile
@@ -80,7 +83,7 @@ end
 -- a piece as it is sent, in the order client/Voxels.luau reads it
 local function pack(piece: Piece, path: VoxelFlight.Path?): { any }
 	return { piece.id, piece.position, piece.size, piece.color, piece.material, piece.reflectance,
-		piece.voxels, piece.value, piece.core, path }
+		piece.voxels, piece.value, piece.core, piece.count, path }
 end
 
 -- sends everything one hit broke off in one message
@@ -121,7 +124,9 @@ end
 
 -- picks where a piece lands and how it gets there
 local function throw(pile: Pile, piece: Piece, from: CFrame, want: Vector3, up: number, delay: number, turns: number): VoxelFlight.Path
-	piece.position = VoxelFlight.spot(pile.area :: VoxelFlight.Area, want, piece.size, places(pile, piece), gapFor(piece.size))
+	local gap = if #pile.list < D.Crowded then gapFor(piece.size) else math.max(piece.size.X, piece.size.Z) + 0.1
+	piece.position = VoxelFlight.spot(pile.area :: VoxelFlight.Area, want, piece.size, places(pile, piece), gap,
+		if #pile.list < D.Crowded then 64 else 24)
 	local way = (piece.position - from.Position) * Vector3.new(1, 0, 1)
 	local path: VoxelFlight.Path = {
 		from = from, to = piece.position,
@@ -158,7 +163,7 @@ function Loose.add(player: Player, spec: Spec)
 	local piece: Piece = {
 		id = nextId, voxels = spec.voxels, value = spec.value, core = spec.core == true, rarity = spec.rarity,
 		position = spec.cframe.Position, size = spec.size, color = spec.color, material = spec.material,
-		reflectance = spec.reflectance or 0, lands = 0,
+		reflectance = spec.reflectance or 0, lands = 0, count = 1,
 	}
 	local at = spec.cframe.Position
 	local away = (at - spec.from) * Vector3.new(1, 0, 1)
@@ -176,6 +181,17 @@ function Loose.add(player: Player, spec: Spec)
 		heading = CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0) * heading
 		want = at + heading * rng:NextNumber(2, 5.5) * spec.fling
 		up, turns = rng:NextNumber(17, 32) * math.sqrt(spec.fling), rng:NextInteger(1, 2)
+	end
+	if not spec.toward then
+		local middle, edge = spec.area.middle, spec.area.floor
+		local out = math.max(math.abs(want.X - middle.X), math.abs(want.Z - middle.Z))
+		if #pile.list >= D.Crowded then
+			-- a big break covers the whole floor instead of heaping up in one place
+			want = middle + Vector3.new(rng:NextNumber(-edge, edge), 0, rng:NextNumber(-edge, edge))
+		elseif out > edge then
+			-- flung past the edge: somewhere short of it, or they all line up along the wall
+			want = middle + (want - middle) * (edge / out * rng:NextNumber(0.45, 1))
+		end
 	end
 	if spec.core then
 		up, delay, turns = 46, 0.1, 2
@@ -253,6 +269,77 @@ local function takeFrom(pile: Pile, piece: Piece, take: Take): { any }?
 	return { piece.id, voxels, value, piece.voxels, piece.value }
 end
 
+-- Pieces left lying join their neighbours into piles, so the floor stays easy to read and to
+-- collect. A pile holds exactly what went into it. Cores are never touched.
+local function group(player: Player, pile: Pile, now: number)
+	local old = {}
+	for _, piece in pile.list do
+		if not piece.core and now - piece.lands >= D.GroupAfter then
+			table.insert(old, piece)
+		end
+	end
+	if #old < 2 then
+		return
+	end
+	-- the biggest draw the others in, so a pile already there takes the newcomers
+	table.sort(old, function(a, b)
+		if a.voxels == b.voxels then
+			return a.id < b.id
+		end
+		return a.voxels > b.voxels
+	end)
+	local gone: { [Piece]: boolean } = {}
+	local merged = {}
+	for _, seed in old do
+		if gone[seed] then
+			continue
+		end
+		local near = {}
+		for _, other in old do
+			if other ~= seed and not gone[other] and (other.position - seed.position).Magnitude <= D.GroupRadius then
+				table.insert(near, other)
+			end
+		end
+		if #near == 0 or (seed.count == 1 and #near + 1 < D.GroupLeast) then
+			continue
+		end
+		gone[seed] = true
+		local from = {}
+		local single = math.max(seed.size.X, seed.size.Y, seed.size.Z) / seed.count ^ (1 / 3)
+		for _, other in near do
+			gone[other] = true
+			seed.voxels += other.voxels
+			seed.value += other.value
+			seed.count += other.count
+			table.insert(from, other.id)
+		end
+		-- one bigger block, still standing on the same floor
+		local bottom = seed.position.Y - seed.size.Y / 2
+		local edge = math.min(D.GroupEdge, single * seed.count ^ (1 / 3))
+		seed.size = Vector3.one * edge
+		seed.position = Vector3.new(seed.position.X, bottom + edge / 2, seed.position.Z)
+		table.insert(merged, { seed.id, seed.voxels, seed.value, seed.count, seed.position, seed.size, from })
+	end
+	if #merged == 0 then
+		return
+	end
+	local kept = {}
+	local absorbed: { [number]: boolean } = {}
+	for _, line in merged do
+		for _, id in line[7] do
+			absorbed[id] = true
+		end
+	end
+	for _, piece in pile.list do
+		if not absorbed[piece.id] then
+			table.insert(kept, piece)
+		end
+	end
+	pile.list = kept
+	flush(player) -- anything still waiting to be sent has to arrive first
+	tell(player, pile, "merge", { list = merged })
+end
+
 -- Offers landed pieces near the character to `take`, which returns how many voxels and how much
 -- value the bag accepted. Returns how many pieces gave something.
 function Loose.step(player: Player, position: Vector3?, take: Take, reach: number?): number
@@ -264,6 +351,10 @@ function Loose.step(player: Player, position: Vector3?, take: Take, reach: numbe
 	if now - pile.looked > 0.5 then
 		pile.looked = now
 		look(player, pile)
+	end
+	if now - pile.grouped > 1 then
+		pile.grouped = now
+		group(player, pile, now)
 	end
 	if not position then
 		return 0

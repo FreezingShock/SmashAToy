@@ -16,6 +16,8 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 - The server decides the break; the client's dart to the toy is only on screen.
 - Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
 - Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece, so nothing is lost.
+- Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
+- Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`). Cores never do.
 - Never give a piece its own Highlight, light, script or loop. Outlines are 5 shared Highlights, price tags go to the nearest pieces only, and a piece lying still costs nothing each frame.
 - Picking up fills the bag; coins are paid at the sale. The coin number on tags and beside the bag is what the parts will sell for.
 
@@ -23,6 +25,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 - Attacks aim themselves (client/AutoAim): the pointer is ignored, and holding the button repeats every weapon. Score aims on 2x2x2 blocks for big toys, because one whole-voxel look cost 15 to 28 ms.
 
+- A cap per hit was what made a huge toy drop 10 to 20 pieces: count pieces from the voxels, then look at the floor, because a far fling lines them all up at the edge.
 - Draw a shot as a function of time, then film it: flat orange fireballs and a hovering anvil showed up at once.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
 - Film the pickup with the play screen on top too (previews guide): boulder-sized pieces, tags over each other and values like 0.1 only showed there.
