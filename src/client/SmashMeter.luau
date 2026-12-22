@@ -91,7 +91,7 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 	local function sparks()
 		for i = 1, 14 do
 			local side = if i % 2 == 0 then 1 else -1
-			local size = block * math.random(2, 3)
+			local size = block * math.random(3, 5)
 			local spark = Ui.box({ Name = "Spark", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + side * 0.48, 0.5),
 				Size = UDim2.fromOffset(size, size), BackgroundColor3 = RIMS[i % #RIMS + 1], ZIndex = 7, Parent = root }, 0)
 			Ui.border(spark, block - 1)

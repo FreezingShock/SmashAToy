@@ -41,6 +41,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Hud.luau` | Puts the play screen together; which window is open |
 | `src/client/HudParts.luau` | Coin counter and menu tray |
 | `src/client/ToyHud.luau` | The toy's health bar |
+| `src/client/SmashMeter.luau` | The smash meter under it |
 | `src/shared/HitsLeft.luau` | Pure: the HITS LEFT estimate |
 | `src/client/Ticket.luau` | The ticket look shared by pop-ups, health bar, guide and talk |
 | `src/client/Hotbar.luau` | Weapon slots and bag meter |

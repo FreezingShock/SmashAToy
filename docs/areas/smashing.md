@@ -67,5 +67,5 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/client/Chain.luau` | A stick on a chain |
 | `src/client/Prop.luau` | A loose copy of a weapon |
 | `src/client/React.luau` | Wobble, trembling and squeaks, on this screen only |
-| `src/client/Meter.luau` | Feeds the smash meter row and the frenzy countdown |
+| `src/client/Meter.luau` | Feeds the smash meter (drawn by `SmashMeter.luau`, hud) and the frenzy countdown |
 | `tools/weapons/` | Films any weapon |
