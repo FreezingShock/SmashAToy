@@ -54,7 +54,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
 | Buy buttons while a worker earns | shop | Presses never lost |
-| The collection book, settings | ui | Layout on a computer and a phone |
+| The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags and COMPLETE after a win; CLAIM ALL pays both and coins fly; gamepad reaches the arrows and shelves; frame rate with the book open |
+| Settings window | ui | Layout on a computer and a phone |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
 | Walls, floors and neon, second pass | map | Walk-in shops inside and behind, corner columns, ceiling coffers and girders; frame rate on a real phone |
 | Shops back to back | map | Walk in from the conveyor on both sides (6 studs), buy from a stand, talk to each keeper, follow the guide card to a shop |
