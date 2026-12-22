@@ -16,6 +16,7 @@ Claw, smashing, tools, economy and saving.
 
 ## Lessons
 
+- Judge pacing with walking and every coin sink counted, and read values from `Economy` in tests: a sim without sinks looked far kinder than play.
 - Ask `Breaking.power` for how tough a toy is; never multiply health elsewhere.
 - Keep claw overlays out of the top middle, where the claw hangs: a card row there hid it. Nate wants the arrow cards in a centred row along the bottom.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
@@ -26,8 +27,7 @@ Claw, smashing, tools, economy and saving.
 - Film a screen before judging it: the claw covered the top bar and the cards covered the prize until rendered frames showed it.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy. The mock's claw picks its timing game at random, so never assume which one comes up.
 - A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
-- After adding a toy, price, tool or unlock, check the player can actually get it and nothing advertises what does not exist (Orvale shipped both).
-- Check the design against the code before calling a feature done: per-material breaking was designed and never built.
+- After adding a toy, price, tool or unlock, check the player can get it, nothing advertises what does not exist, and the code matches the design (Orvale shipped both; per-material breaking sat unbuilt).
 - Merge small voxels into blocks and keep debris caps per player, or one player's smash deletes another's parts.
 - Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.
 
@@ -48,7 +48,7 @@ Claw, smashing, tools, economy and saving.
 
 - Reactions and the smash meter are untested in Studio. Squeaks use a pitched built-in ping until a real sound is uploaded. 20 of 50 toys change their eyes; the rest only get a mood bubble.
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
-- `design/economy_sim.py` does not count frenzies, toy bonuses, codex rewards or workers and their stations, and models the bag in chunks. Prices have not been playtested since they were doubled.
+- `design/economy_sim.py` does not count frenzies, toy bonuses, codex rewards or workers and their stations, and models the bag in chunks. Prices and payouts have not been playtested since the 2026-12-22 retunes.
 - Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
 - The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
 - Designed, not built: glass, rubber and metal behavior (materials only change breaking power, not felt in Studio), the Prize Drum spin (earned tokens only), vending buying, stock and odds. Sound is only the two built-in Roblox sounds.
