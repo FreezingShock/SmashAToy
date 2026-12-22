@@ -14,6 +14,7 @@ Read `docs/areas/map.md` and `tools/greybox/README.md`.
 ## Lessons
 
 - Rooms go first: other map work sits on their sizes.
+- Check the view from spawn: a machine or a tall sign easily hides what stands behind it, so put what players should want in front.
 - Standing a player somewhere does not turn the camera; send `face`.
 
 ## Improve this skill
