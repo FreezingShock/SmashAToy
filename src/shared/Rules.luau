@@ -394,7 +394,7 @@ function Rules.nextCost(data: Data, economy: any, key: string): number?
 end
 
 function Rules.buy(data: Data, economy: any, key: string): boolean
-	return economy.Upgrades[key] ~= nil and Rules.climb(data, Rules.gearStep(data, economy, key), false) > 0
+	return economy.Upgrades[key] ~= nil and Rules.climb(data, Rules.gearStep(data, economy, key), "one") > 0
 end
 
 -- The claw machine climbs one path: stages 1 to 3 of a rarity, then the next rarity.
@@ -664,20 +664,37 @@ end
 
 export type Step = { level: number, max: number, cost: (number) -> number?, set: (number) -> () }
 
--- Buys one level, or with `toTier` every level up to the next tier. All or nothing.
--- Returns the levels bought and what they cost, or 0 and what they would cost (nil at the top).
-function Rules.climb(data: Data, step: Step, toTier: boolean): (number, number?)
-	local count, price = 1, step.cost(step.level)
-	if not price or step.level >= step.max then
+-- how many levels one press buys: one, every one up to the next tier, or as many as there are coins for
+export type Reach = "one" | "tier" | "all"
+
+-- How many levels that is, and what they cost together (nil at the top). "all" is always at least one
+-- level, so there is a price to show to someone who can't pay it.
+function Rules.reach(coins: number, step: Step, reach: Reach): (number, number?)
+	local first = step.cost(step.level)
+	if not first or step.level >= step.max then
 		return 0, nil
+	elseif reach == "tier" then
+		return Rules.toNextTier(step.level, step.max, step.cost)
 	end
-	if toTier then
-		count, price = Rules.toNextTier(step.level, step.max, step.cost)
+	local count, total = 1, first
+	while reach == "all" and step.level + count < step.max do
+		local more = step.cost(step.level + count)
+		if not more or total + more > coins then
+			break
+		end
+		count, total = count + 1, total + more
 	end
-	if data.coins < price :: number then
+	return count, total
+end
+
+-- Buys those levels, all or nothing. Returns how many and what they cost, or 0 and what they would
+-- cost (nil at the top).
+function Rules.climb(data: Data, step: Step, reach: Reach): (number, number?)
+	local count, price = Rules.reach(data.coins, step, reach)
+	if not price or data.coins < price then
 		return 0, price
 	end
-	data.coins -= price :: number
+	data.coins -= price
 	step.set(step.level + count)
 	return count, price
 end

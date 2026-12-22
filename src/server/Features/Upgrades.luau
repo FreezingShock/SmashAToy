@@ -21,25 +21,32 @@ local send, toast = Sessions.send, Sessions.toast
 
 local Upgrades = {}
 
-local handlers: { [string]: (Session, any) -> () } = {}
-
-handlers.buy = function(session, payload)
-	local key, toTier = Buying.wanted(payload)
-	if not key or not Economy.Upgrades[key] or Buying.playing(session) then
+-- The one way gear is bought, from the menu or from where it stands in the Arcade.
+function Upgrades.gear(session: Session, key: string, reach: Rules.Reach)
+	if not Economy.Upgrades[key] or Buying.playing(session) then
 		return
 	end
-	if Buying.climb(session, "gear", key, Rules.gearStep(session.data, Economy, key), toTier) and key == "bag" then
+	if Buying.climb(session, "gear", key, Rules.gearStep(session.data, Economy, key), reach) and key == "bag" then
 		Gear.wearBag(session)
 	end
 end
 
+local handlers: { [string]: (Session, any) -> () } = {}
+
+handlers.buy = function(session, payload)
+	local key, reach = Buying.wanted(payload)
+	if key then
+		Upgrades.gear(session, key, reach)
+	end
+end
+
 handlers.upgradeTool = function(session, payload)
-	local id, toTier = Buying.wanted(payload)
+	local id, reach = Buying.wanted(payload)
 	local tool = Tools.get(id)
 	if not tool or not Rules.ownsTool(session.data, tool) or Buying.playing(session) then
 		return
 	end
-	local _, changed = Buying.climb(session, "weapon", tool.id, Rules.weaponStep(session.data, Economy, tool.id), toTier)
+	local _, changed = Buying.climb(session, "weapon", tool.id, Rules.weaponStep(session.data, Economy, tool.id), reach)
 	if changed then
 		Gear.remakeTool(session, tool)
 	end

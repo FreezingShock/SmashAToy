@@ -228,6 +228,45 @@ do
 	Loose.drain(me)
 end
 
+-- off the standing toy --------------------------------------------------------------
+do
+	local Bounce = get(Arcade.shared, "VoxelBounce")
+	-- a block of toy 8 by 10 by 8 studs in the middle of the pad
+	local function solid(p: any): boolean
+		return math.abs(p.X) < 4 and p.Y >= 0 and p.Y < 10 and math.abs(p.Z) < 4
+	end
+	local round = table.clone(area)
+	round.toyX, round.toyZ, round.solid = 4, 4, solid
+	local thrown = Bounce.run(round, V.new(8, 3, 0), V.new(-20, 10, 0), 0.6)
+	check(thrown.points and thrown.settled, "a piece thrown at the toy bounces off and comes to rest")
+	for _, point in thrown.points :: any do
+		check(not solid(point.at), "without ever turning inside it")
+	end
+	local dropped = Bounce.run(round, V.new(1, 14, 0), V.new(0, 0, 0), 0.6)
+	local rest = (dropped.points :: any)[#(dropped.points :: any)].at
+	check(dropped.settled and rest.Y < 4.5 and math.max(math.abs(rest.X), math.abs(rest.Z)) > 1, "one on a high top tumbles down where it can be collected")
+	check(Bounce.run(round, V.new(8, 3, 0), V.new(5, 10, 0), 0.6).points == nil, "a clear flight is left alone")
+	local low = table.clone(round)
+	low.solid = function(p: any): boolean
+		return solid(p) and p.Y < 2
+	end
+	local on = Bounce.run(low, V.new(3, 6, 0), V.new(0, 0, 0), 0.6)
+	check(on.perched and math.abs((on.points :: any)[#(on.points :: any)].at.Y - 2.6) < 0.4, "a low ledge holds it")
+
+	-- and it falls once that ledge is gone
+	sent = {}
+	Loose.add(me, { cframe = CF.new(3, 6, 0), size = V.one * 1.2, color = roblox.Color3.new(1, 0, 0), material = roblox.Enum.Material.SmoothPlastic,
+		voxels = 1, value = 1, from = V.new(3, 6, 0), fling = 0, falls = true, area = low })
+	Mock.step(4)
+	local piece = Loose.list(me)[1]
+	check(piece.perched, "it rests on the toy")
+	Loose.settle(me, low)
+	check(#inbox(me, "toss") == 0, "and stays while that holds")
+	Loose.settle(me)
+	check(not piece.perched and piece.position.Y < 1 and #inbox(me, "toss") == 1, "then drops to the floor")
+	Loose.drain(me)
+end
+
 -- what is drawn -------------------------------------------------------------------------
 do
 	local Voxels, Gains, Hotbar = get(Arcade.client, "Voxels"), get(Arcade.client, "Gains"), get(Arcade.client, "Hotbar")
@@ -280,6 +319,7 @@ do
 	end
 	get(Arcade.client, "GlowBars").flush()
 	check(glow(false) >= D.MaxPerPlayer, "every piece has its glowing slab")
+	check(glow(false) >= D.MaxPerPlayer + D.Outlines * 4, `and the outlines are really there, {glow(false)} blocks`)
 	check(stats.tags == D.Labels, "the nearest pieces have a price tag")
 	local folderParts = 0
 	for _, d in folder:GetDescendants() do

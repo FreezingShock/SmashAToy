@@ -51,6 +51,12 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Mini Nuke on a Colossal toy, loose parts and piles | smashing | 2026-12-22 | Works on this PC: 241 loose parts, piles tagged "xN", 120 fps client, 34 ms worst server frame; walking over piles counts up |
 | R6 characters with clothes, hair and hats | characters | 2026-12-22 | All 11 look right, no default name or health bar, the seven hall ones talk, joints move, 99 fps with one crew. Fails: a worker's torso is solid (Humanoid turns CanCollide back on) so walking into one blocks or lifts the player; the rocket display fills the right third of Max's conversation view |
 | Sun rays without floor light | map | 2026-12-22 | Works: the floor is clean at the spawn, beside The Big Smash and around a smash pad; the rays, lit air and drifting dust still show |
+| Auto-aim and hold to attack on a computer | smashing | 2026-12-22 | Works: rocket, blaster, disc, boom bundle, anvil, buzz saw and black hole hit and repeat with the pointer off a Colossal toy |
+| Full bag: red pieces | smashing | 2026-12-22 | Works: loose pieces get a red outline |
+| Arcade entrances from the hall | map | 2026-12-22 | All six doors look right: name fits, neon not blown out, bulbs. Riding the belt not tried |
+| Buying, selling and rejoining | economy | 2026-12-22 | Smash, collect, sell at Penny, buy a bag, rejoin: the save kept coins, bag and level; no red errors from the game's server scripts |
+| Goal lit in the trail's colors | hud | 2026-12-22 | Works on the Arcade doorway and Penny's counter, and is gone in her conversation |
+| Fight camera (first version) | smashing | 2026-12-22 | Returns to exactly your own view. Fails: it goes inside a Colossal toy (screen solid blue after firing the anvil) and passes through the player's head entering a shot. Being reworked |
 
 ## Still to check
 
@@ -58,12 +64,19 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 |---|---|---|
 | New save format and starting kit | economy | On your own save: you start fresh with 50 coins and a free Sir Quackers that takes at least 2 hits; a rejoin keeps progress; join fps and no errors |
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
+| Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
+| Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
+| Gear upgrades standing in the Arcade | map | Claw beside the machine, bag by the door, buyer deal by the bank, workbench with three on the left wall. Each turns to you; E buys one level, F all you can pay for; voxels spell "LV 5" or the tier; prompts come back after. Then buy gear in UPGRADES and close it: the stand changes too. Card clear of the gear, desktop and phone; frame rate during a tier change |
+| Upgrade animation, rebuilt and shared | effects | The claw machine at its sign, and a level and a tier in UPGRADES: small voxels, big blocks in the model's colors, the word readable, big blocks stack, burst into the new look. Frame rate at a Divine step, phone too |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
 | R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
 | Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
+| Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, a glowing slab and outline (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
+| More pieces and piles | smashing | Break a Colossal toy with a level 1 Mini Nuke: up to 240 pieces cover the pad, same total value and bag space. Leave them 10 s: they join into piles tagged "x8". Client fps and the server's worst frame against 87 fps and 56 ms (build 03418d5), desktop and phone |
+| Pieces bounce off the toy | smashing | Hammer and bat a big toy low and high: pieces that hit it bounce off, tumble down, some rest on low ledges, none float or hide inside it. Break their ledge: they drop. Walk round: all can be collected. Server worst frame on a level 20 Mini Nuke against 26 ms, client fps against 101, desktop and phone |
 | Loose voxels, the rest | smashing | Red outline and pieces with a full bag; frame rate on a phone; a second player sees the same pile |
 | More pieces and piles, the rest | smashing | Total value and bag space against the toy; phone frame rate |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
@@ -71,16 +84,17 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Combos, the rest | smashing | With Reduce Motion no jumps; a second player sees the same combo |
 | Smash meter, the rest | hud | Sparks and FRENZY! at full, on a phone |
 | Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
-| Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
 | Goal trail, the rest | hud | Frame rate on a phone, no hitch when the goal changes |
+| Outlines that hug the model, round 3 | effects | No gaps, no lines on the front, still a dark to light gradient. Photos: a Poisonous and a Fiery toy in the claw machine; a Galaxy or Rainbow dragon in the reveal; a Colossal toy with a trait on the pad, whole and half smashed; Common, Epic, Legendary and Divine III claw machines as the goal; Penny's stand; Rusty and their cart; a shop counter; loose parts and a Core. Walk round one machine: the line keeps up. Frame rate, desktop and phone, with four trait toys in view |
 | Goal lit in the trail's colors | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, counter with Penny, Rusty, Arcade doorway on a new save; goes out in a conversation and a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
+| Goal lit in the trail's colors, the rest | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, Rusty; goes out in a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
 | Goal trail hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
-| Fight camera | smashing | Hold the button with each combo weapon, then fire the rocket, anvil, nuke and the rest at the toy: the view goes round, follows and comes back with no jump. Turn and zoom during it, walk off, switch to the hammer while the nuke falls. Not through walls or the ceiling, in the smallest room and by a Colossal toy. No fight with sprint's wider view. Conversation or claw right after a swing starts and ends normally. Settings: ACTION CAMERA OFF, LOW, FULL. Phone and gamepad; frame rate |
+| Fight camera, second version | smashing | The first one handed over cleanly at 87 to 112 fps but went inside a Colossal toy and the player's head. Now: anvil and hammer on a Colossal Kraken Treasure Galleon from 15 studs, anvil and nuke on a small toy: no frame inside the toy, the player, the ground or another model. Combos snap to each side with a small bounce and hold still. Turn, zoom and walk during it; Action camera OFF, LOW, FULL; phone, gamepad, frame rate |
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
@@ -97,11 +111,13 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Shops back to back | map | Walk in from the conveyor on both sides (6 studs), buy from a stand, talk to each keeper, follow the guide card to a shop |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
-| Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
-| Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
+| Arcade entrances, the rest | map | Belt at 18 is fun to ride and cross |
+| Auto-aim and hold to attack, the rest | smashing | A phone and gamepad; the other weapons; no stutter while a big toy is smashed |
 | Flicker pass: faces in one plane are pushed apart at build (`Flush`); claw sign back, Arcade door frame and marquee underside redone, cactus moved off the gold arch | map | Look behind a claw sign, at both sides of every Arcade door and up under each marquee; walk the hall and a full-grown room looking for shimmer. Time the server's start: the pass looks at about 21,000 parts and its cost in Studio is unmeasured |
 | Q and E, the rest | hud | Beside a prompt E works the prompt; typing in chat and leaving a talk do not page |
 | Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |
 | Shots, the rest | smashing | Shift lock, first person, phone, gamepad; a second player sees shots and turning |
 | Seamless corners: wall layers, neon, ceiling beams, floor lines, shop walls, hall joints | map | Each Arcade's four corners (floor line, rails, cornice, ceiling cove), where two Arcades meet on the hall wall, the four hall ends, the smash pad's frame, the belt hatch, the neon word signs; brick and rail lines through a shop's back corners |
 | Nothing on a wall cut by a pillar | map | Hall end pictures (one centred per bay), the upgrade stations and trophy sign in your room, the claw machine against the left wall, walkway plants, shop stands |
+| Penny's one prompt card and PARTS BUYER label | characters | At the counter: one card, F talks on top, E sells under it, buttons and keys in columns, tap each row on a phone, Y and X on a controller. Gold coin label on the card, over her head (hidden while the card is open) and on the talk screen. The card does not cover her face |
+| Toy collection cabinet, new: stepped shelves, a place for every toy, prices, a Book prompt on each | map | Stand at the right wall of your room: which toy the prompt picks on each shelf (top one included), that E opens its BOOK page, no prompt at the claw or bank, frame rate walking in with most toys won, desktop and phone |

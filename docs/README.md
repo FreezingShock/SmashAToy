@@ -43,6 +43,8 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
 | [traits](reference/traits.md) | Random toy traits and sizes |
+| [map-style](reference/map-style.md) | The wall, neon and material style Nate approved |
+| [collection](reference/collection.md) | The toy collection shelves in each room |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
 | [modelling](reference/modelling.md) | Making a toy that smashes well |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |

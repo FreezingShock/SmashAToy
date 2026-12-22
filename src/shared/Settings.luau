@@ -35,7 +35,7 @@ Settings.List = {
 	{
 		id = "cinema",
 		name = "Action camera",
-		about = "Swings round the toy and follows big shots",
+		about = "Snaps round the toy and follows big shots",
 		default = 1,
 		choices = {
 			{ label = "OFF", value = 0 },
