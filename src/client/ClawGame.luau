@@ -20,6 +20,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
 local ClawHud = require(script.Parent.ClawHud)
+local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
 local Drift = require(script.Parent.Drift)
 local Fx = require(script.Parent.Fx)
@@ -395,6 +396,29 @@ end
 
 local startReveal: (any) -> ()
 
+-- the machine as it stands when nobody plays
+local function putBack(g: any)
+	for part, cframe in g.rig.rest do
+		part.CFrame = cframe
+	end
+	g.rig.cable.Size = g.rig.cableSize
+	hide(g.hidden, false)
+end
+
+-- the reveal has been read: the claw takes the toy to its place, then the game is over
+local function deliver(g: any)
+	if game_ ~= g then
+		return
+	end
+	phase(g, "deliver")
+	scene(g, function()
+		Delivery.run(g.result, function()
+			putBack(g)
+		end, g.oldView)
+		task.defer(ClawGame.leave)
+	end)
+end
+
 local function stopTrail(g: any)
 	if g.trail then
 		g.trail:stop()
@@ -503,7 +527,7 @@ startReveal = function(g: any)
 	Reveal.show(g.result, false)
 	phase(g, "done")
 	Motion.over(K.AutoClose, function() end)
-	task.defer(ClawGame.leave)
+	task.defer(deliver, g)
 end
 
 -- skips ahead to the finished reveal
@@ -522,7 +546,7 @@ local function skipToReveal(g: any)
 		Reveal.jump(g.color, g.theme, g.tier, shown[g.index].prize)
 		Reveal.show(g.result, true)
 		Motion.over(K.AutoClose, function() end)
-		task.defer(ClawGame.leave)
+		task.defer(deliver, g)
 	end)
 end
 
@@ -775,10 +799,12 @@ local function press(at: Vector2?)
 		skipToReveal(g)
 	elseif g.phase == "done" and settled then
 		if Reveal.finished() then
-			ClawGame.leave()
+			deliver(g)
 		else
 			Reveal.finish()
 		end
+	elseif g.phase == "deliver" and os.clock() - g.since >= K.SkipAfter then
+		ClawGame.leave()
 	end
 end
 
@@ -846,9 +872,10 @@ local function open(data: any, machine: Model)
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
 		stick = Vector2.zero, pressed = 0, shake = 0, weak = 0, grip = LOOSE, punch = 0, sag = 0, tipX = 0, tipZ = 0,
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = look, fov = camera.FieldOfView or 70,
-		oldFov = camera.FieldOfView or 70,
+		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,
 	}
 	game_ = g
+	Delivery.hold()
 	g.ring, g.ringStroke = reticle()
 	g.glow = GlowLooks.dim(g.color) -- the toy under the claw, in its rarity
 	hide(hidden, true)
@@ -913,16 +940,13 @@ function ClawGame.leave()
 	stopTrail(g)
 	Drift.close()
 	Grips.close()
+	Delivery.stop()
 	Reveal.close()
 	ClawHud.close()
 	Hud.setBusy(false)
 	g.ring:Destroy()
 	Highlighter.set("claw", nil)
-	for part, cframe in g.rig.rest do
-		part.CFrame = cframe
-	end
-	g.rig.cable.Size = g.rig.cableSize
-	hide(g.hidden, false)
+	putBack(g)
 	for model in g.hiddenCharacters do
 		if model.Parent then
 			hide(model:GetDescendants(), false)
@@ -1003,6 +1027,14 @@ function ClawGame.update(dt: number)
 	end
 	if g.phase == "reveal" or g.phase == "done" then
 		Reveal.update(dt)
+		return
+	end
+	if g.phase == "deliver" then
+		if Delivery.inRoom() then
+			Delivery.update()
+		else
+			Reveal.update(dt)
+		end
 		return
 	end
 	if g.phase == "aim" then

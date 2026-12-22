@@ -155,9 +155,8 @@ function faceBits() {
 
 // screens ----------------------------------------------------------------------
 const ui = document.getElementById('ui'); ui.style.width = W + 'px'; ui.style.height = H + 'px'
-const FONTS = ['Luckiest Guy', 'Bangers', 'Fredoka One', 'Press Start 2P', 'Monoton', 'Bungee Inline']
 const pictures = await window.loadImages(Object.fromEntries(Object.entries(film.images).map(([id, file]) => [id, '/repo/' + file])))
-await Promise.all(FONTS.map(f => document.fonts.load(`20px "${f}"`))); await document.fonts.load('800 20px "Nunito"')
+await Promise.all(window.FACES.map(f => document.fonts.load(f)))
 // an empty list comes out of Luau as {}
 const tidy = n => { n.children = Object.values(n.children); n.children.forEach(tidy); return n }
 

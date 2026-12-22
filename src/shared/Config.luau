@@ -182,6 +182,9 @@ Config.Conveyor = {
 	Pull = 1.2, -- or seconds a claw that already has the toy takes to pull it from there to the rail
 	Shut = 0.7, -- seconds the hatch stays open after the claw has taken the toy
 	Enter = 1.6, -- seconds it then takes to the back of the line
+	Lower = 0.85, -- seconds a claw takes to lower a toy just won onto an empty pad
+	LetGo = 0.2, -- then to open
+	Leave = 0.5, -- and to go back up out of sight
 	Dip = 5.6, -- studs a toy sent to the front drops, to pass under the others
 }
 

@@ -1,6 +1,7 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
 -- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N] [kind=rings|dots|path]
---   [arrows=up,gold_left,none,right] [ride=brace|half|skip|none]
+--   [arrows=up,gold_left,none,right] [ride=brace|half|skip|none] [leave] [line] [again]
+-- leave: also the claw taking the toy to the pad; line: to the ceiling line instead; again: not a first win
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
 local fs = require("@lune/fs")
 local net = require("@lune/serde")
@@ -8,6 +9,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local ClawPlayer = require("../../tests/claw_player")
 local Mock = require("../../tests/mock")
+local saves = require("../../tests/saves")
 local write = require("../ui-preview/write")
 
 local out = process.args[1]
@@ -135,6 +137,16 @@ local roll: { string? } = {}
 Mock.require(shared:FindFirstChild("Traits")).roll = function()
 	return roll[1], roll[2]
 end
+-- the asked toy stands on the asked spot from the start, as the server sees it
+if args.toy then
+	local Claw = Mock.require(shared:FindFirstChild("Claw"))
+	local stock = Claw.stock
+	Claw.stock = function(...)
+		local list = stock(...)
+		list[spot].id = args.toy
+		return list
+	end
+end
 Mock.run(server)
 local players = game_:GetService("Players")
 local player = Mock.Instance.new("Player")
@@ -151,8 +163,10 @@ rootPart.Name = "HumanoidRootPart"
 Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
-Mock.saved.player_9 = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000, starter = true,
-	tier = tier, won = {}, upgrades = {} }
+saves.put(9, { Data = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000000, starter = true,
+	tier = tier, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
+	pad = if args.line then { id = "burger_frog", mult = 1, removed = 0 } else nil,
+	stash = if args.line then { { id = "ramen_panda", mult = 1, removed = 0 }, { id = "boba_axolotl", mult = 1, removed = 0 } } else {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
 Mock.run(client)
@@ -209,15 +223,22 @@ local function collect(): { any }
 	take(machine)
 	take(Mock.workspace:FindFirstChild("ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
+	if args.leave then
+		take(Mock.workspace:FindFirstChild("LineClaws"))
+		take(plot:FindFirstChild("Conveyor"))
+		take(plot:FindFirstChild("Toy"))
+	end
 	return parts
 end
 local room = {}
 local ownParts = {}
-for _, d in machine:GetDescendants() do
-	ownParts[d] = true
+for _, moving in { machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
+	for _, d in moving:GetDescendants() do
+		ownParts[d] = true
+	end
 end
 for _, d in plot:GetDescendants() do
-	if d:IsA("BasePart") and not ownParts[d] and (d.Position - centre).Magnitude < 60 then
+	if d:IsA("BasePart") and not ownParts[d] and (d.Position - centre).Magnitude < (if args.leave then 120 else 60) then
 		table.insert(room, d)
 	end
 end
@@ -332,10 +353,11 @@ mark("squeeze")
 claw:squeeze(args.miss == nil)
 mark("carry")
 Mock.step(tonumber(args.show or "13") :: number)
-mark("end")
+mark("shown")
 if args.leave then
+	mark("leave")
 	claw:press()
-	Mock.step(1)
+	Mock.step(4.2)
 end
 
 local still = {}
