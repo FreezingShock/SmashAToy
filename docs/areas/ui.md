@@ -4,7 +4,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 
 **Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using one. The play screen is the [hud](hud.md) card; SHOP and UPGRADES are [shop](shop.md).
 
-**Check:** `bash tools/test.sh run art animations bags preload shop` (`shop` opens every window). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh run art animations bags book preload shop` (`shop` opens every window). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -49,6 +49,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 | `src/client/Panorama.luau` | The camera tour behind it |
 | `src/shared/Tour.luau` | Pure: the tour's stops |
 | `src/client/Book.luau` | The collection book |
+| `src/client/BookStage.luau` | The book's turning showcase |
 | `src/client/Settings.luau` | The player's choices, for any client script |
 | `src/shared/Settings.luau` | What the settings menu offers |
 | `src/client/Preload.luau` | Loads and keeps every picture |

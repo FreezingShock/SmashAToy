@@ -55,6 +55,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
 | Buy buttons while a worker earns | shop | Presses never lost |
+| The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags and COMPLETE after a win; CLAIM ALL pays both and coins fly; gamepad reaches the arrows and shelves; frame rate with the book open |
+| Settings window | ui | Layout on a computer and a phone |
 | The collection book, settings | ui | Layout on a computer and a phone |
 | Spawning | map | With a new `TestSave` name you start by the hall's spawn, the card says "Go to your ... Arcade!" and MY ARCADE takes you; die, and rejoin: both in your own room |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
