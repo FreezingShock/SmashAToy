@@ -4,7 +4,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 **Read:** [shop](../reference/shop.md); [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop gifts upgrades run`
+**Check:** `bash tools/test.sh shop gifts upgrades gear_stands run`
 
 ## Rules
 
@@ -50,6 +50,8 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/client/Shine.luau` | Glints, sparkles, motes, running lights, bursts |
 | `src/client/Upgrades.luau` | The UPGRADES window |
 | `src/client/UpgradeStage.luau` | The podium in UPGRADES and its animations |
+| `src/server/GearStands.luau` | The Arcade furniture gear stands on, its plates and prompts |
+| `src/client/GearStands.luau` | The gear on it: turns to you, upgrades, prices on the prompts |
 | `src/client/Podium.luau` | The podium and the thing on it, for UPGRADES and the Arcade |
 | `src/shared/GearInfo.luau` | Each gear's name, icon and look at a level |
 | `src/shared/UpgradeShow.luau` | Pure: how a thing is fitted to the podium, and the camera |

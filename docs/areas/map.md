@@ -13,8 +13,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Ask `World.itemCFrame(plot, id)` where something is now. Never cache it.
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open to walk along (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
-- One claw machine per room, upgraded at the sign.
-- The six gear upgrades stand in the room (Nate): the claw beside the machine, the bag by the door, the buyer deal by the bank, the rest on a workbench on the left wall. JSON items of kind `gear` say where and which; new gear needs an id in a `gear` list. The server only writes `Level` on a stand. Each client builds the gear from `GearInfo`, the same as UPGRADES, and buying in either place goes through `Upgrades.gear`.
+- One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
 
 ## Entrances
@@ -38,10 +37,9 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 ## Light
 
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
-- Judge brightness in Studio photos.
 - Sun rays: [sunlight](../reference/sunlight.md).
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
-- Previews draw no light but sun rays.
+- Previews draw no light but sun rays: judge brightness in Studio photos.
 
 ## Approved style
 
@@ -56,13 +54,11 @@ Nate liked it; match it:
 
 - A thing on the door wall at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
-- Look from y 6 to 9.
 - Re-pressable animations run on one reversible number (`Warp`).
 - Turn the camera with `Map.face`.
-- Keep folder names unique: tests find fixtures by name.
+- Keep folder names unique: tests find them by name.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
-- Keep the mock from walking the whole map each frame.
-- Animate each part from its true place, not `PivotTo` nudges.
+- Animate each part from its true place.
 
 ## Gaps
 
@@ -88,8 +84,6 @@ Nate liked it; match it:
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
-| `src/server/GearStands.luau` | The furniture the gear stands on, its plates and prompts |
-| `src/client/GearStands.luau` | The gear on it: turns to you, upgrades, prices on the prompts |
 | `src/server/Stations.luau` | Worker smash stations |
 | `src/server/Conveyor.luau` | The belt of toys waiting for the pad |
 | `src/server/Belts.luau` | The hall's conveyor loop |
