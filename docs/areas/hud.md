@@ -17,8 +17,10 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 - Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
+- Text placed by its drawn width: wait until a bump or entrance ends (scale is 1), or every hit restarts it.
 - A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
 - Phones keep a 42 px slot and scroll. Slots shrunk to fit are too small to tap.
+- On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after any change to the bar's height.
 - Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
 
 ## Gaps
@@ -38,6 +40,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Hud.luau` | Puts the play screen together; which window is open |
 | `src/client/HudParts.luau` | Coin counter and menu tray |
 | `src/client/ToyHud.luau` | The toy's health bar |
+| `src/shared/HitsLeft.luau` | Pure: the HITS LEFT estimate |
 | `src/client/Ticket.luau` | The ticket look shared by pop-ups, health bar, guide and talk |
 | `src/client/Hotbar.luau` | Weapon slots and bag meter |
 | `src/client/Inventory.luau` | The ITEMS window |

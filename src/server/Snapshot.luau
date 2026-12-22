@@ -102,7 +102,6 @@ function Snapshot.send(session: Session)
 				left = pad.grid.count,
 				total = pad.grid.total,
 				core = pad.grid.coreCount, -- the toy is smashed when only these are left
-				lastHit = padInfo.lastHit, -- voxels the player's last hit took off
 				trait = padInfo.trait,
 				size = padInfo.size,
 			}

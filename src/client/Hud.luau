@@ -10,8 +10,10 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
+local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
+local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
@@ -245,6 +247,9 @@ function Hud.setTool(tool: any)
 	equipped = tool
 	if tool then
 		held = tool.id
+		if state then
+			toyHud.hits(HitsLeft.count(state, tool))
+		end
 	end
 	Hotbar.setTool(tool)
 end
@@ -270,7 +275,7 @@ local shownItems = ""
 
 local function paint(s: any)
 	Purse.draw(s.coins)
-	toyHud.draw(s.toy, #s.stash)
+	toyHud.draw(s.toy, #s.stash, HitsLeft.count(s, Tools.get(held)))
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
 	boostRow.sync(s)

@@ -64,16 +64,12 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	local big = math.random() < (Rules.toolPerk(Economy, tool, level))
 	local n = Rules.voxelsPerSwing(Rules.toolDamage(Economy, tool, level) * Checkout.perk(session, "power") * (if big then 2 else 1),
 		info.power, view.grid.total)
-	local before = view.grid.count
 	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	ToyPad.spill(session, removed, at, tool.pieces, tool.fling, toward)
 
 	local loose = view.grid:floating()
 	if #loose > 0 then
 		ToyPad.spill(session, view:remove(loose), at, tool.pieces, tool.fling, toward)
-	end
-	if view.grid.count < before then
-		info.lastHit = before - view.grid.count
 	end
 
 	local first = removed[1]

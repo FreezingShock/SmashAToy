@@ -512,7 +512,9 @@ function Anim.stop(object: Instance)
 	local loop = loops[object]
 	if loop then
 		loops[object] = nil
-		loop.tween:Cancel()
+		if loop.tween then
+			loop.tween:Cancel()
+		end
 		for property, value in loop.rest do
 			(loop.target :: any)[property] = value
 		end
@@ -547,6 +549,34 @@ function Anim.sway(object: GuiObject, degrees: number?, period: number?)
 	end
 	object.Rotation = home - angle
 	cycle(object, object, { Rotation = home + angle }, { Rotation = home }, period or 2.4)
+end
+
+-- slides back and forth between two places, resting at each end: words too long for their space.
+-- Stays at `from` with reduced motion. Anim.stop ends it.
+local PAN_REST = 1.2
+function Anim.pan(object: GuiObject, from: UDim2, to: UDim2, seconds: number)
+	Anim.stop(object)
+	object.Position = from
+	if Anim.reduced() then
+		return
+	end
+	local mine: any = { target = object, rest = { Position = from } }
+	loops[object] = mine
+	object.Destroying:Connect(function()
+		Anim.stop(object)
+	end)
+	task.spawn(function()
+		local there = true
+		while true do
+			task.wait(PAN_REST)
+			if loops[object] ~= mine then
+				return
+			end
+			mine.tween = Anim.tween(object, seconds, { Position = if there then to else from }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			there = not there
+			task.wait(seconds)
+		end
+	end)
 end
 
 -- a neon tube catching: a few quick blinks

@@ -112,6 +112,7 @@ Free, with nothing to call:
 | Glide to a new place | `Anim.moveTo(obj, position)` |
 | Slide in without resizing | `Anim.slide(obj, Vector2.new(0, 40))` |
 | Something changed, or "no" | `Anim.punch(obj)`, `Anim.wiggle(obj)`, `Anim.shake(obj)` |
+| Words too long for their space | `Anim.pan(obj, from, to, seconds)` in a clipped frame |
 | Ongoing attention | `Anim.breathe(obj)`, `Anim.sway(obj)`, `Anim.stop(obj)` |
 | Coins and other numbers | `Ui.setCoins(label, n)` or `Anim.count(label, n, format)` |
 | Less motion | Roblox's own reduced motion setting, or `Anim.setReducedMotion(on)`; the game's Reduce flashing setting stops the sign flicker (`Anim.setCalm`) |
