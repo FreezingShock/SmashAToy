@@ -42,6 +42,16 @@ Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.lua
 
 A close-up weapon's body jumps round the toy on screen only, through the root joint. The character itself stands at the edge of the pad: as it swings, `client/PadEdge` slides it straight out over the nearest side, to `Edge` studs from the pad and never further than `Stand` from the middle, so even a Colossal toy neither hides it nor is out of reach. A character already off the pad is not moved. With Reduce Motion on the body cannot jump, so it stands `Room` studs from the toy instead. Further than `Config.Attack.Dash` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn, and their character turns for real. With Reduce Motion on, nothing blinks, flips, rattles or freezes.
 
+## Camera
+
+`client/CombatCam` moves the view while a player attacks their toy; the angles are `Shared/CombatShot`.
+
+- **Combos:** it goes round the toy after the body, one of four looks per combo and the other way round each time, low and side on for the finisher. The first strikes move it part of the way, so a single click is a small move.
+- **Shots:** a wind-up over the shoulder, then the weapon's own scene: beside the rocket, up after the anvil and down with it, round the target and under the nuke, then back for the cloud. A shot module's `at` says where the flying thing is.
+- **Attacking meanwhile:** nothing waits for the camera. `Plans` gives each shot a `rank`; a lesser attack takes the camera once the bigger one has landed (`lock`), an equal or bigger one at once.
+- **The player's own view** keeps running underneath: turning and zooming still steer, walking calms a combo to a third and ends a scene that has landed, and it always eases back to exactly that view.
+- **Off** with Reduce Motion, in first person, and with the Action camera setting (OFF, LOW, FULL).
+
 ## Shots
 
 What a weapon shoots, throws or drops is a function of time in `src/shared/Shots/<id>.luau` (format in `Kit.luau`): where each piece is, and which particles, sounds and lights go off when. `src/client/Shots.luau` plays it for anyone near and `client/Attacks/<id>.luau` starts it. The server's break lands `delay` after the launch, so every blast is timed from there. `lune run tests/shots` checks each frame, the piece limit and Reduce flashing.

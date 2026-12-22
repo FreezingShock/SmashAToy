@@ -16,6 +16,7 @@ local TalkShot = require(Shared:WaitForChild("TalkShot"))
 
 local Actors = require(script.Parent.Actors)
 local Anim = require(script.Parent.Anim)
+local CombatCam = require(script.Parent.CombatCam)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Prompts = require(script.Parent.Prompts)
@@ -205,6 +206,7 @@ local function frameShot(model: Model, name: string)
 	if not stand or not me then
 		return
 	end
+	CombatCam.stop()
 	local camera = Workspace.CurrentCamera
 	if returning then
 		home = returning.home

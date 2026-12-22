@@ -14,6 +14,7 @@ local Folder = Shared:WaitForChild("Shots")
 local Kit = require(Folder:WaitForChild("Kit"))
 local List = require(Folder:WaitForChild("List"))
 
+local CombatCam = require(script.Parent.CombatCam)
 local Fx = require(script.Parent.Fx)
 local Particles = require(script.Parent.Particles)
 local React = require(script.Parent.React)
@@ -259,6 +260,9 @@ function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy
 		pieces = {}, handles = {}, mark = 0, own = own ~= false, hand = hand,
 	}
 	table.insert(playing, play)
+	if play.own and not free then
+		CombatCam.shot(id, shot, module.at)
+	end
 	if not loop then
 		loop = RunService.RenderStepped:Connect(update)
 	end

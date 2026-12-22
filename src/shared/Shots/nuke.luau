@@ -22,6 +22,17 @@ local function tall(shot: Kit.Shot): number
 	return math.clamp(shot.half.Y * 2 + 9, 15, 26)
 end
 
+-- tossed up, out of sight, and down onto the toy
+function Nuke.at(shot: Kit.Shot, t: number): Vector3
+	local d = shot.delay
+	local low = Vector3.new(shot.center.X, shot.center.Y + shot.half.Y, shot.center.Z)
+	local high = low + Vector3.new(0, HIGH, 0)
+	if t < d * UP then
+		return shot.from:Lerp(high, (t / (d * UP)) ^ 2)
+	end
+	return low:Lerp(high, 1 - Kit.ramp(t, d * FALL, d) ^ 1.7)
+end
+
 function Nuke.length(shot: Kit.Shot): number
 	return shot.delay + CLOUD
 end
@@ -77,14 +88,11 @@ end
 
 function Nuke.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	local d = shot.delay
-	local low = Vector3.new(shot.center.X, shot.center.Y + shot.half.Y, shot.center.Z)
-	local high = low + Vector3.new(0, HIGH, 0)
 	if t < d * UP then
 		local x = t / (d * UP)
-		Kit.model(put, "bomb", Parts, "bomb", MIDDLE, CFrame.new(shot.from:Lerp(high, x * x)) * CFrame.Angles(0, x * 6, 0), 1 + (SCALE - 1) * x)
+		Kit.model(put, "bomb", Parts, "bomb", MIDDLE, CFrame.new(Nuke.at(shot, t)) * CFrame.Angles(0, x * 6, 0), 1 + (SCALE - 1) * x)
 	elseif t >= d * FALL and t < d then
-		local x = (t - d * FALL) / (d * (1 - FALL))
-		local cf = CFrame.new(low:Lerp(high, 1 - x ^ 1.7)) * CFrame.Angles(0, t * 3, 0) * CFrame.Angles(math.pi + 0.12 * math.sin(t * 11), 0, 0)
+		local cf = CFrame.new(Nuke.at(shot, t)) * CFrame.Angles(0, t * 3, 0) * CFrame.Angles(math.pi + 0.12 * math.sin(t * 11), 0, 0)
 		Kit.model(put, "bomb", Parts, "bomb", MIDDLE, cf, SCALE)
 		put("tail", "NeonBall", cf * CFrame.new(0, -2.6, 0), Vector3.one * (1.1 + 0.3 * math.sin(t * 70)), Color3.fromRGB(255, 160, 60), 0.2)
 	end

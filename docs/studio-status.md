@@ -49,6 +49,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Toy health bar only by the pad | hud | 2026-12-22 | Works: hidden at the claw, Penny's counter and in the hall, shows within 30 studs and hides past 34, and a blaster hit from 48 studs shows it for about 4 seconds |
 | Swinging from the pad's edge | smashing | 2026-12-22 | Works with the hammer: slides out facing the toy from the middle (small and Colossal), from a corner and as a new toy rises, hits land, no snag |
 | Mini Nuke on a Colossal toy, loose parts and piles | smashing | 2026-12-22 | Works on this PC: 241 loose parts, piles tagged "xN", 120 fps client, 34 ms worst server frame; walking over piles counts up |
+| R6 characters with clothes, hair and hats | characters | 2026-12-22 | All 11 look right, no default name or health bar, the seven hall ones talk, joints move, 99 fps with one crew. Fails: a worker's torso is solid (Humanoid turns CanCollide back on) so walking into one blocks or lifts the player; the rocket display fills the right third of Max's conversation view |
+| Sun rays without floor light | map | 2026-12-22 | Works: the floor is clean at the spawn, beside The Big Smash and around a smash pad; the rays, lit air and drifting dust still show |
 
 ## Still to check
 
@@ -56,6 +58,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 |---|---|---|
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters: walking through workers, Max's shot, the rest | characters | Walk into the cashier and other workers: you pass through; NPCs still stop you. Max's talk (all three lines): no rocket in front, and it is back on its stand after. Also six full crews, phone, sitting |
+| R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
 | Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |
@@ -76,6 +79,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
+| Fight camera | smashing | Hold the button with each combo weapon, then fire the rocket, anvil, nuke and the rest at the toy: the view goes round, follows and comes back with no jump. Turn and zoom during it, walk off, switch to the hammer while the nuke falls. Not through walls or the ceiling, in the smallest room and by a Colossal toy. No fight with sprint's wider view. Conversation or claw right after a swing starts and ends normally. Settings: ACTION CAMERA OFF, LOW, FULL. Phone and gamepad; frame rate |
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |

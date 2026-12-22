@@ -1,10 +1,11 @@
--- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free|inside|colossal] [pick] [hud.json] [phone]
+-- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free|inside|colossal|player] [pick] [hud.json] [phone]
 -- A swung weapon fights in combos round the toy.
 -- `pick` is when, in seconds, the character stops hitting and walks round picking the pieces up; the
 -- play screen's side of it is then written to hud.json. Lay it over the film with
 --   node tools/ui-preview/popups.mjs <hud.json> <out folder> "" <film.mp4>
 -- `inside` starts in the middle of the toy and slides to the edge of the pad; `colossal` is that with
 -- the biggest size of the toy.
+-- `player` is what the player sees: their own camera behind them, and client/CombatCam over it.
 -- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
@@ -150,7 +151,8 @@ local deep = toy.grid[3] * SCALE / 2
 local far = AttackPose.get(id).far -- shooters stand back
 local start = if inside then V.new(0.8, 3, -2) else V.new(0.8, 3, -(deep + if far then 14 else 6.5))
 made.HumanoidRootPart.CFrame = CF.lookAt(start, if view == "free" then start + V.new(1, 0, -0.3) else V.new(0, 3, 0))
-if view == "free" or inside then
+local seen = view == "player" -- through the player's own eyes
+if view == "free" or inside or seen then
 	Mock.Instance.new("Humanoid", character)
 end
 if view == "free" then
@@ -204,6 +206,7 @@ local function along(points, t: number): number
 	return a.Value + (b.Value - a.Value) * math.clamp((t - a.Time) / (b.Time - a.Time), 0, 1)
 end
 local Attack, React, Particles, Fx = get(client, "Attack"), get(client, "React"), get(client, "Particles"), get(client, "Fx")
+local CombatCam = get(client, "CombatCam")
 local stepTweens = require("../ui-preview/tweens")(Mock)
 local Voxels, Loose, ToyPad, Rules = get(client, "Voxels"), get(server, "Loose"), get(server, "ToyPad"), get(shared, "Rules")
 Fx.init()
@@ -298,6 +301,7 @@ local function strike(target, from)
 	local shown = if first and info.bites then toyView:position(first.x, first.y, first.z, 1, 1, 1).Position else target
 	Particles.play("chips", shown, { color = Color3.fromRGB(255, 200, 90), amount = math.clamp(#removed, 6, 30) / 16 })
 	local jolt = AttackPose.get(id).jolt
+	CombatCam.hit(info)
 	React.hit(info.shake, if jolt then V.new(0, -jolt[2], jolt[1]) else nil)
 	Attack.hit(character, info, shown)
 end
@@ -394,6 +398,17 @@ if view == "free" then
 	toyView.folder.Parent = nil
 end
 Mock.workspace.CurrentCamera.CFrame = CF.lookAt(V.new(table.unpack(cam.at)), V.new(table.unpack(cam.look)))
+local lens = Mock.workspace.CurrentCamera
+if seen then
+	-- Roblox's own camera, roughly: it stays behind the player and keeps looking the way it looked
+	lens.CFrame = CF.lookAt(V.new(3, 6.5, 0) + start * 1.75, start + V.new(0, 1.5, 0))
+	Mock.game:GetService("RunService"):BindToRenderStep("Player", 200, function()
+		local way = lens.CFrame.LookVector
+		local head = made.HumanoidRootPart.Position + V.new(0, 1.5, 0)
+		lens.CFrame = CF.lookAt(head - way * 13, head)
+	end)
+	CombatCam.init()
+end
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
@@ -418,7 +433,7 @@ for frame = 1, math.floor(seconds * FPS) do
 				continue
 			elseif combo then
 				target, from = comboSpot(hits - 1)
-				if inside then
+				if inside or seen then
 					get(client, "PadEdge").keep(toyView.folder, info.interval + 0.3)
 				end
 			end
@@ -427,7 +442,13 @@ for frame = 1, math.floor(seconds * FPS) do
 				target = V.new(spot_[1], if info.kind == "void" then 3 else 0, spot_[2])
 				get(client, "Facing").look(target, AttackPose.get(id).hit + Config.Attack.Face)
 			end
+			if far and seen then
+				get(client, "Facing").look(target, AttackPose.get(id).hit + Config.Attack.Face)
+			end
 			Attack.play(character, info, target, 1, from, if combo then hits - 1 else nil)
+			if seen then
+				CombatCam.strike(info, target, from, if combo then hits - 1 else nil, 1)
+			end
 			Mock.task.delay(AttackPose.get(id).hit, function()
 				if info.delay > 0 then
 					Attack.launch(character, info, target, info.delay, view == "free")
@@ -524,6 +545,11 @@ for frame = 1, math.floor(seconds * FPS) do
 	end
 	if screen then
 		table.insert(screens, write.gui(screen.root))
+	end
+	if seen then
+		local at, look, up = lens.CFrame.Position, lens.CFrame.Position + lens.CFrame.LookVector * 10, lens.CFrame.UpVector
+		cam = { at = { round(at.X), round(at.Y), round(at.Z) }, look = { round(look.X), round(look.Y), round(look.Z) },
+			up = { round(up.X), round(up.Y), round(up.Z) }, fov = round(lens.FieldOfView) }
 	end
 	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp, tags = tags }))
 end
