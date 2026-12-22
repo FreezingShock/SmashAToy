@@ -7,7 +7,8 @@
 --
 --   top right      the coin counter with the settings gear beside it, the bag count under it, then boost timers
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
---   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ROOM), halfway down
+--   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ROOM), halfway down; under
+--                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
 --
 -- Roblox's own buttons are at the top left. On touch screens the bottom corners stay empty too:
@@ -29,6 +30,7 @@ export type Layout = {
 	dock: { left: number, top: number, button: number, gap: number, pad: number, width: number, height: number },
 	toy: { top: number, width: number, height: number, medal: number, meter: number, tag: number },
 	bar: { bottom: number, maxWidth: number, slot: number, gap: number, height: number },
+	test: { left: number, top: number, width: number, height: number },
 	toolName: { bottom: number, height: number },
 	hint: { bottom: number, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
@@ -82,6 +84,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		corner = corner,
 		boost = { top = corner.top + corner.height + corner.bag + 16, size = pick(56, 62, 42) },
 		dock = dock,
+		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },
 		kind = kind,
 		compact = compact,
 		factor = factor,
