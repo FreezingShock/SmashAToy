@@ -192,6 +192,8 @@ local function bookPage(name: string, presses: { string }, change: any?)
 				local undo = change(state)
 				panel.draw(state)
 				undo()
+				-- the coins a claim sends flying have landed by the time the picture is taken
+				Mock.step(2)
 			end
 		end }
 	end)
@@ -200,7 +202,35 @@ bookPage("rare", { "Set_toys:Rare" })
 bookPage("tools", { "TOOLS", "Entry_anvil" })
 bookPage("machines", { "MACHINES" })
 bookPage("traits", { "TRAITS", "Entry_trait_galaxy" })
-bookPage("sizes", { "TRAITS", "SIZES 5", "Entry_size_huge" })
+bookPage("sizes", { "TRAITS", "Page_SIZES", "Entry_size_huge" })
+-- a rich, finished collection: a very long coin count, every reward claimed and big numbers
+local function rich(s: any)
+	local won, tools, seen, claimed, coins, levels = s.won, s.tools, s.seen, s.claimed, s.coins, s.toolLevels
+	s.coins, s.won, s.tools, s.toolLevels = 999467778, {}, {}, {}
+	for _, tier in s.tiers do
+		for _, toy in tier.toys do
+			s.won[toy.id] = 999467
+		end
+		s.claimed = table.clone(s.claimed)
+	end
+	for _, tool in load("Tools").List do
+		s.tools[tool.id], s.toolLevels[tool.id] = true, 20
+	end
+	s.seen = { claw_machine = true }
+	for _, rarity in load("Rarity").Order do
+		s.seen[`claw_{string.lower(rarity)}_1`] = true
+		s.claimed[`toys:{rarity}:half`], s.claimed[`toys:{rarity}:full`] = true, true
+	end
+	for _, id in { "tools", "machines" } do
+		s.claimed[id .. ":half"], s.claimed[id .. ":full"] = true, true
+	end
+	return function()
+		s.won, s.tools, s.seen, s.claimed, s.coins, s.toolLevels = won, tools, seen, claimed, coins, levels
+	end
+end
+bookPage("rich-toys", { "Set_toys:Divine" }, rich)
+bookPage("rich-tools", { "TOOLS", "Entry_nuke" }, rich)
+bookPage("rich-machines", { "MACHINES" }, rich)
 -- every common toy won just now, so the finds are new, the set is complete and two rewards wait
 bookPage("done", { "Set_toys:Common" }, function(s: any)
 	local before = table.clone(s.won)

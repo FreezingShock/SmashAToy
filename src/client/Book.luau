@@ -17,6 +17,7 @@ local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModel
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
+local BookParts = require(script.Parent.BookParts)
 local BookStage = require(script.Parent.BookStage)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
@@ -254,37 +255,76 @@ local function goal(next: Codex.Next): string
 	return `Next reward: {verb} {next.missing} more {noun} for {coins} coins`
 end
 
--- the sentence under an entry's name, its facts, and the button that leads to it
-local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: boolean): (string, { { string } }, string?, string?)
+local function benefit(label: string, value: string, icon: string, hue: string): BookParts.Benefit
+	return { label = label, value = value, icon = icon, hue = hue }
+end
+
+local function share(part: number): string
+	return `{math.round(part * 100)}%`
+end
+
+local function seconds(time: number): string
+	return `{math.round(time * 10) / 10}s`
+end
+
+-- what a whole toy of a shelf pays for its parts, before any upgrade or bonus
+local function worth(tier: number): number
+	return math.floor(Economy.ToyTiers[tier].value * Economy.Worth)
+end
+
+-- the sentence under an entry's name, what it gives, and the button that leads to it
+local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: boolean): (string, { BookParts.Benefit }, string?, string?)
 	if group.category == "toys" then
-		local rarity = entry.rarity :: string
-		local rows = {
-			{ "Sell bonus", `+{percent(rarity)}%` },
-			{ "Breaking power", Ui.number(Breaking.power(toys[entry.id], group.tier)) },
+		local rarity, tier = entry.rarity :: string, group.tier
+		local won = state.won[entry.id] or 0
+		local list = {
+			benefit("Parts pay", Ui.number(worth(tier)), "coin_bag", "yellow"),
+			benefit("Sell bonus", `+{percent(rarity)}%`, "up", "lime"),
+			benefit("Toughness", Ui.number(Breaking.power(toys[entry.id], tier)), "heart", "red"),
+			benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
+			benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "claw", "cyan"),
+			benefit("Times won", Ui.number(won), "trophy", "orange"),
 		}
 		if found then
-			table.insert(rows, { "Times won", tostring(state.won[entry.id] or 0) })
-			return "Yours for good. The bonus counts on every sale.", rows, nil, nil
-		elseif group.tier > state.tier then
-			return `Unlock the {rarity} shelf to win it.`, rows, "PRIZES", "machine"
+			return "Yours for good. The bonus counts on every sale.", list, nil, nil
+		elseif tier > state.tier then
+			return `Unlock the {rarity} shelf to win it.`, list, "PRIZES", "machine"
 		end
-		return `Win it on the {rarity} claw shelf.`, rows, "PRIZES", "machine"
+		return `Win it on the {rarity} claw shelf.`, list, "PRIZES", "machine"
 	elseif group.category == "tools" then
 		local tool = Tools.get(entry.id) :: any
-		local rows = {
-			{ "Price", if tool.cost == 0 then "Free" else Ui.number(tool.cost) },
-			{ "Damage", Ui.number(Rules.shownDamage(Economy, state, tool)) },
+		local level = Rules.toolLevel(state, tool.id)
+		local double, left = Rules.toolPerk(Economy, tool, level)
+		local list = {
+			benefit("Damage", Ui.number(Rules.shownDamage(Economy, state, tool)), "power", "red"),
+			benefit("Hits a second", tostring(math.round(10 / math.max(tool.interval, 0.1)) / 10), "speed", "cyan"),
+			if tool.cooldown > 0
+				then benefit("Recharge", seconds(tool.cooldown * left), "timer", "violet")
+				else benefit("Double hit", share(double), "double", "violet"),
+			benefit("Parts a hit", Ui.number(tool.pieces), "scrap", "orange"),
+			benefit("Level", `{level} of {#Economy.Weapon.cost}`, "level", "lime"),
+			benefit("Price", if tool.cost == 0 then "Free" else Ui.number(tool.cost), "coin", "yellow"),
 		}
-		if found then
-			return tool.about, rows, nil, nil
+		return if found then tool.about else "Buy it with coins.", list, "UPGRADES", "upgrades"
+	end
+	local tier = if entry.rarity then table.find(Rarity.Order, entry.rarity) :: number else 1
+	local inside, have = 0, 0
+	for _, toy in toyList do
+		if toy.rarity == Rarity.Order[tier] then
+			inside += 1
+			have += if (state.won[toy.id] or 0) > 0 then 1 else 0
 		end
-		return "Buy it with coins.", rows, "UPGRADES", "upgrades"
 	end
-	local rows = { { "Kind", if entry.rarity then entry.rarity .. " claw machine" else "Claw machine" } }
-	if found then
-		return "You have seen this one up close.", rows, nil, nil
-	end
-	return "Walk up to it out in the arcade hall.", rows, nil, nil
+	local list = {
+		benefit("Toys inside", Ui.number(inside), "toys", "violet"),
+		benefit("You have", `{have} of {inside}`, "book", "lime"),
+		benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "claw", "cyan"),
+		benefit("Toy pays", Ui.number(worth(tier)), "coin_bag", "yellow"),
+		benefit("Grab presses", Ui.number(Economy.ToyTiers[tier].squeezes), "brace", "orange"),
+		benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
+	}
+	local line = if found then "You have seen this one up close." else "Walk up to it out in the arcade hall."
+	return line, list, "PRIZES", "machine"
 end
 
 -- panel -------------------------------------------------------------------------
@@ -292,10 +332,15 @@ end
 -- where everything goes, for the desktop window and for the short one on phones
 local LAYOUT = {
 	desktop = { width = 1120, height = 620, pad = 28, top = 96, rail = 172, side = 312, gap = 14, footer = 36,
-		header = 76, button = Vector2.new(130, 52), cell = Vector2.new(134, 150), picture = 100, ring = 84 },
+		header = 76, button = Vector2.new(130, 52), cell = Vector2.new(131, 158), space = 8, picture = 108, lip = 34,
+		ring = 84, block = 3, stage = 166, benefit = 46 },
 	phone = { width = 804, height = 350, pad = 16, top = 60, rail = 112, side = 216, gap = 8, footer = 24,
-		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(104, 102), picture = 68, ring = 56 },
+		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(103, 108), space = 5, picture = 74, lip = 24,
+		ring = 56, block = 2, stage = 92, benefit = 32 },
 }
+
+-- the drawers beside the tools and machines
+local FILTERS = { { "all", "All", "violet" }, { "owned", "Owned", "lime" }, { "missing", "Missing", "grey" } }
 
 local TRAIT_PAGES = { { "trait_", "TRAITS" }, { "size_", "SIZES" } }
 
@@ -310,6 +355,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local tab = "toys"
 	local setId: string? = nil
 	local page = "trait_"
+	local filter = "all"
+	local shownGroup = ""
 	local selected: { [string]: string } = {}
 	local looking: { [string]: string } = { trait_ = Traits.List[1].id, size_ = Traits.Sizes[1].id }
 	local last: any = nil
@@ -330,13 +377,13 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local four = #shown > 3
 	local tabs = {}
 	for i, entry in shown do
-		local width = if four then (if compact then 100 else 134) else (if compact then 108 else 165)
+		local width = if four then (if compact then 90 else 112) else (if compact then 108 else 150)
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
 			icon = if compact or four then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
-			position = UDim2.fromOffset((if compact then 140 else 250) + (i - 1) * (width + (if compact then 10 else 14)), 2),
-			textSize = if compact then 16 else 22 }, function()
-			tab, setId = entry[1], nil
+			position = UDim2.fromOffset((if compact then 118 else 224) + (i - 1) * (width + (if compact then 6 else 8)), 2),
+			textSize = if compact then 16 else 21 }, function()
+			tab, setId, filter = entry[1], nil, "all"
 			draw(last)
 		end)
 		tabs[entry[1]] = { button = button, face = entry[3] }
@@ -352,13 +399,13 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local gridTop = L.top + L.header + (if compact then 4 else 10)
 	local grid = Panels.scroller({ Name = "Shelves", Parent = window })
 	local cells = Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(L.cell.X, L.cell.Y),
-		CellPadding = UDim2.fromOffset(0, if compact then 4 else 10), HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		CellPadding = UDim2.fromOffset(L.space, L.space), HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
 
 	-- the right: the showcase. The stage is kept; only the words under it are written again
 	local detailBox, setDetailRim = Ui.card({ Name = "DetailBox", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = C.dark,
 		Position = UDim2.new(1, -L.pad, 0, L.top), Size = UDim2.fromOffset(L.side, bodyHeight), Parent = window }, C.blue)
-	local stageHeight = if compact then 112 else 208
+	local stageHeight = L.stage
 	local stage = BookStage.new(detailBox, UDim2.fromOffset(6, 6), L.side - 12, stageHeight, function(way: number)
 		step(way)
 	end)
@@ -420,41 +467,50 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		end
 	end
 
-	-- a progress bar with a small name over it, in the rail
-	local function meter(y: number, height: number, name: string, found: number, all: number, face: string, open: () -> ())
-		local button, body = Anim.tile({ Name = "Jump_" .. string.lower(name), Position = UDim2.fromOffset(0, y),
-			Size = UDim2.fromOffset(L.rail, height), Parent = rail }, { hover = 1.04, press = 0.95 })
-		body.BackgroundTransparency = 1
-		Ui.rim(Ui.box({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.card, Parent = body }, 9), Theme.Faces[face][1])
-		Ui.text({ Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -16, 0, height * 0.55), TextSize = if compact then 12 else 17,
-			TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = name, ZIndex = 2, Parent = body })
-		Ui.text({ Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -16, 0, height * 0.55), FontFace = Theme.Fonts.value,
-			TextSize = if compact then 12 else 17, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right,
-			Text = `{found}/{all}`, ZIndex = 2, Parent = body })
-		local _, fill = Ui.bar(body, UDim2.fromOffset(9, height - (if compact then 10 else 15)),
-			UDim2.new(1, -18, 0, if compact then 5 else 8), face)
-		fill(found / math.max(1, all))
-		button.Activated:Connect(open)
-	end
-
-	local function count(state: any, category: string): (number, number)
-		local found, all = 0, 0
-		for _, group in sets do
-			if group.category == category then
-				found += Codex.count(state, group)
-				all += #group.entries
-			end
-		end
-		return found, all
-	end
-
 	-- the ring of the whole book, with its share in the middle
-	local function ringAt(y: number, size: number, found: number, all: number)
+	local function ringAt(found: number, all: number)
+		local size = L.ring
 		local ring = Ring.new(rail, size, C.gold)
-		ring.root.Position = UDim2.fromOffset(math.floor((L.rail - size) / 2), y)
+		ring.root.Position = UDim2.fromOffset(math.floor((L.rail - size) / 2), 0)
 		ring.set(found / math.max(1, all))
 		Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = math.floor(size * 0.24), ZIndex = 6,
 			Text = `{math.floor(found / math.max(1, all) * 100)}%`, Parent = ring.root })
+	end
+
+	-- one drawer: a pixel panel with a name, a count and, for a set, how full it is
+	local function drawer(name: string, y: number, height: number, color: Color3, on: boolean, words: string, count: string,
+		icon: string?, filled: number?, press: () -> ()): Frame
+		local button, body = Anim.tile({ Name = name, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(L.rail, height),
+			Parent = rail }, { hover = 1.05, press = 0.94 })
+		body.BackgroundTransparency = 1
+		local panel = BookParts.panel({ Size = UDim2.fromScale(1, 1), Parent = body }, if on then C.text else color,
+			color:Lerp(C.ink, if on then 0.4 else 0.74), if compact then 6 else 9, 2)
+		if on then
+			Theme.glow(panel.root, color, 14, 0.35)
+		end
+		local left = 9
+		if icon and Icons.ready(icon) then
+			local size = height - (if compact then 9 else 14)
+			local picture = Icons.new(icon, size, body)
+			picture.Name = "Icon_" .. icon
+			picture.Position = UDim2.fromOffset(5, math.floor((height - size) / 2) - 2)
+			picture.ZIndex = 3
+			left = size + 8
+		end
+		local tall = height - (if compact then 9 else 14)
+		Ui.text({ Position = UDim2.fromOffset(left, 2), Size = UDim2.new(1, -left - 8, 0, tall), FontFace = Theme.Fonts.button,
+			TextSize = if compact then 13 else 18, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = words,
+			ZIndex = 3, Parent = body })
+		Ui.text({ Position = UDim2.fromOffset(left, 2), Size = UDim2.new(1, -left - 9, 0, tall), FontFace = Theme.Fonts.value,
+			TextSize = if compact then 11 else 16, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right,
+			Text = count, ZIndex = 3, Parent = body })
+		if filled then
+			local back = Ui.box({ Position = UDim2.new(0, left, 1, -(if compact then 9 else 13)),
+				Size = UDim2.new(1, -left - 10, 0, if compact then 3 else 5), BackgroundColor3 = C.ink, ZIndex = 3, Parent = body })
+			Ui.box({ Size = UDim2.fromScale(filled, 1), BackgroundColor3 = color, ZIndex = 4, Parent = back })
+		end
+		button.Activated:Connect(press)
+		return body
 	end
 
 	local function drawRail(state: any, current: Codex.Set?)
@@ -465,120 +521,66 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 				table.insert(marks, if Codex.ready(state, group, milestone) then "!" else "")
 			end
 		end
-		if not changed("rail", tab, if current then current.id else page, table.concat(marks, ",")) then
+		if not changed("rail", tab, if current then current.id else page, filter, table.concat(marks, ",")) then
 			return
 		end
 		Panels.clear(rail)
 
-		if tab == "traits" then
-			for i, entry in TRAIT_PAGES do
-				local list = if entry[1] == "trait_" then Traits.List :: { any } else Traits.Sizes :: { any }
-				Ui.button({ parent = rail, face = if page == entry[1] then "pink" else "grey", text = `{entry[2]} {#list}`,
-					glow = false, size = UDim2.fromOffset(L.rail, if compact then 44 else 62),
-					position = UDim2.fromOffset(0, (i - 1) * (if compact then 52 else 74)),
-					textSize = if compact then 16 else 24 }, function()
-					page = entry[1]
-					draw(last)
-				end)
-			end
-			Ui.text({ Position = UDim2.fromOffset(2, if compact then 110 else 160), Size = UDim2.new(1, -4, 0, if compact then 90 else 130),
-				FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 15, TextColor3 = C.soft,
-				Text = "A toy you win can roll one trait and one size. Pick a card to see it on your toy.", Parent = rail })
-			return
+		local top = 0
+		if not compact then
+			local found, all = totals(state)
+			ringAt(found, all)
+			top = L.ring + 8
 		end
+		local gap = if compact then 3 else 4
+		local rows = if tab == "toys" then #Rarity.Order elseif tab == "traits" then #TRAIT_PAGES else #FILTERS
+		local height = math.min(if compact then 46 else 58, math.floor((bodyHeight - top - (rows - 1) * gap) / rows))
+		local y = top
 
-		if tab == "toys" then
-			local top = 0
-			if not compact then
-				local found, all = totals(state)
-				ringAt(0, L.ring, found, all)
-				top = L.ring + 6
+		if tab == "traits" then
+			for _, entry in TRAIT_PAGES do
+				local list = if entry[1] == "trait_" then Traits.List :: { any } else Traits.Sizes :: { any }
+				drawer("Page_" .. entry[2], y, height, Theme.Faces.pink[1], page == entry[1], entry[2], tostring(#list), nil, nil,
+					function()
+						page = entry[1]
+						draw(last)
+					end)
+				y += height + gap
 			end
-			local rows = 0
-			for _, group in sets do
-				rows += if group.category == "toys" then 1 else 0
-			end
-			local gap = if compact then 3 else 4
-			local height = math.floor((bodyHeight - top - (rows - 1) * gap) / rows)
-			local order = 0
+		elseif tab == "toys" then
 			for _, group in sets do
 				if group.category ~= "toys" then
 					continue
 				end
-				local on = group == current
-				local color = rarityColor(group.rarity)
 				local found = Codex.count(state, group)
-				local button, chip = Anim.tile({ Name = "Set_" .. group.id, Position = UDim2.fromOffset(0, top + order * (height + gap)),
-					Size = UDim2.fromOffset(L.rail, height), Parent = rail }, { hover = 1.05, press = 0.94 })
-				chip.BackgroundTransparency = 1
-				order += 1
-				local plate = Ui.box({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = if on then color:Lerp(C.ink, 0.35) else C.card,
-					Parent = chip }, 9)
-				Ui.rim(plate, color)
-				if on then
-					Theme.glow(plate, color, 14, 0.3)
-				end
-				local shard = "shard_" .. string.lower(group.rarity :: string)
-				local left = 7
-				if Icons.ready(shard) then
-					local size = height - (if compact then 8 else 12)
-					local picture = Icons.new(shard, size, chip)
-					picture.Position = UDim2.fromOffset(4, math.floor((height - size) / 2))
-					picture.ZIndex = 2
-					left += size
-				end
-				Ui.text({ Position = UDim2.fromOffset(left, 2), Size = UDim2.new(1, -left - 4, 0, height - (if compact then 10 else 17)),
-					TextSize = if compact then 11 else 15, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-					Text = group.rarity :: string, ZIndex = 2, Parent = chip })
-				Ui.text({ Position = UDim2.fromOffset(left, 2), Size = UDim2.new(1, -left - 7, 0, height - (if compact then 10 else 17)),
-					FontFace = Theme.Fonts.value, TextSize = if compact then 11 else 15, TextColor3 = C.cream,
-					TextXAlignment = Enum.TextXAlignment.Right, Text = if found == #group.entries then "ALL" else `{found}/{#group.entries}`,
-					ZIndex = 2, Parent = chip })
-				-- its own little bar along the bottom
-				local back = Ui.box({ Position = UDim2.new(0, left, 1, -(if compact then 8 else 12)),
-					Size = UDim2.new(1, -left - 8, 0, if compact then 4 else 6), BackgroundColor3 = C.well, ZIndex = 2, Parent = chip })
-				Ui.box({ Size = UDim2.fromScale(found / #group.entries, 1), BackgroundColor3 = color, ZIndex = 3, Parent = back })
+				-- a drawer with a reward waiting shows a present in place of its shard
+				local ready = false
 				for _, milestone in group.milestones do
-					if Codex.ready(state, group, milestone) then
-						local dot = Ui.box({ Name = "Dot", Position = UDim2.fromOffset(1, 1),
-							Size = UDim2.fromOffset(if compact then 9 else 12, if compact then 9 else 12), BackgroundColor3 = C.red, ZIndex = 4, Parent = chip }, 2)
-						Ui.border(dot, 2)
-						Anim.breathe(dot, 1.3)
-						break
-					end
+					ready = ready or Codex.ready(state, group, milestone)
 				end
-				button.Activated:Connect(function()
-					pickSet(group.id)
-				end)
+				local body = drawer("Set_" .. group.id, y, height, rarityColor(group.rarity), group == current,
+					group.rarity :: string, if found == #group.entries then "ALL" else `{found}/{#group.entries}`,
+					if ready then "gift" else "shard_" .. string.lower(group.rarity :: string), found / #group.entries, function()
+						pickSet(group.id)
+					end)
+				y += height + gap
+				local present = ready and body:FindFirstChild("Icon_gift")
+				if present then
+					present.Name = "Ready"
+					Anim.breathe(present, 1.18)
+				end
 			end
-			return
-		end
-
-		-- tools and machines are one set each: the ring, then a way to every page
-		local found, all = totals(state)
-		local size = if compact then L.ring + 12 else 120
-		ringAt(0, size, found, all)
-		Ui.text({ Position = UDim2.fromOffset(0, size + 2), Size = UDim2.new(1, 0, 0, if compact then 16 else 24),
-			TextSize = if compact then 12 else 17, TextColor3 = C.cream, Text = `{found} of {all} in your book`,
-			TextScaled = compact, Parent = rail })
-		local y = size + (if compact then 24 else 40)
-		local height = if compact then 36 else 56
-		for _, entry in TABS do
-			local have, total = count(state, entry[1])
-			meter(y, height, entry[2], have, total, entry[3], function()
-				tab, setId = entry[1], nil
-				draw(last)
-			end)
-			y += height + (if compact then 6 else 10)
-		end
-		if not compact then
-			local bonus = 0
-			for _, toy in toyList do
-				bonus += if (state.won[toy.id] or 0) > 0 then Economy.ToyBonus[toy.rarity] else 0
+		elseif current then
+			local found, all = Codex.count(state, current), #current.entries
+			local counts = { all = all, owned = found, missing = all - found }
+			for _, entry in FILTERS do
+				drawer("Filter_" .. entry[1], y, height, Theme.Faces[entry[3]][1], filter == entry[1], entry[2],
+					tostring((counts :: any)[entry[1]]), nil, nil, function()
+						filter = entry[1]
+						draw(last)
+					end)
+				y += height + gap
 			end
-			Ui.text({ Position = UDim2.fromOffset(0, y + 4), Size = UDim2.new(1, 0, 0, 44), FontFace = Theme.Fonts.body,
-				TextSize = 15, TextColor3 = C.soft, Text = `Your toys add +{math.round(bonus * 1000) / 10}% to every sale.`,
-				Parent = rail })
 		end
 	end
 
@@ -611,12 +613,27 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			marker.Position = UDim2.fromOffset(math.floor(3 + (barWidth - 6) * share) - (if share >= 1 then size - 4 else size / 2),
 				barTop + barHeight / 2 - size / 2)
 		end
+		local done = claimed == #group.milestones
+		if done then
+			local width = used - (if compact then 6 else 10)
+			local plate = BookParts.panel({ Name = "Finished", AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, 0, 0, if compact then 2 else 6), Size = UDim2.fromOffset(width, button.Y),
+				Parent = rewards }, Theme.Faces.lime[1], Theme.Faces.lime[1]:Lerp(C.ink, 0.7), if compact then 6 else 9, L.block)
+			local size = button.Y - (if compact then 12 else 18)
+			local picture = Icons.new("trophy", size, plate.root)
+			picture.Position = UDim2.fromOffset(if compact then 9 else 14, if compact then 4 else 6)
+			picture.ZIndex = 3
+			Ui.text({ Position = UDim2.fromOffset(size + 14, 0), Size = UDim2.new(1, -size - 20, 1, -(if compact then 6 else 9)),
+				FontFace = Theme.Fonts.button, TextSize = if compact then 15 else 24, TextColor3 = C.cream, Text = "SET COMPLETE",
+				ZIndex = 3, Parent = plate.root })
+		end
 		for i, milestone in group.milestones do
+			if state.claimed[milestone.id] then
+				continue
+			end
 			local amount = Ui.number(milestone.coins)
 			local label, face = `{amount} AT {milestone.need}`, "grey"
-			if state.claimed[milestone.id] then
-				label = "CLAIMED"
-			elseif found >= milestone.need then
+			if found >= milestone.need then
 				label, face = `CLAIM {amount}`, "yellow"
 			end
 			local reward = Ui.button({ parent = rewards, face = face, text = label, glow = face == "yellow",
@@ -625,79 +642,93 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 				textSize = if compact then 14 else 22 }, function()
 				if face == "yellow" then
 					actions.send("claim", milestone.id)
-				elseif label ~= "CLAIMED" then
+				else
 					Anim.shake(rewards)
 				end
 			end)
 			reward.root.Name = "Reward_" .. milestone.id
 		end
-		-- a finished set gets its stamp over the bar's end
-		if found >= #group.entries then
-			local holder = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(barWidth - (if compact then 20 else 34), barTop - 4),
-				Size = UDim2.fromOffset(if compact then 100 else 150, if compact then 18 else 28), ZIndex = 6, Parent = rewards })
-			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = holder })
-			local tag = Tag.new(holder, { tag = "best", text = "Complete" }, if compact then 10 else 15, if compact then 18 else 28)
-			Anim.stamp(tag, 2.2, -12, 0.15)
-		end
 	end
 
-	local function drawShelves(state: any, group: Codex.Set, pick: Codex.Entry)
-		local flags = {}
-		for i, entry in group.entries do
-			flags[i] = if Codex.has(state, group.category, entry.id) then "1" else "0"
+	-- the entries the drawers let through
+	local function visible(state: any, group: Codex.Set): { Codex.Entry }
+		if group.category == "toys" or filter == "all" then
+			return group.entries
 		end
-		if not changed("grid", group.id, pick.id, table.concat(flags)) then
+		local out = {}
+		for _, entry in group.entries do
+			if Codex.has(state, group.category, entry.id) == (filter == "owned") then
+				table.insert(out, entry)
+			end
+		end
+		return out
+	end
+
+	-- a cell of the grid with its own panel, the name on the darker bar
+	local function card(name: string, order: number, color: Color3, on: boolean, found: boolean, label: string): (TextButton, Frame)
+		local button, cell = Anim.tile({ Name = name, LayoutOrder = order, Parent = grid }, { hover = 1.05, press = 0.94 })
+		cell.BackgroundTransparency = 1
+		local border = if on then C.text elseif found then color else C.edge
+		local face = if found or on then color:Lerp(C.ink, if on then 0.45 else 0.7) else C.card:Lerp(C.ink, 0.45)
+		local panel = BookParts.panel({ Name = "Frame", Size = UDim2.fromScale(1, 1), Parent = cell }, border, face, L.lip, L.block)
+		if on then
+			Theme.glow(panel.root, color, 14, 0.35)
+		end
+		Ui.text({ Name = "ItemName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, L.block * 2 + 2, 1, -L.block * 2),
+			Size = UDim2.new(1, -L.block * 4 - 4, 0, L.lip), TextSize = if compact then 10 else 14,
+			TextColor3 = if found then C.text else C.muted, Text = label, ZIndex = 3, Parent = cell })
+		return button, cell
+	end
+
+	local function drawShelves(state: any, group: Codex.Set, list: { Codex.Entry }, pick: Codex.Entry?)
+		local flags = {}
+		for i, entry in list do
+			local key = `{group.category}:{entry.id}`
+			flags[i] = entry.id .. (if Codex.has(state, group.category, entry.id) then "1" else "0") .. (if fresh[key] then "n" else "")
+		end
+		if not changed("grid", group.id, filter, if pick then pick.id else "", table.concat(flags)) then
 			return
 		end
 		local arriving: { GuiObject } = {}
 		local scroll = grid.CanvasPosition
 		Panels.clear(grid)
 		local size = L.picture
-		local shelf = size + (if compact then 2 else 6)
-		for i, entry in group.entries do
+		for i, entry in list do
 			local found = Codex.has(state, group.category, entry.id)
-			local on = entry.id == pick.id
-			local color = tint(group, entry)
-			local button, cell = Anim.tile({ Name = "Entry_" .. entry.id, LayoutOrder = i, Parent = grid },
-				{ hover = 1.06, press = 0.94 })
-			cell.BackgroundTransparency = 1
+			local button, cell = card("Entry_" .. entry.id, i, tint(group, entry), pick ~= nil and entry.id == pick.id, found,
+				entry.name)
 			table.insert(arriving, cell)
-			if on then
-				local lit = Ui.box({ Name = "Picked", Position = UDim2.fromOffset(5, 2), Size = UDim2.new(1, -10, 1, -4),
-					BackgroundColor3 = color:Lerp(C.ink, 0.72), Parent = cell }, 9)
-				Ui.rim(lit, color)
-				Theme.glow(lit, color, 16, 0.35)
-			end
-			-- the shelf runs the whole width of its cell, so a row of them reads as one board
-			Ui.box({ Name = "Shelf", Position = UDim2.fromOffset(0, shelf), Size = UDim2.new(1, 0, 0, if compact then 3 else 4),
-				BackgroundColor3 = if found then color else C.edge, ZIndex = 2, Parent = cell })
-			Ui.box({ Name = "Under", Position = UDim2.fromOffset(0, shelf + (if compact then 3 else 4)),
-				Size = UDim2.new(1, 0, 0, if compact then 4 else 6), BackgroundColor3 = C.well, ZIndex = 2, Parent = cell })
 			local picture = art(cell, group.category, entry.id, size, found)
-			picture.Position = UDim2.new(0.5, -size / 2, 0, if compact then 1 else 4)
+			picture.Position = UDim2.new(0.5, -size / 2, 0, L.block * 2 + 2)
 			picture.ZIndex = 3
 			if not found then
-				local mark = Ui.text({ Name = "Unknown", Size = UDim2.new(1, 0, 0, size), FontFace = Theme.Fonts.heading,
-					TextSize = math.floor(size * 0.36), TextColor3 = C.soft, Text = "?", ZIndex = 4, Parent = cell })
+				local mark = Ui.text({ Name = "Unknown", Position = UDim2.fromOffset(0, L.block * 2),
+					Size = UDim2.new(1, 0, 0, size), FontFace = Theme.Fonts.heading, TextSize = math.floor(size * 0.36),
+					TextColor3 = C.soft, Text = "?", ZIndex = 4, Parent = cell })
 				Theme.outline(mark, nil, 0.08)
 			end
-			Ui.text({ Position = UDim2.fromOffset(4, shelf + (if compact then 8 else 12)),
-				Size = UDim2.new(1, -8, 1, -shelf - (if compact then 9 else 14)), TextSize = if compact then 10 else 14,
-				TextColor3 = if found then C.text else C.muted, Text = entry.name, ZIndex = 3, Parent = cell })
 			if fresh[`{group.category}:{entry.id}`] then
-				local holder = Ui.clear({ Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 18), ZIndex = 5, Parent = cell })
+				local holder = Ui.clear({ Position = UDim2.fromOffset(L.block * 2, L.block * 2 + 1),
+					Size = UDim2.new(1, -L.block * 4 - 2, 0, if compact then 14 else 18), ZIndex = 5, Parent = cell })
 				Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = holder })
-				local tag = Tag.new(holder, { tag = "new", text = "New" }, 10, 18)
+				local tag = Tag.new(holder, { tag = "new", text = "New", sparkle = false }, if compact then 8 else 10,
+					if compact then 14 else 18)
 				Anim.stamp(tag, 2.4, 16, 0.25 + i * 0.03)
 			end
 			button.Activated:Connect(function()
 				selected[group.id] = entry.id
+				fresh[`{group.category}:{entry.id}`] = nil
 				draw(last)
 			end)
 		end
+		if #list == 0 then
+			local empty = Ui.clear({ Name = "Empty", Parent = grid })
+			Ui.text({ Size = UDim2.fromScale(1, 1), TextSize = if compact then 12 else 17, TextColor3 = C.soft,
+				Text = if filter == "owned" then "None yet" else "You have them all", Parent = empty })
+		end
 		grid.CanvasPosition = scroll
-		if shownSet ~= group.id then
-			shownSet = group.id
+		if shownSet ~= group.id .. filter then
+			shownSet = group.id .. filter
 			grid.CanvasPosition = Vector2.zero
 			Anim.stagger(arriving)
 		end
@@ -708,18 +739,36 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			FontFace = font or Theme.Fonts.name, TextColor3 = color, Text = text, Parent = detail })
 	end
 
-	local function factRows(y: number, rows: { { string } })
-		local rowHeight = if compact then 17 else 28
-		for i, row in rows do
-			local back = Ui.box({ Position = UDim2.fromOffset(10, y + (i - 1) * (rowHeight + (if compact then 2 else 4))),
-				Size = UDim2.new(1, -20, 0, rowHeight), Parent = detail }, 8)
-			for column, text in row do
-				Ui.text({ Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), FontFace = Theme.Fonts.body,
-					TextSize = if compact then 11 else 15, TextColor3 = if column == 1 then C.muted else C.text,
-					TextXAlignment = if column == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
-					Text = text, Parent = back })
-			end
+	-- what it gives, two panels to a row
+	local function benefits(y: number, list: { BookParts.Benefit })
+		local space = if compact then 3 else 4
+		local width = math.floor((L.side - 16 - space) / 2)
+		for i, info in list do
+			BookParts.benefit(detail, UDim2.fromOffset(8 + (i - 1) % 2 * (width + space),
+				y + (i - 1) // 2 * (L.benefit + space)), width, L.benefit, info)
 		end
+	end
+
+	-- the name and label of what is on show; returns where the benefits start
+	local function heading(name: string, color: Color3, spec: any, line: string): number
+		words(0, if compact then 16 else 28, if compact then 14 else 22, color, name).TextScaled = compact
+		if compact then
+			return 19
+		end
+		if spec then
+			local holder = Ui.clear({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 26), Parent = detail })
+			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = holder })
+			Tag.new(holder, spec, 14, 26)
+		end
+		words(if spec then 58 else 34, if spec then 34 else 52, 14, C.soft, line, Theme.Fonts.body)
+		return 94
+	end
+
+	local function action(label: string, goes: string, press: () -> ())
+		Ui.button({ parent = detail, face = if goes == "upgrades" then "yellow" elseif goes == "traits" then "pink" else "cyan",
+			text = label, icon = if goes == "upgrades" then "up" elseif goes == "traits" then "star" else "claw",
+			size = UDim2.new(1, -20, 0, if compact then 30 else 46), anchor = Vector2.new(0, 1),
+			position = UDim2.new(0, 10, 1, -(if compact then 4 else 6)), textSize = if compact then 17 else 24 }, press)
 	end
 
 	local function drawDetail(state: any, group: Codex.Set, entry: Codex.Entry)
@@ -729,35 +778,25 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		stage.show(`{group.category}:{entry.id}:{found}`, { template = template, icon = entry.id, front = front, found = found,
 			color = color })
 		setDetailRim(color)
-		local line, rows, label, goes = about(state, group, entry, found)
-		if not changed("detail", group.id, entry.id, found, line, state.won[entry.id], rows[2] and rows[2][2]) then
+		local line, list, label, goes = about(state, group, entry, found)
+		local facts = {}
+		for i, info in list do
+			facts[i] = info.value
+		end
+		-- one name for everything written under the stage, so no page leaves its words on another
+		if not changed("detail", group.id, entry.id, found, line, table.concat(facts, ",")) then
 			return
 		end
 		Panels.clear(detail)
-		words(0, if compact then 18 else 30, if compact then 14 else 23, if found then C.cream else C.muted, entry.name).TextScaled =
-			compact
-		local y = if compact then 19 else 33
-		if entry.rarity and not compact then
-			local holder = Ui.clear({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 28), Parent = detail })
-			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = holder })
-			Tag.new(holder, Tag.rarity(entry.rarity), 14, 28)
-			y += 32
-		end
-		words(y, if compact then 26 else 36, if compact then 11 else 15, C.soft, line, Theme.Fonts.body)
-		y += if compact then 27 else 38
-		if compact and (label or group.category == "toys") then
-			rows = { rows[1], rows[2] }
-		end
-		factRows(y, rows)
+		local y = heading(entry.name, if found then C.cream else C.muted, if entry.rarity then Tag.rarity(entry.rarity) else nil,
+			line)
+		benefits(y, list)
 		-- a toy that is yours can be tried on in every trait and size
 		if not label and group.category == "toys" and tabs.traits then
 			label, goes = "TRY TRAITS", "traits"
 		end
 		if label then
-			Ui.button({ parent = detail, face = if goes == "upgrades" then "yellow" elseif goes == "traits" then "pink" else "cyan",
-				text = label, icon = if goes == "upgrades" then "up" elseif goes == "traits" then "star" else "claw",
-				size = UDim2.new(1, -24, 0, if compact then 30 else 48), anchor = Vector2.new(0, 1),
-				position = UDim2.new(0, 12, 1, -6), textSize = if compact then 17 else 25 }, function()
+			action(label, goes :: string, function()
 				if goes == "traits" then
 					tab = "traits"
 					draw(last)
@@ -811,20 +850,25 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			room = if sized then biggest * 0.82 else nil })
 		setDetailRim(color)
 
-		if changed("traits", page, pick.id, toy.id) then
+		if changed("detail", page, pick.id, toy.id) then
 			Panels.clear(detail)
-			local holder = Ui.clear({ Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 0, if compact then 20 else 30), Parent = detail })
-			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = holder })
 			local spec = (if sized then Tag.size(pick.id) else Tag.trait(pick.id)) :: any
 			spec.value = nil
-			Tag.new(holder, spec, if compact then 12 else 18, if compact then 20 else 30)
-			local y = if compact then 26 else 40
-			words(y, if compact then 28 else 44, if compact then 11 else 15, C.soft, `How it looks on your {toy.name}.`,
-				Theme.Fonts.body)
-			y += if compact then 32 else 52
-			factRows(y, {
-				{ "Chance", `1 in {Ui.number(pick.oneIn)}` },
-				{ "Sells for", if pick.value ~= 1 then `x{pick.value}` else "the same" },
+			local y = heading(pick.name, color, spec, `How it looks on your {toy.name}.`)
+			local tier = table.find(Rarity.Order, toy.rarity) :: number
+			local info = (if sized then Economy.Sizes else Economy.Traits)[pick.id]
+			local change = math.round((info.health - 1) * 100)
+			benefits(y, {
+				benefit("Chance", `1 in {Ui.number(pick.oneIn)}`, "luck", "lime"),
+				benefit("Sells for", `x{pick.value}`, "coin", "yellow"),
+				benefit("Tougher", if change == 0 then "Same" else `{if change > 0 then "+" else ""}{change}%`, "heart", "red"),
+				benefit("Your toy pays", Ui.number(math.floor(worth(tier) * pick.value)), "coin_bag", "orange"),
+				if sized
+					then benefit("Size", `x{pick.scale}`, "expand", "cyan")
+					else benefit("Your toy HP", Ui.number(Breaking.power(toy, tier, pick.id)), "power", "cyan"),
+				if sized
+					then benefit("Bag space", if pick.id == "colossal" then `x{Economy.ColossalBulk}` else "Normal", "bag", "violet")
+					else benefit("Stacks with", "A size", "plus", "violet"),
 			})
 		end
 
@@ -834,33 +878,23 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		Panels.clear(grid)
 		local arriving: { GuiObject } = {}
 		for i, entry in list do
-			local tint = Color3.fromRGB(entry.color[1], entry.color[2], entry.color[3])
-			local on = entry == pick
-			local button, cell = Anim.tile({ Name = "Entry_" .. page .. entry.id, LayoutOrder = i, Parent = grid },
-				{ hover = 1.06, press = 0.94 })
-			cell.BackgroundTransparency = 1
+			local hue = Color3.fromRGB(entry.color[1], entry.color[2], entry.color[3])
+			local button, cell = card("Entry_" .. page .. entry.id, i, hue, entry == pick, true, `1 in {Ui.number(entry.oneIn)}`)
 			table.insert(arriving, cell)
-			local card = Ui.box({ Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -8, 1, -4),
-				BackgroundColor3 = if on then tint:Lerp(C.ink, 0.7) else C.card, Parent = cell }, 9)
-			Ui.rim(card, if on then C.text else tint)
-			local size = L.picture
+			local size = L.picture - (if compact then 4 else 6)
 			local picture = Icons.card(page .. entry.id, size, cell)
 			if picture then
-				picture.Position = UDim2.new(0.5, -size / 2, 0, 4)
-				picture.ZIndex = 2
+				picture.Position = UDim2.new(0.5, -size / 2, 0, L.block * 2 + 1)
+				picture.ZIndex = 3
 			end
 			-- the trait's own label, as everywhere else it is named
-			local holder = Ui.clear({ Position = UDim2.fromOffset(0, size + (if compact then 3 else 4)),
-				Size = UDim2.new(1, 0, 0, if compact then 17 else 23), ZIndex = 2, Parent = cell })
+			local holder = Ui.clear({ Position = UDim2.fromOffset(0, size + L.block * 2 + 3),
+				Size = UDim2.new(1, 0, 0, if compact then 17 else 23), ZIndex = 4, Parent = cell })
 			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = holder })
 			local spec = (if page == "size_" then Tag.size(entry.id) else Tag.trait(entry.id)) :: any
 			spec.value = nil
 			spec.icon = "" -- the card above is its picture already
 			Tag.new(holder, spec, if compact then 9 else 14, if compact then 17 else 22)
-			Ui.text({ Position = UDim2.fromOffset(2, size + (if compact then 28 else 36)),
-				Size = UDim2.new(1, -4, 0, if compact then 12 else 18), FontFace = Theme.Fonts.value,
-				TextSize = if compact then 11 else 15, TextColor3 = C.soft, Text = `1 in {Ui.number(entry.oneIn)}`, ZIndex = 4,
-				Parent = cell })
 			button.Activated:Connect(function()
 				looking[page] = entry.id
 				draw(last)
@@ -890,7 +924,11 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		elseif setId then
 			for _, group in sets do
 				if group.id == setId then
-					selected[group.id] = after(group.entries, selected[group.id]).id
+					local list = visible(last, group)
+					if #list > 0 then
+						selected[group.id] = after(list, selected[group.id]).id
+						fresh[`{group.category}:{selected[group.id]}`] = nil
+					end
 				end
 			end
 		end
@@ -924,7 +962,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		end
 		last = state
 		-- a trait card carries a label and its odds under the picture, so it stands taller
-		cells.CellSize = UDim2.fromOffset(L.cell.X, L.cell.Y + (if tab == "traits" then (if compact then 12 else 10) else 0))
+		cells.CellSize = UDim2.fromOffset(L.cell.X, L.cell.Y + (if tab == "traits" then (if compact then 22 else 26) else 0))
 		Ui.setCoins(coins, state.coins)
 		for name, entry in tabs do
 			entry.button.setFace(if name == tab then entry.face else "grey")
@@ -956,6 +994,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 
 		rewards.Visible = tab ~= "traits"
 		if tab == "traits" then
+			shownGroup, fresh = "", {}
 			grid.Position = UDim2.fromOffset(midLeft - 8, L.top - 8)
 			grid.Size = UDim2.fromOffset(mid + 18, L.height - L.top - (if compact then 4 else 12))
 			drawRail(state, nil)
@@ -991,9 +1030,23 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		grid.Position = UDim2.fromOffset(midLeft - 8, gridTop - 8)
 		grid.Size = UDim2.fromOffset(mid + 18, L.top + bodyHeight - gridTop + 8)
 
+		-- NEW stays for one look at a page: turn away and it has been seen
+		if shownGroup ~= group.id then
+			for _, other in sets do
+				if other.id == shownGroup then
+					for _, entry in other.entries do
+						fresh[`{other.category}:{entry.id}`] = nil
+					end
+				end
+			end
+			shownGroup = group.id
+		end
+
 		-- a new find is shown off first, else what was picked here before
-		local pick: Codex.Entry = group.entries[1]
-		for _, entry in group.entries do
+		local list = visible(state, group)
+		local pool = if #list > 0 then list else group.entries
+		local pick: Codex.Entry = pool[1]
+		for _, entry in pool do
 			if entry.id == selected[group.id] then
 				pick = entry
 				break
@@ -1006,7 +1059,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 
 		drawRail(state, group)
 		drawRewards(state, group)
-		drawShelves(state, group, pick)
+		drawShelves(state, group, list, pick)
 		drawDetail(state, group, pick)
 		celebrate(state)
 		if shownPick ~= group.id .. pick.id then
