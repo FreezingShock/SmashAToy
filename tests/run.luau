@@ -446,7 +446,7 @@ check(findButton("^ PLAY$"), "the menu button reopens the title screen")
 buttonNamed("SHOP").Activated:Fire()
 check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
 buttonNamed("^ X$").Activated:Fire()
-goTo(padPosition + V.new(200, 0, 0))
+goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
 check(findButton("UNLOCK"), "PRIZES lists the shelves")
 last = {}

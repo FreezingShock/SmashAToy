@@ -79,11 +79,11 @@ end
 local plots, hall = World.build()
 
 -- every machine standing in the world, for the collection book
-local machines: { { id: string, model: Model, position: Vector3 } } = {}
+local machines: { { id: string, model: Model } } = {} -- rooms can grow, so positions are read live
 for _, object in Workspace:GetDescendants() do
 	local id = object:GetAttribute("ModelId")
 	if id then
-		table.insert(machines, { id = id, model = object :: Model, position = (object :: Model):GetPivot().Position })
+		table.insert(machines, { id = id, model = object :: Model })
 	end
 end
 
@@ -887,7 +887,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local before = Loose.count(player)
 		if root then
 			for _, machine in machines do
-				local away = root.Position - machine.position
+				local away = root.Position - machine.model:GetPivot().Position
 				if
 					not session.data.seen[machine.id]
 					and not machine.model:GetAttribute("Covered")
