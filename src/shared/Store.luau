@@ -191,6 +191,37 @@ function Store.minutes(minutes: number): string
 	return if rest > 0 then `{hours} h {rest} min` elseif hours == 1 then "1 hour" else `{hours} hours`
 end
 
+-- deals grow with the player -----------------------------------------------------
+-- Robux prices never change with progress. What grows is the coins inside, by the most the player has
+-- ever earned from playing, so it can only go up: nobody gets less than the shop showed.
+
+local GROWS_FROM = 5000 -- coins earned before anything grows
+local GROWTH = 0.6 -- below 1, so a rich player's pack is worth less play time and never skips the game
+Store.Scales = { 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100 }
+
+-- coins to have earned before the coins inside are `scale` times as many
+function Store.earnedFor(scale: number): number
+	if scale <= 1 then
+		return 0
+	end
+	local exact = GROWS_FROM * scale ^ (1 / GROWTH)
+	local step = 10 ^ (math.floor(math.log10(exact)) - 1) -- two leading digits, easy to read
+	return math.ceil(exact / step - 1e-6) * step
+end
+
+-- how many times the coins in this player's deals are the listed ones, and the next step up if any
+function Store.scale(earned: number): (number, number?)
+	local now, following = 1, nil
+	for _, scale in Store.Scales do
+		if earned < Store.earnedFor(scale) then
+			following = scale
+			break
+		end
+		now = scale
+	end
+	return now, following
+end
+
 -- what is inside ------------------------------------------------------------------
 
 -- a tool the buyer already owns turns into this much Double Fizz instead
@@ -200,7 +231,8 @@ end
 
 -- What this buyer gets, with owned tools already swapped and equal things added up.
 -- `swapped` names the tools that were replaced, so the shop can say so before they pay.
-function Store.contents(item: Item, tools: { [string]: boolean }, purchases: { [string]: number }): ({ Content }, { string })
+-- `scale` is Store.scale of the player it is for. `gift` leaves out the doubled first pack.
+function Store.contents(item: Item, tools: { [string]: boolean }, purchases: { [string]: number }, scale: number?, gift: boolean?): ({ Content }, { string })
 	local raw: { Content } = {}
 	if item.of then
 		for _, part in item.of do
@@ -235,7 +267,7 @@ function Store.contents(item: Item, tools: { [string]: boolean }, purchases: { [
 	end
 	for _, content in raw do
 		if content.coins then
-			add("coins", nil, content.coins * (if Store.firstDoubles(item, purchases) then 2 else 1))
+			add("coins", nil, math.floor(content.coins * (scale or 1) + 0.5) * (if not gift and Store.firstDoubles(item, purchases) then 2 else 1))
 		elseif content.tool then
 			local tool = Tools.get(content.tool)
 			if tool and tool.cost > 0 and not tools[tool.id] then
@@ -346,6 +378,11 @@ local function holdsCoins(item: Item): boolean
 end
 Store.holdsCoins = holdsCoins
 
+-- what Roblox counts as a paid random item
+local function random(item: Item): boolean
+	return holdsCoins(item) or item.id == "boost_luck" or item.id == "lucky_star"
+end
+
 -- "ok", "owned", "gone" (one per player, or a deal that is not on), "hidden" or "soon"
 function Store.status(item: Item, buyer: Buyer, ids: any, now: number): string
 	if item.kind == "pass" and buyer.passes[item.id] then
@@ -357,7 +394,7 @@ function Store.status(item: Item, buyer: Buyer, ids: any, now: number): string
 	if item.section == "hot" and not table.find((Store.hotDeals(now)), item) then
 		return "gone"
 	end
-	if buyer.restricted and (holdsCoins(item) or item.id == "boost_luck" or item.id == "lucky_star") then
+	if buyer.restricted and random(item) then
 		return "hidden"
 	end
 	if item.soon then
@@ -371,6 +408,59 @@ function Store.status(item: Item, buyer: Buyer, ids: any, now: number): string
 		return "soon"
 	end
 	return "ok"
+end
+
+-- gifts ------------------------------------------------------------------------------------
+
+-- What can be given to someone else. First-time deals are one per player, and a party is for everyone anyway.
+function Store.giftable(item: Item): boolean
+	return item.section ~= "first" and not (item.contents and item.contents[1].party) and not (item.of and byId[item.of[1].id].contents[1].party)
+end
+
+-- Whether `buyer` can give this at all: like Store.status, but owning the pass yourself is no reason not to.
+function Store.giftStatus(item: Item, buyer: Buyer, ids: any, now: number): string
+	if not Store.giftable(item) then
+		return "never"
+	end
+	local status = Store.status(item, { passes = {}, purchases = buyer.purchases, restricted = buyer.restricted, testing = buyer.testing }, ids, now)
+	if status == "ok" and not buyer.testing and (ids.gifts[item.id] or 0) == 0 then
+		return "soon"
+	end
+	return status
+end
+
+-- Whether this player can be given it: "ok", "owned", or "cannot" (Roblox does not allow them paid random items)
+function Store.canReceive(item: Item, passes: { [string]: boolean }, restricted: boolean): string
+	if item.kind == "pass" and passes[item.id] then
+		return "owned"
+	end
+	return if restricted and random(item) then "cannot" else "ok"
+end
+
+-- A pass that turns out to be owned already is not lost: its price in Double Fizz time.
+function Store.insteadOfPass(item: Item): Content
+	local fizz = byId.boost_double :: any
+	return { boost = "double", minutes = math.ceil(item.price / fizz.price) * fizz.contents[1].minutes }
+end
+
+-- the cart -----------------------------------------------------------------------------------
+
+Store.CartMax = 8
+
+-- What a whole cart gives, in order: a tool in two bundles is only new the first time.
+-- Returns for each item its contents and the names of tools swapped.
+function Store.cart(items: { Item }, tools: { [string]: boolean }, purchases: { [string]: number }, scale: number): { { contents: { Content }, swapped: { string } } }
+	local have, out = table.clone(tools), {}
+	for _, item in items do
+		local contents, swapped = Store.contents(item, have, purchases, scale)
+		for _, content in contents do
+			if content.tool then
+				have[content.tool] = true
+			end
+		end
+		table.insert(out, { contents = contents, swapped = swapped })
+	end
+	return out
 end
 
 -- perks ---------------------------------------------------------------------------------

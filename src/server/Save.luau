@@ -17,6 +17,12 @@ export type Session = {
 	close: () -> (),
 	-- Yields until a write holding what `landed` looks for has reached the store, or gives up.
 	commit: (landed: (any) -> boolean) -> boolean,
+	-- Yields. Leaves a message in another player's save, wherever they are: they get it at once when they
+	-- are playing, else when they next join. False when it could not be written.
+	tell: (userId: number, message: any) -> boolean,
+	-- `take` gets each message left for this player and returns true once it is in the data; the message
+	-- then goes with the same write that keeps what it gave.
+	listen: (take: (any) -> boolean) -> (),
 }
 
 -- `onClosing` runs just before the last write, so the server can put its final state into the data.
@@ -116,6 +122,16 @@ function Save.new(library: any)
 					task.wait(0.1)
 				end
 				return true
+			end,
+			tell = function(userId, message)
+				return library.DataStoreState == "Access" and store:MessageAsync(`player_{userId}`, message) == true
+			end,
+			listen = function(take)
+				profile:MessageHandler(function(message, processed)
+					if take(message) then
+						processed()
+					end
+				end)
 			end,
 		}
 	end

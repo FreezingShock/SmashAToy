@@ -457,6 +457,9 @@ function methods.FireClient(self, player, ...)
 	for _, v in { ... } do
 		checkPayload(v, "arg")
 	end
+	if Mock.onSent then
+		Mock.onSent(player, ...) -- for a suite with more than one player
+	end
 	if player == Mock.localPlayer then
 		local args = { ... }
 		for i, v in args do
@@ -638,6 +641,7 @@ service("MarketplaceService", {
 		return { PriceInRobux = id }
 	end,
 	PromptGamePassPurchaseFinished = signal(),
+	PromptProductPurchaseFinished = signal(),
 	ProcessReceipt = false,
 })
 service("PolicyService", {

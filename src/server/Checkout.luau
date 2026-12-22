@@ -17,6 +17,11 @@ local Checkout = {}
 -- how long to keep asking Roblox about a pass that was just bought: its answer can lag
 local PASS_CHECKS = { 0, 2, 5, 10, 20 }
 
+-- how long Roblox's window may stay open before the cart gives up on it
+local ANSWER_WAIT = 180
+-- Roblox ignores a prompt that comes right behind the last one
+local BETWEEN = 0.6
+
 local TESTING = RunService:IsStudio()
 
 type Game = {
@@ -35,6 +40,14 @@ for _, group in { StoreIds.products, StoreIds.members } do
 		if product ~= 0 then
 			itemOf[product] = assert(Store.get(id), "StoreIds lists an unknown item: " .. id)
 		end
+	end
+end
+
+-- and which one each gift product gives to someone else
+local giftOf: { [number]: Store.Item } = {}
+for id, product in StoreIds.gifts do
+	if product ~= 0 then
+		giftOf[product] = assert(Store.get(id), "StoreIds lists an unknown gift: " .. id)
 	end
 end
 
@@ -68,6 +81,8 @@ function Checkout.state(session: any): any
 		restricted = session.restricted,
 		testing = TESTING,
 		member = isMember(session.player),
+		earned = session.data.earned,
+		scale = (Store.scale(session.data.earned)),
 	}
 end
 
@@ -75,8 +90,9 @@ function Checkout.perk(session: any, kind: string): number
 	return Store.perk(kind, session.passes, session.data.boosts)
 end
 
-local function celebrate(session: any, item: Store.Item)
-	host.send(session.player, "purchased", { id = item.id, name = item.name })
+-- `from` is who gave it, when it was a gift
+local function celebrate(session: any, item: Store.Item, from: string?)
+	host.send(session.player, "purchased", { id = item.id, name = item.name, from = from })
 	session.dirty = true
 end
 
@@ -91,7 +107,7 @@ end
 
 local function giveProduct(session: any, item: Store.Item)
 	local data = session.data
-	for _, content in (Store.contents(item, data.tools, data.purchases)) do
+	for _, content in (Store.contents(item, data.tools, data.purchases, (Store.scale(data.earned)))) do
 		if content.party then
 			for player, other in host.sessions do
 				Rules.addBoost(other.data, content.party, (content.minutes or 0) * 60)
@@ -109,15 +125,42 @@ local function giveProduct(session: any, item: Store.Item)
 	celebrate(session, item)
 end
 
--- the player pressed a price in the shop
-function Checkout.request(session: any, id: any)
+-- a gift arriving: the contents are worked out for whoever gets it
+local function receiveGift(session: any, item: Store.Item, from: string?)
+	local data = session.data
+	if item.kind == "pass" then
+		if session.passes[item.id] then
+			Rules.give(data, Store.insteadOfPass(item))
+		else
+			data.gifted[item.id] = true
+			session.passes[item.id] = true
+		end
+	else
+		for _, content in (Store.contents(item, data.tools, data.purchases, (Store.scale(data.earned)), true)) do
+			Rules.give(data, content)
+		end
+	end
+	host.refresh(session)
+	celebrate(session, item, from)
+end
+
+local function ready(session: any, needsSave: boolean): boolean
+	if needsSave and not session.canSave then
+		host.toast(session.player, "Your progress can't be saved right now, so the shop is closed. Please rejoin.", "warn", { kind = "save" })
+		return false
+	end
+	return true
+end
+
+-- Opens Roblox's window for an item. Returns "asked", "given" (a Studio test) or nil when it can't be bought.
+local function ask(session: any, id: any): string?
 	local item = Store.get(id)
 	if not item then
-		return
+		return nil
 	end
 	local status = Store.status(item, Checkout.buyer(session), StoreIds, Workspace:GetServerTimeNow())
 	if status ~= "ok" then
-		return
+		return nil
 	end
 	local member = isMember(session.player)
 	local real = if item.kind == "pass"
@@ -131,18 +174,179 @@ function Checkout.request(session: any, id: any)
 		else
 			giveProduct(session, item)
 		end
-		return
+		return "given"
 	end
-	if item.kind == "product" and not session.canSave then
-		host.toast(session.player, "Your progress can't be saved right now, so the shop is closed. Please rejoin.", "warn", { kind = "save" })
-		return
+	if not ready(session, item.kind == "product") then
+		return nil
 	end
+	session.asking = { pass = item.kind == "pass", id = real }
 	if item.kind == "pass" then
 		MarketplaceService:PromptGamePassPurchase(session.player, real)
 	else
 		MarketplaceService:PromptProductPurchase(session.player, real)
 	end
+	return "asked"
 end
+
+-- the player pressed BUY NOW
+function Checkout.request(session: any, id: any)
+	session.cart = nil -- a cart being paid for stops here
+	ask(session, id)
+end
+
+-- The cart. Roblox can only sell one pass or product per window (its bulk prompt is for avatar items), so
+-- the windows come one after another. Closing one stops there: what was bought stays bought, the rest
+-- stays in the cart. What each answer is worth is still decided by the receipt or by owning the pass.
+function Checkout.cart(session: any, ids: any)
+	if type(ids) ~= "table" then
+		return
+	end
+	local list, seen = {}, {}
+	for i = 1, Store.CartMax do
+		local id = ids[i]
+		if type(id) == "string" and Store.get(id) and not seen[id] then
+			seen[id] = true
+			table.insert(list, id)
+		end
+	end
+	local run = {}
+	session.cart = run
+	local function current(): boolean
+		return session.cart == run and host.sessions[session.player] == session
+	end
+	task.spawn(function()
+		for i, id in list do
+			host.send(session.player, "cart", { id = id, at = "asking" })
+			local answer = ask(session, id)
+			local bought = answer == "given"
+			if answer == "asked" then
+				local asking, deadline = session.asking, os.clock() + ANSWER_WAIT
+				while asking.bought == nil and session.asking == asking and current() and os.clock() < deadline do
+					task.wait(0.1)
+				end
+				bought = asking.bought == true
+			end
+			if not current() then
+				host.send(session.player, "cart", { at = "over" })
+				return
+			end
+			host.send(session.player, "cart", { id = id, at = if bought then "bought" elseif answer then "closed" else "gone" })
+			if answer and not bought then
+				break
+			end
+			if i < #list then
+				task.wait(BETWEEN)
+			end
+		end
+		session.cart = nil
+		host.send(session.player, "cart", { at = "over" })
+	end)
+end
+
+-- gifts ------------------------------------------------------------------------------------------
+
+-- who on this server could be given an item, and what they would get
+function Checkout.friends(session: any, id: any)
+	local item = Store.get(id)
+	if not item or Store.giftStatus(item, Checkout.buyer(session), StoreIds, Workspace:GetServerTimeNow()) ~= "ok" then
+		return
+	end
+	local list = {}
+	for player, other in host.sessions do
+		if other ~= session then
+			local contents, swapped = Store.contents(item, other.data.tools, other.data.purchases, (Store.scale(other.data.earned)), true)
+			table.insert(list, {
+				id = player.UserId,
+				name = player.Name,
+				display = player.DisplayName,
+				can = Store.canReceive(item, other.passes, other.restricted),
+				contents = contents,
+				swapped = swapped,
+			})
+		end
+	end
+	table.sort(list, function(a, b)
+		return string.lower(a.display) < string.lower(b.display)
+	end)
+	host.send(session.player, "friends", { id = item.id, list = list })
+end
+
+-- BUY NOW for someone else
+function Checkout.gift(session: any, wanted: any)
+	if type(wanted) ~= "table" or type(wanted.to) ~= "number" then
+		return
+	end
+	local item = Store.get(wanted.id)
+	if not item or Store.giftStatus(item, Checkout.buyer(session), StoreIds, Workspace:GetServerTimeNow()) ~= "ok" then
+		return
+	end
+	local player = Players:GetPlayerByUserId(wanted.to)
+	local other = player and host.sessions[player]
+	if not player or not other or other == session then
+		host.toast(session.player, "They just left, so nothing was bought.", "warn")
+		return
+	end
+	if Store.canReceive(item, other.passes, other.restricted) ~= "ok" then
+		host.toast(session.player, `{player.DisplayName} can't be given this one.`, "warn")
+		return
+	end
+	local real = StoreIds.gifts[item.id] or 0
+	if real == 0 then
+		-- only a Studio play test gets here
+		host.toast(session.player, `Studio test: no Robux spent. {player.DisplayName} has your gift.`)
+		receiveGift(other, item, session.player.DisplayName)
+		return
+	end
+	if not ready(session, true) then
+		return
+	end
+	local before = session.data.gifting[item.id]
+	if before and before.paid then
+		host.toast(session.player, `Your last {item.name} is still on its way to {before.name}. Try again in a moment.`, "warn")
+		return
+	end
+	session.cart = nil
+	session.data.gifting[item.id] = { to = player.UserId, name = player.DisplayName, paid = false }
+	MarketplaceService:PromptProductPurchase(session.player, real)
+end
+
+-- A paid gift. The message goes into the friend's own save, so it arrives even if they left meanwhile,
+-- and it carries the purchase id, so sending it twice gives it once. Returns false to try again later.
+local function sendGift(session: any, item: Store.Item, purchase: string): boolean
+	local gift = session.data.gifting[item.id]
+	if not gift then
+		-- nobody written down (bought outside the game, or the save was lost): the buyer keeps it
+		receiveGift(session, item)
+		return true
+	end
+	gift.paid = true
+	local sent = session.save.tell(gift.to, { what = "gift", item = item.id, purchase = purchase, from = session.player.DisplayName })
+	if not sent or host.sessions[session.player] ~= session then
+		return false
+	end
+	session.data.gifting[item.id] = nil
+	host.toast(session.player, `Your {item.name} is on its way to {gift.name}!`, "good", { kind = "bought", item = item.id })
+	return true
+end
+
+-- a message left in this player's save; true once what it gave is in the data
+local function takeMessage(session: any, message: any): boolean
+	if type(message) ~= "table" or message.what ~= "gift" then
+		return false
+	end
+	local item = Store.get(message.item)
+	if not item then
+		return false -- from a newer build: it waits for a server that knows it
+	end
+	local mark = "gift_" .. tostring(message.purchase)
+	if not table.find(session.data.receipts, mark) then
+		receiveGift(session, item, if type(message.from) == "string" then message.from else "A friend")
+		Rules.recordReceipt(session.data, mark)
+	end
+	return true
+end
+
+local working: { [string]: boolean } = {} -- receipts being handled, since sending a gift takes time
 
 -- Roblox calls this for every product purchase, and again later until it hears PurchaseGranted.
 local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
@@ -153,14 +357,26 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	if not session or not session.canSave then
 		return later
 	end
-	local item = itemOf[receipt.ProductId]
-	if not item then
+	local item, gift = itemOf[receipt.ProductId], giftOf[receipt.ProductId]
+	if not item and not gift then
 		warn(`[Checkout] product {receipt.ProductId} is not in StoreIds`)
 		return later
 	end
 	-- the purchase id is saved with the goods, so a repeated receipt never pays out twice
 	if not table.find(session.data.receipts, receipt.PurchaseId) then
-		giveProduct(session, item)
+		if gift then
+			if working[receipt.PurchaseId] then
+				return later
+			end
+			working[receipt.PurchaseId] = true
+			local ok, sent = pcall(sendGift, session, gift, receipt.PurchaseId)
+			working[receipt.PurchaseId] = nil
+			if not ok or not sent then
+				return later
+			end
+		else
+			giveProduct(session, item)
+		end
 		Rules.recordReceipt(session.data, receipt.PurchaseId)
 	end
 	return if host.save(session) then Enum.ProductPurchaseDecision.PurchaseGranted else later
@@ -181,6 +397,9 @@ function Checkout.join(session: any)
 	end)
 	-- when in doubt, the strict answer (which is also how a session starts)
 	session.restricted = not ok or policy.ArePaidRandomItemsRestricted ~= false
+	for id in session.data.gifted do
+		session.passes[id] = true
+	end
 	for _, item in Store.Passes do
 		if (StoreIds.passes[item.id] or 0) ~= 0 and ownsPass(session, item :: any) then
 			session.passes[item.id] = true
@@ -189,6 +408,10 @@ function Checkout.join(session: any)
 	if host.sessions[session.player] == session then
 		host.refresh(session)
 		session.dirty = true
+		-- only now, since a gift may be a pass this player turns out to own
+		session.save.listen(function(message)
+			return host.sessions[session.player] == session and takeMessage(session, message)
+		end)
 	end
 end
 
@@ -212,9 +435,38 @@ end
 function Checkout.init(game_: Game)
 	host = game_
 	MarketplaceService.ProcessReceipt = processReceipt
+	-- Says only that the window closed: it moves the cart along and forgets a gift that was not paid for.
+	-- The goods always wait for the receipt.
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number, productId: number, bought: boolean)
+		local player = Players:GetPlayerByUserId(userId)
+		local session = player and host.sessions[player]
+		if not session then
+			return
+		end
+		local asking = session.asking
+		if asking and not asking.pass and asking.id == productId then
+			asking.bought = bought == true
+		end
+		local gift = giftOf[productId]
+		local waiting = gift and session.data.gifting[gift.id]
+		if waiting and not waiting.paid then
+			if bought then
+				waiting.paid = true
+			else
+				session.data.gifting[gift.id] = nil
+			end
+		end
+	end)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, bought: boolean)
 		local session = host.sessions[player]
-		if not bought or not session then
+		if not session then
+			return
+		end
+		local asking = session.asking
+		if asking and asking.pass and asking.id == passId then
+			asking.bought = bought == true
+		end
+		if not bought then
 			return
 		end
 		for _, item in Store.Passes do

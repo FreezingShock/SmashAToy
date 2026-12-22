@@ -57,6 +57,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Workers and stations | characters | They act within seconds; walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
+| SHOP, one long page | shop | Scroll it on a phone: frame rate with the glints and lights, drawers following, jumps landing on their section; a card's page, the cart, BACK. Then Reduce flashing on: nothing glints |
+| Cart and gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it. CHECK OUT with three things |
 | Buy buttons while a worker earns | shop | Presses never lost |
 | The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags clear once seen; nothing from one tab stays on the next; item panels and benefit rows read well; long coin counts clear the tabs; CLAIM ALL pays both, coins fly, then SET COMPLETE; gamepad reaches the arrows and shelves; frame rate with the book open |
 | Settings window | ui | Layout on a computer and a phone |

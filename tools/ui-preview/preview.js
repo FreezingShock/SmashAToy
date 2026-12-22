@@ -101,7 +101,7 @@ function layout(node, pw, ph, given) {
 
 const gradientCss = (g) => `linear-gradient(${(g.Rotation || 0) + 90}deg, ${(g.Color || [[0, [255, 255, 255]], [1, [255, 255, 255]]]).map(([t, c]) => `${rgb(c)} ${t * 100}%`).join(',')})`;
 // a see-through gradient becomes a mask
-const maskCss = (g) => `linear-gradient(${(g.Rotation || 0) + 90}deg, ${g.Transparency.map(([t, v]) => `rgba(0,0,0,${1 - v}) ${t * 100}%`).join(',')})`;
+const maskCss = (g) => `linear-gradient(${(g.Rotation || 0) + 90}deg, ${g.Transparency.map(([t, v]) => `rgba(0,0,0,${1 - v}) ${(t + (g.Offset ? g.Offset[0] : 0)) * 100}%`).join(',')})`;
 const times = (a, b) => a.map((v, i) => (v * b[i]) / 255);
 
 function picture(node, images, w, h, dpr) {

@@ -1,7 +1,7 @@
 -- lune run tools/ui-preview/dump <out.json> [plain|loading|x] [font set]     (from the game folder)
 -- Builds the real client screens on the test engine and writes them down for render.mjs.
 -- "plain" leaves the frame art out, as before its images are uploaded. "loading" shows what stands in
--- for each picture while it is on its way.
+-- for each picture while it is on its way. ONLY=shop,live in the environment draws just the windows whose names start so.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
@@ -87,7 +87,7 @@ local state = {
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
 	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
-	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false },
+	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
@@ -99,7 +99,15 @@ end, play = nothing, close = nothing, menu = nothing, open = nothing }
 local Panels, Theme = screen("Panels"), screen("Theme")
 write.fonts(Theme, process.args[3])
 local screens = {}
+local only = process.env.ONLY
 local function shoot(name: string, build: (any, boolean) -> any)
+	local wanted = not only
+	for _, start in string.split(only or "", ",") do
+		wanted = wanted or (start ~= "" and string.sub(name, 1, #start) == start)
+	end
+	if not wanted then
+		return
+	end
 	for _, compact in { false, true } do
 		local root = Mock.Instance.new("Frame")
 		root.BackgroundTransparency = 1
@@ -131,36 +139,103 @@ shoot("odds", function(root, compact)
 	end
 	return { draw = function() end }
 end)
--- the shop as it is now, UPGRADES, then the shop as if it were open: "live" for anyone, "mine" for a member who owns a few things.
--- A number at the end is how many windows further down the page it is.
+-- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
+-- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
-local function shop(name: string, sections: { [string]: number }, window: string?)
-	for section, pages in sections do
-		for page = 0, pages do
-			shoot(`{name}-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
-				local panel = screen(window or "Shop").panel(root, compact, actions, section)
-				panel.draw(state)
-				for _, d in root:GetDescendants() do
-					if d.Name == "Page" or d.Name == "Cards" then
-						d.CanvasPosition = require("@lune/roblox").Vector2.new(0, page * (if compact then 260 else 480))
-					end
+for section, pages in { tools = 1, gear = 0, workers = 0 } do
+	for page = 0, pages do
+		shoot(`upgrades-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
+			local panel = screen("Upgrades").panel(root, compact, actions, section)
+			panel.draw(state)
+			for _, d in root:GetDescendants() do
+				if d.Name == "Cards" then
+					d.CanvasPosition = require("@lune/roblox").Vector2.new(0, page * (if compact then 260 else 480))
 				end
-				return { draw = function() end }
-			end)
-		end
+			end
+			return { draw = function() end }
+		end)
 	end
 end
-shop("shop", { deals = 0, passes = 0, bundles = 0, boosts = 0, coins = 0 })
-shop("upgrades", { tools = 1, gear = 0, workers = 0 }, "Upgrades")
+local function shop(name: string, start: string?, presses: { string }?, after: (() -> ())?)
+	shoot(name, function(root, compact)
+		for _, item in load("Store").All do
+			screen("ShopCart").remove(item.id)
+		end
+		local panel = screen("Shop").panel(root, compact, actions, start)
+		panel.draw(state)
+		Mock.step(1.5)
+		for _, press in presses or {} do
+			for _, d in root:GetDescendants() do
+				if d.Name == press then
+					d.Activated:Fire()
+					break
+				end
+			end
+			Mock.step(0.3)
+		end
+		if after then
+			after()
+		end
+		Mock.step(0.5)
+		return { draw = function() end }
+	end)
+end
+shop("shop")
+shop("shop-item", nil, { "Deal_boom_box" })
+screen("Prices").load = nothing -- the test engine's own prices are made up
 Store.Open = true
-for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members } do
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members, StoreIds.gifts } do
 	for id in group do
 		group[id] = 1
 	end
 end
-shop("live", { deals = 2, passes = 2, bundles = 2, boosts = 1, coins = 1 })
+for _, section in { "deals", "first", "bundles", "passes", "boosts", "coins" } do
+	shop("live-" .. section, section)
+end
+shop("live-item", nil, { "Deal_boom_box" })
+shop("live-pass", nil, { "Deal_double_coins" })
+shop("live-pack", nil, { "Deal_coins_4" })
+local function friends(id: string, list: { any }): () -> ()
+	return function()
+		for _, one in list do
+			one.contents, one.swapped = Store.contents(Store.get(id), one.tools, {}, one.scale, true)
+		end
+		screen("Shop").friends({ id = id, list = list })
+	end
+end
+local crowd = {
+	{ id = 11, name = "blockbeater", display = "Blockbeater", can = "ok", tools = {}, scale = 3 },
+	{ id = 12, name = "mina_smash", display = "Mina", can = "ok", tools = { rocket = true }, scale = 1 },
+	{ id = 13, name = "robo_tim", display = "Robo Tim", can = "cannot", tools = {}, scale = 1 },
+	{ id = 14, name = "clawqueen", display = "Claw Queen", can = "ok", tools = {}, scale = 5 },
+}
+shop("live-friend", nil, { "Deal_boom_box", "ForFriend" }, function()
+	friends("boom_box", crowd)()
+end)
+local function gift(root: any, press: string)
+	for _, d in root:GetDescendants() do
+		if d.Name == press then
+			d.Activated:Fire()
+			return
+		end
+	end
+end
+shoot("live-gift", function(root, compact)
+	local panel = screen("Shop").panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1)
+	gift(root, "Deal_boom_box")
+	gift(root, "ForFriend")
+	friends("boom_box", crowd)()
+	gift(root, "Friend_12")
+	Mock.step(0.5)
+	return { draw = function() end }
+end)
+shop("live-empty", nil, { "CartButton" })
+shop("live-cart", nil, { "Cart_boom_box", "Cart_double_coins", "Cart_boost_power", "Cart_coins_3", "CartButton" })
 state.store.member, state.store.passes, state.store.purchases = true, { vip = true, titan_arms = true }, { first_warmup = 1, coins_1 = 1 }
-shop("mine", { deals = 1, passes = 0, boosts = 0, coins = 0 })
+shop("mine", nil)
+shop("mine-passes", "passes")
 Store.Open = false
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)

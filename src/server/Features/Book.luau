@@ -7,6 +7,7 @@ local Catalog = require(Shared.Models.Catalog)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Rarity = require(Shared.Rarity)
+local Rules = require(Shared.Rules)
 
 local Server = script.Parent.Parent
 local Sessions = require(Server.Sessions)
@@ -74,7 +75,7 @@ handlers.claim = function(session, id)
 	end
 	local coins = Codex.claim(session.data, book, id)
 	if coins then
-		session.data.coins += coins
+		Rules.earn(session.data, coins)
 		send(session.player, "bought", { key = "codex" })
 		toast(session.player, "Coins from your book", "good", { kind = "prize", amount = coins })
 		session.dirty = true
