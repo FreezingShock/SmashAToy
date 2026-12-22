@@ -1187,12 +1187,16 @@ for _, plot in plots do
 	end)
 end
 
-hall.toolShop.Triggered:Connect(function(player)
-	local session = sessions[player]
-	if session and not session.game then
-		send(player, "openTools")
-	end
-end)
+-- the walk-in shops: the counter opens the buy screen, a stand opens it on that item
+for _, offer in hall.shopOffers do
+	local message = if offer.kind == "bag" then "openBags" else "openTools"
+	offer.prompt.Triggered:Connect(function(player)
+		local session = sessions[player]
+		if session and not session.game then
+			send(player, message, { item = offer.item })
+		end
+	end)
+end
 
 -- the rarest toy in the game stands at the far end of the hall
 do

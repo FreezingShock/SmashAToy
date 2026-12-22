@@ -270,6 +270,11 @@ end
 
 local chosen: { [string]: string } = {} -- the described entry of each section, kept while the shop is closed
 
+-- describes this entry the next time its section is drawn
+function CoinShop.pick(section: string, id: string)
+	chosen[section] = id
+end
+
 -- fills `body` with a section's cards and the description of the chosen one
 function CoinShop.draw(section: Section, body: Frame, state: any, compact: boolean, actions: Panels.Actions, redraw: () -> ())
 	local side = if compact then 200 else 290

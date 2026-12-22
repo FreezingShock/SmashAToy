@@ -235,8 +235,8 @@ local handlers: { [string]: (any) -> () } = {
 	openBags = function()
 		Hud.open("bags")
 	end,
-	openTools = function()
-		Hud.open("tools")
+	openTools = function(data)
+		Hud.open("shop", { tab = "tools", item = data and data.item })
 	end,
 	pit = ClawGame.setPit,
 	aim = ClawGame.start,
