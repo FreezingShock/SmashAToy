@@ -277,6 +277,20 @@ function methods.ClearAllChildren(self)
 		methods.Destroy(child)
 	end
 end
+local tagged: { [string]: { any } } = {}
+local tagSignals: { [string]: any } = {}
+function methods.AddTag(self, tag)
+	tagged[tag] = tagged[tag] or {}
+	if not table.find(tagged[tag], self) then
+		table.insert(tagged[tag], self)
+		if tagSignals[tag] then
+			tagSignals[tag]:Fire(self)
+		end
+	end
+end
+function methods.HasTag(self, tag)
+	return table.find(tagged[tag] or {}, self) ~= nil
+end
 function methods.SetAttribute(self, name, value)
 	rawget(self, "_attributes")[name] = value
 end
@@ -438,6 +452,21 @@ service("ContextActionService", {
 	end,
 })
 service("ProximityPromptService")
+service("CollectionService", {
+	GetTagged = function(_, tag)
+		local out = {}
+		for _, object in tagged[tag] or {} do
+			if not rawget(object, "_destroyed") then
+				table.insert(out, object)
+			end
+		end
+		return out
+	end,
+	GetInstanceAddedSignal = function(_, tag)
+		tagSignals[tag] = tagSignals[tag] or signal()
+		return tagSignals[tag]
+	end,
+})
 service("UserInputService")
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {
