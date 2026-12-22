@@ -37,3 +37,15 @@ python art/source/machines.py /tmp/models.json art/previews
 ```
 
 Renders are made in Blender from the same parts, so they show shape and colour, not Roblox lighting.
+
+## See every model at once
+
+Tool models are in `src/shared/Models/ToolModels.luau` (handle-relative, built by `ToolView`), not in the catalog list above.
+
+With Rojo connected and Play stopped, paste into Studio's command bar:
+
+```
+require(game.ServerScriptService.Game.Lineup).build()
+```
+
+It puts every toy, machine and tool in labelled lines under `Workspace.LineUp`, about 600 studs behind the plots (roughly 14,000 parts). `.clear()` removes it. The server also removes it when a game starts, so it never shows in play.

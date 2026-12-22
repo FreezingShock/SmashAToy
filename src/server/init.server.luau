@@ -61,6 +61,12 @@ end
 local toClient = remote("ToClient")
 local toServer = remote("ToServer")
 
+-- a model line-up built in Studio for looking over is not part of play
+local lineup = workspace:FindFirstChild("LineUp")
+if lineup then
+	lineup:Destroy()
+end
+
 local plots = World.build()
 
 -- sessions --------------------------------------------------------------

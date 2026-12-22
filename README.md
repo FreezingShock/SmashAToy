@@ -72,4 +72,4 @@ Every task ends with a retro that updates the docs Claude reads next time. See [
 ## Smash tools
 
 Press TOOLS in game to unlock more ways to break toys, then switch between them on the hotbar.
-Prices and feel are in `src/shared/Tools.luau`, and the held models in `src/shared/ToolModels.luau`.
+Prices and feel are in `src/shared/Tools.luau`, and the held models in `src/shared/Models/ToolModels.luau`.

@@ -444,6 +444,50 @@ do
 	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
 end
 
+-- the model line-up built for looking over in Studio -------------------------
+do
+	local Lineup = Mock.run(server:FindFirstChild("Lineup"))
+	local built = Lineup.build()
+	local toys, machines, tools = built:FindFirstChild("Toys"), built:FindFirstChild("Machines"), built:FindFirstChild("Tools")
+	local function count(folder, class)
+		local n = 0
+		for _, child in folder:GetChildren() do
+			if child.ClassName == class then
+				n += 1
+			end
+		end
+		return n
+	end
+	check(count(toys, "Model") == toyCount, "every toy is in the line-up")
+	check(count(machines, "Model") == #Catalog.List, "every machine is in the line-up")
+	check(count(tools, "Model") == #load("Tools").List, "every tool is in the line-up")
+	local parts = 0
+	for _, d in built:GetDescendants() do
+		if d:IsA("BasePart") then
+			parts += 1
+			check(d.Anchored, "line-up parts stay put")
+		end
+	end
+	print(`line-up: {toyCount} toys, {#Catalog.List} machines, {count(tools, "Model")} tools, {parts} parts`)
+	for _, folder in { toys, machines, tools } do
+		local edges = {}
+		for _, child in folder:GetChildren() do
+			if child.Name == "Floor" then
+				table.insert(edges, { child.Position.X - child.Size.X / 2, child.Position.X + child.Size.X / 2 })
+			end
+		end
+		table.sort(edges, function(a, b)
+			return a[1] < b[1]
+		end)
+		for i = 2, #edges do
+			check(edges[i][1] > edges[i - 1][2], "line-up neighbours do not overlap")
+		end
+	end
+	Lineup.build()
+	Lineup.clear()
+	check(not Mock.workspace:FindFirstChild("LineUp"), "line-up clears")
+end
+
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)
 end
