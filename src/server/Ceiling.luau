@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Build = require(script.Parent.Build)
+local Lights = require(script.Parent.Lights)
 
 local Ceiling = {}
 
@@ -47,7 +48,7 @@ local function downlight(part: BasePart, range: number, brightness: number)
 	light.Face = Enum.NormalId.Bottom
 	light.Angle = 150
 	light.Range = range
-	light.Brightness = brightness
+	light.Brightness = brightness * Lights.LAMPS
 	light.Color = part.Color
 	light.Shadows = false
 	light.Parent = part
@@ -59,7 +60,7 @@ local function accentLight(part: BasePart, range: number, brightness: number)
 	light.Face = Enum.NormalId.Bottom
 	light.Angle = 120
 	light.Range = range
-	light.Brightness = brightness
+	light.Brightness = brightness * Lights.LAMPS
 	light.Color = part.Color
 	light.Shadows = false
 	light:AddTag("MoodLight")

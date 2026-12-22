@@ -922,6 +922,19 @@ do
 	local Collection = Mock.game:GetService("CollectionService")
 	local grade = Lighting:FindFirstChild("MoodColor")
 	check(grade and Lighting:FindFirstChild("ArcadeHaze"), "the mood effects are made")
+	-- exactly one bloom and one colour grade are live, whatever the place brought with it
+	local Lights = Mock.require(server:FindFirstChild("Lights"))
+	local stray = Mock.Instance.new("BloomEffect", Lighting)
+	Lights.apply(Lighting)
+	local blooms, grades = 0, 0
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("BloomEffect") and child.Enabled ~= false then
+			blooms += 1
+		elseif child:IsA("ColorCorrectionEffect") and child.Enabled ~= false then
+			grades += 1
+		end
+	end
+	check(stray.Enabled == false and blooms == 1 and grades == 1, "no doubled bloom or colour grade")
 	local function tintAt(position)
 		rootPart.CFrame = CF.new(position)
 		Mock.step(3)
