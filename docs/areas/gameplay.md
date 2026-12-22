@@ -46,12 +46,11 @@ Claw, smashing, tools, economy and saving.
 
 ## Gaps
 
-- Sprinting (`client/Sprint.luau`, numbers in `shared/Sprint.luau`) has only run on the mock engine and the previewer. Check in Studio: the speed, the bar by the jump button on a real phone, L3, and that Shift no longer toggles shift lock.
 - Reactions and the smash meter are untested in Studio. Squeaks use a pitched built-in ping until a real sound is uploaded. 20 of 50 toys change their eyes; the rest only get a mood bubble.
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
 - `design/economy_sim.py` does not count frenzies, toy bonuses, codex rewards or workers and their stations, and models the bag in chunks. Prices and payouts have not been playtested since the 2026-12-22 retunes.
 - Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
-- The 14 tools and the attack system have only been run on the mock engine. Check in Studio: that poses beat the walking animation, that the body darting to the toy never shoves the player, looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
+- The 14 tools and the attack system have only been run on the mock engine. Check in Studio: that poses beat the walking animation, that the body darting to the toy never shoves the player, looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test. Sprinting (`client/Sprint.luau`, numbers in `shared/Sprint.luau`) has only run on the mock engine and the previewer. Check in Studio: the speed, the bar by the jump button on a real phone, L3, and that Shift no longer toggles shift lock.
 - Designed, not built: glass, rubber and metal behavior (materials only change breaking power, not felt in Studio), the Prize Drum spin (earned tokens only), vending buying, stock and odds. Sound is only the two built-in Roblox sounds.
 - Saving has never run against real data stores: it needs a published test place with API access.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
