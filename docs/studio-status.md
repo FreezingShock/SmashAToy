@@ -10,7 +10,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Claw game, arrows, reveal, odds page | claw | 2026-12-22 | Works; Nate: "absolutely amazing" |
 | Claw machine stages to Divine, upgrade animation | models | 2026-12-22 | Works, about 107 fps or better on the desktop |
 | Sun rays, lit air, atmosphere off, lighting numbers | map | 2026-12-22 | Works: 118 fps on desktop at the spawn (worst 14 ms), 120 in the phone preview; the hall does not wash out. `Lighting` reads `Lights`' own numbers. Nate chose `bright` |
-| Leaf shadows on the floor | map | 2026-12-22 | Work at the spawn, The Big Smash and a smash pad: pointed leaves, not stretched, drifting slowly. Light is only built near the camera, so wait a few seconds after moving it before a photo |
 | All 14 weapons | smashing | 2026-12-22 | Work, about 120 fps, nuke and black hole included |
 | Mythic and Divine toys | toys | 2026-12-22 | Break in about 15 s with a level 12 hammer |
 | Traits (Galaxy), trait cards in the reveal | toys | 2026-12-22 | Work on a computer |
@@ -49,7 +48,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Collection book and settings | ui | 2026-12-22 | Lay out well on a computer, 120 fps with the book open |
 | Toy health bar only by the pad | hud | 2026-12-22 | Works: hidden at the claw, Penny's counter and in the hall, shows within 30 studs and hides past 34, and a blaster hit from 48 studs shows it for about 4 seconds |
 | Swinging from the pad's edge | smashing | 2026-12-22 | Works with the hammer: slides out facing the toy from the middle (small and Colossal), from a corner and as a new toy rises, hits land, no snag |
-| Leaf shadows | map | 2026-12-22 | Work: pointed leaves on twigs at the spawn, beside The Big Smash and by a smash pad, not stretched, drifting slowly |
 | Mini Nuke on a Colossal toy, loose parts and piles | smashing | 2026-12-22 | Works on this PC: 241 loose parts, piles tagged "xN", 120 fps client, 34 ms worst server frame; walking over piles counts up |
 | R6 characters with clothes, hair and hats | characters | 2026-12-22 | All 11 look right, no default name or health bar, the seven hall ones talk, joints move, 99 fps with one crew. Fails: a worker's torso is solid (Humanoid turns CanCollide back on) so walking into one blocks or lifts the player; the rocket display fills the right third of Max's conversation view |
 
@@ -58,6 +56,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Feature | Area | Look for |
 |---|---|---|
 | R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
+| Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
+| R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
 | Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |

@@ -1,5 +1,5 @@
 -- Pure: where sunlight comes into the building. Each skylight is one "opening": leaves lie on its
--- glass, and every gap between them lets one ray through to a soft spot on the floor (komorebi).
+-- glass, and every gap between them lets one ray through.
 -- The server builds the leaves (Canopy) and the client draws the light (GodRays) from the same
 -- numbers, so each ray really starts at a gap. Everything is in world studs.
 local Layout = require(script.Parent.MapLayout)
@@ -7,7 +7,7 @@ local Rooms = require(script.Parent.Rooms)
 
 local Sunlight = {}
 
-export type Look = { strength: number, patches: number, wide: number, sway: number }
+export type Look = { strength: number, wide: number, sway: number }
 export type Opening = {
 	name: string, room: number?, seed: number, cover: number,
 	x0: number, x1: number, z0: number, z1: number,
@@ -18,17 +18,16 @@ export type Opening = {
 }
 export type Leaf = { x: number, y: number, z: number, size: number, yaw: number, shade: number }
 export type Ray = { from: Vector3, to: Vector3, width: number, haze: number?, phase: number } -- `haze`: how open the leaves over it are
-export type Patch = { at: Vector3, radius: number, pad: boolean, phase: number }
 
--- Three ready-made looks. strength: the thin rays; wide: the lit air of the whole shaft; patches: the light on
--- the floor; sway: how far the leaves move it.
+-- Three ready-made looks. strength: the thin rays; wide: the lit air of the whole shaft; sway: how far
+-- the leaves move it.
 Sunlight.Looks = {
-	soft = { strength = 0.45, wide = 0.7, patches = 0.45, sway = 0.7 },
-	golden = { strength = 0.8, wide = 1, patches = 0.8, sway = 1 },
-	bold = { strength = 1, wide = 1.4, patches = 1, sway = 1.3 },
+	soft = { strength = 0.45, wide = 0.7, sway = 0.7 },
+	golden = { strength = 0.8, wide = 1, sway = 1 },
+	bold = { strength = 1, wide = 1.4, sway = 1.3 },
 } :: { [string]: Look }
 Sunlight.Default = "golden"
-Sunlight.Floor = 0.3 -- patches float just over the rugs
+Sunlight.Floor = 0.3 -- rays end just over the rugs
 Sunlight.Color = Color3.fromRGB(255, 212, 146)
 
 local CELL = 2.3 -- one leaf, or one gap
@@ -131,19 +130,18 @@ local function roofed(x: number, y: number, z: number): boolean
 end
 
 -- where light through the glass at x, z lands. nil when the skylight's own wall is in the way.
--- `open` is false when a shop roof caught it.
-local function land(opening: Opening, direction: Vector3, x: number, z: number): (Vector3?, boolean, boolean)
+local function land(opening: Opening, direction: Vector3, x: number, z: number): Vector3?
 	local from = Vector3.new(x, opening.top, z)
 	if opening.lip then
 		local at = from + direction * (opening.top - opening.lip)
 		if at.X < opening.x0 or at.X > opening.x1 or at.Z < opening.z0 or at.Z > opening.z1 then
-			return nil, false, false
+			return nil
 		end
 	else
 		for fall = 0, opening.top, 0.5 do
 			local at = from + direction * fall
 			if roofed(at.X, at.Y, at.Z) then
-				return at, false, false
+				return at
 			end
 		end
 	end
@@ -151,16 +149,16 @@ local function land(opening: Opening, direction: Vector3, x: number, z: number):
 	if pad then
 		local at = from + direction * (opening.top - pad.top)
 		if math.abs(at.X - pad.x) < pad.half and math.abs(at.Z - pad.z) < pad.half then
-			return at, true, true
+			return at
 		end
 	end
-	return from + direction * (opening.top - Sunlight.Floor), true, false
+	return from + direction * (opening.top - Sunlight.Floor)
 end
 
--- The light through one opening: at most `rays` thin rays and `patches` spots.
-function Sunlight.light(opening: Opening, direction: Vector3, rays: number, patches: number): ({ Ray }, { Patch })
+-- The thin rays through one opening, at most `rays` of them.
+function Sunlight.light(opening: Opening, direction: Vector3, rays: number): { Ray }
 	local _, gaps = Sunlight.canopy(opening)
-	local shafts: { Ray }, spots: { Patch } = {}, {}
+	local shafts: { Ray } = {}
 
 	local function apart(gap: Gap): boolean
 		for _, ray in shafts do
@@ -181,16 +179,7 @@ function Sunlight.light(opening: Opening, direction: Vector3, rays: number, patc
 		end
 	end
 
-	for _, gap in gaps do
-		if #spots >= patches then
-			break
-		end
-		local at, open, onPad = land(opening, direction, gap.x, gap.z)
-		if at and open then
-			table.insert(spots, { at = at, radius = gap.radius * 2.3, pad = onPad, phase = gap.phase })
-		end
-	end
-	return shafts, spots
+	return shafts
 end
 
 -- The lit air itself: the whole shaft of light split into columns about `size` studs wide. A column under
@@ -222,44 +211,6 @@ function Sunlight.haze(opening: Opening, direction: Vector3, size: number): { Ra
 		end
 	end
 	return out
-end
-
-export type Window = { x0: number, x1: number, z0: number, z1: number }
-
--- The bright shape an opening throws on a level `y`: the glass itself, moved along by the slant, less
--- what the skylight's wall and the shop roofs keep out. nil when next to nothing is left.
-function Sunlight.window(opening: Opening, direction: Vector3, y: number): Window?
-	local fall = opening.top - y
-	local x0, x1 = opening.x0 + direction.X * fall, opening.x1 + direction.X * fall
-	local z0, z1 = opening.z0 + direction.Z * fall, opening.z1 + direction.Z * fall
-	if opening.lip then
-		local rest = opening.lip - y
-		x0, x1 = math.max(x0, opening.x0 + direction.X * rest), math.min(x1, opening.x1 + direction.X * rest)
-		z0, z1 = math.max(z0, opening.z0 + direction.Z * rest), math.min(z1, opening.z1 + direction.Z * rest)
-	else
-		for _, spec: any in Layout.hallItems do
-			if spec.kind == "shop" or spec.kind == "display" then
-				-- a roof shades the floor under it and, slanting, some beside it
-				local lean = direction.X * spec.h
-				local left = spec.x - spec.w / 2 + math.min(0, lean) - 1
-				local right = spec.x + spec.w / 2 + math.max(0, lean) + 1
-				local deep = direction.Z * spec.h
-				local back = spec.z - spec.d / 2 + math.min(0, deep)
-				local front = spec.z + spec.d / 2 + math.max(0, deep)
-				if left < x1 and right > x0 and back < z1 and front > z0 then
-					if left - x0 > x1 - right then
-						x1 = left
-					else
-						x0 = right
-					end
-				end
-			end
-		end
-	end
-	if x1 - x0 < 5 or z1 - z0 < 5 then
-		return nil
-	end
-	return { x0 = x0, x1 = x1, z0 = z0, z1 = z1 }
 end
 
 -- How open a gap is at a time, 0.35 to 1: slow gusts cross the map, and every gap has its own flutter.
