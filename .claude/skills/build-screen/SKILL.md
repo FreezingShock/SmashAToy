@@ -6,7 +6,7 @@ description: Build or change any game screen, window, button, HUD element, promp
 
 Read `docs/reference/ui.md` and the card that owns it: `docs/areas/hud.md` for the play screen, `docs/areas/ui.md` for windows.
 
-1. Put a new screen in its own file in `src/client/`; keep the edit to `Hud.luau` or `Panels.luau` to a few lines.
+1. Put a new screen in its own file in `src/client/`; a window gets one row in `src/client/Windows.luau`, and a message that opens it goes in `src/client/Messages/Windows.luau`.
 2. Reuse `Panels.frame`, `closeAndCoins`, `scroller`, `Ui.button`, `Icons.new` and `Anim`. Read settings from `src/client/Settings.luau`.
 3. Mouse, touch and gamepad; desktop and phone sizes.
 4. `bash tools/test.sh run` and the suites your card names, then draw it and look: `docs/guides/previews.md`.

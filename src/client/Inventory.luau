@@ -488,7 +488,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 				order += 1
 				card(`locked:{tool.id}`, order, tool.name, `{Ui.number(tool.cost)} coins`, tool.about, C.muted, C.edge, iconArt("lock"),
 					"IN SHOP", if state.coins >= tool.cost then "yellow" else "grey", function()
-						actions.open("tools")
+						actions.open("upgrades", { tab = "tools", item = tool.id })
 					end)
 			end
 		end
