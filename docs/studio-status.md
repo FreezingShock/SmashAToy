@@ -94,6 +94,10 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Outlines on trait toys, counters, claw, loose parts | effects | 2026-12-22 | Colossal trait toy outlined whole and half smashed; counter and Common claw clean; hundreds of outlined loose parts look busy |
 | UPGRADES sign on the door wall (#244, not merged) | shop | 2026-12-22 | Reads well, E opens UPGRADES, no walking behind. Fails: arrows and crest do not move (no Origin attribute on the sign) |
 | Cards on dropped voxels and piles (#245, not merged) | smashing | 2026-12-22 | Coins, bag space, xN and the gold CORE card read well; red with a full bag; 106 fps or better. Bag space rarely shows with room in the bag (FullLabel 22 studs); small on the phone preview |
+| Card bag space, latest (#245, not merged) | smashing | 2026-12-22 | The nearest 10 cards show bag space at any distance; phone preview cards bigger, at most 14 |
+| Goal card and target arrow (#246, not merged) | hud | 2026-12-22 | Few parts left after a sale moves on to SMASH or WIN; arrow never covers SMASH ZONE with a small toy and only bobs. With a Colossal toy it drops in front and is easy to miss |
+| Redone signs and joining (#242, not merged) | map | 2026-12-22 | Four joins in a row clean; SMASH A TOY and RICHEST SMASHERS fully readable |
+| Fists and gloves, fixes (#237, not merged) | smashing | 2026-12-22 | Gloves hidden while a tool is held; LV 13 reads GOLD with its pip; punching near a loose piece leaves it, no errors |
 
 ## Still to check
 
