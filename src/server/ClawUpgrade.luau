@@ -12,7 +12,7 @@ local World = require(script.Parent.World)
 
 export type Host = {
 	send: (Player, string, any?) -> (),
-	toast: (Player, string, string?) -> (),
+	toast: (Player, string, string?, { [string]: any }?) -> (),
 	alive: (any) -> boolean,
 	refresh: (any) -> (), -- redraws what else in the room depends on the rarity
 }
@@ -55,11 +55,12 @@ function ClawUpgrade.buy(session: any)
 	local data, plot = session.data, session.plot
 	local step = Rules.nextClawStep(data, Economy)
 	if not step then
-		host.toast(session.player, "Your claw machine is at the very top!", "good")
+		host.toast(session.player, "Your claw machine is at the very top!", "good",
+			{ kind = "top", machine = `claw_{string.lower(session.plot.machine:GetAttribute("Rarity"))}_1` })
 		return
 	end
 	if data.coins < step.cost then
-		host.toast(session.player, `You need {math.ceil(step.cost - data.coins)} more coins for this upgrade.`, "warn")
+		host.toast(session.player, "This upgrade still needs", "warn", { kind = "broke", amount = math.ceil(step.cost - data.coins) })
 		return
 	end
 	local before = { rarity = plot.machine:GetAttribute("Rarity"), stage = plot.machine:GetAttribute("Stage") }

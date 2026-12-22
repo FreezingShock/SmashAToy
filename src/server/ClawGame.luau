@@ -42,8 +42,8 @@ export type Host = {
 	toysByTier: { { any } },
 	toys: { [string]: any },
 	send: (Player, string, any?) -> (),
-	toast: (Player, string, string?) -> (),
-	tellOthers: (Player, string) -> (), -- a message to everyone but this player
+	toast: (Player, string, string?, { [string]: any }?) -> (),
+	tellOthers: (Player, string, { [string]: any }?) -> (), -- a message to everyone but this player
 	near: (Player, Vector3, number) -> boolean,
 	alive: (any) -> boolean, -- the session is still the player's
 	-- puts the toy on the player's pad, or in the inventory while that is taken; returns what one coin of part value now sells for
@@ -111,7 +111,7 @@ function ClawGame.play(session: any, tier: any)
 	-- a toy the Stocker fetched never stands in the way of the claw
 	local fetched = session.padInfo ~= nil and session.padInfo.stocked == true
 	if session.pad and not fetched and #session.data.stash >= Rules.StashMax then
-		host.toast(session.player, "Your toy shelf is full. Smash one first.", "warn")
+		host.toast(session.player, "Smash a toy to make room.", "warn", { kind = "shelfFull" })
 		return
 	end
 	local prompt = session.plot.prompts.claw.Parent :: BasePart
@@ -120,7 +120,7 @@ function ClawGame.play(session: any, tier: any)
 	end
 	local fee = Rules.playCost(session.data.coins, Economy, tier)
 	if session.data.coins < fee then
-		host.toast(session.player, `You need {fee - session.data.coins} more coins to play.`, "warn")
+		host.toast(session.player, "To play, you still need", "warn", { kind = "broke", amount = math.ceil(fee - session.data.coins) })
 		return
 	end
 	session.data.coins -= fee
@@ -188,7 +188,8 @@ local function finish(session: any, round: Round)
 	session.game = nil
 	session.dirty = true
 	if Traits.oneIn(trait, size) >= Economy.AnnounceOneIn then
-		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`)
+		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`,
+			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity })
 	end
 	local bonus = stageValue(session, round.tier)
 	local mult = gradeMult * gold * bonus * Traits.value(trait, size)
@@ -386,7 +387,7 @@ function ClawGame.refuse(session: any)
 	local round: Round? = session.game
 	if round and round.phase == "aim" then
 		ClawGame.cancel(session)
-		host.toast(session.player, "Your claw machine is still loading. Nothing was charged, try again in a moment.", "warn")
+		host.toast(session.player, "Your claw machine is still loading. Nothing was charged, try again in a moment.", "warn", { kind = "claw" })
 	end
 end
 

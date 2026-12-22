@@ -121,6 +121,18 @@ Config.TrophySize = 2.8 -- studs, the longest side of a toy on the shelves
 Config.TrophyMax = 3.4 -- the most a big size can stretch that
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
+-- pop-ups (Popups.luau): seconds, and what makes a sale big
+Config.Popups = {
+	Hold = 3,
+	PerLine = 1.1, -- more for each further line of text
+	Win = 0.6, -- more for a win
+	Max = 8,
+	Least = 1.2, -- a message stays at least this long before a newer one takes its place
+	Waiting = 6, -- messages that can wait their turn
+	Banner = 1.9,
+	SaleShares = { 0.1, 0.5 }, -- a sale worth this share of the coins already held is big, then huge
+}
+
 -- how close (studs) a player walks to a machine to add it to the collection book
 Config.Codex = { SeeRange = 12 }
 

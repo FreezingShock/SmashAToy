@@ -143,8 +143,9 @@ local function send(player: Player, kind: string, payload: any?)
 	toClient:FireClient(player, kind, payload)
 end
 
-local function toast(player: Player, text: string, tone: string?)
-	send(player, "toast", { text = text, tone = tone })
+-- `info` says what it is about, for its picture and color: src/shared/Notices.luau
+local function toast(player: Player, text: string, tone: string?, info: { [string]: any }?)
+	send(player, "toast", { text = text, tone = tone, info = info })
 end
 
 local function character(player: Player): (Model?, BasePart?)
@@ -174,7 +175,7 @@ local function snapshot(session: Session)
 	local data = session.data
 	local waiting = Codex.waiting(data, book)
 	if waiting > session.waiting then
-		toast(session.player, "Set reward ready! Claim it in your BOOK.", "good")
+		toast(session.player, "Set reward ready! Claim it in your BOOK.", "good", { kind = "reward" })
 	end
 	session.waiting = waiting
 	local stats, costs = {}, {}
@@ -414,8 +415,8 @@ local function finishToy(session: Session)
 		core = true,
 		home = session.plot.padPosition,
 	})
-	send(session.player, "core", { position = position.Position, color = color })
-	toast(session.player, `{Traits.title(view.toy.name, info.trait, info.size)} smashed! Grab the Core.`, "good")
+	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, rarity = view.toy.rarity,
+		name = Traits.title(view.toy.name, info.trait, info.size) })
 	view:destroy()
 	session.pad, session.padInfo = nil, nil
 	session.data.pad = nil
@@ -592,7 +593,7 @@ Crew.init({
 	sell = function(session: Session, share: number)
 		local earned = Rules.sell(session.data, Economy, saleBonus(session), share)
 		if earned > 0 then
-			toast(session.player, `{Workers.List[2].name} sold your bag for {earned} coins.`, "good")
+			toast(session.player, `{Workers.List[2].name} sold your bag`, "good", { kind = "sale", amount = earned })
 			session.dirty = true
 		end
 		return earned
@@ -670,10 +671,10 @@ ClawGame.init({
 	toys = toys,
 	send = send,
 	toast = toast,
-	tellOthers = function(player: Player, text: string)
+	tellOthers = function(player: Player, text: string, info: { [string]: any }?)
 		for other in sessions do
 			if other ~= player then
-				toast(other, text, "good")
+				toast(other, text, "good", info)
 			end
 		end
 	end,
@@ -766,10 +767,19 @@ end
 
 handlers.swing = swing
 
+-- too few coins, and how many are missing (no cost: there is nothing left to buy)
+local function short(session: Session, cost: number?)
+	if cost and cost > session.data.coins then
+		toast(session.player, "You still need", "warn", { kind = "broke", amount = math.ceil(cost - session.data.coins) })
+	else
+		toast(session.player, "You can't buy that right now.", "warn")
+	end
+end
+
 -- a press is never dropped without a word
 local function playing(session: Session): boolean
 	if session.game then
-		toast(session.player, "Finish your claw turn first.", "warn")
+		toast(session.player, "Finish your claw turn first.", "warn", { kind = "claw" })
 	end
 	return session.game ~= nil
 end
@@ -786,7 +796,7 @@ handlers.buy = function(session, key)
 		refreshPlot(session)
 		session.dirty = true
 	else
-		toast(session.player, "Not enough coins yet.", "warn")
+		short(session, Rules.nextCost(session.data, Economy, key))
 	end
 end
 
@@ -800,10 +810,10 @@ handlers.expand = function(session)
 		ClawGame.stock(session, session.pitTier) -- the machine moved with the wall
 		send(session.player, "bought", { key = "room" })
 		local width, depth = Rooms.size(session.data.expansion)
-		toast(session.player, `Room expanded to {width} x {depth}!`, "good")
+		toast(session.player, `Room expanded to {width} x {depth}!`, "good", { kind = "room" })
 		session.dirty = true
 	else
-		toast(session.player, "Not enough coins yet.", "warn")
+		short(session, Rules.expansionCost(session.data, Economy))
 	end
 end
 
@@ -815,10 +825,10 @@ handlers.buyTool = function(session, id)
 	if Rules.buyTool(session.data, tool) then
 		giveTools(session)
 		send(session.player, "bought", { key = "tool", tool = tool.id })
-		toast(session.player, `{tool.name} unlocked!`, "good")
+		toast(session.player, `{tool.name} unlocked!`, "good", { kind = "tool", tool = tool.id })
 		session.dirty = true
 	else
-		toast(session.player, "Not enough coins yet.", "warn")
+		short(session, tool.cost)
 	end
 end
 
@@ -833,10 +843,11 @@ handlers.hire = function(session, id)
 	local hired = Workers.level(session.data, info.id) > 0
 	if Workers.buy(session.data, info.id) then
 		send(session.player, "bought", { key = "worker" })
-		toast(session.player, if hired then `{info.name} levelled up!` else `{info.name} joined your crew!`, "good")
+		toast(session.player, if hired then `{info.name} levelled up!` else `{info.name} joined your crew!`, "good",
+			{ kind = if hired then "trained" else "hired", worker = info.id })
 		session.dirty = true
 	else
-		toast(session.player, "Not enough coins yet.", "warn")
+		short(session, Workers.cost(info.id, Workers.level(session.data, info.id)))
 	end
 end
 
@@ -857,7 +868,7 @@ handlers.equipBag = function(session, index)
 		wearBag(session)
 		session.dirty = true
 	elseif index >= 1 and index <= session.data.upgrades.bag + 1 then
-		toast(session.player, "That bag is too small for what you carry. Sell first.", "warn")
+		toast(session.player, "That bag is too small for what you carry. Sell first.", "warn", { kind = "bagFull", bag = index })
 	end
 end
 
@@ -893,7 +904,7 @@ handlers.storeToy = function(session)
 		return
 	end
 	if #session.data.stash >= Rules.StashMax then
-		toast(session.player, "Your toy shelf is full.", "warn")
+		toast(session.player, "Smash a toy to make room.", "warn", { kind = "shelfFull" })
 		return
 	end
 	table.insert(session.data.stash, current)
@@ -909,7 +920,7 @@ handlers.claim = function(session, id)
 	if coins then
 		session.data.coins += coins
 		send(session.player, "bought", { key = "codex" })
-		toast(session.player, `+{coins} coins from your book!`, "good")
+		toast(session.player, "Coins from your book", "good", { kind = "prize", amount = coins })
 		session.dirty = true
 	end
 end
@@ -1217,10 +1228,10 @@ local function addPlayer(player: Player)
 		task.spawn(onCharacter, session, player.Character)
 	end
 	if saves.test then
-		toast(player, `Test save "{saves.test}". Your real save is untouched.`, "warn")
+		toast(player, `Test save "{saves.test}". Your real save is untouched.`, "warn", { kind = "save" })
 	end
 	if not session.canSave then
-		toast(player, "Saving is off here, so progress will reset when you leave.", "warn")
+		toast(player, "Saving is off here, so progress will reset when you leave.", "warn", { kind = "save" })
 	end
 end
 
@@ -1253,7 +1264,7 @@ RunService.Heartbeat:Connect(function(dt)
 					session.data.seen[machine.id] = true
 					session.dirty = true
 					local entry = Catalog.get(machine.id)
-					toast(player, `New in your book: {if entry then (string.gsub(entry.name, " I$", "")) else machine.id}`, "good")
+					toast(player, `{if entry then (string.gsub(entry.name, " I$", "")) else machine.id}`, "good", { kind = "found", machine = machine.id })
 				end
 			end
 		end
@@ -1276,7 +1287,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		if full and os.clock() - session.hinted > 4 then
 			session.hinted = os.clock()
-			toast(player, "Bag full! Sell your parts at the counter.", "warn")
+			toast(player, "Sell your parts at the counter.", "warn", { kind = "bagFull", bag = Rules.equippedBag(session.data) })
 		end
 		if session.dirty then
 			session.dirty = false
@@ -1291,7 +1302,7 @@ local function sell(session: Session)
 	if earned > 0 then
 		send(session.player, "sold", { coins = earned })
 	else
-		toast(session.player, "Your bag is empty. Smash a toy and collect the parts.", "warn")
+		toast(session.player, "Smash a toy and collect the parts.", "warn", { kind = "bagEmpty", bag = Rules.equippedBag(session.data) })
 	end
 	session.dirty = true
 end

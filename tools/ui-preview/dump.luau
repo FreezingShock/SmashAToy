@@ -190,7 +190,7 @@ do
 	Mock.step(4)
 	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
 	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
-	Hud.toast("Your bag is full.", "warn")
+	Hud.toast("Sell your parts at the counter.", "warn", { kind = "bagFull", bag = 3 })
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
 	Hud.open("shop")
@@ -214,7 +214,7 @@ do
 	Mock.step(0.8)
 	screens["hud-tablet"] = write.gui(gui:FindFirstChild("Root"))
 	rawget(input, "_props").TouchEnabled = false
-	Hud.banner("MINT!  You won Cauldron Cat  (x3.5)", require("@lune/roblox").Color3.fromRGB(255, 217, 46), 2)
+	Hud.banner({ kind = "sold", amount = 4366, sub = "coins for your parts" })
 	Mock.step(0.8)
 	screens.banner = write.gui(gui:FindFirstChild("Root"))
 	Mock.step(4)

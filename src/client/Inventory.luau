@@ -267,7 +267,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 	-- every press buys or says why it cannot
 	local function buyBag(cost: number)
 		if last.coins < cost then
-			actions.warn(`You need {Ui.number(math.ceil(cost - last.coins))} more coins.`)
+			actions.warn("You still need", { kind = "broke", amount = math.ceil(cost - last.coins) })
 		else
 			actions.send("buy", "bag")
 		end
@@ -437,7 +437,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			local text, face, act = "LOCKED", "grey", nil :: (() -> ())?
 			if i == state.bag then
 				text, act = "WEARING", function()
-					actions.warn("You are already wearing that bag.")
+					actions.warn("You are already wearing that bag.", { bag = last.bag })
 				end
 			elseif owned then
 				if bag.capacity >= state.bagVoxels then
@@ -446,7 +446,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 					end
 				else
 					text, act = "SELL FIRST", function()
-						actions.warn("That bag is too small for what you carry. Sell first.")
+						actions.warn("That bag is too small for what you carry. Sell first.", { kind = "bagFull" })
 					end
 				end
 			elseif i == state.bags + 1 then
@@ -457,7 +457,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 				end
 			else
 				act = function()
-					actions.warn("Buy the bags before it first.")
+					actions.warn("Buy the bags before it first.", { kind = "locked" })
 				end
 			end
 			card(`bag:{i}`, i, bag.name, `{bag.capacity} parts`, `reach {bag.reach}`, C.soft, if i == state.bag then C.gold else C.edge,

@@ -15,6 +15,8 @@ Anim.Time = {
 	close = 0.15,
 	popup = 0.38, -- toasts and banners
 	popupOut = 0.34,
+	unroll = 0.26, -- a ticket rolling out of its seal
+	switchOff = 0.26, -- a sign going dark like an old screen
 	step = 0.04, -- between items that arrive one after another
 	count = 0.45, -- numbers rolling to their new value
 }
@@ -367,6 +369,83 @@ function Anim.stagger(objects: { GuiObject }, entrance: Entrance?)
 	end
 end
 
+-- glides a thing to a new resting place, for a list that closes up
+function Anim.moveTo(object: GuiObject, position: UDim2)
+	homes[object] = position
+	if Anim.reduced() then
+		object.Position = position
+	else
+		Anim.tween(object, Anim.Time.open, { Position = position }, Enum.EasingStyle.Quart)
+	end
+end
+
+-- a stamp: lands from large (or from nothing) with a turn, and a small overshoot
+function Anim.stamp(object: GuiObject, from: number, turn: number, delay: number?)
+	local token = nextToken(object)
+	local scale = Anim.scale(object)
+	if Anim.reduced() then
+		return
+	end
+	scale.Scale = from
+	object.Rotation = turn
+	object.Visible = false
+	task.delay(delay or 0, function()
+		if alive(object, token) then
+			object.Visible = true
+			Anim.tween(scale, Anim.Time.popup, { Scale = 1 }, Enum.EasingStyle.Back)
+			Anim.tween(object, Anim.Time.popup, { Rotation = 0 }, Enum.EasingStyle.Back)
+		end
+	end)
+end
+
+-- the stamp backwards: spins down to nothing
+function Anim.unstamp(object: GuiObject, delay: number?)
+	local token = nextToken(object)
+	task.delay(delay or 0, function()
+		if alive(object, token) then
+			local seconds = Anim.Time.popupOut / 2
+			Anim.tween(Anim.scale(object), seconds, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+			Anim.tween(object, seconds, { Rotation = 90 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+	end)
+end
+
+-- a strip rolling out to its full width, or back up to `width`
+function Anim.roll(object: GuiObject, width: number, delay: number?, back: boolean?)
+	local token = nextToken(object)
+	local goal = { Size = UDim2.new(UDim.new(0, width), object.Size.Y) }
+	task.delay(delay or 0, function()
+		if alive(object, token) then
+			Anim.tween(object, Anim.Time.unroll, goal, if back then Enum.EasingStyle.Quad else Enum.EasingStyle.Back,
+				if back then Enum.EasingDirection.In else Enum.EasingDirection.Out)
+		end
+	end)
+end
+
+-- switches a sign off like an old screen: squashed to a bright line, then to nothing
+function Anim.switchOff(object: GuiObject, done: () -> ())
+	local token = nextToken(object)
+	local seconds = Anim.Time.switchOff / 2
+	Anim.tween(object, seconds, { Size = UDim2.new(object.Size.X, UDim.new(0, 6)) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(seconds, function()
+		if alive(object, token) then
+			Anim.tween(object, seconds, { Size = UDim2.fromOffset(0, 6) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+	end)
+	task.delay(seconds * 2, function()
+		if tokens[object] == token then
+			done()
+		end
+	end)
+end
+
+-- moves or turns something at a steady pace, once: rays, stripes, a glint
+function Anim.drift(object: Instance, seconds: number, goal: { [string]: any })
+	if not Anim.reduced() then
+		Anim.tween(object, seconds, goal, Enum.EasingStyle.Linear)
+	end
+end
+
 -- attention -------------------------------------------------------------------------
 
 -- a quick bump, for something that changed
@@ -476,7 +555,7 @@ end
 -- values ----------------------------------------------------------------------------------
 
 -- rolls a number up or down to `value`; the first call just writes it. Returns true when it grew.
-function Anim.count(label: TextLabel, value: number, format: (number) -> string): boolean
+function Anim.count(label: TextLabel, value: number, format: (number) -> string, seconds: number?): boolean
 	local entry = counts[label]
 	if not entry then
 		counts[label] = { shown = value, goal = value, token = 0 }
@@ -497,7 +576,7 @@ function Anim.count(label: TextLabel, value: number, format: (number) -> string)
 	end
 	task.spawn(function()
 		while entry.token == token do
-			local alpha = math.min(1, (os.clock() - started) / Anim.Time.count)
+			local alpha = math.min(1, (os.clock() - started) / (seconds or Anim.Time.count))
 			entry.shown = from + (value - from) * (1 - (1 - alpha) ^ 3)
 			label.Text = format(if alpha >= 1 then value else math.floor(entry.shown))
 			if alpha >= 1 then

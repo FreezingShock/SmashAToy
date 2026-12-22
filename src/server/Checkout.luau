@@ -22,7 +22,7 @@ local TESTING = RunService:IsStudio()
 type Game = {
 	sessions: { [Player]: any },
 	send: (Player, string, any?) -> (),
-	toast: (Player, string, string?) -> (),
+	toast: (Player, string, string?, { [string]: any }?) -> (),
 	save: (any) -> boolean,
 	refresh: (any) -> (), -- after tools or passes change
 }
@@ -96,7 +96,7 @@ local function giveProduct(session: any, item: Store.Item)
 				Rules.addBoost(other.data, content.party, (content.minutes or 0) * 60)
 				other.dirty = true
 				if other ~= session then
-					host.toast(player, `{session.player.DisplayName} started a {item.name}! {Store.describe(content)}.`, "good")
+					host.toast(player, `{session.player.DisplayName} started a {item.name}! {Store.describe(content)}.`, "good", { kind = "party", item = item.id })
 				end
 			end
 		else
@@ -133,7 +133,7 @@ function Checkout.request(session: any, id: any)
 		return
 	end
 	if item.kind == "product" and not session.canSave then
-		host.toast(session.player, "Your progress can't be saved right now, so the shop is closed. Please rejoin.", "warn")
+		host.toast(session.player, "Your progress can't be saved right now, so the shop is closed. Please rejoin.", "warn", { kind = "save" })
 		return
 	end
 	if item.kind == "pass" then
@@ -201,7 +201,7 @@ function Checkout.tick(session: any, dt: number)
 			session.dirty = true
 			local boost = Store.Boosts[id]
 			if boost then
-				host.toast(session.player, `Your {boost.name} has run out.`)
+				host.toast(session.player, `Your {boost.name} has run out.`, nil, { kind = "boostOver", boost = id })
 			end
 		end
 	end
