@@ -19,3 +19,7 @@ For a draft in seconds, end with `0.5 12` (scale, samples). The thumbnail takes 
 Check the icon at 48 pixels. A smashed toy needs both eyes intact to read as a toy: pass their colors as `keep`. A black hat or a broken face turns to mush at that size.
 
 When toys, tools or bags are added, update the counts in `description.txt`.
+
+## The studio's Roblox community
+
+`python art/source/community.py <out dir>` draws an emblem (1024 and 512 square) and a 1440x456 cover for each candidate studio name. Roblox takes a cover only at 1440x456 or 720x228, the name up to 50 characters and the description up to 1,000. Creating a community costs 100 Robux ([help page](https://en.help.roblox.com/hc/en-us/articles/203313730-How-to-create-a-Community)); Nate does that by hand. The first renders went to the project folder shared between threads.
