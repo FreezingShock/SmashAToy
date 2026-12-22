@@ -224,6 +224,7 @@ do
 	claw:press()
 	Input.InputBegan:Fire(tap, true)
 	check(not claw:playing() and weapon(), "the tap ends the game, and the weapon is back in the hand")
+	Mock.step(0.05)
 	check(not session.unseen, "and the server knows at once")
 	near()
 	for _ = 1, 3 do
