@@ -175,7 +175,7 @@ function Ui.button(props: {
 	local label = Ui.text({
 		Name = "Label",
 		Size = UDim2.new(1, 0, 1, -lip),
-		-- Luckiest Guy sits high in its box
+		-- the letters sit a little high in their box
 		Position = UDim2.fromOffset(0, math.floor(textSize / 10)),
 		FontFace = Theme.Fonts.button,
 		TextSize = textSize,
@@ -185,6 +185,12 @@ function Ui.button(props: {
 		Parent = body,
 	})
 	Theme.outline(label, nil, 0.12)
+	-- a price or amount alone on a button is a value, not a label
+	local function dress()
+		label.FontFace = if string.find(label.Text, "%d") and not string.find(label.Text, "%a") then Theme.Fonts.value else Theme.Fonts.button
+	end
+	dress()
+	label:GetPropertyChangedSignal("Text"):Connect(dress)
 	local shownIcon: string? = nil
 	local icon: GuiObject? = nil
 	local art, left = math.floor((height - lip) * 0.8), math.floor(height / 8)
@@ -242,7 +248,7 @@ function Ui.badge(parent: Instance, dot: number, position: UDim2?): (string?) ->
 	else
 		Ui.border(badge, 3)
 	end
-	local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
+	local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value,
 		TextSize = math.floor(dot * 0.65), ZIndex = 5, Parent = badge })
 	return function(value: string?)
 		badge.Visible = value ~= nil
@@ -373,7 +379,7 @@ function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
 	local height = math.floor(textSize * 1.75)
 	local pill, row = Ui.pill({ Name = "Coins", Parent = parent }, height, C.gold, C.window)
 	Icons.new("coin", math.floor(textSize * 1.4), row).LayoutOrder = 1
-	local value = Ui.text({ TextSize = textSize, TextColor3 = C.cream,
+	local value = Ui.text({ FontFace = Theme.Fonts.value, TextSize = textSize, TextColor3 = C.cream,
 		Size = UDim2.fromOffset(0, textSize), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
 		LayoutOrder = 2, Text = "0", Parent = row })
 	return pill, value

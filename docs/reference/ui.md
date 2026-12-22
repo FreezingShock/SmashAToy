@@ -31,7 +31,7 @@ Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit boar
 **Previewing without Studio.** Real screens, drawn from the game's own code on the test engine:
 
 ```
-npm i @fontsource/{monoton,bungee-inline,luckiest-guy,bangers,fredoka-one,press-start-2p,nunito} three esbuild   # once, outside the repo
+npm i @fontsource/{monoton,bungee-inline,luckiest-guy,londrina-solid,rubik,bangers,silkscreen,nunito,lora,fredoka-one} three esbuild   # once, outside the repo
 export UI_FONTS=<that folder>/node_modules
 lune run tools/ui-preview/dump /tmp/ui.json            # add "plain" for the look before the upload
 node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
@@ -128,17 +128,23 @@ See every conversation over the real map, desktop and phone: `bash tools/ui-prev
 
 `Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
 
-## Fonts (at most 4 on one screen)
+## Fonts
 
-| Use | Font | Asset id |
-|---|---|---|
-| Signs | Monoton | 12187374098 |
-| Headings | Bungee Inline | 12187370000 |
-| Buttons, prices | Luckiest Guy | |
-| Hit words | Bangers | |
-| Names | Fredoka One | |
-| Hints, timers | Press Start 2P | |
-| Sentences | Nunito | |
+Nate chose the font for each use on 2026-12-22, after seeing mock-ups. It lives in `src/shared/Fonts.luau` only; screens read it as `Theme.Fonts`, signs in the world directly. Never name a font anywhere else.
+
+| Use | Role | Font | Asset id |
+|---|---|---|---|
+| Window titles | `sign` | Monoton | 12187374098 |
+| Headers | `heading` | Bungee Inline | 12187370000 |
+| Coins, prices, counts, percentages, timers | `value` | Rubik Heavy | 12187365977 |
+| Buttons, side labels | `button` | Londrina Solid Heavy | 113086061264643 |
+| Hit words | `hit` | Bangers | |
+| Item names, world signs | `name` | Fredoka One | |
+| Small hints | `hint` | Silkscreen | 12187371840 |
+| Sentences | `body` | Nunito Bold | |
+| Character talk | `talk` | Lora SemiBold | 12187366657 |
+
+`Ui.button` switches to `value` by itself when its text is only a number or price. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.
 
 ## Color meaning
 

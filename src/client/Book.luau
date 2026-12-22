@@ -261,7 +261,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		Parent = window }, C.blue)
 	local detail = Ui.clear({ Name = "Detail", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = detailBox })
 
-	local nextLine = Ui.text({ Name = "Next", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -6),
+	local nextLine = Ui.text({ Name = "Next", FontFace = Theme.Fonts.body, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -6),
 		Size = UDim2.new(1, -pad * 2 - (if compact then side + 8 else 0), 0, footer),
 		TextSize = if compact then 13 else 19, TextScaled = compact, TextColor3 = C.cream, Text = "", Parent = window })
 

@@ -248,7 +248,7 @@ local function amount(item: any, view: View, parent: Instance, left: number, y: 
 		HorizontalAlignment = if compact then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5), Parent = line })
 	Icons.new("coin", size, line).LayoutOrder = 1
-	local number = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.button,
+	local number = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.value,
 		TextSize = size - 1, TextColor3 = C.gold, TextWrapped = false, LayoutOrder = 2,
 		Text = Ui.number(Store.contents(item, view.tools, view.store.purchases)[1].coins :: number), Parent = line })
 	Theme.outline(number)

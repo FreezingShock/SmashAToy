@@ -129,7 +129,7 @@ function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): 
 		BackgroundColor3 = C.ink, LayoutOrder = 3, Visible = false, Parent = row }, 0)
 	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, block * 2), PaddingRight = UDim.new(0, block * 2), Parent = socket })
 	local value = Ui.text({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		FontFace = Theme.Fonts.button, TextSize = math.max(9, math.floor(size * 0.85)), Parent = socket })
+		FontFace = Theme.Fonts.value, TextSize = math.max(9, math.floor(size * 0.85)), Parent = socket })
 
 	-- the deco reaches past the shape, so the width comes from the words, not AutomaticSize
 	Ui.hug(root, row, tall)
@@ -144,6 +144,8 @@ function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): 
 		face.BackgroundColor3 = base
 		lip.BackgroundColor3 = dark
 		shine.BackgroundColor3 = light
+		-- a plain tag holds a name; the others are small labels
+		label.FontFace = if new.tag then Theme.Fonts.button else Theme.Fonts.name
 		label.Text = if new.upper == false then new.text else string.upper(new.text)
 		socket.Visible = new.value ~= nil
 		value.Text = if new.value then string.upper(new.value) else ""

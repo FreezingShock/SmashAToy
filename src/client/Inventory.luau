@@ -156,7 +156,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			return text
 		end
 		made.name = line(if compact then 29 else 40, if compact then 11 else 15, C.text)
-		made.big = line(if compact then 17 else 23, if compact then 15 else 20, C.gold, Theme.Fonts.button)
+		made.big = line(if compact then 17 else 23, if compact then 15 else 20, C.gold, Theme.Fonts.value)
 		-- one line that shrinks to fit rather than being cut off
 		local small = line(if compact then 13 else 18, if compact then 10 else 13, C.soft, Theme.Fonts.body)
 		small.TextWrapped, small.TextScaled = false, true
@@ -291,7 +291,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			else line(108, 28, 21, C.cream, "")
 
 		local y = if compact then 54 else 140
-		local count = line(y, if compact then 22 else 36, if compact then 20 else 32, C.text, "", Theme.Fonts.button)
+		local count = line(y, if compact then 22 else 36, if compact then 20 else 32, C.text, "", Theme.Fonts.value)
 		y += if compact then 24 else 40
 		local thick = if compact then 11 else 18
 		local _back, set = Ui.bar(plate, UDim2.fromOffset(12, y), UDim2.new(1, -24, 0, thick), "cyan")
@@ -311,7 +311,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			Padding = UDim.new(0, 6), Parent = row })
 		Icons.new("coin", if compact then 22 else 36, row).LayoutOrder = 1
 		local worth = label({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2,
-			TextWrapped = false, Text = "", Parent = row }, if compact then 22 else 38, C.gold, Theme.Fonts.button)
+			TextWrapped = false, Text = "", Parent = row }, if compact then 22 else 38, C.gold, Theme.Fonts.value)
 		local each = label({ Position = UDim2.new(0, 0, 1, if compact then -15 else -24),
 			Size = UDim2.new(1, 0, 0, if compact then 13 else 18), Text = "", Parent = sale },
 			if compact then 10 else 13, C.soft, Theme.Fonts.body)

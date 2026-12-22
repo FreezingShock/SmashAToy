@@ -118,7 +118,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	local function line(text: string, tint: Color3, size: number)
 		order += 1
 		Ui.text({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = size, TextColor3 = tint, Text = text,
-			LayoutOrder = order, FontFace = if tint == C.soft then Theme.Fonts.body else nil, TextXAlignment = Enum.TextXAlignment.Left, Parent = list })
+			LayoutOrder = order, FontFace = if tint == C.soft then Theme.Fonts.body else Theme.Fonts.heading, TextXAlignment = Enum.TextXAlignment.Left, Parent = list })
 	end
 	local function chips(lines: { Odds.Line }, kind: string?, tint: Color3)
 		order += 1
@@ -140,7 +140,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 				Icons.new(kind .. entry.id, size, chip).Position = UDim2.new(0, 5, 0.5, -size / 2)
 				left = size + 9
 			end
-			local wide = if compact then 56 else 80
+			local wide = if compact then 62 else 86
 			Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 11 else 15,
 				TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.25), TextXAlignment = Enum.TextXAlignment.Left, Text = entry.name, Parent = chip })
 			if entry.id then
@@ -149,7 +149,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 					Text = `1 in {Ui.number(entry.oneIn :: number)}{if entry.value ~= 1 then `  •  x{entry.value} value` else ""}`, Parent = chip })
 			end
 			Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, wide, if entry.id then 0.58 else 1, 0),
-				FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 15, TextColor3 = C.cream, TextWrapped = false,
+				FontFace = Theme.Fonts.value, TextSize = if compact then 10 else 14, TextColor3 = C.cream, TextWrapped = false,
 				TextXAlignment = Enum.TextXAlignment.Right, Text = Odds.text(entry.percent), Parent = chip })
 		end
 	end
@@ -184,7 +184,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 	local kit = Panels.kit
 	local window, header = kit.frame(parent, compact, C.blue, "PRIZES")
 	local coins = kit.closeAndCoins(header, compact, actions.close)
-	local bonus = Ui.text({ Position = UDim2.fromOffset(if compact then 170 else 310, 0),
+	local bonus = Ui.text({ FontFace = Theme.Fonts.body, Position = UDim2.fromOffset(if compact then 170 else 310, 0),
 		Size = UDim2.new(0, if compact then 280 else 400, 1, 0), TextSize = if compact then 14 else 20,
 		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
 	Theme.outline(bonus, nil, 0.12)

@@ -39,7 +39,7 @@ local function heading(page: Layout, text: string, note: string?, hue: string, i
 	local height = if compact then 24 else 36
 	local line = Ui.clear({ Size = UDim2.fromOffset(page.width, height), LayoutOrder = page.order, Parent = page.list })
 	Icons.new(icon, height, line).Position = UDim2.new()
-	local title = Ui.text({ Position = UDim2.fromOffset(height + 8, 1), Size = UDim2.new(1, -height - 8, 1, 0), FontFace = Theme.Fonts.button,
+	local title = Ui.text({ Position = UDim2.fromOffset(height + 8, 1), Size = UDim2.new(1, -height - 8, 1, 0), FontFace = Theme.Fonts.heading,
 		TextSize = if compact then 19 else 30, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 		Text = text, Parent = line })
 	local face = Theme.Faces[hue]
