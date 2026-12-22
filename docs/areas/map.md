@@ -35,17 +35,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel cover hides the move, and respawning uses it too. Pictures: `WarpArt.List`.
 
-## Light
-
-- Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
-- Sun rays: [sunlight](../reference/sunlight.md).
-- Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
-- Previews draw no light but sun rays: judge brightness in Studio.
-
-## Approved style
-
-Match it: [map style](../reference/map-style.md).
-
 ## Lessons
 
 - A thing on the door wall at x = ±28.5 drops the pilaster there (`Surfaces.room`).
@@ -71,7 +60,6 @@ Match it: [map style](../reference/map-style.md).
 | `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
 | `src/server/Room.luau` | A room as it changes: size, stage, collection, sign |
 | `src/client/CollectionArrows.luau` | Arrows |
-| `src/server/Room.luau` | A room as it changes |
 | `src/server/Doors.luau` | What prompts open |
 | `src/server/Cabinet.luau` | Collection shelves |
 | `src/client/Collection.luau` | Their toys and prompts |
