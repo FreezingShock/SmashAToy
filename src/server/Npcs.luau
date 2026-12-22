@@ -219,9 +219,10 @@ local function cart(hall: Instance, at: CFrame)
 	block("CartTrim", Vector3.new(7, 0.25, 0.15), Vector3.new(0, 2.2, -3.45), orange, { Material = Enum.Material.Neon })
 	for _, x in { -3.3, 3.3 } do
 		block("CartWheel", Vector3.new(0.5, 1.6, 1.6), Vector3.new(x * 1.14, 0.8, -2.2), dark, { Shape = Enum.PartType.Cylinder })
-		block("CartPost", Vector3.new(0.3, 7.6, 0.3), Vector3.new(x, 3.8, 1), dark)
+		block("CartPost", Vector3.new(0.3, 10, 0.3), Vector3.new(x, 5, 1), dark)
 	end
-	local board = block("CartSign", Vector3.new(7.4, 1.8, 0.3), Vector3.new(0, 8.2, 1), dark)
+	-- clear of the name tag over whoever stands in front of it
+	local board = block("CartSign", Vector3.new(7.4, 1.8, 0.3), Vector3.new(0, 10.7, 1), dark)
 	-- Build.label writes on the +Z face, and the cart's front is -Z
 	board.CFrame *= CFrame.Angles(0, math.pi, 0)
 	Build.label(board, "PARTS BOUGHT", orange)

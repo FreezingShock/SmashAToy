@@ -161,7 +161,11 @@ local function buildOne(parent: Instance, frame: CFrame, accent: Color3, number:
 	point.Shadows = false
 	point.Parent = lens
 
-	local sign = decor("Sign", Vector3.new(5, 1.4, 0.3), 2.2, 7.1, -4.8, DARK)
+	-- high enough that the worker's name tag, in front of it, never covers it (tests/run.luau looks)
+	for _, sx in { -1, 1 } do
+		decor("SignPost", Vector3.new(0.3, 4, 0.3), 2.2 + sx * 1.8, 8.2, -4.8, DARK)
+	end
+	local sign = decor("Sign", Vector3.new(5, 1.4, 0.3), 2.2, 10.7, -4.8, DARK)
 	Build.label(sign, `WORKER {number}`, accent)
 
 	-- loose parts stay in the station; the worker and players walk through
