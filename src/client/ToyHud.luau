@@ -18,6 +18,8 @@ local SmashMeter = require(script.Parent.SmashMeter)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -218,6 +220,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local queue = group("Waiting", 1)
 	local _, setQueue = Tag.new(queue, nil, tagSize, tagTall)
 	local variant = group("Variant", 2)
+	Tooltip.attach(ticket, Tips.toy, { side = "bottom", tap = true })
+	Tooltip.attach(meter.root, Tips.meter, { side = "bottom", tap = true })
+	Tooltip.attach(queue, Tips.queue, { side = "bottom", tap = true })
 
 	local shown: string? = nil -- which toy is drawn
 	local share = 1
@@ -367,13 +372,17 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 				-- no room for three: one tag, its name and what it is worth
 				local spec = (trait or grown) :: any
 				spec.text, spec.value = Traits.prefix(toy.trait, toy.size), bonus
-				Tag.new(variant, spec, tagSize, tagTall)
+				Tooltip.attach(Tag.new(variant, spec, tagSize, tagTall), Tips.padVariant, { side = "bottom", tap = true })
 			else
 				-- the odds were shown at the win; here the value matters
 				for i, spec in { grown or false, trait or false } :: { any } do
 					if spec then
 						spec.value = nil
-						Tag.new(variant, spec, tagSize, tagTall).LayoutOrder = i
+						local label = Tag.new(variant, spec, tagSize, tagTall)
+						label.LayoutOrder = i
+						Tooltip.attach(label, function()
+							return Tips.padVariant(if i == 1 then "size" else "trait")
+						end, { side = "bottom", tap = true })
 					end
 				end
 				if bonus then

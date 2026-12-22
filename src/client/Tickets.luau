@@ -13,6 +13,8 @@ local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 
 local C = Theme.Colors
@@ -96,6 +98,9 @@ local function drawChips()
 		local chip = Tag.new(frame, spec, if at.compact then 9 else 12, at.cores.height)
 		chip.Name = "Core" .. kind.name
 		chip.LayoutOrder = i
+		Tooltip.attach(chip, function()
+			return Tips.core(kind.name)
+		end, { side = "left", tap = true })
 	end
 	if grew then
 		Anim.punch(frame, 1.15)
@@ -140,6 +145,9 @@ function Tickets.make(parent: Instance, newLayout: HudLayout.Layout, over: Insta
 		Size = UDim2.new(0.4, 0, 1, 0), FontFace = Theme.Fonts.hint, TextSize = if phone then 10 else 14, TextColor3 = C.soft,
 		TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
 	clock = time
+	Tooltip.attach(frame, function()
+		return Tips.ticket(left - (os.clock() - stamped))
+	end, { side = "left", tap = true })
 	paint()
 	drawChips()
 end

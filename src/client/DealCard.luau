@@ -16,6 +16,8 @@ local Rich = require(script.Parent.Rich)
 local Shine = require(script.Parent.Shine)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -254,6 +256,9 @@ local function panel(item: any, view: View, width: number, height: number, x: nu
 	button.Activated:Connect(function()
 		Ui.onPress()
 		view.open(item.id)
+	end)
+	Tooltip.attach(button, function()
+		return Tips.deal(item, (DealCard.contents(item, view)))
 	end)
 	return body, block * 2
 end

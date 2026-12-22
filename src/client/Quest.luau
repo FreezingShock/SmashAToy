@@ -17,6 +17,8 @@ local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -111,6 +113,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			local tick = iconHolder(pip, 18, UDim2.new(0, 2, 0, 1), Vector2.new(0.5, 0.5))
 			setIcon(tick, "check")
 			tick.ZIndex = 5
+			Tooltip.attach(pip, function()
+				return Tips.step(i)
+			end, { side = "top" })
 			pips[i] = { frame = pip, face = face, label = label, tick = tick }
 		end
 	end

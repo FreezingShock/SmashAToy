@@ -87,6 +87,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Goal trail, the rest | hud | Frame rate on a phone, no hitch when the goal changes |
 | Goal lit in the trail's colors, the rest | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, Rusty; goes out in a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
 | Goal trail hidden while talking | characters | Old Gus |
+| Tooltips | ui | Rest the pointer on every menu button, coins, bag, Cores, tickets, boosts, weapons, health bar and labels, then on tiles in each window: right side, pointer on the target, no jump as its height settles. Phone: hold a button (it must not press), tap a Core. Controller: select a weapon. Several boosts and a full bag: numbers tick without a rebuild |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
