@@ -21,9 +21,18 @@ Coin counter, gear and bag count top right, with "+12" bag space and "+340" wort
 
 `src/client/Hotbar.luau`. Ten slots a page, keys 1 to 9 and 0; Q and E (or `-` and `=`), the arrows, a swipe or the D-pad turn the page, and L1 and R1 step through every tool with the page following. E stays with a proximity prompt while one is in reach (`Prompts.holds`), and neither letter works while typing, in a window, a conversation or a claw game. The gold plate walks through each slot on its way to the tool in hand. The name tag sits on the tray's edge, inside the band `HudLayout.toolName` keeps under the guide card.
 
+## The goal trail
+
+Neon voxel arrowheads that march from the player's feet to the next goal, with a big arrow and a ring of cubes over it. `Hud.goal` says where and which step, `Guide.luau` decides when it shows (not in a conversation, claw game, upgrade show or title tour, nor once the player is there), `GuideTrail.luau` draws it.
+
+- **Colors, shapes, speeds:** `src/shared/TrailLooks.luau`. Each step has a run of four colors that starts from its guide card color; the way home uses that Arcade's own.
+- **The way:** `src/shared/Walkways.luau` floods a 3-stud grid outward from the goal once and keeps it (about 15 ms on the test engine), so a route from anywhere takes under 1 ms. It knows the map from `MapLayout` and `DecorLayout`, not from Roblox's pathfinding.
+- **Cost:** at most 240 parts, about 150 on a phone, moved in one call; nothing on the server.
+- **Settings:** `guide` hides it, reduced motion holds it still, "Reduce flashing" removes the bright wave.
+
 ## The guide card
 
-`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells the trail, PLAY opens PRIZES at the machine, MY ARCADE when far, ITEMS when a toy waits). Until the first win, being outside your own room makes the card and trail say "Go to your Red Arcade!" with MY ARCADE. Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
+`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells and speeds up the trail, PLAY opens PRIZES at the machine, MY ARCADE when far, ITEMS when a toy waits). Until the first win, being outside your own room makes the card and trail say "Go to your Red Arcade!" with MY ARCADE. Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
 
 ## Pop-ups
 

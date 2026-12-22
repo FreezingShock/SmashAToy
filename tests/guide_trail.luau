@@ -1,0 +1,220 @@
+-- lune run tests/guide_trail: the goal trail finds its way round everything the server really builds,
+-- quickly, and its voxels keep to a budget, follow the settings and get out of the way.
+local roblox = require("@lune/roblox")
+local Arcade = require("./arcade")
+local Mock = require("./mock")
+
+local V = roblox.Vector3
+local check = Arcade.check
+local function module(folder: any, name: string): any
+	return Mock.require(folder:FindFirstChild(name))
+end
+local game = Arcade.start()
+local Walkways, Looks, Layout = module(Arcade.shared, "Walkways"), module(Arcade.shared, "TrailLooks"), module(Arcade.shared, "MapLayout")
+local Rooms, ArcadeColors = module(Arcade.shared, "Rooms"), module(Arcade.shared, "ArcadeColors")
+
+-- the way, against every solid part of the built map ------------------------------------------
+type Solid = { frame: any, half: any, name: string }
+local bins: { [string]: { Solid } } = {}
+local function bin(x: number, z: number): string
+	return `{x // 8} {z // 8}`
+end
+for _, d in Mock.workspace:GetDescendants() do
+	if d:IsA("BasePart") and d.Size and d.CanCollide ~= false and not d:IsDescendantOf(game.character) then
+		local reach = d.Size.Magnitude / 2
+		local at = d.Position
+		if at.Y - reach < 4 and at.Y + reach > 1.6 then
+			local c = { d.CFrame:GetComponents() }
+			local s = d.Size
+			local ex = (math.abs(c[4]) * s.X + math.abs(c[5]) * s.Y + math.abs(c[6]) * s.Z) / 2
+			local ez = (math.abs(c[10]) * s.X + math.abs(c[11]) * s.Y + math.abs(c[12]) * s.Z) / 2
+			for x = (at.X - ex) // 8, (at.X + ex) // 8 do
+				for z = (at.Z - ez) // 8, (at.Z + ez) // 8 do
+					local key = `{x} {z}`
+					bins[key] = bins[key] or {}
+					table.insert(bins[key], { frame = d.CFrame, half = s / 2, name = `{(d.Parent :: any).Name}.{d.Name}` })
+				end
+			end
+		end
+	end
+end
+local function blocker(at: any): string?
+	for _, solid in bins[bin(at.X, at.Z)] or {} do
+		for _, y in { 1.8, 3.5 } do
+			local p = solid.frame:PointToObjectSpace(V.new(at.X, y, at.Z))
+			if math.abs(p.X) < solid.half.X and math.abs(p.Y) < solid.half.Y and math.abs(p.Z) < solid.half.Z then
+				return solid.name
+			end
+		end
+	end
+	return nil
+end
+
+local slowest, flood, longest, bad = 0, 0, 0, {}
+local routes, floods, spent, flooded = 0, 0, 0, 0
+local function walk(goal: any, field: any, from: any, what: string)
+	local began = os.clock()
+	local route = Walkways.route(field, from)
+	slowest = math.max(slowest, os.clock() - began)
+	routes, spent = routes + 1, spent + os.clock() - began
+	check(route, `{what}: a way from ({from.X}, {from.Z})`)
+	longest = math.max(longest, route.length)
+	check(math.abs(route.left[#route.points]) < 1e-6 and route.length >= 0, `{what}: counts down to nothing`)
+	for left = 0, route.length, 0.5 do
+		local at = Walkways.at(route, left)
+		local hit = blocker(at)
+		if hit then
+			bad[`{what} from ({from.X}, {from.Z}) runs through {hit} at ({math.round(at.X)}, {math.round(at.Z)})`] = true
+		end
+	end
+	local last = route.points[#route.points]
+	check((last - V.new(goal.X, 0, goal.Z)).Magnitude < 26, `{what}: ends at the goal`)
+	return route
+end
+
+local state = game.last.state
+local starts = { V.new(0, 3, 0), V.new(-110, 3, 38), V.new(110, 3, -38), V.new(-190, 3, 26), V.new(200, 3, 40), V.new(-20, 3, 10), V.new(-73, 3, 13), V.new(-73, 3, -13), V.new(66, 3, 4) }
+for index, room in Layout.rooms do
+	local s = if room.yaw == 180 then -1 else 1
+	local function here(x: number, z: number): any
+		return V.new(room.x + s * x, 3, room.z + s * z)
+	end
+	local goals = { claw = here(-38, 27), pad = here(0, 0), sell = here(32, 32), door = here(0, 48) }
+	for name, goal in goals do
+		local began = os.clock()
+		local field = Walkways.field(goal, { [index] = 0 })
+		flood = math.max(flood, os.clock() - began)
+		floods, flooded = floods + 1, flooded + os.clock() - began
+		local what = `room {index} {name}`
+		for _, from in starts do
+			walk(goal, field, from, what)
+		end
+		for _, from in { here(0, 40), here(-40, -30), here(40, -30), here(0, -30), here(30, 20), here(-40, 5) } do
+			walk(goal, field, from, what)
+		end
+		-- from a friend's room
+		local other = index % 6 + 1
+		local away = Layout.rooms[other]
+		walk(goal, Walkways.field(goal, { [index] = 0, [other] = 0 }), V.new(away.x + 20, 3, away.z - 20), what .. ", from a friend's")
+	end
+end
+for level = 1, Rooms.MAX do
+	local field = Walkways.field(V.new(0, 3, -100), { [2] = level })
+	check(Walkways.route(field, V.new(0, 3, 0)), `a way into a bigger room, level {level}`)
+end
+for problem in bad do
+	print("FAIL " .. problem)
+end
+check(next(bad) == nil, "the trail goes through something solid")
+print(string.format("a goal %.1f ms (first %.1f), a route %.2f ms (worst %.2f), longest way %d studs", flooded / floods * 1000, flood * 1000,
+	spent / routes * 1000, slowest * 1000, longest))
+check(flood < 0.25 and slowest < 0.05, "the way is found quickly")
+
+-- on the belt it rides higher
+check(Walkways.floor(0, 30) > Walkways.floor(0, 20) and Walkways.floor(0, 40) == Walkways.floor(0, 20), "the trail lifts over the belt")
+
+-- the looks ------------------------------------------------------------------------------------
+for id, look in Looks.Goals do
+	check(#Looks.ramp(look.colors) == Looks.SHADES and #look.colors >= 4, `{id} has a run of colors`)
+end
+for i = 1, 6 do
+	check(Looks.of("door", i).main == ArcadeColors.of(i), "the way home has the Arcade's color")
+end
+
+-- on screen --------------------------------------------------------------------------------------
+game.enter()
+module(Arcade.client, "Settings").set("guide", 1)
+local function trail(): any
+	return Mock.workspace:FindFirstChild("GoalTrail")
+end
+local function near(): number -- cubes in use
+	local n = 0
+	for _, d in trail():GetDescendants() do
+		if d.Name == "TrailVoxel" and d.Position.Y < 100 then
+			n += 1
+		end
+	end
+	return n
+end
+local toClient = Mock.game:GetService("ReplicatedStorage").ToClient
+state = table.clone(game.last.state)
+local function tell(change: { [string]: any })
+	for key, value in change do
+		state[key] = value
+	end
+	toClient:FireClient(game.player, "state", state)
+	Mock.step(0.6)
+end
+local room = Layout.rooms[state.plot]
+local out = -math.sign(room.z)
+state.won = { biscuit_bot = 1 }
+tell({ bagVoxels = 0, bagValue = 0, loose = 0, stash = {} })
+state.toy = nil
+game.goTo(V.new(room.x, 1, 0))
+tell({})
+check(trail(), "the trail shows")
+check(near() > 60, `it is made of voxels: {near()}`)
+local total = 0
+for _, d in trail():GetDescendants() do
+	if d:IsA("BasePart") then
+		total += 1
+		check(d.Anchored and not d.CanCollide and not d.CanQuery and not d.CanTouch and not d.CastShadow, "the trail never touches play")
+	end
+end
+check(total <= 240, `a small budget of parts: {total}`)
+local glow = trail().GoalGlow:FindFirstChildOfClass("PointLight")
+check(glow.Color == Looks.Goals.win.main, "the claw machine is cyan")
+
+-- it marches
+local function moved(seconds: number): number
+	local was, most = {}, 0
+	for _, d in trail():GetDescendants() do
+		if d.Name == "TrailVoxel" and d.Position.Y < 100 then
+			was[d] = d.Position
+		end
+	end
+	Mock.step(seconds)
+	for d, at in was do
+		most = math.max(most, (d.Position - at).Magnitude)
+	end
+	return most
+end
+check(moved(0.2) > 0.5, "it moves")
+
+-- a new goal changes its colors
+tell({ bagVoxels = state.capacity, bagValue = 50 })
+Mock.step(0.5)
+check(glow.Color == Looks.Goals.sell.main, "selling is green")
+
+-- held still
+local Anim = module(Arcade.client, "Anim")
+Anim.setReducedMotion(true)
+Mock.step(0.5)
+Mock.step(1) -- everything has glided into place
+check(moved(0.3) < 1e-3, "reduced motion holds it still")
+Anim.setReducedMotion(false)
+
+-- there, and away again
+game.goTo(state.sell + V.new(0, -2, 0))
+Mock.step(0.6)
+check(not trail(), "it leaves when the player is there")
+game.goTo(V.new(room.x, 1, 0))
+Mock.step(0.6)
+check(trail(), "and comes back when they walk off")
+
+-- out of the way of a conversation, and off with its switch
+local Talk = module(Arcade.client, "Talk")
+local isOpen = Talk.isOpen
+Talk.isOpen = function()
+	return true
+end
+Mock.step(0.6)
+check(not trail(), "it hides during a conversation")
+Talk.isOpen = isOpen
+Mock.step(0.6)
+check(trail(), "and returns after it")
+module(Arcade.client, "Settings").set("guide", 0)
+Mock.step(0.6)
+check(not trail(), "the guide switch turns it off")
+
+Arcade.done("goal trail")

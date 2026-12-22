@@ -4,7 +4,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh hud popups goals badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh hud popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -22,6 +22,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Phones keep a 42 px slot and scroll. Slots shrunk to fit are too small to tap.
 - On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after any change to the bar's height.
 - Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
+- The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
+- Preview neon cubes as a group: with wide gaps the arrowheads fell apart into loose dots.
 
 ## Gaps
 
@@ -35,7 +37,10 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Windows.luau` | Every window: its builder and its side button. A new window is a row here |
 | `src/client/Dock.luau` | The menu tray on the left |
 | `src/client/Purse.luau` | The coin counter, and coins landing on it |
-| `src/client/Guide.luau` | The gold trail to the next goal, and SHOW ME |
+| `src/client/Guide.luau` | Where the goal trail leads and when it shows, and SHOW ME |
+| `src/client/GuideTrail.luau` | Draws the goal trail in neon voxels |
+| `src/shared/TrailLooks.luau` | Pure: its colors per goal, shapes and speeds |
+| `src/shared/Walkways.luau` | Pure: the way from anywhere to a goal |
 | `src/client/Messages/Windows.luau` | Server messages: state, open a window, pop-up |
 | `src/shared/HudLayout.luau` | Every position on the play screen. Change places here only |
 | `src/client/Hud.luau` | Puts the play screen together; which window is open |
