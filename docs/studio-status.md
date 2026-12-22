@@ -51,6 +51,12 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Mini Nuke on a Colossal toy, loose parts and piles | smashing | 2026-12-22 | Works on this PC: 241 loose parts, piles tagged "xN", 120 fps client, 34 ms worst server frame; walking over piles counts up |
 | R6 characters with clothes, hair and hats | characters | 2026-12-22 | All 11 look right, no default name or health bar, the seven hall ones talk, joints move, 99 fps with one crew. Fails: a worker's torso is solid (Humanoid turns CanCollide back on) so walking into one blocks or lifts the player; the rocket display fills the right third of Max's conversation view |
 | Sun rays without floor light | map | 2026-12-22 | Works: the floor is clean at the spawn, beside The Big Smash and around a smash pad; the rays, lit air and drifting dust still show |
+| Auto-aim and hold to attack on a computer | smashing | 2026-12-22 | Works: rocket, blaster, disc, boom bundle, anvil, buzz saw and black hole hit and repeat with the pointer off a Colossal toy |
+| Full bag: red pieces | smashing | 2026-12-22 | Works: loose pieces get a red outline |
+| Arcade entrances from the hall | map | 2026-12-22 | All six doors look right: name fits, neon not blown out, bulbs. Riding the belt not tried |
+| Buying, selling and rejoining | economy | 2026-12-22 | Smash, collect, sell at Penny, buy a bag, rejoin: the save kept coins, bag and level; no red errors from the game's server scripts |
+| Goal lit in the trail's colors | hud | 2026-12-22 | Works on the Arcade doorway and Penny's counter, and is gone in her conversation |
+| Fight camera (first version) | smashing | 2026-12-22 | Returns to exactly your own view. Fails: it goes inside a Colossal toy (screen solid blue after firing the anvil) and passes through the player's head entering a shot. Being reworked |
 
 ## Still to check
 
@@ -71,9 +77,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Combos, the rest | smashing | With Reduce Motion no jumps; a second player sees the same combo |
 | Smash meter, the rest | hud | Sparks and FRENZY! at full, on a phone |
 | Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
-| Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
 | Goal trail, the rest | hud | Frame rate on a phone, no hitch when the goal changes |
-| Goal lit in the trail's colors | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, counter with Penny, Rusty, Arcade doorway on a new save; goes out in a conversation and a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
+| Goal lit in the trail's colors, the rest | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, Rusty; goes out in a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
 | Goal trail hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
@@ -97,8 +102,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Shops back to back | map | Walk in from the conveyor on both sides (6 studs), buy from a stand, talk to each keeper, follow the guide card to a shop |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
-| Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
-| Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
+| Arcade entrances, the rest | map | Belt at 18 is fun to ride and cross |
+| Auto-aim and hold to attack, the rest | smashing | A phone and gamepad; the other weapons; no stutter while a big toy is smashed |
 | Flicker pass: faces in one plane are pushed apart at build (`Flush`); claw sign back, Arcade door frame and marquee underside redone, cactus moved off the gold arch | map | Look behind a claw sign, at both sides of every Arcade door and up under each marquee; walk the hall and a full-grown room looking for shimmer. Time the server's start: the pass looks at about 21,000 parts and its cost in Studio is unmeasured |
 | Q and E, the rest | hud | Beside a prompt E works the prompt; typing in chat and leaving a talk do not page |
 | Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |
