@@ -229,6 +229,7 @@ local function drawTag()
 	tag.name.TextColor3 = if left > 0 then C.muted else C.cream
 	tag.detail.Text = detail
 	tag.detail.Visible = detail ~= ""
+	tag.fist.Visible = string.match(detail, "^Damage") ~= nil
 	if tag.id == tool.id then
 		return
 	end
@@ -241,7 +242,7 @@ local function drawTag()
 	if slot and slot.page == page then
 		x = from + (slot.at - 1) * step + size / 2 - total / 2
 	end
-	local wide = (#tool.name + #detail) * tag.text * 0.55 + layout.toolName.height + 8
+	local wide = (#tool.name + #detail) * tag.text * 0.55 + layout.toolName.height * 2 + 8
 	local most = math.max(0, (total - wide) / 2)
 	local goal = UDim2.new(0.5, math.clamp(x, -most, most), 1, tag.bottom)
 	if first or Anim.reduced() then
@@ -658,7 +659,9 @@ function Hotbar.make(parent: Frame, given: any)
 	local sides = UDim.new(0, math.floor(height / 2))
 	local padding = row:FindFirstChildOfClass("UIPadding") :: UIPadding
 	padding.PaddingLeft, padding.PaddingRight = sides, sides
-	tag = { root = plate, name = words(1, C.cream, Theme.Fonts.name), detail = words(2, C.gold, Theme.Fonts.name),
+	local fist = Ui.clear({ Name = "Fist", Size = UDim2.fromOffset(height - 4, height - 4), LayoutOrder = 2, Visible = false, Parent = row })
+	Icons.new("power", height - 4, fist)
+	tag = { root = plate, name = words(1, C.cream, Theme.Fonts.name), detail = words(3, C.gold, Theme.Fonts.name), fist = fist,
 		bottom = bottom, text = text }
 	build()
 end

@@ -282,7 +282,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 			benefit("Sell bonus", `+{percent(rarity)}%`, "up", "lime"),
 			benefit("Toughness", Ui.number(Breaking.power(toys[entry.id], tier)), "heart", "red"),
 			benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
-			benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "claw", "cyan"),
+			benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "coin", "cyan"),
 			benefit("Times won", Ui.number(won), "trophy", "orange"),
 		}
 		if found then
@@ -318,7 +318,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 	local list = {
 		benefit("Toys inside", Ui.number(inside), "toys", "violet"),
 		benefit("You have", `{have} of {inside}`, "book", "lime"),
-		benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "claw", "cyan"),
+		benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "coin", "cyan"),
 		benefit("Toy pays", Ui.number(worth(tier)), "coin_bag", "yellow"),
 		benefit("Grab presses", Ui.number(Economy.ToyTiers[tier].squeezes), "brace", "orange"),
 		benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
@@ -440,7 +440,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	if compact then -- shrinks a long line to fit, never grows past the size of the other small print
 		Ui.make("UITextSizeConstraint", { MaxTextSize = nextLine.TextSize, MinTextSize = 8, Parent = nextLine })
 	end
-	local claimAll = Ui.button({ parent = window, face = "yellow", text = "CLAIM ALL",
+	local claimAll = Ui.button({ parent = window, face = "yellow", text = "CLAIM ALL", icon = "coin",
 		size = UDim2.fromOffset(claimAllWidth, L.footer), anchor = Vector2.new(1, 1),
 		position = UDim2.new(1, -L.pad, 1, -(if compact then 4 else 10)), textSize = if compact then 15 else 22 }, function()
 		local sent = 0
@@ -661,7 +661,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			if found >= milestone.need then
 				label, face = `CLAIM {amount}`, "yellow"
 			end
-			local reward = Ui.button({ parent = rewards, face = face, text = label, glow = face == "yellow",
+			local reward = Ui.button({ parent = rewards, face = face, text = label, icon = "coin", glow = face == "yellow",
 				size = UDim2.fromOffset(button.X, button.Y), anchor = Vector2.new(1, 0),
 				position = UDim2.new(1, -(#group.milestones - i) * (button.X + (if compact then 6 else 10)), 0, if compact then 2 else 6),
 				textSize = if compact then 14 else 22 }, function()

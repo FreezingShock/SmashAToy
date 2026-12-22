@@ -7,8 +7,10 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 
+local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Panels = require(script.Parent.Panels)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -56,8 +58,9 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		for tier, rarity in Rarity.Order do
 			local color = colorOf(rarity)
 			local x = (tier - 1) * (column + gap)
-			Ui.text({ Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(column, head), TextSize = if compact then 13 else 21,
-				TextColor3 = color, Text = rarity, TextWrapped = false, Parent = grid })
+			-- the rarity tag every other screen uses: its solid plate keeps the dark colors readable
+			local tag = Tag.new(grid, Tag.rarity(rarity), if compact then 11 else 17, head)
+			tag.AnchorPoint, tag.Position = Vector2.new(0.5, 0), UDim2.fromOffset(x + column / 2, 0)
 			for stage = 1, #Economy.StageValue do
 				local index = Rules.clawIndex(Economy, tier, stage)
 				local stop = stops[index]
@@ -71,9 +74,10 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				Ui.rim(body, if index == chosen then C.text elseif inSkip then C.green elseif owned then color else color:Lerp(C.window, 0.6))
 				Ui.text({ Size = UDim2.new(1, 0, 0.5, 0), Position = UDim2.fromScale(0, 0.06), TextSize = if compact then 18 else 32,
 					TextColor3 = if owned or stop == path[1] or inSkip then C.text else C.muted, Text = ROMAN[stage], Parent = body })
-				Ui.text({ Size = UDim2.new(1, -6, 0.4, 0), Position = UDim2.new(0, 3, 0.55, 0), FontFace = Theme.Fonts.body,
-					TextSize = if compact then 12 else 17, TextColor3 = if stop and stop.total <= state.coins then C.cream else C.soft,
-					Text = if index == here then "YOU" elseif owned then "OWNED" else Ui.number(stop.total), TextWrapped = false, Parent = body })
+				Amount.new(body, { unit = if index == here or owned then "" else "coins", size = if compact then 12 else 16,
+					text = if index == here then "YOU" elseif owned then "OWNED" else Ui.number(stop.total),
+					color = if stop and stop.total <= state.coins then C.cream else C.soft, align = Enum.HorizontalAlignment.Center,
+					props = { Name = "Cost", Size = UDim2.new(1, -6, 0.4, 0), Position = UDim2.new(0, 3, 0.55, 0) } })
 				button.Activated:Connect(function()
 					if stop then
 						chosen = index
