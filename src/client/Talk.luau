@@ -167,9 +167,7 @@ local function choose(index: number)
 end
 
 local function picture(kind: any, size: number, parent: Instance)
-	-- Icons.ready says whether an uploaded picture exists
-	local ready = (Icons :: any).ready
-	if not kind.art or (ready and ready(kind.icon)) then
+	if not kind.art or Icons.ready(kind.icon) then
 		local icon = Icons.new(kind.icon, size, parent)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
