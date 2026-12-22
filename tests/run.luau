@@ -1232,6 +1232,15 @@ do
 	end
 	check(old == 0, "no old vending machine stands anywhere")
 	check(top == 7, "the gallery shows each rarity's top claw machine")
+	-- seen from the spawn, the parts cart covers none of the gallery
+	local cart = hall:FindFirstChild("CartSign").Position
+	for _, spec in Layout.hallItems do
+		if spec.kind == "machine" and spec.x > 0 then
+			for t = 0.1, 0.9, 0.02 do
+				check(V.new(spec.x * t - cart.X, 0, spec.z * t - cart.Z).Magnitude > 6, `the cart is clear of {spec.id}`)
+			end
+		end
+	end
 	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
 		local piece = hall:FindFirstChild(id)
 		check(piece and #piece:GetChildren() > 10, id .. " is built")
@@ -1363,6 +1372,18 @@ do
 	for _, name in { "sweeper", "basher" } do
 		check(drawn:FindFirstChild(name):FindFirstChild("Held"), name .. " carries a tool")
 	end
+
+	-- a worker's tag stays the same size on screen when the camera is right beside it
+	local head = drawn:FindFirstChild("sweeper"):FindFirstChild("Head")
+	local tag, camera = head:FindFirstChildOfClass("BillboardGui"), Mock.workspace.CurrentCamera
+	local before = camera.CFrame
+	camera.CFrame = CF.new(head.Position + V.new(0, 0, 3.5))
+	Mock.step(0.05)
+	check(tag.Size.X.Scale < 2.5, "a tag shrinks in studs up close, got " .. tag.Size.X.Scale)
+	camera.CFrame = CF.new(head.Position + V.new(0, 0, 40))
+	Mock.step(0.05)
+	check(math.abs(tag.Size.X.Scale - 7) < 0.01, "and is full size from afar")
+	camera.CFrame = before
 
 	-- the player stands far from the pad and does nothing
 	goTo(padPosition + V.new(200, 0, 0))
@@ -1708,12 +1729,16 @@ do
 	local data = Rules.newData()
 	check(Rules.equippedBag(data) == 1 and Rules.stat(data, Economy, "bag") == Bags.List[1].capacity, "starts with the sack")
 	check(not Rules.equipBag(data, Economy, 2), "cannot wear a bag that is not bought")
+	for tier, fits in { 1, 2, 3, 5, 7, 9, 11 } do
+		check(Bags.List[fits].capacity >= Economy.ToyTiers[tier].voxels, "a whole toy of tier " .. tier .. " fits bag " .. fits)
+	end
+	check(Bags.List[1].capacity < Economy.ToyTiers[1].voxels * Economy.ColossalBulk, "a Colossal toy overflows the first bag")
 	data.coins = 100000
 	for _ = 1, 3 do
 		check(Rules.buy(data, Economy, "bag"), "buys bags in order")
 	end
 	check(Rules.equippedBag(data) == 4 and Bags.List[4].reach > Bags.List[5].reach, "a new bag is put on; magnet reaches far")
-	data.bagVoxels = 300
+	data.bagVoxels = Bags.List[2].capacity + 20 -- fits bag 3, not bag 2
 	check(not Rules.equipBag(data, Economy, 2), "a bag too small for the load is refused")
 	check(Rules.equipBag(data, Economy, 3) and Rules.stat(data, Economy, "bag") == Bags.List[3].capacity, "swaps back")
 	local back = Rules.sanitize({ upgrades = { bag = 1 }, bag = 9, stash = { { id = "biscuit_bot", mult = 1.1, removed = 4 }, "junk", { mult = 1 } } }, Economy)
