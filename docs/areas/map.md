@@ -66,7 +66,7 @@ Nate liked it (12-22); match it:
 ## Gaps
 
 - Before publishing set max players to 6 (rooms), not 30.
-- Teleport cubes cannot read clothing colors.
+- Teleport cubes ignore clothing colors.
 
 ## Files
 
@@ -110,7 +110,7 @@ Nate liked it (12-22); match it:
 | `src/client/Roofs.luau` | Hides ceilings |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
 | `src/server/Canopy.luau` | The leaves on the skylights |
-| `src/client/GodRays.luau` | Sun rays, light on the floor |
+| `src/client/GodRays.luau` | Sun rays, floor light |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |
 | `tools/greybox/` | The three.js greybox and layout check |
 | `tools/studio-preview/` | Plugin: the map in Studio's edit view |
