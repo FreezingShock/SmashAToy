@@ -7,38 +7,13 @@ local Tiers = require(script.Parent.Tiers)
 
 local Rules = {}
 
--- Bump this and add a step to MIGRATIONS whenever the meaning or shape of a saved field changes.
--- A new field with an empty default needs neither.
-Rules.VERSION = 2
+-- The save format. How to add a field or a version: docs/guides/saves.md.
+Rules.VERSION = 1
 
--- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place
-local MIGRATIONS: { [number]: (any) -> () } = {
-	[0] = function(_saved) end, -- saves from before versions have the same fields
-	-- the one hammer upgrade became a level on every weapon, and workers went from 5 levels to 10
-	[1] = function(saved)
-		local upgrades = saved.upgrades
-		local level = if type(upgrades) == "table" and type(upgrades.hammer) == "number" then upgrades.hammer else 0
-		local levels = { hammer = level }
-		if type(saved.tools) == "table" then
-			for id, owned in saved.tools do
-				if owned == true then
-					levels[id] = level -- as strong as it was yesterday
-				end
-			end
-		end
-		saved.toolLevels = levels
-		if type(upgrades) == "table" then
-			upgrades.hammer = nil
-		end
-		if type(saved.workers) == "table" then
-			for id, was in saved.workers do
-				if type(was) == "number" and was >= 1 then
-					saved.workers[id] = math.min(math.floor(was), 5) * 2 - 1 -- the same strength on the new scale
-				end
-			end
-		end
-	end,
-}
+-- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place. Never edit or remove a
+-- step once it is in the game. Add one only when a field is renamed, reshaped or changes meaning.
+local MIGRATIONS: { [number]: (any) -> () } = {}
+Rules.MIGRATIONS = MIGRATIONS
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
 export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
@@ -71,7 +46,6 @@ export type Data = {
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
-	starter: boolean, -- the free first toy has been given
 	workers: { [string]: number }, -- hired worker levels, by id
 	resting: { [string]: boolean }, -- hired workers told to take a break
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
@@ -114,7 +88,6 @@ function Rules.newData(): Data
 		shelved = {},
 		seen = {},
 		claimed = {},
-		starter = false,
 		workers = {},
 		resting = {},
 		settings = {},
@@ -192,6 +165,15 @@ local function padFrom(saved: any): Pad?
 	return pad
 end
 
+-- fields `sanitize` checks itself. Any other field of newData is kept as saved when its type
+-- matches the default's, so a plain new field needs nothing here.
+local CHECKED = {}
+for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
+	.. "won finds tools toolLevels seen claimed pad shelved starter workers resting bag stash expansion settings "
+	.. "purchases boosts boostFull receipts gifted gifting earned", " ") do
+	CHECKED[key] = true
+end
+
 -- Saved tables can be old or partial: fix what has the wrong type or range. Fields, upgrades and
 -- ids this build does not know are carried along untouched, so an older server never deletes them.
 function Rules.sanitize(saved: any, economy: any): Data
@@ -200,12 +182,13 @@ function Rules.sanitize(saved: any, economy: any): Data
 		return data
 	end
 	for key, value in saved do
-		if (data :: any)[key] == nil then
+		local default = (data :: any)[key]
+		if not CHECKED[key] and (default == nil or type(value) == type(default)) then
 			(data :: any)[key] = copy(value)
 		end
 	end
 	data.coins = whole(saved.coins, 0)
-	-- a save from before tickets starts with what a new player gets
+	-- a save without tickets starts with what a new player gets
 	data.tickets = math.min(whole(saved.tickets, economy.Tickets.start), economy.Tickets.max)
 	data.ticketClock = number(saved.ticketClock, 0)
 	data.bagCores = amounts(saved.bagCores)
@@ -338,10 +321,11 @@ end
 -- Turns whatever was stored into current data. A save written by a newer version returns nil:
 -- it must be left exactly as it is.
 function Rules.load(saved: any, economy: any): Data?
-	if type(saved) ~= "table" then
+	-- a brand new ProfileStore profile is an empty table, not nil
+	if type(saved) ~= "table" or next(saved) == nil then
 		return Rules.newData()
 	end
-	local version = whole(saved.version, 0)
+	local version = math.max(1, whole(saved.version, 1))
 	if version > Rules.VERSION then
 		return nil
 	end

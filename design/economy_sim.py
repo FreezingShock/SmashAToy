@@ -2,7 +2,7 @@ import math,random,json,pathlib,re,statistics as st
 # --- economy under test ---
 import sys
 TOYS=[
- dict(tier=1,value=120,hp=60,chunks=25,squeezes=1,play=10),
+ dict(tier=1,value=120,hp=75,chunks=25,squeezes=1,play=10),
  dict(tier=2,value=330,hp=190,chunks=37,squeezes=1,play=25),
  dict(tier=3,value=1100,hp=600,chunks=53,squeezes=2,play=65),
  dict(tier=4,value=3100,hp=1800,chunks=80,squeezes=2,play=170),

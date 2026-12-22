@@ -83,6 +83,7 @@ function Outfit.wear(model: Model, id: string, tier: number)
 		part.CanQuery = false
 		part.CanTouch = false
 		part.Massless = true
+		part.CollisionGroup = "Extras"
 		part.CastShadow = false
 		part.CFrame = limb.CFrame * piece.at
 		part.Parent = model
