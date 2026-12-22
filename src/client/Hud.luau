@@ -1,192 +1,238 @@
--- Coins, bag, toy progress, hints, menus, the QTE bar and result banners.
+-- Everything on screen: coins, side buttons, the toy and bag bars, the tool slots, pop-ups,
+-- the claw timing bar, and which of the windows is open. Layouts follow the UI design:
+-- a 1280x720 one for computers and an 844x390 one for phones.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Rarity = require(Shared:WaitForChild("Rarity"))
+local Tools = require(Shared:WaitForChild("Tools"))
 
-local Tools = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tools"))
+local Icons = require(script.Parent.Icons)
+local Menu = require(script.Parent.Menu)
+local Panels = require(script.Parent.Panels)
+local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
-local C = Ui.Colors
-local make, text, card, button = Ui.make, Ui.text, Ui.card, Ui.button
+local C = Theme.Colors
 
 local Hud = {}
 
-local send: (string, any?) -> () = function() end
-local state: any = nil
-local openPanel: string? = nil
+-- how close to the claw machine the server lets a game start
+local PLAY_RANGE = 16
 
-local gui: ScreenGui, scale: UIScale
-local coins: TextLabel, bagText: TextLabel, bagFill: Frame
-local toyCard: Frame, toyText: TextLabel, toyFill: Frame
-local hint: TextLabel
-local toasts: Frame
-local panel: Frame, panelTitle: TextLabel, panelBody: ScrollingFrame
-local qte: Frame, qteTitle: TextLabel, qteBar: Frame, qteGood: Frame, qtePerfect: Frame, qteNeedle: Frame
-local qteButton: TextButton, qteJudge: TextLabel
-local banner: TextLabel
-local toolLabel: TextLabel
+local send: (string, any?) -> () = function() end
+local equip: (string) -> () = function() end
+
+local state: any = nil
+local compact = false
+local held = "hammer"
 local equipped: any = nil
 local coolUntil: { [string]: number } = {}
+local openPanel: Panels.Panel? = nil
+local menuOpen = false
 
-local UPGRADES = {
-	{ key = "hammer", name = "Hammer", about = "Knocks off more voxels per swing", show = "%d power" },
-	{ key = "claw", name = "Claw", about = "Wider timing windows", show = "±%.3fs perfect" },
-	{ key = "bag", name = "Parts bag", about = "Carry more before selling", show = "%d parts" },
-	{ key = "buyer", name = "Buyer deal", about = "Every sale pays more", show = "x%.1f price" },
-}
+local gui: ScreenGui
+local root: Frame
+local layer: Frame? = nil -- everything that is rebuilt when the layout changes
+local hud: Frame, windows: Frame
+local coins: TextLabel, menuCoins: TextLabel?
+local menuRoot: Frame?
+local shopBadge: (string?) -> ()
+local bagText: TextLabel, setBag: (number, string?) -> ()
+local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
+local setRarity: (string, Color3) -> Frame
+local slots: Frame
+local slotButtons: { [string]: { border: UIStroke, cool: TextLabel } } = {}
+local slotOwned = ""
+local toolLabel: TextLabel
+local hint: TextLabel
+local toasts: Frame
+local qte: Frame, qteTitle: TextLabel, qteBar: Frame, qteGood: Frame, qtePerfect: Frame, qteNeedle: Frame
+local qteButton: Ui.Button, qteJudge: TextLabel
+local banner: TextLabel
+local bannerToken = 0
 
-local function bar(parent: Instance, position: UDim2, size: UDim2, color: Color3): Frame
-	local back = make("Frame", {
-		Position = position,
-		Size = size,
-		BackgroundColor3 = C.stroke,
-		BorderSizePixel = 0,
-		Parent = parent,
-	}, { Ui.round(6) })
-	return make("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = color,
-		BorderSizePixel = 0,
-		Parent = back,
-	}, { Ui.round(6) })
+local beat: any = nil
+local onPress: (() -> ())? = nil
+
+-- windows ---------------------------------------------------------------------
+
+local function showHud()
+	hud.Visible = not menuOpen and openPanel == nil
 end
 
 function Hud.isPanelOpen(): boolean
-	return openPanel ~= nil
+	return openPanel ~= nil or menuOpen
+end
+
+local function closeMenu()
+	menuOpen = false
+	if menuRoot then
+		menuRoot:Destroy()
+		menuRoot, menuCoins = nil, nil
+	end
+	showHud()
 end
 
 function Hud.closePanel()
-	openPanel = nil
-	panel.Visible = false
-end
-
-local function clearBody()
-	for _, child in panelBody:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
+	if openPanel then
+		openPanel.root:Destroy()
+		openPanel = nil
 	end
+	showHud()
 end
 
-local function row(height: number, order: number): Frame
-	local frame = card({
-		Size = UDim2.new(1, -12, 0, height),
-		BackgroundColor3 = C.card,
-		LayoutOrder = order,
-		Parent = panelBody,
-	})
-	return frame
+local function atClaw(): boolean
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	if not body or not state or not state.claw then
+		return false
+	end
+	return ((body :: BasePart).Position - state.claw).Magnitude <= PLAY_RANGE
 end
 
-local function drawShop()
-	panelTitle.Text = "Factory upgrades"
-	for i, info in UPGRADES do
-		local upgrade = state.upgrades[info.key]
-		local frame = row(84, i)
-		text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -170, 0, 24), TextXAlignment = Enum.TextXAlignment.Left,
-			Text = `{info.name}  •  Lv {upgrade.level}/{upgrade.max}`, Parent = frame })
-		text({ Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -170, 0, 20), TextXAlignment = Enum.TextXAlignment.Left,
-			Text = info.about, TextSize = 15, TextColor3 = C.muted, Parent = frame })
-		text({ Position = UDim2.fromOffset(14, 56), Size = UDim2.new(1, -170, 0, 20), TextXAlignment = Enum.TextXAlignment.Left,
-			Text = "Now: " .. string.format(info.show, state.stats[info.key]), TextSize = 15, TextColor3 = C.gold, Parent = frame })
-		local cost = upgrade.cost
-		button({
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(136, 48),
-			BackgroundColor3 = if cost and state.coins >= cost then C.green else C.locked,
-			Text = if cost then `🪙 {Ui.number(cost)}` else "MAXED",
-			Parent = frame,
-		}, function()
-			if cost then
-				send("buy", info.key)
+local function actions(): Panels.Actions
+	return {
+		send = send,
+		equip = function(id: string)
+			held = id
+			equip(id)
+		end,
+		held = function()
+			return held
+		end,
+		play = function(tier: number)
+			Hud.closePanel()
+			if atClaw() then
+				send("play", tier)
+			else
+				Hud.toast("Walk to your claw machine to play.", "warn")
 			end
-		end)
-	end
+		end,
+		close = Hud.closePanel,
+	}
 end
 
-local function drawMachine()
-	panelTitle.Text = `Prize shelves  •  toy bonus +{math.round(state.toyBonus * 100)}%`
-	for i, tier in state.tiers do
-		local frame = row(96, i)
-		local unlocked = i <= state.tier
-		local names = {}
-		for _, toy in tier.toys do
-			table.insert(names, if toy.won > 0 then `{toy.name} ✓{toy.won}` else `{toy.name} (new: +{math.round(toy.bonus * 100)}%)`)
-		end
-		text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -170, 0, 24), TextXAlignment = Enum.TextXAlignment.Left,
-			Text = `{tier.rarity} toys`, Parent = frame })
-		text({ Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -170, 0, 36), TextXAlignment = Enum.TextXAlignment.Left,
-			Text = table.concat(names, ", "), TextSize = 15, TextColor3 = C.muted, Parent = frame })
-		text({ Position = UDim2.fromOffset(14, 72), Size = UDim2.new(1, -170, 0, 18), TextXAlignment = Enum.TextXAlignment.Left,
-			Text = `Parts worth about 🪙 {Ui.number(tier.value)}`, TextSize = 14, TextColor3 = C.gold, Parent = frame })
-		local nextUp = i == state.tier + 1
-		button({
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(136, 48),
-			BackgroundColor3 = if unlocked then C.blue elseif nextUp and state.coins >= tier.unlockCost then C.green else C.locked,
-			Text = if unlocked then "PLAY" elseif nextUp then `Unlock 🪙 {Ui.number(tier.unlockCost)}` else "LOCKED",
-			TextSize = if unlocked then 22 else 17,
-			Parent = frame,
-		}, function()
-			if unlocked then
-				Hud.closePanel()
-				send("play", i)
-			elseif nextUp then
-				send("unlock", i)
-			end
-		end)
-	end
+-- "shop" or "machine", the names the server uses
+function Hud.open(name: string)
+	closeMenu()
+	Hud.closePanel()
+	local panel = if name == "shop"
+		then Panels.shop(windows, compact, actions())
+		else Panels.prizes(windows, compact, actions())
+	openPanel = panel
+	showHud()
+	panel.draw(state)
 end
 
-local function drawTools()
-	panelTitle.Text = "Smash tools"
-	for i, tool in Tools.List do
-		local frame = row(72, i)
-		local owned = tool.cost == 0 or state.tools[tool.id] == true
-		text({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -170, 0, 24), TextXAlignment = Enum.TextXAlignment.Left,
-			Text = tool.name, Parent = frame })
-		local recharge = if tool.cooldown > 0 then `  •  {tool.cooldown}s recharge` else ""
-		text({ Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -170, 0, 20), TextXAlignment = Enum.TextXAlignment.Left,
-			Text = tool.about .. recharge, TextSize = 14, TextColor3 = C.muted, Parent = frame })
-		button({
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(136, 48),
-			BackgroundColor3 = if owned then C.blue elseif state.coins >= tool.cost then C.green else C.locked,
-			Text = if owned then "OWNED" else `🪙 {Ui.number(tool.cost)}`,
-			Parent = frame,
-		}, function()
-			if not owned then
-				send("buyTool", tool.id)
-			end
-		end)
-	end
-end
-
-local function redraw()
-	if not openPanel or not state then
+local function toggle(name: string)
+	if state and state.playing then
 		return
 	end
-	local scroll = panelBody.CanvasPosition
-	clearBody()
-	if openPanel == "shop" then
-		drawShop()
-	elseif openPanel == "tools" then
-		drawTools()
-	else
-		drawMachine()
-	end
-	panelBody.CanvasPosition = scroll
+	Hud.open(name)
 end
 
-function Hud.open(name: string)
-	openPanel = name
-	panel.Visible = true
-	panelBody.CanvasPosition = Vector2.zero
-	redraw()
+function Hud.openMenu()
+	if menuOpen or (state and state.playing) then
+		return
+	end
+	Hud.closePanel()
+	menuOpen = true
+	menuRoot, menuCoins = Menu.build(windows, compact, function(choice: string)
+		closeMenu()
+		if choice == "shop" then
+			Hud.open("shop")
+		elseif choice == "prizes" then
+			Hud.open("machine")
+		end
+	end)
+	if state and menuCoins then
+		menuCoins.Text = Ui.number(state.coins)
+	end
+	showHud()
+end
+
+-- HUD --------------------------------------------------------------------------
+
+local function drawSlots()
+	if not state then
+		return
+	end
+	local mine = {}
+	for _, tool in Tools.List do
+		if tool.cost == 0 or state.tools[tool.id] then
+			table.insert(mine, tool)
+		end
+	end
+	local ids = {}
+	for _, tool in mine do
+		table.insert(ids, tool.id)
+	end
+	local signature = table.concat(ids, ",")
+	if signature ~= slotOwned then
+		slotOwned = signature
+		for _, child in slots:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		table.clear(slotButtons)
+		local size = if compact then 42 else 74
+		for i, tool in mine do
+			local slot = Ui.make("TextButton", { Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
+				BackgroundColor3 = C.window, Text = "", LayoutOrder = i, Parent = slots })
+			Ui.round(if compact then 10 else 14, slot)
+			local border = Ui.border(slot, 3, C.edge)
+			local icon = Icons.new(tool.id, math.floor(size * 0.75), slot)
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.52)
+			if not compact then
+				local key = Ui.text({ Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(14, 14),
+					FontFace = Theme.Fonts.hint, TextSize = 11, Text = tostring(i), Parent = slot })
+				Theme.outline(key, nil, 0.25)
+			end
+			local cool = Ui.text({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, BackgroundTransparency = 0.35,
+				FontFace = Theme.Fonts.button, TextSize = math.floor(size * 0.35), Visible = false, ZIndex = 3, Parent = slot })
+			Ui.round(if compact then 10 else 14, cool)
+			slotButtons[tool.id] = { border = border, cool = cool }
+			slot.Activated:Connect(function()
+				held = tool.id
+				equip(tool.id)
+			end)
+		end
+	end
+end
+
+local function drawTool()
+	for id, slot in slotButtons do
+		local on = equipped ~= nil and equipped.id == id
+		slot.border.Color = if on then C.gold else C.edge
+		local left = (coolUntil[id] or 0) - os.clock()
+		slot.cool.Visible = left > 0
+		slot.cool.Text = if left > 0 then tostring(math.ceil(left)) else ""
+	end
+	toolLabel.Visible = equipped ~= nil and not qte.Visible
+	if equipped then
+		local left = (coolUntil[equipped.id] or 0) - os.clock()
+		toolLabel.Text = if left > 0 then `{equipped.name}  •  {math.ceil(left)}s` else equipped.name
+		toolLabel.TextColor3 = if left > 0 then C.muted else C.cream
+	end
+end
+
+function Hud.setTool(tool: any)
+	equipped = tool
+	if tool then
+		held = tool.id
+	end
+	drawTool()
+end
+
+function Hud.setCooldown(id: string, seconds: number)
+	coolUntil[id] = os.clock() + seconds
+	drawTool()
 end
 
 -- what the player should do next
@@ -209,38 +255,79 @@ local function objective(s: any): (string, string?)
 	return "Play the claw machine to win a toy.", "claw"
 end
 
-function Hud.setState(s: any): Vector3?
-	local previous = state
-	state = s
-	coins.Text = `🪙 {Ui.number(s.coins)}`
-	bagText.Text = `Bag {math.floor(s.bagVoxels + 1e-6)}/{s.capacity}  •  worth 🪙 {Ui.number(math.floor(s.bagValue))}`
-	bagFill.Size = UDim2.fromScale(math.clamp(s.bagVoxels / s.capacity, 0, 1), 1)
-	bagFill.BackgroundColor3 = if s.bagVoxels >= s.capacity then C.red else C.green
+-- what a window shows; it is only redrawn when this changes
+local function shownBy(s: any): string
+	local parts = { s.coins, s.tier, s.toyBonus }
+	for _, key in { "hammer", "claw", "bag", "buyer" } do
+		table.insert(parts, s.upgrades[key].level)
+	end
+	for _, tool in Tools.List do
+		table.insert(parts, if s.tools[tool.id] then 1 else 0)
+	end
+	for _, tier in s.tiers do
+		for _, toy in tier.toys do
+			table.insert(parts, toy.won)
+		end
+	end
+	return table.concat(parts, ",")
+end
+
+local shown = ""
+
+local function paint(s: any)
+	coins.Text = Ui.number(s.coins)
+	if menuCoins then
+		menuCoins.Text = Ui.number(s.coins)
+	end
+	local full = s.bagVoxels >= s.capacity
+	bagText.Text = `{math.floor(s.bagVoxels + 1e-6)} / {s.capacity}  •  worth {Ui.number(math.floor(s.bagValue))}`
+	setBag(s.bagVoxels / s.capacity, if full then "red" else "cyan")
 	toyCard.Visible = s.toy ~= nil
 	if s.toy then
-		toyText.Text = `{s.toy.name}  •  {s.toy.rarity}`
-		toyFill.Size = UDim2.fromScale(math.clamp(s.toy.left / s.toy.total, 0, 1), 1)
+		local info = Rarity.Info[s.toy.rarity]
+		local color = if info then Color3.fromRGB(info.trim[1], info.trim[2], info.trim[3]) else C.edge
+		toyName.Text = s.toy.name
+		toyBorder.Color = color
+		setRarity(s.toy.rarity, color)
+		setToy(s.toy.left / s.toy.total)
 	end
-	local message, target = objective(s)
-	hint.Text = message
-	hint.Visible = message ~= ""
-	-- redraw menus only when something they show has changed
-	local bought = false
-	for id in s.tools do
-		bought = bought or not (previous and previous.tools[id])
+	local can = Panels.affordable(s)
+	shopBadge(if can > 0 then tostring(can) else nil)
+	drawSlots()
+	drawTool()
+	hint.Text = (objective(s))
+	hint.Visible = hint.Text ~= ""
+end
+
+function Hud.setState(s: any): Vector3?
+	state = s
+	paint(s)
+	if s.playing then
+		closeMenu()
 	end
-	if not previous or bought or previous.coins ~= s.coins or previous.tier ~= s.tier then
-		redraw()
+	local now = shownBy(s)
+	if now ~= shown then
+		shown = now
+		if openPanel then
+			openPanel.draw(s)
+		end
 	end
+	local _, target = objective(s)
 	return target and s[target]
 end
 
+-- pop-ups ----------------------------------------------------------------------
+
 function Hud.toast(message: string, tone: string?)
-	local label = card({ Size = UDim2.fromOffset(420, 44), Parent = toasts })
-	text({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = message, TextSize = 17,
-		TextColor3 = if tone == "warn" then C.gold elseif tone == "good" then C.green else C.text, Parent = label })
+	local rim = if tone == "warn" then C.gold elseif tone == "good" then C.green else C.blue
+	local card = Ui.box({ Size = UDim2.fromOffset(if compact then 320 else 460, if compact then 36 else 52),
+		BackgroundColor3 = C.window, Parent = toasts }, if compact then 12 else 18)
+	Ui.border(card, 3, rim)
+	Theme.glow(card, rim, 14, 0.5)
+	Ui.text({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = message,
+		TextSize = if compact then 14 else 20, Parent = card })
 	task.delay(3, function()
-		label:Destroy()
+		card:Destroy()
 	end)
 end
 
@@ -248,60 +335,40 @@ function Hud.banner(message: string, color: Color3, seconds: number?)
 	banner.Text = message
 	banner.TextColor3 = color
 	banner.Visible = true
-	banner.TextTransparency = 0
 	banner.Position = UDim2.fromScale(0.5, 0.36)
 	TweenService:Create(banner, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.3) }):Play()
-	local token = os.clock()
-	banner:SetAttribute("Token", token)
+	bannerToken += 1
+	local token = bannerToken
 	task.delay(seconds or 1.6, function()
-		if banner:GetAttribute("Token") == token then
+		if bannerToken == token then
 			banner.Visible = false
 		end
 	end)
 end
 
--- the name of the tool in hand, with its recharge
-local function drawTool()
-	toolLabel.Visible = equipped ~= nil and not qte.Visible
-	if equipped then
-		local left = (coolUntil[equipped.id] or 0) - os.clock()
-		toolLabel.Text = if left > 0 then `{equipped.name}  •  {math.ceil(left)}s` else `{equipped.name}  •  ready`
-		toolLabel.TextColor3 = if left > 0 then C.muted else C.gold
-	end
-end
+-- QTE --------------------------------------------------------------------------
 
-function Hud.setTool(tool: any)
-	equipped = tool
+local function showBar()
+	qte.Visible = true
+	qteJudge.Text = ""
 	drawTool()
 end
-
-function Hud.setCooldown(id: string, seconds: number)
-	coolUntil[id] = os.clock() + seconds
-	drawTool()
-end
-
--- QTE ---------------------------------------------------------------------
-
-local beat: any = nil
-local onPress: (() -> ())? = nil
 
 function Hud.showAim(duration: number, press: () -> ())
 	beat = { aim = true, start = Workspace:GetServerTimeNow(), duration = duration }
 	onPress = press
-	qte.Visible = true
+	showBar()
 	qteBar.Visible = false
-	qteJudge.Text = ""
-	qteButton.Text = "DROP!  (Space)"
+	qteButton.label.Text = if compact then "DROP!" else "DROP!  (Space)"
 end
 
 function Hud.showBeat(data: any, press: () -> ())
 	beat = data
 	onPress = press
-	qte.Visible = true
+	showBar()
 	qteBar.Visible = true
-	qteJudge.Text = ""
 	qteTitle.Text = `{data.name}  ({data.index}/{data.count})`
-	qteButton.Text = "STOP!  (Space)"
+	qteButton.label.Text = if compact then "STOP!" else "STOP!  (Space)"
 	local center = (data.target - data.start) / data.duration
 	local function zone(frame: Frame, window: number)
 		local width = window * 2 / data.duration
@@ -347,99 +414,198 @@ function Hud.update()
 	end
 end
 
--- build -------------------------------------------------------------------
+-- build ------------------------------------------------------------------------
 
-function Hud.init(sender: (string, any?) -> ())
-	send = sender
-	gui = make("ScreenGui", {
-		Name = "FactoryHud",
-		ResetOnSpawn = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
-	})
-	scale = make("UIScale", { Parent = gui })
-	-- a full-screen root that stays full-screen after UIScale shrinks it on phones
-	local root = make("Frame", { Name = "Root", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = gui })
-	scale.Parent = root
-	local camera = Workspace.CurrentCamera
-	local function resize()
-		local size = camera.ViewportSize
-		local factor = math.clamp(math.min(size.X / 960, size.Y / 600), 0.55, 1.25)
-		scale.Scale = factor
-		root.Size = UDim2.fromScale(1 / factor, 1 / factor)
-	end
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
-	resize()
-
-	local wallet = card({ Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(280, 92), Parent = root })
-	coins = text({ Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 34), TextSize = 30,
-		TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Left, Text = "🪙 0", Parent = wallet })
-	bagText = text({ Position = UDim2.fromOffset(14, 42), Size = UDim2.new(1, -28, 0, 20), TextSize = 15,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = "Bag", Parent = wallet })
-	bagFill = bar(wallet, UDim2.fromOffset(14, 68), UDim2.new(1, -28, 0, 12), C.green)
-
-	button({ Position = UDim2.fromOffset(12, 112), Size = UDim2.fromOffset(130, 42), BackgroundColor3 = C.blue,
-		Text = "TOOLS", Parent = root }, function()
-		if state and not state.playing then
-			if openPanel == "tools" then
-				Hud.closePanel()
-			else
-				Hud.open("tools")
-			end
-		end
-	end)
-	toolLabel = text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -128),
-		Size = UDim2.fromOffset(420, 26), Text = "", TextSize = 18, TextStrokeTransparency = 0.2, Visible = false,
-		Parent = root })
-
-	toyCard = card({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12),
-		Size = UDim2.fromOffset(300, 58), Visible = false, Parent = root })
-	toyText = text({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 24), Text = "", Parent = toyCard })
-	toyFill = bar(toyCard, UDim2.fromOffset(14, 36), UDim2.new(1, -28, 0, 12), C.red)
-
-	hint = text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -92),
-		Size = UDim2.fromOffset(520, 32), Text = "", TextSize = 19, TextStrokeTransparency = 0.2, Parent = root })
-
-	toasts = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 82),
-		Size = UDim2.fromOffset(420, 200), BackgroundTransparency = 1, Parent = root }, {
-		make("UIListLayout", { Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center }),
-	})
-
-	panel = card({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromOffset(520, 450), Visible = false, ZIndex = 5, Parent = root })
-	panelTitle = text({ Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -80, 0, 36), TextSize = 28,
-		TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
-	button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(38, 38),
-		BackgroundColor3 = C.red, Text = "X", Parent = panel }, Hud.closePanel)
-	panelBody = make("ScrollingFrame", { Position = UDim2.fromOffset(12, 56), Size = UDim2.new(1, -18, 1, -68),
-		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = panel }, {
-		make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
-		make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }),
-	})
-
-	qte = card({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.fromOffset(480, 196), Visible = false, Parent = root })
-	qteTitle = text({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 28), TextSize = 24, Parent = qte })
-	qteBar = make("Frame", { Position = UDim2.fromOffset(24, 48), Size = UDim2.new(1, -48, 0, 40),
-		BackgroundColor3 = C.stroke, BorderSizePixel = 0, Parent = qte }, { Ui.round(8) })
-	qteGood = make("Frame", { BackgroundColor3 = C.green, BorderSizePixel = 0, Parent = qteBar })
-	qtePerfect = make("Frame", { BackgroundColor3 = C.gold, BorderSizePixel = 0, Parent = qteBar })
-	qteNeedle = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 6, 1, 14),
-		BackgroundColor3 = C.text, BorderSizePixel = 0, ZIndex = 2, Parent = qteBar }, { Ui.stroke(2) })
-	qteJudge = text({ Position = UDim2.fromOffset(12, 94), Size = UDim2.new(1, -24, 0, 30), TextSize = 26, Text = "", Parent = qte })
-	qteButton = button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12),
-		Size = UDim2.fromOffset(260, 54), BackgroundColor3 = C.red, TextSize = 24, Text = "STOP!", Parent = qte }, function() end)
+local function buildQte(parent: Instance)
+	qte = Ui.window({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -10 else -24),
+		Size = if compact then UDim2.fromOffset(360, 160) else UDim2.fromOffset(520, 214), Visible = false, Active = true,
+		ZIndex = 6, Parent = parent }, C.blue, 20)
+	qteTitle = Ui.text({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 26),
+		TextSize = if compact then 18 else 24, Text = "", Parent = qte })
+	qteBar = Ui.box({ Position = UDim2.fromOffset(24, if compact then 38 else 46), Size = UDim2.new(1, -48, 0, if compact then 30 else 42),
+		BackgroundColor3 = C.well, Parent = qte }, 8)
+	Ui.border(qteBar, 3)
+	qteGood = Ui.box({ BackgroundColor3 = C.green, Parent = qteBar })
+	qtePerfect = Ui.box({ BackgroundColor3 = C.gold, Parent = qteBar })
+	qteNeedle = Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 6, 1, 14), BackgroundColor3 = C.text,
+		ZIndex = 2, Parent = qteBar })
+	Ui.border(qteNeedle, 2)
+	qteJudge = Ui.text({ Position = UDim2.fromOffset(12, if compact then 72 else 94), Size = UDim2.new(1, -24, 0, 30),
+		FontFace = Theme.Fonts.hit, TextSize = if compact then 28 else 38, Text = "", Parent = qte })
+	Theme.outline(qteJudge)
+	qteButton = Ui.button({ parent = qte, face = "red", text = "STOP!",
+		size = if compact then UDim2.fromOffset(200, 48) else UDim2.fromOffset(300, 66), anchor = Vector2.new(0.5, 1),
+		position = UDim2.new(0.5, 0, 1, -12), textSize = if compact then 22 else 30 }, function() end)
 	-- InputBegan reacts on the press itself; Activated would wait for the release
-	qteButton.InputBegan:Connect(function(input)
+	qteButton.root.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
 		if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
 			Hud.press()
 		end
 	end)
+end
 
-	banner = text({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(760, 90), TextSize = 44,
-		TextStrokeTransparency = 0, Visible = false, Text = "", ZIndex = 8, Parent = root })
+local function build()
+	if layer then
+		layer:Destroy()
+	end
+	openPanel, menuRoot, menuCoins, slotOwned, shown = nil, nil, nil, "", ""
+	local reopenMenu = menuOpen
+	menuOpen = false
+	local page = Ui.clear({ Name = "Layer", Size = UDim2.fromScale(1, 1), Parent = root })
+	layer = page
+	hud = Ui.clear({ Name = "Hud", Size = UDim2.fromScale(1, 1), Parent = page })
+
+	local edge = if compact then 26 else 30
+	local wallet = Ui.clear({ Position = UDim2.fromOffset(edge, if compact then 54 else 72),
+		Size = UDim2.fromOffset(220, 60), Parent = hud })
+	local _
+	_, coins = Ui.coins(wallet, if compact then 18 else 30)
+
+	local size = if compact then 60 else 92
+	local gap = if compact then 20 else 28
+	local nav = Ui.clear({ Name = "Side", Position = UDim2.fromOffset(edge, if compact then 112 else 190),
+		Size = if compact then UDim2.fromOffset(size * 2 + gap, size * 2 + gap) else UDim2.fromOffset(size, size * 3 + gap * 2),
+		Parent = hud })
+	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
+		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
+	local _shop
+	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "deal", text = "SHOP", order = 1 },
+		function()
+			toggle("shop")
+		end)
+	Ui.sideButton({ parent = nav, face = "cyan", size = size, icon = "claw", text = "PRIZES", order = 2 }, function()
+		toggle("machine")
+	end)
+
+	local menuSize = if compact then 44 else 60
+	local menuButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(menuSize, menuSize),
+		anchor = Vector2.new(1, 0), position = UDim2.new(1, if compact then -24 else -36, 0, if compact then 16 else 72) },
+		Hud.openMenu)
+	menuButton.root.Name = "MenuButton"
+	local gear = Icons.new("gear", menuSize - 16, menuButton.body)
+	gear.Position = UDim2.fromOffset(8, 5)
+	gear.ZIndex = 3
+
+	-- toy being smashed
+	toyCard = Ui.box({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 12 else 22),
+		Size = if compact then UDim2.fromOffset(250, 54) else UDim2.fromOffset(380, 78), BackgroundColor3 = C.window,
+		Visible = false, Parent = hud }, 18)
+	toyBorder = Ui.border(toyCard, 3, C.edge)
+	toyName = Ui.text({ Position = UDim2.fromOffset(14, if compact then 6 else 10), Size = UDim2.new(1, -28, 0, if compact then 22 else 32),
+		TextSize = if compact then 17 else 25, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = compact,
+		Text = "", Parent = toyCard })
+	local plateHolder = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, if compact then 7 else 12),
+		Size = UDim2.fromOffset(140, 30), Parent = toyCard })
+	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = plateHolder })
+	setRarity = Ui.plate(plateHolder, if compact then 10 else 14)
+	local _bar
+	_bar, setToy = Ui.bar(toyCard, UDim2.fromOffset(14, if compact then 36 else 52),
+		UDim2.new(1, -28, 0, if compact then 10 else 16), "red")
+
+	-- bag and tools along the bottom
+	local bottom = Ui.clear({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -14 else -24),
+		Size = UDim2.fromOffset(0, if compact then 42 else 74), AutomaticSize = Enum.AutomaticSize.X, Parent = hud })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, if compact then 16 else 34), Parent = bottom })
+	local bag = Ui.clear({ Size = UDim2.fromOffset(if compact then 130 else 250, if compact then 42 else 52),
+		LayoutOrder = 1, Parent = bottom })
+	local art = if compact then 30 else 44
+	Icons.new("bag", art, bag).Position = UDim2.new(0, 0, 0.5, -art / 2)
+	bagText = Ui.text({ Position = UDim2.fromOffset(art + 8, 4), Size = UDim2.new(1, -art - 8, 0, 20),
+		TextSize = if compact then 11 else 17, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		Text = "", Parent = bag })
+	Theme.outline(bagText, nil, 0.14)
+	local _back
+	_back, setBag = Ui.bar(bag, UDim2.fromOffset(art + 10, if compact then 28 else 32),
+		UDim2.new(1, -art - 12, 0, if compact then 9 else 13), "cyan")
+	slots = Ui.clear({ Name = "Slots", Size = UDim2.fromOffset(0, if compact then 42 else 74),
+		AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = bottom })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, if compact then 10 else 18), Parent = slots })
+	table.clear(slotButtons)
+
+	toolLabel = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -62 else -106),
+		Size = UDim2.fromOffset(420, 24), TextSize = if compact then 14 else 19, Text = "", Visible = false, Parent = hud })
+	Theme.outline(toolLabel, nil, 0.14)
+	hint = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -86 else -136),
+		Size = UDim2.fromOffset(if compact then 440 else 640, 30), FontFace = Theme.Fonts.body,
+		TextSize = if compact then 14 else 20, Text = "", Parent = hud })
+	Theme.outline(hint, nil, 0.16)
+
+	buildQte(page)
+	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
+	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 72 else 112),
+		Size = UDim2.fromOffset(460, 220), ZIndex = 30, Parent = page })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = toasts })
+	banner = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3),
+		Size = UDim2.fromOffset(if compact then 600 else 820, if compact then 80 else 120), FontFace = Theme.Fonts.button,
+		TextSize = if compact then 32 else 52, Visible = false, Text = "", ZIndex = 25, Parent = page })
+	Theme.outline(banner, nil, 0.1)
+
+	if state then
+		paint(state)
+	end
+	if reopenMenu then
+		Hud.openMenu()
+	end
+end
+
+-- `useTool` puts a tool the player owns in their hand
+function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
+	send, equip = sender, useTool
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+	gui = Ui.make("ScreenGui", {
+		Name = "FactoryHud",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = playerGui,
+	})
+	-- a full-screen root that stays full-screen after UIScale resizes the layout
+	root = Ui.clear({ Name = "Root", Size = UDim2.fromScale(1, 1), Parent = gui })
+	local scale = Ui.make("UIScale", { Parent = root })
+	local camera = Workspace.CurrentCamera
+	local function resize()
+		local size = camera.ViewportSize
+		local small = size.Y < 500
+		local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
+		factor = math.clamp(factor, 0.5, 1.6)
+		scale.Scale = factor
+		root.Size = UDim2.fromScale(1 / factor, 1 / factor)
+		-- not in the middle of a claw game, where the bar must stay up
+		if small ~= compact and not beat then
+			compact = small
+			build()
+		end
+	end
+	compact = camera.ViewportSize.Y < 500
+	build()
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+	resize()
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or Hud.isPanelOpen() or not state or state.playing then
+			return
+		end
+		local number = table.find({ "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight" }, input.KeyCode.Name)
+		if not number then
+			return
+		end
+		local index = 0
+		for _, tool in Tools.List do
+			if tool.cost == 0 or state.tools[tool.id] then
+				index += 1
+				if index == number then
+					held = tool.id
+					equip(tool.id)
+				end
+			end
+		end
+	end)
+
+	Hud.openMenu()
 end
 
 return Hud
