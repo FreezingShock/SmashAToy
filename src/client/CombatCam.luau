@@ -13,6 +13,7 @@
 --   CombatCam.shot(id, shot, at)                         their shot is on its way
 --   CombatCam.hit(power)                                 a blow landed
 --   CombatCam.stop()                                     another scene is about to take the camera
+--   CombatCam.calm()                                     true during a combo: do not shake the view
 --   CombatCam.active()                                   true while the view is not the player's own
 --   CombatCam.steady(ray)                                a pointer ray as the player's own view has it
 local Players = game:GetService("Players")
@@ -34,12 +35,16 @@ local CombatCam = {}
 
 local HOME = 14 -- how quickly the camera goes back
 local HEAT = { 0.55 } -- how far it goes with the first strike; all the way after it
+local HOLD = 0.8 -- seconds a combo's view stays at least
 local WALK = 0.35 -- how far it still goes while the player walks
 local SNAP = 8 -- studs: further than this it does not travel, it is just there
 local SHORT, TURN = 1.6, 0.16 -- how far short of its place a snap lands, in studs and radians: the bounce
 local AGAIN = 0.1 -- seconds between snaps at least
 local ROOM = 2 -- studs kept clear of the toy
 local BODY = 1.2 -- and of everything else
+local LENS = 0.5 -- the least there ever is round the camera
+-- where else to try when there is less: how much of the way out, and how many studs higher
+local WAYS = { Vector2.new(0.85, 0), Vector2.new(0.7, 0), Vector2.new(1, 3), Vector2.new(0.5, 0), Vector2.new(0.7, 5), Vector2.new(1, 8) }
 local SELF = 4.5 -- and of the player, with a big weapon in their hands
 local LINGER = 0.15 -- seconds after the last strike before it turns back
 local CLOSE = 3 -- the player's own camera is this near their head in first person
@@ -54,7 +59,8 @@ local off, speed = table.create(8, 0), table.create(8, 0)
 
 type Playing = {
 	name: string, plan: CombatShot.Plan, began: number, delay: number, ends: number, side: number,
-	shot: any, at: ((any, number) -> Vector3)?, to: Vector3, angle: number, last: boolean, style: number,
+	shot: any, at: ((any, number) -> Vector3)?, to: Vector3,
+	seat: Vector3?, -- a combo's camera
 }
 
 local playing: Playing? = nil
@@ -67,11 +73,11 @@ local shown: CFrame? = nil -- what was put on screen; anything else there now is
 local body: Instance? = nil
 local yaw0, pitch0, zoom0 = 0, 0, 0 -- the player's view as the fight began, to follow their turning
 local side = 1
-local combo = -1 -- which combo the side was picked for
 local strikes = 0
 local box = Vector3.zero -- the middle of the toy, from the pad
 local clear, open, nextLook = 1, 1, 0 -- share of the way to the camera that is free of walls
 local looked, snapped = Vector3.zero, 0
+local cut = 0 -- when a combo last got a new view
 
 local function rootOf(): BasePart?
 	local player = Players.LocalPlayer
@@ -89,7 +95,7 @@ local function turnOf(view: CFrame): (number, number)
 end
 
 local function reset()
-	on, playing, waiting, shown, strikes, combo = false, nil, nil, nil, 0, -1
+	on, playing, waiting, shown, strikes = false, nil, nil, nil, 0
 	for i = 1, 8 do
 		off[i], speed[i] = 0, 0
 	end
@@ -161,49 +167,6 @@ local function take(new: Playing)
 	end
 end
 
-function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: number?, pace: number?)
-	if not enter() then
-		return
-	end
-	local now, data = os.clock(), AttackPose.get(info.id)
-	local lasts = info.interval * (pace or 1)
-	strikes += 1
-	if not data.combo or not strike then
-		-- the shot itself follows in a moment
-		take({ name = "ready", plan = CombatShot.Plans.ready, began = now, delay = data.hit, ends = now + data.hit + 0.5, side = side,
-			to = target - pad, angle = 0, last = false, style = 1 })
-		return
-	end
-	local n = strike // data.combo.length
-	if n ~= combo then
-		combo = n
-		side = -side
-	end
-	local at = (from or (rootOf() :: BasePart).Position) - pad
-	take({ name = "swing", plan = CombatShot.Plans.swing, began = now, delay = data.hit, ends = now + lasts * 1.15 + LINGER, side = side,
-		to = target - pad, angle = math.atan2(at.X, at.Z), last = Combo.strike(data, strike).last, style = n % CombatShot.Styles + 1 })
-end
-
-function CombatCam.shot(id: string, shot: any, at: ((any, number) -> Vector3)?)
-	local plan = CombatShot.Plans[id]
-	if not plan or not enter() then
-		return
-	end
-	side = -side
-	take({ name = id, plan = plan, began = os.clock(), delay = shot.delay, ends = os.clock() + shot.delay + plan.stay, side = side,
-		shot = shot, at = at, to = shot.to - pad, angle = 0, last = false, style = 1 })
-end
-
--- a blow punches the view in, a blast throws it back
-function CombatCam.hit(info: any)
-	if not on then
-		return
-	end
-	local power = math.min(info.shake, 2) * Settings.get("shake") * Settings.get("cinema")
-	speed[FOV] += (if info.blast then 90 else -70) * power
-	speed[FAR] += (if info.blast then 24 else -18) * power
-end
-
 local function sceneOf(play: Playing, now: number): CombatShot.Scene
 	local root = rootOf() :: BasePart
 	local stand = root.Position - pad
@@ -213,18 +176,82 @@ local function sceneOf(play: Playing, now: number): CombatShot.Scene
 	return {
 		t = t, delay = play.delay, side = play.side, stand = stand, me = (Attack.from(root.Parent :: Model) or root.Position) - pad,
 		from = if play.shot then play.shot.from - pad else stand, to = to, half = half, at = at,
-		last = play.last, angle = play.angle, style = play.style,
+		seat = play.seat or Vector3.zero,
 	}
+end
+
+function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: number?, pace: number?)
+	if not enter() then
+		return
+	end
+	local now, data = os.clock(), AttackPose.get(info.id)
+	local lasts = info.interval * (pace or 1)
+	if not data.combo or not strike then
+		-- the shot itself follows in a moment
+		strikes += 1
+		take({ name = "ready", plan = CombatShot.Plans.ready, began = now, delay = data.hit, ends = now + data.hit + 0.5, side = side,
+			to = target - pad })
+		return
+	end
+	local ends = now + lasts * 1.15 + LINGER
+	local at = (from or (rootOf() :: BasePart).Position) - pad
+	-- the body, right against the toy, now and at its next stop
+	local a, per = math.atan2(at.X, at.Z), data.combo.per
+	local later = a + math.rad(Combo.place(data.combo, strike + per - strike % data.combo.length % per) - Combo.place(data.combo, strike))
+	local function beside(angle: number): Vector3
+		return Vector3.new(math.sin(angle), 0, math.cos(angle)) * CombatShot.clear(angle, box, half, 2.5) + Vector3.new(0, at.Y, 0)
+	end
+	local here = beside(a)
+	-- Cutting with every blow makes people sick, so a seat is kept for as long as it shows the player,
+	-- and the first is wherever the player has the camera already.
+	local old = playing and playing.name == "swing" and playing
+	local seat: Vector3? = old and old.seat
+	local eye = seat or (shown or Workspace.CurrentCamera.CFrame).Position - pad
+	local held = if old then now - cut else 0
+	if not old then
+		cut = now
+	end
+	seat = eye
+	if not CombatShot.sees(eye, here) and (not old or held > HOLD) then
+		seat, cut = CombatShot.seat(here, beside(later), eye), now
+	end
+	take({ name = "swing", plan = CombatShot.Plans.swing, began = now, delay = data.hit, ends = ends, side = side,
+		to = target - pad, seat = seat })
+end
+
+function CombatCam.shot(id: string, shot: any, at: ((any, number) -> Vector3)?)
+	local plan = CombatShot.Plans[id]
+	if not plan or not enter() then
+		return
+	end
+	if not playing or plan.rank > 2 then
+		side = -side -- one that fires fast stays on its side
+	end
+	take({ name = id, plan = plan, began = os.clock(), delay = shot.delay, ends = os.clock() + shot.delay + plan.stay, side = side,
+		shot = shot, at = at, to = shot.to - pad })
+end
+
+-- true while a combo is on: a jolt with every blow is what makes people sick, so nothing shakes the view
+function CombatCam.calm(): boolean
+	return on and playing ~= nil and playing.name == "swing"
+end
+
+-- a blow punches the view in, a blast throws it back
+function CombatCam.hit(info: any)
+	if not on or CombatCam.calm() then
+		return
+	end
+	local power = math.min(info.shake, 2) * Settings.get("shake") * Settings.get("cinema")
+	speed[FOV] += (if info.blast then 90 else -70) * power
+	speed[FAR] += (if info.blast then 24 else -18) * power
 end
 
 local function solid(part: BasePart): boolean
 	return part.Transparency < 0.5
 end
 
--- How much of the way from what is looked at to the camera it can go: not through a wall, and not
--- ending inside anything. The toy itself is kept clear of by CombatShot.clear.
-local function lookRound(look: Vector3, eye: Vector3): number
-	local way = eye - look
+-- the players and the toy, which are kept clear of in their own way
+local function ignored(): { Instance }
 	local skip: { Instance } = {}
 	for _, someone in Players:GetPlayers() do
 		if someone.Character then
@@ -235,6 +262,26 @@ local function lookRound(look: Vector3, eye: Vector3): number
 	if toy then
 		table.insert(skip, toy)
 	end
+	return skip
+end
+
+local function inside(spot: Vector3, reach: number, skip: { Instance }): boolean
+	local around = OverlapParams.new()
+	around.FilterType = Enum.RaycastFilterType.Exclude
+	around.FilterDescendantsInstances = skip
+	for _, part in Workspace:GetPartBoundsInRadius(spot, reach, around) do
+		if solid(part) then
+			return true
+		end
+	end
+	return false
+end
+
+-- How much of the way from what is looked at to the camera it can go: not through a wall, and not
+-- ending inside anything. The toy itself is kept clear of by CombatShot.clear.
+local function lookRound(look: Vector3, eye: Vector3): number
+	local way = eye - look
+	local skip = ignored()
 	local long, share = way.Magnitude, 1
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -253,18 +300,8 @@ local function lookRound(look: Vector3, eye: Vector3): number
 		table.insert(passed, part)
 	end
 	-- something small, or something it started in, may still be round the camera
-	local around = OverlapParams.new()
-	around.FilterType = Enum.RaycastFilterType.Exclude
-	around.FilterDescendantsInstances = skip
 	for _ = 1, 8 do
-		local free = true
-		for _, part in Workspace:GetPartBoundsInRadius(look + way * share, BODY, around) do
-			if solid(part) then
-				free = false
-				break
-			end
-		end
-		if free or share <= 0.1 then
+		if share <= 0.1 or not inside(look + way * share, BODY, skip) then
 			break
 		end
 		share = math.max(0.1, share - BODY * 1.5 / long)
@@ -333,7 +370,7 @@ local function after(dt: number)
 		local want = CombatShot.fit(CombatShot.Views[play.name](sceneOf(play, now)))
 		rate = play.plan.rate
 		local much = if play.plan.rank > 1 then 1 else HEAT[strikes] or 1
-		if play.last then
+		if play.name == "swing" then
 			much = 1
 		end
 		if walking and play.plan.rank == 1 then
@@ -350,12 +387,13 @@ local function after(dt: number)
 		goal[ANGLE] = off[ANGLE] + wrap(to - off[ANGLE]) -- the nearest way round from where it is now
 		goal[HEIGHT], goal[FAR] = (height - eye.Y) * share, (back - far) * share
 		goal[X], goal[Y], goal[Z] = (want.look.X - look.X) * share, (want.look.Y - look.Y) * share, (want.look.Z - look.Z) * share
-		goal[FOV], goal[ROLL] = (want.fov - ownFov) * share, want.roll * share
+		goal[FOV], goal[ROLL] = (if play.name == "swing" then 0 else want.fov - ownFov) * share, want.roll * share
 	else
 		off[ANGLE] = wrap(off[ANGLE])
-		strikes, combo = 0, -1
+		strikes = 0
 	end
 
+	local calm = CombatCam.calm()
 	-- too far to travel: be there at once, a little short of it, and let the spring bounce in
 	local a0, a1, r0, r1 = angle + off[ANGLE], angle + goal[ANGLE], far + off[FAR], far + goal[FAR]
 	local leap = Vector3.new(math.sin(a1) * r1 - math.sin(a0) * r0, goal[HEIGHT] - off[HEIGHT], math.cos(a1) * r1 - math.cos(a0) * r0)
@@ -363,12 +401,13 @@ local function after(dt: number)
 		snapped, nextLook = now, 0
 		for i = 1, 8 do
 			local short = if i == ANGLE then TURN elseif i == ROLL then 0 elseif i == FOV then 5 else SHORT
+			short *= if calm then 0.3 else 1
 			off[i], speed[i] = goal[i] + math.clamp(off[i] - goal[i], -short, short), 0
 		end
 	end
-	local moving = 0
+	local moving, bounce = 0, if calm then 0.95 else nil
 	for i = 1, 8 do
-		off[i], speed[i] = CombatShot.spring(off[i], speed[i], goal[i], rate, dt)
+		off[i], speed[i] = CombatShot.spring(off[i], speed[i], goal[i], rate, dt, bounce)
 		local studs = if i == ANGLE or i == ROLL then 20 else 1
 		moving = math.max(moving, (math.abs(off[i]) + math.abs(speed[i]) * 0.1) * studs)
 	end
@@ -404,15 +443,31 @@ local function after(dt: number)
 	local free = place(1)
 	if now >= nextLook or (free - looked).Magnitude > MOVED then
 		nextLook, looked = now + LOOK, free
-		local toy = React.toy()
-		if toy then
-			measure(toy :: Model)
-		end
 		open = lookRound(pad + focus, pad + free)
 	end
 	-- in at once, or it would be seen passing through; out again gently
 	clear = if open < clear then open else clear + (open - clear) * (1 - math.exp(-8 * dt))
 	local at = place(1 - (1 - clear) * ours)
+	-- keeping off the toy and the player can push it into something else: look at the very spot
+	local skip = ignored()
+	if inside(pad + at, LENS, skip) then
+		if not play then
+			reset() -- nearly home, and Roblox keeps the player's own view out of things
+			return
+		end
+		local found = false
+		for _, change in WAYS do
+			local other = place(clear * change.X) + Vector3.yAxis * change.Y
+			if not inside(pad + other, LENS, skip) then
+				at, found = other, true
+				break
+			end
+		end
+		if not found then
+			shown = own
+			return
+		end
+	end
 	if (at - focus).Magnitude < 0.5 then
 		shown = own
 		return

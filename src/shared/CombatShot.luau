@@ -29,9 +29,7 @@ export type Scene = {
 	to: Vector3, -- what is being hit
 	half: Vector3, -- half the toy's size
 	at: Vector3, -- the flying thing right now
-	last: boolean, -- a combo's finisher
-	angle: number, -- where a combo's strike comes from, round the pad
-	style: number, -- which look this combo has, from 1
+	seat: Vector3, -- where the camera sits for a combo
 }
 
 -- rank: a more important shot is not interrupted before it lands. lock: seconds after landing that
@@ -39,7 +37,7 @@ export type Scene = {
 -- rate: how quickly the camera follows.
 export type Plan = { rank: number, lock: number, stay: number, rate: number }
 CombatShot.Plans = {
-	swing = { rank = 1, lock = 0, stay = 0, rate = 14 },
+	swing = { rank = 1, lock = 0, stay = 0, rate = 7 },
 	ready = { rank = 1, lock = 0, stay = 0, rate = 13 },
 	blaster = { rank = 2, lock = 0, stay = 0.6, rate = 14 },
 	disc = { rank = 2, lock = 0.1, stay = 0.6, rate = 14 },
@@ -52,7 +50,6 @@ CombatShot.Plans = {
 	nuke = { rank = 5, lock = 0.9, stay = 1.7, rate = 13 },
 } :: { [string]: Plan }
 
-CombatShot.Styles = 4
 CombatShot.Lowest, CombatShot.Highest = 2.2, 19 -- heights that stay over the floor and under the ceiling
 CombatShot.Furthest = 30 -- studs from the middle of the pad: inside the smallest room
 
@@ -88,23 +85,11 @@ end
 
 local Views: { [string]: (Scene) -> View } = {}
 
--- the looks of a combo: round to the side by, height over what is hit, studs back, field of view
-local STYLES = {
-	{ 0.66, 4.5, 12, 68 }, -- over the shoulder
-	{ 1.05, 1.5, 13, 65 }, -- side on and low
-	{ 0.5, 8, 13, 70 }, -- from above
-	{ 0.85, 2.8, 10.5, 72 }, -- close and wide
-}
-
--- one place for each stop of the combo, so the blow and who strikes it are both in view
+-- The camera keeps its seat (CombatShot.seat) while the blows land, and turns its head a little after
+-- the player, who stays near the middle of the screen: the still thing the eye can rest on.
 function Views.swing(s: Scene): View
-	local style = STYLES[(s.style - 1) % #STYLES + 1]
-	local look = s.to:Lerp(s.me, 0.4)
-	if s.last then
-		-- the finisher comes down from above: seen from low at the side
-		return view(s.angle + s.side * 0.95, 2.8, back(s, 14), look + Vector3.new(0, 0.6, 0), 64, s.side * 0.04)
-	end
-	return view(s.angle + s.side * style[1], s.to.Y * 0.8 + style[2], back(s, style[3]), look, style[4])
+	local look = s.me:Lerp(s.to, 0.25)
+	return view(round(s.seat), s.seat.Y, out(s.seat), look, 70)
 end
 
 -- over the shoulder while a shot is drawn
@@ -205,11 +190,35 @@ function CombatShot.clear(angle: number, box: Vector3, half: Vector3, room: numb
 	return math.max(0, math.min(wayX, wayZ))
 end
 
+local ASIDE = 0.95 -- radians round from straight behind the player
+local OFF = 15 -- studs from the player, always the same, so they stay the same size
+
+-- whether a camera at `eye` sees a player who hits the toy from `body`: it is on their side of it
+function CombatShot.sees(eye: Vector3, body: Vector3): boolean
+	local way, face = (eye - body) * Vector3.new(1, 0, 1), body * Vector3.new(1, 0, 1)
+	return way.Magnitude > 0.1 and way.Unit:Dot(face.Unit) > 0.25
+end
+
+-- Where to watch a combo from: beside the player who hits from `body`, on the side that will still
+-- see them at `next`, or else the side nearer to where the camera is now. The height never changes.
+function CombatShot.seat(body: Vector3, next: Vector3, eye: Vector3): Vector3
+	local best, most = Vector3.zero, -math.huge
+	for _, side in { -1, 1 } do
+		local a = round(body) + side * ASIDE
+		local at = Vector3.new(body.X + math.sin(a) * OFF, body.Y + 4.5, body.Z + math.cos(a) * OFF)
+		local good = (if CombatShot.sees(at, next) then 100 else 0) - ((at - eye) * Vector3.new(1, 0, 1)).Magnitude
+		if good > most then
+			best, most = at, good
+		end
+	end
+	return best
+end
+
 CombatShot.Bounce = 0.5 -- 1 would settle without going past; lower bounces more
 
 -- one step of an elastic spring, exact at any frame rate: the new value and speed
-function CombatShot.spring(value: number, speed: number, goal: number, rate: number, dt: number): (number, number)
-	local off, z = value - goal, CombatShot.Bounce
+function CombatShot.spring(value: number, speed: number, goal: number, rate: number, dt: number, bounce: number?): (number, number)
+	local off, z = value - goal, bounce or CombatShot.Bounce
 	local beat = rate * math.sqrt(1 - z * z)
 	local fade, c, s = math.exp(-z * rate * dt), math.cos(beat * dt), math.sin(beat * dt)
 	local b = (speed + z * rate * off) / beat

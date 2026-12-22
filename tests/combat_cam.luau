@@ -19,7 +19,7 @@ for name, view in Shot.Views do
 			local from, to, delay = V.new(3, 3, 17), V.new(0.5, half.Y, half.Z), 1
 			for t = 0, delay + plan.stay, 1 / 60 do
 				local seen = Shot.fit(view({ t = t, delay = delay, side = side, me = V.new(2, 4, half.Z + 3), stand = from, from = from, to = to,
-					half = half, at = from:Lerp(to, math.min(t, 1)), last = false, angle = 0.3, style = 2 }))
+					half = half, at = from:Lerp(to, math.min(t, 1)), seat = V.new(6, 7, half.Z + 12) }))
 				local eye = V.new(math.sin(seen.angle) * seen.far, seen.height, math.cos(seen.angle) * seen.far)
 				check(eye == eye and seen.look == seen.look and seen.fov > 40 and seen.fov < 95, `{name} is a real view at {t}`)
 				check((eye - seen.look).Magnitude > 3, `{name} is not inside what it looks at, {t}`)
@@ -219,6 +219,26 @@ local moved = lens.CFrame.LookVector
 Mock.step(2, 1 / 60)
 check(not Cam.active() and lens.CFrame.LookVector:Dot(moved) > 0.98, "a view set by another script is kept")
 
+-- a held combo cuts at a pace the eye can follow
+stand()
+local cuts, longest, before, calm = 0, 0, nil, true
+hammer.Activated:Fire()
+for _ = 1, 360 do
+	Mock.step(1 / 60, 1 / 60)
+	local now = lens.CFrame.Position
+	if before and (now - before).Magnitude > 6 then
+		cuts += 1
+		longest = math.max(longest, (now - before).Magnitude)
+	end
+	before = now
+	calm = calm and Cam.calm() and math.abs(lens.FieldOfView - 70) < 1e-3 and math.abs(lens.CFrame.RightVector.Y) < 1e-3
+end
+check(calm, "a combo never zooms or tilts the view")
+hammer.Deactivated:Fire()
+Mock.step(3, 1 / 60)
+check(cuts >= 2 and cuts <= 8, `a held combo cuts about once a second, {cuts} in 6 seconds`)
+check(longest < 55, `no cut is longer than 55 studs, {longest}`)
+
 -- a wall in the way brings it closer
 stand()
 wall = function(from, along)
@@ -238,12 +258,15 @@ rawget(Mock.workspace, "_props").GetPartBoundsInRadius = function(_, at, radius)
 	looks += 1
 	return if (at - block).Magnitude < 3 + radius then { { Transparency = 0 } } else {}
 end
-for _ = 1, 150 do
+for frame = 1, 150 do
 	Mock.step(1 / 60, 1 / 60)
+	if frame == 1 then
+		continue -- it was standing there when the model appeared
+	end
 	within += if Cam.active() and (lens.CFrame.Position - block).Magnitude < 3 then 1 else 0
 end
 hammer.Deactivated:Fire()
-check(looks > 5 and within <= 6, `it stays out of a model in its way, {within} frames inside`)
+check(looks > 5 and within == 0, `it stays out of a model in its way, {within} frames inside`)
 rawget(Mock.workspace, "_props").GetPartBoundsInRadius = function()
 	return {}
 end
