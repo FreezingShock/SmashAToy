@@ -1,0 +1,10 @@
+*.rbxl.lock
+*.rbxlx.lock
+roblox.yml
+__pycache__/
+.claude/settings.local.json
+.DS_Store
+sourcemap.json
+*.rbxl
+*.rbxlx
+build/

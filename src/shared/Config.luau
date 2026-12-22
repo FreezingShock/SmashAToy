@@ -1,0 +1,43 @@
+-- Feel and performance numbers. Money, health and QTE windows live in Economy.luau.
+local Config = {}
+
+Config.Plots = 6
+Config.PlotSize = 70
+Config.PlotSpacing = 76
+
+Config.VoxelSize = 0.7 -- studs per voxel of a toy on the smash pad
+Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
+
+Config.Debris = {
+	MaxPerPlayer = 60, -- loose pieces; past this, new voxels are folded into existing pieces
+	MaxPerSwing = 10, -- pieces one swing may create
+	CollectRadius = 6,
+	PickupDelay = 0.6, -- seconds a new piece flies before it can be collected
+	SettleSpeed = 1.5,
+	SettleTime = 0.8,
+}
+
+Config.Smash = {
+	Reach = 18, -- studs from the character to the pad
+}
+
+Config.Qte = {
+	Lead = 0.9, -- seconds from a beat starting to the needle reaching a centred target
+	Intro = 1.0, -- pause before the first beat
+	Latency = 0.6, -- how late a press message may arrive
+	ClawRange = 4.5, -- studs either side of centre
+	ClawPeriod = 3.2, -- seconds for one full sweep
+}
+
+-- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
+Config.StoreStages = { 3, 7, 12, 18 }
+
+Config.Rarity = {
+	Common = { tier = 1, color = Color3.fromRGB(190, 196, 204) },
+	Uncommon = { tier = 2, color = Color3.fromRGB(96, 200, 120) },
+	Rare = { tier = 3, color = Color3.fromRGB(80, 150, 255) },
+	Epic = { tier = 4, color = Color3.fromRGB(180, 100, 240) },
+	Legendary = { tier = 4, color = Color3.fromRGB(255, 180, 40) },
+}
+
+return Config
