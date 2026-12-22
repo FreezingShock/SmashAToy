@@ -22,7 +22,7 @@ fs.writeFileSync(page_, `<meta charset=utf8><style>${faces}</style><body></body>
 const browser = await chromium.launch();
 const names = Object.keys(screens).filter((n) => !only || only.split(',').includes(n));
 await Promise.all(names.map(async (name) => {
-  const phone = name.endsWith('-phone'), [width, height] = phone ? [844, 390] : [1280, 720];
+  const [width, height] = name.endsWith('-phone') ? [844, 390] : name.endsWith('-tablet') ? [1024, 768] : [1280, 720];
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +dpr });
   page.on('pageerror', (e) => console.error(name, e.message)); page.on('console', (m) => console.log(name, m.text()));
   await page.goto(pathToFileURL(page_).href);

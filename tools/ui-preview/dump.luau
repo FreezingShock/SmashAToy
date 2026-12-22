@@ -117,11 +117,36 @@ shoot("odds", function(root, compact)
 	end
 	return { draw = function() end }
 end)
-for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades", "workers" } do
-	shoot("shop-" .. section, function(root, compact)
-		return screen("Shop").panel(root, compact, actions, section)
-	end)
+-- the shop as it is now, then as if it were open: "live" for anyone, "mine" for a member who owns a few things.
+-- A number at the end is how many windows further down the page it is.
+local Store, StoreIds = load("Store"), load("StoreIds")
+local function shop(name: string, sections: { [string]: number })
+	for section, pages in sections do
+		for page = 0, pages do
+			shoot(`{name}-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
+				local panel = screen("Shop").panel(root, compact, actions, section)
+				panel.draw(state)
+				for _, d in root:GetDescendants() do
+					if d.Name == "Page" or d.Name == "Cards" then
+						d.CanvasPosition = require("@lune/roblox").Vector2.new(0, page * (if compact then 260 else 480))
+					end
+				end
+				return { draw = function() end }
+			end)
+		end
+	end
 end
+shop("shop", { deals = 0, passes = 0, bundles = 0, boosts = 0, coins = 0, tools = 1, upgrades = 0, workers = 0 })
+Store.Open = true
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members } do
+	for id in group do
+		group[id] = 1
+	end
+end
+shop("live", { deals = 2, passes = 2, bundles = 2, boosts = 1, coins = 1 })
+state.store.member, state.store.passes, state.store.purchases = true, { vip = true, titan_arms = true }, { first_warmup = 1, coins_1 = 1 }
+shop("mine", { deals = 1, passes = 0, boosts = 0, coins = 0 })
+Store.Open = false
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)
 end)
@@ -131,9 +156,16 @@ end)
 shoot("items", function(root, compact)
 	return screen("Inventory").new(root, compact, actions)
 end)
+shoot("bags", function(root, compact)
+	screen("Inventory").show("bags")
+	return screen("Inventory").new(root, compact, actions)
+end)
+shoot("parts", function(root, compact)
+	screen("Inventory").show("parts")
+	return screen("Inventory").new(root, compact, actions)
+end)
 shoot("menu", function(root, compact)
-	local _, coins, view = screen("Menu").build(root, compact, nothing)
-	coins.Text = "4,250"
+	local _, view = screen("Menu").build(root, compact, nothing)
 	if view then
 		view.fade.BackgroundTransparency = 1
 		view.stop(5, 6, "SMASH PAD")
@@ -160,8 +192,14 @@ do
 	Hud.closePanel()
 	Mock.step(4)
 	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
+	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
+	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
+	Hud.banner("MINT!  You won Cauldron Cat  (x3.5)", require("@lune/roblox").Color3.fromRGB(255, 217, 46), 2)
+	Mock.step(0.8)
+	screens.banner = write.gui(gui:FindFirstChild("Root"))
+	Mock.step(4)
 	-- the camera is a phone from here on
 	local camera = Mock.workspace.CurrentCamera
 	camera.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)
@@ -170,6 +208,28 @@ do
 	Hud.setTool(Tools.List[9])
 	Mock.step(0.8)
 	screens["hud-phone"] = write.gui(gui:FindFirstChild("Root"))
+	-- the health bar with everything on it: a trait, the smash meter and low health
+	local Vector2 = require("@lune/roblox").Vector2
+	local busy = table.clone(state)
+	busy.toy = table.clone(state.toy)
+	busy.toy.trait, busy.toy.size, busy.toy.left, busy.toy.power = "golden", "huge", 180, 1250
+	Hud.setState(busy)
+	Hud.meter(0.62)
+	Mock.step(1)
+	screens["hud-busy-phone"] = write.gui(gui:FindFirstChild("Root"))
+	for _, view in { { "hud-busy", 1280, 720, false }, { "hud-tablet", 1024, 768, true } } do
+		rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = view[4]
+		-- the HUD is rebuilt going between phone and not, so go through a phone each time
+		camera.ViewportSize = Vector2.new(844, 390)
+		Hud.resize()
+		camera.ViewportSize = Vector2.new(view[2], view[3])
+		Hud.resize()
+		Hud.setState(busy)
+		Hud.setTool(Tools.List[1])
+		Hud.meter(0.62)
+		Mock.step(4)
+		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
+	end
 end
 assert(Theme)
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))

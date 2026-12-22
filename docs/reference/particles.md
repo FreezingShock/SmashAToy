@@ -22,8 +22,8 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 - A new effect is a new entry in `Effects.luau`, built from the layers at its top. Do not create a `ParticleEmitter` elsewhere.
 - The Particles and Reduce flashing settings are applied inside. Callers do not check them.
 - `Fx.burst` is the "chips" effect.
-- Trait auras (`Aura.luau`) still make their own emitter; move them here once the branches touching them are merged.
+- Trait auras (`src/shared/Aura.luau`) and dust motes (`Atmosphere.luau`) still make their own emitters.
 
 ## Pictures
 
-`art/particles/build.py` draws `art/particles/png/`. Upload them and put the ids in `src/shared/ParticleIds.luau`. Until then each sprite shows a built-in Roblox sparkle or smoke, and screen effects use plain shapes.
+`art/particles/build.py` draws `art/particles/png/`. The ids are in `src/shared/ParticleIds.luau`. A sprite with an empty id shows a built-in Roblox sparkle or smoke, and a plain shape on screen.

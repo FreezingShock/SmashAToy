@@ -53,7 +53,7 @@
     {"id": "statue", "label": "Rare toy statue", "kind": "statue", "x": 194, "z": 0, "w": 8, "d": 8, "h": 11, "yaw": 0}
   ],
   "beltLoop": { "x0": -184, "x1": 184, "z0": -30, "z1": 30, "width": 8, "speed": 10 },
-  "smashBay": { "x": 10, "z": -4, "size": 36, "padSize": 16.6, "padTop": 1.2, "fenceW": 27, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
+  "smashBay": { "x": 10, "z": -4, "size": 36, "padSize": 28, "padTop": 1.2, "fenceW": 32, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
   "stations": [
     { "x": 36, "z": -26, "yaw": 270 },
     { "x": 36, "z": -10, "yaw": 270 },

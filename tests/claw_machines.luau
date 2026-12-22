@@ -5,6 +5,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local ClawPlayer = require("./claw_player")
 local Mock = require("./mock")
+local saves = require("./saves")
 
 local passed = 0
 local function check(condition: any, message: string)
@@ -184,7 +185,7 @@ rootPart.Name = "HumanoidRootPart"
 Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 local humanoid = Mock.Instance.new("Humanoid", character)
 player.Character = character
-Mock.saved.player_9 = { version = Rules.VERSION, coins = 20, starter = true, tier = 1, won = {}, upgrades = {} }
+saves.put(9, { Data = { version = Rules.VERSION, coins = 20, starter = true, tier = 1, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
 Mock.run(client)
@@ -229,7 +230,7 @@ end
 local function rejoin(change)
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	change(Mock.saved.player_9)
+	saves.edit(9, change)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	toServer:FireServer("ready")
@@ -315,7 +316,6 @@ do
 	end
 	check(not Pace.light(), "and it recovers")
 	Settings.set("particles", 0.4)
-	Mock.saved.player_9.coins = 1e6
 	rejoin(function(save)
 		save.tier, save.clawStage, save.coins, save.pad = 3, 2, 1e6, nil
 	end)
@@ -333,7 +333,7 @@ prompt.Triggered:Fire(player)
 Mock.step(0.4)
 players.PlayerRemoving:Fire(player)
 Mock.step(10)
-check(Mock.saved.player_9.tier == 4 and Mock.saved.player_9.clawStage == 1, "an upgrade paid for is kept")
+check(saves.record(9).Data.tier == 4 and saves.record(9).Data.clawStage == 1, "an upgrade paid for is kept")
 check(look() == "claw_common_1" and prompt.Enabled, "and the room is ready for the next player")
 
 print(`OK: {passed} claw machine checks passed`)
