@@ -59,6 +59,40 @@ do
 	local shell = Shell.build(boxes, 0.2, { bars = 200, planes = 20 }, true)
 	check(shell and #shell.bars <= 200, "a busy model gets a coarser outline, not a heavier one")
 	check(Shell.build({}, 1, LIMITS) == nil, "nothing gives nothing")
+
+	-- a stand: floor, back wall, roof, and a counter with things on it
+	local stand = {
+		{ cframe = CF.new(0, 5, -4), size = V.new(12, 10, 1) }, { cframe = CF.new(0, 10, 0), size = V.new(12, 1, 9) },
+		{ cframe = CF.new(0, 1.5, 3), size = V.new(12, 3, 2) },
+		{ cframe = CF.new(-5.5, 5, 3), size = V.new(1, 10, 1) }, { cframe = CF.new(5.5, 5, 3), size = V.new(1, 10, 1) },
+	}
+	for i = -2, 2 do
+		table.insert(stand, { cframe = CF.new(i * 2, 4, 3), size = V.new(1, 2, 1) })
+	end
+	local busy, whole = Shell.build(stand, 1, LIMITS, true), Shell.build(stand, 1, LIMITS, true, nil, true)
+	local function seen(shell: any): number
+		local n = 0
+		for _, bar in shell.bars do
+			n += if Shell.lit(bar, V.new(6, 12, 30)) then 1 else 0
+		end
+		return n
+	end
+	local plain = Shell.build({ { cframe = CF.new(0, 5.25, 0), size = V.new(12, 10.5, 9) } }, 1, LIMITS)
+	check(seen(whole) < seen(plain) * 1.8 and seen(whole) < seen(busy), `a stand asked for whole is close to one plain block, {seen(whole)} bars on show for {seen(plain)}`)
+end
+
+-- a rarity's gradient
+do
+	local Looks, Rarity = get(Arcade.shared, "GlowLooks"), get(Arcade.shared, "Rarity")
+	for _, name in Rarity.Order do
+		local colors = Looks.rarity(name)
+		check(colors == Looks.rarity(name), "it is the same table every time")
+		local function bright(c: any): number
+			return c.R + c.G + c.B
+		end
+		check(bright(colors[1]) < bright(colors[3]) * 0.6 and bright(colors[3]) < bright(colors[4]), `{name} runs from dark to light`)
+	end
+	check(Looks.rarity("Nope") == nil and Looks.rarity(nil) == nil, "and no rarity has none")
 end
 
 -- on the screen ---------------------------------------------------------------------

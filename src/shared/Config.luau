@@ -27,6 +27,8 @@ Config.Debris = {
 
 	Outlines = 64, -- pieces that wear a voxel outline, the nearest ones; every piece has a glowing slab
 	PhoneOutlines = 16,
+	FlyOutlines = 40, -- the same for pieces in the air, which move every frame
+	PhoneFlyOutlines = 12,
 	Labels = 44, -- price tags at once, for the nearest pieces
 	PhoneLabels = 20,
 	LabelRange = 46, -- studs from the camera

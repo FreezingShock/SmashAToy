@@ -62,7 +62,7 @@ local function snap(n: number): number
 end
 
 -- one try with a given cell; nil when it needs more planes than `most`
-local function try(boxes: { Box }, reaches: { Vector3 }, cell: number, most: number, hollow: boolean, breathe: () -> ()): Shell?
+local function try(boxes: { Box }, reaches: { Vector3 }, cell: number, most: number, hollow: boolean, whole: boolean, breathe: () -> ()): Shell?
 	local fx, fy, fz = {}, {}, {}
 	for i, box in boxes do
 		local at, r = box.cframe.Position, reaches[i]
@@ -137,7 +137,11 @@ local function try(boxes: { Box }, reaches: { Vector3 }, cell: number, most: num
 		end
 	end
 
-	if hollow then
+	if hollow or whole then
+		-- `whole` asks for less: closed in on two of the three axes is enough, and what hangs over a cell
+		-- closes it from above and below. Shelves, awnings and gaps between things melt into one shape.
+		local inside, beside = if whole then 1 else 2, if whole then 0 else 1
+		local enough = if whole then 2 else 5
 		-- a cell with something beyond it on five of its six sides is inside the thing: the toys behind
 		-- a machine's glass, or the chute they drop down, get no outline of their own
 		local walled = buffer.create(buffer.len(full))
@@ -156,16 +160,19 @@ local function try(boxes: { Box }, reaches: { Vector3 }, cell: number, most: num
 					end
 					-- between the first and the last filled cell, both ends are walls; past them, one is
 					if a < way.n then
+						if whole and way.jump == dy then
+							a = 0
+						end
 						for i = 1, way.n - 2 do
 							local c = first + i * way.jump
-							buffer.writeu8(walled, c, buffer.readu8(walled, c) + if i > a and i < b then 2 else 1)
+							buffer.writeu8(walled, c, buffer.readu8(walled, c) + if i > a and i < b then inside else beside)
 						end
 					end
 				end
 			end
 		end
 		for c = 0, buffer.len(full) - 1 do
-			if buffer.readu8(walled, c) >= 5 then
+			if buffer.readu8(walled, c) >= enough then
 				buffer.writeu8(full, c, 1)
 			end
 		end
@@ -235,9 +242,10 @@ local function try(boxes: { Box }, reaches: { Vector3 }, cell: number, most: num
 end
 
 -- `cell` is the finest step in studs; it grows until the outline fits in `bars` bars and `planes`
--- planes a side. `hollow` fills what is walled in. `breathe` is called all through the work, so a caller
+-- planes a side. `hollow` fills what is walled in; `whole` goes further and melts a busy stand into one
+-- simple shape. `breathe` is called all through the work, so a caller
 -- in a coroutine can stop there and carry on next frame. nil when there is nothing to outline.
-function VoxelShell.build(boxes: { Box }, cell: number, limits: { bars: number, planes: number }, hollow: boolean?, breathe: (() -> ())?): Shell?
+function VoxelShell.build(boxes: { Box }, cell: number, limits: { bars: number, planes: number }, hollow: boolean?, breathe: (() -> ())?, whole: boolean?): Shell?
 	if #boxes == 0 then
 		return nil
 	end
@@ -246,7 +254,7 @@ function VoxelShell.build(boxes: { Box }, cell: number, limits: { bars: number, 
 		reaches[i] = reach(box)
 	end
 	for _ = 1, 12 do
-		local shell = try(boxes, reaches, cell, limits.planes, hollow == true, breathe or function() end)
+		local shell = try(boxes, reaches, cell, limits.planes, hollow == true, whole == true, breathe or function() end)
 		if shell and #shell.bars <= limits.bars then
 			return shell
 		end

@@ -101,7 +101,7 @@ local function findWay(to: Goal, from: Vector3)
 end
 
 -- What to light up at the goal: the claw machine, the toy, the counter with Penny, Rusty, or the way
--- into the Arcade. Loose parts are colored as a pile instead.
+-- into the Arcade. Loose parts glow stronger as a pile instead.
 local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 	if to.kind == "grab" then
 		return nil
@@ -136,7 +136,7 @@ local function light(to: Goal?): Vector3?
 	local pile = if to and to.kind == "grab" then look else nil
 	if pile ~= piled then
 		piled = pile
-		Highlighter.pile(pile and pile.colors)
+		Highlighter.pile(pile)
 	end
 	local model, frame, size
 	if to then
@@ -146,7 +146,7 @@ local function light(to: Goal?): Vector3?
 		Highlighter.set("goal", nil)
 		return nil
 	end
-	Highlighter.set("goal", { model = model, frame = frame, size = size, colors = look.colors, priority = Highlighter.Priority.goal })
+	Highlighter.set("goal", { model = model, frame = frame, size = size, colors = Highlighter.rarity(model) or look.colors, priority = Highlighter.Priority.goal })
 	local top = Highlighter.top("goal")
 	if to and to.target == "door" then
 		return nil -- the arrow stays in the doorway, clear of the sign with the player's name

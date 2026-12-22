@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -319,7 +320,7 @@ local function stepGuides(g: any)
 	if index ~= g.over then
 		g.over = index
 		Highlighter.set("claw", if index and shown[index]
-			then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6 }
+			then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6, strength = 0.3 }
 			else nil)
 		if index then
 			Fx.play("claw_over")
@@ -847,7 +848,7 @@ local function open(data: any, machine: Model)
 	}
 	game_ = g
 	g.ring, g.ringStroke = reticle()
-	g.glow = { g.color, Theme.Colors.text, g.color:Lerp(Theme.Colors.text, 0.45) } -- the toy under the claw
+	g.glow = GlowLooks.dim(g.color) -- the toy under the claw, in its rarity
 	hide(hidden, true)
 	setFrozen(true)
 	ProximityPromptService.Enabled = false

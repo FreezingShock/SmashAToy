@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local PartAnim = require(Shared:WaitForChild("Models"):WaitForChild("PartAnim"))
 local VoxelShell = require(Shared:WaitForChild("VoxelShell"))
 
@@ -47,6 +48,7 @@ type Light = {
 	pause: number, -- seconds between looks at whether it moved; short while it does
 	made: number, -- when the outline was last worked out
 	cost: number, -- the seconds that took
+	small: boolean,
 	cell: number, -- how fine it came out, so the next try starts there
 	links: { RBXScriptConnection },
 }
@@ -59,6 +61,8 @@ local SWEEP, LEAVE = 0.32, 0.18 -- seconds to light up and go out
 local BIGGEST = 34 -- studs; a whole shop or room is not a thing to outline
 local MOST_PARTS = 900
 local MOVED = 0.04
+local SMALL = 5 -- studs; under this a glow is most of what you see, and bloom would drown the thing itself
+local THIN = 1.15 -- in a model marked "WholeGlow", parts thinner than this both ways do not count
 local GAP = 0.07 -- at least this between two measures of one thing, however fast it breaks
 
 local lights: { [any]: Light } = {}
@@ -71,6 +75,13 @@ local function visible(part: BasePart): boolean
 	return part.Transparency < 0.95 and part.LocalTransparencyModifier < 0.95
 end
 
+-- a rope, a coin or a carpet: it would only put a bump on the shape
+local function flimsy(part: BasePart): boolean
+	local s = part.Size
+	local least, most = math.min(s.X, s.Y, s.Z), math.max(s.X, s.Y, s.Z)
+	return least < 0.2 or s.X + s.Y + s.Z - least - most < THIN
+end
+
 local function collect(light: Light)
 	light.stale = false
 	table.clear(light.parts)
@@ -81,7 +92,9 @@ local function collect(light: Light)
 	if model:IsA("BasePart") then
 		table.insert(light.parts, model)
 	end
-	for _, d in model:GetDescendants() do
+	-- one simple shape for a stand full of odds and ends; whoever works there is a model inside it
+	local whole = model:GetAttribute("WholeGlow")
+	for _, d in if whole then model:GetChildren() else model:GetDescendants() do
 		-- a turning crown or a waving tentacle would have the whole machine measured again all day
 		if d:IsA("BasePart") and not d:HasTag(PartAnim.Tag) then
 			table.insert(light.parts, d)
@@ -131,6 +144,7 @@ local function measure(light: Light, now: number, breathe: () -> ())
 	light.made = now
 	local spec = light.spec
 	local boxes: { VoxelShell.Box } = {}
+	local whole = spec.model ~= nil and spec.model:GetAttribute("WholeGlow") == true
 	-- the old outline is held to the old part until the new one is ready
 	local ref, rel, seats = light.ref, light.rel, {}
 	if spec.model then
@@ -149,7 +163,7 @@ local function measure(light: Light, now: number, breathe: () -> ())
 		local back = (home * rel):Inverse()
 		for i, part in light.parts do
 			seats[i] = home:ToObjectSpace(part.CFrame)
-			if visible(part) then
+			if visible(part) and not (whole and flimsy(part)) then
 				table.insert(boxes, { cframe = back * part.CFrame, size = part.Size })
 			end
 		end
@@ -166,16 +180,18 @@ local function measure(light: Light, now: number, breathe: () -> ())
 		return drop(light)
 	end
 	local phone = GlowBars.phone()
-	local shell = VoxelShell.build(boxes, math.max(math.clamp(longest / (if phone then 11 else 16), 0.12, 1.6), light.cell), {
+	local small = longest < SMALL
+	local shell = VoxelShell.build(boxes, math.max(math.clamp(longest / (if whole or small then 9 elseif phone then 11 else 16), 0.12, 2.4), light.cell), {
 		bars = if phone then 260 else 620,
 		planes = if phone then 20 else 30,
-	}, #boxes > 24, breathe)
+	}, #boxes > 24, breathe, whole)
 	drop(light)
 	if light.gone then
 		return
 	end
 	light.ref, light.rel, light.seats = ref, rel, seats
 	light.cage = shell and GlowBars.cage(shell)
+	light.small = small
 	light.cell = if shell then shell.cell else 0
 end
 
@@ -264,7 +280,7 @@ function Highlighter.set(key: any, spec: Spec?)
 	end
 	local new: Light = {
 		spec = spec, gone = false, shown = 0, cage = nil, ref = nil, rel = CFrame.identity, parts = {}, seats = {},
-		stale = true, checkAt = 0, pause = SLOW, made = -math.huge, cost = 0, cell = 0, links = {},
+		stale = true, checkAt = 0, pause = SLOW, made = -math.huge, cost = 0, small = false, cell = 0, links = {},
 	}
 	if spec.model then
 		local function stale(d: Instance)
@@ -278,9 +294,18 @@ function Highlighter.set(key: any, spec: Spec?)
 	lights[key] = new
 end
 
--- for the goal trail: loose parts in these colors, nil for their own. A full bag stays red and Cores gold.
-function Highlighter.pile(colors: { Color3 }?)
-	PileGlow.colors(colors)
+-- Loose parts are the goal: they glow stronger until this is called with nil. Their colors stay their rarity's.
+function Highlighter.pile(wanted: any)
+	PileGlow.want(wanted ~= nil and wanted ~= false)
+end
+
+-- the dark to light gradient of a thing's own rarity, or nil if it has none: a claw machine, a toy
+function Highlighter.rarity(model: Instance?): { Color3 }?
+	if not model then
+		return nil
+	end
+	local name = model:GetAttribute("Rarity") or model.Parent and model.Parent:GetAttribute("Rarity")
+	return GlowLooks.rarity(name)
 end
 
 local function frameOf(light: Light): CFrame?
@@ -361,7 +386,7 @@ function Highlighter.update(dt: number)
 		local cage = light.cage
 		if cage and frame then
 			if light.shown > 0 then
-				GlowBars.draw(cage, frame, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo)
+				GlowBars.draw(cage, frame, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not light.small, nil, light.small)
 			elseif cage.frame then
 				GlowBars.clear(cage)
 			end
@@ -380,7 +405,7 @@ function Highlighter.update(dt: number)
 			drop(light)
 			table.remove(leaving, i)
 		else
-			GlowBars.draw(cage :: any, frame :: CFrame, eye, light.shown, light.spec.strength or 1, light.spec.colors, light.spec.speed or 0.35, now, recolor, halo)
+			GlowBars.draw(cage :: any, frame :: CFrame, eye, light.shown, light.spec.strength or 1, light.spec.colors, light.spec.speed or 0.35, now, recolor, halo and not light.small, nil, light.small)
 		end
 	end
 	GlowBars.flush()
