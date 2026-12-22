@@ -6,20 +6,24 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptStyles"))
 local Anim = require(script.Parent.PromptAnim)
 local Icons = require(script.Parent.Icons)
+local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local UiAnim = require(script.Parent.Anim)
 local C = Theme.Colors
 
 local Prompts = {}
 
 local MAX_BEACONS = 4 -- the nearest ones only, so a wall of machines stays readable
 local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
-local CARD_W, CARD_H = 270, 80
+local CARD_W, CARD_H = 270, 86
+local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 local SPARKS = 10
 
 type View = {
@@ -33,11 +37,12 @@ type View = {
 	action: TextLabel,
 	face: Frame,
 	faceGradient: UIGradient,
+	lip: Frame,
 	rim: UIStroke,
 	iconTile: Frame,
 	icon: GuiObject?,
 	iconName: string,
-	key: TextLabel,
+	key: KeyCap.KeyCap,
 	holdFill: Frame,
 	beacon: Frame,
 	beaconScale: UIScale,
@@ -57,7 +62,6 @@ local hidden: { [string]: boolean } = {} -- reasons other screens gave for no pr
 local shown: { [ProximityPrompt]: string } = {} -- in reach, with the input type
 local unlockedTier = 7
 local container: Instance
-local reducedMotion = false
 local calm: () -> boolean = function()
 	return false
 end
@@ -128,7 +132,7 @@ local function build(prompt: ProximityPrompt): View
 		Name = "Prompt",
 		Adornee = prompt.Parent,
 		Size = UDim2.fromOffset(440, 260),
-		StudsOffsetWorldSpace = Vector3.new(0, style.lift, 0),
+		StudsOffsetWorldSpace = Vector3.new(0, style.beaconLift, 0),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
 		Active = true,
@@ -198,8 +202,19 @@ local function build(prompt: ProximityPrompt): View
 	})
 	Theme.outline(title, nil, 0.11)
 
+	-- the action button stands on a lip, so it can sink when its key does
+	local lip = Ui.box({
+		Name = "Lip",
+		Position = UDim2.fromOffset(52, 42 + BUTTON_TRAVEL),
+		Size = UDim2.fromOffset(152, 30),
+		BackgroundColor3 = C.edge,
+		ZIndex = 3,
+		Parent = card,
+	}, 10)
+	Ui.border(lip, 3)
 	local face = Ui.box({
-		Position = UDim2.fromOffset(52, 40),
+		Name = "Face",
+		Position = UDim2.fromOffset(52, 42),
 		Size = UDim2.fromOffset(152, 30),
 		BackgroundColor3 = C.text,
 		ZIndex = 3,
@@ -209,7 +224,7 @@ local function build(prompt: ProximityPrompt): View
 	local faceGradient = Theme.gradient(face, { C.text, C.text })
 	local action = Ui.text({
 		Name = "Action",
-		Position = UDim2.fromOffset(52, 42),
+		Position = UDim2.fromOffset(52, 44),
 		Size = UDim2.fromOffset(152, 30),
 		FontFace = Theme.Fonts.button,
 		TextSize = 21,
@@ -219,28 +234,31 @@ local function build(prompt: ProximityPrompt): View
 	})
 	Theme.outline(action, nil, 0.12)
 
-	local cap = Ui.box({
-		Position = UDim2.fromOffset(216, 34),
-		Size = UDim2.fromOffset(42, 40),
-		BackgroundColor3 = C.neon,
-		ZIndex = 3,
-		Parent = card,
-	}, 10)
-	Ui.border(cap, 4)
-	local key = Ui.text({
-		Name = "Key",
-		Size = UDim2.fromScale(1, 1),
-		FontFace = Theme.Fonts.hint,
-		TextSize = 16,
-		TextColor3 = C.ink,
-		TextWrapped = false,
-		ZIndex = 5,
-		Parent = cap,
+	local function sink(down: boolean)
+		local travel = if down then BUTTON_TRAVEL else 0
+		for label, y in { [face] = 42, [action] = 44 } do
+			local goal = { Position = UDim2.fromOffset(52, y + travel) }
+			if UiAnim.reduced() then
+				(label :: GuiObject).Position = goal.Position
+			else
+				local style = if down then Enum.EasingStyle.Quad else Enum.EasingStyle.Back
+				UiAnim.tween(label, if down then UiAnim.Time.press else UiAnim.Time.release, goal, style)
+			end
+		end
+	end
+	local key = KeyCap.new({
+		parent = card,
+		text = "E",
+		size = 48,
+		position = UDim2.fromOffset(236, 58),
+		anchor = Vector2.new(0.5, 0.5),
+		zIndex = 4,
+		onDown = sink,
 	})
 
 	local holdFill = Ui.box({
 		Name = "Hold",
-		Position = UDim2.new(0, 52, 1, -7),
+		Position = UDim2.new(0, 52, 1, -6),
 		Size = UDim2.fromOffset(0, 4),
 		BackgroundColor3 = C.neon,
 		ZIndex = 6,
@@ -289,6 +307,7 @@ local function build(prompt: ProximityPrompt): View
 		action = action,
 		face = face,
 		faceGradient = faceGradient,
+		lip = lip,
 		rim = rim,
 		iconTile = iconTile,
 		icon = newIcon(iconName, 62, iconTile),
@@ -312,11 +331,13 @@ local function build(prompt: ProximityPrompt): View
 	end
 	hit.InputBegan:Connect(function(input)
 		if pointer(input) and shown[prompt] and prompt.ClickablePrompt then
+			key.press("pointer")
 			prompt:InputHoldBegin()
 		end
 	end)
 	hit.InputEnded:Connect(function(input)
 		if pointer(input) then
+			key.release("pointer")
 			prompt:InputHoldEnd()
 		end
 	end)
@@ -366,11 +387,12 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		end
 		local faces = Theme.Faces[faceName]
 		view.faceGradient.Color = ColorSequence.new(faces[2], faces[1])
+		view.lip.BackgroundColor3 = faces[3]
 		view.title.Text = prompt.ObjectText
 		view.action.Text = actionText
 		local key = keyName(prompt, shown[prompt] or "Keyboard")
-		view.key.Text = key
-		view.key.TextSize = if #key > 1 then 10 else 16
+		local input = shown[prompt] or "Keyboard"
+		view.key.set(key, if input == "Gamepad" then "pad" elseif input == "Touch" then "touch" else "key", faces[3])
 
 		local target
 		if wantOpen then
@@ -381,6 +403,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		else
 			target = Anim.exit(style.enter, view.open)
 		end
+		local reducedMotion = UiAnim.reduced()
 		if reducedMotion then
 			target = { x = 0, y = 0, rot = 0, scale = view.open }
 		end
@@ -404,7 +427,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 			burst = sincePunch / 0.4
 		end
 		for _, spark in view.sparks do
-			spark.part.Visible = burst < 1 and not reducedMotion and not calm()
+			spark.part.Visible = burst < 1 and not UiAnim.reduced() and not calm()
 			spark.part.Position = UDim2.new(0.5, spark.dx * (60 + 110 * burst), 0.5, spark.dy * (20 + 70 * burst))
 			spark.part.Size = UDim2.fromOffset(12 * (1 - burst), 12 * (1 - burst))
 			spark.part.Rotation = burst * 180
@@ -413,8 +436,13 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		local held = if view.holding and prompt.HoldDuration > 0
 			then math.clamp((os.clock() - view.holding) / prompt.HoldDuration, 0, 1)
 			else 0
-		view.holdFill.Size = UDim2.fromOffset(204 * held, 4)
+		view.holdFill.Size = UDim2.fromOffset(152 * held, 4)
 	end
+
+	-- the beacon can sit lower than the card, clear of what the object shows off
+	local raised = math.min(1, view.open * 2.5)
+	local height = style.beaconLift + (style.lift - style.beaconLift) * raised
+	view.gui.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
 
 	-- the beacon shrinks into the card as it opens
 	local beacon = view.near * (1 - math.min(1, view.open * 2.5))
@@ -491,9 +519,6 @@ end
 function Prompts.init(triggered: (() -> ())?)
 	onTrigger = triggered
 	container = Players.LocalPlayer:WaitForChild("PlayerGui")
-	pcall(function()
-		reducedMotion = game:GetService("GuiService").ReducedMotionEnabled
-	end)
 
 	-- the settings screen's "calm" switch turns the confetti off
 	local settings = script.Parent:FindFirstChild("Settings")
@@ -520,6 +545,27 @@ function Prompts.init(triggered: (() -> ())?)
 		add(prompt)
 	end
 
+	-- the cap goes down with the real key. Not the "processed" flag: the prompt itself may claim it.
+	UserInputService.InputBegan:Connect(function(input)
+		if UserInputService:GetFocusedTextBox() then
+			return
+		end
+		for prompt in shown do
+			local view = views[prompt]
+			if view and (input.KeyCode == prompt.KeyboardKeyCode or input.KeyCode == prompt.GamepadKeyCode) then
+				view.key.press("key")
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		-- every card, so one that left while the key was held is let go too
+		for prompt, view in views do
+			if input.KeyCode == prompt.KeyboardKeyCode or input.KeyCode == prompt.GamepadKeyCode then
+				view.key.release("key")
+			end
+		end
+	end)
+
 	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
 		-- another player's room offers you nothing
 		local whose = ownership(prompt)
@@ -543,18 +589,22 @@ function Prompts.init(triggered: (() -> ())?)
 		local view = views[prompt]
 		if view then
 			view.holding = nil
+			view.key.release("hold")
+			view.key.release("pointer")
 		end
 	end)
 	ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt)
 		local view = views[prompt]
 		if view then
 			view.holding = os.clock()
+			view.key.press("hold")
 		end
 	end)
 	ProximityPromptService.PromptButtonHoldEnded:Connect(function(prompt)
 		local view = views[prompt]
 		if view then
 			view.holding = nil
+			view.key.release("hold")
 		end
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
@@ -562,6 +612,7 @@ function Prompts.init(triggered: (() -> ())?)
 		if view then
 			view.punch = view.age
 			view.holding = nil
+			view.key.tap()
 			if onTrigger then
 				onTrigger()
 			end
