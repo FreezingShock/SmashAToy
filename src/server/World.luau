@@ -203,6 +203,7 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 	sign.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local rgb = { math.round(accent.R * 255), math.round(accent.G * 255), math.round(accent.B * 255) }
 	ModelLoader.dress(sign, UpgradeBoard.parts(rgb), frame)
+	sign:SetAttribute("Origin", frame) -- client/ClawIdle moves nothing on a model without it
 	local point = block(sign, frame, "ShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 1.6), DARK, { Transparency = 1, CanCollide = false })
 	return Build.prompt(point, "Shop", "Browse", "Upgrades", "upgrades")
 end

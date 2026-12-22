@@ -174,6 +174,8 @@ for _, model in Mock.workspace.Factories:GetChildren() do
 end
 local claw = ClawPlayer.new(player, plot)
 local machine, sign = plot:FindFirstChild("ClawMachine"), plot:FindFirstChild("ClawSign")
+local shopSign = plot:FindFirstChild("Upgrades"):FindFirstChild("UpgradesSign")
+check(shopSign and shopSign:GetAttribute("Origin"), "the UPGRADES sign has the origin its arrows move from")
 local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
 local prompt
 for _, d in sign:GetDescendants() do
