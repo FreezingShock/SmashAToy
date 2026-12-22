@@ -102,7 +102,9 @@ end
 
 function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	local kit = Panels.kit
-	local window, header = kit.frame(parent, compact, C.blue, "ITEMS")
+	-- the window wears its dock button's color, like every other window
+	local accent = Theme.Faces.orange[1]
+	local window, header = kit.frame(parent, compact, accent, "ITEMS")
 	local coins = kit.closeAndCoins(header, compact, actions.close)
 	local last: any = nil
 	local draw: (any) -> ()
@@ -302,7 +304,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 
 	-- the bag being worn: fill, sale value and the next bigger one. Built once, filled in on every redraw
 	local function newSummary(): (any) -> ()
-		local plate, rim = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.card, Parent = column }, C.blue)
+		local plate, rim = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.card, Parent = column }, accent)
 		local function line(y: number, height: number, size: number, color: Color3, value: string, font: Font?): TextLabel
 			return label({ Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, height), Text = value,
 				Parent = plate }, size, color, font)
@@ -365,7 +367,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			local bag = Bags.List[state.bag]
 			local share = math.clamp(state.bagVoxels / state.capacity, 0, 1)
 			local full = state.bagVoxels >= state.capacity
-			rim(if full then C.red elseif share >= 0.8 then C.gold else C.blue)
+			rim(if full then C.red elseif share >= 0.8 then C.gold else accent)
 			if drawnBag ~= state.bag then
 				drawnBag = state.bag
 				picture:ClearAllChildren()
