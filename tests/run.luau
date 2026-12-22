@@ -144,6 +144,10 @@ do
 end
 
 -- end to end ------------------------------------------------------------------
+-- prices are checked on plain toys here; tests/traits.luau covers traits and sizes
+Mock.require(shared:FindFirstChild("Traits")).roll = function()
+	return nil, nil
+end
 Mock.run(server)
 local players = Mock.game:GetService("Players")
 local player = Mock.Instance.new("Player")
@@ -260,6 +264,7 @@ local function play(tier: number, skill: boolean)
 	find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw").Triggered:Fire(player)
 	Mock.step(0.3)
 	check(last.openMachine, "machine menu opens")
+	check(string.find(texts(), "1 in 3,000", 1, true), "trait odds are on show where you play")
 	buttonNamed("PLAY").Activated:Fire()
 	Mock.step(0.6)
 	check(last.aim, "aim phase starts")

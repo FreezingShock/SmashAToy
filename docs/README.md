@@ -36,6 +36,7 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 | [models](reference/models.md) | Model catalog and swap-in |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
+| [traits](reference/traits.md) | Random toy traits and sizes |
 | [ui](reference/ui.md) | Fonts, colors, Roblox text limits |
 
 ## Memory and history

@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
 local Icons = require(script.Parent.Icons)
 local Menu = require(script.Parent.Menu)
@@ -44,6 +45,7 @@ local shopBadge: (string?) -> ()
 local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
+local variantHolder: Frame, setVariant: (string, Color3) -> Frame
 local slots: Frame
 local slotButtons: { [string]: { border: UIStroke, cool: TextLabel } } = {}
 local slotOwned = ""
@@ -289,6 +291,13 @@ local function paint(s: any)
 		toyName.Text = s.toy.name
 		toyBorder.Color = color
 		setRarity(s.toy.rarity, color)
+		local special = Traits.color(s.toy.trait, s.toy.size)
+		variantHolder.Visible = special ~= nil
+		if special then
+			local worth = Traits.value(s.toy.trait, s.toy.size)
+			local bonus = if worth ~= 1 then `  x{math.round(worth * 100) / 100}` else ""
+			setVariant(Traits.prefix(s.toy.trait, s.toy.size) .. bonus, Color3.fromRGB(special[1], special[2], special[3]))
+		end
 		setToy(s.toy.left / s.toy.total)
 	end
 	local can = Panels.affordable(s)
@@ -502,6 +511,12 @@ local function build()
 		Size = UDim2.fromOffset(140, 30), Parent = toyCard })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = plateHolder })
 	setRarity = Ui.plate(plateHolder, if compact then 10 else 14)
+	-- trait and size, hanging off the bottom edge of the card
+	variantHolder = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.new(1, 0, 0, if compact then 20 else 26), Visible = false, ZIndex = 3, Parent = toyCard })
+	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center, Parent = variantHolder })
+	setVariant = Ui.plate(variantHolder, if compact then 10 else 14)
 	local _bar
 	_bar, setToy = Ui.bar(toyCard, UDim2.fromOffset(14, if compact then 36 else 52),
 		UDim2.new(1, -28, 0, if compact then 10 else 16), "red")

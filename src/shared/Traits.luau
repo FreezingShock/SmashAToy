@@ -1,0 +1,290 @@
+--!strict
+-- Random extras a won toy can roll: at most one trait (Galaxy, Golden...) and one size (Tiny, Huge...).
+-- Pure: no Instances, so the tests and the preview renderer can call it. Odds and values are in Economy.luau.
+--
+-- Roblox has no custom shaders, so a look is a recipe that works on any toy:
+--   ramp      gradient map: how light a voxel was picks its new color, dark first
+--   wave      colors that sweep across the toy, shaded by how light the voxel was
+--   keep      share of the toy's own color left in (0 to 1)
+--   material  Enum.Material name for the body; `dark` is used for the darkest colors
+--   spark     { color, share }: this share of the smallest parts becomes neon
+--   aura      what floats around the toy; `cycle` colors are animated on the client
+local Economy = require(script.Parent.Economy)
+
+local Traits = {}
+
+export type RGB = { number }
+export type Aura = {
+	cycle: { RGB },
+	speed: number, -- color cycles per second
+	fill: number, -- transparency of the overlay, 1 = outline only
+	texture: string?, -- built-in particle image, nil = sparkles
+	rise: number, -- studs per second the particles drift up
+	rate: number, -- particles per second
+	size: number,
+}
+export type Look = {
+	ramp: { RGB }?,
+	wave: { RGB }?,
+	keep: number?,
+	material: string,
+	dark: string?,
+	reflect: number?,
+	spark: { color: RGB, share: number }?,
+	core: RGB,
+	aura: Aura,
+}
+export type Trait = { id: string, name: string, color: RGB, look: Look, oneIn: number, value: number }
+export type Size = {
+	id: string,
+	name: string,
+	color: RGB,
+	scale: number, -- on the smash pad
+	shelf: number, -- in the claw machine and on shelves, where there is less room
+	oneIn: number,
+	value: number,
+	health: number,
+}
+
+local FIRE = "rbxasset://textures/particles/fire_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+
+-- most common first
+local TRAITS: { any } = {
+	{ id = "poisonous", name = "Poisonous", color = { 140, 255, 60 }, look = {
+		ramp = { { 34, 12, 58 }, { 92, 34, 140 }, { 96, 190, 40 }, { 196, 255, 92 } }, keep = 0.12,
+		material = "SmoothPlastic", reflect = 0.08, spark = { color = { 150, 255, 40 }, share = 0.25 }, core = { 150, 255, 40 },
+		aura = { cycle = { { 140, 255, 60 }, { 150, 60, 220 } }, speed = 0.4, fill = 0.9, texture = SMOKE, rise = 2, rate = 7, size = 1.2 } } },
+	{ id = "zombified", name = "Zombified", color = { 134, 176, 96 }, look = {
+		ramp = { { 30, 34, 26 }, { 78, 92, 58 }, { 124, 152, 92 }, { 190, 204, 150 } }, keep = 0.22,
+		material = "Slate", spark = { color = { 255, 60, 50 }, share = 0.12 }, core = { 255, 60, 50 },
+		aura = { cycle = { { 90, 130, 60 }, { 40, 60, 30 } }, speed = 0.25, fill = 0.94, texture = SMOKE, rise = 1, rate = 5, size = 1.5 } } },
+	{ id = "frozen", name = "Frozen", color = { 150, 228, 255 }, look = {
+		ramp = { { 30, 72, 140 }, { 84, 160, 226 }, { 160, 222, 255 }, { 240, 252, 255 } }, keep = 0.1,
+		material = "Ice", reflect = 0.12, core = { 150, 240, 255 },
+		aura = { cycle = { { 170, 232, 255 }, { 255, 255, 255 } }, speed = 0.3, fill = 0.92, rise = -2, rate = 8, size = 0.4 } } },
+	{ id = "candied", name = "Candied", color = { 255, 140, 200 }, look = {
+		wave = { { 255, 120, 190 }, { 255, 244, 250 }, { 130, 226, 255 }, { 255, 244, 250 } }, keep = 0.12,
+		material = "SmoothPlastic", reflect = 0.1, core = { 255, 120, 190 },
+		aura = { cycle = { { 255, 140, 200 }, { 140, 226, 255 } }, speed = 0.4, fill = 0.95, rise = 1, rate = 6, size = 0.5 } } },
+	{ id = "fiery", name = "Fiery", color = { 255, 122, 30 }, look = {
+		ramp = { { 34, 12, 12 }, { 132, 20, 10 }, { 236, 70, 12 }, { 255, 176, 40 } }, keep = 0.05,
+		material = "CrackedLava", dark = "Basalt", spark = { color = { 255, 190, 40 }, share = 0.35 }, core = { 255, 150, 30 },
+		aura = { cycle = { { 255, 90, 20 }, { 255, 200, 60 } }, speed = 1.4, fill = 0.9, texture = FIRE, rise = 5, rate = 12, size = 1.3 } } },
+	{ id = "electric", name = "Electric", color = { 255, 240, 70 }, look = {
+		ramp = { { 14, 22, 60 }, { 24, 70, 190 }, { 40, 170, 255 }, { 255, 244, 90 } }, keep = 0.05,
+		material = "Metal", reflect = 0.1, spark = { color = { 255, 250, 120 }, share = 0.35 }, core = { 255, 250, 120 },
+		aura = { cycle = { { 255, 240, 70 }, { 60, 190, 255 } }, speed = 3, fill = 0.93, rise = 0, rate = 12, size = 0.6 } } },
+	{ id = "shadow", name = "Shadow", color = { 150, 90, 255 }, look = {
+		ramp = { { 6, 4, 12 }, { 20, 14, 36 }, { 44, 30, 76 }, { 128, 84, 226 } }, keep = 0,
+		material = "Slate", spark = { color = { 170, 80, 255 }, share = 0.3 }, core = { 170, 80, 255 },
+		aura = { cycle = { { 90, 30, 190 }, { 20, 8, 44 } }, speed = 0.35, fill = 0.85, texture = SMOKE, rise = 2, rate = 9, size = 1.8 } } },
+	{ id = "golden", name = "Golden", color = { 255, 205, 50 }, look = {
+		ramp = { { 92, 48, 6 }, { 196, 126, 14 }, { 255, 196, 40 }, { 255, 240, 150 } }, keep = 0,
+		material = "Metal", reflect = 0.3, core = { 255, 220, 80 },
+		aura = { cycle = { { 255, 200, 40 }, { 255, 246, 170 } }, speed = 0.5, fill = 0.93, rise = 1, rate = 8, size = 0.5 } } },
+	{ id = "emerald", name = "Emerald", color = { 40, 230, 120 }, look = {
+		ramp = { { 2, 44, 28 }, { 6, 122, 68 }, { 24, 204, 108 }, { 170, 255, 206 } }, keep = 0,
+		material = "Glass", reflect = 0.28, spark = { color = { 120, 255, 180 }, share = 0.12 }, core = { 90, 255, 160 },
+		aura = { cycle = { { 40, 230, 120 }, { 180, 255, 214 } }, speed = 0.5, fill = 0.9, rise = 1, rate = 9, size = 0.5 } } },
+	{ id = "diamond", name = "Diamond", color = { 130, 240, 255 }, look = {
+		ramp = { { 40, 116, 170 }, { 92, 204, 238 }, { 176, 244, 255 }, { 255, 255, 255 } }, keep = 0,
+		material = "Glass", reflect = 0.42, spark = { color = { 230, 255, 255 }, share = 0.22 }, core = { 200, 255, 255 },
+		aura = { cycle = { { 120, 236, 255 }, { 255, 255, 255 } }, speed = 0.8, fill = 0.88, rise = 1, rate = 14, size = 0.7 } } },
+	{ id = "rainbow", name = "Rainbow", color = { 255, 110, 200 }, look = {
+		wave = { { 255, 60, 70 }, { 255, 150, 30 }, { 255, 232, 50 }, { 60, 220, 90 }, { 50, 160, 255 }, { 170, 80, 255 } }, keep = 0,
+		material = "SmoothPlastic", reflect = 0.12, spark = { color = { 255, 255, 255 }, share = 0.1 }, core = { 255, 255, 255 },
+		aura = { cycle = { { 255, 60, 70 }, { 255, 210, 40 }, { 60, 220, 90 }, { 50, 160, 255 }, { 200, 80, 255 } }, speed = 0.35,
+			fill = 0.82, rise = 2, rate = 14, size = 0.7 } } },
+	{ id = "galaxy", name = "Galaxy", color = { 190, 110, 255 }, look = {
+		wave = { { 30, 16, 96 }, { 96, 28, 176 }, { 206, 44, 178 }, { 52, 40, 190 }, { 16, 96, 196 } }, keep = 0,
+		material = "SmoothPlastic", reflect = 0.18, spark = { color = { 255, 250, 255 }, share = 0.3 }, core = { 255, 170, 255 },
+		aura = { cycle = { { 150, 60, 255 }, { 255, 80, 200 }, { 50, 150, 255 } }, speed = 0.25, fill = 0.8, rise = 0.5, rate = 18, size = 0.6 } } },
+}
+
+local SIZES: { any } = {
+	{ id = "small", name = "Small", color = { 190, 226, 255 }, scale = 0.75, shelf = 0.78 },
+	{ id = "large", name = "Large", color = { 255, 214, 120 }, scale = 1.2, shelf = 1.06 },
+	{ id = "tiny", name = "Tiny", color = { 140, 255, 214 }, scale = 0.5, shelf = 0.55 },
+	{ id = "huge", name = "Huge", color = { 255, 150, 70 }, scale = 1.4, shelf = 1.13 },
+	{ id = "colossal", name = "Colossal", color = { 255, 80, 90 }, scale = 1.75, shelf = 1.2 },
+}
+
+Traits.List = {} :: { Trait }
+Traits.Sizes = {} :: { Size }
+local traitById: { [string]: Trait } = {}
+local sizeById: { [string]: Size } = {}
+for _, trait in TRAITS do
+	local numbers = (Economy.Traits :: any)[trait.id]
+	trait.oneIn, trait.value = numbers.oneIn, numbers.value
+	table.insert(Traits.List, trait)
+	traitById[trait.id] = trait
+end
+for _, size in SIZES do
+	local numbers = (Economy.Sizes :: any)[size.id]
+	size.oneIn, size.value, size.health = numbers.oneIn, numbers.value, numbers.health
+	table.insert(Traits.Sizes, size)
+	sizeById[size.id] = size
+end
+
+-- nil for a plain toy, and for an id this build does not know
+function Traits.get(id: any): Trait?
+	return if type(id) == "string" then traitById[id] else nil
+end
+
+function Traits.size(id: any): Size?
+	return if type(id) == "string" then sizeById[id] else nil
+end
+
+-- rolling ---------------------------------------------------------------------
+
+local function pick(list: { any }, roll: number): string?
+	for _, entry in list do
+		roll -= 1 / entry.oneIn
+		if roll < 0 then
+			return entry.id
+		end
+	end
+	return nil
+end
+
+-- `random` returns 0 to 1. The trait and the size are separate rolls.
+function Traits.roll(random: () -> number): (string?, string?)
+	return pick(Traits.List, random()), pick(Traits.Sizes, random())
+end
+
+function Traits.value(traitId: string?, sizeId: string?): number
+	local trait, size = Traits.get(traitId), Traits.size(sizeId)
+	return (if trait then trait.value else 1) * (if size then size.value else 1)
+end
+
+function Traits.health(sizeId: string?): number
+	local size = Traits.size(sizeId)
+	return if size then size.health else 1
+end
+
+-- one in how many toys has exactly this trait and size; a plain half counts as certain
+function Traits.oneIn(traitId: string?, sizeId: string?): number
+	local trait, size = Traits.get(traitId), Traits.size(sizeId)
+	return (if trait then trait.oneIn else 1) * (if size then size.oneIn else 1)
+end
+
+-- "Huge Galaxy", or "" for a plain toy
+function Traits.prefix(traitId: string?, sizeId: string?): string
+	local words = {}
+	local trait, size = Traits.get(traitId), Traits.size(sizeId)
+	if size then
+		table.insert(words, size.name)
+	end
+	if trait then
+		table.insert(words, trait.name)
+	end
+	return table.concat(words, " ")
+end
+
+function Traits.title(name: string, traitId: string?, sizeId: string?): string
+	local prefix = Traits.prefix(traitId, sizeId)
+	return if prefix == "" then name else `{prefix} {name}`
+end
+
+-- the trait's color, or the size's when there is no trait
+function Traits.color(traitId: string?, sizeId: string?): RGB?
+	local trait, size = Traits.get(traitId), Traits.size(sizeId)
+	return if trait then trait.color elseif size then size.color else nil
+end
+
+-- saved finds ("trait:size", either half may be empty) --------------------------
+
+function Traits.key(traitId: string?, sizeId: string?): string
+	return `{traitId or ""}:{sizeId or ""}`
+end
+
+function Traits.parseKey(key: string): (string?, string?)
+	local trait, size = string.match(key, "^([^:]*):([^:]*)$")
+	return if trait ~= "" then trait else nil, if size ~= "" then size else nil
+end
+
+-- the most valuable version of a toy the player has won, to show off on the shelf
+function Traits.best(finds: { [string]: number }?): (string?, string?)
+	local bestTrait: string?, bestSize: string?, bestValue, bestKey = nil, nil, 0, ""
+	for key in finds or {} do
+		local trait, size = Traits.parseKey(key)
+		if Traits.get(trait) or Traits.size(size) then
+			local value = Traits.value(trait, size)
+			-- ties go to the first key by name, so the shelf never changes by itself
+			if value > bestValue or (value == bestValue and key < bestKey) then
+				bestTrait, bestSize, bestValue, bestKey = trait, size, value, key
+			end
+		end
+	end
+	return bestTrait, bestSize
+end
+
+-- size -------------------------------------------------------------------------
+
+-- studs per voxel, held to `maxWidth` and `maxHeight` studs
+function Traits.scale(grid: RGB, base: number, factor: number, maxWidth: number, maxHeight: number): number
+	-- the limits stop a toy growing; they never shrink one below its plain scale
+	local most = math.max(base, math.min(maxWidth / math.max(grid[1], grid[3]), maxHeight / grid[2]))
+	return math.min(base * factor, most)
+end
+
+-- look --------------------------------------------------------------------------
+
+local function gradient(colors: { RGB }, at: number): RGB
+	local position = math.clamp(at, 0, 1) * (#colors - 1)
+	local i = math.min(math.floor(position), #colors - 2)
+	local a, b, t = colors[i + 1], colors[i + 2], position - i
+	return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t }
+end
+
+-- like gradient, but the last color runs back into the first
+function Traits.cycle(colors: { RGB }, at: number): RGB
+	local position = (at % 1) * #colors
+	local i = math.floor(position)
+	local a, b, t = colors[i % #colors + 1], colors[(i + 1) % #colors + 1], position - i
+	return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t }
+end
+
+export type Paint = { color: RGB, material: string?, reflect: number, clear: boolean }
+
+-- What a box of voxels looks like under a trait. x, y, z is its centre as a share of the grid (0 to 1) and
+-- `volume` its size in voxels. `material` nil means the toy's own. The same box always gets the same answer.
+function Traits.paint(look: Look, color: RGB, kind: string, x: number, y: number, z: number, volume: number): Paint
+	if kind == "Gem" then
+		return { color = look.core, material = "Neon", reflect = 0, clear = false }
+	end
+	local light = (0.299 * color[1] + 0.587 * color[2] + 0.114 * color[3]) / 255
+	local spark = look.spark
+	if spark and volume <= 2 and light > 0.2 then
+		local noise = math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453
+		if noise - math.floor(noise) < spark.share then
+			return { color = spark.color, material = "Neon", reflect = 0, clear = false }
+		end
+	end
+	local out: RGB
+	if look.wave then
+		local sweep = x * 0.7 + y * 1.1 + z * 0.4 + 0.12 * math.sin(x * 9 + z * 7)
+		local hue = Traits.cycle(look.wave, sweep)
+		-- darker voxels stay darker, so faces and details still read
+		local shade = 0.22 + 0.88 * math.sqrt(light)
+		out = { hue[1] * shade, hue[2] * shade, hue[3] * shade }
+	else
+		out = gradient(look.ramp :: { RGB }, light)
+	end
+	local keep = look.keep or 0
+	for i = 1, 3 do
+		out[i] = math.clamp(math.floor(out[i] + (color[i] - out[i]) * keep + 0.5), 0, 255)
+	end
+	if kind == "Neon" then
+		return { color = out, material = "Neon", reflect = 0, clear = false }
+	end
+	return {
+		color = out,
+		material = if look.dark and light < 0.4 then look.dark else look.material,
+		reflect = look.reflect or 0,
+		clear = kind == "Glass",
+	}
+end
+
+return Traits
