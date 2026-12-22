@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local D = require(Shared:WaitForChild("Config")).Debris
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
-local VoxelShell = require(Shared:WaitForChild("VoxelShell"))
+local Outline = require(Shared:WaitForChild("Outline"))
 
 local GlowBars = require(script.Parent.GlowBars)
 
@@ -108,10 +108,26 @@ local function paint(one: Lit, colors: { Color3 }, hurry: number, now: number)
 	end
 end
 
+-- one block is outlined at once, without a mask: `frame` and `size` are how it is this moment
+local function outline(one: Lit, frame: CFrame, size: Vector3, eye: Vector3, strength: number, colors: { Color3 }, now: number, recolor: boolean, halo: boolean)
+	local cage = one.cage :: GlowBars.Cage
+	local solid = cage.items[1].solid
+	solid.CFrame = frame
+	if recolor or not cage.traced then
+		solid.Size = size
+		local traced = Outline.trace(cage.items, eye, Outline.Block)
+		if traced then
+			GlowBars.follow(cage, traced)
+		end
+	end
+	GlowBars.draw(cage, eye, 1, strength, colors, 0.4, now, recolor, halo)
+end
+
 local function dress(one: Lit)
 	if not one.cage then
-		local shell = VoxelShell.build({ { cframe = CFrame.identity, size = one.size } }, 4, { bars = 40, planes = 8 })
-		one.cage = shell and GlowBars.cage(shell)
+		local cage = GlowBars.cage()
+		GlowBars.fit(cage, { { CFrame = one.frame, Size = one.size } })
+		one.cage = cage
 	end
 end
 
@@ -142,7 +158,7 @@ local function ride(thing: any, eye: Vector3, now: number, recolor: boolean, spa
 	if one.cage then
 		-- in steps, so its blocks are not all resized every frame
 		local scale = math.max(0.25, math.round(size.Magnitude / one.size.Magnitude * 8) / 8)
-		GlowBars.draw(one.cage, frame, eye, 1, if thing.core then CORE_BOLD else strength, colors, 0.4, now, recolor, thing.core and not GlowBars.phone(), scale)
+		outline(one, frame, one.size * scale, eye, if thing.core then CORE_BOLD else strength, colors, now, recolor, thing.core and not GlowBars.phone())
 	end
 	return spare
 end
@@ -271,7 +287,7 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 		if i <= most or one.cage and i <= most + 6 then
 			dress(one)
 			if one.cage then
-				GlowBars.draw(one.cage, one.frame, eye, 1, if entry.core then CORE_BOLD elseif wanted then 1.6 else 0.9, entry.colors, 0.4, now, true, entry.core and not GlowBars.phone())
+				outline(one, one.frame, one.size, eye, if entry.core then CORE_BOLD elseif wanted then 1.6 else 0.9, entry.colors, now, true, entry.core and not GlowBars.phone())
 			end
 		else
 			strip(one)

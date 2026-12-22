@@ -1,10 +1,11 @@
 # Sound, particles and highlights
 
-Every sound, particle, highlight and camera shake. Other areas call these by name.
+Every sound, particle, highlight, camera shake, and the upgrade animation. Other areas call these by name.
 
 **Read:** [sounds](../reference/sounds.md), [particles](../reference/particles.md), [highlights](../reference/highlights.md), targets in [game-feel](../reference/game-feel.md).
 
-**Check:** `bash tools/test.sh sounds highlights run`
+**Check:** `bash tools/test.sh sounds highlights morph run`
+**Check:** `bash tools/test.sh sounds highlights outlines run`
 
 ## Rules
 
@@ -15,10 +16,18 @@ Every sound, particle, highlight and camera shake. Other areas call these by nam
 - Nate's taste in sounds: punchy and wooden, few chip or silly ones.
 - Uploading audio puts it on Nate's Roblox account: it waits for Nate's yes.
 
+## Two voxel systems, never mixed
+
+- **Upgrading** is `Morph*`: a thing turns to voxels, spells what it reached and becomes its new self. One system for the claw machine, UPGRADES and the gear in an Arcade (Nate). It decides nothing and keeps nothing.
+- **Smashing** is `Voxel*` ([smashing](smashing.md)): a toy breaks into parts with worth, physics and a bag to go in.
+- To give something new an upgrade animation, hand its parts to a `MorphShow`. Voxel sizes, big blocks and colors come from the model (`MorphLod`); how its blocks fly is a style in `MorphStyles`, `swirl` when it has none.
+- Voxels on screen are capped per place in `MorphShow.Budget`: computer, phone, slow device.
+
 ## Lessons
 
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
-- Lay an outline's grid on the model's own faces. An even grid puts the outline up to a block away from the thing.
+- An outline made of cells round a model floats off it or crosses its front, because big models force big cells. Put the line on the parts' own edges, and ask a flat picture of the whole model which edges are the outer ones.
+- Tests on a few boxes passed while real toys looked wrong. Judge every model, by a method that shares no code with what it judges.
 
 ## Gaps
 
@@ -41,7 +50,11 @@ Every sound, particle, highlight and camera shake. Other areas call these by nam
 | `src/client/GlowBars.luau` | Draws outlines from one pool of neon blocks |
 | `src/client/PileGlow.luau` | The glow on loose parts, on the floor and in the air |
 | `src/shared/GlowLooks.luau` | Dark to light colors of a rarity |
-| `src/shared/VoxelShell.luau` | Pure: a model's parts into the bars of its outline |
+| `src/shared/Morph.luau` | Pure: the upgrade animation, a new tier or one level |
+| `src/shared/MorphLod.luau` | Pure: a model as small voxels and big blocks, in its own colors |
+| `src/shared/MorphStyles.luau` | Pure: how each thing's blocks fly and hop |
+| `src/client/MorphShow.luau` | Draws it anywhere: cubes, sounds, sparks, hiding the real thing |
+| `src/shared/Outline.luau` | Pure: where the outline of a model's parts runs, seen from the camera |
 | `tools/highlights/` | Films highlights |
 | `art/sounds/` | Four versions of each sound |
 | `art/particles/` | Draws the particle pictures |

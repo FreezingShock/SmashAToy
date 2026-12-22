@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
-local GearModels = require(Shared:WaitForChild("Models"):WaitForChild("GearModels"))
+local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Outfit = require(Shared:WaitForChild("Outfit"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -47,7 +47,8 @@ export type Entry = {
 	perk: string, -- what the next tier brings
 	arrive: string, -- the word its cubes spell when it is new
 	look: string, -- changes when it looks different
-	parts: () -> { UpgradeShow.Part },
+	style: string, -- how its cubes move (Shared/MorphStyles)
+	parts: () -> { UpgradeShow.Part }, -- as it stands on the podium
 	main: Press,
 	bulk: { price: number, tier: number, act: () -> () }?, -- every level up to the next tier
 	extra: Press?,
@@ -178,9 +179,9 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 			id = tool.id, name = tool.name, about = tool.about, icon = tool.id, owned = mine, level = level, max = max,
 			price = price, locked = false, rows = rows, arrive = "Yours",
 			perk = if tool.cooldown > 0 then `Recharges {percent(Economy.Weapon.recharge)} faster` else `+{percent(Economy.Weapon.bigHit)} chance of a double hit`,
-			look = `{tool.id}{tier}`,
+			look = `{tool.id}{tier}`, style = "weapon",
 			parts = function()
-				return UpgradeShow.fromSpecs(TierLook.dress(ToolModels[tool.id], tier))
+				return UpgradeShow.fit(UpgradeShow.fromSpecs(TierLook.dress(ToolModels[tool.id], tier)))
 			end,
 			main = main, bulk = bulk, extra = extra,
 		})
@@ -188,66 +189,59 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 	return out
 end
 
-local GEAR: { [string]: any } = {
-	claw = { name = "Claw", about = "Easier perfect grabs, and arrows push it less", icon = "claw",
-		rows = function(at: number): { { string } }
-			local info = Economy.Upgrades.claw
-			return { { "Perfect", seconds(info.perfectWindow[at + 1] * 2) }, { "Good", seconds(info.goodWindow[at + 1] * 2) },
-				{ "Arrow push", percent(1 - Economy.Drift.steady * at) } }
-		end },
-	bag = { name = "Bag", about = "", icon = "bag",
-		rows = function(at: number): { { string } }
-			local bag = Bags.List[at + 1]
-			return { { "Holds", Ui.number(bag.capacity) .. " parts" }, { "Reach", bag.reach .. " studs" } }
-		end },
-	buyer = { name = "Buyer deal", about = "Every sale pays more", icon = "deal",
-		rows = function(at: number): { { string } }
-			return { { "Prices", times(Economy.Upgrades.buyer.sellMultiplier[at + 1]) } }
-		end },
-	magnet = { name = "Parts magnet", about = "Loose parts jump into your bag from further off", icon = "magnet",
-		rows = function(at: number): { { string } }
-			return { { "Pull", times(Economy.Upgrades.magnet.pull[at + 1]) } }
-		end },
-	core = { name = "Core cracker", about = "The Core inside every toy sells for more", icon = "core",
-		rows = function(at: number): { { string } }
-			return { { "Core value", times(Economy.Upgrades.core.coreValue[at + 1]) } }
-		end },
-	frenzy = { name = "Frenzy battery", about = "A frenzy of fast smashing lasts longer", icon = "power",
-		rows = function(at: number): { { string } }
-			return { { "Frenzy", seconds(Economy.Upgrades.frenzy.seconds[at + 1]) } }
-		end },
+-- the lines beside each gear upgrade at a level; names and icons are in Shared/GearInfo
+local GEAR_ROWS: { [string]: (number) -> { { string } } } = {
+	claw = function(at)
+		local info = Economy.Upgrades.claw
+		return { { "Perfect", seconds(info.perfectWindow[at + 1] * 2) }, { "Good", seconds(info.goodWindow[at + 1] * 2) },
+			{ "Arrow push", percent(1 - Economy.Drift.steady * at) } }
+	end,
+	bag = function(at)
+		local bag = Bags.List[at + 1]
+		return { { "Holds", Ui.number(bag.capacity) .. " parts" }, { "Reach", bag.reach .. " studs" } }
+	end,
+	buyer = function(at)
+		return { { "Prices", times(Economy.Upgrades.buyer.sellMultiplier[at + 1]) } }
+	end,
+	magnet = function(at)
+		return { { "Pull", times(Economy.Upgrades.magnet.pull[at + 1]) } }
+	end,
+	core = function(at)
+		return { { "Core value", times(Economy.Upgrades.core.coreValue[at + 1]) } }
+	end,
+	frenzy = function(at)
+		return { { "Frenzy", seconds(Economy.Upgrades.frenzy.seconds[at + 1]) } }
+	end,
 }
 
 local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
 	for _, id in Economy.GearOrder do
-		local info, upgrade = GEAR[id], state.upgrades[id]
+		local info, upgrade = GearInfo.List[id], state.upgrades[id]
 		if not upgrade then
 			continue
 		end
 		local level = upgrade.level
 		local cost = (Economy.Upgrades :: any)[id].cost
-		local tier = Tiers.of(level, #cost)
 		local main, bulk, price = climbing(state, actions, { level = level, max = #cost, cost = function(at)
 			return cost[at + 1]
 		end, set = nothing }, "buy", id)
-		local rows, now, after = {}, info.rows(level), info.rows(math.min(level + 1, #cost))
+		local rows, now, after = {}, GEAR_ROWS[id](level), GEAR_ROWS[id](math.min(level + 1, #cost))
 		for i, value in now do
 			rows[i] = row(value[1], value[2], after[i][2])
 		end
-		-- each level of the bag is another bag, with its own name and look
-		local bag = if id == "bag" then Bags.List[level + 1] else nil
+		local bag = GearInfo.bag(id, level)
 		local following = if bag then Bags.List[level + 2] else nil
 		if following then
 			table.insert(rows, { name = "Next bag", now = following.name })
 		end
 		table.insert(out, {
-			id = id, name = if bag then bag.name else info.name, about = if bag then bag.about else info.about,
+			id = id, name = GearInfo.name(id, level), about = if bag then bag.about else info.about,
 			icon = if bag then Icons.bag(level + 1) else info.icon, owned = true, level = level, max = #cost, price = price, locked = false,
 			rows = rows, perk = "A new look for your " .. string.lower(info.name), arrive = "Yours",
-			look = `{id}{tier}{if bag then bag.id else ""}`,
+			look = GearInfo.look(id, level), style = id,
 			parts = function()
-				return UpgradeShow.fromSpecs(TierLook.dress(GearModels.get(id, bag), tier))
+				return GearInfo.parts(id, level)
 			end,
 			main = main, bulk = bulk,
 		})
@@ -262,9 +256,9 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 		table.insert(out, {
 			id = "room", name = "Bigger Arcade", about = "Walls move out, more shelf space", icon = "expand", owned = true,
 			level = room.level, max = room.max, price = room.cost, locked = false,
-			rows = { row("Studs", size(room.level), size(math.min(room.level + 1, room.max))) }, perk = "", arrive = "Yours", look = "room",
+			rows = { row("Studs", size(room.level), size(math.min(room.level + 1, room.max))) }, perk = "", arrive = "Yours", look = "room", style = "buyer",
 			parts = function()
-				return UpgradeShow.fromSpecs(GearModels.get("buyer"))
+				return GearInfo.parts("buyer", 0)
 			end,
 			main = if room.cost then buying(state, actions, room.cost, "UPGRADE", "up", function()
 				actions.send("expand")
@@ -317,12 +311,12 @@ local function workerEntries(state: any, actions: Panels.Actions): { Entry }
 		table.insert(out, {
 			id = worker.id, name = `{worker.name} the {worker.job}`, about = worker.about, icon = worker.icon, owned = hired,
 			level = level, max = Workers.MaxLevel, price = price, locked = locked, rows = rows, arrive = "Hired",
-			perk = `+{percent(Workers.Station.lucky)} chance of double pay`, look = `{worker.id}{tier}`,
+			perk = `+{percent(Workers.Station.lucky)} chance of double pay`, look = `{worker.id}{tier}`, style = "worker",
 			parts = function()
 				local model = Outfit.build(worker.cast, tier, CFrame.identity)
 				local parts = UpgradeShow.fromModel(model)
 				model:Destroy()
-				return parts
+				return UpgradeShow.fit(parts)
 			end,
 			main = main, bulk = bulk,
 			extra = if hired then { label = if resting then "BACK TO WORK" else "TAKE A BREAK", face = if resting then "cyan" else "grey", act = function()
@@ -611,20 +605,20 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 			local was = shown
 			shown = { id = entry.id, look = entry.look, level = entry.level, owned = entry.owned }
 			if not was or was.id ~= entry.id then
-				stage.show(UpgradeShow.fit(entry.parts()), tier)
+				stage.show(entry.parts(), tier)
 			elseif entry.owned and not was.owned then
-				stage.evolve(UpgradeShow.fit(entry.parts()), tier, entry.arrive, math.max(1, Tiers.get(tier).grand - 1))
+				stage.evolve(entry.parts(), tier, entry.arrive, math.max(1, Tiers.get(tier).grand - 1), entry.style)
 				detail.punch()
 			elseif entry.level > was.level then
-				local parts = UpgradeShow.fit(entry.parts())
+				local parts = entry.parts()
 				if tier > Tiers.of(was.level, entry.max) then
-					stage.evolve(parts, tier, Tiers.get(tier).name, Tiers.get(tier).grand)
+					stage.evolve(parts, tier, Tiers.get(tier).name, Tiers.get(tier).grand, entry.style)
 				else
-					stage.level(parts, tier)
+					stage.level(parts, tier, entry.style)
 				end
 				detail.punch()
 			elseif was.look ~= entry.look then
-				stage.show(UpgradeShow.fit(entry.parts()), tier)
+				stage.show(entry.parts(), tier)
 			end
 		end
 	end

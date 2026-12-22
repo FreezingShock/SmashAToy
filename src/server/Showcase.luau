@@ -164,6 +164,9 @@ function Showcase.room(parent: Instance, origin: CFrame, level: number, accent: 
 			spot(lit, at * CFrame.new(0, 0, spec.d / 2), CAN, Color3.fromRGB(120, 230, 140), 60, 2, 10)
 		elseif spec.kind == "board" then
 			spot(lit, at * CFrame.new(0, 0, 3), CAN, accent, 60, 2, 9)
+		elseif spec.kind == "gear" then
+			-- wide enough for everything on it
+			spot(lit, at * CFrame.new(0, 0, spec.d / 2 + 1), CAN, accent:Lerp(WHITE, 0.6), if spec.w > 10 then 75 else 45, 1.8, 8)
 		elseif spec.kind == "shelves" then
 			wash(lit, at * CFrame.new(0, spec.h + 1.4, spec.d / 2 + 1), Rooms.shelfWidth(spec, level) - 2, GOLD, 16, 1.4)
 		end
