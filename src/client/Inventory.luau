@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
@@ -43,9 +44,9 @@ end
 -- the window is redrawn only when one of these changes
 function Inventory.shownBy(state: any): string
 	local parts = { state.bag, state.bags, math.floor(state.bagVoxels), math.floor(state.bagValue),
-		if state.toy then `{state.toy.id}:{state.toy.left}` else "-" }
+		if state.toy then `{state.toy.id}:{state.toy.left}:{Traits.key(state.toy.trait, state.toy.size)}` else "-" }
 	for _, record in state.stash do
-		table.insert(parts, `{record.slot}:{record.id}:{record.left}`)
+		table.insert(parts, `{record.slot}:{record.id}:{record.left}:{Traits.key(record.trait, record.size)}`)
 	end
 	return table.concat(parts, ",")
 end
@@ -106,9 +107,9 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		object.Position = UDim2.fromScale(0.5, 0.5)
 	end
 
-	local function toyArt(id: string)
+	local function toyArt(id: string, trait: string?)
 		return function(well: Instance, size: number)
-			local picture = ToyPreview.new(id, well)
+			local picture = ToyPreview.new(id, well, trait)
 			picture.Size = UDim2.fromOffset(size, size)
 			centred(picture)
 		end
@@ -128,6 +129,12 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			TextColor3 = C.soft, Text = text, Parent = body })
 	end
 
+	-- the trait or size color wins over the rarity color
+	local function toyRim(toy: any): Color3
+		local special = Traits.color(toy.trait, toy.size)
+		return if special then rgb(special) else rarityColor(toy.rarity)
+	end
+
 	local pages: { [string]: (any) -> () } = {}
 
 	function pages.toys(state: any)
@@ -142,14 +149,17 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		local toy = state.toy
 		if toy then
 			local share = toy.left / toy.total
-			card(0, toy.name, `On the pad • {left(share)}`, C.green, rarityColor(toy.rarity), toyArt(toy.id),
+			card(0, Traits.title(toy.name, toy.trait, toy.size), `On the pad • {left(share)}`, C.green, toyRim(toy),
+				toyArt(toy.id, toy.trait),
 				"PUT AWAY", if #state.stash < state.stashMax then "violet" else "grey", function()
 					actions.send("storeToy")
 				end)
 		end
 		for i, record in state.stash do
-			card(i, record.name, `{record.rarity} • {left(record.left)}`, C.soft, rarityColor(record.rarity),
-				toyArt(record.id), if toy then "SWAP IN" else "SMASH", "lime", function()
+			local worth = Traits.value(record.trait, record.size)
+			local bonus = if worth ~= 1 then `x{worth} • ` else ""
+			card(i, Traits.title(record.name, record.trait, record.size), `{bonus}{record.rarity} • {left(record.left)}`,
+				C.soft, toyRim(record), toyArt(record.id, record.trait), if toy then "SWAP IN" else "SMASH", "lime", function()
 					actions.send("placeToy", record.slot)
 					actions.close()
 				end)

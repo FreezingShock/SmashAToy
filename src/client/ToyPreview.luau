@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Traits = require(Shared:WaitForChild("Traits"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 
 local ToyPreview = {}
@@ -9,7 +10,8 @@ local ToyPreview = {}
 local templates: { [string]: Model } = {}
 
 -- merged boxes centred on the origin, front towards -Z
-local function build(toy: any): Model
+local function build(toy: any, traitId: string?): Model
+	local trait = Traits.get(traitId)
 	local model = Instance.new("Model")
 	local grid = VoxelGrid.new(toy)
 	for _, box in grid:merge(grid:allKeys(), 16) do
@@ -17,7 +19,12 @@ local function build(toy: any): Model
 		local part = Instance.new("Part")
 		part.Anchored = true
 		part.Material = Enum.Material.SmoothPlastic
-		part.Color = Color3.fromRGB(entry.color[1], entry.color[2], entry.color[3])
+		local color = entry.color
+		if trait then
+			color = Traits.paint(trait.look, color, entry.kind, (box.x + box.w / 2) / grid.gx,
+				(box.y + box.h / 2) / grid.gy, (box.z + box.d / 2) / grid.gz, box.w * box.h * box.d).color
+		end
+		part.Color = Color3.fromRGB(color[1], color[2], color[3])
 		part.Size = Vector3.new(box.w, box.h, box.d)
 		part.CFrame = CFrame.new(box.x + box.w / 2 - grid.gx / 2, box.y + box.h / 2 - grid.gy / 2,
 			box.z + box.d / 2 - grid.gz / 2)
@@ -29,7 +36,8 @@ local function build(toy: any): Model
 	return model
 end
 
-function ToyPreview.new(toyId: string, parent: Instance): ViewportFrame
+-- `traitId` recolors the toy the way the smash pad does (see Traits.luau)
+function ToyPreview.new(toyId: string, parent: Instance, traitId: string?): ViewportFrame
 	local frame = Instance.new("ViewportFrame")
 	frame.Name = "Toy_" .. toyId
 	frame.BackgroundTransparency = 1
@@ -37,15 +45,16 @@ function ToyPreview.new(toyId: string, parent: Instance): ViewportFrame
 	frame.LightColor = Color3.fromRGB(255, 250, 240)
 	frame.LightDirection = Vector3.new(-0.3, -1, 0.6)
 
-	local template = templates[toyId]
+	local key = `{toyId}:{traitId or ""}`
+	local template = templates[key]
 	if not template then
 		local module = Shared:WaitForChild("Toys"):FindFirstChild(toyId)
 		if not module then
 			frame.Parent = parent
 			return frame
 		end
-		template = build(require(module) :: any)
-		templates[toyId] = template
+		template = build(require(module) :: any, traitId)
+		templates[key] = template
 	end
 	local model = template:Clone()
 	model.Parent = frame

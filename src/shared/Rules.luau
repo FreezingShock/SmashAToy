@@ -12,7 +12,8 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 	[0] = function(_saved) end, -- saves from before versions have the same fields
 }
 
-export type Pad = { id: string, mult: number, removed: number }
+-- trait and size are ids from Traits.luau, nil for a plain toy
+export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string? }
 -- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
 Rules.StashMax = 12
 
@@ -25,6 +26,7 @@ export type Data = {
 	tier: number,
 	grabs: number,
 	won: { [string]: number },
+	finds: { [string]: { [string]: number } }, -- toy id -> "trait:size" -> wins; plain wins are only in `won`
 	pad: Pad?,
 	stash: { Pad }, -- toys put away for later
 	bag: number, -- which owned bag is worn; 0 means the biggest
@@ -45,6 +47,7 @@ function Rules.newData(): Data
 		tier = 1,
 		grabs = 0,
 		won = {},
+		finds = {},
 		pad = nil,
 		stash = {},
 		bag = 0,
@@ -97,6 +100,8 @@ local function padFrom(saved: any): Pad?
 	local pad = copy(saved)
 	pad.mult = number(saved.mult, 1)
 	pad.removed = whole(saved.removed, 0)
+	pad.trait = if type(saved.trait) == "string" then saved.trait else nil
+	pad.size = if type(saved.size) == "string" then saved.size else nil
 	return pad
 end
 
@@ -129,6 +134,19 @@ function Rules.sanitize(saved: any, economy: any): Data
 		for id, count in saved.won do
 			if type(id) == "string" then
 				data.won[id] = whole(count, 0)
+			end
+		end
+	end
+	if type(saved.finds) == "table" then
+		for id, found in saved.finds do
+			if type(id) == "string" and type(found) == "table" then
+				local counts = {}
+				for key, count in found do
+					if type(key) == "string" and whole(count, 0) > 0 then
+						counts[key] = whole(count, 0)
+					end
+				end
+				data.finds[id] = counts
 			end
 		end
 	end
@@ -268,6 +286,17 @@ function Rules.collect(data: Data, economy: any, voxels: number, value: number):
 	end
 	data.bagValue += takenValue
 	return taken, takenValue
+end
+
+-- Counts a win. `key` is Traits.key of what it rolled, nil for a plain toy. Returns true for a toy's first win.
+function Rules.recordWin(data: Data, id: string, key: string?): boolean
+	data.won[id] = (data.won[id] or 0) + 1
+	if key then
+		local found = data.finds[id] or {}
+		found[key] = (found[key] or 0) + 1
+		data.finds[id] = found
+	end
+	return data.won[id] == 1
 end
 
 -- Sum of the bonuses of every toy ever won. Ids that are no longer in the game are ignored, not removed.

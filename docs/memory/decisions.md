@@ -2,6 +2,8 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Toys roll one random trait and one size, shown with odds on the shelf | Makes every claw play exciting | Nate asked; list, odds and values are Claude's, open to change |
+| 2026-12-22 | Prices of 500 coins or more doubled | Toy bonuses and traits had halved the game's length | Claude, open to change |
 | 2026-12-22 | Docs split into area cards, guides and reference; one area per thread | Parallel threads need small reads and separate files | Nate asked; layout is Claude's |
 | 2026-12-22 | One UI design system: many fonts, colorful text, neon glow | Nate's request | Nate |
 | 2026-12-22 | Indoor arcade spawn with a room per player, greyboxed before building | Nate's request | Nate |
