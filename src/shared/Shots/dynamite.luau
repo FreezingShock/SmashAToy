@@ -50,6 +50,10 @@ local function boom(shot: Kit.Shot): Vector3
 	return flight(shot, shot.delay):Lerp(shot.to, 0.6)
 end
 
+function Dynamite.at(shot: Kit.Shot, t: number): Vector3
+	return (flight(shot, math.min(t, shot.delay)))
+end
+
 function Dynamite.length(shot: Kit.Shot): number
 	return shot.delay + Kit.BlastTime
 end

@@ -4,8 +4,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
-**Check:** `bash tools/test.sh attacks attacks_seen combos pad_edge free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
-**Check:** `bash tools/test.sh attacks attacks_seen shots free_shots aim breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen combos combat_cam pad_edge free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
@@ -14,6 +13,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 - A new weapon has its own `cut` and its own attack, or it feels like the same hit with other numbers.
 - The server decides the break; the client's jumps round the toy are only on screen.
 - Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
+- The fight camera (`client/CombatCam`) only looks: it never aims, delays or blocks an attack. It never sets `CameraType`. A scene that takes the camera calls `CombatCam.stop()` first.
 - Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece, so nothing is lost.
 - Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
 - Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time: all at once cost a 70 ms client frame. Cores never do.
@@ -24,15 +24,15 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 ## Lessons
 
 - A click must always do something you can see: away from the toy the server used to drop the press, so weapons looked broken.
-- Attacks near the toy aim themselves (client/AutoAim): the pointer is ignored, and holding the button repeats every weapon. Score aims on 2x2x2 blocks for big toys, because one whole-voxel look cost 15 to 28 ms.
+- Attacks near the toy aim themselves (client/AutoAim). Score aims on 2x2x2 blocks for big toys, because one whole-voxel look cost 15 to 28 ms.
 
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
-- A cap per hit was what made a huge toy drop 10 to 20 pieces: count pieces from the voxels, then look at the floor, because a far fling lines them all up at the edge.
+- Count pieces from the voxels, not per hit, then look at the floor: a far fling lines them all up at the edge.
+- Ease a camera in angle, height and distance round the toy, as an offset from the player's own view: a straight glide goes through the toy. Cap the turning speed: a quick combo spun it over 300 degrees a second.
 - A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
-- Draw a shot as a function of time, then film it: flat orange fireballs and a hovering anvil showed up at once.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
-- Film the pickup with the play screen on top too (previews guide): boulder-sized pieces, tags over each other and values like 0.1 only showed there.
-- A key written twice in one Config table keeps only the last value, with no warning: a second `Near` had doubled how far a body must be before it blinks.
+- Film the pickup with the play screen on top too (previews guide): overlapping tags only showed there.
+- A key written twice in one Config table silently keeps only the last value.
 
 ## Gaps
 
@@ -59,6 +59,8 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/shared/Attacks/` | One file of timing and poses, or combo style, per weapon |
 | `src/shared/Combo.luau` | Pure: makes up every strike of a close-up weapon, and the landing |
 | `src/client/Combos.luau` | Which strike is next, and from which side |
+| `src/shared/CombatShot.luau` | Pure: the camera angle of every weapon, moment by moment |
+| `src/client/CombatCam.luau` | The fight camera: which shot plays, easing in and home |
 | `src/client/Ghost.luau` | The shape left behind by a blink |
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |

@@ -20,6 +20,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
 local ClawHud = require(script.Parent.ClawHud)
+local CombatCam = require(script.Parent.CombatCam)
 local Drift = require(script.Parent.Drift)
 local Fx = require(script.Parent.Fx)
 local Grips = require(script.Parent.Grips)
@@ -823,6 +824,7 @@ end
 
 local function open(data: any, machine: Model)
 	fillPit(math.huge)
+	CombatCam.stop()
 	local origin: CFrame = pit.origin
 	local camera = Workspace.CurrentCamera
 	local info = Rarity.Info[Economy.ToyTiers[data.tier].rarity]

@@ -2,6 +2,7 @@
 -- takes a bite they hop to that spot and snap shut. Works after the player has put them away too.
 local RunService = game:GetService("RunService")
 
+local CombatCam = require(script.Parent.Parent.CombatCam)
 local Fx = require(script.Parent.Parent.Fx)
 local Particles = require(script.Parent.Parent.Particles)
 local Prop = require(script.Parent.Parent.Prop)
@@ -83,6 +84,11 @@ function Chompers.launch(ctx: any)
 	end)
 	me.at = start
 	prop:place(start)
+	if ctx.own and not ctx.free then
+		CombatCam.shot("chompers", { from = start.Position, to = ctx.target, delay = ctx.delay }, function()
+			return me.at.Position
+		end)
+	end
 	loose[ctx.character] = me
 	if ctx.free then
 		-- they land, snap their way across the floor and are gone
