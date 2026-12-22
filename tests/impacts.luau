@@ -125,6 +125,29 @@ check(stats.numbers <= 5 and stats.made <= 80, "a storm of hits stays within the
 settle(3)
 check(Impact.stats().running == 0, "and clears up")
 
+-- a Colossal toy, and the camera swings round to its far side while the number is up
+do
+	local block = Mock.Instance.new("Part", body)
+	block.Size, block.CFrame, block.Transparency = V.new(27, 28, 27), CF.new(0, 14, -13), 0
+	local view = camera.CFrame
+	hit("bat")
+	Mock.step(1 / 60, 1 / 60)
+	for _, eye in { V.new(0, 9, 28), V.new(34, 12, -13), V.new(4, 10, -50), V.new(-36, 8, -20) } do
+		camera.CFrame = CF.lookAt(eye, V.new(0, 5, -13))
+		Mock.step(1 / 60, 1 / 60)
+		local number = Impact.shown()[1]
+		local at, half = number.at.WorldPosition - block.Position, block.Size / 2
+		check(math.abs(at.X) > half.X or math.abs(at.Y) > half.Y or math.abs(at.Z) > half.Z, "the number is never inside the toy")
+		local towards = eye - number.at.WorldPosition
+		check(Impacts.wayOut(number.at.WorldPosition, towards.Unit, block.Position - half, block.Position + half) == 0, "nor behind it")
+		local a, b = camera:WorldToViewportPoint(number.spot), camera:WorldToViewportPoint(number.at.WorldPosition)
+		check((a - b).Magnitude > 1 and math.abs(a.X - b.X) < 0.5 and math.abs(a.Y - b.Y) < 0.5, "and still points at the hit")
+	end
+	camera.CFrame = view
+	block:Destroy()
+	settle(2)
+end
+
 -- the SMASHED banner covers the top middle: a number there comes down from under it
 local Popups = get(Arcade.client, "Popups")
 local spotted = Popups.bannerSpot
