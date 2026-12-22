@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Cast = require(ReplicatedStorage.Shared.Cast)
+local Settings = require(script.Parent.Settings)
+local Theme = require(script.Parent.Theme)
 
 local FAR = 170 -- studs from the camera past which a worker is not moved
 
@@ -16,7 +18,13 @@ type View = {
 	heading: Vector3,
 	still: boolean, -- already standing where it belongs, so it can be skipped
 	pose: string,
+	status: TextLabel,
+	paid: number, -- the last PaySeq shown
 }
+
+-- coin amounts and toy chips that fly off a station; gone within a second
+type Bit = { part: BasePart, from: Vector3, velocity: Vector3, gravity: number, born: number, life: number }
+local bits: { Bit } = {}
 
 local views: { [Instance]: View } = {}
 local folder: Folder
@@ -71,6 +79,80 @@ local function equip(model: Model, id: string)
 	end
 end
 
+local INK = Color3.fromRGB(23, 16, 46)
+
+local function label(parent: Instance, text: string, color: Color3, top: number, height: number): TextLabel
+	local out = Instance.new("TextLabel")
+	out.BackgroundTransparency = 1
+	out.Position = UDim2.fromScale(0, top)
+	out.Size = UDim2.fromScale(1, height)
+	out.FontFace = Theme.Fonts.name
+	out.TextScaled = true
+	out.Text = text
+	out.TextColor3 = color
+	out.TextStrokeColor3 = INK
+	out.TextStrokeTransparency = 0
+	out.Parent = parent
+	return out
+end
+
+local function billboard(parent: Instance, width: number, height: number, lift: number, distance: number): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(width, height)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, lift, 0)
+	gui.MaxDistance = distance
+	gui.DistanceLowerLimit = 14
+	gui.LightInfluence = 0
+	gui.Parent = parent
+	return gui
+end
+
+local function loosePart(size: number, at: Vector3, color: Color3): Part
+	local part = Instance.new("Part")
+	part.Name = "Chip"
+	part.Size = Vector3.one * size
+	part.CFrame = CFrame.new(at)
+	part.Color = color
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = folder
+	return part
+end
+
+local function throw(part: BasePart, velocity: Vector3, gravity: number, life: number, now: number)
+	table.insert(bits, { part = part, from = part.Position, velocity = velocity, gravity = gravity, born = now, life = life })
+end
+
+local function payOut(state: Instance, now: number)
+	local at = state:GetAttribute("PayAt")
+	local anchor = loosePart(0.2, at, INK)
+	anchor.Name = "Coins"
+	anchor.Transparency = 1
+	label(billboard(anchor, 4, 1.2, 0.5, 90), `+{state:GetAttribute("Pay")}`, Color3.fromRGB(255, 214, 70), 0, 1)
+	throw(anchor, Vector3.new(0, 3, 0), 0, 1, now)
+	for _ = 1, math.floor(6 * (Settings.get("particles") :: number) + 0.5) do
+		local velocity = Vector3.new(math.random(-60, 60) / 10, math.random(80, 160) / 10, math.random(-60, 60) / 10)
+		throw(loosePart(0.45, at - Vector3.new(0, 1.5, 0), state:GetAttribute("PayColor")), velocity, 45, 0.7, now)
+	end
+end
+
+local function fly(now: number)
+	for i = #bits, 1, -1 do
+		local bit = bits[i]
+		local t = now - bit.born
+		if t >= bit.life then
+			bit.part:Destroy()
+			table.remove(bits, i)
+		else
+			bit.part.CFrame = CFrame.new(bit.from + bit.velocity * t - Vector3.new(0, bit.gravity * t * t / 2, 0))
+		end
+	end
+end
+
 local function build(state: Instance): View?
 	local id = state:GetAttribute("Model")
 	if not Cast.List[id] then
@@ -79,8 +161,19 @@ local function build(state: Instance): View?
 	local model = Cast.build(id, nil, CFrame.new(state:GetAttribute("To")))
 	model.Name = state.Name
 	equip(model, id)
+	local plate = billboard(model:FindFirstChild("Head") :: Instance, 7, 1.6, 2.4, 55)
+	label(plate, Cast.List[id].name, Cast.List[id].color, 0, 0.55)
+	local status = label(plate, "", Color3.new(1, 1, 1), 0.55, 0.45)
 	model.Parent = folder
-	return { model = model, root = model.PrimaryPart :: BasePart, heading = Vector3.zAxis, still = false, pose = "" }
+	return {
+		model = model,
+		root = model.PrimaryPart :: BasePart,
+		heading = Vector3.zAxis,
+		still = false,
+		pose = "",
+		status = status,
+		paid = state:GetAttribute("PaySeq") or 0,
+	}
 end
 
 local function place(view: View, state: Instance, now: number, eye: Vector3)
@@ -97,6 +190,14 @@ local function place(view: View, state: Instance, now: number, eye: Vector3)
 	else
 		local look = state:GetAttribute("Look")
 		facing = if look then look - to else nil
+	end
+	view.status.Text = state:GetAttribute("Status") or ""
+	local paid = state:GetAttribute("PaySeq") or 0
+	if paid ~= view.paid then
+		view.paid = paid
+		if (position - eye).Magnitude <= FAR then
+			payOut(state, now)
+		end
 	end
 	if view.model:GetAttribute("CastAct") ~= act then
 		view.model:SetAttribute("CastAct", act)
@@ -148,6 +249,7 @@ function WorkerView.update()
 			views[state] = nil
 		end
 	end
+	fly(now)
 	if #moveParts > 0 then
 		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end

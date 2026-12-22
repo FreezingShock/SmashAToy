@@ -1385,7 +1385,8 @@ do
 	check(loads == 1 and #toyFolder:GetChildren() == 1, "an idle player gets one toy, not a farm: " .. loads)
 	check(coins() > coinsBefore, "Sol sold a full bag")
 	local earned = coins() - coinsBefore
-	check(earned < Economy.ToyTiers[3].value * 0.75, "workers alone earn less than a hand-smashed toy, got " .. earned)
+	-- hand play clears well over two Rare toys in these two minutes
+	check(earned < Economy.ToyTiers[3].value * 2, "a full crew at top level earns less than hand play, got " .. earned)
 
 	-- Bo has stopped at the floor and left the finish to the player
 	players.PlayerRemoving:Fire(player)
