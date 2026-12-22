@@ -10,6 +10,7 @@ description: Record what a finished task taught and update the docs. Use before 
 4. `docs/memory/decisions.md`: add choices made, with the reason and who made them. Never record your own assumption as the user's choice.
 5. `docs/memory/roadmap.md`: only when the project-wide order of work changes.
 6. Write `docs/retros/YYYY-MM-DD-short-name.md` from `docs/retros/TEMPLATE.md`, 15 lines at most.
-7. Run `python3 tools/check_docs.py` and fix what it reports.
+7. For each skill you used: fix a wrong step and update its Lessons. A process you repeated that has no skill gets a new one in `.claude/skills/` and a row in `CLAUDE.md`.
+8. Run `python3 tools/check_docs.py` and fix what it reports.
 
 State only what you verified. "Passes the mock test" is not "works in Studio".

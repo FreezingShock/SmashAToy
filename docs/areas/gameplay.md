@@ -34,7 +34,6 @@ Claw, smashing, tools, economy and saving.
 - Prize Drum spin with earned tokens only: designed, not built.
 - Vending machines have no buying, stock or odds.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
-- Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library) and no version number, so there is no way to migrate it.
-- A saved half-smashed toy with an unknown id is discarded on load.
+- Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library). Saves are versioned (`Rules.VERSION`); check with the player saves thread before changing them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.
 - Only the two built-in Roblox sounds.
