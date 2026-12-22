@@ -106,7 +106,7 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		end
 		local bonus = math.round((Economy.StageValue[pick.stage] - 1) * 100)
 		line(0.05, if steps == 1 then `Next: {nameOf(pick.tier, pick.stage)}` else `Skip to {nameOf(pick.tier, pick.stage)}: {steps} upgrades`, C.text)
-		line(0.5, if reach then `All you can pay for: {count} to {nameOf(reach.tier, reach.stage)}` elseif bonus > 0 then `Toys pay +{bonus}%`
+		line(0.5, if reach then `ALL: {count} {if count == 1 then "upgrade" else "upgrades"}, up to {nameOf(reach.tier, reach.stage)}` elseif bonus > 0 then `Toys pay +{bonus}%`
 			else `New toys: {Rarity.Order[pick.tier]}`, C.soft)
 		local function buy(index: number)
 			actions.close() -- the camera shows the machine

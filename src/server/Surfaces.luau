@@ -175,6 +175,48 @@ function Surfaces.roomTiles(): (Color3, Enum.Material)
 	return ROOM_TILES, Enum.Material.CeramicTiles
 end
 
+-- smaller walls ---------------------------------------------------------------
+
+-- The same layers for a wall `height` high, such as a walk-in shop's. `color` tints the brick.
+-- A wall under 8 high gets only brick, skirting and one rail.
+function Surfaces.lining(parent: Instance, face: CFrame, width: number, height: number, color: Color3, accent: Color3, posts: { number })
+	local function band(name: string, tall: number, depth: number, y: number, paint: Color3, material: Enum.Material)
+		lay(parent, face, name, Vector3.new(width, tall, depth), Vector3.new(0, y, depth / 2), paint, material)
+	end
+	local low = height < 8
+	local rail = if low then height - 0.5 else height * 0.62
+	band("Brickwork", rail - 1.4, 0.12, (rail + 1.4) / 2, color, Enum.Material.Brick)
+	band("Skirting", 1.4, 0.25, 0.7, METAL, Enum.Material.DiamondPlate)
+	band("ToeGlow", 0.15, 0.32, 0.35, accent, Enum.Material.Neon)
+	band("RailBack", 0.7, 0.25, rail, METAL, Enum.Material.Metal)
+	band("RailThin", 0.14, 0.34, rail, accent:Lerp(WHITE, 0.45), Enum.Material.Neon)
+	if not low then
+		band("UpperField", height - rail - 0.8, 0.12, (height + rail) / 2, color:Lerp(BLACK, 0.3), Enum.Material.Fabric)
+		band("Cornice", 0.8, 0.5, height - 0.4, METAL, Enum.Material.Metal)
+	end
+	for i, x in posts do
+		lay(parent, face, "Pilaster", Vector3.new(1, height, 0.5), Vector3.new(x, height / 2, 0.25), METAL, Enum.Material.Metal)
+		local tube = lay(parent, face, "PilasterTube", Vector3.new(0.22, height * 0.6, 0.15), Vector3.new(x, height * 0.45, 0.55), accent, Enum.Material.Neon)
+		Surfaces.chase(tube, i)
+	end
+end
+
+-- a column filling a corner: `at` is the corner on the floor, `sx` and `sz` point into the room
+local function column(parent: Instance, at: CFrame, sx: number, sz: number, accent: Color3, phase: number)
+	local function part(name: string, size: Vector3, x: number, y: number, z: number, paint: Color3, material: Enum.Material): Part
+		return lay(parent, at, name, size, Vector3.new(sx * x, y, sz * z), paint, material)
+	end
+	local top = HEIGHT - 2
+	part("Column", Vector3.new(2.4, top, 2.4), 1.2, top / 2, 1.2, METAL, Enum.Material.Metal)
+	part("ColumnFoot", Vector3.new(3.2, 3.3, 3.2), 1.6, 1.65, 1.6, METAL, Enum.Material.DiamondPlate)
+	for _, y in { 13.3, 20.4 } do
+		part("ColumnBand", Vector3.new(2.8, 0.7, 2.8), 1.4, y, 1.4, CAP, Enum.Material.Metal)
+	end
+	part("ColumnCrown", Vector3.new(3.6, 0.6, 3.6), 1.8, top - 0.3, 1.8, accent, Enum.Material.Neon)
+	Surfaces.chase(part("ColumnTube", Vector3.new(0.2, 16, 0.35), 2.45, 11.8, 1.2, accent, Enum.Material.Neon), phase)
+	Surfaces.chase(part("ColumnTube", Vector3.new(0.35, 16, 0.2), 1.2, 11.8, 2.45, accent, Enum.Material.Neon), phase + 1)
+end
+
 -- walls ----------------------------------------------------------------------
 
 -- back, side and door walls of a room, seen from inside
@@ -196,6 +238,10 @@ function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: n
 	local run = width / 2 - Layout.door.width / 2 - 1
 	for _, s in { -1, 1 } do
 		Surfaces.wall(parent, origin * face(s * (width / 2 - run / 2), front, 180), run, accent, { 0 })
+	end
+	for i, sx in { -1, 1 } do
+		column(parent, origin * face(sx * width / 2, back, 0), -sx, 1, accent, i)
+		column(parent, origin * face(sx * width / 2, front, 0), -sx, -1, accent, i + 2)
 	end
 end
 
@@ -236,6 +282,7 @@ function Surfaces.hall(parent: Instance, maxX: number, roomEdge: number, half: n
 				table.insert(posts, turn * (sz * at - z))
 			end
 			Surfaces.wall(parent, face(sx * maxX, z, -sx * 90), run, if sx < 0 then CYAN else PINK, posts)
+			column(parent, face(sx * maxX, sz * half, 0), -sx, -sz, if sx < 0 then CYAN else PINK, sz)
 		end
 	end
 end

@@ -55,7 +55,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Buy buttons while a worker earns | shop | Presses never lost |
 | The collection book, settings | ui | Layout on a computer and a phone |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
-| New walls, floors and neon | map | Brightness in the hall and a room, brick and tile scale, flicker where layers overlap, the neon wave, frame rate on a phone, Lighting.Technology |
+| Walls, floors and neon, second pass | map | Walk-in shops inside and behind, corner columns, ceiling coffers and girders; frame rate on a real phone |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
