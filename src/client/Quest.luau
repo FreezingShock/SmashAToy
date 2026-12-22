@@ -1,0 +1,325 @@
+-- The guide card above the tools: a prize ticket (Ticket.luau) with the step of the loop, how far
+-- along it is and one button that helps. A tap opens the whole loop and the next unlock over it.
+-- What it says is decided in shared/Goals; everything here is updated in place, never rebuilt, so
+-- a press is not lost when the coins change.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Goals = require(Shared:WaitForChild("Goals"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
+
+local Anim = require(script.Parent.Anim)
+local Fx = require(script.Parent.Fx)
+local Icons = require(script.Parent.Icons)
+local Theme = require(script.Parent.Theme)
+local Ticket = require(script.Parent.Ticket)
+local Ui = require(script.Parent.Ui)
+local C = Theme.Colors
+
+local Quest = {}
+
+-- further than this from the target, the button offers the way home instead of pointing
+local FAR = 120
+
+export type Actions = {
+	show: () -> (), -- point the camera and the trail at the target
+	home: () -> (), -- back to the player's room
+	open: (window: string, focus: { tab: string, item: string }?) -> (),
+}
+
+export type Quest = {
+	root: Frame,
+	draw: (state: any) -> (),
+	near: (distance: number?) -> (), -- studs to the target, every frame
+	setVisible: (on: boolean) -> (),
+	close: () -> (),
+}
+
+local function plain(label: TextLabel)
+	Theme.outline(label, nil, 0.14)
+	return label
+end
+
+local function setIcon(holder: Frame, name: string)
+	if holder:GetAttribute("Icon") ~= name then
+		holder:SetAttribute("Icon", name)
+		holder:ClearAllChildren()
+		Icons.new(name, holder.Size.X.Offset, holder)
+	end
+end
+
+local function iconHolder(parent: Instance, size: number, position: UDim2, anchor: Vector2?): Frame
+	return Ui.clear({ Name = "Icon", Size = UDim2.fromOffset(size, size), Position = position,
+		AnchorPoint = anchor or Vector2.zero, ZIndex = 3, Parent = parent })
+end
+
+function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions): Quest
+	local compact = layout.compact
+	local width, height = layout.hint.width, layout.hint.height
+	local medal = height + (if compact then 8 else 14)
+	local buttonWidth, buttonHeight = if compact then 84 else 128, if compact then 28 else 46
+
+	local root = Ui.clear({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
+		Size = UDim2.fromOffset(width, height), Visible = false, Parent = parent })
+
+	-- the card -----------------------------------------------------------------
+	local card, body = Anim.tile({ Name = "Card", Position = UDim2.fromOffset(medal / 2, 0), Size = UDim2.new(1, -medal / 2, 1, 0),
+		Parent = root }, { hover = 1.015, press = 0.98 })
+	body.BackgroundTransparency = 1
+	local ticketWidth = width - medal / 2
+	local shape = Ui.clear({ Name = "Ticket", Size = UDim2.fromScale(1, 1), Parent = body })
+	local _, recolor = Ticket.body(shape, ticketWidth, height, Theme.Faces.cyan)
+
+	local left = medal / 2 + (if compact then 6 else 10)
+	local textWidth = ticketWidth - left - buttonWidth - (if compact then 16 else 26)
+
+	-- the four steps in a row; phones have no room and show them in the drawer
+	local pips: { { frame: Frame, label: TextLabel } } = {}
+	if not compact then
+		local each = math.min(78, math.floor(textWidth / #Goals.Steps))
+		for i, step in Goals.Steps do
+			local pip = Ui.box({ Name = `Pip{i}`, Position = UDim2.fromOffset(left + (i - 1) * each, 7),
+				Size = UDim2.fromOffset(each - 4, 16), BackgroundColor3 = C.well, ZIndex = 2, Parent = body }, 3)
+			local label = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 12, Text = step.name,
+				ZIndex = 3, Parent = pip })
+			pips[i] = { frame = pip, label = label }
+		end
+	end
+
+	local words = plain(Ui.text({ Name = "Words", Position = UDim2.fromOffset(left, if compact then 2 else 25),
+		Size = UDim2.fromOffset(textWidth, if compact then 19 else 26), FontFace = Theme.Fonts.name,
+		TextSize = if compact then 15 else 20, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
+		Parent = body }))
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 15 else 20, Parent = words })
+
+	local countWidth = if compact then 74 else 96
+	local barTop = height - (if compact then 11 else 20)
+	local track = Ui.clear({ Name = "Track", Position = UDim2.fromOffset(left, barTop),
+		Size = UDim2.fromOffset(textWidth - countWidth - 8, if compact then 7 else 10), ZIndex = 3, Parent = body })
+	local _, setBar = Ui.bar(track, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
+	local count = plain(Ui.text({ Name = "Count", AnchorPoint = Vector2.new(0, 0.5),
+		Size = UDim2.fromOffset(countWidth, 16), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 14,
+		TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = body }))
+
+	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal)
+	seal.Position = UDim2.new(0, medal / 2, 0.5, 0)
+	local picture = iconHolder(seal, math.floor(medal * 0.62), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	local alert = Ui.badge(seal, if compact then 18 else 24, UDim2.fromScale(0.86, 0.14))
+
+	-- the drawer: the whole loop and what to save for -------------------------------
+	local drawerHeight = if compact then 112 else 160
+	-- the game's arcade cabinet, which pops in by itself each time it is shown
+	local drawer = Ui.window({ Name = "Drawer", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -16),
+		Size = UDim2.fromOffset(width, drawerHeight), Active = true, Visible = false, Parent = root }, C.gold, 14)
+
+	local tiles: { { rim: (Color3) -> (), tick: Frame, frame: Frame } } = {}
+	local tileWidth, tileHeight = math.floor((width - 16 - 3 * 6) / 4), if compact then 34 else 54
+	for i, step in Goals.Steps do
+		local tile, rim = Ui.card({ Name = `Step{i}`, Position = UDim2.fromOffset(8 + (i - 1) * (tileWidth + 6), 8),
+			Size = UDim2.fromOffset(tileWidth, tileHeight), BackgroundColor3 = C.card, Parent = drawer }, C.edge)
+		local size = tileHeight - (if compact then 8 else 14)
+		setIcon(iconHolder(tile, size, UDim2.new(0, 6, 0.5, 0), Vector2.new(0, 0.5)), step.icon)
+		plain(Ui.text({ Position = UDim2.fromOffset(size + 10, 0), Size = UDim2.new(1, -size - 14, 1, 0),
+			FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18, Text = step.name, Parent = tile }))
+		local tick = iconHolder(tile, if compact then 16 else 22, UDim2.fromScale(0.96, 0.08), Vector2.new(0.5, 0.5))
+		setIcon(tick, "check")
+		tiles[i] = { rim = rim, tick = tick, frame = tile }
+	end
+
+	local tip = plain(Ui.text({ Name = "Tip", Position = UDim2.fromOffset(10, tileHeight + 12),
+		Size = UDim2.new(1, -20, 0, if compact then 18 else 26), TextSize = if compact then 11 else 15, TextScaled = true,
+		TextColor3 = C.soft, Parent = drawer }))
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 12 else 15, Parent = tip })
+
+	local rowTop = tileHeight + (if compact then 34 else 44)
+	local rowHeight = drawerHeight - rowTop - 6
+	local row = Ui.clear({ Name = "Unlock", Position = UDim2.fromOffset(8, rowTop), Size = UDim2.new(1, -16, 0, rowHeight),
+		Parent = drawer })
+	local unlockIcon = iconHolder(row, rowHeight, UDim2.new())
+	local unlockWidth = width - 16 - rowHeight - buttonWidth - 20
+	local unlockName = plain(Ui.text({ Name = "UnlockName", Position = UDim2.fromOffset(rowHeight + 8, 0),
+		Size = UDim2.fromOffset(unlockWidth, rowHeight / 2), FontFace = Theme.Fonts.name, TextSize = if compact then 13 else 18,
+		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row }))
+	local unlockTrack = Ui.clear({ Position = UDim2.fromOffset(rowHeight + 8, rowHeight / 2 + 4),
+		Size = UDim2.fromOffset(unlockWidth - 90, if compact then 8 else 10), Parent = row })
+	local _, setUnlockBar = Ui.bar(unlockTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
+	local unlockPrice = plain(Ui.text({ Name = "UnlockPrice", AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromOffset(rowHeight + unlockWidth - 74, rowHeight / 2 + (if compact then 8 else 9)),
+		Size = UDim2.fromOffset(84, 16), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 14, TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Left, Parent = row }))
+
+	local unlock: Goals.Unlock? = nil
+	local goal: Goals.Goal? = nil
+	local shownStep: number? = nil
+	local shownFace = "cyan"
+	local distance: number? = nil
+	local open = false
+	local mode = ""
+
+	local function setOpen(on: boolean)
+		if open == on then
+			return
+		end
+		open = on
+		if on then
+			drawer.Visible = true
+		else
+			Anim.hide(drawer)
+		end
+	end
+
+	local unlockButton = Ui.button({ parent = row, face = "grey", size = UDim2.fromOffset(buttonWidth, math.min(rowHeight, buttonHeight)),
+		anchor = Vector2.new(1, 0.5), position = UDim2.fromScale(1, 0.5), text = "LOOK" }, function()
+		if unlock then
+			setOpen(false)
+			if unlock.focus then
+				actions.open("upgrades", unlock.focus)
+			else
+				actions.show()
+			end
+		end
+	end)
+	unlockButton.root.Name = "UnlockButton"
+
+	-- what the card's one button does right now
+	local button = Ui.button({ parent = body, face = "lime", size = UDim2.fromOffset(buttonWidth, buttonHeight),
+		anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -(if compact then 8 else 12), 0.5, 0), text = "SHOW ME" }, function()
+		if mode == "PLAY" then
+			actions.open("machine")
+		elseif mode == "ITEMS" then
+			actions.open("items")
+		elseif mode == "MY ROOM" then
+			actions.home()
+		else
+			actions.show()
+		end
+	end)
+	button.root.Name = "QuestButton"
+	button.root.ZIndex = 4
+
+	local function paintButton()
+		if not goal then
+			return
+		end
+		local d = distance
+		local new = if goal.action == "items" then "ITEMS"
+			elseif d and d > FAR then "MY ROOM"
+			elseif goal.target == "claw" and d and d <= Config.Claw.PlayRange then "PLAY"
+			elseif d and d <= 9 then "HERE!"
+			else "SHOW ME"
+		if new ~= mode then
+			mode = new
+			button.label.Text = new
+			button.setFace(if new == "PLAY" then "lime" elseif new == "HERE!" then "grey" else "yellow")
+			if new == "PLAY" then
+				Anim.punch(button.root, 1.1)
+			end
+		end
+	end
+
+	local function celebrate(done: string)
+		local stamp = Ui.box({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, medal / 2 + 20, 0, -4),
+			Size = UDim2.fromOffset(if compact then 96 else 130, if compact then 24 else 32), BackgroundColor3 = Theme.Faces.lime[3],
+			ZIndex = 6, Parent = root }, 6)
+		Ui.rim(stamp, Theme.Faces.lime[1])
+		plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18,
+			Text = `{done} DONE!`, ZIndex = 7, Parent = stamp }))
+		Anim.stamp(stamp, 1.8, -12)
+		Anim.punch(seal, 1.25)
+		Fx.play("news_good")
+		task.delay(1.2, function()
+			if stamp.Parent then
+				Anim.close(stamp)
+			end
+		end)
+	end
+
+	card.Activated:Connect(function()
+		setOpen(not open)
+	end)
+
+	local function draw(s: any)
+		local new = Goals.now(s)
+		if not new then
+			goal = nil
+			setOpen(false)
+			return
+		end
+		goal = new
+		local step = Goals.Steps[new.step]
+		local moved = shownStep ~= new.step
+		if moved then
+			-- only the loop going round in order counts as finishing a step
+			local finished = shownStep and new.step == shownStep % #Goals.Steps + 1
+			if finished then
+				celebrate(Goals.Steps[shownStep :: number].name)
+				Anim.slide(body, Vector2.new(0, 10))
+			end
+			shownStep = new.step
+		end
+		if shownFace ~= step.face then
+			shownFace = step.face
+			recolor(Theme.Faces[step.face])
+			recolorSeal(Theme.Faces[step.face])
+		end
+		setIcon(picture, step.icon)
+		words.Text = if compact then new.short else new.words
+		track.Visible = new.progress ~= nil
+		if new.progress then
+			setBar(new.progress)
+		end
+		count.Text = new.count or ""
+		count.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
+		for i, pip in pips do
+			pip.frame.BackgroundColor3 = if i == new.step then C.gold elseif i < new.step then Theme.Faces.lime[3] else C.well
+			pip.label.TextColor3 = if i == new.step then C.ink elseif i < new.step then C.text else C.muted
+		end
+		for i, tile in tiles do
+			tile.rim(if i == new.step then C.gold elseif i < new.step then C.green else C.edge)
+			tile.tick.Visible = i < new.step
+			if moved and i == new.step then
+				Anim.punch(tile.frame)
+			end
+		end
+		tip.Text = step.tip
+
+		unlock = Goals.unlock(s)
+		row.Visible = unlock ~= nil
+		if unlock then
+			setIcon(unlockIcon, unlock.icon)
+			unlockName.Text = `NEXT UNLOCK: {unlock.name}`
+			setUnlockBar(unlock.progress, if unlock.ready then "lime" else "yellow")
+			unlockPrice.Text = if unlock.ready then "READY!" else `{Ui.number(s.coins)} / {Ui.number(unlock.cost)}`
+			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
+			unlockButton.setFace(if unlock.ready then "lime" else "grey")
+		end
+		alert(if unlock and unlock.ready then "!" else nil)
+		paintButton()
+	end
+
+	return {
+		root = root,
+		draw = draw,
+		near = function(studs: number?)
+			distance = studs
+			paintButton()
+		end,
+		setVisible = function(on: boolean)
+			local show = on and goal ~= nil
+			if show and not root.Visible then
+				root.Visible = true
+				Anim.slide(body, Vector2.new(0, 16))
+			elseif not show then
+				root.Visible = false
+				setOpen(false)
+			end
+		end,
+		close = function()
+			setOpen(false)
+		end,
+	}
+end
+
+return Quest

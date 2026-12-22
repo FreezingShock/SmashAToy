@@ -274,6 +274,34 @@ beam.Enabled = false
 beam.Parent = Workspace.Terrain
 local target: Vector3? = nil
 
+-- the guide card's SHOW ME: the trail swells and the camera turns that way
+local SHOW_SECONDS, TURN_SECONDS = 2.5, 0.5
+local shownAt = -math.huge
+local turnTo: Vector3? = nil
+Hud.onShow = function(spot: Vector3?)
+	shownAt, turnTo = os.clock(), spot
+end
+
+local function stepShow()
+	local age = os.clock() - shownAt
+	local swell = if age < SHOW_SECONDS then 1.5 + math.sin(age * 10) else 0.5
+	beam.Width0, beam.Width1 = swell, swell
+	local camera = Workspace.CurrentCamera
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if turnTo and root and age < TURN_SECONDS and camera.CameraType == Enum.CameraType.Custom then
+		-- turn about the player, keeping the camera's distance and height
+		local look = camera.CFrame.LookVector
+		local to = turnTo - (root :: BasePart).Position
+		local flat = Vector3.new(to.X, 0, to.Z)
+		if flat.Magnitude > 1 then
+			local heading = flat.Unit * math.sqrt(1 - look.Y * look.Y)
+			local wanted = look:Lerp(Vector3.new(heading.X, look.Y, heading.Z), 0.2).Unit
+			local focus = camera.Focus.Position
+			camera.CFrame = CFrame.lookAt(focus - wanted * (camera.CFrame.Position - focus).Magnitude, focus)
+		end
+	end
+end
+
 -- messages ------------------------------------------------------------------
 
 local handlers: { [string]: (any) -> () } = {
@@ -396,6 +424,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local show = Settings.on("guide") and not ClawGame.playing() and not ClawUpgrade.watching() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
+	stepShow()
 	if show then
 		local attachment = root:FindFirstChild("RootAttachment")
 		beam.Attachment0 = attachment

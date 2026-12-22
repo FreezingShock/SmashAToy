@@ -61,7 +61,7 @@ Settings.List = {
 		choices = ON_OFF,
 	},
 	{ id = "glow", name = "Neon glow", about = "Glow around menus and text", default = 1, choices = ON_OFF },
-	{ id = "guide", name = "Guide beam and tips", about = "Shows what to do next", default = 1, choices = ON_OFF },
+	{ id = "guide", name = "Guide beam and card", about = "Shows what to do next", default = 1, choices = ON_OFF },
 } :: { Setting }
 
 local byId: { [string]: Setting } = {}
