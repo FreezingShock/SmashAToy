@@ -1,6 +1,6 @@
 -- The health bar of the toy on the smash pad, at the top of the screen. It is a prize ticket like the
--- pop-ups under it (Ticket.luau), in the toy's rarity color: the toy in the seal, its health, and the
--- hits left on the stub. The smash meter, the toys waiting and the trait hang below.
+-- pop-ups under it (Ticket.luau), in the toy's rarity color: the toy in the seal; its rarity, name and
+-- breaking power over its health; and the hits left with the weapon in hand (HitsLeft.luau) on the stub. The smash meter, the toys waiting and the trait hang below.
 -- Positions and sizes come from shared/HudLayout.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -49,8 +49,10 @@ end
 
 export type ToyHud = {
 	root: Frame,
-	-- `waiting` is how many more toys the player has to smash
-	draw: (toy: any?, waiting: number?) -> (),
+	-- `waiting` is how many more toys the player has to smash, `hits` about how many this one takes
+	draw: (toy: any?, waiting: number?, hits: number?) -> (),
+	-- another weapon in hand
+	hits: (count: number?) -> (),
 	-- the smash meter's row: `share` 0 to 1, or nil to put it away
 	meter: (share: number?, text: string?, color: Color3?) -> (),
 	-- the y just under everything showing, for pop-ups
@@ -63,10 +65,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local width, tall = size.width, size.height
 	local edge = math.ceil(tall * 0.15)
 	local left = math.floor(tall / 2 + size.medal / 2) + (if phone then 3 else 6)
-	local stub = if phone then 78 else 118
+	local stub = if phone then 72 else 112
 	local stubLeft = width - edge - stub
 	local column = stubLeft - left - (if phone then 8 else 13)
-	local small, nameSize = if phone then 10 else 14, if phone then 15 else 24
+	local small, nameSize = if phone then 11 else 17, if phone then 18 else 29
 	local barHeight = if phone then 17 else 27
 	local barTop = tall - edge - barHeight - (if phone then 2 else 3)
 	local face = Theme.Faces.cyan
@@ -83,29 +85,73 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local picture = Ui.clear({ Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.72, 0.72), ZIndex = 3, Parent = medal })
 
-	-- the heading: rarity on the left, how hard the toy is to break (`toy.power`) on the right
+	-- The heading, one row over the bar: rarity at its left end, how hard the toy is to break
+	-- (`toy.power`) at its right end, and the name in the middle of what they leave.
 	local top = edge + (if phone then 0 else 1)
-	local rarity = Ui.text({ Name = "Rarity", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(column * 0.6, small + 2),
-		FontFace = Theme.Fonts.button, TextSize = small, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = "",
-		Parent = content })
+	local heading = Ui.clear({ Name = "Heading", Position = UDim2.fromOffset(left, top),
+		Size = UDim2.fromOffset(column, barTop - top - (if phone then 4 else 5)), Parent = content })
+	local rowTall = heading.Size.Y.Offset
+	local rarity = Ui.text({ Name = "Rarity", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X,
+		FontFace = Theme.Fonts.button, TextSize = small, TextWrapped = false, Text = "", Parent = heading })
 	Theme.outline(rarity, nil, 0.16)
-	local power = Ui.clear({ Name = "Power", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(left + column, top),
-		Size = UDim2.fromOffset(column * 0.4, small + 2), Visible = false, Parent = content })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = power })
-	if Icons.ready("power") then
-		Icons.new("power", small + (if phone then 4 else 6), power).LayoutOrder = 1
+	local power = Ui.clear({ Name = "Power", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, Visible = false, Parent = heading })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 1 else 3), Parent = power })
+	local powerIcon = if Icons.ready("power") then small + (if phone then 3 else 6) else 0
+	if powerIcon > 0 then
+		Icons.new("power", powerIcon, power).LayoutOrder = 1
 	end
-	local powerText = Ui.text({ Name = "Value", Size = UDim2.fromOffset(0, small + 2), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2,
+	local powerText = Ui.text({ Name = "Value", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2,
 		FontFace = Theme.Fonts.value, TextSize = small, TextColor3 = C.cream, TextWrapped = false, Text = "", Parent = power })
 	Theme.outline(powerText, nil, 0.16)
-
-	local nameTop = top + small + 1
-	local name = Ui.text({ Name = "ToyName", Position = UDim2.fromOffset(left, nameTop), Size = UDim2.fromOffset(column, barTop - nameTop - (if phone then 4 else 5)),
-		TextScaled = true, TextWrapped = false, -- long names shrink to fit on one line, clear of the bar below
-		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = content })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = nameSize, Parent = name })
+	local window = Ui.clear({ Name = "NameWindow", ClipsDescendants = true, Parent = heading })
+	local name = Ui.text({ Name = "ToyName", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(0, 1),
+		AutomaticSize = Enum.AutomaticSize.X, TextSize = nameSize, TextWrapped = false, Text = "", Parent = window })
 	Theme.outline(name, nil, 0.12)
+
+	-- how wide words are, in the screen's own units; a guess from the letters until they have been drawn
+	local function wide(object: GuiObject, letters: number, each: number): number
+		local real = object.AbsoluteSize
+		return if real.X > 0 and real.Y > 0 then real.X * rowTall / real.Y else letters * each
+	end
+	local placed = ""
+	local function placeName()
+		local gap = if phone then 5 else 10
+		local from = wide(rarity, #rarity.Text, small * 0.47) + gap
+		local to = column - (if power.Visible then wide(power, #powerText.Text, small * 0.55) + powerIcon * (if power.AbsoluteSize.X > 0 then 0 else 1) + gap else 0)
+		local room = to - from
+		local need = wide(name, #name.Text, name.TextSize * 0.44)
+		-- the same words in the same space keep scrolling where they are
+		local key = `{name.Text}/{math.floor(from / 2 + 0.5)}/{math.floor(to / 2 + 0.5)}/{math.floor(need / 2 + 0.5)}`
+		if key == placed then
+			return
+		end
+		placed = key
+		window.Position = UDim2.fromOffset(from, 0)
+		window.Size = UDim2.new(0, room, 1, 0)
+		Anim.stop(name)
+		-- the outline reaches a little past the letters
+		local rim = math.ceil(nameSize * 0.12)
+		if need + rim * 2 <= room then
+			-- over the middle of the bar, or as near as its neighbors let it
+			name.Position = UDim2.new(0, math.clamp(column / 2 - need / 2, from + rim, to - rim - need) - from, 0.5, 0)
+		elseif Anim.reduced() then
+			name.Position = UDim2.new(0, rim, 0.5, 0)
+			name.TextSize = math.max(8, math.floor(name.TextSize * (room - rim * 2) / need))
+		else
+			local far = need + rim * 2 - room
+			Anim.pan(name, UDim2.new(0, rim, 0.5, 0), UDim2.new(0, rim - far, 0.5, 0), math.max(0.8, far / (if phone then 28 else 40)))
+		end
+	end
+	for _, object in { rarity, power, name } :: { GuiObject } do
+		object:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			-- every hit bumps the whole bar; sizes in the middle of that are rounded, so wait for its end
+			if math.abs(Anim.scale(root).Scale - 1) < 1e-3 then
+				placeName()
+			end
+		end)
+	end
 
 	-- health: a well, a white chip that trails behind a hit, then the colored fill
 	local drawn = Art.ready("bar")
@@ -132,10 +178,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		ZIndex = 4, Parent = back })
 	Theme.outline(percent, nil, 0.16)
 
-	-- the stub past the tear line: how many more hits like the last one
+	-- the stub past the tear line: about how many more hits
 	local hits = Ui.clear({ Name = "Hits", Position = UDim2.fromOffset(stubLeft, 0), Size = UDim2.fromOffset(stub, tall), Parent = content })
 	Ticket.tear(hits, tall, phone)
-	local hitsLabel = Ui.text({ Name = "Label", Position = UDim2.fromOffset(3, top), Size = UDim2.new(1, -3, 0, small + 2),
+	local hitsLabel = Ui.text({ Name = "Label", Position = UDim2.fromOffset(3, top), Size = UDim2.new(1, -3, 0, small + 1),
 		FontFace = Theme.Fonts.button, TextSize = small, TextWrapped = false, Text = "HITS LEFT", Parent = hits })
 	Theme.outline(hitsLabel, nil, 0.16)
 	local hitsTop = top + small + 2
@@ -169,7 +215,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 4 else 6), Parent = frame })
 		return frame
 	end
-	local tagSize, tagTall = if phone then 10 else 14, size.tag - 6
+	local tagSize, tagTall = if phone then 15 else 23, size.tag - 7
 	local queue = group("Waiting", 1)
 	local _, setQueue = Tag.new(queue, nil, tagSize, tagTall)
 	local variant = group("Variant", 2)
@@ -197,16 +243,17 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		end
 		local before = waitingShown
 		waitingShown = count
-		-- a phone has no room for "toys" beside a long trait; the icon says it
-		setQueue({ tag = "waiting", upper = false, color = Theme.Faces[if count == 0 then "grey" else "cyan"][1],
-			text = string.upper(if phone then `{count} waiting` elseif count == 0 then "No toys waiting" elseif count == 1 then "1 toy waiting" else `{count} toys waiting`) })
+		-- short, so that a long trait still fits beside it; the icon says "toys"
+		setQueue({ tag = "waiting", color = Theme.Faces[if count == 0 then "grey" else "cyan"][1], text = `{count} waiting` })
 		if before and root.Visible then
 			Anim.punch(queue, 1.12)
 		end
 	end
 
-	-- `left` hits like the last one, or nil before the first
+	-- nil when there is nothing to count with
+	local hitsShown: number? = nil
 	local function setHits(count: number?, hit: boolean)
+		hitsShown = count
 		if not count then
 			Anim.stop(hitsValue)
 			hitsValue.Text = "?"
@@ -290,6 +337,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		face = Ticket.face(if info and toy.rarity ~= "Common" then rgb(info.trim) else C.edge)
 		setBody(face)
 		setSeal(face, Badges.of({ rarity = toy.rarity }))
+		name.TextSize = nameSize
 		name.Text = toy.name
 		rarity.Text = string.upper(toy.rarity)
 		rarity.TextColor3 = face[2]
@@ -297,6 +345,8 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		local strength: number? = toy.power
 		power.Visible = strength ~= nil
 		powerText.Text = if strength then short(strength) else ""
+		placed = ""
+		placeName()
 
 		for _, child in picture:GetChildren() do
 			child:Destroy()
@@ -333,7 +383,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		end
 	end
 
-	local function draw(toy: any?, waiting: number?)
+	local function draw(toy: any?, waiting: number?, count: number?)
 		setWaiting(waiting or 0)
 		if toy then
 			closing += 1
@@ -342,8 +392,6 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			local core = toy.core or 0
 			local left = math.max(0, toy.left - core)
 			local to = math.clamp(left / math.max(1, toy.total - core), 0, 1)
-			local lastHit: number? = toy.lastHit
-			local count = if lastHit and lastHit > 0 then math.ceil(left / lastHit) else nil
 			-- a toy put down while the last ticket is still fading out brings it back
 			local arriving = not root.Visible or leaving
 			leaving = false
@@ -364,6 +412,8 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 				changed()
 			elseif to < share - 1e-6 then
 				setHealth(to, true)
+				setHits(count, true)
+			elseif count ~= hitsShown then
 				setHits(count, true)
 			end
 		elseif root.Visible and shown then
@@ -389,6 +439,11 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	return {
 		root = root,
 		draw = draw,
+		hits = function(count: number?)
+			if shown and count ~= hitsShown then
+				setHits(count, true)
+			end
+		end,
 		meter = function(amount: number?, text: string?, color: Color3?)
 			local on = amount ~= nil
 			if on then

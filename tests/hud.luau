@@ -109,7 +109,7 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	check(find("ToyName").Text == "Biscuit Bot", "name not shown")
 	check(not find("Power").Visible, "power shows for a toy without it")
 	check(not find("Variant").Visible, "a plain toy has a trait tag")
-	check(find("HitsLeft").Text == "?", "hits left before the first hit: " .. find("HitsLeft").Text)
+	check(find("HitsLeft").Text == "?", "hits left with nothing to count with: " .. find("HitsLeft").Text)
 	local function waiting(count: number, text: string)
 		bar.draw(toy, count)
 		for _, child in find("Waiting"):GetDescendants() do
@@ -119,8 +119,7 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 		end
 		return false
 	end
-	check(waiting(0, if layout.compact then "0 WAITING" else "NO TOYS WAITING") and waiting(1, if layout.compact then "1 WAITING" else "1 TOY WAITING")
-		and waiting(3, if layout.compact then "3 WAITING" else "3 TOYS WAITING"), "wrong count of toys waiting")
+	check(waiting(0, "0 WAITING") and waiting(1, "1 WAITING") and waiting(3, "3 WAITING"), "wrong count of toys waiting")
 	local marks = 0
 	for _, child in find("Health"):GetChildren() do
 		marks += if child.Name == "Mark" then 1 else 0
@@ -140,18 +139,53 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	check(math.abs(find("Health"):FindFirstChild("Fill").Size.X.Scale - 0.4) < 1e-6, "bar not at 40%")
 	check(math.abs(find("Ghost").Size.X.Scale - 0.4) < 1e-6, "trailing chip does not catch up")
 
-	-- hits like the last one, not counting the Core, which is never smashed
-	toy.left, toy.core, toy.lastHit = 350, 100, 60
-	bar.draw(toy)
+	-- the estimate is there before the first hit, and follows the weapon
+	bar.draw(toy, 0, 27)
 	Mock.step(1)
-	check(find("HitsLeft").Text == "5", "250 voxels at 60 a hit: " .. find("HitsLeft").Text)
+	check(find("HitsLeft").Text == "27", "the estimate is not shown: " .. find("HitsLeft").Text)
+	bar.hits(12)
+	Mock.step(1)
+	check(find("HitsLeft").Text == "12", "another weapon does not change it: " .. find("HitsLeft").Text)
+	toy.left, toy.core = 350, 100
+	bar.draw(toy, 0, 5)
+	Mock.step(1)
+	check(find("HitsLeft").Text == "5", "a hit does not change it: " .. find("HitsLeft").Text)
 	check(find("Percent").Text == "28%", "the Core counts as health: " .. find("Percent").Text)
-	toy.left, toy.lastHit = 340, 0.1
-	bar.draw(toy)
+	bar.hits(4000)
 	Mock.step(1)
 	check(find("HitsLeft").Text == "999+", "a huge count is not shortened: " .. find("HitsLeft").Text)
-	toy.core, toy.lastHit = nil, nil
+	toy.core = nil
 
+	-- the heading: rarity, name and power share one row and never touch
+	do
+		local long = { id = "biscuit_bot", rarity = "Legendary", left = 1000, total = 1000, power = 61234 }
+		local label, window, column = find("ToyName"), find("NameWindow"), find("Heading").Size.X.Offset
+		long.name = "Taxi"
+		bar.draw(long)
+		Mock.step(1)
+		local from, room = window.Position.X.Offset, window.Size.X.Offset
+		check(from > 0 and room > 60 and from + room < column, `no room for the name: {from}, {room} of {column}`)
+		local still = label.Position.X.Offset
+		check(math.abs(from + still + #long.name * label.TextSize * 0.22 - column / 2) < 2, "a short name is not over the middle of the bar")
+		Mock.step(8)
+		check(label.Position.X.Offset == still, "a short name scrolls")
+		long.name, long.id = "Kraken Treasure Galleon Deluxe Edition", "arcade_ape"
+		bar.draw(long)
+		local seen = {}
+		for _ = 1, 60 do
+			Mock.step(0.5)
+			seen[label.Position.X.Offset] = true
+		end
+		local low, high = math.huge, -math.huge
+		for x in seen do
+			low, high = math.min(low, x), math.max(high, x)
+		end
+		check(high > 0 and low < 0, "a long name does not scroll back and forth")
+		check(low + #long.name * label.TextSize * 0.44 <= room, "the end of a long name never shows")
+	end
+
+	bar.draw(nil)
+	Mock.step(1)
 	toy.left, toy.trait, toy.size, toy.power = 1000, "golden", "huge", 1250
 	bar.draw(toy)
 	Mock.step(1)
