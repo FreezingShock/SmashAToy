@@ -1,6 +1,8 @@
 """Original toy designs. Run: python toys.py <output folder>
-Game limits: grid <= 14x16x14, 200-700 voxels, one face-connected body."""
-import sys
+Style: docs/reference/toy-style.md. Limits per rarity: voxlib.LIMITS.
+Every toys_*.py module in this folder with an ALL list of toy functions is built too."""
+import importlib, sys
+from pathlib import Path
 from voxlib import Vox
 
 def biscuit_bot():
@@ -127,12 +129,18 @@ def geode_dragon():
 
 ALL = [biscuit_bot, sir_quackers, taco_tumbler, dozer_dino, moonpop_rocket, spore_cottage, dj_inkwell, geode_dragon]
 
+for path in sorted(Path(__file__).parent.glob("toys_*.py")):
+    ALL += importlib.import_module(path.stem).ALL
+
 if __name__ == "__main__":
     bad = 0
+    only = set(sys.argv[2:])
     for f in ALL:
+        if only and f.__name__ not in only:
+            continue
         try:
             v = f(); d = v.save(sys.argv[1])
-            print(f"{d['id']:16}{d['rarity']:10} grid {d['grid']} voxels {(v.g>0).sum():5} blocks {len(d['blocks']):4}")
+            print(f"{d['id']:18}{d['rarity']:10} grid {d['grid']} voxels {(v.g>0).sum():5} blocks {len(d['blocks']):4} biggest drop {v.biggest_drop():4.0%}")
         except AssertionError as e:
             bad += 1; print(e)
     sys.exit(bad)

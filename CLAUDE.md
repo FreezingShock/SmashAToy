@@ -11,7 +11,7 @@ State: the MVP passes mock-engine tests and **has not been run in Roblox Studio*
 | Any | `docs/memory/lessons.md`, `docs/memory/roadmap.md` |
 | Game rules, economy, new features | `docs/reference/design.md` |
 | Code changes | `docs/reference/architecture.md` |
-| Toys and art | `docs/reference/toy-format.md`, `docs/reference/modelling.md`, `art/README.md` |
+| Toys and art | `docs/reference/toy-style.md`, `docs/reference/toy-format.md`, `docs/reference/modelling.md`, `art/README.md` |
 | Smashing feel, sound, popups | `docs/reference/game-feel.md` |
 | Lessons from Orvale (advice, not a spec) | `docs/orvale-handoff.md` |
 | Why something is the way it is | `docs/memory/decisions.md` |

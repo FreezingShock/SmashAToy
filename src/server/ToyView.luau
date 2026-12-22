@@ -15,6 +15,7 @@ local MATERIALS = {
 	Plastic = Enum.Material.SmoothPlastic,
 	Metal = Enum.Material.Metal,
 	Gem = Enum.Material.Neon,
+	Neon = Enum.Material.Neon,
 }
 
 function ToyView.style(toy: any, paletteIndex: number): (Color3, Enum.Material, string)
