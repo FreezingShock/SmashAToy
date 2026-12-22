@@ -11,6 +11,40 @@ local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
+Aura.SIGN = "ToySign"
+
+-- The floating name of a toy's trait and size. The client dresses it in their labels (client/Tag.sign);
+-- the words underneath are what shows until it has. `over` puts it on top of everything.
+function Aura.sign(anchor: BasePart, traitId: string?, sizeId: string?, distance: number, over: boolean?)
+	if not Traits.get(traitId) and not Traits.size(sizeId) then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Label"
+	-- one label a line, narrow enough that neighbours in the claw machine never overlap
+	local words = string.gsub(string.upper(Traits.prefix(traitId, sizeId)), " ", "\n")
+	local lines = select(2, string.gsub(words, "\n", "")) + 1
+	gui.Size = UDim2.fromScale(2.4, 0.56 * lines)
+	gui.ExtentsOffsetWorldSpace = Vector3.new(0, 1, 0)
+	gui.StudsOffset = Vector3.new(0, 0.6, 0)
+	gui.LightInfluence = 0
+	gui.AlwaysOnTop = over == true
+	gui.MaxDistance = distance
+	gui:SetAttribute("Trait", traitId)
+	gui:SetAttribute("Size", sizeId)
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.FontFace = Fonts.name
+	text.TextScaled = true
+	text.TextColor3 = rgb(Traits.color(traitId, sizeId) :: { number })
+	text.TextStrokeTransparency = 0
+	text.Text = words
+	text.Parent = gui
+	gui:AddTag(Aura.SIGN)
+	gui.Parent = anchor
+end
+
 -- Returns an invisible part the caller keeps sized to the toy. `body` holds only the toy's voxels.
 function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: string?, label: boolean): Part
 	local anchor = Instance.new("Part")
@@ -61,27 +95,7 @@ function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: strin
 		light.Parent = anchor
 	end
 	if label then
-		local gui = Instance.new("BillboardGui")
-		gui.Name = "Label"
-		-- one word a line, narrow enough that neighbours in the claw machine never overlap
-		local words = string.gsub(string.upper(Traits.prefix(traitId, sizeId)), " ", "\n")
-		local lines = select(2, string.gsub(words, "\n", "")) + 1
-		gui.Size = UDim2.fromScale(2.2, 0.62 * lines)
-		gui.ExtentsOffsetWorldSpace = Vector3.new(0, 1, 0)
-		gui.StudsOffset = Vector3.new(0, 0.6, 0)
-		gui.LightInfluence = 0
-		gui.AlwaysOnTop = true
-		gui.MaxDistance = 60
-		local text = Instance.new("TextLabel")
-		text.Size = UDim2.fromScale(1, 1)
-		text.BackgroundTransparency = 1
-		text.FontFace = Fonts.name
-		text.TextScaled = true
-		text.TextColor3 = rgb(Traits.color(traitId, sizeId) :: { number })
-		text.TextStrokeTransparency = 0
-		text.Text = words
-		text.Parent = gui
-		gui.Parent = anchor
+		Aura.sign(anchor, traitId, sizeId, 60, true)
 	end
 	return anchor
 end

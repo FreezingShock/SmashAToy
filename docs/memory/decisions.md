@@ -58,6 +58,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | One set of characters and one dialogue system: answers on 1/2/3 with icons, camera moves, walking away ends it | Nate's request | Nate; cast, names and lines are Claude's |
 | Hand play pays best and workers earn nothing offline | Workers help, not replace | Claude |
 | New players get one free toy on the pad | Something to smash at once | Claude |
+| Players start in their own room, except on their first visit, which starts in the hall | Nate's request | Nate; the guide card leading a new player home is Claude's |
 | Going to your room and respawning use one voxel animation, above all menus, safe to spam | Nate's request | Nate; a 1.5 s respawn is Claude's |
 | The teleport's voxels form a funny picture: toys on a trip, joke death screens | Nate's request | Nate; which jokes and the 0.45 s hold are Claude's |
 

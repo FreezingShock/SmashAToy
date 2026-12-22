@@ -246,18 +246,23 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		object.Position = UDim2.fromScale(0.5, 0.5)
 	end
 
-	-- the toy, with its trait and size cards in the corner
+	-- the toy, with its trait and size labels along the bottom
 	local function toyArt(id: string, trait: string?, grown: string?)
 		return { key = `{id}|{trait or ""}|{grown or ""}`, draw = function(well: Instance, size: number)
 			local picture = ToyPreview.new(id, well, trait)
 			picture.Size = UDim2.fromOffset(size, size)
 			centred(picture)
-			local badge, x = if compact then 26 else 40, 3
-			for _, name in { `size_{grown or ""}`, `trait_{trait or ""}` } do
-				local extra = Icons.card(name, badge, well)
-				if extra then
-					extra.Position, extra.ZIndex = UDim2.fromOffset(x, 3), 2
-					x += badge + 3
+			-- one row, centred under the toy
+			local text, tall = if compact then 8 else 11, if compact then 15 else 20
+			local row = Ui.clear({ Name = "Tags", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -7 else -10),
+				Size = UDim2.new(1, 0, 0, tall), ZIndex = 2, Parent = well })
+			Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Bottom,
+				SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 4 else 8), Parent = row })
+			for i, spec in { Tag.size(grown) or false, Tag.trait(trait) or false } :: { any } do
+				if spec then
+					spec.value, spec.icon = nil, "" -- the toy is the picture
+					Tag.new(row, spec, text, tall).LayoutOrder = i
 				end
 			end
 		end }

@@ -13,6 +13,8 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Ask `World.itemCFrame(plot, id)` where something is now. Do not cache positions.
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
+- One claw machine per room, upgraded at the sign.
+- Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
 - One claw machine per room.
 - A new player spawns facing one free toy on their pad (`Config.StarterToy`); later visits arrive in the hall facing their door.
 
@@ -32,7 +34,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 ## Teleport
 
-`Teleport.go(player, cframe)` is the only way to move a player who can see it. A voxel cover hides the move, and respawning uses it too (`Warp.Respawn`). Pressing again is safe. Reduced motion, or Particles off, gives a plain fade. Cover pictures come from `WarpArt.List` (its header says how to add one). Check: `tests/teleport.luau`.
+Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel cover hides the move, and respawning uses it too. Pictures: `WarpArt.List`.
 
 ## Light
 
