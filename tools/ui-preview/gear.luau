@@ -81,8 +81,8 @@ if only then
 	run(1.5)
 	session.data.coins = 1e12
 	local still = {}
-	for _, part in stands[only].Look:GetChildren() do
-		if part.Name ~= "Podium" then
+	for _, part in stands[only].Look:GetDescendants() do
+		if part:IsA("BasePart") and part.Name ~= "Podium" then
 			still[part] = part.Transparency
 			part.Transparency = 1
 		end
@@ -98,7 +98,7 @@ if only then
 			GearStands.update(false)
 			local parts = {}
 			local function add(from: any)
-				for _, part in from:GetChildren() do
+				for _, part in from:GetDescendants() do
 					if part.Name ~= "Podium" and part:IsA("BasePart") and part.Transparency < 0.98 and (part.LocalTransparencyModifier or 0) < 1 then
 						local c = part.Color
 						table.insert(parts, { cf = write.round({ part.CFrame:GetComponents() }), size = write.round({ part.Size.X, part.Size.Y, part.Size.Z }),

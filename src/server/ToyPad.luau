@@ -156,16 +156,20 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	ToyPad.save(session)
 end
 
--- brings the toy just set down up through the pad, `after` seconds from now
-function ToyPad.deliver(session: Session, after: number)
+-- Drops the toy just set down onto the pad, `after` seconds from now. `carried`: the arm of the
+-- ceiling line brings it from the front of the line first (client/BeltQueue plays it).
+function ToyPad.deliver(session: Session, after: number, carried: boolean?)
 	local view = session.pad
 	if not view then
 		return
 	end
+	local K = Config.Conveyor
 	view.folder.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- it moves as one on screen
-	view.folder:SetAttribute("Height", view.grid.gy * view.scale)
-	view.folder:SetAttribute("Rise", Workspace:GetServerTimeNow() + after)
-	local seconds = after + Config.Conveyor.Rise
+	view.folder:SetAttribute("Small", Conveyor.scale(view.toy, session.padInfo.size) / view.scale)
+	view.folder:SetAttribute("Arrive", Workspace:GetServerTimeNow() + after - (if carried then 0 else K.Carry))
+	view.folder:SetAttribute("Tall", view.grid.gy * view.scale)
+	view.folder:SetAttribute("Carried", carried == true)
+	local seconds = after + (if carried then K.Carry else 0) + K.Fall
 	session.risingUntil = os.clock() + seconds
 	session.busyUntil = math.max(session.busyUntil, session.risingUntil)
 end
@@ -196,13 +200,23 @@ function ToyPad.feed(session: Session)
 		if toys[record.id] then
 			-- out of the line and onto the pad in one step, so a save never sees it twice or not at all
 			table.remove(session.data.stash, i)
-			Conveyor.drop(session.plot, record)
 			ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size, nil, ToyPad.number(record))
-			ToyPad.deliver(session, Config.Conveyor.Drop)
+			ToyPad.deliver(session, 0, true)
 			session.dirty = true
 			return
 		end
 	end
+end
+
+-- the player picked a waiting toy to go next: it moves to the front, the others keep their order
+function ToyPad.sendNext(session: Session, record: any)
+	local at = table.find(session.data.stash, record)
+	if not at or at == 1 then
+		return
+	end
+	table.remove(session.data.stash, at)
+	table.insert(session.data.stash, 1, record)
+	session.dirty = true
 end
 
 -- takes the toy off the pad, keeping its record so it can be put back

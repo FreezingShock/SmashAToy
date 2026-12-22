@@ -148,7 +148,7 @@ local function removePlayer(player: Player)
 			session.pad:destroy()
 		end
 	end)
-	leaveStep("queue belt", function()
+	leaveStep("ceiling line", function()
 		Conveyor.clear(plot)
 	end)
 	leaveStep("trophies", function()
