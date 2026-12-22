@@ -196,6 +196,10 @@ meta.__newindex = function(self, key, value)
 		end
 		return
 	end
+	-- Roblox refuses a wrong type and the script stops there; a string LayoutOrder once emptied a window
+	if key == "LayoutOrder" or key == "ZIndex" then
+		assert(type(value) == "number", `{key} on {self.ClassName} must be a number, not {value}`)
+	end
 	local props = rawget(self, "_props")
 	local watched = rawget(self, "_watched")
 	if watched and watched[key] and props[key] ~= value then

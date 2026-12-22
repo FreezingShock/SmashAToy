@@ -33,6 +33,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Feature | Area | Look for |
 |---|---|---|
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
+| Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
 | Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
 | Pixel labels | ui | Rarity, trait, size and bonus tags in the claw reveal, health bar, book, shop and prompts; tags hug their words |
 | Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
@@ -55,3 +56,4 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
+| Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
