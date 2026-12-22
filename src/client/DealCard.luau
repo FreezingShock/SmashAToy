@@ -308,7 +308,7 @@ function DealCard.wide(item: any, view: View, x: number, width: number, height: 
 	local note, noteColor, saving = DealCard.note(item, view)
 	local tagSize = if compact then 11 else 15
 	if saving > 0 then
-		Anim.sway(DealCard.badge(art, `Save {saving}%`, "deal", tagSize, UDim2.fromOffset(8, 8)), 2, 2.2)
+		Anim.shimmer(DealCard.badge(art, `Save {saving}%`, "deal", tagSize, UDim2.fromOffset(8, 8)), 2, 2.2)
 	elseif item.section == "first" then
 		DealCard.badge(art, "One per player", "first", tagSize, UDim2.fromOffset(8, 8))
 	end
