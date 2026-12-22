@@ -82,8 +82,8 @@ end
 check(shows("gem"), "the right shape")
 set(Theme.Faces.pink)
 check(shows("gem") and front.ImageColor3 == Theme.Faces.pink[1], "a new color keeps the shape")
-set(Theme.Faces.lime, "sun")
-check(shows("sun"), "the shape changes")
+set(Theme.Faces.lime, "halo")
+check(shows("halo"), "the shape changes")
 ArtIds.seal, ArtIds.badges, ArtIds.badges_face = seal, sheet, face
 
 print(`OK: {passed} checks passed`)

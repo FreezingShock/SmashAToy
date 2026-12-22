@@ -77,7 +77,7 @@ Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone
 
 The shape behind an icon is decided in `src/shared/Badges.luau` and nowhere else: each rarity has its own, plainer to grander, each character has its own, and every kind of notice and step of the guide card has one that fits. A screen says what the badge is about (`rarity`, `character`, `worker`, `step` or `kind`) and `Badges.of` answers. The setter that `Ticket.seal` returns takes a color and, if it changes, a shape.
 
-A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by its outline because the icon hides the middle. Run `python3 art/ui/build.py badges badges_face`; both sheets are then uploaded again (they are full at 25). While either has no id every badge is the star. `tests/badges.luau` checks that nothing is missing or shared. To see them all: `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
+A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by its outline because the icon hides the middle. Keep its window centered on the drawing (`WELLS`), or the icon sits outside it. Run `python3 art/ui/build.py badges badges_face`; both sheets are then uploaded again (they hold 36, and have 26). While either has no id every badge is the star. `tests/badges.luau` checks that nothing is missing or shared. To see them all: `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
 
 ## The play screen
 

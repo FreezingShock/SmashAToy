@@ -11,21 +11,21 @@ local Badges = {}
 
 -- plain to grand
 Badges.Rarity = {
-	Common = "tile", Uncommon = "hexagon", Rare = "gem", Epic = "shield", Legendary = "crown", Mythic = "wings", Divine = "sun",
+	Common = "tile", Uncommon = "hexagon", Rare = "gem", Epic = "shield", Legendary = "crown", Mythic = "wings", Divine = "halo",
 } :: { [string]: string }
 
 -- by id in Cast.List, no two alike
 Badges.Characters = {
 	penny = "coin", rusty = "gear", keeper_tools = "toolbox", keeper_bags = "bag", pip = "bubble", nova = "flask", gus = "trophy",
-	worker_collector = "basket", worker_seller = "tag", worker_smasher = "impact", worker_stocker = "crate",
+	worker_collector = "basket", worker_seller = "awning", worker_smasher = "impact", worker_stocker = "crate",
 } :: { [string]: string }
 
 -- by id in Notices.Kinds
 Badges.Kinds = {
-	info = "bubble", good = "rosette", warn = "warning",
+	info = "screen", good = "rosette", warn = "warning",
 	broke = "coin", bagFull = "bag", bagEmpty = "bag", shelfFull = "crate", claw = "cabinet", locked = "warning", save = "disk",
 	sale = "coin", prize = "gift", reward = "book", found = "book", tool = "toolbox", room = "house", hired = "rosette",
-	trained = "rosette", top = "trophy", bought = "gift", party = "impact", boostOver = "bubble", luckyWin = "rosette",
+	trained = "rosette", top = "trophy", bought = "gift", party = "impact", boostOver = "screen", luckyWin = "rosette",
 	sold = "coin", smashed = "impact", frenzy = "impact", upgraded = "cabinet",
 } :: { [string]: string }
 
