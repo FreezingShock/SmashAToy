@@ -125,7 +125,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 				Icons.new(kind .. entry.id, size, chip).Position = UDim2.new(0, 5, 0.5, -size / 2)
 				left = size + 9
 			end
-			local wide = if compact then 54 else 74
+			local wide = if compact then 56 else 80
 			Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 11 else 15,
 				TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.25), TextXAlignment = Enum.TextXAlignment.Left, Text = entry.name, Parent = chip })
 			if entry.id then
@@ -134,7 +134,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 					Text = `1 in {Ui.number(entry.oneIn :: number)}{if entry.value ~= 1 then `  •  x{entry.value} value` else ""}`, Parent = chip })
 			end
 			Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, wide, if entry.id then 0.58 else 1, 0),
-				FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18, TextColor3 = C.cream, TextWrapped = false,
+				FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 15, TextColor3 = C.cream, TextWrapped = false,
 				TextXAlignment = Enum.TextXAlignment.Right, Text = Odds.text(entry.percent), Parent = chip })
 		end
 	end
@@ -144,7 +144,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 		names[i] = toy.name
 	end
 	line("You always win the toy you touch", C.cream, heading)
-	line(`Every toy in the machine is on show, with its trait and size, before you drop the claw. These are the chances of each one being put on an empty spot. Each list adds up to 100%.`,
+	line(`Every toy in the machine is on show, with its trait and size, before you drop the claw. These are the chances of each one being put on an empty spot. {Odds.Note}`,
 		C.soft, note)
 	line(`{tier.rarity} toys`, color:Lerp(C.text, 0.3), heading)
 	chips(Odds.toys(names), nil, color)

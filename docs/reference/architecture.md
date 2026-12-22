@@ -23,7 +23,7 @@
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
 | `src/shared/Traits.luau` | Pure: random toy traits and sizes, see `docs/reference/traits.md` |
 | `src/shared/Aura.luau`, `src/client/Auras.luau` | Glow, particles and shelf label of a trait; its animation |
-| `src/shared/Odds.luau` | Pure: every toy, trait and size chance as percentages that add up to 100 |
+| `src/shared/Odds.luau` | Pure: every toy, trait and size chance as exact percentages, and how to round them |
 | `src/client/ClawMenu.luau` | PRIZES: pick a machine, see its toys and all the odds, pay and play |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |

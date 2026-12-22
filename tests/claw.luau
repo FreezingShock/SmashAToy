@@ -83,17 +83,18 @@ do
 	local function total(lines)
 		local steps = 0
 		for _, line in lines do
-			steps += math.round(line.percent * 1000)
+			steps += line.percent
 			check(string.match(Odds.text(line.percent), "^%d+%.?%d*%%$"), "a chance reads as a percentage")
 		end
-		return steps
+		return math.round(steps * 1e9) / 1e9
 	end
 	for count = 1, 12 do
-		check(total(Odds.toys(table.create(count, "toy"))) == 100000, count .. " toys add up to 100%")
+		check(total(Odds.toys(table.create(count, "toy"))) == 100, count .. " toys add up to 100%")
 	end
-	check(total(Odds.traits()) == 100000 and total(Odds.sizes()) == 100000, "traits and sizes add up to 100%")
+	check(total(Odds.traits()) == 100 and total(Odds.sizes()) == 100, "traits and sizes add up to 100%")
 	check(#Odds.traits() == #Traits.List + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
-	check(Odds.text(10) == "10%" and Odds.text(1.667) == "1.667%", "chances are written short")
+	-- Roblox: rounded no shorter than four places past the first digit that is not zero
+	check(Odds.text(10) == "10%" and Odds.text(100 / 60) == "1.66667%" and Odds.text(100 / 3000) == "0.033333%", "chances are rounded far enough")
 end
 
 -- the timing games' rules ------------------------------------------------------
