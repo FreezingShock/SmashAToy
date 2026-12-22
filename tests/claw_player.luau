@@ -56,27 +56,30 @@ end
 
 -- walks up, opens the menu and pays for a game
 function ClawPlayer.start(self, tier: number?)
-	local skip = (tier or 1) - 1 -- the shelves are listed from Common up
 	self.last = {}
 	local point = self:find("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Claw").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	assert(self.last.openMachine, "machine menu opens")
-	assert(string.find(self:texts(), "1 in 3,000", 1, true), "trait odds are on show where you play")
-	for _, d in self.player:FindFirstChild("PlayerGui"):GetDescendants() do
-		if d.ClassName == "TextButton" then
-			for _, label in d:GetDescendants() do
-				if label.ClassName == "TextLabel" and string.find(label.Text or "", "^PLAY [%dF]") then
-					skip -= 1
-					if skip == -1 then
-						d.Activated:Fire()
-						Mock.step(0.6)
-					end
-				end
+	self:gui("Shelf" .. (tier or 1)).Activated:Fire()
+	Mock.step(0.1)
+	-- Roblox wants every chance on show before a play
+	local function button(text: string)
+		for _, d in self.player:FindFirstChild("PlayerGui"):GetDescendants() do
+			if d.ClassName == "TextLabel" and d.Text == text then
+				return d.Parent.Parent
 			end
 		end
+		error("no button " .. text)
 	end
+	button("ODDS").Activated:Fire()
+	Mock.step(0.1)
+	assert(string.find(self:texts(), "1 in 3,000", 1, true) and string.find(self:texts(), "0.033%", 1, true), "trait odds are one press away")
+	button("TOYS").Activated:Fire()
+	Mock.step(0.1)
+	self:gui("Play").Activated:Fire()
+	Mock.step(0.6)
 	assert(self.last.aim, "aim phase starts")
 	assert(self.player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 0, "character is held still while playing")
 end

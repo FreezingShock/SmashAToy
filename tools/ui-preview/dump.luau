@@ -21,7 +21,9 @@ end
 
 local images = {}
 for i, id in load("IconIds") do
-	images[`rbxassetid://{id}`] = `art/icons/sheets/icons_{i}.png`
+	local sheet = if id == 0 then 800000 + i else id -- not uploaded yet
+	load("IconIds")[i] = sheet
+	images[`rbxassetid://{sheet}`] = `art/icons/sheets/icons_{i}.png`
 end
 if shared:FindFirstChild("ArtIds") then
 	local ids = load("ArtIds")
@@ -57,7 +59,7 @@ for i, info in Economy.ToyTiers do
 			table.insert(list, { id = toy.id, name = toy.name, won = won, bonus = Economy.ToyBonus[toy.rarity] })
 		end
 	end
-	tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost, toys = list }
+	tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost, playCost = info.playCost, toys = list }
 end
 local costs, stats = {}, {}
 for key, level in data.upgrades do
@@ -175,7 +177,18 @@ local function shoot(name: string, build: (any, boolean) -> any)
 	end
 end
 shoot("prizes", function(root, compact)
-	return Panels.prizes(root, compact, actions)
+	return screen("ClawMenu").panel(root, compact, actions)
+end)
+shoot("odds", function(root, compact)
+	local panel = screen("ClawMenu").panel(root, compact, actions)
+	panel.draw(state)
+	for _, d in root:GetDescendants() do
+		if d.ClassName == "TextLabel" and d.Text == "ODDS" then
+			d.Parent.Parent.Activated:Fire()
+			break
+		end
+	end
+	return panel
 end)
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)

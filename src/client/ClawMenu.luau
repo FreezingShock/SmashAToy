@@ -1,0 +1,300 @@
+-- The claw machine's menu: the seven shelves on the left, and one shelf at a time lit up on the
+-- right with its toys, what a play costs, and the full odds behind a button.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Odds = require(Shared:WaitForChild("Odds"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
+
+local Anim = require(script.Parent.Anim)
+local Art = require(script.Parent.Art)
+local Icons = require(script.Parent.Icons)
+local Panels = require(script.Parent.Panels)
+local Theme = require(script.Parent.Theme)
+local ToyPreview = require(script.Parent.ToyPreview)
+local Ui = require(script.Parent.Ui)
+local C = Theme.Colors
+
+local ClawMenu = {}
+
+local UNFOUND = Color3.fromRGB(70, 60, 112) -- a toy not won yet is a dim silhouette
+local ACROSS = 5 -- toys on a shelf board
+
+local chosen: number? = nil -- the rarity last looked at, kept between visits
+
+local function rgb(value: { number }): Color3
+	return Color3.fromRGB(value[1], value[2], value[3])
+end
+
+local function colorOf(rarity: string): Color3
+	local info = Rarity.Info[rarity]
+	return if info then rgb(info.trim) else C.edge
+end
+
+-- the picture of the machine in a rarity's colors, or the plain machine until it is uploaded
+local function machineIcon(rarity: string, size: number, parent: Instance): GuiObject
+	local name = "claw_" .. string.lower(rarity)
+	return Icons.new(if Icons.ready(name) then name else "machine", size, parent)
+end
+
+local function won(tier: any): number
+	local count = 0
+	for _, toy in tier.toys do
+		count += if toy.won > 0 then 1 else 0
+	end
+	return count
+end
+
+-- one shelf: its toys on lit boards -------------------------------------------------------------
+
+local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolean): { GuiObject }
+	if Art.ready("stage") then
+		Art.new("stage", { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageColor3 = color:Lerp(C.text, 0.15), Parent = stage })
+	end
+	local rows = math.ceil(#tier.toys / ACROSS)
+	local arriving = {}
+	for row = 1, rows do
+		local first = (row - 1) * ACROSS
+		local across = math.min(ACROSS, #tier.toys - first)
+		local tall = 1 / math.max(rows, 2)
+		local top = (if rows == 1 then 0.25 else 0) + (row - 1) * tall
+		local band = Ui.clear({ Position = UDim2.fromScale(0, top), Size = UDim2.fromScale(1, tall), ZIndex = 2, Parent = stage })
+		local lift = if compact then 22 else 34 -- the board and the names on it
+		if Art.ready("shelf") then
+			Art.new("shelf", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -20, 0, lift),
+				ImageColor3 = color:Lerp(C.text, 0.25), Parent = band }, if compact then 0.6 else 0.9)
+		else
+			Ui.box({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -20, 0, lift),
+				BackgroundColor3 = color:Lerp(C.ink, 0.55), Parent = band }, 6)
+		end
+		for i = 1, across do
+			local toy = tier.toys[first + i]
+			local spot = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale((i - 0.5 + (ACROSS - across) / 2) / ACROSS, 0.5),
+				Size = UDim2.fromScale(1 / ACROSS, 1), ZIndex = 2, Parent = band })
+			local picture = ToyPreview.new(toy.id, spot)
+			picture.AnchorPoint = Vector2.new(0.5, 1)
+			picture.Position = UDim2.new(0.5, 0, 1, -lift + (if compact then 6 else 10))
+			picture.Size = UDim2.new(0, 0, 1, -lift - 2)
+			local side = stage.Size.Y.Offset * tall - lift - (if compact then 0 else 4)
+			picture.Size = UDim2.fromOffset(side, side)
+			picture.ImageColor3 = if toy.won > 0 then C.text else UNFOUND
+			picture.ZIndex = 2
+			if toy.won > 0 then
+				Icons.new("check", if compact then 18 else 28, spot).Position = UDim2.new(0.78, 0, 0, 8)
+			end
+			local label = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -3 else -5),
+				Size = UDim2.new(1, -4, 0, if compact then 15 else 22), TextSize = if compact then 10 else 15, TextWrapped = false, Text = toy.name,
+				TextColor3 = if toy.won > 0 then C.text else C.muted, ZIndex = 3, Parent = spot })
+			Theme.outline(label, nil, 0.12)
+			table.insert(arriving, spot)
+		end
+	end
+	return arriving
+end
+
+-- every outcome with its chance -------------------------------------------------------------------
+
+local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean)
+	local list = Panels.kit.scroller({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), ZIndex = 2, Parent = stage })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 5 else 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	local order = 0
+	local function line(text: string, tint: Color3, size: number)
+		order += 1
+		Ui.text({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = size, TextColor3 = tint, Text = text,
+			LayoutOrder = order, FontFace = if tint == C.soft then Theme.Fonts.body else nil, TextXAlignment = Enum.TextXAlignment.Left, Parent = list })
+	end
+	local function chips(lines: { Odds.Line }, kind: string?, tint: Color3)
+		order += 1
+		local holder = Ui.clear({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, Parent = list })
+		Ui.make("UIGridLayout", { CellSize = if compact then UDim2.fromOffset(168, 32) else UDim2.fromOffset(224, 46),
+			CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
+		for i, entry in lines do
+			local own = if entry.color then rgb(entry.color) else tint
+			local chip = Ui.box({ BackgroundColor3 = C.window, LayoutOrder = i, Parent = holder }, 9)
+			Ui.border(chip, 2, own)
+			local left = 10
+			if kind and entry.id and Icons.ready(kind .. entry.id) then
+				local size = if compact then 24 else 36
+				Icons.new(kind .. entry.id, size, chip).Position = UDim2.new(0, 5, 0.5, -size / 2)
+				left = size + 9
+			end
+			local wide = if compact then 54 else 74
+			Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 11 else 15,
+				TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.25), TextXAlignment = Enum.TextXAlignment.Left, Text = entry.name, Parent = chip })
+			if entry.id then
+				Ui.text({ Position = UDim2.new(0, left, 0.55, 0), Size = UDim2.new(1, -left - 6, 0.4, 0), FontFace = Theme.Fonts.body,
+					TextSize = if compact then 9 else 13, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+					Text = `1 in {Ui.number(entry.oneIn :: number)}{if entry.value ~= 1 then `  •  x{entry.value} value` else ""}`, Parent = chip })
+			end
+			Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, wide, if entry.id then 0.58 else 1, 0),
+				FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18, TextColor3 = C.cream, TextWrapped = false,
+				TextXAlignment = Enum.TextXAlignment.Right, Text = Odds.text(entry.percent), Parent = chip })
+		end
+	end
+	local heading, note = if compact then 15 else 22, if compact then 11 else 16
+	local names = {}
+	for i, toy in tier.toys do
+		names[i] = toy.name
+	end
+	line("You always win the toy you touch", C.cream, heading)
+	line(`Every toy in the machine is on show, with its trait and size, before you drop the claw. These are the chances of each one being put on an empty spot. Each list adds up to 100%.`,
+		C.soft, note)
+	line(`{tier.rarity} toys`, color:Lerp(C.text, 0.3), heading)
+	chips(Odds.toys(names), nil, color)
+	line("Trait, rolled for each toy", C.cream, heading)
+	chips(Odds.traits(), "trait_", C.edge)
+	line("Size, rolled for each toy", C.cream, heading)
+	chips(Odds.sizes(), "size_", C.edge)
+	line("Trait and size values multiply.", C.soft, note)
+end
+
+-- the window ----------------------------------------------------------------------------------------
+
+function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	local kit = Panels.kit
+	local window, header = kit.frame(parent, compact, C.blue, "PRIZES")
+	local coins = kit.closeAndCoins(header, compact, actions.close)
+	local bonus = Ui.text({ Position = UDim2.fromOffset(if compact then 170 else 310, 0),
+		Size = UDim2.new(0, if compact then 280 else 400, 1, 0), TextSize = if compact then 14 else 20,
+		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
+	Theme.outline(bonus, nil, 0.12)
+
+	local pad, top = if compact then 16 else 28, if compact then 64 else 100
+	local left = if compact then 196 else 296
+	local tall = (if compact then 350 else 620) - top - pad
+	local list = kit.scroller({ Position = UDim2.fromOffset(pad - 8, top - 8), Size = UDim2.fromOffset(left + 16, tall + 16), Parent = window })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 7 else 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+
+	local foot = if compact then 58 else 96
+	local right = Ui.clear({ Position = UDim2.fromOffset(pad + left + (if compact then 14 else 22), top),
+		Size = UDim2.fromOffset((if compact then 804 else 1120) - pad * 2 - left - (if compact then 14 else 22), tall), Parent = window })
+	local stage = Ui.box({ Name = "Stage", Size = UDim2.fromOffset(right.Size.X.Offset, tall - foot - (if compact then 8 else 14)),
+		BackgroundColor3 = C.well, Parent = right }, 9)
+	local base = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, foot), Parent = right })
+
+	local last: any = nil
+	local showing, odds = "", false
+	local draw: (any) -> ()
+
+	local function drawList(state: any)
+		kit.clear(list)
+		for i, tier in state.tiers do
+			local color = colorOf(tier.rarity)
+			local open, nextUp, picked = i <= state.tier, i == state.tier + 1, i == chosen
+			local high = if compact then 44 else 62
+			local button, body = Anim.tile({ Name = "Shelf" .. i, Size = UDim2.new(1, -2, 0, high), LayoutOrder = i, Parent = list }, { hover = 1.03 })
+			body.BackgroundColor3 = if picked then color:Lerp(C.window, 0.45) else C.card
+			Ui.round(9, body)
+			Ui.rim(body, if picked then C.text elseif open then color else color:Lerp(C.window, 0.55))
+			local art = if compact then 40 else 60
+			local icon = machineIcon(tier.rarity, art, body)
+			icon.Position = UDim2.new(0, 5, 0.5, -art / 2)
+			if not open and icon:IsA("ImageLabel") then
+				icon.ImageColor3 = Color3.fromRGB(120, 112, 160)
+			end
+			Ui.text({ Position = UDim2.fromOffset(art + 13, if compact then 4 else 7), Size = UDim2.new(1, -art - 20, 0.5, -4),
+				TextSize = if compact then 16 else 23, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+				TextColor3 = if open then C.text else C.muted, Text = tier.rarity, Parent = body })
+			local note = if open then `{won(tier)} of {#tier.toys} won` elseif nextUp then `Unlock for {Ui.number(tier.unlockCost)}` else "Locked"
+			Ui.text({ Position = UDim2.new(0, art + 13, 0.5, 0), Size = UDim2.new(1, -art - 20, 0.5, -5), FontFace = Theme.Fonts.body,
+				TextSize = if compact then 12 else 16, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+				TextColor3 = if nextUp then C.cream elseif open and won(tier) == #tier.toys then C.green else C.soft, Text = note, Parent = body })
+			if not open then
+				local lock = Icons.new("lock", if compact then 20 else 30, body)
+				lock.AnchorPoint, lock.Position = Vector2.new(1, 0.5), UDim2.new(1, -9, 0.5, 0)
+			end
+			button.Activated:Connect(function()
+				chosen = i
+				draw(last)
+			end)
+		end
+	end
+
+	local function drawFoot(state: any, tier: any, color: Color3)
+		kit.clear(base)
+		local index = chosen :: number
+		local open, nextUp = index <= state.tier, index == state.tier + 1
+		-- what is in it, on the left
+		local newBonus = 0
+		for _, toy in tier.toys do
+			newBonus = if toy.won == 0 then toy.bonus else newBonus
+		end
+		local facts = {
+			{ "worth", "coins", `Toys worth about {Ui.number(tier.value)}` },
+			if newBonus > 0 then { "bonus", "deal", `Each new toy: +{math.round(newBonus * 1000) / 10}% on every sale` } else { "grade_mint", "trophy", "Every toy won!" },
+		}
+		local size = if compact then 24 else 38
+		for i, fact in facts do
+			local y = (i - 1) * (size + (if compact then 5 else 12)) + (if compact then 2 else 4)
+			Icons.new(if Icons.ready(fact[1]) then fact[1] else fact[2], size, base).Position = UDim2.fromOffset(0, y)
+			Ui.text({ Position = UDim2.fromOffset(size + 8, y), Size = UDim2.fromOffset(if compact then 210 else 260, size), FontFace = Theme.Fonts.body,
+				TextSize = if compact then 12 else 17, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, Text = fact[3], Parent = base })
+		end
+		local wide = if compact then 178 else 268
+		Ui.button({ parent = base, face = "violet", text = if odds then "TOYS" else "ODDS", glow = false,
+			icon = if odds then "toys" elseif Icons.ready("odds") then "odds" else nil,
+			size = if compact then UDim2.fromOffset(112, 46) else UDim2.fromOffset(158, 64), anchor = Vector2.new(1, 0.5),
+			position = UDim2.new(1, -wide - (if compact then 10 else 16), 0.5, 0), textSize = if compact then 19 else 28 }, function()
+			odds = not odds
+			draw(last)
+		end)
+		local label, face, icon = "LOCKED", "grey", "lock" :: string?
+		if open then
+			label = if tier.playCost == 0 then "PLAY FREE" else `PLAY {Ui.number(tier.playCost)}`
+			face = if state.coins >= tier.playCost then "lime" else "grey"
+			icon = if tier.playCost == 0 then "play" else "coin"
+		elseif nextUp then
+			label, icon = `UNLOCK {Ui.number(tier.unlockCost)}`, nil -- a long price needs the whole button
+			face = if state.coins >= tier.unlockCost then "yellow" else "grey"
+		end
+		local button: Ui.Button
+		button = Ui.button({ parent = base, face = face, text = label, icon = icon,
+			size = UDim2.fromOffset(wide, if compact then 52 else 82), anchor = Vector2.new(1, 0.5), position = UDim2.fromScale(1, 0.5),
+			textSize = if compact then 21 else 32 }, function()
+			if open then
+				actions.play(index)
+			elseif nextUp then
+				actions.send("unlock", index)
+			end
+			if face == "grey" then
+				Anim.shake(button.body)
+			end
+		end)
+		button.root.Name = "Play"
+	end
+
+	draw = function(state: any)
+		if not state then
+			return
+		end
+		last = state
+		if not chosen or chosen > #state.tiers then
+			chosen = state.tier
+		end
+		local tier = state.tiers[chosen]
+		local color = colorOf(tier.rarity)
+		Ui.setCoins(coins, state.coins)
+		bonus.Text = `Toy bonus +{math.round(state.toyBonus * 1000) / 10}% on every sale`
+		-- the toy pictures are the slow part, so they are only drawn again when they change
+		local look = `{chosen} {odds} {state.tier} {won(tier)}`
+		if look ~= showing then
+			showing = look
+			local scroll = list.CanvasPosition
+			drawList(state)
+			list.CanvasPosition = scroll
+			stage:ClearAllChildren()
+			Ui.round(9, stage)
+			if odds then
+				drawOdds(stage, tier, color, compact)
+			else
+				Anim.stagger(drawStage(stage, tier, color, compact), { from = 0.6 })
+			end
+			Ui.rim(stage, color)
+		end
+		drawFoot(state, tier, color)
+	end
+
+	return { name = "machine", root = window, draw = draw }
+end
+
+return ClawMenu

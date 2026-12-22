@@ -161,7 +161,7 @@ local function snapshot(session: Session)
 	for i, info in Economy.ToyTiers do
 		local names = {}
 		for _, toy in toysByTier[i] do
-			table.insert(names, { name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
+			table.insert(names, { id = toy.id, name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
 		end
 		tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost,
 			playCost = Rules.playCost(data.coins, Economy, i), toys = names }

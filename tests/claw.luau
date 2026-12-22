@@ -77,6 +77,25 @@ do
 	check(Claw.aim(Economy, 0, 0) == "Perfect" and Claw.aim(Economy, 0.5, 0) == "Good" and Claw.aim(Economy, 1.1, 0) == "Miss", "aim quality")
 end
 
+-- the odds on show add up ---------------------------------------------------------
+do
+	local Odds = load("Odds")
+	local function total(lines)
+		local steps = 0
+		for _, line in lines do
+			steps += math.round(line.percent * 1000)
+			check(string.match(Odds.text(line.percent), "^%d+%.?%d*%%$"), "a chance reads as a percentage")
+		end
+		return steps
+	end
+	for count = 1, 12 do
+		check(total(Odds.toys(table.create(count, "toy"))) == 100000, count .. " toys add up to 100%")
+	end
+	check(total(Odds.traits()) == 100000 and total(Odds.sizes()) == 100000, "traits and sizes add up to 100%")
+	check(#Odds.traits() == #Traits.List + 1 and #Odds.sizes() == #Traits.Sizes + 1, "none is left out")
+	check(Odds.text(10) == "10%" and Odds.text(1.667) == "1.667%", "chances are written short")
+end
+
 -- the timing games' rules ------------------------------------------------------
 do
 	local Grip = load("Grip")
