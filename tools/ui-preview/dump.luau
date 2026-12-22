@@ -131,9 +131,16 @@ end)
 shoot("items", function(root, compact)
 	return screen("Inventory").new(root, compact, actions)
 end)
+shoot("bags", function(root, compact)
+	screen("Inventory").show("bags")
+	return screen("Inventory").new(root, compact, actions)
+end)
+shoot("parts", function(root, compact)
+	screen("Inventory").show("parts")
+	return screen("Inventory").new(root, compact, actions)
+end)
 shoot("menu", function(root, compact)
-	local _, coins, view = screen("Menu").build(root, compact, nothing)
-	coins.Text = "4,250"
+	local _, view = screen("Menu").build(root, compact, nothing)
 	if view then
 		view.fade.BackgroundTransparency = 1
 		view.stop(5, 6, "SMASH PAD")
@@ -160,8 +167,14 @@ do
 	Hud.closePanel()
 	Mock.step(4)
 	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
+	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
+	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
+	Hud.banner("MINT!  You won Cauldron Cat  (x3.5)", require("@lune/roblox").Color3.fromRGB(255, 217, 46), 2)
+	Mock.step(0.8)
+	screens.banner = write.gui(gui:FindFirstChild("Root"))
+	Mock.step(4)
 	-- the camera is a phone from here on
 	local camera = Mock.workspace.CurrentCamera
 	camera.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)

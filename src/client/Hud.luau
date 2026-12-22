@@ -13,6 +13,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
 local Anim = require(script.Parent.Anim)
+local Art = require(script.Parent.Art)
 local Book = require(script.Parent.Book)
 local ClawMenu = require(script.Parent.ClawMenu)
 local Hotbar = require(script.Parent.Hotbar)
@@ -51,15 +52,20 @@ local gui: ScreenGui
 local root: Frame
 local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
-local coins: TextLabel, menuCoins: TextLabel?
+local coins: TextLabel
 local menuRoot: Frame?
 local shopBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
 local setBoosts: (any?) -> ()
 local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
+local hint: Frame, hintText: TextLabel, hintIcon: Frame
+local shownNext = ""
 local toasts: Frame
-local banner: TextLabel
+local TOAST_SECONDS, MAX_TOASTS = 3, 3
+type Toast = { message: string, count: number, holder: Frame, card: Frame, label: TextLabel, token: number }
+local live: { Toast } = {} -- pop-ups on screen, oldest first
+local banner: Frame, bannerText: TextLabel, bannerArt: ImageLabel?
 local bannerToken = 0
 local resize: () -> ()
 
@@ -85,7 +91,7 @@ end
 local function placeToasts()
 	toasts.AnchorPoint = Vector2.new(if menuOpen then 1 else 0.5, 0)
 	toasts.Position = if menuOpen
-		then UDim2.new(1, if compact then -24 else -36, 0, if compact then 96 else 140)
+		then UDim2.new(1, if compact then -24 else -36, 0, if compact then 54 else 72)
 		-- under the toy's health bar
 		else UDim2.new(0.5, 0, 0, toyHud.bottom() + 8)
 end
@@ -99,7 +105,7 @@ local function closeMenu()
 	placeToasts()
 	if menuRoot then
 		Anim.close(menuRoot)
-		menuRoot, menuCoins = nil, nil
+		menuRoot = nil
 	end
 	showHud()
 end
@@ -184,7 +190,7 @@ function Hud.openMenu()
 	Hud.closePanel()
 	menuOpen = true
 	local screen: Panorama.Screen
-	menuRoot, menuCoins, screen = Menu.build(windows, compact, function(choice: string)
+	menuRoot, screen = Menu.build(windows, compact, function(choice: string)
 		closeMenu()
 		if choice == "shop" then
 			Hud.open("shop")
@@ -205,9 +211,6 @@ function Hud.openMenu()
 	end, function(index: number)
 		send("tour", index)
 	end)
-	if state and menuCoins then
-		Ui.setCoins(menuCoins, state.coins)
-	end
 	showHud()
 end
 
@@ -245,6 +248,27 @@ local function objective(s: any): (string, string?)
 	return "Play the claw machine to win a toy.", "claw"
 end
 
+local NEXT_ICONS = { sell = "coin", pad = "hammer", claw = "claw" }
+
+-- the step to do next, on a small card above the tools
+local function drawHint(s: any)
+	local words, target = objective(s)
+	hint.Visible = Settings.on("guide") and words ~= ""
+	if words == shownNext then
+		return
+	end
+	shownNext = words
+	hintText.Text = words
+	hintIcon:ClearAllChildren()
+	local icon = target and NEXT_ICONS[target]
+	if icon then
+		Icons.new(icon, hintIcon.Size.X.Offset, hintIcon)
+	end
+	if words ~= "" then
+		Anim.slide(hint, Vector2.new(0, 16))
+	end
+end
+
 -- what a window shows; it is only redrawn when this changes
 local function shownBy(s: any): string
 	local parts = { s.coins, s.tier, s.toyBonus, s.bag, Shop.shownBy(s) }
@@ -278,9 +302,6 @@ local shownItems = ""
 
 local function paint(s: any)
 	Ui.setCoins(coins, s.coins)
-	if menuCoins then
-		Ui.setCoins(menuCoins, s.coins)
-	end
 	toyHud.draw(s.toy)
 	local can = Panels.affordable(s)
 	shopBadge(if can > 0 then tostring(can) else nil)
@@ -288,8 +309,7 @@ local function paint(s: any)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
 	Hotbar.setState(s)
-	local next = (objective(s))
-	Hotbar.setHint(next, Settings.on("guide") and next ~= "")
+	drawHint(s)
 end
 
 function Hud.setState(s: any): Vector3?
@@ -315,9 +335,43 @@ end
 
 -- pop-ups ----------------------------------------------------------------------
 
+local function endToast(toast: Toast)
+	local at = table.find(live, toast)
+	if not at then
+		return
+	end
+	table.remove(live, at)
+	Anim.close(toast.card, function()
+		toast.holder:Destroy()
+	end)
+end
+
+local function endToastLater(toast: Toast)
+	toast.token += 1
+	local token = toast.token
+	task.delay(TOAST_SECONDS, function()
+		if toast.token == token then
+			endToast(toast)
+		end
+	end)
+end
+
+-- Three at most: a new one pushes the oldest out, and a repeat counts up on the one already there.
 function Hud.toast(message: string, tone: string?)
+	for _, toast in live do
+		if toast.message == message then
+			toast.count += 1
+			toast.label.Text = `{message}  x{toast.count}`
+			Anim.punch(toast.card, 1.06)
+			endToastLater(toast)
+			return
+		end
+	end
+	if #live >= MAX_TOASTS then
+		endToast(live[1])
+	end
 	local rim = if tone == "warn" then C.gold elseif tone == "good" then C.green else C.blue
-	local holder = Ui.clear({ Size = UDim2.fromOffset(if compact then 320 else 460, if compact then 36 else 52),
+	local holder = Ui.clear({ Size = UDim2.fromOffset(if compact then 344 else 520, if compact then 36 else 52),
 		Parent = toasts })
 	local card = Ui.card({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = holder }, rim)
@@ -329,19 +383,20 @@ function Hud.toast(message: string, tone: string?)
 		Icons.new(sign, art, card).Position = UDim2.new(0, 8, 0.5, -art / 2)
 		left += art + 4
 	end
-	Ui.text({ Size = UDim2.new(1, -left - 8, 1, 0), Position = UDim2.fromOffset(left, 0), Text = message,
+	local label = Ui.text({ Size = UDim2.new(1, -left - 8, 1, 0), Position = UDim2.fromOffset(left, 0), Text = message,
 		TextSize = if compact then 14 else 20, Parent = card })
 	Anim.open(card, { from = 0.6, rise = -24, seconds = Anim.Time.popup })
-	task.delay(3, function()
-		Anim.close(card, function()
-			holder:Destroy()
-		end)
-	end)
+	local toast: Toast = { message = message, count = 1, holder = holder, card = card, label = label, token = 0 }
+	table.insert(live, toast)
+	endToastLater(toast)
 end
 
 function Hud.banner(message: string, color: Color3, seconds: number?)
-	banner.Text = message
-	banner.TextColor3 = color
+	bannerText.Text = message
+	bannerText.TextColor3 = color
+	if bannerArt then
+		bannerArt.ImageColor3 = color
+	end
 	Anim.show(banner, { from = 0.5, rise = 40, seconds = Anim.Time.popup })
 	bannerToken += 1
 	local token = bannerToken
@@ -389,7 +444,7 @@ local function build()
 		layer:Destroy()
 	end
 	local reopenSettings = openPanel ~= nil and openPanel.name == "settings"
-	openPanel, menuRoot, menuCoins, shown = nil, nil, nil, ""
+	openPanel, menuRoot, shown = nil, nil, ""
 	local reopenMenu = menuOpen
 	menuOpen = false
 	local page = Ui.clear({ Name = "Layer", Size = UDim2.fromScale(1, 1), Parent = root })
@@ -469,11 +524,21 @@ local function build()
 
 	-- bag and tools along the bottom
 	local viewport = Workspace.CurrentCamera.ViewportSize
-	Hotbar.make(hud, HudLayout.get(viewport.X, viewport.Y, UserInputService.TouchEnabled))
+	local layout = HudLayout.get(viewport.X, viewport.Y, UserInputService.TouchEnabled)
+	Hotbar.make(hud, layout)
 	Hotbar.setTool(equipped)
 	if state then
 		Hotbar.setState(state)
 	end
+	-- what to do next: a picture of the place and one line
+	local tall = if compact then 28 else 42
+	local step: Frame
+	hint, step = Ui.pill({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
+		Visible = false, Parent = hud }, tall, C.gold, C.window)
+	hintIcon = Ui.clear({ Size = UDim2.fromOffset(tall - 10, tall - 10), LayoutOrder = 1, Parent = step })
+	hintText = Ui.text({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
+		TextSize = if compact then 14 else 20, Text = "", LayoutOrder = 2, Parent = step })
+	shownNext = ""
 
 	-- what the HUD does each time it comes back into view
 	arriveHud = function()
@@ -483,13 +548,17 @@ local function build()
 		Hotbar.arrive()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
-	toasts = Ui.clear({ Size = UDim2.fromOffset(460, 220), ZIndex = 30, Parent = page })
+	toasts = Ui.clear({ Size = UDim2.fromOffset(520, 220), ZIndex = 30, Parent = page })
 	placeToasts()
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = toasts })
-	banner = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3),
-		Size = UDim2.fromOffset(if compact then 600 else 820, if compact then 80 else 120), FontFace = Theme.Fonts.button,
-		TextSize = if compact then 32 else 52, Visible = false, Text = "", ZIndex = 25, Parent = page })
-	Theme.outline(banner, nil, 0.1)
+	table.clear(live)
+	banner = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromOffset(if compact then 600 else 860, if compact then 84 else 132), Visible = false, ZIndex = 25, Parent = page })
+	bannerArt = if Art.ready("ribbon") then Art.new("ribbon", { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch,
+		Parent = banner }) else nil
+	bannerText = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.8),
+		FontFace = Theme.Fonts.button, TextSize = if compact then 30 else 46, Text = "", ZIndex = 2, Parent = banner })
+	Theme.outline(bannerText, nil, 0.1)
 
 	if state then
 		paint(state)

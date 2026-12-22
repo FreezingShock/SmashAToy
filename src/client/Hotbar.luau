@@ -1,5 +1,5 @@
--- The bottom of the HUD: the bag meter and the tool slots in one tray, the tool's name over it
--- and the hint over that. Where it goes and how big it is comes from shared/HudLayout; the
+-- The bottom of the HUD: the bag meter and the tool slots in one tray and the tool's name over
+-- it (Hud.luau puts its next-step line above that). Where it goes and how big it is comes from shared/HudLayout; the
 -- window behind the bag meter is Inventory.luau. It only draws what Hud gives it.
 --   keys     1 to 9 and 0 pick the first ten tools
 --   gamepad  L1 and R1 step through every tool
@@ -35,7 +35,6 @@ local state: any = nil
 local equipped: any = nil
 local coolUntil: { [string]: number } = {}
 local coolTotal: { [string]: number } = {}
-local hintText, hintShown = "", false
 
 -- the parts of the current build
 local group: Frame
@@ -45,7 +44,6 @@ local owned = "" -- the tools the row was built for
 local step, viewWidth, overflow = 0, 0, false
 local drawnTool = ""
 local nameChip: Frame, nameText: TextLabel
-local hint: TextLabel
 local arrows: { TextButton } = {}
 local padChips: { Frame } = {}
 local bag: any = {}
@@ -122,10 +120,7 @@ local function drawBag()
 	end
 	local share = math.clamp(state.bagVoxels / state.capacity, 0, 1)
 	local full = state.bagVoxels >= state.capacity
-	local name = `bag_{state.bag}`
-	if not Icons.ready(name) then
-		name = "bag"
-	end
+	local name = Icons.bag(state.bag)
 	if name ~= bag.icon then
 		bag.icon = name
 		for _, child in bag.picture:GetChildren() do
@@ -374,10 +369,6 @@ function Hotbar.make(parent: Frame, given: any)
 	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = nameChip })
 	nameText = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
 		TextSize = if phone then 12 else 17, Text = "", Parent = nameChip })
-	hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
-		Size = UDim2.fromOffset(layout.hint.width, layout.hint.height), FontFace = Theme.Fonts.body,
-		TextSize = if phone then 14 else 20, Text = hintText, Visible = hintShown, Parent = made })
-	Theme.outline(hint, nil, 0.16)
 	build()
 end
 
@@ -418,17 +409,6 @@ function Hotbar.setCooldown(id: string, seconds: number)
 	coolTotal[id] = seconds
 	drawCooldowns()
 	drawName()
-end
-
-function Hotbar.setHint(text: string, shown: boolean)
-	if hint and shown and text ~= hintText and text ~= "" then
-		Anim.slide(hint, Vector2.new(0, 16))
-	end
-	hintText, hintShown = text, shown
-	if hint then
-		hint.Text = text
-		hint.Visible = shown
-	end
 end
 
 -- every frame: cooldowns, the gamepad badges and which arrows lead anywhere
