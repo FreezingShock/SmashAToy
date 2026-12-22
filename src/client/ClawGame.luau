@@ -318,11 +318,11 @@ local function stepGuides(g: any)
 		g.over = index
 		g.glow.Adornee = if index and shown[index] then shown[index].toy.body else nil
 		if index then
-			Fx.play("pickup", 1.9)
+			Fx.play("claw_over")
 		end
 	end
 	if aim == "Perfect" and g.wasAim ~= "Perfect" then
-		Fx.play("ping", 1.9)
+		Fx.play("claw_lined")
 	end
 	g.wasAim = aim
 	ClawHud.aim(g.deadline - now(), if prize then Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size) else nil,
@@ -414,7 +414,7 @@ local function carry(g: any)
 	rock(g, g.x, g.z, 0.22, g.index)
 	Particles.play("grab", slot.toy.cframe.Position, { color = g.color, tier = g.tier })
 	g.trail = Particles.attach("carry", slot.toy.parts[1], { color = g.color, trait = slot.prize.trait, scale = 0.6 })
-	Fx.play("smash", 0.5)
+	Fx.play("claw_grab")
 	local from = g.lower
 	Motion.over(K.LiftTime, function(t)
 		g.lower = Motion.lerp(from, K.CarryLower, Motion.back(t))
@@ -422,7 +422,7 @@ local function carry(g: any)
 		view(g, Vector3.new(g.x * 0.5, 15.2, 11), Vector3.new(g.x * 0.7, 6.8, g.z * 0.6), 50, 5)
 		if math.floor(t * 9) ~= g.tick then
 			g.tick = math.floor(t * 9)
-			Fx.play("pickup", 0.7 + t * 0.7)
+			Fx.play("claw_lift", 1 + t)
 		end
 	end)
 	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
@@ -443,7 +443,7 @@ local function carry(g: any)
 
 	-- let go
 	stopTrail(g)
-	Fx.play("smash", 1.1)
+	Fx.play("claw_open")
 	local toy = g.held.toy
 	local start = toy.cframe
 	g.held = nil
@@ -469,7 +469,7 @@ local function carry(g: any)
 			landed = true
 			g.shake = 0.35
 			Particles.play("drop", g.origin * Vector3.new(x1, K.Floor + 0.4, z1), { color = g.color, tier = g.tier })
-			Fx.play("ping", 0.6)
+			Fx.play("claw_prize")
 			-- the camera goes in after it
 			view(g, Vector3.new(x1, 1.6, z1 + 0.12), Vector3.new(x1, -8, z1), 82, 11)
 		end
@@ -524,10 +524,9 @@ end
 local function landBeat(g: any, i: number, count: number, result: string)
 	if result == "Miss" then
 		g.weak += 1 / count
-		Fx.play("smash", 0.4)
+		Fx.play("beat_miss")
 	else
-		Fx.play("ping", (if result == "Perfect" then 1 else 0.85) * 1.12 ^ (i - 1))
-		Fx.play("smash", 0.8 + i * 0.1)
+		Fx.play(if result == "Perfect" then "beat_perfect" else "beat_good", 1.12 ^ (i - 1))
 	end
 	-- the other games light up where the finger is, so nothing goes off behind them
 	if g.answer.kind == "rings" then
@@ -581,7 +580,7 @@ end
 
 -- comes up with nothing and hands control back
 local function missed(g: any)
-	Fx.play("smash", 0.35)
+	Fx.play("claw_missed")
 	ClawHud.pop("NOTHING THERE!", Theme.Colors.blue, 1.1)
 	Motion.over(0.16, function(t)
 		g.prong = Motion.lerp(OPEN, SHUT, t)
@@ -605,7 +604,7 @@ local function plunge(g: any, x: number, z: number, index: number?, at: number)
 	g.ring.Parent = nil
 	labels(false)
 	ClawHud.setAiming(false)
-	Fx.play("ping", 0.75)
+	Fx.play("claw_lower")
 	scene(g, function()
 		local x0, z0, from = g.x, g.z, g.lower
 		local height = if index then g.shapes[index].height else 0
@@ -629,7 +628,7 @@ local function plunge(g: any, x: number, z: number, index: number?, at: number)
 			return
 		end
 		-- contact
-		Fx.play("smash", 0.6)
+		Fx.play("claw_touch")
 		rock(g, g.x, g.z, 0.16, index)
 		Fx.burst(shown[index].toy.cframe.Position + Vector3.new(0, height, 0), Theme.Colors.text, 8)
 		Motion.over(0.18, function(t)
@@ -676,7 +675,7 @@ local function drift(g: any, x: number, z: number)
 	phase(g, "drift")
 	g.dealt, g.toX, g.toZ = false, x, z
 	ClawHud.setAiming(false)
-	Fx.play("ping", 0.75)
+	Fx.play("claw_lower")
 	Drift.open({
 		level = g.level, tier = g.tier, x = x, z = z,
 		claw = function()
@@ -686,7 +685,7 @@ local function drift(g: any, x: number, z: number)
 			g.toX, g.toZ = toX, toZ
 			if fresh then
 				g.shake = if card.gold then 0.4 else 0.25
-				Fx.play("smash", if card.gold then 0.6 else 0.8)
+				Fx.play("arrow_push", if card.gold then 0.75 else 1)
 				Particles.play(if card.gold then "push_gold" else "push", hubFrame(g).Position, { color = Drift.color(card) })
 			end
 		end,
@@ -792,7 +791,7 @@ local function stepAim(g: any, dt: number)
 	g.x, g.z = x, z
 	if g.travel > OVER_PIT then
 		g.travel = 0
-		Fx.play("pickup", 0.5)
+		Fx.play("claw_motor")
 	end
 	viewPit(g)
 	stepGuides(g)
@@ -869,7 +868,7 @@ local function open(data: any, machine: Model)
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY)
-	Fx.play("ping", 1.5)
+	Fx.play("claw_start")
 	startAiming(g)
 end
 

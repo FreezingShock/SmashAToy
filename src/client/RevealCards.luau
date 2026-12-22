@@ -201,7 +201,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	if live() then
 		chips.Visible = true
 		Anim.slide(chips, Vector2.new(0, -90))
-		Fx.play("ping", 1.26)
+		Fx.play("card_traits")
 		for _, picture in arts do
 			picture.Visible = true
 			Anim.show(picture, { from = 1.6, rise = 0, seconds = 0.3 })
@@ -216,7 +216,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		item.frame.Visible = true
 		item.badge.Visible = not spec.stamp
 		Anim.slide(item.frame, Vector2.new(if spec.right then 340 else -340, 0))
-		Fx.play("smash", 0.9 + i * 0.1)
+		Fx.play("card_in", 1 + i * 0.11)
 		if spec.total then
 			local tick = 0
 			Motion.over(if i == 1 then 0.65 else 0.4, function(t)
@@ -224,7 +224,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 					item.value.Text = Ui.number(math.floor(spec.total * Motion.out(t)))
 					if math.floor(t * 10) ~= tick then
 						tick = math.floor(t * 10)
-						Fx.play("pickup", 1.2 + t * 0.8)
+						Fx.play("card_count", 1 + t * 0.67)
 					end
 				end
 			end)
@@ -240,14 +240,13 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 				pause(0.14)
 			end
 			if live() then
-				Fx.play("smash", 0.7)
-				Fx.play("ping", 1.5)
+				Fx.play("card_stamp")
 				Anim.punch(item.value, 1.35)
 				Particles.screen(if result.grade == "Mint" then "perfect" else "good", item.frame, item.badge.Position, { color = spec.color })
 				pause(0.16)
 			end
 		else
-			Fx.play("ping", 1 + i * 0.12)
+			Fx.play("card_plain", 1 + i * 0.12)
 			pause(0.3)
 			if live() then
 				Anim.punch(item.badge, 1.3)

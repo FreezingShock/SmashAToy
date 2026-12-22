@@ -17,6 +17,7 @@ local Catalog = require(Shared.Models.Catalog)
 local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Settings = require(Shared.Settings)
+local Sounds = require(Shared.Sounds)
 local Tools = require(Shared.Tools)
 local Tour = require(Shared.Tour)
 local Traits = require(Shared.Traits)
@@ -1066,6 +1067,20 @@ handlers.setting = function(session, payload)
 	if type(payload) == "table" and Settings.valid(payload.id, payload.value) then
 		session.data.settings[payload.id] = payload.value
 		session.dirty = true
+	end
+end
+
+-- the sound picker's choices (client/SoundLab.luau). Studio only; kept among the settings, which hold
+-- on to ids the menu does not know.
+handlers.soundPicks = function(session, picks)
+	if not RunService:IsStudio() or type(picks) ~= "table" then
+		return
+	end
+	for id, version in picks do
+		if Sounds.valid(id, version) then
+			session.data.settings["snd_" .. id] = table.find(Sounds.Styles, version) or 0
+			session.dirty = true
+		end
 	end
 end
 

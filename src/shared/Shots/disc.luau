@@ -67,13 +67,13 @@ end
 function Disc.cues(shot: Kit.Shot): { Kit.Cue }
 	local ahead, _, wide = ways(shot)
 	local cues: { Kit.Cue } = {
-		{ at = 0, kind = "sound", name = "ping", pitch = 1.8 },
-		{ at = shot.delay + BACK, kind = "sound", name = "pickup", pitch = 0.9 },
+		{ at = 0, kind = "sound", name = "disc_throw" },
+		{ at = shot.delay + BACK, kind = "sound", name = "disc_catch" },
 		{ at = shot.delay + BACK - 0.02, kind = "effect", name = "drop", position = shot.from, scale = 0.6 },
 	}
 	for i = 0, 3 do
 		table.insert(cues, { at = shot.delay + i * 0.045, kind = "effect", name = "saw_sparks", position = shot.to + ahead * wide * i * 0.6 })
-		table.insert(cues, { at = shot.delay + i * 0.045, kind = "sound", name = "smash", pitch = 1.9 - i * 0.15 })
+		table.insert(cues, { at = shot.delay + i * 0.045, kind = "sound", name = "disc_cut", pitch = 1 - i * 0.08 })
 	end
 	return cues
 end
