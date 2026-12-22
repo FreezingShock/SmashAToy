@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails when the docs drift: missing paths, oversized instructions, stale economy copy."""
+"""Fails when the docs drift: missing paths, files without an owner, oversized docs, stale economy copy."""
 import ast, re, sys
 from pathlib import Path
 
@@ -8,7 +8,8 @@ errors = []
 
 docs = [ROOT / "CLAUDE.md", ROOT / "README.md"]
 docs += sorted((ROOT / "docs").rglob("*.md")) + sorted((ROOT / ".claude").rglob("*.md"))
-docs = [d for d in docs if d.name not in ("destruction-guide.md", "orvale-handoff.md", "TEMPLATE.md")]
+docs += [ROOT / "art/README.md", ROOT / "tools/greybox/README.md"]
+docs = [d for d in docs if "docs/sources" not in d.as_posix()]
 
 # 1. Paths in backticks and relative links must exist.
 TOPS = ("src/", "docs/", "art/", "assets/", "design/", "tests/", "tools/", ".claude/", ".github/")
@@ -23,14 +24,35 @@ for doc in docs:
         if not (doc.parent / link).exists():
             errors.append(f"{doc.relative_to(ROOT)}: broken link {link}")
 
-# 2. Always-loaded files and area cards stay short.
+# 2. Always-loaded files stay short, and no doc is too long to read before a task.
 cards = sorted((ROOT / "docs/areas").glob("*.md"))
-limits = [("CLAUDE.md", 80), ("docs/memory/lessons.md", 40)]
-limits += [(c.relative_to(ROOT).as_posix(), 60) for c in cards]
-for name, limit in limits:
+for name, limit in (("CLAUDE.md", 80), ("docs/memory/lessons.md", 40)):
     lines = len((ROOT / name).read_text(encoding="utf-8").splitlines())
     if lines > limit:
         errors.append(f"{name}: {lines} lines, limit {limit}. Run /doc-audit.")
+sizes = [(c, 7000) for c in cards] + [(r, 11000) for r in sorted((ROOT / "docs/reference").glob("*.md"))]
+for doc, limit in sizes:
+    size = len(doc.read_text(encoding="utf-8"))
+    if size > limit:
+        errors.append(f"{doc.relative_to(ROOT)}: {size} characters, limit {limit}. Prune it or split the area.")
+
+# Every source file is in the Files table of exactly one card.
+owners = {}
+for card in cards:
+    if "**Owns:**" in card.read_text(encoding="utf-8"):
+        errors.append(f"docs/areas/{card.name}: has an old Owns line. Move its files to the Files table.")
+    for path in re.findall(r"^\| `([^`]+)` \|", card.read_text(encoding="utf-8"), re.M):
+        if not (ROOT / path).exists():
+            errors.append(f"docs/areas/{card.name}: Files lists missing {path}")
+        owners.setdefault(path, []).append(card.name)
+for path, names in owners.items():
+    if len(names) > 1:
+        errors.append(f"{path}: listed {len(names)} times, in {', '.join(names)}. Keep one row.")
+for file in sorted((ROOT / "src").rglob("*")):
+    path = file.relative_to(ROOT).as_posix()
+    if file.is_file() and not file.name.startswith("."):
+        if not any(path == o or (o.endswith("/") and path.startswith(o)) for o in owners):
+            errors.append(f"{path}: no area card owns it. Add a row to the Files table of its card in docs/areas/.")
 
 # 3. Every card, guide and reference is in the index, and every card in CLAUDE.md.
 index = (ROOT / "docs/README.md").read_text(encoding="utf-8")

@@ -1,0 +1,55 @@
+# Claw machine
+
+Playing the claw, the arrows, the timing games, the prize reveal, the odds and the upgrade sign.
+
+**Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
+
+**Check:** `lune run tests/claw`, `tests/claw_machines`, `tests/traits`, `tests/run`. Then film it and look: [previews](../guides/previews.md#claw).
+
+## Rules
+
+- Nate played the new machines and arrows and called them "absolutely amazing". Keep their design and feel; fix bugs and speed.
+- Every chance is shown before a play is paid for, and the numbers come from `Odds.luau`. The Robux shop depends on it.
+- What the claw touches is always won.
+- Arrow cards sit in one centred row along the bottom (Nate). The claw hangs in the top middle: put nothing there.
+
+## Lessons
+
+- The server judges a drag from timed points it replays, never from "done" sent by the client. Give fingers slack (`Config.Claw.DotSlack`), or the game is harder on a phone.
+- Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the previews.
+- Moving things stay behind a prize or below its base, or they hide it.
+- Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
+- A pit that keeps its toys shows few new rolls and made the game 20% longer. Two plain toys swap after each win (`Economy.Qte.freshToys`).
+- The mock picks a timing game at random. A test never assumes which one comes up.
+
+## Gaps
+
+- Client press time is trusted within 0.6 s, so a cheat script can hit every beat and brace every arrow.
+- The pit is not saved: rejoining refills it with new rolls. Only the room's owner sees the toys.
+- Arrow strength, the brace window and the circle and path timing (`Economy.Drift`, `Economy.Qte`) have not been tuned with real players.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
+| `src/server/ClawUpgrade.luau` | Buying the next step at the sign |
+| `src/shared/Claw.luau` | Pure: what is in the pit, what the claw touches, aim |
+| `src/shared/Drift.luau` | Pure: the arrows that push the claw |
+| `src/shared/Grip.luau` | Pure: the three timing games and how a hit is judged |
+| `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
+| `src/shared/ClawMorph.luau` | Pure: where every cube of an upgrade is |
+| `src/client/ClawGame.luau` | The claw as played: steering, camera, lift, fall |
+| `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
+| `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |
+| `src/client/Drift.luau` | The arrow cards, their flights and the brace |
+| `src/client/Grips.luau` | The timing games as drawn and pressed |
+| `src/client/Reveal.luau` | The reveal scene |
+| `src/client/RevealCards.luau` | Its name ribbon and side cards |
+| `src/client/RevealLight.luau` | Its own lighting, put back on close |
+| `src/client/ClawUpgrade.luau` | The upgrade show and its camera |
+| `src/client/ClawIdle.luau` | Moving parts and lights of machines nearby |
+| `src/client/Machine.luau` | Finds a room's machine on the client, and says when all of it has loaded |
+| `src/client/Motion.luau` | Easing for the claw's scenes |
+| `src/client/Pace.luau` | Whether the device is slow, so effects go easy |
+| `tools/claw/` | Films a whole claw game from the real client |

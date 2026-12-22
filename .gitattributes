@@ -1,4 +1,3 @@
-# Parallel threads append to these; keep both sides on merge.
-docs/memory/decisions.md merge=union
-docs/memory/lessons.md merge=union
-docs/memory/roadmap.md merge=union
+# Parallel threads append to these; keep both sides on a local merge.
+docs/areas/*.md merge=union
+docs/studio-status.md merge=union

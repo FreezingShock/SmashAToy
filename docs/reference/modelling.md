@@ -1,6 +1,6 @@
 # Making a toy that smashes well
 
-Format and limits: `docs/reference/toy-format.md`. Generator: `art/source/toys.py` and `art/source/voxlib.py`. These points come from our own code. The [Orvale handoff](../orvale-handoff.md) has no models or modelling method.
+Format and limits: `docs/reference/toy-format.md`. Generator: `art/source/toys.py` and `art/source/voxlib.py`. These points come from our own code. The [Orvale handoff](../sources/orvale-handoff.md) has no models or modelling method.
 
 ## Build order
 

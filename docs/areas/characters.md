@@ -1,0 +1,46 @@
+# Characters and workers
+
+The people of the arcade: buyers, shopkeepers, talkers, their conversations, and the hired workers.
+
+**Read:** [conversations](../reference/conversations.md)
+
+**Check:** `lune run tests/talk`, `tests/workers`, `tests/run`. Then film every conversation: [previews](../guides/previews.md#conversations).
+
+## Rules
+
+- One rig and one cast. Never make a second character builder.
+- A new conversation is data only: a tree in `Dialogue.luau` under the character's `Cast` id, at most three answers a node.
+- A hired worker visibly acts within seconds (Nate: "the workers do nothing").
+- Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline.
+- The server sends walk legs and actions, never positions every frame. Workers walk straight lines around the pad (`Crew.route`).
+
+## How stations pay
+
+Spare workers break their own toys at the three stations (`Workers.Station`), paying coins per swing. A Sweeper without one tidies the others. The Stocker fetches only when the belt is empty.
+
+## Lessons
+
+- Picture a conversation over the real map: the old camera cut Penny at the waist, and nobody had looked.
+- `BillboardGui.DistanceLowerLimit` is deprecated and did not cap worker tags in Studio; `WorkerView` shrinks them by camera distance instead.
+
+## Gaps
+
+- Workers may clip the queue belt's front end.
+- The Crew Boss pass (one more worker) is still "coming soon".
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/Cast.luau` | Every character and the one avatar builder, workers included |
+| `src/shared/Dialogue.luau` | Every conversation, as data |
+| `src/shared/TalkShot.luau` | Pure: camera angles |
+| `src/server/Npcs.luau` | Places characters, runs conversations, the hall parts cart |
+| `src/client/Talk.luau` | The conversation screen, keys and camera |
+| `src/client/Actors.luau` | Character animation, from the `CastAct` attribute |
+| `src/client/NameTags.luau` | Keeps overhead tags from growing up close |
+| `src/shared/Workers.luau` | Hired workers: levels, prices, hiring rules |
+| `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
+| `src/server/StationWork.luau` | What a worker breaks at its station |
+| `src/shared/Outfit.luau` | What workers hold and wear at each tier |
+| `src/client/WorkerView.luau` | Builds workers, walks them, gives them tools |

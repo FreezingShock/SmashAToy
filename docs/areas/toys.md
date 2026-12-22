@@ -1,20 +1,42 @@
-# Toys
+# Toys and traits
 
-Designing and generating breakable toys.
+Designing and generating breakable toys, and the random traits and sizes they roll.
 
-**Owns:** `art/source/toys.py`, `art/source/toys_high.py`, `art/source/toys_common_epic.py`, `art/source/voxlib.py`, `src/shared/Toys/`. A new batch gets its own `art/source/toys_<batch>.py`, so parallel threads never edit one file.
+**Read:** [toy-style](../reference/toy-style.md), [modelling](../reference/modelling.md), [toy-format](../reference/toy-format.md); [traits](../reference/traits.md) for traits and sizes.
 
-**Read:** [toy-style](../reference/toy-style.md), [modelling](../reference/modelling.md), [toy-format](../reference/toy-format.md), `art/README.md`
+**Check:** regenerate, then `lune run tests/run` and `tests/traits`. Render with `art/source/sheet.py` and look at it.
 
-**Check:** regenerate, then `lune run tests/run`. Render with `art/source/sheet.py` and look at it.
+## Rules
+
+- A new batch gets its own `art/source/toys_<batch>.py`, so parallel threads never edit one file.
+- Toys are data (boxes of voxels), not meshes, so they can break and live in Git. Ids never change once shipped.
+- Original designs only.
 
 ## Lessons
 
 - Put the Core on the far side of the neck from the piece meant to fall, or it never topples.
 - Read the printed `biggest drop`: a neck that looks thin can be held by one stray voxel.
-- Toys are data (boxes of voxels), not meshes, so they can break and live in Git.
 
 ## Gaps
 
-- The Legendary to Divine toys have never been loaded in Studio: check part count, frame rate, and whether 15-stud toys fit the pad and claw machine.
-- A full server of trophy shelves could reach about 30,000 parts. Check frame rate on a phone.
+- A full server of trophy shelves could reach about 30,000 parts. Frame rate on a phone is unknown.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/Toys/` | Generated toy JSON. Never edit by hand |
+| `art/source/toys.py` | Builds every toy; the first batch |
+| `art/source/toys_common_epic.py` | 32 Common to Epic toys |
+| `art/source/toys_high.py` | Legendary to Divine toys |
+| `art/source/voxlib.py` | Drawing helpers, palette, size limits |
+| `src/shared/Traits.luau` | Traits and sizes: names, looks, rolls |
+| `src/shared/ToyStyle.luau` | How a voxel box looks, with its trait |
+| `src/shared/Aura.luau` | Glow, particles and light of a trait |
+| `src/shared/CardPicture.luau` | Draws a trait's or size's card |
+| `src/shared/CardIds.luau` | Uploaded card sheets |
+| `src/client/Auras.luau` | Animates the glow |
+| `src/client/ToyModel.luau` | A toy drawn on one client from few parts |
+| `src/client/ToyPreview.luau` | A toy in a ViewportFrame, for menus |
+| `art/traits/` | Card art |
+| `tools/traits/` | Renders traits without Studio |

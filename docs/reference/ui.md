@@ -15,10 +15,10 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Bar, coins | `Ui.bar`, `Ui.coins` | block-cut bar in a metal frame, gold-rimmed wallet |
 | Label | `Tag.new(parent, spec, textSize)` | pixel tag for every rarity, trait, size, bonus, name and badge; see [Labels](#labels) |
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |
-| Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](#pop-ups) |
+| Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](hud.md#pop-ups) |
 | Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
-| Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](#pop-ups) |
-| Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](#badges) |
+| Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](hud.md#pop-ups) |
+| Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](hud.md#badges) |
 | Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |
 | Picture | `Art.new(name, props)`, `Art.tile(name, props)` | check `Art.ready(name)` and draw something plain when it says no |
 
@@ -28,18 +28,16 @@ Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit boar
 
 **Uploading.** Import `art/ui/out/*.png` in Studio's Asset Manager, then put each Image id (not the Decal id) in `ArtIds.luau`. Nothing else changes.
 
-**Previewing without Studio.** Real screens, drawn from the game's own code on the test engine:
+See any screen without Studio: [previews](../guides/previews.md#screens).
 
-```
-npm i @fontsource/{monoton,bungee-inline,luckiest-guy,londrina-solid,teko,bangers,silkscreen,nunito,lora,fredoka-one} three esbuild   # once, outside the repo
-export UI_FONTS=<that folder>/node_modules
-lune run tools/ui-preview/dump /tmp/ui.json            # add "plain" for the look before the upload
-node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
-lune run tools/ui-preview/world /tmp/world.json        # the arcade, and the title's camera stops
-node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour
-```
+## Labels
 
-It is close to Roblox, not exact: check text fit and glow in Studio.
+`src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Rarity tags wear one gem per step of the ladder.
+
+- Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
+- A tag only says something that happened. The claw's reveal shows rarity, trait, size, double roll, machine bonus and new, first of its rarity or first win.
+- Don't draw a label of your own with `Ui.box` and text. Specs use `tag =`, because tests read `kind = "..."` as a pop-up kind.
+- The claw reveal has room for only half its labels between the corner pictures: a trait or size splits them into two rows.
 
 ## Preloading pictures
 
@@ -53,78 +51,7 @@ It is close to Roblox, not exact: check text fit and glow in Studio.
 
 Roblox frees the texture of a picture nothing shows, even after `PreloadAsync` (staff, [DevForum](https://devforum.roblox.com/t/contentprovider-doesnt-preload-imagelabels/4039525), February 2026), so each one stays on screen as a 2 pixel dot at 0.99 transparency. All of them together are at most about 82 MB of texture; keep new sheets at 1024 px or less.
 
-See the stand-ins with `lune run tools/ui-preview/dump /tmp/ui.json loading`. In Studio, `StudioCheck.run("Client")` lists `Seconds_<group>` since joining, `Wait_<window>` for each window opened, and pictures still blank on screen.
-
-## HUD layout
-
-`src/shared/HudLayout.luau` says where the toy health bar, hotbar and bag sit on desktop, tablet and phone; change positions there, and `tests/hud.luau` checks that nothing overlaps. `tools/ui-preview` draws the health bar as `hud-busy` and `hud-tablet`.
-
-**The toy's health bar** (`src/client/ToyHud.luau`) is a ticket like the pop-ups, in the toy's rarity color (Common uses slate). `src/client/Ticket.luau` draws the shared pieces: body, seal, tear line, loud numbers; change the look there and both follow.
-
-- Ten blocks, each a tenth. It empties when only the Core is left (`toy.core`), because that is when the toy counts as smashed.
-- HITS LEFT is the voxels left divided by what the player's last hit took off (`toy.lastHit`, hanging pieces included; workers' hits don't count). It reads `?` until the first hit on a toy.
-- Under it: `Hud.meter(share, text, color)` for the smash meter, the toys waiting (`#state.stash`), then trait and size.
-
-## Labels
-
-`src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Rarity tags wear one gem per step of the ladder.
-
-- Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
-- A tag only says something that happened. The claw's reveal shows rarity, trait, size, double roll, machine bonus and new, first of its rarity or first win.
-- Don't draw a label of your own with `Ui.box` and text.
-
-## Pop-ups
-
-Both are drawn by `src/client/Popups.luau`. Every kind (color, icon, heading, sound, sparkle) is one line in `src/shared/Notices.luau`; a new message picks a kind or adds one. Name the thing it is about (`tool`, `bag`, `toy`, `worker`, `item`, `machine`, `boost`) and it shows that thing's own picture. Give coins as `amount`, never inside the sentence.
-
-- **Ticket** (server `toast`, client `Hud.toast`): the seal stamps down, the ticket rolls out, and it rolls back up to leave. Three at once (two on phones, one beside the banner); the rest wait. A repeat counts up, and sales add their coins together.
-- **Marquee** (`Hud.banner`): one at a time, under the health bar, so the player stays in view. `level` 1 to 3 sizes it; a sale works its own out from the coins already held. With a window open it becomes a ticket.
-- News during the claw game waits until it ends. Times are `Config.Popups`, sizes `HudLayout.pop`, checks `tests/popups.luau`.
-
-Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
-
-## Badges
-
-The shape behind an icon is decided in `src/shared/Badges.luau` and nowhere else: each rarity has its own, plainer to grander, each character has its own, and every kind of notice and step of the guide card has one that fits. A screen says what the badge is about (`rarity`, `character`, `worker`, `step` or `kind`) and `Badges.of` answers. The setter that `Ticket.seal` returns takes a color and, if it changes, a shape.
-
-A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by its outline because the icon hides the middle. Keep its window centered on the drawing (`WELLS`), or the icon sits outside it. Run `python3 art/ui/build.py badges badges_face`; both sheets are then uploaded again (they hold 36, and have 26). While either has no id every badge is the star. `tests/badges.luau` checks that nothing is missing or shared. To see them all: `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
-
-## The play screen
-
-`src/shared/HudLayout.luau` holds every position: coin counter, gear and bag count top right, the boost rings under them, the toy's health bar top centre, the menu tray left, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter and tray. Roblox's player list is off so it does not cover the coins.
-
-## The hotbar
-
-`src/client/Hotbar.luau`. Ten slots a page, keys 1 to 9 and 0; `-` and `=`, the arrows, a swipe or the D-pad turn the page, and L1 and R1 step through every tool with the page following. The gold plate walks through each slot on its way to the tool in hand. The name tag sits on the tray's edge, inside the band `HudLayout.toolName` keeps under the guide card. `tools/ui-preview` draws the second page as `hud-page2`.
-
-## The guide card
-
-`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells the trail, PLAY opens PRIZES at the machine, MY ROOM when far, ITEMS when a toy waits). Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
-
-## Coins after a sale
-
-`Hud.sale(earned, total)` throws coins from the middle of the screen into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and counts (40 at most, 22 on phones, half that on slow frames), `src/client/CoinFly.luau` draws them with reused icons under the counter. With Reduce Motion or particles off the counter only rolls up. Opening a window drops the coins and shows the real total.
-
-## Voxel teleport
-
-`Teleport.go(player, cframe)` in `src/server/Teleport.luau` is the only way to move a player who can see it: MY ROOM, the guide card and characters all use it. The client breaks the body into cubes and closes a voxel cover above every menu that makes a picture (`src/client/Teleport.luau`), the server moves the player behind it once the place has loaded, and both run backwards. Dying and coming back uses the same cover; the respawn takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Times and paths are in `src/shared/Warp.luau`, checks in `tests/teleport.luau`. Reduced motion, or Particles off, gives a plain fade.
-
-The pictures are `src/shared/WarpArt.luau`: mostly a random toy saying something on a trip (every toy in `Shared/Toys` takes part by itself), mostly a joke death screen after dying, never the same twice running. Add one as rows of letters in `WarpArt.List`; its header says how. The closed picture stays `Warp.Look` seconds, and pressing again skips that wait.
-
-`src/client/VoxelScreen.luau` is the cover on its own, for any frame (its header shows how).
-
-Film it: `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
-
-## Conversations
-
-`src/client/Talk.luau` draws a ticket (`Ticket.luau`) along the bottom with the speaker's seal and name, the answers as `Ui.button`s above its right end, and a small Leave button that fills up as the player walks off. The character stands left of the middle, clear of all of it.
-
-- **Lines and answers** are data in `src/shared/Dialogue.luau`; its header has the rules: 90 letters a line, 19 a button, `*stars*` for one gold word, an icon of the thing the answer is about, no goodbye answers. `tests/run.luau` checks them.
-- **Answer colors**: yellow sells, lime goes or upgrades, orange tools, cyan bags, violet talk, grey back.
-- **Camera angles** are `src/shared/TalkShot.luau`: `hello`, `tell`, `close`, `wide`. A node picks one with `shot`. If a wall or prop is in the way it films from the other side, then moves in.
-- **Speaker's seal and color**: `icon` and `color` in `src/shared/Cast.luau`.
-
-See every conversation over the real map, desktop and phone: `bash tools/ui-preview/talk.sh /tmp/talk [penny,gus]` (setup as in Previewing).
+In Studio, `StudioCheck.run("Client")` lists `Seconds_<group>` since joining, `Wait_<window>` for each window opened, and pictures still blank on screen.
 
 ## Title screen
 

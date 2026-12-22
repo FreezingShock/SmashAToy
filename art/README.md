@@ -1,15 +1,20 @@
-# Smash a Toy: art
+# Art
 
-- Original voxel toys, in `../src/shared/Toys/<id>.json` (style: `../docs/reference/toy-style.md`)
-- `previews/toys-high.png`: the Legendary, Mythic and Divine sheet (`source/sheet_high.py`)
-- `meshes/claw_machine.fbx` + `claw_machine-parts.md` static claw machine, 30 meshes, 5,552 triangles, 1 unit = 1 stud
-- `previews/` toy sheet, before/after remake sheet, claw machine, store and smash concepts, 1024 icon, 1920x1080 thumbnail
-- `previews/vending-*.png`, `previews/claw-machine-ingame.png` renders of the models the game builds (see `../docs/reference/models.md`); the FBX is not used by the game
-- `icons/` the game's icon set: `icons.py` (one function per icon), `build.py`, upload sheets and preview (see `../docs/reference/icons.md`)
-- `store/` the Roblox page icon, thumbnail and description, from `source/store.py` (see `../docs/reference/store-page.md`)
-- `source/` scripts that generate everything. `pip install bpy pillow numpy`, then:
-  - `python toys.py ../../src/shared/Toys` (checks size limits and that each toy is one connected body)
-  - `python scenes.py claw|store|smash|icon|thumb|export <toys dir> <out dir>`
+Everything here is drawn by scripts, so it can be made again. The output that Roblox needs is uploaded by hand, and its ids live in `src/shared/`.
 
-Not tested: importing the FBX into Roblox Studio. Import it once and check facing direction and colours.
-The store is a concept image only; it has no mesh.
+| Folder | Holds | Made by | Guide |
+|---|---|---|---|
+| `source/` | Toy generators and Blender render scripts | | [toy-style](../docs/reference/toy-style.md) |
+| `icons/` | The icon set and its upload sheets | `icons/build.py` | [icons](../docs/reference/icons.md) |
+| `ui/` | Frames, figures, badges | `ui/build.py` | [ui](../docs/reference/ui.md) |
+| `traits/` | Trait and size cards | `traits/cards.py` | [traits](../docs/reference/traits.md) |
+| `particles/` | Particle pictures | `particles/build.py` | [particles](../docs/reference/particles.md) |
+| `shop/` | Passes, products and deals | `shop/build.py` | [shop-art](../docs/reference/shop-art.md) |
+| `sounds/` | Four versions of every sound | `../tools/sounds/make.py` | [sounds](../docs/reference/sounds.md) |
+| `store/` | Roblox page icon, thumbnail, description | `source/store.py` | [store-page](../docs/reference/store-page.md) |
+| `meshes/` | The first claw machine mesh. Not used by the game | `source/scenes.py export` | [blender](../docs/guides/blender.md) |
+| `previews/` | Renders for looking at. Nothing in the game reads them | `source/sheet.py`, `source/machines.py`, `source/scenes.py` | [previews](../docs/guides/previews.md) |
+
+- Drawing needs `pip install numpy pillow`; the render scripts also need `bpy` (Blender as a Python module).
+- Toys go to `../src/shared/Toys/`: `python source/toys.py ../src/shared/Toys` from this folder.
+- Commit a preview only when a doc shows it or it replaces an older one. Film clips and one-off renders go in the project's shared files, not in Git.

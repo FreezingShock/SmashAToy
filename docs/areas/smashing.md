@@ -1,0 +1,53 @@
+# Smashing
+
+Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose parts, toy reactions and the frenzy.
+
+**Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
+
+**Check:** `lune run tests/attacks`, `tests/attacks_seen`, `tests/shots`, `tests/breaking`, `tests/run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+
+## Rules
+
+- Ask `Breaking.power` how tough a toy is. Never multiply health anywhere else.
+- Weapons change break speed only, never what parts sell for. A weak weapon is slow, never useless.
+- A new weapon has its own `cut` and its own attack, or it feels like the same hit with other numbers.
+- The server decides the break; the client's dart to the toy is only on screen.
+- Merge small voxels into blocks and keep the debris cap per player. Past the cap, voxels and value fold into an existing piece, so nothing is lost.
+
+## Lessons
+
+- Draw a shot as a function of time, then film it: flat orange fireballs and a hovering anvil showed up at once.
+- Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
+
+## Gaps
+
+- Designed, not built: glass, rubber and metal that break differently (materials only change breaking power), weapon combos (Nate: later).
+- 20 of 50 toys change their eyes; the rest only get a mood bubble.
+- A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/Tools.luau` | Every weapon: price, power, timing, kind, cut |
+| `src/shared/Cuts.luau` | Pure: which voxels each hit takes |
+| `src/shared/Breaking.luau` | Breaking power: the one place toughness is worked out |
+| `src/shared/VoxelGrid.luau` | Pure: carving, merging, falling parts |
+| `src/shared/AttackPose.luau` | Reads attack data; its header is the format |
+| `src/shared/Attacks/` | One file of timing and poses per weapon |
+| `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
+| `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
+| `src/shared/Frenzy.luau` | Pure: the smash meter and its frenzy |
+| `src/server/ToolView.luau` | Builds the held weapon and its moving groups |
+| `src/server/ToyView.luau` | Turns a voxel grid into parts and keeps them in step |
+| `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
+| `src/server/Mood.luau` | The toy's changed eyes or mood bubble |
+| `src/client/Attack.luau` | Plays an attack on every character nearby |
+| `src/client/Attacks/` | Each weapon's own effects |
+| `src/client/Shots.luau` | Plays shots with real parts |
+| `src/client/Rig.luau` | Poses R6 and R15 bodies |
+| `src/client/Chain.luau` | A stick on a chain |
+| `src/client/Prop.luau` | A loose copy of a weapon |
+| `src/client/React.luau` | Wobble, trembling and squeaks, on this screen only |
+| `src/client/Meter.luau` | Feeds the smash meter row and the frenzy countdown |
+| `tools/weapons/` | Films any weapon |
