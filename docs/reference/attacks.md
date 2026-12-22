@@ -40,7 +40,7 @@ Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.lua
 
 ## Fists
 
-`bare` in `Shared/Attacks/fists` and `punch` in its combo style. Nothing is held: `client/Weapons` reads the pointer while the character has no Tool (a dragged finger turns the camera instead), the server takes a `fists` swing only with empty hands, and `client/Attack` poses both arms, with the tip at the knuckles of the punching hand. Hands take turns; the finisher is a two-fist slam. Picking the slot already in hand puts a weapon away.
+`bare` in `Shared/Attacks/fists` and `punch` in its combo style. Nothing is held: `client/Weapons` reads the pointer while the character has no Tool (a dragged finger turns the camera instead), the server takes a `fists` swing only with empty hands, and `client/Attack` poses both arms, with the tip at the knuckles of the punching hand. Hands take turns; the finisher is a two-fist slam. Picking the slot already in hand puts a weapon away. Punches never lean or flip the body: it stands upright facing the toy, auto-aim picks spots at the player's own height, and the arms tilt up or down to reach them.
 
 ## Reaching the toy
 

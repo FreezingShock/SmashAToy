@@ -153,6 +153,9 @@ for _, kind in { "r6", "r15" } do
 				local way = CF.Angles(0, math.rad((Combo.place(combo, strike))), 0) * V.new(0, 0, 1)
 				from = V.new(1, 3, -12) + way * 18
 				at = V.new(1, 1 + strike % 5 * 2.2, -12) + way * 3 -- low, high, and on that side of the toy
+				if tool.bare then -- the game aims punches level with the player
+					at = V.new(at.X, 2.6 + strike % 4 * 0.5, at.Z)
+				end
 			end
 			Attack.play(character, tool, at, 1, from, strike)
 			Mock.step(attack.hit - 0.01, (attack.hit - 0.01) / 24)
@@ -162,6 +165,13 @@ for _, kind in { "r6", "r15" } do
 			if combo then
 				local where = Attack.from(character)
 				check(where.Y > 2.2, `{tool.id} swing {swing} stays above the floor on {kind}`)
+				if tool.bare then
+					-- upright and square to the toy, never bent down toward the floor
+					local frame = character.HumanoidRootPart.CFrame * body.C0 * body.Transform * body.C0:Inverse()
+					local ahead = ((at - where) * V.new(1, 0, 1)).Unit
+					check(frame.UpVector.Y > 0.97, `{tool.id} swing {swing} stands upright on {kind}, {frame.UpVector.Y}`)
+					check(frame.LookVector:Dot(ahead) > 0.6, `{tool.id} swing {swing} faces the toy on {kind}, {frame.LookVector:Dot(ahead)}`)
+				end
 				check((where - V.new(1, where.Y, -12)).Magnitude > 2, `{tool.id} swing {swing} stays out of the middle of the toy on {kind}`)
 			end
 			Mock.step(math.max(0, tool.interval - attack.hit))

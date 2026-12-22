@@ -291,6 +291,11 @@ local function stance(state: any): (CFrame, CFrame)
 	local spot: Vector3 = at or AttackPose.vector(state.strike.air)
 	local lean = state.strike.lean
 	local hips = state.rig.joints.body.C0.Position -- what the body turns about
+	if state.data.bare then
+		-- a puncher stands up straight, facing the toy; the arms do the aiming (aimArms)
+		local offset = spot - hips - turn * (state.tip - hips)
+		return CFrame.new(offset.X, math.max(offset.Y, -C.Crouch), offset.Z) * turn, turn
+	end
 	local body, offset
 	local low = if at then -C.Crouch else -0.05
 	-- a low spot needs the body tipped further over it, not pushed through the floor
@@ -302,6 +307,24 @@ local function stance(state: any): (CFrame, CFrame)
 		end
 	end
 	return CFrame.new(offset.X, math.max(offset.Y, low), offset.Z) * body, turn
+end
+
+-- Punches stay at the player's own height: a higher or lower spot is reached by raising or dropping
+-- the arms, so the body need not tip over or leave the floor.
+local ARM = 2.2 -- studs from the shoulder to the knuckles, roughly
+local function aimArms(state: any, move: { any }, height: number): { any }
+	local turn = math.clamp(math.deg(math.atan2(height - state.tip.Y, ARM)), -50, 30)
+	local out = {}
+	for i, key in move do
+		local pose = table.clone(key[2])
+		for _, side in { "right", "left" } do
+			if pose[side] and key[1] <= state.data.hit + 0.07 then
+				pose[side] = { pose[side][1] + turn, pose[side][2], pose[side][3] }
+			end
+		end
+		out[i] = { key[1], pose, key[3] }
+	end
+	return out
 end
 
 -- leaves a ghost where the body was; it is somewhere else the next frame
@@ -336,12 +359,20 @@ function Attack.play(character: Model?, tool: any, target: Vector3?, speed: numb
 	-- hold the pose a little past the end, so quick repeats run together
 	state.over = math.max(AttackPose.length(state.move), tool.interval * 1.15 + 0.07)
 	state.tip = tipOf(state, AttackPose.sample(state.move, state.from, data.hit))
+	local at = targetFrom(state)
+	if data.bare and at then
+		state.move = aimArms(state, state.move, at.Y)
+		state.tip = tipOf(state, AttackPose.sample(state.move, state.from, data.hit))
+	end
 	-- the way in: drawn back from the target, then through it
 	state.began, state.coil, state.blinked = state.step, nil, false
 	if state.strike and not state.calm then
 		local goal, turn = stance(state)
-		local dive = state.strike.kind == "dive" or state.strike.kind == "slam"
+		local dive = state.strike.kind == "dive"
 		state.coil = turn * Vector3.new(0, if dive then 3.5 else 0.9, if dive then 1.5 elseif data.combo.hold then 1.6 else 2.4)
+		if data.bare then
+			state.coil = turn * Vector3.new(0, 0, 1.6) -- straight back, then straight in
+		end
 		if state.strike.fresh or state.strike.last then
 			if (goal.Position - state.step.Position).Magnitude > C.Dash then
 				blink(state)
@@ -407,14 +438,14 @@ local function goHome(state: any)
 	if not state.strike or state.calm or (walking(state) and not far) then
 		return
 	end
-	local flip, move = Combo.home(state.next)
+	local flip, move = Combo.home(state.next, state.data.bare)
 	if far then
 		blink(state)
 		state.step = CFrame.new(0, 3, 0)
-	elseif not state.strike.last then
+	elseif not state.strike.last or state.data.bare then
 		flip = { 0, 0, 0 } -- a stray swing just settles
 	end
-	state.home = { time = 0, from = state.step, flip = flip, move = move, pose = AttackPose.unwound(state.pose), hop = if far or state.strike.last then 1.4 else 0 }
+	state.home = { time = 0, from = state.step, flip = flip, move = move, pose = AttackPose.unwound(state.pose), hop = if state.data.bare then 0 elseif far or state.strike.last then 1.4 else 0 }
 end
 
 local function approach(value: number, goal: number, step: number): number

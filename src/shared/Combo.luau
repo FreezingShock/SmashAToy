@@ -82,12 +82,12 @@ local Kinds: { [string]: { path: number, lean: Turn, flip: Turn } } = {
 	dive = { path = 90, lean = { -58, 0, 0 }, flip = { -360, 0, 0 } },
 	wheel = { path = 75, lean = { -14, 0, 68 }, flip = { 0, 0, 360 } },
 	kick = { path = 105, lean = { -14, 0, -68 }, flip = { 0, 0, -360 } },
-	-- punches
-	straight = { path = 90, lean = { -10, 0, 0 }, flip = { 0, 360, 0 } },
-	hook = { path = 0, lean = { -6, 0, 18 }, flip = { 0, -360, 0 } },
-	upper = { path = -90, lean = { 6, 0, 0 }, flip = { 360, 0, 0 } },
-	haymaker = { path = 45, lean = { -14, 0, 40 }, flip = { 0, 0, 360 } },
-	slam = { path = 90, lean = { -52, 0, 0 }, flip = { -360, 0, 0 } },
+	-- punches: no tipping and no flips, so the player always faces what they hit
+	straight = { path = 90, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
+	hook = { path = 0, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
+	upper = { path = -90, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
+	haymaker = { path = 45, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
+	slam = { path = 90, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
 }
 local SWINGS = { "smash", "cross", "back", "chop", "slash", "rise", "wheel", "kick" }
 
@@ -215,58 +215,60 @@ local function mirror(pose: any): any
 	return out
 end
 
--- where each punch is drawn back to and where it lands, thrown with the right hand
+-- where each punch is drawn back to and where it lands, thrown with the right hand. `side` is how
+-- hard the hips turn into it.
 local Punches = {
-	straight = { back = { 24, 0, 12 }, backElbow = 118, at = { 90, 0, -12 }, atElbow = 4, twist = 1, lean = 1, dip = 0 },
-	hook = { back = { 62, 0, 62 }, backElbow = 84, at = { 72, 0, -34 }, atElbow = 38, twist = 1.5, lean = 0.5, dip = 0 },
-	upper = { back = { -12, 0, 10 }, backElbow = 96, at = { 58, 0, -10 }, atElbow = 32, twist = 0.8, lean = -0.6, dip = -0.45 },
-	haymaker = { back = { 135, 0, 45 }, backElbow = 76, at = { 78, 0, -22 }, atElbow = 16, twist = 1.3, lean = 1.4, dip = 0 },
+	straight = { back = { 40, 0, 10 }, backElbow = 110, at = { 90, 0, -12 }, atElbow = 4, twist = 0.8 },
+	hook = { back = { 66, 0, 52 }, backElbow = 84, at = { 84, 0, -30 }, atElbow = 26, twist = 1.1 },
+	upper = { back = { 20, 0, 10 }, backElbow = 100, at = { 80, 0, -10 }, atElbow = 30, twist = 0.7 },
+	haymaker = { back = { 92, 0, 56 }, backElbow = 70, at = { 88, 0, -22 }, atElbow = 10, twist = 1.2 },
 }
 
--- a punch: the fist goes from the chin to the toy and the other one guards; the finisher brings
--- both down from overhead
+-- A punch: the fist goes from the chin straight at the toy and the other one guards; the finisher
+-- is both at once. The back stays upright and the head stays on the toy.
 local function punch(data: any, n: number, kind: string, hand: string): { any }
 	local spec, hit = data.combo, data.hit
 	local force = between(n, 12, 0.9, 1.1)
 	local back: any, at: any, on: any
 	if hand == "both" then
 		back = {
-			right = { 172, 0, 6 }, left = { 172, 0, -6 }, rightElbow = { 44 }, leftElbow = { 44 },
-			waist = { spec.lean * 1.4, 0, 0 }, head = { -8, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, 0.55, 0 },
+			right = { 40, 0, 6 }, left = { 40, 0, -6 }, rightElbow = { 112 }, leftElbow = { 112 },
+			waist = { 3, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, 0, 0 },
 		}
 		at = {
-			right = { 66, 0, -10 }, left = { 66, 0, 10 }, rightElbow = { 6 }, leftElbow = { 6 },
-			waist = { -spec.lean * 2.4, 0, 0 }, head = { 12, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, -0.5, 0 },
+			right = { 90, 0, -10 }, left = { 90, 0, 10 }, rightElbow = { 4 }, leftElbow = { 4 },
+			waist = { -4, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, 0, 0 },
 		}
 		on = {
-			right = { 42, 0, -6 }, left = { 42, 0, 6 }, rightElbow = { 24 }, leftElbow = { 24 },
-			waist = { -spec.lean * 2.8, 0, 0 },
+			right = { 94, 0, -8 }, left = { 94, 0, 8 }, rightElbow = { 8 }, leftElbow = { 8 },
+			waist = { -6, 0, 0 },
 		}
-		for name, turn in legs(n, 1, 1.2) do
+		for name, turn in legs(n, 1, 0.9) do
 			at[name] = turn
 		end
-		back.rightLeg, back.leftLeg, back.rightKnee, back.leftKnee = { 45 }, { 45 }, { -80 }, { -80 }
+		for name, turn in legs(n + 1000, -1, 0.5) do
+			back[name] = turn
+		end
 	else
 		local shape = Punches[kind]
 		local guard, guardElbow = { 58, 0, 16 }, { 118 }
+		local turned = spec.twist * shape.twist * force
 		back = {
 			right = shape.back, rightElbow = { shape.backElbow * force }, left = guard, leftElbow = guardElbow,
-			waist = { spec.lean * 0.5 * shape.lean, -spec.twist * shape.twist, 0 }, head = { 0, spec.twist * 0.6, 0 },
-			body = { 0, 0, 0 }, hop = { 0, shape.dip, 0 },
+			waist = { 2, -turned, 0 }, head = { 0, turned, 0 }, body = { 0, 0, 0 }, hop = { 0, 0, 0 },
 		}
 		at = {
 			right = shape.at, rightElbow = { shape.atElbow }, left = { 46, 0, 8 }, leftElbow = { 126 },
-			waist = { -spec.lean * shape.lean, spec.twist * shape.twist * force, 0 }, head = { 4, -spec.twist * 0.4, 0 },
-			body = { 0, 0, 0 }, hop = { 0, -shape.dip * 0.6, 0 },
+			waist = { -3, turned * 0.7, 0 }, head = { 0, -turned * 0.7, 0 }, body = { 0, 0, 0 }, hop = { 0, 0, 0 },
 		}
 		on = {
-			right = plus(shape.at, 6, 0, -8), rightElbow = { shape.atElbow + 8 },
-			waist = { -spec.lean * shape.lean, spec.twist * shape.twist * 1.25, 0 },
+			right = plus(shape.at, 3, 0, -6), rightElbow = { shape.atElbow + 6 },
+			waist = { -4, turned, 0 }, head = { 0, -turned, 0 },
 		}
-		for name, turn in legs(n, -1, 0.9) do
+		for name, turn in legs(n, -1, 0.7) do
 			at[name] = turn
 		end
-		for name, turn in legs(n + 1000, 1, 0.5) do
+		for name, turn in legs(n + 1000, 1, 0.4) do
 			back[name] = turn
 		end
 		if hand == "left" then
@@ -275,7 +277,7 @@ local function punch(data: any, n: number, kind: string, hand: string): { any }
 	end
 	local ready: any = {
 		right = { 56, 0, -12 }, rightElbow = { 112 }, left = { 56, 0, 12 }, leftElbow = { 112 },
-		waist = { -5, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, -0.12, 0 },
+		waist = { -2, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, -0.05, 0 },
 		rightLeg = { 12, 0, 0 }, leftLeg = { -12, 0, 0 }, rightKnee = { -16 }, leftKnee = { -16 },
 	}
 	return {
@@ -310,12 +312,14 @@ function Combo.strike(data: any, n: number): Strike
 		side = if hand == "left" then -0.7 else 0.7
 	end
 	return {
-		hand = hand, place = place, angle = angle, high = final or kind == "wheel" or kind == "kick", fresh = fresh, last = last, kind = kind,
+		hand = hand, place = place, angle = angle, high = not spec.punch and (final or kind == "wheel" or kind == "kick"), fresh = fresh, last = last, kind = kind,
 		lean = {
 			info.lean[1] + between(pose, 17, -6, 6), between(pose, 18, -10, 10), info.lean[3] + between(pose, 19, -6, 6),
 		},
 		flip = if flips then { info.flip[1] * share, info.flip[2] * share, info.flip[3] * share } else { 0, 0, 0 },
-		air = if last and not spec.hold
+		air = if spec.punch
+			then { side * -0.4, between(pose, 21, 0.6, 1.3), -between(pose, 22, 2.8, 3.6) }
+			elseif last and not spec.hold
 			then { 0, -2.6, -4.6 }
 			elseif spec.hold then { (if n % 2 == 0 then 1.5 else -1.5), between(n, 21, -0.2, 1.4), -between(pose, 22, 4, 5.4) } -- carving at nothing
 			else { -side * 0.8 + between(pose, 20, -0.6, 0.6), between(pose, 21, -0.4, 1.7), -between(pose, 22, 3.6, 5.6) },
@@ -330,7 +334,15 @@ end
 Combo.Home = 0.5
 Combo.Lands = 0.3 -- seconds until the feet are down
 
-function Combo.home(n: number): (Turn, { any })
+-- `punching` walks back upright, with no flip.
+function Combo.home(n: number, punching: boolean?): (Turn, { any })
+	if punching then
+		local still = {
+			hop = { 0, 0, 0 }, waist = { 0, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 },
+			rightLeg = { 0, 0, 0 }, leftLeg = { 0, 0, 0 }, rightKnee = { 0 }, leftKnee = { 0 },
+		}
+		return { 0, 0, 0 }, { { Combo.Lands, still }, { Combo.Home, still } }
+	end
 	local pick = roll(n, 23)
 	local flip = if pick < 0.4 then { 360, 0, 0 } elseif pick < 0.7 then { 0, 360, 0 } else { -360, 0, 0 }
 	return flip, {

@@ -10,5 +10,5 @@ return {
 	138414344403834, -- icons_7.png: the claw machine's own art
 	90204067610336, -- icons_8.png: the arrow cards
 	96302368679794, -- icons_9.png: the changelog's major updates
-	0, -- icons_10.png: the Fists (not uploaded yet)
+	112723401848915, -- icons_10.png: the Fists
 }
