@@ -117,7 +117,7 @@ shoot("odds", function(root, compact)
 	end
 	return { draw = function() end }
 end)
-for _, section in { "tools", "upgrades", "workers" } do
+for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades", "workers" } do
 	shoot("shop-" .. section, function(root, compact)
 		return screen("Shop").panel(root, compact, actions, section)
 	end)

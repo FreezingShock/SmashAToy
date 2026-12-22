@@ -17,6 +17,9 @@ function Write.images(load: (string) -> any, art: boolean): { [string]: string }
 		ids[name] = if art then next else 0
 		images[`rbxassetid://{next}`] = `art/ui/out/{name}.png`
 	end
+	for i, id in load("StoreIds").sheets do
+		images[`rbxassetid://{id}`] = `art/shop/sheets/shop_{i}.png`
+	end
 	return images
 end
 
@@ -26,7 +29,8 @@ local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZInde
 	"ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "SliceCenter", "SliceScale", "TileSize",
 	"CornerRadius", "Thickness", "Color", "ApplyStrokeMode", "StrokeSizingMode", "Transparency", "Enabled", "Mode",
 	"BlurRadius", "Offset", "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight", "Padding", "FillDirection",
-	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition", "MaxTextSize" }
+	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition", "MaxTextSize",
+	"RichText" }
 local function plainValue(value: any): any
 	local kind = typeof(value)
 	if kind == "UDim2" then
