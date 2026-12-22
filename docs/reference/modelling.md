@@ -30,3 +30,12 @@ Format and limits: `docs/reference/toy-format.md`. Generator: `art/source/toys.p
 Fewer blocks means fewer parts on screen. Large runs of one color merge up to 4 voxels a side. Speckled color does not.
 
 A tier holds at most as many toys as the claw can reach. `tests/run.luau` fails if one can never be won.
+
+## Big toys (Legendary to Divine)
+
+`art/source/toys_high.py`. What it took to get them under the part limits and breaking well:
+
+- A full `filling` added 30 to 80% more parts on toys this size. `surprise` colours only whole hidden 4x4x4 cubes, which costs almost none.
+- A 4x4 neck survives a single hit. Use 2x2 or 2x3 under anything meant to fall.
+- One touching voxel anywhere holds a breakaway up. Check `biggest drop` after every edit.
+- Rings are expensive in parts; use them for one hero halo.

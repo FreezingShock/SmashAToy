@@ -268,7 +268,7 @@ local function swing(session: Session, aim: any)
 
 	-- aim is only a hint: a point away from the toy falls back to the side facing the player
 	local target = root.Position
-	if typeof(aim) == "Vector3" and aim == aim and (aim - session.plot.padPosition).Magnitude < 14 then
+	if typeof(aim) == "Vector3" and aim == aim and (aim - session.plot.padPosition).Magnitude < 20 then
 		target = aim
 	end
 	local px, py, pz = view:toVoxel(target)

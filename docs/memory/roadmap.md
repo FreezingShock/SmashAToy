@@ -23,6 +23,8 @@
 
 ## Known gaps
 
+- Legendary to Divine toys and the three new tiers have never been loaded in Studio: check part count (up to 335 per toy), frame rate, and whether 15-stud toys fit the pad and claw machine.
+- Seven-tier pacing and prices have not been re-simulated with toy bonuses.
 - Uncommon toys are 580 and 692 voxels against a 300 target in `src/shared/Economy.luau`, so there are more bag trips than designed.
 - The claw machine mesh (`art/meshes/claw_machine.fbx`) is not wired into the game or tried in Studio.
 

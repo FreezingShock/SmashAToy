@@ -139,8 +139,8 @@ local function buildPlot(root: Folder, index: number): Plot
 	local machine, clawPrompt = buildMachine(model, at(-21, 0, -10), accent)
 
 	-- smash pad
-	block("PadBase", Vector3.new(14, 1, 14), at(0, 0.5, -10), DARK)
-	block("PadTop", Vector3.new(12.6, 0.2, 12.6), at(0, PAD_TOP - 0.1, -10), Color3.fromRGB(110, 114, 132), {
+	block("PadBase", Vector3.new(16.6, 1, 16.6), at(0, 0.5, -10), DARK)
+	block("PadTop", Vector3.new(15.6, 0.2, 15.6), at(0, PAD_TOP - 0.1, -10), Color3.fromRGB(110, 114, 132), {
 		Material = Enum.Material.DiamondPlate,
 	})
 	for _, sx in { -1, 1 } do
