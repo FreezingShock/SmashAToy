@@ -111,6 +111,10 @@ local function body(kind: string): any
 		joint("RightShoulder", high, upper, CF.new(1, 0.55, 0), CF.new(-0.47, 0.4, 0))
 		joint("RightElbow", upper, lower, CF.new(0, -0.42, 0), CF.new(0, 0.36, 0))
 		joint("RightWrist", lower, hand, CF.new(0, -0.42, 0), CF.new(0, 0.15, 0))
+		local leftUpper, leftLower, leftHand = part("LeftUpperArm"), part("LeftLowerArm"), part("LeftHand")
+		joint("LeftShoulder", high, leftUpper, CF.new(-1, 0.55, 0), CF.new(0.47, 0.4, 0))
+		joint("LeftElbow", leftUpper, leftLower, CF.new(0, -0.42, 0), CF.new(0, 0.36, 0))
+		joint("LeftWrist", leftLower, leftHand, CF.new(0, -0.42, 0), CF.new(0, 0.15, 0))
 	end
 	return character, hand
 end
@@ -121,11 +125,15 @@ for _, kind in { "r6", "r15" } do
 	for _, tool in Tools.List do
 		local character, hand = body(kind)
 		player.Character = character
-		local held = get(server, "ToolView").new(tool)
-		held.Parent = character
-		local grip = Mock.Instance.new("Weld", hand)
-		grip.Name = "RightGrip"
-		grip.C0, grip.C1 = CF.new(0, -0.5, 0) * CF.Angles(-math.pi / 2, 0, 0), held.Grip
+		local held = if tool.bare then nil else get(server, "ToolView").new(tool)
+		if held then
+			held.Parent = character
+		end
+		if held then
+			local grip = Mock.Instance.new("Weld", hand)
+			grip.Name = "RightGrip"
+			grip.C0, grip.C1 = CF.new(0, -0.5, 0) * CF.Angles(-math.pi / 2, 0, 0), held.Grip
+		end
 		character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(0, 3, 0)
 		Mock.workspace.CurrentCamera.CFrame = CF.new(0, 5, 10)
 		Mock.step(0.3)

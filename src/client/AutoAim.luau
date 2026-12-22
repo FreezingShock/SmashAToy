@@ -34,7 +34,10 @@ local seen: any = nil -- how the toy and player were when last looked at
 local function info(): any
 	local character = Players.LocalPlayer.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
-	return tool and Tools.get(tool:GetAttribute("SmashTool"))
+	if not tool then
+		return character and Tools.get("fists") -- empty hands
+	end
+	return Tools.get(tool:GetAttribute("SmashTool"))
 end
 
 -- the toy's voxels that are still on it, or nil while it cannot be read

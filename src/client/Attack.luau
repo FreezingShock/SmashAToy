@@ -23,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AttackPose = require(Shared:WaitForChild("AttackPose"))
 local Combo = require(Shared:WaitForChild("Combo"))
 local Config = require(Shared:WaitForChild("Config"))
+local Tiers = require(Shared:WaitForChild("Tiers"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
@@ -84,6 +85,44 @@ local function call(character: Model, info: any, name: string, extra: { [string]
 	return true
 end
 
+local function ribbon(spec: any, on: BasePart, from: Vector3, to: Vector3, color: { number }): Trail
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.CFrame, b.CFrame = CFrame.new(from), CFrame.new(to)
+	a.Parent, b.Parent = on, on
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a, b
+	trail.Color = ColorSequence.new(Color3.fromRGB(color[1], color[2], color[3]))
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	trail.LightEmission = 0.8
+	trail.Lifetime = spec.life or 0.16
+	trail.MinLength = 0.05
+	trail.Enabled = false
+	trail.Parent = on
+	return trail
+end
+
+-- the tier of the gloves being worn, 0 with bare hands
+local function gloveTier(character: Model): number
+	local gloves = character:FindFirstChild("Gloves")
+	return gloves and gloves:GetAttribute("Tier") or 0
+end
+
+-- the streaks behind the two fists, in the color of the gloves
+local function fistTrails(state: any): { [string]: Trail }
+	local spec = state.data.trail
+	local tier = gloveTier(state.character)
+	local color = if tier > 0 then Tiers.get(tier).glow else spec.color
+	local out = {}
+	for _, side in { "right", "left" } do
+		local hand, down = state.rig:fist(side)
+		if hand then
+			out[side] = ribbon(spec, hand, Vector3.new(spec.a[1], spec.a[2] - down, spec.a[3]),
+				Vector3.new(spec.b[1], spec.b[2] - down, spec.b[3]), color)
+		end
+	end
+	return out
+end
+
 -- the streak behind a swing: two points on the weapon joined by a fading ribbon
 local function trailFor(state: any): Trail?
 	local spec = state.data.trail
@@ -94,28 +133,15 @@ local function trailFor(state: any): Trail?
 	-- the model is written about its handle; the joint knows where its own pivot is on both
 	local on = motor.Part1
 	local fromModel = motor.C1 * CFrame.new(-AttackPose.vector(state.pivots[spec.on or "Body"]))
-	local function attach(at: { number }): Attachment
-		local a = Instance.new("Attachment")
-		a.CFrame = CFrame.new(fromModel * AttackPose.vector(at))
-		a.Parent = on
-		return a
-	end
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = attach(spec.a), attach(spec.b)
-	trail.Color = ColorSequence.new(Color3.fromRGB(spec.color[1], spec.color[2], spec.color[3]))
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-	trail.LightEmission = 0.8
-	trail.Lifetime = spec.life or 0.16
-	trail.MinLength = 0.05
-	trail.Enabled = false
-	trail.Parent = on
-	return trail
+	local from = (fromModel * CFrame.new(AttackPose.vector(spec.a))).Position
+	local to = (fromModel * CFrame.new(AttackPose.vector(spec.b))).Position
+	return ribbon(spec, on, from, to, spec.color)
 end
 
-local function newState(character: Model, tool: Tool, info: any): any
+-- `tool` is nil for the Fists, which hold nothing
+local function newState(character: Model, tool: Tool?, info: any): any
 	local rig = Rig.new(character)
-	local handle = tool:FindFirstChild("Handle")
-	if not rig:ready() or not handle then
+	if not rig:ready() or not (info.bare or (tool :: Tool):FindFirstChild("Handle")) then
 		return nil
 	end
 	local data = AttackPose.get(info.id)
@@ -124,7 +150,7 @@ local function newState(character: Model, tool: Tool, info: any): any
 		motors = {}, pivots = { Body = { 0, data.grip, 0 } }, spin = {}, spinSpeed = {}, hidden = {}, kept = {},
 		pose = data.carry, weight = 0, carry = 0, turn = 0, next = 0, step = CFrame.identity, time = 0,
 	}
-	for _, d in tool:GetDescendants() do
+	for _, d in if tool then tool:GetDescendants() else {} do
 		if d:IsA("Motor6D") then
 			state.motors[d.Name] = d
 		end
@@ -134,7 +160,11 @@ local function newState(character: Model, tool: Tool, info: any): any
 		state.spin[name] = Vector3.zero
 		state.spinSpeed[name] = 0
 	end
-	state.trail = trailFor(state)
+	if data.bare then
+		state.fists, state.gloves = fistTrails(state), gloveTier(character)
+	else
+		state.trail = trailFor(state)
+	end
 	state.chain = data.chain and Chain.new(data)
 	return state
 end
@@ -150,6 +180,11 @@ local function drop(state: any)
 		state.trail.Attachment1:Destroy()
 		state.trail:Destroy()
 	end
+	for _, trail in state.fists or {} do
+		trail.Attachment0:Destroy()
+		trail.Attachment1:Destroy()
+		trail:Destroy()
+	end
 	for _, item in state.kept do
 		if type(item) == "function" then
 			item()
@@ -160,19 +195,25 @@ local function drop(state: any)
 	states[state.character] = nil
 end
 
--- the state for whatever weapon the character holds now
-local function current(character: Model?): any
+-- The state for whatever weapon the character holds now. Holding nothing there is one only once the
+-- Fists (`want`) have been used.
+local function current(character: Model?, want: any?): any
 	if not character then
 		return nil
 	end
 	local state = states[character]
 	local tool = character:FindFirstChildOfClass("Tool")
 	local info = tool and Tools.get(tool:GetAttribute("SmashTool"))
-	if state and (state.tool ~= tool or not character.Parent) then
+	if not tool then
+		info = if want and want.bare then want elseif state and state.info.bare then state.info else nil
+	end
+	-- new gloves mean new streaks
+	if state and (state.tool ~= tool or state.info ~= info or not character.Parent
+		or (state.fists and state.gloves ~= gloveTier(character))) then
 		drop(state)
 		state = nil
 	end
-	if not state and tool and info then
+	if not state and info then
 		state = newState(character, tool, info)
 		states[character] = state
 	end
@@ -204,8 +245,20 @@ local function onGroup(state: any, group: string?, pose: any): CFrame
 	return out
 end
 
+-- the knuckles in a pose, seen from the root part: of one hand, or between the two
+local function knuckles(state: any, turns: any, hand: string?): Vector3
+	if hand == "both" then
+		return (knuckles(state, turns, "right") + knuckles(state, turns, "left")) / 2
+	end
+	local frame, down = state.rig:limb(turns, hand or "right")
+	return frame * (AttackPose.vector(state.data.tip) - Vector3.yAxis * down)
+end
+
 -- where the end of the weapon is in a pose, seen from the root part
 local function tipOf(state: any, pose: any): Vector3
+	if state.data.bare then
+		return knuckles(state, state.rig:turns(pose, CFrame.identity), state.strike and state.strike.hand)
+	end
 	local _, model = modelFrame(state, state.rig:turns(pose, CFrame.identity), pose)
 	if state.chain then
 		return Chain.reach(state.data, model, pose.flail, CFrame.identity)
@@ -262,7 +315,7 @@ local function blink(state: any)
 end
 
 function Attack.play(character: Model?, tool: any, target: Vector3?, speed: number?, from: Vector3?, strike: number?)
-	local state = current(character)
+	local state = current(character, tool)
 	if not state or state.info ~= tool then
 		return
 	end
@@ -287,7 +340,7 @@ function Attack.play(character: Model?, tool: any, target: Vector3?, speed: numb
 	state.began, state.coil, state.blinked = state.step, nil, false
 	if state.strike and not state.calm then
 		local goal, turn = stance(state)
-		local dive = state.strike.kind == "dive"
+		local dive = state.strike.kind == "dive" or state.strike.kind == "slam"
 		state.coil = turn * Vector3.new(0, if dive then 3.5 else 0.9, if dive then 1.5 elseif data.combo.hold then 1.6 else 2.4)
 		if state.strike.fresh or state.strike.last then
 			if (goal.Position - state.step.Position).Magnitude > C.Dash then
@@ -455,6 +508,8 @@ local function update(state: any, dt: number)
 	local turns = rig:turns(pose, move)
 	local chest, model = modelFrame(state, turns, pose)
 	local leftWeight = state.weight
+	-- empty arms are left to walk until a punch is thrown
+	local carry = if data.bare then state.weight else state.carry
 	if data.off then
 		rig:reach(turns, chest, model * AttackPose.vector(data.off))
 		leftWeight = 1
@@ -462,10 +517,12 @@ local function update(state: any, dt: number)
 	if state.own then
 		rig:loosen(state.step.Position.Magnitude > 1)
 	end
-	rig:apply(turns, state.weight, state.carry, if data.carry.left or data.off then math.max(leftWeight, state.carry) else leftWeight)
+	rig:apply(turns, state.weight, carry, if data.carry.left or data.off then math.max(leftWeight, state.carry) else leftWeight)
 
 	local motors = state.motors
-	motors.Body.Transform = AttackPose.turn(pose.tool)
+	if motors.Body then
+		motors.Body.Transform = AttackPose.turn(pose.tool)
+	end
 	if state.chain then
 		state.chain:step(dt, rig.root.CFrame * model, rig.root.CFrame * state.step, if state.move then pose.flail else nil, state.weight)
 	end
@@ -487,9 +544,14 @@ local function update(state: any, dt: number)
 			end
 		end
 	end
+	local spec = data.trail
+	local streaking = spec ~= nil and attacking and state.time >= spec.from and state.time <= spec.to and Settings.get("particles") > 0
 	if state.trail then
-		local spec = data.trail
-		state.trail.Enabled = attacking and state.time >= spec.from and state.time <= spec.to and Settings.get("particles") > 0
+		state.trail.Enabled = streaking
+	end
+	for side, trail in state.fists or {} do
+		local hand = state.strike and state.strike.hand
+		trail.Enabled = streaking and (hand == side or hand == "both")
 	end
 end
 
@@ -520,6 +582,10 @@ function Attack.point(character: Model?, name: string): CFrame?
 	local at = state.data.points[name] or state.data.tip or { 0, 0, 0 }
 	local group = if state.data.points[name] then at.on else state.data.tipOn
 	local pose = state.pose
+	if state.data.bare then
+		local hand = state.strike and state.strike.hand
+		return state.rig.root.CFrame * CFrame.new(knuckles(state, state.rig:turns(pose, state.step), hand))
+	end
 	local _, model = modelFrame(state, state.rig:turns(pose, state.step), pose)
 	if state.chain then
 		return state.rig.root.CFrame * CFrame.new(Chain.reach(state.data, model, pose.flail, state.step.Rotation))

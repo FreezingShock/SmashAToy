@@ -96,7 +96,7 @@ end
 
 -- a new player's hammer still gets through the first toys, whatever they rolled
 local new = Rules.newData()
-local hammer = Tools.List[1]
+local hammer = Tools.get("hammer")
 local worstPlain, worstRolled = 0, 0
 for _, toy in toys do
 	if toy.rarity == "Common" then

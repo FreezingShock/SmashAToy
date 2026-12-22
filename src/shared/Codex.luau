@@ -94,8 +94,8 @@ function Codex.has(progress: Progress, category: string, id: string): boolean
 	if category == "toys" then
 		return (progress.won[id] or 0) > 0
 	elseif category == "tools" then
-		-- everyone starts with the hammer, which is never written to the save
-		return id == "hammer" or progress.tools[id] == true
+		-- everyone has their hands and starts with the hammer; neither is written to the save
+		return id == "fists" or id == "hammer" or progress.tools[id] == true
 	end
 	return progress.seen[id] == true
 end

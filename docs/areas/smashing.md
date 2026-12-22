@@ -11,6 +11,7 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 - Ask `Breaking.power` how tough a toy is. Never multiply health anywhere else.
 - Weapons change break speed only, never what parts sell for. Weak is slow, never useless.
 - A new weapon needs its own `cut` and attack.
+- The Fists (`bare` in Tools) have no Tool: treat empty hands as `fists`. Their tiers are gloves (Models/Gloves).
 - The server decides the break; the client's jumps round the toy are only on screen.
 - Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
 - Pieces bounce off and rest on the toy (`shared/VoxelBounce`): low and near the sides only; they drop when support breaks.
@@ -25,10 +26,10 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 ## Lessons
 
 - A click must always show something, or weapons look broken.
+- R6 adds arm and elbow angles: keep a punch's elbow low at the hit.
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
 
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
-- Count pieces from voxels, not hits; a far fling lines them up at the edge.
 - Count pieces from the voxels, not per hit, then look at the floor: a far fling lines them all up at the edge.
 - A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
@@ -67,6 +68,8 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
 | `src/shared/Frenzy.luau` | Pure: the smash meter and its frenzy |
 | `src/server/ToolView.luau` | Builds the held weapon and its moving groups |
+| `src/server/GloveView.luau` | Welds the Fists' gloves to both hands |
+| `src/shared/Models/Gloves.luau` | The six pairs of gloves, one for each tier |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and keeps them in step |
 | `src/server/Loose.luau` | The list of loose pieces: cap, landing spots, pickup, who is told |
 | `src/shared/VoxelBounce.luau` | Pure: a thrown piece bouncing off the standing toy, run on the server |

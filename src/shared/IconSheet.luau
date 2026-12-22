@@ -68,6 +68,7 @@ IconSheet.Icons = {
 	egg_rare = { 1, 3, 3 },
 	egg_uncommon = { 1, 2, 3 },
 	expand = { 3, 0, 1 },
+	fists = { 9, 0, 0 },
 	friends = { 3, 4, 2 },
 	gear = { 3, 0, 2 },
 	gem = { 1, 1, 1 },

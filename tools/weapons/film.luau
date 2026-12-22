@@ -100,13 +100,20 @@ for _, x in { -0.27, 0.27 } do -- a face, so it is clear which way it looks
 	made["Eye" .. x] = eye
 	joint("Face", "Head", "Eye" .. x, CF.new(x, 0.08, -0.6), CF.identity)
 end
-local tool = get(server, "ToolView").new(info)
-tool.Parent = character
-local hand = made.RightHand or made["Right Arm"]
-local gripAt = if kind == "r6" then CF.new(0, -1, 0) else CF.new(0, -0.15, 0)
-local grip = Mock.Instance.new("Weld", hand)
-grip.Name, grip.Part0, grip.Part1 = "RightGrip", hand, tool:FindFirstChild("Handle")
-grip.C0, grip.C1 = gripAt * CF.Angles(-math.pi / 2, 0, 0), tool.Grip
+local tool
+if info.bare then
+	-- nothing in the hands; GLOVES=0..5 picks the pair worn
+	get(server, "GloveView").wear(character, tonumber(process.env.GLOVES) or 1)
+	tool = character
+else
+	tool = get(server, "ToolView").new(info)
+	tool.Parent = character
+	local hand = made.RightHand or made["Right Arm"]
+	local gripAt = if kind == "r6" then CF.new(0, -1, 0) else CF.new(0, -0.15, 0)
+	local grip = Mock.Instance.new("Weld", hand)
+	grip.Name, grip.Part0, grip.Part1 = "RightGrip", hand, tool:FindFirstChild("Handle")
+	grip.C0, grip.C1 = gripAt * CF.Angles(-math.pi / 2, 0, 0), tool.Grip
+end
 
 -- the engine's part of the job: put every joined part where its joint says ----------
 local joints, offsets = {}, {}

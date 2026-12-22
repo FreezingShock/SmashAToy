@@ -119,9 +119,12 @@ local function comboOf(session: Session, tool: Tools.Tool, payload: any): (Vecto
 	return if near then from else nil, if whole then number else nil
 end
 
--- the tool has to be in the character's hand
+-- the tool has to be in the character's hand; fists need the hands empty
 local function holds(model: Model, tool: Tools.Tool): boolean
 	local held = model:FindFirstChildOfClass("Tool")
+	if tool.bare then
+		return held == nil
+	end
 	return held ~= nil and held:GetAttribute("SmashTool") == tool.id
 end
 
