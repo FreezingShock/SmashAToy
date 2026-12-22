@@ -1271,6 +1271,73 @@ do
 	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
 end
 
+-- proximity prompts ----------------------------------------------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local Styles = load("PromptStyles")
+	local Anim = Mock.run(client:FindFirstChild("PromptAnim"))
+	for name, preset in Styles.Presets do
+		check(table.find(Anim.Names, preset.enter), name .. " uses a known animation")
+	end
+	for _, name in Anim.Names do
+		local inside, gone = Anim.enter(name, 1), Anim.exit(name, 0)
+		check(inside.scale == 1 and inside.x == 0 and inside.y == 0 and inside.rot == 0, name .. " settles")
+		check(gone.scale == 0 and Anim.exit(name, 0.001).scale < 0.05 and Anim.enter(name, 0).scale < 0.05, name .. " starts and ends hidden")
+	end
+	for _, prompt in Mock.game:GetService("CollectionService"):GetTagged(Styles.Tag) do
+		check(prompt.Style == roblox.Enum.ProximityPromptStyle.Custom, "prompt is custom")
+		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
+	end
+
+	local prompt = find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local function card()
+		for _, view in gui:GetChildren() do
+			if view.Name == "Prompt" and view.Adornee == prompt.Parent then
+				return view
+			end
+		end
+		return nil
+	end
+	-- out of the way, then close enough for the beacon but not the card
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
+	Mock.step(1)
+	check(not card(), "nothing shows from far away")
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 0, 18))
+	Mock.step(0.6)
+	check(card() and card().Beacon.Visible and not card().Card.Visible, "coming closer shows the beacon")
+	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.8)
+	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
+	check(card().Card.Title.Text == "Claw machine" and card().Card.Action.Text == "PLAY", "card says what it does")
+	service.PromptTriggered:Fire(prompt, player)
+	Mock.step(0.5)
+	service.PromptHidden:Fire(prompt)
+	Mock.step(0.6)
+	check(card().Beacon.Visible and not card().Card.Visible, "stepping back folds it into the beacon")
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
+	Mock.step(0.6)
+	check(not card(), "walking away removes it")
+
+	-- an attribute restyles one object
+	prompt:SetAttribute("PromptEnter", "spin")
+	check(Styles.resolve(prompt).enter == "spin" and Styles.resolve(prompt).icon == "claw", "attributes override the preset")
+	prompt:SetAttribute("PromptEnter", nil)
+
+	-- locked machines say so
+	local vend = plot.VendingPoints:GetChildren()[7]:FindFirstChild("Vending")
+	service.PromptShown:Fire(vend, roblox.Enum.ProximityPromptInputType.Touch)
+	rootPart.CFrame = CF.new(vend.Parent.Position)
+	Mock.step(0.6)
+	local found
+	for _, view in gui:GetChildren() do
+		if view.Name == "Prompt" and view.Adornee == vend.Parent then
+			found = view
+		end
+	end
+	check(save.tier < 7 and found.Card.Action.Text == "UNLOCK", "a locked machine offers to be unlocked")
+	service.PromptHidden:Fire(vend)
+end
+
 -- the model line-up built for looking over in Studio -------------------------
 do
 	local Lineup = Mock.run(server:FindFirstChild("Lineup"))
