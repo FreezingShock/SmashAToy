@@ -4,12 +4,15 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Settings = require(script.Parent.Settings)
+
 local Fx = {}
 
 local POOL = 8
 local pool = {}
 local nextSlot = 1
 local sounds: { [string]: Sound } = {}
+local volumes: { [string]: number } = {} -- each sound at full effects volume
 
 local function sound(name: string, id: string, volume: number)
 	local s = Instance.new("Sound")
@@ -18,6 +21,7 @@ local function sound(name: string, id: string, volume: number)
 	s.Volume = volume
 	s.Parent = SoundService
 	sounds[name] = s
+	volumes[name] = volume
 end
 
 function Fx.init()
@@ -50,18 +54,24 @@ end
 
 function Fx.play(name: string, pitch: number?)
 	local s = sounds[name]
-	if s then
+	local level = Settings.get("sound")
+	if s and level > 0 then
+		s.Volume = volumes[name] * level
 		s.PlaybackSpeed = pitch or 1
 		SoundService:PlayLocalSound(s)
 	end
 end
 
 function Fx.burst(position: Vector3, color: Color3, count: number)
+	local amount = Settings.get("particles")
+	if amount <= 0 then
+		return
+	end
 	local slot = pool[nextSlot]
 	nextSlot = nextSlot % POOL + 1
 	slot.attachment.WorldPosition = position
 	slot.emitter.Color = ColorSequence.new(color)
-	slot.emitter:Emit(math.clamp(count, 6, 30))
+	slot.emitter:Emit(math.ceil(math.clamp(count, 6, 30) * amount))
 end
 
 local function glow(size: Vector3, cframe: CFrame, color: Color3, shape: Enum.PartType?): Part
@@ -83,6 +93,14 @@ end
 function Fx.launch(tool: any, from: Vector3, to: Vector3, delay: number)
 	if tool.kind == "zap" then
 		local warning = glow(Vector3.new(0.2, 30, 0.2), CFrame.new(to + Vector3.new(0, 15, 0)), Color3.fromRGB(110, 220, 255))
+		if Settings.on("calm") then
+			-- the thin marker only, with no bright bolt
+			warning.Transparency = 0.7
+			task.delay(delay, function()
+				warning:Destroy()
+			end)
+			return
+		end
 		task.delay(delay, function()
 			warning.Size = Vector3.new(1.8, 30, 1.8)
 			TweenService:Create(warning, TweenInfo.new(0.25), { Transparency = 1 }):Play()
@@ -109,17 +127,19 @@ function Fx.launch(tool: any, from: Vector3, to: Vector3, delay: number)
 end
 
 function Fx.explode(tool: any, position: Vector3)
-	local radius = math.clamp(tool.power * 0.9, 6, if tool.kind == "nuke" then 40 else 14)
-	local ball = glow(Vector3.one, CFrame.new(position), Color3.fromRGB(255, 180, 60), Enum.PartType.Ball)
-	ball.Transparency = 0.15
-	TweenService:Create(ball, TweenInfo.new(0.45, Enum.EasingStyle.Quad), {
-		Size = Vector3.one * radius,
-		Transparency = 1,
-		Color = Color3.fromRGB(255, 80, 40),
-	}):Play()
-	task.delay(0.5, function()
-		ball:Destroy()
-	end)
+	if not Settings.on("calm") then
+		local radius = math.clamp(tool.power * 0.9, 6, if tool.kind == "nuke" then 40 else 14)
+		local ball = glow(Vector3.one, CFrame.new(position), Color3.fromRGB(255, 180, 60), Enum.PartType.Ball)
+		ball.Transparency = 0.15
+		TweenService:Create(ball, TweenInfo.new(0.45, Enum.EasingStyle.Quad), {
+			Size = Vector3.one * radius,
+			Transparency = 1,
+			Color = Color3.fromRGB(255, 80, 40),
+		}):Play()
+		task.delay(0.5, function()
+			ball:Destroy()
+		end)
+	end
 	Fx.burst(position, Color3.fromRGB(255, 150, 50), 30)
 	Fx.burst(position + Vector3.new(0, 3, 0), Color3.fromRGB(90, 90, 100), 30)
 	Fx.play("smash", 0.25)
@@ -128,7 +148,8 @@ end
 function Fx.shake(strength: number)
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid then
+	strength *= Settings.get("shake")
+	if not humanoid or strength <= 0 then
 		return
 	end
 	humanoid.CameraOffset = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * strength
