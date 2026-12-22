@@ -260,7 +260,9 @@ for _, tool in Tools.List do
 	end
 	collectAll()
 	humanoid:UnequipTools()
-	humanoid:EquipTool(backpack:FindFirstChild(tool.name))
+	if not tool.bare then
+		humanoid:EquipTool(backpack:FindFirstChild(tool.name))
+	end
 	goTo(padPosition + V.new(0, 0, 9))
 	Mock.step(1.2)
 	local before = voxelsShown()

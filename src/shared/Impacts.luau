@@ -13,6 +13,7 @@ export type Look = {
 }
 
 Impacts.Looks = {
+	fists = { color = { 255, 224, 190 }, effect = "impact_quick", size = 0.8, shards = 5, hold = 0.42 },
 	hammer = { color = { 255, 206, 74 }, effect = "impact", size = 1, shards = 9, hold = 0.6 },
 	nunchucks = { color = { 112, 255, 150 }, effect = "impact_quick", size = 0.8, shards = 5, hold = 0.42 },
 	bat = { color = { 255, 104, 92 }, effect = "impact", size = 1.3, shards = 14, hold = 0.75 },

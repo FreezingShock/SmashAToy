@@ -130,7 +130,7 @@ function Goals.unlock(s: any): Unlock?
 		end
 	end
 	-- the weapon you rely on: the best one, not all fourteen
-	local strongest = Tools.List[1]
+	local strongest = Tools.get("hammer") :: any
 	for _, tool in Tools.List do
 		if s.tools[tool.id] and Rules.toolLevel(s, tool.id) >= Rules.toolLevel(s, strongest.id) then
 			strongest = tool

@@ -38,6 +38,10 @@ Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.lua
 - **The body:** each kind of strike (`Kinds`) has a path for the weapon, a lean for the body and a flip for the way in. `Attack` works out where the body must be for the weapon's `tip` to be on the spot at the hit.
 - **The end:** when no press follows, `Combo.home` brings the body back with a flip, onto both feet, and gives the character back to its walking animation.
 
+## Fists
+
+`bare` in `Shared/Attacks/fists` and `punch` in its combo style. Nothing is held: `client/Weapons` reads the pointer while the character has no Tool (a dragged finger turns the camera instead), the server takes a `fists` swing only with empty hands, and `client/Attack` poses both arms, with the tip at the knuckles of the punching hand. Hands take turns; the finisher is a two-fist slam. Picking the slot already in hand puts a weapon away. Punches never lean or flip the body: it stands upright facing the toy, auto-aim picks spots at the player's own height, and the arms tilt up or down to reach them.
+
 ## Reaching the toy
 
 A close-up weapon's body jumps round the toy on screen only, through the root joint. The character itself stands at the edge of the pad: as it swings, `client/PadEdge` slides it straight out over the nearest side, to `Edge` studs from the pad and never further than `Stand` from the middle, so even a Colossal toy neither hides it nor is out of reach. A character already off the pad is not moved. With Reduce Motion on the body cannot jump, so it stands `Room` studs from the toy instead. Further than `Config.Attack.Dash` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn, and their character turns for real. With Reduce Motion on, nothing blinks, flips, rattles or freezes.

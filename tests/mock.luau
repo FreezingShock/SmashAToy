@@ -109,7 +109,7 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	ChildAdded = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
@@ -182,6 +182,10 @@ meta.__newindex = function(self, key, value)
 			end
 		end
 		rawset(self, "_parent", value)
+		local removed = old and old ~= value and rawget(old, "_props").ChildRemoved
+		if removed then
+			removed:Fire(self)
+		end
 		if value then
 			assert(not rawget(self, "_destroyed"), "parenting a destroyed instance")
 			table.insert(rawget(value, "_children"), self)

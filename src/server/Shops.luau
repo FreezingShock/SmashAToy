@@ -63,6 +63,9 @@ Shops.capacity = #STANDS
 local function toolItems(): { Item }
 	local items = {}
 	for _, tool in Tools.List do
+		if tool.bare then
+			continue -- hands are not for sale
+		end
 		table.insert(items, { id = tool.id, name = tool.name, cost = tool.cost, parts = ToolModels[tool.id] })
 	end
 	return items

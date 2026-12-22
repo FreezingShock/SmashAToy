@@ -2,6 +2,7 @@
 -- What a hit does is decided by the server; how it looks is in Attack.luau.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AttackPose = require(Shared:WaitForChild("AttackPose"))
@@ -33,6 +34,12 @@ local readyAt: { [string]: number } = {} -- tool cooldowns, for the display
 
 function Weapons.equipSelected()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local bare = Tools.get(selected)
+	if humanoid and bare and bare.bare then
+		humanoid:UnequipTools() -- the fists are what is left
+		Hud.setTool(bare)
+		return
+	end
 	local backpack = player:FindFirstChildOfClass("Backpack")
 	local info = Tools.get(selected)
 	local tool = info and backpack and backpack:FindFirstChild(info.name)
@@ -101,64 +108,64 @@ function Weapons.shoveOf(info: any, position: Vector3): Vector3?
 	return (if away.Magnitude > 0.1 then away.Unit * jolt[1] else Vector3.zero) - Vector3.yAxis * jolt[2]
 end
 
+local function swing(info: any)
+	local now = os.clock()
+	if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local target, from = targetOf(info)
+	local far = AttackPose.get(info.id).far
+	if target and not far then
+		PadEdge.keep(React.toy() :: Instance, info.interval + 0.3) -- off the pad, also as a toy comes up
+	end
+	if target and not far and React.rising(React.toy()) then
+		target, from = nil, nil -- swing at the air until the toy is up
+	end
+	if target and far then
+		Facing.look(target, Config.Attack.Face) -- also while it recharges with the button held
+	end
+	if now < busyUntil or now < (readyAt[info.id] or 0) then
+		return
+	end
+	if target and React.rising(React.toy()) then
+		return -- the server takes no hit until the toy is up
+	end
+	local free = target == nil
+	if free and now < freeAt then
+		return
+	end
+	local pace = if Meter.frenzied() then Config.Frenzy.Interval else 1
+	if free then
+		-- no toy near: it still fires, at whatever was clicked
+		pace = 1
+		freeAt = now + Tools.freeGap(info)
+	end
+	busyUntil = now + info.interval * pace
+	local aim = target or FreeAim.target(info, root)
+	if far then
+		Facing.look(aim, AttackPose.get(info.id).hit * pace + Config.Attack.Face)
+	end
+	-- a swung weapon does not dart at thin air
+	local strike = Combos.take(info)
+	Attack.play(player.Character, info, if free and not far then nil else aim, 1 / pace, from, strike)
+	if target then
+		CombatCam.strike(info, target, from, strike, pace)
+	end
+	if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
+		Fx.play("swing", 0.92 + math.random() * 0.16)
+	end
+	send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike })
+end
 local function hookTool(tool: Instance)
 	local info = Tools.get(tool:GetAttribute("SmashTool"))
 	if not tool:IsA("Tool") or not info or tool:GetAttribute("Hooked") then
 		return
 	end
 	tool:SetAttribute("Hooked", true)
-	local function swing()
-		local now = os.clock()
-		if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() then
-			return
-		end
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not root then
-			return
-		end
-		local target, from = targetOf(info)
-		local far = AttackPose.get(info.id).far
-		if target and not far then
-			PadEdge.keep(React.toy() :: Instance, info.interval + 0.3) -- off the pad, also as a toy comes up
-		end
-		if target and not far and React.rising(React.toy()) then
-			target, from = nil, nil -- swing at the air until the toy is up
-		end
-		if target and far then
-			Facing.look(target, Config.Attack.Face) -- also while it recharges with the button held
-		end
-		if now < busyUntil or now < (readyAt[info.id] or 0) then
-			return
-		end
-		if target and React.rising(React.toy()) then
-			return -- the server takes no hit until the toy is up
-		end
-		local free = target == nil
-		if free and now < freeAt then
-			return
-		end
-		local pace = if Meter.frenzied() then Config.Frenzy.Interval else 1
-		if free then
-			-- no toy near: it still fires, at whatever was clicked
-			pace = 1
-			freeAt = now + Tools.freeGap(info)
-		end
-		busyUntil = now + info.interval * pace
-		local aim = target or FreeAim.target(info, root)
-		if far then
-			Facing.look(aim, AttackPose.get(info.id).hit * pace + Config.Attack.Face)
-		end
-		-- a swung weapon does not dart at thin air
-		local strike = Combos.take(info)
-		Attack.play(player.Character, info, if free and not far then nil else aim, 1 / pace, from, strike)
-		if target then
-			CombatCam.strike(info, target, from, strike, pace)
-		end
-		if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
-			Fx.play("swing", 0.92 + math.random() * 0.16)
-		end
-		send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike })
-	end
 	tool.Activated:Connect(function()
 		if CollectionArrows.taken() then
 			return -- that click turned the collection's page
@@ -166,7 +173,7 @@ local function hookTool(tool: Instance)
 		swinging = tool
 		-- holding the button keeps swinging
 		while swinging == tool and tool.Parent == player.Character do
-			swing()
+			swing(info)
 			task.wait(0.05)
 		end
 	end)
@@ -181,6 +188,64 @@ local function hookTool(tool: Instance)
 		swinging = nil
 		Facing.stop()
 		Hud.setTool(nil)
+		task.defer(Weapons.bareHands)
+	end)
+end
+
+-- true while the character holds nothing, which is when the fists are out
+local function emptyHanded(): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0 and character:FindFirstChildOfClass("Tool") == nil
+end
+
+-- shows the fists as the weapon in hand, if nothing else is
+function Weapons.bareHands()
+	if emptyHanded() then
+		Hud.setTool(Tools.get("fists"))
+	end
+end
+
+-- Punching. There is no Tool to press, so the pointer is read here; presses on the screen's own
+-- buttons never get this far. A finger that drags is turning the camera, not punching.
+local DRAG = 14 -- pixels
+local TAP = 0.12 -- seconds a finger rests before the punches start
+
+local function watchFists()
+	local press: InputObject? = nil
+	local from = Vector2.zero
+	UserInputService.InputBegan:Connect(function(input, processed)
+		local kind = input.UserInputType
+		local touch = kind == Enum.UserInputType.Touch
+		local pressed = touch or kind == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2
+		if processed or not pressed or not emptyHanded() then
+			return
+		end
+		press, from = input, if touch then Vector2.new(input.Position.X, input.Position.Y) else Vector2.zero
+		local info = Tools.get("fists")
+		task.spawn(function()
+			if touch then
+				task.wait(TAP)
+				if press ~= input then -- let go already: a tap is one punch
+					if (Vector2.new(input.Position.X, input.Position.Y) - from).Magnitude <= DRAG and emptyHanded() then
+						swing(info)
+					end
+					return
+				end
+			end
+			while press == input and emptyHanded() do
+				if touch and (Vector2.new(input.Position.X, input.Position.Y) - from).Magnitude > DRAG then
+					return
+				end
+				swing(info)
+				task.wait(0.05)
+			end
+		end)
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == press then
+			press = nil
+		end
 	end)
 end
 
@@ -206,10 +271,15 @@ function Weapons.init(sender: (string, any?) -> ())
 	send = sender
 	Facing.init()
 	PadEdge.init()
+	watchFists()
 	-- every respawn brings a new Backpack
 	player.ChildAdded:Connect(function(child)
 		if child:IsA("Backpack") then
 			watchBackpack(child)
+			local info = Tools.get(selected)
+			if info and info.bare then
+				task.delay(1, Weapons.bareHands)
+			end
 		end
 	end)
 	local existing = player:FindFirstChildOfClass("Backpack")

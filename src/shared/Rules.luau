@@ -643,7 +643,7 @@ function Rules.toolPerk(economy: any, tool: any, level: number): (number, number
 	if tool.cooldown > 0 then
 		return 0, 1 - economy.Weapon.recharge * tier
 	end
-	return economy.Weapon.bigHit * tier, 1
+	return (tool.bigHit or economy.Weapon.bigHit) * tier, 1
 end
 
 -- buying several levels at once ---------------------------------------------------------------
