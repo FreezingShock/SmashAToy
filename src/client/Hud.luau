@@ -20,6 +20,7 @@ local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
 local Dock = require(script.Parent.Dock)
 local Hotbar = require(script.Parent.Hotbar)
+local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
@@ -376,6 +377,7 @@ end
 
 function Hud.update()
 	Hotbar.update()
+	Gains.update()
 	boostRow.update()
 	if quest and hud.Visible and quest.root.Visible then
 		local character = Players.LocalPlayer.Character
@@ -449,6 +451,7 @@ local function build()
 
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
+	Gains.make(hud, layout)
 	Hotbar.setTool(equipped)
 	if state then
 		Hotbar.setState(state)

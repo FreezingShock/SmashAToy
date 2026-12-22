@@ -43,6 +43,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/shared/HitsLeft.luau` | Pure: the HITS LEFT estimate |
 | `src/client/Ticket.luau` | The ticket look shared by pop-ups, health bar, guide and talk |
 | `src/client/Hotbar.luau` | Weapon slots and bag meter |
+| `src/client/Gains.luau` | "+12" bag space and coins beside the bag meter while parts fly in |
 | `src/client/Inventory.luau` | The ITEMS window |
 | `src/client/Quest.luau` | The guide card |
 | `src/shared/Goals.luau` | Its words and rules |

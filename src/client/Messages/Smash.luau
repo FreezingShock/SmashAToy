@@ -13,6 +13,7 @@ local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
 local Meter = require(Client.Meter)
 local React = require(Client.React)
+local Voxels = require(Client.Voxels)
 local Weapons = require(Client.Weapons)
 
 return {
@@ -51,9 +52,12 @@ return {
 			Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
 		end
 	end,
-	pickup = function()
-		Fx.play("pickup", 0.9 + math.random() * 0.2)
-	end,
+	-- loose parts: thrown, picked up, spat back out, moved with the pad, swept away
+	loose = Voxels.loose,
+	taken = Voxels.taken,
+	toss = Voxels.toss,
+	shift = Voxels.shift,
+	clear = Voxels.clear,
 	core = function(data)
 		Fx.burst(data.position, data.color, 30)
 		Fx.shake(1.2)

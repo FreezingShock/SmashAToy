@@ -4,12 +4,14 @@ local Guide = require(Client.Guide)
 local Hud = require(Client.Hud)
 local Settings = require(Client.Settings)
 local SoundLab = require(Client.SoundLab)
+local Voxels = require(Client.Voxels)
 
 return {
 	state = function(data)
 		Settings.load(data.settings)
 		SoundLab.load(data.settings)
 		Guide.setTarget(Hud.setState(data))
+		Voxels.setState(data)
 	end,
 	openMachine = function()
 		Hud.open("machine")

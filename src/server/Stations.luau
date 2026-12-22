@@ -168,15 +168,6 @@ local function buildOne(parent: Instance, frame: CFrame, accent: Color3, number:
 	local sign = decor("Sign", Vector3.new(5, 1.4, 0.3), 2.2, 10.7, -4.8, DARK)
 	Build.label(sign, `WORKER {number}`, accent)
 
-	-- loose parts stay in the station; the worker and players walk through
-	for _, spec in { { 10, 0.5, 0, -5 }, { 10, 0.5, 0, 5 }, { 0.5, 10, -5, 0 }, { 0.5, 10, 5, 0 } } do
-		part("DebrisFence", Vector3.new(spec[1], 4, spec[2]), spec[3], 2, spec[4], accent, {
-			Transparency = 1,
-			CanQuery = false,
-			CollisionGroup = "Fence",
-		})
-	end
-
 	local toy = Instance.new("Folder")
 	toy.Name = "StationToy"
 	toy.Parent = model

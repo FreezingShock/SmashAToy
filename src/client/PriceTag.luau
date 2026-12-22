@@ -1,0 +1,111 @@
+-- The tag over a loose piece: the coins it sells for and the bag space it takes.
+-- Tags are kept and used again; client/Voxels.luau decides which pieces get one.
+local Anim = require(script.Parent.Anim)
+local Icons = require(script.Parent.Icons)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+
+local C = Theme.Colors
+local WIDE, TALL = 2.2, 1.2 -- studs, about the room a piece keeps around itself (Config.Debris.TagRoom)
+
+local PriceTag = {}
+
+export type Tag = { gui: BillboardGui, value: TextLabel, space: TextLabel, spaceRow: Frame, valueRow: Frame, full: boolean? }
+
+local spare: { Tag } = {}
+local rate = 1 -- coins a raw coin of parts sells for now
+
+-- 0.5, 3, 12, 1,250, 12.5K, 3.2M
+function PriceTag.short(n: number): string
+	if n >= 1e6 then
+		return `{string.gsub(string.format("%.1f", n / 1e6), "%.0$", "")}M`
+	elseif n >= 1e4 then
+		return `{string.gsub(string.format("%.1f", n / 1e3), "%.0$", "")}K`
+	elseif n < 9.95 then
+		return (string.gsub(string.format("%.1f", n), "%.0$", ""))
+	end
+	return Ui.number(n)
+end
+
+-- returns true if it changed, so tags already up need new numbers
+function PriceTag.setRate(now: number): boolean
+	local changed = math.abs(now - rate) > 1e-6
+	rate = now
+	return changed
+end
+
+function PriceTag.rate(): number
+	return rate
+end
+
+local function row(parent: Instance, icon: string, color: Color3): (Frame, TextLabel)
+	local line = Ui.clear({ Parent = parent })
+	local picture = Icons.new(icon, 40, line)
+	picture.Size = UDim2.fromScale(0.36, 1)
+	picture.Position = UDim2.fromScale(0.02, 0)
+	Ui.make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = picture })
+	local label = Ui.text({ Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.66, 1), FontFace = Theme.Fonts.value,
+		TextScaled = true, TextWrapped = false, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = line })
+	local drop = label:FindFirstChild("Drop")
+	if drop then
+		drop:Destroy() -- that padding is in pixels, and this text is any size
+	end
+	Theme.outline(label, nil, 0.16)
+	return line, label
+end
+
+local function build(): Tag
+	local gui = Ui.make("BillboardGui", { Name = "PriceTag", AlwaysOnTop = true, LightInfluence = 0, Active = false,
+		MaxDistance = Config.Debris.LabelRange + 12, Size = UDim2.fromScale(WIDE, TALL), ResetOnSpawn = false }) :: BillboardGui
+	local valueRow, value = row(gui, "coin", C.gold)
+	local spaceRow, space = row(gui, "bag", C.text)
+	return { gui = gui, value = value, space = space, valueRow = valueRow, spaceRow = spaceRow, full = nil }
+end
+
+type Priced = { voxels: number, value: number, size: Vector3 }
+
+function PriceTag.set(tag: Tag, piece: Priced)
+	tag.value.Text = PriceTag.short(piece.value * rate)
+	tag.space.Text = PriceTag.short(piece.voxels)
+end
+
+function PriceTag.take(parent: Instance, part: BasePart, piece: Priced): Tag
+	local tag = table.remove(spare) or build()
+	PriceTag.set(tag, piece)
+	tag.gui.Adornee = part
+	tag.gui.StudsOffsetWorldSpace = Vector3.new(0, piece.size.Y / 2 + TALL / 2 + 0.05, 0)
+	tag.gui.Enabled = true
+	if tag.gui.Parent ~= parent then
+		tag.gui.Parent = parent
+	end
+	if Anim.reduced() then
+		tag.gui.Size = UDim2.fromScale(WIDE, TALL)
+	else
+		tag.gui.Size = UDim2.fromScale(WIDE * 0.3, TALL * 0.3)
+		Anim.tween(tag.gui, 0.24, { Size = UDim2.fromScale(WIDE, TALL) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	end
+	return tag
+end
+
+-- both lines close by; from further off only the value, bigger
+function PriceTag.detail(tag: Tag, full: boolean)
+	if tag.full == full then
+		return
+	end
+	tag.full = full
+	tag.spaceRow.Visible = full
+	tag.valueRow.Size = UDim2.fromScale(1, if full then 0.54 else 0.8)
+	tag.valueRow.Position = UDim2.fromScale(0, if full then 0 else 0.2)
+	tag.spaceRow.Size, tag.spaceRow.Position = UDim2.fromScale(1, 0.44), UDim2.fromScale(0, 0.55)
+end
+
+function PriceTag.free(tag: Tag)
+	tag.gui.Enabled = false
+	tag.gui.Adornee = nil
+	table.insert(spare, tag)
+end
+
+return PriceTag
