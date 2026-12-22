@@ -81,7 +81,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Hold Shift, L3 or tap the bar to sprint | Nate asked for sprinting and a bar | Nate; 26 speed, 6 s bar, 4 s refill and no shift lock are Claude's |
 | Menus never wait on pictures | Nate's request | Nate |
 | One icon set: voxel body, ink outline, neon rim | Playful, neon, saturated | Nate approved; look by Claude |
-| Calm arcade jazz made by code, different songs for each part of the game, fading in and out | Nate's request | Nate, who also wants the songs distinct from each other; the songs, sections, fades, ducking and 50% start volume are Claude's |
+| Calm arcade jazz made by code, different songs for each part of the game, fading in and out | Nate's request | Nate, who also wants the songs distinct from each other and like the day themes of 3008; taking the style but no melodies, the songs, sections, fades, ducking and 50% start volume are Claude's |
 | Sounds: a picked version of all 86, punchy and wooden | Nate chose each one | Nate |
 | SHOP sells for Robux only; coins buy in UPGRADES | Two different menus | Nate |
 | The Robux shop opens all at once, coin packs included, after the odds are shown and checked | Coins count as a paid random item | Nate |

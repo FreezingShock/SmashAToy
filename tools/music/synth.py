@@ -196,7 +196,35 @@ def mute(midi, hold, vel):
     return stereo(out * 1.6 * envelope(t, 0.2, 0.002, 0.1) * vel)
 
 
-PITCHED = {f.__name__: f for f in (keys, pad, bass, vibes, horn, glass, chip, piano, reed, guitar, whistle, flute, celesta, organ, marimba, mute)}
+def poly(midi, hold, vel):
+    """A soft synth stab: two saws whose top shuts quickly."""
+    t, f = secs(hold + 0.12), hz(midi)
+    out = np.zeros((len(t), 2))
+    for k in range(1, 16):
+        if f * k > 6000:
+            break
+        gain = np.exp(-t * k * 1.5) / k / (1 + (f * k / 2400) ** 2)
+        for side, cents in ((0, -6), (1, 6)):
+            out[:, side] += gain * np.sin(TAU * f * k * 2 ** (cents / 1200) * t + k)
+    return out * (envelope(t, hold, 0.005, 0.12) * vel)[:, None]
+
+
+def square(midi, hold, vel):
+    """A round, cheerful square lead with a little vibrato."""
+    t, f = secs(hold + 0.08), hz(midi)
+    phase = TAU * np.cumsum(f * (1 + 0.005 * np.clip((t - 0.2) / 0.2, 0, 1) * np.sin(TAU * 5.5 * t))) / SR
+    out = sum(np.sin(k * phase) / k / (1 + (f * k / 1700) ** 2) for k in (1, 3, 5, 7, 9) if f * k < 9000)
+    return stereo(out * envelope(t, hold, 0.008, 0.08) * (0.7 + 0.3 * np.exp(-t * 6)) * vel)
+
+
+def synbass(midi, hold, vel):
+    """A plucky synth bass: a square whose top shuts at once."""
+    t, f = secs(hold + 0.05), hz(midi)
+    out = sum(np.sin(TAU * f * k * t) / k * np.exp(-t * (k - 1) * 3.5) for k in range(1, 12) if k % 2 or k == 2)
+    return stereo(np.tanh(1.2 * out) * np.exp(-t * 1.2) * envelope(t, hold, 0.004, 0.05) * vel)
+
+
+PITCHED = {f.__name__: f for f in (keys, pad, bass, vibes, horn, glass, chip, piano, reed, guitar, whistle, flute, celesta, organ, marimba, mute, poly, square, synbass)}
 
 
 # drums ------------------------------------------------------------------------------

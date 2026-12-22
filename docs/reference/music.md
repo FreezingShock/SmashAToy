@@ -1,6 +1,6 @@
 # Music
 
-Calm synth jazz made entirely by code. `src/shared/Songs.luau` says which songs belong to which part of the game; `src/client/Music.luau` plays them. Sound effects are in [sounds](sounds.md).
+Calm, bouncy synth jazz made entirely by code. `src/shared/Songs.luau` says which songs belong to which part of the game; `src/client/Music.luau` plays them. Sound effects are in [sounds](sounds.md).
 
 ## Which song plays
 
@@ -29,13 +29,20 @@ Nate wants the songs clearly distinct: no two share a lead instrument, a beat or
 
 | Song | Lead | Beat | Shape |
 |---|---|---|---|
-| Token Lounge | Muted horn | Jazz-hop kit | The beat starts it, tunes and a piano solo |
-| Neon After Closing | Breathy tenor | Brushes, slow | Piano alone first and last |
-| Corner Booth | Nylon guitar, whistling | Finger snaps | A tape loop whose parts come and go |
-| Slow Quarters | Flute, celesta | Waltz | A music box opens and shuts it |
-| Loose Change | Organ | Ride cymbal shuffle | 12-bar blues with a bass solo |
+| Token Lounge | Square synth, horn | Drum machine | Synth stabs and a bass that hops octaves |
+| Neon After Closing | Piano, breathy tenor | Brushes, 88 | Piano alone first and last |
+| Corner Booth | Nylon guitar, whistling | Finger snaps | A four-bar loop whose parts come and go |
+| Slow Quarters | Flute, celesta | Tiny and straight, 88 | A music box opens and shuts it |
+| Loose Change | Organ | Ride cymbal shuffle | Minor, with a bass solo |
 | Happy Little Pieces | Marimba, game beeps | Claps, two-beat | Leads take turns, then up a key |
 | Steady Hands | Vibes | Hand drums | One bass riff, a drum break in the middle |
+
+Nate's reference is the day themes of the Roblox game 3008 (uglyburger0). We take their habits, not their notes: the music is copyrighted and our art is original. From [Hooktheory](https://www.hooktheory.com/theorytab/artist/uglyburger0) and [Tunebat](https://tunebat.com/Info/Monday-Theme-Uglyburger0/0b3F6hAcrjp4q8BFeYXDsh):
+
+- 4/4 at 94 beats a minute, Sunday at 88. Mostly major, Tuesday minor. Synthetic sounds, cheerful.
+- Short loops of seventh chords around the fourth and second chords, often a seventh and then the plainer chord, seldom resting on home.
+- Hooks that move by step in a narrow range, on notes of the chord, with some syncopation, repeated a lot.
+- Friday is the exception: a busy, wide tune. Happy Little Pieces takes that role, Loose Change takes Tuesday's.
 
 `python3 tools/music/make.py [id ...]` records `art/music/<id>.ogg` (numpy, scipy and ffmpeg; under two minutes for all). `--check` only checks length and that long notes fit their chords.
 

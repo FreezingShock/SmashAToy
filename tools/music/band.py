@@ -11,6 +11,9 @@ from synth import SR, PITCHED, band, drum, secs
 NOTES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 # notes above the root: the four the piano plays, and the scale a solo may use
 CHORDS = {
+    "maj7": ((0, 4, 7, 11), (0, 2, 4, 7, 9, 11)),
+    "6": ((0, 4, 7, 9), (0, 2, 4, 7, 9, 11)),
+    "m7": ((0, 3, 7, 10), (0, 2, 3, 5, 7, 9, 10)),
     "maj9": ((4, 7, 11, 14), (0, 2, 4, 7, 9, 11)),
     "69": ((4, 7, 9, 14), (0, 2, 4, 7, 9)),
     "m9": ((3, 7, 10, 14), (0, 2, 3, 5, 7, 9, 10)),
@@ -84,6 +87,8 @@ def tune(text, meter=4):
 COMPS = {
     "hop": [[(0, 2.4, 0.8), (2.5, 1.2, 0.6)], [(0, 1.4, 0.8), (1.5, 2.2, 0.65)], [(0.5, 3, 0.7)], [(0, 3.6, 0.75)]],
     "ballad": [[(0, 3.7, 0.7)], [(0, 1.9, 0.7), (2, 1.8, 0.5)], [(0, 2.9, 0.7), (3, 0.9, 0.45)]],
+    "bounce": [[(0, 0.6, 0.8), (1.5, 0.4, 0.7), (2.5, 0.9, 0.7)], [(0, 0.6, 0.8), (1.5, 0.4, 0.7), (3, 0.3, 0.6), (3.5, 0.4, 0.7)]],
+    "pluck": [[(0, 3.6, 0.6)]],
     "dusty": [[(0, 3.8, 0.7)]],  # only for its length: the guitar picks (see `pick`)
     "waltz": [[(1, 0.7, 0.5), (2, 0.7, 0.42)], [(1, 1.6, 0.5)], [(0.5, 0.4, 0.4), (1, 0.7, 0.5), (2, 0.7, 0.4)]],
     "shuffle": [[(1.5, 0.25, 0.8), (3.5, 0.25, 0.65)], [(0, 0.3, 0.7), (1.5, 0.9, 0.7)], [(2.5, 0.25, 0.75), (3.5, 0.25, 0.7)], [(0, 3.4, 0.5)]],
@@ -109,7 +114,8 @@ MIX = {
     "keys": (0.12, -0.12, 0.22), "pad": (0.09, 0, 0.4), "bass": (0.34, 0, 0.03), "vibes": (0.24, 0.2, 0.4),
     "horn": (0.165, 0.08, 0.38), "glass": (0.19, 0.1, 0.42), "chip": (0.14, -0.35, 0.5), "drums": (0.6, 0, 0.12),
     "piano": (0.14, -0.15, 0.35), "reed": (0.165, 0.1, 0.45), "guitar": (0.21, -0.1, 0.25), "whistle": (0.12, 0.2, 0.5),
-    "flute": (0.17, 0.12, 0.45), "celesta": (0.13, -0.25, 0.45), "organ": (0.13, -0.05, 0.15), "marimba": (0.3, 0.2, 0.2), "mute": (0.15, -0.3, 0.2),
+    "flute": (0.17, 0.12, 0.45), "celesta": (0.13, -0.25, 0.45), "organ": (0.13, -0.05, 0.15), "marimba": (0.3, 0.2, 0.2), "poly": (0.095, -0.1, 0.25),
+    "square": (0.17, 0.1, 0.35), "synbass": (0.3, 0, 0.04), "mute": (0.15, -0.3, 0.2),
 }
 # one hand alone is lost under a whole chord, so these play their tunes this much louder
 SOLO = {"piano": 2.4, "keys": 2.1, "celesta": 1.8, "organ": 1.9, "chip": 2, "guitar": 1.15}
@@ -248,6 +254,10 @@ class Band:
             notes = [(0, root, 1.4, 0.95), (1.5, root, 0.4, 0.55), (2.5, fifth, 1, 0.75), (3.5, target + side, 0.45, 0.6)]
         elif feel == "dusty":
             notes = [(0, root, 2.3, 0.95), (2.5, root, 1.3, 0.7)]
+        elif feel == "bounce":  # hops up an octave off the beat
+            notes = [(0, root, 0.7, 0.95), (1.5, root + 12, 0.35, 0.6), (2, root, 0.45, 0.8), (2.5, root + 12, 0.35, 0.6), (3.5, fifth, 0.4, 0.7)]
+        elif feel == "pluck":
+            notes = [(0, root, 0.9, 0.9), (1.5, root, 0.4, 0.6), (2.5, fifth, 0.4, 0.65), (3, root, 0.8, 0.7)]
         elif feel == "waltz":
             notes = [(0, root, 1.9, 0.85)] + ([(2, fifth, 0.9, 0.55)] if self.rng.random() < 0.5 else [])
         elif feel == "skip":  # two to the bar, short
@@ -258,7 +268,7 @@ class Band:
             notes = [(0, root, 1.9, 0.85), (2, fifth, 1.8, 0.65)]
         for beat, note, held, vel in notes:
             if beat < length:
-                self.add("bass", start + beat, int(note), min(held, length - beat), vel * (0.6 + 0.4 * full))
+                self.add(self.song.get("bassist", "bass"), start + beat, int(note), min(held, length - beat), vel * (0.6 + 0.4 * full))
         self.low = root * 0.6 + 38 * 0.4
 
     def beat(self, start, bar, last, level):
@@ -272,6 +282,13 @@ class Band:
             hit("snare", 0.5, 1, 3), hit("hat", 0.17, 0, 1, 2, 3), hit("hat", 0.1, 0.5, 1.5, 2.5, 3.5)
             if last:
                 hit("snare", 0.2, 2.5), hit("snare", 0.3, 3.5)
+        elif feel == "bounce":  # a little drum machine
+            hit("kick", 0.62, 0, 2), hit("kick", 0.4, *((1.5,) if bar % 2 == 0 else (1.5, 3.5)))
+            hit("clap", 0.3, 1, 3), hit("snare", 0.25, 1, 3), hit("hat", 0.24, 0.5, 1.5, 2.5, 3.5), hit("hat", 0.1, 0, 1, 2, 3)
+            if last:
+                hit("rim", 0.3, 2.5, 3.5)
+        elif feel == "pluck":  # soft and small
+            hit("kick", 0.5, 0, 2), hit("snap", 0.24, 1, 3), hit("tick", 0.14, 0.5, 1.5, 2.5, 3.5)
         elif feel == "dusty":  # fingers and a heartbeat
             hit("kick", 0.6, 0, 2.5), hit("snap", 0.3, 1, 3), hit("shaker", 0.1, 0.5, 1.5, 2.5, 3.5)
         elif feel == "ballad":  # brushes only
@@ -326,7 +343,7 @@ class Band:
         """The last chord, left to ring until it is gone."""
         comp, top = self.song["comp"], self.song["top"]
         self.hand = chord.voicing(self.hand)
-        self.add("bass", at, self.near(chord.root, self.low), 5, 0.8)
+        self.add(self.song.get("bassist", "bass"), at, self.near(chord.root, self.low), 5, 0.8)
         for k, note in enumerate(self.hand):
             self.add(comp if comp != "mute" else "keys", at + k * 0.14, note, 5, 0.6)
             self.add("pad", at, note, 3.5, 0.55)
