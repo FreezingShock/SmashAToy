@@ -68,6 +68,22 @@ Effects.List = {
 		layer(CUBES, { n = 8, speed = { 6, 12 }, size = { 0.53, 0.49, 0.18 }, spread = 90 }),
 		layer(RING, { size = { 0.4, 4, 5 }, life = { 0.3, 0.3 } }),
 	},
+	push = { -- an arrow knocks the claw sideways
+		layer(FLASH, { size = { 1.2, 3.2, 1 } }),
+		layer(RING, { size = { 0.4, 4, 5 }, life = { 0.3, 0.3 } }),
+		layer(SPARKS, { n = 12, tint = "main" }),
+		layer(CUBES, { n = 9, speed = { 7, 14 }, size = { 0.5, 0.46, 0.16 }, spread = 180, pull = -30 }),
+	},
+	push_gold = {
+		layer(FLASH, { size = { 1.6, 4.6, 1.4 } }),
+		layer(RING, { size = { 0.5, 6, 7.5 }, life = { 0.4, 0.4 } }),
+		layer(CUBES, { sprite = "coin", n = 12, size = { 0.9, 0.9, 0.6 }, spread = 180, speed = { 8, 16 }, pull = -30, spin = 200, flip = true }),
+		layer(STARS, { n = 14, tint = "white" }),
+	},
+	brace = { -- a press that held it steady
+		layer(RING, { size = { 3.4, 1.6, 0.6 }, life = { 0.25, 0.25 } }),
+		layer(STARS, { n = 7, tint = "main", speed = { 4, 9 } }),
+	},
 	carry = {
 		layer(GLINT, { rate = 14, life = { 0.4, 0.7 }, pull = -6 }),
 		layer(GLINT, { sprite = "glow", rate = 8, size = { 0.9, 0.5, 0 }, fade = { 0.5, 0.7, 1 }, speed = { 0, 0.3 }, tint = "main" }),
@@ -185,6 +201,7 @@ Effects.Colors = {
 	beat_good = { 124, 255, 91 },
 	beat_miss = { 150, 140, 175 },
 	coins = { 255, 205, 66 },
+	push_gold = { 255, 217, 46 },
 	levelup = { 124, 255, 91 },
 	frenzy = { 255, 140, 40 },
 	drop = { 255, 255, 255 },

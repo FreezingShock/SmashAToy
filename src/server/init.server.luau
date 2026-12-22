@@ -25,6 +25,7 @@ local BagView = require(script.BagView)
 local Build = require(script.Build)
 local Checkout = require(script.Checkout)
 local ClawGame = require(script.ClawGame)
+local ClawUpgrade = require(script.ClawUpgrade)
 local Crew = require(script.Crew)
 local Loose = require(script.Loose)
 local Mood = require(script.Mood)
@@ -113,6 +114,7 @@ type Session = {
 	save: Save.Session,
 	canSave: boolean,
 	game: ClawGame.Round?, -- while playing the claw
+	morphing: boolean, -- while the claw machine turns into its next stage
 	pit: { any }, -- the toys in the claw machine
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
@@ -185,7 +187,7 @@ local function snapshot(session: Session)
 		for _, toy in toysByTier[i] do
 			table.insert(names, { id = toy.id, name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
 		end
-		tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost,
+		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
 			playCost = Rules.playCost(data.coins, Economy, i), toys = names }
 	end
 	local pad, padInfo = session.pad, session.padInfo
@@ -213,6 +215,7 @@ local function snapshot(session: Session)
 		bagVoxels = data.bagVoxels,
 		capacity = stats.bag,
 		tier = data.tier,
+		clawStage = data.clawStage,
 		upgrades = costs,
 		stats = stats,
 		tiers = tiers,
@@ -684,6 +687,15 @@ ClawGame.init({
 	end,
 })
 
+ClawUpgrade.init({
+	send = send,
+	toast = toast,
+	alive = function(session: Session)
+		return sessions[session.player] == session
+	end,
+	refresh = refreshPlot,
+})
+
 -- accept the client's press time only if it is close to the server's clock
 local function pressTime(stamp: any): number?
 	local now = Workspace:GetServerTimeNow()
@@ -715,11 +727,21 @@ end
 
 local handlers: { [string]: (Session, any) -> () } = {}
 
-handlers.play = ClawGame.play
+handlers.play = function(session, tier)
+	if not ClawUpgrade.busy(session) then
+		ClawGame.play(session, tier)
+	end
+end
 
 handlers.drop = function(session, payload)
 	if type(payload) == "table" and pressTime(payload.time) then
 		ClawGame.drop(session, payload)
+	end
+end
+
+handlers.settle = function(session, payload)
+	if type(payload) == "table" and pressTime(payload.time) then
+		ClawGame.settle(session, payload)
 	end
 end
 
@@ -748,7 +770,7 @@ handlers.buy = function(session, key)
 end
 
 handlers.expand = function(session)
-	if session.game then
+	if session.game or ClawUpgrade.busy(session) then
 		return
 	end
 	if Rules.expand(session.data, Economy) then
@@ -773,21 +795,6 @@ handlers.buyTool = function(session, id)
 		giveTools(session)
 		send(session.player, "bought", { key = "tool", tool = tool.id })
 		toast(session.player, `{tool.name} unlocked!`, "good")
-		session.dirty = true
-	else
-		toast(session.player, "Not enough coins yet.", "warn")
-	end
-end
-
-handlers.unlock = function(session, tier)
-	if type(tier) ~= "number" or session.game then
-		return
-	end
-	if Rules.unlockTier(session.data, Economy, tier) then
-		send(session.player, "bought", { key = "tier" })
-		toast(session.player, `{Economy.ToyTiers[tier].rarity} toys unlocked!`, "good")
-		ClawGame.stock(session, tier)
-		refreshPlot(session)
 		session.dirty = true
 	else
 		toast(session.player, "Not enough coins yet.", "warn")
@@ -932,7 +939,7 @@ toServer.OnServerEvent:Connect(function(player, kind, payload)
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
 	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and kind ~= "swing" and now - session.lastAction < 0.08 then
+	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and now - session.lastAction < 0.08 then
 		return
 	end
 	session.lastAction = now
@@ -1049,7 +1056,7 @@ local function removePlayer(player: Player)
 	World.setSize(plot, 0)
 	World.setStage(plot, 0)
 	World.setUnlocked(plot, nil)
-	World.skinClaw(plot, "Common")
+	ClawUpgrade.reset(plot)
 	plot.sign.Text = "OPEN FACTORY"
 	plot.sign.TextColor3 = signColors[plot]
 	plot.model:SetAttribute("Owner", nil)
@@ -1110,6 +1117,7 @@ local function addPlayer(player: Player)
 		save = save,
 		canSave = save.persists(),
 		game = nil,
+		morphing = false,
 		pit = {},
 		pitTier = 0,
 		pits = {},
@@ -1140,6 +1148,7 @@ local function addPlayer(player: Player)
 	giveStarter(session)
 	refreshPlot(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
+	ClawUpgrade.sign(session)
 	refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)
@@ -1235,7 +1244,7 @@ end
 Npcs.init(plots, hall, {
 	context = function(player)
 		local session = sessions[player]
-		if not session or session.game or not character(player) then
+		if not session or session.game or ClawUpgrade.busy(session) or not character(player) then
 			return nil
 		end
 		local data = session.data
@@ -1268,7 +1277,7 @@ Npcs.init(plots, hall, {
 		end
 	end,
 	actions = {
-		openShop = screen("openShop"),
+		openUpgrades = screen("openUpgrades"),
 		openTools = screen("openTools"),
 		openBags = screen("openBags"),
 		openBook = screen("openBook"),
@@ -1289,7 +1298,9 @@ handlers.leaveTalk = function(session)
 	Npcs.stop(session.player)
 end
 
+-- what each room's prompts do
 for _, plot in plots do
+	ClawUpgrade.reset(plot)
 	local function owner(player: Player): Session?
 		local session = sessions[player]
 		return if session and session.plot == plot then session else nil
@@ -1306,10 +1317,16 @@ for _, plot in plots do
 			send(player, "openMachine")
 		end
 	end)
+	plot.prompts.clawUp.Triggered:Connect(function(player)
+		local session = owner(player)
+		if session then
+			ClawUpgrade.buy(session)
+		end
+	end)
 	plot.prompts.shop.Triggered:Connect(function(player)
 		local session = owner(player)
 		if session and not session.game then
-			send(player, "openShop")
+			send(player, "openUpgrades")
 		end
 	end)
 	-- every vending machine opens the prize window, where rarities are unlocked and played

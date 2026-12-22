@@ -355,10 +355,49 @@ local ART: { [string]: { string } } = {
 	},
 }
 
+-- the arrow cards: one arrow, turned
+do
+	local arrow = {
+		".....aa.....",
+		"....aaaa....",
+		"...aaaaaa...",
+		"..aaaaaaaa..",
+		".aaaaaaaaaa.",
+		"....aaaa....",
+		"....aaaa....",
+		"....aaaa....",
+		"....aaaa....",
+		"....bbbb....",
+	}
+	local function turned(rows: { string }): { string }
+		local out = {}
+		for x = 1, #rows[1] do
+			local line = {}
+			for y = #rows, 1, -1 do
+				table.insert(line, string.sub(rows[y], x, x))
+			end
+			out[x] = table.concat(line)
+		end
+		return out
+	end
+	local hues = { up = { "c", "C" }, right = { "o", "Y" }, down = { "p", "P" }, left = { "l", "L" } }
+	for _, way in { "up", "right", "down", "left" } do
+		for prefix, letters in { drift_ = hues[way], gold_ = { "y", "Y" } } do
+			local rows = {}
+			for i, row in arrow do
+				rows[i] = string.gsub(string.gsub(row, "a", letters[1]), "b", letters[2])
+			end
+			ART[prefix .. way] = rows
+		end
+		arrow = turned(arrow)
+	end
+	ART.drift_none = { "GG......GG", "GGG....GGG", ".GGG..GGG.", "..GGGGGG..", "...GGGG...", "...GGGG...", "..GGGGGG..", ".GGG..GGG.", "GGG....GGG", "GG......GG" }
+end
+
 Icons.Art = ART
 
 -- what to draw for a newer icon until its sheet is uploaded
-local STAND_IN = { shop = "deal", room = "machine", expand = "machine" }
+local STAND_IN = { shop = "deal", room = "machine", expand = "machine", brace = "claw" }
 
 -- whether anything can be drawn for this name yet
 function Icons.ready(name: string): boolean

@@ -24,9 +24,11 @@ for _, view in {
 	local l = HudLayout.get(view[1], view[2], view[3])
 	local w, h = l.screen.w, l.screen.h
 	local left, right = (w - l.toy.width) / 2, (w + l.toy.width) / 2
-	-- the side buttons end at 166 (phone) or 242; the gear starts 68 or 96 from the right
-	check(left >= (if l.compact then 175 else 250), `{at}: health bar over the side buttons`)
-	check(right <= w - (if l.compact then 76 else 104), `{at}: health bar over the gear`)
+	local corner, dock = l.corner, l.dock
+	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
+	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
+	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
+	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)
 	local lowest = l.toy.top + l.toy.height + l.toy.meter + l.toy.tag
 	check(lowest < h - (l.hint.bottom + l.hint.height) - h * 0.3, `{at}: no room left to see the toy`)
 	check(l.toolName.bottom >= l.bar.bottom + l.bar.height, `{at}: tool name over the hotbar`)
@@ -71,6 +73,10 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	toy.left = 400
 	bar.draw(toy)
 	check(find("Damage") ~= nil and find("Damage").Text == "-60%", "no damage number on a hit")
+	-- it stays inside the health bar, clear of the name above
+	local damage, health = find("Damage"), find("Health")
+	check(damage.Parent == health and damage.Size.Y.Offset <= health.Size.Y.Offset, "damage number leaves the bar")
+	check(damage.Position.Y.Scale == 0.5 and damage.Position.Y.Offset == 0, "damage number is not level with the bar")
 	Mock.step(1)
 	check(find("Percent").Text == "40%", "health after a hit: " .. find("Percent").Text)
 	check(find("Damage") == nil, "damage number stays on screen")

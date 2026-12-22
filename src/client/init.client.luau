@@ -12,10 +12,13 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Actors = require(script.Actors)
 local Auras = require(script.Auras)
 local ClawGame = require(script.ClawGame)
+local ClawIdle = require(script.ClawIdle)
+local ClawUpgrade = require(script.ClawUpgrade)
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
 local Meter = require(script.Meter)
+local Pace = require(script.Pace)
 local React = require(script.React)
 local Panorama = require(script.Panorama)
 local Prompts = require(script.Prompts)
@@ -48,15 +51,17 @@ end
 -- from the tool slots, the number keys and the shop
 local function useTool(id: string)
 	selected = id
-	if not ClawGame.playing() then
+	if not ClawGame.playing() and not ClawUpgrade.watching() then
 		equipSelected()
 	end
 end
 
--- our tool slots replace Roblox's backpack bar
-pcall(function()
-	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-end)
+-- our tool slots replace Roblox's backpack bar, and its player list would cover the coin counter
+for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList } do
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(part, false)
+	end)
+end
 
 Settings.init(function(id, value)
 	send("setting", { id = id, value = value })
@@ -118,6 +123,7 @@ local function freeze(frozen: boolean)
 end
 
 ClawGame.init(send, freeze)
+ClawUpgrade.init(freeze)
 
 -- tools ---------------------------------------------------------------------
 
@@ -133,7 +139,7 @@ local function hookTool(tool: Instance)
 	local mouse = player:GetMouse()
 	local function swing()
 		local now = os.clock()
-		if Hud.isPanelOpen() or ClawGame.playing() or now < busyUntil or now < (readyAt[info.id] or 0) then
+		if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() or now < busyUntil or now < (readyAt[info.id] or 0) then
 			return
 		end
 		busyUntil = now + info.interval * (if Meter.frenzied() then Config.Frenzy.Interval else 1)
@@ -195,6 +201,7 @@ if existing then
 end
 player.CharacterAdded:Connect(Talk.leave)
 player.CharacterAdded:Connect(ClawGame.leave)
+player.CharacterAdded:Connect(ClawUpgrade.leave)
 player.CharacterAdded:Connect(function(character)
 	character:WaitForChild("Humanoid", 10)
 	if Panorama.active() then
@@ -231,8 +238,8 @@ local handlers: { [string]: (any) -> () } = {
 	openMachine = function()
 		Hud.open("machine")
 	end,
-	openShop = function()
-		Hud.open("shop")
+	openUpgrades = function()
+		Hud.open("upgrades", { tab = "gear" })
 	end,
 	face = Map.face,
 	openBook = function()
@@ -244,14 +251,16 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("bags")
 	end,
 	openTools = function(data)
-		Hud.open("shop", { tab = "tools", item = data and data.item })
+		Hud.open("upgrades", { tab = "tools", item = data and data.item })
 	end,
 	pit = ClawGame.setPit,
 	aim = ClawGame.start,
+	drift = ClawGame.onDrift,
 	grab = ClawGame.onGrab,
 	empty = ClawGame.onEmpty,
 	result = ClawGame.onResult,
 	cancel = ClawGame.leave,
+	clawUpgrade = ClawUpgrade.start,
 	toast = function(data)
 		Hud.toast(data.text, data.tone)
 	end,
@@ -315,6 +324,9 @@ end)
 
 RunService.RenderStepped:Connect(function(dt)
 	ClawGame.update(dt)
+	Pace.update(dt)
+	ClawIdle.update()
+	ClawUpgrade.update()
 	Hud.update()
 	React.update()
 	Meter.update()
@@ -323,7 +335,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Auras.update()
 	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show = Settings.on("guide") and not ClawGame.playing() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
+	local show = Settings.on("guide") and not ClawGame.playing() and not ClawUpgrade.watching() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
 	if show then
 		local attachment = root:FindFirstChild("RootAttachment")

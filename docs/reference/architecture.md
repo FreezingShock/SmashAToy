@@ -16,7 +16,12 @@
 | `src/shared/Cuts.luau` | Pure: which voxels each tool takes (ball, tunnel, slice, scatter and so on) |
 | `src/server/init.server.luau` | Sessions, smashing, remote handlers |
 | `src/shared/Claw.luau` | Pure: what is in the claw machine, what the claw touches, aim |
+| `src/shared/Drift.luau`, `src/client/Drift.luau` | The arrow cards that push the claw before it drops: pure rules; the cards, flights and brace on screen |
 | `src/server/ClawGame.luau` | Claw machine: stock, fee, grab, grade, win |
+| `src/server/ClawUpgrade.luau`, `src/client/ClawUpgrade.luau` | Upgrades at the sign: price, swap, sign text; the show and its camera |
+| `src/shared/ClawMorph.luau` | Pure: where every cube of an upgrade is at a moment |
+| `src/client/Pace.luau` | Whether the device is slow, so effects go easy |
+| `src/client/ClawIdle.luau` | Plays the moving parts and lights of claw machines nearby |
 | `src/shared/Grip.luau` | Pure: the three timing games (rings, circles in order, trace a path): what is laid out, and how a hit is judged |
 | `src/client/ClawGame.luau`, `ClawHud.luau`, `Motion.luau` | The claw as played: toys, steering, camera, lift and fall; its screen; easing |
 | `src/client/Grips.luau` | The timing games as drawn and played by mouse, touch, keys and gamepad |
@@ -49,12 +54,13 @@
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Tools, guidance beam, messages from the server |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
-| `src/client/ToyHud.luau`, `src/shared/HudLayout.luau` | The health bar of the toy on the pad; where it, the hotbar and the bag sit on each screen size |
+| `src/client/ToyHud.luau`, `HudParts.luau`, `src/shared/HudLayout.luau` | The health bar of the toy on the pad; the coin counter, menu tray and next-step card; where everything on the play screen sits |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; prize shelf and settings windows |
 | `src/shared/Store.luau`, `StoreIds.luau`, `DealSheet.luau` | Robux catalog and rules; Roblox ids; where each picture is |
 | `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |
-| `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau`, `Rich.luau` | Shop window; its coin sections; one deal's card; live Robux prices; colored words |
+| `src/client/Shop.luau`, `Upgrades.luau`, `SectionWindow.luau`, `DealCard.luau`, `Prices.luau`, `Rich.luau` | SHOP (Robux only); UPGRADES (coins only); the window both are built on; one deal's card; live Robux prices; colored words |
 | `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau` | Custom proximity prompts, their motion and per-object styles |
+| `src/client/KeyCap.luau` | The key on screen that clicks down with its real key |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Sounds, shake, thrown tools |
 | `src/client/Particles.luau` | Every particle, see [particles](particles.md) |

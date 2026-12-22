@@ -2,7 +2,7 @@
 
 What it sells, the rules it follows, and how to put something on sale. Catalog: `src/shared/Store.luau`. Roblox ids: `src/shared/StoreIds.luau`. Looks: [shop-art](shop-art.md).
 
-Nothing is on sale yet (`Store.Open` is false). An item with id 0 shows COMING SOON and cannot be bought. In a Studio play test, finished items with id 0 can be "bought" for free to try them.
+Nothing is on sale yet (`Store.Open` is false). The window says OPENING SOON, and an item with id 0 shows COMING SOON and cannot be bought. In a Studio play test, finished items with id 0 can be "bought" for free to try them.
 
 ## Sections
 
@@ -13,7 +13,8 @@ Nothing is on sale yet (`Store.Open` is false). An item with id 0 shows COMING S
 | Bundles | Tools, coins and boosts together | "Bought separately" only when every part really is sold alone |
 | Boosts | Timed perks | Time runs only while playing |
 | Coins | Coin packs | The first purchase of each pack is doubled |
-| Tools, Upgrades, Workers | Paid with coins | `src/client/CoinShop.luau`; add a section to `CoinShop.Sections` |
+
+What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): tools, gear and workers in `src/client/Upgrades.luau`. Add a section to `Upgrades.Sections`. Neither menu links to the other. The counters, the upgrades sign, the characters and the book all open UPGRADES.
 
 ## How a purchase works
 

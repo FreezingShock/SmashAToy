@@ -12,10 +12,11 @@ local Menu = {}
 
 local BUTTONS = {
 	{ id = "shop", text = "SHOP", face = "pink", icon = "shop" },
+	{ id = "upgrades", text = "UPGRADES", face = "yellow", icon = "up" },
 	{ id = "prizes", text = "PRIZES", face = "cyan", icon = "claw" },
-	{ id = "items", text = "ITEMS", face = "orange", icon = "bag" },
 	{ id = "book", text = "BOOK", face = "violet", icon = "book" },
-	{ id = "settings", text = "SETTINGS", face = "yellow", icon = "gear" },
+	{ id = "items", text = "ITEMS", face = "orange", icon = "bag" },
+	{ id = "settings", text = "SETTINGS", face = "violet", icon = "gear" },
 }
 
 -- a dark shade that thins out, so words stay readable over a moving picture
@@ -56,16 +57,16 @@ end
 
 -- a button with its picture standing on it and its name along the bottom
 local function pictureButton(parent: Instance, compact: boolean, order: number, info: any, onClick: () -> ()): GuiObject
-	local width, height = if compact then 92 else 148, if compact then 70 else 118
+	local width, height = if compact then 82 else 130, if compact then 70 else 118
 	local button = Ui.button({ parent = parent, face = info.face, order = order, size = UDim2.fromOffset(width, height),
-		textSize = if compact then 17 else 27, text = info.text }, onClick)
+		textSize = if compact then 15 else 24, text = info.text }, onClick)
 	button.root.Name = "Title_" .. info.id
 	local strip = if compact then 24 else 38
 	button.label.AnchorPoint = Vector2.new(0, 1)
 	button.label.Position = UDim2.new(0, 0, 1, if compact then -7 else -12)
 	button.label.Size = UDim2.new(1, 0, 0, strip)
 	button.label.ZIndex = 3
-	local size = if compact then 78 else 138
+	local size = if compact then 76 else 130
 	local art: GuiObject
 	if Art.ready("crest_" .. info.id) then
 		art = Art.new("crest_" .. info.id, { Size = UDim2.fromOffset(size, size), Parent = button.body })
@@ -128,9 +129,9 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	Anim.sway(play.body, 1, 1.8)
 
 	local row = Ui.clear({ Name = "Row", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, left, 1, if compact then -18 else -36),
-		Size = UDim2.fromOffset(if compact then 520 else 820, if compact then 70 else 118), Parent = root })
+		Size = UDim2.fromOffset(if compact then 532 else 840, if compact then 70 else 118), Parent = root })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, if compact then 10 else 16), Parent = row })
+		Padding = UDim.new(0, if compact then 8 else 12), Parent = row })
 	local arriving: { GuiObject } = { play.body }
 	for i, info in BUTTONS do
 		table.insert(arriving, pictureButton(row, compact, i, info, function()
