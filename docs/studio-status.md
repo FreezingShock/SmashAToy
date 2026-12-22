@@ -61,6 +61,16 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Easier start | economy | 2026-12-22 | Fails: a brand new player gets 0 coins and no free first toy (an empty save is read as an old one). Works: Steel hammer, 450 sack, Sir Quackers breaks in 2 hits, first upgrade 140. Biscuit Bot breaks in 1 |
 | Six full crews at once; workers resting | characters | 2026-12-22 | 63 fps against 72 with one crew (five copies made on one screen); resting workers sit with limbs in place |
 | Phone preview in the test kit | studio | 2026-12-22 | Fails: `phone` errors, the device simulator service is nil from the game's client |
+| Walk through workers; Max's shot (branch of #213, not merged) | characters | 2026-12-22 | Sweeper, cashier and basher walked through (stocker stands against the claw machine). No rocket stand across Max |
+| Menu button names (#218, not merged) | ui | 2026-12-22 | Desktop: bigger, centred, all six fit |
+| Gear stands (#206, not merged) | shop | 2026-12-22 | Desktop: all six stands there; E bought one level, F bought all; LV and tier words spelled. Prompt cards not in captures |
+| Toy collection wall (#208, not merged) | map | 2026-12-22 | Desktop, empty collection: 50 question marks, E opens the BOOK on that toy |
+| Loose pieces on the toy (#211, not merged) | smashing | 2026-12-22 | Nuke: server worst 22 ms, client 94 fps, worst 23 ms. Pieces rest low; 2 or 3 sit with centres inside the toy |
+| Outlines (#202, not merged) | effects | 2026-12-22 | Colossal toy outlined on its edges, no floating lines; 80 fps circling it |
+| Phone preview fix (#222, not merged) | studio | 2026-12-22 | Works: phone, every window timed (worst frame 100 ms, UPGRADES), back to desktop |
+| ITEMS rebuild (#212, not merged) | ui | 2026-12-22 | Desktop: toys, bags, tools show; PUT ON PAD swaps pad and queue. Phone: TOOLS fits |
+| Goal arrow and labels (#223, not merged) | hud | 2026-12-22 | Trait and size labels show through the claw pane; the arrow covers them; the pane still looks clear |
+| Penny's one card (#210, not merged) | characters | 2026-12-22 | E sells, F talks; card is built (PARTS BUYER, TALK, SELL BAG). Its look is unchecked: captures leave prompt cards out |
 
 ## Still to check
 
