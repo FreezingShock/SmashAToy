@@ -59,7 +59,7 @@ local function row(parent: Instance, icon: string, color: Color3): (Frame, TextL
 end
 
 local function build(): Tag
-	local gui = Ui.make("BillboardGui", { Name = "PriceTag", AlwaysOnTop = true, LightInfluence = 0, Active = false,
+	local gui = Ui.make("BillboardGui", { Name = "PriceTag", LightInfluence = 0, Active = false,
 		MaxDistance = Config.Debris.LabelRange + 12, Size = UDim2.fromScale(WIDE, TALL), ResetOnSpawn = false }) :: BillboardGui
 	local valueRow, value = row(gui, "coin", C.gold)
 	local spaceRow, space = row(gui, "bag", C.text)

@@ -37,6 +37,9 @@ do
 		end
 		return nil
 	end
+	-- the claw is also the first goal, and the trail's arrow would stand in front of its beacon
+	Mock.require(client:FindFirstChild("Settings")).set("guide", 0)
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(prompt.Parent.Position + V.new(0, 3, 20), prompt.Parent.Position)
 	-- out of the way, then close enough for the beacon but not the card
 	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
 	Mock.step(1)
@@ -70,6 +73,33 @@ do
 	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
 	Mock.step(0.6)
 	check(not card(), "walking away removes it")
+
+	-- a beacon draws over the world, so it leaves by itself behind a wall or the goal trail's big arrow
+	local GuideTrail = Mock.require(client:FindFirstChild("GuideTrail"))
+	local covers, camera = GuideTrail.covers, Mock.workspace.CurrentCamera
+	local home = camera.CFrame
+	local at = prompt.Parent.Position
+	rootPart.CFrame = CF.new(at + V.new(0, 0, 18))
+	camera.CFrame = CF.lookAt(at + V.new(0, 3, 20), at)
+	Mock.step(1)
+	check(card() and card().Beacon.Visible, "the beacon shows in the open")
+	GuideTrail.covers = function(point)
+		return (point - at).Magnitude < 0.1
+	end
+	Mock.step(1)
+	check(not card(), "but not through the big arrow")
+	GuideTrail.covers = covers
+	Mock.step(1)
+	check(card(), "and is back when the arrow has gone")
+	local wall = Mock.Instance.new("Part")
+	wall.Size, wall.CFrame, wall.Transparency = V.new(30, 20, 1), CF.new(at + V.new(0, 0, 14)), 0
+	wall.Parent = Mock.workspace
+	Mock.step(1.5)
+	check(not card(), "nor through a wall")
+	wall:Destroy()
+	camera.CFrame = home
+	rootPart.CFrame = CF.new(at + V.new(0, 500, 0))
+	Mock.step(1)
 
 	-- an attribute restyles one object
 	prompt:SetAttribute("PromptEnter", "spin")
@@ -239,6 +269,27 @@ do
 	game.buttonNamed("^ X$").Activated:Fire()
 	Mock.step(0.5)
 	check(not page2(), "E turned the page behind an open window")
+end
+
+-- What draws over the world shows through walls and the goal trail's arrow. Only these may: the prompts,
+-- which hide their beacons themselves, and the ring under the claw, which is there only during a claw game.
+do
+	local fs = require("@lune/fs")
+	local allowed = { ["Prompts.luau"] = true, ["ClawGame.luau"] = true }
+	local function scan(folder: string)
+		for _, name in fs.readDir(folder) do
+			local path = folder .. "/" .. name
+			if fs.isDir(path) then
+				scan(path)
+			elseif string.match(name, "%.luau$") then
+				check(allowed[name] or not string.find(fs.readFile(path), "AlwaysOnTop"), `{path} draws over everything: walls and the goal arrow cannot cover it`)
+			end
+		end
+	end
+	scan(Arcade.root .. "/src")
+	for _, d in find("ClawMachine"):GetDescendants() do
+		check(not (d.Name == "GlassFront" or d.Name == "GlassSide") or d.Material ~= roblox.Enum.Material.Glass, "labels and particles show through the machine's panes")
+	end
 end
 
 Arcade.done("prompt")

@@ -1,5 +1,7 @@
 -- What each gear upgrade looks like on the workshop's stage, in the pieces of ToolModels.
 -- The front is towards -Z and the pieces stand on nothing: the stage puts them on its podium.
+local BagModels = require(script.Parent.BagModels)
+
 local STEEL, DARK, INK = { 186, 196, 220 }, { 92, 98, 124 }, { 40, 36, 66 }
 local PINK, GOLD, RED, WHITE = { 255, 92, 190 }, { 255, 200, 56 }, { 235, 64, 84 }, { 255, 255, 255 }
 local GREEN, CYAN, VIOLET, ORANGE = { 86, 214, 98 }, { 80, 232, 255 }, { 142, 96, 240 }, { 255, 150, 50 }
@@ -109,29 +111,9 @@ end
 
 local BUILT = { claw = claw(), buyer = buyer(), magnet = magnet(), core = core(), frenzy = frenzy() }
 
--- a backpack in the colors of the bag it is (shared/Bags)
-local function bag(info: any): { any }
-	local color, trim = info.color, info.trim
-	local out = {
-		{ { 3, 3.2, 1.7 }, { 0, 1.9, 0 }, color, "SmoothPlastic" },
-		{ { 3.1, 0.9, 1.9 }, { 0, 3.5, -0.05 }, trim, "SmoothPlastic" },
-		{ { 2.4, 0.3, 1.4 }, { 0, 4.05, 0 }, color, "SmoothPlastic" },
-		{ { 2, 1.3, 0.5 }, { 0, 1.25, -1 }, color, "SmoothPlastic" },
-		{ { 2.1, 0.36, 0.6 }, { 0, 1.9, -1 }, trim, "SmoothPlastic" },
-		{ { 0.4, 0.5, 0.16 }, { 0, 1.7, -1.34 }, GOLD, "SmoothPlastic" },
-		{ { 1, 0.24, 0.24 }, { 0, 4.55, 0 }, trim, "SmoothPlastic" },
-	}
-	for _, side in { -1, 1 } do
-		table.insert(out, { { 0.24, 0.5, 0.24 }, { 0.42 * side, 4.35, 0 }, trim, "SmoothPlastic" })
-		table.insert(out, { { 0.44, 2.6, 0.3 }, { 0.9 * side, 2, 1 }, trim, "SmoothPlastic" })
-		table.insert(out, { { 0.5, 1.4, 1.1 }, { 1.7 * side, 1.2, 0 }, trim, "SmoothPlastic" })
-	end
-	return out
-end
-
 -- `bagInfo` is the bag to show, for the bag upgrade only
 function GearModels.get(id: string, bagInfo: any?): { any }
-	return if id == "bag" then bag(bagInfo) else (BUILT :: any)[id]
+	return if id == "bag" then BagModels[bagInfo.id](bagInfo.color, bagInfo.trim) else (BUILT :: any)[id]
 end
 
 return GearModels

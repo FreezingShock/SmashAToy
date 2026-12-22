@@ -44,6 +44,10 @@ player.Parent = players
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
+local latest -- what the screen was last told
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
+	latest = if kind == "state" then payload else latest
+end)
 
 local plot
 local function findPlot()
@@ -174,20 +178,29 @@ rejoin(function(save)
 end)
 check(#onBelt() == 3 and not (waiting()), "a short line has no label")
 
--- putting a toy away sends it to the back and the next one comes up
-toServer:FireServer("storeToy")
-Mock.step(Config.Conveyor.Wait + 0.5)
-check(#onPad() == 1 and #onBelt() == 3, "the next in line replaces a toy put away")
--- the only toy, put away, stays away
+-- choosing one from the queue swaps it with the toy on the pad, in the same place in line
 rejoin(function(save)
-	save.stash, save.pad = {}, { id = "sir_quackers", mult = 1, removed = 0 }
+	save.stash, save.pad = line(3), { id = "sir_quackers", mult = 1.5, removed = 0 }
 end)
-toServer:FireServer("storeToy")
-Mock.step(Config.Conveyor.Wait + 1)
-check(#onPad() == 0 and #onBelt() == 1, "a lone toy put away stays on the belt")
-toServer:FireServer("placeToy", 1)
+toServer:FireServer("placeToy", latest.stash[2].number)
+Mock.step(Config.Conveyor.Wait + 0.5)
+check(#onPad() == 1 and #onBelt() == 3, "one toy on the pad and the rest on the belt")
+players.PlayerRemoving:Fire(player)
+Mock.step(0.5)
+local swapped = saves.record(42).Data
+check(#swapped.stash == 3 and swapped.stash[2].mult == 1.5 and swapped.pad.mult ~= 1.5, "the two traded places: " .. mults(swapped.stash))
+-- an almost smashed toy, swapped in and out, never makes parts from nothing
+players.PlayerAdded:Fire(player)
 Mock.step(0.3)
-check(#onPad() == 1 and #onBelt() == 0, "picking it brings it back")
+rejoin(function(save)
+	save.pad = { id = "biscuit_bot", mult = 1, removed = 0 }
+	save.stash = { { id = "sir_quackers", mult = 1, removed = 1e6 }, { id = "biscuit_bot", mult = 1, removed = 1e6 } }
+end)
+for i = 1, 8 do
+	toServer:FireServer("placeToy", latest.stash[i % 2 + 1].number)
+	Mock.step(0.3)
+end
+check(latest.loose == 0, `{latest.loose} parts from nothing`)
 
 -- a grown room takes the belt back with the pad
 local before = conveyor():GetAttribute("Frame")
@@ -209,7 +222,7 @@ end
 -- the client walks them along without errors
 Mock.run(client)
 Mock.step(2)
-toServer:FireServer("storeToy")
+toServer:FireServer("placeToy", latest.stash[1].number)
 for _ = 1, 60 do
 	Mock.step(0.05)
 end

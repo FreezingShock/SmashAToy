@@ -1,4 +1,4 @@
--- What a new player begins with (Economy.Start), and how a save from before is raised to it.
+-- What a new player begins with (Economy.Start), and how a save below it is raised to it.
 local Arcade = require("./arcade")
 local check = Arcade.check
 local Mock = require("./mock")
@@ -18,12 +18,44 @@ check(Rules.storeStage(data, { 1 }) == 0, "and do not decorate the store")
 local common = Economy.ToyTiers[1]
 check(Economy.Upgrades.bag.capacity[1] >= 2 * common.voxels, "the first bag holds two Common toys")
 check(Economy.Upgrades.bag.capacity[1] < Economy.ColossalBulk * common.voxels, "but not a Colossal one")
-check(2 * Economy.Weapon.damage[data.toolLevels.hammer + 1] >= common.health, "a plain Common breaks in two hits")
+-- wherever the first swing lands, the free first toy survives it
+local Breaking, Cuts, Grid, Tools = Arcade.load("Breaking"), Arcade.load("Cuts"), Arcade.load("VoxelGrid"), Arcade.load("Tools")
+local toy
+for _, module in Arcade.shared:FindFirstChild("Toys"):GetChildren() do
+	if Mock.require(module).id == Economy.Start.toy then
+		toy = Mock.require(module)
+	end
+end
+check(toy and toy.rarity == "Common", "the starter toy is a Common")
+local probe = Grid.new(toy)
+local n = Rules.voxelsPerSwing(Rules.toolDamage(Economy, Tools.get("hammer"), data.toolLevels.hammer), Breaking.power(toy, 1), probe.total)
+local survived = true
+for x = 0.5, probe.gx do
+	for y = 0.5, probe.gy do
+		for z = 0.5, probe.gz do
+			local grid = Grid.new(toy)
+			grid:remove(Cuts.pick(grid, nil, { x = x, y = y, z = z, dx = 0, dy = 0, dz = 1 }, n, { 1, 1, 1 }, math.random))
+			grid:remove(grid:floating())
+			survived = survived and grid.count > grid.coreCount
+		end
+	end
+end
+check(survived, "no single hit finishes the first toy")
+
+-- a new ProfileStore profile is {}, not nil
+local joined = Rules.load({}, Economy)
+check(joined.coins == 50 and Rules.neverPlayed(joined), "an empty profile begins as a new player")
+check(Rules.load({ version = Rules.VERSION, coins = 0, starter = true }, Economy).coins == 0, "a player who has started is not topped up")
 
 local old = Rules.load({ version = Rules.VERSION, coins = 7, toolLevels = { hammer = 1 }, upgrades = { magnet = 1 } }, Economy)
-check(old.coins == 7, "an old save gets no coins")
-check(old.toolLevels.hammer == 4 and old.upgrades.magnet == 3, "but is raised to the starting levels")
+check(old.coins == 7, "a saved player gets no coins")
+check(old.toolLevels.hammer == 4 and old.upgrades.magnet == 3, "and is raised to the starting levels")
 local far = Rules.load({ version = Rules.VERSION, toolLevels = { hammer = 9 }, upgrades = { magnet = 8 } }, Economy)
 check(far.toolLevels.hammer == 9 and far.upgrades.magnet == 8, "and nothing higher is lowered")
+
+-- and through a real join on the server: coins and the free first toy
+local game = Arcade.start()
+game.enter()
+check(game.last.state.coins == 50 and game.last.state.pad ~= nil, "a new player joins with coins and a toy")
 
 Arcade.done("starting kit")
