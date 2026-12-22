@@ -2,7 +2,7 @@
 
 HUD, menus, shop, popups.
 
-**Owns:** `src/client/Hud.luau`, `src/client/TestLabel.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/Ring.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`  
+**Owns:** `src/client/Hud.luau`, `src/client/TestLabel.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/Ring.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/client/Tag.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`  
 **Owns, teleport:** `src/client/Teleport.luau`, `src/client/VoxelScreen.luau`, `src/shared/Warp.luau`, `src/shared/WarpArt.luau`, `src/server/Teleport.luau`  
 **Owns, badges:** `src/shared/Badges.luau`  
 **Owns, sound:** `src/client/SoundLab.luau`, `src/shared/Sounds.luau`, `src/shared/SoundIds.luau`, `art/sounds/`, `tools/sounds/`
@@ -30,15 +30,15 @@ HUD, menus, shop, popups.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
 - The hotbar and bag meter are `Hotbar.luau`, the ITEMS window `Inventory.luau`; change those, not `Hud.luau`.
 - An `Anim.tile` body is white until you set its transparency. On the guide card it showed as white corners behind the ticket.
-- Preview from the real code first: `tools/ui-preview` showed overlaps, cut-off words and a hidden tool label in seconds, before anyone opened Studio.
+- Preview from the real code first: `tools/ui-preview` showed overlaps, cut-off words and a hidden tool label in seconds, before anyone opened Studio. `render.mjs` opens every screen at once and can run out of memory: pass one name.
 - A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
-- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it (drawn rims do): Roblox grows it for ever. `Ui.pill` and `Ui.plate` take their width from the content row instead (`hug` in `Ui.luau`); the mock and the previewer do not show this.
+- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it (drawn rims do): Roblox grows it for ever. `Ui.pill` and `Tag.new` take their width from the content row instead (`hug` in `Ui.luau`); the mock and the previewer do not show this.
 - Phones keep a 42 px tool slot and scroll the bar. Shrinking slots to fit makes them too small to tap.
 - A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
 - Where things sit on the play screen is decided in `HudLayout.luau` only; change numbers there, and `tests/hud` checks for overlaps.
 - A new picture is preloaded by itself; a new file of picture ids goes in `Pictures.luau` ([how](../reference/ui.md#preloading-pictures)).
 - Grey art multiplied by yellow turns olive. For a bright face, leave it see-through in the picture and put a gradient from `Theme.Faces` behind it, as `Popups.luau` does.
-- The health bar and the pop-ups share `Ticket.luau`. Preview all seven rarities after touching it: Common's light grey swallowed the white words.
+- The health bar and the pop-ups share `Ticket.luau`. Preview all seven rarities after touching it: Common's light grey swallowed the white words. Tests scan `kind = "..."` as pop-up kinds, so `Tag.luau` specs use `tag =`. The claw reveal has room for only half its labels between the corner pictures: a trait or size splits them into two rows.
 - A badge is recognized by its outline alone, since the icon covers the middle. Judge new shapes at 42 px with an icon on top.
 
 ## Gaps
@@ -57,4 +57,4 @@ HUD, menus, shop, popups.
 - All eight icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
 - Give things side by side in a list one icon each. New icons never go on an uploaded sheet: they would count as ready and draw blank.
 - The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.
-- No tutorial, and no music yet, so settings has no music volume.
+- No tutorial, and no music yet, so settings has no music volume. The pixel labels (`Tag.luau`) have not been seen in Studio.

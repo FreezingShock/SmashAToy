@@ -21,6 +21,7 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
@@ -419,11 +420,9 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 					best:Destroy()
 				end
 			elseif not best then
-				local tag = Ui.box({ Name = "Best", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4),
-					Size = UDim2.fromOffset(if compact then 38 else 52, if compact then 15 else 20), BackgroundColor3 = C.gold,
-					ZIndex = 4, Parent = holder }, 4)
-				label({ Size = UDim2.fromScale(1, 1), Text = "BEST", ZIndex = 5, Parent = tag }, if compact then 11 else 15,
-					C.ink, Theme.Fonts.button)
+				local tag = Tag.new(holder, { tag = "best", text = "Best" }, if compact then 10 else 13, if compact then 18 else 24)
+				tag.Name, tag.AnchorPoint, tag.ZIndex = "Best", Vector2.new(1, 0), 4
+				tag.Position = UDim2.new(1, -4, 0, 4)
 			end
 		end
 		for i = #state.stash + 1, state.stashMax do

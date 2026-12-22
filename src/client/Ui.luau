@@ -377,7 +377,7 @@ end
 -- Makes a plate as wide as what is written on it. Never AutomaticSize here: the drawn art sticks out
 -- past the plate and is sized from it, so Roblox counts the art as content and the plate only grows.
 -- The width comes from `content` alone, a row that fills the frame's height and sizes itself.
-local function hug(frame: GuiObject, content: GuiObject, height: number)
+function Ui.hug(frame: GuiObject, content: GuiObject, height: number)
 	local function fit()
 		-- on-screen pixels; the content is `height` tall in the screen's own units
 		local real = content.AbsoluteSize
@@ -400,7 +400,7 @@ function Ui.pill(props: { [string]: any }, height: number, color: Color3, back: 
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.floor(height / 6)), Parent = row })
 	make("UIPadding", { PaddingLeft = UDim.new(0, math.floor(height / 6) + 2), PaddingRight = UDim.new(0, math.floor(height / 3)), Parent = row })
-	hug(pill, row, height)
+	Ui.hug(pill, row, height)
 	return pill, row
 end
 
@@ -449,35 +449,6 @@ function Ui.bar(parent: Instance, position: UDim2, size: UDim2, face: string): (
 		filled = true
 		fill.Visible = amount > 0
 		faceColors(gradient, color or face, lip)
-	end
-end
-
--- the rarity plate: the name always sits on a solid color
-function Ui.plate(parent: Instance, textSize: number): (string, Color3) -> Frame
-	local plate = Ui.box({ Name = "Plate", Size = UDim2.fromOffset(0, textSize + 12), Parent = parent }, math.floor(textSize / 2))
-	local art: ImageLabel? = nil
-	if Art.ready("tag") then
-		plate.BackgroundTransparency = 1
-		art = Art.new("tag", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), Parent = plate }, 0.8)
-	else
-		Ui.border(plate, 3)
-	end
-	-- the padding is in here, so it does not squeeze the drawn plate
-	local inner = Ui.clear({ Name = "Hug", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = plate })
-	make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = inner })
-	local label = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		TextSize = textSize, Parent = inner })
-	hug(plate, inner, textSize + 12)
-	return function(rarity: string, color: Color3)
-		label.Text = string.upper(rarity)
-		plate.BackgroundColor3 = color
-		if art then
-			art.ImageColor3 = color
-		end
-		-- white letters on the dark colors, ink on the light ones
-		local light = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 0.45
-		label.TextColor3 = if light then C.ink else C.text
-		return plate
 	end
 end
 

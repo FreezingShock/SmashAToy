@@ -18,6 +18,7 @@ local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Preload = require(script.Parent.Preload)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
@@ -386,7 +387,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		if entry.rarity and not compact then
 			local holder = Ui.clear({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 28), Parent = detail })
 			Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = holder })
-			Ui.plate(holder, 14)(entry.rarity, rarityColor(entry.rarity))
+			Tag.new(holder, Tag.rarity(entry.rarity), 14, 28)
 			y += 34
 		end
 		Ui.text({ Position = UDim2.fromOffset(10, y), Size = UDim2.new(1, -20, 0, if compact then 30 else 42),
