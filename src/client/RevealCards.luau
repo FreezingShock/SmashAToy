@@ -115,6 +115,9 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 			chip(`{special.name} 1 in {Ui.number(special.oneIn)}`, rgb(special.color))
 		end
 	end
+	if (result.stageBonus or 0) > 0 then
+		chip(`Machine +{math.round(result.stageBonus * 100)}%`, C.gold)
+	end
 	if isNew then
 		chip("NEW!", C.green)
 	end

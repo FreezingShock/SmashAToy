@@ -198,6 +198,7 @@ local function finish(session: any, round: Round)
 		core = math.floor(value * Economy.CoreShare + 1e-6),
 		won = data.won[toy.id],
 		bonus = Economy.ToyBonus[toy.rarity],
+		stageBonus = bonus - 1,
 	})
 	Claw.refill(K, session.pit, index, pools[round.tier], math.random, Economy.Qte.freshToys)
 	sendPit(session)

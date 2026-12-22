@@ -25,11 +25,11 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, time the s
 
 ## Progression
 
-Seven tiers, one per rarity from Common to Divine, and four upgrades (Hammer, Claw, Bag, Buyer). The plot gains decorations as you upgrade.
+Seven tiers, one per rarity from Common to Divine. The sign beside the claw machine sells one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. There are also four upgrades (Hammer, Claw, Bag, Buyer). The plot gains decorations as you upgrade.
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, traits, sizes and play costs on): an average player buys every upgrade in 194 minutes and reaches tier 7 in 133. How well people play the circles and the path is a guess until it is playtested. The script leaves out toy bonuses and codex rewards, which the design thread's model put at about 60 minutes less. Prices of 500 or more were doubled that day.
+Pacing (`design/economy_sim.py`, 2026-12-22, traits, sizes and play costs on): an average player buys every upgrade in 178 minutes and reaches tier 7 in 115 (194 and 133 before the claw stages). How well people play the circles and the path is a guess until it is playtested. The script leaves out toy bonuses and codex rewards, which the design thread's model put at about 60 minutes less. Prices of 500 or more were doubled that day.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

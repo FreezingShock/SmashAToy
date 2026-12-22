@@ -6,7 +6,9 @@ Every non-toy model is listed in `src/shared/Models/Catalog.luau`. Toys stay as 
 
 | Id | Name | Spec |
 |---|---|---|
-| `claw_machine` | Claw machine | `src/shared/Models/claw_machine.luau` |
+| `claw_machine` | Claw machine, as first built (Common, stage 1) | `src/shared/Models/ClawMachines.luau` |
+| `claw_<rarity>_<stage>` | The 21 claw machines, see below | `src/shared/Models/Claws/` |
+| `claw_sign` | Claw upgrade sign | `src/shared/Models/Claws/Sign.luau` |
 | `vend_common_drop` | Penny Pop | `src/shared/Models/Machines/Common.luau` |
 | `vend_uncommon_drop` | Sprout Stop | `src/shared/Models/Machines/Uncommon.luau` |
 | `vend_rare_drop` | Tide Tank | `src/shared/Models/Machines/Rare.luau` |
@@ -16,6 +18,22 @@ Every non-toy model is listed in `src/shared/Models/Catalog.luau`. Toys stay as 
 | `vend_divine_drop` | Sky Shrine | `src/shared/Models/Machines/Divine.luau` |
 
 Rarity names, order and SkyBlock colours are in `src/shared/Rarity.luau`.
+
+## Claw machines
+
+`ClawMachines.parts(rarity, stage, custom?)` gives one machine. Its cabinet is in `Claws/Bodies/` and is drawn with `Claws/Kit.luau`. Four things are separate modules in `Claws/Slots/` and fit every cabinet: `Sticks`, `Grabbers` (the claw), `Lights`, `Titles`.
+
+- **Add a custom one:** add a function to that slot's module under a new id, letters only. Show it with `parts("Rare", 2, { stick = "mythic" })`, or `"mythic3"` for its stage 3 look. Players cannot choose them yet: that needs a save field, a screen, and passing the choice in `World.skinClaw`.
+- **Groups:** the game hides `Top` and `Front` while playing, and moves `Claw`, `Stick` and `Button`. `Kit` sorts parts into the first two by position.
+- **Movement:** a part's `anim` (format in `Models/Spec.luau`, math in `Models/PartAnim.luau`) is played by `src/client/ClawIdle.luau` near the player.
+- **Limit:** 480 parts a machine. `lune run tests/claw_machines` checks every machine with every slot.
+
+Pictures and the upgrade film (needs three, `@fontsource/fredoka-one` and playwright; see `tools/machines/stage.mjs`):
+
+```
+node tools/machines/claws.mjs /tmp/models.json /tmp/claws
+lune run tools/machines/morph /tmp/frames.jsonl rare2 rare3 && node tools/machines/video.mjs /tmp/frames.jsonl /tmp/upgrade.mp4
+```
 
 ## Add a model
 
@@ -27,7 +45,7 @@ Vending machines must fit 12 wide, 8 deep, 18 tall; `lune run tests/run` checks 
 
 ## Swap in a mesh or Studio build
 
-Save the model in Studio as `assets/models/<id>.rbxm`. Rojo syncs it to `ReplicatedStorage.Assets`, and it replaces the parts version wherever that id is spawned. A claw machine asset must keep the groups and parts the game moves (`Claw` with `Bridge`, `Trolley`, `Cable`, `Hub` and `Prong1` to `Prong3`, plus `Stick`, `Button`, `Top`, `Front` and `PromptPoint`; the full list is in `Catalog.luau`), or the built-in one is used. Its layout must match `Config.Claw`, and parts are recolored per rarity by their `Role` attribute (`src/shared/Models/ClawThemes.luau`).
+Save the model in Studio as `assets/models/<id>.rbxm`. Rojo syncs it to `ReplicatedStorage.Assets`, and it replaces the parts version wherever that id is spawned. A claw machine asset must keep the groups and parts the game moves (`Claw` with `Bridge`, `Trolley`, `Cable`, `Hub` and `Prong1` to `Prong3`, plus `Stick`, `Button`, `Top`, `Front` and `PromptPoint`; the full list is `Required` in `ClawMachines.luau`), or the built-in one is used. Its layout must match `Config.Claw`.
 
 ## Previews
 
