@@ -4,7 +4,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 **Read:** [design](../reference/design.md); skill `change-save` before touching saved data.
 
-**Check:** `lune run tests/run` (it runs `tests/saves.luau`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
+**Check:** `bash tools/test.sh rules bags upgrades run` (saves are checked in `rules` and `run`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
 
 ## Money
 

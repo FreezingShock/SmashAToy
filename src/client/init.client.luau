@@ -324,6 +324,9 @@ local handlers: { [string]: (any) -> () } = {
 	openMachine = function()
 		Hud.open("machine")
 	end,
+	openClawPath = function()
+		Hud.open("clawpath")
+	end,
 	openUpgrades = function()
 		Hud.open("upgrades", { tab = "gear" })
 	end,

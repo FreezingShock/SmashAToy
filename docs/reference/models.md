@@ -8,6 +8,7 @@ Every non-toy model is listed in `src/shared/Models/Catalog.luau`. Toys stay as 
 |---|---|---|
 | `claw_machine` | Claw machine, as first built (Common, stage 1) | `src/shared/Models/ClawMachines.luau` |
 | `claw_<rarity>_<stage>` | The 21 claw machines, see below | `src/shared/Models/Claws/` |
+| `plant_*`, `bench_*`, `art_*`, ... | Hall and room decoration | `src/shared/Models/Props/` |
 | `claw_sign` | Claw upgrade sign | `src/shared/Models/Claws/Sign.luau` |
 | `vend_common_drop` | Penny Pop | `src/shared/Models/Machines/Common.luau` |
 | `vend_uncommon_drop` | Sprout Stop | `src/shared/Models/Machines/Uncommon.luau` |
@@ -33,10 +34,10 @@ Rarity names, order and SkyBlock colours are in `src/shared/Rarity.luau`.
 ## Add a model
 
 1. Write a spec that returns a list of parts (format in `src/shared/Models/Spec.luau`). Vending machines start from `src/shared/Models/VendingKit.luau`.
-2. Add a row to `src/shared/Models/Catalog.luau`. A second vending type for a rarity gets its own `variant`. Vending machines are kept in the catalog but stand nowhere: rooms and the hall gallery show the claw machines.
+2. Add a row to `src/shared/Models/Catalog.luau`. A second vending type for a rarity gets its own `variant`. Vending machines are kept in the catalog but stand nowhere: rooms show the claw machines.
 3. Place it with `ModelLoader.spawn(parent, id, floorCFrame)`. Front faces +Z.
 
-Vending machines must fit 12 wide, 8 deep, 18 tall; `lune run tests/run` checks this.
+Vending machines must fit 12 wide, 8 deep, 18 tall; `lune run tests/models` checks this.
 
 ## Swap in a mesh or Studio build
 

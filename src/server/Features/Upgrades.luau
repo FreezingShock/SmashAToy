@@ -45,6 +45,13 @@ handlers.upgradeTool = function(session, payload)
 	end
 end
 
+-- the sign's window: a step's index on the claw path, one ahead or many
+handlers.clawUp = function(session, index)
+	if type(index) == "number" then
+		ClawUpgrade.buy(session, index)
+	end
+end
+
 handlers.expand = function(session)
 	if not Economy.RoomExpansions.open or session.game or ClawUpgrade.busy(session) then
 		return

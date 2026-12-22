@@ -1,0 +1,499 @@
+-- The hall and the rooms: shops, belts, roofs, atmosphere, bigger rooms, the title camera tour, the smash bay.
+local roblox = require("@lune/roblox")
+local Arcade = require("./arcade")
+local Mock = require("./mock")
+local saves = require("./saves")
+
+local V, CF = roblox.Vector3, roblox.CFrame
+local server, client, shared, check, load = Arcade.server, Arcade.client, Arcade.shared, Arcade.check, Arcade.load
+local Config = load("Config")
+
+local game = Arcade.start()
+game.enter()
+local players, player, rootPart, plot, toServer, last = game.players, game.player, game.rootPart, game.plot, game.toServer, game.last
+local coins, rejoin = game.coins, game.rejoin
+
+-- the title screen's camera tour ----------------------------------------------
+do
+	local Tour, Layout, Rooms = load("Tour"), load("MapLayout"), load("Rooms")
+	for room = 1, #Layout.rooms do
+		for level = 0, Rooms.MAX do
+			local lot = Layout.rooms[room]
+			local origin = CF.new(lot.x, 0, lot.z) * CF.Angles(0, math.rad(lot.yaw), 0)
+			local half, back, front = Rooms.bounds(level)
+			for _, spot in Tour.spots(room, level) do
+				for _, at in { spot.from.Position, spot.to.Position } do
+					local own = origin:PointToObjectSpace(at)
+					local inRoom = math.abs(own.X) < half - 2 and own.Z > back + 2 and own.Z < front - 2
+					local inHall = math.abs(at.Z) < Layout.hall.concourseHalfWidth - 2 and math.abs(at.X) < Layout.hall.maxX - 2
+					check(inRoom or inHall, `{spot.name} camera stays indoors (room {room}, level {level})`)
+					check(at.Y > 4 and at.Y < Layout.wall.height - 3, spot.name .. " camera is between floor and roof")
+					-- never inside a machine or shop of the hall
+					for _, thing in Layout.hallItems do
+						check(math.abs(at.X - thing.x) > thing.w / 2 + 1 or math.abs(at.Z - thing.z) > thing.d / 2 + 1,
+							`{spot.name} camera is clear of {thing.id}`)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- the map
+do
+	local Layout0 = load("MapLayout")
+	local root = Mock.workspace.Factories
+	check(root:FindFirstChild("Hall") and root.Hall:FindFirstChild("Belts"), "the hall and its belts are built")
+	for i = 1, 6 do
+		local room = root:FindFirstChild("Plot" .. i)
+		check(room and not room:FindFirstChild("Vending") and room:FindFirstChild("ClawMachine"), "room " .. i .. " has one claw machine")
+	end
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(saves.record(42).Data.starter, "the starter toy is only given once")
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+
+	-- the walk-in shops
+	local Tools = load("Tools")
+	local tools, bags = root.Hall["shop-tools"], root.Hall["shop-bags"]
+	for _, tool in Tools.List do
+		local stand = tools:FindFirstChild("Stand_" .. tool.id)
+		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), tool.id .. " is on a stand")
+		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")
+	end
+	for _, bag in load("Bags").List do
+		local stand = bags:FindFirstChild("Stand_" .. bag.id)
+		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), bag.id .. " is on a stand")
+	end
+	for _, shop in { tools, bags } do
+		check(shop:FindFirstChild("KeeperSpot") and shop.KeeperSpot:GetAttribute("Shop"), shop.Name .. " has a keeper spot")
+	end
+	local sent = {}
+	Mock.game:GetService("ReplicatedStorage").ToClient.OnClientEvent:Connect(function(kind, payload)
+		table.insert(sent, { kind = kind, item = payload and payload.item })
+	end)
+	tools.Stand_bat.ShopItemPoint.ShopItem.Triggered:Fire(player)
+	Mock.step(0.1)
+	local asked = false
+	for _, message in sent do
+		asked = asked or (message.kind == "openTools" and message.item == "bat")
+	end
+	check(asked, "a stand opens the tool screen on its item")
+	toServer:FireServer("goRoom")
+	Mock.step(1)
+	local door = plot.Shell.Floor.Position
+	check((rootPart.Position - door).Magnitude < Layout0.roomSize, "My room brings the player home")
+end
+
+-- roofs and the conveyor loop
+do
+	local Layout = load("MapLayout")
+	local BeltPath = load("BeltPath")
+	local root = Mock.workspace.Factories
+	local loop = Layout.beltLoop
+
+	-- the path closes on itself with no jumps, and each tangent points where it goes next
+	local previousX, previousZ = BeltPath.at(0)
+	local smooth, forward = true, true
+	for i = 1, math.ceil(BeltPath.length) do
+		local s = math.min(i, BeltPath.length)
+		local x, z = BeltPath.at(s)
+		local _, _, dx, dz = BeltPath.at(s - 0.5)
+		smooth = smooth and math.sqrt((x - previousX) ^ 2 + (z - previousZ) ^ 2) <= 1.01
+		forward = forward and (x - previousX) * dx + (z - previousZ) * dz > 0
+		previousX, previousZ = x, z
+	end
+	check(smooth and forward, "the belt path is one smooth loop")
+
+	-- a rider left on the middle of the belt goes all the way round, both corners of each end
+	local x, z, corners = 0, loop.z0, {}
+	local surfaces = {}
+	for _, part in root.Hall.Belts:GetChildren() do
+		if part.Name == "Belt" or part.Name == "Corner" then
+			table.insert(surfaces, part)
+		end
+	end
+	for _ = 1, 4000 do
+		for _, part in surfaces do
+			local d = V.new(x, 0.1, z) - part.Position
+			if math.abs(d.X) <= part.Size.X / 2 and math.abs(d.Z) <= part.Size.Z / 2 then
+				x += part.AssemblyLinearVelocity.X * 0.05
+				z += part.AssemblyLinearVelocity.Z * 0.05
+				if part.Name == "Corner" then
+					corners[part] = true
+				end
+				break
+			end
+		end
+	end
+	local turned = 0
+	for _ in corners do
+		turned += 1
+	end
+	check(turned == 4 and math.abs(x) <= loop.x1 + loop.width and math.abs(z) <= loop.z1 + loop.width, "the belt carries a rider round")
+
+	-- the tip of every arrow leads the way the belt carries
+	local arrows = {}
+	for _, part in Mock.workspace.BeltArrows:GetChildren() do
+		if part.Name == "BeltArrow" then
+			table.insert(arrows, part)
+		end
+	end
+	local leading = #arrows > 0
+	for i = 1, #arrows, 2 do
+		local a, b = arrows[i].CFrame, arrows[i + 1].CFrame
+		local function ends(c, size)
+			return c * V.new(size / 2, 0, 0), c * V.new(-size / 2, 0, 0)
+		end
+		local a1, a2 = ends(a, arrows[i].Size.X)
+		local b1, b2 = ends(b, arrows[i + 1].Size.X)
+		local tip, near = V.zero, math.huge
+		for _, p in { a1, a2 } do
+			for _, q in { b1, b2 } do
+				if (p - q).Magnitude < near then
+					tip, near = (p + q) / 2, (p - q).Magnitude
+				end
+			end
+		end
+		local centre = (a.Position + b.Position) / 2
+		-- nearest point of the path, for the direction of travel there
+		local best, bx, bz = math.huge, 0, 0
+		for s = 0, BeltPath.length, 0.5 do
+			local px, pz, dx, dz = BeltPath.at(s)
+			local d = (px - centre.X) ^ 2 + (pz - centre.Z) ^ 2
+			if d < best then
+				best, bx, bz = d, dx, dz
+			end
+		end
+		leading = leading and near < 0.1 and (tip.X - centre.X) * bx + (tip.Z - centre.Z) * bz > 0
+	end
+	check(leading, "belt arrows point the way of travel")
+
+	-- every roof piece lets the camera and players through, and hides from above
+	local Collection = Mock.game:GetService("CollectionService")
+	local roofs = Collection:GetTagged("Roof")
+	local open = #roofs > 0
+	for _, part in roofs do
+		open = open and not part.CanCollide and part.Anchored
+	end
+	check(open, "roofs do not collide")
+	for i = 1, 6 do
+		check(root["Plot" .. i].Shell:FindFirstChild("Roof"), "room " .. i .. " has a roof")
+	end
+	check(root.Hall:FindFirstChild("Roof"), "the hall has a roof")
+	-- the box over a smash pad stays empty up to the raised skylight
+	local bay = Layout.smashBay
+	local clear = true
+	for _, part in root.Plot1.Shell.Roof:GetChildren() do
+		local origin = CF.new(Layout.rooms[1].x, 0, Layout.rooms[1].z)
+		local d = part.Position - origin * V.new(bay.x, 0, bay.z)
+		local inside = math.abs(d.X) < 14.5 + part.Size.X / 2 - 0.5 and math.abs(d.Z) < 14.5 + part.Size.Z / 2 - 0.5
+		if inside and part.Position.Y - part.Size.Y / 2 < 32 then
+			clear = part.Name == "Lip" or part.Name == "LanternWall"
+			if not clear then
+				break
+			end
+		end
+	end
+	check(clear, "nothing hangs over the smash pad")
+	local camera = Mock.workspace.CurrentCamera
+	Mock.step(1) -- let a "face the player" turn finish first
+	local was = camera.CFrame
+	camera.CFrame = CF.new(0, 60, 0)
+	Mock.step(0.1)
+	check(roofs[1].LocalTransparencyModifier == 1, "roofs hide from a camera above them")
+	camera.CFrame = CF.new(0, 8, 0)
+	Mock.step(0.1)
+	check(roofs[1].LocalTransparencyModifier == 0, "and show again indoors")
+	camera.CFrame = was
+end
+
+-- the atmosphere: it shifts by area and the setting turns it off
+do
+	local Lighting = Mock.game:GetService("Lighting")
+	local Collection = Mock.game:GetService("CollectionService")
+	local grade = Lighting:FindFirstChild("MoodColor")
+	check(grade and Lighting:FindFirstChild("ArcadeHaze"), "the mood effects are made")
+	-- exactly one bloom and one colour grade are live, whatever the place brought with it
+	local Lights = Mock.require(server:FindFirstChild("Lights"))
+	local stray = Mock.Instance.new("BloomEffect", Lighting)
+	Lights.apply(Lighting)
+	local blooms, grades = 0, 0
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("BloomEffect") and child.Enabled ~= false then
+			blooms += 1
+		elseif child:IsA("ColorCorrectionEffect") and child.Enabled ~= false then
+			grades += 1
+		end
+	end
+	check(stray.Enabled == false and blooms == 1 and grades == 1, "no doubled bloom or colour grade")
+	local function tintAt(position)
+		rootPart.CFrame = CF.new(position)
+		Mock.step(3)
+		return grade.TintColor
+	end
+	local hall = tintAt(V.new(0, 3, 0))
+	local room = tintAt(V.new(load("MapLayout").rooms[1].x, 3, load("MapLayout").rooms[1].z))
+	check(math.abs(hall.R - room.R) + math.abs(hall.G - room.G) + math.abs(hall.B - room.B) > 0.05, "a room has its own mood")
+	local accents = Collection:GetTagged("MoodLight")
+	check(#accents > 0, "there are accent lights")
+	local choices = Mock.require(client:FindFirstChild("Settings"))
+	for _, value in { 0, 1 } do
+		choices.set("mood", value)
+		Mock.step(0.3)
+		local follows = grade.Enabled == (value == 1)
+		for _, light in accents do
+			follows = follows and light.Enabled == (value == 1)
+		end
+		check(follows, "the atmosphere setting turns the mood " .. (if value == 1 then "on" else "off"))
+	end
+
+	-- all three light types are used, and the costly shadows follow their setting
+	local kinds, shafts = {}, 0
+	for _, d in Mock.workspace.Factories:GetDescendants() do
+		if d:IsA("Light") then
+			kinds[d.ClassName] = true
+		elseif d:IsA("Beam") then
+			shafts += 1
+		end
+	end
+	check(kinds.PointLight and kinds.SpotLight and kinds.SurfaceLight and shafts > 0, "point, spot, surface lights and shafts")
+	local casting = Collection:GetTagged("ShadowLight")
+	check(#casting > 0 and #casting <= 14, "only a few lamps cast shadows")
+	for _, value in { 0, 1 } do
+		choices.set("shadows", value)
+		check(casting[1].Shadows == (value == 1), "shadow lamps follow the setting")
+	end
+end
+
+-- the hall is finished: two stalls and its decoration, no machine on show, nothing "soon"
+do
+	local Layout = load("MapLayout")
+	local hall = Mock.workspace.Factories.Hall
+	local unfinished = 0
+	for _, d in hall:GetDescendants() do
+		if d:IsA("TextLabel") and string.find(d.Text, "SOON", 1, true) then
+			unfinished += 1
+		end
+	end
+	check(unfinished == 0, "nothing in the hall says soon")
+	local old, shown = 0, 0
+	for _, d in Mock.workspace:GetDescendants() do
+		local id = d:GetAttribute("ModelId")
+		if id then
+			old += if string.match(id, "^vend_") then 1 else 0
+			shown += if string.match(id, "^claw") and d:IsDescendantOf(hall) then 1 else 0
+		end
+	end
+	check(old == 0, "no old vending machine stands anywhere")
+	check(shown == 0 and not hall:FindFirstChild("Gallery"), "no machine is on display in the hall")
+	for _, id in { "fizz-bar", "toy-showcase", "Decor" } do
+		local piece = hall:FindFirstChild(id)
+		check(piece and #piece:GetChildren() > 10, id .. " is built")
+	end
+	-- the line from spawn to each shop front is clear of set pieces
+	for _, shop in Layout.hallItems do
+		if shop.kind == "shop" then
+			for _, other in Layout.hallItems do
+				if other ~= shop and other.kind ~= "shop" then
+					for t = 0.1, 0.95, 0.05 do
+						local x, z = shop.x * t, shop.z * t
+						check(not (math.abs(x - other.x) < other.w / 2 and math.abs(z - other.z) < other.d / 2), other.id .. " stands between spawn and " .. shop.id)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- expanding the room: walls move out, wall fixtures move with them, and it is saved
+do
+	local Rooms = load("Rooms")
+	local Layout = load("MapLayout")
+	-- the copy the server reads, so switching it here reaches the game
+	local Economy = Mock.require(shared:FindFirstChild("Economy"))
+	local claw = plot.ClawMachine:GetPivot().Position
+	local floor = plot.Shell.Floor.Size
+	local startW, startD = Rooms.size(0)
+	local maxW, maxD = Rooms.size(Rooms.MAX)
+	local origin = plot.ClawMachine:GetAttribute("Origin").Position
+	check(floor.X == startW and floor.Z == startD, "a room starts at its level 0 size")
+	check(not Economy.RoomExpansions.open, "room expansions are switched off for now")
+	Economy.RoomExpansions.open = true -- the rest keeps the switched-off code working
+	rejoin(function(data)
+		data.coins = 100000
+	end)
+	local function toyOffset()
+		local toy = plot:FindFirstChild("Toy")
+		local at = toy and toy:GetPivot().Position - plot.Bay.PadTop.Position
+		return if at then V.new(at.X, 0, at.Z).Magnitude else nil
+	end
+	local offset = toyOffset()
+	for level = 1, Rooms.MAX do
+		local before = coins()
+		toServer:FireServer("expand")
+		Mock.step(0.3)
+		local width, depth = Rooms.size(level)
+		local _, _, front = Rooms.bounds(level)
+		floor = plot.Shell.Floor.Size
+		check(floor.X == width and floor.Z == depth, `level {level} floor is {width} x {depth}`)
+		check(plot:GetAttribute("Expansion") == level, "the plot says its level")
+		check(before > coins(), "the expansion was charged")
+		local x, z = Rooms.padPosition(level)
+		check(x == 0 and z == (front - depth / 2), `level {level} pad is in the middle`)
+		local middle = plot.Shell.Floor.Position
+		local at = plot.Bay.PadTop.Position
+		check(math.abs(at.X - middle.X) < 0.01 and math.abs(at.Z - middle.Z) < 0.01, "the pad moved to the new middle")
+		check(offset == nil or math.abs(toyOffset() - offset) < 0.01, "the toy moved with the pad")
+		local lips = 0
+		for _, part in plot.Shell.Roof:GetChildren() do
+			local d = part.Position - at
+			if part.Position.Y < 32 and math.abs(d.X) < 14.5 and math.abs(d.Z) < 14.5 and part.Name ~= "Lip" and part.Name ~= "LanternWall" then
+				lips += 1
+			end
+		end
+		check(lips == 0, "the skylight is over the pad")
+	end
+	check(offset ~= nil, "a toy was on the pad to move")
+	check(math.abs((plot.ClawMachine:GetPivot().Position - claw).Magnitude - (maxW - startW) / 2) < 0.01, "the claw moved out with the left wall")
+	check(math.abs((plot.ClawMachine:GetAttribute("Origin").Position - origin).Magnitude - (maxW - startW) / 2) < 0.01, "the claw origin follows")
+	local spent = coins()
+	toServer:FireServer("expand")
+	Mock.step(0.3)
+	check(coins() == spent, "a full room cannot be expanded")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(saves.record(42).Data.expansion == Rooms.MAX, "the room size is saved")
+	check(plot.Shell.Floor.Size.Z == startD and (plot.ClawMachine:GetPivot().Position - claw).Magnitude < 0.01, "a freed room shrinks back")
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	check(plot.Shell.Floor.Size.Z == maxD, "the room is restored on rejoin")
+
+	-- switched off: a bought room loads at the normal size, sells nothing and keeps the saved level
+	local function rejoinWith(open: boolean)
+		players.PlayerRemoving:Fire(player)
+		Mock.step(0.5)
+		Economy.RoomExpansions.open = open
+		players.PlayerAdded:Fire(player)
+		Mock.step(1)
+	end
+	local rich = coins()
+	rejoinWith(false)
+	check(plot.Shell.Floor.Size.X == startW and plot.Shell.Floor.Size.Z == startD, "a bought room loads at the normal size")
+	check(last.state.upgrades.room == nil and last.state.expansion == 0, "no bigger room is offered")
+	toServer:FireServer("expand")
+	Mock.step(0.3)
+	check(coins() == rich and plot.Shell.Floor.Size.Z == startD, "the expansion cannot be bought")
+	rejoinWith(true)
+	check(saves.record(42).Data.expansion == Rooms.MAX and plot.Shell.Floor.Size.Z == maxD, "the bought size comes back")
+
+	-- no two fixtures overlap, and all stay inside the walls, at every size
+	for level = 0, Rooms.MAX do
+		local edge, back, front = Rooms.bounds(level)
+		local boxes = {}
+		for _, spec in Layout.items do
+			local x, z = Rooms.position(spec, level)
+			local w, d = spec.w, spec.d
+			if spec.id == "trophies" then
+				w = Rooms.shelfWidth(spec, level)
+			end
+			if spec.yaw % 180 == 90 then
+				w, d = d, w
+			end
+			check(x - w / 2 >= -edge and x + w / 2 <= edge and z - d / 2 >= back and z + d / 2 <= front, `{spec.id} is inside at level {level}`)
+			for _, other in boxes do
+				check(x + w / 2 <= other[1] or x - w / 2 >= other[2] or z + d / 2 <= other[3] or z - d / 2 >= other[4], `{spec.id} overlaps at level {level}`)
+			end
+			table.insert(boxes, { x - w / 2, x + w / 2, z - d / 2, z + d / 2 })
+		end
+	end
+end
+
+-- the smash pad leaves room for the biggest toy, and worker stations are ready to use ------
+do
+	local SmashPad = Mock.run(server:FindFirstChild("SmashPad"))
+	local Stations = Mock.run(server:FindFirstChild("Stations"))
+	local ToyView = Mock.run(server:FindFirstChild("ToyView"))
+	local Layout = load("MapLayout")
+	local room = Mock.Instance.new("Model", Mock.workspace)
+	SmashPad.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
+	Stations.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
+
+	local fence = Layout.smashBay
+	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "the debris fence stands clear of the biggest toy")
+
+	local biggest = V.zero
+	local shelf = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local g = toy.grid
+		biggest = V.new(math.max(biggest.X, g[1]), math.max(biggest.Y, g[2]), math.max(biggest.Z, g[3]))
+		table.insert(shelf, toy)
+	end
+	biggest *= Config.VoxelSize * 1.75 -- a Colossal toy
+
+	local bay = room:FindFirstChild("Bay")
+	local deck = bay:FindFirstChild("PadTop")
+	local top = deck.Position.Y + deck.Size.Y / 2
+	check(math.abs(top - Layout.smashBay.padTop) < 0.01, "toys stand on the deck")
+	for _, part in bay:GetChildren() do
+		if part.Name ~= "DebrisFence" and part.Name ~= "Target" and part.Name ~= "Tick" then
+			local p = deck.CFrame:PointToObjectSpace(part.Position)
+			local half = part.Size / 2
+			local inside = math.abs(p.X) - half.X < biggest.X / 2 - 0.01
+				and math.abs(p.Z) - half.Z < biggest.Z / 2 - 0.01
+				and part.Position.Y + half.Y > top + 0.01
+				and part.Position.Y - half.Y < top + biggest.Y
+			check(not inside, `{part.Name} stays out of the space a toy needs`)
+		end
+	end
+
+	local plotStub = { model = room }
+	local list = Stations.get(plotStub)
+	check(#list == #Layout.stations, "every station in the layout is built")
+	for i, station in list do
+		for _, toy in shelf do
+			local view = ToyView.new(station.toy, toy, station.toyCFrame, Stations.scaleFor(toy), false)
+			view:destroy()
+		end
+		local standing = station.standPosition
+		for _, part in station.model:GetDescendants() do
+			if part:IsA("BasePart") and part.CanCollide and part.Name ~= "DebrisFence" then
+				local p = part.CFrame:PointToObjectSpace(V.new(standing.X, part.Position.Y, standing.Z))
+				local blocks = math.abs(p.X) < part.Size.X / 2 + 1
+					and math.abs(p.Z) < part.Size.Z / 2 + 1
+					and part.Position.Y + part.Size.Y / 2 > 0.5
+				check(not blocks, `{part.Name} leaves station {i}'s worker room to stand`)
+			end
+		end
+		Stations.setState(plotStub, i, "locked")
+		Stations.setActive(plotStub, i, true)
+		check(station.state == "locked", "a locked station stays dark")
+		Stations.setState(plotStub, i, "idle")
+		Stations.setActive(plotStub, i, true)
+		check(station.state == "working", "an open station lights up")
+	end
+	-- the pad is centred, and the stations keep to the back wall as the room grows
+	check(Layout.smashBay.x == 0 and Layout.smashBay.z == 0, "the smash zone is in the middle of the room")
+	local Rooms = load("Rooms")
+	for level = 0, Rooms.MAX do
+		Stations.setLevel(plotStub, level)
+		local _, back = Rooms.bounds(level)
+		for i, station in list do
+			local at = station.toyCFrame.Position
+			check(at.Z - back > 0 and at.Z - back < 6, `station {i} stands against the back wall at level {level}`)
+			check(math.abs(station.standPosition.Z - at.Z) < 0.01, "the worker's spot moves with its station")
+			local mat = station.model:FindFirstChild("Mat")
+			check(math.abs(mat.Position.Z - (back + 5)) < 0.01, "the station's parts move with it")
+			check(station.toyCFrame.LookVector.Z > 0.99, "toys on the stations face into the room")
+		end
+	end
+	Stations.setLevel(plotStub, 0)
+	Stations.reset(plotStub)
+	for _, station in list do
+		check(station.state == "idle" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
+	end
+end
+
+Arcade.done("map")

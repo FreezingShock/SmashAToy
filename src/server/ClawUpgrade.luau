@@ -1,4 +1,5 @@
--- Buying the claw machine's next step at the sign beside it: stages 1 to 3, then the next rarity.
+-- Buying the claw machine's steps at the sign beside it: stages 1 to 3, then the next rarity.
+-- One step, a skip to any later one, or as far as the coins go: always one animation.
 -- The coins go at once; the machine itself changes when the crumbling part of the animation is over.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,26 +49,38 @@ function ClawUpgrade.busy(session: any): boolean
 	return session.morphing == true
 end
 
-function ClawUpgrade.buy(session: any)
+-- `target` is a step's index on the path (Rules.clawIndex); nil buys the next one. It costs the
+-- sum of the steps in between, and nothing happens unless all of it can be paid.
+function ClawUpgrade.buy(session: any, target: any?)
 	if session.game or session.morphing then
 		return
 	end
 	local data, plot = session.data, session.plot
-	local step = Rules.nextClawStep(data, Economy)
-	if not step then
+	local path = Rules.clawPath(data, Economy)
+	if not path[1] then
 		host.toast(session.player, "Your claw machine is at the very top!", "good",
 			{ kind = "top", machine = `claw_{string.lower(session.plot.machine:GetAttribute("Rarity"))}_1` })
 		return
 	end
-	if data.coins < step.cost then
-		host.toast(session.player, "This upgrade still needs", "warn", { kind = "broke", amount = math.ceil(step.cost - data.coins) })
+	local step = if target == nil then path[1] else nil
+	for _, stop in path do
+		if stop.index == target then
+			step = stop
+		end
+	end
+	if not step then
+		return -- not a step ahead of this player
+	end
+	if data.coins < step.total then
+		host.toast(session.player, "This upgrade still needs", "warn", { kind = "broke", amount = math.ceil(step.total - data.coins) })
 		return
 	end
 	local before = { rarity = plot.machine:GetAttribute("Rarity"), stage = plot.machine:GetAttribute("Stage") }
-	Rules.upgradeClaw(data, Economy)
+	local newRarity = step.tier > data.tier
+	local grand = if newRarity then 3 else ClawMorph.grand(step.stage)
+	Rules.upgradeClawTo(data, Economy, step.index)
 	session.morphing, session.dirty = true, true
 	plot.prompts.claw.Enabled, plot.prompts.clawUp.Enabled = false, false
-	local grand = ClawMorph.grand(step.stage)
 	local times = ClawMorph.times(grand)
 	for _, player in Players:GetPlayers() do
 		host.send(player, "clawUpgrade", {
@@ -77,6 +90,7 @@ function ClawUpgrade.buy(session: any)
 			to = { rarity = Economy.ToyTiers[step.tier].rarity, stage = step.stage },
 			tier = step.tier,
 			grand = grand,
+			newRarity = newRarity,
 			bonus = percent(step.stage),
 			mine = player == session.player,
 		})

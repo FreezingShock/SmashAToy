@@ -4,7 +4,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 **Read:** [shop](../reference/shop.md); [shop-art](../reference/shop-art.md) for pictures; [ui](../reference/ui.md) for screens.
 
-**Check:** `lune run tests/shop`, `tests/run`
+**Check:** `bash tools/test.sh shop upgrades run`
 
 ## Rules
 
