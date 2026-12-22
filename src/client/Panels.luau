@@ -37,6 +37,7 @@ export type Actions = {
 	play: (number) -> (),
 	close: () -> (),
 	menu: () -> (), -- the title screen
+	open: (string) -> (), -- switch to "shop" or "machine"
 }
 
 export type Panel = {
@@ -440,5 +441,11 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions): 
 
 	return { name = "settings", root = window, draw = draw }
 end
+
+-- the window pieces other screens are built from
+Panels.frame = frame
+Panels.closeAndCoins = closeAndCoins
+Panels.scroller = scroller
+Panels.clear = clear
 
 return Panels

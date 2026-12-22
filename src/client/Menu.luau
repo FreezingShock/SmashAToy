@@ -1,4 +1,4 @@
--- The title screen: logo, PLAY, SHOP, PRIZES and SETTINGS. Shown on joining and from the settings window.
+-- The title screen: logo, PLAY, SHOP, PRIZES, BOOK and SETTINGS. Shown on joining and from the settings window.
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -37,7 +37,7 @@ local function logo(parent: Instance, compact: boolean)
 	end
 end
 
--- builds the menu into `parent`; `choose` gets "play", "shop", "prizes" or "settings"
+-- builds the menu into `parent`; `choose` gets "play", "shop", "prizes", "book" or "settings"
 function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()): (Frame, TextLabel)
 	local root = Ui.box({ Name = "Menu", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark,
 		BackgroundTransparency = 0.25, Active = true, ZIndex = 20, Parent = parent })
@@ -53,13 +53,14 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		textSize = if compact then 30 else 56 }, function()
 		choose("play")
 	end)
-	local row = Ui.clear({ Size = UDim2.fromOffset(500, if compact then 44 else 64), LayoutOrder = 3, Parent = column })
+	local row = Ui.clear({ Size = UDim2.fromOffset(600, if compact then 44 else 64), LayoutOrder = 3, Parent = column })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, if compact then 10 else 12), Parent = row })
-	for i, entry in { { "shop", "SHOP", "pink" }, { "prizes", "PRIZES", "cyan" }, { "settings", "SETTINGS", "violet" } } do
+	for i, entry in { { "shop", "SHOP", "pink" }, { "prizes", "PRIZES", "cyan" }, { "book", "BOOK", "violet" },
+		{ "settings", "SETTINGS", "violet" } } do
 		Ui.button({ parent = row, face = entry[3], order = i, text = entry[2],
-			size = if compact then UDim2.fromOffset(104, 44) else UDim2.fromOffset(160, 64),
-			textSize = if compact then 17 else 26 }, function()
+			size = if compact then UDim2.fromOffset(94, 44) else UDim2.fromOffset(138, 64),
+			textSize = if compact then 16 else 24 }, function()
 			choose(entry[1])
 		end)
 	end
