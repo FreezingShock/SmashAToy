@@ -220,9 +220,11 @@ do
 	Mock.step(1)
 	local Input = Mock.game:GetService("UserInputService")
 	local tap = { UserInputType = roblox.Enum.UserInputType.Touch, KeyCode = { Name = "Unknown" }, Position = roblox.Vector3.zero }
+	claw.toServer:FireServer("ready") -- another message just before must not cost the server this one
 	claw:press()
 	Input.InputBegan:Fire(tap, true)
 	check(not claw:playing() and weapon(), "the tap ends the game, and the weapon is back in the hand")
+	check(not session.unseen, "and the server knows at once")
 	near()
 	for _ = 1, 3 do
 		weapon().Activated:Fire()

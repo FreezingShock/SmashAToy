@@ -55,6 +55,10 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
+	if kind == "seen" then
+		handler(session, payload) -- goes out as a game closes: a lost one would lock the won toy, and it must not cost the next message
+		return
+	end
 	local now = os.clock()
 	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and kind ~= "noshow" and now - session.lastAction < 0.08 then
 		return
