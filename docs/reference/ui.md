@@ -100,5 +100,6 @@ Free, with nothing to call:
 | Coins and other numbers | `Ui.setCoins(label, n)` or `Anim.count(label, n, format)` |
 | Less motion | Roblox's own reduced motion setting, or `Anim.setReducedMotion(on)`; the game's Reduce flashing setting stops the sign flicker (`Anim.setCalm`) |
 
+- Never rebuild a button because the coins changed: a worker changes them many times a second, and a press on a button that is replaced in between is lost. Update it in place (`setFace`, `label.Text`), or guard the rebuild with `Panels.changes()`. `tests/shop.luau` opens every window and fails if coins replace a button; add a new window to its list.
 - Scaling grows from the AnchorPoint, so centre the anchor. Layouts (lists, grids) ignore it: animate a centred child, as `Anim.tile` does.
 - An object that already has a `UIScale` can only be moved or rotated (`slide`, `sway`).

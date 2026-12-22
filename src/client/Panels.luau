@@ -200,6 +200,25 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions): 
 	return { name = "settings", root = window, draw = draw }
 end
 
+-- The coins change many times a second while a worker earns them, and every change draws the open
+-- window. Building a button again in between loses the press on it, so ask this first: it says
+-- whether a part of the window shows anything new. Leave out of `...` what is updated in place.
+function Panels.changes(): (part: string, ...any) -> boolean
+	local shown: { [string]: string } = {}
+	return function(part, ...)
+		local words = {}
+		for i = 1, select("#", ...) do
+			words[i] = tostring((select(i, ...)))
+		end
+		local now = table.concat(words, "|")
+		if shown[part] == now then
+			return false
+		end
+		shown[part] = now
+		return true
+	end
+end
+
 -- the window pieces other screens are built from
 Panels.frame = frame
 Panels.closeAndCoins = closeAndCoins
