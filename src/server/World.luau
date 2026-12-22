@@ -411,6 +411,7 @@ function World.setSize(plot: Plot, level: number)
 		local shift = fixtureFrame(plot.origin, spec, level) * fixtureFrame(plot.origin, spec, old):Inverse()
 		model:PivotTo(shift * model:GetPivot())
 	end
+	Stations.setLevel(plot, level)
 	move(plot.machine, item(Layout.items, "claw"))
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
 	move(plot.clawSign, item(Layout.items, "claw-sign"))
