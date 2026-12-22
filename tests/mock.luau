@@ -548,6 +548,11 @@ function Mock.require(module: any): any
 	return loaded[module]
 end
 
+-- the text of a loaded script, nil for anything else
+function Mock.source(script: any): string?
+	return sources[script]
+end
+
 local function add(parent: any, className: string, name: string, path: string?)
 	local object = Instance_.new(className)
 	object.Name = name
