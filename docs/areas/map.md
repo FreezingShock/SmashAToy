@@ -40,7 +40,7 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 - Judge brightness from a Studio photo.
 - Sun rays: [sunlight](../reference/sunlight.md).
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
-- Previews draw sun rays, not materials or lights.
+- Previews draw sun rays, no other lights.
 
 ## Approved style
 
