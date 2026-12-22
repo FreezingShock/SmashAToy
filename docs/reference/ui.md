@@ -80,6 +80,17 @@ Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone
 
 `Hud.sale(earned, total)` throws coins from the middle of the screen into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and counts (40 at most, 22 on phones, half that on slow frames), `src/client/CoinFly.luau` draws them with reused icons under the counter. With Reduce Motion or particles off the counter only rolls up. Opening a window drops the coins and shows the real total.
 
+## Conversations
+
+`src/client/Talk.luau` draws a ticket (`Ticket.luau`) along the bottom with the speaker's seal and name, the answers as `Ui.button`s above its right end, and a small Leave button that fills up as the player walks off. The character stands left of the middle, clear of all of it.
+
+- **Lines and answers** are data in `src/shared/Dialogue.luau`; its header has the rules: 90 letters a line, 19 a button, `*stars*` for one gold word, an icon of the thing the answer is about, no goodbye answers. `tests/run.luau` checks them.
+- **Answer colors**: yellow sells, lime goes or upgrades, orange tools, cyan bags, violet talk, grey back.
+- **Camera angles** are `src/shared/TalkShot.luau`: `hello`, `tell`, `close`, `wide`. A node picks one with `shot`. If a wall or prop is in the way it films from the other side, then moves in.
+- **Speaker's seal and color**: `icon` and `color` in `src/shared/Cast.luau`.
+
+See every conversation over the real map, desktop and phone: `bash tools/ui-preview/talk.sh /tmp/talk [penny,gus]` (setup as in Previewing).
+
 ## Title screen
 
 `Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.

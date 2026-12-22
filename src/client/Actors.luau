@@ -34,6 +34,8 @@ type Actor = {
 local actors: { [Model]: Actor } = {}
 local speaking: Model? = nil
 local speakingUntil = 0
+local watching: Model? = nil
+local watchPoint = Vector3.zero
 local count = 0
 local platesShown = true
 
@@ -100,6 +102,12 @@ function Actors.speak(model: Model?, seconds: number)
 	speakingUntil = os.clock() + seconds
 end
 
+-- `model` looks at `point` (the camera of a conversation) instead of the player; nil to stop
+function Actors.watch(model: Model?, point: Vector3?)
+	watching = model
+	watchPoint = point or watchPoint
+end
+
 -- the character has finished its line
 function Actors.hush()
 	speakingUntil = 0
@@ -123,13 +131,14 @@ local function step(actor: Actor, now: number, dt: number, me: BasePart?)
 
 	local distance = math.huge
 	if me then
-		local at = actor.root.CFrame:PointToObjectSpace(me.Position)
-		distance = at.Magnitude
-		if distance <= LOOK and act ~= "walk" then
-			-- a character faces -Z, and a head cannot turn right round
-			yaw = math.clamp(math.atan2(-at.X, -at.Z), -1.1, 1.1)
-			pitch = math.clamp(math.atan2(at.Y - 1.6, math.max(1, math.sqrt(at.X * at.X + at.Z * at.Z))), -0.35, 0.35)
-		end
+		distance = (me.Position - actor.root.Position).Magnitude
+	end
+	local watched = actor.model == watching
+	if watched or (distance <= LOOK and act ~= "walk") then
+		local at = actor.root.CFrame:PointToObjectSpace(if watched then watchPoint else (me :: BasePart).Position)
+		-- a character faces -Z, and a head cannot turn right round
+		yaw = math.clamp(math.atan2(-at.X, -at.Z), -1.1, 1.1)
+		pitch = math.clamp(math.atan2(at.Y - 1.6, math.max(1, math.sqrt(at.X * at.X + at.Z * at.Z))), -0.35, 0.35)
 	end
 	local near = distance <= GREET
 	if near and not actor.near and now - actor.greetAt > 8 and act == "idle" then

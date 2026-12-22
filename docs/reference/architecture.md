@@ -51,7 +51,8 @@
 | `src/server/Npcs.luau` | Places the characters, runs conversations and the hall parts cart |
 | `src/shared/Cast.luau` | Every character and the avatar builder, workers included |
 | `src/shared/Dialogue.luau` | Every conversation as data |
-| `src/client/Talk.luau` | Dialogue box, 1/2/3 keys, camera |
+| `src/shared/TalkShot.luau` | A conversation's camera angles, as pure math |
+| `src/client/Talk.luau` | Speech bar, answer buttons, keys, camera moves |
 | `src/client/Actors.luau` | Character animation from the `CastAct` attribute |
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
