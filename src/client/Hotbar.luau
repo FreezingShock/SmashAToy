@@ -91,13 +91,13 @@ local function buildBag(parent: Frame)
 	local picture = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(art, art),
 		Position = UDim2.fromOffset(art / 2 + 6, (inner - (if phone then 8 else 10)) / 2), Parent = body })
 	local left = art + 10
-	local count = Ui.text({ Position = UDim2.fromOffset(left, if phone then 2 else 6),
-		Size = UDim2.new(1, -left - 4, 0, if phone then 15 else 20), FontFace = Theme.Fonts.button,
-		TextSize = if phone then 13 else 19, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
+	local count = Ui.text({ Position = UDim2.fromOffset(left, if phone then 5 else 8),
+		Size = UDim2.new(1, -left - 4, 0, if phone then 14 else 18), FontFace = Theme.Fonts.button,
+		TextSize = if phone then 12 else 17, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "", Parent = body })
 	Theme.outline(count, nil, 0.12)
-	local coin = if phone then 13 else 20
-	local worthTop = if phone then 18 else 27
+	local coin = if phone then 12 else 17
+	local worthTop = if phone then 20 else 28
 	Icons.new("coin", coin, body).Position = UDim2.fromOffset(left, worthTop)
 	local worth = Ui.text({ Position = UDim2.fromOffset(left + coin + 3, worthTop),
 		Size = UDim2.new(1, -left - coin - 7, 0, coin), FontFace = Theme.Fonts.button,
