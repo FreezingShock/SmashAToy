@@ -15,7 +15,7 @@ Move a lesson up when it bites a second time. Each step is harder to ignore than
 |---|---|---|
 | 1. Lesson | Your area card, or `memory/lessons.md` if every area needs it | Seen once |
 | 2. Rule | `.claude/rules/` (by path) or `CLAUDE.md` (always) | Seen twice, or costly once |
-| 3. Procedure | `.claude/skills/` | Several steps done repeatedly |
+| 3. Procedure | `.claude/skills/` (each improves itself when used) | Several steps done repeatedly |
 | 4. Check | `tests/` or `tools/check_docs.py` | A machine can detect it |
 
 After promoting, delete the lower copy. One fact lives in one place.

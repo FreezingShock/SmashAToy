@@ -6,7 +6,7 @@ description: Test the game in real Roblox Studio and report. Use on the computer
 
 One pass per build, batching every waiting check, so Nate answers as few prompts as possible.
 
-1. `bash tools/studio/sync.sh <base branch>` (pull, build, `rojo serve`).
+1. `bash tools/studio/sync.sh integration` (pull, build, `rojo serve`).
 2. Call `list_roblox_studios` and confirm the dev place. Check the Rojo plugin says Connected.
 3. Collect the "Studio checks" lists from the pull requests merged since the last pass.
 4. `start_stop_play` to start.

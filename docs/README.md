@@ -24,6 +24,7 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 | [studio](guides/studio.md) | The sync, playtest and report loop |
 | [blender](guides/blender.md) | When to use Blender and how to get a mesh into the game |
 | [threads](guides/threads.md) | Splitting work across parallel threads |
+| [hub-files](guides/hub-files.md) | Plan for splitting the files every feature edits |
 
 ## Reference: how the game is meant to work
 
