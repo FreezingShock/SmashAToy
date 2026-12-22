@@ -27,7 +27,8 @@
 | `src/shared/Odds.luau` | Pure: every toy, trait and size chance as exact percentages, and how to round them |
 | `src/client/ClawMenu.luau` | PRIZES: pick a machine, see its toys and all the odds, pay and play |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
-| `src/server/Save.luau` | DataStore load and save |
+| `src/server/Save.luau` | Opens and closes a player's save: load, refuse, release |
+| `src/server/Vendor/ProfileStore.luau` | Third-party save library, unmodified ([ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), Apache-2.0, fetched 2026-12-22): session lock, autosave, shutdown write |
 | `src/server/Build.luau` | Part helper |
 | `src/client/Map.luau` | Moving arrows on the hall belts |
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
@@ -60,7 +61,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, `tests/claw.luau` for the claw machine, playing it through its real keys, and `tests/shop.luau` for the Robux shop. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
+`tests/run.luau` checks rules, saves (`tests/saves.luau`) and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, `tests/claw.luau` for the claw machine, playing it through its real keys, and `tests/shop.luau` for the Robux shop. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
 
 ## Interface
 
