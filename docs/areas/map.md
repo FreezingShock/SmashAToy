@@ -4,8 +4,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `bash tools/test.sh map conveyor rise sell_stand`.
-**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `bash tools/test.sh map decor conveyor sell_stand`.
+**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `bash tools/test.sh map decor conveyor rise sell_stand`.
 
 ## Rooms
 
@@ -50,9 +49,7 @@ Nate liked the first shell pass ("using the materials, and making beams", 12-22)
 - Look from a player's eye height (y 6 to 9), not only from above.
 - Drive a re-pressable animation by one number that can turn round (`Warp`), not timers.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
-- Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
-- A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/characters.luau` checks it; add new ones there.
-- Move a whole model on screen by setting each part from its true place, never by nudging with `PivotTo` deltas: a part that arrives or is rebuilt half way gets only the upward half and hangs in the air (the new toy did, `tests/rise`).
+- Animate a model on screen from each part's true place, not `PivotTo` nudges (`tests/rise`).
 - Tests find fixtures by name: do not reuse a folder name such as "Toy".
 - Signs behind a character hang 10 studs up or more, clear of name tags; add new ones to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map every frame: one run took many minutes.
