@@ -559,7 +559,7 @@ for frame = 1, math.floor(seconds * FPS) do
 		return { math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255) }
 	end
 	for _, n in Impact.shown() do
-		local at, keys = rawget(n.at, "_props").WorldPosition, n.heat.Color.Keypoints
+		local at, keys = n.spot, n.heat.Color.Keypoints
 		table.insert(hitNumbers, { at = { round(at.X), round(at.Y), round(at.Z) }, up = n.body.Position.Y.Offset, scale = round(n.scale.Scale), lean = n.body.Rotation,
 			clear = round(n.percent.TextTransparency), tall = n.tall, text = n.percent.Text, coins = if n.worth.Visible then n.coins.Text else nil,
 			extra = if n.extra.Visible then n.extra.Text else nil, top = rgb(keys[1].Value), bottom = rgb(keys[#keys].Value), gold = rgb(Theme.Colors.gold), blue = rgb(Theme.Colors.blue) })
