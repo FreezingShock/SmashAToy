@@ -4,6 +4,8 @@ local Cast = require(script.Parent.Cast)
 local TierLook = require(script.Parent.Models.TierLook)
 local Tiers = require(script.Parent.Tiers)
 
+local Flush = require(script.Parent.Flush)
+
 local Outfit = {}
 
 type Piece = { on: string, size: Vector3, at: CFrame, color: { number }, lit: boolean?, raw: boolean?, halo: boolean? }
@@ -88,9 +90,10 @@ function Outfit.wear(model: Model, id: string, tier: number)
 		motor.Name = "HeldJoint"
 		motor.Part0 = limb
 		motor.Part1 = part
-		motor.C0 = piece.at
+		motor.C0, motor.C1 = piece.at, CFrame.identity
 		motor.Parent = limb
 	end
+	Flush.character(model)
 end
 
 -- a whole worker, dressed for a tier

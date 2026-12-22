@@ -53,6 +53,7 @@ local function row(parent: Instance, icon: string, color: Color3): (Frame, TextL
 	if drop then
 		drop:Destroy() -- that padding is in pixels, and this text is any size
 	end
+	label.RichText = true
 	Theme.outline(label, nil, 0.16)
 	return line, label
 end
@@ -65,10 +66,12 @@ local function build(): Tag
 	return { gui = gui, value = value, space = space, valueRow = valueRow, spaceRow = spaceRow, full = nil }
 end
 
-type Priced = { voxels: number, value: number, size: Vector3 }
+type Priced = { voxels: number, value: number, size: Vector3, count: number? }
 
 function PriceTag.set(tag: Tag, piece: Priced)
-	tag.value.Text = PriceTag.short(piece.value * rate)
+	local worth = PriceTag.short(piece.value * rate)
+	-- a pile says how many pieces are in it
+	tag.value.Text = if (piece.count or 1) > 1 then `{worth} <font color="#ffffff">x{piece.count}</font>` else worth
 	tag.space.Text = PriceTag.short(piece.voxels)
 end
 

@@ -160,18 +160,33 @@ end
 
 -- Where a piece that wants to land near `want` lies: the first free place going round and out, so
 -- pieces stay apart and each one's label can be read. With no room left, the emptiest place seen.
-function VoxelFlight.spot(area: Area, want: Vector3, size: Vector3, taken: { Vector3 }, gap: number): Vector3
+function VoxelFlight.spot(area: Area, want: Vector3, size: Vector3, taken: { Vector3 }, gap: number, tries: number?): Vector3
 	local half = math.max(size.X, size.Z) / 2
 	local best, bestRoom = area.middle, -1
-	for i = 0, 64 do
+	-- plain numbers, read once: a big break asks this for hundreds of pieces among hundreds
+	local xs, zs = table.create(#taken), table.create(#taken)
+	for i, other in taken do
+		xs[i], zs[i] = other.X - area.middle.X, other.Z - area.middle.Z
+	end
+	local wantX, wantZ, last = want.X - area.middle.X, want.Z - area.middle.Z, 1
+	for i = 0, tries or 64 do
 		local far = gap * 0.62 * math.sqrt(i)
 		local angle = i * 2.399963 -- the golden angle: an even spread
-		local x, z, y = allowed(area, want.X - area.middle.X + math.cos(angle) * far,
-			want.Z - area.middle.Z + math.sin(angle) * far, half)
+		local x, z, y = allowed(area, wantX + math.cos(angle) * far, wantZ + math.sin(angle) * far, half)
 		local room = math.huge
-		for _, other in taken do
-			local dx, dz = other.X - area.middle.X - x, other.Z - area.middle.Z - z
-			room = math.min(room, dx * dx + dz * dz)
+		-- starting at whatever was in the way last time, most bad places are thrown out at once
+		local n = #xs
+		for step = 0, n - 1 do
+			local j = (last - 1 + step) % n + 1
+			local dx, dz = xs[j] - x, zs[j] - z
+			local d = dx * dx + dz * dz
+			if d < room then
+				room = d
+				if room <= bestRoom then
+					last = j -- cannot beat the best so far
+					break
+				end
+			end
 		end
 		if room > bestRoom then
 			best, bestRoom = area.middle + Vector3.new(x, y + size.Y / 2, z), room

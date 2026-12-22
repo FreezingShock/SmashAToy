@@ -8,7 +8,13 @@ Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
 
 -- loose pieces: the server's numbers (Loose.luau), then how they look (client/Voxels.luau)
 Config.Debris = {
-	MaxPerPlayer = 72, -- loose pieces; past this, new voxels go into existing pieces
+	MaxPerPlayer = 240, -- loose pieces; past this, new voxels go into existing pieces
+	VoxelsPerPiece = 8, -- a big break makes a piece for about this many voxels, more on a bigger toy
+	Crowded = 60, -- past this many on the floor they may lie closer together
+	GroupAfter = 10, -- seconds a piece lies uncollected before it joins its neighbours
+	GroupRadius = 5, -- studs round a pile that it draws pieces in from
+	GroupLeast = 3, -- fewer than this are left as they are
+	GroupEdge = 2.8, -- studs, the biggest a pile is drawn
 	MaxEdge = 1.7, -- studs, so pieces look like voxels and not boulders, whatever the toy's size
 	Gap = 0.5, -- studs kept clear between pieces lying on the pad
 	TagRoom = 2.2, -- and at least this from middle to middle, so each price tag can be read

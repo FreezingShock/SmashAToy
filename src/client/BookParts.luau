@@ -1,0 +1,81 @@
+-- The book's pixel panels: an ink outline, a colored border with stepped corners, a face, and a
+-- darker bar along the bottom. Every item, drawer and benefit in the book is one of these.
+local Icons = require(script.Parent.Icons)
+local Pixel = require(script.Parent.Pixel)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local C = Theme.Colors
+
+local BookParts = {}
+
+export type Panel = {
+	root: Frame, -- put what goes on it in here, at ZIndex 2 or more
+	paint: (border: Color3, face: Color3) -> (),
+}
+
+export type Benefit = {
+	label: string,
+	value: string,
+	icon: string,
+	hue: string, -- a name in Theme.Faces
+}
+
+-- `lip` is how tall the darker bar is, `block` the size of one pixel step
+function BookParts.panel(props: { [string]: any }, border: Color3, face: Color3, lip: number, block: number): Panel
+	local root = Ui.clear(props)
+	local function layer(inset: number, color: Color3): (Color3) -> ()
+		local _, paint = Pixel.box({ Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1, -inset * 2, 1, -inset * 2),
+			Parent = root }, color, block, Pixel.Corner)
+		return paint
+	end
+	layer(0, C.ink)
+	local rim = layer(block, border)
+	local fill = layer(block * 2, face)
+	local edge = block * 2
+	local bar = Ui.box({ Name = "Lip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, edge, 1, -edge),
+		Size = UDim2.new(1, -edge * 2, 0, lip), Parent = root })
+	local shine = Ui.box({ Name = "Shine", Position = UDim2.fromOffset(edge + block * 2, edge),
+		Size = UDim2.new(1, -edge * 2 - block * 4, 0, math.max(2, block - 1)), BackgroundTransparency = 0.55, Parent = root })
+	local function paint(newBorder: Color3, newFace: Color3)
+		rim(newBorder)
+		fill(newFace)
+		bar.BackgroundColor3 = newFace:Lerp(C.ink, 0.45)
+		shine.BackgroundColor3 = newBorder
+	end
+	paint(border, face)
+	return { root = root, paint = paint }
+end
+
+-- a number that shrinks to stay inside its box, however long it gets
+local function value(parent: Instance, position: UDim2, size: UDim2, textSize: number, text: string)
+	local label = Ui.text({ Name = "Value", Position = position, Size = size, FontFace = Theme.Fonts.value, TextSize = textSize,
+		TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, Text = text, ZIndex = 3,
+		Parent = parent })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(textSize), MinTextSize = 6, Parent = label })
+	Theme.outline(label, nil, 0.08)
+end
+
+-- one thing a toy, tool, machine or trait gives: its picture, its name and its number
+function BookParts.benefit(parent: Instance, position: UDim2, width: number, height: number, info: Benefit): Frame
+	local color = Theme.Faces[info.hue][1]
+	local small = height < 40
+	local panel = BookParts.panel({ Name = "Benefit_" .. info.label, Position = position, Size = UDim2.fromOffset(width, height),
+		Parent = parent }, color, color:Lerp(C.ink, 0.72), if small then 4 else 6, 2)
+	local icon = if small then 20 else 30
+	local left = 6
+	if Icons.ready(info.icon) then
+		local picture = Icons.new(info.icon, icon, panel.root)
+		picture.Position = UDim2.fromOffset(5, math.floor((height - icon) / 2) - 1)
+		picture.ZIndex = 3
+		left = icon + 8
+	end
+	local top = math.floor(height * 0.4)
+	Ui.text({ Name = "Name", Position = UDim2.fromOffset(left, if small then 3 else 4), Size = UDim2.new(1, -left - 5, 0, top - 2),
+		FontFace = Theme.Fonts.button, TextSize = if small then 9 else 13, TextColor3 = color:Lerp(C.text, 0.45),
+		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd,
+		Text = string.upper(info.label), ZIndex = 3, Parent = panel.root })
+	value(panel.root, UDim2.fromOffset(left, top), UDim2.new(1, -left - 6, 1, -top - 4), if small then 13 else 19, info.value)
+	return panel.root
+end
+
+return BookParts

@@ -55,8 +55,6 @@ Nate liked it (12-22); match it:
 
 - Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`).
-- Turn the camera: `Map.face`.
-- A re-pressable animation runs on one reversible number (`Warp`).
 - Turn the camera with `Map.face`.
 - Tests find fixtures by name: keep new folder names unique.
 - Signs behind characters hang above the name tag (y 10+); add them to `tagClear` in `tests/characters.luau`.

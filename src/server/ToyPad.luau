@@ -67,7 +67,10 @@ function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vecto
 		return
 	end
 	local round = area(session)
-	for _, chunk in VoxelGrid.chunk(voxels, math.min(how.pieces, math.ceil(#voxels / Config.Debris.LeastVoxels))) do
+	-- the weapon's own count for a light hit; a big break makes as many as what came off calls for
+	local grown = math.max(1, view.scale / Config.VoxelSize)
+	local many = math.max(how.pieces, math.ceil(#voxels * grown / Config.Debris.VoxelsPerPiece))
+	for _, chunk in VoxelGrid.chunk(voxels, math.min(many, math.ceil(#voxels / Config.Debris.LeastVoxels), Config.Debris.MaxPerPlayer)) do
 		local style = view:style(chunk)
 		local cf = view:position(chunk.x, chunk.y, chunk.z, chunk.w, chunk.h, chunk.d)
 		Loose.add(session.player, {

@@ -20,6 +20,18 @@ local ARROW = {
 -- bonus: what the next step brings, for the prompt.
 export type Progress = { tier: number, stage: number, cost: number?, bonus: string? }
 
+-- the claw drawn on the back
+local CLAW = {
+	"....#....",
+	"....#....",
+	"..#####..",
+	".##...##.",
+	".#.....#.",
+	".#.ggg.#.",
+	"..#ggg#..",
+	"...ggg...",
+}
+
 local Sign = {}
 
 local function thousands(n: number): string
@@ -70,17 +82,18 @@ function Sign.parts(p: Progress): { any }
 	neon("FootGlow", 0, 0.28, 2.02, 6.6, 0.14, 0.1, t.glow)
 	box("Foot", 0, 0.7, 0, 6, 0.6, 1.8, t.body)
 	box("Frame", 0, 6.4, 0, 7.4, 10.8, 1, t.body)
+	-- The rails, the header and the caps meet edge to edge and share one back face, a step
+	-- behind the frame's, so no two faces lie in the same plane.
 	k.sides(function(side)
-		box("Rail", side * 3.75, 6.4, 0.1, 0.4, 11.2, 1.2, t.trim)
+		box("Rail", side * 3.75, 6.65, 0.05, 0.4, 11.7, 1.3, t.trim)
 		neon("RailGlow", side * 3.75, 6.4, 0.74, 0.14, 10.7, 0.1, t.glow)
-		for _, y in { 0.95, 11.9 } do
-			box("Bolt", side * 3.75, y, 0.2, 0.7, 0.7, 1.3, GOLD, { material = "Metal" })
-		end
+		box("Bolt", side * 3.75, 0.95, 0.075, 0.7, 0.7, 1.55, GOLD, { material = "Metal" })
+		box("Bolt", side * 3.75, 12.45, 0.075, 0.7, 0.7, 1.55, GOLD, { material = "Metal" })
 	end)
 	box("Screen", 0, 5.9, 0.5, 6.9, 9.6, 0.12, INK)
 
 	-- where the machine is now, with a bobbing arrow on top
-	box("HeaderBox", 0, 11.6, 0.1, 6.9, 1.9, 1.3, t.trim)
+	box("HeaderBox", 0, 11.6, 0.075, 7.1, 1.9, 1.35, t.trim)
 	box("Header", 0, 11.6, 0.8, 6.6, 1.65, 0.12, INK, { text = here, textColor = Sign.colorOf(rarity) })
 	k.pixels("Arrow", 0, 12.9, 0.1, 0.32, 0.8, ARROW, { ["#"] = { { 120, 255, 110 }, { material = "Neon" } } }, { group = "", anim = Kit.bob(0.22, 3) })
 
@@ -117,6 +130,24 @@ function Sign.parts(p: Progress): { any }
 		box("CoinMark", -2.35, 2.35, 0.96, 0.24, 0.76, 0.08, { 190, 104, 10 })
 	end
 	box("Price", if p.cost then 0.75 else 0, 2.35, 0.78, if p.cost then 4.7 else 6.2, 1.8, 0.1, { 52, 30, 10 }, { text = price, textColor = { 255, 222, 74 } })
+
+	-- the back, which players can walk behind: a framed panel with a claw and the machine's name
+	local turned = { rot = { 0, 180, 0 } }
+	box("BackPanel", 0, 6, -0.57, 6.3, 8.4, 0.14, INK)
+	for _, y in { 1.95, 10.05 } do
+		neon("BackGlow", 0, y, -0.68, 5.9, 0.14, 0.08, t.glow)
+	end
+	k.sides(function(side)
+		neon("BackGlow", side * 2.88, 6, -0.68, 0.14, 7.96, 0.08, t.glow)
+	end)
+	k.pixels("BackClaw", 0, 4.3, -0.68, 0.5, 0.1, CLAW, { ["#"] = { t.glow, { material = "Neon" } }, g = { GOLD, { material = "Neon" } } }, flat)
+	box("BackTitle", 0, 9.1, -0.68, 5, 1.2, 0.08, INK, Kit.with(turned, { text = "CLAW UPGRADES", textColor = WHITE }))
+	box("BackRarity", 0, 3, -0.68, 5, 1.2, 0.08, INK, Kit.with(turned, { text = string.upper(rarity), textColor = Sign.colorOf(rarity) }))
+	box("BackHeader", 0, 11.6, -0.64, 6.3, 1.3, 0.08, INK)
+	for i = 1, #Rarity.Order do
+		local color = Sign.colorOf(Rarity.Order[i])
+		neon("BackPip", (i - 4) * 0.75, 11.6, -0.72, 0.4, 0.4, 0.08, if i <= p.tier then color else Kit.mix(color, INK, 0.65))
+	end
 
 	box("PromptPoint", 0, 3, 2.6, 1, 1, 1, DARK, { transparency = 1, collide = false })
 	return k.parts
