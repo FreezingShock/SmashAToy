@@ -223,7 +223,9 @@ function draw(node, parent, images, dpr) {
 
 // draws a written screen into an element, with pictures loaded by loadImages
 window.paint = (screen, into, loaded, width, height, dpr) => {
-  layout(screen, width, height, [width, height]);
+  // the HUD's root is sized up and scaled down so that it still fills the screen
+  const scale = all(screen, 'UIScale').reduce((a, s) => a * (s.Scale ?? 1), 1);
+  layout(screen, width / scale, height / scale, [width / scale, height / scale]);
   draw(screen, into, loaded, dpr);
 };
 window.loadImages = async (urls) => {

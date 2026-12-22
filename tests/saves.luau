@@ -1,0 +1,225 @@
+-- Save checks: what is kept, and what two servers, outages and shutdowns do to it.
+local serde = require("@lune/serde")
+local roblox = require("@lune/roblox")
+local Mock = require("./mock")
+
+local saves = {}
+
+local STORE = "SmashAToy_Players"
+
+local function key(userId: number): string
+	return `{STORE}/player_{userId}`
+end
+
+function saves.record(userId: number): any
+	local text = Mock.saved[key(userId)]
+	return if text then serde.decode("json", text) else nil
+end
+
+function saves.put(userId: number, record: any)
+	Mock.saved[key(userId)] = serde.encode("json", record)
+end
+
+-- changes the stored data of a player who is not playing
+function saves.edit(userId: number, change: (any) -> ())
+	local record = saves.record(userId)
+	change(record.Data)
+	saves.put(userId, record)
+end
+
+function saves.rules(check, Rules, Economy)
+	local old = Rules.load({ coins = 50, won = { sir_quackers = 2 } }, Economy)
+	check(old.version == Rules.VERSION and old.coins == 50 and old.won.sir_quackers == 2, "an unversioned save upgrades")
+	check(next(old.seen) == nil and next(old.claimed) == nil, "codex fields start empty")
+	check(Rules.load(nil, Economy).coins == 0, "a new player starts fresh")
+	check(Rules.load({ version = Rules.VERSION + 1, coins = 5 }, Economy) == nil, "a newer save is refused")
+	local kept = Rules.load({
+		version = 1,
+		coins = 1e16,
+		pets = { { id = "cat", level = 3 } },
+		upgrades = { hammer = 2, magnet = 4 },
+		won = { from_the_future = 1 },
+		tools = { laser = true },
+		seen = { claw_machine = true },
+		claimed = { ["toys:Common:half"] = true },
+		pad = { id = "from_the_future", mult = 2, removed = 9, skin = "gold" },
+	}, Economy)
+	check(kept.coins == 1e15, "a huge number is capped, not wiped")
+	check(kept.pets[1].id == "cat" and kept.upgrades.magnet == 4, "unknown fields and upgrades are kept")
+	check(kept.won.from_the_future == 1 and kept.tools.laser, "unknown ids are kept")
+	check(kept.seen.claw_machine and kept.claimed["toys:Common:half"], "codex progress is kept")
+	check(Rules.storeStage(kept, { 1 }) == 1, "an unknown upgrade does not break the store")
+
+	Rules.restorePad(kept, function()
+		return false
+	end)
+	check(kept.pad == nil and kept.shelved.from_the_future.skin == "gold", "an unknown toy is set aside")
+	Rules.restorePad(kept, function()
+		return true
+	end)
+	check(kept.pad and kept.pad.id == "from_the_future" and next(kept.shelved) == nil, "and comes back")
+end
+
+function saves.servers(check, world)
+	local player, shared = world.player, world.shared
+	local players = Mock.game:GetService("Players")
+	local Rules = Mock.run(shared:FindFirstChild("Rules"))
+	local Config = Mock.run(shared:FindFirstChild("Config"))
+	local kicks = {}
+	Mock.onKick = function(who, reason)
+		table.insert(kicks, { who = who, reason = reason })
+	end
+	local function plots(): number
+		local n = 0
+		for _, model in Mock.workspace.Factories:GetChildren() do
+			if model:GetAttribute("Owner") then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	-- autosave, without anybody leaving
+	local before = saves.record(42).MetaData.LastUpdate
+	Mock.step(Config.Save.AutoSavePeriod * 1.6, 0.5)
+	check(saves.record(42).MetaData.LastUpdate > before, "the save is written while playing")
+
+	-- another server takes the player over, with and without cross-server messages
+	local modules = world.server
+	local function otherServer(job: string)
+		rawget(Mock.game, "_props").JobId = job
+		local library = Mock.run(modules:FindFirstChild("Vendor"):FindFirstChild("ProfileStore"))
+		rawget(Mock.game, "_props").JobId = "server-A"
+		return Mock.run(modules:FindFirstChild("Save")).new(library)
+	end
+	local function openOn(server, who)
+		local out = {}
+		Mock.task.spawn(function()
+			out.session, out.problem = server.open(who, { onClosing = function() end, onLost = function() out.lost = true end })
+			out.done = true
+		end)
+		for _ = 1, 200 do
+			if out.done then
+				break
+			end
+			Mock.step(1, 0.25)
+		end
+		check(out.done, "a load always finishes")
+		return out
+	end
+
+	for i, messaging in { true, false } do
+		Mock.messaging = messaging
+		check(plots() == 1, "the player is on server A")
+		kicks = {}
+		local second = otherServer(`server-B{i}`)
+		local out = openOn(second, player)
+		check(out.session, `server B takes over (messages: {messaging})`)
+		check(out.session.data.version == Rules.VERSION and out.session.data.tools.nuke, "server B has the progress")
+		if messaging then
+			check(plots() == 0 and #kicks == 1, "server A lets go at once and asks the player to rejoin")
+		end
+		out.session.data.coins += 7
+		local coins = out.session.data.coins
+		out.session.close()
+		-- without messages, server A only finds out at its next write, which must be refused
+		Mock.step(Config.Save.AutoSavePeriod * 1.6, 0.5)
+		check(plots() == 0 and #kicks == 1, `server A lets go (messages: {messaging})`)
+		check(saves.record(42).Data.coins == coins, "server A never writes over server B")
+		check(saves.record(42).MetaData.ActiveSession == nil, "and the lock is released")
+		players.PlayerAdded:Fire(player)
+		Mock.step(2)
+		check(plots() == 1, "the player can come back to server A")
+	end
+	Mock.messaging = true
+
+	-- shutdown writes everyone, with the parts still on the floor
+	players.PlayerRemoving:Fire(player)
+	Mock.step(1)
+
+	-- a failed load changes nothing
+	kicks = {}
+	local stored = Mock.saved[key(42)]
+	Mock.outage = "502: mock outage"
+	players.PlayerAdded:Fire(player)
+	Mock.step(Config.Save.LoadTimeout + 30, 0.5)
+	Mock.outage = nil
+	check(#kicks == 1 and string.find(kicks[1].reason, "could not be loaded", 1, true), "a failed load asks to rejoin")
+	check(plots() == 0, "nobody plays on a save that did not load")
+	check(Mock.saved[key(42)] == stored, "and the stored save is untouched")
+
+	-- a save from a newer version is left alone
+	kicks = {}
+	local record = saves.record(42)
+	record.Data.version = Rules.VERSION + 1
+	record.Data.newThing = { 1, 2, 3 }
+	saves.put(42, record)
+	players.PlayerAdded:Fire(player)
+	Mock.step(2)
+	check(#kicks == 1 and string.find(kicks[1].reason, "newer version", 1, true), "an old server turns the player away")
+	local after = saves.record(42)
+	check(after.Data.version == Rules.VERSION + 1 and #after.Data.newThing == 3, "newer data is not rewritten")
+	check(after.Data.coins == record.Data.coins and after.MetaData.ActiveSession == nil, "and is not left locked")
+
+	-- a lock left by a crashed server is taken over within the load timeout
+	for _, age in { 3600, 0 } do
+		record.Data.version = Rules.VERSION
+		record.MetaData.ActiveSession = { 1, "crashed", "gone" }
+		record.MetaData.LastUpdate = 1800000000 + math.floor(Mock.now) - age
+		saves.put(42, record)
+		local third = otherServer(`server-C{age}`)
+		local started = Mock.now
+		local out = openOn(third, player)
+		check(out.session, `a crashed server's lock clears (last written {age}s ago)`)
+		check(Mock.now - started <= (if age > 0 then 5 else 60), "quickly enough")
+		out.session.close()
+		Mock.step(1)
+		record = saves.record(42)
+	end
+
+	-- shutdown
+	players.PlayerAdded:Fire(player)
+	Mock.step(2)
+	check(plots() == 1, "back on server A")
+	local bagBefore = saves.record(42).Data.bagValue
+	local hammer = world.character:FindFirstChild("Hammer")
+		or player:FindFirstChildOfClass("Backpack"):FindFirstChild("Hammer")
+	world.character:FindFirstChildOfClass("Humanoid"):EquipTool(hammer)
+	local pad
+	for _, model in Mock.workspace.Factories:GetChildren() do
+		if model:GetAttribute("Owner") then
+			for _, d in model:GetDescendants() do
+				if d.Name == "PadTop" then
+					pad = d
+				end
+			end
+		end
+	end
+	world.character.HumanoidRootPart.CFrame = roblox.CFrame.new(pad.Position + roblox.Vector3.new(0, 2, 9))
+	Mock.step(1)
+	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("swing", { tool = "hammer", aim = pad.Position })
+	Mock.step(0.3)
+	kicks = {}
+	Mock.shutdown()
+	Mock.step(3)
+	local closed = saves.record(42)
+	check(closed.MetaData.ActiveSession == nil, "shutdown releases the lock")
+	check(closed.Data.bagValue > bagBefore, "shutdown banks the loose parts before writing")
+	check(#kicks == 0, "shutdown is not mistaken for another server")
+
+	-- Studio without API access plays, keeps nothing and says so
+	Mock.studio, Mock.outage = true, "403: studio access is off"
+	local studio = otherServer("studio")
+	Mock.step(1)
+	Mock.outage = nil
+	local unsaved = Mock.saved[key(42)]
+	local out = openOn(studio, player)
+	check(out.session and not out.session.persists(), "Studio without API access still plays")
+	out.session.data.coins = 999
+	out.session.close()
+	Mock.step(1)
+	check(Mock.saved[key(42)] == unsaved, "and writes nothing")
+	Mock.onKick = nil
+end
+
+return saves
