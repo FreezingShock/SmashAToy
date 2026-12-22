@@ -717,6 +717,11 @@ local function giveTools(session: Session)
 	end
 end
 
+-- above the handlers: a local function declared below `handlers.buy` is not visible inside it
+local function wearBag(session: Session)
+	BagView.wear(session.player.Character, Bags.List[Rules.equippedBag(session.data)])
+end
+
 local handlers: { [string]: (Session, any) -> () } = {}
 
 handlers.play = play
@@ -794,10 +799,6 @@ handlers.unlock = function(session, tier)
 	else
 		toast(session.player, "Not enough coins yet.", "warn")
 	end
-end
-
-local function wearBag(session: Session)
-	BagView.wear(session.player.Character, Bags.List[Rules.equippedBag(session.data)])
 end
 
 handlers.equipBag = function(session, index)
