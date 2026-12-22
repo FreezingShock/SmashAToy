@@ -60,7 +60,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		toy = {
 			top = pick(14, 18, 8),
 			width = math.min(pick(540, 580, 350), w - 320),
-			height = pick(96, 104, 62),
+			height = pick(96, 104, 66),
 			meter = pick(30, 32, 20),
 			tag = pick(40, 42, 26),
 		},
