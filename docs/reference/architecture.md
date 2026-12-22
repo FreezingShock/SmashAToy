@@ -34,6 +34,7 @@
 | `src/shared/ToyStyle.luau`, `src/client/ToyModel.luau` | How a voxel box looks, with its trait; a toy drawn on one client from few parts |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
 | `src/server/SmashPad.luau` | The main smash pad: deck, light masts, debris fence |
+| `src/server/SellStand.luau` | The sell stand in each room's corner: the buyer's counter, vault, marquee and money, with its Sell prompt |
 | `src/server/Stations.luau` | Worker smash stations and their lights; what is broken there belongs to the workers code |
 | `src/server/Shops.luau` | The walk-in tool and bag shops: a stand and prompt for every item in `Tools` and `Bags` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
