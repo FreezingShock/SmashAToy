@@ -46,7 +46,8 @@ The first grab always wins. A later round with almost no hits slips and pays a s
 | `tests/` | `lune run tests/run` (needs [Lune](https://github.com/lune-org/lune), tested with 0.11.2) |
 | `art/source/`, `art/previews/` | Toy generator and renderer scripts, toy renders |
 | `design/economy_sim.py` | Economy simulation (keeps its own copy of the numbers) |
-| `docs/` | Setup and workflow guide, and the source destruction guide |
+| `docs/` | Design and architecture references, project memory, retros, setup guide. Start at [docs/README.md](docs/README.md) |
+| `tools/check_docs.py` | Checks that the docs still match the repo |
 
 Toy files are generated: edit `art/source/toys.py`, then run `python art/source/toys.py src/shared/Toys` (needs NumPy). A new toy's `.json` goes in `src/shared/Toys`. Its rarity decides which shelf it is on.
 
@@ -55,6 +56,10 @@ Toy files are generated: edit `art/source/toys.py`, then run `python art/source/
 `lune run tests/run` checks the rules and every toy, then boots the real server and client scripts
 against a small stand-in for the engine and plays the loop. It does **not** simulate physics, rendering
 or real input, so those still need a play test in Studio.
+
+## How it improves
+
+Every task ends with a retro that updates the docs Claude reads next time. See [docs/improvement.md](docs/improvement.md).
 
 ## Known limits
 

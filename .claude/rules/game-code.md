@@ -1,0 +1,13 @@
+---
+paths:
+  - "src/**"
+  - "tests/**"
+---
+# Game code
+
+- Numbers go in `src/shared/Economy.luau` (money, health, timing windows) or `src/shared/Config.luau` (sizes, caps, feel). No magic numbers in server or client files.
+- `Rules.luau` and `VoxelGrid.luau` stay pure (no services, no Instances) so the tests can call them.
+- Treat every client message as untrusted: check type, range, distance and cooldown on the server.
+- A new engine API also needs a stand-in in `tests/mock.luau`, or the test cannot boot.
+- A new or changed rule needs a check in `tests/run.luau`.
+- If you add, move or remove a module, update `docs/reference/architecture.md`.

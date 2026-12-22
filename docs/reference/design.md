@@ -1,0 +1,33 @@
+# Game design
+
+Numbers live in `src/shared/Economy.luau`. The [design doc](https://claude.ai/artifact/U7kVmhQKVucGBzVuuLY5Wb) is the original pitch with sources; where they differ, this repo wins.
+
+## Loop
+
+Pick a machine (tier), aim the claw, time Drop, Grip and Carry, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
+
+## Claw
+
+- Each beat scores Perfect (2), Good (1) or Miss (0).
+- Grade sets the sale multiplier: Mint (all perfect) 1.25, Clean (67%+) 1.1, Win (34%+) 1.0, Slip 0.15 as a scrap bag and no toy.
+- Fairness: the first grab always wins and the claw never drops a toy at random.
+
+## Smashing and selling
+
+- Toys break where hit. Anything cut off from the ground falls.
+- A hidden Core holds 20% of the toy's value, so finishing pays.
+- The bag counts voxels. Selling happens at the counter in your own plot.
+
+## Progression
+
+Four tiers (Common, Uncommon, Rare, Epic; Legendary toys share tier 4) and four upgrades (Hammer, Claw, Bag, Buyer). The plot gains decorations as you upgrade.
+
+Simulated pacing for an average player (model, not playtests): tier 2 at about 4 minutes, tier 4 at about 29, everything bought at about 43.
+
+## Why it is different
+
+The claw grade follows the toy to the sale, every toy hides a Core, and the store is the progress bar.
+
+## Monetization and policy
+
+The MVP sells nothing for Robux. Buying spins, or coins that feed random features, would bring in Roblox's [paid random item rules](https://create.roblox.com/docs/production/monetization/paid-random-items); simulated gambling is [banned or age-limited](https://create.roblox.com/docs/production/promotion/content-ratings). Checked 2026-12-21; recheck before monetizing.

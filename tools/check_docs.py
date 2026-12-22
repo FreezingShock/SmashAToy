@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Fails when the docs drift: missing paths, oversized instructions, stale economy copy."""
+import ast, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+errors = []
+
+docs = [ROOT / "CLAUDE.md", ROOT / "README.md"]
+docs += sorted((ROOT / "docs").rglob("*.md")) + sorted((ROOT / ".claude").rglob("*.md"))
+docs = [d for d in docs if d.name not in ("destruction-guide.md", "TEMPLATE.md")]
+
+# 1. Paths in backticks and relative links must exist.
+TOPS = ("src/", "docs/", "art/", "design/", "tests/", "tools/", ".claude/", ".github/")
+for doc in docs:
+    text = doc.read_text(encoding="utf-8")
+    for token in re.findall(r"`([^`\n]+)`", text):
+        for word in token.split():
+            if word.startswith(TOPS) and not re.search(r"[*<>]|YYYY", word):
+                if not ((ROOT / word).exists() or (ROOT / (word + ".luau")).exists()):
+                    errors.append(f"{doc.relative_to(ROOT)}: missing path {word}")
+    for link in re.findall(r"\]\((?!https?:|#)([^)#]+)", text):
+        if not (doc.parent / link).exists():
+            errors.append(f"{doc.relative_to(ROOT)}: broken link {link}")
+
+# 2. Always-loaded files stay short.
+for name, limit in (("CLAUDE.md", 80), ("docs/memory/lessons.md", 60)):
+    lines = len((ROOT / name).read_text(encoding="utf-8").splitlines())
+    if lines > limit:
+        errors.append(f"{name}: {lines} lines, limit {limit}. Run /doc-audit.")
+
+# 3. The simulation's copy of the numbers matches the game.
+luau = (ROOT / "src/shared/Economy.luau").read_text(encoding="utf-8")
+sim = (ROOT / "design/economy_sim.py").read_text(encoding="utf-8")
+
+def numbers(key, block=luau):
+    found = re.search(rf"\b{key} = \{{([^}}]*)\}}", block)
+    return [float(x) for x in found.group(1).split(",") if x.strip()]
+
+def upgrade(name):
+    return re.search(rf"\t{name} = \{{(.*?)\n\t\}},", luau, re.S).group(1)
+
+values = {}
+for node in ast.parse(sim).body:
+    if isinstance(node, ast.Assign):
+        values[getattr(node.targets[0], "id", "")] = node.value
+
+def check(label, game, model):
+    if len(game) != len(model) or any(abs(a - b) > 1e-6 for a, b in zip(game, model)):
+        errors.append(f"economy drift, {label}: game {game}, simulation {model}")
+
+toys = [{k.arg: ast.literal_eval(k.value) for k in call.keywords} for call in values["TOYS"].elts]
+tiers = re.findall(r"value = (\d+), health = (\d+).*?unlockCost = (\d+)", luau)
+check("tier value", [float(t[0]) for t in tiers], [t["value"] for t in toys])
+check("tier health", [float(t[1]) for t in tiers], [t["hp"] for t in toys])
+check("unlock cost", [float(t[2]) for t in tiers], ast.literal_eval(values["UNLOCK"]))
+
+for call_key, call in zip(values["UP"].keys, values["UP"].values):
+    name = ast.literal_eval(call_key)
+    spec = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
+    costs = [round(spec["base"] * spec["g"] ** l / 5) * 5 for l in range(spec["max"])]
+    check(f"{name} cost", numbers("cost", upgrade(name)), costs)
+
+levels = range(7)
+check("claw perfect window", numbers("perfectWindow"), [round(0.060 + 0.006 * l, 3) for l in levels])
+check("claw good window", numbers("goodWindow"), [round(0.150 + 0.015 * l, 3) for l in levels])
+check("buyer multiplier", numbers("sellMultiplier"), [round(1 + 0.10 * l, 2) for l in levels])
+check("hammer damage", numbers("damage"), [float(round(10 * 1.45 ** l)) for l in range(11)])
+# The window, multiplier and damage formulas above mirror these lines of the simulation.
+for formula in ("P=lambda l:10*1.45**l", "buyer=lambda l:1+.10*l",
+                "perfect=lambda l:.060+.006*l", "good=lambda l:.150+.015*l"):
+    if formula not in sim:
+        errors.append(f"simulation formula changed, update tools/check_docs.py: {formula}")
+
+print("\n".join(errors) if errors else f"OK: {len(docs)} docs checked, economy copies agree")
+sys.exit(1 if errors else 0)
