@@ -17,6 +17,10 @@ How a weapon swings, meets the toy and shows on every screen. The format of the 
 
 A frenzy plays everything faster by the same factor. Damage and cooldowns do not depend on any of this.
 
+## Aiming
+
+The player only holds the button. `client/AutoAim` reads the toy's voxels back from its parts, tries a spread of spots on the near side with the weapon's own cut (`shared/Aim`), and keeps the one where the most comes off, falling pieces included. The press sends that spot as `aim`; the server checks it as before.
+
 ## Reaching the toy
 
 The server lets a player hit from up to 18 studs, so the body darts to the toy on screen: `Attack` works out where the weapon's `tip` will be at the hit and shifts the body so it lands on the target, up to `Config.Attack.Step` along and `Leap` up. The character itself does not move. Weapons marked `far` only turn. With Reduce Motion on nothing darts, rattles or freezes.
