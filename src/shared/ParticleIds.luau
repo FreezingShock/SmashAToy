@@ -13,7 +13,7 @@ local ParticleIds: { [string]: { id: string, fallback: string } } = {
 	streak = { id = "rbxassetid://104345549995995", fallback = SPARKLE },
 	puff = { id = "rbxassetid://110146572516539", fallback = SMOKE },
 	-- not a particle: sun through leaves, laid on the floor by GodRays, which draws round spots until it has an id
-	dapple = { id = "rbxassetid://77439869023405", fallback = SPARKLE },
+	dapple = { id = "rbxassetid://100787010369268", fallback = SPARKLE },
 	coin = { id = "rbxassetid://101751446546768", fallback = SPARKLE },
 }
 
