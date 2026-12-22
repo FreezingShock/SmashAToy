@@ -6,6 +6,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
+local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -84,6 +85,7 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 		TextSize = if compact then 34 else 58, Text = title, TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
 	Theme.neon(sign, rim)
+	Anim.flicker(sign)
 	return window, header
 end
 
@@ -133,6 +135,9 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 	local tab, selected = "tools", { tools = "hammer", upgrades = "hammer" }
 	local last: any = nil
 	local draw: (any) -> ()
+	-- what was last on screen, so only new things animate
+	local shownTab, shownDetail, shownTags = "", "", {}
+	local arriving: { GuiObject } = {}
 
 	local tabs = {}
 	for i, entry in { { "tools", "TOOLS", "orange" }, { "upgrades", "UPGRADES", "lime" } } do
@@ -163,8 +168,15 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 
 	local function card(order: number, info: any, tag: string, tagColor: Color3, coin: boolean, on: boolean)
 		local face = Theme.Faces[info.hue]
-		local holder = Ui.make("TextButton", { Name = "Card_" .. info.id, BackgroundColor3 = C.card, Text = "",
-			AutoButtonColor = true, LayoutOrder = order, Parent = grid })
+		local button, holder = Anim.tile({ Name = "Card_" .. info.id, LayoutOrder = order, Parent = grid },
+			{ hover = 1.04, press = 0.95 })
+		holder.BackgroundColor3 = C.card
+		table.insert(arriving, holder)
+		local key = tab .. info.id
+		if shownTags[key] and shownTags[key] ~= tag then
+			Anim.punch(holder, 1.1)
+		end
+		shownTags[key] = tag
 		Ui.round(if compact then 12 else 18, holder)
 		Ui.border(holder, if on then 4 else 3, if on then C.text else Color3.fromRGB(74, 67, 120))
 		if on then
@@ -190,13 +202,16 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 		Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
 			FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 21, TextColor3 = tagColor, Text = tag,
 			LayoutOrder = 2, Parent = line })
-		holder.Activated:Connect(function()
+		button.Activated:Connect(function()
 			selected[tab] = info.id
 			draw(last)
 		end)
 	end
 
 	local function describe(info: any, rows: { { string } }, label: string, face: string, act: () -> ())
+		local fresh = shownDetail ~= tab .. info.id
+		shownDetail = tab .. info.id
+		local lines: { GuiObject } = {}
 		clear(detail)
 		local art = if compact then 54 else 112
 		local icon = Icons.new(info.icon, art, detail)
@@ -213,8 +228,10 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 		local rowY = if compact then 70 else art + 96
 		local rowHeight = if compact then 24 else 36
 		for i, row in rows do
-			local line = Ui.box({ Position = UDim2.fromOffset(10, rowY + (i - 1) * (rowHeight + 4)),
+			local line = Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0, rowY + (i - 1) * (rowHeight + 4) + rowHeight / 2),
 				Size = UDim2.new(1, -20, 0, rowHeight), Parent = detail }, 9)
+			table.insert(lines, line)
 			Ui.text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), FontFace = Theme.Fonts.body,
 				TextSize = if compact then 12 else 16, TextColor3 = C.muted, Text = row[1],
 				TextXAlignment = Enum.TextXAlignment.Left, Parent = line })
@@ -223,9 +240,20 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 				Parent = line })
 		end
 		local height = if compact then 42 else 70
-		Ui.button({ parent = detail, face = face, text = label, size = UDim2.new(1, -24, 0, height),
+		local button: Ui.Button
+		button = Ui.button({ parent = detail, face = face, text = label, size = UDim2.new(1, -24, 0, height),
 			anchor = Vector2.new(0, 1), position = UDim2.new(0, 12, 1, -10),
-			textSize = if compact then 20 else 32 }, act)
+			textSize = if compact then 20 else 32 }, function()
+			if face == "grey" then
+				Anim.shake(button.body)
+			end
+			act()
+		end)
+		if fresh then
+			table.insert(lines, button.body)
+			Anim.stagger(lines, { from = 0.8 })
+			Anim.punch(icon, 0.7)
+		end
 	end
 
 	draw = function(state: any)
@@ -233,12 +261,13 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 			return
 		end
 		last = state
-		coins.Text = Ui.number(state.coins)
+		Ui.setCoins(coins, state.coins)
 		for name, entry in tabs do
 			entry.button.setFace(if name == tab then entry.face else "grey")
 		end
 		local scroll = grid.CanvasPosition
 		clear(grid)
+		table.clear(arriving)
 		if tab == "tools" then
 			for i, tool in Tools.List do
 				local info = { id = tool.id, name = tool.name, about = tool.about, icon = tool.id, hue = TOOL_HUES[tool.id] or "grey" }
@@ -298,6 +327,10 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 			end
 		end
 		grid.CanvasPosition = scroll
+		if shownTab ~= tab then
+			shownTab = tab
+			Anim.stagger(arriving)
+		end
 	end
 
 	return { name = "shop", root = window, draw = draw }
@@ -318,11 +351,13 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 		Size = UDim2.new(1, -pad * 2 + 16, 1, -top - pad + 16), Parent = window })
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 
+	local arrived = false
 	local function draw(state: any)
 		if not state then
 			return
 		end
-		coins.Text = Ui.number(state.coins)
+		local arriving: { GuiObject } = {}
+		Ui.setCoins(coins, state.coins)
 		bonus.Text = `Toy bonus +{math.round(state.toyBonus * 1000) / 10}% on every sale`
 		local scroll = list.CanvasPosition
 		clear(list)
@@ -330,7 +365,11 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 			local info = Rarity.Info[tier.rarity]
 			local color = if info then rgb(info.trim) else C.edge
 			local unlocked = i <= state.tier
-			local row = Ui.box({ Size = UDim2.new(1, -4, 0, if compact then 108 else 156), LayoutOrder = i, Parent = list }, 16)
+			-- the holder keeps its place in the list while the row inside pops
+			local holder = Ui.clear({ Size = UDim2.new(1, -4, 0, if compact then 108 else 156), LayoutOrder = i, Parent = list })
+			local row = Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1), Parent = holder }, 16)
+			table.insert(arriving, row)
 			Ui.border(row, 3, color)
 			local plateHolder = Ui.clear({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 28), Parent = row })
 			Ui.plate(plateHolder, if compact then 13 else 16)(tier.rarity, color)
@@ -366,7 +405,8 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				label = `UNLOCK {Ui.number(tier.unlockCost)}`
 				face = if state.coins >= tier.unlockCost then "yellow" else "grey"
 			end
-			Ui.button({ parent = row, face = face, text = label, glow = false,
+			local button: Ui.Button
+			button = Ui.button({ parent = row, face = face, text = label, glow = false,
 				size = UDim2.fromOffset(side - 20, if compact then 44 else 62), anchor = Vector2.new(1, 0.5),
 				position = UDim2.new(1, -14, 0.5, 0), textSize = if compact then 17 else 26 }, function()
 				if unlocked then
@@ -374,9 +414,16 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				elseif nextUp then
 					actions.send("unlock", i)
 				end
+				if face == "grey" then
+					Anim.shake(button.body)
+				end
 			end)
 		end
 		list.CanvasPosition = scroll
+		if not arrived then
+			arrived = true
+			Anim.stagger(arriving, { from = 0.85 })
+		end
 	end
 
 	return { name = "machine", root = window, draw = draw }

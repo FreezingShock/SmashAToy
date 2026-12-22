@@ -10,6 +10,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 local Catalog = require(Shared:WaitForChild("Models"):WaitForChild("Catalog"))
 
+local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -213,6 +214,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local selected: { [string]: string } = {}
 	local last: any = nil
 	local draw: (any) -> ()
+	-- what was last on screen, so only new things animate
+	local shownSet, shownPick = "", ""
 
 	local tabs = {}
 	for i, entry in TABS do
@@ -261,9 +264,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			order += 1
 			local on = group == current
 			local color = rarityColor(group.rarity)
-			local chip = Ui.make("TextButton", { Name = "Set_" .. group.id, Text = "", LayoutOrder = order,
-				Size = UDim2.new(1 / 7, if compact then -6 else -9, 1, 0), BackgroundColor3 = if on then color else C.card,
-				Parent = chips })
+			local button, chip = Anim.tile({ Name = "Set_" .. group.id, LayoutOrder = order,
+				Size = UDim2.new(1 / 7, if compact then -6 else -9, 1, 0), Parent = chips }, { hover = 1.06, press = 0.93 })
+			chip.BackgroundColor3 = if on then color else C.card
+			chip.BackgroundTransparency = 0
 			Ui.round(if compact then 8 else 12, chip)
 			Ui.border(chip, 3, color)
 			local light = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 0.45
@@ -275,10 +279,11 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 					local dot = Ui.box({ Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -3, 0, 3),
 						Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.red, ZIndex = 3, Parent = chip }, 12)
 					Ui.border(dot, 2)
+					Anim.breathe(dot, 1.3)
 					break
 				end
 			end
-			chip.Activated:Connect(function()
+			button.Activated:Connect(function()
 				setId = group.id
 				draw(last)
 			end)
@@ -311,6 +316,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 				textSize = if compact then 15 else 23 }, function()
 				if face == "yellow" then
 					actions.send("claim", milestone.id)
+				elseif label ~= "CLAIMED" then
+					Anim.shake(rewards)
 				end
 			end)
 			button.root.Name = "Reward_" .. milestone.id
@@ -368,7 +375,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			return
 		end
 		last = state
-		coins.Text = Ui.number(state.coins)
+		Ui.setCoins(coins, state.coins)
 
 		-- the first time: a toy set with a reward waiting, else the highest shelf the player has open
 		if not setId and tab == "toys" then
@@ -420,12 +427,16 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 
 		local scroll = grid.CanvasPosition
 		Panels.clear(grid)
+		local arriving: { GuiObject } = {}
 		for i, entry in group.entries do
 			local found = Codex.has(state, group.category, entry.id)
 			local on = entry.id == pick.id
 			local color = if entry.rarity then rarityColor(entry.rarity) else C.green
-			local card = Ui.make("TextButton", { Name = "Entry_" .. entry.id, Text = "", LayoutOrder = i,
-				BackgroundColor3 = if found then C.card else C.well, Parent = grid })
+			local button, card = Anim.tile({ Name = "Entry_" .. entry.id, LayoutOrder = i, Parent = grid },
+				{ hover = 1.05, press = 0.94 })
+			card.BackgroundColor3 = if found then C.card else C.well
+			card.BackgroundTransparency = 0
+			table.insert(arriving, card)
 			Ui.round(if compact then 10 else 16, card)
 			Ui.border(card, if on then 4 else 3, if on then C.text elseif found then color else C.edge)
 			if on then
@@ -437,13 +448,24 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			Ui.text({ Position = UDim2.new(0, 4, 0, size + 4), Size = UDim2.new(1, -8, 1, -size - 8),
 				TextSize = if compact then 10 else 15, TextColor3 = if found then C.text else C.muted,
 				Text = entry.name, Parent = card })
-			card.Activated:Connect(function()
+			button.Activated:Connect(function()
 				selected[group.id] = entry.id
 				draw(last)
 			end)
 		end
 		grid.CanvasPosition = scroll
 		drawDetail(state, group, pick)
+		if shownSet ~= group.id then
+			shownSet = group.id
+			Anim.stagger(arriving)
+		end
+		if shownPick ~= group.id .. pick.id then
+			shownPick = group.id .. pick.id
+			local picture = detail:FindFirstChild("Art_" .. pick.id) or detail:FindFirstChildOfClass("ViewportFrame")
+			if picture then
+				Anim.slide(picture :: GuiObject, Vector2.new(0, 14))
+			end
+		end
 
 		local next = Codex.next(state, sets, state.tier)
 		nextLine.Text = if next then goal(next) else "Every reward collected. Your book is complete!"

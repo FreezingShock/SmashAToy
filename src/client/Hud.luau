@@ -3,7 +3,6 @@
 -- a 1280x720 one for computers and an 844x390 one for phones.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -11,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
+local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
 local Icons = require(script.Parent.Icons)
 local Menu = require(script.Parent.Menu)
@@ -47,7 +47,10 @@ local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
 local slots: Frame
-local slotButtons: { [string]: { border: UIStroke, cool: TextLabel } } = {}
+local slotButtons: { [string]: { body: Frame, border: UIStroke, cool: TextLabel } } = {}
+local arriveHud: () -> () = function() end
+local drawnTool = ""
+local qteHiding = false
 local slotOwned = ""
 local toolLabel: TextLabel
 local hint: TextLabel
@@ -63,7 +66,11 @@ local onPress: (() -> ())? = nil
 -- windows ---------------------------------------------------------------------
 
 local function showHud()
-	hud.Visible = not menuOpen and openPanel == nil
+	local show = not menuOpen and openPanel == nil
+	if show and not hud.Visible then
+		arriveHud()
+	end
+	hud.Visible = show
 end
 
 function Hud.isPanelOpen(): boolean
@@ -73,7 +80,7 @@ end
 local function closeMenu()
 	menuOpen = false
 	if menuRoot then
-		menuRoot:Destroy()
+		Anim.close(menuRoot)
 		menuRoot, menuCoins = nil, nil
 	end
 	showHud()
@@ -81,7 +88,7 @@ end
 
 function Hud.closePanel()
 	if openPanel then
-		openPanel.root:Destroy()
+		Anim.close(openPanel.root)
 		openPanel = nil
 	end
 	showHud()
@@ -158,7 +165,7 @@ function Hud.openMenu()
 		end
 	end)
 	if state and menuCoins then
-		menuCoins.Text = Ui.number(state.coins)
+		Ui.setCoins(menuCoins, state.coins)
 	end
 	showHud()
 end
@@ -190,8 +197,10 @@ local function drawSlots()
 		table.clear(slotButtons)
 		local size = if compact then 42 else 74
 		for i, tool in mine do
-			local slot = Ui.make("TextButton", { Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
-				BackgroundColor3 = C.window, Text = "", LayoutOrder = i, Parent = slots })
+			local button, slot = Anim.tile({ Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
+				LayoutOrder = i, Parent = slots }, { hover = 1.1, press = 0.9, lift = 4 })
+			slot.BackgroundColor3 = C.window
+			slot.BackgroundTransparency = 0
 			Ui.round(if compact then 10 else 14, slot)
 			local border = Ui.border(slot, 3, C.edge)
 			local icon = Icons.new(tool.id, math.floor(size * 0.75), slot)
@@ -205,8 +214,8 @@ local function drawSlots()
 			local cool = Ui.text({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, BackgroundTransparency = 0.35,
 				FontFace = Theme.Fonts.button, TextSize = math.floor(size * 0.35), Visible = false, ZIndex = 3, Parent = slot })
 			Ui.round(if compact then 10 else 14, cool)
-			slotButtons[tool.id] = { border = border, cool = cool }
-			slot.Activated:Connect(function()
+			slotButtons[tool.id] = { body = slot, border = border, cool = cool }
+			button.Activated:Connect(function()
 				held = tool.id
 				equip(tool.id)
 			end)
@@ -219,8 +228,17 @@ local function drawTool()
 		local on = equipped ~= nil and equipped.id == id
 		slot.border.Color = if on then C.gold else C.edge
 		local left = (coolUntil[id] or 0) - os.clock()
+		-- a bump when a tool is picked, and when it has recharged
+		if (on and drawnTool ~= id) or (slot.cool.Visible and left <= 0) then
+			Anim.punch(slot.body, 1.2)
+		end
 		slot.cool.Visible = left > 0
 		slot.cool.Text = if left > 0 then tostring(math.ceil(left)) else ""
+	end
+	local now = if equipped then equipped.id else ""
+	if now ~= drawnTool then
+		drawnTool = now
+		Anim.punch(toolLabel)
 	end
 	toolLabel.Visible = equipped ~= nil and not qte.Visible
 	if equipped then
@@ -289,16 +307,25 @@ end
 
 local shown = ""
 
+local toyLeft = 0
+
 local function paint(s: any)
-	coins.Text = Ui.number(s.coins)
+	Ui.setCoins(coins, s.coins)
 	if menuCoins then
-		menuCoins.Text = Ui.number(s.coins)
+		Ui.setCoins(menuCoins, s.coins)
 	end
 	local full = s.bagVoxels >= s.capacity
 	bagText.Text = `{math.floor(s.bagVoxels + 1e-6)} / {s.capacity}  •  worth {Ui.number(math.floor(s.bagValue))}`
 	setBag(s.bagVoxels / s.capacity, if full then "red" else "cyan")
+	local hadToy = toyCard.Visible
 	toyCard.Visible = s.toy ~= nil
 	if s.toy then
+		if not hadToy then
+			Anim.open(toyCard, { rise = -30 })
+		elseif s.toy.left < toyLeft then
+			Anim.punch(toyCard, 1.05)
+		end
+		toyLeft = s.toy.left
 		local info = Rarity.Info[s.toy.rarity]
 		local color = if info then Color3.fromRGB(info.trim[1], info.trim[2], info.trim[3]) else C.edge
 		toyName.Text = s.toy.name
@@ -312,7 +339,11 @@ local function paint(s: any)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
 	drawSlots()
 	drawTool()
-	hint.Text = (objective(s))
+	local next = (objective(s))
+	if next ~= hint.Text and next ~= "" then
+		Anim.slide(hint, Vector2.new(0, 16))
+	end
+	hint.Text = next
 	hint.Visible = hint.Text ~= ""
 end
 
@@ -337,28 +368,31 @@ end
 
 function Hud.toast(message: string, tone: string?)
 	local rim = if tone == "warn" then C.gold elseif tone == "good" then C.green else C.blue
-	local card = Ui.box({ Size = UDim2.fromOffset(if compact then 320 else 460, if compact then 36 else 52),
-		BackgroundColor3 = C.window, Parent = toasts }, if compact then 12 else 18)
+	local holder = Ui.clear({ Size = UDim2.fromOffset(if compact then 320 else 460, if compact then 36 else 52),
+		Parent = toasts })
+	local card = Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = holder }, if compact then 12 else 18)
 	Ui.border(card, 3, rim)
 	Theme.glow(card, rim, 14, 0.5)
 	Ui.text({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = message,
 		TextSize = if compact then 14 else 20, Parent = card })
+	Anim.open(card, { from = 0.6, rise = -24, seconds = Anim.Time.popup })
 	task.delay(3, function()
-		card:Destroy()
+		Anim.close(card, function()
+			holder:Destroy()
+		end)
 	end)
 end
 
 function Hud.banner(message: string, color: Color3, seconds: number?)
 	banner.Text = message
 	banner.TextColor3 = color
-	banner.Visible = true
-	banner.Position = UDim2.fromScale(0.5, 0.36)
-	TweenService:Create(banner, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.3) }):Play()
+	Anim.show(banner, { from = 0.5, rise = 40, seconds = Anim.Time.popup })
 	bannerToken += 1
 	local token = bannerToken
 	task.delay(seconds or 1.6, function()
 		if bannerToken == token then
-			banner.Visible = false
+			Anim.hide(banner)
 		end
 	end)
 end
@@ -366,7 +400,11 @@ end
 -- QTE --------------------------------------------------------------------------
 
 local function showBar()
-	qte.Visible = true
+	-- only on the way in: between beats the window stays put
+	if qteHiding or not qte.Visible then
+		qteHiding = false
+		Anim.show(qte)
+	end
 	qteJudge.Text = ""
 	drawTool()
 end
@@ -410,12 +448,17 @@ function Hud.judge(result: string)
 	beat = nil
 	qteJudge.Text = string.upper(result) .. "!"
 	qteJudge.TextColor3 = if result == "Perfect" then C.gold elseif result == "Good" then C.green else C.red
+	Anim.punch(qteJudge, if result == "Perfect" then 1.7 else 1.35)
+	if result == "Miss" then
+		Anim.shake(qteJudge)
+	end
 end
 
 function Hud.hideQte()
 	beat = nil
 	onPress = nil
-	qte.Visible = false
+	qteHiding = qte.Visible
+	Anim.hide(qte)
 end
 
 function Hud.update()
@@ -447,7 +490,8 @@ local function buildQte(parent: Instance)
 	qteNeedle = Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 6, 1, 14), BackgroundColor3 = C.text,
 		ZIndex = 2, Parent = qteBar })
 	Ui.border(qteNeedle, 2)
-	qteJudge = Ui.text({ Position = UDim2.fromOffset(12, if compact then 72 else 94), Size = UDim2.new(1, -24, 0, 30),
+	qteJudge = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, if compact then 87 else 109), Size = UDim2.new(1, -24, 0, 30),
 		FontFace = Theme.Fonts.hit, TextSize = if compact then 28 else 38, Text = "", Parent = qte })
 	Theme.outline(qteJudge)
 	qteButton = Ui.button({ parent = qte, face = "red", text = "STOP!",
@@ -503,6 +547,14 @@ local function build()
 		send("goRoom")
 	end)
 
+	local sideBodies: { GuiObject } = {}
+	for _, child in nav:GetChildren() do
+		local body = child:FindFirstChild("Body")
+		if body then
+			table.insert(sideBodies, body :: GuiObject)
+		end
+	end
+
 	local menuSize = if compact then 44 else 60
 	local menuButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(menuSize, menuSize),
 		anchor = Vector2.new(1, 0), position = UDim2.new(1, if compact then -24 else -36, 0, if compact then 16 else 72) },
@@ -557,6 +609,14 @@ local function build()
 		Size = UDim2.fromOffset(if compact then 440 else 640, 30), FontFace = Theme.Fonts.body,
 		TextSize = if compact then 14 else 20, Text = "", Parent = hud })
 	Theme.outline(hint, nil, 0.16)
+
+	-- what the HUD does each time it comes back into view
+	arriveHud = function()
+		Anim.slide(wallet, Vector2.new(-260, 0))
+		Anim.stagger(sideBodies, { from = 0.4 })
+		Anim.stagger({ menuButton.body }, { from = 0.4 })
+		Anim.slide(bottom, Vector2.new(0, 110))
+	end
 
 	buildQte(page)
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
