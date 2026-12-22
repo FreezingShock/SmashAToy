@@ -2,7 +2,7 @@
   "note": "Arcade hall greybox layout. hallItems and beltLoop use world x/z; the belt loop runs toward +X on its z0 side. Studs, Y up, origin in the spawn atrium, concourse along X. Item x/z are room-local (door on +Z). yaw is degrees about Y; an item's front faces +Z at yaw 0. w is width, d is depth, h is height.",
   "hall": { "minX": -212, "maxX": 212, "concourseHalfWidth": 52 },
   "wall": { "height": 24, "thickness": 1 },
-  "door": { "width": 16, "height": 14 },
+  "door": { "width": 16, "height": 12 },
   "roomSize": 96,
   "roomLevels": [
     { "w": 96, "d": 96 },
@@ -37,7 +37,7 @@
     {"id": "bench3", "label": "Seating", "kind": "bench", "x": -158, "z": 0, "w": 10, "d": 4, "h": 2, "yaw": 270},
     {"id": "statue", "label": "Rare toy statue", "kind": "statue", "x": 194, "z": 0, "w": 8, "d": 8, "h": 11, "yaw": 0}
   ],
-  "beltLoop": { "x0": -184, "x1": 184, "z0": -30, "z1": 30, "width": 8, "speed": 10 },
+  "beltLoop": { "x0": -184, "x1": 184, "z0": -30, "z1": 30, "width": 8, "speed": 18 },
   "smashBay": { "x": 0, "z": 0, "size": 36, "padSize": 28, "padTop": 1.2, "fenceW": 32, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
   "queueBelt": { "x": -28, "back": -24, "hatch": 6, "front": 16, "width": 6, "top": 1.4, "first": -15, "spacing": 5.6, "shown": 6 },
   "stations": [

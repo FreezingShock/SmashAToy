@@ -61,7 +61,7 @@ local function upgrade()
 	return { label = "Upgrade my gear", icon = "up", face = "lime", action = "openUpgrades" }
 end
 local function goRoom()
-	return { label = "Go to my room", icon = "room", face = "lime", action = "goRoom" }
+	return { label = "Go to my Arcade", icon = "room", face = "lime", action = "goRoom" }
 end
 local function openBook()
 	return { label = "Open my book", icon = "book", face = "lime", action = "openBook" }
@@ -130,7 +130,7 @@ Dialogue.Trees = {
 			choices = { upgrade(), back() },
 		},
 		how = {
-			text = "Break something! There's a *claw machine* and a smash pad in your room.",
+			text = "Break something! There's a *claw machine* and a smash pad in your Arcade.",
 			choices = { goRoom(), back() },
 		},
 		build = {
