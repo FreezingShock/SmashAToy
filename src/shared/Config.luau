@@ -80,6 +80,19 @@ Config.Claw = {
 	CarrySpeed = 6.5, -- studs per second
 	Retry = 7, -- least time left after an empty grab
 	LastCall = 0.25, -- a drop this close to the end of the clock takes the nearest toy
+	-- the arrow cards between the drop and the grab, in seconds
+	Drift = {
+		Spin = 0.8, -- all cards spin this long, then stop one by one
+		LockGap = 0.13,
+		Wait = 0.15,
+		Gap = 0.65, -- from one hit to the next arrow's
+		Blank = 0.28, -- the same for an X
+		Fly = 0.45, -- an arrow's flight from its card to the claw
+		Early = 0.3, -- a press further ahead of the hit than this does not count
+		Settle = 0.35, -- after the last hit, before the claw goes down
+		Follow = 11, -- how fast the claw swings to where a push sends it
+		Lost = 4, -- with no answer for this long, the player aims again
+	},
 	Latency = 0.6, -- how late a press message may arrive
 	PlayRange = 16, -- studs from the machine a game can start
 	IdleRange = 90, -- studs within which your own machine shows its toys

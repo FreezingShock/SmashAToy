@@ -1,5 +1,6 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
 -- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N] [kind=rings|dots|path]
+--   [arrows=up,gold_left,none,right] [ride=brace|half|skip|none]
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
 local fs = require("@lune/fs")
 local net = require("@lune/serde")
@@ -161,6 +162,12 @@ for _, model in Mock.workspace.Factories:GetChildren() do
 	plot = if model:GetAttribute("Owner") == 9 then model else plot
 end
 local claw = ClawPlayer.new(player, plot)
+if args.arrows then
+	claw.cards = {}
+	for word in string.gmatch(args.arrows, "[%w_]+") do
+		table.insert(claw.cards, { way = string.gsub(word, "gold_", ""), gold = string.find(word, "gold_") ~= nil })
+	end
+end
 
 -- the asked toy and roll stand on the asked spot; a few others roll for real
 local pit = claw.pit.toys
@@ -319,8 +326,8 @@ claw:steer(pit[1].x + 0.6, pit[1].z + 1)
 claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
 Mock.step(0.5)
 mark("drop")
-claw:press()
-Mock.step(0.25)
+claw:drop(args.ride or "brace")
+Mock.step(0.05)
 mark("squeeze")
 claw:squeeze(args.miss == nil)
 mark("carry")

@@ -219,8 +219,7 @@ Mock.step(2)
 check(not claw.last.result and claw:playing(), "and the same play goes on")
 local spot = claw.pit.toys[6]
 claw:steer(spot.x, spot.z)
-claw:press()
-Mock.step(0.2)
+claw:drop()
 check(claw.last.grab and claw.last.grab.index == 6, "the second try takes a toy")
 rejoin()
 check(Mock.saved.player_9.coins == 100, "leaving mid-game gives the fee back")
@@ -243,7 +242,7 @@ claw:start()
 check(coins() == 3 and claw.last.aim.fee == 0, "a broke player plays for free")
 spot = claw.pit.toys[4]
 claw:steer(spot.x, spot.z)
-Mock.step(Economy.Qte.aimTime + 1)
+Mock.step(Economy.Qte.aimTime + 4)
 check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops the claw")
 -- nobody presses anything: the whole show plays, waits, then closes by itself
 local lighting = Mock.game:GetService("Lighting") :: any
@@ -277,8 +276,7 @@ spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
 check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in 24,000", 1, true),
 	"the screen names it with its odds before the claw drops")
-claw:press()
-Mock.step(0.2)
+claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")
 claw:squeeze(true)
 check(claw.last.result.grade == "Mint", "pressing on every target is Mint")
@@ -314,6 +312,116 @@ do
 	end
 end
 
+-- the arrows that push the claw ------------------------------------------------
+do
+	local Drift, Claw, Odds = load("Drift"), load("Claw"), load("Odds")
+	local K, rules = Config.Claw, Economy.Drift
+	local total = 0
+	for _, line in Odds.arrows() do
+		total += math.round(line.percent * 1000)
+	end
+	check(total == 100000, "the card chances add up to 100%")
+	local function card(way: string, gold: boolean?)
+		return { way = way, gold = gold == true }
+	end
+	local function land(cards, results, tier, level, x, z)
+		return Drift.land(K, Economy, cards, results, #cards, tier or 1, level or 0, x or 0, z or 0)
+	end
+	local x, z = land({ card("right"), card("up"), card("none"), card("right") }, {})
+	check(math.abs(x - 2 * rules.push) < 1e-9 and math.abs(z + rules.push) < 1e-9, "arrows push their own way and an X does nothing")
+	check(Drift.push(Economy, card("up", true), 1, 0) > Drift.push(Economy, card("up"), 1, 0), "gold pushes further")
+	check(Drift.push(Economy, card("up"), 7, 0) > Drift.push(Economy, card("up"), 1, 0), "rarer machines push further")
+	check(Drift.push(Economy, card("up"), 1, 6) < Drift.push(Economy, card("up"), 1, 0), "claw upgrades steady the claw")
+	local perfect, good = Drift.push(Economy, card("up"), 1, 0, "Perfect"), Drift.push(Economy, card("up"), 1, 0, "Good")
+	check(perfect > 0 and perfect < good and good < rules.push, "bracing takes away part of a push")
+	x, z = land({ card("left", true), card("left", true), card("left", true), card("left", true) }, {}, 7)
+	check(x == -K.Range.x and z == 0, "the rails stop the claw")
+	check(Drift.judge(Economy, 0.01, 0) == "Perfect" and Drift.judge(Economy, -0.15, 0) == "Good" and Drift.judge(Economy, 0.25, 0) == nil
+		and Drift.judge(Economy, 0.25, 6) == "Good", "how a brace is judged")
+	check(Drift.value(Economy, { card("up", true), card("none"), card("up", true) }) == 1 + 2 * rules.goldValue, "gold arrows add up")
+
+	-- the real roll, which the player in these tests replaces
+	local fresh = Mock.run(shared:FindFirstChild("Drift"))
+	local seen = { blank = 0, gold = 0 }
+	for _ = 1, 5000 do
+		local cards = fresh.roll(Economy, math.random)
+		check(#cards == rules.cards, "always the same number of cards")
+		for _, c in cards do
+			seen[c.way] = (seen[c.way] or 0) + 1
+			seen.gold += if c.gold then 1 else 0
+		end
+	end
+	for _, way in Drift.Ways do
+		check(math.abs(seen[way] / 20000 - (1 - rules.blank) / 4) < 0.015, way .. " comes up as often as the others")
+	end
+	check(math.abs(seen.none / 20000 - rules.blank) < 0.015 and math.abs(seen.gold / 20000 - rules.gold) < 0.01, "X and gold come up as often as shown")
+
+	-- shuffling keeps the toys and the spots
+	local pit = table.clone(claw.pit.toys)
+	local before = {}
+	for i, prize in pit do
+		prize = table.clone(prize)
+		pit[i], before[i] = prize, prize.x
+	end
+	pit[3].id = "marked"
+	Claw.shuffle(pit, math.random)
+	local marked = 0
+	for i, prize in pit do
+		check(prize.x == before[i], "spots stay where they are")
+		marked += if prize.id == "marked" then 1 else 0
+	end
+	check(marked == 1, "no toy is lost in a shuffle")
+
+	roll = {}
+	-- whole games: thrown off, braced, skipped, and a client that makes things up
+	local function round(cards, how: string?, spot_: number?)
+		rejoin(function(save)
+			save.coins, save.pad, save.stash = 1e6, nil, {}
+		end)
+		claw.cards = cards
+		claw:start(1)
+		local at = claw.pit.toys[spot_ or 8]
+		claw:steer(at.x, at.z)
+		claw:drop(how)
+		return claw.last.grab
+	end
+	local two = { card("right"), card("none"), card("right"), card("none") }
+	check(round(two).index == 9, "two pushes right end on the next toy")
+	claw:squeeze(true)
+	check(claw.last.result.gold == 1, "and it is won")
+	check(round(two, "brace").index == 8, "bracing both keeps the toy")
+	local grab = round(two, "skip")
+	check(grab.index == 9 and grab.begins < claw.last.drift.hits[4] + 0.5, "skipping is quicker and changes nothing")
+	-- off the right-hand toy the claw is over a gap or a neighbour, but it always takes one
+	check(round({ card("down"), card("down", true), card("left"), card("left") }, nil, 6).index, "a push over the hole still ends on a toy")
+	local gold = { card("up", true), card("none"), card("none"), card("none") }
+	round(gold, "brace")
+	claw:squeeze(true)
+	local result = claw.last.result
+	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold arrow raises the worth")
+	check(math.abs(result.value - 40 * result.mult) <= 1.5, "and the reveal shows it")
+	rejoin()
+	check(math.abs(Mock.saved.player_9.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
+
+	rejoin(function(save)
+		save.coins, save.pad, save.stash = 1e6, nil, {}
+	end)
+	claw.cards = two
+	claw:start(1)
+	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
+	claw:press()
+	Mock.step(0.2)
+	toServer:FireServer("settle", "nonsense")
+	toServer:FireServer("settle", { time = Mock.now + 5, braces = {} })
+	check(not claw.last.grab, "bad settles are ignored")
+	local hits = claw.last.drift.hits
+	toServer:FireServer("settle", { time = Mock.now, braces = { hits[1], 0, hits[3], "x" } })
+	Mock.step(0.1)
+	check(claw.last.grab.index == 9, "braces from the future do not count")
+	claw:squeeze(false)
+	claw.cards = nil
+end
+
 -- each timing game, played well, slowly, not at all, and by a liar
 do
 	local Grip = load("Grip")
@@ -327,8 +435,7 @@ do
 		end)
 		claw:start(1)
 		claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
-		claw:press()
-		Mock.step(0.2)
+		claw:drop()
 		check(claw.last.grab.kind == kind, kind .. " was picked")
 		if before then
 			before(claw.last.grab)
@@ -361,7 +468,7 @@ do
 	rejoin()
 	claw:start(1)
 	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
-	claw:press()
+	claw:drop()
 	while Mock.now < claw.last.aim.deadline and not (claw.last.grab and Mock.now > claw.last.grab.begins + 0.1) do
 		Mock.step(1 / 60)
 	end
@@ -382,8 +489,7 @@ do
 	rejoin()
 	claw:start(1)
 	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
-	claw:press()
-	Mock.step(0.2)
+	claw:drop()
 	local grab = claw.last.grab
 	while Mock.now < grab.begins + 0.1 do
 		Mock.step(1 / 60)

@@ -1,6 +1,7 @@
 --!strict
 -- The chances behind the toys in a claw machine, as percentages that add up to exactly 100.
 -- Roblox requires them on show before a play that can be paid for with bought coins.
+local Economy = require(script.Parent.Economy)
 local Traits = require(script.Parent.Traits)
 
 local Odds = {}
@@ -58,6 +59,17 @@ end
 
 function Odds.sizes(): { Line }
 	return extras(Traits.Sizes, "Normal size")
+end
+
+-- each of the four arrow cards that push the claw before it goes down. A gold one raises the toy's worth.
+-- The arrows change where the claw lands, not the chances of the toys, traits and sizes above.
+function Odds.arrows(): { Line }
+	local rules = Economy.Drift
+	return settle({
+		{ name = "X, no push", percent = rules.blank * 100, value = 1 },
+		{ name = "Arrow", percent = (1 - rules.blank - rules.gold) * 100, value = 1 },
+		{ name = "Gold arrow", percent = rules.gold * 100, value = 1 + rules.goldValue, color = { 255, 217, 46 } },
+	})
 end
 
 -- 10%, 14.286%, 0.033%

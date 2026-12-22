@@ -2,6 +2,7 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Four random arrows (or an X) push the claw before it drops; they can be reduced and skipped, and some raise the value but push harder | Nate's request, so winning is not just picking a toy | Nate; bracing by a timed press, gold arrows and all numbers are Claude's, open to change |
 | 2026-12-22 | Three claw timing games: rings, circles in order, drag along a path; one at random per grab | Nate's request | Nate; never repeating one twice in a row and the timings are Claude's |
 | 2026-12-22 | Every toy, trait and size chance shows in PRIZES before paying | Nate wants the Robux coin packs to wait for it; Roblox requires it | Nate |
 | 2026-12-22 | One claw machine per room that changes to the picked rarity | Asked on a decision card | Nate |

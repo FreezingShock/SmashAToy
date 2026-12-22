@@ -15,6 +15,7 @@ Claw, smashing, tools, economy and saving.
 
 ## Lessons
 
+- Keep claw overlays down the left side: the claw hangs across the top middle, and a card row there hid it.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
 - Judge a drag by where the finger went, sent as timed points the server replays, not by "done" from the client. Give fingers slack (`Config.Claw.DotSlack`) or the same game is harder on a phone.
 - Moving things round a prize must stay behind it or below its base: blocks that rose in front hid the toy on film.
@@ -46,7 +47,8 @@ Claw, smashing, tools, economy and saving.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library). Saves are versioned (`Rules.VERSION`); check with the player saves thread before changing them.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
-- Client press time is trusted within 0.6 s, so a cheat script can hit every beat. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
+- Client press time is trusted within 0.6 s, so a cheat script can hit every beat and brace every arrow.
+- The arrow drift has only been played on the mock engine. How hard it pushes and the brace window need a play test. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
 - Only the two built-in Roblox sounds.
 - Worker prices are not in `design/economy_sim.py`; not playtested.
 - The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.

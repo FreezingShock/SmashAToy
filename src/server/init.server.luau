@@ -676,6 +676,12 @@ handlers.drop = function(session, payload)
 	end
 end
 
+handlers.settle = function(session, payload)
+	if type(payload) == "table" and pressTime(payload.time) then
+		ClawGame.settle(session, payload)
+	end
+end
+
 handlers.press = function(session, payload)
 	if type(payload) == "table" and pressTime(payload.time) then
 		ClawGame.press(session, payload)
@@ -882,7 +888,7 @@ toServer.OnServerEvent:Connect(function(player, kind, payload)
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
 	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and kind ~= "swing" and now - session.lastAction < 0.08 then
+	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and now - session.lastAction < 0.08 then
 		return
 	end
 	session.lastAction = now

@@ -13,7 +13,7 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 
 | Where | Names |
 |---|---|
-| Claw | grab, carry*, drop, land, beat_perfect, beat_good, beat_miss, charge*, rung, rush*, reveal, confetti, shine* |
+| Claw | push, push_gold, brace, grab, carry*, drop, land, beat_perfect, beat_good, beat_miss, charge*, rung, rush*, reveal, confetti, shine* |
 | Rest of the game | chips, explosion, poof, coins, collect, unlock, levelup, zap, frenzy* |
 | Screen | tap, perfect, good, miss, trail, fuse, coins, confetti |
 
