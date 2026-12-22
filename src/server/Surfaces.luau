@@ -76,10 +76,20 @@ local function pilaster(parent: Instance, face: CFrame, x: number, accent: Color
 end
 
 -- Dresses a run of wall `width` studs long. `face` sits on the floor in the middle of the run, on
+-- A layer `depth` deep on a run `width` long. Where the run meets another wall at a corner, say so
+-- for that end (`left` is local -X): the layer stops at the face of the other wall's same layer,
+-- so the two make one clean corner and never share a block of space.
+local function strip(parent: Instance, face: CFrame, name: string, width: number, tall: number, depth: number, y: number,
+	color: Color3, material: Enum.Material, left: boolean?, right: boolean?): Part
+	local cut, other = if left then depth else 0, if right then depth else 0
+	return lay(parent, face, name, Vector3.new(width - cut - other, tall, depth), Vector3.new((cut - other) / 2, y, depth / 2), color, material)
+end
+
 -- the wall's surface, with +Z pointing out into the room. `posts` are pilaster positions along it.
-function Surfaces.wall(parent: Instance, face: CFrame, width: number, accent: Color3, posts: { number })
+-- `left` and `right` are true for an end that runs into a wall which carries on past the corner.
+function Surfaces.wall(parent: Instance, face: CFrame, width: number, accent: Color3, posts: { number }, left: boolean?, right: boolean?)
 	local function band(name: string, height: number, depth: number, y: number, color: Color3, material: Enum.Material)
-		return lay(parent, face, name, Vector3.new(width, height, depth), Vector3.new(0, y, depth / 2), color, material)
+		return strip(parent, face, name, width, height, depth, y, color, material, left, right)
 	end
 	band("Brickwork", 9.4, 0.12, 7.9, BRICK, Enum.Material.Brick)
 	band("Skirting", 3.2, 0.25, 1.6, METAL, Enum.Material.DiamondPlate)
@@ -162,7 +172,7 @@ function Surfaces.roomFloor(parent: Instance, frame: CFrame, width: number, dept
 	for _, s in { -1, 1 } do
 		lay(parent, frame, "Border", Vector3.new(rim, 0.05, depth), Vector3.new(s * (width - rim) / 2, 0.005, 0), CARPET, Enum.Material.Carpet)
 		lay(parent, frame, "Border", Vector3.new(width - 2 * rim, 0.05, rim), Vector3.new(0, 0.005, s * (depth - rim) / 2), CARPET, Enum.Material.Carpet)
-		lay(parent, frame, "FloorNeon", Vector3.new(0.35, 0.04, depth - 2 * rim), Vector3.new(s * (width / 2 - rim), 0.045, 0), accent, Enum.Material.Neon)
+		lay(parent, frame, "FloorNeon", Vector3.new(0.35, 0.04, depth - 2 * rim - 0.35), Vector3.new(s * (width / 2 - rim), 0.045, 0), accent, Enum.Material.Neon)
 		lay(parent, frame, "FloorNeon", Vector3.new(width - 2 * rim + 0.35, 0.04, 0.35), Vector3.new(0, 0.045, s * (depth / 2 - rim)), accent, Enum.Material.Neon)
 		for _, t in { -1, 0, 1 } do
 			inlay(parent, frame, s * (width - rim) / 2, t * (depth - rim) / 2, 5, accent:Lerp(BLACK, 0.3))
@@ -179,9 +189,10 @@ end
 
 -- The same layers for a wall `height` high, such as a walk-in shop's. `color` tints the brick.
 -- A wall under 8 high gets only brick, skirting and one rail.
-function Surfaces.lining(parent: Instance, face: CFrame, width: number, height: number, color: Color3, accent: Color3, posts: { number })
+function Surfaces.lining(parent: Instance, face: CFrame, width: number, height: number, color: Color3, accent: Color3, posts: { number },
+	left: boolean?, right: boolean?)
 	local function band(name: string, tall: number, depth: number, y: number, paint: Color3, material: Enum.Material)
-		lay(parent, face, name, Vector3.new(width, tall, depth), Vector3.new(0, y, depth / 2), paint, material)
+		strip(parent, face, name, width, tall, depth, y, paint, material, left, right)
 	end
 	local low = height < 8
 	local rail = if low then height - 0.5 else height * 0.62
@@ -232,8 +243,8 @@ function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: n
 		return posts
 	end
 	Surfaces.wall(parent, origin * face(0, back, 0), width, accent, every(width))
-	Surfaces.wall(parent, origin * face(-width / 2, middle, 90), depth, accent, every(depth))
-	Surfaces.wall(parent, origin * face(width / 2, middle, -90), depth, accent, every(depth))
+	Surfaces.wall(parent, origin * face(-width / 2, middle, 90), depth, accent, every(depth), true, true)
+	Surfaces.wall(parent, origin * face(width / 2, middle, -90), depth, accent, every(depth), true, true)
 	-- either side of the door
 	local run = width / 2 - Layout.door.width / 2 - 1
 	for _, s in { -1, 1 } do
@@ -259,33 +270,38 @@ end
 
 -- The hall's walls. The middle 22 studs either side of each door belong to the Arcade's entrance.
 function Surfaces.hall(parent: Instance, maxX: number, roomEdge: number, half: number)
+	-- the long walls' face, the same as the Arcade fronts' (Entrance), all the way to both ends
+	local long = half - THICK
+	local tube = 20.9 -- the outer side of an entrance's edge tube, which the rails run into
 	for _, s in { -1, 1 } do
 		local yaw = if s > 0 then 180 else 0
-		local z = s * (half - THICK)
-		for _, room in Layout.rooms do
+		for n, room in Layout.rooms do
 			if (room.z < 0) == (s < 0) then
 				for _, side in { -1, 1 } do
-					local x = room.x + side * 43.5
+					-- to halfway to the next door, so the rails run on unbroken; the end rooms
+					-- meet the wall past them
+					local to = if math.abs(room.x + side * 66) > roomEdge then roomEdge - math.abs(room.x) else 66
+					local x = room.x + side * (tube + to) / 2
 					-- pilasters stand 23, 44 and 64 studs from the door, whichever way the face turns
 					local turn = if s > 0 then -1 else 1
 					local posts = {}
 					for _, from in { 23, 44, 64 } do
 						table.insert(posts, turn * (room.x + side * from - x))
 					end
-					Surfaces.wall(parent, face(x, z, yaw), 43, ArcadeColors.of(table.find(Layout.rooms, room) :: number), posts)
+					Surfaces.wall(parent, face(x, s * long, yaw), to - tube, ArcadeColors.of(n), posts)
 				end
 			end
 		end
 		-- past the end rooms
 		for _, sx in { -1, 1 } do
 			local len = maxX - roomEdge
-			Surfaces.wall(parent, face(sx * (roomEdge + len / 2), s * half, yaw), len, VIOLET, {})
+			Surfaces.wall(parent, face(sx * (roomEdge + len / 2), s * long, yaw), len, VIOLET, {})
 		end
 	end
 	-- the two ends, broken around the entry doors (west) and the leaderboard (east)
 	for _, sx in { -1, 1 } do
 		local inner = if sx < 0 then 19 else 22
-		local run = half - inner
+		local run = long - inner
 		for _, sz in { -1, 1 } do
 			local z = sz * (inner + run / 2)
 			local turn = sx -- local +X runs toward +Z on the east wall and -Z on the west
@@ -293,8 +309,9 @@ function Surfaces.hall(parent: Instance, maxX: number, roomEdge: number, half: n
 			for _, at in { 27, 45 } do
 				table.insert(posts, turn * (sz * at - z))
 			end
-			Surfaces.wall(parent, face(sx * maxX, z, -sx * 90), run, if sx < 0 then CYAN else PINK, posts)
-			column(parent, face(sx * maxX, sz * half, 0), -sx, -sz, if sx < 0 then CYAN else PINK, sz)
+			local corner = if sx * sz > 0 then "right" else "left"
+			Surfaces.wall(parent, face(sx * maxX, z, -sx * 90), run, if sx < 0 then CYAN else PINK, posts, corner == "left", corner == "right")
+			column(parent, face(sx * maxX, sz * long, 0), -sx, -sz, if sx < 0 then CYAN else PINK, sz)
 		end
 	end
 end

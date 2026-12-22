@@ -49,6 +49,7 @@ type Pile = {
 	box: { add: { any }, grow: { any }, at: Vector3, blast: number }?, -- waiting to be sent
 	looked: number,
 	grouped: number,
+	joining: boolean, -- there may be more piles to make
 	waiting: { () -> () }, -- pieces of a big break not yet given a place to land
 	placed: number, -- since the last frame
 	pumping: boolean,
@@ -66,7 +67,7 @@ end
 local function pileOf(player: Player): Pile
 	local pile = piles[player]
 	if not pile then
-		pile = { list = {}, viewers = { [player] = true }, looked = 0, grouped = 0, waiting = {}, placed = 0, pumping = false } :: Pile
+		pile = { list = {}, viewers = { [player] = true }, looked = 0, grouped = 0, joining = false, waiting = {}, placed = 0, pumping = false } :: Pile
 		piles[player] = pile
 	end
 	return pile
@@ -315,6 +316,7 @@ local function group(player: Player, pile: Pile, now: number)
 		end
 	end
 	if #old < 2 then
+		pile.joining = false
 		return
 	end
 	-- the biggest draw the others in, so a pile already there takes the newcomers
@@ -327,6 +329,9 @@ local function group(player: Player, pile: Pile, now: number)
 	local gone: { [Piece]: boolean } = {}
 	local merged = {}
 	for _, seed in old do
+		if #merged >= D.PilesAtOnce then
+			break
+		end
 		if gone[seed] then
 			continue
 		end
@@ -356,6 +361,7 @@ local function group(player: Player, pile: Pile, now: number)
 		seed.position = Vector3.new(seed.position.X, bottom + edge / 2, seed.position.Z)
 		table.insert(merged, { seed.id, seed.voxels, seed.value, seed.count, seed.position, seed.size, from })
 	end
+	pile.joining = #merged >= D.PilesAtOnce
 	if #merged == 0 then
 		return
 	end
@@ -388,7 +394,7 @@ function Loose.step(player: Player, position: Vector3?, take: Take, reach: numbe
 		pile.looked = now
 		look(player, pile)
 	end
-	if now - pile.grouped > 1 then
+	if now - pile.grouped > (if pile.joining then D.PilePace else 1) then
 		pile.grouped = now
 		group(player, pile, now)
 	end

@@ -19,10 +19,10 @@ return function(add: (string, string, { any }) -> ())
 		local rows, trim = picture[2] :: { string }, picture[4] :: { number }
 		s.box("Canvas", 0, 4, 0.12, 7.4, 7.4, 0.24, picture[3] :: { number }, Kit.SOFT)
 		for _, side in { -1, 1 } do
-			s.box("Frame", side * 3.85, 4, 0.22, 0.45, 8.1, 0.44, Kit.DARK, Kit.SOFT)
-			s.box("Frame", 0, 4 + side * 3.85, 0.22, 7.3, 0.45, 0.44, Kit.DARK, Kit.SOFT)
-			s.box("FrameGlow", side * 3.52, 4, 0.28, 0.12, 6.9, 0.1, trim, Kit.NEON)
-			s.box("FrameGlow", 0, 4 + side * 3.52, 0.28, 6.9, 0.12, 0.1, trim, Kit.NEON)
+			s.box("Frame", side * 3.85, 4, 0.22, 0.45, 8.15, 0.44, Kit.DARK, Kit.SOFT)
+			s.box("Frame", 0, 4 + side * 3.85, 0.22, 7.25, 0.45, 0.44, Kit.DARK, Kit.SOFT)
+			s.box("FrameGlow", side * 3.52, 4, 0.28, 0.12, 6.92, 0.1, trim, Kit.NEON)
+			s.box("FrameGlow", 0, 4 + side * 3.52, 0.28, 7.16, 0.12, 0.1, trim, Kit.NEON)
 		end
 		local pixel = 0.56
 		Kit.pixels(s, rows, Art.colors, pixel, 0, 4 - #rows * pixel / 2, 0.3, 0.12)
@@ -41,8 +41,8 @@ return function(add: (string, string, { any }) -> ())
 		local color, trim = sign[3] :: { number }, sign[4] :: { number }
 		s.box("Board", 0, 2.4, 0.15, 13, 4, 0.3, Kit.INK, { collide = false, text = sign[2], textColor = color })
 		for _, side in { -1, 1 } do
-			s.box("Tube", 0, 2.4 + side * 2.25, 0.3, 12.4, 0.22, 0.22, trim, Kit.NEON)
-			s.box("Tube", side * 6.75, 2.4, 0.3, 0.22, 3.6, 0.22, trim, Kit.NEON)
+			s.box("Tube", 0, 2.4 + side * 2.25, 0.3, 13.72, 0.22, 0.22, trim, Kit.NEON)
+			s.box("Tube", side * 6.75, 2.4, 0.3, 0.22, 4.28, 0.22, trim, Kit.NEON)
 			s.ball("Bulb", side * 6.75, 4.65, 0.3, 0.45, Kit.WHITE, Kit.NEON)
 			s.ball("Bulb", side * 6.75, 0.15, 0.3, 0.45, Kit.WHITE, Kit.NEON)
 		end

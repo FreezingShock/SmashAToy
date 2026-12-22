@@ -85,8 +85,8 @@ local function build(model: Model, frame: CFrame, accent: Color3)
 	decor("HatchHole", Vector3.new(width - 0.2, 0.06, hatch - 0.8), 0, 0.09, at, BLACK)
 	-- a glowing lip round the mouth, so the middle reads as a dark drop
 	for _, s in { -1, 1 } do
-		decor("HatchLip", Vector3.new(0.18, 0.1, hatch - 0.8), s * (width / 2 - 0.2), 0.14, at, accent, Neon)
-		decor("HatchLip", Vector3.new(width - 0.2, 0.1, 0.18), 0, 0.14, at + s * (half - 0.45), accent, Neon)
+		decor("HatchLip", Vector3.new(0.18, 0.1, hatch - 0.72), s * (width / 2 - 0.2), 0.14, at, accent, Neon)
+		decor("HatchLip", Vector3.new(width - 0.58, 0.1, 0.18), 0, 0.14, at + s * (half - 0.45), accent, Neon)
 	end
 	local stripes = 6
 	for i = 0, stripes - 1 do
