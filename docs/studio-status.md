@@ -56,6 +56,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Buying, selling and rejoining | economy | 2026-12-22 | Smash, collect, sell at Penny, buy a bag, rejoin: the save kept coins, bag and level; no red errors from the game's server scripts |
 | Goal lit in the trail's colors | hud | 2026-12-22 | Works on the Arcade doorway and Penny's counter, and is gone in her conversation |
 | Fight camera (first version) | smashing | 2026-12-22 | Returns to exactly your own view. Fails: it goes inside a Colossal toy (screen solid blue after firing the anvil) and passes through the player's head entering a shot. Being reworked |
+| Podium models stay in detailed cubes | effects | 2026-12-22 | UPGRADES, ITEMS and the gear stands keep one model before, during and after a change; no visible jump past 45 studs and back. Desktop 76 fps in UPGRADES, 87 in ITEMS, 73 at the stands; phone emulator 90 and 91. Levels were set on the server: buying at a stand's own prompt is not tested |
 
 ## Still to check
 
@@ -67,7 +68,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Coin, bag and damage pictures beside numbers, shop price tags, claw sign | ui | UPGRADES, BOOK, guide card, hotbar tag, CLAW window, shop stands and the claw sign; phone too |
 | Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
 | Gear upgrades standing in the Arcade | map | Claw beside the machine, bag by the door, buyer deal by the bank, workbench with three on the left wall. Each turns to you; E buys one level, F all you can pay for; voxels spell "LV 5" or the tier; prompts come back after. Then buy gear in UPGRADES and close it: the stand changes too. Card clear of the gear, desktop and phone; frame rate during a tier change |
-| Podium models stay in detailed cubes | effects | UPGRADES (a weapon, a gear, a worker's face), ITEMS (a toy and a bag) and the gear stands: the model is the same just before, during and after a change, also when the window first opens. Tap quickly through toys. Frame rate with six stands in view and in both windows, phone too; about 45 studs from a stand no visible jump |
 | Upgrade animation, rebuilt and shared | effects | The claw machine at its sign, and a level and a tier in UPGRADES: small voxels, big blocks in the model's colors, the word readable, big blocks stack, burst into the new look. Frame rate at a Divine step, phone too |
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
