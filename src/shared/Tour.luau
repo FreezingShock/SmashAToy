@@ -1,0 +1,85 @@
+-- The camera tour behind the title screen: slow moves past the arcade's best corners.
+-- Every spot is worked out from MapLayout.json and the player's own room, so it follows the map
+-- when the layout changes. The client flies it (client/Panorama.luau); the server uses the same
+-- list to load the map around the next spot.
+local Layout = require(script.Parent.MapLayout)
+local Rooms = require(script.Parent.Rooms)
+
+local Tour = {}
+
+Tour.Seconds = 9 -- on each spot
+Tour.Fade = 0.5
+
+-- turned a little left, so what is on show stands right of the title buttons
+local ASIDE = CFrame.Angles(0, math.rad(17), 0)
+
+export type Spot = {
+	name: string, -- the caption on the title screen
+	from: CFrame,
+	to: CFrame,
+	focus: Vector3, -- what the map is loaded around
+}
+
+local function find(list: { any }, id: string): any
+	for _, entry in list do
+		if entry.id == id then
+			return entry
+		end
+	end
+	return nil
+end
+
+-- moves around a thing, from `a` to `b` degrees off its front
+local function around(name: string, frame: CFrame, distance: number, a: number, b: number, eye: number, look: number): Spot
+	local target = (frame * CFrame.new(0, look, 0)).Position
+	local function view(angle: number): CFrame
+		local turn = math.rad(angle)
+		return CFrame.lookAt((frame * CFrame.new(math.sin(turn) * distance, eye, math.cos(turn) * distance)).Position, target) * ASIDE
+	end
+	return { name = name, from = view(a), to = view(b), focus = target }
+end
+
+-- slides from one point to another while looking the same way
+local function slide(name: string, frame: CFrame, from: Vector3, to: Vector3, look: Vector3): Spot
+	local function view(at: Vector3): CFrame
+		return CFrame.lookAt((frame * CFrame.new(at)).Position, (frame * CFrame.new(at + look)).Position)
+	end
+	return { name = name, from = view(from), to = view(to), focus = (frame * CFrame.new((from + to) / 2 + look)).Position }
+end
+
+-- `room` is the player's room number, `level` how far it has been expanded
+function Tour.spots(room: number, level: number): { Spot }
+	local lot = Layout.rooms[room] or Layout.rooms[1]
+	local origin = CFrame.new(lot.x, 0, lot.z) * CFrame.Angles(0, math.rad(lot.yaw), 0)
+	local halfWidth, _back, front = Rooms.bounds(level)
+	local function fixture(id: string): CFrame
+		local spec = find(Layout.items, id)
+		local x, z = Rooms.position(spec, level)
+		return origin * CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(spec.yaw), 0)
+	end
+	local spots: { Spot } = {}
+
+	-- down the aisle between the hall machines and the belt
+	local belt = Layout.belts[#Layout.belts]
+	local aisle = belt.z - belt.width / 2 - 2
+	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-64, 12, aisle), Vector3.new(-30, 10, aisle),
+		Vector3.new(40, -2, -5)))
+	table.insert(spots, around("CLAW MACHINE", fixture("claw"), 24, -34, 22, 9, 8))
+	local vending = find(Layout.hallItems, "hall-featured")
+	if vending then
+		table.insert(spots, slide("VENDING ROW", CFrame.new(vending.x, 0, vending.z), Vector3.new(-16, 9, 24), Vector3.new(4, 9, 24),
+			Vector3.new(-3, -0.5, -20)))
+	end
+	local shop = find(Layout.hallItems, "shop-tools")
+	if shop then
+		table.insert(spots, around("TOOL SHOP", CFrame.new(shop.x, 0, shop.z) * CFrame.Angles(0, math.rad(shop.yaw), 0), 25, -30, 16, 9, 6.5))
+	end
+	local bay = Layout.smashBay
+	table.insert(spots, around("SMASH PAD", origin * CFrame.new(bay.x, bay.padTop, bay.z), 26, 38, -14, 13, 5))
+	-- the whole room from a front corner, under the roof
+	local corner = Vector3.new(halfWidth - 7, 19, front - 8)
+	table.insert(spots, slide("YOUR ROOM", origin, corner, corner - Vector3.new(16, 2, 3), Vector3.new(-halfWidth, -13, -front)))
+	return spots
+end
+
+return Tour
