@@ -1,23 +1,15 @@
 {
   "families": {
-    "default": ["Fredoka One", "fredoka-one", [400]],
-    "rbxassetid://12187374098": ["Monoton", "monoton", [400]],
-    "rbxassetid://12187370000": ["Bungee Inline", "bungee-inline", [400]],
-    "rbxasset://fonts/families/FredokaOne.json": ["Fredoka One", "fredoka-one", [400]],
-    "rbxasset://fonts/families/Bangers.json": ["Bangers", "bangers", [400]],
-    "rbxasset://fonts/families/Nunito.json": ["Nunito", "nunito", [800]],
-    "rbxassetid://12187371840": ["Silkscreen", "silkscreen", [400, 700], 0.8],
-    "rbxassetid://12187365977": ["Rubik", "rubik", [500, 700, 900], 0.9],
-    "rbxassetid://113086061264643": ["Londrina Solid", "londrina-solid", [400, 900], 1.12],
-    "rbxassetid://12187366657": ["Lora", "lora", [600, 700]],
-    "rbxassetid://115884882777577": ["Goldman", "goldman", [400, 700], 0.84],
-    "rbxassetid://12187373592": ["Kanit", "kanit", [800], 0.9],
-    "rbxassetid://12187376174": ["Teko", "teko", [700], 1.15]
+    "default": ["Fredoka One", "fredoka-one", [400], 0.826],
+    "rbxassetid://12187374098": ["Monoton", "monoton", [400], 0.642],
+    "rbxassetid://12187370000": ["Bungee Inline", "bungee-inline", [400], 0.758],
+    "rbxasset://fonts/families/FredokaOne.json": ["Fredoka One", "fredoka-one", [400], 0.826],
+    "rbxasset://fonts/families/Bangers.json": ["Bangers", "bangers", [400], 0.94],
+    "rbxasset://fonts/families/Nunito.json": ["Nunito", "nunito", [800], 0.733],
+    "rbxassetid://12187371840": ["Silkscreen", "silkscreen", [400, 700], 0.781],
+    "rbxassetid://113086061264643": ["Londrina Solid", "londrina-solid", [400, 900], 0.845],
+    "rbxassetid://12187366657": ["Lora", "lora", [600, 700], 0.781],
+    "rbxassetid://12187376174": ["Teko", "teko", [700], 0.698]
   },
-  "sets": {
-    "score": { "value": ["rbxassetid://12187376174", "Bold"] },
-    "round": { "value": ["rbxasset://fonts/families/FredokaOne.json", "Regular"] },
-    "wide": { "value": ["rbxassetid://115884882777577", "Bold"] },
-    "bold": { "value": ["rbxassetid://12187373592", "ExtraBold"] }
-  }
+  "sets": {}
 }

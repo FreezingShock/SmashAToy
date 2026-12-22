@@ -307,7 +307,7 @@ local function wideButton(props: { name: string, position: UDim2, size: Vector2,
 	local alone = using == "touch" and not props.icon
 	x = if alone then 4 else x
 	label.TextXAlignment = if alone then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-	label.Position = UDim2.fromOffset(x, math.floor(props.textSize / 10))
+	label.Position = UDim2.fromOffset(x, 0)
 	label.Size = UDim2.new(1, -x - 4, 0, face)
 	if props.hint then
 		local hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -math.floor(height * 0.26), 0, label.Position.Y.Offset),

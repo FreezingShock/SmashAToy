@@ -140,7 +140,10 @@ Hud.sale(500, 7000)
 Hud.setState(state(7000))
 Hud.open("settings")
 check(CoinFly.flying() == 0 and amount() == Ui.number(7000), "a window ends the shower")
+local touch = Mock.game:GetService("GuiService")
+check(touch.TouchControlsEnabled == false, "a window hides the thumbstick and jump button")
 Hud.closePanel()
+check(touch.TouchControlsEnabled == true, "closing it brings them back")
 
 -- a conversation keeps the counter up while they land, over its black bars
 Hud.setTalking(true)

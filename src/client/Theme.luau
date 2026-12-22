@@ -49,6 +49,10 @@ Theme.Faces = {
 
 Theme.Fonts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fonts")) -- which font is for what
 
+-- Roblox fits a font's whole line into TextSize, and Teko's line is tall: its digits come out a
+-- quarter smaller than the other fonts' and a little high. `size` and `drop` make up for that.
+Theme.Value = { size = 1.5, drop = 0.11 }
+
 Theme.Shadows = true
 
 -- a soft or hard text shadow (Roblox UIShadow in Text mode)
@@ -84,7 +88,7 @@ function Theme.outline(label: GuiObject, color: Color3?, thickness: number?)
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	stroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
-	stroke.Thickness = thickness or 0.11
+	stroke.Thickness = (thickness or 0.11) / (if (label :: any).FontFace == Theme.Fonts.value then Theme.Value.size else 1)
 	stroke.Color = color or Theme.Colors.ink
 	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.Parent = label
