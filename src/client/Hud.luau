@@ -9,43 +9,34 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
-local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
-local Workers = require(Shared:WaitForChild("Workers"))
 
 local Anim = require(script.Parent.Anim)
-local Art = require(script.Parent.Art)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
-local ClawMenu = require(script.Parent.ClawMenu)
-local ClawPath = require(script.Parent.ClawPath)
-local CoinFly = require(script.Parent.CoinFly)
+local Dock = require(script.Parent.Dock)
 local Hotbar = require(script.Parent.Hotbar)
-local Fx = require(script.Parent.Fx)
 local Gains = require(script.Parent.Gains)
-local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
 local Popups = require(script.Parent.Popups)
+local Purse = require(script.Parent.Purse)
 local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
-local Shop = require(script.Parent.Shop)
 local Sprint = require(script.Parent.Sprint)
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
-local Upgrades = require(script.Parent.Upgrades)
-local C = Theme.Colors
+local Windows = require(script.Parent.Windows)
 
 local Hud = {}
 
@@ -76,12 +67,8 @@ local gui: ScreenGui
 local root: Frame
 local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
-local coins: TextLabel
-local purse: Frame, wallet: Frame -- the top right corner, which also shows while coins fly to it
+local purse: Frame -- the top right corner, which also shows while coins fly to it
 local gearRoot: GuiObject
-local known = 0 -- the coins the server last told us about
-local pending = 0 -- of those, the coins still in the air, not on the counter yet
-local lastTick = 0
 local menuRoot: Frame?
 local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
@@ -109,14 +96,11 @@ local function showHud()
 		quest.close()
 	end
 	-- a window, the title screen or the claw machine takes the counter away, so coins stop there
-	if (menuOpen or openPanel ~= nil or busy) and CoinFly.flying() > 0 then
-		CoinFly.cancel()
-		pending = 0
-		Anim.set(coins, known, Ui.number)
+	if menuOpen or openPanel ~= nil or busy then
+		Purse.settle()
 	end
 	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
-	local flying = CoinFly.flying() > 0
-	purse.Visible = show or flying
+	purse.Visible = show or Purse.flying()
 	gearRoot.Visible = show
 	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
 	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy)
@@ -207,18 +191,15 @@ local function actions(): Panels.Actions
 		menu = function()
 			Hud.openMenu()
 		end,
-		open = function(name: string)
-			Hud.open(name)
-		end,
+		open = Hud.open,
 		warn = function(message: string, info: { [string]: any }?)
 			Hud.toast(message, "warn", info)
 		end,
 	}
 end
 
--- "shop" (Robux), "upgrades" (coins), "machine", "clawpath" (the sign), "items", "bags" (a page of items), "book" or "settings".
--- `focus` opens UPGRADES on a section and one item in it: the walk-in shop's stands use it
-function Hud.open(name: string, focus: { tab: string, item: string? }?)
+-- opens a window of Windows.luau by name; "bags" is a page of "items"
+function Hud.open(name: string, focus: Windows.Focus?)
 	if name == "bags" then
 		Inventory.show("bags")
 		name = "items"
@@ -226,14 +207,7 @@ function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	Preload.first(name)
 	closeMenu()
 	Hud.closePanel()
-	local panel = if name == "shop"
-		then Shop.panel(windows, compact, actions())
-		elseif name == "upgrades" then Upgrades.panel(windows, compact, actions(), focus and focus.tab, focus and focus.item)
-		elseif name == "items" then Inventory.new(windows, compact, actions())
-		elseif name == "book" then Book.panel(windows, compact, actions())
-		elseif name == "settings" then Panels.settings(windows, compact, actions())
-		elseif name == "clawpath" then ClawPath.panel(windows, compact, actions())
-		else ClawMenu.panel(windows, compact, actions())
+	local panel = Windows.build(name, windows, compact, actions(), focus)
 	openPanel = panel
 	showHud()
 	panel.draw(state)
@@ -297,44 +271,11 @@ local function goalTarget(s: any): Vector3?
 	return goal and goal.target and s[goal.target]
 end
 
--- what a window shows; it is only redrawn when this changes
-local function shownBy(s: any): string
-	local parts = { s.coins, s.tier, s.toyBonus, s.bag, Shop.shownBy(s) }
-	for _, found in { s.seen, s.claimed } do
-		local count = 0
-		for _ in found do
-			count += 1
-		end
-		table.insert(parts, count)
-	end
-	for _, key in Economy.GearOrder do
-		table.insert(parts, if s.upgrades[key] then s.upgrades[key].level else 0)
-	end
-	for _, tool in Tools.List do
-		table.insert(parts, if s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
-	end
-	for _, worker in Workers.List do
-		table.insert(parts, s.workers[worker.id] or 0)
-		table.insert(parts, if s.resting[worker.id] then 1 else 0)
-	end
-	for _, tier in s.tiers do
-		for _, toy in tier.toys do
-			table.insert(parts, toy.won)
-		end
-	end
-	return table.concat(parts, ",")
-end
-
 local shown = ""
 local shownItems = ""
 
 local function paint(s: any)
-	known = s.coins
-	if CoinFly.flying() > 0 then
-		Anim.set(coins, math.max(0, known - pending), Ui.number)
-	else
-		Ui.setCoins(coins, known)
-	end
+	Purse.draw(s.coins)
 	toyHud.draw(s.toy, #s.stash, HitsLeft.count(s, Tools.get(held)))
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
@@ -354,7 +295,7 @@ function Hud.setState(s: any): Vector3?
 	if s.playing then
 		closeMenu()
 	end
-	local now = shownBy(s)
+	local now = Windows.shownBy(s)
 	-- the inventory also follows toys and parts; the others are left alone while you smash
 	local items = Inventory.shownBy(s)
 	local itemsChanged = items ~= shownItems
@@ -396,49 +337,16 @@ end
 
 -- selling -----------------------------------------------------------------------
 
--- coins reaching the counter: it ticks up, bumps and clinks, higher as the shower goes on
-local function onCoins(worth: number, last: boolean)
-	pending = if last then 0 else math.max(0, pending - worth)
-	Anim.set(coins, math.max(0, known - pending), Ui.number)
-	local now = os.clock()
-	if last then
-		Anim.punch(wallet, 1.16)
-		local pile = coins.Parent and coins.Parent:FindFirstChildOfClass("ImageLabel")
-		if pile then
-			Anim.wiggle(pile)
-		end
-		Fx.play("coin_total")
-		showHud()
-	elseif now - lastTick >= 0.06 then
-		lastTick = now
-		Anim.punch(wallet, 1.07)
-		Fx.play("coin_tick", 1 + 0.47 * (1 - pending / math.max(1, known)))
-	end
-end
-
--- A sale of `earned` coins, leaving `total`: coins burst from the middle of the screen
--- and the counter ticks up as they land. With Reduce Motion or particles off the
--- counter just rolls up when the new total arrives.
+-- A sale of `earned` coins, leaving `total`. With Reduce Motion or particles off, or the counter
+-- covered, the counter just rolls up when the new total arrives.
 function Hud.sale(earned: number, total: number?)
 	local amount = Settings.get("particles")
 	if not state or busy or menuOpen or openPanel or Anim.reduced() or amount <= 0 then
 		return
 	end
-	local camera = Workspace.CurrentCamera.ViewportSize
-	local page = layer :: Frame
-	local real = if page.AbsoluteSize.X > 0 then page.AbsoluteSize else camera
-	local width, height = real.X / scaler.Scale, real.Y / scaler.Scale
-	local corner = layout.corner
-	-- the counter's coin pile, worked out from the layout so a sliding counter does not matter
-	local to = Vector2.new(width - corner.right - corner.width + corner.height * 0.7, corner.top + corner.height / 2)
-	local thrown = CoinFly.throw(earned, Vector2.new(width / 2, height / 2), to, compact, height * 0.42, amount)
-	if thrown <= 0 then
-		return
+	if Purse.throw(earned, total, amount, scaler.Scale) then
+		showHud()
 	end
-	known = total or known + earned
-	pending += thrown
-	Anim.set(coins, math.max(0, known - pending), Ui.number)
-	showHud()
 end
 
 -- claw machine -------------------------------------------------------------------
@@ -482,8 +390,7 @@ end
 -- build ------------------------------------------------------------------------
 
 local function build()
-	CoinFly.cancel()
-	pending = 0
+	Purse.reset()
 	if layer then
 		layer:Destroy()
 	end
@@ -500,13 +407,7 @@ local function build()
 	-- top right: the coins, the settings gear beside them and running boosts under them
 	local corner = layout.corner
 	-- not inside `hud`: it sits above the flying coins and can show without the rest
-	purse = Ui.clear({ Name = "Corner", ZIndex = 28, AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -corner.right, 0, corner.top),
-		Size = UDim2.fromOffset(corner.width + corner.gap + corner.gear, corner.height), Parent = page })
-	CoinFly.make(page, 27, onCoins)
-	wallet, coins = HudParts.wallet(purse, layout)
-	wallet.AnchorPoint = Vector2.new(1, 0)
-	wallet.Position = UDim2.fromScale(1, 0)
+	purse = Purse.make(page, layout, compact, showHud)
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0), ZIndex = 3,
 		Position = UDim2.new(1, -corner.right, 0, layout.boost.top), Size = UDim2.fromOffset(300, layout.boost.size), Parent = hud })
@@ -530,43 +431,14 @@ local function build()
 	gear.ZIndex = 3
 
 	-- left: the menu tray, a button for each window and the way home
-	local dock = layout.dock
-	local tray = HudParts.tray(hud, { Name = "Side", Size = UDim2.fromOffset(dock.width, dock.height),
-		AnchorPoint = Vector2.new(0, if compact then 0 else 0.5),
-		Position = if compact then UDim2.fromOffset(dock.left, dock.top) else UDim2.new(0, dock.left, 0.5, 0) })
-	local size, gap, pad = dock.button, dock.gap, dock.pad
-	local nav = Ui.clear({ Name = "Grid", Position = UDim2.fromOffset(pad, pad),
-		Size = UDim2.new(1, -pad * 2, 1, -pad * 2), Parent = tray })
-	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
-		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
-	local badges: { [string]: (string?) -> () } = {}
-	for i, info in {
-		{ text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
-		{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
-		{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
-		{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
-		{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
-		{ text = "MY ROOM", face = "lime", icon = "room" },
-	} do
-		local _button
-		_button, badges[info.text] = Ui.sideButton({ parent = nav, face = info.face, size = size, icon = info.icon, text = info.text,
-			order = i }, function()
-			if info.opens then
-				toggle(info.opens)
-			else
-				send("goRoom")
-			end
-		end)
-	end
-	upgradesBadge, bookBadge = badges.UPGRADES, badges.BOOK
-
-	local sideBodies: { GuiObject } = {}
-	for _, child in nav:GetChildren() do
-		local body = child:FindFirstChild("Body")
-		if body then
-			table.insert(sideBodies, body :: GuiObject)
+	local side = Dock.new(hud, layout, compact, function(opens: string?)
+		if opens then
+			toggle(opens)
+		else
+			send("goRoom")
 		end
-	end
+	end)
+	upgradesBadge, bookBadge = side.badges.upgrades, side.badges.book
 
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()
@@ -602,7 +474,7 @@ local function build()
 	-- what the HUD does each time it comes back into view
 	arriveHud = function()
 		Anim.slide(purse, Vector2.new(320, 0))
-		Anim.stagger(sideBodies, { from = 0.4 })
+		side.arrive()
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Hotbar.arrive()
 		Sprint.arrive()
