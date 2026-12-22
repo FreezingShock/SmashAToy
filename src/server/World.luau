@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Models.Catalog)
+local ClawThemes = require(Shared.Models.ClawThemes)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
@@ -35,7 +36,6 @@ export type Plot = {
 	machine: Model,
 	vending: { Model },
 	covers: Folder,
-	prizes: Folder,
 	toy: Folder,
 	loose: Folder,
 	trophies: Folder,
@@ -362,7 +362,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local shell = folder(model, "Shell")
 	buildShell(shell, origin, accent, 0)
 
-	-- the claw machine first: the owner's client reads its parts and the prizes beside it
+	-- the claw machine: its owner's client moves the claw and shows the toys in it
 	local clawItem = item(Layout.items, "claw")
 	local clawAt = itemFrame(origin, clawItem)
 	local machine = spawnModel(model, "claw_machine", clawAt)
@@ -421,7 +421,6 @@ local function buildPlot(root: Folder, index: number): Plot
 		machine = machine,
 		vending = vending,
 		covers = folder(model, "Covers"),
-		prizes = folder(model, "Prizes"),
 		toy = folder(model, "Toy"),
 		loose = folder(model, "Loose"),
 		trophies = folder(model, "Trophies"),
@@ -430,6 +429,23 @@ local function buildPlot(root: Folder, index: number): Plot
 		prompts = { claw = clawPrompt, sell = sellPrompt, shop = shopPrompt },
 		vendingPrompts = vendingPrompts,
 	}
+end
+
+-- dresses the claw machine in one rarity's colors
+function World.skinClaw(plot: Plot, rarity: string)
+	local theme: any = ClawThemes[rarity]
+	for _, part in plot.machine:GetDescendants() do
+		local rgb = part:IsA("BasePart") and theme[part:GetAttribute("Role") or ""]
+		if rgb then
+			part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		elseif part:IsA("TextLabel") then
+			part.TextColor3 = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3])
+			if part.Parent and part.Parent.Parent and part.Parent.Parent.Name == "Marquee" then
+				part.Text = `{string.upper(rarity)} CLAW`
+			end
+		end
+	end
+	plot.machine:SetAttribute("Rarity", rarity)
 end
 
 -- moves the walls out to an expansion level, and everything standing against them

@@ -1,0 +1,242 @@
+<!doctype html><meta charset="utf-8"><title>Claw film</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;background:#000}
+canvas{position:absolute;left:0;top:0}
+#ui{position:absolute;left:0;top:0;overflow:hidden}
+#ui div{position:absolute;white-space:pre}
+#ui .t{display:flex;line-height:1;inset:0}
+</style>
+<div id="ui"></div>
+<script type="module">
+// Draws one recorded frame at a time: window.show(i). Lighting is close to Roblox's, not the same.
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+const film = await (await fetch('/film.json')).json()
+const [W, H] = film.size
+const ratio = Number(new URLSearchParams(location.search).get('ratio') || 1)
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true })
+renderer.setPixelRatio(ratio); renderer.setSize(W, H)
+renderer.toneMapping = THREE.NoToneMapping
+renderer.shadowMap.enabled = true
+document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0718')
+const camera = new THREE.PerspectiveCamera(70, W / H, .1, 400)
+const target = new THREE.WebGLRenderTarget(W * ratio, H * ratio, { samples: 4, type: THREE.HalfFloatType })
+const composer = new EffectComposer(renderer, target)
+composer.addPass(new RenderPass(scene, camera))
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), .32, .5, .93))
+composer.addPass(new OutputPass())
+
+const hemi = new THREE.HemisphereLight('#dcd6ff', '#5b4c8a', 1.35), sun = new THREE.DirectionalLight('#fff2dc', 1.5)
+scene.add(hemi, sun, sun.target)
+const first = matrix(film.frames[0].cam)
+const spot = new THREE.Vector3().setFromMatrixPosition(first)
+sun.position.copy(spot).add(new THREE.Vector3(6, 16, 8)); sun.target.position.copy(spot).add(new THREE.Vector3(0, -12, 0))
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 })
+
+function matrix(c) {
+  return new THREE.Matrix4().set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1)
+}
+const css = c => `rgb(${c[0]},${c[1]},${c[2]})`
+const col = c => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace)
+const box = new THREE.BoxGeometry(1, 1, 1)
+const tube = new THREE.CylinderGeometry(.5, .5, 1, 40).rotateZ(Math.PI / 2)
+const ball = new THREE.SphereGeometry(.5, 24, 16)
+const wedge = (() => { // slope from the bottom front (-Z) to the top back
+  const s = new THREE.Shape([new THREE.Vector2(.5, -.5), new THREE.Vector2(-.5, -.5), new THREE.Vector2(.5, .5)])
+  return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5).rotateY(-Math.PI / 2)
+})()
+const materials = new Map()
+function material(p) {
+  const key = [p.k, p.t, p.m, p.r].join()
+  if (!materials.has(key)) {
+    const clear = p.t > 0, props = { color: col(p.k), transparent: clear, opacity: 1 - p.t, depthWrite: !clear }
+    let m
+    if (p.m === 'Neon') { m = new THREE.MeshBasicMaterial(props); m.color.multiplyScalar(1.12) }
+    else m = new THREE.MeshStandardMaterial({ ...props, roughness: p.m === 'Metal' ? .38 : p.m === 'Glass' ? .1 : .55,
+      metalness: p.m === 'Metal' ? .35 : Math.min(.5, p.r) })
+    materials.set(key, m)
+  }
+  return materials.get(key)
+}
+const lampPool = new Map(), rates = new Map()
+function sprite(text, color) {
+  const c = document.createElement('canvas'); c.width = 540; c.height = 180
+  const g = c.getContext('2d'); g.textAlign = 'center'; g.lineJoin = 'round'; g.fillStyle = css(color); g.lineWidth = 12
+  text.split('\n').forEach((line, i) => {
+    let size = 78; do { g.font = `${size--}px "Fredoka One"` } while (g.measureText(line).width > 520)
+    g.strokeText(line, 270, 78 + i * 82); g.fillText(line, 270, 78 + i * 82)
+  })
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }))
+  s.scale.set(2.7, .9, 1); s.renderOrder = 10
+  return s
+}
+const live = new Map()
+function put(id, p) {
+  let o = live.get(id)
+  if (!o) { o = new THREE.Group(); o.matrixAutoUpdate = false; live.set(id, o); scene.add(o) }
+  o.matrix.copy(matrix(p.c)); o.matrixWorldNeedsUpdate = true
+  const look = JSON.stringify([p.s, p.k, p.t, p.m, p.h, p.r, p.x])
+  if (o.look === look) return o
+  o.look = look; o.clear(); rates.delete(id)
+  const x = p.x || {}
+  if (x.ring) {
+    const m = new THREE.MeshBasicMaterial({ color: col(x.ring), depthTest: false, transparent: true })
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.86 - .15, .86, 48).rotateX(-Math.PI / 2), m)
+    const dot = new THREE.Mesh(new THREE.PlaneGeometry(.26, .26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true }))
+    ring.renderOrder = dot.renderOrder = 9; o.add(ring, dot); return o
+  }
+  if (x.light) {
+    let l = lampPool.get(id)
+    if (!l) { l = new THREE.PointLight('#fff', 0, 0, 0); lampPool.set(id, l); }
+    l.color.copy(col(x.color)); l.intensity = x.light[0] * .8; o.add(l); return o
+  }
+  if (x.aura) {
+    if (x.label) { const s = sprite(x.label, x.color); s.position.y = p.s[1] / 2 + .9; o.add(s) }
+    if (x.glow) rates.set(id, { rate: 9, color: x.glow, color2: x.glow, o, box: p.s, small: true })
+    return o
+  }
+  if (x.rate) { rates.set(id, { rate: x.rate, color: x.color, color2: x.color2, o }); return o }
+  if (p.t >= .99) return o
+  const mesh = new THREE.Mesh(p.wedge ? wedge : p.h === 'Cylinder' ? tube : p.h === 'Ball' ? ball : box, material(p))
+  mesh.scale.set(...p.s); mesh.castShadow = p.t < .3 && p.m !== 'Neon'; mesh.receiveShadow = p.m !== 'Neon'
+  o.add(mesh); return o
+}
+film.room.forEach((text, i) => put('r' + i, text))
+
+// particles -------------------------------------------------------------------
+let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+let bits = []
+const dots = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.42), new THREE.MeshBasicMaterial({ color: '#fff' }), 1500)
+dots.frustumCulled = false; scene.add(dots)
+function spray(e) {
+  for (let i = 0; i < e.n; i++) {
+    const a = rand() * Math.PI * 2, tilt = Math.acos(1 - rand() * (1 - Math.cos(Math.min(180, e.spread) * Math.PI / 180)))
+    const v = e.speed[0] + rand() * (e.speed[1] - e.speed[0])
+    bits.push({ p: [...e.at], v: [Math.sin(tilt) * Math.cos(a) * v, Math.cos(tilt) * v, Math.sin(tilt) * Math.sin(a) * v],
+      life: e.life[0] + rand() * (e.life[1] - e.life[0]), age: 0, pull: e.pull, drag: e.drag, size: e.size, color: col(e.color) })
+  }
+}
+function stepBits(dt) {
+  for (const r of rates.values()) {
+    r.debt = (r.debt || 0) + r.rate * dt
+    while (r.debt > 1) {
+      r.debt--
+      const at = new THREE.Vector3(...(r.box || [0, 0, 0]).map(s => (rand() - .5) * s)).applyMatrix4(r.o.matrix)
+      if (!r.box) { at.x += (rand() - .5) * 16; at.z += (rand() - .5) * 3 }
+      spray({ n: 1, at: at.toArray(), color: rand() < .5 ? r.color : r.color2, spread: r.small ? 180 : 50, speed: r.small ? [.2, .6] : [3, 6],
+        life: r.small ? [.8, 1.6] : [2.4, 4], pull: r.small ? 1 : 0, drag: 0, size: r.small ? .16 : .34 })
+    }
+  }
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler()
+  bits = bits.filter(b => (b.age += dt) < b.life).slice(-1500)
+  bits.forEach((b, i) => {
+    const slow = Math.pow(2, -b.drag * dt)
+    b.v[1] += b.pull * dt
+    for (let k = 0; k < 3; k++) { b.v[k] *= slow; b.p[k] += b.v[k] * dt }
+    const s = b.size * (1 - b.age / b.life)
+    m.compose(new THREE.Vector3(...b.p), q.setFromEuler(e.set(b.age * 5, i + b.age * 4, 0)), new THREE.Vector3(s, s, s))
+    dots.setMatrixAt(i, m); dots.setColorAt(i, b.color)
+  })
+  dots.count = bits.length; dots.instanceMatrix.needsUpdate = true
+  if (dots.instanceColor) dots.instanceColor.needsUpdate = true
+}
+
+// screens ----------------------------------------------------------------------
+const FONTS = [['LuckiestGuy', 'Luckiest Guy'], ['Bangers', 'Bangers'], ['FredokaOne', 'Fredoka One'], ['PressStart2P', 'Press Start 2P'],
+  ['Nunito', 'Nunito'], ['12187374098', 'Monoton'], ['12187370000', 'Bungee Inline']]
+const len = (s, o) => `calc(${s * 100}% + ${o}px)`
+const ALIGN = { Left: 'flex-start', Top: 'flex-start', Center: 'center', Right: 'flex-end', Bottom: 'flex-end' }
+const rgba = (c, t) => `rgba(${c[0]},${c[1]},${c[2]},${1 - (t || 0)})`
+function draw(n, parent, list) {
+  const d = document.createElement('div'), s = d.style
+  if (n.class === 'ScreenGui') { s.inset = 0; s.zIndex = n.z }
+  else {
+    if (list) { s.position = 'relative'; s.flex = 'none'; s.order = n.order || 0 }
+    else { s.left = len(n.pos?.[0] || 0, n.pos?.[1] || 0); s.top = len(n.pos?.[2] || 0, n.pos?.[3] || 0) }
+    const [sx, ox, sy, oy] = n.size || [0, 0, 0, 0]
+    const autoX = n.auto === 'X' || n.auto === 'XY', autoY = n.auto === 'Y' || n.auto === 'XY'
+    if (autoX) { s.width = 'max-content'; s.minWidth = len(sx, ox) } else s.width = len(sx, ox)
+    if (autoY) { s.height = 'max-content'; s.minHeight = len(sy, oy) } else s.height = len(sy, oy)
+    const a = list ? [0, 0] : n.anchor || [0, 0]
+    s.transform = `translate(${-a[0] * 100}%,${-a[1] * 100}%)` + (n.scale ? ` scale(${n.scale})` : '') + (n.rot ? ` rotate(${n.rot}deg)` : '')
+    if (n.scale) s.transformOrigin = n.anchor ? `${n.anchor[0] * 100}% ${n.anchor[1] * 100}%` : '0 0'
+    s.zIndex = n.z || 1
+  }
+  if (n.bg && (n.bgT || 0) < 1) s.background = n.gradient ? `linear-gradient(${n.gradient.rot + 90}deg,${n.gradient.keys.map(k => css(k[1]) + ' ' + k[0] * 100 + '%')})` : rgba(n.bg, n.bgT)
+  if (n.corner) s.borderRadius = n.corner[0] ? n.corner[0] * 100 + '%' : n.corner[1] + 'px'
+  if (n.clip) s.overflow = 'hidden'
+  const shadows = []
+  for (const k of n.strokes || []) if (!k.text) shadows.push(`0 0 0 ${k.w}px ${rgba(k.color, k.t)}`)
+  for (const k of n.shadows || []) if (!k.text) shadows.push(`0 ${k.y}px ${k.blur}px ${rgba(k.color, k.t)}`)
+  if (shadows.length) s.boxShadow = shadows.join()
+  if (n.pad) s.padding = n.pad.map(v => v + 'px').join(' ')
+  if (n.list) {
+    s.display = 'flex'; const row = n.list.dir === 'Horizontal'; s.flexDirection = row ? 'row' : 'column'; s.gap = n.list.gap + 'px'
+    s.justifyContent = ALIGN[row ? n.list.ha : n.list.va] || 'flex-start'; s.alignItems = ALIGN[row ? n.list.va : n.list.ha] || 'flex-start'
+  }
+  parent.append(d)
+  if (n.text) {
+    const t = document.createElement('div'), q = t.style; t.className = 't'
+    if (n.auto) q.position = 'relative'
+    const span = document.createElement('span'); span.textContent = n.text; t.append(span)
+    q.fontFamily = `"${(FONTS.find(f => (n.font || '').includes(f[0])) || FONTS[2])[1]}"`; q.fontWeight = n.weight === 'Bold' ? 700 : 400
+    q.justifyContent = ALIGN[n.xa] || 'center'; q.alignItems = ALIGN[n.ya] || 'center'; q.textAlign = (n.xa || 'center').toLowerCase()
+    q.whiteSpace = n.wrap ? 'normal' : 'pre'; q.height = '100%'; q.color = rgba(n.color || [27, 42, 53], n.textT)
+    d.append(t)
+    let size = n.textSize || 14
+    if (n.scaled) {
+      size = Math.min(n.maxText || 100, 100)
+      q.fontSize = size + 'px'
+      while (size > 6 && (span.offsetWidth > d.clientWidth || span.offsetHeight > d.clientHeight)) q.fontSize = --size + 'px'
+    }
+    q.fontSize = size + 'px'
+    const strokes = (n.strokes || []).filter(k => k.text), glows = (n.shadows || []).filter(k => k.text)
+    if (strokes.length) { const k = strokes[0]; q.webkitTextStroke = `${(k.scaled ? k.w * size : k.w) * 2}px ${css(k.color)}`; q.paintOrder = 'stroke fill' }
+    if (glows.length) q.filter = glows.map(k => `drop-shadow(0 ${k.y}px ${k.blur / 2}px ${rgba(k.color, k.t)})`).join(' ')
+  }
+  if (n.image) {
+    const [sheet, x, y, cell] = n.image, big = v => v / (1024 - cell) * 100 + '%'
+    s.background = `url(/sheet/${sheet}.png) ${big(x)} ${big(y)} / ${1024 / cell * 100}%`
+  }
+  if (n.pixels?.length) {
+    const xs = n.pixels.map(p => p[0]), ys = n.pixels.map(p => p[1])
+    const x0 = Math.min(...xs) - .5, y1 = Math.max(...ys) + .5, w = Math.max(...xs) + .5 - x0, h = y1 - Math.min(...ys) + .5, big = Math.max(w, h)
+    d.innerHTML = `<svg viewBox="${x0 - (big - w) / 2} ${-y1 - (big - h) / 2} ${big} ${big}" width="100%" height="100%">` +
+      n.pixels.map(p => `<rect x="${p[0] - p[2] / 2}" y="${-p[1] - p[3] / 2}" width="${p[2] + .03}" height="${p[3] + .03}" fill="${css(p[4])}"/>`).join('') + '</svg>'
+  }
+  for (const kid of Object.values(n.kids || {})) draw(kid, d, n.list || n.auto)
+}
+const ui = document.getElementById('ui'); ui.style.width = W + 'px'; ui.style.height = H + 'px'
+for (let i = 1; i <= 5; i++) { const pic = new Image(); pic.src = `/sheet/${i}.png`; await pic.decode().catch(() => 0) }
+await Promise.all(FONTS.map(f => document.fonts.load(`20px "${f[1]}"`))); await document.fonts.load('700 20px "Nunito"')
+
+let at = -1
+window.count = film.frames.length; window.marks = film.marks
+// plays silently up to frame i, then draws it
+window.show = i => {
+  let gui
+  while (at < i) {
+    const f = film.frames[++at]
+    for (const [id, p] of f.parts) put(id, p)
+    for (const id of f.gone) { const o = live.get(id); if (o) { scene.remove(o); live.delete(id); rates.delete(id) } }
+    f.emit.forEach(spray); stepBits(1 / 30)
+    if (f.gui) gui = f.gui
+  }
+  const f = film.frames[at]
+  camera.matrixAutoUpdate = false; camera.matrix.copy(matrix(f.cam)); camera.matrixWorldNeedsUpdate = true
+  camera.fov = f.fov; camera.updateProjectionMatrix()
+  const below = f.cam[1] < -60 // the prize chamber is unlit by the room
+  hemi.intensity = below ? .6 : 1.35; sun.intensity = below ? 0 : 1.5
+  composer.render()
+  if (gui) { ui.replaceChildren(); for (const g of Object.values(gui)) draw(g, ui) }
+}
+window.ready = true
+</script>
