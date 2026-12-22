@@ -27,6 +27,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`.
 - **Sun rays:** `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold]`, then `world.mjs` the same way.
 - **UPGRADES moving:** `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws everything at every tier.
+- **Gear in the Arcade:** `lune run tools/ui-preview/gear /tmp/gear`, then `world.mjs /tmp/gear/world.json /tmp/gear/s`; add `magnet 4 6` for a film of it going from level 4 to 6, then `trail.mjs /tmp/gear`.
 - **SHOP moving:** `lune run tools/ui-preview/shop <out.json>`, then `popups.mjs`: the shine, scrolling, an item's page, a gift.
 - **Goal trail:** `lune run tools/ui-preview/trail /tmp/trail [still]`, then `node tools/ui-preview/trail.mjs /tmp/trail [20,60]` (no list makes `trail.mp4`).
 - **Ceiling line:** `lune run tools/ui-preview/line /tmp/line`, then `node tools/ui-preview/trail.mjs /tmp/line`: the arm, the hatch, a toy sent next.
@@ -42,7 +43,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 
 ## Highlights
 
-`lune run tools/highlights/film /tmp/h.jsonl <new|old> [seconds] [claw model] [all|toy|npc|machine|pile|fly|rarity|stands]`, then the weapons `render.mjs`.
+`lune run tools/highlights/film /tmp/h.jsonl <new|old> [seconds] [claw model] [all|toy|npc|machine|pile|fly|rarity|stands|traits]`, then the weapons `render.mjs`.
 
 ## Claw
 
@@ -86,3 +87,4 @@ Toys: `art/source/sheet.py`, or `sheet_high.py` for Legendary and up. Traits: `l
 - `render.mjs` opens every screen at once and can run out of memory: pass names.
 - A tablet preview needs `TouchEnabled` set on the mock and a resize through the phone size.
 - Judge brightness only from a Studio photo.
+- `claw/render.mjs` lacks the newer fonts and stops with "Cannot read properties of undefined"; until it is fixed, check the claw's screens by drawing each film frame's `gui` with `ui-preview/render.mjs`.

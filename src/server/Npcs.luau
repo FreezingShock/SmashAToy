@@ -59,6 +59,7 @@ local function show(player: Player, talk: Talk, nodeId: string)
 		model = talk.model,
 		name = info.name,
 		title = info.title,
+		job = info.job,
 		color = info.color,
 		icon = info.icon,
 		text = text,
@@ -139,7 +140,7 @@ end
 -- placing ---------------------------------------------------------------------
 
 -- a character with a name over its head and a Talk prompt
-local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyCode, step: number?): Model
+local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyCode, step: number?): (Model, ProximityPrompt)
 	local info = Cast.List[id]
 	-- a counter would hide most of whoever stands behind it, so they get a step
 	if step then
@@ -149,6 +150,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 	end
 	local model = Cast.build(id, parent, floor, { solid = true })
 	local head = model:FindFirstChild("Head") :: BasePart
+	model:SetAttribute("Job", info.job)
 
 	local plate = Instance.new("BillboardGui")
 	plate.Name = "NamePlate"
@@ -178,7 +180,25 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 	prompt.Triggered:Connect(function(player)
 		Npcs.start(player, model)
 	end)
-	return model
+	return model, prompt
+end
+
+-- One card for a buyer's two prompts: F talks on the top row, E sells under it. Both sit where the
+-- selling is, so they always show together.
+local function buyerCard(talk: ProximityPrompt, sell: ProximityPrompt, model: Model, info: any)
+	talk.Parent = sell.Parent
+	talk.MaxActivationDistance = sell.MaxActivationDistance
+	talk.GamepadKeyCode = Enum.KeyCode.ButtonY -- the two cannot share a button
+	for row, prompt in { talk, sell } do
+		prompt.ObjectText = info.name
+		prompt:SetAttribute("PromptGroup", model.Name)
+		prompt:SetAttribute("PromptRow", row)
+	end
+	talk:SetAttribute("PromptRowIcon", "chat")
+	sell:SetAttribute("PromptRowIcon", "coin")
+	sell:SetAttribute("PromptCard", true)
+	sell:SetAttribute("PromptLabel", info.job)
+	sell:SetAttribute("PromptCovers", model.Name)
 end
 
 local function facing(x: number, z: number, atX: number, atZ: number): CFrame
@@ -255,7 +275,8 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 		-- the stand's front faces its local +Z, and a character faces its CFrame's -Z
 		local floor = itemFrame(plot.origin, "sell") * CFrame.new(SellStand.BuyerSpot) * CFrame.Angles(0, math.pi, 0)
 		-- inside the stand's model, so they move with it when the room grows
-		place(stand, "penny", floor, Enum.KeyCode.F, SellStand.BuyerStep)
+		local model, talk = place(stand, "penny", floor, Enum.KeyCode.F, SellStand.BuyerStep)
+		buyerCard(talk, (stand :: any).SellPoint.Sell, model, Cast.List.penny)
 	end
 
 	-- shopkeepers stand wherever the walk-in shops leave a KeeperSpot (server/Shops)

@@ -24,7 +24,11 @@
     { "id": "claw-sign", "label": "Claw upgrades", "kind": "sign", "x": -44, "z": 41, "w": 8, "d": 3, "h": 14, "yaw": 90, "wall": "left" },
     { "id": "sell", "label": "Sell", "kind": "counter", "x": 36.5, "z": 36.5, "w": 20, "d": 12, "h": 22, "yaw": 225, "wall": "front-right" },
     { "id": "upgrades", "label": "Upgrades", "kind": "board", "x": -28, "z": 47, "w": 10, "d": 1, "h": 9, "yaw": 180 },
-    { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 46.5, "z": 0, "w": 48, "d": 2, "h": 12, "yaw": 270, "wall": "right" }
+    { "id": "gear-claw", "label": "Claw gear", "kind": "gear", "gear": ["claw"], "x": -45, "z": 14, "w": 5.5, "d": 5, "h": 8, "yaw": 90, "wall": "left" },
+    { "id": "gear-bench", "label": "Workbench", "kind": "gear", "gear": ["magnet", "core", "frenzy"], "x": -45, "z": -8, "w": 18.5, "d": 5, "h": 9, "yaw": 90, "wall": "left" },
+    { "id": "gear-bag", "label": "Bag bench", "kind": "gear", "gear": ["bag"], "x": -18.7, "z": 45, "w": 5.5, "d": 5, "h": 9, "yaw": 180 },
+    { "id": "gear-buyer", "label": "Buyer deal", "kind": "gear", "gear": ["buyer"], "x": 20, "z": 45, "w": 5.5, "d": 5, "h": 8, "yaw": 180 },
+    { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 45.5, "z": 0, "w": 48, "d": 5, "h": 21.8, "yaw": 270, "wall": "right" }
   ],
   "hallItems": [
     {"id": "centerpiece", "label": "The big smash", "kind": "centerpiece", "x": 44, "z": 0, "w": 24, "d": 32, "h": 22, "yaw": 0},

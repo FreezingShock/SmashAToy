@@ -11,7 +11,7 @@ export type Tier = {
 	trim: { number }, -- bands and edges
 	glow: { number }, -- lit pieces, and the word the cubes spell
 	blend: number, -- how far the body leans, 0 to 1
-	grand: number, -- how big the voxel shift is, 1 to 3 (ClawMorph)
+	grand: number, -- how big the voxel shift is, 1 to 3 (Morph)
 }
 
 -- List[1] is tier 0, what everything starts as
