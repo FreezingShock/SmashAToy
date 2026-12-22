@@ -11,7 +11,8 @@ Coin counter, gear and bag count top right, with "+12" bag space and "+340" wort
 `src/client/ToyHud.luau` is a ticket like the pop-ups, in the toy's rarity color (Common uses slate). `src/client/Ticket.luau` draws the shared pieces: body, seal, tear line, loud numbers; change the look there and both follow.
 
 - Ten blocks, each a tenth. It empties when only the Core is left (`toy.core`), because that is when the toy counts as smashed.
-- HITS LEFT is the voxels left divided by what the player's last hit took off (`toy.lastHit`, hanging pieces included; workers' hits don't count). It reads `?` until the first hit on a toy.
+- One row over the bar: rarity at the left, breaking power at the right, the name centered over the bar in what they leave. A name too long for that slides back and forth (`Anim.pan`); with reduced motion it shrinks to fit.
+- HITS LEFT is an estimate from the weapon in hand, its level, passes and boosts (`src/shared/HitsLeft.luau`, on the server's own damage rules). It changes with the weapon and never goes up after a hit. Each cut has a share for the pieces that fall by themselves; a new cut needs its own, and `tests/breaking.luau` fails without it.
 - Under it: `Hud.meter(share, text, color)` for the smash meter, the toys waiting (`#state.stash`), then trait and size.
 
 ## The hotbar

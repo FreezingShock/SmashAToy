@@ -64,13 +64,9 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	local big = math.random() < (Rules.toolPerk(Economy, tool, level))
 	local n = Rules.voxelsPerSwing(Rules.toolDamage(Economy, tool, level) * Checkout.perk(session, "power") * (if big then 2 else 1),
 		info.power, view.grid.total)
-	local before = view.grid.count
 	local removed, fallen = view:carve(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, blast = tool.blast })
 	ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, falls = true })
-	if view.grid.count < before then
-		info.lastHit = before - view.grid.count
-	end
 
 	local first = removed[1]
 	-- teeth wander, so their dust comes from where they bit

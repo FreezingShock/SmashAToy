@@ -111,11 +111,11 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		-- while the smash meter shows, and the `tag` row (toys waiting, trait) hangs under it all
 		toy = {
 			top = pick(14, 18, 8),
-			width = math.min(pick(540, 580, 350), w - 320),
+			width = math.min(pick(636, 590, 362), w - 320),
 			height = pick(96, 104, 66),
 			medal = pick(114, 124, 78),
 			meter = pick(30, 32, 20),
-			tag = pick(40, 42, 26),
+			tag = pick(48, 50, 27),
 		},
 		bar = bar,
 		toolName = toolName,
