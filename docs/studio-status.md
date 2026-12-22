@@ -77,7 +77,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
-| Fight camera | smashing | Hold the button with each combo weapon, then fire the rocket, anvil, nuke and the rest at the toy: the view goes round, follows and comes back with no jump. Turn and zoom during it, walk off, switch to the hammer while the nuke falls. Not through walls or the ceiling, in the smallest room and by a Colossal toy. No fight with sprint's wider view. Conversation or claw right after a swing starts and ends normally. Settings: ACTION CAMERA OFF, LOW, FULL. Phone and gamepad; frame rate |
+| Fight camera, second version | smashing | The first one handed over cleanly at 87 to 112 fps but went inside a Colossal toy and the player's head. Now: anvil and hammer on a Colossal Kraken Treasure Galleon from 15 studs, anvil and nuke on a small toy: no frame inside the toy, the player, the ground or another model. Combos snap to each side with a small bounce and hold still. Turn, zoom and walk during it; Action camera OFF, LOW, FULL; phone, gamepad, frame rate |
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |

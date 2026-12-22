@@ -1,5 +1,7 @@
 -- The camera of a fight. It leaves the player's own view to go round the toy with a combo, ride
--- beside a rocket or look up at a falling nuke, and eases back. The angles are in Shared/CombatShot.
+-- beside a rocket or look up at a falling nuke, and comes back. The angles are in Shared/CombatShot.
+-- Near moves are quick; anything further is a snap: it is there at once and bounces into place, the
+-- way the player blinks round the toy. It stays out of the toy, other models, walls and the ground.
 --
 -- Roblox's camera keeps running the whole time and is never switched off: each frame the player's
 -- own view is put back before Roblox reads it, and the fight's view is laid over the result. So
@@ -30,18 +32,21 @@ local Settings = require(script.Parent.Settings)
 
 local CombatCam = {}
 
-local HOME = 6 -- how quickly the camera goes back
-local GIVE = 3 -- how quickly it gets into a combo, and out of the way of a walking player
-local HEAT = { 0.6, 0.8, 0.95 } -- how far it goes with the first strikes; all the way after these
+local HOME = 14 -- how quickly the camera goes back
+local HEAT = { 0.55 } -- how far it goes with the first strike; all the way after it
 local WALK = 0.35 -- how far it still goes while the player walks
-local SPIN = math.rad(140) -- the fastest it goes round the toy, a second, however quick the combo
-local SWEEP = math.rad(190) -- the same on the way home
-local TURN_BACK = math.rad(115)
+local SNAP = 8 -- studs: further than this it does not travel, it is just there
+local SHORT, TURN = 1.6, 0.16 -- how far short of its place a snap lands, in studs and radians: the bounce
+local AGAIN = 0.1 -- seconds between snaps at least
+local ROOM = 2 -- studs kept clear of the toy
+local BODY = 1.2 -- and of everything else
+local SELF = 4.5 -- and of the player, with a big weapon in their hands
 local LINGER = 0.15 -- seconds after the last strike before it turns back
 local CLOSE = 3 -- the player's own camera is this near their head in first person
 local AWAY = 90 -- studs from the pad: they were teleported
-local LOOK = 0.12 -- seconds between looks for walls
-local SMALL = 3 -- studs: things smaller than this do not block the view
+local LOOK = 0.1 -- seconds between looks for things in the way; a camera that has moved looks sooner
+local MOVED = 0.75 -- studs
+local SMALL = 3 -- studs: smaller things may pass between the camera and the toy
 
 -- what is eased: how far the view is from the player's own, one number each
 local ANGLE, HEIGHT, FAR, X, Y, Z, FOV, ROLL = 1, 2, 3, 4, 5, 6, 7, 8
@@ -63,8 +68,10 @@ local body: Instance? = nil
 local yaw0, pitch0, zoom0 = 0, 0, 0 -- the player's view as the fight began, to follow their turning
 local side = 1
 local combo = -1 -- which combo the side was picked for
-local heat, strikes = 0, 0
+local strikes = 0
+local box = Vector3.zero -- the middle of the toy, from the pad
 local clear, open, nextLook = 1, 1, 0 -- share of the way to the camera that is free of walls
+local looked, snapped = Vector3.zero, 0
 
 local function rootOf(): BasePart?
 	local player = Players.LocalPlayer
@@ -82,7 +89,7 @@ local function turnOf(view: CFrame): (number, number)
 end
 
 local function reset()
-	on, playing, waiting, shown, heat, strikes, combo = false, nil, nil, nil, 0, 0, -1
+	on, playing, waiting, shown, strikes, combo = false, nil, nil, nil, 0, -1
 	for i = 1, 8 do
 		off[i], speed[i] = 0, 0
 	end
@@ -111,6 +118,13 @@ function CombatCam.steady(ray: any): any
 	return { Origin = change * ray.Origin, Direction = change:VectorToWorldSpace(ray.Direction) }
 end
 
+local function measure(toy: Model)
+	local at, size = toy:GetBoundingBox()
+	-- toys stand square to the world, so a quarter turn is the most there is
+	half = if math.abs(at.RightVector.X) < 0.5 then Vector3.new(size.Z, size.Y, size.X) / 2 else size / 2
+	box = at.Position - pad
+end
+
 -- gets ready to show this pad; false if the camera should stay with the player
 local function enter(): boolean
 	local root = rootOf()
@@ -120,9 +134,8 @@ local function enter(): boolean
 	if not floor or not root or Anim.reduced() or not Settings.on("cinema") or camera.CameraType == Enum.CameraType.Scriptable then
 		return false
 	end
-	local _, size = (toy :: Model):GetBoundingBox()
-	half = size / 2
 	pad = floor.Position
+	measure(toy :: Model)
 	if on then
 		return true
 	end
@@ -187,9 +200,8 @@ function CombatCam.hit(info: any)
 		return
 	end
 	local power = math.min(info.shake, 2) * Settings.get("shake") * Settings.get("cinema")
-	speed[FOV] += (if info.blast then 95 else -60) * power
-	speed[FAR] += (if info.blast then 18 else -14) * power
-	speed[ROLL] += side * 0.35 * power
+	speed[FOV] += (if info.blast then 90 else -70) * power
+	speed[FAR] += (if info.blast then 24 else -18) * power
 end
 
 local function sceneOf(play: Playing, now: number): CombatShot.Scene
@@ -205,7 +217,12 @@ local function sceneOf(play: Playing, now: number): CombatShot.Scene
 	}
 end
 
--- how much of the way from what is looked at to the camera has no wall in it
+local function solid(part: BasePart): boolean
+	return part.Transparency < 0.5
+end
+
+-- How much of the way from what is looked at to the camera it can go: not through a wall, and not
+-- ending inside anything. The toy itself is kept clear of by CombatShot.clear.
 local function lookRound(look: Vector3, eye: Vector3): number
 	local way = eye - look
 	local skip: { Instance } = {}
@@ -218,21 +235,41 @@ local function lookRound(look: Vector3, eye: Vector3): number
 	if toy then
 		table.insert(skip, toy)
 	end
+	local long, share = way.Magnitude, 1
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	for _ = 1, 5 do
-		params.FilterDescendantsInstances = skip
+	local passed = table.clone(skip)
+	for _ = 1, 6 do
+		params.FilterDescendantsInstances = passed
 		local hit = Workspace:Raycast(look, way, params)
 		if not hit then
-			return 1
+			break
 		end
 		local part = hit.Instance :: BasePart
-		if part.Transparency < 0.5 and math.max(part.Size.X, part.Size.Y, part.Size.Z) > SMALL then
-			return math.clamp(((hit.Position - look).Magnitude - 1) / way.Magnitude, 0.15, 1)
+		if solid(part) and math.max(part.Size.X, part.Size.Y, part.Size.Z) > SMALL then
+			share = math.max(0.1, ((hit.Position - look).Magnitude - BODY) / long)
+			break
 		end
-		table.insert(skip, part)
+		table.insert(passed, part)
 	end
-	return 1
+	-- something small, or something it started in, may still be round the camera
+	local around = OverlapParams.new()
+	around.FilterType = Enum.RaycastFilterType.Exclude
+	around.FilterDescendantsInstances = skip
+	for _ = 1, 8 do
+		local free = true
+		for _, part in Workspace:GetPartBoundsInRadius(look + way * share, BODY, around) do
+			if solid(part) then
+				free = false
+				break
+			end
+		end
+		if free or share <= 0.1 then
+			break
+		end
+		share = math.max(0.1, share - BODY * 1.5 / long)
+	end
+	return share
 end
 
 local function hasEnded(play: Playing, now: number, walking: boolean): boolean
@@ -302,8 +339,7 @@ local function after(dt: number)
 		if walking and play.plan.rank == 1 then
 			much = math.min(much, WALK)
 		end
-		heat += (much - heat) * (1 - math.exp(-(if play.plan.rank > 1 then 12 else GIVE) * dt))
-		local share = heat * Settings.get("cinema")
+		local share = much * Settings.get("cinema")
 		-- turning and zooming their own camera turns and zooms this one
 		local yaw, pitch = turnOf(own)
 		local turned = wrap(yaw - yaw0)
@@ -311,29 +347,28 @@ local function after(dt: number)
 		local height = math.clamp(want.height + lifted, CombatShot.Lowest, CombatShot.Highest)
 		local back = math.clamp(want.far + (zoom - zoom0) * 0.6, 6, CombatShot.Furthest)
 		local to = wrap(want.angle + turned - angle) * share
-		-- the nearest way round from where it is now
-		local lead = wrap(to - off[ANGLE])
-		if math.abs(lead) > TURN_BACK and lead * speed[ANGLE] < 0 then
-			lead += 2 * math.pi * math.sign(speed[ANGLE]) -- nearly opposite: carry on the way it is going
-		end
-		-- a spring this far from its goal turns at SPIN and no faster
-		local most = 2 * SPIN / rate
-		goal[ANGLE] = off[ANGLE] + math.clamp(lead, -most, most)
+		goal[ANGLE] = off[ANGLE] + wrap(to - off[ANGLE]) -- the nearest way round from where it is now
 		goal[HEIGHT], goal[FAR] = (height - eye.Y) * share, (back - far) * share
 		goal[X], goal[Y], goal[Z] = (want.look.X - look.X) * share, (want.look.Y - look.Y) * share, (want.look.Z - look.Z) * share
 		goal[FOV], goal[ROLL] = (want.fov - ownFov) * share, want.roll * share
 	else
 		off[ANGLE] = wrap(off[ANGLE])
-		-- all the way round from behind the toy is a sweep, not a snap
-		goal[ANGLE] = off[ANGLE] - math.clamp(off[ANGLE], -2 * SWEEP / rate, 2 * SWEEP / rate)
 		strikes, combo = 0, -1
-		heat *= math.exp(-GIVE * dt)
+	end
+
+	-- too far to travel: be there at once, a little short of it, and let the spring bounce in
+	local a0, a1, r0, r1 = angle + off[ANGLE], angle + goal[ANGLE], far + off[FAR], far + goal[FAR]
+	local leap = Vector3.new(math.sin(a1) * r1 - math.sin(a0) * r0, goal[HEIGHT] - off[HEIGHT], math.cos(a1) * r1 - math.cos(a0) * r0)
+	if leap.Magnitude > SNAP and now - snapped > AGAIN then
+		snapped, nextLook = now, 0
+		for i = 1, 8 do
+			local short = if i == ANGLE then TURN elseif i == ROLL then 0 elseif i == FOV then 5 else SHORT
+			off[i], speed[i] = goal[i] + math.clamp(off[i] - goal[i], -short, short), 0
+		end
 	end
 	local moving = 0
 	for i = 1, 8 do
-		-- a blow's kick dies away faster than the camera moves
-		local quick = if i == FOV or i == ROLL then rate + 3 else rate
-		off[i], speed[i] = CombatShot.spring(off[i], speed[i], goal[i], quick, dt)
+		off[i], speed[i] = CombatShot.spring(off[i], speed[i], goal[i], rate, dt)
 		local studs = if i == ANGLE or i == ROLL then 20 else 1
 		moving = math.max(moving, (math.abs(off[i]) + math.abs(speed[i]) * 0.1) * studs)
 	end
@@ -342,15 +377,42 @@ local function after(dt: number)
 		return
 	end
 
+	-- how much of this view is ours: the last bit of the way home is the player's own camera, which
+	-- Roblox already keeps out of things
+	local ours = if play then 1 else math.min(1, moving / 3)
 	local a, r = angle + off[ANGLE], math.max(1, far + off[FAR])
-	local at = Vector3.new(math.sin(a) * r, math.max(eye.Y + off[HEIGHT], math.min(eye.Y, 0.8)), math.cos(a) * r)
+	local height = eye.Y + off[HEIGHT]
+	height += math.max(0, CombatShot.Lowest - height) * ours
+	local bodies = { root.Position - pad, (Attack.from(root.Parent :: Model) or root.Position) - pad }
 	local focus = look + Vector3.new(off[X], off[Y], off[Z])
-	if now >= nextLook then
-		nextLook = now + LOOK
-		open = lookRound(pad + focus, pad + at)
+	local function place(share: number): Vector3
+		local at = focus + (Vector3.new(math.sin(a) * r, height, math.cos(a) * r) - focus) * share
+		local turn = math.atan2(at.X, at.Z)
+		local out = (at * Vector3.new(1, 0, 1)).Magnitude
+		out += math.max(0, CombatShot.clear(turn, box, half, ROOM) - out) * ours
+		at = Vector3.new(math.sin(turn) * out, at.Y + math.max(0, CombatShot.Lowest - at.Y) * ours, math.cos(turn) * out)
+		-- over the player rather than through them
+		for _, who in bodies do
+			local flat = ((at - who) * Vector3.new(1, 0, 1)).Magnitude
+			if flat < SELF then
+				local over = who.Y + math.sqrt(SELF * SELF - flat * flat)
+				at += Vector3.yAxis * math.max(0, over - at.Y) * ours
+			end
+		end
+		return at
 	end
-	clear += ((if play then open else 1) - clear) * (1 - math.exp(-(if open < clear and play then 14 else 4) * dt))
-	at = focus + (at - focus) * clear
+	local free = place(1)
+	if now >= nextLook or (free - looked).Magnitude > MOVED then
+		nextLook, looked = now + LOOK, free
+		local toy = React.toy()
+		if toy then
+			measure(toy :: Model)
+		end
+		open = lookRound(pad + focus, pad + free)
+	end
+	-- in at once, or it would be seen passing through; out again gently
+	clear = if open < clear then open else clear + (open - clear) * (1 - math.exp(-8 * dt))
+	local at = place(1 - (1 - clear) * ours)
 	if (at - focus).Magnitude < 0.5 then
 		shown = own
 		return
