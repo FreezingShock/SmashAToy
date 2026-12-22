@@ -49,6 +49,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Toy health bar only by the pad | hud | 2026-12-22 | Works: hidden at the claw, Penny's counter and in the hall, shows within 30 studs and hides past 34, and a blaster hit from 48 studs shows it for about 4 seconds |
 | Swinging from the pad's edge | smashing | 2026-12-22 | Works with the hammer: slides out facing the toy from the middle (small and Colossal), from a corner and as a new toy rises, hits land, no snag |
 | Mini Nuke on a Colossal toy, loose parts and piles | smashing | 2026-12-22 | Works on this PC: 241 loose parts, piles tagged "xN", 120 fps client, 34 ms worst server frame; walking over piles counts up |
+| R6 characters with clothes, hair and hats | characters | 2026-12-22 | All 11 look right, no default name or health bar, the seven hall ones talk, joints move, 99 fps with one crew. Fails: a worker's torso is solid (Humanoid turns CanCollide back on) so walking into one blocks or lifts the player; the rocket display fills the right third of Max's conversation view |
+| Sun rays without floor light | map | 2026-12-22 | Works: the floor is clean at the spawn, beside The Big Smash and around a smash pad; the rays, lit air and drifting dust still show |
 
 ## Still to check
 
@@ -57,6 +59,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
+| R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
 | Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |
