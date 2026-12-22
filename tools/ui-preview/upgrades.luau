@@ -1,6 +1,6 @@
--- lune run tools/ui-preview/upgrades <out.json> [phone | tiers]     (from the game folder)
+-- lune run tools/ui-preview/upgrades <out.json> [phone | tiers | bags]     (from the game folder)
 -- Films buying in UPGRADES, from the game's own code, for popups.mjs. A preview, not Roblox.
--- "tiers" writes one picture instead: every weapon, gear and worker at every tier.
+-- "tiers" writes one picture instead: every weapon, gear and worker at every tier. "bags" is every bag as it is in the game.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -8,7 +8,7 @@ local serde = require("@lune/serde")
 local Mock = require("../../tests/mock")
 local write = require("./write")
 
-local out, phone, sheet = process.args[1], process.args[2] == "phone", process.args[2] == "tiers"
+local out, phone, sheet = process.args[1], process.args[2] == "phone", process.args[2] == "tiers" or process.args[2] == "bags"
 local FPS = 30
 local _, client, shared = Mock.loadProject(".")
 local function load(name: string)
@@ -52,6 +52,13 @@ if sheet then
 		table.insert(rows, function(tier)
 			return UpgradeShow.fromModel(Outfit.build(worker.cast, tier, roblox.CFrame.identity))
 		end)
+	end
+	if process.args[2] == "bags" then
+		rows = { function(i)
+			return UpgradeShow.fromSpecs(GearModels.get("bag", Bags.List[i + 1]))
+		end, function(i)
+			return UpgradeShow.fromSpecs(GearModels.get("bag", Bags.List[math.min(i + Tiers.Top + 2, #Bags.List)]))
+		end }
 	end
 	local cell, across = 160, 2
 	local root: any = { class = "Frame", Size = { 1, 0, 1, 0 }, BackgroundColor3 = { 28, 22, 58 }, children = {} }

@@ -18,6 +18,7 @@ Running and testing the game in real Roblox Studio. One thread at a time, the on
 - Fonts loaded by asset id show a plain fallback for about a second.
 - On Nate's Windows PC an npm `rojo` 7.7.1 comes before Rokit's on PATH. `tools/studio/sync.sh` picks the right one. Studio's Creator Store Rojo plugin works with it, so don't also run `rojo plugin install` there.
 - Mouse input through the Studio MCP takes GUI coordinates: subtract the 58 px top bar from screenshot y.
+- A service for Studio only, such as `StudioDeviceSimulatorService`, is nil to the game's own scripts: call it from `StudioKit`, not through a bridge.
 - Screenshots leave proximity prompt cards out. How they look is Nate's to judge.
 
 ## Gaps

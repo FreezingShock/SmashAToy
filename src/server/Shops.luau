@@ -163,7 +163,10 @@ local function buildStand(shop: Instance, frame: CFrame, style: any, item: Item?
 	local name = block(stand, frame, "NameTag", Vector3.new(3.1, 0.9, 0.15), Vector3.new(0, 1.85, 1.58), DARK, { CanCollide = false })
 	Build.label(name, string.upper(item.name), WHITE)
 	local tag = block(stand, frame, "PriceTag", Vector3.new(2.8, 0.8, 0.15), Vector3.new(0, 0.85, 1.58), DARK, { CanCollide = false })
-	Build.label(tag, price(item.cost), YELLOW)
+	local label = Build.label(tag, price(item.cost), YELLOW)
+	if item.cost > 0 then
+		Build.icon(tag, label, "coin")
+	end
 
 	local made, point = prompt(stand, frame, "ShopItem", Vector3.new(0, 2.4, 2), "Look", item.name, 6, "shopItem", if item.bag then { PromptIcon = "bag" } else nil)
 	point:SetAttribute("ShopKind", style.kind)
