@@ -37,8 +37,8 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 ## Light
 
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
-- Judge brightness only from a Studio photo.
-- Sun rays, their leaves, tuning: [sunlight](../reference/sunlight.md).
+- Judge brightness from a Studio photo.
+- Sun rays: [sunlight](../reference/sunlight.md).
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
 - Previews draw sun rays, not materials or lights.
 
