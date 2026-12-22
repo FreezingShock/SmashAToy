@@ -383,6 +383,25 @@ local ART: { [string]: { string } } = {
 	},
 }
 
+-- a major update's icon in the changelog, one for each of v0.1.0 to v0.10.0
+local UPDATES = {
+	{ "....gggg....", "..pppppppp..", ".pwwpppppPP.", ".pwkpppkpPP.", ".pppppppppP.", ".ppkkkkkppP.", ".pppppppppP.", ".PPPPPPPPPP.", "............" },
+	{ ".pppppppppp.", ".pyyyyyyyyp.", ".pkkkkkkkkp.", ".pkccccccCp.", ".pkccwccccp.", ".pkkkkkkkkp.", ".vvrvvvyyvv.", ".vvvvvvvvvv.", ".vVVVVVVVVv." },
+	{ ".....gg.....", "...yyyyyy...", "..gg.gg.gg..", ".gg..gg..gg.", ".g..pppp..g.", "...pwpppp...", "...pppppp...", "....pppp....", "............" },
+	{ "r....y....r.", ".r...y...r..", "..rooooor...", "...oyyyyo...", "yyyyywwyyyyy", "...oyyyyo...", "..rooooor...", ".r...y...r..", "r....y....r." },
+	{ "........oo..", ".......ooo..", "......ooo...", ".....ggg....", "....ggg.....", "..ppgg......", ".pppp.......", ".pppp...cc..", "..pp...cccc." },
+	{ "ll...cc.....", ".ll...cc....", "..ll...cc...", "...ll...cc..", "....ll...cc.", "...ll...cc..", "..ll...cc...", ".ll...cc....", "ll...cc....." },
+	{ ".....ww.....", "....wwww....", "....wccw....", "....wccw....", "...pwwwwp...", "..ppwwwwpp..", "..p.oooo.p..", ".....yy.....", "............" },
+	{ "............", "y....yy....y", "yy..yyyy..yy", "yyyyyyyyyyyy", "yyyryyccyyry", "yyyyyyyyyyyy", "YYYYYYYYYYYY", "............", "............" },
+	{ "..cccccccc..", ".ccwwcccccc.", "cccwccccccCc", "CCCCCCCCCCCC", ".cccccccCCC.", "..ccccccCC..", "...cccCC....", "....ccC.....", ".....C......" },
+	{ "..yyyyyyyy..", "yyyywyyyyyyy", "y.yywyyyyy.y", "yyyyyyyyyyyy", "...yyyyyy...", ".....YY.....", ".....YY.....", "...oooooo...", "..oooooooo.." },
+}
+for i, rows in UPDATES do
+	ART["update_" .. i] = rows
+end
+-- the first build's, until the icon sheets are in
+ART.star = { ".....yy.....", ".....yy.....", "....yyyy....", "yyyyyyyyyyyy", ".yyyyyyyyyy.", "..yyyyyyyy..", "...YYYYYY...", "..YYYYYYYY..", "..YYY..YYY..", ".YY......YY." }
+
 -- the arrow cards: one arrow, turned
 do
 	local arrow = {

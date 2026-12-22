@@ -8,6 +8,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
 local Book = require(script.Parent.Book)
+local Changelog = require(script.Parent.Changelog)
 local ClawMenu = require(script.Parent.ClawMenu)
 local ClawPath = require(script.Parent.ClawPath)
 local Inventory = require(script.Parent.Inventory)
@@ -41,6 +42,7 @@ local BUILD: { [string]: Build } = {
 		return Book.panel(parent, compact, actions, focus and focus.tab)
 	end,
 	settings = Panels.settings,
+	changelog = Changelog.panel, -- from the title screen
 }
 
 -- the menu tray, in order; a button without `opens` takes the player home
