@@ -63,10 +63,10 @@ function Sign.parts(p: Progress): { any }
 	end)
 	box("Frame", 0, 6.7, 0, 7.3, 9.8, 1, t.trim)
 	box("Screen", 0, 6.7, 0.54, 6.7, 9.2, 0.14, INK)
-	neon("Edge", 0, 11.5, 0.56, 6.94, 0.14, 0.12, t.glow)
-	neon("Edge", 0, 1.9, 0.56, 6.94, 0.14, 0.12, t.glow)
+	neon("Edge", 0, 11.5, 0.56, 6.86, 0.14, 0.12, t.glow)
+	neon("Edge", 0, 1.9, 0.56, 6.86, 0.14, 0.12, t.glow)
 	k.sides(function(side)
-		neon("Edge", side * 3.5, 6.7, 0.56, 0.14, 9.46, 0.12, t.glow)
+		neon("Edge", side * 3.5, 6.7, 0.56, 0.14, 9.74, 0.12, t.glow)
 	end)
 
 	-- the crest: a capsule splitting open over the name

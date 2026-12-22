@@ -58,6 +58,16 @@ node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 
 Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win.
 
+## Toy Drop
+
+```
+lune run tools/claw/film /tmp/drop.json drop [phone] [tier=N] [stage=N] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip] [leave]
+node tools/claw/render.mjs /tmp/drop.json /tmp/drop [chute+30,fall+20,land+12,shown+0]
+lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /tmp/drops.json /tmp/drops    # the machines and the board
+```
+
+Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for a phone.
+
 ## Weapons
 
 ```
