@@ -116,6 +116,9 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
 	for _, info in GEAR do
 		local upgrade = state.upgrades[info.id]
+		if not upgrade then -- the server leaves out what is not for sale (bigger rooms, for now)
+			continue
+		end
 		local cost = upgrade.cost
 		local can = cost ~= nil and state.coins >= cost
 		local now, nextValue

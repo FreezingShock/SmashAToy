@@ -69,7 +69,9 @@ local function record(slot: number, id: string, left: number, trait: string?, si
 	end
 	error("no toy " .. id)
 end
-costs.room = { level = 1, max = #Economy.RoomExpansions.cost, cost = Economy.RoomExpansions.cost[2] }
+if Economy.RoomExpansions.open then
+	costs.room = { level = 1, max = #Economy.RoomExpansions.cost, cost = Economy.RoomExpansions.cost[2] }
+end
 local byRarity = {}
 for _, toy in toys do
 	byRarity[toy.rarity] = byRarity[toy.rarity] or {}
