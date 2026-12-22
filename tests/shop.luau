@@ -4,6 +4,7 @@ local process = require("@lune/process")
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Mock = require("./mock")
+local saves = require("./saves")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
 local V, CF, Enum = roblox.Vector3, roblox.CFrame, roblox.Enum
@@ -254,7 +255,18 @@ local function state(): any
 	return last.state
 end
 local function receipt(id: string, product: number): any
-	return rawget(market, "_props").ProcessReceipt({ PlayerId = 42, PurchaseId = id, ProductId = product })
+	-- the answer waits until the store has the goods, so run it as the engine does and let time pass
+	local answer
+	Mock.task.spawn(function()
+		answer = rawget(market, "_props").ProcessReceipt({ PlayerId = 42, PurchaseId = id, ProductId = product })
+	end)
+	for _ = 1, 120 do
+		if answer then
+			break
+		end
+		Mock.step(0.25)
+	end
+	return answer
 end
 local Granted, Later = Enum.ProductPurchaseDecision.PurchaseGranted, Enum.ProductPurchaseDecision.NotProcessedYet
 
@@ -272,12 +284,25 @@ for _, item in Store.hotDeals(Mock.now) do
 end
 check(shows("ONE PER PLAYER") and shows("SAVE "), "deals say what is special about them")
 
+-- colored words: tags are closed, and never shown as they are written
+local function tagsAreFine(where: string)
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "TextLabel" and d.Text and string.find(d.Text, "<", 1, true) then
+			local _, opened = string.gsub(d.Text, "<%a", "")
+			local _, closed = string.gsub(d.Text, "</%a", "")
+			check(d.RichText and opened == closed, `{where} writes its colors well: {d.Text}`)
+		end
+	end
+end
+tagsAreFine("deals")
+
 -- every section draws, with every item that belongs in it
 for section, list in { passes = Store.Passes, coins = Store.Products.coins, boosts = Store.Products.boosts, bundles = Store.Products.bundles } do
 	press("Section_" .. section)
 	for _, item in list do
 		check(named("Deal_" .. item.id), item.id .. " is in its section")
 	end
+	tagsAreFine(section)
 end
 press("Section_passes")
 check(shows("COMING SOON"), "unfinished passes are marked")
@@ -306,14 +331,14 @@ check(receipt("A", 601) == Granted and state().store.boosts.power < 1800, "the s
 check(receipt("B", 602) == Granted and state().store.boosts.power > 3500, "the member product gives the same thing")
 check(receipt("C", 999) == Later, "an unknown product is not swallowed")
 check(named("Boost_power").Visible and not named("Boost_double").Visible, "running boosts show on the main screen")
-check(table.find(Mock.saved.player_42.receipts, "A"), "receipts are saved with the goods")
+check(table.find(saves.record(42).Data.receipts, "A"), "receipts are saved with the goods")
 
 Mock.saveFails = true
 check(receipt("D", 603) == Later, "an unsaved purchase is not confirmed to Roblox")
 Mock.saveFails = false
 check(receipt("D", 603) == Granted, "it is confirmed when saving works again")
 local double = state().store.boosts.double
-check(double > 3590 and double <= 3600, "and was still given only once")
+check(double > 3550 and double <= 3600, "and was still given only once") -- boosts ran while the store was down
 check(state().store.purchases.first_warmup == 1, "the first-time deal is used up")
 press("Section_deals")
 check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal leaves the shop")
@@ -343,12 +368,13 @@ for _, section in { "tools", "upgrades", "workers" } do
 	check(#cards >= 4, section .. " has cards")
 	for _, name in cards do
 		press(name)
+		tagsAreFine(name)
 	end
 end
 
 -- a worker can be hired, sent on a break and called back from the shop
 do
-	local session = Mock.saved.player_42
+	local session = saves.record(42).Data
 	check(session, "there is a save")
 	press("Card_sweeper")
 	if not shows("HIRE") then

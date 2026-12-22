@@ -247,6 +247,51 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
 end
 
+-- characters and conversations ---------------------------------------------
+do
+	local Cast, Dialogue = load("Cast"), load("Dialogue")
+	local rich = { name = "T", coins = 0, bag = 50, voxels = 9, won = 3, toys = 50, bonus = 1 }
+	local poor = { name = "T", coins = 0, bag = 0, voxels = 0, won = 0, toys = 50, bonus = 0 }
+	local kinds = { sell = true, shop = true, tools = true, bags = true, claw = true, book = true, room = true,
+		ask = true, story = true, tip = true, back = true, bye = true }
+	for id, info in Cast.List do
+		local floor = CF.new(10, 0, 4)
+		local model = Cast.build(id, nil, floor)
+		check(model.PrimaryPart and model.PrimaryPart.Anchored and model.PrimaryPart.Position.Y == 3, id .. " stands on the floor")
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				check(not d.CanQuery and not d.CanCollide, id .. " never blocks aim or movement")
+				check(d == model.PrimaryPart or not d.Anchored, id .. " moves as one with its root")
+				check(d.Position.Y - d.Size.Y / 2 > -0.1, id .. " keeps above the floor: " .. d.Name)
+			end
+		end
+		if info.role ~= "worker" then
+			check(Dialogue.Trees[id], id .. " has something to say")
+		end
+	end
+	for id, tree in Dialogue.Trees do
+		check(Cast.List[id] and tree.hello, id .. " is a character with a greeting")
+		local reached = { hello = true }
+		for nodeId in tree do
+			for _, context in { rich, poor } do
+				local text, choices = Dialogue.view(id, nodeId, context)
+				check(text and #text > 0, `{id}.{nodeId} says something`)
+				check(#choices >= 1 and #choices <= 3, `{id}.{nodeId} offers 1 to 3 answers, not {#choices}`)
+				for _, choice in choices do
+					check(kinds[choice.icon], `{id}.{nodeId} has an icon for "{choice.label}"`)
+					check(not choice.to or tree[choice.to], `{id}.{nodeId} leads somewhere real`)
+					if choice.to then
+						reached[choice.to] = true
+					end
+				end
+			end
+		end
+		for nodeId in tree do
+			check(reached[nodeId], `{id}.{nodeId} can be reached`)
+		end
+	end
+end
+
 -- every tool's cut, on every shipped toy ------------------------------------
 do
 	local Cuts, Tools = load("Cuts"), load("Tools")
@@ -339,6 +384,9 @@ do
 end
 
 -- end to end ------------------------------------------------------------------
+local saves = require("./saves")
+saves.rules(check, Rules, Economy)
+
 -- prices are checked on plain toys here; tests/traits.luau covers traits and sizes
 Mock.require(shared:FindFirstChild("Traits")).roll = function()
 	return nil, nil
@@ -439,7 +487,7 @@ local function shownCoins(): number
 	Mock.step(0.6) -- coins roll up to their new value
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
-			for _, label in d:GetChildren() do
+			for _, label in d:GetDescendants() do
 				if label.ClassName == "TextLabel" then
 					return tonumber((label.Text:gsub("[^%d]", ""))) :: number
 				end
@@ -678,7 +726,9 @@ check(not backpack:FindFirstChild("Noodle Nunchucks") and not character:FindFirs
 -- rejoin with a rich save that owns nothing yet, then buy every tool
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-Mock.saved.player_42.coins = 100000
+saves.edit(42, function(data)
+	data.coins = 100000
+end)
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 for _, tool in Tools.List do
@@ -703,7 +753,7 @@ do
 	check(coins() - before == Economy.CodexRewards.tools[1] + Economy.CodexRewards.tools[2], "tool rewards pay once")
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	check(Mock.saved.player_42.claimed["tools:full"], "claimed rewards are saved")
+	check(saves.record(42).Data.claimed["tools:full"], "claimed rewards are saved")
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	local again = coins()
@@ -758,7 +808,10 @@ for _ = 1, 1 do
 end
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-local save = Mock.saved.player_42
+local record = saves.record(42)
+local save = record.Data
+check(record.MetaData.ActiveSession == nil, "leaving releases the session lock")
+check(save.version == Rules.VERSION and save.won, "the save is versioned")
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
@@ -768,13 +821,114 @@ check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 check(#toyFolder:GetChildren() == 1, "toy is restored on rejoin")
+check(saves.record(42).MetaData.ActiveSession, "playing holds the session lock")
 Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("setting", { id = "sound", value = 40 })
 Mock.step(0.3)
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-check(Mock.saved.player_42.settings.sound == 0.5, "a value the menu never offers is refused")
+check(saves.record(42).Data.settings.sound == 0.5, "a value the menu never offers is refused")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
+
+-- talking to the characters -------------------------------------------------
+do
+	local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
+	local hall = Mock.workspace.Factories.Hall
+	local penny = plot:FindFirstChild("Character_penny")
+	check(penny, "a buyer stands behind the counter")
+	for _, id in { "keeper_tools", "rusty", "pip", "nova", "gus" } do
+		check(hall:FindFirstChild("Character_" .. id), id .. " is in the hall")
+	end
+	local function talkTo(model)
+		goTo(model.PrimaryPart.Position + V.new(0, -3, 5))
+		last.talk, last.talkEnd = nil, nil
+		model.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
+		Mock.step(0.3)
+	end
+	local function answer(label: string)
+		for i, choice in last.talk.choices do
+			if choice.label == label then
+				local serial = last.talk.serial
+				toServer:FireServer("choose", { index = i, serial = serial })
+				Mock.step(0.3)
+				return
+			end
+		end
+		error("no answer " .. label)
+	end
+
+	-- put something in the bag first
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	saves.edit(42, function(data)
+		data.bagValue, data.bagVoxels = 100, 20
+	end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+
+	local camera = Mock.workspace.CurrentCamera
+	talkTo(penny)
+	check(last.talk and last.talk.name == "Penny", "Talk opens a conversation")
+	check(camera.CameraType == roblox.Enum.CameraType.Scriptable and camera.FieldOfView == 52, "the camera moves in")
+	check(Mock.bound.Talk, "the number keys answer")
+	check(last.talk.choices[1].label == "Sell everything" and last.talk.choices[1].hint, "selling is answer 1, with its worth")
+	local before = coins()
+	local stale = last.talk.serial
+	-- press 1
+	Mock.bound.Talk("Talk", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.One })
+	Mock.step(0.3)
+	check(coins() > before and last.sold.coins == coins() - before, "key 1 sells the bag")
+	local after = coins()
+	toServer:FireServer("choose", { index = 1, serial = stale })
+	Mock.step(0.3)
+	check(coins() == after and last.talk.text:find("Pleasure"), "an old answer does nothing")
+	answer("Something else")
+	check(last.talk.choices[1].label == "How do I get parts?", "an empty bag is not offered for sale")
+	answer("See you!")
+	check(last.talkEnd and not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "saying bye closes it")
+
+	-- walking away
+	talkTo(penny)
+	goTo(rootPart.Position + V.new(7, -2, 0))
+	Mock.step(0.5)
+	check(not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "walking away ends it")
+	talkTo(penny)
+	Mock.bound.Talk("Talk", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.Q })
+	Mock.step(0.3)
+	check(not Mock.bound.Talk, "Q ends it")
+
+	-- out of reach
+	goTo(penny.PrimaryPart.Position + V.new(100, 0, 0))
+	last.talk = nil
+	penny.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
+	Mock.step(0.3)
+	check(not last.talk, "cannot talk from across the map")
+
+	-- an answer that opens a screen
+	talkTo(hall:FindFirstChild("Character_keeper_tools"))
+	answer("Show me the tools")
+	check(last.openTools and findButton("UPGRADES"), "the shopkeeper opens the shop")
+	buttonNamed("^ X$").Activated:Fire()
+	talkTo(hall:FindFirstChild("Character_nova"))
+	answer("Open my book")
+	check(findButton("MACHINES"), "the collector opens the book")
+	buttonNamed("^ X$").Activated:Fire()
+
+	-- the cart sells in the hall
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	saves.edit(42, function(data)
+		data.bagValue, data.bagVoxels = 100, 20
+	end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	local point = hall:FindFirstChild("CartPoint")
+	goTo(point.Position)
+	before = coins()
+	point:FindFirstChild("Sell").Triggered:Fire(player)
+	Mock.step(0.3)
+	check(coins() > before, "the hall cart buys parts")
+end
 
 -- the map
 do
@@ -1051,7 +1205,9 @@ do
 	check(floor.X == startW and floor.Z == startD, "a room starts at its level 0 size")
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	Mock.saved.player_42.coins = 100000
+	saves.edit(42, function(data)
+	data.coins = 100000
+end)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	for level = 1, Rooms.MAX do
@@ -1073,7 +1229,7 @@ do
 	check(coins() == spent, "a full room cannot be expanded")
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	check(Mock.saved.player_42.expansion == Rooms.MAX, "the room size is saved")
+	check(saves.record(42).Data.expansion == Rooms.MAX, "the room size is saved")
 	check(plot.Shell.Floor.Size.Z == startD and (plot.ClawMachine:GetPivot().Position - claw).Magnitude < 0.01, "a freed room shrinks back")
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
@@ -1105,11 +1261,12 @@ end
 do
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	local data = Mock.saved.player_42
-	data.coins, data.tier, data.pad, data.workers = 1e7, 3, nil, {}
-	data.upgrades.hammer, data.bagValue, data.bagVoxels = #Economy.Upgrades.hammer.cost, 0, 0
-	-- a nearly full bag, so even a small toy is enough to fill it
-	data.bagValue, data.bagVoxels = 10, Rules.stat(data, Economy, "bag") - 20
+	saves.edit(42, function(data)
+		data.coins, data.tier, data.pad, data.workers = 1e7, 3, nil, {}
+		data.upgrades.hammer, data.bagValue, data.bagVoxels = #Economy.Upgrades.hammer.cost, 0, 0
+		-- a nearly full bag, so even a small toy is enough to fill it
+		data.bagValue, data.bagVoxels = 10, Rules.stat(data, Economy, "bag") - 20
+	end)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	for _, model in Mock.workspace.Factories:GetChildren() do
@@ -1172,7 +1329,7 @@ do
 	-- Bonk has stopped at the floor and left the finish to the player
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	local left = Mock.saved.player_42
+	local left = saves.record(42).Data
 	check(#states() == 0, "workers leave with their owner")
 	check(left.pad and left.pad.stocked, "the fetched toy is saved as fetched")
 	local toy = Mock.run(shared:FindFirstChild("Toys"):FindFirstChild(left.pad.id))
@@ -1209,15 +1366,16 @@ do
 	end
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	local save_ = Mock.saved.player_42
-	save_.pad.stocked, save_.stash = true, {}
+	saves.edit(42, function(data)
+		data.pad.stocked, data.stash = true, {}
+	end)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	toServer:FireServer("storeToy")
 	Mock.step(0.3)
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	check(#Mock.saved.player_42.stash == 0 and Mock.saved.player_42.pad == nil, "a fetched toy is not stashed")
+	check(#saves.record(42).Data.stash == 0 and saves.record(42).Data.pad == nil, "a fetched toy is not stashed")
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 end
@@ -1269,6 +1427,76 @@ do
 	mesh.Name = "claw_machine"
 	local claw_ = ModelLoader.spawn(Mock.workspace, "claw_machine", CF.new())
 	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
+end
+
+-- the smash pad leaves room for the biggest toy, and worker stations are ready to use ------
+do
+	local SmashPad = Mock.run(server:FindFirstChild("SmashPad"))
+	local Stations = Mock.run(server:FindFirstChild("Stations"))
+	local ToyView = Mock.run(server:FindFirstChild("ToyView"))
+	local Layout = load("MapLayout")
+	local room = Mock.Instance.new("Model", Mock.workspace)
+	SmashPad.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
+	Stations.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
+
+	local fence = Layout.smashBay
+	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "the debris fence stands clear of the biggest toy")
+
+	local biggest = V.zero
+	local shelf = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local g = toy.grid
+		biggest = V.new(math.max(biggest.X, g[1]), math.max(biggest.Y, g[2]), math.max(biggest.Z, g[3]))
+		table.insert(shelf, toy)
+	end
+	biggest *= Config.VoxelSize * 1.75 -- a Colossal toy
+
+	local bay = room:FindFirstChild("Bay")
+	local deck = bay:FindFirstChild("PadTop")
+	local top = deck.Position.Y + deck.Size.Y / 2
+	check(math.abs(top - Layout.smashBay.padTop) < 0.01, "toys stand on the deck")
+	for _, part in bay:GetChildren() do
+		if part.Name ~= "DebrisFence" and part.Name ~= "Target" and part.Name ~= "Tick" then
+			local p = deck.CFrame:PointToObjectSpace(part.Position)
+			local half = part.Size / 2
+			local inside = math.abs(p.X) - half.X < biggest.X / 2 - 0.01
+				and math.abs(p.Z) - half.Z < biggest.Z / 2 - 0.01
+				and part.Position.Y + half.Y > top + 0.01
+				and part.Position.Y - half.Y < top + biggest.Y
+			check(not inside, `{part.Name} stays out of the space a toy needs`)
+		end
+	end
+
+	local plotStub = { model = room }
+	local list = Stations.get(plotStub)
+	check(#list == #Layout.stations, "every station in the layout is built")
+	for i, station in list do
+		for _, toy in shelf do
+			local view = ToyView.new(station.toy, toy, station.toyCFrame, Stations.scaleFor(toy), false)
+			view:destroy()
+		end
+		local standing = station.standPosition
+		for _, part in station.model:GetDescendants() do
+			if part:IsA("BasePart") and part.CanCollide and part.Name ~= "DebrisFence" then
+				local p = part.CFrame:PointToObjectSpace(V.new(standing.X, part.Position.Y, standing.Z))
+				local blocks = math.abs(p.X) < part.Size.X / 2 + 1
+					and math.abs(p.Z) < part.Size.Z / 2 + 1
+					and part.Position.Y + part.Size.Y / 2 > 0.5
+				check(not blocks, `{part.Name} leaves station {i}'s worker room to stand`)
+			end
+		end
+		Stations.setState(plotStub, i, "locked")
+		Stations.setActive(plotStub, i, true)
+		check(station.state == "locked", "a locked station stays dark")
+		Stations.setState(plotStub, i, "idle")
+		Stations.setActive(plotStub, i, true)
+		check(station.state == "working", "an open station lights up")
+	end
+	Stations.reset(plotStub)
+	for _, station in list do
+		check(station.state == "idle" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
+	end
 end
 
 -- proximity prompts ----------------------------------------------------------
@@ -1431,8 +1659,10 @@ do
 	check(toyFolder:GetChildren()[1].Name == first, "a stored toy goes back on the pad")
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	check(#Mock.saved.player_42.stash == 2 and Mock.saved.player_42.pad.id == first, "stored toys are saved")
-	Mock.saved.player_42.upgrades.bag = 4
+	check(#saves.record(42).Data.stash == 2 and saves.record(42).Data.pad.id == first, "stored toys are saved")
+	saves.edit(42, function(data)
+	data.upgrades.bag = 4
+end)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	click("Side_items")
@@ -1446,6 +1676,8 @@ do
 	end
 	buttonNamed("^ X$").Activated:Fire()
 end
+
+saves.servers(check, { player = player, server = server, shared = shared, character = character })
 
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)

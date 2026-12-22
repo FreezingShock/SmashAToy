@@ -5,6 +5,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local ClawPlayer = require("./claw_player")
 local Mock = require("./mock")
+local saves = require("./saves")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
 local passed = 0
@@ -178,7 +179,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 local humanoid = Mock.Instance.new("Humanoid", character)
 player.Character = character
 -- the starter toy is long gone, so the pad is free
-Mock.saved.player_9 = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, won = {}, upgrades = {} }
+saves.put(9, { Data = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, won = {}, upgrades = {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
 Mock.run(client)
@@ -200,7 +201,7 @@ local function rejoin(change: ((any) -> ())?)
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
 	if change then
-		change(Mock.saved.player_9)
+		saves.edit(9, change)
 	end
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
@@ -223,7 +224,7 @@ claw:steer(spot.x, spot.z)
 claw:drop()
 check(claw.last.grab and claw.last.grab.index == 6, "the second try takes a toy")
 rejoin()
-check(Mock.saved.player_9.coins == 100, "leaving mid-game gives the fee back")
+check(saves.record(9).Data.coins == 100, "leaving mid-game gives the fee back")
 check(not claw:playing() and humanoid.WalkSpeed == 16, "the client puts everything back")
 
 -- switching rarity never rerolls a machine
@@ -286,14 +287,14 @@ check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:tex
 local worth = Economy.ToyTiers[1].value * 1.25 * Traits.value("golden", "huge")
 check(math.abs(claw.last.result.value - worth) <= worth * 0.02 + 1, "the reveal's worth counts the roll")
 local finds = 0
-for _, found in Mock.saved.player_9.finds or {} do
+for _, found in saves.record(9).Data.finds or {} do
 	finds += found["golden:huge"] or 0
 end
 rejoin()
-for _, found in Mock.saved.player_9.finds do
+for _, found in saves.record(9).Data.finds do
 	finds += found["golden:huge"] or 0
 end
-check(finds >= 1 and Mock.saved.player_9.pad.trait == "golden", "the find is saved with the toy")
+check(finds >= 1 and saves.record(9).Data.pad.trait == "golden", "the find is saved with the toy")
 
 -- a bigger room moves the machine, and the toys and the game move with it
 do
@@ -402,7 +403,7 @@ do
 	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold arrow raises the worth")
 	check(math.abs(result.value - 40 * result.mult) <= 1.5, "and the reveal shows it")
 	rejoin()
-	check(math.abs(Mock.saved.player_9.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
+	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
 
 	rejoin(function(save)
 		save.coins, save.pad, save.stash = 1e6, nil, {}

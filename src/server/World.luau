@@ -20,6 +20,8 @@ local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
 local Shops = require(script.Parent.Shops)
 local Showcase = require(script.Parent.Showcase)
+local SmashPad = require(script.Parent.SmashPad)
+local Stations = require(script.Parent.Stations)
 
 local World = {}
 
@@ -55,7 +57,6 @@ export type Hall = {
 	statue: CFrame,
 }
 
-local PAD_TOP = Layout.smashBay.padTop
 local WALL = Layout.wall
 local HEIGHT, THICK = WALL.height, WALL.thickness
 local HALF = Layout.roomSize / 2
@@ -239,45 +240,6 @@ local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: 
 	Showcase.room(shell, origin, level, accent)
 end
 
-local function buildBay(model: Model, origin: CFrame, accent: Color3): (CFrame, Vector3)
-	local bay = Layout.smashBay
-	local frame = origin * CFrame.new(bay.x, 0, bay.z)
-	local pad = folder(model, "Bay")
-	local function part(name, size, offset, color, extra)
-		return block(pad, frame, name, size, offset, color, extra)
-	end
-	local edge = bay.size / 2
-	for _, s in { -1, 1 } do
-		part("Line", Vector3.new(bay.size, 0.06, 0.5), Vector3.new(0, 0.07, s * edge), accent, NEON)
-		part("Line", Vector3.new(0.5, 0.06, bay.size), Vector3.new(s * edge, 0.07, 0), accent, NEON)
-	end
-	part("PadBase", Vector3.new(bay.padSize, PAD_TOP - 0.2, bay.padSize), Vector3.new(0, (PAD_TOP - 0.2) / 2, 0), DARK)
-	part("PadTop", Vector3.new(bay.padSize - 1.4, 0.2, bay.padSize - 1.4), Vector3.new(0, PAD_TOP - 0.1, 0), Color3.fromRGB(110, 114, 132), {
-		Material = Enum.Material.DiamondPlate,
-	})
-	local corner = bay.padSize / 2 - 0.6
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			part("Hazard", Vector3.new(1.4, PAD_TOP, 1.4), Vector3.new(sx * corner, PAD_TOP / 2 + 0.01, sz * corner), Color3.fromRGB(255, 196, 61))
-		end
-	end
-	-- invisible: keeps loose parts near the pad, players walk through (collision groups)
-	for _, spec in {
-		{ Vector3.new(bay.fenceW, bay.fenceH, 1), Vector3.new(0, bay.fenceH / 2, -bay.fenceD / 2) },
-		{ Vector3.new(bay.fenceW, bay.fenceH, 1), Vector3.new(0, bay.fenceH / 2, bay.fenceD / 2) },
-		{ Vector3.new(1, bay.fenceH, bay.fenceD), Vector3.new(-bay.fenceW / 2, bay.fenceH / 2, 0) },
-		{ Vector3.new(1, bay.fenceH, bay.fenceD), Vector3.new(bay.fenceW / 2, bay.fenceH / 2, 0) },
-	} do
-		part("DebrisFence", spec[1] :: Vector3, spec[2] :: Vector3, accent, {
-			Transparency = 1,
-			CanQuery = false,
-			CollisionGroup = "Fence",
-		})
-	end
-	-- toys face -Z in their data, so the pad is turned to face the door
-	return frame * CFrame.new(0, PAD_TOP, 0) * CFrame.Angles(0, math.pi, 0), (frame * CFrame.new(0, PAD_TOP, 0)).Position
-end
-
 local function buildCounter(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
 	local frame = itemFrame(origin, item(Layout.items, "sell"))
 	local counter = folder(model, "Sell")
@@ -286,12 +248,6 @@ local function buildCounter(model: Model, origin: CFrame, accent: Color3): Proxi
 	end
 	part("Counter", Vector3.new(10, 3.4, 4), Vector3.new(0, 1.7, 0), WOOD, { Material = Enum.Material.WoodPlanks })
 	part("CounterTop", Vector3.new(10.6, 0.4, 4.6), Vector3.new(0, 3.6, 0), DARK)
-	part("BuyerBody", Vector3.new(2.6, 3, 1.4), Vector3.new(0, 4.4, -3.4), Color3.fromRGB(70, 150, 110))
-	part("BuyerHead", Vector3.new(1.8, 1.8, 1.8), Vector3.new(0, 6.8, -3.4), Color3.fromRGB(245, 205, 160))
-	part("BuyerCap", Vector3.new(2.1, 0.5, 2.1), Vector3.new(0, 7.9, -3.4), accent)
-	for _, sx in { -0.4, 0.4 } do
-		part("Eye", Vector3.new(0.25, 0.25, 0.1), Vector3.new(sx, 7, -2.5), DARK)
-	end
 	for _, sx in { -4.5, 4.5 } do
 		part("Post", Vector3.new(0.4, 11, 0.4), Vector3.new(sx, 5.5, -4), DARK)
 	end
@@ -385,7 +341,8 @@ local function buildPlot(root: Folder, index: number): Plot
 		end
 	end
 
-	local padCFrame, padPosition = buildBay(model, origin, accent)
+	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
+	Stations.build(model, origin, accent)
 	local sellPrompt = buildCounter(model, origin, accent)
 	local shopPrompt = buildBoard(model, origin, accent)
 	local shelves = folder(model, "Shelves")

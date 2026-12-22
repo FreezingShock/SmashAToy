@@ -4,6 +4,7 @@ local process = require("@lune/process")
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Mock = require("./mock")
+local saves = require("./saves")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
 local V, CF, Enum = roblox.Vector3, roblox.CFrame, roblox.Enum
@@ -146,7 +147,7 @@ local rootPart = Mock.Instance.new("Part", character)
 rootPart.Name = "HumanoidRootPart"
 local humanoid = Mock.Instance.new("Humanoid", character)
 player.Character = character
-Mock.saved.player_7 = { version = Rules.VERSION, coins = 5, grabs = 1, starter = true, won = { biscuit_bot = 1 }, upgrades = { bag = 10 } }
+saves.put(7, { Data = { version = Rules.VERSION, coins = 5, grabs = 1, starter = true, won = { biscuit_bot = 1 }, upgrades = { bag = 10 } }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
 players.PlayerAdded:Fire(player)
 
@@ -260,7 +261,7 @@ end
 check(aura.Size.Y < tall, "the aura shrinks with the toy")
 players.PlayerRemoving:Fire(player)
 Mock.step(0.3)
-local save = Mock.saved.player_7
+local save = saves.record(7).Data
 check(save.pad.trait == "golden" and save.pad.size == "huge" and save.pad.removed > 0, "the roll is saved with the toy")
 local finds = 0
 for _, found in save.finds do

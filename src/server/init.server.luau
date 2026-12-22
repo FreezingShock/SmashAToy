@@ -26,10 +26,14 @@ local Checkout = require(script.Checkout)
 local ClawGame = require(script.ClawGame)
 local Crew = require(script.Crew)
 local Loose = require(script.Loose)
+local Npcs = require(script.Npcs)
+local ProfileStore = require(script.Vendor.ProfileStore)
 local Save = require(script.Save)
 local ToolView = require(script.ToolView)
 local ToyView = require(script.ToyView)
 local World = require(script.World)
+
+local saves = Save.new(ProfileStore)
 
 -- toys ------------------------------------------------------------------
 
@@ -104,6 +108,7 @@ type Session = {
 	player: Player,
 	plot: World.Plot,
 	data: Rules.Data,
+	save: Save.Session,
 	canSave: boolean,
 	game: ClawGame.Round?, -- while playing the claw
 	pit: { any }, -- the toys in the claw machine
@@ -163,9 +168,10 @@ local function snapshot(session: Session)
 	end
 	session.waiting = waiting
 	local stats, costs = {}, {}
-	for key, level in data.upgrades :: any do
+	for key, upgrade in Economy.Upgrades do
+		local level = (data.upgrades :: any)[key]
 		stats[key] = Rules.stat(data, Economy, key)
-		costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
+		costs[key] = { level = level, max = #upgrade.cost, cost = Rules.nextCost(data, Economy, key) }
 	end
 	-- the room is bought beside the upgrades, but saved on its own
 	costs.room = { level = data.expansion, max = #Economy.RoomExpansions.cost, cost = Rules.expansionCost(data, Economy) }
@@ -985,13 +991,51 @@ Checkout.init({
 	send = send,
 	toast = toast,
 	save = function(session)
-		return Save.store(session.player.UserId, session.data)
+		-- receipts share the data table, so a write holding the newest one holds the goods too
+		local newest = session.data.receipts[#session.data.receipts]
+		return session.save.commit(function(saved)
+			return newest == nil or table.find(saved.receipts or {}, newest) ~= nil
+		end)
 	end,
 	refresh = function(session)
 		giveTools(session)
 		paintSign(session)
 	end,
 })
+
+-- loose parts still on the floor go into the bag, so leaving never costs money
+local function bankLoose(player: Player, data: Rules.Data)
+	local voxels, value = Loose.drain(player)
+	data.bagVoxels += voxels
+	data.bagValue += value
+end
+
+local function removePlayer(player: Player)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	sessions[player] = nil
+	Npcs.forget(player)
+	ClawGame.cancel(session)
+	Crew.clear(session)
+	bankLoose(player, session.data)
+	session.save.close()
+	local plot = session.plot
+	if session.pad then
+		session.pad:destroy()
+	end
+	plot.trophies:ClearAllChildren()
+	plot.loose:ClearAllChildren()
+	World.setSize(plot, 0)
+	World.setStage(plot, 0)
+	World.setUnlocked(plot, nil)
+	World.skinClaw(plot, "Common")
+	plot.sign.Text = "OPEN FACTORY"
+	plot.sign.TextColor3 = signColors[plot]
+	plot.model:SetAttribute("Owner", nil)
+	plot.owner = nil
+end
 
 local joining: { [Player]: boolean } = {}
 
@@ -1000,9 +1044,30 @@ local function addPlayer(player: Player)
 		return
 	end
 	joining[player] = true
-	local ok, saved = Save.load(player.UserId)
+	local save, problem = saves.open(player, {
+		onClosing = function(data)
+			local session = sessions[player]
+			if session then
+				ClawGame.cancel(session) -- shutting down mid-game gives the fee back
+			end
+			bankLoose(player, data)
+		end,
+		onLost = function()
+			if sessions[player] then
+				removePlayer(player)
+				player:Kick("Your save was opened on another server. Please join again.")
+			end
+		end,
+	})
 	joining[player] = nil
+	if not save then
+		if player.Parent then
+			player:Kick(problem)
+		end
+		return
+	end
 	if not player.Parent then
+		save.close()
 		return
 	end
 	local plot: World.Plot? = nil
@@ -1013,6 +1078,7 @@ local function addPlayer(player: Player)
 		end
 	end
 	if not plot then
+		save.close()
 		player:Kick("Every factory on this server is taken. Please join again.")
 		return
 	end
@@ -1021,8 +1087,9 @@ local function addPlayer(player: Player)
 	local session: Session = {
 		player = player,
 		plot = plot,
-		data = Rules.sanitize(saved, Economy),
-		canSave = ok,
+		data = save.data,
+		save = save,
+		canSave = save.persists(),
 		game = nil,
 		pit = {},
 		pitTier = 0,
@@ -1042,11 +1109,12 @@ local function addPlayer(player: Player)
 	sessions[player] = session
 	paintSign(session)
 	task.spawn(Checkout.join, session)
+	Rules.restorePad(session.data, function(id)
+		return toys[id] ~= nil
+	end)
 	local pad = session.data.pad
-	if pad and toys[pad.id] then
+	if pad then
 		setPad(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size, pad.stocked)
-	else
-		session.data.pad = nil
 	end
 	giveStarter(session)
 	refreshPlot(session) -- first, because a bigger room moves the machine
@@ -1059,44 +1127,9 @@ local function addPlayer(player: Player)
 	if player.Character then
 		task.spawn(onCharacter, session, player.Character)
 	end
-	if not ok then
+	if not session.canSave then
 		toast(player, "Saving is off here, so progress will reset when you leave.", "warn")
 	end
-end
-
--- loose parts still on the floor go into the bag, so leaving never costs money
-local function bankLoose(session: Session)
-	local voxels, value = Loose.drain(session.player)
-	session.data.bagVoxels += voxels
-	session.data.bagValue += value
-end
-
-local function removePlayer(player: Player)
-	local session = sessions[player]
-	if not session then
-		return
-	end
-	sessions[player] = nil
-	ClawGame.cancel(session)
-	Crew.clear(session)
-	bankLoose(session)
-	if session.canSave then
-		Save.store(player.UserId, session.data)
-	end
-	local plot = session.plot
-	if session.pad then
-		session.pad:destroy()
-	end
-	plot.trophies:ClearAllChildren()
-	plot.loose:ClearAllChildren()
-	World.setSize(plot, 0)
-	World.setStage(plot, 0)
-	World.setUnlocked(plot, nil)
-	World.skinClaw(plot, "Common")
-	plot.sign.Text = "OPEN FACTORY"
-	plot.sign.TextColor3 = signColors[plot]
-	plot.model:SetAttribute("Owner", nil)
-	plot.owner = nil
 end
 
 Players.PlayerAdded:Connect(addPlayer)
@@ -1114,6 +1147,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	local step = elapsed
 	elapsed = 0
+	Npcs.step()
 	for player, session in sessions do
 		local _, root = character(player)
 		local before = Loose.count(player)
@@ -1160,7 +1194,80 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
--- selling
+-- selling, at the counter, the hall cart or in a conversation
+local function sell(session: Session)
+	local earned = Rules.sell(session.data, Economy, saleBonus(session))
+	if earned > 0 then
+		send(session.player, "sold", { coins = earned })
+	else
+		toast(session.player, "Your bag is empty. Smash a toy and collect the parts.", "warn")
+	end
+	session.dirty = true
+end
+
+-- characters and their conversations (Npcs.luau); not while the claw game is running
+local function screen(kind: string): (Player) -> ()
+	return function(player)
+		send(player, kind)
+	end
+end
+Npcs.init(plots, hall, {
+	context = function(player)
+		local session = sessions[player]
+		if not session or session.game or not character(player) then
+			return nil
+		end
+		local data = session.data
+		local won = 0
+		for id, count in data.won do
+			if count > 0 and toys[id] then
+				won += 1
+			end
+		end
+		local bonus = toyBonus(session)
+		return {
+			name = player.DisplayName,
+			coins = data.coins,
+			bag = math.floor(data.bagValue * Rules.sellMultiplier(data, Economy, saleBonus(session)) + 1e-6),
+			voxels = data.bagVoxels,
+			won = won,
+			toys = #allToys,
+			bonus = math.round(bonus * 1000) / 10,
+		}
+	end,
+	position = function(player)
+		local _, root = character(player)
+		return root and root.Position
+	end,
+	send = send,
+	sell = function(player)
+		local session = sessions[player]
+		if session then
+			sell(session)
+		end
+	end,
+	actions = {
+		openShop = screen("openShop"),
+		openTools = screen("openTools"),
+		openBags = screen("openBags"),
+		openBook = screen("openBook"),
+		goRoom = function(player)
+			local session = sessions[player]
+			if session then
+				handlers.goRoom(session, nil)
+			end
+		end,
+	},
+})
+
+handlers.choose = function(session, payload)
+	Npcs.choose(session.player, payload)
+end
+
+handlers.leaveTalk = function(session)
+	Npcs.stop(session.player)
+end
+
 for _, plot in plots do
 	local function owner(player: Player): Session?
 		local session = sessions[player]
@@ -1168,16 +1275,9 @@ for _, plot in plots do
 	end
 	plot.prompts.sell.Triggered:Connect(function(player)
 		local session = owner(player)
-		if not session then
-			return
+		if session then
+			sell(session)
 		end
-		local earned = Rules.sell(session.data, Economy, saleBonus(session))
-		if earned > 0 then
-			send(player, "sold", { coins = earned })
-		else
-			toast(player, "Your bag is empty. Smash a toy and collect the parts.", "warn")
-		end
-		session.dirty = true
 	end)
 	plot.prompts.claw.Triggered:Connect(function(player)
 		local session = owner(player)
@@ -1243,36 +1343,5 @@ task.spawn(function()
 	while true do
 		refreshLeaderboard()
 		task.wait(2)
-	end
-end)
-
--- autosave every two minutes, and save everyone on shutdown
-task.spawn(function()
-	while true do
-		task.wait(120)
-		for player, session in sessions do
-			if session.canSave then
-				Save.store(player.UserId, session.data)
-				task.wait(1)
-			end
-		end
-	end
-end)
-
-game:BindToClose(function()
-	local pending = 0
-	for player, session in sessions do
-		if session.canSave then
-			pending += 1
-			task.spawn(function()
-				ClawGame.cancel(session)
-				bankLoose(session)
-				Save.store(player.UserId, session.data)
-				pending -= 1
-			end)
-		end
-	end
-	while pending > 0 do
-		task.wait()
 	end
 end)

@@ -2,7 +2,7 @@
 
 The indoor arcade hall (spawn) and each player's own room.
 
-**Owns:** `src/server/World.luau`, `src/server/Shops.luau`, `src/shared/Rooms.luau`, `src/client/Map.luau`, `src/client/Belts.luau`, `src/client/Roofs.luau`, `src/server/Belts.luau`, `src/server/Ceiling.luau`, `src/server/Lights.luau`, `src/server/Showcase.luau`, `src/server/Landmarks.luau`, `src/client/Atmosphere.luau`, `src/shared/BeltPath.luau`, `src/shared/MapLayout.json`, `tools/greybox/`
+**Owns:** `src/server/World.luau`, `src/server/Shops.luau`, `src/server/SmashPad.luau`, `src/server/Stations.luau`, `src/shared/Rooms.luau`, `src/client/Map.luau`, `src/client/Belts.luau`, `src/client/Roofs.luau`, `src/server/Belts.luau`, `src/server/Ceiling.luau`, `src/server/Lights.luau`, `src/server/Showcase.luau`, `src/server/Landmarks.luau`, `src/client/Atmosphere.luau`, `src/shared/BeltPath.luau`, `src/shared/MapLayout.json`, `tools/greybox/`
 
 **Read:** `tools/greybox/README.md`, the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ), the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH)
 
@@ -20,13 +20,15 @@ The indoor arcade hall (spawn) and each player's own room.
 - Ceilings are non-colliding and tagged `Roof`; the client hides them from a camera above y 22. Hall fittings stay above y 22 so shops fit under them.
 - Lighting: base in `Lights`, ceiling fill in `Ceiling`, attraction lamps and shafts in `Showcase`, per-area haze and colour in `Atmosphere`. Keep ceiling fill dim so attractions stand out. Roblox adds lamps together: tune with `Lights.LAMPS`, keep one bloom and one colour grade, and judge brightness only from a Studio photo (a render does not show blowout). Tag optional effects `MoodLight` and shadow casters `ShadowLight` so the settings work; keep shadow casters few.
 - Each room has a 29×29 opening over the smash pad with a skylight at y 34, for the tallest toys. Keep it clear.
-- `Landmarks` builds the rarity gallery and the Fizz bar, Toy showcase, Decor lab and Gumball tower. They are scenery: nothing there sells or opens. Keep the lines from spawn to the walk-in shops clear (`tests/run` checks).
+- `Landmarks` builds the rarity gallery and the Fizz bar, Toy showcase, Decor lab and Gumball tower. They are scenery: nothing there sells or opens. Divine, Mythic and Legendary stand in front and taller (`plinth` in the JSON); Common and Uncommon are at the west end. Keep the lines from spawn to the walk-in shops clear (`tests/run` checks).
 - A new player gets one free toy on their pad and spawns facing it (`Config.StarterToy`). Later visits arrive in the hall facing their own door; "My room" goes home.
 
 - The tool and bag shops are 34×20 walk-in stalls west of spawn. They sell from `Tools` and `Bags`; never list items in `Shops.luau`. 14 stands each, with a `KeeperSpot` part for the shopkeeper.
 
 ## Lessons
 
+- The smash pad (28 studs) is sized for a Colossal toy, about 27 wide and 30 tall: keep decor out of that box. Stations are 10×10, listed in `MapLayout.stations`; station 1 opens first.
+- Name new folders carefully: the tests find fixtures by name anywhere under the workspace (a second "Toy" folder broke the run).
 - Keep a tall walk-in building open-fronted with low side walls, or the third-person camera has no room.
 
 - Greybox first and walk it, then build in Roblox.
@@ -37,6 +39,7 @@ The indoor arcade hall (spawn) and each player's own room.
 
 ## Gaps
 
+- Smash pad and worker stations are not played in Studio. Stations stay empty until the workers code uses `Stations.get` and `setActive`. Toys over 23 studs tall need the skylight over the pad.
 - Roofs, lamps, `Lights` and the belt loop have not been played in Studio. The camera cut-away and riding the corners need a playtest.
 - Light levels, haze and shafts have only been judged in a three.js render. Tune them from Studio photos.
 - Room expansion has only run on the mock engine. Prices are placeholders until the design thread replies.
