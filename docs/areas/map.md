@@ -26,7 +26,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 ## Teleport
 
-`Teleport.go(player, cframe)` is the only way to move a player who can see it: MY ROOM, the guide card and characters use it. The client breaks the body into cubes and closes a voxel cover above every menu, the server moves the player behind it once the place has loaded, and both run backwards. Respawning uses the same cover and takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Reduced motion, or Particles off, gives a plain fade. The cover makes a picture from `WarpArt.List`: a random toy on a trip, a joke death screen on respawn; its header says how to add one. Checks: `tests/teleport.luau`.
+`Teleport.go(player, cframe)` is the only way to move a player who can see it: MY ROOM, the guide card and characters use it. The client breaks the body into cubes and closes a voxel cover above every menu, the server moves the player behind it once the place has loaded, and both run backwards. Respawning uses the same cover and takes `Warp.Respawn` seconds. Reduced motion, or Particles off, gives a plain fade. The cover makes a picture from `WarpArt.List`: a random toy on a trip, a joke death screen on respawn; its header says how to add one. Checks: `tests/teleport.luau`.
 
 ## Light
 
@@ -42,7 +42,6 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
 - Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
 - A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/characters.luau` checks it; add new ones there.
-- The mock must not walk the whole map every frame: one run took many minutes.
 
 ## Gaps
 
