@@ -1043,7 +1043,7 @@ do
 	end
 	check(asked, "a stand opens the tool screen on its item")
 	toServer:FireServer("goRoom")
-	Mock.step(0.3)
+	Mock.step(1)
 	local door = plot.Shell.Floor.Position
 	check((rootPart.Position - door).Magnitude < Layout0.roomSize, "My room brings the player home")
 end

@@ -5,11 +5,11 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const matrix = (c, s = [1, 1, 1]) => new THREE.Matrix4().set(c[3] * s[0], c[4] * s[1], c[5] * s[2], c[0], c[6] * s[0], c[7] * s[1], c[8] * s[2], c[1], c[9] * s[0], c[10] * s[1], c[11] * s[2], c[2], 0, 0, 0, 1);
-let composer, camera, world, renderer;
+let composer, camera, world, renderer, stage, moving;
 
 window.setup = (data, width, height) => {
   world = data;
-  const scene = new THREE.Scene();
+  const scene = stage = new THREE.Scene();
   scene.background = new THREE.Color('#6fb4e8');
   scene.add(new THREE.HemisphereLight('#cfd6ff', '#5a4a80', 1.5));
   const sun = new THREE.DirectionalLight('#fff3e0', 1.5); sun.position.set(40, 100, 60); scene.add(sun);
@@ -65,4 +65,17 @@ window.look = (spot, alpha) => {
   renderer.setSize(...view); composer.setSize(...view);
   composer.render();
   return document.querySelector('canvas').toDataURL('image/jpeg', 0.9);
+};
+
+// the pieces that move from frame to frame (a film such as teleport.mjs), seen from `from`
+window.frame = ({ parts, camera: from, view }) => {
+  if (!moving) {
+    moving = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 600);
+    moving.frustumCulled = false; stage.add(moving);
+  }
+  moving.count = Math.min(600, parts.length);
+  parts.slice(0, 600).forEach((p, i) => { moving.setMatrixAt(i, matrix(p.cf, p.size)); moving.setColorAt(i, new THREE.Color(`rgb(${p.color.map(Math.round)})`)); });
+  moving.instanceMatrix.needsUpdate = true; if (moving.instanceColor) moving.instanceColor.needsUpdate = true;
+  world.spots = [{ from, to: from, view }];
+  return window.look(0, 0);
 };

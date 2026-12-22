@@ -35,6 +35,7 @@ local Mood = require(script.Mood)
 local Npcs = require(script.Npcs)
 local ProfileStore = require(script.Vendor.ProfileStore)
 local Save = require(script.Save)
+local Teleport = require(script.Teleport)
 local ToolView = require(script.ToolView)
 local ToyView = require(script.ToyView)
 local World = require(script.World)
@@ -1043,7 +1044,6 @@ handlers.claim = function(session, id)
 	end
 end
 
--- the "My room" button
 -- the title screen's camera is about to fly past a spot: send that part of the map
 handlers.tour = function(session, index)
 	local spot = type(index) == "number" and Tour.spots(session.plot.index, Rules.roomLevel(session.data, Economy))[index]
@@ -1054,13 +1054,21 @@ handlers.tour = function(session, index)
 	end
 end
 
+-- the "My room" button, the guide card and characters who offer the way home
 handlers.goRoom = function(session)
-	local model = character(session.player)
-	if model and not session.game then
-		model:PivotTo(session.plot.doorCFrame)
-		send(session.player, "face", session.plot.doorCFrame)
-	end
+	Teleport.go(session.player, session.plot.doorCFrame)
 end
+
+Teleport.init({
+	send = send,
+	body = function(player)
+		return (character(player))
+	end,
+	allowed = function(player)
+		local session = sessions[player]
+		return session ~= nil and not session.game
+	end,
+})
 
 handlers.setting = function(session, payload)
 	if type(payload) == "table" and Settings.valid(payload.id, payload.value) then
@@ -1140,6 +1148,7 @@ local function onCharacter(session: Session, model: Model)
 			send(session.player, "face", at)
 			giveTools(session)
 			wearBag(session)
+			Teleport.stand(session.player, at)
 		end
 	end)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
@@ -1147,6 +1156,9 @@ local function onCharacter(session: Session, model: Model)
 		humanoid.Died:Connect(function()
 			ClawGame.cancel(session)
 			send(session.player, "cancel")
+			if sessions[session.player] == session then -- not while leaving
+				Teleport.died(session.player)
+			end
 		end)
 	end
 end
@@ -1200,6 +1212,7 @@ local function removePlayer(player: Player)
 	end
 	sessions[player] = nil
 	local plot = session.plot
+	Teleport.forget(player)
 	leaveStep("conversation", function()
 		Npcs.forget(player)
 	end)
