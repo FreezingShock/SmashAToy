@@ -112,6 +112,7 @@ type Session = {
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
+	stations: { [number]: any }, -- the toys on the worker stations (see StationWork)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
 	readyAt: { [string]: number }, -- per-tool cooldowns
@@ -489,6 +490,10 @@ local function restockToy(session: Session): any
 end
 
 Crew.init({
+	stationToy = function(tier: number)
+		local list = toysByTier[tier]
+		return if list and #list > 0 then list[math.random(#list)] else nil
+	end,
 	canBash = function(session: Session)
 		return bashable(session) > 0
 	end,
@@ -1025,6 +1030,7 @@ local function addPlayer(player: Player)
 		padInfo = nil,
 		busyUntil = 0,
 		crew = {},
+		stations = {},
 		readyAt = {},
 		lastAction = 0,
 		dirty = true,

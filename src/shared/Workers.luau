@@ -29,6 +29,18 @@ Workers.MaxLevel = 5
 Workers.CostGrowth = 2.2 -- each level costs this much more than the one before
 Workers.SmashFloor = 0.25 -- the Basher leaves this share of a toy's voxels for the player
 
+-- Spare moments are spent at a worker smash station, breaking a small toy of the worker's own.
+-- Those parts are worth only a share of a real toy, so your own pad stays the money maker.
+Workers.Station = {
+	-- who gets a station first when more are hired than there are stations
+	order = { "basher", "cashier", "stocker", "sweeper" },
+	share = { 0.08, 0.09, 0.1, 0.12, 0.14 }, -- of a toy's value, by the worker's level
+	swing = { 3, 2.7, 2.4, 2.1, 1.8 }, -- seconds a swing, by level
+	swings = 12, -- to break one toy
+	rest = 8, -- seconds before the next toy appears
+	maxLoose = 30, -- no new swings while this many parts are on the floor
+}
+
 Workers.List = {
 	{
 		id = "sweeper", name = "Dusty", job = "Sweeper", about = "Sweeps loose parts into your bag",
@@ -75,6 +87,18 @@ function Workers.cost(id: string, level: number): number?
 	end
 	-- rounded to the nearest 10 so the shop shows tidy numbers
 	return math.floor(info.cost * Workers.CostGrowth ^ level / 10 + 0.5) * 10
+end
+
+-- which station each hired, working worker has: { [id] = 1..count }
+function Workers.stations(data: any, count: number): { [string]: number }
+	local out, nextFree = {}, 1
+	for _, id in Workers.Station.order do
+		if nextFree <= count and Workers.level(data, id) > 0 and not data.resting[id] then
+			out[id] = nextFree
+			nextFree += 1
+		end
+	end
+	return out
 end
 
 -- hires or levels up; returns false when locked, maxed or too dear

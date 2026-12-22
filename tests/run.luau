@@ -1195,7 +1195,8 @@ do
 		toServer:FireServer("restWorker", info.id)
 		Mock.step(0.15)
 	end
-	Mock.step(12)
+	-- long enough to walk back from the far stations
+	Mock.step(25)
 	for _, bot in states() do
 		check(bot:GetAttribute("Act") == "rest", bot.Name .. " takes a break")
 	end
