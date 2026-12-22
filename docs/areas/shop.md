@@ -30,6 +30,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 | File | Job |
 |---|---|
+| `src/client/Messages/Money.luau` | Server messages: sold, bought |
 | `src/server/Features/Upgrades.luau` | Messages: buying gear, weapons and levels |
 | `src/server/Features/Robux.luau` | Messages: a Robux price; joins Checkout to saves |
 | `src/shared/Store.luau` | The Robux catalog and who can buy what |

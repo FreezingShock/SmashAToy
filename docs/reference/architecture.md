@@ -17,7 +17,7 @@ What each file does is in the **Files** table of its area card (`docs/areas/`), 
 
 1. The client sends a request on the `ToServer` remote and may act at once on screen.
 2. `src/server/init.server.luau` passes it to the handler of that name in `src/server/Features/`, which checks type, range, distance and cooldown, then changes the player's session (`src/server/Sessions.luau`). A new message is a new handler there; a new file in that folder is picked up by itself.
-3. It answers on `ToClient`, and `src/client/init.client.luau` hands the message to the screen that draws it.
+3. It answers on `ToClient`, and the function of that name in `src/client/Messages/` hands it to the screen that draws it. A new file in that folder is picked up by itself.
 
 The client only draws. Never send a workspace model in a remote: rooms stream in late and it arrives as nil. Send the room's name and look it up with `src/client/Machine.luau`.
 
