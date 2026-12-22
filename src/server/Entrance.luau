@@ -117,10 +117,11 @@ function Entrance.build(front: Instance, origin: CFrame, accent: Color3): TextLa
 	local side = LOT_W / 2 + THICK - DOOR.width / 2
 	for _, sx in { -1, 1 } do
 		part("FrontWall", side, HEIGHT, THICK, sx * (DOOR.width / 2 + side / 2), HEIGHT / 2, -THICK / 2, PLUM, Enum.Material.Brick)
-		part("Jamb", 0.6, DOOR.height, 1.8, sx * (DOOR.width / 2 + 0.3), DOOR.height / 2, -THICK / 2, accent, neon)
+		-- 0.1 proud of the wall's end and 1.1 round the corner, so no brick shows beside the door
+		part("Jamb", 1.2, DOOR.height, 1.9, sx * (DOOR.width / 2 + 0.5), DOOR.height / 2, -THICK / 2, accent, neon)
 	end
 	part("Lintel", DOOR.width, HEIGHT - DOOR.height, THICK, 0, (HEIGHT + DOOR.height) / 2, -THICK / 2, PLUM, Enum.Material.Brick)
-	part("LintelGlow", DOOR.width + 1.2, 0.5, 1.8, 0, DOOR.height, -THICK / 2, accent, neon)
+	part("LintelGlow", DOOR.width + 2.3, 0.6, 2, 0, DOOR.height, -THICK / 2, accent, neon)
 	-- the ground behind the walls, seen only from above until the room grows over it
 	Build.part(front, {
 		Name = "Lot",
@@ -162,7 +163,8 @@ function Entrance.build(front: Instance, origin: CFrame, accent: Color3): TextLa
 	local low, high = DOOR.height + 0.2, DOOR.height + 4.8
 	local mid = (low + high) / 2
 	part("Marquee", 36, high - low, 2.2, 0, mid, 1.1, deep)
-	for _, y in { low + 0.2, high - 0.2 } do
+	-- the trims stick out 0.05 past the marquee's top and bottom, so their faces are never level
+	for _, y in { low + 0.15, high - 0.15 } do
 		part("MarqueeTrim", 36.4, 0.4, 2.6, 0, y, 1.3, accent, neon)
 	end
 	for _, x in { -18, 18 } do
@@ -188,7 +190,8 @@ function Entrance.build(front: Instance, origin: CFrame, accent: Color3): TextLa
 	for _, x in { -16.6, 16.6 } do
 		bulb(x, mid)
 	end
-	local under = part("MarqueeLamp", DOOR.width - 1, 0.3, 1.6, 0, low - 0.1, 1.4, accent, neon)
+	-- pillar to pillar and back to the wall, so no brick shows under the marquee
+	local under = part("MarqueeLamp", DOOR.width + 1, 0.3, 2.15, 0, low - 0.1, 1.075, accent, neon)
 	surfaceLight(under, Enum.NormalId.Bottom, 18, 2.2)
 
 	-- the arcade machine that stands on the marquee

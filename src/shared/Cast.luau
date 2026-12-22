@@ -7,6 +7,8 @@
 --
 -- Only the HumanoidRootPart is anchored: move a character by setting its CFrame (see Cast.rootAt).
 -- Set the model's CastAct attribute to "idle", "walk", "work" or "rest" to change what it does.
+local Flush = require(script.Parent.Flush)
+
 local Cast = {}
 
 local function rgb(r: number, g: number, b: number): Color3
@@ -321,6 +323,7 @@ function Cast.build(id: string, parent: Instance?, floor: CFrame, options: { sol
 	model.PrimaryPart = root
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("CastId", id)
+	Flush.character(model)
 	model.Parent = parent
 	return model
 end

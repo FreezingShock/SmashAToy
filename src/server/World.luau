@@ -20,6 +20,7 @@ local Conveyor = require(script.Parent.Conveyor)
 local Decor = require(script.Parent.Decor)
 local Entrance = require(script.Parent.Entrance)
 local Lights = require(script.Parent.Lights)
+local Flush = require(Shared.Flush)
 local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
@@ -304,6 +305,18 @@ local function buildPlot(root: Folder, index: number): Plot
 	}
 end
 
+-- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
+local function settle(plot: Plot)
+	local parts = {}
+	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign" } do
+		local folderOf = plot.model:FindFirstChild(name)
+		for _, part in if folderOf then folderOf:GetDescendants() else {} do
+			table.insert(parts, part)
+		end
+	end
+	Flush.separate(parts, 0)
+end
+
 -- builds the claw machine as one rarity's machine at one stage
 function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.prompts.claw:SetAttribute("PromptRarity", rarity) -- the prompt wears the machine's rarity
@@ -319,6 +332,7 @@ function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.machine:SetAttribute("ClawParts", clawParts) -- a client can tell when the claw has fully loaded
 	plot.machine:SetAttribute("Rarity", rarity)
 	plot.machine:SetAttribute("Stage", stage)
+	settle(plot)
 	plot.machine:SetAttribute("Look", id) -- last: clients look at the new parts when it changes
 end
 
@@ -368,6 +382,7 @@ function World.setSize(plot: Plot, level: number)
 	plot.decor:SetAttribute("Stage", nil)
 	plot.decor:ClearAllChildren()
 	plot.model:SetAttribute("Expansion", level)
+	settle(plot)
 end
 
 -- true while a room that has grown or shrunk still has its pad in the old middle
@@ -441,6 +456,7 @@ function World.setStage(plot: Plot, stage: number)
 		top.CFrame *= CFrame.Angles(0, math.pi, 0)
 		Build.label(top, "SMASH A TOY", DARK)
 	end
+	settle(plot)
 end
 
 -- the hall ------------------------------------------------------------------

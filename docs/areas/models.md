@@ -4,7 +4,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 
 **Read:** [models](../reference/models.md); [blender](../guides/blender.md) only if a mesh is needed.
 
-**Check:** `bash tools/test.sh models claw_machines`, then render: [previews](../guides/previews.md#models).
+**Check:** `bash tools/test.sh models claw_machines flicker`, then render: [previews](../guides/previews.md#models).
 
 ## Rules
 
@@ -15,6 +15,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 
 ## Lessons
 
+- Two faces in one plane flicker in Studio and never in a preview. `Flush` separates anchored parts as they are built and `tests/flicker` fails on any left; call it after building parts by any new path (before welds or motors exist).
 - Count what must be there in a test, not by eye: all 21 claws were drawn without prongs in the first pictures, and only `tests/claw_machines.luau` noticed.
 
 ## Gaps
@@ -27,6 +28,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 | File | Job |
 |---|---|
 | `src/shared/Models/` | The catalog, specs, claw machines, weapon models |
+| `src/shared/Flush.luau` | Finds faces in one plane that would flicker and pushes them apart |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/server/Lineup.luau` | Every model in labelled lines, for looking over in Studio |
 | `assets/models/` | Studio-built replacements, `<id>.rbxm` |

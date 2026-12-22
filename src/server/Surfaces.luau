@@ -239,6 +239,18 @@ function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: n
 	for _, s in { -1, 1 } do
 		Surfaces.wall(parent, origin * face(s * (width / 2 - run / 2), front, 180), run, accent, { 0 })
 	end
+	-- the same upper layers carry on over the door
+	local over, gap = origin * face(0, front, 180), Layout.door.width + 2
+	for _, band in {
+		{ "RailBack", 1.6, 0.25, 13.3, METAL, Enum.Material.Metal },
+		{ "Rail", 0.35, 0.4, 13.55, accent, Enum.Material.Neon },
+		{ "RailThin", 0.12, 0.4, 12.9, accent:Lerp(WHITE, 0.45), Enum.Material.Neon },
+		{ "UpperField", 7.9, 0.12, 18.05, METAL:Lerp(BRICK, 0.5), Enum.Material.Plaster },
+		{ "TopRail", 0.3, 0.35, 21.3, accent, Enum.Material.Neon },
+		{ "Cornice", 2, 0.8, HEIGHT - 1, METAL, Enum.Material.Metal },
+	} do
+		lay(parent, over, band[1], Vector3.new(gap, band[2], band[3]), Vector3.new(0, band[4], band[3] / 2), band[5], band[6])
+	end
 	for i, sx in { -1, 1 } do
 		column(parent, origin * face(sx * width / 2, back, 0), -sx, 1, accent, i)
 		column(parent, origin * face(sx * width / 2, front, 0), -sx, -1, accent, i + 2)

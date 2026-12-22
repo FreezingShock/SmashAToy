@@ -226,8 +226,9 @@ function DecorLayout.room(level: number): { Place }
 	put("plant_palm", -edge + 10, back + 6, 25)
 	put("plant_leafy", edge - 10, back + 4, 160)
 	put("plant_topiary", -36, front - 3.5)
-	put("plant_cactus", 11.5, front - 3.5, 180)
-	put("plant_blades", -11.5, front - 3, 180)
+	-- clear of the gold arch a grown Arcade has at x 9.5
+	put("plant_cactus", 13.5, front - 3.5, 180)
+	put("plant_blades", -13.5, front - 3, 180)
 	put("die_blue", -edge + 6, back + 12, 24)
 	put("tokens", edge - 15, back + 7, 50)
 
