@@ -16,8 +16,8 @@ HUD, menus, shop, popups.
 ## Lessons
 
 - Screenshot anything visual before calling it done; passing tests say nothing about looks.
-- A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
 - Check icons at 28 px and on colored buttons, not only large on dark.
+- A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
 
 ## Gaps
 
