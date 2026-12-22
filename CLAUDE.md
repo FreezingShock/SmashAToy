@@ -11,7 +11,7 @@ State: the MVP passes mock-engine tests and **has not been run in Roblox Studio*
 | Any | `docs/memory/lessons.md`, `docs/memory/roadmap.md` |
 | Game rules, economy, new features | `docs/reference/design.md` |
 | Code changes | `docs/reference/architecture.md` |
-| Toys and art | `docs/reference/toy-format.md` |
+| Toys and art | `docs/reference/toy-format.md`, `art/README.md` |
 | Why something is the way it is | `docs/memory/decisions.md` |
 | Setup, Studio MCP, Blender | `docs/workflow-guide.md` |
 | Borrowing from the original destruction system | `docs/destruction-guide.md` (long; read only the section you need) |
