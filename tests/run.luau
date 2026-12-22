@@ -30,7 +30,7 @@ do
 	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, false) == "Slip", "slip")
 	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, true) == "Win", "first grab always wins")
 	check(not Rules.buy(data, Economy, "hammer"), "cannot buy without coins")
-	data.coins = 1e6
+	data.coins = 1e7
 	while Rules.buy(data, Economy, "hammer") do
 	end
 	check(data.upgrades.hammer == #Economy.Upgrades.hammer.cost, "hammer caps at max level")
@@ -73,6 +73,35 @@ do
 	local kept = Rules.sanitize({ workers = { sweeper = 99, gone = 2 }, resting = { sweeper = true, basher = 1 } }, Economy)
 	check(kept.workers.sweeper == 5 and kept.workers.gone == 2, "saved workers are kept and clamped")
 	check(kept.resting.sweeper and not kept.resting.basher, "only real breaks are restored")
+end
+
+-- icon sheets ---------------------------------------------------------------
+do
+	local sheet, ids = load("IconSheet"), load("IconIds")
+	local used = {}
+	for name, cell in sheet.Icons do
+		local key = table.concat(cell, ",")
+		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
+		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
+		used[key] = true
+	end
+	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
+		check(sheet.Icons[name], name .. " icon exists")
+	end
+	for _, tool in load("Tools").List do
+		check(sheet.Icons[tool.id], tool.id .. " has an icon")
+	end
+	-- every name the code asks for by hand
+	for _, folder in { client, server } do
+		for _, script in folder:GetDescendants() do
+			local source = Mock.source(script)
+			for _, pattern in { 'icon = "(%l[%w_]*)"', 'Icons%.new%("([%w_]+)"', 'Icons%.ready%("([%w_]+)"', 'Build%.icon%([^\n]-"([%w_]+)"%)' } do
+				for name in string.gmatch(source or "", pattern) do
+					check(sheet.Icons[name], `{script.Name} uses the icon {name}`)
+				end
+			end
+		end
+	end
 end
 
 -- the collection book -------------------------------------------------------
@@ -128,24 +157,6 @@ do
 		end
 	end
 	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
-end
-
--- icon sheets ---------------------------------------------------------------
-do
-	local sheet, ids = load("IconSheet"), load("IconIds")
-	local used = {}
-	for name, cell in sheet.Icons do
-		local key = table.concat(cell, ",")
-		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
-		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
-		used[key] = true
-	end
-	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
-		check(sheet.Icons[name], name .. " icon exists")
-	end
-	for _, tool in load("Tools").List do
-		check(sheet.Icons[tool.id], tool.id .. " has an icon")
-	end
 end
 
 -- voxel grid on every shipped toy ------------------------------------------
@@ -243,6 +254,10 @@ do
 end
 
 -- end to end ------------------------------------------------------------------
+-- prices are checked on plain toys here; tests/traits.luau covers traits and sizes
+Mock.require(shared:FindFirstChild("Traits")).roll = function()
+	return nil, nil
+end
 Mock.run(server)
 local players = Mock.game:GetService("Players")
 local player = Mock.Instance.new("Player")
@@ -359,6 +374,7 @@ local function play(tier: number, skill: boolean)
 	find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw").Triggered:Fire(player)
 	Mock.step(0.3)
 	check(last.openMachine, "machine menu opens")
+	check(string.find(texts(), "1 in 3,000", 1, true), "trait odds are on show where you play")
 	buttonNamed("PLAY").Activated:Fire()
 	Mock.step(0.6)
 	check(last.aim, "aim phase starts")
