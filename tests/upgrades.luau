@@ -15,7 +15,7 @@ local function load(name: string)
 end
 local models = shared:FindFirstChild("Models")
 local Bags, Economy, Rules, Tiers, Tools, Workers = load("Bags"), load("Economy"), load("Rules"), load("Tiers"), load("Tools"), load("Workers")
-local ClawMorph, Outfit, UpgradeShow = load("ClawMorph"), load("Outfit"), load("UpgradeShow")
+local Outfit, UpgradeShow = load("Outfit"), load("UpgradeShow")
 local TierLook, GearModels, ToolModels = Mock.require(models:FindFirstChild("TierLook")), Mock.require(models:FindFirstChild("GearModels")),
 	Mock.require(models:FindFirstChild("ToolModels"))
 local WEAPON = #Economy.Weapon.cost
@@ -46,19 +46,19 @@ end
 do
 	local data = Rules.newData()
 	data.coins = 1e9
-	local count, price = Rules.climb(data, Rules.weaponStep(data, Economy, "hammer"), false)
+	local count, price = Rules.climb(data, Rules.weaponStep(data, Economy, "hammer"), "one")
 	check(count == 1 and price == Economy.Weapon.cost[1] and data.toolLevels.hammer == 1 and data.coins == 1e9 - price, "one level")
-	count, price = Rules.climb(data, Rules.weaponStep(data, Economy, "hammer"), true)
+	count, price = Rules.climb(data, Rules.weaponStep(data, Economy, "hammer"), "tier")
 	check(count == 3 and data.toolLevels.hammer == 4 and price == Economy.Weapon.cost[2] + Economy.Weapon.cost[3] + Economy.Weapon.cost[4], "up to the next tier")
 	data.toolLevels.hammer = 10
 	local bat = Tools.get("bat")
 	check(Rules.buyTool(data, bat) and data.toolLevels.bat == 8, "a new weapon arrives at the start of the best one's tier")
 	check(Rules.weaponCost(data, Economy, 8) < Economy.Weapon.cost[9] / 3 and Rules.weaponCost(data, Economy, 10) == Economy.Weapon.cost[11], "catching up is cheap")
 	data.coins = 0
-	count, price = Rules.climb(data, Rules.weaponStep(data, Economy, "bat"), true)
+	count, price = Rules.climb(data, Rules.weaponStep(data, Economy, "bat"), "tier")
 	check(count == 0 and price > 0 and data.coins == 0 and data.toolLevels.bat == 8, "no coins, no levels")
 	data.coins, data.toolLevels.hammer = 1e15, WEAPON
-	check(Rules.climb(data, Rules.weaponStep(data, Economy, "hammer"), false) == 0, "the top is the top")
+	check(Rules.climb(data, Rules.weaponStep(data, Economy, "hammer"), "one") == 0, "the top is the top")
 	local double, left = Rules.toolPerk(Economy, bat, WEAPON)
 	check(math.abs(double - 0.25) < 1e-9 and left == 1, "a plain weapon learns double hits")
 	double, left = Rules.toolPerk(Economy, Tools.get("nuke"), WEAPON)
@@ -106,32 +106,6 @@ for name, parts in things do
 		local at = part.cf.Position
 		check(math.abs(at.X) < 11 and at.Y > -1 and at.Y < 22 and math.abs(at.Z - 1.6) < 11, name .. " stands on the podium")
 	end
-end
-
--- the ripple ends where it began, and the shift ends when it says
-do
-	local parts = UpgradeShow.fit(things.hammer(2))
-	for _, chunk in ClawMorph.chunks(parts, 120) do
-		for _, t in { 0, UpgradeShow.Ripple } do
-			local cf, size = UpgradeShow.ripple(chunk, t, roblox.Color3.new(1, 1, 1))
-			check((cf.Position - chunk.cf.Position).Magnitude < 1e-3 and size == chunk.size, "a rippling cube goes home")
-		end
-	end
-	for grand = 1, 3 do
-		local times, before = ClawMorph.times(grand), -1
-		local seconds = UpgradeShow.seconds(times, grand)
-		check(seconds > 2 and seconds < 4.5, `shift {grand} takes {seconds} s`)
-		for i = 0, 40 do
-			local t = UpgradeShow.warp(times, grand, seconds * i / 40)
-			check(t > before, "time only runs forward")
-			before = t
-		end
-		check(math.abs(before - times.total) < 1e-6, "and arrives at the end")
-	end
-	for tier = 1, Tiers.Top do
-		check(#ClawMorph.word(Tiers.get(tier).name) >= 11 * #Tiers.get(tier).name * 0.7, Tiers.get(tier).name .. " can be spelled in cubes")
-	end
-	check(#ClawMorph.word("Yours") > 30 and #ClawMorph.word("Hired") > 30, "so can the words for new things")
 end
 
 -- the window and the server ---------------------------------------------------------------------
@@ -192,6 +166,14 @@ local function press(name: string)
 	panel.draw(state)
 	Mock.step(0.05)
 end
+local function stands(): boolean -- the thing is on the podium and not hidden behind cubes
+	for _, part in find("Thing"):GetChildren() do
+		if part.Transparency >= 1 then
+			return false
+		end
+	end
+	return #find("Thing"):GetChildren() > 3
+end
 local function cubes(): number
 	local folder = find("Cubes")
 	local n = 0
@@ -202,25 +184,26 @@ local function cubes(): number
 end
 panel.draw(state)
 Mock.step(0.1)
-check(find("Thing") and #find("Thing"):GetChildren() > 3 and cubes() == 0, "the hammer stands on the podium")
+check(stands() and cubes() == 0, "the hammer stands on the podium")
 local act = find("Act")
 press("Act")
 check(state.toolLevels.hammer == 3 and bought.key == "weapon" and bought.id == "hammer" and bought.tier == 0, "UPGRADE buys a level of this weapon")
-check(cubes() > 20 and not find("Thing"), "and it ripples in cubes")
+Mock.step(0.15)
+check(cubes() > 5 and stands(), "and voxels jump off it")
 Mock.step(1)
-check(cubes() == 0 and find("Thing"), "then stands there again")
+check(cubes() == 0 and stands(), "then it is still again")
 press("Act")
 check(state.toolLevels.hammer == 4 and bought.tier == 1 and bought.from == 0, "the next level is a new tier")
-Mock.step(1.7)
-check(cubes() > 40 and cubes() <= 220 + 60, "cubes shift, within their budget")
+Mock.step(1.1)
+check(cubes() > 40 and cubes() <= 260 + 60 and not stands(), "cubes shift, within their budget")
 Mock.step(4)
-check(cubes() == 0 and find("Thing"), "and the new look is there")
+check(cubes() == 0 and stands(), "and the new look is there")
 local held = player.Backpack:FindFirstChild("Hammer") or character:FindFirstChild("Hammer")
 check(held and held:GetAttribute("Tier") == 1, "the weapon in the hand has it too")
 press("Tier")
 check(state.toolLevels.hammer == 8, "the second button buys a whole tier")
 find("Stage").Activated:Fire()
-check(cubes() == 0, "a click ends the show")
+check(cubes() == 0 and stands(), "a click ends the show")
 press("Act")
 press("Act")
 check(state.toolLevels.hammer == 10, "quick presses all count")

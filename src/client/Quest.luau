@@ -140,18 +140,19 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local drawer = Ui.window({ Name = "Drawer", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -16),
 		Size = UDim2.fromOffset(width, drawerHeight), Active = true, Visible = false, Parent = root }, C.gold, 14)
 
-	local tiles: { { rim: (Color3) -> (), tick: Frame, frame: Frame } } = {}
+	local tiles: { { face: ({ Color3 }) -> (), tick: Frame, frame: Frame } } = {}
 	local tileWidth, tileHeight = math.floor((width - 16 - 3 * 6) / 4), if compact then 34 else 54
 	for i, step in Goals.Steps do
-		local tile, rim = Ui.card({ Name = `Step{i}`, Position = UDim2.fromOffset(8 + (i - 1) * (tileWidth + 6), 8),
-			Size = UDim2.fromOffset(tileWidth, tileHeight), BackgroundColor3 = C.card, Parent = drawer }, C.edge)
+		-- the same stamped plates and faces as the ticket's steps
+		local tile, face = plaque({ Name = `Step{i}`, Position = UDim2.fromOffset(8 + (i - 1) * (tileWidth + 6), 8),
+			Size = UDim2.fromOffset(tileWidth, tileHeight), Parent = drawer })
 		local size = tileHeight - (if compact then 8 else 14)
 		setIcon(iconHolder(tile, size, UDim2.new(0, 6, 0.5, 0), Vector2.new(0, 0.5)), step.icon)
 		plain(Ui.text({ Position = UDim2.fromOffset(size + 10, 0), Size = UDim2.new(1, -size - 14, 1, 0),
 			FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18, Text = step.name, Parent = tile }))
 		local tick = iconHolder(tile, if compact then 16 else 22, UDim2.fromScale(0.96, 0.08), Vector2.new(0.5, 0.5))
 		setIcon(tick, "check")
-		tiles[i] = { rim = rim, tick = tick, frame = tile }
+		tiles[i] = { face = face, tick = tick, frame = tile }
 	end
 
 	local tip = plain(Ui.text({ Name = "Tip", Position = UDim2.fromOffset(10, tileHeight + 12),
@@ -309,7 +310,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			end
 		end
 		for i, tile in tiles do
-			tile.rim(if i == new.step then C.gold elseif i < new.step then C.green else C.edge)
+			tile.face(Theme.Faces[PIP_FACES[if i == new.step then "now" elseif i < new.step then "done" else "later"]])
 			tile.tick.Visible = i < new.step
 			if moved and i == new.step then
 				Anim.punch(tile.frame)
