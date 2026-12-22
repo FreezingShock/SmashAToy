@@ -181,6 +181,30 @@ local function moved(seconds: number): number
 end
 check(moved(0.2) > 0.5, "it moves")
 
+-- each arrow is one solid piece: its cubes keep their places while it marches and hops
+local cubes = {}
+for _, d in trail():GetChildren() do
+	if d.Name == "TrailVoxel" then
+		table.insert(cubes, d)
+	end
+end
+local solid = 0
+for _ = 1, 8 do
+	Mock.step(0.13)
+	for first = 1, math.floor(95 / Looks.Trail.gap) * #Looks.Chevron, #Looks.Chevron do
+		local nose = cubes[first]
+		if nose.Position.Y < 100 and nose.Size.X > Looks.CUBE * 0.99 then
+			solid += 1
+			for k, spot in Looks.Chevron do
+				local at = nose.CFrame:PointToObjectSpace(cubes[first + k - 1].Position)
+				local want = V.new(spot[1] - Looks.Chevron[1][1], 0, spot[2] - Looks.Chevron[1][2]) * Looks.STEP
+				check((at - want).Magnitude < 0.06, "an arrow comes apart")
+			end
+		end
+	end
+end
+check(solid > 20, "whole arrows were seen")
+
 -- a new goal changes its colors
 tell({ bagVoxels = state.capacity, bagValue = 50 })
 Mock.step(0.5)

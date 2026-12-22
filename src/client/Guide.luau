@@ -28,7 +28,7 @@ export type Goal = { spot: Vector3, kind: string, room: number, level: number }
 local AGAIN = 5
 
 local goal: Goal? = nil
-local look: any = nil
+local look: TrailLooks.Look? = nil
 local field: Walkways.Field? = nil
 local fieldKey, lookKey = "", ""
 local near = false

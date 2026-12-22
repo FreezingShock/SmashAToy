@@ -271,14 +271,15 @@ end
 
 -- the guide card above the tools (Quest.luau); shared/Goals decides what it says
 local away = false -- outside their own room
+local cart = false -- and Rusty's cart is the closer place to sell
 local function drawHint(s: any)
-	quest.draw(s, away)
+	quest.draw(s, away, cart)
 	quest.setVisible(Settings.on("guide"))
 end
 
 -- where the trail leads, a point from the server's state
 local function goalTarget(s: any): Vector3?
-	local goal = Goals.now(s, away)
+	local goal = Goals.now(s, away, cart)
 	return goal and goal.target and s[goal.target]
 end
 
@@ -323,7 +324,7 @@ end
 -- Where the trail leads now, which changes as the player walks in and out of their room, and
 -- which step of the loop colors it (Guide.luau).
 function Hud.goal(): { spot: Vector3, kind: string, room: number, level: number }?
-	local goal = state and Goals.now(state, away)
+	local goal = state and Goals.now(state, away, cart)
 	local spot = goal and goal.target and state[goal.target]
 	if not spot then
 		return nil
@@ -405,8 +406,12 @@ function Hud.update()
 	local body = character and character:FindFirstChild("HumanoidRootPart")
 	if body and state then
 		local outside = not Rooms.contains(state.plot, state.expansion, (body :: BasePart).Position)
-		if outside ~= away then
-			away = outside
+		-- it takes a clear lead to change the seller, so the goal does not flip half way
+		local at = (body :: BasePart).Position
+		local lead = if state.cart and state.sell then (at - state.sell).Magnitude - (at - state.cart).Magnitude else -math.huge
+		local closer = outside and lead > (if cart then -20 else 20)
+		if outside ~= away or closer ~= cart then
+			away, cart = outside, closer
 			drawHint(state)
 		end
 	end

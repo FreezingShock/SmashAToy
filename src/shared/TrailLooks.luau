@@ -5,17 +5,17 @@ local ArcadeColors = require(script.Parent.ArcadeColors)
 
 local TrailLooks = {}
 
-export type Look = { main: Color3, colors: { Color3 }, spark: Color3 }
+export type Look = { main: Color3, colors: { Color3 } }
 
 local hex = Color3.fromHex
 
 -- `main` is the color of the same step on the guide card. `colors` run along the trail and back to
--- the first; `spark` is the pair of cubes that twist round it. Deep colors: neon glows paler than it is set.
+-- the first. Deep colors: neon glows paler than it is set.
 TrailLooks.Goals = {
-	win = { main = hex("#10C4FF"), colors = { hex("#00E1FF"), hex("#1478FF"), hex("#7A2BFF"), hex("#FF2BD6") }, spark = hex("#FFE11A") },
-	smash = { main = hex("#FF8A14"), colors = { hex("#FFC400"), hex("#FF6A00"), hex("#FF1F4B"), hex("#FF2BB8") }, spark = hex("#18E6FF") },
-	grab = { main = hex("#8A4DFF"), colors = { hex("#6A35FF"), hex("#C52BFF"), hex("#FF3C9E"), hex("#1FA2FF") }, spark = hex("#5CFF3B") },
-	sell = { main = hex("#5CFF3B"), colors = { hex("#1BFF6B"), hex("#A6FF00"), hex("#FFD000"), hex("#00E0A0") }, spark = hex("#FFC21A") },
+	win = { main = hex("#10C4FF"), colors = { hex("#00E1FF"), hex("#1478FF"), hex("#7A2BFF"), hex("#FF2BD6") } },
+	smash = { main = hex("#FF8A14"), colors = { hex("#FFC400"), hex("#FF6A00"), hex("#FF1F4B"), hex("#FF2BB8") } },
+	grab = { main = hex("#8A4DFF"), colors = { hex("#6A35FF"), hex("#C52BFF"), hex("#FF3C9E"), hex("#1FA2FF") } },
+	sell = { main = hex("#5CFF3B"), colors = { hex("#1BFF6B"), hex("#A6FF00"), hex("#FFD000"), hex("#00E0A0") } },
 } :: { [string]: Look }
 
 -- The way home runs through that Arcade's own color, its two neighbours and nearly white, so it
@@ -27,7 +27,7 @@ function TrailLooks.of(goal: string, room: number): Look
 	end
 	local color = ArcadeColors.of(room)
 	local h, s, v = color:ToHSV()
-	return { main = color, spark = Color3.new(1, 1, 1),
+	return { main = color,
 		colors = { color, Color3.fromHSV((h + 0.1) % 1, s, 1), color:Lerp(Color3.new(1, 1, 1), 0.7), Color3.fromHSV((h - 0.12) % 1, s, 1) } }
 end
 
@@ -45,7 +45,7 @@ function TrailLooks.ramp(colors: { Color3 }): { Color3 }
 end
 
 TrailLooks.CUBE = 0.84 -- studs along a cube's side
-TrailLooks.STEP = 0.95 -- from one cube to the next; the gap is what makes them read as voxels
+TrailLooks.STEP = 0.86 -- from one cube to the next: a hairline shows, and the arrow stays one piece
 
 -- one arrowhead: cubes across (x) and along the way (z), in steps
 TrailLooks.Chevron = { { 0, 1 }, { -1, 0 }, { 0, 0 }, { 1, 0 }, { -2, -1 }, { -1, -1 }, { 1, -1 }, { 2, -1 } }

@@ -32,7 +32,7 @@ export type Actions = {
 
 export type Quest = {
 	root: Frame,
-	draw: (state: any, away: boolean?) -> (), -- away: outside their own room
+	draw: (state: any, away: boolean?, cart: boolean?) -> (), -- as in Goals.now
 	near: (distance: number?) -> (), -- studs to the target, every frame
 	setVisible: (on: boolean) -> (),
 	close: () -> (),
@@ -264,8 +264,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		setOpen(not open)
 	end)
 
-	local function draw(s: any, away: boolean?)
-		local new = Goals.now(s, away)
+	local function draw(s: any, away: boolean?, cart: boolean?)
+		local new = Goals.now(s, away, cart)
 		if not new then
 			goal = nil
 			setOpen(false)

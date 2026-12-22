@@ -23,7 +23,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after any change to the bar's height.
 - Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
-- Preview neon cubes as a group: with wide gaps the arrowheads fell apart into loose dots.
+- Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
+- Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
 
 ## Gaps
 

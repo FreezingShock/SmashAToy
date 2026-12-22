@@ -1,5 +1,5 @@
--- The goal trail in voxels: neon arrowheads that march along the floor to the goal, two cubes that
--- twist round each other between them, and over the goal a big arrow in a ring. Guide.luau says where to.
+-- The goal trail in voxels: neon arrowheads that march along the floor to the goal, and a big arrow
+-- over it. Every arrow moves, hops and turns as one solid piece. Guide.luau says where to.
 --
 -- Made to stay cheap: a fixed set of parts moved together, colors in steps, and a new route only
 -- when the player has moved. Every arrowhead keeps its own number, so when the way changes it
@@ -19,7 +19,7 @@ local Settings = require(script.Parent.Settings)
 
 local T = Looks.Trail
 local CUBE, STEP = Looks.CUBE, Looks.STEP
-local FAR = CFrame.new(0, 3000, 0) -- where unused cubes wait
+local FAR = CFrame.new(0, 3000, 0) -- where unused cubes wait, each in a place of its own
 local WHITE = Color3.new(1, 1, 1)
 local FEET = 3.2 -- studs left free in front of the player
 local RING, RING_CUBES = 3.2, 12
@@ -28,8 +28,8 @@ local REROUTE = 1.5 -- studs walked before the way is worked out again
 
 local GuideTrail = {}
 
-type Voxel = { part: Part, size: number, shade: number }
-type Group = { id: number, at: Vector3, yaw: number, cubes: { Voxel }, sparks: { Voxel } }
+type Voxel = { part: Part, size: number, shade: number, rest: CFrame }
+type Group = { id: number, at: Vector3, yaw: number, cubes: { Voxel } }
 
 local folder: Folder? = nil
 local groups: { Group } = {}
@@ -49,16 +49,19 @@ local boost = 0 -- 1 while SHOW ME swells it
 local parts: { BasePart } = {}
 local frames: { CFrame } = {}
 
+local made = 0
 local function voxel(parent: Instance): Voxel
+	made += 1
+	local rest = FAR * CFrame.new(made * 2, 0, 0)
 	local part = Instance.new("Part")
 	part.Name = "TrailVoxel"
 	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
 	part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 	part.Material = Enum.Material.Neon
 	part.Size = Vector3.one * CUBE
-	part.CFrame = FAR
+	part.CFrame = rest
 	part.Parent = parent
-	return { part = part, size = CUBE, shade = -1 }
+	return { part = part, size = CUBE, shade = -1, rest = rest }
 end
 
 local function build()
@@ -69,12 +72,9 @@ local function build()
 		length = T.phoneLength
 	end
 	for i = 1, math.ceil(length / T.gap) + 1 do
-		local group: Group = { id = -1, at = Vector3.zero, yaw = 0, cubes = {}, sparks = {} }
+		local group: Group = { id = -1, at = Vector3.zero, yaw = 0, cubes = {} }
 		for k = 1, #Looks.Chevron do
 			group.cubes[k] = voxel(made)
-		end
-		for k = 1, 2 do
-			group.sparks[k] = voxel(made)
 		end
 		groups[i] = group
 	end
@@ -121,7 +121,7 @@ end
 
 local function put(v: Voxel, frame: CFrame, size: number)
 	if size < 0.05 then
-		frame = FAR
+		frame = v.rest
 	elseif math.abs(size - v.size) > 0.02 then
 		v.size = size
 		v.part.Size = Vector3.one * size
@@ -146,9 +146,6 @@ local function dress(new: Looks.Look)
 	for _, group in groups do
 		for _, v in group.cubes do
 			v.shade = -1
-		end
-		for _, v in group.sparks do
-			v.part.Color = new.spark
 		end
 	end
 	for _, v in ring do
@@ -213,17 +210,13 @@ local function stepTrail(way: Walkways.Route, dt: number, now: number, still: bo
 		local shade = math.floor((left / T.stripe - (if still then 0 else now * 0.25)) * Looks.SHADES)
 		local lit = if wave > 0.35 and not calm then Looks.SHADES else 0
 		local side = CUBE * size
+		-- one frame for the whole arrow: it hops with the wave, nose up, and its cubes never part
+		local whole = base * CFrame.new(0, 0.45 + side / 2 + wave * 0.8, 0) * CFrame.Angles(-0.1 - wave * 0.16, 0, 0)
 		for k, spot in Looks.Chevron do
 			local v = group.cubes[k]
-			-- the point of the arrow rides highest, so it reads from low down too
-			local lift = 0.3 + side / 2 + (spot[2] + 1) * 0.16 + wave * (0.7 + spot[2] * 0.25)
-			put(v, base * CFrame.new(spot[1] * STEP * size, lift, spot[2] * STEP * size), side)
-			paint(v, (shade + math.abs(spot[1]) * 3) % Looks.SHADES + 1 + lit)
-		end
-		local turn = if still then 0 else now * 4 + left * 0.35
-		for k, v in group.sparks do
-			local angle = turn + k * math.pi
-			put(v, base * CFrame.new(math.cos(angle) * 1.7 * size, 1.25 + math.sin(angle) * 0.75, -T.gap / 2) * CFrame.Angles(angle, 0, angle), 0.42 * size)
+			put(v, whole * CFrame.new(spot[1] * STEP * size, 0, spot[2] * STEP * size), side)
+			-- the gradient runs from its tail to its nose
+			paint(v, (shade - spot[2] * 2) % Looks.SHADES + 1 + lit)
 		end
 		id += 1
 	end
@@ -239,9 +232,10 @@ local function stepGoal(way: Walkways.Route, now: number, still: boolean, scale:
 		-- drops quickly and floats back up, like something pointing
 		bob, sway = math.abs(math.sin(now * 2.6)) * 1.5, math.sin(now * 1.7) * 0.45
 	end
-	local facing = CFrame.new(floor + Vector3.new(0, ARROW_Y + bob, 0)) * CFrame.Angles(0, math.atan2(eye.X - spot.X, eye.Z - spot.Z) + sway, 0)
 	-- far away it grows, so it can still be made out
 	local big = size * math.clamp((eye - spot).Magnitude / 60, 1, 2.2)
+	local hang = floor + Vector3.new(0, ARROW_Y, 0)
+	local facing = CFrame.new(hang + Vector3.new(0, bob, 0)) * CFrame.Angles(0, math.atan2(eye.X - hang.X, eye.Z - hang.Z) + sway, 0)
 	for _, piece in arrow do
 		put(piece.voxel, facing * CFrame.new(piece.x * big, piece.y * big, 0), CUBE * big)
 		-- the colors run down it, toward the point

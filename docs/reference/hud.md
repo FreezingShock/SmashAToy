@@ -23,11 +23,12 @@ Coin counter, gear and bag count top right, with "+12" bag space and "+340" wort
 
 ## The goal trail
 
-Neon voxel arrowheads that march from the player's feet to the next goal, with a big arrow and a ring of cubes over it. `Hud.goal` says where and which step, `Guide.luau` decides when it shows (not in a conversation, claw game, upgrade show or title tour, nor once the player is there), `GuideTrail.luau` draws it.
+Solid neon voxel arrowheads that march from the player's feet to the next goal, with a big arrow and a ring of cubes over it. `Hud.goal` says where and which step, `Guide.luau` decides when it shows (not in a conversation, claw game, upgrade show or title tour, nor once the player is there), `GuideTrail.luau` draws it.
 
 - **Colors, shapes, speeds:** `src/shared/TrailLooks.luau`. Each step has a run of four colors that starts from its guide card color; the way home uses that Arcade's own.
+- **Selling away from home:** Rusty's cart in the hall when it is at least 20 studs closer than the counter.
 - **The way:** `src/shared/Walkways.luau` floods a 3-stud grid outward from the goal once and keeps it (about 15 ms on the test engine), so a route from anywhere takes under 1 ms. It knows the map from `MapLayout` and `DecorLayout`, not from Roblox's pathfinding.
-- **Cost:** at most 240 parts, about 150 on a phone, moved in one call; nothing on the server.
+- **Cost:** at most 210 parts, about 130 on a phone, moved in one call; nothing on the server.
 - **Settings:** `guide` hides it, reduced motion holds it still, "Reduce flashing" removes the bright wave.
 
 ## The guide card
