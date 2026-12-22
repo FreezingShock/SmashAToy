@@ -19,7 +19,8 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 ## Saves
 
-- A field with an empty default: add it to `Rules.newData` and `Rules.sanitize`. A changed meaning or shape: also bump `Rules.VERSION` and add a step to `MIGRATIONS`.
+- A new ProfileStore profile is `{}`, not nil. Test a new player through a join with `Economy.Start` intact.
+- How to add a field or a version: [saves](../guides/saves.md). A plain new field needs only `Rules.newData`.
 - `session.data` is the stored table. Change it and the next autosave has it; never replace it.
 - Refer to things by string id and keep ids you do not know. A new store name in `Config.Save.Store` starts every player over.
 

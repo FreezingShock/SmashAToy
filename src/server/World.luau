@@ -326,7 +326,7 @@ end
 -- shows how far the claw machine is on the sign beside it
 function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
-	local key = `{here} {price}`
+	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
 		return
 	end
@@ -563,6 +563,10 @@ end
 function World.build(): ({ Plot }, Hall)
 	PhysicsService:RegisterCollisionGroup("Players")
 	PhysicsService:RegisterCollisionGroup("Toy")
+	-- characters nobody has to walk round (workers): a Humanoid makes a torso solid again, so
+	-- players pass through them by group
+	PhysicsService:RegisterCollisionGroup("Extras")
+	PhysicsService:CollisionGroupSetCollidable("Extras", "Players", false)
 
 	-- the Studio baseplate would z-fight with the floors
 	local baseplate = Workspace:FindFirstChild("Baseplate")

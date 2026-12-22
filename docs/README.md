@@ -31,6 +31,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [threads](guides/threads.md) | Splitting work across parallel threads |
 | [setup](guides/setup.md) | Installing Rojo, Studio MCP and Blender on a computer |
 | [blender](guides/blender.md) | When to use Blender and how to get a mesh into the game |
+| [saves](guides/saves.md) | The save format: adding fields and versions |
 | [hub-files](guides/hub-files.md) | Plan for splitting the files every feature edits |
 
 ## Reference: how the game is meant to work
