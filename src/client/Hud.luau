@@ -158,8 +158,9 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "items", "book" or "settings"
-function Hud.open(name: string)
+-- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "items", "book" or "settings".
+-- `focus` opens the shop on a section and one item in it: the walk-in shop's stands use it
+function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	if name == "bags" then
 		Inventory.show("bags")
 		name = "items"
@@ -167,7 +168,7 @@ function Hud.open(name: string)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
-		then Shop.panel(windows, compact, actions())
+		then Shop.panel(windows, compact, actions(), focus and focus.tab, focus and focus.item)
 		elseif name == "tools" then Shop.panel(windows, compact, actions(), "tools")
 		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
