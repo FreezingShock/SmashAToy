@@ -111,6 +111,57 @@ do
 	Arcade.check(next(inside) == nil, "no dressing stands inside a fixture of a grown room")
 end
 
+-- no picture, sign, machine or plant is cut through by a pillar, and no picture by the rail
+-- behind it (the wall's own layers run through its pilasters, out of sight)
+do
+	local function box(part: any): (any, any)
+		local cf, size = part.CFrame, part.Size / 2
+		local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+		local half = V.new(
+			math.abs(r.X) * size.X + math.abs(u.X) * size.Y + math.abs(l.X) * size.Z,
+			math.abs(r.Y) * size.X + math.abs(u.Y) * size.Y + math.abs(l.Y) * size.Z,
+			math.abs(r.Z) * size.X + math.abs(u.Z) * size.Y + math.abs(l.Z) * size.Z
+		)
+		return cf.Position - half, cf.Position + half
+	end
+	local pillars, things = {}, {}
+	for _, d in Mock.workspace:GetDescendants() do
+		if d:IsA("BasePart") and (d.Transparency or 0) < 0.9 then
+			local lo, hi = box(d)
+			local entry = { part = d, lo = lo, hi = hi }
+			if string.match(d.Name, "^Pilaster") or string.match(d.Name, "^Column") or d.Name == "RailBack" then
+				table.insert(pillars, entry)
+			elseif hi.Y > 0.3 and d.Name ~= "WallTrim" then -- floor and wall layers may run behind a pillar
+				table.insert(things, entry)
+			end
+		end
+	end
+	local cut = {}
+	for _, a in things do
+		local picture = a.part.Name == "Canvas" or string.match(a.part.Name, "^Frame") ~= nil
+		for _, b in pillars do
+			local rail = b.part.Name == "RailBack"
+			if a.part.Parent ~= b.part.Parent and (picture or not rail) then
+				local give = if rail then 0.03 else 0.1
+				if math.min(a.hi.X, b.hi.X) - math.max(a.lo.X, b.lo.X) > give
+					and math.min(a.hi.Y, b.hi.Y) - math.max(a.lo.Y, b.lo.Y) > give
+					and math.min(a.hi.Z, b.hi.Z) - math.max(a.lo.Z, b.lo.Z) > give then
+					local at = (a.lo + a.hi) / 2
+					cut[string.format("%s.%s by %s at %.0f, %.0f, %.0f", a.part.Parent.Name, a.part.Name, b.part.Name, at.X, at.Y, at.Z)] = true
+				end
+			end
+		end
+	end
+	local n = 0
+	for what in cut do
+		n += 1
+		if listAll or n <= 30 then
+			print("  cut through: " .. what)
+		end
+	end
+	Arcade.check(n == 0, `{n} parts are cut through by a pillar or rail`)
+end
+
 local ModelLoader = Mock.run(Arcade.server:FindFirstChild("ModelLoader"))
 local Catalog = Mock.run(Arcade.shared:FindFirstChild("Models"):FindFirstChild("Catalog"))
 for _, entry in Catalog.List do

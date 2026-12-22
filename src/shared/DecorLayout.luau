@@ -147,21 +147,21 @@ local function walkways(put)
 		local face = if s > 0 then 180 else 0
 		for i, x in bays do
 			local id = art[side][i]
-			put(id, x, s * 51, face, heights[id] or (if string.match(id, "^neon") then 5.8 else 4.5))
+			put(id, x, s * 51, face, heights[id] or (if string.match(id, "^neon") then 5.8 else 4.3))
 			local seat = under[(i + side * 2) % #under + 1]
 			put(seat, x, s * 48.6, face)
 		end
 		-- plants between the seats, in turn
 		local greens = { "plant_palm", "plant_leafy", "plant_topiary", "plant_blades", "plant_cactus" }
 		for i, x in { -175.75, -158, -106.8, -88, -66, -44, -25, 25, 44, 66, 88, 106.8, 158, 175.75 } do
-			put(greens[(i + side * 2) % #greens + 1], x, s * 46.6, (i * 67) % 360)
+			put(greens[(i + side * 2) % #greens + 1], x, s * 45.8, (i * 67) % 360)
 		end
 		put("bin", -60, s * 36.5, face)
 		put("bin", 60, s * 36.5, face)
 		put("floor_lamp", -104, s * 36.5)
 		put("floor_lamp", 104, s * 36.5)
-		put("tree_green", -170, s * 40)
-		put("tree_blossom", 170, s * 40)
+		put("tree_green", -170, s * 39)
+		put("tree_blossom", 170, s * 39)
 		-- past the belt's turns, against the walls
 		for _, sx in { -1, 1 } do
 			put("plant_leafy", sx * 206, s * 48, sx * 33)
@@ -172,9 +172,10 @@ end
 
 -- the entrance wall to the west and the leaderboard wall to the east
 local function ends(put)
-	for i, z in { -43, -29, 29, 43 } do
-		put(({ "art_star", "art_blob", "art_hammer", "art_heart" })[i], -212, z, 90, 5)
-		put(({ "art_burst", "art_rocket", "art_coin", "art_bolt" })[i], 212, z, 270, 5)
+	-- one to a bay, in the middle between the pilasters (27 and 45 from the middle)
+	for i, z in { -36, 36 } do
+		put(({ "art_star", "art_hammer" })[i], -212, z, 90, 4.3)
+		put(({ "art_burst", "art_coin" })[i], 212, z, 270, 4.3)
 	end
 end
 
@@ -229,12 +230,12 @@ function DecorLayout.room(level: number): { Place }
 	put("tokens", edge - 15, back + 7, 50)
 
 	for i, x in { -36, 36 } do
-		put(({ "art_hammer", "art_burst" })[i], x, back, 0, 4.5)
+		put(({ "art_hammer", "art_burst" })[i], x, back, 0, 4.3)
 	end
-	put("art_star", -edge, back + 12, 90, 4.5)
+	put("art_star", -edge, back + 12, 90, 4.3)
 	put("neon_smash", -edge, back + 36, 90, 5.8)
-	put("art_coin", edge, back + 12, 270, 4.5)
-	put("art_rocket", -36, front, 180, 4.5)
+	put("art_coin", edge, back + 12, 270, 4.3)
+	put("art_rocket", -36, front, 180, 4.3)
 
 	put("rug_small", -34, 27)
 	put("mosaic_star", -edge + 11, back + 34)

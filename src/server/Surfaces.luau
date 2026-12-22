@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ArcadeColors = require(Shared.ArcadeColors)
 local Layout = require(Shared.MapLayout)
+local Rooms = require(Shared.Rooms)
 local Build = require(script.Parent.Build)
 
 local Surfaces = {}
@@ -231,20 +232,50 @@ end
 -- walls ----------------------------------------------------------------------
 
 -- back, side and door walls of a room, seen from inside
-function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: number, accent: Color3)
+function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: number, accent: Color3, level: number)
 	local front = Layout.roomSize / 2
 	local back = front - depth
 	local middle = (front + back) / 2
-	local function every(length: number): { number }
+	-- a pilaster every 24, but none where it would cut through something standing on the wall
+	local function every(length: number, taken: ((number) -> boolean)?): { number }
 		local posts = {}
 		for x = -length / 2 + 24, length / 2 - 12, 24 do
-			table.insert(posts, x)
+			if not (taken and taken(x)) then
+				table.insert(posts, x)
+			end
 		end
 		return posts
 	end
-	Surfaces.wall(parent, origin * face(0, back, 0), width, accent, every(width))
-	Surfaces.wall(parent, origin * face(-width / 2, middle, 90), depth, accent, every(depth), true, true)
-	Surfaces.wall(parent, origin * face(width / 2, middle, -90), depth, accent, every(depth), true, true)
+	local stations = 0
+	for _, station in Layout.stations do
+		stations = math.max(stations, math.abs(station.x) + 6)
+	end
+	-- the trophy shelves and their sign, on the right wall
+	local shelfZ, shelfHalf = 0, 0
+	for _, spec in Layout.items do
+		if spec.kind == "shelves" then
+			local _, z = Rooms.position(spec, level)
+			shelfZ, shelfHalf = z, Rooms.shelfWidth(spec, level) / 2
+		end
+	end
+	Surfaces.wall(parent, origin * face(0, back, 0), width, accent, every(width, function(x)
+		return math.abs(x) < stations
+	end))
+	-- the claw machine and its sign, on the left wall (that face's local +X runs toward -Z)
+	Surfaces.wall(parent, origin * face(-width / 2, middle, 90), depth, accent, every(depth, function(x)
+		for _, spec in Layout.items do
+			if spec.wall == "left" then
+				local _, z = Rooms.position(spec, level)
+				if math.abs(middle - x - z) < spec.w / 2 + 1.5 then
+					return true
+				end
+			end
+		end
+		return false
+	end), true, true)
+	Surfaces.wall(parent, origin * face(width / 2, middle, -90), depth, accent, every(depth, function(x)
+		return math.abs(middle + x - shelfZ) < shelfHalf + 1.5
+	end), true, true)
 	-- either side of the door
 	local run = width / 2 - Layout.door.width / 2 - 1
 	for _, s in { -1, 1 } do
