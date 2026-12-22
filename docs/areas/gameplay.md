@@ -2,7 +2,7 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
@@ -18,8 +18,14 @@ Claw, smashing, tools, economy and saving.
 - Merge small voxels into blocks and keep debris caps per player, or one player's smash deletes another's parts.
 - Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.
 
+## Bags and stored toys
+
+- Bag n is level n-1 of the `bag` upgrade (`src/shared/Bags.luau`). Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest).
+- Toys waiting to be smashed are in `data.stash` (up to `Rules.StashMax`), same record as `data.pad`. Move whole records, so anything a toy carries comes with it.
+
 ## Gaps
 
+- A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
 - `design/economy_sim.py` does not count toy bonuses or codex rewards, and prices have not been playtested since they were doubled.
 - Trait looks, particles and big sizes have not been seen in Studio or on a phone.
 - The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.

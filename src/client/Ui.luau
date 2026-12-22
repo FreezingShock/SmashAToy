@@ -199,6 +199,7 @@ function Ui.sideButton(props: {
 		radius = math.floor(size / 5),
 		order = props.order,
 	}, onClick)
+	button.root.Name = "Side_" .. string.lower(props.text)
 	local icon = Icons.new(props.icon, math.floor(size * 0.8), button.body)
 	icon.Position = UDim2.fromOffset(math.floor(size * 0.1), -math.floor(size * 0.06))
 	icon.ZIndex = 2
