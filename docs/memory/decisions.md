@@ -12,6 +12,8 @@
 | 2026-12-22 | Seven rarities as in SkyBlock, several vending types each | Nate's request | Nate |
 | 2026-12-22 | The seven are Common to Divine; Special tiers left out | Reading of the request | Claude, open to change |
 | 2026-12-22 | All models saved in one place and swapped in when made | Nate's request | Nate |
+| 2026-12-22 | One icon set: voxel body, ink outline, neon rim | Nate asked for a central, playful, neon, saturated icon language; it extends the first voxel icons | Nate asked, look by Claude |
+| 2026-12-22 | Icons ship as four sheets | Four uploads instead of 100 | Claude, open to change |
 | 2026-12-22 | Machines are parts in code, not meshes | Nothing to upload, lives in Git | Claude, open to change |
 | 2026-12-22 | Name: Smash a Toy | Verb-style name. Only a web search so far | Nate |
 | 2026-12-22 | This repo is the only copy of the game | Two copies were drifting | Project |

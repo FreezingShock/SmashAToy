@@ -35,6 +35,7 @@ export type Actions = {
 	held: () -> string,
 	play: (number) -> (),
 	close: () -> (),
+	open: (string) -> (), -- switch to "shop" or "machine"
 }
 
 export type Panel = {
@@ -329,7 +330,7 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 			local info = Rarity.Info[tier.rarity]
 			local color = if info then rgb(info.trim) else C.edge
 			local unlocked = i <= state.tier
-			local row = Ui.box({ Size = UDim2.new(1, -4, 0, if compact then 96 else 130), LayoutOrder = i, Parent = list }, 16)
+			local row = Ui.box({ Size = UDim2.new(1, -4, 0, if compact then 108 else 156), LayoutOrder = i, Parent = list }, 16)
 			Ui.border(row, 3, color)
 			local plateHolder = Ui.clear({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 28), Parent = row })
 			Ui.plate(plateHolder, if compact then 13 else 16)(tier.rarity, color)
@@ -345,16 +346,16 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				end
 			end
 			local side = if compact then 160 else 230
-			Ui.text({ Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -side - 24, 1, -64),
-				FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 15, TextColor3 = C.soft,
+			Ui.text({ Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -side - 24, 1, -70),
+				FontFace = Theme.Fonts.body, TextSize = if compact then 14 else 19, TextColor3 = C.soft,
 				TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
 				TextTruncate = Enum.TextTruncate.AtEnd, Text = table.concat(names, "  •  "), Parent = row })
 			local collected = `{won} of {#tier.toys} won`
 			if won < #tier.toys then
 				collected ..= `, new toys give +{math.round(newBonus * 1000) / 10}%`
 			end
-			Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -6), Size = UDim2.new(1, -side - 24, 0, 18),
-				TextSize = if compact then 12 else 15, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
+			Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -6), Size = UDim2.new(1, -side - 24, 0, 22),
+				TextSize = if compact then 13 else 19, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
 				Text = `Parts worth about {Ui.number(tier.value)} coins  •  {collected}`, Parent = row })
 
 			local nextUp = i == state.tier + 1
@@ -380,5 +381,11 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 
 	return { name = "machine", root = window, draw = draw }
 end
+
+-- the window pieces other screens are built from
+Panels.frame = frame
+Panels.closeAndCoins = closeAndCoins
+Panels.scroller = scroller
+Panels.clear = clear
 
 return Panels

@@ -651,10 +651,12 @@ function Mock.loosePieces()
 end
 
 -- time -----------------------------------------------------------------------
-function Mock.step(seconds: number)
+-- `frame` above 1/60 skips time cheaply, for long waits where nothing moves
+function Mock.step(seconds: number, frame: number?)
+	local dt = frame or 1 / 60
 	local finish = Mock.now + seconds
 	while Mock.now < finish - 1e-9 do
-		Mock.now += 1 / 60
+		Mock.now += dt
 		local due = {}
 		for i = #timers, 1, -1 do
 			if timers[i].at <= Mock.now then
@@ -664,8 +666,8 @@ function Mock.step(seconds: number)
 		for _, t in due do
 			resume(t.thread, table.unpack(t.args))
 		end
-		services.RunService.Heartbeat:Fire(1 / 60)
-		services.RunService.RenderStepped:Fire(1 / 60)
+		services.RunService.Heartbeat:Fire(dt)
+		services.RunService.RenderStepped:Fire(dt)
 		-- there is no physics here: loose parts simply stop after being thrown
 		for _, d in Mock.loosePieces() do
 			if d.Name == "Loose" and d:IsA("BasePart") or d.Name == "Core" then

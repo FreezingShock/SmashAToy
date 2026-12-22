@@ -81,7 +81,7 @@ function saves.servers(check, world)
 
 	-- autosave, without anybody leaving
 	local before = saves.record(42).MetaData.LastUpdate
-	Mock.step(Config.Save.AutoSavePeriod * 1.6)
+	Mock.step(Config.Save.AutoSavePeriod * 1.6, 0.5)
 	check(saves.record(42).MetaData.LastUpdate > before, "the save is written while playing")
 
 	-- another server takes the player over, with and without cross-server messages
@@ -102,7 +102,7 @@ function saves.servers(check, world)
 			if out.done then
 				break
 			end
-			Mock.step(1)
+			Mock.step(1, 0.25)
 		end
 		check(out.done, "a load always finishes")
 		return out
@@ -123,7 +123,7 @@ function saves.servers(check, world)
 		local coins = out.session.data.coins
 		out.session.close()
 		-- without messages, server A only finds out at its next write, which must be refused
-		Mock.step(Config.Save.AutoSavePeriod * 1.6)
+		Mock.step(Config.Save.AutoSavePeriod * 1.6, 0.5)
 		check(plots() == 0 and #kicks == 1, `server A lets go (messages: {messaging})`)
 		check(saves.record(42).Data.coins == coins, "server A never writes over server B")
 		check(saves.record(42).MetaData.ActiveSession == nil, "and the lock is released")
@@ -142,7 +142,7 @@ function saves.servers(check, world)
 	local stored = Mock.saved[key(42)]
 	Mock.outage = "502: mock outage"
 	players.PlayerAdded:Fire(player)
-	Mock.step(Config.Save.LoadTimeout + 30)
+	Mock.step(Config.Save.LoadTimeout + 30, 0.5)
 	Mock.outage = nil
 	check(#kicks == 1 and string.find(kicks[1].reason, "could not be loaded", 1, true), "a failed load asks to rejoin")
 	check(plots() == 0, "nobody plays on a save that did not load")
