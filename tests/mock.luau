@@ -243,6 +243,7 @@ function methods.BulkMoveTo(_, parts, frames)
 	end
 end
 function methods.Clear() end -- a Trail or an emitter forgetting what it drew
+function methods.SetTextureOffset() end -- where a Beam's picture starts
 function methods.IsA(self, name)
 	return isA(self, name)
 end

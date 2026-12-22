@@ -4,7 +4,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor conveyor rise sell_stand`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor conveyor rise sell_stand sunlight`.
 
 ## Rooms
 
@@ -37,9 +37,10 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 ## Light
 
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
-- Judge brightness only from a Studio photo. A render does not show blowout.
-- Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`, so the settings work.
-- Previews draw no materials or lights.
+- Judge brightness from a Studio photo.
+- Sun rays: [sunlight](../reference/sunlight.md).
+- Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
+- Previews draw sun rays, no other lights.
 
 ## Approved style
 
@@ -53,17 +54,19 @@ Nate liked it (12-22); match it:
 ## Lessons
 
 - Look from eye height (y 6 to 9).
-- A re-pressable animation runs on one reversible number (`Warp`), never chained timers.
+- A re-pressable animation runs on one reversible number (`Warp`).
+- Turn the camera: `Map.face`.
+- A re-pressable animation runs on one reversible number (`Warp`).
 - Turn the camera with `Map.face`.
 - Tests find fixtures by name: keep new folder names unique.
 - Signs behind characters hang above the name tag (y 10+); add them to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map each frame.
-- Animate a model on screen from each part's true place, not `PivotTo` nudges (`tests/rise`).
+- Animate a model from each part's true place, not `PivotTo` nudges.
 
 ## Gaps
 
 - Before publishing set max players to 6 (rooms), not 30.
-- Clothing has no readable color, so its teleport cubes use skin or neon.
+- Teleport cubes ignore clothing colors.
 
 ## Files
 
@@ -104,7 +107,10 @@ Nate liked it (12-22); match it:
 | `src/client/Belts.luau` | The hall belt's moving slats |
 | `src/shared/FloorArrow.luau` | Pure: the solid floor arrow |
 | `src/client/BeltQueue.luau` | Moves the waiting toys on screen |
-| `src/client/Roofs.luau` | Hides ceilings from above |
+| `src/client/Roofs.luau` | Hides ceilings |
+| `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
+| `src/server/Canopy.luau` | The leaves on the skylights |
+| `src/client/GodRays.luau` | Sun rays, floor light |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |
 | `tools/greybox/` | The three.js greybox and layout check |
 | `tools/studio-preview/` | Plugin: the map in Studio's edit view |

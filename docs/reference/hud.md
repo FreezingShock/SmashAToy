@@ -19,7 +19,7 @@ Coin counter, gear and bag count top right, with "+12" bag space and "+340" wort
 
 ## The hotbar
 
-`src/client/Hotbar.luau`. Ten slots a page, keys 1 to 9 and 0; `-` and `=`, the arrows, a swipe or the D-pad turn the page, and L1 and R1 step through every tool with the page following. The gold plate walks through each slot on its way to the tool in hand. The name tag sits on the tray's edge, inside the band `HudLayout.toolName` keeps under the guide card.
+`src/client/Hotbar.luau`. Ten slots a page, keys 1 to 9 and 0; Q and E (or `-` and `=`), the arrows, a swipe or the D-pad turn the page, and L1 and R1 step through every tool with the page following. E stays with a proximity prompt while one is in reach (`Prompts.holds`), and neither letter works while typing, in a window, a conversation or a claw game. The gold plate walks through each slot on its way to the tool in hand. The name tag sits on the tray's edge, inside the band `HudLayout.toolName` keeps under the guide card.
 
 ## The guide card
 

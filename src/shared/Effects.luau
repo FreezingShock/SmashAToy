@@ -88,6 +88,9 @@ Effects.List = {
 		layer(GLINT, { rate = 14, life = { 0.4, 0.7 }, pull = -6 }),
 		layer(GLINT, { sprite = "glow", rate = 8, size = { 0.9, 0.5, 0 }, fade = { 0.5, 0.7, 1 }, speed = { 0, 0.3 }, tint = "main" }),
 	},
+	sunmotes = { -- dust drifting in the sun under a skylight
+		layer(GLINT, { sprite = "glow", rate = 7, box = { 26, 18, 20 }, drop = -10, life = { 4, 7 }, speed = { 0.1, 0.4 }, size = { 0, 0.2, 0 }, fade = { 0.6, 0.3, 1 }, pull = 0, drag = 0, spin = 0, tint = "main" }),
+	},
 	drop = {
 		layer(PUFF, { n = 5, size = { 0.5, 1.4, 1.8 } }),
 		layer(STARS, { n = 6, speed = { 3, 8 }, pull = -30 }),

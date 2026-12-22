@@ -56,21 +56,27 @@ end
 -- every window in turn: how long it takes to build, and the worst frame while it opens
 function commands.windows()
 	local out = {}
+	local names = {}
 	for _, button in Windows.Buttons do
-		local name = button.opens
-		if name then
-			local began = os.clock()
-			local ok, problem = pcall(Hud.open, name)
-			local built = os.clock() - began
-			local worst = 0
-			for _ = 1, 20 do
-				worst = math.max(worst, RunService.RenderStepped:Wait())
-			end
-			table.insert(out, if ok
-				then `{name}: {math.floor(built * 1000 + 0.5)} ms to build, worst frame {math.floor(worst * 1000 + 0.5)} ms`
-				else `{name}: ERROR {problem}`)
-			Hud.closePanel()
+		if button.opens then
+			table.insert(names, button.opens)
 		end
+	end
+	-- and what has no button in the side tray
+	table.insert(names, "settings")
+	table.insert(names, "bags")
+	for _, name in names do
+		local began = os.clock()
+		local ok, problem = pcall(Hud.open, name)
+		local built = os.clock() - began
+		local worst = 0
+		for _ = 1, 20 do
+			worst = math.max(worst, RunService.RenderStepped:Wait())
+		end
+		table.insert(out, if ok
+			then `{name}: {math.floor(built * 1000 + 0.5)} ms to build, worst frame {math.floor(worst * 1000 + 0.5)} ms`
+			else `{name}: ERROR {problem}`)
+		Hud.closePanel()
 	end
 	return table.concat(out, "\n")
 end
