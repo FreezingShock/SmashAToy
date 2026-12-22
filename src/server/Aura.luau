@@ -69,8 +69,8 @@ function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: strin
 
 		local light = Instance.new("PointLight")
 		light.Color = color
-		light.Range = if label then 4 else 16
-		light.Brightness = 1.2
+		light.Range = if label then 3 else 12
+		light.Brightness = 0.35 -- it sits inside the toy, so more than this bleaches it
 		light.Parent = anchor
 	end
 	if label then

@@ -21,6 +21,7 @@ local Map = require(script.Map)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local Ui = require(script.Ui)
+local WorkerView = require(script.WorkerView)
 
 local player = Players.LocalPlayer
 local camera = Workspace.CurrentCamera
@@ -72,6 +73,7 @@ Map.init()
 Prompts.init(function()
 	Fx.play("ping", 1.35)
 end)
+WorkerView.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -427,6 +429,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	Hud.update()
 	Map.update()
+	WorkerView.update()
 	Auras.update()
 	Prompts.update(dt, machine ~= nil or Hud.isPanelOpen())
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

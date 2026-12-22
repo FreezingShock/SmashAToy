@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# One command before a Studio test: pull, build to catch project errors, and make sure Rojo is serving.
+#   bash tools/studio/sync.sh            pull the current branch
+#   bash tools/studio/sync.sh <branch>   switch to that branch and pull it
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+	echo "Uncommitted changes. Commit or stash them first:" >&2
+	git status --short --untracked-files=no >&2
+	exit 1
+fi
+branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
+git fetch -q origin "$branch"
+git checkout -q "$branch"
+git pull -q --ff-only origin "$branch"
+
+# Rokit's Rojo first: an older npm rojo can sit earlier on PATH.
+rojo="rojo"
+for candidate in "$HOME/.rokit/bin/rojo.exe" "$HOME/.rokit/bin/rojo"; do
+	if [ -x "$candidate" ]; then rojo="$candidate"; break; fi
+done
+mkdir -p build
+"$rojo" build -o build/check.rbxlx >/dev/null
+
+if (exec 3<>/dev/tcp/127.0.0.1/34872) 2>/dev/null; then
+	serving="rojo serve was already running (restart it if it serves another folder)"
+else
+	nohup "$rojo" serve >build/rojo-serve.log 2>&1 &
+	serving="started rojo serve, log in build/rojo-serve.log"
+fi
+echo "OK: $branch at $(git log -1 --format='%h %s')"
+echo "$serving"
+echo "Next: check the Rojo plugin says Connected, then follow .claude/skills/studio-check/SKILL.md"

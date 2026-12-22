@@ -23,7 +23,8 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- The five icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
+- Icon sheets 1 to 5 are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four. Sheet 6 (one icon per bag) waits for its upload.
+- Give things that sit side by side in a list one icon each. Bags sharing one picture could only be told apart by reading. New icons never go on an uploaded sheet: they would count as ready and draw blank.
 - Toasts have no cap and repeats stack.
 - No tutorial.
 - The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.
