@@ -69,9 +69,11 @@ function Snapshot.send(session: Session)
 		end
 	end
 	Conveyor.show(session.plot, data.stash, toys)
+	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	send(session.player, "state", {
 		coins = data.coins,
-		bagValue = data.bagValue * Rules.sellMultiplier(data, Economy, Sales.saleBonus(session)),
+		bagValue = data.bagValue * sellRate,
+		sellRate = sellRate, -- for the price tags on loose parts
 		toyBonus = Sales.toyBonus(session),
 		bagVoxels = data.bagVoxels,
 		capacity = stats.bag,

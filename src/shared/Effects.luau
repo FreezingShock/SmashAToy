@@ -187,6 +187,14 @@ Effects.List = {
 		layer(PUFF, { n = 14, size = { 2, 5, 6 }, speed = { 6, 16 }, life = { 0.8, 1.3 }, tint = { 110, 100, 125 }, light = 0 }),
 		layer(PUFF, { n = 9, size = { 1.5, 3, 1 }, speed = { 5, 12 }, life = { 0.25, 0.45 }, tint = { 255, 140, 40 }, light = 0.9 }),
 	},
+	blast = { -- under the weapon's own explosion: dust racing out along the floor, and embers
+		layer(RING, { flat = true, size = { 1, 18, 24 }, life = { 0.45, 0.45 }, tint = { 255, 214, 130 } }),
+		layer(PUFF, { n = 12, spread = 90, size = { 1, 3, 3.6 }, speed = { 14, 26 }, life = { 0.5, 0.9 }, drag = 4, tint = { 196, 184, 214 } }),
+		layer(SPARKS, { n = 16, tint = { 255, 150, 50 }, speed = { 24, 44 }, pull = -40, life = { 0.4, 0.8 } }),
+	},
+	thud = { -- a loose piece touching down
+		layer(PUFF, { n = 2, spread = 80, size = { 0.3, 0.9, 1.2 }, speed = { 2, 5 }, life = { 0.25, 0.45 }, pull = 1 }),
+	},
 	poof = {
 		layer(PUFF, { n = 10 }),
 		layer(STARS, { n = 5 }),

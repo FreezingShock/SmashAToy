@@ -38,6 +38,7 @@ local Teleport = require(script.Teleport)
 local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
+local Voxels = require(script.Voxels)
 local WorkerView = require(script.WorkerView)
 
 local player = Players.LocalPlayer
@@ -130,6 +131,7 @@ end)
 WorkerView.init()
 Attack.init()
 AutoAim.init()
+Voxels.init()
 Sprint.init()
 
 -- claw machine --------------------------------------------------------------
@@ -321,6 +323,7 @@ local handlers: { [string]: (any) -> () } = {
 		Settings.load(data.settings)
 		SoundLab.load(data.settings)
 		target = Hud.setState(data)
+		Voxels.setState(data)
 		if target then
 			goal.WorldPosition = target
 		end
@@ -396,9 +399,11 @@ local handlers: { [string]: (any) -> () } = {
 			Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
 		end
 	end,
-	pickup = function()
-		Fx.play("pickup", 0.9 + math.random() * 0.2)
-	end,
+	loose = Voxels.loose,
+	taken = Voxels.taken,
+	toss = Voxels.toss,
+	shift = Voxels.shift,
+	clear = Voxels.clear,
 	core = function(data)
 		Fx.burst(data.position, data.color, 30)
 		Fx.shake(1.2)

@@ -102,7 +102,7 @@ check(sawToy and sawWork, "the worker breaks a toy at its station")
 check(first and first < 15, "coins arrive within seconds of being hired: " .. tostring(first))
 check((bot():GetAttribute("PaySeq") or 0) > 20, "it keeps being paid: the station never stalls")
 check(bot():GetAttribute("Status") == "No toy on your pad", "it says why it is not at your pad")
-check(#plot.Loose:GetChildren() == 0, "stations leave nothing on the floor")
+check(Mock.require(server:FindFirstChild("Loose")).count(player) == 0, "stations leave nothing on the floor")
 check(#toyOn(2):GetChildren() == 0, "a station without a worker stays empty")
 
 -- leaving empties the stations
