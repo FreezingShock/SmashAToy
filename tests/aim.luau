@@ -59,4 +59,4 @@ check(block == 2 and small.count < big.count / 3 and small.coreCount > 0, "a big
 local whole, one = Aim.coarse(tree)
 check(one == 2 or whole == tree, "a small toy is judged voxel by voxel")
 
-print(`{passed} checks passed; slowest candidate list plus one score {math.floor(slowest * 1000)} ms`)
+print(`{passed} checks passed; slowest whole-voxel list plus one score {math.floor(slowest * 1000)} ms (the game judges big toys in blocks)`)
