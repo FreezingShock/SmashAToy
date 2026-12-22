@@ -1207,12 +1207,6 @@ for _, offer in hall.shopOffers do
 	end)
 end
 
-for _, prompt in hall.soon do
-	prompt.Triggered:Connect(function(player)
-		toast(player, `{prompt.ObjectText} opens soon.`, "warn")
-	end)
-end
-
 -- the rarest toy in the game stands at the far end of the hall
 do
 	local tier = #toysByTier

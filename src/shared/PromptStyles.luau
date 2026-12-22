@@ -35,14 +35,6 @@ PromptStyles.Presets = {
 	shopItem = { face = "orange", icon = "deal", enter = "pop", idle = "bob", notice = 14 },
 	-- not open yet: grey means unavailable; give each one its own rim color
 	soon = { face = "grey", icon = "lock", enter = "slide", idle = "none", notice = 18 },
-	drum = {
-		face = "grey",
-		icon = "lock",
-		rim = Color3.fromRGB(255, 217, 46),
-		enter = "slide",
-		idle = "swing",
-		notice = 20,
-	},
 }
 
 local ATTRIBUTES = {
