@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
+local Book = require(script.Parent.Book)
 local Icons = require(script.Parent.Icons)
 local Menu = require(script.Parent.Menu)
 local Panels = require(script.Parent.Panels)
@@ -41,6 +42,7 @@ local hud: Frame, windows: Frame
 local coins: TextLabel, menuCoins: TextLabel?
 local menuRoot: Frame?
 local shopBadge: (string?) -> ()
+local bookBadge: (string?) -> ()
 local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
@@ -113,15 +115,19 @@ local function actions(): Panels.Actions
 			end
 		end,
 		close = Hud.closePanel,
+		open = function(name: string)
+			Hud.open(name)
+		end,
 	}
 end
 
--- "shop" or "machine", the names the server uses
+-- "shop" or "machine", the names the server uses, or "book"
 function Hud.open(name: string)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
 		then Panels.shop(windows, compact, actions())
+		elseif name == "book" then Book.panel(windows, compact, actions())
 		else Panels.prizes(windows, compact, actions())
 	openPanel = panel
 	showHud()
@@ -147,6 +153,8 @@ function Hud.openMenu()
 			Hud.open("shop")
 		elseif choice == "prizes" then
 			Hud.open("machine")
+		elseif choice == "book" then
+			Hud.open("book")
 		end
 	end)
 	if state and menuCoins then
@@ -258,6 +266,13 @@ end
 -- what a window shows; it is only redrawn when this changes
 local function shownBy(s: any): string
 	local parts = { s.coins, s.tier, s.toyBonus }
+	for _, found in { s.seen, s.claimed } do
+		local count = 0
+		for _ in found do
+			count += 1
+		end
+		table.insert(parts, count)
+	end
 	for _, key in { "hammer", "claw", "bag", "buyer" } do
 		table.insert(parts, s.upgrades[key].level)
 	end
@@ -293,6 +308,8 @@ local function paint(s: any)
 	end
 	local can = Panels.affordable(s)
 	shopBadge(if can > 0 then tostring(can) else nil)
+	local rewards = Book.waiting(s)
+	bookBadge(if rewards > 0 then tostring(rewards) else nil)
 	drawSlots()
 	drawTool()
 	hint.Text = (objective(s))
@@ -324,7 +341,14 @@ function Hud.toast(message: string, tone: string?)
 		BackgroundColor3 = C.window, Parent = toasts }, if compact then 12 else 18)
 	Ui.border(card, 3, rim)
 	Theme.glow(card, rim, 14, 0.5)
-	Ui.text({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = message,
+	local sign = if tone == "warn" then "bell" elseif tone == "good" then "check" else "info"
+	local left = 8
+	if Icons.ready(sign) then
+		local art = if compact then 26 else 38
+		Icons.new(sign, art, card).Position = UDim2.new(0, 8, 0.5, -art / 2)
+		left += art + 4
+	end
+	Ui.text({ Size = UDim2.new(1, -left - 8, 1, 0), Position = UDim2.fromOffset(left, 0), Text = message,
 		TextSize = if compact then 14 else 20, Parent = card })
 	task.delay(3, function()
 		card:Destroy()
@@ -465,19 +489,24 @@ local function build()
 	local size = if compact then 60 else 92
 	local gap = if compact then 20 else 28
 	local nav = Ui.clear({ Name = "Side", Position = UDim2.fromOffset(edge, if compact then 112 else 190),
-		Size = if compact then UDim2.fromOffset(size * 2 + gap, size * 2 + gap) else UDim2.fromOffset(size, size * 3 + gap * 2),
+		Size = if compact then UDim2.fromOffset(size * 2 + gap, size * 2 + gap) else UDim2.fromOffset(size, size * 4 + gap * 3),
 		Parent = hud })
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
 	local _shop
-	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "deal", text = "SHOP", order = 1 },
+	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "shop", text = "SHOP", order = 1 },
 		function()
 			toggle("shop")
 		end)
 	Ui.sideButton({ parent = nav, face = "cyan", size = size, icon = "claw", text = "PRIZES", order = 2 }, function()
 		toggle("machine")
 	end)
-	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "machine", text = "MY ROOM", order = 3 }, function()
+	local _book
+	_book, bookBadge = Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "book", text = "BOOK", order = 3 },
+		function()
+			toggle("book")
+		end)
+	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "room", text = "MY ROOM", order = 4 }, function()
 		send("goRoom")
 	end)
 

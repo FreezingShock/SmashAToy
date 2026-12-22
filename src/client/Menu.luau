@@ -1,4 +1,4 @@
--- The title screen: logo, PLAY, SHOP and PRIZES. Shown on joining and from the menu button.
+-- The title screen: logo, PLAY, SHOP, PRIZES and BOOK. Shown on joining and from the menu button.
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -37,7 +37,7 @@ local function logo(parent: Instance, compact: boolean)
 	end
 end
 
--- builds the menu into `parent`; `choose` gets "play", "shop" or "prizes"
+-- builds the menu into `parent`; `choose` gets "play", "shop", "prizes" or "book"
 function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()): (Frame, TextLabel)
 	local root = Ui.box({ Name = "Menu", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark,
 		BackgroundTransparency = 0.25, Active = true, ZIndex = 20, Parent = parent })
@@ -48,16 +48,16 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		VerticalAlignment = Enum.VerticalAlignment.Center, Parent = column })
 	logo(column, compact)
 
-	Ui.button({ parent = column, face = "lime", order = 2, text = "PLAY",
+	Ui.button({ parent = column, face = "lime", order = 2, text = "PLAY", icon = "play",
 		size = if compact then UDim2.fromOffset(210, 54) else UDim2.fromOffset(380, 96),
 		textSize = if compact then 30 else 56 }, function()
 		choose("play")
 	end)
-	local row = Ui.clear({ Size = UDim2.fromOffset(400, if compact then 44 else 64), LayoutOrder = 3, Parent = column })
+	local row = Ui.clear({ Size = UDim2.fromOffset(600, if compact then 44 else 64), LayoutOrder = 3, Parent = column })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, if compact then 10 else 12), Parent = row })
-	for i, entry in { { "shop", "SHOP", "pink" }, { "prizes", "PRIZES", "cyan" } } do
-		Ui.button({ parent = row, face = entry[3], order = i, text = entry[2],
+	for i, entry in { { "shop", "SHOP", "pink", "shop" }, { "prizes", "PRIZES", "cyan", "claw" }, { "book", "BOOK", "violet", "book" } } do
+		Ui.button({ parent = row, face = entry[3], order = i, text = entry[2], icon = entry[4],
 			size = if compact then UDim2.fromOffset(100, 44) else UDim2.fromOffset(184, 64),
 			textSize = if compact then 18 else 28 }, function()
 			choose(entry[1])

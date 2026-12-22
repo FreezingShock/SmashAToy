@@ -523,6 +523,10 @@ local function run(script: any)
 	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true })()
 end
 Mock.run = run
+-- the text of a loaded script, nil for anything else
+function Mock.source(script: any): string?
+	return sources[script]
+end
 
 local function add(parent: any, className: string, name: string, path: string?)
 	local object = Instance_.new(className)
