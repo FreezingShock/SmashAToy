@@ -105,6 +105,7 @@ function Ui.button(props: {
 	textSize: number?,
 	radius: number?,
 	glow: boolean?,
+	icon: string?, -- drawn left of the text, once it has a picture
 }, onClick: () -> ()): Button
 	local height = props.size.Y.Offset
 	local radius = props.radius or math.min(18, math.floor(height / 4))
@@ -140,6 +141,15 @@ function Ui.button(props: {
 		Parent = body,
 	})
 	Theme.outline(label, nil, 0.12)
+	if props.icon and Icons.ready(props.icon) then
+		local art = math.floor((height - lip) * 0.8)
+		local left = math.floor(height / 8)
+		local icon = Icons.new(props.icon, art, body)
+		icon.Position = UDim2.new(0, left, 0, math.floor((height - lip - art) / 2))
+		icon.ZIndex = 2
+		label.Size = UDim2.new(1, -left * 2 - art, 1, -lip)
+		label.Position += UDim2.fromOffset(left + art, 0)
+	end
 
 	local function setFace(name: string)
 		base.BackgroundColor3 = Theme.Faces[name][3]

@@ -31,6 +31,7 @@ local disabled = setmetatable({}, weak) -- buttons switched off by a close
 -- reduced motion ---------------------------------------------------------------
 
 local wanted = false
+local calm = false
 
 -- true when the player asked for less motion, here or in Roblox's own settings
 function Anim.reduced(): boolean
@@ -51,6 +52,11 @@ function Anim.setReducedMotion(on: boolean)
 			Anim.stop(object)
 		end
 	end
+end
+
+-- the "Reduce flashing" setting: nothing on screen blinks
+function Anim.setCalm(on: boolean)
+	calm = on
 end
 
 -- basics ------------------------------------------------------------------------
@@ -451,7 +457,7 @@ end
 
 -- a neon tube catching: a few quick blinks
 function Anim.flicker(label: TextLabel)
-	if Anim.reduced() then
+	if calm or Anim.reduced() then
 		return
 	end
 	local token = nextToken(label)

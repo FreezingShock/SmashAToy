@@ -295,6 +295,11 @@ end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
 end
+local tagged: { [string]: { any } } = {}
+function methods.AddTag(self, tag)
+	tagged[tag] = tagged[tag] or {}
+	table.insert(tagged[tag], self)
+end
 function methods.GetPropertyChangedSignal(self, name)
 	local watched = rawget(self, "_watched") or {}
 	rawset(self, "_watched", watched)
@@ -454,6 +459,17 @@ service("ContextActionService", {
 	end,
 })
 service("ProximityPromptService")
+service("CollectionService", {
+	GetTagged = function(_, tag)
+		local out = {}
+		for _, object in tagged[tag] or {} do
+			if not rawget(object, "_destroyed") then
+				table.insert(out, object)
+			end
+		end
+		return out
+	end,
+})
 service("UserInputService")
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {
@@ -539,6 +555,18 @@ local function run(script: any)
 	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true })()
 end
 Mock.run = run
+-- the same copy of a module the game's own scripts get from require, for tests that change one
+function Mock.require(module: any): any
+	if loaded[module] == nil then
+		loaded[module] = run(module)
+	end
+	return loaded[module]
+end
+
+-- the text of a loaded script, nil for anything else
+function Mock.source(script: any): string?
+	return sources[script]
+end
 
 local function add(parent: any, className: string, name: string, path: string?)
 	local object = Instance_.new(className)

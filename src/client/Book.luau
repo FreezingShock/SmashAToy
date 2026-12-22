@@ -33,7 +33,7 @@ for _, module in Shared:WaitForChild("Toys"):GetChildren() do
 end
 local sets = Codex.build(Economy, toyList, Tools.List, Catalog.List)
 
-local TABS = { { "toys", "TOYS", "violet" }, { "tools", "TOOLS", "orange" }, { "machines", "MACHINES", "cyan" } }
+local TABS = { { "toys", "TOYS", "violet", "toys" }, { "tools", "TOOLS", "orange", "hammer" }, { "machines", "MACHINES", "cyan", "machine" } }
 
 -- rewards waiting to be collected, for the side button's badge
 function Book.waiting(state: any): number
@@ -219,11 +219,12 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 
 	local tabs = {}
 	for i, entry in TABS do
-		local width = if compact then 108 else 190
+		local width = if compact then 108 else 165
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
+			icon = if compact then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
 			position = UDim2.fromOffset((if compact then 140 else 250) + (i - 1) * (width + (if compact then 10 else 14)), 2),
-			textSize = if compact then 16 else 26 }, function()
+			textSize = if compact then 16 else 22 }, function()
 			tab, setId = entry[1], nil
 			draw(last)
 		end)
@@ -302,15 +303,20 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		local _, fill = Ui.bar(rewards, UDim2.fromOffset(3, if compact then 24 else 38),
 			UDim2.new(1, barWidth - 6, 0, if compact then 10 else 16), "violet")
 		fill(found / #group.entries, if found >= #group.entries then "lime" else nil)
+		if found >= #group.entries and Icons.ready("badge") then
+			local size = if compact then 28 else 48
+			Icons.new("badge", size, rewards).Position = UDim2.new(1, barWidth - size, 0, -4)
+		end
 		for i, milestone in group.milestones do
 			local amount = Ui.number(milestone.coins)
-			local label, face = `{amount} AT {milestone.need}`, "grey"
+			local label, face, icon = `{amount} AT {milestone.need}`, "grey", "gift"
 			if state.claimed[milestone.id] then
-				label = "CLAIMED"
+				label, icon = "CLAIMED", "check"
 			elseif found >= milestone.need then
-				label, face = `CLAIM {amount}`, "yellow"
+				label, face, icon = `CLAIM {amount}`, "yellow", "coin"
 			end
 			local button = Ui.button({ parent = rewards, face = face, text = label, glow = face == "yellow",
+				icon = if compact then nil else icon,
 				size = UDim2.fromOffset(buttonWidth, if compact then 36 else 54), anchor = Vector2.new(1, 0),
 				position = UDim2.new(1, -(#group.milestones - i) * (buttonWidth + 10), 0, 2),
 				textSize = if compact then 15 else 23 }, function()
@@ -363,6 +369,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		end
 		if label then
 			Ui.button({ parent = detail, face = if goes == "shop" then "pink" else "cyan", text = label,
+				icon = if goes == "shop" then "shop" else "claw",
 				size = UDim2.new(1, -24, 0, if compact then 30 else 52), anchor = Vector2.new(0, 1),
 				position = UDim2.new(0, 12, 1, -6), textSize = if compact then 17 else 26 }, function()
 				actions.open(goes :: string)

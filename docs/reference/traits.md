@@ -1,0 +1,30 @@
+# Toy traits and sizes
+
+Every toy on a claw shelf rolls at most one trait and, separately, at most one size: "Huge Galaxy Sushi Sumo". The roll is shown on the shelf with its odds, so players can aim for it. About 8% of toys get a trait and 15% a size.
+
+| Where | What |
+|---|---|
+| `src/shared/Economy.luau` | `Traits` and `Sizes`: odds (`oneIn`), value, and `health` for sizes. `AnnounceOneIn`: how rare a win is told to the server |
+| `src/shared/Traits.luau` | Names, colors, looks, and the pure functions: `roll`, `value`, `title`, `paint`, `scale`, `key` |
+| `src/server/ToyView.luau` | Paints the parts, and debris keeps the paint |
+| `src/server/Aura.luau`, `src/client/Auras.luau` | Glow, particles, light and shelf label; the client animates the glow |
+| `src/client/TraitOdds.luau` | Odds table at the bottom of the PRIZES window |
+
+## How a look works
+
+Roblox has no custom shaders for parts, so a look is a recipe run on each part's color: a gradient map or a sweep of colors, a material, a reflectance, and neon on some of the smallest parts. It adds no parts, needs no artwork, and works on any toy, including new ones. The toy's light and dark areas are kept so faces still read.
+
+The overlay is one [Highlight](https://create.roblox.com/docs/reference/engine/classes/Highlight) (255 at most on screen), one particle emitter and one light, on the pad and claw shelf only. Trophy shelves get the paint without the overlay, to spare phones.
+
+## Adding one
+
+1. Add its odds and value to `Economy.luau`, and the same to `design/economy_sim.py`.
+2. Add its look to `TRAITS` in `Traits.luau`, most common first. Ids never change once shipped.
+3. Run `lune run tests/traits` and look at a render: `tools/traits/export.luau`, then `tools/traits/render.mjs`.
+
+## Rules
+
+- Value = toy value x claw grade x trait x size. Sizes also change how much hitting a toy takes. Bag space never changes.
+- Big sizes stop at the space the smash bay has (`Config.MaxToyWidth`, `Config.MaxToyHeight`), so on the largest toys Huge and Colossal look alike.
+- Saved as `pad.trait`, `pad.size`, and `finds[toyId]["trait:size"] = wins`. Unknown ids are kept and shown as plain.
+- The free starter toy is always plain.

@@ -48,7 +48,7 @@ Free, with nothing to call:
 | Something changed, or "no" | `Anim.punch(obj)`, `Anim.wiggle(obj)`, `Anim.shake(obj)` |
 | Ongoing attention | `Anim.breathe(obj)`, `Anim.sway(obj)`, `Anim.stop(obj)` |
 | Coins and other numbers | `Ui.setCoins(label, n)` or `Anim.count(label, n, format)` |
-| Settings toggle | `Anim.setReducedMotion(on)`; Roblox's own reduced motion setting is also honoured |
+| Less motion | Roblox's own reduced motion setting, or `Anim.setReducedMotion(on)`; the game's Reduce flashing setting stops the sign flicker (`Anim.setCalm`) |
 
 - Scaling grows from the AnchorPoint, so centre the anchor. Layouts (lists, grids) ignore it: animate a centred child, as `Anim.tile` does.
 - An object that already has a `UIScale` can only be moved or rotated (`slide`, `sway`).
