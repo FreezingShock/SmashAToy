@@ -30,6 +30,7 @@
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
+| `src/client/Anim.luau` | All UI animation and reduced motion |
 | `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |
 
 Flow: the client sends requests on the `ToServer` remote, the server checks them and changes state, and replies on `ToClient`. The client only draws.

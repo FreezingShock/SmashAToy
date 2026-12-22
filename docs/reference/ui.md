@@ -28,3 +28,27 @@ Rarity colors come from `src/shared/Rarity.luau`. Put a rarity name on a solid p
 - There is no letter spacing.
 
 Sources: Roblox DevForum threads 4934553 and 4846594 (gradients).
+
+## Animation
+
+All UI motion lives in `src/client/Anim.luau`. Call it; don't make UI tweens of your own. World motion (claw, effects) is not covered.
+
+Free, with nothing to call:
+- `Ui.button` and `Ui.sideButton`: hover, press, release, gamepad selection.
+- `Ui.window`: pops in when made and whenever `Visible` turns on.
+- `Ui.bar`: glides to its new fill.
+
+| Need | Call |
+|---|---|
+| Clickable card, chip or slot | `Anim.tile(props, feel)` returns the button and a centred body for the visuals |
+| Your own button shape | `Anim.button(button, body, feel)` |
+| Open or close something | `Anim.open(obj)`, `Anim.close(obj)` (destroys), `Anim.show(obj)`, `Anim.hide(obj)` |
+| Items arriving in turn | `Anim.stagger(list)`, only for new content, not every redraw |
+| Slide in without resizing | `Anim.slide(obj, Vector2.new(0, 40))` |
+| Something changed, or "no" | `Anim.punch(obj)`, `Anim.wiggle(obj)`, `Anim.shake(obj)` |
+| Ongoing attention | `Anim.breathe(obj)`, `Anim.sway(obj)`, `Anim.stop(obj)` |
+| Coins and other numbers | `Ui.setCoins(label, n)` or `Anim.count(label, n, format)` |
+| Less motion | Roblox's own reduced motion setting, or `Anim.setReducedMotion(on)`; the game's Reduce flashing setting stops the sign flicker (`Anim.setCalm`) |
+
+- Scaling grows from the AnchorPoint, so centre the anchor. Layouts (lists, grids) ignore it: animate a centred child, as `Anim.tile` does.
+- An object that already has a `UIScale` can only be moved or rotated (`slide`, `sway`).

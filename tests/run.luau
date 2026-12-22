@@ -358,7 +358,8 @@ local function words(button): string
 end
 local function findButton(pattern)
 	for _, d in gui:GetDescendants() do
-		if d.ClassName == "TextButton" and string.find(words(d), pattern) then
+		-- a screen that is animating shut has its buttons switched off
+		if d.ClassName == "TextButton" and d.Interactable ~= false and string.find(words(d), pattern) then
 			return d
 		end
 	end
@@ -385,6 +386,7 @@ local function shadowed(): boolean
 	return false
 end
 local function shownCoins(): number
+	Mock.step(0.6) -- coins roll up to their new value
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
 			for _, label in d:GetChildren() do
@@ -400,7 +402,9 @@ end
 -- the title screen comes up first, and PLAY closes it
 check(buttonNamed("^ PLAY$"), "main menu shows on joining")
 buttonNamed("^ PLAY$").Activated:Fire()
-check(not findButton("^ PLAY$"), "PLAY closes the main menu")
+check(not findButton("^ PLAY$"), "a closing screen stops answering at once")
+Mock.step(0.4)
+check(not string.find(texts(), "SMASH", 1, true), "PLAY closes the main menu")
 local remote = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient")
 local last = {}
 remote.OnClientEvent:Connect(function(kind, payload)
@@ -523,6 +527,7 @@ buttonNamed("TOOLS").Activated:Fire()
 click("Card_nuke")
 check(findButton("NEED "), "a tool you cannot afford says how much more you need")
 buttonNamed("^ X$").Activated:Fire()
+Mock.step(0.4)
 check(not findButton("UPGRADES"), "the shop closes")
 
 -- the side buttons and the menu button open and close their screens
@@ -605,6 +610,7 @@ do
 	buttonNamed("MACHINES").Activated:Fire()
 	check(string.find(texts(), "2 of 8 machines found", 1, true), "found machines are counted")
 	buttonNamed("^ X$").Activated:Fire()
+	Mock.step(0.4)
 	check(not findButton("MACHINES"), "the book closes")
 end
 
@@ -893,5 +899,57 @@ end
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)
 end
+-- animations: hover, press, reduced motion and closing ------------------------
+do
+	local Anim = Mock.run(client:FindFirstChild("Anim"))
+	local screen = Mock.Instance.new("ScreenGui", gui)
+	local button, body = Anim.tile({ Name = "AnimProbe", Parent = screen }, { hover = 1.1, press = 0.9, lift = 4 })
+	local scale = body:FindFirstChild("AnimScale")
+	button.GuiState = roblox.Enum.GuiState.Hover
+	Mock.step(0.1)
+	check(math.abs(scale.Scale - 1.1) < 1e-4 and body.Position.Y.Offset == -4, "hover grows and lifts")
+	button.GuiState = roblox.Enum.GuiState.Press
+	Mock.step(0.1)
+	check(math.abs(scale.Scale - 0.9) < 1e-4, "press squashes")
+	button.GuiState = roblox.Enum.GuiState.Idle
+	Mock.step(0.1)
+	check(scale.Scale == 1 and body.Position.Y.Offset == 0, "release rests where it started")
+	button.SelectionGained:Fire()
+	Mock.step(0.1)
+	check(math.abs(scale.Scale - 1.1) < 1e-4, "gamepad selection looks like hover")
+	button.SelectionLost:Fire()
+	Mock.step(0.1)
+
+	Anim.setReducedMotion(true)
+	button.GuiState = roblox.Enum.GuiState.Hover
+	Mock.step(0.1)
+	check(scale.Scale == 1, "reduced motion keeps buttons still")
+	Anim.open(body)
+	check(scale.Scale == 1, "reduced motion opens without a pop")
+	Anim.setReducedMotion(false)
+
+	local frame = Mock.Instance.new("Frame", screen)
+	frame.BackgroundTransparency = 0.25
+	Anim.hide(frame)
+	Mock.step(0.05)
+	Anim.show(frame)
+	Mock.step(0.5)
+	check(frame.Visible and math.abs(frame.BackgroundTransparency - 0.25) < 1e-4, "showing again cancels a hide")
+	Anim.hide(frame)
+	Mock.step(0.5)
+	check(not frame.Visible and math.abs(frame.BackgroundTransparency - 0.25) < 1e-4, "a hidden thing is left whole")
+	Anim.close(screen:FindFirstChild("AnimProbe"))
+	check(button.Interactable == false, "a closing button stops answering")
+	Mock.step(0.5)
+	check(not screen:FindFirstChild("AnimProbe"), "closing destroys")
+
+	local label = Mock.Instance.new("TextLabel", screen)
+	Anim.count(label, 5, tostring)
+	Anim.count(label, 40, tostring)
+	Mock.step(1)
+	check(label.Text == "40", "numbers roll to their new value")
+	screen:Destroy()
+end
+
 print(`OK: {passed} checks passed, {toyCount} toys, coins {save.coins}`)
 process.exit(0)
