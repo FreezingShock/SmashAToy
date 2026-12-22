@@ -105,6 +105,7 @@ export type Button = {
 	body: Frame,
 	label: TextLabel,
 	setFace: (face: string) -> (),
+	setIcon: (icon: string) -> (), -- only for a button made with an icon
 }
 
 -- `lip` is where the dark lower edge starts, for the drawn button that has it in its gradient
@@ -182,27 +183,40 @@ function Ui.button(props: {
 		Parent = body,
 	})
 	Theme.outline(label, nil, 0.12)
+	local shownIcon: string? = nil
+	local icon: GuiObject? = nil
+	local art, left = math.floor((height - lip) * 0.8), math.floor(height / 8)
+	local function setIcon(name: string)
+		if name == shownIcon then
+			return
+		end
+		shownIcon = name
+		if icon then
+			icon:Destroy()
+		end
+		local new = Icons.new(name, art, body)
+		new.Position = UDim2.new(0, left, 0, math.floor((height - lip - art) / 2))
+		new.ZIndex = 2
+		icon = new
+	end
 	if props.icon and Icons.ready(props.icon) then
-		local art = math.floor((height - lip) * 0.8)
-		local left = math.floor(height / 8)
-		local icon = Icons.new(props.icon, art, body)
-		icon.Position = UDim2.new(0, left, 0, math.floor((height - lip - art) / 2))
-		icon.ZIndex = 2
+		setIcon(props.icon)
 		label.Size = UDim2.new(1, -left * 2 - art, 1, -lip)
 		label.Position += UDim2.fromOffset(left + art, 0)
 	end
 
+	local glow = if props.glow ~= false then Theme.glow(base, Theme.Faces[props.face][1], 18) else nil
 	local function setFace(name: string)
 		base.BackgroundColor3 = Theme.Faces[name][3]
 		faceColors(gradient, name, lipAt)
+		if glow then
+			glow.Color = Theme.Faces[name][1]
+		end
 	end
 	setFace(props.face)
-	if props.glow ~= false then
-		Theme.glow(base, Theme.Faces[props.face][1], 18)
-	end
 	Anim.button(root, body, { lift = 3, sink = 4 })
 	root.Activated:Connect(onClick)
-	return { root = root, body = body, label = label, setFace = setFace }
+	return { root = root, body = body, label = label, setFace = setFace, setIcon = setIcon }
 end
 
 -- the red number on a button's top right corner; returns what sets it, nil hides it

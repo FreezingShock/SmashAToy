@@ -81,15 +81,16 @@ function Theme.shadow(label: GuiObject, color: Color3, blur: number, offsetY: nu
 end
 
 -- a glow around a box, for windows and buttons
-function Theme.glow(frame: GuiObject, color: Color3, blur: number, transparency: number?)
+function Theme.glow(frame: GuiObject, color: Color3, blur: number, transparency: number?): UIShadow?
 	if not Theme.Shadows then
-		return
+		return nil
 	end
 	local shadow = Instance.new("UIShadow")
 	shadow.Color = color
 	shadow.BlurRadius = UDim.new(0, blur)
 	shadow.Transparency = transparency or 0.45
 	shadow.Parent = frame
+	return shadow
 end
 
 -- the dark arcade outline around letters; thickness scales with the font

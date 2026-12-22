@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Store = require(Shared:WaitForChild("Store"))
+local Tools = require(Shared:WaitForChild("Tools"))
 
 local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
@@ -183,6 +184,10 @@ function Shop.shownBy(state: any): string
 	for _, item in Store.All do
 		table.insert(parts, if store.passes[item.id] then "p" else tostring(store.purchases[item.id] or 0))
 	end
+	-- the tools, since a bundle says which ones are owned already
+	for _, tool in Tools.List do
+		table.insert(parts, if state.tools[tool.id] then "t" else "")
+	end
 	return table.concat(parts, ",")
 end
 
@@ -208,6 +213,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	end
 	local last: any = nil
 	local drawn: string? = nil
+	local shows, prices = "", 0
 	local draw: (any) -> ()
 	local window = SectionWindow.new(parent, compact, { title = "SHOP", color = C.pink, sections = SECTIONS, close = actions.close,
 		pick = function(id)
@@ -238,6 +244,14 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		view.closed = not selling(view)
 		sign.Visible = view.closed == true
 		window.choose(tab)
+		-- coins come in many times a second while a worker earns them, and nothing below shows them.
+		-- Drawing it again would replace the buttons, and a press that spans that is lost
+		local _, ends = Store.hotDeals(view.now)
+		local now = table.concat({ tab, Shop.shownBy(state), tostring(view.closed), Store.timeLeft(ends - view.now), prices }, ";")
+		if now == shows then
+			return
+		end
+		shows = now
 		local old = window.body:FindFirstChild("Page") :: ScrollingFrame?
 		local scroll = if old and drawn == tab then old.CanvasPosition else nil
 		Panels.clear(window.body)
@@ -250,6 +264,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		drawn = tab
 	end
 	Prices.load(function()
+		prices += 1
 		if window.root.Parent then
 			draw(last)
 		end

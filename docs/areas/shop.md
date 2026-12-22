@@ -19,6 +19,7 @@ Robux passes, products, bundles, deals and boosts, the SHOP window (Robux only) 
 - The old upgrades screen crashed on "Buyer deal" because it read a field that Economy names differently. Tests should press every card, not one per screen.
 - On a phone, plates on small pictures cover the picture or the text: put the word beside the name.
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
+- The state changes many times a second while a worker earns coins. Update cards and buttons in place; a replaced button loses the press. `tests/shop.luau` checks both menus for it.
 - Draw screens with `tools/ui-preview` before Studio ([how](../reference/ui.md)): it caught overlapping pop-ups, cut text and a section that no longer fit the list.
 
 ## Gaps

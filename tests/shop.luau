@@ -415,6 +415,74 @@ do
 	check(shows("BACK TO WORK"), "the button turns around when a worker rests")
 	pressWords("BACK TO WORK")
 	check(shows("TAKE A BREAK"), "and back again")
+
+	-- A worker earns coins many times a second. A press is lost when its button is replaced between
+	-- finger down and finger up, so every button has to be the same one through all of it.
+	-- What the server sends while that happens, handed to the screen the same way.
+	local Hud = Mock.require(client:FindFirstChild("Hud"))
+	local function earn(times: number, from: number?): number
+		local coins = from or last.state.coins
+		for _ = 1, times do
+			coins += 7
+			local sent = table.clone(last.state)
+			sent.coins = coins
+			Hud.setState(sent)
+			Mock.step(0.02)
+		end
+		return coins
+	end
+	local function buttons(): { [any]: string }
+		local out = {}
+		for _, d in gui:GetDescendants() do
+			if d.ClassName == "TextButton" and (string.find(d.Name, "^Card_") or string.find(d.Name, "^Buy_") or d.Name == "Act") then
+				out[d] = d.Name
+			end
+		end
+		return out
+	end
+	local function survives(where: string)
+		local before = buttons()
+		check(next(before), where .. " has buttons")
+		local coins = earn(4)
+		Mock.step(1)
+		local shown = tonumber((string.gsub(texts(named("Coins")), ",", "")))
+		-- the real server may have paid the worker meanwhile
+		check(shown == coins or shown == last.state.coins, "the window shows the coins earned")
+		local after = buttons()
+		for button, name in before do
+			check(after[button], `{where}: {name} is the same button while coins come in`)
+		end
+	end
+	for _, section in COINS do
+		press("Section_" .. section)
+		survives(section)
+	end
+
+	-- finger down, coins, finger up: the press still buys
+	menu("shop")
+	press("Section_coins")
+	press("Buy_coins_2")
+	menu("upgrades")
+	press("Section_workers")
+	press("Card_sweeper")
+	local held = named("Act")
+	earn(3)
+	held.Activated:Fire()
+	Mock.step(0.3)
+	check(state().workers.sweeper == 2 and shows("2 of 5"), "a press that spans four redraws levels the worker up")
+
+	-- the button follows the coins without being replaced
+	earn(1, 1)
+	check(named("Act") == held and string.find(texts(held), "NEED "), "the same button now says what is missing")
+	held.Activated:Fire()
+	Mock.step(0.3)
+	check(shows("more coins."), "and pressing it says why nothing was bought")
+
+	menu("shop")
+	for _, section in ROBUX do
+		press("Section_" .. section)
+		survives("shop " .. section)
+	end
 end
 
 -- time runs down (the server only sends the state when something changes, so buy something)
