@@ -16,6 +16,7 @@ local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Ceiling = require(script.Parent.Ceiling)
 local Conveyor = require(script.Parent.Conveyor)
+local Decor = require(script.Parent.Decor)
 local Lights = require(script.Parent.Lights)
 local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
@@ -315,6 +316,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local shopPrompt = buildBoard(model, origin, accent)
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
+	Decor.room(folder(model, "Dressing"), origin, 0)
 
 	local function standing(x: number, z: number, lookAt: Vector3): CFrame
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
@@ -397,6 +399,7 @@ function World.setSize(plot: Plot, level: number)
 	local shelves = plot.model:FindFirstChild("Shelves") :: Folder
 	shelves:ClearAllChildren()
 	buildShelves(shelves, plot.origin, level)
+	Decor.room(plot.model:FindFirstChild("Dressing") :: Folder, plot.origin, level)
 
 	local function move(model: Model, spec: any)
 		local shift = fixtureFrame(plot.origin, spec, level) * fixtureFrame(plot.origin, spec, old):Inverse()
@@ -549,10 +552,6 @@ local function buildHall(root: Folder): Hall
 		if spec.kind == "shop" and spec.stock then
 			local _, offers = Shops.build(hall, spec, itemFrame(at, spec))
 			table.move(offers, 1, #offers, #shopOffers + 1, shopOffers)
-		elseif spec.kind == "bench" then
-			local frame = itemFrame(at, spec)
-			block(hall, frame, "Bench", Vector3.new(spec.w, 0.5, spec.d), Vector3.new(0, spec.h - 0.25, 0), WOOD, { Material = Enum.Material.WoodPlanks })
-			block(hall, frame, "BenchBase", Vector3.new(spec.w - 1, spec.h - 0.5, spec.d - 1), Vector3.new(0, (spec.h - 0.5) / 2, 0), DARK)
 		end
 	end
 
@@ -563,6 +562,7 @@ local function buildHall(root: Folder): Hall
 	})
 	block(hall, statueFrame, "PlinthGlow", Vector3.new(statueSpec.w + 0.4, 0.4, statueSpec.d + 0.4), Vector3.new(0, 3, 0), COLORS.gold, NEON)
 
+	Decor.hall(hall)
 	Belts.build(hall)
 	Showcase.hall(hall)
 

@@ -695,13 +695,9 @@ do
 	goTo(find("PromptPoint").Position)
 	Mock.step(0.5)
 	check(last.state.seen.claw_machine, "standing at the claw machine adds it to the book")
-	-- the rarity machines stand only in the hall gallery, at their top stage
-	local gallery = Mock.workspace.Factories.Hall.Gallery:FindFirstChild("claw_common_3")
-	check(gallery, "the gallery row is standing")
-	check(not last.state.seen.claw_common_1, "a far machine is not in the book yet")
-	goTo(gallery:GetPivot().Position)
-	Mock.step(0.5)
-	check(last.state.seen.claw_common_1, "walking up to a gallery claw machine adds it")
+	-- the rarity machines are found on the claw itself, as it is upgraded
+	check(last.state.seen.claw_common_1, "standing at a Common claw finds the Common machine")
+	check(not last.state.seen.claw_rare_1, "a rarity not reached yet is not in the book")
 
 	local before = coins()
 	toServer:FireServer("claim", "tools:half")
@@ -1277,33 +1273,22 @@ do
 		end
 	end
 	check(unfinished == 0, "nothing in the hall says soon")
-	local machines = 0
-	for _, d in hall.Gallery:GetChildren() do
-		if d:IsA("Model") then
-			machines += 1
+	local old, shown = 0, 0
+	for _, d in hall:GetDescendants() do
+		local id = d:GetAttribute("ModelId")
+		if id then
+			shown += if string.match(id, "^claw") then 1 else 0
 		end
 	end
-	check(machines == 7, "the gallery has one machine of each rarity")
-	local old, top = 0, 0
 	for _, d in Mock.workspace:GetDescendants() do
 		local id = d:GetAttribute("ModelId")
 		if id then
 			old += if string.match(id, "^vend_") then 1 else 0
-			top += if string.match(id, "^claw_%a+_3$") and d:IsDescendantOf(hall.Gallery) then 1 else 0
 		end
 	end
 	check(old == 0, "no old vending machine stands anywhere")
-	check(top == 7, "the gallery shows each rarity's top claw machine")
-	-- seen from the spawn, the parts cart covers none of the gallery
-	local cart = hall:FindFirstChild("CartSign").Position
-	for _, spec in Layout.hallItems do
-		if spec.kind == "machine" and spec.x > 0 then
-			for t = 0.1, 0.9, 0.02 do
-				check(V.new(spec.x * t - cart.X, 0, spec.z * t - cart.Z).Magnitude > 6, `the cart is clear of {spec.id}`)
-			end
-		end
-	end
-	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
+	check(shown == 0 and not hall:FindFirstChild("Gallery"), "no machine is on display in the hall")
+	for _, id in { "fizz-bar", "toy-showcase", "Decor" } do
 		local piece = hall:FindFirstChild(id)
 		check(piece and #piece:GetChildren() > 10, id .. " is built")
 	end
@@ -1815,7 +1800,8 @@ do
 		return n
 	end
 	check(count(toys, "Model") == toyCount, "every toy is in the line-up")
-	check(count(machines, "Model") == #Catalog.List, "every machine is in the line-up")
+	local props = built:FindFirstChild("Props")
+	check(count(machines, "Model") + count(props, "Model") == #Catalog.List, "every machine and prop is in the line-up")
 	check(count(tools, "Model") == #load("Tools").List, "every tool is in the line-up")
 	local parts = 0
 	for _, d in built:GetDescendants() do
@@ -1824,8 +1810,8 @@ do
 			check(d.Anchored, "line-up parts stay put")
 		end
 	end
-	print(`line-up: {toyCount} toys, {#Catalog.List} machines, {count(tools, "Model")} tools, {parts} parts`)
-	for _, folder in { toys, machines, tools } do
+	print(`line-up: {toyCount} toys, {#Catalog.List} models, {count(tools, "Model")} tools, {parts} parts`)
+	for _, folder in { toys, machines, props, tools } do
 		local edges = {}
 		for _, child in folder:GetChildren() do
 			if child.Name == "Floor" then

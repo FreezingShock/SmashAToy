@@ -24,6 +24,7 @@ Lineup.Name = "LineUp"
 local ORIGIN = Vector3.new(0, 0, -600) -- well clear of the arcade
 local GAP = 5 -- studs between neighbours
 local TOY_Z, MACHINE_Z, TOOL_Z = 0, -45, 35 -- tall models at the back, small ones in front
+local PROP_Z = -95 -- decoration behind the machines
 
 local function tint(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
@@ -107,13 +108,26 @@ function Lineup.build(): Folder
 	end)
 
 	local machineFolder = group("Machines")
-	row(Catalog.List, function()
+	local machines, props = {}, {}
+	for _, entry in Catalog.List do
+		table.insert(if entry.kind == "prop" then props else machines, entry)
+	end
+	row(machines, function()
 		return 14
 	end, function(entry, x, w)
 		ModelLoader.spawn(machineFolder, entry.id, CFrame.new(ORIGIN + Vector3.new(x, 0, MACHINE_Z)))
 		local color = if entry.rarity then tint(Rarity.Info[entry.rarity].trim) else Color3.new(1, 1, 1)
 		local text = if entry.rarity then `{entry.name} ({entry.rarity})` else entry.name
 		stand(machineFolder, x, MACHINE_Z, w, 14, text, color)
+	end)
+
+	local propFolder = group("Props")
+	row(props, function()
+		return 24
+	end, function(entry, x, w)
+		-- hung and wall pieces stand on the floor here, which is enough to look at them
+		ModelLoader.spawn(propFolder, entry.id, CFrame.new(ORIGIN + Vector3.new(x, 0, PROP_Z)))
+		stand(propFolder, x, PROP_Z, w, 44, entry.name, Color3.new(1, 1, 1))
 	end)
 
 	local toolFolder = group("Tools")

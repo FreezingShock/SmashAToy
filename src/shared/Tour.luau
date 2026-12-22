@@ -76,13 +76,12 @@ function Tour.spots(room: number, level: number): { Spot }
 	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-50, 12, aisle), Vector3.new(-16, 10, aisle),
 		Vector3.new(40, -2, -5)))
 	table.insert(spots, around("CLAW MACHINE", fixture("claw"), 24, -34, 22, 9, 8))
-	local vending = find(Layout.hallItems, "hall-divine")
-	if vending then
-		-- the gallery faces spawn, so look at it from the spawn side
-		local row = slide("CLAW ROW", CFrame.new(vending.x, 0, 0), Vector3.new(-50, 16, 8), Vector3.new(-50, 16, -8),
-			Vector3.new(50, -7, 0))
-		row.lamp = 1.2
-		table.insert(spots, row)
+	local center = find(Layout.hallItems, "centerpiece")
+	if center then
+		-- from the spawn's side, circling the mallet
+		local spot = around("THE BIG SMASH", CFrame.new(center.x, 0, center.z) * CFrame.Angles(0, -math.pi / 2, 0), 36, -24, 24, 13, 9)
+		spot.lamp = 0.8
+		table.insert(spots, spot)
 	end
 	local shop = find(Layout.hallItems, "shop-tools")
 	if shop then
