@@ -68,6 +68,8 @@
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Sounds, shake, thrown tools |
 | `src/client/Particles.luau` | Every particle, see [particles](particles.md) |
+| `src/shared/Shots/` | What weapons shoot, throw and drop: one file of pure math per weapon, and `Kit.luau` |
+| `src/client/Shots.luau` | Plays those with real parts; `Shots.launch` |
 | `src/client/Anim.luau` | All UI animation and reduced motion |
 | `src/shared/Workers.luau` | Hired workers: levels, prices and hiring rules |
 | `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
