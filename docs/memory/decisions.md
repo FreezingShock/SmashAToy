@@ -3,6 +3,7 @@
 | Date | Decision | Why | Who |
 |---|---|---|---|
 | 2026-12-22 | Characters are blocky avatars from one rig; talking uses 1/2/3 answers with icons, a camera move, and walking away ends it | Nate's request | Nate asked; cast, names and lines are Claude's |
+| 2026-12-22 | Saves use ProfileStore, vendored; a save that cannot load kicks the player instead of playing unsaved | A tried session lock beats a new one, and unsaved play loses progress without saying why | Claude, open to change |
 | 2026-12-22 | Three claw timing games: rings, circles in order, drag along a path; one at random per grab | Nate's request | Nate; never repeating one twice in a row and the timings are Claude's |
 | 2026-12-22 | Every toy, trait and size chance shows in PRIZES before paying | Nate wants the Robux coin packs to wait for it; Roblox requires it | Nate |
 | 2026-12-22 | One claw machine per room that changes to the picked rarity | Asked on a decision card | Nate |
