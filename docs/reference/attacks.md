@@ -53,12 +53,13 @@ The server's `hit` carries `share` (how much of the whole toy came off, 0 to 1),
 
 ## Camera
 
-`client/CombatCam` moves the view while a player attacks their toy; the angles are `Shared/CombatShot`.
+`client/CombatCam` moves the view while a player attacks their toy: quick moves when it is near, and past `SNAP` studs an instant cut that bounces into place, because long sweeps make people motion sick; the angles are `Shared/CombatShot`.
 
-- **Combos:** it goes round the toy after the body, one of four looks per combo and the other way round each time, low and side on for the finisher. The first strikes move it part of the way, so a single click is a small move.
+- **Combos:** it snaps to each new place with the body and holds still there, one of four looks per combo, low and side on for the finisher. The first strikes move it part of the way, so a single click is a small move.
 - **Shots:** a wind-up over the shoulder, then the weapon's own scene: beside the rocket, up after the anvil and down with it, round the target and under the nuke, then back for the cloud. A shot module's `at` says where the flying thing is.
+- **Kept out of things:** the toy's box (`CombatShot.clear`), the ground, the player, and by a ray and an overlap check walls and other models. The last bit of the way home is left to Roblox's own camera.
 - **Attacking meanwhile:** nothing waits for the camera. `Plans` gives each shot a `rank`; a lesser attack takes the camera once the bigger one has landed (`lock`), an equal or bigger one at once.
-- **The player's own view** keeps running underneath: turning and zooming still steer, walking calms a combo to a third and ends a scene that has landed, and it always eases back to exactly that view.
+- **The player's own view** keeps running underneath: turning and zooming still steer, walking calms a combo to a third and ends a scene that has landed, and it always comes back to exactly that view.
 - **Off** with Reduce Motion, in first person, and with the Action camera setting (OFF, LOW, FULL).
 
 ## Shots

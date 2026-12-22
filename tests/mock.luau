@@ -622,6 +622,10 @@ rawget(workspace, "_props").Raycast = function(self, from, along, params)
 	look(self)
 	return if found then { Instance = found, Position = from + along * best, Normal = normal, Distance = along.Magnitude * best } else nil
 end
+-- nothing is ever near, unless a suite says otherwise: looking through the whole mock map is slow
+rawget(workspace, "_props").GetPartBoundsInRadius = function()
+	return {}
+end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
@@ -907,6 +911,11 @@ local function run(script: any)
 		Instance = Instance_,
 		Random = random,
 		RaycastParams = {
+			new = function()
+				return { FilterDescendantsInstances = {} }
+			end,
+		},
+		OverlapParams = {
 			new = function()
 				return { FilterDescendantsInstances = {} }
 			end,
