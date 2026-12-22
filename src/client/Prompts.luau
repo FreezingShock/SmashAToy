@@ -15,6 +15,7 @@ local Anim = require(script.Parent.PromptAnim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Pixel = require(script.Parent.Pixel)
 local Ui = require(script.Parent.Ui)
@@ -43,7 +44,7 @@ type View = {
 	faceGradient: UIGradient,
 	lip: GuiObject,
 	paintRim: (Color3) -> (),
-	setRarity: (rarity: string, color: Color3) -> Frame,
+	setRarity: (spec: any) -> (),
 	rarity: Frame,
 	iconTile: Frame,
 	icon: GuiObject?,
@@ -228,9 +229,8 @@ local function build(prompt: ProximityPrompt): View
 		Padding = UDim.new(0, 7),
 		Parent = heading,
 	})
-	local setRarity = Ui.plate(heading, 15)
-	local rarityPlate = heading:FindFirstChild("Plate") :: Frame
-	rarityPlate.LayoutOrder = 1
+	local rarityPlate, setRarity = Tag.new(heading, nil, 14, 26)
+	rarityPlate.Name, rarityPlate.LayoutOrder = "Plate", 1
 	rarityPlate.Visible = false
 	local title = Ui.text({
 		Name = "Title",
@@ -452,7 +452,9 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		end
 		local rarity = prompt:GetAttribute("PromptRarity")
 		if rarity then
-			view.setRarity(rarity, rimOf(prompt, style, faceName))
+			local spec = if Rarity.Info[rarity] then Tag.rarity(rarity) else { text = rarity }
+			spec.color = rimOf(prompt, style, faceName)
+			view.setRarity(spec)
 		end
 		view.rarity.Visible = rarity ~= nil
 		view.title.Text = prompt.ObjectText

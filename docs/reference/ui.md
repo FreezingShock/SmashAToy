@@ -12,7 +12,8 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Card | `Ui.card(props, color)` returns the card and a setter for its rim | any item, toy, row or pop-up |
 | Rim only | `Ui.rim(frame, color)` returns the setter | for a frame you already have; the frame needs `Ui.round(9, frame)` |
 | Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces` |
-| Bar, plate, coins | `Ui.bar`, `Ui.plate`, `Ui.coins` | block-cut bar in a metal frame, stamped name tag, gold-rimmed wallet |
+| Bar, coins | `Ui.bar`, `Ui.coins` | block-cut bar in a metal frame, gold-rimmed wallet |
+| Label | `Tag.new(parent, spec, textSize)` | pixel tag for every rarity, trait, size, bonus, name and badge; see [Labels](#labels) |
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |
 | Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](hud.md#pop-ups) |
 | Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
@@ -28,6 +29,15 @@ Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit boar
 **Uploading.** Import `art/ui/out/*.png` in Studio's Asset Manager, then put each Image id (not the Decal id) in `ArtIds.luau`. Nothing else changes.
 
 See any screen without Studio: [previews](../guides/previews.md#screens).
+
+## Labels
+
+`src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Rarity tags wear one gem per step of the ladder.
+
+- Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
+- A tag only says something that happened. The claw's reveal shows rarity, trait, size, double roll, machine bonus and new, first of its rarity or first win.
+- Don't draw a label of your own with `Ui.box` and text. Specs use `tag =`, because tests read `kind = "..."` as a pop-up kind.
+- The claw reveal has room for only half its labels between the corner pictures: a trait or size splits them into two rows.
 
 ## Preloading pictures
 

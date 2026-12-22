@@ -18,7 +18,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
-- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Ui.plate` size from the content row (`hug`). The previews do not show this either.
+- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`). The previews do not show this either.
 - A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
 - Grey art times yellow turns olive. Leave the face see-through in the picture and put a gradient from `Theme.Faces` behind it.
@@ -38,6 +38,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 | `src/shared/Fonts.luau` | The font for each use, chosen by Nate. The only place that names a font |
 | `src/client/Theme.luau` | Colors and text effects: the only place for them |
 | `src/client/Ui.luau` | Labels, buttons, windows, bars, plates |
+| `src/client/Tag.luau` | Every label: rarity, trait, size, bonus, name, badge |
 | `src/client/Anim.luau` | All UI motion, and reduced motion |
 | `src/client/Art.luau` | The drawn pictures |
 | `src/client/Icons.luau` | Icons by name |

@@ -32,7 +32,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
-| Name tag and plates that hug their words | hud | Tool name tag, rarity plates, wallets |
+| Pixel labels | ui | Rarity, trait, size and bonus tags in the claw reveal, health bar, book, shop and prompts; tags hug their words |
 | Guide beam hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
