@@ -34,6 +34,7 @@ local equipped: any = nil
 local coolUntil: { [string]: number } = {}
 local openPanel: Panels.Panel? = nil
 local menuOpen = false
+local talking = false -- a conversation is on screen (Talk.luau)
 
 local gui: ScreenGui
 local root: Frame
@@ -63,11 +64,20 @@ local onPress: (() -> ())? = nil
 -- windows ---------------------------------------------------------------------
 
 local function showHud()
-	hud.Visible = not menuOpen and openPanel == nil
+	hud.Visible = not menuOpen and openPanel == nil and not talking
 end
 
 function Hud.isPanelOpen(): boolean
-	return openPanel ~= nil or menuOpen
+	return openPanel ~= nil or menuOpen or talking
+end
+
+-- the HUD steps aside for a conversation
+function Hud.setTalking(on: boolean)
+	talking = on
+	if on then
+		Hud.closePanel()
+	end
+	showHud()
 end
 
 local function closeMenu()

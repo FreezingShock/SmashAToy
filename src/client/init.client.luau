@@ -13,9 +13,11 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
+local Actors = require(script.Actors)
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
+local Talk = require(script.Talk)
 local Ui = require(script.Ui)
 
 local player = Players.LocalPlayer
@@ -57,6 +59,10 @@ end)
 Fx.init()
 Hud.init(send, useTool)
 Map.init()
+Actors.init()
+Talk.init(send, function(busy: boolean)
+	Hud.setTalking(busy)
+end)
 
 -- claw machine --------------------------------------------------------------
 
@@ -312,6 +318,7 @@ if existing then
 	watchBackpack(existing)
 end
 player.CharacterAdded:Connect(leaveMachine)
+player.CharacterAdded:Connect(Talk.leave)
 
 -- guidance beam to the next thing to do -----------------------------------
 
@@ -355,8 +362,17 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("shop")
 	end,
 	face = Map.face,
+	openBook = function()
+		Hud.open("book")
+	end,
+	-- the bags screen arrives with the inventory; until then the shop is the place to grow the bag
+	openBags = function()
+		Hud.open("shop")
+	end,
+	talk = Talk.show,
+	talkEnd = Talk.finish,
 	openTools = function()
-		Hud.open("tools")
+		Hud.open("shop")
 	end,
 	aim = startAim,
 	dropped = onDropped,
