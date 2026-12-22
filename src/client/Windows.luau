@@ -38,7 +38,7 @@ local BUILD: { [string]: Build } = {
 		return Inventory.new(parent, compact, actions)
 	end,
 	book = function(parent, compact, actions, focus)
-		return Book.panel(parent, compact, actions, focus and focus.tab)
+		return Book.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
 	settings = Panels.settings,
 }

@@ -36,6 +36,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Toys react, and a smash meter starts a frenzy. Weapon combos wait | "First two for now" | Nate |
 | Loose voxels are drawn by each client from a list the server keeps; outlines, value and space tags, pieces fly to the player and "+N" shows by the bag | Nate's request: one optimized system for any voxel. Physics parts sent every position to everyone, and one Highlight each would be over 70 draw passes | Nate; no physics, caps, the gold Core outline, red when full, and showing worth instead of paying at pickup are Claude's |
 | One highlight system: a voxel outline in moving gradients, drawn with neon parts instead of Roblox's Highlight | Nate's request: centralized, optimized, voxelized, better looking. Highlight has no gradient | Nate, who also asked for dark to light rarity colors, and for loose parts to stay lit as they fly to the player; the design, and lighting whatever has its prompt open, are Claude's |
+| The outline sits on the parts' own edges and only the outer ones; every model is judged by a test | Nate's request: no air gaps, no strokes on the front, fixed for everything and from now on | Nate; how it is worked out, and leaving out whole outlines when too much is lit, are Claude's |
 | Every toy has one breaking power from type, rarity, trait and size; every toy can be broken | Nate's request | Nate; numbers are Claude's |
 | At most one trait and one size per toy | Nate's request | Nate; the list, odds and values are Claude's |
 | Toys pay 3x | Toys sold for too little and it took too much work | Nate asked for more pay and less work; the number is Claude's |
@@ -62,6 +63,8 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Players start in their own room, except on their first visit, which starts in the hall | Nate's request | Nate; the guide card leading a new player home is Claude's |
 | Going to your room and respawning use one voxel animation, above all menus, safe to spam | Nate's request | Nate; a 1.5 s respawn is Claude's |
 | The teleport's voxels form a funny picture: toys on a trip, joke death screens | Nate's request | Nate; which jokes and the 0.45 s hold are Claude's |
+| Gear upgrades also stand in the Arcade and are bought there, one level or all; one animation for every upgrade, kept apart from how toys break | To make it obvious that things can be upgraded | Nate; places, table designs and the styles are Claude's |
+| The Arcade shows the level the server wrote, and a level bought in the menu plays once the menu shuts | Two copies of a level could disagree | Claude |
 
 ## Screens, sound and shop
 

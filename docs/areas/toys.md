@@ -19,7 +19,7 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 
 ## Gaps
 
-- A full server of trophy shelves could reach about 30,000 parts. Frame rate on a phone is unknown.
+- A full [collection cabinet](../reference/collection.md) is about 5,000 parts, built only for the room you are near. Frame rate on a phone is unknown.
 
 ## Files
 

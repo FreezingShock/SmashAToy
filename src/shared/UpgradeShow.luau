@@ -1,14 +1,11 @@
--- The math of the upgrade workshop's stage: how a thing stands on the podium, the quick ripple of a
--- new level, and the pace of the big voxel shift. That shift itself is ClawMorph, the claw machine's
--- own, so things are scaled to the size of a machine here. The client only draws (UpgradeStage.luau).
-local ClawMorph = require(script.Parent.ClawMorph)
-
+-- How a thing stands on the upgrade podium, in UPGRADES and in an Arcade, and where the window's
+-- camera is. Things are scaled to the size of a claw machine, so Shared/Morph can change them all.
+-- The client only draws (Podium.luau, UpgradeStage.luau, GearStands.luau).
 local UpgradeShow = {}
 
 UpgradeShow.Floor = 1.8 -- the top of the podium
 UpgradeShow.Middle = Vector3.new(0, 8.3, 1.6) -- what the camera turns around
 UpgradeShow.Fov = 32
-UpgradeShow.Ripple = 0.75 -- seconds
 
 local BOX = Vector3.new(15.5, 15.5, 13) -- the space a thing may fill
 
@@ -84,45 +81,6 @@ function UpgradeShow.fit(parts: { Part }): { Part }
 		part.size = { part.size[1] * scale, part.size[2] * scale, part.size[3] * scale }
 	end
 	return turned
-end
-
--- one cube of the ripple at time t: a wave runs up the thing, and each cube jumps out, flips and
--- drops back in as it passes
-function UpgradeShow.ripple(chunk: ClawMorph.Chunk, t: number, glow: Color3): (CFrame, Vector3, Color3)
-	local start = math.clamp((chunk.y - UpgradeShow.Floor) / BOX.Y, 0, 1) * UpgradeShow.Ripple * 0.5
-	local u = math.clamp((t - start) / (UpgradeShow.Ripple * 0.5), 0, 1)
-	if u <= 0 or u >= 1 then
-		return chunk.cf, chunk.size, chunk.color
-	end
-	local at = chunk.cf.Position
-	local out = Vector3.new(at.X, 0, at.Z - UpgradeShow.Middle.Z)
-	out = if out.Magnitude > 0.05 then out.Unit else Vector3.zAxis
-	local pop = math.sin(u * math.pi)
-	local flip = CFrame.fromAxisAngle(Vector3.new(out.Z, 0, -out.X), u * u * (3 - 2 * u) * math.pi)
-	return CFrame.new(at + out * pop * 2.6 + Vector3.new(0, pop * 0.7, 0)) * flip * chunk.cf.Rotation,
-		chunk.size * (1 - 0.25 * pop), chunk.color:Lerp(glow, pop * 0.85)
-end
-
--- How far the big shift is after `seconds`. It runs faster than the claw machine's, because players
--- buy a lot here, but the word stays up at its normal speed so it can be read.
-local FASTER = { 1.7, 2.1, 2.4 }
-function UpgradeShow.warp(times: ClawMorph.Times, grand: number, seconds: number): number
-	local faster = FASTER[grand]
-	local word = times.crumble + times.swirl
-	local reached = seconds * faster
-	if reached <= word then
-		return reached
-	end
-	local held = seconds - word / faster
-	if held <= times.hold then
-		return word + held
-	end
-	return word + times.hold + (held - times.hold) * faster
-end
-
--- how long that takes on screen
-function UpgradeShow.seconds(times: ClawMorph.Times, grand: number): number
-	return (times.total - times.hold) / FASTER[grand] + times.hold
 end
 
 -- where the camera is and looks when nothing is happening: a slow sway across the front
