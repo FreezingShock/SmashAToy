@@ -235,7 +235,7 @@ local function setWorth(notice: Notice, text: string, coin: boolean)
 		if coin then
 			Icons.new("coin", art, row).LayoutOrder = 1
 		end
-		local value = Ui.text({ Name = "Value", Size = UDim2.fromOffset(0, size), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.button,
+		local value = Ui.text({ Name = "Value", Size = UDim2.fromOffset(0, size), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.value,
 			TextSize = size, TextWrapped = false, LayoutOrder = 2, Text = text, Parent = row })
 		loud(value, Theme.Faces.yellow, if compact then 2 else 3)
 		notice.worth, notice.value = worth, value
@@ -290,7 +290,7 @@ local function open(data: Message)
 	-- long sentences shrink into two lines
 	local text = Ui.text({ Name = "Message", Position = UDim2.fromOffset(0, top + small + 1),
 		Size = UDim2.fromOffset(words.Size.X.Offset, height - top * 2 - small - 1 + (if compact then 3 else 4)), TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = data.text, Parent = words })
+		FontFace = Theme.Fonts.body, TextXAlignment = Enum.TextXAlignment.Left, Text = data.text, Parent = words })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = big, Parent = text })
 	Theme.outline(text, nil, 0.12)
 
@@ -539,14 +539,14 @@ function Popups.banner(data: Message)
 	local mainHeight = room - subSize
 	local format = plus(kind)
 	local main = Ui.text({ Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), 
-		-- Luckiest Guy sits high in its box
+		-- the letters sit a little high in their box
 		Position = UDim2.new(0.5, 0, 0, mainHeight * 0.56),
-		Size = UDim2.new(1, 0, 0, mainHeight + 10), FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false,
+		Size = UDim2.new(1, 0, 0, mainHeight + 10), FontFace = if data.amount then Theme.Fonts.value else Theme.Fonts.button, TextScaled = true, TextWrapped = false,
 		Text = if data.amount then format(data.amount) else (data.text or kind.label), Parent = words })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = mainHeight + 4, Parent = main })
 	loud(main, face, if compact then 2 else 4)
 	local sub = Ui.text({ Name = "Sub", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 1), Size = UDim2.new(1, 0, 0, subSize + 2),
-		TextScaled = true, TextWrapped = false, Text = data.sub or "", Parent = words })
+		FontFace = Theme.Fonts.body, TextScaled = true, TextWrapped = false, Text = data.sub or "", Parent = words })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = subSize, Parent = sub })
 	Theme.outline(sub, nil, 0.14)
 

@@ -1,4 +1,8 @@
 -- Writes screens of the test engine down for preview.js, for dump.luau and the claw film.
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
 local Write = {}
 
 -- Gives every picture without an id a made-up one and says which file each id is. `art` false
@@ -26,6 +30,19 @@ function Write.images(load: (string) -> any, art: boolean): { [string]: string }
 	return images
 end
 
+-- `name` picks a font set in fonts.json, to compare fonts before changing Theme.luau
+function Write.fonts(Theme: any, name: string?)
+	if not name or name == "" then
+		return
+	end
+	local set = serde.decode("json", fs.readFile("tools/ui-preview/fonts.json")).sets[name]
+	assert(set, "no font set " .. name)
+	for role, font in set do
+		assert(Theme.Fonts[role], "no font role " .. role)
+		Theme.Fonts[role] = roblox.Font.new(font[1], roblox.Enum.FontWeight[font[2]])
+	end
+end
+
 local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZIndex", "Visible", "Rotation", "ClipsDescendants",
 	"BackgroundColor3", "BackgroundTransparency", "Text", "TextSize", "TextColor3", "TextTransparency", "TextXAlignment",
 	"TextYAlignment", "TextWrapped", "TextScaled", "TextTruncate", "FontFace", "AutomaticSize", "Image", "ImageColor3",
@@ -49,7 +66,7 @@ local function plainValue(value: any): any
 	elseif kind == "EnumItem" then
 		return value.Name
 	elseif kind == "Font" then
-		return value.Family
+		return `{value.Family}|{value.Weight.Value}`
 	elseif kind == "ColorSequence" then
 		local stops = {}
 		for _, key in value.Keypoints do

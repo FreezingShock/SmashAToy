@@ -99,7 +99,7 @@ local function sign(parent: Instance, compact: boolean): (number, number, string
 	local holder = Ui.clear({ Name = "NowShowing", AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, if compact then -24 else -36, 1, if compact then -14 else -34),
 		Size = UDim2.fromOffset(if compact then 260 else 420, if compact then 52 else 88), Parent = parent })
-	Ui.text({ Size = UDim2.new(1, 0, 0, 14), FontFace = Theme.Fonts.hint, TextSize = if compact then 8 else 11, TextColor3 = C.cream,
+	Ui.text({ Size = UDim2.new(1, 0, 0, 14), FontFace = Theme.Fonts.hint, TextSize = if compact then 12 else 16, TextColor3 = C.cream,
 		TextXAlignment = Enum.TextXAlignment.Right, Text = "NOW SHOWING", Parent = holder })
 	local name = Ui.text({ Position = UDim2.fromOffset(0, if compact then 14 else 20), Size = UDim2.new(1, 0, 0, if compact then 26 else 44),
 		FontFace = Theme.Fonts.heading, TextSize = if compact then 22 else 38, TextXAlignment = Enum.TextXAlignment.Right,

@@ -43,6 +43,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
+- The fonts chosen on 2026-12-22 (`src/shared/Fonts.luau`) have only been drawn in the previewer. In Studio check how Londrina, Rubik and Silkscreen sit in buttons, odds chips and phone counters: Roblox sizes fonts its own way.
 - The voxel teleport and respawn have only run on the mock engine and in a film: check the hidden body, tools in hand, real avatars, and phone frame rate in Studio. Clothing and textured accessories have no readable color, so their cubes use skin or neon colors.
 - The badge shapes and the pop-ups have not been seen in Studio with their uploaded pictures.
 - The guide card (`Quest.luau`) has not been seen in Studio: SHOW ME turning the camera, the stamp, the drawer and a phone.
@@ -55,6 +56,5 @@ HUD, menus, shop, popups.
 - The frame art and logo are uploaded (`src/shared/ArtIds.luau`). The title was seen in Studio at its first three stops; the other stops, Reduce Motion, the return from PLAY and the drawn HUD have not been.
 - All eight icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
 - Give things that sit side by side in a list one icon each. Bags sharing one picture could only be told apart by reading. New icons never go on an uploaded sheet: they would count as ready and draw blank.
-- No tutorial.
 - The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.
-- No music yet, so settings has no music volume.
+- No tutorial, and no music yet, so settings has no music volume.

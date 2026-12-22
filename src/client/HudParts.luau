@@ -40,7 +40,7 @@ function HudParts.wallet(parent: Instance, layout: HudLayout.Layout): (Frame, Te
 	local left = math.floor(art * 0.94)
 	local size = math.floor(height * 0.56)
 	local value = Ui.text({ Name = "Amount", Position = UDim2.fromOffset(left, 2), Size = UDim2.new(1, -left - 16, 1, -2),
-		FontFace = Theme.Fonts.button, TextSize = size, TextScaled = true, Text = "0",
+		FontFace = Theme.Fonts.value, TextSize = size, TextScaled = true, Text = "0",
 		TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = size, Parent = value })
 	Theme.gradient(value, { Theme.hex("FFFFFF"), Theme.hex("FFF3A6"), Theme.hex("FFC21F") })

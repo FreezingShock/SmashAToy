@@ -113,7 +113,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		Size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(164, 78), BackgroundColor3 = C.window, Parent = aimLayer }, C.gold)
 	local timer = Icons.new("timer", if compact then 38 else 60, clockBox)
 	timer.AnchorPoint, timer.Position, timer.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, if compact then 18 else 28, 0.5, 0), 3
-	clock = Ui.text({ Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.64, 1), FontFace = Theme.Fonts.hint,
+	clock = Ui.text({ Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.64, 1), FontFace = Theme.Fonts.value,
 		TextSize = if compact then 21 else 34, TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = clockBox })
 
 	local dropSize = if compact then UDim2.fromOffset(136, 78) else UDim2.fromOffset(220, 108)

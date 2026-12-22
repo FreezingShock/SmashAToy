@@ -1,5 +1,6 @@
 -- The overlay a trait puts around a toy: a tinted glow, particles and a light. It follows the toy's
 -- outline by itself, so it works on any toy at any size. Client Auras.luau animates the colors.
+local Fonts = require(script.Parent.Fonts)
 local Traits = require(script.Parent.Traits)
 
 local Aura = {}
@@ -74,7 +75,7 @@ function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: strin
 		local text = Instance.new("TextLabel")
 		text.Size = UDim2.fromScale(1, 1)
 		text.BackgroundTransparency = 1
-		text.Font = Enum.Font.FredokaOne
+		text.FontFace = Fonts.name
 		text.TextScaled = true
 		text.TextColor3 = rgb(Traits.color(traitId, sizeId) :: { number })
 		text.TextStrokeTransparency = 0

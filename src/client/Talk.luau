@@ -311,7 +311,7 @@ local function wideButton(props: { name: string, position: UDim2, size: Vector2,
 	label.Size = UDim2.new(1, -x - 4, 0, face)
 	if props.hint then
 		local hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -math.floor(height * 0.26), 0, label.Position.Y.Offset),
-			Size = UDim2.fromOffset(110, face), FontFace = Theme.Fonts.button, TextSize = props.textSize, TextColor3 = C.cream,
+			Size = UDim2.fromOffset(110, face), FontFace = if string.find(props.hint, "%d") then Theme.Fonts.value else Theme.Fonts.button, TextSize = props.textSize, TextColor3 = C.cream,
 			TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = props.hint, ZIndex = 2, Parent = button.body })
 		Theme.outline(hint, nil, 0.14)
 	end
@@ -385,7 +385,7 @@ local function drawBar(data: any)
 	local speech = Ui.make("TextButton", { Name = "Speech", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - rim * 2, 1, 0),
 		BackgroundTransparency = 1, Text = "", ZIndex = 4, Parent = holder })
 	local line = Ui.text({ Name = "Line", Position = UDim2.fromOffset(0, math.floor(height * 0.23)), Size = UDim2.new(1, 0, 1, -math.floor(height * 0.35)),
-		FontFace = Theme.Fonts.body, TextSize = size.text, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = Theme.Fonts.talk, TextSize = size.text, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center, Text = "", ZIndex = 4, Parent = speech })
 	speech.Activated:Connect(finishTyping)
 
