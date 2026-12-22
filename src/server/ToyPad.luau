@@ -167,6 +167,7 @@ function ToyPad.deliver(session: Session, after: number, carried: boolean?)
 	view.folder.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- it moves as one on screen
 	view.folder:SetAttribute("Small", Conveyor.scale(view.toy, session.padInfo.size) / view.scale)
 	view.folder:SetAttribute("Arrive", Workspace:GetServerTimeNow() + after - (if carried then 0 else K.Carry))
+	view.folder:SetAttribute("Tall", view.grid.gy * view.scale)
 	view.folder:SetAttribute("Carried", carried == true)
 	local seconds = after + (if carried then K.Carry else 0) + K.Fall
 	session.risingUntil = os.clock() + seconds

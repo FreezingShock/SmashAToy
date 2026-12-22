@@ -105,7 +105,7 @@ local function moveHatch(conveyor: Instance, frame: CFrame, now: number)
 	if #hatch.doors < 2 or not hatch.lift then -- the room may still be streaming in
 		table.clear(hatch.doors)
 		for _, child in conveyor:GetChildren() do
-			if child.Name == "HatchDoor" then
+			if child.Name == "HatchDoor" and (child :: Model).PrimaryPart then
 				table.insert(hatch.doors, child :: Model)
 			end
 		end
@@ -135,6 +135,9 @@ local function glide(model: Model, conveyor: Instance, frame: CFrame, own: boole
 		return
 	end
 	local state = glides[model]
+	if not state and not model.PrimaryPart then
+		return -- streaming sends a model before its parts, and until then its pivot is the world's middle
+	end
 	if not state then
 		local enters = model:GetAttribute("Enters")
 		local fresh = enters ~= nil and now - enters < QueueLine.HatchSeconds + K.Enter
@@ -276,13 +279,7 @@ local function arrive(plot: Instance, model: Instance, now: number)
 		if arm and model:GetAttribute("Carried") then
 			arm.start, arm.still = start, false
 			-- on the arm it is as tall as it was on the line
-			local top = 0
-			for _, part in model:GetDescendants() do
-				if part:IsA("BasePart") then
-					top = math.max(top, part.Position.Y + part.Size.Y / 2 - floor.Y)
-				end
-			end
-			arm.tall = top * (model:GetAttribute("Small") or 1)
+			arm.tall = (model:GetAttribute("Tall") or K.ToySize) * (model:GetAttribute("Small") or 1)
 		end
 	end
 	local pad = floor * CFrame.new(0, -TOP, 0) * CFrame.Angles(0, -math.pi, 0) -- the middle of the pad, on the floor

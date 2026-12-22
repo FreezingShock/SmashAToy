@@ -15,3 +15,4 @@ Toys waiting for the pad hang from a rail in claws. Nate chose it from films, an
 - Keep clear: the path from the first place to the pad's middle above y 14, and the biggest toy's 27-stud box.
 - `BeltQueue.hold(true)` keeps your own just-won toy under the shut hatch. `hold(false)` opens it with the lift; `hold(false, "carried")` has a claw pull it straight up to the rail.
 - Anything else that hangs a toy from the rail uses `LineClaw`.
+- Streaming sends a model to a screen before its parts, and then `GetPivot` is the world's middle. A hung toy has an invisible `Root` as its PrimaryPart, and the client leaves a toy or a door alone until its PrimaryPart is there.

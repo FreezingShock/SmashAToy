@@ -127,6 +127,7 @@ local function build(model: Model, frame: CFrame, accent: Color3): (TextLabel, {
 
 		-- a door: a steel plate with a neon stripe and a claw-red handle, hinged on its outer side
 		local door = Build.model(model, "HatchDoor")
+		door.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		door:SetAttribute("Side", s)
 		local hinge = Vector3.new(s * inner / 2, top - 0.2, 0)
 		local wide = inner / 2 - 0.09
@@ -207,6 +208,8 @@ local function hang(room: Room, toy: any, record: any, place: number, enters: bo
 	local where, scale = room.frame * QueueLine.pose(place), Conveyor.scale(toy, record.size)
 	local view = ToyView.new(room.queue, toy, where, scale, false, { trait = record.trait, size = record.size })
 	view.folder.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	-- what screens move it by, and how they know its parts have streamed in
+	view.folder.PrimaryPart = Build.part(view.folder, { Name = "Root", Size = Vector3.one * 0.1, CFrame = where, Transparency = 1, CanCollide = false, CanQuery = false })
 	view.folder:SetAttribute("Stand", where) -- where its floor is on the server
 	view.folder:SetAttribute("Tall", view.grid.gy * scale)
 	view.folder:SetAttribute("Place", place)

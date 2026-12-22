@@ -204,11 +204,28 @@ do
 	prompts[2].Triggered:Fire(other)
 	Mock.step(0.5)
 	check(last:GetAttribute("Place") == 3, "nobody else can choose")
+	local numbers = { latest.stash[1].number, latest.stash[2].number, latest.stash[3].number }
 	prompts[2].Triggered:Fire(player)
 	Mock.step(0.5)
 	check(last:GetAttribute("Place") == 1, "the chosen toy goes to the front")
+	local listed = latest.stash
+	check(listed[1].number == numbers[3] and listed[2].number == numbers[1] and listed[3].number == numbers[2],
+		"the ITEMS window lists the new order, each toy under its own number")
 	rejoin()
 	check(mults(saves.record(42).Data.stash) == "1.03 1.01 1.02", "and the order is saved: " .. mults(saves.record(42).Data.stash))
+	-- the ITEMS window still finds the toy after it was sent forward, and the line keeps the rest
+	local before = latest.stash
+	prompts = {}
+	for _, d in conveyor():GetDescendants() do
+		if d.ClassName == "ProximityPrompt" and d.Enabled then
+			table.insert(prompts, d)
+		end
+	end
+	check(#before == 3, "all three still wait")
+	prompts[1].Triggered:Fire(player)
+	toServer:FireServer("placeToy", before[2].number)
+	Mock.step(0.5)
+	check(latest.toy.number == before[2].number and #onBelt() == #latest.stash, "ITEMS puts the right toy on the pad right after")
 end
 
 -- choosing one from the queue swaps it with the toy on the pad, in the same place in line
@@ -217,7 +234,7 @@ rejoin(function(save)
 end)
 toServer:FireServer("placeToy", latest.stash[2].number)
 Mock.step(Config.Conveyor.Wait + 0.5)
-check(#onPad() == 1 and #onBelt() == 3, "one toy on the pad and the rest on the belt")
+check(#onPad() == 1 and #onBelt() == 3, "one toy on the pad and the rest on the line")
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
 local swapped = saves.record(42).Data
@@ -252,18 +269,42 @@ for _, model in onBelt() do
 	check(math.abs(moved:PointToObjectSpace(model:GetAttribute("Stand").Position).X - spec.x) < 0.01, "hanging from the rail")
 end
 
--- the client walks them along without errors
+-- the client walks them along without errors, also when a toy streams in before its parts
+local late, lateParts = placed(4), {}
+local lateRoot = late.PrimaryPart
+check(lateRoot, "a waiting toy has a root to move it by")
+for _, part in late:GetDescendants() do
+	if part:IsA("BasePart") then
+		table.insert(lateParts, { part = part, parent = part.Parent, at = part.CFrame })
+	end
+end
+late.PrimaryPart = nil
+for _, one in lateParts do
+	one.part.Parent = nil
+end
 Mock.run(client)
-Mock.step(2)
+Mock.step(1)
+for _, one in lateParts do
+	one.part.Parent = one.parent
+end
+late.PrimaryPart = lateRoot
+Mock.step(1)
 toServer:FireServer("placeToy", latest.stash[1].number)
+Mock.step(0.3)
+for _, d in conveyor():GetDescendants() do
+	if d.ClassName == "ProximityPrompt" and d.Enabled and math.abs(moved:PointToObjectSpace(d.Parent.Position).Z - QueueLine.pose(4).Z) < 1 then
+		d.Triggered:Fire(player)
+	end
+end
 for _ = 1, 60 do
 	Mock.step(0.05)
 end
 local toy = onPad()[1]
 check(toy, "a toy is up")
+check(late:GetAttribute("Place") == 1, "the late toy was sent to the front")
 for _, model in onBelt() do
 	local at = moved * QueueLine.pose(model:GetAttribute("Place"))
-	check((model:GetPivot().Position - at.Position).Magnitude < 8, "the client put the line in place")
+	check((model.PrimaryPart.Position - at.Position).Magnitude < 0.05, "every toy hangs in its place on the screen")
 end
 
 players.PlayerRemoving:Fire(player)
