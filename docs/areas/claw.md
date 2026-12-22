@@ -52,6 +52,8 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 | `src/client/Drift.luau` | The arrow cards, their flights and the brace |
 | `src/client/Grips.luau` | The timing games as drawn and pressed |
 | `src/client/Reveal.luau` | The reveal scene |
+| `src/client/ClawProp.luau` | The player's own claw at any size, for scenes outside the machine |
+| `src/shared/Delivery.luau` | Pure: which wins get the whole trip to the room, and the shaft wall that hides the cut |
 | `src/client/RevealCards.luau` | Its name ribbon and side cards |
 | `src/client/RevealLight.luau` | Its own lighting, put back on close |
 | `src/client/ClawUpgrade.luau` | The machine's upgrade: its parts and camera. The animation is `Morph` ([effects](effects.md)) |
