@@ -2,9 +2,11 @@
 
 HUD, menus, shop, popups.
 
-**Owns:** `src/client/Hud.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`, `src/client/Teleport.luau`, `src/client/VoxelScreen.luau`, `src/shared/Warp.luau`, `src/server/Teleport.luau`
+**Owns:** `src/client/Hud.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/Ring.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`, `src/client/Teleport.luau`, `src/client/VoxelScreen.luau`, `src/shared/Warp.luau`, `src/server/Teleport.luau`
 
-**Read:** [ui](../reference/ui.md), [particles](../reference/particles.md) before adding an effect, [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
+**Owns, sound:** `src/client/SoundLab.luau`, `src/shared/Sounds.luau`, `src/shared/SoundIds.luau`, `art/sounds/`, `tools/sounds/`
+
+**Read:** [ui](../reference/ui.md), [particles](../reference/particles.md) before adding an effect, [sounds](../reference/sounds.md) before adding or changing a sound, [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
 
 **Check:** `lune run tests/run` (and `tests/coins` for the sale coins), then draw it with `tools/ui-preview` ([how](../reference/ui.md)), then look at it in Studio at desktop and phone sizes.
 
@@ -26,7 +28,6 @@ HUD, menus, shop, popups.
 - A screen that is animating shut is still in the tree: tests skip buttons with `Interactable` off.
 - Check icons at 28 px and on colored buttons, not only large on dark.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
-
 - The hotbar and bag meter are `Hotbar.luau`, the ITEMS window `Inventory.luau`; change those, not `Hud.luau`.
 - An `Anim.tile` body is white until you set its transparency. On the guide card it showed as white corners behind the ticket.
 - Preview from the real code first: `tools/ui-preview` showed overlaps, cut-off words and a hidden tool label in seconds, before anyone opened Studio.
@@ -37,7 +38,6 @@ HUD, menus, shop, popups.
 - Where things sit on the play screen is decided in `HudLayout.luau` only; change numbers there, and `tests/hud` checks for overlaps.
 - A new picture is preloaded by itself; a new file of picture ids goes in `Pictures.luau` ([how](../reference/ui.md#preloading-pictures)).
 - Grey art multiplied by yellow turns olive. For a bright face, leave it see-through in the picture and put a gradient from `Theme.Faces` behind it, as `Popups.luau` does.
-
 - The health bar and the pop-ups share `Ticket.luau`. Preview all seven rarities after touching it: Common's light grey swallowed the white words.
 
 ## Gaps

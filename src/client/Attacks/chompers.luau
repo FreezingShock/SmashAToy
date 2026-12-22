@@ -25,7 +25,7 @@ local Chompers = {}
 
 function Chompers.wind(ctx: any)
 	if ctx.own then
-		Fx.play("pickup", 1.4 + math.random() * 0.2)
+		Fx.play("chompers_wind", 0.94 + math.random() * 0.12)
 	end
 end
 
@@ -88,7 +88,7 @@ function Chompers.bite(ctx: any)
 		me.bite(ctx.position)
 		Particles.play("crumbs", ctx.position)
 		if me.own then
-			Fx.play("pickup", 0.7 + math.random() * 0.2)
+			Fx.play("chompers_bite", 0.9 + math.random() * 0.2)
 		end
 	end
 end

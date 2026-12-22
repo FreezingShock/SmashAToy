@@ -10,6 +10,7 @@ local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Anim = require(script.Parent.Anim)
+local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
@@ -54,6 +55,26 @@ local function iconHolder(parent: Instance, size: number, position: UDim2, ancho
 		AnchorPoint = anchor or Vector2.zero, ZIndex = 3, Parent = parent })
 end
 
+-- A stamped pixel plate (the "tag" picture, as on rarity names). Returns it and a setter for its face.
+local function plaque(props: { [string]: any }): (Frame, ({ Color3 }) -> ())
+	local plate = Ui.box(props, 6)
+	if Art.ready("tag") then
+		plate.BackgroundTransparency = 1
+		local art = Art.new("tag", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), ZIndex = plate.ZIndex,
+			Parent = plate }, 0.8)
+		return plate, function(face)
+			art.ImageColor3 = face[1]
+		end
+	end
+	local rim = Ui.border(plate, 3)
+	return plate, function(face)
+		plate.BackgroundColor3, rim.Color = face[1], face[3]
+	end
+end
+
+-- a finished step, the one to do now, and one still to come
+local PIP_FACES = { done = "lime", now = "yellow", later = "violet" }
+
 function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions): Quest
 	local compact = layout.compact
 	local width, height = layout.hint.width, layout.hint.height
@@ -75,26 +96,30 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local textWidth = ticketWidth - left - buttonWidth - (if compact then 16 else 26)
 
 	-- the four steps in a row; phones have no room and show them in the drawer
-	local pips: { { frame: Frame, label: TextLabel } } = {}
+	local pips: { { frame: Frame, face: ({ Color3 }) -> (), label: TextLabel, tick: Frame } } = {}
 	if not compact then
-		local each = math.min(78, math.floor(textWidth / #Goals.Steps))
+		local each = math.min(90, math.floor(textWidth / #Goals.Steps))
 		for i, step in Goals.Steps do
-			local pip = Ui.box({ Name = `Pip{i}`, Position = UDim2.fromOffset(left + (i - 1) * each, 7),
-				Size = UDim2.fromOffset(each - 4, 16), BackgroundColor3 = C.well, ZIndex = 2, Parent = body }, 3)
-			local label = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 12, Text = step.name,
-				ZIndex = 3, Parent = pip })
-			pips[i] = { frame = pip, label = label }
+			local pip, face = plaque({ Name = `Pip{i}`, AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(left + (i - 1) * each + (each - 8) / 2, 19), Size = UDim2.fromOffset(each - 8, 22),
+				ZIndex = 2, Parent = body })
+			local label = plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 15, Text = step.name,
+				ZIndex = 4, Parent = pip }))
+			local tick = iconHolder(pip, 18, UDim2.new(0, 2, 0, 1), Vector2.new(0.5, 0.5))
+			setIcon(tick, "check")
+			tick.ZIndex = 5
+			pips[i] = { frame = pip, face = face, label = label, tick = tick }
 		end
 	end
 
-	local words = plain(Ui.text({ Name = "Words", Position = UDim2.fromOffset(left, if compact then 2 else 25),
+	local words = plain(Ui.text({ Name = "Words", Position = UDim2.fromOffset(left, if compact then 2 else 33),
 		Size = UDim2.fromOffset(textWidth, if compact then 19 else 26), FontFace = Theme.Fonts.name,
 		TextSize = if compact then 15 else 20, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 		Parent = body }))
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 15 else 20, Parent = words })
 
 	local countWidth = if compact then 74 else 96
-	local barTop = height - (if compact then 11 else 20)
+	local barTop = height - (if compact then 11 else 18)
 	local track = Ui.clear({ Name = "Track", Position = UDim2.fromOffset(left, barTop),
 		Size = UDim2.fromOffset(textWidth - countWidth - 8, if compact then 7 else 10), ZIndex = 3, Parent = body })
 	local _, setBar = Ui.bar(track, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
@@ -220,15 +245,14 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end
 
 	local function celebrate(done: string)
-		local stamp = Ui.box({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, medal / 2 + 20, 0, -4),
-			Size = UDim2.fromOffset(if compact then 96 else 130, if compact then 24 else 32), BackgroundColor3 = Theme.Faces.lime[3],
-			ZIndex = 6, Parent = root }, 6)
-		Ui.rim(stamp, Theme.Faces.lime[1])
+		local stamp, face = plaque({ Name = "Done", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, medal / 2 + 20, 0, -4),
+			Size = UDim2.fromOffset(if compact then 96 else 130, if compact then 24 else 32), ZIndex = 6, Parent = root })
+		face(Theme.Faces.lime)
 		plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18,
 			Text = `{done} DONE!`, ZIndex = 7, Parent = stamp }))
 		Anim.stamp(stamp, 1.8, -12)
 		Anim.punch(seal, 1.25)
-		Fx.play("ping", 1.5)
+		Fx.play("news_good")
 		task.delay(1.2, function()
 			if stamp.Parent then
 				Anim.close(stamp)
@@ -273,8 +297,16 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		count.Text = new.count or ""
 		count.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
 		for i, pip in pips do
-			pip.frame.BackgroundColor3 = if i == new.step then C.gold elseif i < new.step then Theme.Faces.lime[3] else C.well
-			pip.label.TextColor3 = if i == new.step then C.ink elseif i < new.step then C.text else C.muted
+			local kind = if i == new.step then "now" elseif i < new.step then "done" else "later"
+			pip.face(Theme.Faces[PIP_FACES[kind]])
+			pip.tick.Visible = kind == "done"
+			-- the current one stands taller than its neighbours
+			local wide = pip.frame.Size.X.Offset
+			pip.frame.Size = UDim2.fromOffset(wide, if kind == "now" then 26 else 22)
+			pip.label.TextSize = if kind == "now" then 17 else 15
+			if moved and kind == "now" then
+				Anim.punch(pip.frame)
+			end
 		end
 		for i, tile in tiles do
 			tile.rim(if i == new.step then C.gold elseif i < new.step then C.green else C.edge)

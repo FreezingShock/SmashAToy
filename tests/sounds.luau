@@ -1,0 +1,194 @@
+-- lune run tests/sounds          (from the game folder)
+-- Every sound has its files and a place in the game, and the Studio sound picker chooses and keeps them.
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local Mock = require("./mock")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+local _, client, shared = Mock.loadProject(root)
+local player = Mock.Instance.new("Player")
+rawget(player, "_props").UserId = 1
+Mock.localPlayer = player
+rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
+local playerGui = Mock.Instance.new("PlayerGui", player)
+local function load(name: string)
+	return Mock.require(shared:FindFirstChild(name))
+end
+local Sounds, Notices, Icons = load("Sounds"), load("Notices"), Mock.require(client:FindFirstChild("Icons"))
+local SoundIds = load("SoundIds")
+
+-- the list ---------------------------------------------------------------------------
+local files, ids = {}, {}
+for _, file in fs.readDir(`{root}/art/sounds`) do
+	files[file] = true
+end
+for _, group in Sounds.Groups do
+	check(Icons.ready(group.icon), `{group.id}: no icon {group.icon}`)
+	for _, sound in group.list do
+		check(not ids[sound.id], `{sound.id} is listed twice`)
+		ids[sound.id] = true
+		for _, version in Sounds.Styles do
+			local file = `{sound.id}_{version}.ogg`
+			check(files[file], `no file {file}: run tools/sounds/make.py`)
+			files[file] = nil
+		end
+		for _, layer in sound.old do
+			check(Sounds.Clips[layer[1]], `{sound.id}: no clip {layer[1]}`)
+		end
+	end
+end
+for file in files do
+	check(not string.find(file, "%.ogg$"), `{file} belongs to no sound`)
+end
+for id, version in Sounds.Picks do
+	check(Sounds.valid(id, version), `Picks: {id} = {version}`)
+end
+for name in SoundIds do
+	local id, version = string.match(name, "^(.+)_(%u)$")
+	check(Sounds.valid(id, version), `SoundIds: {name} is no version of a sound`)
+end
+
+-- every name the code plays is in the list, and every sound is played somewhere
+local used = {}
+local function scan(folder: string)
+	for _, file in fs.readDir(folder) do
+		local path = `{folder}/{file}`
+		if fs.isDir(path) then
+			scan(path)
+		elseif string.find(file, "%.luau$") and file ~= "Sounds.luau" and file ~= "SoundIds.luau" then
+			local source = fs.readFile(path)
+			for line in string.gmatch(source, "[^\n]+") do
+				local plays = string.match(line, "Fx%.play%((.+)$") or string.match(line, "%f[%w]sound%((\".+)$") or string.match(line, "kind = \"sound\", (.+)$")
+				if plays then
+					local first = string.match(plays, '^"([%w_]+)"') or string.match(plays, '^name = "([%w_]+)"')
+					check(not first or ids[first], `{file} plays an unknown sound: {first}`)
+				end
+				for word in string.gmatch(line, '"([%w_]+)"') do
+					used[word] = true
+				end
+			end
+		end
+	end
+end
+scan(`{root}/src`)
+for name, kind in Notices.Kinds do
+	check(not kind.sound or ids[kind.sound], `news {name}: no sound {kind.sound}`)
+end
+for _, tool in load("Tools").List do
+	used["hit_" .. tool.id] = true
+end
+for id in ids do
+	check(used[id], `{id} is never played`)
+end
+
+table.clear(Sounds.Picks) -- the rest starts from nothing picked
+
+-- playing ----------------------------------------------------------------------------
+local Fx = Mock.require(client:FindFirstChild("Fx"))
+Fx.init()
+Mock.step(0.1)
+local function heard(run: () -> ()): { any }
+	table.clear(Mock.heard)
+	run()
+	Mock.step(0.3)
+	return table.clone(Mock.heard)
+end
+local list = heard(function()
+	Fx.play("anvil_land")
+end)
+check(#list == 3 and string.find(list[1].id, "clickfast"), "with nothing picked the old sound plays, every layer of it")
+check(#heard(function()
+	Fx.play("button")
+end) == 0, "a sound that was silent stays silent until one is picked")
+Fx.pick("anvil_land", "B")
+Mock.step(0.1)
+list = heard(function()
+	Fx.play("anvil_land", 1.2)
+end)
+check(#list == 1 and list[1].id == "rbxasset://sounds/smashatoy/anvil_land_B.ogg" and list[1].speed == 1.2, "a picked version plays alone, from Studio's folder")
+Fx.pick("nuke_fall", "C")
+Mock.step(0.1)
+check(#heard(function()
+	for step = 1, 8 do
+		Fx.play("nuke_fall", 1, step)
+	end
+end) == 1, "a whole-row version plays once, not once a note")
+Mock.noSounds = true
+Fx.pick("core", "D")
+Mock.step(0.1)
+list = heard(function()
+	Fx.play("core")
+end)
+check(not Fx.ready("core") and string.find(list[1].id, "electronicping"), "a file that is missing falls back to the old sound")
+Mock.noSounds = false
+Mock.game:GetService("SoundService"):FindFirstChild("core_D.ogg").IsLoaded = true -- found after all
+check(Sounds.address("core", "A", false) == nil, "live servers never look for a file on the player's computer")
+
+-- the text form
+local text = Sounds.encode({ core = "A", swing = "old" })
+check(text == "swing=old core=A", "choices as text, in order: " .. text)
+local back = Sounds.decode("my picks: " .. text .. " nonsense=A core2=B hammer=Z")
+check(back.core == "A" and back.swing == "old" and not back.nonsense and not back.hammer, "and back again, without what is unknown")
+
+-- the picker ---------------------------------------------------------------------------
+local SoundLab = Mock.require(client:FindFirstChild("SoundLab"))
+local sent = {}
+Mock.studio = false
+SoundLab.init(function() end)
+check(not playerGui:FindFirstChild("SoundLab"), "players never get the picker")
+Mock.studio = true
+SoundLab.init(function(kind, payload)
+	table.insert(sent, { kind = kind, payload = payload })
+end)
+SoundLab.load({ sound = 1, snd_swing = 0, snd_core = 3 })
+local screen = playerGui:FindFirstChild("SoundLab")
+local function named(name: string): any
+	for _, d in screen:GetDescendants() do
+		if d.Name == name then
+			return d
+		end
+	end
+	error("the picker has no " .. name)
+end
+SoundLab.toggle()
+Mock.step(0.5)
+check(SoundLab.showing() and named("Code").Text == "swing=old core=C", "saved choices come back: " .. named("Code").Text)
+-- through every group, pressing every version of every sound
+local pressed = 0
+for _, group in Sounds.Groups do
+	named("Tab_" .. group.id).Activated:Fire()
+	Mock.step(0.1)
+	for _, sound in group.list do
+		for _, version in { "old", "A", "B", "C", "D" } do
+			named(`Pick_{sound.id}_{version}`).Activated:Fire()
+			pressed += 1
+		end
+	end
+end
+Mock.step(0.5)
+check(pressed == #string.split(named("Code").Text, " ") * 5, "every sound can be picked")
+check(#sent == pressed and sent[#sent].kind == "soundPicks", "each choice goes to the server")
+check(string.find(named("Status").Text, "^(%d+) of %1 picked"), "and is counted: " .. named("Status").Text)
+named("All_B").Activated:Fire()
+for _, sound in Sounds.Groups[#Sounds.Groups].list do
+	check(sent[#sent].payload[sound.id] == "B", "a column head sets the whole group")
+end
+list = heard(function()
+	named("PlayAll").Activated:Fire()
+	Mock.step(20)
+end)
+check(#list == #Sounds.Groups[#Sounds.Groups].list, `PLAY ALL goes through the group, heard {#list}`)
+named("Code").Text = "core=D"
+named("Code").FocusLost:Fire()
+check(sent[#sent].payload.core == "D", "pasted choices are taken")
+SoundLab.toggle()
+check(not SoundLab.showing(), "it shuts again")
+
+print(`sounds: {passed} checks passed`)
+process.exit(0)

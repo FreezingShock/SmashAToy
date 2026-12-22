@@ -27,6 +27,11 @@ for _, view in {
 	local corner, dock = l.corner, l.dock
 	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
 	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
+	-- four badges in a row, with their gaps, stay under the coins and above the bottom group
+	local badges = #{ 1, 2, 3, 4 } * (l.boost.size + 10)
+	check(badges <= corner.width + corner.gap + corner.gear, `{at}: boost rings wider than the coins`)
+	check(l.boost.top >= corner.top + corner.height + corner.bag, `{at}: boost rings over the bag count`)
+	check(l.boost.top + l.boost.size + 18 <= h - l.bar.bottom - l.bar.height - 40, `{at}: boost rings reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
 	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)
 	check(l.toy.top >= (l.toy.medal - l.toy.height) / 2, `{at}: the seal leaves the screen`)
@@ -175,6 +180,81 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	Mock.step(1)
 	check(bar.root.Visible, "a toy put down mid-fade has no card")
 	solid("swapped mid-fade")
+end
+
+-- the hotbar with more tools than fit: ten a page, arrows, and the walking plate -----------
+do
+	local Tools = Mock.require(shared:FindFirstChild("Tools"))
+	local Hotbar = Mock.require(client:FindFirstChild("Hotbar"))
+	local Roblox = require("@lune/roblox")
+	local picked: string? = nil
+	Hotbar.init({ use = function(id: string)
+		picked = id
+		for _, tool in Tools.List do
+			if tool.id == id then
+				Hotbar.setTool(tool)
+			end
+		end
+	end, openBag = function() end })
+	for _, view in { { 1280, 720, false }, { 844, 390, true } } do
+		local layout = HudLayout.get(view[1], view[2], view[3])
+		local parent = Mock.Instance.new("Frame")
+		Hotbar.make(parent, layout)
+		local function find(name: string): any
+			for _, child in parent:GetDescendants() do
+				if child.Name == name then
+					return child
+				end
+			end
+			return nil
+		end
+		local owned = {}
+		for _, tool in Tools.List do
+			owned[tool.id] = true
+		end
+		local state = { tools = owned, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
+		Hotbar.setState(state)
+		Hotbar.setTool(Tools.List[1])
+		Mock.step(1)
+		local at = `{view[1]}x{view[2]}`
+		check(find("Back") and find("More") and find("Page2"), `{at}: no second page with {#Tools.List} tools`)
+		check(find("Page1").Visible and not find("Page2").Visible, `{at}: both pages show at once`)
+		check(find("Hotbar").Size.X.Offset <= layout.bar.maxWidth, `{at}: the paged tray is too wide`)
+		check(find("Slot_" .. Tools.List[1].id).Size.X.Offset >= (if view[2] < 500 then 40 else 56), `{at}: slots too small`)
+		local top = -find("ToolName").Position.Y.Offset + find("ToolName").Size.Y.Offset
+		check(top <= layout.hint.bottom, `{at}: the name tag reaches into the guide card`)
+
+		local function press(key: string): boolean
+			local used = Hotbar.key((Roblox.Enum.KeyCode :: any)[key])
+			Mock.step(1)
+			return used
+		end
+		press("Zero")
+		check(picked == Tools.List[10].id, `{at}: 0 is not the tenth slot`)
+		local plate = find("Selector")
+		check(plate.Visible and plate.Parent == find("Page1"), `{at}: the plate did not walk to slot 10`)
+		press("Equals")
+		check(find("Page2").Visible and not find("Page1").Visible and picked == Tools.List[10].id, `{at}: = turns the page only`)
+		press("One")
+		check(picked == Tools.List[11].id, `{at}: 1 on the second page is not the eleventh tool`)
+		check(plate.Parent == find("Page2"), `{at}: the plate stayed on the first page`)
+		check(not press("Zero"), `{at}: an empty slot did something`)
+		find("More").Activated:Fire()
+		Mock.step(1)
+		check(find("Page1").Visible, `{at}: the arrow does not come round to the first page`)
+		-- L1 and R1 step off the end of a page and the tray follows
+		press("One")
+		press("ButtonL1")
+		check(picked == Tools.List[#Tools.List].id and find("Page2").Visible, `{at}: stepping back did not show the last page`)
+		press("ButtonR1")
+		check(picked == Tools.List[1].id and find("Page1").Visible, `{at}: stepping on did not come back`)
+		-- ten or fewer: one row and no arrows
+		state.tools = { [Tools.List[2].id] = true }
+		Hotbar.setState(state)
+		Mock.step(1)
+		check(not find("More") and not find("Page2"), `{at}: arrows with two tools`)
+		parent:Destroy()
+	end
 end
 
 print(`OK: {passed} checks passed`)

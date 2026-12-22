@@ -111,7 +111,7 @@ end
 function Nuke.cues(shot: Kit.Shot): { Kit.Cue }
 	local d = shot.delay
 	local cues: { Kit.Cue } = {
-		{ at = 0, kind = "sound", name = "ping", pitch = 0.5 },
+		{ at = 0, kind = "sound", name = "nuke_call" },
 		{ at = d * FALL, kind = "follow", name = "rocket_fire", id = "tail", life = d * (1 - FALL), scale = 1.4 },
 		{ at = d + 0.5, kind = "effect", name = "confetti", position = shot.center + Vector3.new(0, 8, 0) },
 		{ at = d + 0.16, kind = "shake", amount = 2 },
@@ -119,12 +119,12 @@ function Nuke.cues(shot: Kit.Shot): { Kit.Cue }
 	}
 	-- two-note alarm, then a falling whistle
 	for i = 0, 3 do
-		table.insert(cues, { at = d * (0.08 + i * 0.11), kind = "sound", name = "ping", pitch = if i % 2 == 0 then 1.1 else 0.8 })
+		table.insert(cues, { at = d * (0.08 + i * 0.11), kind = "sound", name = "nuke_alarm", pitch = if i % 2 == 0 then 1 else 0.73, step = i + 1 })
 	end
 	for i = 0, 7 do
-		table.insert(cues, { at = d * Kit.mix(FALL, 0.97, i / 8), kind = "sound", name = "ping", pitch = 2.4 - i * 0.18 })
+		table.insert(cues, { at = d * Kit.mix(FALL, 0.97, i / 8), kind = "sound", name = "nuke_fall", pitch = 1 - i * 0.075, step = i + 1 })
 	end
-	Kit.blastCues(cues, d, shot.center, 1.8)
+	Kit.blastCues(cues, d, shot.center, 1.8, "nuke_boom")
 	return cues
 end
 
