@@ -102,6 +102,8 @@ local machines: { { id: string, model: Model } } = {} -- rooms can grow, so posi
 for _, object in Workspace:GetDescendants() do
 	local id = object:GetAttribute("ModelId")
 	if id then
+		-- the book lists one machine per rarity, whatever stage is standing there
+		id = string.gsub(id, "^(claw_%a+)_%d$", "%1_1")
 		table.insert(machines, { id = id, model = object :: Model })
 	end
 end
@@ -260,7 +262,6 @@ end
 local function refreshPlot(session: Session)
 	World.setSize(session.plot, session.data.expansion)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
-	World.setUnlocked(session.plot, session.data.tier)
 end
 
 -- mini copies of the toys the player has won, each in its best trait and size, rarest first, on the room's shelves
@@ -1090,9 +1091,6 @@ local function removePlayer(player: Player)
 	leaveStep("room stage", function()
 		World.setStage(plot, 0)
 	end)
-	leaveStep("vending", function()
-		World.setUnlocked(plot, nil)
-	end)
 	leaveStep("claw machine", function()
 		ClawUpgrade.reset(plot)
 	end)
@@ -1242,13 +1240,12 @@ RunService.Heartbeat:Connect(function(dt)
 				local away = root.Position - machine.model:GetPivot().Position
 				if
 					not session.data.seen[machine.id]
-					and not machine.model:GetAttribute("Covered")
 					and Vector3.new(away.X, 0, away.Z).Magnitude <= Config.Codex.SeeRange
 				then
 					session.data.seen[machine.id] = true
 					session.dirty = true
 					local entry = Catalog.get(machine.id)
-					toast(player, `New in your book: {if entry then entry.name else machine.id}`, "good")
+					toast(player, `New in your book: {if entry then (string.gsub(entry.name, " I$", "")) else machine.id}`, "good")
 				end
 			end
 		end
@@ -1385,15 +1382,6 @@ for _, plot in plots do
 			send(player, "openUpgrades")
 		end
 	end)
-	-- every vending machine opens the prize window, where rarities are unlocked and played
-	for _, prompt in plot.vendingPrompts do
-		prompt.Triggered:Connect(function(player)
-			local session = owner(player)
-			if session and not session.game then
-				send(player, "openMachine")
-			end
-		end)
-	end
 end
 
 -- the walk-in shops: the counter opens the buy screen, a stand opens it on that item

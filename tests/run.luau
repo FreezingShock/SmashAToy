@@ -682,24 +682,13 @@ do
 	goTo(find("PromptPoint").Position)
 	Mock.step(0.5)
 	check(last.state.seen.claw_machine, "standing at the claw machine adds it to the book")
-	local vending
-	for _, d in Mock.workspace:GetDescendants() do
-		if d:GetAttribute("ModelId") == "vend_common_drop" then
-			vending = d
-		end
-	end
-	check(vending, "the vending row is standing")
-	check(not last.state.seen.vend_common_drop, "a far machine is not in the book yet")
-	goTo(vending:GetPivot().Position)
+	-- the rarity machines stand only in the hall gallery, at their top stage
+	local gallery = Mock.workspace.Factories.Hall.Gallery:FindFirstChild("claw_common_3")
+	check(gallery, "the gallery row is standing")
+	check(not last.state.seen.claw_common_1, "a far machine is not in the book yet")
+	goTo(gallery:GetPivot().Position)
 	Mock.step(0.5)
-	check(last.state.seen.vend_common_drop, "walking up to a vending machine adds it")
-
-	-- a rarity not unlocked yet stands under a cover in the player's own room
-	local divine = find("vend_divine_drop")
-	check(divine:GetAttribute("Covered"), "a locked rarity is covered")
-	goTo(divine:GetPivot().Position)
-	Mock.step(0.5)
-	check(not last.state.seen.vend_divine_drop, "a covered machine is not added")
+	check(last.state.seen.claw_common_1, "walking up to a gallery claw machine adds it")
 
 	local before = coins()
 	toServer:FireServer("claim", "tools:half")
@@ -852,7 +841,7 @@ check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
 check(save.settings.sound == 0.5 and save.settings.shake == 0 and save.settings.guide == 0, "settings are saved")
-check(save.seen.claw_machine and save.seen.vend_common_drop, "machines found are saved")
+check(save.seen.claw_machine and save.seen.claw_common_1, "machines found are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
@@ -998,9 +987,8 @@ do
 	check(root:FindFirstChild("Hall") and root.Hall:FindFirstChild("Belts"), "the hall and its belts are built")
 	for i = 1, 6 do
 		local room = root:FindFirstChild("Plot" .. i)
-		check(room and #room.Vending:GetChildren() == 7 and room:FindFirstChild("ClawMachine"), "room " .. i .. " has its machines")
+		check(room and not room:FindFirstChild("Vending") and room:FindFirstChild("ClawMachine"), "room " .. i .. " has one claw machine")
 	end
-	check(#plot.Covers:GetChildren() == 2 * (7 - save.tier), "locked rarities are covered")
 	check(save.starter, "the starter toy is only given once")
 
 	-- the walk-in shops
@@ -1234,6 +1222,16 @@ do
 		end
 	end
 	check(machines == 7, "the gallery has one machine of each rarity")
+	local old, top = 0, 0
+	for _, d in Mock.workspace:GetDescendants() do
+		local id = d:GetAttribute("ModelId")
+		if id then
+			old += if string.match(id, "^vend_") then 1 else 0
+			top += if string.match(id, "^claw_%a+_3$") and d:IsDescendantOf(hall.Gallery) then 1 else 0
+		end
+	end
+	check(old == 0, "no old vending machine stands anywhere")
+	check(top == 7, "the gallery shows each rarity's top claw machine")
 	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
 		local piece = hall:FindFirstChild(id)
 		check(piece and #piece:GetChildren() > 10, id .. " is built")
@@ -1258,7 +1256,6 @@ do
 	local Rooms = load("Rooms")
 	local Layout = load("MapLayout")
 	local claw = plot.ClawMachine:GetPivot().Position
-	local vend = plot.Vending:GetChildren()[1]:GetPivot().Position
 	local floor = plot.Shell.Floor.Size
 	local startW, startD = Rooms.size(0)
 	local maxW, maxD = Rooms.size(Rooms.MAX)
@@ -1282,7 +1279,6 @@ end)
 		check(before > coins(), "the expansion was charged")
 	end
 	check(math.abs((plot.ClawMachine:GetPivot().Position - claw).Magnitude - (maxW - startW) / 2) < 0.01, "the claw moved out with the left wall")
-	check(math.abs((plot.Vending:GetChildren()[1]:GetPivot().Position - vend).Magnitude - (maxD - startD)) < 0.01, "back machines moved with the back wall")
 	check(math.abs((plot.ClawMachine:GetAttribute("Origin").Position - origin).Magnitude - (maxW - startW) / 2) < 0.01, "the claw origin follows")
 	local spent = coins()
 	toServer:FireServer("expand")
@@ -1657,19 +1653,6 @@ do
 		check(cap.root.Size.X.Offset > 40, "a long name widens the cap")
 		cap.root:Destroy()
 	end
-	-- locked machines say so
-	local vend = plot.VendingPoints:GetChildren()[7]:FindFirstChild("Vending")
-	service.PromptShown:Fire(vend, roblox.Enum.ProximityPromptInputType.Touch)
-	rootPart.CFrame = CF.new(vend.Parent.Position)
-	Mock.step(0.6)
-	local found
-	for _, view in gui:GetChildren() do
-		if view.Name == "Prompt" and view.Adornee == vend.Parent then
-			found = view
-		end
-	end
-	check(save.tier < 7 and found.Card.Action.Text == "UNLOCK", "a locked machine offers to be unlocked")
-	service.PromptHidden:Fire(vend)
 end
 
 -- the model line-up built for looking over in Studio -------------------------

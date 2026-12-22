@@ -230,7 +230,6 @@ local handlers: { [string]: (any) -> () } = {
 	state = function(data)
 		Settings.load(data.settings)
 		target = Hud.setState(data)
-		Prompts.setUnlocked(data.tier)
 		if target then
 			goal.WorldPosition = target
 		end

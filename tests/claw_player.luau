@@ -31,6 +31,13 @@ function ClawPlayer.new(player: any, plot: any)
 end
 
 function ClawPlayer.find(self, name: string): any
+	-- the rarity machines along the walls have the same part names, so look in the played one first
+	local machine = self.plot:FindFirstChild("ClawMachine")
+	for _, d in if machine and name ~= "ClawMachine" then machine:GetDescendants() else {} do
+		if d.Name == name then
+			return d
+		end
+	end
 	for _, d in self.plot:GetDescendants() do
 		if d.Name == name then
 			return d

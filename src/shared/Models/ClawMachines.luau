@@ -34,6 +34,9 @@ Claws.Names = {
 -- a swapped-in asset must contain these (see ModelLoader)
 Claws.Required = { "Claw", "Hub", "Cable", "Trolley", "Bridge", "Prong1", "Prong2", "Prong3", "Stick", "Button", "PromptPoint" }
 
+-- the cabinets reach further forward than back: shift one by this to stand it mid-bay
+Claws.BayShift = -1.15
+
 function Claws.id(rarity: string, stage: number): string
 	return `claw_{string.lower(rarity)}_{stage}`
 end
