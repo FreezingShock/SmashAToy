@@ -32,6 +32,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 
 | File | Job |
 |---|---|
+| `src/client/Messages/Claw.luau` | Server messages: the claw game and its upgrade |
 | `src/server/Features/Claw.luau` | Messages: play, drop, press; joins the claw to pad and queue |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
 | `src/server/ClawUpgrade.luau` | Buying the next step at the sign |

@@ -50,6 +50,8 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 | File | Job |
 |---|---|
+| `src/client/Messages/Places.luau` | Server messages: talk, turn, teleport |
+| `src/client/Walk.luau` | Stops and frees the player's feet |
 | `src/server/Room.luau` | A room as it changes: size, stage, trophies, sign |
 | `src/server/Doors.luau` | What the rooms' and shops' prompts open |
 | `src/server/HallShow.luau` | Statue and leaderboard |

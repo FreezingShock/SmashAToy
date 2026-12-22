@@ -19,7 +19,7 @@ How several Claude threads work on this repo without overwriting each other.
 
 ## While working
 
-- Prefer a new module plus a few lines in a shared file over a long edit to it. The busiest files are `src/shared/Economy.luau`, `src/client/Hud.luau` and `src/client/init.client.luau`.
+- Prefer a new module plus a few lines in a shared file over a long edit to it. The busiest files are `src/shared/Economy.luau`, `src/client/Hud.luau` and `src/server/World.luau`.
 - A new feature's tests go in `tests/<feature>.luau`, its Studio check in `src/shared/StudioChecks/`. The plan for the other shared files: [hub-files](hub-files.md).
 - Need a number or choice that another area owns? Ask that thread for the value and apply it yourself. Do not push to another thread's branch.
 - Lessons go in your own area card, so two threads rarely touch one file. The cards, `docs/studio-status.md` and `docs/memory/` merge by keeping both sides (`.gitattributes`). GitHub's page does not do that, so a pull request can show a conflict that disappears when you merge `integration` locally. Read the result: delete doubled lines and rows that were replaced.

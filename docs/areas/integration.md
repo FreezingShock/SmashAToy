@@ -19,7 +19,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 
 ## Gaps
 
-- `src/client/Hud.luau` and `src/client/init.client.luau` are still edited by nearly every feature: [hub-files](../guides/hub-files.md).
+- `src/client/Hud.luau` and `src/server/World.luau` are still edited by nearly every feature: [hub-files](../guides/hub-files.md).
 - Search "Smash a Toy" on Roblox and in the USPTO database before publishing.
 
 ## Files

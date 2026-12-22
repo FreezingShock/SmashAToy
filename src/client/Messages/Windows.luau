@@ -1,0 +1,32 @@
+-- Messages that open a window or show a pop-up, and the state every screen draws from.
+local Client = script.Parent.Parent
+local Guide = require(Client.Guide)
+local Hud = require(Client.Hud)
+local Settings = require(Client.Settings)
+local SoundLab = require(Client.SoundLab)
+
+return {
+	state = function(data)
+		Settings.load(data.settings)
+		SoundLab.load(data.settings)
+		Guide.setTarget(Hud.setState(data))
+	end,
+	openMachine = function()
+		Hud.open("machine")
+	end,
+	openUpgrades = function()
+		Hud.open("upgrades", { tab = "gear" })
+	end,
+	openBook = function()
+		Hud.open("book")
+	end,
+	openBags = function()
+		Hud.open("bags")
+	end,
+	openTools = function(data)
+		Hud.open("upgrades", { tab = "tools", item = data and data.item })
+	end,
+	toast = function(data)
+		Hud.toast(data.text, data.tone, data.info)
+	end,
+} :: { [string]: (any) -> () }
