@@ -27,6 +27,7 @@ local LOOKS: { [string]: Look } = {
 
 export type SmashMeter = {
 	root: Frame,
+	parts: { Frame },
 	-- the health bar's color, a face as in Theme.Faces
 	color: (face: { Color3 }) -> (),
 	-- `share` 0 to 1; `left` is the seconds left of a frenzy. Cheap to call every frame.
@@ -76,6 +77,14 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 	local count = Ui.text({ Name = "Count", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -cap / 2, 0.5, 0), Size = UDim2.new(0, cap, 1, 0),
 		FontFace = Theme.Fonts.value, TextSize = if phone then 13 else 22, TextWrapped = false, Text = "", ZIndex = 5, Parent = plate })
 	Theme.outline(count, nil, 0.16)
+
+	-- the three things on the plate arrive on their own, so each sits in a cell that can move and grow
+	-- without touching its own bumps and throbbing
+	local parts = {
+		Anim.cell(left, cap / 2 / (width - block * 4), 0.5),
+		Anim.cell(word, 0.5, 0.5),
+		Anim.cell(count, 1 - cap / 2 / (width - block * 4), 0.5),
+	}
 
 	local state = ""
 	local shown = -1
@@ -151,6 +160,8 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 
 	return {
 		root = root,
+		-- the picture, the word and the number, for the ticket's entrance and exit
+		parts = parts,
 		color = function(new)
 			face = new
 			if state ~= "" then
