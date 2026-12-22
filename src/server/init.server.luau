@@ -123,6 +123,7 @@ type Session = {
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
+	stations: { [number]: any }, -- the toys on the worker stations (see StationWork)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
 	readyAt: { [string]: number }, -- per-tool cooldowns
@@ -518,6 +519,10 @@ local function restockToy(session: Session): any
 end
 
 Crew.init({
+	stationToy = function(tier: number)
+		local list = toysByTier[tier]
+		return if list and #list > 0 then list[math.random(#list)] else nil
+	end,
 	canBash = function(session: Session)
 		return bashable(session) > 0
 	end,
@@ -583,7 +588,7 @@ Crew.init({
 	sell = function(session: Session, share: number)
 		local earned = Rules.sell(session.data, Economy, saleBonus(session), share)
 		if earned > 0 then
-			toast(session.player, `Penny sold your bag for {earned} coins.`, "good")
+			toast(session.player, `{Workers.List[2].name} sold your bag for {earned} coins.`, "good")
 			session.dirty = true
 		end
 		return earned
@@ -1132,6 +1137,7 @@ local function addPlayer(player: Player)
 		frenzy = Frenzy.new(),
 		busyUntil = 0,
 		crew = {},
+		stations = {},
 		readyAt = {},
 		lastAction = 0,
 		dirty = true,
@@ -1161,6 +1167,9 @@ local function addPlayer(player: Player)
 	end)
 	if player.Character then
 		task.spawn(onCharacter, session, player.Character)
+	end
+	if saves.test then
+		toast(player, `Test save "{saves.test}". Your real save is untouched.`, "warn")
 	end
 	if not session.canSave then
 		toast(player, "Saving is off here, so progress will reset when you leave.", "warn")

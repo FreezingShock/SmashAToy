@@ -276,6 +276,20 @@ do
 	rejoin()
 end
 
+-- the title screen flies the camera to the machine while the player stands far away
+do
+	local camera, folder = Mock.workspace.CurrentCamera, Mock.workspace:FindFirstChild("ClawToys")
+	local at, body, view = claw.pit.origin.Position, rootPart.CFrame, camera.CFrame
+	local away = roblox.CFrame.new(at + roblox.Vector3.new(400, 0, 0))
+	rootPart.CFrame, camera.CFrame = away, away
+	Mock.step(0.2)
+	check(#folder:GetChildren() == 0, "far from the machine its toys are not drawn")
+	camera.CFrame = roblox.CFrame.new(at + roblox.Vector3.new(0, 9, 34))
+	Mock.step(0.3)
+	check(#folder:GetChildren() == #claw.pit.toys, "a camera near the machine sees it full, before the title screen's fade lifts")
+	rootPart.CFrame, camera.CFrame = body, view
+end
+
 -- switching rarity never rerolls a machine
 do
 	local before = claw.pit

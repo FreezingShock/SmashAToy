@@ -12,6 +12,7 @@ Claw, smashing, tools, economy and saving.
 
 - Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline. Keep these when adding a job.
 - The server sends walk legs and actions, never positions every frame. Workers walk straight lines around the pad (`Crew.route`).
+- Spare workers break their own toys at the three stations (`StationWork`, numbers in `Workers.Station`). This is the one thing that earns while the player idles, so keep it small.
 
 ## Lessons
 
@@ -46,15 +47,14 @@ Claw, smashing, tools, economy and saving.
 
 - Reactions and the smash meter are untested in Studio. Squeaks use a pitched built-in ping until a real sound is uploaded. 20 of 50 toys change their eyes; the rest only get a mood bubble.
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
-- `design/economy_sim.py` does not count frenzies (which make smashing faster), toy bonuses, codex rewards or worker prices, and models the bag in chunks, so bag pacing is approximate. Prices have not been playtested since they were doubled.
+- `design/economy_sim.py` does not count frenzies, toy bonuses, codex rewards or workers and their stations, and models the bag in chunks. Prices have not been playtested since they were doubled.
 - Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
 - The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
-- Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.
-- Not built: a Prize Drum spin with earned tokens only, and buying, stock or odds for vending machines.
+- Designed, not built: glass, rubber and metal behavior, the Prize Drum spin (earned tokens only), vending buying, stock and odds.
 - Saving has never run against real data stores: it needs a published test place with API access.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat and brace every arrow.
 - The arrow drift has only been played on the mock engine. How hard it pushes and the brace window need a play test. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
 - Only the two built-in Roblox sounds.
-- The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.
+- Workers are `Cast` characters (`worker_*`); held tools are in `WorkerView.TOOLS`. Not seen in Studio.
