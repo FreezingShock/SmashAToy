@@ -9,4 +9,7 @@ return {
 	132848855658684, -- icons_6.png
 	138414344403834, -- icons_7.png: the claw machine's own art
 	90204067610336, -- icons_8.png: the arrow cards
+	96302368679794, -- icons_9.png: the changelog's major updates
+	0, -- icons_10.png: the Fists (not uploaded yet)
+	137403635417791, -- icons_11.png: the 8 traits of 2026-12-22
 }

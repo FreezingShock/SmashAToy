@@ -175,7 +175,7 @@ do
 	check(string.find(texts(), "Next reward", 1, true) or string.find(texts(), "Reward ready", 1, true),
 		"the next reward is always shown")
 	click("Set_toys:Divine")
-	check(string.find(texts(), "0 of 3 Divine toys found", 1, true), "a set chip switches sets")
+	check(string.find(texts(), "0 of 8 Divine toys found", 1, true), "a set chip switches sets")
 	buttonNamed("TOOLS").Activated:Fire()
 	click("Entry_nuke")
 	check(findButton("^ UPGRADES$"), "a locked tool points to UPGRADES")

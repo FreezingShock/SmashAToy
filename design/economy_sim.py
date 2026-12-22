@@ -35,10 +35,9 @@ START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'ev
 UNLOCK=[0,75,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
 STAGE=[[30,45],[250,400],[1300,2000],[4800,7200],[75000,110000],[280000,420000],[450000,670000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
-BONUS=[[.005],[.005],[.01],[.01],[.02],[.025],[.04]] # first win per shelf; the sim does not count it
-# traits and sizes: (one in, value, health on the breaking power). Same numbers as Economy.luau
-TRAITS=dict(poisonous=(60,1.5,1.1),zombified=(70,1.6,1.15),frozen=(85,1.8,1.2),candied=(100,2,1.2),fiery=(120,2.3,1.3),electric=(160,2.75,1.4),
- shadow=(220,3.25,1.5),golden=(300,5,1.6),emerald=(450,6,1.8),diamond=(800,9,2),rainbow=(1500,13,2.25),galaxy=(3000,22,2.5))
+BONUS=[[.005],[.005],[.01],[.01],[.01],[.0125],[.015]] # first win per shelf; the sim does not count it
+# traits and sizes: (one in, value, health on the breaking power). Traits are read from Economy.luau; sizes are the same numbers
+TRAITS={k:(float(n),float(v),float(h)) for k,n,v,h in re.findall(r'(\w+) = \{ oneIn = ([\d.]+), value = ([\d.]+), health = ([\d.]+) \}',re.search(r'Economy\.Traits = \{(.*?)\n\}',LUAU,re.S).group(1))}
 SIZES=dict(small=(15,1.2,.65),large=(20,1.5,1.15),tiny=(50,1.75,.4),huge=(80,2.5,1.3),colossal=(500,5,1.6))
 # hardness of each voxel kind, averaged over every toy of a shelf (shared/Breaking)
 MATERIALS=dict(Plastic=1,Trim=1,Metal=1.8,Rubber=1.4,Neon=.85,Glass=.6)
@@ -153,7 +152,7 @@ def cycle(t,u,sd,r,pit=None,stage=1):
 def ev(ti,u,sd,stage=1,seed=1):
   r=random.Random(seed);A=[cycle(TOYS[ti],u,sd,r,stage=stage) for _ in range(150)]
   return sum(a[1] for a in A)/sum(a[0] for a in A)
-SHELF=[10,10,10,9,4,4,3]
+SHELF=[10,10,10,9,8,8,8]
 def play(sd,seed,log=False,maxT=12*3600):
   r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=start('upgrades'),core=0,frenzy=0);w=[start('weapons')];u['dps']=dps(w);first=None;tier=0;stage=1;c=start('coins');T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
   def E(ti,u):

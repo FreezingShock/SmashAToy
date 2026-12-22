@@ -779,6 +779,9 @@ service("CollectionService", {
 })
 Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
 service("UserInputService", {
+	GetMouseLocation = function()
+		return roblox.Vector2.zero
+	end,
 	TouchEnabled = false,
 	GetLastInputType = function()
 		return Mock.lastInput

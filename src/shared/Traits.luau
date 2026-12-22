@@ -5,6 +5,7 @@
 -- Roblox has no custom shaders, so a look is a recipe that works on any toy:
 --   ramp      gradient map: how light a voxel was picks its new color, dark first
 --   wave      colors that sweep across the toy, shaded by how light the voxel was
+--   slices    with wave: hard-edged colors in this many jumbled layers instead of a smooth sweep
 --   keep      share of the toy's own color left in (0 to 1)
 --   material  Enum.Material name for the body; `dark` is used for the darkest colors
 --   spark     { color, share }: this share of the smallest parts becomes neon
@@ -25,6 +26,7 @@ export type Aura = {
 export type Look = {
 	ramp: { RGB }?,
 	wave: { RGB }?,
+	slices: number?,
 	keep: number?,
 	material: string,
 	dark: string?,
@@ -51,6 +53,10 @@ local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 -- most common first
 -- Keep glows weak: in Studio, white neon or strong reflections washed out faces.
 local TRAITS: { any } = {
+	{ id = "wooden", name = "Wooden", color = { 214, 150, 86 }, look = {
+		ramp = { { 62, 34, 18 }, { 134, 80, 40 }, { 200, 138, 78 }, { 242, 202, 142 } }, keep = 0.08,
+		material = "Wood", core = { 150, 220, 80 },
+		aura = { cycle = { { 130, 206, 70 }, { 226, 150, 60 } }, speed = 0.25, rise = -2, rate = 5, size = 0.5 } } },
 	{ id = "poisonous", name = "Poisonous", color = { 140, 255, 60 }, look = {
 		ramp = { { 34, 12, 58 }, { 92, 34, 140 }, { 96, 190, 40 }, { 196, 255, 92 } }, keep = 0.12,
 		material = "SmoothPlastic", reflect = 0.04, spark = { color = { 150, 255, 40 }, share = 0.15 }, core = { 150, 255, 40 },
@@ -59,6 +65,10 @@ local TRAITS: { any } = {
 		ramp = { { 30, 34, 26 }, { 78, 92, 58 }, { 124, 152, 92 }, { 190, 204, 150 } }, keep = 0.22,
 		material = "Slate", spark = { color = { 255, 60, 50 }, share = 0.1 }, core = { 255, 60, 50 },
 		aura = { cycle = { { 90, 130, 60 }, { 40, 60, 30 } }, speed = 0.25, texture = SMOKE, rise = 1, rate = 5, size = 1.5 } } },
+	{ id = "rusty", name = "Rusty", color = { 226, 116, 54 }, look = {
+		ramp = { { 38, 24, 24 }, { 130, 56, 28 }, { 212, 112, 50 }, { 126, 200, 180 } }, keep = 0.06,
+		material = "CorrodedMetal", core = { 255, 140, 60 },
+		aura = { cycle = { { 226, 116, 54 }, { 120, 60, 36 } }, speed = 0.3, rise = -1, rate = 6, size = 0.5 } } },
 	{ id = "frozen", name = "Frozen", color = { 150, 228, 255 }, look = {
 		ramp = { { 30, 72, 140 }, { 84, 160, 226 }, { 160, 222, 255 }, { 240, 252, 255 } }, keep = 0.1,
 		material = "Ice", reflect = 0.05, core = { 150, 240, 255 },
@@ -71,6 +81,10 @@ local TRAITS: { any } = {
 		ramp = { { 34, 12, 12 }, { 132, 20, 10 }, { 236, 70, 12 }, { 255, 176, 40 } }, keep = 0.05,
 		material = "CrackedLava", dark = "Basalt", spark = { color = { 255, 190, 40 }, share = 0.2 }, core = { 255, 150, 30 },
 		aura = { cycle = { { 255, 90, 20 }, { 255, 200, 60 } }, speed = 1.4, texture = FIRE, rise = 5, rate = 12, size = 1.3 } } },
+	{ id = "inked", name = "Inked", color = { 240, 238, 228 }, look = {
+		ramp = { { 10, 10, 16 }, { 92, 92, 106 }, { 234, 232, 222 }, { 255, 255, 250 } }, keep = 0,
+		material = "SmoothPlastic", core = { 255, 60, 70 },
+		aura = { cycle = { { 16, 16, 24 }, { 250, 250, 244 } }, speed = 0.5, rise = -3, rate = 8, size = 0.7 } } },
 	{ id = "electric", name = "Electric", color = { 255, 240, 70 }, look = {
 		ramp = { { 14, 22, 60 }, { 24, 70, 190 }, { 40, 170, 255 }, { 255, 244, 90 } }, keep = 0.05,
 		material = "Metal", reflect = 0.05, spark = { color = { 255, 250, 120 }, share = 0.2 }, core = { 255, 250, 120 },
@@ -79,6 +93,10 @@ local TRAITS: { any } = {
 		ramp = { { 6, 4, 12 }, { 20, 14, 36 }, { 44, 30, 76 }, { 128, 84, 226 } }, keep = 0,
 		material = "Slate", spark = { color = { 170, 80, 255 }, share = 0.18 }, core = { 170, 80, 255 },
 		aura = { cycle = { { 90, 30, 190 }, { 20, 8, 44 } }, speed = 0.35, texture = SMOKE, rise = 2, rate = 9, size = 1.8 } } },
+	{ id = "chrome", name = "Chrome", color = { 200, 214, 236 }, look = {
+		ramp = { { 22, 26, 40 }, { 92, 104, 130 }, { 184, 198, 220 }, { 248, 252, 255 } }, keep = 0,
+		material = "Metal", reflect = 0.2, core = { 190, 220, 255 },
+		aura = { cycle = { { 200, 214, 236 }, { 255, 255, 255 } }, speed = 0.6, rise = 1, rate = 8, size = 0.5 } } },
 	{ id = "golden", name = "Golden", color = { 255, 205, 50 }, look = {
 		ramp = { { 92, 48, 6 }, { 196, 126, 14 }, { 255, 196, 40 }, { 255, 240, 150 } }, keep = 0,
 		material = "Metal", reflect = 0.18, core = { 255, 220, 80 },
@@ -87,19 +105,35 @@ local TRAITS: { any } = {
 		ramp = { { 2, 44, 28 }, { 6, 122, 68 }, { 24, 204, 108 }, { 170, 255, 206 } }, keep = 0,
 		material = "Glass", reflect = 0.12, spark = { color = { 120, 255, 180 }, share = 0.08 }, core = { 90, 255, 160 },
 		aura = { cycle = { { 40, 230, 120 }, { 180, 255, 214 } }, speed = 0.5, rise = 1, rate = 9, size = 0.5 } } },
+	{ id = "ruby", name = "Ruby", color = { 255, 50, 90 }, look = {
+		ramp = { { 46, 0, 16 }, { 150, 6, 42 }, { 236, 28, 72 }, { 255, 176, 196 } }, keep = 0,
+		material = "Glass", reflect = 0.12, spark = { color = { 255, 110, 140 }, share = 0.08 }, core = { 255, 90, 120 },
+		aura = { cycle = { { 255, 50, 90 }, { 255, 190, 205 } }, speed = 0.6, rise = 1, rate = 11, size = 0.6 } } },
 	{ id = "diamond", name = "Diamond", color = { 130, 240, 255 }, look = {
 		ramp = { { 40, 116, 170 }, { 92, 204, 238 }, { 176, 244, 255 }, { 255, 255, 255 } }, keep = 0,
 		material = "Glass", reflect = 0.16, spark = { color = { 150, 226, 255 }, share = 0.12 }, core = { 200, 255, 255 },
 		aura = { cycle = { { 120, 236, 255 }, { 255, 255, 255 } }, speed = 0.8, rise = 1, rate = 14, size = 0.7 } } },
+	{ id = "glitched", name = "Glitched", color = { 40, 240, 255 }, look = {
+		wave = { { 255, 40, 150 }, { 20, 236, 255 }, { 58, 34, 120 }, { 130, 255, 70 }, { 240, 240, 255 } }, slices = 10, keep = 0.25,
+		material = "SmoothPlastic", spark = { color = { 40, 240, 255 }, share = 0.12 }, core = { 255, 60, 170 },
+		aura = { cycle = { { 255, 40, 150 }, { 20, 236, 255 }, { 130, 255, 70 } }, speed = 2, rise = 0, rate = 14, size = 0.6 } } },
 	{ id = "rainbow", name = "Rainbow", color = { 255, 110, 200 }, look = {
 		wave = { { 255, 60, 70 }, { 255, 150, 30 }, { 255, 232, 50 }, { 60, 220, 90 }, { 50, 160, 255 }, { 170, 80, 255 } }, keep = 0,
 		material = "SmoothPlastic", reflect = 0.04, spark = { color = { 255, 214, 120 }, share = 0.05 }, core = { 255, 255, 255 },
 		aura = { cycle = { { 255, 60, 70 }, { 255, 210, 40 }, { 60, 220, 90 }, { 50, 160, 255 }, { 200, 80, 255 } }, speed = 0.35,
 			rise = 2, rate = 14, size = 0.7 } } },
+	{ id = "aurora", name = "Aurora", color = { 90, 255, 180 }, look = {
+		wave = { { 34, 112, 180 }, { 16, 190, 140 }, { 110, 255, 180 }, { 50, 130, 240 }, { 150, 60, 220 } }, keep = 0,
+		material = "SmoothPlastic", reflect = 0.04, spark = { color = { 150, 255, 210 }, share = 0.1 }, core = { 170, 255, 220 },
+		aura = { cycle = { { 90, 255, 180 }, { 60, 150, 255 }, { 170, 80, 240 } }, speed = 0.2, rise = 3, rate = 16, size = 0.9 } } },
 	{ id = "galaxy", name = "Galaxy", color = { 190, 110, 255 }, look = {
 		wave = { { 30, 16, 96 }, { 96, 28, 176 }, { 206, 44, 178 }, { 52, 40, 190 }, { 16, 96, 196 } }, keep = 0,
 		material = "SmoothPlastic", reflect = 0.04, spark = { color = { 176, 140, 255 }, share = 0.15 }, core = { 255, 170, 255 },
 		aura = { cycle = { { 150, 60, 255 }, { 255, 80, 200 }, { 50, 150, 255 } }, speed = 0.25, rise = 0.5, rate = 18, size = 0.6 } } },
+	{ id = "celestial", name = "Celestial", color = { 255, 232, 160 }, look = {
+		ramp = { { 34, 40, 92 }, { 140, 88, 30 }, { 226, 166, 48 }, { 244, 226, 186 }, { 255, 253, 246 } }, keep = 0,
+		material = "Marble", core = { 255, 226, 120 },
+		aura = { cycle = { { 255, 220, 110 }, { 255, 255, 255 }, { 150, 200, 255 } }, speed = 0.3, rise = 1.5, rate = 18, size = 0.7 } } },
 }
 
 local SIZES: { any } = {
@@ -260,7 +294,14 @@ function Traits.paint(look: Look, color: RGB, kind: string, x: number, y: number
 	local out: RGB
 	if look.wave then
 		local sweep = x * 0.7 + y * 1.1 + z * 0.4 + 0.12 * math.sin(x * 9 + z * 7)
-		local hue = Traits.cycle(look.wave, sweep)
+		local hue: RGB
+		if look.slices then
+			-- each layer starts on its own color and holds it in blocks, like a torn picture
+			local torn = math.sin(math.floor(y * look.slices) * 12.9898) * 43758.5453
+			hue = look.wave[math.floor((torn - math.floor(torn) + math.floor(x * 3) * 0.2) * #look.wave) % #look.wave + 1]
+		else
+			hue = Traits.cycle(look.wave, sweep)
+		end
 		-- darker voxels stay darker, so faces and details still read
 		local shade = 0.22 + 0.88 * math.sqrt(light)
 		out = { hue[1] * shade, hue[2] * shade, hue[3] * shade }
