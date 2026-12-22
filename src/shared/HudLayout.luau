@@ -10,6 +10,7 @@
 --   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ROOM), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
+--   bottom right   the sprint bar, above Roblox's jump button on touch screens
 --
 -- Roblox's own buttons are at the top left. On touch screens the bottom corners stay empty too:
 -- Roblox puts its thumbstick and jump button there. Pop-ups move to the bottom while a window is open.
@@ -32,6 +33,8 @@ export type Layout = {
 	bar: { bottom: number, maxWidth: number, slot: number, gap: number, height: number },
 	test: { left: number, top: number, width: number, height: number },
 	toolName: { bottom: number, height: number },
+	-- the sprint bar's button, from the bottom right corner
+	sprint: { right: number, bottom: number, width: number, height: number },
 	hint: { bottom: number, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
 }
@@ -80,7 +83,16 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		width = button * 2 + gap + pad * 2,
 		height = dockHeight,
 	}
+	-- bottom right; on touch screens above Roblox's jump button, which keeps its real size (it
+	-- reaches 90 pixels up on a phone and 210 on a tablet)
+	local sprint = {
+		right = if touch then pick(16, 40, 14) / factor else corner.right,
+		bottom = if touch then pick(226, 226, 100) / factor else bar.bottom,
+		width = pick(170, 150, if touch then 92 else 118),
+		height = pick(56, 62, 46),
+	}
 	return {
+		sprint = sprint,
 		corner = corner,
 		boost = { top = corner.top + corner.height + corner.bag + 16, size = pick(56, 62, 42) },
 		dock = dock,
