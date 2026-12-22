@@ -9,6 +9,7 @@ local Bags = require(Shared.Bags)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
+local Frenzy = require(Shared.Frenzy)
 local Economy = require(Shared.Economy)
 local Catalog = require(Shared.Models.Catalog)
 local Rooms = require(Shared.Rooms)
@@ -27,6 +28,7 @@ local ClawGame = require(script.ClawGame)
 local ClawUpgrade = require(script.ClawUpgrade)
 local Crew = require(script.Crew)
 local Loose = require(script.Loose)
+local Mood = require(script.Mood)
 local Npcs = require(script.Npcs)
 local ProfileStore = require(script.Vendor.ProfileStore)
 local Save = require(script.Save)
@@ -118,6 +120,8 @@ type Session = {
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	mood: any, -- the face of the toy on the pad
+	frenzy: Frenzy.State,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
@@ -366,6 +370,8 @@ local function setPad(session: Session, toy: any, mult: number, removed: number,
 		-- the rebuilt cut is not exactly the old one: anything left in the air drops as parts
 		spill(session, view:remove(view.grid:floating()), session.plot.padPosition, 6, 1)
 	end
+	session.mood = Mood.new(view)
+	session.mood:rest()
 	savePad(session)
 end
 
@@ -456,6 +462,20 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 		count = #removed + #loose,
 	})
 
+	local started = Frenzy.add(session.frenzy, Config.Frenzy, (#removed + #loose) / view.grid.total, os.clock())
+	if started then
+		-- everything is ready at once, to open the frenzy with a bang
+		table.clear(session.readyAt)
+	end
+	send(session.player, "frenzy", {
+		meter = session.frenzy.meter,
+		full = Config.Frenzy.Full,
+		seconds = if started then Config.Frenzy.Seconds else 0,
+	})
+	if view.grid.count > view.grid.coreCount and session.mood then
+		session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
+	end
+
 	if view.grid.count - view.grid.coreCount <= 0 then
 		finishToy(session)
 	else
@@ -529,6 +549,10 @@ Crew.init({
 		if #loose > 0 then
 			spill(session, view:remove(loose), at, 3, 0.6, nil, rate)
 		end
+		-- the toy minds a worker too, but only the player's own hits fill the smash meter
+		if session.mood then
+			session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
+		end
 		savePad(session)
 		session.dirty = true
 		return true
@@ -589,11 +613,12 @@ local function swing(session: Session, payload: any)
 	if not held or held:GetAttribute("SmashTool") ~= tool.id then
 		return
 	end
-	session.busyUntil = now + tool.interval * 0.9
+	local frenzied = Frenzy.left(session.frenzy, now) > 0
+	session.busyUntil = now + tool.interval * 0.9 * (if frenzied then Config.Frenzy.Interval else 1)
 	if tool.cooldown > 0 then
-		local wait = tool.cooldown * Checkout.perk(session, "recharge")
-		session.readyAt[tool.id] = now + wait * 0.98
-		send(session.player, "cooldown", { tool = tool.id, seconds = wait })
+		local seconds = tool.cooldown * Checkout.perk(session, "recharge") * (if frenzied then Config.Frenzy.Cooldown else 1)
+		session.readyAt[tool.id] = now + seconds * 0.98
+		send(session.player, "cooldown", { tool = tool.id, seconds = seconds })
 	end
 
 	-- aim is only a hint: a point away from the toy falls back to the side facing the player
@@ -706,6 +731,10 @@ handlers.play = function(session, tier)
 	if not ClawUpgrade.busy(session) then
 		ClawGame.play(session, tier)
 	end
+end
+
+handlers.noshow = function(session)
+	ClawGame.refuse(session)
 end
 
 handlers.drop = function(session, payload)
@@ -914,7 +943,7 @@ toServer.OnServerEvent:Connect(function(player, kind, payload)
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
 	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and now - session.lastAction < 0.08 then
+	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and kind ~= "noshow" and now - session.lastAction < 0.08 then
 		return
 	end
 	session.lastAction = now
@@ -1007,8 +1036,7 @@ Checkout.init({
 -- loose parts still on the floor go into the bag, so leaving never costs money
 local function bankLoose(player: Player, data: Rules.Data)
 	local voxels, value = Loose.drain(player)
-	data.bagVoxels += voxels
-	data.bagValue += value
+	Rules.bank(data, Economy, voxels, value)
 end
 
 local function removePlayer(player: Player)
@@ -1035,6 +1063,7 @@ local function removePlayer(player: Player)
 	plot.sign.Text = "OPEN FACTORY"
 	plot.sign.TextColor3 = signColors[plot]
 	plot.model:SetAttribute("Owner", nil)
+	plot.machine:RemovePersistentPlayer(player)
 	plot.owner = nil
 end
 
@@ -1085,6 +1114,7 @@ local function addPlayer(player: Player)
 	end
 	plot.owner = player
 	plot.model:SetAttribute("Owner", player.UserId)
+	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
 	local session: Session = {
 		player = player,
 		plot = plot,
@@ -1098,6 +1128,8 @@ local function addPlayer(player: Player)
 		pits = {},
 		pad = nil,
 		padInfo = nil,
+		mood = nil,
+		frenzy = Frenzy.new(),
 		busyUntil = 0,
 		crew = {},
 		readyAt = {},
@@ -1250,7 +1282,7 @@ Npcs.init(plots, hall, {
 		end
 	end,
 	actions = {
-		openShop = screen("openShop"),
+		openUpgrades = screen("openUpgrades"),
 		openTools = screen("openTools"),
 		openBags = screen("openBags"),
 		openBook = screen("openBook"),
@@ -1299,7 +1331,7 @@ for _, plot in plots do
 	plot.prompts.shop.Triggered:Connect(function(player)
 		local session = owner(player)
 		if session and not session.game then
-			send(player, "openShop")
+			send(player, "openUpgrades")
 		end
 	end)
 	-- every vending machine opens the prize window, where rarities are unlocked and played

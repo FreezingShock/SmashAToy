@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Actors = require(script.Parent.Actors)
 local Icons = require(script.Parent.Icons)
+local KeyCap = require(script.Parent.KeyCap)
 local Prompts = require(script.Parent.Prompts)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -28,7 +29,7 @@ local KEYS = {
 -- the uploaded sheets, a small pixel drawing that stands in until those are uploaded
 local KINDS: { [string]: { face: string, icon: string, art: { string }? } } = {
 	sell = { face = "yellow", icon = "coin" },
-	shop = { face = "lime", icon = "up" },
+	upgrades = { face = "lime", icon = "up" },
 	tools = { face = "orange", icon = "hammer" },
 	bags = { face = "cyan", icon = "bag" },
 	claw = { face = "cyan", icon = "claw" },
@@ -132,6 +133,7 @@ local function close()
 	end
 	open = nil
 	Actors.hush()
+	Actors.setPlates(true)
 	ContextActionService:UnbindAction("Talk")
 	Prompts.setHidden("dialogue", false)
 	releaseShot()
@@ -215,12 +217,16 @@ local function drawChoices(choices: { any })
 			Position = UDim2.fromOffset(60, 0), BackgroundColor3 = C.card, AutoButtonColor = false, Text = "", Parent = holder })
 		Ui.round(14, button)
 		local border = Ui.border(button, 3, face[3])
-		-- the key to press
-		local key = Ui.box({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0),
-			Size = UDim2.fromOffset(height - 16, height - 16), BackgroundColor3 = C.text, Parent = button }, 8)
-		Ui.border(key, 3)
-		Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = height - 26, TextColor3 = C.ink,
-			Text = tostring(i), Parent = key })
+		-- the key to press: it clicks down with the real key, or with the mouse
+		local cap = KeyCap.new({ parent = button, text = tostring(i), size = height - 14, accent = face[3],
+			anchor = Vector2.new(0, 0.5), position = UDim2.new(0, 8, 0.5, 0) })
+		cap.bind(KEYS[i])
+		button.MouseButton1Down:Connect(function()
+			cap.press("mouse")
+		end)
+		button.MouseButton1Up:Connect(function()
+			cap.release("mouse")
+		end)
 		local well = Ui.box({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, height, 0.5, 0),
 			Size = UDim2.fromOffset(height - 10, height - 10), BackgroundColor3 = face[1], Parent = button }, 10)
 		Ui.border(well, 2)
@@ -239,6 +245,7 @@ local function drawChoices(choices: { any })
 		end)
 		button.MouseLeave:Connect(function()
 			border.Color = face[3]
+			cap.release("mouse")
 			tween(button, 0.1, { Position = UDim2.fromOffset(0, 0) })
 		end)
 		button.Activated:Connect(function()
@@ -306,6 +313,7 @@ local function begin(data: any)
 	resize()
 	buildPanel()
 	Prompts.setHidden("dialogue", true)
+	Actors.setPlates(false)
 	for i, bar in bars do
 		tween(bar, 0.35, { Position = if i == 1 then UDim2.new(0, 0, 0, 0) else UDim2.new(0, 0, 1, 0) })
 	end

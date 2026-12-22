@@ -254,7 +254,7 @@ do
 	local Cast, Dialogue = load("Cast"), load("Dialogue")
 	local rich = { name = "T", coins = 0, bag = 50, voxels = 9, won = 3, toys = 50, bonus = 1 }
 	local poor = { name = "T", coins = 0, bag = 0, voxels = 0, won = 0, toys = 50, bonus = 0 }
-	local kinds = { sell = true, shop = true, tools = true, bags = true, claw = true, book = true, room = true,
+	local kinds = { sell = true, upgrades = true, tools = true, bags = true, claw = true, book = true, room = true,
 		ask = true, story = true, tip = true, back = true, bye = true }
 	for id, info in Cast.List do
 		local floor = CF.new(10, 0, 4)
@@ -343,6 +343,34 @@ do
 	check(low[3] == 0 and high[3] == 8, "pair bites both sides")
 	low, high = spread("scatter", 35)
 	check(high[1] - low[1] >= 4, "scatter is spread out")
+end
+
+-- reactions and the smash meter -----------------------------------------------
+do
+	local Reactions, Frenzy = load("Reactions"), load("Frenzy")
+	check(Reactions.mood(1) == "happy" and Reactions.mood(0.4) == "scared" and Reactions.mood(0.1) == "panic", "moods")
+	local withEyes = 0
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local grid = VoxelGrid.new(toy)
+		local eyes = Reactions.eyes(grid, toy.palette)
+		if eyes then
+			withEyes += 1
+			check(#eyes.keys == 12 and eyes.x < eyes.mirror, toy.id .. " has two whole eyes")
+			for _, key in eyes.keys do
+				check(grid.cells[key] ~= nil, toy.id .. " eyes are voxels of the toy")
+			end
+		end
+	end
+	check(withEyes >= 20, "the shared face is found on most toys that use it, got " .. withEyes)
+
+	local rules, state = Config.Frenzy, Frenzy.new()
+	check(not Frenzy.add(state, rules, 5, 10) and state.meter == rules.MaxPerHit, "one blast cannot fill the meter")
+	Frenzy.add(state, rules, 5, 10)
+	check(Frenzy.add(state, rules, 5, 10), "a full meter starts a frenzy")
+	check(state.meter == 0 and Frenzy.left(state, 10) == rules.Seconds, "the frenzy lasts its seconds")
+	check(not Frenzy.add(state, rules, 5, 12) and state.meter == 0, "nothing fills during a frenzy")
+	check(Frenzy.left(state, 30) == 0, "the frenzy ends")
 end
 
 -- every catalogued model ---------------------------------------------------
@@ -596,18 +624,17 @@ local shop = find("ShopPoint")
 goTo(shop.Position)
 shop:FindFirstChild("Shop").Triggered:Fire(player)
 Mock.step(0.3)
-check(findButton("UPGRADES"), "shop opens")
-buttonNamed("UPGRADES").Activated:Fire()
+check(findButton("^ GEAR"), "the upgrades sign opens UPGRADES on the gear")
 buttonNamed("^ UPGRADE$").Activated:Fire()
 Mock.step(0.3)
 check(coins() == earned - 30, "hammer upgrade charged")
-check(string.find(texts(), "1 of 16", 1, true), "the open shop redraws after buying")
+check(string.find(texts(), "1 of 16", 1, true), "the open window redraws after buying")
 buttonNamed("TOOLS").Activated:Fire()
 click("Card_nuke")
 check(findButton("NEED "), "a tool you cannot afford says how much more you need")
 buttonNamed("^ X$").Activated:Fire()
 Mock.step(0.4)
-check(not findButton("UPGRADES"), "the shop closes")
+check(not findButton("^ GEAR"), "UPGRADES closes")
 
 -- the side buttons and the menu button open and close their screens
 click("SettingsButton")
@@ -627,7 +654,12 @@ check(not shadowed(), "no glow is left on the rebuilt screen")
 buttonNamed("TITLE SCREEN").Activated:Fire()
 check(findButton("^ PLAY$") and findButton("^ SETTINGS$"), "settings leads back to the title screen")
 buttonNamed("SHOP").Activated:Fire()
-check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
+check(findButton("BUNDLES") and not findButton("^ GEAR"), "SHOP on the title screen opens the Robux shop alone")
+buttonNamed("^ X$").Activated:Fire()
+click("SettingsButton")
+buttonNamed("TITLE SCREEN").Activated:Fire()
+buttonNamed("^ UPGRADES$").Activated:Fire()
+check(findButton("^ GEAR") and not findButton("BUNDLES"), "UPGRADES on the title screen opens the coin menu alone")
 buttonNamed("^ X$").Activated:Fire()
 goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
@@ -685,7 +717,7 @@ do
 	check(string.find(texts(), "0 of 3 Divine toys found", 1, true), "a set chip switches sets")
 	buttonNamed("TOOLS").Activated:Fire()
 	click("Entry_nuke")
-	check(findButton("^ SHOP$"), "a locked tool points to the shop")
+	check(findButton("^ UPGRADES$"), "a locked tool points to UPGRADES")
 	buttonNamed("MACHINES").Activated:Fire()
 	check(string.find(texts(), "2 of 8 machines found", 1, true), "found machines are counted")
 	buttonNamed("^ X$").Activated:Fire()
@@ -707,7 +739,8 @@ local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToSer
 local function voxelsShown(): number
 	local n = 0
 	for _, d in toyFolder:GetDescendants() do
-		if d:IsA("BasePart") then
+		-- the toy's face and mood bubble are looks, not voxels
+		if d:IsA("BasePart") and d.Name ~= "Eye" and d.Name ~= "Bubble" then
 			n += d.Size.X * d.Size.Y * d.Size.Z
 		end
 	end
@@ -832,6 +865,24 @@ check(saves.record(42).Data.settings.sound == 0.5, "a value the menu never offer
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 
+-- a hit makes the pad toy react and moves the smash meter
+do
+	humanoid:UnequipTools()
+	humanoid:EquipTool(backpack:FindFirstChild("Hammer") or character:FindFirstChild("Hammer"))
+	goTo(padPosition + V.new(0, 0, 9))
+	Mock.step(1)
+	last = {}
+	toServer:FireServer("swing", { tool = "hammer", aim = padPosition + V.new(0, 3, 0) })
+	Mock.step(0.1)
+	check(last.frenzy and last.frenzy.full == Config.Frenzy.Full, "the meter is sent after a hit")
+	local onPad = toyFolder:GetChildren()[1]
+	if onPad then
+		check(onPad:GetAttribute("Left") < 1, "the toy knows how much of it is left")
+		check(onPad:FindFirstChild("Face") or onPad:FindFirstChild("Bubble"), "the toy winces")
+	end
+	Mock.step(1)
+end
+
 -- talking to the characters -------------------------------------------------
 do
 	local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
@@ -873,6 +924,12 @@ do
 	check(last.talk and last.talk.name == "Penny", "Talk opens a conversation")
 	check(camera.CameraType == roblox.Enum.CameraType.Scriptable and camera.FieldOfView == 52, "the camera moves in")
 	check(Mock.bound.Talk, "the number keys answer")
+	local function platesOn(): boolean
+		local a = penny.Head.NamePlate.Enabled ~= false
+		local b = hall.Character_gus.Head.NamePlate.Enabled ~= false
+		return a or b
+	end
+	check(not platesOn(), "name tags are hidden during a conversation")
 	check(last.talk.choices[1].label == "Sell everything" and last.talk.choices[1].hint, "selling is answer 1, with its worth")
 	local before = coins()
 	local stale = last.talk.serial
@@ -894,6 +951,7 @@ do
 	goTo(rootPart.Position + V.new(7, -2, 0))
 	Mock.step(0.5)
 	check(not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "walking away ends it")
+	check(platesOn(), "name tags come back afterwards")
 	talkTo(penny)
 	Mock.bound.Talk("Talk", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.Q })
 	Mock.step(0.3)
@@ -909,7 +967,7 @@ do
 	-- an answer that opens a screen
 	talkTo(hall:FindFirstChild("Character_keeper_tools"))
 	answer("Show me the tools")
-	check(last.openTools and findButton("UPGRADES"), "the shopkeeper opens the shop")
+	check(last.openTools and findButton("^ GEAR"), "the shopkeeper opens UPGRADES")
 	buttonNamed("^ X$").Activated:Fire()
 	talkTo(hall:FindFirstChild("Character_nova"))
 	answer("Open my book")

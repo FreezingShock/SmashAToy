@@ -32,8 +32,6 @@ for _, view in {
 	local lowest = l.toy.top + l.toy.height + l.toy.meter + l.toy.tag
 	check(lowest < h - (l.hint.bottom + l.hint.height) - h * 0.3, `{at}: no room left to see the toy`)
 	check(l.toolName.bottom >= l.bar.bottom + l.bar.height, `{at}: tool name over the hotbar`)
-	check(corner.bag.top >= corner.top + corner.height and corner.bag.top + corner.bag.height <= h / 2, `{at}: bag meter not under the coins`)
-	check((w - l.toy.width) / 2 >= corner.right + corner.bag.width, `{at}: bag meter over the health bar`)
 	check(l.hint.bottom >= l.toolName.bottom + l.toolName.height, `{at}: hint over the tool name`)
 	check(l.bar.maxWidth >= 8 * l.bar.slot, `{at}: hotbar too narrow`)
 	if l.kind ~= "desktop" then

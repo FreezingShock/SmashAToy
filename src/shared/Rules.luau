@@ -358,6 +358,14 @@ function Rules.collect(data: Data, economy: any, voxels: number, value: number):
 	return taken, takenValue
 end
 
+-- Parts still on the floor when the player leaves. All their value is kept, but the bag is never
+-- left holding more than it takes. A load that is already over is not cut.
+function Rules.bank(data: Data, economy: any, voxels: number, value: number)
+	local room = math.min(Rules.stat(data, economy, "bag"), data.bagVoxels + voxels)
+	data.bagVoxels = math.max(data.bagVoxels, room)
+	data.bagValue += value
+end
+
 -- Counts a win. `key` is Traits.key of what it rolled, nil for a plain toy. Returns true for a toy's first win.
 function Rules.recordWin(data: Data, id: string, key: string?): boolean
 	data.won[id] = (data.won[id] or 0) + 1

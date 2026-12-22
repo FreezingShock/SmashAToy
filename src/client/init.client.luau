@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Actors = require(script.Actors)
@@ -16,7 +17,9 @@ local ClawUpgrade = require(script.ClawUpgrade)
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
+local Meter = require(script.Meter)
 local Pace = require(script.Pace)
+local React = require(script.React)
 local Panorama = require(script.Panorama)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
@@ -139,7 +142,7 @@ local function hookTool(tool: Instance)
 		if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() or now < busyUntil or now < (readyAt[info.id] or 0) then
 			return
 		end
-		busyUntil = now + info.interval
+		busyUntil = now + info.interval * (if Meter.frenzied() then Config.Frenzy.Interval else 1)
 		-- the default Animate script plays the swing when it sees this value
 		local anim = Instance.new("StringValue")
 		anim.Name = "toolanim"
@@ -235,8 +238,8 @@ local handlers: { [string]: (any) -> () } = {
 	openMachine = function()
 		Hud.open("machine")
 	end,
-	openShop = function()
-		Hud.open("shop")
+	openUpgrades = function()
+		Hud.open("upgrades", { tab = "gear" })
 	end,
 	face = Map.face,
 	openBook = function()
@@ -248,7 +251,7 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("bags")
 	end,
 	openTools = function(data)
-		Hud.open("shop", { tab = "tools", item = data and data.item })
+		Hud.open("upgrades", { tab = "tools", item = data and data.item })
 	end,
 	pit = ClawGame.setPit,
 	aim = ClawGame.start,
@@ -273,7 +276,19 @@ local handlers: { [string]: (any) -> () } = {
 		Fx.burst(data.position, data.color, data.count)
 		Fx.explode(info, data.position)
 		Fx.shake(info.shake)
+		React.hit(info.shake)
 		Fx.play("smash", 0.55 + math.random() * 0.2)
+	end,
+	frenzy = function(data)
+		Meter.set(data)
+		if data.seconds > 0 then
+			for _, tool in Tools.List do
+				readyAt[tool.id] = nil
+				Hud.setCooldown(tool.id, 0)
+			end
+			Hud.banner("FRENZY!  Smash faster!", Ui.Colors.gold, 1.6)
+			Fx.play("ping", 1.4)
+		end
 	end,
 	pickup = function()
 		Fx.play("pickup", 1.6 + math.random() * 0.4)
@@ -313,6 +328,8 @@ RunService.RenderStepped:Connect(function(dt)
 	ClawIdle.update()
 	ClawUpgrade.update()
 	Hud.update()
+	React.update()
+	Meter.update()
 	Map.update()
 	WorkerView.update()
 	Auras.update()

@@ -44,7 +44,7 @@ It is close to Roblox, not exact: check text fit and glow in Studio.
 
 ## The play screen
 
-`src/shared/HudLayout.luau` holds every position: coin counter and gear top right, boost timers under them, the toy's health bar top centre, the menu tray left, then the next step, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter, tray and next-step card. Roblox's player list is off so it does not cover the coins.
+`src/shared/HudLayout.luau` holds every position: coin counter, gear and bag count top right, boost timers under them, the toy's health bar top centre, the menu tray left, then the next step, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter, tray and next-step card. Roblox's player list is off so it does not cover the coins.
 
 ## Title screen
 
@@ -64,7 +64,7 @@ It is close to Roblox, not exact: check text fit and glow in Studio.
 
 ## Color meaning
 
-lime play and buy · cyan equip and prizes · yellow coins and titles · pink brand and shop · orange tools · violet toy book and settings · red close and danger · grey unavailable
+lime play and buy · cyan equip and prizes · yellow coins, titles and upgrades · pink brand and shop · orange tools · violet toy book and settings · red close and danger · grey unavailable
 
 Colored words in a sentence: `src/client/Rich.luau`, with RichText on. `Rich.tone(hue)` is a name in its item's color, `Rich.marks(text, color)` picks out the numbers and words like "double", `Rich.paint` does one word. In the shop: coins gold, time blue, gains green, tools orange, old prices red.
 

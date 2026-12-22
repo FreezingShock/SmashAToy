@@ -3,7 +3,7 @@
 -- client only draws them. Pure data and functions, so tests can walk every branch.
 --
 -- A choice: { label, icon, to = node, action = name, hint = fn(ctx), when = fn(ctx) }
---   icon is the kind of answer (see client/Talk.luau): sell, shop, tools, bags, claw, book, room,
+--   icon is the kind of answer (see client/Talk.luau): sell, upgrades, tools, bags, claw, book, room,
 --   ask, story, tip, back, bye
 --   no `to` means the conversation ends; an action runs before moving to `to`
 --
@@ -49,7 +49,7 @@ local function buyer(hello: (Context) -> string, pitch: string, thanks: string, 
 		},
 		sold = {
 			text = thanks,
-			choices = { { label = "Upgrade my gear", icon = "shop", action = "openShop" }, back(), BYE },
+			choices = { { label = "Upgrade my gear", icon = "upgrades", action = "openUpgrades" }, back(), BYE },
 		},
 		how = { text = pitch, choices = { back(), BYE } },
 		more = more,

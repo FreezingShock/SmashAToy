@@ -117,14 +117,14 @@ shoot("odds", function(root, compact)
 	end
 	return { draw = function() end }
 end)
--- the shop as it is now, then as if it were open: "live" for anyone, "mine" for a member who owns a few things.
+-- the shop as it is now, UPGRADES, then the shop as if it were open: "live" for anyone, "mine" for a member who owns a few things.
 -- A number at the end is how many windows further down the page it is.
 local Store, StoreIds = load("Store"), load("StoreIds")
-local function shop(name: string, sections: { [string]: number })
+local function shop(name: string, sections: { [string]: number }, window: string?)
 	for section, pages in sections do
 		for page = 0, pages do
 			shoot(`{name}-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
-				local panel = screen("Shop").panel(root, compact, actions, section)
+				local panel = screen(window or "Shop").panel(root, compact, actions, section)
 				panel.draw(state)
 				for _, d in root:GetDescendants() do
 					if d.Name == "Page" or d.Name == "Cards" then
@@ -136,7 +136,8 @@ local function shop(name: string, sections: { [string]: number })
 		end
 	end
 end
-shop("shop", { deals = 0, passes = 0, bundles = 0, boosts = 0, coins = 0, tools = 1, upgrades = 0, workers = 0 })
+shop("shop", { deals = 0, passes = 0, bundles = 0, boosts = 0, coins = 0 })
+shop("upgrades", { tools = 1, gear = 0, workers = 0 }, "Upgrades")
 Store.Open = true
 for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members } do
 	for id in group do

@@ -77,7 +77,7 @@ local function sendPit(session: any)
 	host.send(session.player, "pit", {
 		tier = session.pitTier,
 		toys = session.pit,
-		machine = session.plot.machine,
+		room = session.plot.model.Name, -- not the model: it is nil on a client the room has not reached yet
 		origin = session.plot.machine:GetAttribute("Origin"),
 	})
 end
@@ -378,6 +378,15 @@ function ClawGame.press(session: any, payload: any)
 	local round: Round? = session.game
 	if round and round.phase == "squeeze" and type(payload) == "table" then
 		Press[round.kind :: string](session, round, payload)
+	end
+end
+
+-- the player's screen could not open the game, so the round never happened
+function ClawGame.refuse(session: any)
+	local round: Round? = session.game
+	if round and round.phase == "aim" then
+		ClawGame.cancel(session)
+		host.toast(session.player, "Your claw machine is still loading. Nothing was charged, try again in a moment.", "warn")
 	end
 end
 

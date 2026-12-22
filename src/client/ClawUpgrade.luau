@@ -14,6 +14,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local ClawGame = require(script.Parent.ClawGame)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
+local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Panorama = require(script.Parent.Panorama)
 local Pace = require(script.Parent.Pace)
@@ -34,7 +35,7 @@ local CAMERA_IN, CAMERA_OUT = 0.6, 0.5
 
 type Real = { object: any, y: number, fresh: boolean, hidden: boolean }
 type Show = {
-	data: any, plan: any, started: number, origin: CFrame, color: Color3,
+	data: any, machine: Model, plan: any, started: number, origin: CFrame, color: Color3,
 	folder: Folder, cubes: { Part }, extras: { Part }, real: { Real },
 	listener: RBXScriptConnection, cues: { { at: number, run: () -> () } }, landed: number, lastTick: number, lastDraw: number,
 }
@@ -203,7 +204,7 @@ end
 -- the show ------------------------------------------------------------------------------------------
 
 local function finish(show: Show)
-	shows[show.data.machine] = nil
+	shows[show.machine] = nil
 	show.listener:Disconnect()
 	for _, real in show.real do
 		if real.object.Parent then
@@ -277,8 +278,8 @@ local function cues(show: Show): { { at: number, run: () -> () } }
 end
 
 function ClawUpgrade.start(data: any)
-	local machine = data.machine
-	if not machine or shows[machine] then
+	local machine = Machine.find(data.room)
+	if machine and shows[machine] then
 		return
 	end
 	local origin: CFrame = data.origin
@@ -289,7 +290,8 @@ function ClawUpgrade.start(data: any)
 	for _ in shows do
 		drawn += 1
 	end
-	if not data.mine and (Pace.light() or drawn >= MOST_SHOWS) then
+	-- without the machine there is nothing to hide behind the cubes
+	if not machine or (not data.mine and (Pace.light() or drawn >= MOST_SHOWS)) then
 		Particles.play("levelup", (origin * CFrame.new(0, 1, 5)).Position, { rarity = data.to.rarity, tier = data.tier })
 		return
 	end
@@ -302,6 +304,7 @@ function ClawUpgrade.start(data: any)
 	local text = if data.to.stage == 1 then data.to.rarity else `Stage {data.to.stage}`
 	local show: Show = {
 		data = data,
+		machine = machine,
 		plan = ClawMorph.plan(ClawMachines.parts(data.from.rarity, data.from.stage), ClawMachines.parts(data.to.rarity, data.to.stage),
 			data.grand, text, color, limit, math.random),
 		started = os.clock(),

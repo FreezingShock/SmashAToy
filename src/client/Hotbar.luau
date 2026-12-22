@@ -74,9 +74,9 @@ end
 local function buildBag(parent: Frame)
 	local phone = layout.kind == "phone"
 	local corner = layout.corner
-	local width, height = corner.bag.width, corner.bag.height
+	local width, height = corner.width, corner.bag
 	local button, body = Anim.tile({ Name = "BagMeter", AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -corner.right, 0, corner.bag.top), Size = UDim2.fromOffset(width, height),
+		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + 8), Size = UDim2.fromOffset(width, height),
 		Parent = parent }, { hover = 1.04, press = 0.96 })
 	body.BackgroundColor3 = C.window
 	body.BackgroundTransparency = 0
@@ -87,17 +87,17 @@ local function buildBag(parent: Frame)
 	end)
 
 	local inner = height
-	local art = if phone then 28 else 42
+	local art = if phone then 24 else 36
 	local picture = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(art, art),
-		Position = UDim2.fromOffset(art / 2 + 6, (inner - 10) / 2), Parent = body })
+		Position = UDim2.fromOffset(art / 2 + 6, (inner - thick - 4) / 2), Parent = body })
 	local left = art + 10
-	local count = Ui.text({ Position = UDim2.fromOffset(left, if phone then 6 else 10),
-		Size = UDim2.new(1, -left - 4, 0, if phone then 16 else 22), FontFace = Theme.Fonts.button,
+	local count = Ui.text({ Position = UDim2.fromOffset(left, if phone then 2 else 6),
+		Size = UDim2.new(1, -left - 4, 0, if phone then 15 else 20), FontFace = Theme.Fonts.button,
 		TextSize = if phone then 13 else 19, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "", Parent = body })
 	Theme.outline(count, nil, 0.12)
 	local coin = if phone then 13 else 20
-	local worthTop = if phone then 23 else 34
+	local worthTop = if phone then 18 else 27
 	Icons.new("coin", coin, body).Position = UDim2.fromOffset(left, worthTop)
 	local worth = Ui.text({ Position = UDim2.fromOffset(left + coin + 3, worthTop),
 		Size = UDim2.new(1, -left - coin - 7, 0, coin), FontFace = Theme.Fonts.button,
@@ -105,8 +105,8 @@ local function buildBag(parent: Frame)
 		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = body })
 	Theme.outline(worth, nil, 0.12)
 
-	local thick = if phone then 5 else 8
-	local back = Ui.box({ Position = UDim2.new(0, 9, 1, -thick - 7), Size = UDim2.new(1, -18, 0, thick),
+	local thick = if phone then 4 else 6
+	local back = Ui.box({ Position = UDim2.new(0, 9, 1, -thick - 4), Size = UDim2.new(1, -18, 0, thick),
 		BackgroundColor3 = C.well, Parent = body }, 4)
 	Ui.border(back, 2)
 	-- the white chip left behind when the bag empties

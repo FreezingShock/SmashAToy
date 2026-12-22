@@ -94,7 +94,7 @@ end
 -- walks up, opens the menu and pays for a game
 function ClawPlayer.start(self, tier: number?)
 	self.last = {}
-	local point = self:find("PromptPoint")
+	local point = self:find("ClawMachine"):FindFirstChild("PromptPoint", true)
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Claw").Triggered:Fire(self.player)
 	Mock.step(0.3)
@@ -253,9 +253,11 @@ function ClawPlayer.play(self, tier: number, skill: boolean): any
 	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy it is over")
 	self:squeeze(skill)
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
-	-- skip the flight, then leave
-	self:press()
-	Mock.step(0.8)
+	-- skip the flight, then leave. A short reveal may already be over, and then one press would leave.
+	if not string.find(self:texts(), "to continue", 1, true) then
+		self:press()
+		Mock.step(0.8)
+	end
 	assert(string.find(self:texts(), "If fully smashed", 1, true), "the reveal says what the toy is worth")
 	self:press()
 	Mock.step(0.2)
