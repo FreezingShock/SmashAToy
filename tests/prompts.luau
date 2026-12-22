@@ -39,12 +39,14 @@ do
 	end
 	-- the claw is also the first goal, and the trail's arrow would stand in front of its beacon
 	Mock.require(client:FindFirstChild("Settings")).set("guide", 0)
-	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(prompt.Parent.Position + V.new(0, 3, 20), prompt.Parent.Position)
+	-- from inside the room: a camera behind a wall hides the beacon
+	local out = find("ClawMachine"):GetAttribute("Origin"):VectorToWorldSpace(V.new(0, 0, 1))
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(prompt.Parent.Position + out * 20 + V.new(0, 3, 0), prompt.Parent.Position)
 	-- out of the way, then close enough for the beacon but not the card
 	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
 	Mock.step(1)
 	check(not card(), "nothing shows from far away")
-	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 0, 18))
+	rootPart.CFrame = CF.new(prompt.Parent.Position + out * 18)
 	Mock.step(0.6)
 	check(card() and card().Beacon.Visible and not card().Card.Visible, "coming closer shows the beacon")
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
@@ -79,8 +81,8 @@ do
 	local covers, camera = GuideTrail.covers, Mock.workspace.CurrentCamera
 	local home = camera.CFrame
 	local at = prompt.Parent.Position
-	rootPart.CFrame = CF.new(at + V.new(0, 0, 18))
-	camera.CFrame = CF.lookAt(at + V.new(0, 3, 20), at)
+	rootPart.CFrame = CF.new(at + out * 18)
+	camera.CFrame = CF.lookAt(at + out * 20 + V.new(0, 3, 0), at)
 	Mock.step(1)
 	check(card() and card().Beacon.Visible, "the beacon shows in the open")
 	GuideTrail.covers = function(point)
@@ -92,7 +94,7 @@ do
 	Mock.step(1)
 	check(card(), "and is back when the arrow has gone")
 	local wall = Mock.Instance.new("Part")
-	wall.Size, wall.CFrame, wall.Transparency = V.new(30, 20, 1), CF.new(at + V.new(0, 0, 14)), 0
+	wall.Size, wall.CFrame, wall.Transparency = V.new(30, 20, 1), CF.lookAt(at + out * 14, at), 0
 	wall.Parent = Mock.workspace
 	Mock.step(1.5)
 	check(not card(), "nor through a wall")
