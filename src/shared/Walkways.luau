@@ -136,9 +136,9 @@ local function roomBoxes(index: number, level: number): { Box }
 	end
 	local _, back = Rooms.bounds(level)
 	local padX, padZ = Rooms.padPosition(level)
-	local belt = Layout.queueBelt
+	local line = Layout.queueLine
 	add(box(padX, padZ, Layout.smashBay.padSize, Layout.smashBay.padSize))
-	add(box(padX + belt.x, padZ + (belt.back + belt.front) / 2, belt.width + 1, belt.front - belt.back))
+	add(box(padX + line.dockX, padZ + line.dockZ, line.dockSize + 1, line.dockSize + 1))
 	for _, station in Layout.stations do
 		add(box(station.x, station.z + back + Layout.roomSize / 2, 10, 10))
 	end

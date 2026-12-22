@@ -36,8 +36,8 @@ for level, size in enumerate(L["roomLevels"]):
     for n, st in enumerate(L.get("stations", [])):
         things.append((f"Station {n + 1}", box(sized({**st, "w": 10, "d": 10}, level)), "station"))
     z = s["z"] - (size["d"] - L["roomSize"]) / 2  # the pad stays in the middle of a grown room
-    q = L["queueBelt"]
-    things.append(("Queue belt", (s["x"] + q["x"] - q["width"] / 2, s["x"] + q["x"] + q["width"] / 2, z + q["back"], z + q["front"]), "belt"))
+    q = L["queueLine"]; r = q["dockSize"] / 2
+    things.append(("Toy hatch", (s["x"] + q["dockX"] - r, s["x"] + q["dockX"] + r, z + q["dockZ"] - r, z + q["dockZ"] + r), "belt"))
     things.append(("Smash bay", (s["x"] - s["size"] / 2, s["x"] + s["size"] / 2, z - s["size"] / 2, z + s["size"] / 2), "bay"))
     for name, b, _ in things:
         if b[0] < -size["w"] / 2 or b[1] > size["w"] / 2 or b[2] < half - size["d"] or b[3] > half:

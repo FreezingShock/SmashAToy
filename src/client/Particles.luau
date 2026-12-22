@@ -2,7 +2,8 @@
 --   Particles.play("grab", position, { color = color })      a burst in the world
 --   local handle = Particles.attach("carry", part, opts)    loops on a part until handle:stop()
 --   Particles.screen("perfect", gui, UDim2.fromScale(x, y), opts)   flat, on a screen
--- opts, all optional: color, accent (Color3), rarity, trait (ids), tier (1-7), scale, amount.
+-- opts, all optional: color, accent (Color3), rarity, trait (ids), tier (1-7), scale, amount,
+-- glow (1 or less: how strongly the glowing layers shine).
 -- Follows the Particles and Reduce flashing settings, and keeps a budget so phones stay smooth.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,7 +21,7 @@ local Settings = require(script.Parent.Settings)
 local Particles = {}
 
 export type Options = {
-	color: Color3?, accent: Color3?, rarity: string?, trait: string?, tier: number?, scale: number?, amount: number?,
+	color: Color3?, accent: Color3?, rarity: string?, trait: string?, tier: number?, scale: number?, amount: number?, glow: number?,
 }
 export type Handle = { stop: (Handle) -> () }
 
@@ -109,7 +110,12 @@ local function emitterFor(layer: any): ParticleEmitter
 end
 
 -- what a play changes: color and how big it all is
-local function paint(e: ParticleEmitter, layer: any, color: Color3, scale: number)
+local function paint(e: ParticleEmitter, layer: any, color: Color3, scale: number, glow: number?)
+	if layer.light >= 0.5 then
+		local shine, fade = glow or 1, layer.fade
+		e.LightEmission = layer.light * shine
+		e.Transparency = sequence({ 1 - (1 - fade[1]) * shine, 1 - (1 - fade[2]) * shine, 1 - (1 - fade[3]) * shine }, 1)
+	end
 	e.Color = ColorSequence.new(color)
 	e.Size = sequence(layer.size, scale)
 	e.Speed = NumberRange.new(layer.speed[1] * scale, layer.speed[2] * scale)
@@ -162,7 +168,7 @@ local function budget(): number
 	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then PHONE_BUDGET else BUDGET
 end
 
-local function burst(layer: any, position: Vector3, color: Color3, scale: number, amount: number)
+local function burst(layer: any, position: Vector3, color: Color3, scale: number, amount: number, glow: number?)
 	local count = math.max(1, math.floor(layer.n * amount + 0.5))
 	if alive > budget() then
 		count = math.max(1, math.floor(count * 0.3))
@@ -174,7 +180,7 @@ local function burst(layer: any, position: Vector3, color: Color3, scale: number
 	local slot = slotFor(layer)
 	slot.free = os.clock() + layer.life[2]
 	slot.attachment.WorldPosition = position
-	paint(slot.emitter, layer, color, scale)
+	paint(slot.emitter, layer, color, scale, glow)
 	slot.emitter:Emit(count)
 end
 
@@ -202,9 +208,9 @@ function Particles.play(name: string, position: Vector3, options: Options?)
 		if layer.n and not skipped(layer, tier) then
 			local color = tintOf(layer, main, accent)
 			if layer.delay then
-				task.delay(layer.delay, burst, layer, position, color, scale, amount)
+				task.delay(layer.delay, burst, layer, position, color, scale, amount, opts.glow)
 			else
-				burst(layer, position, color, scale, amount)
+				burst(layer, position, color, scale, amount, opts.glow)
 			end
 		end
 	end

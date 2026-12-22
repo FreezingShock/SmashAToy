@@ -7,10 +7,12 @@ local Mock = require("./mock")
 local V = roblox.Vector3
 local check, load = Arcade.check, Arcade.load
 local Economy, Flush, GearInfo, Tiers = load("Economy"), load("Flush"), load("GearInfo"), load("Tiers")
+local MorphLod = load("MorphLod")
 
 local game = Arcade.start()
 game.enter()
 local plot, player, toServer, last = game.plot, game.player, game.toServer, game.last
+local MorphShow = Mock.require(Arcade.client:FindFirstChild("MorphShow"))
 local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
 local data = session.data
 
@@ -24,8 +26,8 @@ local function stand(id: string, room: any?): any
 end
 local function look(id: string): { any }
 	local out = {}
-	for _, part in stand(id).Look:GetChildren() do
-		if part.Name ~= "Podium" then
+	for _, part in stand(id).Look:GetDescendants() do
+		if part:IsA("BasePart") and part.Name ~= "Podium" then
 			table.insert(out, part)
 		end
 	end
@@ -41,6 +43,10 @@ local function cubes(): number
 		end
 	end
 	return n
+end
+-- how many cubes it stands in from nearby: the ones its animation is made of
+local function voxels(id: string, level: number): number
+	return #MorphLod.of(GearInfo.parts(id, level), MorphShow.budget("stand")).voxels
 end
 local function standBy(id: string)
 	local at = stand(id):GetAttribute("At")
@@ -65,11 +71,7 @@ for _, id in Economy.GearOrder do
 		check(stand(id, Mock.workspace.Factories["Plot" .. i]).PromptPoint:FindFirstChild("GearBuyAll"), `{id} stands in room {i}`)
 	end
 	standBy(id)
-	local seen = 0
-	for _, spec in GearInfo.parts(id, 0) do
-		seen += if (spec.transparency or 0) < 1 then 1 else 0
-	end
-	check(#look(id) == seen, `{id} is built from the parts the menu shows`)
+	check(#look(id) == voxels(id, 0), `{id} stands in the detailed cubes`)
 	local top = stand(id):GetAttribute("At")
 	for _, part in look(id) do
 		local off = top:PointToObjectSpace(part.Position)
@@ -89,6 +91,21 @@ for _, id in Economy.GearOrder do
 end
 check(size == 6, "six gear upgrades")
 
+-- from afar it is in its few plain parts, and close by in cubes again
+local claw = stand("claw"):GetAttribute("At")
+game.goTo((claw * roblox.CFrame.new(0, 0, 40)).Position)
+Mock.step(1)
+check(#look("claw") == #GearInfo.parts("claw", 0), "plain parts from afar")
+standBy("claw")
+check(#look("claw") == voxels("claw", 0), "cubes close by")
+-- and in finer ones when the device keeps up
+local Settings = Mock.require(Arcade.client:FindFirstChild("Settings"))
+local coarse, particles = #look("claw"), Settings.get("particles")
+Settings.set("particles", 1)
+Mock.step(1)
+check(#look("claw") == voxels("claw", 0) and #look("claw") > coarse * 1.5, "finer cubes on a quick device")
+Settings.set("particles", particles)
+
 -- one level
 local magnet = Economy.Upgrades.magnet.cost
 local function level(id: string): number
@@ -101,8 +118,8 @@ local buy = stand("magnet").PromptPoint.GearBuy
 check(string.find(buy.ActionText, "Buy ") and buy.Enabled and buy:GetAttribute("PromptFace") == nil, "the prompt names the price: " .. buy.ActionText)
 press("magnet", "GearBuy")
 check(level("magnet") == before + 1 and data.coins == 5, "BUY buys one level")
+Mock.step(0.15) -- the numbers go out a few times a second
 check(stand("magnet"):GetAttribute("Level") == before + 1 and last.state.upgrades.magnet.level == before + 1, "the Arcade and the menu's numbers both change")
-Mock.step(0.2)
 check(cubes() > 0, "voxels show it")
 Mock.step(4)
 check(cubes() == 0, "and are gone after it")
@@ -170,11 +187,8 @@ end
 Mock.step(7)
 for _, id in Economy.GearOrder do
 	local most = GearInfo.max(id)
-	local seen = 0
-	for _, spec in GearInfo.parts(id, most) do
-		seen += if (spec.transparency or 0) < 1 then 1 else 0
-	end
-	check(level(id) == most and #look(id) == seen, `{id} ends in its top look`)
+	standBy(id)
+	check(level(id) == most and #look(id) == voxels(id, most), `{id} ends in its top look`)
 	check(#Flush.find(stand(id).Look:GetDescendants()) == 0, `{id} does not flicker at the top`)
 end
 

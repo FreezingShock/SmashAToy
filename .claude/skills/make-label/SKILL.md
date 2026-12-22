@@ -21,7 +21,7 @@ The pattern to copy is `job_parts_buyer`: banded gold, coins with a slot, two gl
 
 ## One card for a character's prompts
 
-For a talker who also sells or trades: follow "Several prompts, one card" in `docs/reference/prompts.md`. `buyerCard` in `src/server/Npcs.luau` is the worked example. Give the lead prompt `PromptLabel = "<job id>"` to wear the label.
+For a talker who also sells or trades: follow "Several prompts, one card" in `docs/reference/prompts.md`. `shareCard` in `src/server/Npcs.luau` is the worked example. Give the lead prompt `PromptLabel = "<job id>"` to wear the label.
 
 ## Improve this skill
 

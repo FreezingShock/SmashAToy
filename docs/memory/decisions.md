@@ -34,6 +34,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 |---|---|---|
 | Unlockable weapons in the style of Kick the Buddy, each with a real attack | Nate's request: nunchucks should act like nunchucks | Nate; the body darting to the toy is Claude's |
 | Toys react, and a smash meter starts a frenzy. Weapon combos wait | "First two for now" | Nate |
+| Every hit shows a burst, thrown voxels, the % it took off and the coins its voxels are worth, right where the weapon lands | Nate's request: make it obvious the toy was hit | Nate; the look, no plus on the coins (they are paid at the sale), and one counting number for drill and saw are Claude's |
 | Loose voxels are drawn by each client from a list the server keeps; outlines, value and space tags, pieces fly to the player and "+N" shows by the bag | Nate's request: one optimized system for any voxel. Physics parts sent every position to everyone, and one Highlight each would be over 70 draw passes | Nate; no physics, caps, the gold Core outline, red when full, and showing worth instead of paying at pickup are Claude's |
 | One highlight system: a voxel outline in moving gradients, drawn with neon parts instead of Roblox's Highlight | Nate's request: centralized, optimized, voxelized, better looking. Highlight has no gradient | Nate, who also asked for dark to light rarity colors, and for loose parts to stay lit as they fly to the player; the design, and lighting whatever has its prompt open, are Claude's |
 | The outline sits on the parts' own edges and only the outer ones; every model is judged by a test | Nate's request: no air gaps, no strokes on the front, fixed for everything and from now on | Nate; how it is worked out, and leaving out whole outlines when too much is lit, are Claude's |
@@ -55,7 +56,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | All rooms are one size; the size upgrade is off "for now", its code kept | Replaces the earlier ask for rooms that grow | Nate |
 | Smash pad in the middle of the room, workers along the back wall | Nate's request | Nate |
 | No old vending machines anywhere; models stay in the catalog | Replaced by the claw machines | Nate |
-| Waiting toys ride a belt, drop in a hatch and pop up on the pad; past about 5 to 7, only a label | Nate's request | Nate; showing 6 and the pad reloading itself are Claude's |
+| Waiting toys hang from a ceiling line: a hatch by the workers lifts them out, claws carry them, an arm level with the pad's middle drops the next; players may send one next | Nate picked it from three films | Nate; 5 shown, the spots on the floor and the times are Claude's |
 | The sell spot is a grander, money-themed stand | Nate's request | Nate; the "SMASH BANK" design is Claude's |
 | One set of characters and one dialogue system: answers on 1/2/3 with icons, camera moves, walking away ends it | Nate's request | Nate; cast, names and lines are Claude's |
 | Hand play pays best and workers earn nothing offline | Workers help, not replace | Claude |
@@ -95,3 +96,4 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude |
 | One area card per kind of work, each file in exactly one card; Studio results in one list; retros in the pull request | One card for all screens was edited 38 times and blocked merges | Nate asked for the audit; the layout is Claude's |
 | The fight camera is laid over Roblox's camera and never switches it off; it only looks, so attacks never wait for it | The player keeps turning, zooming and walking, and nothing can be left frozen | Nate asked for the camera; how it works, the angles and the OFF, LOW, FULL setting are Claude's |
+| What stands on a podium stands in the cubes of the upgrade animation, not in plain parts | It looked better during the change than after it | Nate; the cube counts, and plain parts from afar, are Claude's |

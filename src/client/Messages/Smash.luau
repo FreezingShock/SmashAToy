@@ -12,6 +12,7 @@ local AutoAim = require(Client.AutoAim)
 local CombatCam = require(Client.CombatCam)
 local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
+local Impact = require(Client.Impact)
 local Meter = require(Client.Meter)
 local React = require(Client.React)
 local Voxels = require(Client.Voxels)
@@ -32,7 +33,7 @@ return {
 	end,
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
-		Fx.burst(data.position, data.color, data.count)
+		Impact.hit(info, data)
 		if not data.who then
 			AutoAim.hit(data.count)
 		end

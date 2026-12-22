@@ -43,7 +43,10 @@ window.setup = (data, width, height) => {
     g.font = `${size}px "Luckiest Guy"`; const wide = Math.max(...rows.map((r) => g.measureText(r).width)); if (wide > 480) size *= 480 / wide;
     g.font = `${size}px "Luckiest Guy"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = `rgb(${p.sign.color.map(Math.round)})`;
     rows.forEach((r, i) => g.fillText(r, 256, c.height / 2 + (i - (rows.length - 1) / 2) * size));
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+    // a sign drawn beforehand by render.mjs (trail.mjs reads signs/<picture>.png)
+    const map = p.sign.image ? new THREE.TextureLoader().load(p.sign.image) : new THREE.CanvasTexture(c);
+    if (p.sign.image) { map.anisotropy = 8; THREE.DefaultLoadingManager.onLoad = () => { window.signsReady = true; }; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, transparent: true }));
     m.material.map.colorSpace = THREE.SRGBColorSpace;
     const at = new THREE.Matrix4().makeRotationY(side[1]);
     at.setPosition(side[2] === 0 ? side[4] * (p.size[0] / 2 + 0.03) : 0, 0, side[2] === 2 ? side[4] * (p.size[2] / 2 + 0.03) : 0);
@@ -105,11 +108,13 @@ window.look = (spot, alpha) => {
 // the pieces that move from frame to frame (a film such as teleport.mjs), seen from `from`
 window.frame = ({ parts, camera: from, view }) => {
   if (!moving) {
-    moving = [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, 2000));
+    const kinds = [new THREE.BoxGeometry(1, 1, 1), new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2)];
+    moving = kinds.flatMap((shape) => [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(shape, mat, 4000)));
     for (const mesh of moving) { mesh.frustumCulled = false; stage.add(mesh); }
   }
-  moving.forEach((mesh, neon) => {
-    const list = parts.filter((p) => (p.m === 'Neon') === !!neon).slice(0, 2000);
+  moving.forEach((mesh, kind) => {
+    const neon = kind % 2, round = kind > 1;
+    const list = parts.filter((p) => (p.m === 'Neon') === !!neon && (p.s === 'Cylinder') === round).slice(0, 4000);
     mesh.count = list.length;
     list.forEach((p, i) => { mesh.setMatrixAt(i, matrix(p.cf, p.size)); mesh.setColorAt(i, new THREE.Color(`rgb(${p.color.map(Math.round)})`).multiplyScalar(neon ? 1.25 : 1)); });
     mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
