@@ -16,6 +16,8 @@ local CombatCam = require(script.Parent.CombatCam)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -72,6 +74,7 @@ function Sprint.make(parent: Frame, layout: any)
 	Ui.round(9, body)
 	local setRim = Ui.rim(body, C.blue)
 	button.Activated:Connect(toggle)
+	Tooltip.attach(button, Tips.sprint, { side = "top" })
 
 	local thick = if small then 8 else 10
 	local art = spot.height - thick - (if small then 12 else 16)

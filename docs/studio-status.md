@@ -56,6 +56,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Buying, selling and rejoining | economy | 2026-12-22 | Smash, collect, sell at Penny, buy a bag, rejoin: the save kept coins, bag and level; no red errors from the game's server scripts |
 | Goal lit in the trail's colors | hud | 2026-12-22 | Works on the Arcade doorway and Penny's counter, and is gone in her conversation |
 | Fight camera (first version) | smashing | 2026-12-22 | Returns to exactly your own view. Fails: it goes inside a Colossal toy (screen solid blue after firing the anvil) and passes through the player's head entering a shot. Being reworked |
+| Tooltips | ui | 2026-12-22 | Desktop and phone preview: cards open steady, stay on screen, close on pointing away and on a click, one at a time. Holding SHOP on the phone opens its card and not the shop |
 
 ## Still to check
 
@@ -99,6 +100,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Goal lit in the trail's colors, the rest | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, Rusty; goes out in a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
 | Labels behind the arrow | hud | A trait or size label in the claw machine shows through the pane, and the big arrow, walls and machine posts cover it; price tags over parts stay readable, and hide behind the toy, walls and arrow; prompt icons vanish behind the arrow and behind room walls |
 | Goal trail hidden while talking | characters | Old Gus |
+| Tooltips, the rest | ui | Controller: select a weapon or a tile. Phone: tap a Core. A boost's card counting down |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
