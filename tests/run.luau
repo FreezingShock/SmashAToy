@@ -877,7 +877,7 @@ end
 do
 	local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
 	local hall = Mock.workspace.Factories.Hall
-	local penny = plot:FindFirstChild("Character_penny")
+	local penny = plot.Sell:FindFirstChild("Character_penny")
 	check(penny, "a buyer stands behind the counter")
 	for _, id in { "keeper_tools", "rusty", "pip", "nova", "gus" } do
 		check(hall:FindFirstChild("Character_" .. id), id .. " is in the hall")
