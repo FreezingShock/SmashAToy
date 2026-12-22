@@ -67,18 +67,17 @@ function Zapper.cues(shot: Kit.Shot): { Kit.Cue }
 	local d = shot.delay
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "follow", name = "zap_charge", id = "ball", life = d },
-		{ at = 0, kind = "sound", name = "ping", pitch = 0.7 },
-		{ at = d * 0.35, kind = "sound", name = "ping", pitch = 1.1 },
-		{ at = d * 0.7, kind = "sound", name = "ping", pitch = 1.7 },
+		{ at = 0, kind = "sound", name = "zapper_charge", step = 1 },
+		{ at = d * 0.35, kind = "sound", name = "zapper_charge", pitch = 1.57, step = 2 },
+		{ at = d * 0.7, kind = "sound", name = "zapper_charge", pitch = 2.43, step = 3 },
 		{ at = d, kind = "effect", name = "zap", position = shot.from, scale = 0.6 },
 		{ at = d, kind = "effect", name = "zap_hit", position = shot.to },
 		{ at = d, kind = "light", position = shot.to, color = BLUE, range = 24, bright = 5, life = 0.35 },
-		{ at = d, kind = "sound", name = "smash", pitch = 2.2 },
-		{ at = d + 0.04, kind = "sound", name = "smash", pitch = 0.5 },
+		{ at = d, kind = "sound", name = "zapper_strike" },
 	}
 	for i = 2, math.min(#shot.bits, 6), 2 do
 		table.insert(cues, { at = d + i / 12 * CRAWL, kind = "effect", name = "zap", position = shot.bits[i].at, scale = 0.5 })
-		table.insert(cues, { at = d + i / 12 * CRAWL, kind = "sound", name = "pickup", pitch = 2 + i * 0.1 })
+		table.insert(cues, { at = d + i / 12 * CRAWL, kind = "sound", name = "zapper_crawl", pitch = 1 + i * 0.05 })
 	end
 	return cues
 end

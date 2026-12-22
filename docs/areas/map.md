@@ -13,7 +13,7 @@ The indoor arcade hall (spawn) and each player's own room.
 - Sizes and positions come from `src/shared/MapLayout.json` (studs). Change the layout there, not in code.
 - The sell stand (`SellStand.luau`) has the front-right corner of each room, about x 22 to the side wall and z 24 to the door wall, and moves out with that wall (`"front-right"` in the JSON). Its `Sell` model holds the buyer, so they move together; keep decor and belts out of the corner.
 - One server, 6 player rooms, 3 per side. Nate wants a big centre with vending machines, conveyor belts both directions and shops.
-- Rooms start at 96×96 and are bought bigger on the Upgrades board (112, 128, then 128×152): `roomLevels` in the JSON, rules in `src/shared/Rooms.luau`, prices in `Economy.RoomExpansions`. Nate 2026-12-22 wants them big from the start with space to grow.
+- Every room is 96×96. Buying a bigger one (112, 128, 128×152) is switched off (Nate 2026-12-22, "for now"): set `Economy.RoomExpansions.open = true` to bring it back. The code, `roomLevels` in the JSON and saved `data.expansion` stay; read a room's size through `Rules.roomLevel`, never the save. Set `SHOWN` in the greybox too.
 - Each lot is reserved at full size. The door wall never moves; back and side walls move out, and items with `"wall"` in the JSON move with them.
 - Ask `World.itemCFrame(plot, id)` where a claw or machine is now; do not cache positions, rooms grow during play.
 
@@ -46,8 +46,7 @@ The indoor arcade hall (spawn) and each player's own room.
 - Smash pad and worker stations are not played in Studio. Stations stay empty until the workers code uses `Stations.get` and `setActive`. Toys over 23 studs tall need the skylight over the pad.
 - Roofs, lamps, `Lights` and the belt loop have not been played in Studio. The camera cut-away and riding the corners need a playtest.
 - Light levels, haze and shafts have only been judged in a three.js render. Tune them from Studio photos.
-- Room expansion has only run on the mock engine. Prices are placeholders until the design thread replies.
-- The walkthrough greybox shows rooms at mixed levels.
+- Room expansion (switched off) has only run on the mock engine; its prices were placeholders.
 
 - Not run in Studio: camera inside rooms, streaming, frame rate on a phone (about 11,000 map parts).
 - Walk-in shops: camera under the roof, prompt spacing and sign text are only seen in a mock render.

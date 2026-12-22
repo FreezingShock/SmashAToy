@@ -252,7 +252,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			Text = `{done} DONE!`, ZIndex = 7, Parent = stamp }))
 		Anim.stamp(stamp, 1.8, -12)
 		Anim.punch(seal, 1.25)
-		Fx.play("ping", 1.5)
+		Fx.play("news_good")
 		task.delay(1.2, function()
 			if stamp.Parent then
 				Anim.close(stamp)

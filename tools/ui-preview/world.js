@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const matrix = (c, s = [1, 1, 1]) => new THREE.Matrix4().set(c[3] * s[0], c[4] * s[1], c[5] * s[2], c[0], c[6] * s[0], c[7] * s[1], c[8] * s[2], c[1], c[9] * s[0], c[10] * s[1], c[11] * s[2], c[2], 0, 0, 0, 1);
-let composer, camera, world;
+let composer, camera, world, renderer;
 
 window.setup = (data, width, height) => {
   world = data;
@@ -45,7 +45,7 @@ window.setup = (data, width, height) => {
     m.applyMatrix4(matrix(p.cf).multiply(at));
     scene.add(m);
   }
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(width, height); renderer.toneMapping = THREE.NoToneMapping;
   document.body.style.margin = 0; document.body.append(renderer.domElement);
   camera = new THREE.PerspectiveCamera(70, width / height, 0.3, 900);
@@ -59,6 +59,10 @@ const pose = (c) => { const m = matrix(c), p = new THREE.Vector3(), q = new THRE
 window.look = (spot, alpha) => {
   const [a, b] = [pose(world.spots[spot].from), pose(world.spots[spot].to)];
   camera.position.lerpVectors(a[0], b[0], alpha); camera.quaternion.slerpQuaternions(a[1], b[1], alpha);
+  // a conversation's shot has its own lens, and a phone its own shape
+  const { fov = 70, view = [innerWidth, innerHeight] } = world.spots[spot];
+  camera.fov = fov; camera.aspect = view[0] / view[1]; camera.updateProjectionMatrix();
+  renderer.setSize(...view); composer.setSize(...view);
   composer.render();
   return document.querySelector('canvas').toDataURL('image/jpeg', 0.9);
 };

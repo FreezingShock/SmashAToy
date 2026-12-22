@@ -51,7 +51,7 @@ local function show(player: Player, talk: Talk, nodeId: string)
 	local info = Cast.List[talk.id]
 	local shown = {}
 	for i, choice in choices do
-		shown[i] = { label = choice.label, icon = choice.icon, hint = if choice.hint then choice.hint(context) else nil }
+		shown[i] = { label = choice.label, icon = choice.icon, face = choice.face, hint = if choice.hint then choice.hint(context) else nil }
 	end
 	host.send(player, "talk", {
 		id = talk.id,
@@ -59,7 +59,9 @@ local function show(player: Player, talk: Talk, nodeId: string)
 		name = info.name,
 		title = info.title,
 		color = info.color,
+		icon = info.icon,
 		text = text,
+		shot = Dialogue.shot(talk.id, nodeId),
 		choices = shown,
 		serial = serial,
 		range = Npcs.LeaveRange,

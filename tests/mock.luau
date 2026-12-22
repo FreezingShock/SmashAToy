@@ -110,7 +110,7 @@ end
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
+	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
@@ -526,6 +526,39 @@ rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 		part.CFrame = frames[i]
 	end
 end
+-- hits the boxes of parts, whatever their shape; honours CanQuery and an exclude list
+rawget(workspace, "_props").Raycast = function(self, from, along, params)
+	local skip = params and params.FilterDescendantsInstances or {}
+	local best, found = 1, nil
+	local function look(object)
+		for _, child in object:GetChildren() do
+			if not table.find(skip, child) then
+				if child:IsA("BasePart") and child.CanQuery ~= false and child.Size then
+					local a, d = child.CFrame:PointToObjectSpace(from), child.CFrame:VectorToObjectSpace(along)
+					local near, far = 0, best
+					for _, axis in { "X", "Y", "Z" } do
+						local half = (child.Size :: any)[axis] / 2
+						if math.abs(d[axis]) < 1e-9 then
+							if math.abs(a[axis]) > half then
+								near, far = 1, 0
+							end
+						else
+							local one, two = (-half - a[axis]) / d[axis], (half - a[axis]) / d[axis]
+							near, far = math.max(near, math.min(one, two)), math.min(far, math.max(one, two))
+						end
+					end
+					-- like Roblox, a ray that starts inside a part does not hit it
+					if near > 0 and near <= far then
+						best, found = near, child
+					end
+				end
+				look(child)
+			end
+		end
+	end
+	look(self)
+	return if found then { Instance = found, Position = from + along * best, Distance = along.Magnitude * best } else nil
+end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
@@ -577,7 +610,13 @@ service("PolicyService", {
 		return { ArePaidRandomItemsRestricted = Mock.account.restricted }
 	end,
 })
-service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
+-- every sound played, and whether audio files fail to load
+Mock.heard = {} :: { { id: string, speed: number } }
+Mock.noSounds = false
+service("SoundService", { PlayLocalSound = function(_, played)
+	Mock.sounds += 1
+	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed })
+end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
 		return {
@@ -598,6 +637,10 @@ Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = 
 service("ContentProvider", {
 	PreloadAsync = function(_, list)
 		for _, object in list do
+			if object.ClassName == "Sound" then
+				object.IsLoaded = not Mock.noSounds
+				continue
+			end
 			local image = object.Image
 			table.insert(Mock.pictures.order, image)
 			taskLib.wait(Mock.pictures.seconds)
@@ -776,6 +819,11 @@ local function run(script: any)
 		task = taskLib,
 		Instance = Instance_,
 		Random = random,
+		RaycastParams = {
+			new = function()
+				return { FilterDescendantsInstances = {} }
+			end,
+		},
 		TweenInfo = {
 			new = function(time, style, direction)
 				return { Time = time or 1, EasingStyle = style, EasingDirection = direction }
