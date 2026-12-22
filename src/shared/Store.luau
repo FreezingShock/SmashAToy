@@ -184,7 +184,7 @@ function Store.minutes(minutes: number): string
 	end
 	local hours = math.floor(minutes / 60)
 	local rest = math.floor(minutes % 60)
-	return if rest > 0 then `{hours} h {rest} min` else `{hours} h`
+	return if rest > 0 then `{hours} h {rest} min` elseif hours == 1 then "1 hour" else `{hours} hours`
 end
 
 -- what is inside ------------------------------------------------------------------

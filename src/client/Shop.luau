@@ -138,14 +138,14 @@ local function plain(name: string): (Layout) -> ()
 			else function(items: { any })
 				square(page, items)
 			end
+		-- what can be bought comes first; the rest says COMING SOON on its button
+		for _, item in later do
+			table.insert(ready, item)
+		end
 		if #ready > 0 then
 			local note = ({ passes = "Buy once, keep forever", boosts = "Time only runs while you play" } :: any)[name]
 			heading(page, ({ passes = "GAME PASSES", coins = "COINS", boosts = "BOOSTS", bundles = "BUNDLES" } :: any)[name], note, C.gold)
 			draw(ready)
-		end
-		if #later > 0 then
-			heading(page, "COMING SOON", nil, C.muted)
-			draw(later)
 		end
 	end
 end

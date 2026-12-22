@@ -414,8 +414,7 @@ local handlers: { [string]: (any) -> () } = {
 		Fx.play("ping", 1.6)
 	end,
 	purchased = function(data)
-		Hud.banner(`{data.name} is yours!`, Ui.Colors.green, 2.4)
-		Hud.toast(table.concat(data.lines, "  •  "), "good")
+		Hud.toast(`{data.name} is yours!`, "good")
 		Fx.play("ping", 1.4)
 	end,
 	bought = function(data)

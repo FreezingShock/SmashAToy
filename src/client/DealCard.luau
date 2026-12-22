@@ -148,7 +148,7 @@ end
 
 function DealCard.wideHeight(compact: boolean, width: number, lines: number): number
 	local art = math.floor(width * (if compact then 0.44 else 0.5))
-	return art + (if compact then 30 + lines * 15 + 52 else 42 + lines * 22 + 76)
+	return art + (if compact then 30 + lines * 15 + 56 else 42 + lines * 22 + 78)
 end
 
 -- bundles, first-time deals and hot deals: a scene on top, the contents and the price below
@@ -173,7 +173,7 @@ function DealCard.wide(item: any, view: View, width: number, lines: number, orde
 	inside(item, view, holder, 12, y + nameSize + 8, width - 24)
 	local buttonHeight = if compact then 32 else 46
 	if note ~= "" then
-		Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -buttonHeight - (if compact then 9 else 13)),
+		Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -buttonHeight - (if compact then 13 else 16)),
 			Size = UDim2.new(1, -24, 0, if compact then 12 else 17), FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 14,
 			TextColor3 = noteColor, RichText = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, Text = note, Parent = holder })
 	end
@@ -185,7 +185,7 @@ local function summary(item: any, view: View): (string, string?)
 	local contents = Store.contents(item, view.tools, view.store.purchases)
 	if item.section == "coins" then
 		if Store.firstDoubles(item, view.store.purchases) then
-			return `{Store.describe(contents[1])}. Later {Ui.number(item.contents[1].coins)}.`, "FIRST ONE x2"
+			return `{Store.describe(contents[1])}, then {Ui.number(item.contents[1].coins)}`, "FIRST x2"
 		end
 		return Store.describe(contents[1]), nil
 	elseif item.section == "boosts" then
@@ -214,12 +214,12 @@ function DealCard.square(item: any, view: View, width: number, order: number, pa
 	Ui.text({ Position = UDim2.fromOffset(left, if compact then 6 else 188), Size = UDim2.new(1, -left - 8, 0, if compact then 18 else 26),
 		TextSize = if compact then 15 else 21, TextColor3 = C.cream, TextXAlignment = align, TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd, Text = item.name, Parent = holder })
-	Ui.text({ Position = UDim2.fromOffset(left, if compact then 24 else 214), Size = UDim2.new(1, -left - 8, 0, if compact then 28 else 42),
+	Ui.text({ Position = UDim2.fromOffset(left, if compact then 24 else 214), Size = UDim2.new(1, -left - 8, 0, if compact then 28 else 50),
 		FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 15, TextColor3 = C.soft, TextXAlignment = align,
 		TextYAlignment = Enum.TextYAlignment.Top, Text = about, Parent = holder })
 	local buttonHeight = if compact then 30 else 46
 	if note ~= "" then
-		Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, left, 1, -buttonHeight - (if compact then 8 else 14)),
+		Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, left, 1, -buttonHeight - (if compact then 12 else 16)),
 			Size = UDim2.new(1, -left - 8, 0, if compact then 12 else 18), FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 14,
 			TextColor3 = noteColor, RichText = true, TextWrapped = false, TextXAlignment = align, Text = note, Parent = holder })
 	end

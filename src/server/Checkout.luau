@@ -74,8 +74,8 @@ function Checkout.perk(session: any, kind: string): number
 	return Store.perk(kind, session.passes, session.data.boosts)
 end
 
-local function celebrate(session: any, item: Store.Item, lines: { string })
-	host.send(session.player, "purchased", { id = item.id, name = item.name, lines = lines })
+local function celebrate(session: any, item: Store.Item)
+	host.send(session.player, "purchased", { id = item.id, name = item.name })
 	session.dirty = true
 end
 
@@ -85,14 +85,12 @@ local function givePass(session: any, item: Store.Item)
 	end
 	session.passes[item.id] = true
 	host.refresh(session)
-	celebrate(session, item, { item.about })
+	celebrate(session, item)
 end
 
 local function giveProduct(session: any, item: Store.Item)
 	local data = session.data
-	local lines = {}
 	for _, content in (Store.contents(item, data.tools, data.purchases)) do
-		table.insert(lines, Store.describe(content))
 		if content.party then
 			for player, other in host.sessions do
 				Rules.addBoost(other.data, content.party, (content.minutes or 0) * 60)
@@ -107,7 +105,7 @@ local function giveProduct(session: any, item: Store.Item)
 	end
 	data.purchases[item.id] = (data.purchases[item.id] or 0) + 1
 	host.refresh(session)
-	celebrate(session, item, lines)
+	celebrate(session, item)
 end
 
 -- the player pressed a price in the shop
