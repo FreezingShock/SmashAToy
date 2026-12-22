@@ -433,9 +433,12 @@ local function newLadder(parent: Instance, compact: boolean): (Entry) -> ()
 				end
 			end
 		end
+		local now = Tiers.of(entry.level, entry.max)
 		for level, block in blocks do
-			-- a pip wears the color of the tier it leads to
-			local color = tierColor(Tiers.of(level - 1, entry.max) + 1)
+			-- a group wears the color of the tier it leads to; until that tier is reached, its lit pips
+			-- keep the color of the tier held now, so none looks like a tier not yet owned
+			local leads = Tiers.of(level - 1, entry.max) + 1
+			local color = tierColor(if level <= entry.level then math.min(leads, now) else leads)
 			block.BackgroundColor3 = if level <= entry.level then color else color:Lerp(C.well, 0.82)
 		end
 		for tier, label in names do
