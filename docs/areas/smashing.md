@@ -4,6 +4,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
+**Check:** `bash tools/test.sh attacks attacks_seen combos free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 **Check:** `bash tools/test.sh attacks attacks_seen shots free_shots aim breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
@@ -11,7 +12,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 - Ask `Breaking.power` how tough a toy is. Never multiply health anywhere else.
 - Weapons change break speed only, never what parts sell for. A weak weapon is slow, never useless.
 - A new weapon has its own `cut` and its own attack, or it feels like the same hit with other numbers.
-- The server decides the break; the client's dart to the toy is only on screen.
+- The server decides the break; the client's jumps round the toy are only on screen.
 - Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
 - Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece, so nothing is lost.
 - Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
@@ -27,13 +28,14 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - A cap per hit was what made a huge toy drop 10 to 20 pieces: count pieces from the voxels, then look at the floor, because a far fling lines them all up at the edge.
+- A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
 - Draw a shot as a function of time, then film it: flat orange fireballs and a hovering anvil showed up at once.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
 - Film the pickup with the play screen on top too (previews guide): boulder-sized pieces, tags over each other and values like 0.1 only showed there.
 
 ## Gaps
 
-- Designed, not built: glass, rubber and metal that break differently (materials only change breaking power), weapon combos (Nate: later).
+- Designed, not built: glass, rubber and metal that break differently (materials only change breaking power).
 - 20 of 50 toys change their eyes; the rest only get a mood bubble.
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape.
 
@@ -53,7 +55,10 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/shared/Breaking.luau` | Breaking power: the one place toughness is worked out |
 | `src/shared/VoxelGrid.luau` | Pure: carving, merging, falling parts |
 | `src/shared/AttackPose.luau` | Reads attack data; its header is the format |
-| `src/shared/Attacks/` | One file of timing and poses per weapon |
+| `src/shared/Attacks/` | One file of timing and poses, or combo style, per weapon |
+| `src/shared/Combo.luau` | Pure: makes up every strike of a close-up weapon, and the landing |
+| `src/client/Combos.luau` | Which strike is next, and from which side |
+| `src/client/Ghost.luau` | The shape left behind by a blink |
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
 | `src/shared/Frenzy.luau` | Pure: the smash meter and its frenzy |

@@ -12,6 +12,7 @@ local Attack = require(script.Parent.Attack)
 local AutoAim = require(script.Parent.AutoAim)
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
+local Combos = require(script.Parent.Combos)
 local Facing = require(script.Parent.Facing)
 local FreeAim = require(script.Parent.FreeAim)
 local Fx = require(script.Parent.Fx)
@@ -59,8 +60,8 @@ local busyUntil = 0
 local freeAt = 0 -- the same, for uses with no toy to hit
 
 -- every attack aims itself: the best spot for this weapon (AutoAim), or until that is worked out
--- the side of the toy facing the player. Pointing right at the toy works from further away.
-local function targetOf(info: any): Vector3?
+-- the side of the toy facing the player. For a combo, also where round the toy to hit it from. Pointing right at the toy works from further away.
+local function targetOf(info: any): (Vector3?, Vector3?)
 	local toy = React.toy()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local floor = toy and toy:GetAttribute("Floor")
@@ -74,9 +75,9 @@ local function targetOf(info: any): Vector3?
 			return nil
 		end
 	end
-	local spot = AutoAim.spot(toy)
+	local spot, from = AutoAim.spot(toy)
 	if spot then
-		return spot
+		return spot, from
 	end
 	local middle, size = (toy :: Model):GetBoundingBox()
 	local at = middle:PointToObjectSpace(root.Position)
@@ -89,11 +90,11 @@ end
 -- how far a blow knocks the toy: away from whoever swung, and down
 function Weapons.shoveOf(info: any, position: Vector3): Vector3?
 	local jolt = AttackPose.get(info.id).jolt
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not jolt or not root then
+	local from = Attack.from(player.Character) -- a combo comes from any side
+	if not jolt or not from then
 		return nil
 	end
-	local away = (position - root.Position) * Vector3.new(1, 0, 1)
+	local away = (position - from) * Vector3.new(1, 0, 1)
 	return (if away.Magnitude > 0.1 then away.Unit * jolt[1] else Vector3.zero) - Vector3.yAxis * jolt[2]
 end
 
@@ -112,8 +113,11 @@ local function hookTool(tool: Instance)
 		if not root then
 			return
 		end
-		local target = targetOf(info)
+		local target, from = targetOf(info)
 		local far = AttackPose.get(info.id).far
+		if target and not far and React.rising(React.toy()) then
+			target, from = nil, nil -- swing at the air until the toy is up
+		end
 		if target and far then
 			Facing.look(target, Config.Attack.Face) -- also while it recharges with the button held
 		end
@@ -139,11 +143,12 @@ local function hookTool(tool: Instance)
 			Facing.look(aim, AttackPose.get(info.id).hit * pace + Config.Attack.Face)
 		end
 		-- a swung weapon does not dart at thin air
-		Attack.play(player.Character, info, if free and not far then nil else aim, 1 / pace)
+		local strike = Combos.take(info)
+		Attack.play(player.Character, info, if free and not far then nil else aim, 1 / pace, from, strike)
 		if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
 			Fx.play("swing", 0.92 + math.random() * 0.16)
 		end
-		send("swing", { tool = info.id, aim = aim, free = free })
+		send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike })
 	end
 	tool.Activated:Connect(function()
 		swinging = tool

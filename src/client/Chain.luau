@@ -31,10 +31,11 @@ local function lengths(data: any): ({ number }, number)
 	return out, total
 end
 
--- where the end is when the chain is pulled straight, seen from the root part
-function Chain.reach(data: any, model: CFrame, flail: { number }?): Vector3
+-- where the end is when the chain is pulled straight, seen from the root part; `turn` is how the body
+-- is turned, which the flail turns with
+function Chain.reach(data: any, model: CFrame, flail: { number }?, turn: CFrame): Vector3
 	local _, total = lengths(data)
-	return model * AttackPose.vector(data.joints[data.chain[1]].at) + aim(flail) * total
+	return model * AttackPose.vector(data.joints[data.chain[1]].at) + turn * aim(flail) * total
 end
 
 function Chain.new(data: any): any
@@ -50,6 +51,11 @@ local function bend(frame: CFrame, direction: Vector3): CFrame
 		return if d.Y > 0 then CFrame.identity else CFrame.Angles(math.pi, 0, 0)
 	end
 	return CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(d.Y, -1, 1)))
+end
+
+-- the hand is about to be somewhere else, so nothing is dragged along behind it
+function Chain.reset(self)
+	self.points, self.before = nil, nil
 end
 
 -- `model` and `root` are in the world; `flail` is nil while nothing drives it

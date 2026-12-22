@@ -1,8 +1,9 @@
 -- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free] [pick] [hud.json] [phone]
+-- A swung weapon fights in combos round the toy.
 -- `pick` is when, in seconds, the character stops hitting and walks round picking the pieces up; the
 -- play screen's side of it is then written to hud.json. Lay it over the film with
 --   node tools/ui-preview/popups.mjs <hud.json> <out folder> "" <film.mp4>
--- `free` is a click with no toy near: the character starts side on, turns, and shoots at the floor.
+-- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
 -- The walking animation and Roblox's particles are only roughly stood in for.
@@ -260,10 +261,29 @@ end
 
 Mock.workspace.CurrentCamera.CFrame = CF.new(start)
 
-local function strike(target)
+-- the spot the game would pick for a strike of a combo, and the side it comes from
+local Aim, Combo = get(shared, "Aim"), get(shared, "Combo")
+local function comboSpot(n: number)
+	local grid = toyView.grid
+	local angle = math.rad((Combo.place(AttackPose.get(id).combo, n)))
+	local from = CF.Angles(0, angle, 0) * V.new(start.X, 0, start.Z).Unit * Config.Attack.Ring + V.new(0, 3, 0)
+	local fx, _, fz = toyView:toVoxel(from)
+	local best, top = nil, -math.huge
+	for _, spot in Aim.candidates(grid, fx, fz, grid.gy, 14) do
+		local score = Aim.score(grid, info.cut, info.shape, 20, spot, fx, fz)
+			- 20 * Aim.blocked(grid, spot, fx, fz, 1.5 / Config.VoxelSize, 4.5 / Config.VoxelSize)
+		if score > top then
+			best, top = spot, score
+		end
+	end
+	return toyView.cframe * (V.new(best.x - grid.gx / 2, best.y, best.z - grid.gz / 2) * Config.VoxelSize), from
+end
+
+local function strike(target, from)
 	local x, y, z = toyView:toVoxel(target)
-	local fx, _, fz = toyView:toVoxel(start)
-	local n = math.max(6, math.floor(toyView.grid.total * (if view == "loose" then 0.09 else 0.02) * math.min(info.power, if view == "loose" then 5 else 8)))
+	local fx, _, fz = toyView:toVoxel(from or start)
+	-- a combo is filmed on a toy that lasts, so the pieces do not hide it
+	local n = if combo and view ~= "loose" then math.ceil(3 + info.interval * 6) else math.max(6, math.floor(toyView.grid.total * (if view == "loose" then 0.09 else 0.02) * math.min(info.power, if view == "loose" then 5 else 8)))
 	local removed, fallen = toyView:carve(Cuts.pick(toyView.grid, info.cut, { x = x, y = y, z = z, fromX = fx, fromZ = fz }, n, info.shape, math.random))
 	ToyPad.spill(session, removed, target, { pieces = info.pieces, fling = info.fling, blast = info.blast })
 	ToyPad.spill(session, fallen, target, { pieces = info.pieces, fling = info.fling, falls = true })
@@ -354,14 +374,23 @@ end
 if view == "loose" then
 	cam = { at = { 17, 9, -(deep + 9) }, look = { 0, 3, -(deep + 1) }, fov = 48 }
 end
+local combo = AttackPose.get(id).combo
+if combo and view ~= "loose" then -- wide enough for the whole way round
+	local tall = toy.grid[2] * Config.VoxelSize
+	cam = if view == "free" then { at = { start.X + 15, 7, start.Z - 5 }, look = { start.X, 3.6, start.Z + 0.5 }, fov = 46 }
+		else { at = { 21 + tall * 0.6, 9 + tall * 0.6, -(deep + 12) }, look = { 0, tall * 0.45, -1 }, fov = 34 }
+end
+if view == "free" then
+	toyView.folder.Parent = nil
+end
 Mock.workspace.CurrentCamera.CFrame = CF.lookAt(V.new(table.unpack(cam.at)), V.new(table.unpack(cam.look)))
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
 for frame = 1, math.floor(seconds * FPS) do
 	for _ = 1, SUB do
-		if Mock.now >= ready and Mock.now - began < (pick or seconds) - 0.5 then
-			ready = Mock.now + (if view == "free" then Tools.freeGap(info) + 0.5 else math.max(info.interval, info.cooldown))
+		if Mock.now >= ready and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
+			ready = Mock.now + (if view == "free" then Tools.freeGap(info) + (if combo then 0 else 0.5) else math.max(info.interval, info.cooldown))
 			hits += 1
 			-- where a player would point: the near side, moving about a little
 			local spots = { { 0, 3.4 }, { 0.8, 2.6 }, { -0.9, 4.2 }, { 0.3, 5.2 } }
@@ -373,19 +402,25 @@ for frame = 1, math.floor(seconds * FPS) do
 					near = math.min(near, p.Z - s.Z)
 				end
 			end
-			local target = V.new(spot[1], spot[2], near)
+			local target, from = V.new(spot[1], spot[2], near), nil
+			if combo and view == "free" then
+				Attack.play(character, info, nil, 1, nil, hits - 1)
+				continue
+			elseif combo then
+				target, from = comboSpot(hits - 1)
+			end
 			if view == "free" then
 				local spot_ = ({ { 0, 6 }, { -5, 4 }, { 4, 8 } })[(hits - 1) % 3 + 1]
 				target = V.new(spot_[1], if info.kind == "void" then 3 else 0, spot_[2])
 				get(client, "Facing").look(target, AttackPose.get(id).hit + Config.Attack.Face)
 			end
-			Attack.play(character, info, target, 1)
+			Attack.play(character, info, target, 1, from, if combo then hits - 1 else nil)
 			Mock.task.delay(AttackPose.get(id).hit, function()
 				if info.delay > 0 then
 					Attack.launch(character, info, target, info.delay, view == "free")
 				end
 				for bite = 1, if view == "free" then 0 else info.bites or 1 do
-					Mock.task.delay(info.delay + (bite - 1) * (info.biteGap or 0), strike, target)
+					Mock.task.delay(info.delay + (bite - 1) * (info.biteGap or 0), strike, target, from)
 				end
 			end)
 		end
@@ -428,7 +463,7 @@ for frame = 1, math.floor(seconds * FPS) do
 				local at, c = folder.Position, light.Color
 				lamp = { pos = { at.X, at.Y, at.Z }, color = { c.R, c.G, c.B }, bright = light.Brightness }
 			end
-		elseif folder.Name == "Prop" then
+		elseif folder.Name == "Prop" or folder.Name == "Ghosts" then
 			for _, p in folder:GetChildren() do
 				putPart(p)
 			end
