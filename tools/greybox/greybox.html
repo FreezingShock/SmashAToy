@@ -107,8 +107,21 @@ const hex = n => '#' + n.toString(16).padStart(6, '0').toUpperCase();
 
 const R = L.roomSize / 2, T = L.wall.thickness, WH = L.wall.height, HW = L.hall.concourseHalfWidth;
 const toWorld = (room, x, z) => room.yaw === 180 ? { x: room.x - x, z: room.z - z } : { x: room.x + x, z: room.z + z };
-const zEdge = Math.abs(L.rooms[0].z) + R + T;
-const roomEdge = Math.max(...L.rooms.map(r => Math.abs(r.x))) + R + T;
+const LOT = L.roomLevels[L.roomLevels.length - 1];
+const zEdge = Math.abs(L.rooms[0].z) - R + LOT.d + T;
+const roomEdge = Math.max(...L.rooms.map(r => Math.abs(r.x))) + LOT.w / 2 + T;
+// the walkthrough shows a different expansion level in each room (room n -> level)
+const SHOWN = [1, 0, 3, 2, 3, 0];
+const levelOf = room => SHOWN[room.n - 1] ?? 0;
+// the same rules as src/shared/Rooms.luau: fixtures on a wall move with it
+function sized(item, level) {
+  const { w, d } = L.roomLevels[level];
+  let { x, z, w: iw } = item;
+  if (item.wall === 'back') z -= d - L.roomSize;
+  else if (item.wall === 'left') x -= (w - L.roomSize) / 2;
+  else if (item.wall === 'right') { x += (w - L.roomSize) / 2; iw += level * L.shelfGrowth; z -= (iw - item.w) / 2; }
+  return { ...item, x, z, w: iw };
+}
 const HALL = { x: 0, z: 0, yaw: 0, color: 'yellow' };
 const rooms = [], spots = [];
 
@@ -126,7 +139,8 @@ function build() {
     box(x, 0, 0, T, WH, 2 * HW, G.wall, { solid: true });
   }
   // fill the 2-stud slivers between neighbouring rooms
-  for (const x of [-38, 38]) for (const s of [-1, 1]) box(x, 0, s * (HW + zEdge) / 2, 4 - 2 * T, WH, zEdge - HW, G.block, { solid: true });
+  const xs = [...new Set(L.rooms.map(r => r.x))].sort((a, b) => a - b);
+  for (let i = 1; i < xs.length; i++) for (const s of [-1, 1]) box((xs[i - 1] + xs[i]) / 2, 0, s * (HW + zEdge) / 2, xs[i] - xs[i - 1] - LOT.w - 2 * T, WH, zEdge - HW, G.block, { solid: true });
 
   for (const room of L.rooms) buildRoom(room);
 
@@ -174,24 +188,28 @@ const beltAt = (x, z) => L.belts.find(b => x >= b.x0 && x <= b.x1 && Math.abs(z 
 function buildRoom(room) {
   const color = PAL[room.color], f = room.yaw === 180 ? -1 : 1;
   const wall = (x, z, w, d, y = 0, h = WH) => { const p = toWorld(room, x, z); box(p.x, y, p.z, w, h, d, G.wall, { solid: true }); };
-  box(room.x, 0, room.z, 2 * R, 0.05, 2 * R, G.room, { edges: false });
-  wall(0, -R - T / 2, 2 * R + 2 * T, T);
-  wall(-R - T / 2, 0, T, 2 * R);
-  wall(R + T / 2, 0, T, 2 * R);
-  const side = R - L.door.width / 2;
+  const level = levelOf(room), { w: W, d: D } = L.roomLevels[level];
+  const half = W / 2, back = R - D, mid = (back + R) / 2;
+  const floor = toWorld(room, 0, mid);
+  box(floor.x, 0, floor.z, W, 0.05, D, G.room, { edges: false });
+  wall(0, back - T / 2, W + 2 * T, T);
+  wall(-half - T / 2, mid, T, D);
+  wall(half + T / 2, mid, T, D);
+  const side = LOT.w / 2 + T - L.door.width / 2;
   wall(-(L.door.width / 2 + side / 2), R + T / 2, side, T);
   wall(L.door.width / 2 + side / 2, R + T / 2, side, T);
   wall(0, R + T / 2, L.door.width, T, L.door.height, WH - L.door.height);
   const door = toWorld(room, 0, R + T + 0.3);
   box(door.x, L.door.height, door.z, L.door.width, 1, 0.4, color);
   const sign = toWorld(room, 0, R + 3);
-  label('ROOM ' + room.n, sign.x, L.door.height + 4, sign.z, { color: hex(color), size: 3.5 });
-  for (const s of [-1, 1]) { const p = toWorld(room, s * (R - 0.2), 0); box(p.x, 20, p.z, 0.4, 1.4, 2 * R, color); }
+  label(`ROOM ${room.n}  ${W} x ${D}`, sign.x, L.door.height + 4, sign.z, { color: hex(color), size: 3.5 });
+  for (const s of [-1, 1]) { const p = toWorld(room, s * (half - 0.2), mid); box(p.x, 20, p.z, 0.4, 1.4, D, color); }
 
   const info = { room, items: {} };
   rooms.push(info);
-  for (const item of L.items) info.items[item.id] = buildItem(room, item);
+  for (const item of L.items) info.items[item.id] = buildItem(room, sized(item, level));
   buildBay(info);
+  for (const s of L.stations) { const p = toWorld(room, s.x, s.z); box(p.x, 0, p.z, 10, 0.4, 10, color, { opacity: 0.35 }); }
 }
 
 // local helper: a box in an item's own frame (front is +Z), rotated by the item and room yaw
@@ -461,7 +479,7 @@ function zoom(k) {
 view.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
 
 function area() {
-  for (const { room } of rooms) if (Math.abs(state.x - room.x) <= R && Math.abs(state.z - room.z) <= R) return 'Room ' + room.n;
+  for (const { room } of rooms) if (Math.abs(state.x - room.x) <= LOT.w / 2 && Math.abs(state.z) > HW && Math.sign(state.z) === Math.sign(room.z)) return 'Room ' + room.n;
   const belt = beltAt(state.x, state.z);
   if (belt) return belt.dir > 0 ? 'Belt going east' : 'Belt going west';
   if (state.x > L.hall.maxX - 30) return 'Showcase';
@@ -508,8 +526,8 @@ for (const info of rooms) goTo('Room ' + info.room.n, () => { const p = toWorld(
 goTo('First visit', () => { const i = rooms[1], p = toWorld(i.room, L.firstSpawn.x, L.firstSpawn.z); go(p.x, p.z, i.room.x - 32, p.z); });
 goTo('Shops', () => go(-66, 20, -66, 7));
 goTo('Hall machines', () => go(30, 20, 36, 5));
-goTo('Belts', () => go(-60, 30, -112, 30));
-goTo('Showcase', () => go(104, 16, 122, 0));
+goTo('Belts', () => go(-130, 30, -188, 30));
+goTo('Showcase', () => go(180, 16, 198, 0));
 toggle('Labels', true, v => layers.labels.visible = v);
 toggle('Locked rarities', false, v => layers.locked.forEach(c => c.visible = v));
 toggle('Roof beams', true, v => layers.beams.visible = v);

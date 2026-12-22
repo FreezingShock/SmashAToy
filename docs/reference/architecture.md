@@ -27,7 +27,10 @@
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Input, camera, claw animation |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
-| `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
+| `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; prize shelf and settings windows |
+| `src/shared/Store.luau`, `StoreIds.luau`, `DealSheet.luau` | Robux catalog and rules; Roblox ids; where each picture is |
+| `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |
+| `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau` | Shop window; its coin sections; one deal's card; live Robux prices |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
 | `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |
@@ -38,7 +41,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes. Neither one can simulate physics, rendering or real input.
+`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, `tests/shop.luau` for the Robux shop. None of them can simulate physics, rendering or real input.
 
 ## Interface
 

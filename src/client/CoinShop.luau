@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Rooms = require(Shared:WaitForChild("Rooms"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Icons = require(script.Parent.Icons)
@@ -48,6 +49,9 @@ local UPGRADES = {
 		field = "capacity", show = "%d parts" },
 	{ id = "buyer", name = "Buyer deal", about = "Every sale pays more", icon = "deal", hue = "violet",
 		field = "sellMultiplier", show = "x%.1f price" },
+	-- not one of Economy.Upgrades: its values are the room sizes of MapLayout.json
+	{ id = "room", name = "Bigger room", about = "Walls move out, more shelf space", icon = "expand", hue = "cyan",
+		show = "%s studs", send = "expand" },
 }
 
 local TOOL_HUES = {
@@ -93,17 +97,29 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 	return out
 end
 
+local function roomSize(level: number): string
+	local width, depth = Rooms.size(level)
+	return `{width} x {depth}`
+end
+
 local function upgradeEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
 	for _, info in UPGRADES do
 		local upgrade = state.upgrades[info.id]
 		local cost = upgrade.cost
 		local can = cost ~= nil and state.coins >= cost
-		local nextValue = (Economy.Upgrades :: any)[info.id][info.field][upgrade.level + 2]
+		local now, nextValue
+		if info.id == "room" then
+			now = roomSize(upgrade.level)
+			nextValue = if upgrade.level < upgrade.max then roomSize(upgrade.level + 1) else nil
+		else
+			now = state.stats[info.id]
+			nextValue = (Economy.Upgrades :: any)[info.id][info.field][upgrade.level + 2]
+		end
 		local label, face, sign, act = "MAXED", "grey", "trophy", nothing
 		if can then
 			label, face, sign, act = "UPGRADE", "lime", "up", function()
-				actions.send("buy", info.id)
+				actions.send(info.send or "buy", info.id)
 			end
 		elseif cost then
 			label, sign = "NEED " .. Ui.number(cost - state.coins), "lock"
@@ -117,7 +133,7 @@ local function upgradeEntries(state: any, actions: Panels.Actions): { Entry }
 			coin = cost ~= nil,
 			rows = {
 				{ "Level", `{upgrade.level} of {upgrade.max}` },
-				{ "Now", string.format(info.show, state.stats[info.id]) },
+				{ "Now", string.format(info.show, now) },
 				{ "Next", if nextValue then string.format(info.show, nextValue) else "Maxed" },
 			},
 			label = label, face = face, sign = sign, act = act,
