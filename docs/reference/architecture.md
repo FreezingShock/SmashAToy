@@ -38,6 +38,7 @@
 | `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau` | Shop window; its coin sections; one deal's card; live Robux prices |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
+| `src/client/Anim.luau` | All UI animation and reduced motion |
 | `src/shared/Workers.luau` | Hired workers: levels, prices and hiring rules |
 | `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
 | `src/client/WorkerView.luau` | Builds and animates the worker bots from those |

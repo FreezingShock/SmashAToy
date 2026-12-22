@@ -18,7 +18,7 @@ The indoor arcade hall (spawn) and each player's own room.
 
 - The hall belt is one loop (`beltLoop` in the JSON). `BeltPath` is the path the drawn arrows follow; change it with the server surfaces.
 - Ceilings are non-colliding and tagged `Roof`; the client hides them from a camera above y 22. Hall fittings stay above y 22 so shops fit under them.
-- Lighting: base in `Lights`, ceiling fill in `Ceiling`, attraction lamps and shafts in `Showcase`, per-area haze and colour in `Atmosphere`. Keep ceiling fill dim so attractions stand out. Tag optional effects `MoodLight` and shadow casters `ShadowLight` so the settings work; keep shadow casters few.
+- Lighting: base in `Lights`, ceiling fill in `Ceiling`, attraction lamps and shafts in `Showcase`, per-area haze and colour in `Atmosphere`. Keep ceiling fill dim so attractions stand out. Roblox adds lamps together: tune with `Lights.LAMPS`, keep one bloom and one colour grade, and judge brightness only from a Studio photo (a render does not show blowout). Tag optional effects `MoodLight` and shadow casters `ShadowLight` so the settings work; keep shadow casters few.
 - Each room has a 29×29 opening over the smash pad with a skylight at y 34, for the tallest toys. Keep it clear.
 - A new player gets one free toy on their pad and spawns facing it (`Config.StarterToy`). Later visits arrive in the hall facing their own door; "My room" goes home.
 
