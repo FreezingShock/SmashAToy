@@ -133,6 +133,16 @@ local function words(part: any): any
 	end
 	return nil
 end
+-- a round head or an oval is a part with a mesh in it
+local function shapeOf(d: any, props: any): string?
+	for _, child in d:GetChildren() do
+		if child.ClassName == "SpecialMesh" then
+			return child.MeshType.Name
+		end
+	end
+	return if props.Shape then props.Shape.Name else nil
+end
+
 -- every visible part and sign, for world.js
 function Write.world(workspace: any): { any }
 	local parts = {}
@@ -149,7 +159,7 @@ function Write.world(workspace: any): { any }
 				end
 				table.insert(parts, { cf = Write.round({ d.CFrame:GetComponents() }), size = Write.round({ d.Size.X, d.Size.Y, d.Size.Z }),
 					color = Write.round({ c.R * 255, c.G * 255, c.B * 255 }), t = d.Transparency, m = if props.Material then props.Material.Name else nil,
-					s = if props.Shape then props.Shape.Name else nil, light = glow, sign = words(d), class = d.ClassName })
+					s = shapeOf(d, props), light = glow, sign = words(d), class = d.ClassName })
 			end
 		end
 	end
