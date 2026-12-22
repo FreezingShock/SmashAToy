@@ -312,7 +312,7 @@ tagsAreFine("deals")
 for section, list in { passes = Store.Passes, coins = Store.Products.coins, boosts = Store.Products.boosts, bundles = Store.Products.bundles } do
 	press("Section_" .. section)
 	for _, item in list do
-		check(named("Deal_" .. item.id), item.id .. " is in its section")
+		check((named("Deal_" .. item.id) ~= nil) == not item.hidden, item.id .. " is in its section unless hidden")
 	end
 	tagsAreFine(section)
 end

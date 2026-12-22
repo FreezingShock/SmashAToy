@@ -191,7 +191,9 @@ local function snapshot(session: Session)
 		costs[key] = { level = level, max = #upgrade.cost, cost = Rules.nextCost(data, Economy, key) }
 	end
 	-- the room is bought beside the upgrades, but saved on its own
-	costs.room = { level = data.expansion, max = #Economy.RoomExpansions.cost, cost = Rules.expansionCost(data, Economy) }
+	if Economy.RoomExpansions.open then
+		costs.room = { level = data.expansion, max = #Economy.RoomExpansions.cost, cost = Rules.expansionCost(data, Economy) }
+	end
 	local tiers = {}
 	for i, info in Economy.ToyTiers do
 		local names = {}
@@ -263,7 +265,7 @@ local function snapshot(session: Session)
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
 		plot = session.plot.index,
-		expansion = session.data.expansion,
+		expansion = Rules.roomLevel(session.data, Economy),
 		playing = session.game ~= nil,
 		store = Checkout.state(session),
 	})
@@ -284,7 +286,7 @@ local function settlePad(session: Session)
 end
 
 local function refreshPlot(session: Session)
-	World.setSize(session.plot, session.data.expansion)
+	World.setSize(session.plot, Rules.roomLevel(session.data, Economy))
 	settlePad(session)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
 end
@@ -913,7 +915,7 @@ handlers.buy = function(session, key)
 end
 
 handlers.expand = function(session)
-	if session.game or ClawUpgrade.busy(session) then
+	if not Economy.RoomExpansions.open or session.game or ClawUpgrade.busy(session) then
 		return
 	end
 	if Rules.expand(session.data, Economy) then
@@ -1044,7 +1046,7 @@ end
 -- the "My room" button
 -- the title screen's camera is about to fly past a spot: send that part of the map
 handlers.tour = function(session, index)
-	local spot = type(index) == "number" and Tour.spots(session.plot.index, session.data.expansion)[index]
+	local spot = type(index) == "number" and Tour.spots(session.plot.index, Rules.roomLevel(session.data, Economy))[index]
 	if spot then
 		pcall(function()
 			session.player:RequestStreamAroundAsync(spot.focus, 5)
