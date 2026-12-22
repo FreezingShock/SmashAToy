@@ -492,6 +492,11 @@ function Rules.toolDamage(economy: any, tool: any, level: number): number
 	return economy.Weapon.damage[level + 1] * tool.power
 end
 
+-- the damage every screen shows for a weapon: at the player's own level, or level 0 before it is theirs
+function Rules.shownDamage(economy: any, data: any, tool: any): number
+	return Rules.toolDamage(economy, tool, Rules.toolLevel(data, tool.id))
+end
+
 -- what a weapon's tier adds: the chance of a double hit, or the share of its recharge that is left
 function Rules.toolPerk(economy: any, tool: any, level: number): (number, number)
 	local tier = Tiers.of(level, #economy.Weapon.cost)

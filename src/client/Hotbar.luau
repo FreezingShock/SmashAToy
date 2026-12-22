@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Economy = require(Shared:WaitForChild("Economy"))
+local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
@@ -202,7 +204,7 @@ local function drawTag()
 		return
 	end
 	local left = (coolUntil[tool.id] or 0) - os.clock()
-	local detail = if left > 0 then `{math.ceil(left)}s` elseif layout.kind == "phone" then "" else `Power x{tool.power}`
+	local detail = if left > 0 then `{math.ceil(left)}s` elseif layout.kind == "phone" then "" elseif state then `Damage {Ui.number(Rules.shownDamage(Economy, state, tool))}` else ""
 	tag.name.Text = tool.name
 	tag.name.TextColor3 = if left > 0 then C.muted else C.cream
 	tag.detail.Text = detail

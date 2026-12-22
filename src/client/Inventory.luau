@@ -13,6 +13,7 @@ local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
+local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
@@ -471,7 +472,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			if tool.cost == 0 or state.tools[tool.id] then
 				order += 1
 				local holding = actions.held() == tool.id
-				card(`tool:{tool.id}`, order, tool.name, `Power x{tool.power}`, tool.about, C.soft, if holding then C.gold else C.edge,
+				card(`tool:{tool.id}`, order, tool.name, `Damage {Ui.number(Rules.shownDamage(Economy, state, tool))}`, tool.about, C.soft, if holding then C.gold else C.edge,
 					iconArt(tool.id), if holding then "IN HAND" else "EQUIP", if holding then "grey" else "cyan", function()
 						actions.equip(tool.id)
 						draw(last)
