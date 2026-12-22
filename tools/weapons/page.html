@@ -45,11 +45,17 @@ function build(parts) {
 const image = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.src = src })
 const [icons1, icons2] = await Promise.all([image('/i/icons_1.png'), image('/i/icons_2.png')])
 await Promise.all([document.fonts.load('60px Teko'), document.fonts.load('60px Bangers')]).catch(() => {})
-// a price tag: the coin and value, and the bag and space when it is close
-function tag({ at, wide, tall, value, space }) {
-  const c = document.createElement('canvas'); c.width = 250; c.height = 135; const g = c.getContext('2d')
-  const row = (sheet, sx, sy, text, color, y, h) => { g.drawImage(sheet, sx * 204, sy * 204, 204, 204, 5, y, h, h); g.font = `700 ${h * 1.12}px Teko, sans-serif`; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = h * .3; g.strokeStyle = '#150b2e'; g.strokeText(text, h + 14, y + h * .58); g.fillStyle = color; g.fillText(text, h + 14, y + h * .58) }
-  if (space) { row(icons1, 0, 0, value, '#ffd64a', 0, 70); row(icons2, 1, 2, space, '#fff', 74, 58) } else row(icons1, 0, 0, value, '#ffd64a', 27, 100)
+// the card over a loose piece, close to client/PriceTag: its rim, the coins, the bag space, the pile and the Core
+function tag({ at, wide, tall, value, space, stack, core, rim }) {
+  const c = document.createElement('canvas'); c.width = 420; c.height = 274; const g = c.getContext('2d'); g.scale(2, 2)
+  const plate = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y + 7, w, h - 14); g.fillRect(x + 7, y, w - 14, h) }
+  const text = (words, x, y, size, color) => { g.font = `700 ${size}px Teko, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; g.lineWidth = size * .2; g.strokeStyle = '#17102e'; g.strokeText(words, x, y); g.fillStyle = color; g.fillText(words, x, y) }
+  const row = (sheet, sx, sy, words, color, y, h) => { g.font = `700 ${h * 1.15}px Teko, sans-serif`; const all = h + 5 + g.measureText(words).width, x = 105 - all / 2; g.drawImage(sheet, sx * 204, sy * 204, 204, 204, x, y, h, h); text(words, x + h + 5, y + h * .58, h * 1.15, color) }
+  const top = space ? 33 : 65, x = space ? 0 : 14, w = space ? 210 : 182, h = 137 - top
+  plate(x, top, w, h, '#17102e'); plate(x + 4, top + 4, w - 8, h - 8, `rgb(${rim})`); plate(x + 11, top + 11, w - 22, h - 22, '#1b1538')
+  if (space) { g.fillStyle = '#0f0b22'; g.fillRect(11, 87, 188, 32); row(icons1, 0, 0, value, '#ffd92e', 43, 44); row(icons2, 1, 2, space, '#fff', 89, 29) } else row(icons1, 0, 0, value, '#ffd92e', top + 13, h - 26)
+  if (stack) { plate(132, top - 32, 80, 46, '#17102e'); plate(136, top - 28, 72, 38, `rgb(${rim.map(v => v * .75)})`); g.font = '700 46px Teko'; text(stack, 172 - g.measureText(stack).width / 2, top - 7, 46, '#fff') }
+  if (core) { plate(12, top - 29, 96, 38, '#17102e'); plate(16, top - 25, 88, 30, '#ffd92e'); g.font = '900 24px sans-serif'; g.fillStyle = '#17102e'; g.textAlign = 'center'; g.fillText('CORE', 60, top - 9) }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false })); s.position.set(...at); s.scale.set(wide, tall, 1); s.renderOrder = 10
   return s
