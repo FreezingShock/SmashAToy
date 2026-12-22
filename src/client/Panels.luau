@@ -29,6 +29,7 @@ local UPGRADES = {
 local TOOL_HUES = {
 	hammer = "red", nunchucks = "orange", bat = "cyan", saw = "violet",
 	dynamite = "red", zapper = "yellow", rocket = "pink", nuke = "lime",
+	drill = "lime", blaster = "cyan", anvil = "grey", chompers = "pink", disc = "yellow", blackhole = "violet",
 }
 
 export type Actions = {

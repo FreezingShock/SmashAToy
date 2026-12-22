@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
+local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
 local Catalog = require(Shared.Models.Catalog)
 local Rules = require(Shared.Rules)
@@ -274,7 +275,15 @@ local function setPad(session: Session, toy: any, mult: number, removed: number,
 	savePad(session)
 end
 
-local function spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector3, maxPieces: number, fling: number)
+-- `toward` tosses the pieces to that spot instead of flinging them away from the hit
+local function spill(
+	session: Session,
+	voxels: { VoxelGrid.Voxel },
+	from: Vector3,
+	maxPieces: number,
+	fling: number,
+	toward: Vector3?
+)
 	local view, info = session.pad, session.padInfo
 	if not info then
 		return
@@ -285,13 +294,17 @@ local function spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector
 		local away = cf.Position - from
 		local flat = Vector3.new(away.X, 0, away.Z)
 		local direction = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
+		local velocity = direction * math.random(8, 18) * fling + Vector3.new(0, math.random(14, 30) * math.sqrt(fling), 0)
+		if toward then
+			velocity = Loose.lob(cf.Position, toward)
+		end
 		Loose.add(session.player, session.plot.loose, {
 			cframe = cf,
 			size = (Vector3.new(chunk.w, chunk.h, chunk.d) * view.scale * 0.92):Min(Vector3.one * Config.Debris.MaxEdge),
 			color = style.color,
 			material = style.material,
 			reflectance = style.reflectance,
-			velocity = direction * math.random(8, 18) * fling + Vector3.new(0, math.random(14, 30) * math.sqrt(fling), 0),
+			velocity = velocity,
 			voxels = chunk.voxels * info.unit,
 			value = chunk.voxels * info.perVoxel,
 			core = false,
@@ -332,25 +345,45 @@ local function finishToy(session: Session)
 	session.data.pad = nil
 end
 
+-- where pulled pieces land: toward the player, but never past the debris fence
+local function pullSpot(session: Session): Vector3?
+	local _, root = character(session.player)
+	if not root then
+		return nil
+	end
+	local pad = session.plot.padPosition
+	local offset = Vector3.new(root.Position.X - pad.X, 0, root.Position.Z - pad.Z)
+	if offset.Magnitude > Config.PullRange then
+		offset = offset.Unit * Config.PullRange
+	end
+	return pad + offset
+end
+
 -- the part of a hit that changes the toy
-local function strike(session: Session, tool: Tools.Tool, px: number, py: number, pz: number, at: Vector3)
+local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
 	local view, info = session.pad, session.padInfo
 	if not view or not info then
 		return
 	end
+	local toward = if tool.pull then pullSpot(session) else nil
+	if toward then
+		Loose.gather(session.player, toward)
+	end
 	local n = Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total, tool.power / Traits.health(info.size))
-	local removed = view:remove(view.grid:nearest(px, py, pz, n, tool.shape))
-	spill(session, removed, at, tool.pieces, tool.fling)
+	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
+	spill(session, removed, at, tool.pieces, tool.fling, toward)
 
 	local loose = view.grid:floating()
 	if #loose > 0 then
-		spill(session, view:remove(loose), at, tool.pieces, tool.fling)
+		spill(session, view:remove(loose), at, tool.pieces, tool.fling, toward)
 	end
 
 	local first = removed[1]
+	-- teeth wander, so their dust comes from where they bit
+	local shown = if first and tool.bites then view:position(first.x, first.y, first.z, 1, 1, 1).Position else at
 	send(session.player, "hit", {
 		tool = tool.id,
-		position = at,
+		position = shown,
 		color = if first
 			then view:style({ x = first.x, y = first.y, z = first.z, w = 2, h = 2, d = 1, p = first.p }).color
 			else Color3.new(1, 1, 1),
@@ -410,17 +443,21 @@ local function swing(session: Session, payload: any)
 		(pz - view.grid.gz / 2) * view.scale
 	)
 
+	local fromX, _, fromZ = view:toVoxel(root.Position)
+	local where: Cuts.Aim = { x = px, y = py, z = pz, fromX = fromX, fromZ = fromZ }
 	if tool.delay == 0 then
-		strike(session, tool, px, py, pz, hit.Position)
+		strike(session, tool, where, hit.Position)
 		return
 	end
 	send(session.player, "launch", { tool = tool.id, from = root.Position, to = hit.Position, delay = tool.delay })
-	task.delay(tool.delay, function()
-		-- only the toy that was aimed at can be hit
-		if sessions[session.player] == session and session.pad == view then
-			strike(session, tool, px, py, pz, hit.Position)
-		end
-	end)
+	for bite = 1, tool.bites or 1 do
+		task.delay(tool.delay + (bite - 1) * (tool.biteGap or 0), function()
+			-- only the toy that was aimed at can be hit
+			if sessions[session.player] == session and session.pad == view then
+				strike(session, tool, where, hit.Position)
+			end
+		end)
+	end
 end
 
 -- claw machine ------------------------------------------------------------
