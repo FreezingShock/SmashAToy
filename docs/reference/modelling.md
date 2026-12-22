@@ -10,7 +10,7 @@ Format and limits: `docs/reference/toy-format.md`. Generator: `art/source/toys.p
 4. Mirror with `mx=True` where the toy is symmetric.
 5. Add the face and details last, one voxel proud or painted over.
 6. Bury a `Gem` core low and central, so it is the reward for finishing.
-7. Run the generator, then `lune run tests/run`. Look at it with `art/source/sheet.py` or in Studio.
+7. Run the generator, then `lune run tests/models`. Look at it with `art/source/sheet.py` or in Studio.
 
 ## Budget
 
