@@ -538,14 +538,11 @@ for frame = 1, math.floor(seconds * FPS) do
 			end
 		elseif d.ClassName == "BillboardGui" and d.Enabled then
 			local at = d.Adornee.Position + d.StudsOffsetWorldSpace
-			local texts = {}
-			for _, label in d:GetDescendants() do
-				if label.ClassName == "TextLabel" then
-					table.insert(texts, label.Text)
-				end
-			end
+			local space, stack, rim = d:FindFirstChild("Space"), d:FindFirstChild("Stack"), d:FindFirstChild("Rim")
+			local edge = rim:FindFirstChildOfClass("Frame").BackgroundColor3
 			table.insert(tags, { at = { round(at.X), round(at.Y), round(at.Z) }, wide = round(d.Size.X.Scale), tall = round(d.Size.Y.Scale),
-				value = texts[1], space = if d:GetChildren()[2].Visible then texts[2] else nil })
+				value = d.Coins.Number.Text, space = if space.Visible then space.Number.Text else nil, stack = if stack.Visible then stack.Number.Text else nil,
+				core = d.Core.Visible, rim = { math.round(edge.R * 255), math.round(edge.G * 255), math.round(edge.B * 255) } })
 		end
 	end
 	-- hit numbers, and the blocks round a hit

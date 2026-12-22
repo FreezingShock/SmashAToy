@@ -28,19 +28,20 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 - A click must always show something, or weapons look broken.
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
 
+- Keep most piece cards coins-only, or they hide the pile.
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from voxels, not hits; a far fling lines them up at the edge.
 - A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
 - Put a hit's burst a stud toward the camera, and its number above the spot, or it hides the hit.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
-- Film pickup with the play screen on top: tag overlaps only show there.
-- A key written twice in Config keeps only the last.
+- Film pickup with the play screen on top, or overlaps hide.
+- A key written twice in Config keeps the last.
 
 ## Gaps
 
-- Designed, not built: glass, rubber and metal that break differently.
-- 20 of 50 toys change their eyes; the rest only get a mood bubble.
-- A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape.
+- Glass, rubber and metal breaking differently: designed, not built.
+- 20 of 50 toys change eyes; the rest get a mood bubble.
+- A stored half-smashed toy is cut from the top, not to its exact shape.
 
 ## Files
 
@@ -73,7 +74,7 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 | `src/shared/VoxelBounce.luau` | Pure: a thrown piece bouncing off the standing toy, run on the server |
 | `src/shared/VoxelFlight.luau` | Pure: how a piece cracks off, flies, bounces, lies and is pulled in |
 | `src/client/Voxels.luau` | Draws loose pieces: flights, blasts, crumbs, the pull into the bag |
-| `src/client/PriceTag.luau` | The value and bag space over a piece |
+| `src/client/PriceTag.luau` | The card over a piece; `tools/ui-preview/tags.luau` draws it |
 | `src/server/Mood.luau` | The toy's changed eyes or mood bubble |
 | `src/client/FreeAim.luau` | Where a shot goes with no toy near: the spot clicked |
 | `src/client/Facing.luau` | Turns the character to what it shoots at |

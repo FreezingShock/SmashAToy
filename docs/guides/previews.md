@@ -22,6 +22,7 @@ node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
 
 Name the screens you changed: drawing all of them is slow. Useful ones: `hud-busy`, `hud-tablet`, `hud-page2`, `shop-deals`. Look at desktop and phone, and a tablet for anything on the play screen.
 
+- **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
 - **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
 - **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`.
