@@ -43,7 +43,7 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 - `Icons.new(name, size, parent)` on any screen. `Icons.ready(name)` says whether it can be drawn yet; check it before leaving room for a new icon.
 - `Ui.button({ icon = "coin", ... })` puts it left of the words, and skips it while it has no picture.
-- Signs in the world: `Build.icon(part, label, name)` after `Build.label`.
+- Signs in the world: `icon` of `PixelSign.new`; words painted on a machine, `Build.icon(part, label, name)` after `Build.label`.
 - `shop` and `room` show the old deal and machine art until the upload (`STAND_IN` in `Icons.luau`).
 
 ## Uploading

@@ -29,7 +29,7 @@ function HallShow.open(plots: { any }, hall: any)
 		table.sort(rows, function(a, b)
 			return a.coins > b.coins
 		end)
-		local lines = { "RICHEST SMASHERS" }
+		local lines = {}
 		for i, row in rows do
 			table.insert(lines, `{i}. {row.name}   {row.coins} coins`)
 		end

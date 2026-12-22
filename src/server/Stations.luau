@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 
 local Stations = {}
 
@@ -29,6 +30,7 @@ export type Station = {
 	standPosition: Vector3, -- floor spot where the worker stands
 	lookAt: Vector3, -- what the worker faces
 	state: State,
+	sign: PixelSign.Sign,
 }
 
 local PAD_X, PAD_Z, PAD_SIZE, PAD_TOP = -1.4, -0.6, 5.6, 0.8
@@ -41,6 +43,7 @@ local STEEL = Color3.fromRGB(154, 167, 184)
 local WOOD = Color3.fromRGB(150, 104, 70)
 local YELLOW = Color3.fromRGB(255, 196, 61)
 local OFF = Color3.fromRGB(92, 94, 108)
+local CREAM = Color3.fromRGB(255, 246, 220)
 local LAMP = Color3.fromRGB(255, 244, 220)
 
 local function buildOne(parent: Instance, frame: CFrame, accent: Color3, number: number): Station
@@ -165,8 +168,8 @@ local function buildOne(parent: Instance, frame: CFrame, accent: Color3, number:
 	for _, sx in { -1, 1 } do
 		decor("SignPost", Vector3.new(0.3, 4, 0.3), 2.2 + sx * 1.8, 8.2, -4.8, DARK)
 	end
-	local sign = decor("Sign", Vector3.new(5, 1.4, 0.3), 2.2, 10.7, -4.8, DARK)
-	Build.label(sign, `WORKER {number}`, accent)
+	local sign = PixelSign.new(model, { name = "Sign", at = frame * CFrame.new(2.2, 10.7, -4.8), size = Vector3.new(5.4, 1.5, 0.3), title = `WORKER {number}`, rim = accent,
+		step = 0.12, back = "panel" })
 
 	local toy = Instance.new("Folder")
 	toy.Name = "StationToy"
@@ -183,6 +186,7 @@ local function buildOne(parent: Instance, frame: CFrame, accent: Color3, number:
 		standPosition = at(3.2, 0, PAD_Z),
 		lookAt = at(PAD_X, PAD_TOP, PAD_Z),
 		state = "idle" :: State,
+		sign = sign,
 	}
 end
 
@@ -198,11 +202,10 @@ local function paint(station: Station, accent: Color3, number: number)
 		elseif d:IsA("PointLight") then
 			d.Enabled = state ~= "locked"
 			d.Brightness = if state == "working" then 2 else 0.6
-		elseif d:IsA("TextLabel") then
-			d.Text = if state == "locked" then "LOCKED" else `WORKER {number}`
-			d.TextColor3 = if state == "locked" then OFF else accent
 		end
 	end
+	station.sign.write(if state == "locked" then "LOCKED" else `WORKER {number}`, if state == "locked" then OFF else CREAM)
+	station.sign.tint(if state == "locked" then OFF else accent)
 end
 
 -- the floor centre and facing of station `spot` in a room expanded `level` times

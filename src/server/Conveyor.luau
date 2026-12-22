@@ -101,8 +101,8 @@ local function build(model: Model, frame: CFrame, accent: Color3): (TextLabel, {
 		p.Shape = Enum.PartType.Cylinder
 	end
 	-- names the first place, for whoever stands on the pad
-	local sign = part("NextSign", Vector3.new(3.4, 1.1, 0.2), CFrame.new(SPEC.x + 1.95, rail + 0.9, SPEC.first) * CFrame.Angles(0, math.pi / 2, 0), DARK)
-	Build.label(sign, "NEXT", YELLOW)
+	PixelSign.new(model, { name = "NextSign", at = frame * CFrame.new(SPEC.x + 1.95, rail + 0.9, SPEC.first) * CFrame.Angles(0, math.pi / 2, 0), size = Vector3.new(3.4, 1.2, 0.2),
+		title = "NEXT", color = YELLOW, rim = accent, step = 0.1 })
 
 	-- the hatch: a striped rim round a dark shaft, two doors over it and the lift that brings toys up.
 	-- Its doors and lift are moved by the client.
@@ -149,7 +149,8 @@ local function build(model: Model, frame: CFrame, accent: Color3): (TextLabel, {
 	-- how many more wait than the line can hold, on a screen turned to the room's middle
 	local screen = dock * CFrame.new(-size / 2 - 0.4, 0, -size / 2 - 0.4) * CFrame.Angles(0, math.rad(45), 0)
 	part("ScreenPost", Vector3.new(0.5, 4.6, 0.5), screen * CFrame.new(0, 2.3, 0), DARK, nil, true)
-	local count = PixelSign.new(model, "Screen", frame * screen * CFrame.new(0, 6.2, 0), Vector3.new(6.4, 3.2, 0.5), "TOY LINE", accent, YELLOW)
+	local count = PixelSign.new(model, { name = "Screen", at = frame * screen * CFrame.new(0, 6.2, 0), size = Vector3.new(6.4, 3.2, 0.5),
+		title = "TOY LINE", rim = accent, plate = YELLOW, back = "panel" }).says :: TextLabel
 	count.Text = EMPTY
 
 	-- a spot on the floor beside each waiting toy but the first: stand there to send it next
