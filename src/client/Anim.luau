@@ -554,6 +554,18 @@ end
 
 -- values ----------------------------------------------------------------------------------
 
+-- writes a number at once, stopping a roll; the next `count` carries on from it
+function Anim.set(label: TextLabel, value: number, format: (number) -> string)
+	local entry = counts[label]
+	if not entry then
+		entry = { token = 0 }
+		counts[label] = entry
+	end
+	entry.shown, entry.goal = value, value
+	entry.token += 1
+	label.Text = format(value)
+end
+
 -- rolls a number up or down to `value`; the first call just writes it. Returns true when it grew.
 function Anim.count(label: TextLabel, value: number, format: (number) -> string, seconds: number?): boolean
 	local entry = counts[label]

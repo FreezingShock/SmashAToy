@@ -6,6 +6,7 @@
 -- A shot module has:
 --   length(shot)          seconds until everything is gone
 --   frame(shot, t, put)   draws one moment; a piece not put this frame is hidden
+--   follows(shot, t)     optional: true while `from` should keep up with the hand
 --   cues(shot)            particles, sounds, lights and shakes, each at a time (see Cue)
 
 local Kit = {}
@@ -32,7 +33,7 @@ export type Put = (id: string, look: string, cframe: CFrame, size: Vector3, colo
 --   follow   name, id (a piece put by `frame`), life    (Particles.attach)
 --   sound    name, pitch
 --   light    position, color, range, bright, life
---   shake    amount
+--   shake    amount; the break itself already shakes the screen (Tools.shake)
 export type Cue = { at: number, kind: string, [string]: any }
 
 -- look -> material, shape
@@ -184,12 +185,11 @@ function Kit.blast(put: Put, shot: Shot, t: number, at: Vector3, radius: number)
 	end
 end
 
-function Kit.blastCues(cues: { Cue }, at: number, position: Vector3, scale: number, shake: number)
+function Kit.blastCues(cues: { Cue }, at: number, position: Vector3, scale: number)
 	table.insert(cues, { at = at, kind = "effect", name = "explosion", position = position, scale = scale })
 	table.insert(cues, { at = at, kind = "light", position = position, color = Color3.fromRGB(255, 160, 60), range = 26 * scale, bright = 5, life = 0.5 })
 	table.insert(cues, { at = at, kind = "sound", name = "smash", pitch = 0.25 })
 	table.insert(cues, { at = at + 0.06, kind = "sound", name = "smash", pitch = 0.16 })
-	table.insert(cues, { at = at, kind = "shake", amount = shake })
 end
 
 -- draws the parts of a held model (Models/Tools) as one thing that flies. `only` keeps the parts

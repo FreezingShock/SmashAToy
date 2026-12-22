@@ -80,7 +80,6 @@ function Blackhole.cues(shot: Kit.Shot): { Kit.Cue }
 		{ at = 0, kind = "sound", name = "ping", pitch = 0.9 },
 		{ at = opens, kind = "effect", name = "void_open", position = shot.to },
 		{ at = opens, kind = "follow", name = "void_pull", id = "void", life = d - opens, scale = size(shot) / 3 },
-		{ at = d, kind = "shake", amount = 1.2 },
 		{ at = d + 0.16, kind = "effect", name = "void_snap", position = shot.to, scale = size(shot) / 3 },
 		{ at = d + 0.16, kind = "light", position = shot.to, color = VIOLET, range = 26, bright = 4, life = 0.4 },
 		{ at = d + 0.16, kind = "sound", name = "smash", pitch = 0.18 },

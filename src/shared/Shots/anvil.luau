@@ -74,7 +74,6 @@ function Anvil.cues(shot: Kit.Shot): { Kit.Cue }
 		{ at = d, kind = "sound", name = "smash", pitch = 0.2 },
 		{ at = d + 0.02, kind = "sound", name = "ping", pitch = 0.32 },
 		{ at = d + 0.09, kind = "sound", name = "ping", pitch = 0.45 },
-		{ at = d, kind = "shake", amount = 2 },
 		{ at = d + REST + 0.1, kind = "effect", name = "poof", position = land },
 	}
 	-- a whistle that falls with it

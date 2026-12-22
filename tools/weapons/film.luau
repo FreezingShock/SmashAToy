@@ -1,6 +1,6 @@
 -- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front]
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
--- Cuts, ToyView). Then: NODE_MODULES=... node tools/machines/video.mjs <out.jsonl> <out.mp4> 30
+-- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
 -- The walking animation, Roblox's particles and loose parts are only roughly stood in for.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -20,7 +20,11 @@ local function get(parent: any, name: string): any
 	return Mock.require(parent:FindFirstChild(name))
 end
 local Tools, Config, Cuts, Economy = get(shared, "Tools"), get(shared, "Config"), get(shared, "Cuts"), get(shared, "Economy")
-local AttackPose = get(shared, "AttackPose")
+local AttackPose, ParticleIds = get(shared, "AttackPose"), get(shared, "ParticleIds")
+local sprites: { [string]: string } = {}
+for name, entry in ParticleIds do
+	sprites[entry.id] = name
+end
 local info = Tools.get(id)
 
 -- a plain avatar ----------------------------------------------------------------
@@ -133,25 +137,55 @@ local toy = get(shared:FindFirstChild("Toys"), toyId)
 local toyView = get(server, "ToyView").new(toyFolder, toy, CF.new(0, 0, 0), Config.VoxelSize, true)
 toyView.folder:SetAttribute("Floor", toyView.cframe)
 local deep = toy.grid[3] * Config.VoxelSize / 2
-local start = V.new(0.8, 3, -(deep + 6.5))
+local far = AttackPose.get(id).far -- shooters stand back
+local start = V.new(0.8, 3, -(deep + if far then 14 else 6.5))
 made.HumanoidRootPart.CFrame = CF.lookAt(start, V.new(0, 3, 0))
 settle()
 
 -- particles, very simply -----------------------------------------------------------------
 local bits = {}
-Mock.onEmit = function(e, count)
-	local at = e.Parent
-	local from = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
+local function emit(e, count: number, from, inward: boolean?)
+	local reach = if inward then e.Parent.Size.X / 2 else 0
 	for _ = 1, count do
-		local spread = math.rad(e.SpreadAngle.X)
-		local tilt, round = math.random() * spread, math.random() * math.pi * 2
+		local spread = if inward then math.pi else math.rad(e.SpreadAngle.X)
+		local tilt, round = math.acos(1 - math.random() * (1 - math.cos(spread))), math.random() * math.pi * 2
 		local way = V.new(math.sin(tilt) * math.cos(round), math.cos(tilt), math.sin(tilt) * math.sin(round))
 		table.insert(bits, {
-			at = from, velocity = way * (e.Speed.Min + math.random() * (e.Speed.Max - e.Speed.Min)), age = 0,
+			at = from + way * reach, velocity = way * (e.Speed.Min + math.random() * (e.Speed.Max - e.Speed.Min)) * (if inward then -1 else 1), age = 0,
 			life = e.Lifetime.Min + math.random() * (e.Lifetime.Max - e.Lifetime.Min), pull = e.Acceleration.Y, drag = e.Drag,
-			size = e.Size.Keypoints, color = e.Color.Keypoints[1].Value, flat = e.Speed.Max < 0.1,
+			size = e.Size.Keypoints, clear = e.Transparency.Keypoints, color = e.Color.Keypoints[1].Value, sprite = sprites[e.Texture] or "glow",
+			light = e.LightEmission > 0.5, along = e.Orientation == roblox.Enum.ParticleOrientation.VelocityParallel,
+			flat = e.Orientation == roblox.Enum.ParticleOrientation.VelocityPerpendicular,
+			turn = if e.Rotation.Max > 100 then math.random() * 6 else 0, spin = math.rad((math.random() * 2 - 1) * e.RotSpeed.Max),
 		})
 	end
+end
+Mock.onEmit = function(e, count)
+	local at = e.Parent
+	emit(e, count, if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position)
+end
+-- emitters that run by themselves
+local owed: { [any]: number } = {}
+local function stream(dt: number)
+	for _, child in Mock.workspace:GetChildren() do
+		if child:IsA("BasePart") then
+			for _, e in child:GetDescendants() do
+				if e.ClassName == "ParticleEmitter" and e.Enabled then
+					owed[e] = (owed[e] or 0) + e.Rate * dt
+					local n = math.floor(owed[e])
+					owed[e] -= n
+					emit(e, n, child.Position, child.Name == "ParticleVolume")
+				end
+			end
+		end
+	end
+end
+local function along(points, t: number): number
+	local a, b = points[1], points[2]
+	if t > b.Time then
+		a, b = points[2], points[3]
+	end
+	return a.Value + (b.Value - a.Value) * math.clamp((t - a.Time) / (b.Time - a.Time), 0, 1)
 end
 local loose = {}
 local function spill(voxels, from)
@@ -261,6 +295,11 @@ end
 local mid = V.new(0, 3.2, -(deep + 2.2))
 local cam = if view == "front" then { at = { 9, 7, -(deep + 17) }, look = { 0, 3.4, -(deep + 1) }, fov = 40 }
 	else { at = { 15.5, 6.5, mid.Z - 5 }, look = { mid.X, mid.Y + 0.6, mid.Z + 0.6 }, fov = 42 }
+if far then
+	local tall = math.max(toy.grid[2] * Config.VoxelSize, 9)
+	local back = if id == "nuke" then 1.7 elseif id == "anvil" then 1.25 else 1
+	cam = { at = { (16 + tall * 0.8) * back, tall * 0.55 + 4 * back, -(deep + 8) - 5 * back }, look = { 0, tall * (if back > 1 then 0.75 else 0.45), -(deep + 5) }, fov = 48 }
+end
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
@@ -306,8 +345,16 @@ for frame = 1, math.floor(seconds * FPS) do
 			putPart(p)
 		end
 	end
+	local lamp = nil
 	for _, folder in Mock.workspace:GetChildren() do
-		if folder.Name == "Prop" then
+		if folder.Name == "Shot" then
+			putPart(folder)
+			local light = folder:FindFirstChildOfClass("PointLight")
+			if light then
+				local at, c = folder.Position, light.Color
+				lamp = { pos = { at.X, at.Y, at.Z }, color = { c.R, c.G, c.B }, bright = light.Brightness }
+			end
+		elseif folder.Name == "Prop" then
 			for _, p in folder:GetChildren() do
 				putPart(p)
 			end
@@ -315,6 +362,8 @@ for frame = 1, math.floor(seconds * FPS) do
 	end
 	drawTrail()
 	local dt = 1 / FPS
+	stream(dt)
+	local pictures = {}
 	for i = #bits, 1, -1 do
 		local b = bits[i]
 		b.age += dt
@@ -324,14 +373,11 @@ for frame = 1, math.floor(seconds * FPS) do
 		end
 		b.velocity = (b.velocity + V.new(0, b.pull * dt, 0)) * math.exp(-b.drag * dt)
 		b.at += b.velocity * dt
-		local t = b.age / b.life
-		local s = b.size[1].Value + (b.size[2].Value - b.size[1].Value) * math.min(1, t / 0.3)
-		s = s + (b.size[3].Value - s) * math.max(0, (t - 0.3) / 0.7)
-		if b.flat then
-			put(CF.new(b.at), V.one * s * 0.7, b.color, "Ball", "Neon", 0.6 + 0.4 * t)
-		else
-			put(CF.new(b.at) * CF.Angles(t * 5, t * 7, 0), V.one * s * 0.4, b.color, nil, "Neon", t * 0.6)
-		end
+		local t, v = b.age / b.life, b.velocity
+		table.insert(pictures, {
+			b.sprite, round(b.at.X), round(b.at.Y), round(b.at.Z), round(along(b.size, t)), round(along(b.clear, t)), round(b.color.R), round(b.color.G), round(b.color.B),
+			if b.light then 1 else 0, if b.flat then 2 elseif b.along then 1 else 0, round(b.turn + b.spin * b.age), round(v.X), round(v.Y), round(v.Z),
+		})
 	end
 	for _, piece in loose do
 		piece.velocity += V.new(0, -70 * dt, 0)
@@ -343,7 +389,7 @@ for frame = 1, math.floor(seconds * FPS) do
 		end
 		put(piece.cf, V.one * piece.size, piece.color)
 	end
-	table.insert(lines, serde.encode("json", { parts = parts, cam = cam }))
+	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp }))
 end
 fs.writeFile(out, table.concat(lines, "\n"))
 print(`{id}: {#lines} frames, {hits} swings, {#order} joints`)

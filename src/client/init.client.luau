@@ -311,15 +311,11 @@ local handlers: { [string]: (any) -> () } = {
 	launch = function(data)
 		local info = Tools.get(data.tool)
 		local character = (data.who or player).Character
-		if not Attack.launch(character, info, data.to, data.delay) then
-			local muzzle = Attack.point(character, "muzzle")
-			Fx.launch(info, if muzzle then muzzle.Position else data.from, data.to, data.delay)
-		end
+		Attack.launch(character, info, data.to, data.delay)
 	end,
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
 		Fx.burst(data.position, data.color, data.count)
-		Fx.explode(info, data.position)
 		Attack.hit((data.who or player).Character, info, data.position)
 		if data.who then
 			return -- no shaking for somebody else's hits
@@ -349,6 +345,7 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 	sold = function(data)
 		Hud.banner({ kind = "sold", amount = data.coins, sub = "coins for your parts" })
+		Hud.sale(data.coins, data.total)
 	end,
 	purchased = function(data)
 		Hud.toast(`{data.name} is yours!`, "good", { kind = "bought", item = data.id })

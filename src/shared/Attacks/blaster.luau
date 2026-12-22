@@ -1,11 +1,20 @@
--- a plain first version; see Shared/AttackPose for the format
+-- Both hands on the gun; the barrel slams back, the marbles jump and the shoulders take it. Its flight is in Shots/blaster.
 return {
-	hit = 0.12,
+	hit = 0.1,
 	grip = -0.2,
-	far = true, -- its shot crosses the gap, so the body stays put
-	tip = { 0, 1, -1 },
-	points = { muzzle = { 0, 1, -1.5 } },
+	far = true,
+	jolt = { 0.4, 0 },
+	tip = { 0, 1, -2.25 },
+	points = { muzzle = { 0, 1, -2.25 } },
+	joints = { barrel = { at = { 0, 1, -1.5 } }, marbles = { at = { 0, 2.25, 0 } } },
+	carry = { right = { 70, 0, 0 }, rightElbow = { 16 } },
+	off = { 0, 0.75, -0.9 },
 	moves = {
-		{ { 0.12, { right = { 90, 0, 0 }, tool = { 0, 0, 0 } } }, { 0.18, { right = { 112, 0, 0 }, waist = { 0, -8, 0 } }, "out" }, { 0.42, { right = { 90, 0, 0 }, waist = { 0, 0, 0 } } } },
+		{
+			{ 0.1, { right = { 89, 0, 0 }, rightElbow = { 4 }, body = { -8, 0, 0 }, barrel = { 0, 0, 0, 0, 0, 0 }, marbles = { 0, 0, 0, 0, 0, 0 } } },
+			{ 0.15, { right = { 118, 0, 0 }, body = { 14, 0, 0 }, head = { -8, 0, 0 }, barrel = { 0, 0, 0, 0, 0, 0.6 }, marbles = { 0, 70, 0, 0, 0.18, 0 } }, "out" },
+			{ 0.34, { right = { 92, 0, 0 }, body = { 2, 0, 0 }, head = { 0, 0, 0 }, barrel = { 0, 0, 0, 0, 0, 0 }, marbles = { 0, 150, 0, 0, 0, 0 } } },
+			{ 0.75, { right = { 70, 0, 0 }, rightElbow = { 16 }, body = { 0, 0, 0 } } },
+		},
 	},
 }

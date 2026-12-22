@@ -17,7 +17,9 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Book = require(script.Parent.Book)
 local ClawMenu = require(script.Parent.ClawMenu)
+local CoinFly = require(script.Parent.CoinFly)
 local Hotbar = require(script.Parent.Hotbar)
+local Fx = require(script.Parent.Fx)
 local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
@@ -63,6 +65,11 @@ local root: Frame
 local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
 local coins: TextLabel
+local purse: Frame, wallet: Frame -- the top right corner, which also shows while coins fly to it
+local gearRoot: GuiObject
+local known = 0 -- the coins the server last told us about
+local pending = 0 -- of those, the coins still in the air, not on the counter yet
+local lastTick = 0
 local menuRoot: Frame?
 local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
@@ -87,6 +94,17 @@ local function showHud()
 		arriveHud()
 	end
 	hud.Visible = show
+	-- a window, the title screen or the claw machine takes the counter away, so coins stop there
+	if (menuOpen or openPanel ~= nil or busy) and CoinFly.flying() > 0 then
+		CoinFly.cancel()
+		pending = 0
+		Anim.set(coins, known, Ui.number)
+	end
+	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
+	local flying = CoinFly.flying() > 0
+	purse.Visible = show or flying
+	gearRoot.Visible = show
+	gui.DisplayOrder = if talking then 6 else 0
 	placePopups()
 	Popups.pause(busy)
 end
@@ -315,7 +333,12 @@ local shown = ""
 local shownItems = ""
 
 local function paint(s: any)
-	Ui.setCoins(coins, s.coins)
+	known = s.coins
+	if CoinFly.flying() > 0 then
+		Anim.set(coins, math.max(0, known - pending), Ui.number)
+	else
+		Ui.setCoins(coins, known)
+	end
 	toyHud.draw(s.toy)
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
@@ -376,6 +399,53 @@ function Hud.banner(data: { [string]: any })
 	Popups.banner(data)
 end
 
+-- selling -----------------------------------------------------------------------
+
+-- coins reaching the counter: it ticks up, bumps and clinks, higher as the shower goes on
+local function onCoins(worth: number, last: boolean)
+	pending = if last then 0 else math.max(0, pending - worth)
+	Anim.set(coins, math.max(0, known - pending), Ui.number)
+	local now = os.clock()
+	if last then
+		Anim.punch(wallet, 1.16)
+		local pile = coins.Parent and coins.Parent:FindFirstChildOfClass("ImageLabel")
+		if pile then
+			Anim.wiggle(pile)
+		end
+		Fx.play("ping", 1.9)
+		showHud()
+	elseif now - lastTick >= 0.06 then
+		lastTick = now
+		Anim.punch(wallet, 1.07)
+		Fx.play("pickup", 1.5 + 0.7 * (1 - pending / math.max(1, known)))
+	end
+end
+
+-- A sale of `earned` coins, leaving `total`: coins burst from the middle of the screen
+-- and the counter ticks up as they land. With Reduce Motion or particles off the
+-- counter just rolls up when the new total arrives.
+function Hud.sale(earned: number, total: number?)
+	local amount = Settings.get("particles")
+	if not state or busy or menuOpen or openPanel or Anim.reduced() or amount <= 0 then
+		return
+	end
+	local camera = Workspace.CurrentCamera.ViewportSize
+	local page = layer :: Frame
+	local real = if page.AbsoluteSize.X > 0 then page.AbsoluteSize else camera
+	local width, height = real.X / scaler.Scale, real.Y / scaler.Scale
+	local corner = layout.corner
+	-- the counter's coin pile, worked out from the layout so a sliding counter does not matter
+	local to = Vector2.new(width - corner.right - corner.width + corner.height * 0.7, corner.top + corner.height / 2)
+	local thrown = CoinFly.throw(earned, Vector2.new(width / 2, height / 2), to, compact, height * 0.42, amount)
+	if thrown <= 0 then
+		return
+	end
+	known = total or known + earned
+	pending += thrown
+	Anim.set(coins, math.max(0, known - pending), Ui.number)
+	showHud()
+end
+
 -- claw machine -------------------------------------------------------------------
 
 -- the smash meter's row in the toy's health bar; nil puts it away
@@ -409,6 +479,8 @@ end
 -- build ------------------------------------------------------------------------
 
 local function build()
+	CoinFly.cancel()
+	pending = 0
 	if layer then
 		layer:Destroy()
 	end
@@ -424,10 +496,11 @@ local function build()
 
 	-- top right: the coins, the settings gear beside them and running boosts under them
 	local corner = layout.corner
-	local purse = Ui.clear({ Name = "Corner", AnchorPoint = Vector2.new(1, 0),
+	-- not inside `hud`: it sits above the flying coins and can show without the rest
+	purse = Ui.clear({ Name = "Corner", ZIndex = 28, AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -corner.right, 0, corner.top),
-		Size = UDim2.fromOffset(corner.width + corner.gap + corner.gear, corner.height), Parent = hud })
-	local wallet: Frame
+		Size = UDim2.fromOffset(corner.width + corner.gap + corner.gear, corner.height), Parent = page })
+	CoinFly.make(page, 27, onCoins)
 	wallet, coins = HudParts.wallet(purse, layout)
 	wallet.AnchorPoint = Vector2.new(1, 0)
 	wallet.Position = UDim2.fromScale(1, 0)
@@ -450,6 +523,7 @@ local function build()
 			end
 		end)
 	gearButton.root.Name = "SettingsButton"
+	gearRoot = gearButton.root
 	local gear = Icons.new("gear", gearSize - 14, gearButton.body)
 	gear.Position = UDim2.fromOffset(7, 4)
 	gear.ZIndex = 3

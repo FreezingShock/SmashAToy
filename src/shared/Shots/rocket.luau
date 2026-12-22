@@ -63,7 +63,7 @@ function Rocket.cues(shot: Kit.Shot): { Kit.Cue }
 		{ at = 0.08, kind = "sound", name = "ping", pitch = 0.5 },
 		{ at = 0, kind = "shake", amount = 0.5 },
 	}
-	Kit.blastCues(cues, shot.delay, shot.to, 1.25, 1.8)
+	Kit.blastCues(cues, shot.delay, shot.to, 1.25)
 	return cues
 end
 

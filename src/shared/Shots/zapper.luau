@@ -14,6 +14,10 @@ function Zapper.length(shot: Kit.Shot): number
 	return shot.delay + CRAWL
 end
 
+function Zapper.follows(): boolean
+	return true -- the bolt stays on the gun through the kick
+end
+
 function Zapper.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	-- a new jag every few frames; one steady shape when flashing is reduced
 	local jag = shot.seed + (if shot.calm then 0 else math.floor(t / FLICKER))
@@ -71,7 +75,6 @@ function Zapper.cues(shot: Kit.Shot): { Kit.Cue }
 		{ at = d, kind = "light", position = shot.to, color = BLUE, range = 24, bright = 5, life = 0.35 },
 		{ at = d, kind = "sound", name = "smash", pitch = 2.2 },
 		{ at = d + 0.04, kind = "sound", name = "smash", pitch = 0.5 },
-		{ at = d, kind = "shake", amount = 1 },
 	}
 	for i = 2, math.min(#shot.bits, 6), 2 do
 		table.insert(cues, { at = d + i / 12 * CRAWL, kind = "effect", name = "zap", position = shot.bits[i].at, scale = 0.5 })

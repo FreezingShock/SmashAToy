@@ -21,6 +21,10 @@ A frenzy plays everything faster by the same factor. Damage and cooldowns do not
 
 The server lets a player hit from up to 18 studs, so the body darts to the toy on screen: `Attack` works out where the weapon's `tip` will be at the hit and shifts the body so it lands on the target, up to `Config.Attack.Step` along and `Leap` up. The character itself does not move. Weapons marked `far` only turn. With Reduce Motion on nothing darts, rattles or freezes.
 
+## Shots
+
+What a weapon shoots, throws or drops is a function of time in `src/shared/Shots/<id>.luau` (format in `Kit.luau`): where each piece is, and which particles, sounds and lights go off when. `src/client/Shots.luau` plays it for anyone near and `client/Attacks/<id>.luau` starts it. The server's break lands `delay` after the launch, so every blast is timed from there. `lune run tests/shots` checks each frame, the piece limit and Reduce flashing.
+
 ## Rules
 
 - Write only `Transform`, in `PreSimulation`. Roblox applies it after that step, and newer characters use AnimationConstraints whose `C0` is read-only ([docs](https://create.roblox.com/docs/reference/engine/classes/AnimationConstraint)).
@@ -31,7 +35,7 @@ The server lets a player hit from up to 18 studs, so the body darts to the toy o
 
 ```
 lune run tools/weapons/film hammer /tmp/hammer.jsonl r15 3
-NODE_MODULES=<folder with three and @fontsource/fredoka-one> node tools/machines/video.mjs /tmp/hammer.jsonl /tmp/hammer.mp4 30
+NODE_MODULES=<folder with three> node tools/weapons/render.mjs /tmp/hammer.jsonl /tmp/hammer.mp4
 ```
 
 Poses, breaks and timing are the game's own. Particles, loose parts and light are only close.

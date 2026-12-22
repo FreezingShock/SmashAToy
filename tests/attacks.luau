@@ -123,7 +123,11 @@ for _, kind in { "r6", "r15" } do
 			check(attack.far or miss < 0.75, `{tool.id} swing {swing} meets the toy on {kind}, off by {miss}`)
 			Mock.step(math.max(0, tool.interval - attack.hit))
 		end
-		Mock.step(1.5)
+		local longest = 0
+		for _, move in attack.moves do
+			longest = math.max(longest, AttackPose.length(move))
+		end
+		Mock.step(longest + 1)
 		for _, d in character:GetDescendants() do
 			if d.Name == "RootJoint" or d.Name == "Root" then
 				check((d.Transform.Position).Magnitude < 1e-3, `{tool.id} gives the body back on {kind}`)
