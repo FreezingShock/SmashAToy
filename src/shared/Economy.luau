@@ -94,8 +94,10 @@ Economy.Upgrades = {
 	},
 }
 
--- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3
-Economy.RoomExpansions = { cost = { 600, 6000, 45000 } }
+-- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3.
+-- Switched off for now (Nate 2026-12-22): every room is the level 0 size and nothing offers a
+-- bigger one. Saved levels are kept, so `open = true` brings them all back.
+Economy.RoomExpansions = { open = false, cost = { 600, 6000, 45000 } }
 
 Economy.Qte = {
 	-- scored once for how centred the claw is on the toy, then once per squeeze

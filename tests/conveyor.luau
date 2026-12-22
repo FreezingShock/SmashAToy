@@ -194,6 +194,7 @@ local before = conveyor():GetAttribute("Frame")
 rejoin(function(save)
 	save.coins, save.stash = 1e9, line(4)
 end)
+load("Economy").RoomExpansions.open = true -- switched off in play for now
 toServer:FireServer("expand")
 Mock.step(1)
 local moved = conveyor():GetAttribute("Frame")
