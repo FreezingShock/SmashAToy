@@ -6,10 +6,12 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AttackPose = require(Shared:WaitForChild("AttackPose"))
 local Config = require(Shared:WaitForChild("Config"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Actors = require(script.Actors)
+local Attack = require(script.Attack)
 local Auras = require(script.Auras)
 local Book = require(script.Book)
 local ClawGame = require(script.ClawGame)
@@ -108,6 +110,7 @@ Prompts.init(function()
 	Fx.play("ping", 1.35)
 end)
 WorkerView.init()
+Attack.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -136,6 +139,37 @@ ClawUpgrade.init(freeze)
 local swinging: Instance? = nil -- the tool whose button is held down
 local busyUntil = 0
 
+-- the spot on the toy a swing is meant for: under the pointer, or the side facing the player
+local function targetOf(info: any, mouse: any): Vector3?
+	local toy = React.toy()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local floor = toy and toy:GetAttribute("Floor")
+	if not toy or not root or not floor or (root.Position - floor.Position).Magnitude > info.reach then
+		return nil
+	end
+	local under = mouse.Target
+	if under and under:IsDescendantOf(toy) then
+		return mouse.Hit.Position
+	end
+	local middle, size = (toy :: Model):GetBoundingBox()
+	local at = middle:PointToObjectSpace(root.Position)
+	local half = size / 2
+	return middle * Vector3.new(
+		math.clamp(at.X, -half.X, half.X), math.clamp(at.Y, -half.Y, half.Y), math.clamp(at.Z, -half.Z, half.Z)
+	)
+end
+
+-- how far a blow knocks the toy: away from whoever swung, and down
+local function shoveOf(info: any, position: Vector3): Vector3?
+	local jolt = AttackPose.get(info.id).jolt
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not jolt or not root then
+		return nil
+	end
+	local away = (position - root.Position) * Vector3.new(1, 0, 1)
+	return (if away.Magnitude > 0.1 then away.Unit * jolt[1] else Vector3.zero) - Vector3.yAxis * jolt[2]
+end
+
 local function hookTool(tool: Instance)
 	local info = Tools.get(tool:GetAttribute("SmashTool"))
 	if not tool:IsA("Tool") or not info or tool:GetAttribute("Hooked") then
@@ -148,12 +182,9 @@ local function hookTool(tool: Instance)
 		if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() or now < busyUntil or now < (readyAt[info.id] or 0) then
 			return
 		end
-		busyUntil = now + info.interval * (if Meter.frenzied() then Config.Frenzy.Interval else 1)
-		-- the default Animate script plays the swing when it sees this value
-		local anim = Instance.new("StringValue")
-		anim.Name = "toolanim"
-		anim.Value = "Slash"
-		anim.Parent = tool
+		local pace = if Meter.frenzied() then Config.Frenzy.Interval else 1
+		busyUntil = now + info.interval * pace
+		Attack.play(player.Character, info, targetOf(info, mouse), 1 / pace)
 		send("swing", { tool = info.id, aim = mouse.Hit.Position })
 	end
 	tool.Activated:Connect(function()
@@ -273,15 +304,28 @@ local handlers: { [string]: (any) -> () } = {
 		readyAt[data.tool] = os.clock() + data.seconds
 		Hud.setCooldown(data.tool, data.seconds)
 	end,
+	-- somebody else's swing; your own starts the moment you press
+	attack = function(data)
+		Attack.play(data.who and data.who.Character, Tools.get(data.tool), data.to, data.speed)
+	end,
 	launch = function(data)
-		Fx.launch(Tools.get(data.tool), data.from, data.to, data.delay)
+		local info = Tools.get(data.tool)
+		local character = (data.who or player).Character
+		if not Attack.launch(character, info, data.to, data.delay) then
+			local muzzle = Attack.point(character, "muzzle")
+			Fx.launch(info, if muzzle then muzzle.Position else data.from, data.to, data.delay)
+		end
 	end,
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
 		Fx.burst(data.position, data.color, data.count)
 		Fx.explode(info, data.position)
+		Attack.hit((data.who or player).Character, info, data.position)
+		if data.who then
+			return -- no shaking for somebody else's hits
+		end
 		Fx.shake(info.shake)
-		React.hit(info.shake)
+		React.hit(info.shake, shoveOf(info, data.position))
 		Fx.play("smash", 0.55 + math.random() * 0.2)
 	end,
 	frenzy = function(data)

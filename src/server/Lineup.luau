@@ -129,9 +129,10 @@ function Lineup.build(): Folder
 		local model = Build.model(toolFolder, info.name)
 		for _, part in tool:GetChildren() do
 			if part:IsA("BasePart") then
-				local weld = part:FindFirstChildOfClass("WeldConstraint")
-				if weld then
-					weld:Destroy()
+				for _, joint in part:GetChildren() do
+					if joint:IsA("WeldConstraint") or joint:IsA("Motor6D") then
+						joint:Destroy()
+					end
 				end
 				part.Anchored = true
 				part.CFrame = CFrame.new(ORIGIN + Vector3.new(x, 0.5 - low, TOOL_Z)) * part.CFrame

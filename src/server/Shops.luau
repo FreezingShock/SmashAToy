@@ -102,30 +102,17 @@ local function displayTool(parent: Instance, frame: CFrame, parts: { any })
 	local low, high = math.huge, -math.huge
 	for _, spec in parts do
 		local size, at = spec[1], spec[2]
-		local half = math.max(size[2], if spec[6] then size[3] else 0) / 2
+		local half = math.max(size[2], if spec.rot then math.max(size[1], size[3]) else 0) / 2
 		low = math.min(low, at[2] - half)
 		high = math.max(high, at[2] + half)
 	end
 	local scale = math.min(1.25, 4.6 / (high - low))
+	-- tools are long front to back in the hand; on a stand they are turned side on
+	local stand = frame * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(0, PEDESTAL + 0.5 - low * scale, 0)
 	for _, spec in parts do
-		local size, at, color = spec[1], spec[2], spec[3]
-		-- tools are long front to back in the hand; on a stand they are turned side on
-		local turned = frame * CFrame.Angles(0, math.pi / 2, 0)
-		local part = Build.part(parent, {
-			Name = "Display",
-			Size = Vector3.new(size[1], size[2], size[3]) * scale,
-			CFrame = turned
-				* CFrame.new(at[1] * scale, PEDESTAL + 0.5 + (at[2] - low) * scale, at[3] * scale)
-				* CFrame.Angles(math.rad(spec[6] or 0), 0, 0),
-			Color = Color3.fromRGB(color[1], color[2], color[3]),
-			Material = (Enum.Material :: any)[spec[4]],
-			CanCollide = false,
-			CanQuery = false,
-			CastShadow = false,
-		})
-		if spec[5] then
-			part.Shape = (Enum.PartType :: any)[spec[5]]
-		end
+		local part = Build.piece(parent, spec, stand, scale)
+		part.Name = "Display"
+		part.CastShadow = false
 	end
 end
 
