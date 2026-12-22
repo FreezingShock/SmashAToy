@@ -7,8 +7,8 @@ trap 'rm -rf "$out"' EXIT
 if [ $# -eq 0 ]; then
 	# helpers the suites share are not suites themselves
 	# the slowest start first, or one of them runs on alone after all the others are done
-	slow="run claw gear_stands crew free_shots combat_cam combos guide_trail claw_machines shop"
-	set -- $slow $(ls tests/*.luau | xargs -n1 basename | sed 's/\.luau$//' | grep -vxE "mock|still|arcade|saves|claw_player|${slow// /|}")
+	slow="arsenal_1 arsenal_2 run claw gear_stands crew free_shots combat_cam combos guide_trail claw_machines shop"
+	set -- $slow $(ls tests/*.luau | xargs -n1 basename | sed 's/\.luau$//' | grep -vxE "mock|still|arcade|arsenal|saves|claw_player|${slow// /|}")
 fi
 export out
 printf '%s\n' "$@" | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c \
