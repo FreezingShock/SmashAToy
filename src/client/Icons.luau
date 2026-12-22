@@ -390,7 +390,7 @@ local UPDATES = {
 	{ ".....gg.....", "...yyyyyy...", "..gg.gg.gg..", ".gg..gg..gg.", ".g..pppp..g.", "...pwpppp...", "...pppppp...", "....pppp....", "............" },
 	{ "r....y....r.", ".r...y...r..", "..rooooor...", "...oyyyyo...", "yyyyywwyyyyy", "...oyyyyo...", "..rooooor...", ".r...y...r..", "r....y....r." },
 	{ "........oo..", ".......ooo..", "......ooo...", ".....ggg....", "....ggg.....", "..ppgg......", ".pppp.......", ".pppp...cc..", "..pp...cccc." },
-	{ "ll...cc.....", ".ll...cc....", "..ll...cc...", "...ll...cc..", "....ll...cc.", "...ll...cc..", "..ll...cc...", ".ll...cc....", "ll...cc....." },
+	{ "cc..ll..yy..", "cc..ll..yy..", ".cc..ll..yy.", ".cc..ll..yy.", "..cc..ll..yy", ".cc..ll..yy.", ".cc..ll..yy.", "cc..ll..yy..", "cc..ll..yy.." },
 	{ ".....ww.....", "....wwww....", "....wccw....", "....wccw....", "...pwwwwp...", "..ppwwwwpp..", "..p.oooo.p..", ".....yy.....", "............" },
 	{ "............", "y....yy....y", "yy..yyyy..yy", "yyyyyyyyyyyy", "yyyryyccyyry", "yyyyyyyyyyyy", "YYYYYYYYYYYY", "............", "............" },
 	{ "..cccccccc..", ".ccwwcccccc.", "cccwccccccCc", "CCCCCCCCCCCC", ".cccccccCCC.", "..ccccccCC..", "...cccCC....", "....ccC.....", ".....C......" },

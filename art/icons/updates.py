@@ -41,8 +41,8 @@ def update_5(i):
 
 @icon(GROUP, 'lime', 'Arrows and combos')
 def update_6(i):
-    for x, c in ((-9, 'cyan'), (-2, 'lime'), (5, 'yellow')):
-        i.poly([(x, 10), (x + 4, 10), (x + 10, 0), (x + 4, -10), (x, -10), (x + 6, 0)], c, z=(-2.5, 2.5), neon=True)
+    for x, c in ((-11.2, 'cyan'), (-4.4, 'lime'), (2.4, 'yellow')):  # the grid ends at 12: keep the last tip inside it
+        i.poly([(x, 9.6), (x + 3.6, 9.6), (x + 8.8, 0), (x + 3.6, -9.6), (x, -9.6), (x + 5.2, 0)], c, z=(-2.5, 2.5), neon=True)
 
 
 @icon(GROUP, 'cyan', 'Seventh major update')
