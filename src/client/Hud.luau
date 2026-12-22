@@ -26,7 +26,7 @@ local banner: TextLabel
 local UPGRADES = {
 	{ key = "hammer", name = "Hammer", about = "Knocks off more voxels per swing", show = "%d power" },
 	{ key = "claw", name = "Claw", about = "Wider timing windows", show = "±%.3fs perfect" },
-	{ key = "bag", name = "Parts bag", about = "Carry more before selling", show = "%d voxels" },
+	{ key = "bag", name = "Parts bag", about = "Carry more before selling", show = "%d parts" },
 	{ key = "buyer", name = "Buyer deal", about = "Every sale pays more", show = "x%.1f price" },
 }
 
@@ -180,7 +180,7 @@ function Hud.setState(s: any): Vector3?
 	local previous = state
 	state = s
 	coins.Text = `🪙 {Ui.number(s.coins)}`
-	bagText.Text = `Bag {s.bagVoxels}/{s.capacity}  •  worth 🪙 {Ui.number(math.floor(s.bagValue))}`
+	bagText.Text = `Bag {math.floor(s.bagVoxels + 1e-6)}/{s.capacity}  •  worth 🪙 {Ui.number(math.floor(s.bagValue))}`
 	bagFill.Size = UDim2.fromScale(math.clamp(s.bagVoxels / s.capacity, 0, 1), 1)
 	bagFill.BackgroundColor3 = if s.bagVoxels >= s.capacity then C.red else C.green
 	toyCard.Visible = s.toy ~= nil

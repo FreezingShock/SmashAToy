@@ -2,6 +2,7 @@
 
 Newest first. Format: `- date: what to do, because what happened.` Promotion ladder: `docs/improvement.md`.
 
+- 2026-12-22: check a toy's `biggest drop` when modelling it, because the first eight toys all scored near 0% and nothing ever toppled.
 - 2026-12-22 (from Orvale): after adding a toy, price, tool or unlock, check the player can actually get it and nothing advertises what does not exist, because Orvale shipped both.
 - 2026-12-22 (from Orvale): screenshot or play anything visual before calling it done, because passing tests say nothing about look or feel.
 - 2026-12-22: check the design against the code before calling a feature done, because per-material breaking was designed and never built.

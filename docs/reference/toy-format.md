@@ -15,12 +15,12 @@ Limits: at least 200 voxels, one face-connected body, and per rarity (`LIMITS` i
 
 | Rarity | Largest grid | Most voxels | Most blocks |
 |---|---|---|---|
-| Common | 16×18×16 | 900 | 170 |
-| Uncommon | 16×18×16 | 1100 | 190 |
-| Rare | 18×20×18 | 1400 | 220 |
-| Epic | 18×20×18 | 1700 | 250 |
-| Legendary | 20×22×20 | 2200 | 300 |
-| Mythic | 20×22×20 | 2500 | 320 |
-| Divine | 22×24×22 | 2800 | 350 |
+| Common | 16×18×16 | 1200 | 240 |
+| Uncommon | 16×18×16 | 1700 | 300 |
+| Rare | 18×20×18 | 2200 | 400 |
+| Epic | 18×20×18 | 2400 | 420 |
+| Legendary | 20×22×20 | 2600 | 450 |
+| Mythic | 20×22×20 | 3000 | 500 |
+| Divine | 22×24×22 | 3400 | 550 |
 
 `Gem` voxels glow and are meant for the Core. Voxel count does not change bag trips or smash time: a toy fills its tier's `voxels` number of bag space in total.

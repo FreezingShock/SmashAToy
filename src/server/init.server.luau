@@ -77,7 +77,7 @@ type Session = {
 	canSave: boolean,
 	game: Game?,
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, mult: number, perVoxel: number, core: number }?,
+	padInfo: { tier: number, mult: number, perVoxel: number, core: number, unit: number }?,
 	lastSwing: number,
 	lastAction: number,
 	dirty: boolean,
@@ -184,7 +184,9 @@ local function setPad(session: Session, toy: any, mult: number, removed: number)
 	local view = ToyView.new(session.plot.toy, toy, session.plot.padCFrame, Config.VoxelSize, true)
 	local perVoxel, core = Rules.toyValues(Economy, tier, mult, view.grid.total, view.grid.coreTotal)
 	session.pad = view
-	session.padInfo = { tier = tier, mult = mult, perVoxel = perVoxel, core = core }
+	-- bag space per voxel: a whole toy always fills its tier's target, however detailed it is
+	local unit = Economy.ToyTiers[tier].voxels / view.grid.total
+	session.padInfo = { tier = tier, mult = mult, perVoxel = perVoxel, core = core, unit = unit }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)
 	if removed > 0 then
@@ -211,7 +213,7 @@ local function spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector
 			color = color,
 			material = material,
 			velocity = direction * math.random(8, 18) + Vector3.new(0, math.random(14, 30), 0),
-			voxels = chunk.voxels,
+			voxels = chunk.voxels * info.unit,
 			value = chunk.voxels * info.perVoxel,
 			core = false,
 			home = session.plot.padPosition,
@@ -239,7 +241,7 @@ local function finishToy(session: Session)
 		color = color,
 		material = Enum.Material.Neon,
 		velocity = Vector3.new(0, 34, 8),
-		voxels = math.max(1, #coreVoxels),
+		voxels = math.max(1, #coreVoxels) * info.unit,
 		value = info.core,
 		core = true,
 		home = session.plot.padPosition,

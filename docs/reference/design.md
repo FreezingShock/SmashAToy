@@ -16,7 +16,7 @@ Pick a machine (tier), aim the claw, time Drop, Grip and Carry, smash the toy, c
 
 - Toys break where hit. Anything cut off from the ground falls.
 - A hidden Core holds 20% of the toy's value, so finishing pays.
-- The bag counts voxels. Selling happens at the counter in your own plot.
+- The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. Selling happens at the counter in your own plot.
 
 ## Progression
 

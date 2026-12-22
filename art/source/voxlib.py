@@ -32,9 +32,9 @@ RARITY_COLOR = {"Common": "BEC4CC", "Uncommon": "60C878", "Rare": "5096FF", "Epi
 
 # largest grid, most voxels, most blocks (parts) per rarity. Every toy needs at least MIN_VOXELS.
 LIMITS = {
-    "Common": ((16, 18, 16), 900, 170), "Uncommon": ((16, 18, 16), 1100, 190), "Rare": ((18, 20, 18), 1400, 220),
-    "Epic": ((18, 20, 18), 1700, 250), "Legendary": ((20, 22, 20), 2200, 300), "Mythic": ((20, 22, 20), 2500, 320),
-    "Divine": ((22, 24, 22), 2800, 350),
+    "Common": ((16, 18, 16), 1200, 240), "Uncommon": ((16, 18, 16), 1700, 300), "Rare": ((18, 20, 18), 2200, 400),
+    "Epic": ((18, 20, 18), 2400, 420), "Legendary": ((20, 22, 20), 2600, 450), "Mythic": ((20, 22, 20), 3000, 500),
+    "Divine": ((22, 24, 22), 3400, 550),
 }
 MIN_VOXELS = 200
 
@@ -160,7 +160,7 @@ class Vox:
         return s[1:-1, 1:-1, 1:-1] & s[2:, 1:-1, 1:-1] & s[:-2, 1:-1, 1:-1] & s[1:-1, 2:, 1:-1] \
             & s[1:-1, :-2, 1:-1] & s[1:-1, 1:-1, 2:] & s[1:-1, 1:-1, :-2]
 
-    def filling(self, *names, band=2):
+    def filling(self, *names, band=3):
         """Call last. Hidden voxels become horizontal layers of these colours, the surprise inside."""
         self.use(*names)
         gem = [i + 1 for i, p in enumerate(self.palette) if p["kind"] == "Gem"]
