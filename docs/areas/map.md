@@ -15,8 +15,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room, upgraded at the sign.
 - Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
-- One claw machine per room.
-- A new player spawns facing one free toy on their pad (`Config.StarterToy`); later visits arrive in the hall facing their door.
 
 ## Entrances
 
