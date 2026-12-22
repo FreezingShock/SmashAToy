@@ -269,6 +269,16 @@ do
 		Mock.step(4)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 	end
+	-- the hotbar's second page, with a tool from it in hand
+	rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = false
+	camera.ViewportSize = Vector2.new(844, 390)
+	Hud.resize()
+	camera.ViewportSize = Vector2.new(1280, 720)
+	Hud.resize()
+	Hud.setState(state)
+	Hud.setTool(Tools.List[12])
+	Mock.step(2)
+	screens["hud-page2"] = write.gui(gui:FindFirstChild("Root"))
 end
 assert(Theme)
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))
