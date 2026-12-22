@@ -34,7 +34,7 @@ local Voxels = {}
 type Piece = {
 	id: number, part: Part, own: boolean, core: boolean,
 	size: Vector3, color: Color3, material: Enum.Material,
-	voxels: number, value: number,
+	voxels: number, value: number, count: number,
 	path: any, began: number, touch: number, rests: number, -- while it flies
 	touched: boolean, hot: boolean, ember: boolean,
 	at: Vector3, -- where it lies
@@ -60,7 +60,7 @@ local buckets: { { model: Model, glow: Highlight, count: number } } = {}
 local spareParts: { Part } = {}
 local spareRibbons: { any } = {}
 local ribbons = 0
-local lastClick, streak, lastPickup = 0, 0, -10
+local lastClick, streak, lastPickup, sparked = 0, 0, -10, 0
 local sorted = 0 -- when the price tags were last handed out
 local full = false -- the bag has no room, so the outlines turn red
 local wave: { part: Part, began: number, size: number }? = nil
@@ -237,14 +237,14 @@ local function crumble(position: Vector3, size: Vector3, color: Color3, material
 end
 
 local function add(piles_: { [number]: Piece }, own: boolean, line: { any }, now: number, blast: number)
-	local id, at, size, color, material, reflectance, voxels, value, core, path = table.unpack(line, 1, 10)
+	local id, at, size, color, material, reflectance, voxels, value, core, count, path = table.unpack(line, 1, 11)
 	home()
 	local bucket = if not own then 0 elseif core then D.Outlines + 1 else bucketFor(piles_, at)
 	local part = takePart(if own then buckets[bucket].model else home())
 	part.Size, part.Color, part.Material, part.Reflectance = size, color, material, reflectance
 	local piece: Piece = {
 		id = id, part = part, own = own, core = core, size = size, color = color, material = material,
-		voxels = voxels, value = value, path = nil, began = now, touch = 0, rests = 0,
+		voxels = voxels, value = value, count = count, path = nil, began = now, touch = 0, rests = 0,
 		touched = true, hot = false, ember = blast > 0, at = at, bucket = bucket, tag = nil, light = nil, ribbon = nil, bump = -10, sleeping = true,
 	}
 	piles_[id] = piece
@@ -289,6 +289,14 @@ local function pileOf(who: number): ({ [number]: Piece }, boolean)
 	return pile, who == Players.LocalPlayer.UserId
 end
 
+local function click(name: string, pitch: number)
+	local now = os.clock()
+	if now - lastClick > 0.045 then
+		lastClick = now
+		Fx.play(name, pitch)
+	end
+end
+
 -- messages -------------------------------------------------------------------------------------
 
 function Voxels.loose(data: any)
@@ -310,12 +318,58 @@ function Voxels.loose(data: any)
 			-- voxels past the limit jump into a piece that is already there
 			piece.voxels, piece.value, piece.bump = line[2], line[3], now
 			local grown = piece.size * 1.05
-			piece.size = grown:Min(Vector3.one * D.MaxEdge)
+			piece.size = grown:Min(Vector3.one * math.max(D.MaxEdge, piece.size.X, piece.size.Y, piece.size.Z))
 			wake(piece)
 			if piece.tag then
 				PriceTag.set(piece.tag, piece)
 			end
 		end
+	end
+end
+
+-- old pieces joining up: the others hop into one, which swells
+function Voxels.merge(data: any)
+	local pile = pileOf(data.who)
+	local now = os.clock()
+	local joined = 0
+	for _, line in data.list do
+		local id, voxels, value, count, at, size, from = table.unpack(line, 1, 7)
+		local into = pile[id]
+		if not into then
+			continue
+		end
+		for i, other in from do
+			local piece = pile[other]
+			if not piece then
+				continue
+			end
+			local part = piece.part
+			forget(pile, piece)
+			part.Color, part.Material = piece.color, piece.material
+			part.Parent = home()
+			joined += 1
+			table.insert(pulls, {
+				part = part, size = piece.size, from = part.CFrame, began = now + math.min(i * 0.02, 0.3),
+				length = VoxelFlight.pullTime((at - part.Position).Magnitude), side = if i % 2 == 0 then 1 else -1, spin = Vector3.zero,
+				target = function()
+					return at
+				end, last = at, own = false, voxels = 0, value = 0, core = false, id = other, color = piece.color, ribbon = false,
+			})
+		end
+		into.voxels, into.value, into.count, into.size, into.at = voxels, value, count, size, at
+		into.path = nil
+		into.part.Size, into.part.CFrame = size, CFrame.new(at) * into.part.CFrame.Rotation
+		into.bump = now + 0.4 -- it swells as the others arrive
+		wake(into)
+		if into.tag then
+			-- taken again so it sits above the bigger block
+			PriceTag.free(into.tag)
+			into.tag = nil
+		end
+	end
+	if joined > 0 then
+		click("up_cubes", 0.7)
+		sorted = 0
 	end
 end
 
@@ -433,14 +487,6 @@ end
 
 -- every frame -------------------------------------------------------------------------------------
 
-local function click(name: string, pitch: number)
-	local now = os.clock()
-	if now - lastClick > 0.045 then
-		lastClick = now
-		Fx.play(name, pitch)
-	end
-end
-
 -- a piece reached the bag
 local function arrive(pull: Pull, now: number)
 	if not pull.own then
@@ -456,7 +502,8 @@ local function arrive(pull: Pull, now: number)
 		Particles.play("unlock", pull.last, { color = pull.color, scale = 0.7 })
 		Fx.play("coin_total")
 		Fx.shake(0.4)
-	elseif streak % 2 == 1 then
+	elseif streak % 2 == 1 and now - sparked > 0.06 then
+		sparked = now
 		Particles.play("collect", pull.last, { color = pull.color })
 	end
 end
@@ -469,12 +516,13 @@ local function move(part: BasePart, frame: CFrame)
 end
 
 local function stepPiece(piece: Piece, now: number): boolean
-	local grow = math.max(0, 1 - (now - piece.bump) / 0.25)
+	local since = now - piece.bump
+	local grow = if since < 0 then 0 else math.max(0, 1 - since / 0.25)
 	local swell = 1 + 0.3 * math.sin(grow * math.pi) * grow
 	local path = piece.path
 	if not path then
 		piece.part.Size = piece.size * swell
-		return grow > 0
+		return since < 0.25
 	end
 	local t = now - piece.began
 	local frame, wide, tall, heat = VoxelFlight.at(path, t)
@@ -605,29 +653,42 @@ local function label(now: number)
 	for _, piece in pile do
 		local far = (piece.at - eye).Magnitude
 		if piece.touched and far < D.LabelRange then
-			table.insert(near, { piece = piece, far = if piece.core then 0 else far })
+			table.insert(near, { piece = piece, far = if piece.core then 0 else far, first = if piece.core then 0 elseif piece.count > 1 then 1 else 2 })
 		elseif piece.tag then
 			PriceTag.free(piece.tag)
 			piece.tag = nil
 		end
 	end
 	table.sort(near, function(a, b)
+		if a.first ~= b.first then
+			return a.first < b.first
+		end
 		return a.far < b.far
 	end)
 	local most = if phone() then D.PhoneLabels else D.Labels
-	for i = #near, most + 1, -1 do -- first, so the nearer ones find a spare
-		local piece = near[i].piece
-		if piece.tag then
+	local chosen = {}
+	for _, one in near do
+		local piece = one.piece
+		local clear = #chosen < most
+		for _, other in chosen do
+			if not clear then
+				break
+			end
+			clear = ((other.piece.at - piece.at) * Vector3.new(1, 0, 1)).Magnitude >= D.TagRoom * 0.8
+		end
+		if clear then
+			table.insert(chosen, one)
+		elseif piece.tag then -- first, so the others find a spare
 			PriceTag.free(piece.tag)
 			piece.tag = nil
 		end
 	end
-	for i = 1, math.min(#near, most) do
-		local piece = near[i].piece
+	for _, one in chosen do
+		local piece = one.piece
 		if not piece.tag then
 			piece.tag = PriceTag.take(home(), piece.part, piece)
 		end
-		PriceTag.detail(piece.tag :: PriceTag.Tag, near[i].far < D.FullLabel)
+		PriceTag.detail(piece.tag :: PriceTag.Tag, one.far < D.FullLabel)
 	end
 end
 
