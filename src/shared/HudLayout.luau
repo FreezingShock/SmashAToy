@@ -5,7 +5,7 @@
 -- Units are design units: the HUD's root is scaled by `factor`, so a length here times `factor`
 -- is real pixels. Top edges count down from the top of the screen, bottom edges up from the bottom.
 --
---   top right      the coin counter with the settings gear beside it, boost timers under it
+--   top right      the coin counter with the settings gear beside it, the bag count under it, then boost timers
 --   top centre     the toy's health bar, with the trait tag and smash meter; pop-ups go under it
 --   left           the menu tray (SHOP, PRIZES, BOOK, ITEMS, MY ROOM), halfway down
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the next step
@@ -22,7 +22,7 @@ export type Layout = {
 	compact: boolean,
 	factor: number,
 	screen: { w: number, h: number },
-	corner: { top: number, right: number, width: number, height: number, gear: number, gap: number },
+	corner: { top: number, right: number, width: number, height: number, gear: number, gap: number, bag: number },
 	-- `top` is only where a phone's tray starts; taller screens centre it
 	dock: { left: number, top: number, button: number, gap: number, pad: number, room: number, width: number, height: number },
 	toy: { top: number, width: number, height: number, meter: number, tag: number },
@@ -57,10 +57,11 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local corner = {
 		top = pick(14, 18, 8),
 		right = pick(16, 20, 10),
-		width = pick(230, 240, 140),
+		width = pick(230, 240, 172),
 		height = pick(64, 68, 44),
 		gear = pick(54, 60, 40),
 		gap = pick(12, 14, 10),
+		bag = pick(58, 62, 42),
 	}
 	local button, gap, pad, room = pick(84, 88, 52), pick(12, 12, 8), pick(12, 12, 7), pick(56, 60, 36)
 	local dockHeight = button * 2 + gap * 2 + room + pad * 2
