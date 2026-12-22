@@ -53,6 +53,7 @@ Nate liked it (12-22); match it:
 
 ## Lessons
 
+- Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`).
 - Turn the camera with `Map.face`.
