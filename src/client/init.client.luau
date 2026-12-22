@@ -247,6 +247,10 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.banner(`+{Ui.number(data.coins)} coins`, Ui.Colors.gold, 1.4)
 		Fx.play("ping", 1.6)
 	end,
+	purchased = function(data)
+		Hud.toast(`{data.name} is yours!`, "good")
+		Fx.play("ping", 1.4)
+	end,
 	bought = function(data)
 		Fx.play("ping", 1.1)
 		if data.key == "tool" then
