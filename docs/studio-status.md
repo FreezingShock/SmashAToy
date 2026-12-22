@@ -52,6 +52,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Gear upgrades standing in the Arcade | map | Claw beside the machine, bag by the door, buyer deal by the bank, workbench with three on the left wall. Each turns to you; E buys one level, F all you can pay for; voxels spell "LV 5" or the tier; prompts come back after. Then buy gear in UPGRADES and close it: the stand changes too. Card clear of the gear, desktop and phone; frame rate during a tier change |
+| Upgrade animation, rebuilt and shared | effects | The claw machine at its sign, and a level and a tier in UPGRADES: small voxels, big blocks in the model's colors, the word readable, big blocks stack, burst into the new look. Frame rate at a Divine step, phone too |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
 | Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |

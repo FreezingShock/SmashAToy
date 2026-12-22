@@ -232,8 +232,7 @@ function DecorLayout.room(level: number): { Place }
 	for i, x in { -36, 36 } do
 		put(({ "art_hammer", "art_burst" })[i], x, back, 0, 4.3)
 	end
-	put("art_star", -edge, back + 12, 90, 4.3)
-	put("neon_smash", -edge, back + 36, 90, 5.8)
+	put("neon_smash", -edge, back + 12, 90, 5.8)
 	put("art_coin", edge, back + 12, 270, 4.3)
 	put("art_rocket", -36, front, 180, 4.3)
 

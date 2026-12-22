@@ -1,0 +1,195 @@
+-- The gear upgrades standing in an Arcade: they look like the menu's, are bought there one level or
+-- all at once, and the menu and the Arcade always show the same level.
+local roblox = require("@lune/roblox")
+local Arcade = require("./arcade")
+local Mock = require("./mock")
+
+local V = roblox.Vector3
+local check, load = Arcade.check, Arcade.load
+local Economy, Flush, GearInfo, Tiers = load("Economy"), load("Flush"), load("GearInfo"), load("Tiers")
+
+local game = Arcade.start()
+game.enter()
+local plot, player, toServer, last = game.plot, game.player, game.toServer, game.last
+local session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
+local data = session.data
+
+local function stand(id: string, room: any?): any
+	for _, d in ((room or plot):FindFirstChild("Gear")):GetDescendants() do
+		if d:GetAttribute("Id") == id then
+			return d
+		end
+	end
+	error("no stand for " .. id)
+end
+local function look(id: string): { any }
+	local out = {}
+	for _, part in stand(id).Look:GetChildren() do
+		if part.Name ~= "Podium" then
+			table.insert(out, part)
+		end
+	end
+	return out
+end
+local function cubes(): number
+	local n = 0
+	for _, folder in Mock.workspace:GetChildren() do
+		if folder.Name == "GearMorph" then
+			for _, part in folder:GetChildren() do
+				n += if part.Transparency < 1 then 1 else 0
+			end
+		end
+	end
+	return n
+end
+local function standBy(id: string)
+	local at = stand(id):GetAttribute("At")
+	game.goTo((at * roblox.CFrame.new(0, 0, 6)).Position)
+	Mock.step(1)
+end
+local function press(id: string, name: string, who: any?)
+	stand(id).PromptPoint[name].Triggered:Fire(who or player)
+	Mock.step(0.1)
+end
+local function rich(coins: number)
+	data.coins = coins
+	session.dirty = true -- sends it to the client
+	Mock.step(1)
+end
+
+-- all six stand in every room, and are built where the player is
+local size = 0
+for _, id in Economy.GearOrder do
+	size += 1
+	for i = 1, 6 do
+		check(stand(id, Mock.workspace.Factories["Plot" .. i]).PromptPoint:FindFirstChild("GearBuyAll"), `{id} stands in room {i}`)
+	end
+	standBy(id)
+	local seen = 0
+	for _, spec in GearInfo.parts(id, 0) do
+		seen += if (spec.transparency or 0) < 1 then 1 else 0
+	end
+	check(#look(id) == seen, `{id} is built from the parts the menu shows`)
+	local top = stand(id):GetAttribute("At")
+	for _, part in look(id) do
+		local off = top:PointToObjectSpace(part.Position)
+		check(off.Y > 0 and off.Y < 6 and math.abs(off.X) < 3.2 and math.abs(off.Z) < 3.2, `{id} stands on its table`)
+	end
+	-- it faces the player, who then walks round to the side
+	game.goTo((top * roblox.CFrame.new(6, 0, 3)).Position)
+	Mock.step(2)
+	local front = look(id)[1].CFrame
+	game.goTo((top * roblox.CFrame.new(-6, 0, 3)).Position)
+	Mock.step(2)
+	local turned = (front:Inverse() * look(id)[1].CFrame)
+	local _, angle = turned:ToAxisAngle()
+	angle = math.min(angle, 2 * math.pi - angle)
+	check(math.abs(math.deg(angle) - 2 * math.deg(math.atan2(6, 3))) < 4, `{id} turns to the player ({math.deg(angle)})`)
+	check(#Flush.find(stand(id).Look:GetDescendants()) == 0, `{id} does not flicker`)
+end
+check(size == 6, "six gear upgrades")
+
+-- one level
+local magnet = Economy.Upgrades.magnet.cost
+local function level(id: string): number
+	return data.upgrades[id]
+end
+standBy("magnet")
+rich(magnet[level("magnet") + 1] + 5)
+local before = level("magnet")
+local buy = stand("magnet").PromptPoint.GearBuy
+check(string.find(buy.ActionText, "Buy ") and buy.Enabled and buy:GetAttribute("PromptFace") == nil, "the prompt names the price: " .. buy.ActionText)
+press("magnet", "GearBuy")
+check(level("magnet") == before + 1 and data.coins == 5, "BUY buys one level")
+check(stand("magnet"):GetAttribute("Level") == before + 1 and last.state.upgrades.magnet.level == before + 1, "the Arcade and the menu's numbers both change")
+Mock.step(0.2)
+check(cubes() > 0, "voxels show it")
+Mock.step(4)
+check(cubes() == 0, "and are gone after it")
+check(buy:GetAttribute("PromptFace") == "grey", "too few coins turns it grey")
+press("magnet", "GearBuy")
+check(level("magnet") == before + 1 and data.coins == 5, "and nothing is bought")
+
+-- all that the coins reach, past a new tier
+rich(1e12)
+check(string.find(stand("magnet").PromptPoint.GearBuyAll.ActionText, `%+{#magnet - before - 1} `), "BUY ALL says how many: " .. stand("magnet").PromptPoint.GearBuyAll.ActionText)
+press("magnet", "GearBuyAll")
+check(level("magnet") == #magnet, "BUY ALL goes to the top")
+Mock.step(0.3)
+check(not buy.Enabled, "no prompt while it changes")
+Mock.step(8)
+check(not buy.Enabled, "nor at the top")
+check(cubes() == 0 and #look("magnet") > 0, "the new one stands")
+for _, part in look("magnet") do
+	check(part.Transparency < 1, "every piece can be seen again")
+end
+
+-- presses in a row are each counted, whatever is being shown
+local core = #Economy.Upgrades.core.cost
+standBy("core")
+local start = level("core")
+for _ = 1, 3 do
+	stand("core").PromptPoint.GearBuy.Triggered:Fire(player)
+end
+Mock.step(8)
+check(level("core") == math.min(core, start + 3) and stand("core"):GetAttribute("Level") == level("core"), "quick presses all count")
+
+-- bought in the menu: the Arcade follows when the window shuts, in one change
+standBy("frenzy")
+toServer:FireServer("buy", "frenzy")
+Mock.step(6)
+check(stand("frenzy"):GetAttribute("Level") == level("frenzy") and level("frenzy") >= 1, "the menu's button changes the Arcade")
+local parts = #look("frenzy")
+local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
+Hud.open("upgrades", { tab = "gear" })
+Mock.step(0.5)
+toServer:FireServer("buy", { id = "frenzy", tier = true })
+Mock.step(1)
+check(cubes() == 0 and #look("frenzy") == parts, "nothing plays behind the window")
+Hud.closePanel()
+Mock.step(0.6)
+check(cubes() > 0, "it plays when the window shuts")
+Mock.step(6)
+check(#look("frenzy") ~= parts, "and the new look stands")
+
+-- one thing bought in the menu and at its stand in turn, and everything at the top
+standBy("bag")
+rich(1e12)
+for turn = 1, 4 do
+	if turn % 2 == 0 then
+		press("bag", "GearBuy")
+	else
+		toServer:FireServer("buy", "bag")
+		Mock.step(0.1)
+	end
+	check(level("bag") == turn and stand("bag"):GetAttribute("Level") == turn, `bag {turn} is the same in both`)
+end
+for _, id in Economy.GearOrder do
+	press(id, "GearBuyAll")
+end
+Mock.step(7)
+for _, id in Economy.GearOrder do
+	local most = GearInfo.max(id)
+	local seen = 0
+	for _, spec in GearInfo.parts(id, most) do
+		seen += if (spec.transparency or 0) < 1 then 1 else 0
+	end
+	check(level(id) == most and #look(id) == seen, `{id} ends in its top look`)
+	check(#Flush.find(stand(id).Look:GetDescendants()) == 0, `{id} does not flicker at the top`)
+end
+
+-- someone else's stand sells you nothing
+local stranger = Mock.Instance.new("Player")
+stranger.Name = "Stranger"
+data.upgrades.claw = 0
+press("claw", "GearBuy", stranger)
+check(level("claw") == 0, "only the owner buys")
+
+-- and an empty room starts over
+game.players.PlayerRemoving:Fire(player)
+Mock.step(1)
+for _, id in Economy.GearOrder do
+	check(stand(id):GetAttribute("Level") == 0, id .. " goes back when its owner leaves")
+end
+
+Arcade.done("gear stand")

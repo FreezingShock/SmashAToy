@@ -91,3 +91,5 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | This repo is the only copy of the game | Two copies were drifting | Project |
 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude |
 | One area card per kind of work, each file in exactly one card; Studio results in one list; retros in the pull request | One card for all screens was edited 38 times and blocked merges | Nate asked for the audit; the layout is Claude's |
+| Gear upgrades also stand in the Arcade and are bought there, one level or all; one animation for every upgrade, kept apart from how toys break | To make it obvious that things can be upgraded | Nate; places, table designs and the styles are Claude's |
+| The Arcade shows the level the server wrote, and a level bought in the menu plays once the menu shuts | Two copies of a level could disagree | Claude |

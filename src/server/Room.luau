@@ -9,6 +9,7 @@ local Traits = require(Shared.Traits)
 
 local Server = script.Parent
 local Checkout = require(Server.Checkout)
+local GearStands = require(Server.GearStands)
 local Loose = require(Server.Loose)
 local Sessions = require(Server.Sessions)
 local ToyList = require(Server.ToyList)
@@ -39,6 +40,7 @@ function Room.refresh(session: Session)
 	World.setSize(session.plot, Rules.roomLevel(session.data, Economy))
 	Room.settlePad(session)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
+	GearStands.refresh(session.plot.model, session.data.upgrades)
 end
 
 -- mini copies of the toys the player has won, each in its best trait and size, rarest first, on the room's shelves

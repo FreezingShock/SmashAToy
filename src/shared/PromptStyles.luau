@@ -31,6 +31,8 @@ PromptStyles.Presets = {
 	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26, beaconLift = 0 },
 	sell = { face = "yellow", icon = "bag", enter = "toss", idle = "wiggle" },
 	upgrades = { face = "lime", icon = "up", enter = "rise", idle = "pulse" },
+	-- the card floats over the gear, the beacon over the table in front of it
+	gear = { face = "lime", icon = "up", enter = "rise", idle = "pulse", notice = 15, lift = 7, beaconLift = 5.6 },
 	toolShop = { face = "orange", icon = "hammer", enter = "spin", idle = "bob", notice = 26 },
 	vending = { face = "cyan", icon = "machine", enter = "bounce", idle = "bob", notice = 15 },
 	talk = { face = "pink", icon = "chat", enter = "pop", idle = "bob" },
