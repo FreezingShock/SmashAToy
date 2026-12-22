@@ -200,7 +200,7 @@ function ToyPad.finish(session: Session)
 		fling = 1,
 		area = area(session),
 	})
-	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, rarity = view.toy.rarity,
+	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size) })
 	view:destroy()
 	session.pad, session.padInfo = nil, nil

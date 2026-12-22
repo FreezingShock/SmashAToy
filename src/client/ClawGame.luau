@@ -327,7 +327,7 @@ local function stepGuides(g: any)
 	g.wasAim = aim
 	ClawHud.aim(g.deadline - now(), if prize then Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size) else nil,
 		if prize then math.floor(Economy.ToyTiers[g.tier].value * g.bonus * Traits.value(prize.trait, prize.size) + 0.5) else nil,
-		if prize then Traits.oneIn(prize.trait, prize.size) else nil)
+		if prize then Traits.oneIn(prize.trait, prize.size) else nil, prize and prize.trait, prize and prize.size)
 end
 
 -- camera -----------------------------------------------------------------------------------
