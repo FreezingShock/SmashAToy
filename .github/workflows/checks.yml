@@ -18,4 +18,5 @@ jobs:
           unzip -q lune.zip -d "$RUNNER_TEMP/lune"
           echo "$RUNNER_TEMP/lune" >> "$GITHUB_PATH"
       - run: lune run tests/traits
+      - run: lune run tests/shop
       - run: lune run tests/run
