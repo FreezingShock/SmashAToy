@@ -468,7 +468,10 @@ rawget(players, "_props").GetPlayers = function()
 end
 service("ReplicatedStorage")
 service("ServerScriptService")
-service("RunService", { IsStudio = function() return true end })
+Mock.studio = true
+Mock.log = {} :: { { message: string, messageType: any } }
+service("RunService", { IsStudio = function() return Mock.studio end })
+service("LogService", { GetLogHistory = function() return Mock.log end })
 -- what this pretend Roblox account owns and was asked to buy
 Mock.account = { passes = {}, prompts = {}, restricted = false }
 service("MarketplaceService", {
@@ -492,7 +495,6 @@ service("PolicyService", {
 		return { ArePaidRandomItemsRestricted = Mock.account.restricted }
 	end,
 })
-service("LogService", { GetLogHistory = function() return {} end })
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
