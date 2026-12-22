@@ -2,6 +2,8 @@
 -- is and what it sells for. On the right: toys waiting to be smashed, bags and tools, with toys
 -- listed from most to least valuable. It only draws the server's state; buttons send requests.
 -- A new kind of item is one more entry in TABS and one draw function in `pages`.
+-- The state changes many times a second while a worker sweeps, so nothing is rebuilt on a redraw:
+-- every button is made once and then updated, or a press that spans a redraw would be lost.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -122,6 +124,9 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 
 	local arriving: { GuiObject } = {}
 	local drawnTab = ""
+	-- what is on the page, by what it stands for, and which of those this redraw still wants
+	local kept: { [string]: any } = {}
+	local wanted: { [string]: boolean } = {}
 
 	local function grid()
 		Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(cell.X, cell.Y),
@@ -133,44 +138,84 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		return Ui.text(props)
 	end
 
-	-- picture, name, a gold line, a small line and one button
-	local function card(order: number, name: string, big: string, note: string, noteColor: Color3, rim: Color3,
-		art: (Instance, number) -> (), text: string, face: string, act: (() -> ())?): Frame
-		local slot = Ui.clear({ Name = "Item_" .. order, LayoutOrder = order, Parent = body })
-		local holder = Ui.card({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.card, Parent = slot }, rim)
+	local function newCard(): any
+		local made: any = {}
+		made.slot = Ui.clear({ Parent = body })
+		local holder, rim = Ui.card({ Name = "Card", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.card, Parent = made.slot }, C.edge)
+		made.holder, made.rim = holder, rim
 		table.insert(arriving, holder)
 		local artSize = if compact then 62 else 98
-		local well = Ui.box({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, artSize),
+		made.well = Ui.box({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, artSize),
 			BackgroundColor3 = C.well, ClipsDescendants = true, Parent = holder }, 4)
-		if Art.ready("burst") then
-			Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(artSize * 1.9, artSize * 1.9), ImageColor3 = rim, ImageTransparency = 0.5, Parent = well })
-		end
-		art(well, artSize - 2)
 		local y = artSize + (if compact then 7 else 10)
-		local function line(height: number, size: number, color: Color3, value: string, font: Font?): TextLabel
-			local made = label({ Position = UDim2.fromOffset(5, y), Size = UDim2.new(1, -10, 0, height), Text = value,
+		local function line(height: number, size: number, color: Color3, font: Font?): TextLabel
+			local text = label({ Position = UDim2.fromOffset(5, y), Size = UDim2.new(1, -10, 0, height), Text = "",
 				TextTruncate = Enum.TextTruncate.AtEnd, Parent = holder }, size, color, font)
 			y += height
-			return made
+			return text
 		end
-		line(if compact then 29 else 40, if compact then 11 else 15, C.text, name)
-		line(if compact then 17 else 23, if compact then 15 else 20, C.gold, big, Theme.Fonts.button)
+		made.name = line(if compact then 29 else 40, if compact then 11 else 15, C.text)
+		made.big = line(if compact then 17 else 23, if compact then 15 else 20, C.gold, Theme.Fonts.button)
 		-- one line that shrinks to fit rather than being cut off
-		local small = line(if compact then 13 else 18, if compact then 10 else 13, noteColor, note, Theme.Fonts.body)
+		local small = line(if compact then 13 else 18, if compact then 10 else 13, C.soft, Theme.Fonts.body)
 		small.TextWrapped, small.TextScaled = false, true
 		Ui.make("UITextSizeConstraint", { MaxTextSize = small.TextSize, MinTextSize = 8, Parent = small })
-		Ui.button({ parent = holder, face = face, text = text, glow = false,
+		made.note = small
+		made.button = Ui.button({ parent = holder, face = "grey", text = "", glow = false,
 			size = UDim2.new(1, -14, 0, if compact then 32 else 42), anchor = Vector2.new(0, 1),
-			position = UDim2.new(0, 7, 1, -8), textSize = if compact then 14 else 20 }, act or function() end)
-		return holder
+			position = UDim2.new(0, 7, 1, -8), textSize = if compact then 14 else 20 }, function()
+			if made.act then
+				made.act()
+			end
+		end)
+		return made
+	end
+
+	-- picture, name, a gold line, a small line and one button. `art.key` says when to draw the picture again
+	local function card(key: string, order: number, name: string, big: string, note: string, noteColor: Color3, rim: Color3,
+		art: { key: string, draw: (Instance, number) -> () }, text: string, face: string, act: (() -> ())?): Frame
+		wanted[key] = true
+		local made = kept[key]
+		if not made then
+			made = newCard()
+			kept[key] = made
+		end
+		made.slot.Name, made.slot.LayoutOrder = "Item_" .. order, order
+		made.rim(rim)
+		if made.art ~= art.key then
+			made.art = art.key
+			made.well:ClearAllChildren()
+			Ui.make("UICorner", { CornerRadius = UDim.new(0, 4), Parent = made.well })
+			made.well.BackgroundColor3 = C.well
+			local artSize = if compact then 62 else 98
+			if Art.ready("burst") then
+				made.burst = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(artSize * 1.9, artSize * 1.9), ImageTransparency = 0.5, Parent = made.well })
+			end
+			art.draw(made.well, artSize - 2)
+		end
+		if made.burst then
+			made.burst.ImageColor3 = rim
+		end
+		made.name.Text, made.big.Text, made.note.Text = name, big, note
+		made.note.TextColor3 = noteColor
+		made.button.label.Text = text
+		made.button.setFace(face)
+		made.act = act
+		return made.holder
 	end
 
 	-- a free place, so the page shows how much more fits
 	local function empty(order: number, words: string)
+		local key = "empty:" .. order
+		wanted[key] = true
+		if kept[key] then
+			return
+		end
 		local holder, _rim = Ui.card({ Name = "Empty_" .. order, BackgroundColor3 = C.well, BackgroundTransparency = 0.35,
 			LayoutOrder = order, Parent = body }, C.edge)
+		kept[key] = { slot = holder }
 		if Icons.ready("plus") then
 			local size = if compact then 34 else 56
 			local plus = Icons.new("plus", size, holder) :: any
@@ -189,7 +234,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 
 	-- the toy, with its trait and size cards in the corner
 	local function toyArt(id: string, trait: string?, grown: string?)
-		return function(well: Instance, size: number)
+		return { key = `{id}|{trait or ""}|{grown or ""}`, draw = function(well: Instance, size: number)
 			local picture = ToyPreview.new(id, well, trait)
 			picture.Size = UDim2.fromOffset(size, size)
 			centred(picture)
@@ -201,21 +246,16 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 					x += badge + 3
 				end
 			end
-		end
+		end }
 	end
 
 	local function iconArt(name: string, hue: Color3?)
-		return function(well: Instance, size: number)
+		return { key = name, draw = function(well: Instance, size: number)
 			if hue then
 				(well :: Frame).BackgroundColor3 = hue
 			end
 			centred(Icons.new(name, size, well))
-		end
-	end
-
-	local function note(text: string)
-		Ui.text({ Size = UDim2.new(1, -8, 0, 60), FontFace = Theme.Fonts.body, TextSize = if compact then 14 else 20,
-			TextColor3 = C.soft, Text = text, Parent = body })
+		end }
 	end
 
 	-- the trait or size color wins over the rarity color
@@ -224,15 +264,18 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		return if special then rgb(special) else rarityColor(toy.rarity)
 	end
 
-	-- the bag being worn: fill, sale value and the next bigger one
-	local shownShare: number? = nil
-	local function summary(state: any)
-		kit.clear(column)
-		local bag = Bags.List[state.bag]
-		local share = math.clamp(state.bagVoxels / state.capacity, 0, 1)
-		local full = state.bagVoxels >= state.capacity
-		local tone = if full then C.red elseif share >= 0.8 then C.gold else C.blue
-		local plate = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.card, Parent = column }, tone)
+	-- every press buys or says why it cannot
+	local function buyBag(cost: number)
+		if last.coins < cost then
+			actions.warn(`You need {Ui.number(math.ceil(cost - last.coins))} more coins.`)
+		else
+			actions.send("buy", "bag")
+		end
+	end
+
+	-- the bag being worn: fill, sale value and the next bigger one. Built once, filled in on every redraw
+	local function newSummary(): (any) -> ()
+		local plate, rim = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.card, Parent = column }, C.blue)
 		local function line(y: number, height: number, size: number, color: Color3, value: string, font: Font?): TextLabel
 			return label({ Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, height), Text = value,
 				Parent = plate }, size, color, font)
@@ -242,37 +285,21 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		local picture = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(art, art),
 			Position = if compact then UDim2.fromOffset(8 + art / 2, 8 + art / 2) else UDim2.new(0.5, 0, 0, 12 + art / 2),
 			Parent = plate })
-		Icons.new(Icons.bag(state.bag), art, picture)
-		if full then
-			Anim.breathe(picture, 1.1)
-		end
-		if compact then
-			label({ Position = UDim2.fromOffset(art + 12, 8), Size = UDim2.new(1, -art - 18, 0, art), Text = bag.name,
+		local bagName = if compact
+			then label({ Position = UDim2.fromOffset(art + 12, 8), Size = UDim2.new(1, -art - 18, 0, art), Text = "",
 				Parent = plate }, 14, C.cream)
-		else
-			line(108, 28, 21, C.cream, bag.name)
-		end
+			else line(108, 28, 21, C.cream, "")
 
 		local y = if compact then 54 else 140
-		line(y, if compact then 22 else 36, if compact then 20 else 32, if full then C.red else C.text,
-			`{math.floor(state.bagVoxels + 1e-6)} / {state.capacity}`, Theme.Fonts.button)
+		local count = line(y, if compact then 22 else 36, if compact then 20 else 32, C.text, "", Theme.Fonts.button)
 		y += if compact then 24 else 40
 		local thick = if compact then 11 else 18
 		local _back, set = Ui.bar(plate, UDim2.fromOffset(12, y), UDim2.new(1, -24, 0, thick), "cyan")
-		local color = if full then "red" elseif share >= 0.8 then "yellow" else "cyan"
-		if shownShare and shownShare ~= share then
-			set(shownShare :: number, color)
-		end
-		set(share, color)
-		shownShare = share
 		y += thick + (if compact then 3 else 6)
-		line(y, if compact then 14 else 22, if compact then 11 else 15, if full then C.red else C.soft,
-			if full then "FULL! Sell at the counter." else `Room for {math.ceil(state.capacity - state.bagVoxels - 1e-6)} more parts`,
-			Theme.Fonts.body)
+		local room = line(y, if compact then 14 else 22, if compact then 11 else 15, C.soft, "", Theme.Fonts.body)
 
 		-- what the counter pays for it
 		y += if compact then 18 else 32
-		local value = math.floor(state.bagValue)
 		local sale = Ui.box({ Name = "Sale", Position = UDim2.fromOffset(10, y),
 			Size = UDim2.new(1, -20, 0, if compact then 56 else 96), BackgroundColor3 = C.well, Parent = plate }, 6)
 		label({ Position = UDim2.fromOffset(0, if compact then 3 else 8), Size = UDim2.new(1, 0, 0, if compact then 13 else 18),
@@ -283,55 +310,91 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
 			Padding = UDim.new(0, 6), Parent = row })
 		Icons.new("coin", if compact then 22 else 36, row).LayoutOrder = 1
-		label({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, TextWrapped = false,
-			Text = Ui.number(value), Parent = row }, if compact then 22 else 38, C.gold, Theme.Fonts.button)
-		label({ Position = UDim2.new(0, 0, 1, if compact then -15 else -24), Size = UDim2.new(1, 0, 0, if compact then 13 else 18),
-			Text = if state.bagVoxels >= 1
-				then `about {string.format("%.1f", value / state.bagVoxels)} a part`
-				else "Smash a toy to fill it",
-			Parent = sale }, if compact then 10 else 13, C.soft, Theme.Fonts.body)
+		local worth = label({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2,
+			TextWrapped = false, Text = "", Parent = row }, if compact then 22 else 38, C.gold, Theme.Fonts.button)
+		local each = label({ Position = UDim2.new(0, 0, 1, if compact then -15 else -24),
+			Size = UDim2.new(1, 0, 0, if compact then 13 else 18), Text = "", Parent = sale },
+			if compact then 10 else 13, C.soft, Theme.Fonts.body)
 
 		-- a bigger bag, always in sight
-		local next = Bags.List[state.bags + 1]
 		local height = if compact then 34 else 48
-		if not next then
-			label({ Position = UDim2.new(0, 6, 1, -height - 8), Size = UDim2.new(1, -12, 0, height),
-				Text = "You own every bag!", Parent = plate }, if compact then 12 else 17, C.green)
-			return
-		end
-		label({ Position = UDim2.new(0, 6, 1, -height - (if compact then 24 else 36)),
-			Size = UDim2.new(1, -12, 0, if compact then 14 else 22), Text = `Next: holds {next.capacity}`, Parent = plate },
+		local all = label({ Position = UDim2.new(0, 6, 1, -height - 8), Size = UDim2.new(1, -12, 0, height),
+			Text = "You own every bag!", Visible = false, Parent = plate }, if compact then 12 else 17, C.green)
+		local holds = label({ Position = UDim2.new(0, 6, 1, -height - (if compact then 24 else 36)),
+			Size = UDim2.new(1, -12, 0, if compact then 14 else 22), Text = "", Parent = plate },
 			if compact then 11 else 15, C.soft, Theme.Fonts.body)
-		local can = state.coins >= next.cost
-		local button = Ui.button({ parent = plate, face = if can then "yellow" else "grey", glow = false,
-			text = `BIGGER BAG {Ui.number(next.cost)}`, size = UDim2.new(1, -16, 0, height), anchor = Vector2.new(0, 1),
-			position = UDim2.new(0, 8, 1, -8), textSize = if compact then 13 else 20 }, function()
-			if can then
-				actions.send("buy", "bag")
+		local button = Ui.button({ parent = plate, face = "grey", glow = false, text = "BIGGER BAG",
+			size = UDim2.new(1, -16, 0, height), anchor = Vector2.new(0, 1), position = UDim2.new(0, 8, 1, -8),
+			textSize = if compact then 13 else 20 }, function()
+			local next = Bags.List[last.bags + 1]
+			if next then
+				buyBag(next.cost)
 			end
 		end)
 		button.root.Name = "BiggerBag"
+
+		local drawnBag = 0
+		return function(state: any)
+			local bag = Bags.List[state.bag]
+			local share = math.clamp(state.bagVoxels / state.capacity, 0, 1)
+			local full = state.bagVoxels >= state.capacity
+			rim(if full then C.red elseif share >= 0.8 then C.gold else C.blue)
+			if drawnBag ~= state.bag then
+				drawnBag = state.bag
+				picture:ClearAllChildren()
+				Icons.new(Icons.bag(state.bag), art, picture)
+			end
+			if full then
+				Anim.breathe(picture, 1.1)
+			else
+				Anim.stop(picture)
+			end
+			bagName.Text = bag.name
+			count.Text = `{math.floor(state.bagVoxels + 1e-6)} / {state.capacity}`
+			count.TextColor3 = if full then C.red else C.text
+			set(share, if full then "red" elseif share >= 0.8 then "yellow" else "cyan")
+			room.Text = if full then "FULL! Sell at the counter."
+				else `Room for {math.ceil(state.capacity - state.bagVoxels - 1e-6)} more parts`
+			room.TextColor3 = if full then C.red else C.soft
+			local value = math.floor(state.bagValue)
+			worth.Text = Ui.number(value)
+			each.Text = if state.bagVoxels >= 1
+				then `about {string.format("%.1f", value / state.bagVoxels)} a part`
+				else "Smash a toy to fill it"
+
+			local next = Bags.List[state.bags + 1]
+			all.Visible = next == nil
+			holds.Visible, button.root.Visible = next ~= nil, next ~= nil
+			if next then
+				holds.Text = `Next: holds {next.capacity}`
+				button.label.Text = `BIGGER BAG {Ui.number(next.cost)}`
+				button.setFace(if state.coins >= next.cost then "yellow" else "grey")
+			end
+		end
 	end
+	local summary: ((any) -> ())? = nil
 
 	local pages: { [string]: (any) -> () } = {}
 
 	function pages.toys(state: any)
 		if not state.toy and #state.stash == 0 then
-			label({ Size = UDim2.new(1, -8, 0, 60), Text = "No toys waiting. Win one from your claw machine.", Parent = body },
-				if compact then 14 else 20, C.soft, Theme.Fonts.body)
+			wanted.none = true
+			if not kept.none then
+				kept.none = { slot = label({ Size = UDim2.new(1, -8, 0, 60), Text = "No toys waiting. Win one from your claw machine.",
+					Parent = body }, if compact then 14 else 20, C.soft, Theme.Fonts.body) }
+			end
 			return
 		end
-		grid()
 		local function left(share: number): string
 			return if share >= 0.999 then "Whole" else `{math.max(1, math.round(share * 100))}% left`
 		end
 		local toy = state.toy
 		if toy then
 			local share = toy.left / toy.total
-			card(0, Traits.title(toy.name, toy.trait, toy.size), `~{Ui.number(worthOf(state, toy, share))} coins`,
+			card("pad", 0, Traits.title(toy.name, toy.trait, toy.size), `~{Ui.number(worthOf(state, toy, share))} coins`,
 				`On the pad • {left(share)}`, C.green, toyRim(toy), toyArt(toy.id, toy.trait, toy.size),
 				"PUT AWAY", if #state.stash < state.stashMax then "violet" else "grey", function()
-					actions.send("storeToy")
+					actions.send("storeToy") -- the server says when the shelf is full
 				end)
 		end
 		-- the most valuable first
@@ -344,13 +407,18 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		end)
 		for i, entry in order do
 			local record = entry.record
-			local holder = card(i, Traits.title(record.name, record.trait, record.size), `~{Ui.number(entry.worth)} coins`,
+			local holder = card(`stash:{record.slot}`, i, Traits.title(record.name, record.trait, record.size), `~{Ui.number(entry.worth)} coins`,
 				`{record.rarity} • {left(record.left)}`, C.soft, toyRim(record), toyArt(record.id, record.trait, record.size),
 				if toy then "SWAP IN" else "SMASH", "lime", function()
 					actions.send("placeToy", record.slot)
 					actions.close()
 				end)
-			if i == 1 and #order > 1 then
+			local best = holder:FindFirstChild("Best")
+			if i ~= 1 or #order == 1 then
+				if best then
+					best:Destroy()
+				end
+			elseif not best then
 				local tag = Ui.box({ Name = "Best", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4),
 					Size = UDim2.fromOffset(if compact then 38 else 52, if compact then 15 else 20), BackgroundColor3 = C.gold,
 					ZIndex = 4, Parent = holder }, 4)
@@ -364,43 +432,47 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 	end
 
 	function pages.bags(state: any)
-		grid()
 		for i, bag in Bags.List do
 			local owned = i <= state.bags
 			local text, face, act = "LOCKED", "grey", nil :: (() -> ())?
 			if i == state.bag then
-				text = "WEARING"
+				text, act = "WEARING", function()
+					actions.warn("You are already wearing that bag.")
+				end
 			elseif owned then
 				if bag.capacity >= state.bagVoxels then
 					text, face, act = "WEAR", "cyan", function()
 						actions.send("equipBag", i)
 					end
 				else
-					text = "SELL FIRST"
+					text, act = "SELL FIRST", function()
+						actions.warn("That bag is too small for what you carry. Sell first.")
+					end
 				end
 			elseif i == state.bags + 1 then
-				if state.coins >= bag.cost then
-					text, face, act = `BUY {Ui.number(bag.cost)}`, "yellow", function()
-						actions.send("buy", "bag")
-					end
-				else
-					text = `{Ui.number(bag.cost)} COINS`
+				text = if state.coins >= bag.cost then `BUY {Ui.number(bag.cost)}` else `{Ui.number(bag.cost)} COINS`
+				face = if state.coins >= bag.cost then "yellow" else "grey"
+				act = function()
+					buyBag(bag.cost)
+				end
+			else
+				act = function()
+					actions.warn("Buy the bags before it first.")
 				end
 			end
-			card(i, bag.name, `{bag.capacity} parts`, `reach {bag.reach}`, C.soft, if i == state.bag then C.gold else C.edge,
+			card(`bag:{i}`, i, bag.name, `{bag.capacity} parts`, `reach {bag.reach}`, C.soft, if i == state.bag then C.gold else C.edge,
 				iconArt(if owned then Icons.bag(i) else "lock", rgb(bag.color)), text, face, act)
 		end
 	end
 
 	-- the ones owned first, then what is left to buy
 	function pages.tools(state: any)
-		grid()
 		local order = 0
 		for _, tool in Tools.List do
 			if tool.cost == 0 or state.tools[tool.id] then
 				order += 1
 				local holding = actions.held() == tool.id
-				card(order, tool.name, `Power x{tool.power}`, tool.about, C.soft, if holding then C.gold else C.edge,
+				card(`tool:{tool.id}`, order, tool.name, `Power x{tool.power}`, tool.about, C.soft, if holding then C.gold else C.edge,
 					iconArt(tool.id), if holding then "IN HAND" else "EQUIP", if holding then "grey" else "cyan", function()
 						actions.equip(tool.id)
 						draw(last)
@@ -427,20 +499,36 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		for id, entry in tabs do
 			entry.button.setFace(if id == tab then entry.face else "grey")
 		end
-		-- a new page starts at the top and its cards arrive in turn
+		if not summary then
+			summary = newSummary()
+		end
+		(summary :: (any) -> ())(state)
+		-- a new page starts empty at the top and its cards arrive in turn
 		local fresh = tab ~= drawnTab
 		drawnTab = tab
-		local scroll = if fresh then Vector2.zero else body.CanvasPosition
+		if fresh then
+			kit.clear(body)
+			table.clear(kept)
+			body.CanvasPosition = Vector2.zero
+		end
 		table.clear(arriving)
-		summary(state)
-		kit.clear(body)
-		for _, child in body:GetChildren() do
-			if child:IsA("UIGridLayout") then
-				child:Destroy()
+		table.clear(wanted)
+		pages[tab](state)
+		for key, made in kept do
+			if not wanted[key] then
+				made.slot:Destroy()
+				kept[key] = nil
 			end
 		end
-		pages[tab](state)
-		body.CanvasPosition = scroll
+		-- the empty-shelf words stand alone; everything else sits in the grid
+		local layout = body:FindFirstChildOfClass("UIGridLayout")
+		if kept.none then
+			if layout then
+				layout:Destroy()
+			end
+		elseif not layout then
+			grid()
+		end
 		if fresh then
 			Anim.stagger(arriving, { from = 0.7, rise = 0 })
 		end

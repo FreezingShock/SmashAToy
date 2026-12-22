@@ -1807,6 +1807,20 @@ end)
 	end
 	Mock.step(0.5)
 	check(findButton("BAGS"), "the bag meter opens the backpack")
+	-- a worker sweeping redraws the open backpack all the time: the buttons must outlive it
+	local function named(name: string)
+		for _, object in gui:GetDescendants() do
+			if object.ClassName == "TextButton" and object.Name == name then
+				return object
+			end
+		end
+		return nil
+	end
+	local bigger, shelf = named("BiggerBag"), findButton("^ SMASH$") or findButton("^ SWAP IN$")
+	toServer:FireServer("placeToy", 1) -- changes what the backpack shows
+	Mock.step(0.3)
+	check(bigger and named("BiggerBag") == bigger, "BIGGER BAG is the same button after a redraw")
+	check(shelf and shelf.Parent, "a toy's button is the same after a redraw")
 	buttonNamed("^ X$").Activated:Fire()
 	Mock.step(0.5)
 end

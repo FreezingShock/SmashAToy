@@ -25,6 +25,7 @@ export type Actions = {
 	close: () -> (),
 	menu: () -> (), -- the title screen
 	open: (string) -> (), -- any name Hud.open knows
+	warn: (string) -> (), -- a pop-up saying why a press did nothing
 }
 
 export type Panel = {

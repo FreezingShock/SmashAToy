@@ -766,8 +766,16 @@ end
 
 handlers.swing = swing
 
+-- a press is never dropped without a word
+local function playing(session: Session): boolean
+	if session.game then
+		toast(session.player, "Finish your claw turn first.", "warn")
+	end
+	return session.game ~= nil
+end
+
 handlers.buy = function(session, key)
-	if type(key) ~= "string" or not Economy.Upgrades[key] or session.game then
+	if type(key) ~= "string" or not Economy.Upgrades[key] or playing(session) then
 		return
 	end
 	if Rules.buy(session.data, Economy, key) then
@@ -842,7 +850,7 @@ handlers.restWorker = function(session, id)
 end
 
 handlers.equipBag = function(session, index)
-	if type(index) ~= "number" or session.game then
+	if type(index) ~= "number" or playing(session) then
 		return
 	end
 	if Rules.equipBag(session.data, Economy, index) then
@@ -855,7 +863,7 @@ end
 
 -- puts a toy from the inventory on the pad; the toy already there goes into its slot
 handlers.placeToy = function(session, slot)
-	if type(slot) ~= "number" or session.game then
+	if type(slot) ~= "number" or playing(session) then
 		return
 	end
 	local record = session.data.stash[slot]
@@ -876,7 +884,7 @@ end
 
 handlers.storeToy = function(session)
 	local current = session.data.pad
-	if session.game or not session.pad or not current then
+	if playing(session) or not session.pad or not current then
 		return
 	end
 	if current.stocked then
