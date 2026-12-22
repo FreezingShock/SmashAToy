@@ -252,7 +252,7 @@ do
 	local Cast, Dialogue = load("Cast"), load("Dialogue")
 	local rich = { name = "T", coins = 0, bag = 50, voxels = 9, won = 3, toys = 50, bonus = 1 }
 	local poor = { name = "T", coins = 0, bag = 0, voxels = 0, won = 0, toys = 50, bonus = 0 }
-	local kinds = { sell = true, shop = true, tools = true, bags = true, claw = true, book = true, room = true,
+	local kinds = { sell = true, upgrades = true, tools = true, bags = true, claw = true, book = true, room = true,
 		ask = true, story = true, tip = true, back = true, bye = true }
 	for id, info in Cast.List do
 		local floor = CF.new(10, 0, 4)

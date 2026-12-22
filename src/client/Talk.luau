@@ -28,7 +28,7 @@ local KEYS = {
 -- the uploaded sheets, a small pixel drawing that stands in until those are uploaded
 local KINDS: { [string]: { face: string, icon: string, art: { string }? } } = {
 	sell = { face = "yellow", icon = "coin" },
-	shop = { face = "lime", icon = "up" },
+	upgrades = { face = "lime", icon = "up" },
 	tools = { face = "orange", icon = "hammer" },
 	bags = { face = "cyan", icon = "bag" },
 	claw = { face = "cyan", icon = "claw" },

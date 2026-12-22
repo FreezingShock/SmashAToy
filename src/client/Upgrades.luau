@@ -1,5 +1,5 @@
--- The parts of the shop paid with coins. Each section lists its entries; the shop window draws them
--- as cards with one described on the right. To add a section, add it to CoinShop.Sections.
+-- The UPGRADES window: everything paid with coins. Each section lists its entries, which are drawn
+-- as cards with one described on the right. To add a section, add it to Upgrades.Sections.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -12,11 +12,12 @@ local Workers = require(Shared:WaitForChild("Workers"))
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Rich = require(script.Parent.Rich)
+local SectionWindow = require(script.Parent.SectionWindow)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
-local CoinShop = {}
+local Upgrades = {}
 
 export type Entry = {
 	id: string,
@@ -42,7 +43,7 @@ export type Section = {
 	list: (state: any, actions: Panels.Actions, redraw: () -> ()) -> { Entry },
 }
 
-local UPGRADES = {
+local GEAR = {
 	{ id = "hammer", name = "Hammer", about = "Knocks off more voxels per swing", icon = "hammer", hue = "red",
 		field = "damage", show = "%d power" },
 	{ id = "claw", name = "Claw", about = "Easier perfect grabs", icon = "claw", hue = "pink",
@@ -104,9 +105,9 @@ local function roomSize(level: number): string
 	return `{width} x {depth}`
 end
 
-local function upgradeEntries(state: any, actions: Panels.Actions): { Entry }
+local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
-	for _, info in UPGRADES do
+	for _, info in GEAR do
 		local upgrade = state.upgrades[info.id]
 		local cost = upgrade.cost
 		local can = cost ~= nil and state.coins >= cost
@@ -195,9 +196,9 @@ local function workerEntries(state: any, actions: Panels.Actions): { Entry }
 	return out
 end
 
-CoinShop.Sections = {
+Upgrades.Sections = {
 	{ id = "tools", label = "TOOLS", face = "orange", icon = "hammer", list = toolEntries },
-	{ id = "upgrades", label = "UPGRADES", face = "lime", icon = "up", list = upgradeEntries },
+	{ id = "gear", label = "GEAR", face = "lime", icon = "up", list = gearEntries },
 	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", list = workerEntries },
 } :: { Section }
 
@@ -275,15 +276,10 @@ local function describe(entry: Entry, compact: boolean, detail: Frame)
 	end
 end
 
-local chosen: { [string]: string } = {} -- the described entry of each section, kept while the shop is closed
-
--- describes this entry the next time its section is drawn
-function CoinShop.pick(section: string, id: string)
-	chosen[section] = id
-end
+local chosen: { [string]: string } = {} -- the described entry of each section, kept while the window is closed
 
 -- fills `body` with a section's cards and the description of the chosen one
-function CoinShop.draw(section: Section, body: Frame, state: any, compact: boolean, actions: Panels.Actions, redraw: () -> ())
+local function fill(section: Section, body: Frame, state: any, compact: boolean, actions: Panels.Actions, redraw: () -> ())
 	local side = if compact then 200 else 290
 	local old = body:FindFirstChild("Cards") :: ScrollingFrame?
 	local scroll = if old then old.CanvasPosition else nil
@@ -310,4 +306,49 @@ function CoinShop.draw(section: Section, body: Frame, state: any, compact: boole
 	end
 end
 
-return CoinShop
+-- how many of these the player can pay for now
+local function affordable(entries: { Entry }): number
+	local count = 0
+	for _, entry in entries do
+		if entry.coin and entry.face == "lime" then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- `start` is the section to open on, and `item` the card to describe in it
+function Upgrades.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, item: string?): Panels.Panel
+	local tab = start or Upgrades.Sections[1].id
+	if item then
+		chosen[tab] = item
+	end
+	local last: any = nil
+	local draw: (any) -> ()
+	local window = SectionWindow.new(parent, compact, { title = "UPGRADES", color = C.gold, signWidth = if compact then 220 else 380,
+		sections = Upgrades.Sections, close = actions.close,
+		pick = function(id)
+			tab = id
+			draw(last)
+		end })
+	draw = function(state: any)
+		if not state then
+			return
+		end
+		last = state
+		Ui.setCoins(window.coins, state.coins)
+		window.choose(tab)
+		local function redraw()
+			draw(last)
+		end
+		for _, section in Upgrades.Sections do
+			window.badge(section.id, affordable(section.list(state, actions, redraw)))
+			if section.id == tab then
+				fill(section, window.body, state, compact, actions, redraw)
+			end
+		end
+	end
+	return { name = "upgrades", root = window.root, draw = draw }
+end
+
+return Upgrades

@@ -15,6 +15,7 @@ return {
 	crest_prizes = 139078568770937,
 	crest_settings = 113689803057303,
 	crest_shop = 88576047181190,
+	crest_upgrades = 0,
 	logo = 114325198330560,
 	notch = 71035073602900,
 	rays = 138080344449359,
