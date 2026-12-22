@@ -111,6 +111,7 @@ local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
+	SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
 local Instance_ = {}
@@ -130,6 +131,7 @@ local function isA(self, name: string): boolean
 end
 
 local DEFAULTS: { [string]: any } = {
+	Position = roblox.UDim2.new(), Rotation = 0, Interactable = true, AnchorPoint = roblox.Vector2.zero,
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
 	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
@@ -193,6 +195,12 @@ meta.__newindex = function(self, key, value)
 		return
 	end
 	local props = rawget(self, "_props")
+	local watched = rawget(self, "_watched")
+	if watched and watched[key] and props[key] ~= value then
+		props[key] = value
+		watched[key]:Fire()
+		return
+	end
 	if key == "Position" and isA(self, "BasePart") then
 		local cf = props.CFrame or DEFAULTS.CFrame
 		props.CFrame = cf - cf.Position + value
@@ -263,6 +271,10 @@ function methods.WaitForChild(self, name, timeout)
 	return found
 end
 function methods.Destroy(self)
+	local destroying = rawget(self, "_props").Destroying
+	if destroying then
+		destroying:Fire()
+	end
 	self.Parent = nil
 	rawset(self, "_destroyed", true)
 	for _, child in methods.GetChildren(self) do
@@ -321,8 +333,11 @@ end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
 end
-function methods.GetPropertyChangedSignal(_, _name)
-	return signal()
+function methods.GetPropertyChangedSignal(self, name)
+	local watched = rawget(self, "_watched") or {}
+	rawset(self, "_watched", watched)
+	watched[name] = watched[name] or signal()
+	return watched[name]
 end
 function methods.SetNetworkOwner(self, _owner)
 	assert(isA(self, "BasePart") and not self.Anchored, "SetNetworkOwner needs an unanchored part in the world")
@@ -509,6 +524,7 @@ service("TweenService", {
 					object[k] = v
 				end
 			end,
+			Cancel = function() end,
 		}
 	end,
 	GetValue = function(_, alpha)
@@ -630,7 +646,7 @@ local function run(script: any)
 			return loaded[module]
 		end,
 	}
-	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
+	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Rect", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
 	local source = sources[script]

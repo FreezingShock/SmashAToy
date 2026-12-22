@@ -15,6 +15,7 @@ local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Settings = require(Shared.Settings)
 local Tools = require(Shared.Tools)
+local Tour = require(Shared.Tour)
 local Traits = require(Shared.Traits)
 local VoxelGrid = require(Shared.VoxelGrid)
 local Workers = require(Shared.Workers)
@@ -233,6 +234,7 @@ local function snapshot(session: Session)
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
 		plot = session.plot.index,
+		expansion = session.data.expansion,
 		playing = session.game ~= nil,
 		store = Checkout.state(session),
 	})
@@ -854,6 +856,16 @@ handlers.claim = function(session, id)
 end
 
 -- the "My room" button
+-- the title screen's camera is about to fly past a spot: send that part of the map
+handlers.tour = function(session, index)
+	local spot = type(index) == "number" and Tour.spots(session.plot.index, session.data.expansion)[index]
+	if spot then
+		pcall(function()
+			session.player:RequestStreamAroundAsync(spot.focus, 5)
+		end)
+	end
+end
+
 handlers.goRoom = function(session)
 	local model = character(session.player)
 	if model and not session.game then
@@ -1184,12 +1196,16 @@ for _, plot in plots do
 	end
 end
 
-hall.toolShop.Triggered:Connect(function(player)
-	local session = sessions[player]
-	if session and not session.game then
-		send(player, "openTools")
-	end
-end)
+-- the walk-in shops: the counter opens the buy screen, a stand opens it on that item
+for _, offer in hall.shopOffers do
+	local message = if offer.kind == "bag" then "openBags" else "openTools"
+	offer.prompt.Triggered:Connect(function(player)
+		local session = sessions[player]
+		if session and not session.game then
+			send(player, message, { item = offer.item })
+		end
+	end)
+end
 
 for _, prompt in hall.soon do
 	prompt.Triggered:Connect(function(player)

@@ -13,6 +13,7 @@ local ClawGame = require(script.ClawGame)
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
+local Panorama = require(script.Panorama)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local Ui = require(script.Ui)
@@ -61,6 +62,26 @@ Settings.changed(function(id)
 	end
 end)
 Fx.init()
+
+-- the player stands still while the title screen's camera is away
+local function onTitle(showing: boolean)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid and not ClawGame.playing() then
+		if showing then
+			humanoid.WalkSpeed, humanoid.JumpPower, humanoid.JumpHeight = 0, 0, 0
+		else
+			local starter = game:GetService("StarterPlayer")
+			humanoid.WalkSpeed = starter.CharacterWalkSpeed
+			humanoid.JumpPower = starter.CharacterJumpPower
+			humanoid.JumpHeight = starter.CharacterJumpHeight
+		end
+	end
+	local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not showing and body then
+		Map.face((body :: BasePart).CFrame)
+	end
+end
+Hud.onTitle = onTitle
 Hud.init(send, useTool)
 Map.init()
 Prompts.init(function()
@@ -164,6 +185,12 @@ if existing then
 	watchBackpack(existing)
 end
 player.CharacterAdded:Connect(ClawGame.leave)
+player.CharacterAdded:Connect(function(character)
+	character:WaitForChild("Humanoid", 10)
+	if Panorama.active() then
+		onTitle(true)
+	end
+end)
 
 -- guidance beam to the next thing to do -----------------------------------
 
@@ -201,8 +228,8 @@ local handlers: { [string]: (any) -> () } = {
 	openBags = function()
 		Hud.open("bags")
 	end,
-	openTools = function()
-		Hud.open("tools")
+	openTools = function(data)
+		Hud.open("shop", { tab = "tools", item = data and data.item })
 	end,
 	pit = ClawGame.setPit,
 	aim = ClawGame.start,
@@ -265,9 +292,9 @@ RunService.RenderStepped:Connect(function(dt)
 	Map.update()
 	WorkerView.update()
 	Auras.update()
-	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen())
+	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show = Settings.on("guide") and not ClawGame.playing() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
+	local show = Settings.on("guide") and not ClawGame.playing() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
 	if show then
 		local attachment = root:FindFirstChild("RootAttachment")

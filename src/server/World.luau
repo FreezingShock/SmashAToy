@@ -17,6 +17,7 @@ local Build = require(script.Parent.Build)
 local Ceiling = require(script.Parent.Ceiling)
 local Lights = require(script.Parent.Lights)
 local ModelLoader = require(script.Parent.ModelLoader)
+local Shops = require(script.Parent.Shops)
 local Showcase = require(script.Parent.Showcase)
 
 local World = {}
@@ -48,8 +49,8 @@ export type Plot = {
 export type Hall = {
 	model: Model,
 	spawn: CFrame,
-	toolShop: ProximityPrompt,
 	soon: { ProximityPrompt }, -- things that are not open yet
+	shopOffers: { Shops.Offer }, -- every counter and stand in the walk-in shops
 	leaderboard: TextLabel,
 	statue: CFrame,
 }
@@ -63,7 +64,6 @@ local LOT_W, LOT_D = Rooms.size(Rooms.MAX)
 local HALL_HALF = Layout.hall.concourseHalfWidth
 
 local SHOP_ICONS: { [string]: string } = {
-	["shop-tools"] = "hammer",
 	["shop-decor"] = "decorate",
 	["shop-boosts"] = "potion_luck",
 	["shop-exchange"] = "toys",
@@ -86,8 +86,8 @@ local WALL_COLOR = Color3.fromRGB(46, 40, 88)
 local WALL_TRIM = Color3.fromRGB(92, 66, 150)
 local HALL_FLOOR = Color3.fromRGB(52, 54, 82)
 local HALL_TILE = Color3.fromRGB(66, 62, 104)
-local ROOM_FLOOR = Color3.fromRGB(206, 200, 220)
-local ROOM_TILE = Color3.fromRGB(178, 170, 200)
+local ROOM_FLOOR = Color3.fromRGB(138, 130, 160)
+local ROOM_TILE = Color3.fromRGB(112, 104, 138)
 local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 
 local function folder(parent: Instance, name: string): Folder
@@ -137,7 +137,7 @@ local function checker(parent: Instance, frame: CFrame, width: number, depth: nu
 					Vector3.new(tile, 0.04, tile),
 					Vector3.new((i - (columns - 1) / 2) * tile, 0.02, (j - (rows - 1) / 2) * tile),
 					color,
-					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.06 } -- polished
+					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.02 } -- a little polish
 				)
 			end
 		end
@@ -700,24 +700,19 @@ local function buildHall(root: Folder): Hall
 		end
 	end
 
-	local toolShop
+	local shopOffers = {}
 	for _, spec in Layout.hallItems do
-		if spec.kind == "shop" then
+		if spec.kind == "shop" and spec.stock then
+			local _, offers = Shops.build(hall, spec, itemFrame(at, spec))
+			table.move(offers, 1, #offers, #shopOffers + 1, shopOffers)
+		elseif spec.kind == "shop" then
 			local shop = buildShop(hall, spec)
-			if spec.id == "shop-tools" then
-				local point = block(shop, itemFrame(at, spec), "ToolShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, spec.d / 2 + 1), DARK, {
-					Transparency = 1,
-					CanCollide = false,
-				})
-				toolShop = Build.prompt(point, "ToolShop", "Browse", "Tool shop", "toolShop")
-			else
-				local sign = block(shop, itemFrame(at, spec), "Soon", Vector3.new(7, 1.6, 0.2), Vector3.new(0, 1.8, spec.d / 2 + 0.1), DARK)
-				Build.label(sign, "OPENING SOON", COLORS.white)
-				local front = point(shop, itemFrame(at, spec), "SoonPoint", Vector3.new(0, 3, spec.d / 2 + 1))
-				table.insert(soon, Build.prompt(front, "Soon", "Coming soon", spec.label, "soon", {
-					PromptRim = COLORS[spec.color],
-				}))
-			end
+			local sign = block(shop, itemFrame(at, spec), "Soon", Vector3.new(7, 1.6, 0.2), Vector3.new(0, 1.8, spec.d / 2 + 0.1), DARK)
+			Build.label(sign, "OPENING SOON", COLORS.white)
+			local front = point(shop, itemFrame(at, spec), "SoonPoint", Vector3.new(0, 3, spec.d / 2 + 1))
+			table.insert(soon, Build.prompt(front, "Soon", "Coming soon", spec.label, "soon", {
+				PromptRim = COLORS[spec.color],
+			}))
 		elseif spec.kind == "drum" then
 			table.insert(soon, buildDrum(hall, spec))
 		elseif spec.kind == "bench" then
@@ -752,8 +747,8 @@ local function buildHall(root: Folder): Hall
 	return {
 		model = hall,
 		spawn = spawn.CFrame + Vector3.new(0, 3.5, 0),
-		toolShop = assert(toolShop, "MapLayout.json has no shop-tools"),
 		soon = soon,
+		shopOffers = shopOffers,
 		leaderboard = leaderboard,
 		-- toys face -Z in their data; the statue looks back toward spawn (-X)
 		statue = statueFrame * CFrame.new(0, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0),
