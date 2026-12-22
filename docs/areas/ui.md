@@ -16,6 +16,7 @@ HUD, menus, shop, popups.
 
 ## Lessons
 
+- Prompts move in `PromptAnim.luau` (plain math, tested), not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - Screenshot anything visual before calling it done; passing tests say nothing about looks.
 - Check icons at 28 px and on colored buttons, not only large on dark.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
