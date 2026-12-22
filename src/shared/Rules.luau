@@ -15,7 +15,7 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 }
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
-export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string? }
+export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
 -- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
 Rules.StashMax = 12
 
@@ -34,9 +34,13 @@ export type Data = {
 	bag: number, -- which owned bag is worn; 0 means the biggest
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
+	expansion: number, -- how far the room has been expanded, from 0
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
+	starter: boolean, -- the free first toy has been given
+	workers: { [string]: number }, -- hired worker levels, by id
+	resting: { [string]: boolean }, -- hired workers told to take a break
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 }
 
@@ -56,9 +60,13 @@ function Rules.newData(): Data
 		bag = 0,
 		tools = {},
 		starter = false,
+		expansion = 0,
 		shelved = {},
 		seen = {},
 		claimed = {},
+		starter = false,
+		workers = {},
+		resting = {},
 		settings = {},
 	}
 end
@@ -164,6 +172,15 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	-- unknown ids are kept, so a worker is not lost if it leaves the game for a while
+	if type(saved.workers) == "table" then
+		for id, level in saved.workers do
+			if type(id) == "string" then
+				data.workers[id] = math.clamp(whole(level, 0), 0, 5)
+			end
+		end
+	end
+	data.resting = flags(saved.resting)
 	data.bag = whole(saved.bag, 0)
 	if data.bag > data.upgrades.bag + 1 then
 		data.bag = 0
@@ -176,6 +193,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 			end
 		end
 	end
+	data.expansion = math.clamp(whole(saved.expansion, 0), 0, #economy.RoomExpansions.cost)
 	data.settings = Settings.sanitize(saved.settings)
 	return data
 end
@@ -321,8 +339,9 @@ function Rules.sellMultiplier(data: Data, economy: any, bonus: number?): number
 end
 
 -- Sells the whole bag. Fractions of a coin stay in the bag for next time.
-function Rules.sell(data: Data, economy: any, bonus: number?): number
-	local multiplier = Rules.sellMultiplier(data, economy, bonus)
+-- `share` is what the seller keeps for you: 1 at the counter, less through the Cashier.
+function Rules.sell(data: Data, economy: any, bonus: number?, share: number?): number
+	local multiplier = Rules.sellMultiplier(data, economy, bonus) * (share or 1)
 	local earned = math.floor(data.bagValue * multiplier + 1e-6)
 	data.coins += earned
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)
@@ -417,6 +436,21 @@ function Rules.nearestSlot(x: number, count: number, spacing: number): number
 		end
 	end
 	return best
+end
+
+-- price of the next room expansion, or nil when the room is as big as it gets
+function Rules.expansionCost(data: Data, economy: any): number?
+	return economy.RoomExpansions.cost[data.expansion + 1]
+end
+
+function Rules.expand(data: Data, economy: any): boolean
+	local cost = Rules.expansionCost(data, economy)
+	if not cost or data.coins < cost then
+		return false
+	end
+	data.coins -= cost
+	data.expansion += 1
+	return true
 end
 
 function Rules.storeStage(data: Data, stages: { number }): number
