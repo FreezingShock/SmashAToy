@@ -53,6 +53,13 @@ Settings.List = {
 		default = 1,
 		choices = ON_OFF,
 	},
+	{
+		id = "mood",
+		name = "Arcade atmosphere",
+		about = "Haze, glow and dust. Off is faster on phones",
+		default = 1,
+		choices = ON_OFF,
+	},
 	{ id = "glow", name = "Neon glow", about = "Glow around menus and text", default = 1, choices = ON_OFF },
 	{ id = "guide", name = "Guide beam and tips", about = "Shows what to do next", default = 1, choices = ON_OFF },
 } :: { Setting }
