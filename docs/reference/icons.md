@@ -1,6 +1,6 @@
 # Icons
 
-One set, one look, 100 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+One set, one look, 123 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
 
 ## The look
 
@@ -24,12 +24,14 @@ Rules:
 | Money | `coin`, `coins`, `coin_bag`, `ticket`, `ticket_gold`, `token`, `gem`, `scrap`, `core` |
 | Shards | `shard_common`, `shard_uncommon`, `shard_rare`, `shard_epic`, `shard_legendary`, `shard_mythic`, `shard_divine` |
 | Eggs | `egg_common`, `egg_uncommon`, `egg_rare`, `egg_epic`, `egg_legendary`, `egg_mythic`, `egg_divine`, `egg_mystery`, `egg_cracked`, `capsule`, `incubator` |
-| Tools | `hammer`, `nunchucks`, `bat`, `saw`, `dynamite`, `zapper`, `rocket`, `nuke` |
+| Tools | `hammer`, `nunchucks`, `bat`, `saw`, `dynamite`, `zapper`, `rocket`, `nuke`, `drill`, `blaster`, `anvil`, `chompers`, `disc`, `blackhole` |
 | Upgrades | `claw`, `bag`, `deal`, `up`, `power`, `speed`, `luck`, `magnet`, `level`, `xp`, `skill`, `double`, `potion_luck`, `potion_power`, `potion_speed` |
 | Machines | `machine`, `vending`, `drum`, `key`, `room`, `expand`, `decorate` |
 | Menu | `play`, `shop`, `book`, `gear`, `quests`, `trophy`, `leaderboard`, `friends`, `gift`, `map`, `teleport`, `lock`, `unlock`, `star`, `heart`, `bell`, `timer`, `daily`, `sound`, `mute`, `music`, `search`, `photo` |
 | Buttons | `check`, `close`, `plus`, `minus`, `back`, `next`, `info`, `help`, `edit`, `trash` |
 | Pets & maker | `paw`, `treat`, `pet`, `maker`, `palette`, `blueprint`, `toys`, `badge`, `shiny`, `rainbow` |
+| Traits | `trait_poisonous`, `trait_zombified`, `trait_frozen`, `trait_candied`, `trait_fiery`, `trait_electric`, `trait_shadow`, `trait_golden`, `trait_emerald`, `trait_diamond`, `trait_rainbow`, `trait_galaxy` |
+| Sizes | `size_tiny`, `size_small`, `size_large`, `size_huge`, `size_colossal` |
 
 An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets and the toy maker are not in the game yet.
 
@@ -42,14 +44,14 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 ## Uploading
 
-The game loads four sheets of 25 icons, not 100 files.
+The game loads five sheets of up to 25 icons, not one file each.
 
-1. In Studio, open Asset Manager, press the import button and pick the four files in `art/icons/sheets/`.
+1. In Studio, open Asset Manager, press the import button and pick the five files in `art/icons/sheets/`.
 2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
-3. Put the four numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
+3. Put the five numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
 
-Until a sheet has an id, `Icons.luau` draws the first 17 icons from pixel art with no upload: the eight tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
+Until a sheet has an id, `Icons.luau` draws 23 icons from pixel art with no upload: the 14 tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
 
 ## Adding or changing one
 
-Add a function to `art/icons/icons.py`, run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell, so untouched sheets keep their ids. Single 512 px pictures land in a `png` folder beside it, which Git ignores.
+Add a function to `art/icons/icons.py` (traits and sizes are in `traits.py`), run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell, so untouched sheets keep their ids. Single 512 px pictures land in a `png` folder beside it, which Git ignores.

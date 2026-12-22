@@ -5,10 +5,13 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Bags = require(Shared.Bags)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
+local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
 local Catalog = require(Shared.Models.Catalog)
+local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Settings = require(Shared.Settings)
 local Tools = require(Shared.Tools)
@@ -16,6 +19,7 @@ local Traits = require(Shared.Traits)
 local VoxelGrid = require(Shared.VoxelGrid)
 local Workers = require(Shared.Workers)
 
+local BagView = require(script.BagView)
 local Build = require(script.Build)
 local Crew = require(script.Crew)
 local Loose = require(script.Loose)
@@ -29,6 +33,7 @@ local Q = Config.Qte
 -- toys ------------------------------------------------------------------
 
 local toys: { [string]: any } = {}
+local toyVoxels: { [string]: number } = {} -- solid voxels that can be smashed off
 local toysByTier: { { any } } = {}
 for i = 1, #Economy.ToyTiers do
 	toysByTier[i] = {}
@@ -38,8 +43,10 @@ for _, module in Shared.Toys:GetChildren() do
 		local toy = require(module) :: any
 		assert(toy.format == 1, "unknown toy format")
 		local rarity = assert(Config.Rarity[toy.rarity], "unknown rarity")
-		assert(VoxelGrid.new(toy).total > 0, "toy is empty")
+		local grid = VoxelGrid.new(toy)
+		assert(grid.total > 0, "toy is empty")
 		toys[toy.id] = toy
+		toyVoxels[toy.id] = math.max(1, grid.total - grid.coreTotal)
 		table.insert(toysByTier[rarity.tier], toy)
 		return true
 	end)
@@ -82,11 +89,11 @@ end
 local plots, hall = World.build()
 
 -- every machine standing in the world, for the collection book
-local machines: { { id: string, model: Model, position: Vector3 } } = {}
+local machines: { { id: string, model: Model } } = {} -- rooms can grow, so positions are read live
 for _, object in Workspace:GetDescendants() do
 	local id = object:GetAttribute("ModelId")
 	if id then
-		table.insert(machines, { id = id, model = object :: Model, position = (object :: Model):GetPivot().Position })
+		table.insert(machines, { id = id, model = object :: Model })
 	end
 end
 
@@ -161,6 +168,8 @@ local function snapshot(session: Session)
 		stats[key] = Rules.stat(data, Economy, key)
 		costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
 	end
+	-- the room is bought beside the upgrades, but saved on its own
+	costs.room = { level = data.expansion, max = #Economy.RoomExpansions.cost, cost = Rules.expansionCost(data, Economy) }
 	local tiers = {}
 	for i, info in Economy.ToyTiers do
 		local names = {}
@@ -170,6 +179,23 @@ local function snapshot(session: Session)
 		tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost, toys = names }
 	end
 	local pad, padInfo = session.pad, session.padInfo
+	local stash = {}
+	for i, record in data.stash do
+		local toy = toys[record.id]
+		-- a toy that is no longer in the game keeps its slot in the save, but cannot be shown
+		if toy then
+			table.insert(stash, {
+				slot = i,
+				id = toy.id,
+				name = toy.name,
+				rarity = toy.rarity,
+				mult = record.mult,
+				trait = record.trait,
+				size = record.size,
+				left = math.clamp(1 - record.removed / toyVoxels[toy.id], 0, 1),
+			})
+		end
+	end
 	send(session.player, "state", {
 		coins = data.coins,
 		bagValue = data.bagValue * Rules.sellMultiplier(data, Economy, toyBonus(session)),
@@ -180,6 +206,10 @@ local function snapshot(session: Session)
 		upgrades = costs,
 		stats = stats,
 		tiers = tiers,
+		bag = Rules.equippedBag(data),
+		bags = data.upgrades.bag + 1, -- bags 1 to this are owned
+		stash = stash,
+		stashMax = Rules.StashMax,
 		tools = data.tools,
 		settings = data.settings,
 		won = data.won,
@@ -190,6 +220,7 @@ local function snapshot(session: Session)
 		resting = data.resting,
 		toy = if pad and padInfo
 			then {
+				id = pad.toy.id,
 				name = pad.toy.name,
 				rarity = pad.toy.rarity,
 				left = pad.grid.count,
@@ -208,6 +239,7 @@ local function snapshot(session: Session)
 end
 
 local function refreshPlot(session: Session)
+	World.setSize(session.plot, session.data.expansion)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
 	World.setUnlocked(session.plot, session.data.tier)
 end
@@ -260,6 +292,46 @@ local function savePad(session: Session)
 	end
 end
 
+-- `toward` tosses the pieces to that spot instead of flinging them away from the hit. `rate` is the
+-- share of full value they are worth (less than 1 when a worker breaks them).
+local function spill(
+	session: Session,
+	voxels: { VoxelGrid.Voxel },
+	from: Vector3,
+	maxPieces: number,
+	fling: number,
+	toward: Vector3?,
+	rate: number?
+)
+	local view, info = session.pad, session.padInfo
+	if not info then
+		return
+	end
+	for _, chunk in VoxelGrid.chunk(voxels, maxPieces) do
+		local style = view:style(chunk)
+		local cf = view:position(chunk.x, chunk.y, chunk.z, chunk.w, chunk.h, chunk.d)
+		local away = cf.Position - from
+		local flat = Vector3.new(away.X, 0, away.Z)
+		local direction = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
+		local velocity = direction * math.random(8, 18) * fling + Vector3.new(0, math.random(14, 30) * math.sqrt(fling), 0)
+		if toward then
+			velocity = Loose.lob(cf.Position, toward)
+		end
+		Loose.add(session.player, session.plot.loose, {
+			cframe = cf,
+			size = (Vector3.new(chunk.w, chunk.h, chunk.d) * view.scale * 0.92):Min(Vector3.one * Config.Debris.MaxEdge),
+			color = style.color,
+			material = style.material,
+			reflectance = style.reflectance,
+			velocity = velocity,
+			voxels = chunk.voxels * info.unit,
+			value = chunk.voxels * info.perVoxel * (rate or 1),
+			core = false,
+			home = session.plot.padPosition,
+		})
+	end
+end
+
 local function setPad(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?, stocked: boolean?)
 	if session.pad then
 		session.pad:destroy()
@@ -280,36 +352,19 @@ local function setPad(session: Session, toy: any, mult: number, removed: number,
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)
 	if removed > 0 then
 		view:remove(view.grid:nearest(view.grid.gx / 2, view.grid.gy, view.grid.gz / 2, removed))
-		view:remove(view.grid:floating())
+		-- the rebuilt cut is not exactly the old one: anything left in the air drops as parts
+		spill(session, view:remove(view.grid:floating()), session.plot.padPosition, 6, 1)
 	end
 	savePad(session)
 end
 
--- `rate` is the share of full value these parts are worth (less than 1 when a worker breaks them)
-local function spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector3, maxPieces: number, fling: number, rate: number?)
-	local view, info = session.pad, session.padInfo
-	if not info then
-		return
+-- takes the toy off the pad, keeping its record so it can be put back
+local function clearPad(session: Session)
+	if session.pad then
+		session.pad:destroy()
 	end
-	for _, chunk in VoxelGrid.chunk(voxels, maxPieces) do
-		local style = view:style(chunk)
-		local cf = view:position(chunk.x, chunk.y, chunk.z, chunk.w, chunk.h, chunk.d)
-		local away = cf.Position - from
-		local flat = Vector3.new(away.X, 0, away.Z)
-		local direction = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
-		Loose.add(session.player, session.plot.loose, {
-			cframe = cf,
-			size = (Vector3.new(chunk.w, chunk.h, chunk.d) * view.scale * 0.92):Min(Vector3.one * Config.Debris.MaxEdge),
-			color = style.color,
-			material = style.material,
-			reflectance = style.reflectance,
-			velocity = direction * math.random(8, 18) * fling + Vector3.new(0, math.random(14, 30) * math.sqrt(fling), 0),
-			voxels = chunk.voxels * info.unit,
-			value = chunk.voxels * info.perVoxel * (rate or 1),
-			core = false,
-			home = session.plot.padPosition,
-		})
-	end
+	session.pad, session.padInfo = nil, nil
+	session.data.pad = nil
 end
 
 -- every ordinary voxel is gone: pop the core and clear the pad
@@ -344,25 +399,45 @@ local function finishToy(session: Session)
 	session.data.pad = nil
 end
 
+-- where pulled pieces land: toward the player, but never past the debris fence
+local function pullSpot(session: Session): Vector3?
+	local _, root = character(session.player)
+	if not root then
+		return nil
+	end
+	local pad = session.plot.padPosition
+	local offset = Vector3.new(root.Position.X - pad.X, 0, root.Position.Z - pad.Z)
+	if offset.Magnitude > Config.PullRange then
+		offset = offset.Unit * Config.PullRange
+	end
+	return pad + offset
+end
+
 -- the part of a hit that changes the toy
-local function strike(session: Session, tool: Tools.Tool, px: number, py: number, pz: number, at: Vector3)
+local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
 	local view, info = session.pad, session.padInfo
 	if not view or not info then
 		return
 	end
+	local toward = if tool.pull then pullSpot(session) else nil
+	if toward then
+		Loose.gather(session.player, toward)
+	end
 	local n = Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total, tool.power / Traits.health(info.size))
-	local removed = view:remove(view.grid:nearest(px, py, pz, n, tool.shape))
-	spill(session, removed, at, tool.pieces, tool.fling)
+	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
+	spill(session, removed, at, tool.pieces, tool.fling, toward)
 
 	local loose = view.grid:floating()
 	if #loose > 0 then
-		spill(session, view:remove(loose), at, tool.pieces, tool.fling)
+		spill(session, view:remove(loose), at, tool.pieces, tool.fling, toward)
 	end
 
 	local first = removed[1]
+	-- teeth wander, so their dust comes from where they bit
+	local shown = if first and tool.bites then view:position(first.x, first.y, first.z, 1, 1, 1).Position else at
 	send(session.player, "hit", {
 		tool = tool.id,
-		position = at,
+		position = shown,
 		color = if first
 			then view:style({ x = first.x, y = first.y, z = first.z, w = 2, h = 2, d = 1, p = first.p }).color
 			else Color3.new(1, 1, 1),
@@ -437,10 +512,10 @@ Crew.init({
 			keys = view.grid:nearest(px, py, pz, #keys // 2)
 		end
 		info.misses = 0
-		spill(session, view:remove(keys), at, 3, 0.6, rate)
+		spill(session, view:remove(keys), at, 3, 0.6, nil, rate)
 		local loose = view.grid:floating()
 		if #loose > 0 then
-			spill(session, view:remove(loose), at, 3, 0.6, rate)
+			spill(session, view:remove(loose), at, 3, 0.6, nil, rate)
 		end
 		savePad(session)
 		session.dirty = true
@@ -524,17 +599,21 @@ local function swing(session: Session, payload: any)
 		(pz - view.grid.gz / 2) * view.scale
 	)
 
+	local fromX, _, fromZ = view:toVoxel(root.Position)
+	local where: Cuts.Aim = { x = px, y = py, z = pz, fromX = fromX, fromZ = fromZ }
 	if tool.delay == 0 then
-		strike(session, tool, px, py, pz, hit.Position)
+		strike(session, tool, where, hit.Position)
 		return
 	end
 	send(session.player, "launch", { tool = tool.id, from = root.Position, to = hit.Position, delay = tool.delay })
-	task.delay(tool.delay, function()
-		-- only the toy that was aimed at can be hit
-		if sessions[session.player] == session and session.pad == view then
-			strike(session, tool, px, py, pz, hit.Position)
-		end
-	end)
+	for bite = 1, tool.bites or 1 do
+		task.delay(tool.delay + (bite - 1) * (tool.biteGap or 0), function()
+			-- only the toy that was aimed at can be hit
+			if sessions[session.player] == session and session.pad == view then
+				strike(session, tool, where, hit.Position)
+			end
+		end)
+	end
 end
 
 -- claw machine ------------------------------------------------------------
@@ -609,7 +688,16 @@ local function finishGame(session: Session, game_: Game)
 			return
 		end
 		if won then
-			setPad(session, toy, mult, 0, trait, size)
+			-- the Stocker may have put a toy down while the claw was playing
+			if session.pad and session.padInfo and session.padInfo.stocked then
+				clearPad(session)
+			end
+			if session.pad then
+				table.insert(session.data.stash, { id = toy.id, mult = mult, removed = 0, trait = trait, size = size })
+				toast(session.player, `{title} is in your inventory.`, "good")
+			else
+				setPad(session, toy, mult, 0, trait, size)
+			end
 			refreshTrophies(session)
 		end
 		endGame(session)
@@ -688,18 +776,17 @@ local function play(session: Session, tier: any)
 		return
 	end
 	-- a toy the Stocker fetched never stands in the way of the claw
-	if session.pad and not (session.padInfo and session.padInfo.stocked) then
-		toast(session.player, "Smash the toy on your pad first.", "warn")
+	local fetched = session.padInfo ~= nil and session.padInfo.stocked == true
+	if session.pad and not fetched and #session.data.stash >= Rules.StashMax then
+		toast(session.player, "Your toy shelf is full. Smash one first.", "warn")
 		return
 	end
 	local prompt = session.plot.prompts.claw.Parent :: BasePart
 	if not near(session.player, prompt.Position, 16) then
 		return
 	end
-	if session.pad then
-		session.pad:destroy()
-		session.pad, session.padInfo = nil, nil
-		session.data.pad = nil
+	if session.pad and session.padInfo and session.padInfo.stocked then
+		clearPad(session)
 	end
 	-- every toy on the shelf rolls its own trait and size, in the open, so there is something to aim for
 	local shelf: { Prize } = {}
@@ -798,7 +885,26 @@ handlers.buy = function(session, key)
 	end
 	if Rules.buy(session.data, Economy, key) then
 		send(session.player, "bought", { key = key })
+		if key == "bag" then
+			wearBag(session)
+		end
 		refreshPlot(session)
+		session.dirty = true
+	else
+		toast(session.player, "Not enough coins yet.", "warn")
+	end
+end
+
+handlers.expand = function(session)
+	if session.game then
+		return
+	end
+	if Rules.expand(session.data, Economy) then
+		refreshPlot(session)
+		refreshTrophies(session)
+		send(session.player, "bought", { key = "room" })
+		local width, depth = Rooms.size(session.data.expansion)
+		toast(session.player, `Room expanded to {width} x {depth}!`, "good")
 		session.dirty = true
 	else
 		toast(session.player, "Not enough coins yet.", "warn")
@@ -858,6 +964,62 @@ handlers.restWorker = function(session, id)
 		return
 	end
 	session.data.resting[info.id] = if session.data.resting[info.id] then nil else true
+	session.dirty = true
+end
+
+local function wearBag(session: Session)
+	BagView.wear(session.player.Character, Bags.List[Rules.equippedBag(session.data)])
+end
+
+handlers.equipBag = function(session, index)
+	if type(index) ~= "number" or session.game then
+		return
+	end
+	if Rules.equipBag(session.data, Economy, index) then
+		wearBag(session)
+		session.dirty = true
+	elseif index >= 1 and index <= session.data.upgrades.bag + 1 then
+		toast(session.player, "That bag is too small for what you carry. Sell first.", "warn")
+	end
+end
+
+-- puts a toy from the inventory on the pad; the toy already there goes into its slot
+handlers.placeToy = function(session, slot)
+	if type(slot) ~= "number" or session.game then
+		return
+	end
+	local record = session.data.stash[slot]
+	if not record or not toys[record.id] then
+		return
+	end
+	local current = session.data.pad
+	clearPad(session)
+	-- a fetched toy is a loan: it is never kept in the inventory
+	if current and not current.stocked then
+		session.data.stash[slot] = current
+	else
+		table.remove(session.data.stash, slot)
+	end
+	setPad(session, toys[record.id], record.mult, record.removed, record.trait, record.size)
+	session.dirty = true
+end
+
+handlers.storeToy = function(session)
+	local current = session.data.pad
+	if session.game or not session.pad or not current then
+		return
+	end
+	if current.stocked then
+		clearPad(session)
+		session.dirty = true
+		return
+	end
+	if #session.data.stash >= Rules.StashMax then
+		toast(session.player, "Your toy shelf is full.", "warn")
+		return
+	end
+	table.insert(session.data.stash, current)
+	clearPad(session)
 	session.dirty = true
 end
 
@@ -952,6 +1114,7 @@ local function onCharacter(session: Session, model: Model)
 			-- turning the character does not turn the camera, so the client does that
 			send(session.player, "face", at)
 			giveTools(session)
+			wearBag(session)
 		end
 	end)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
@@ -1054,6 +1217,7 @@ local function removePlayer(player: Player)
 	plot.prizes:ClearAllChildren()
 	plot.trophies:ClearAllChildren()
 	plot.loose:ClearAllChildren()
+	World.setSize(plot, 0)
 	World.setStage(plot, 0)
 	World.setUnlocked(plot, nil)
 	plot.sign.Text = "OPEN FACTORY"
@@ -1081,7 +1245,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local before = Loose.count(player)
 		if root then
 			for _, machine in machines do
-				local away = root.Position - machine.position
+				local away = root.Position - machine.model:GetPivot().Position
 				if
 					not session.data.seen[machine.id]
 					and not machine.model:GetAttribute("Covered")
@@ -1101,7 +1265,7 @@ RunService.Heartbeat:Connect(function(dt)
 				full = true
 			end
 			return taken, takenValue
-		end)
+		end, Bags.List[Rules.equippedBag(session.data)].reach)
 		if #picked > 0 then
 			send(player, "pickup", { count = #picked })
 			session.dirty = true

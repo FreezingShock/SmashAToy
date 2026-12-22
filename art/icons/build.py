@@ -12,6 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image, ImageDraw, ImageFont
 
+import traits  # noqa: F401  (adds its icons to ICONS)
 from icons import ICONS
 from voxicon import render
 

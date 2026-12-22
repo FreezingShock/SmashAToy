@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Models.Catalog)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
+local Rooms = require(Shared.Rooms)
 local Build = require(script.Parent.Build)
 local ModelLoader = require(script.Parent.ModelLoader)
 
@@ -17,6 +18,7 @@ local World = {}
 
 export type Plot = {
 	index: number,
+	level: number, -- room expansion, from 0; change it with World.setSize
 	origin: CFrame, -- room centre on the floor; the door is toward +Z
 	model: Model,
 	owner: Player?,
@@ -50,6 +52,8 @@ local PAD_TOP = Layout.smashBay.padTop
 local WALL = Layout.wall
 local HEIGHT, THICK = WALL.height, WALL.thickness
 local HALF = Layout.roomSize / 2
+-- every room has its full-size lot on the map from the start, so nothing else ever moves
+local LOT_W, LOT_D = Rooms.size(Rooms.MAX)
 local HALL_HALF = Layout.hall.concourseHalfWidth
 
 local SHOP_ICONS: { [string]: string } = {
@@ -147,6 +151,17 @@ local function item(list: { any }, id: string): any
 	error(`MapLayout.json has no item {id}`)
 end
 
+-- where a room fixture stands at an expansion level
+local function fixtureFrame(origin: CFrame, spec: any, level: number): CFrame
+	local x, z = Rooms.position(spec, level)
+	return origin * CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(spec.yaw), 0)
+end
+
+-- where a fixture of MapLayout.items (claw, sell, a rarity) stands in this room right now
+function World.itemCFrame(plot: any, id: string): CFrame
+	return fixtureFrame(plot.origin, item(Layout.items, id), plot.level)
+end
+
 -- a catalogued model, with shadows off on its small trim to keep the draw cost down
 local function spawnModel(parent: Instance, id: string, at: CFrame): Model
 	local model = ModelLoader.spawn(parent, id, at)
@@ -161,42 +176,61 @@ end
 
 -- rooms ---------------------------------------------------------------------
 
-local function buildShell(model: Model, origin: CFrame, accent: Color3): TextLabel
-	local shell = folder(model, "Shell")
+-- the door wall and sign: the same at every size, as wide as the whole lot
+local function buildFront(model: Model, origin: CFrame, accent: Color3): TextLabel
+	local front = folder(model, "Front")
+	local function part(name, size, offset, color, extra)
+		return block(front, origin, name, size, offset, color, extra)
+	end
+	local door = Layout.door
+	local side = LOT_W / 2 + THICK - door.width / 2
+	local z = HALF + THICK / 2
+	for _, sx in { -1, 1 } do
+		part("FrontWall", Vector3.new(side, HEIGHT, THICK), Vector3.new(sx * (door.width / 2 + side / 2), HEIGHT / 2, z), WALL_COLOR)
+		part("Jamb", Vector3.new(0.6, door.height, 1.4), Vector3.new(sx * (door.width / 2 + 0.3), door.height / 2, z), accent, NEON)
+	end
+	part("Lintel", Vector3.new(door.width, HEIGHT - door.height, THICK), Vector3.new(0, door.height + (HEIGHT - door.height) / 2, z), WALL_TRIM)
+	part("LintelGlow", Vector3.new(door.width + 1.2, 0.5, 1.4), Vector3.new(0, door.height, z), accent, NEON)
+	-- the ground behind the walls, seen only from above until the room grows over it
+	part("Lot", Vector3.new(LOT_W + 2 * THICK, 0.8, LOT_D), Vector3.new(0, -0.65, HALF - LOT_D / 2), DARK)
+
+	-- the sign faces the hall
+	local board = part("Sign", Vector3.new(30, 6, 0.4), Vector3.new(0, door.height + 5, HALF + THICK + 0.25), DARK)
+	local sign = Build.label(board, "OPEN FACTORY", accent)
+	Build.icon(board, sign, "room")
+	return sign
+end
+
+-- floor, back and side walls and lamps, rebuilt whenever the room grows
+local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: number)
 	local function part(name, size, offset, color, extra)
 		return block(shell, origin, name, size, offset, color, extra)
 	end
-	local outer = Layout.roomSize + 2 * THICK
-	part("Floor", Vector3.new(Layout.roomSize, 1, Layout.roomSize), Vector3.new(0, -0.5, 0), ROOM_FLOOR)
-	checker(shell, origin, Layout.roomSize, Layout.roomSize, ROOM_TILE)
+	local width, depth = Rooms.size(level)
+	local edge, back = Rooms.bounds(level)
+	local middle = (back + HALF) / 2
+	local centre = origin * CFrame.new(0, 0, middle)
+	part("Floor", Vector3.new(width, 1, depth), Vector3.new(0, -0.5, middle), ROOM_FLOOR)
+	checker(shell, centre, width, depth, ROOM_TILE)
 
-	local door = Layout.door
-	local side = HALF - door.width / 2
-	local front = HALF + THICK / 2
-	part("BackWall", Vector3.new(outer, HEIGHT, THICK), Vector3.new(0, HEIGHT / 2, -front), WALL_COLOR)
+	part("BackWall", Vector3.new(width + 2 * THICK, HEIGHT, THICK), Vector3.new(0, HEIGHT / 2, back - THICK / 2), WALL_COLOR)
 	for _, sx in { -1, 1 } do
-		part("SideWall", Vector3.new(THICK, HEIGHT, Layout.roomSize), Vector3.new(sx * front, HEIGHT / 2, 0), WALL_COLOR)
-		part("FrontWall", Vector3.new(side, HEIGHT, THICK), Vector3.new(sx * (door.width / 2 + side / 2), HEIGHT / 2, front), WALL_COLOR)
-		part("Jamb", Vector3.new(0.6, door.height, 1.4), Vector3.new(sx * (door.width / 2 + 0.3), door.height / 2, front), accent, NEON)
+		part("SideWall", Vector3.new(THICK, HEIGHT, depth), Vector3.new(sx * (edge + THICK / 2), HEIGHT / 2, middle), WALL_COLOR)
 		-- neon lines high on the side walls
-		part("Glow", Vector3.new(0.2, 0.6, Layout.roomSize), Vector3.new(sx * (HALF - 0.1), 20, 0), accent, NEON)
+		part("Glow", Vector3.new(0.2, 0.6, depth), Vector3.new(sx * (edge - 0.1), 20, middle), accent, NEON)
 	end
-	part("Glow", Vector3.new(Layout.roomSize, 0.6, 0.2), Vector3.new(0, 20, -HALF + 0.1), accent, NEON)
-	part("Lintel", Vector3.new(door.width, HEIGHT - door.height, THICK), Vector3.new(0, door.height + (HEIGHT - door.height) / 2, front), WALL_TRIM)
-	part("LintelGlow", Vector3.new(door.width + 1.2, 0.5, 1.4), Vector3.new(0, door.height, front), accent, NEON)
+	part("Glow", Vector3.new(width, 0.6, 0.2), Vector3.new(0, 20, back + 0.1), accent, NEON)
 
-	-- the sign faces the hall; a second lamp lights the room
-	local board = part("Sign", Vector3.new(30, 6, 0.4), Vector3.new(0, door.height + 5, HALF + THICK + 0.25), DARK)
-	local sign = Build.label(board, "OPEN FACTORY", accent)
-	for _, sx in { -18, 18 } do
-		local lamp = part("Lamp", Vector3.new(4, 0.4, 4), Vector3.new(sx, HEIGHT - 2, 0), Color3.fromRGB(255, 244, 220), {
-			Material = Enum.Material.Neon,
-			CanCollide = false,
-			CastShadow = false,
-		})
-		light(lamp, 44, 0.7)
+	for _, z in { middle + depth / 4, middle - depth / 4 } do
+		for _, sx in { -width / 4, width / 4 } do
+			local lamp = part("Lamp", Vector3.new(4, 0.4, 4), Vector3.new(sx, HEIGHT - 2, z), Color3.fromRGB(255, 244, 220), {
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CastShadow = false,
+			})
+			light(lamp, 52, 0.7)
+		end
 	end
-	return sign
 end
 
 local function buildBay(model: Model, origin: CFrame, accent: Color3): (CFrame, Vector3)
@@ -256,7 +290,7 @@ local function buildCounter(model: Model, origin: CFrame, accent: Color3): Proxi
 		part("Post", Vector3.new(0.4, 11, 0.4), Vector3.new(sx, 5.5, -4), DARK)
 	end
 	local board = part("SellSign", Vector3.new(9.4, 2.2, 0.4), Vector3.new(0, 10.5, -3.9), DARK)
-	Build.label(board, "SELL PARTS", Color3.fromRGB(120, 230, 140))
+	Build.icon(board, Build.label(board, "SELL PARTS", Color3.fromRGB(120, 230, 140)), "deal")
 	local point = part("SellPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 2.6), DARK, { Transparency = 1, CanCollide = false })
 	return Build.prompt(point, "Sell", "Sell bag", "Parts buyer")
 end
@@ -268,7 +302,7 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 		return block(upgrades, frame, name, size, offset, color, extra)
 	end
 	local board = part("UpgradeBoard", Vector3.new(10, 7, 0.6), Vector3.new(0, 5.5, 0), DARK)
-	Build.label(board, "UPGRADES", accent)
+	Build.icon(board, Build.label(board, "UPGRADES", accent), "up")
 	for _, sx in { -4, 4 } do
 		part("BoardLeg", Vector3.new(0.6, 2, 0.6), Vector3.new(sx, 1, 0), DARK)
 	end
@@ -276,32 +310,33 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 	return Build.prompt(point, "Shop", "Browse", "Upgrades")
 end
 
-local function buildShelves(model: Model, origin: CFrame)
+local function buildShelves(shelves: Folder, origin: CFrame, level: number)
 	local spec = item(Layout.items, "trophies")
-	local frame = itemFrame(origin, spec)
-	local shelves = folder(model, "Shelves")
+	local frame = fixtureFrame(origin, spec, level)
+	local width = Rooms.shelfWidth(spec, level)
 	for _, y in { 3, 7, 11 } do
-		block(shelves, frame, "Shelf", Vector3.new(spec.w, 0.4, spec.d + 1), Vector3.new(0, y, 0), WOOD, {
+		block(shelves, frame, "Shelf", Vector3.new(width, 0.4, spec.d + 1), Vector3.new(0, y, 0), WOOD, {
 			Material = Enum.Material.WoodPlanks,
 		})
 	end
-	for x = -spec.w / 2, spec.w / 2, 12 do
+	for x = -width / 2, width / 2, 12 do
 		block(shelves, frame, "ShelfPost", Vector3.new(0.6, spec.h + 1, spec.d), Vector3.new(x, (spec.h + 1) / 2, 0), DARK)
 	end
 	local board = block(shelves, frame, "ShelfSign", Vector3.new(20, 2.4, 0.3), Vector3.new(0, spec.h + 3, -0.8), DARK)
-	Build.label(board, "TOY COLLECTION", Color3.fromRGB(255, 196, 61))
+	Build.icon(board, Build.label(board, "TOY COLLECTION", Color3.fromRGB(255, 196, 61)), "trophy")
 end
 
 -- where trophy number `i` (from 1) stands, or nil when the shelves are full
 function World.trophyCFrame(plot: Plot, i: number): CFrame?
-	local perRow, rows = 8, 3
+	local spec = item(Layout.items, "trophies")
+	local width = Rooms.shelfWidth(spec, plot.level)
+	local perRow, rows = math.floor(width / 6), 3 -- two toys in each 12-stud bay between posts
 	if i > perRow * rows then
 		return nil
 	end
 	local column, row = (i - 1) % perRow, (i - 1) // perRow
-	-- two toys in each 12-stud bay between posts
-	local along = -21 + column * 6
-	local frame = itemFrame(plot.origin, item(Layout.items, "trophies"))
+	local along = -width / 2 + 3 + column * 6
+	local frame = fixtureFrame(plot.origin, spec, plot.level)
 	return frame * CFrame.new(along, 3.2 + row * 4, 0) * CFrame.Angles(0, math.pi, 0)
 end
 
@@ -311,7 +346,9 @@ local function buildPlot(root: Folder, index: number): Plot
 	local accent = COLORS[room.color]
 	local model = Build.model(root, "Plot" .. index)
 
-	local sign = buildShell(model, origin, accent)
+	local sign = buildFront(model, origin, accent)
+	local shell = folder(model, "Shell")
+	buildShell(shell, origin, accent, 0)
 
 	-- the claw machine first: the owner's client reads its parts and the prizes beside it
 	local clawItem = item(Layout.items, "claw")
@@ -335,7 +372,8 @@ local function buildPlot(root: Folder, index: number): Plot
 	local padCFrame, padPosition = buildBay(model, origin, accent)
 	local sellPrompt = buildCounter(model, origin, accent)
 	local shopPrompt = buildBoard(model, origin, accent)
-	buildShelves(model, origin)
+	local shelves = folder(model, "Shelves")
+	buildShelves(shelves, origin, 0)
 
 	local function standing(x: number, z: number, lookAt: Vector3): CFrame
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
@@ -348,6 +386,7 @@ local function buildPlot(root: Folder, index: number): Plot
 
 	return {
 		index = index,
+		level = 0,
 		origin = origin,
 		model = model,
 		owner = nil,
@@ -370,6 +409,41 @@ local function buildPlot(root: Folder, index: number): Plot
 	}
 end
 
+-- moves the walls out to an expansion level, and everything standing against them
+function World.setSize(plot: Plot, level: number)
+	level = Rooms.clamp(level)
+	if plot.level == level then
+		return
+	end
+	local old = plot.level
+	plot.level = level
+	local accent = COLORS[Layout.rooms[plot.index].color]
+	local shell = plot.model:FindFirstChild("Shell") :: Folder
+	shell:ClearAllChildren()
+	buildShell(shell, plot.origin, accent, level)
+	local shelves = plot.model:FindFirstChild("Shelves") :: Folder
+	shelves:ClearAllChildren()
+	buildShelves(shelves, plot.origin, level)
+
+	local function move(model: Model, spec: any)
+		local shift = fixtureFrame(plot.origin, spec, level) * fixtureFrame(plot.origin, spec, old):Inverse()
+		model:PivotTo(shift * model:GetPivot())
+	end
+	move(plot.machine, item(Layout.items, "claw"))
+	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
+	for i, rarity in Rarity.Order do
+		if plot.vending[i] then
+			move(plot.vending[i], item(Layout.items, string.lower(rarity)))
+		end
+	end
+	-- covers and decorations are placed from the walls, so the next refresh rebuilds them
+	plot.covers:SetAttribute("Tier", nil)
+	plot.covers:ClearAllChildren()
+	plot.decor:SetAttribute("Stage", nil)
+	plot.decor:ClearAllChildren()
+	plot.model:SetAttribute("Expansion", level)
+end
+
 -- rarities above `tier` stand under dark covers; pass nil to uncover everything
 function World.setUnlocked(plot: Plot, tier: number?)
 	if plot.covers:GetAttribute("Tier") == tier then
@@ -387,13 +461,13 @@ function World.setUnlocked(plot: Plot, tier: number?)
 	for i, rarity in Rarity.Order do
 		if i > tier and plot.vending[i] then
 			local spec = item(Layout.items, string.lower(rarity))
-			local frame = itemFrame(plot.origin, spec)
+			local frame = fixtureFrame(plot.origin, spec, plot.level)
 			local cover = block(plot.covers, frame, "Cover", Vector3.new(spec.w + 0.4, spec.h + 0.4, spec.d + 0.8), Vector3.new(0, (spec.h + 0.4) / 2, 0), Color3.fromRGB(24, 22, 38), {
 				Material = Enum.Material.Fabric,
 			})
 			local c = Rarity.Info[rarity].color
 			local plate = block(plot.covers, frame, "CoverSign", Vector3.new(spec.w - 1, 3, 0.2), Vector3.new(0, 8, cover.Size.Z / 2 + 0.1), DARK)
-			Build.label(plate, `{string.upper(rarity)}\nLOCKED`, Color3.fromRGB(c[1], c[2], c[3]))
+			Build.icon(plate, Build.label(plate, `{string.upper(rarity)}\nLOCKED`, Color3.fromRGB(c[1], c[2], c[3])), "lock")
 		end
 	end
 end
@@ -409,9 +483,11 @@ function World.setStage(plot: Plot, stage: number)
 	local function piece(size: Vector3, x: number, y: number, z: number, color: Color3, extra: { [string]: any }?): Part
 		return block(plot.decor, plot.origin, "Decor", size, Vector3.new(x, y, z), color, extra)
 	end
+	local edge, back = Rooms.bounds(plot.level)
+	local width, depth = Rooms.size(plot.level)
 	if stage >= 1 then -- lamp posts in the corners
-		for _, x in { -33, 33 } do
-			for _, z in { -33, 33 } do
+		for _, x in { 3 - edge, edge - 3 } do
+			for _, z in { back + 3, HALF - 3 } do
 				piece(Vector3.new(0.6, 10, 0.6), x, 5, z, DARK)
 				local bulb = piece(Vector3.new(1.8, 1.8, 1.8), x, 10.6, z, Color3.fromRGB(255, 236, 170), {
 					Shape = Enum.PartType.Ball,
@@ -421,30 +497,32 @@ function World.setStage(plot: Plot, stage: number)
 			end
 		end
 	end
-	if stage >= 2 then -- conveyor from the pad to the counter, with crates
-		piece(Vector3.new(2.4, 0.6, 9), 22, 1.6, 18, DARK)
-		for z = 15, 21, 2 do
-			piece(Vector3.new(2.4, 0.2, 0.3), 22, 2, z, STEEL, NEON)
+	if stage >= 2 then -- conveyor behind the sell counter, with crates
+		local sell = item(Layout.items, "sell")
+		local x, z = sell.x, sell.z - 14
+		piece(Vector3.new(2.4, 0.6, 9), x, 1.6, z, DARK)
+		for dz = -3, 3, 2 do
+			piece(Vector3.new(2.4, 0.2, 0.3), x, 2, z + dz, STEEL, NEON)
 		end
-		for i, z in { 15, 18, 21 } do
-			piece(Vector3.new(1.4, 1.4, 1.4), 22, 2.7, z, if i == 2 then accent else Color3.fromRGB(176, 130, 80))
+		for i, dz in { -3, 0, 3 } do
+			piece(Vector3.new(1.4, 1.4, 1.4), x, 2.7, z + dz, if i == 2 then accent else Color3.fromRGB(176, 130, 80))
 		end
 	end
 	if stage >= 3 then -- neon trim
-		for _, x in { -35.8, 35.8 } do
-			piece(Vector3.new(0.3, 0.5, 70), x, 1, 0, accent, NEON)
+		for _, x in { 0.2 - edge, edge - 0.2 } do
+			piece(Vector3.new(0.3, 0.5, depth - 2), x, 1, (back + HALF) / 2, accent, NEON)
 		end
-		piece(Vector3.new(70, 0.5, 0.3), 0, 1, -35.8, accent, NEON)
+		piece(Vector3.new(width - 2, 0.5, 0.3), 0, 1, back + 0.2, accent, NEON)
 		for _, x in { -7, 7 } do
-			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, 25, accent, NEON)
+			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON)
 		end
 	end
 	if stage >= 4 then -- golden arch inside the door
 		local gold = { Material = Enum.Material.Foil }
 		for _, x in { -9.5, 9.5 } do
-			piece(Vector3.new(2, 16, 2), x, 8, 33, Color3.fromRGB(255, 200, 60), gold)
+			piece(Vector3.new(2, 16, 2), x, 8, HALF - 3, Color3.fromRGB(255, 200, 60), gold)
 		end
-		local top = piece(Vector3.new(21, 3, 2), 0, 17.5, 33, Color3.fromRGB(255, 200, 60), gold)
+		local top = piece(Vector3.new(21, 3, 2), 0, 17.5, HALF - 3, Color3.fromRGB(255, 200, 60), gold)
 		top.CFrame *= CFrame.Angles(0, math.pi, 0)
 		Build.label(top, "SMASH A TOY", DARK)
 	end
@@ -526,8 +604,8 @@ local function buildHall(root: Folder): Hall
 	local hall = Build.model(root, "Hall")
 	local maxX = Layout.hall.maxX
 	local rooms = Layout.rooms
-	local zEdge = math.abs(rooms[1].z) + HALF + THICK
-	local roomEdge = math.abs(rooms[1].x) + HALF + THICK
+	local zEdge = math.abs(rooms[1].z) - HALF + LOT_D + THICK
+	local roomEdge = math.abs(rooms[1].x) + LOT_W / 2 + THICK
 	local at = CFrame.identity
 	local function part(name, size, offset, color, extra)
 		return block(hall, at, name, size, offset, color, extra)
@@ -548,7 +626,7 @@ local function buildHall(root: Folder): Hall
 		-- and the slivers between neighbouring rooms
 		for i = 1, 2 do
 			local x = (rooms[i].x + rooms[i + 1].x) / 2
-			local gap = math.abs(rooms[i + 1].x - rooms[i].x) - Layout.roomSize - 2 * THICK
+			local gap = math.abs(rooms[i + 1].x - rooms[i].x) - LOT_W - 2 * THICK
 			part("Filler", Vector3.new(gap, HEIGHT, zEdge - HALL_HALF), Vector3.new(x, HEIGHT / 2, s * (HALL_HALF + zEdge) / 2), WALL_TRIM)
 		end
 	end

@@ -373,6 +373,9 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("shop")
 	end,
 	face = Map.face,
+	openBags = function()
+		Hud.open("bags")
+	end,
 	openTools = function()
 		Hud.open("tools")
 	end,
@@ -395,9 +398,7 @@ local handlers: { [string]: (any) -> () } = {
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
 		Fx.burst(data.position, data.color, data.count)
-		if info.delay > 0 then
-			Fx.explode(info, data.position)
-		end
+		Fx.explode(info, data.position)
 		Fx.shake(info.shake)
 		Fx.play("smash", 0.55 + math.random() * 0.2)
 	end,
