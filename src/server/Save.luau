@@ -2,6 +2,8 @@
 -- autosaves it and writes it on shutdown. Nothing here may write over a save that did not load.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -24,12 +26,31 @@ export type Callbacks = { onClosing: (Rules.Data) -> (), onLost: () -> () }
 local FAILED = "Your save could not be loaded, so nothing was changed. Please join again in a minute."
 local NEWER = "Your save is from a newer version of the game. Please join again to get a new server."
 
+-- A Studio test can play on a throwaway save: set this attribute on ServerStorage to any short name
+-- before pressing Play. Each name is its own save. A live server never looks at it.
+Save.TEST_ATTRIBUTE = "TestSave"
+
+function Save.testName(): string?
+	if not RunService:IsStudio() then
+		return nil
+	end
+	local name = ServerStorage:GetAttribute(Save.TEST_ATTRIBUTE)
+	return if type(name) == "string" and name ~= "" then name else nil
+end
+
 function Save.new(library: any)
 	library.SetConstant("AUTO_SAVE_PERIOD", Config.Save.AutoSavePeriod)
-	local store = library.New(Config.Save.Store, {})
+	local test = Save.testName()
+	-- store names are limited to 50 characters
+	local storeName = if test then string.sub(`SmashAToy_Test_{test}`, 1, 50) else Config.Save.Store
+	if test then
+		print(`[Save] using the throwaway test save "{test}"; real saves are not read or written`)
+	end
+	local store = library.New(storeName, {})
 	store = store :: any
 
 	local saves = {}
+	saves.test = test
 
 	-- Yields. Returns a session, or nil and what to tell the player.
 	function saves.open(player: Player, callbacks: Callbacks): (Session?, string?)
