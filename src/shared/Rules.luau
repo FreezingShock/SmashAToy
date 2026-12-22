@@ -1,6 +1,7 @@
 --!strict
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
+local Economy = require(script.Parent.Economy)
 local Settings = require(script.Parent.Settings)
 local Tiers = require(script.Parent.Tiers)
 
@@ -61,6 +62,9 @@ export type Data = {
 	bag: number, -- which owned bag is worn; 0 means the biggest
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
+	tickets: number, -- free claw plays (Economy.Tickets)
+	ticketClock: number, -- seconds in the game toward the next one
+	bagCores: { [string]: number }, -- Cores being carried, by rarity
 	expansion: number, -- how far the room has been expanded, from 0
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
@@ -93,6 +97,9 @@ function Rules.newData(): Data
 		bag = 0,
 		tools = {},
 		starter = false,
+		tickets = Economy.Tickets.start,
+		ticketClock = 0,
+		bagCores = {},
 		expansion = 0,
 		shelved = {},
 		seen = {},
@@ -180,6 +187,10 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.coins = whole(saved.coins, 0)
+	-- a save from before tickets starts with what a new player gets
+	data.tickets = math.min(whole(saved.tickets, economy.Tickets.start), economy.Tickets.max)
+	data.ticketClock = number(saved.ticketClock, 0)
+	data.bagCores = amounts(saved.bagCores)
 	data.bagValue = number(saved.bagValue, 0)
 	data.bagVoxels = number(saved.bagVoxels, 0) -- bag space per voxel is rarely a whole number
 	data.grabs = whole(saved.grabs, 0)
@@ -480,14 +491,50 @@ function Rules.sell(data: Data, economy: any, bonus: number?, share: number?): n
 	data.coins += earned
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)
 	data.bagVoxels = 0
+	table.clear(data.bagCores)
 	return earned
+end
+
+-- tickets ----------------------------------------------------------------------------------
+
+local function addTicket(data: Data, economy: any, count: number): number
+	local before = data.tickets
+	data.tickets = math.min(before + count, economy.Tickets.max)
+	return data.tickets - before
+end
+
+-- seconds between the tickets that come by themselves
+function Rules.ticketEvery(economy: any, premium: boolean): number
+	return if premium then economy.Tickets.premium else economy.Tickets.every
+end
+
+-- `dt` seconds more in the game. Returns the tickets that arrived.
+function Rules.tickTickets(data: Data, economy: any, dt: number, premium: boolean): number
+	local every = Rules.ticketEvery(economy, premium)
+	data.ticketClock += dt
+	if data.ticketClock < every then
+		return 0
+	end
+	local due = math.floor(data.ticketClock / every)
+	data.ticketClock %= every
+	return addTicket(data, economy, due)
+end
+
+-- whether this Core drops a ticket; `roll` is 0 to 1
+function Rules.rollTicket(data: Data, economy: any, tier: number, roll: number): boolean
+	return roll < economy.Tickets.chance[tier] and addTicket(data, economy, 1) == 1
+end
+
+-- a Core of this rarity went into the bag
+function Rules.addCore(data: Data, rarity: string)
+	data.bagCores[rarity] = (data.bagCores[rarity] or 0) + 1
 end
 
 -- value of one ordinary voxel, and of the whole hidden core
 function Rules.toyValues(economy: any, tier: number, mult: number, total: number, coreTotal: number): (number, number)
 	local value = economy.ToyTiers[tier].value * mult
 	local ordinary = math.max(1, total - coreTotal)
-	return value * (1 - economy.CoreShare) / ordinary, value * economy.CoreShare
+	return value * (1 - economy.CoreShare) / ordinary, value * economy.CoreShare * economy.CoreBonus
 end
 
 function Rules.ownsTool(data: Data, tool: any): boolean

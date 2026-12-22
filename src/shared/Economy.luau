@@ -1,7 +1,8 @@
 -- Economy.luau: starting numbers for the claw machine destruction game (MVP).
 -- Tuned with design/economy_sim.py. Tables are indexed by level + 1 (level 0 = first entry).
 -- Times are in seconds, money in coins. Bag capacity counts voxels.
--- A collected piece is worth its voxel share of 80% of the toy value; the hidden Core is the other 20%.
+-- A collected piece is worth its voxel share of 80% of the toy value; the hidden Core is the other 20%,
+-- times CoreBonus.
 
 local Economy = {}
 
@@ -20,6 +21,18 @@ Economy.ToyTiers = {
 }
 Economy.StageValue = { 1, 1.05, 1.1 } -- multiplier on toys won from a machine at stage 1, 2, 3
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
+Economy.CoreBonus = 1.75 -- and pays this much extra on it, so a Core is 35% of the toy and worth the walk
+
+-- Claw tickets: one is one free play on the highest rarity unlocked. A new save starts with `start`,
+-- one more arrives every `every` seconds in the game (`premium` for Roblox Premium members), and a
+-- smashed toy's Core drops one by chance, Common to Divine.
+Economy.Tickets = {
+	start = 3,
+	every = 180,
+	premium = 60,
+	max = 999,
+	chance = { 0.25, 0.3, 0.36, 0.43, 0.5, 0.6, 0.75 },
+}
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
 Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.02, Mythic = 0.025, Divine = 0.04 }
