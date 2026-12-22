@@ -19,7 +19,7 @@ local C = Theme.Colors
 local Book = {}
 
 -- what a thing looks like before it is found: a dim silhouette
-local UNFOUND = Color3.fromRGB(62, 56, 96)
+local UNFOUND = Color3.fromRGB(92, 84, 134)
 
 local toys: { [string]: any } = {}
 local toyList: { any } = {}
@@ -235,7 +235,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 
 	local rewards = Ui.clear({ Name = "Rewards", Size = UDim2.new(1, -pad * 2, 0, rewardHeight), Parent = window })
 	local grid = Panels.scroller({ Parent = window })
-	local cell = if compact then Vector2.new(98, 106) else Vector2.new(140, 164)
+	local cell = if compact then Vector2.new(98, 106) else Vector2.new(134, 158)
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(cell.X, cell.Y),
 		CellPadding = UDim2.fromOffset(if compact then 10 else 14, if compact then 10 else 14),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
@@ -321,7 +321,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		Panels.clear(detail)
 		local found = Codex.has(state, group.category, entry.id)
 		local line, rows, label, goes = about(state, group, entry, found)
-		local size = if compact then 62 else 150
+		local size = if compact then 62 else 108
 		local picture = art(detail, group.category, entry.id, size, found)
 		picture.Position = UDim2.new(0.5, -size / 2, 0, if compact then 2 else 6)
 		local y = if compact then 64 else size + 10
@@ -370,7 +370,16 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		last = state
 		coins.Text = Ui.number(state.coins)
 
-		-- the set that was picked, else the one on the highest shelf the player has open
+		-- the first time: a toy set with a reward waiting, else the highest shelf the player has open
+		if not setId and tab == "toys" then
+			for _, group in sets do
+				for _, milestone in group.milestones do
+					if not setId and group.category == tab and Codex.ready(state, group, milestone) then
+						setId = group.id
+					end
+				end
+			end
+		end
 		local current: Codex.Set? = nil
 		for _, group in sets do
 			if group.category == tab then
@@ -422,7 +431,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			if on then
 				Theme.glow(card, color, 16, 0.3)
 			end
-			local size = if compact then 70 else 114
+			local size = if compact then 70 else 108
 			local picture = art(card, group.category, entry.id, size, found)
 			picture.Position = UDim2.new(0.5, -size / 2, 0, 4)
 			Ui.text({ Position = UDim2.new(0, 4, 0, size + 4), Size = UDim2.new(1, -8, 1, -size - 8),
