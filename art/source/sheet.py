@@ -8,8 +8,8 @@ RC = {"Common":(150,160,180),"Uncommon":(80,200,110),"Rare":(70,150,255),"Epic":
 def font(sz, b=True):
     return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if b else ''}.ttf", sz)
 CW, CH = 480, 560
-img = Image.new("RGB",(CW*4+50, CH*2+140),(24,21,45)); g = ImageDraw.Draw(img)
-g.text((30,26),"Toy set v1",font=font(44),fill=(255,255,255))
+img = Image.new("RGB",(CW*4+50, CH*((len(ids)+3)//4)+140),(24,21,45)); g = ImageDraw.Draw(img)
+g.text((30,26),"Toy set v2",font=font(44),fill=(255,255,255))
 g.text((30,84),"Rendered in Blender from the same files the game loads",font=font(22,False),fill=(170,165,205))
 for n,i in enumerate(ids):
     d=json.load(open(f"{toys}/{i}.json")); x=25+(n%4)*CW; y=130+(n//4)*CH; c=RC[d["rarity"]]

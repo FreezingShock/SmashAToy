@@ -117,7 +117,7 @@ function Loose.step(player: Player, dt: number, position: Vector3?, take: (numbe
 				table.insert(picked, part.Position)
 				piece.voxels -= voxels
 				piece.value -= value
-				if piece.voxels <= 0 then
+				if piece.voxels <= 1e-6 then
 					part:Destroy()
 					table.remove(list, i)
 					continue

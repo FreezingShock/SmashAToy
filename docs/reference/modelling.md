@@ -14,22 +14,22 @@ Format and limits: `docs/reference/toy-format.md`. Generator: `art/source/toys.p
 
 ## Budget
 
-`src/shared/Economy.luau` targets 200, 300, 430 and 640 voxels for Common to Epic. Actual on 2026-12-22:
+Look and layered interiors are covered in [toy-style.md](toy-style.md). Voxel count does not affect bag trips or smash time, so the budget that matters is blocks (parts on screen). The first eight toys, remade on 2026-12-22:
 
-| Toy | Rarity | Voxels | Blocks (parts) |
-|---|---|---|---|
-| Biscuit Bot | Common | 206 | 30 |
-| Sir Quackers | Common | 230 | 25 |
-| Dozer Dino | Uncommon | 580 | 94 |
-| Taco Tumbler | Uncommon | 692 | 104 |
-| Moonpop Rocket | Rare | 472 | 66 |
-| Spore Cottage | Rare | 632 | 96 |
-| DJ Inkwell | Epic | 690 | 87 |
-| Geode Dragon | Legendary | 686 | 101 |
+| Toy | Rarity | Voxels | Blocks | Biggest single drop |
+|---|---|---|---|---|
+| Biscuit Bot | Common | 963 | 162 | 43% |
+| Sir Quackers | Common | 1081 | 212 | 40% |
+| Taco Tumbler | Uncommon | 1549 | 209 | 31% |
+| Dozer Dino | Uncommon | 1506 | 249 | 37% |
+| Moonpop Rocket | Rare | 1105 | 251 | 13% |
+| Spore Cottage | Rare | 1939 | 320 | 50% |
+| DJ Inkwell | Epic | 2029 | 361 | 43% |
+| Geode Dragon | Legendary | 2083 | 369 | 27% |
+
+A neck only snaps reliably in play if its cross-section is about 2×2. Wider necks survive hits.
 
 Fewer blocks means fewer parts on screen. Large runs of one color merge up to 4 voxels a side. Speckled color does not.
-
-A tier holds at most as many toys as the claw can reach. `tests/run.luau` fails if one can never be won.
 
 ## Big toys (Legendary to Divine)
 

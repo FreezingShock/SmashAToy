@@ -108,12 +108,15 @@ end
 -- Adds as much of a piece as the bag holds. Returns the voxels and value taken.
 function Rules.collect(data: Data, economy: any, voxels: number, value: number): (number, number)
 	local space = Rules.stat(data, economy, "bag") - data.bagVoxels
-	if space <= 0 or voxels <= 0 then
+	if space <= 1e-6 or voxels <= 0 then
 		return 0, 0
 	end
 	local taken = math.min(space, voxels)
 	local takenValue = value * taken / voxels
 	data.bagVoxels += taken
+	if Rules.stat(data, economy, "bag") - data.bagVoxels < 1e-6 then
+		data.bagVoxels = Rules.stat(data, economy, "bag") -- no floating point crumbs
+	end
 	data.bagValue += takenValue
 	return taken, takenValue
 end
