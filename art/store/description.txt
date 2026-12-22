@@ -1,0 +1,22 @@
+🔨 Smash a Toy! is a voxel smashing simulator: win toys from a claw machine, break them to bits, sell the parts and build your own neon arcade! 🕹️
+
+━━ ★ HOW TO PLAY ★ ━━
+🎯 GRAB ➜ Steer the claw and nail the timing
+💥 SMASH ➜ Break your toy block by block
+💎 FIND ➜ Dig out the glowing core inside
+💰 SELL ➜ Trade the parts for coins
+⬆️ UPGRADE ➜ Win rarer toys, swing bigger tools
+
+━━ ★ WHAT'S INSIDE ★ ━━
+🧸 50 original toys, from Sir Quackers to the Orrery Dragon
+🌈 7 rarities: Common ▸ Uncommon ▸ Rare ▸ Epic ▸ Legendary ▸ Mythic ▸ Divine
+✨ 12 wild traits like Golden, Frozen and Galaxy
+📏 Tiny toys, Colossal toys and sizes in between
+🧨 14 tools, from a trusty hammer to a pocket black hole
+🎒 11 bags to haul your loot
+🤖 Workers who help run your room
+📖 A toy book with rewards for every set
+
+🍀 Every claw play wins a toy, and the odds are always shown.
+
+Which toy will you smash first? 👀
