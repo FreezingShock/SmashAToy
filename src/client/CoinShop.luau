@@ -205,13 +205,13 @@ local function card(entry: Entry, order: number, on: boolean, compact: boolean, 
 	local face = Theme.Faces[entry.hue]
 	local holder = Ui.make("TextButton", { Name = "Card_" .. entry.id, BackgroundColor3 = C.card, Text = "",
 		AutoButtonColor = true, LayoutOrder = order, Parent = parent })
-	Ui.round(if compact then 12 else 18, holder)
-	Ui.border(holder, if on then 4 else 3, if on then C.text else Color3.fromRGB(74, 67, 120))
+	Ui.round(9, holder)
+	Ui.rim(holder, if on then C.text else C.edge)
 	if on then
 		Theme.glow(holder, face[1], 18, 0.2)
 	end
 	local art = if compact then 60 else 130
-	local well = Ui.box({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, art), BackgroundColor3 = C.text, Parent = holder }, 10)
+	local well = Ui.box({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, art), BackgroundColor3 = C.text, Parent = holder }, 4)
 	Theme.gradient(well, { face[1], face[3] })
 	local icon = Icons.new(entry.icon, art - 4, well)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -269,6 +269,11 @@ end
 
 local chosen: { [string]: string } = {} -- the described entry of each section, kept while the shop is closed
 
+-- describes this entry the next time its section is drawn
+function CoinShop.pick(section: string, id: string)
+	chosen[section] = id
+end
+
 -- fills `body` with a section's cards and the description of the chosen one
 function CoinShop.draw(section: Section, body: Frame, state: any, compact: boolean, actions: Panels.Actions, redraw: () -> ())
 	local side = if compact then 200 else 290
@@ -279,9 +284,8 @@ function CoinShop.draw(section: Section, body: Frame, state: any, compact: boole
 	Ui.make("UIGridLayout", { CellSize = if compact then UDim2.fromOffset(124, 125) else UDim2.fromOffset(172, 230),
 		CellPadding = UDim2.fromOffset(if compact then 12 else 17, if compact then 12 else 18),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	local detail = Ui.box({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
-		Size = UDim2.new(0, side, 1, -16), BackgroundColor3 = C.dark, Parent = body }, if compact then 14 else 20)
-	Ui.border(detail, 3, C.blue)
+	local detail = Ui.card({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
+		Size = UDim2.new(0, side, 1, -16), BackgroundColor3 = C.dark, Parent = body }, C.blue)
 	local entries = section.list(state, actions, redraw)
 	local pick = chosen[section.id] or entries[1].id
 	for i, entry in entries do

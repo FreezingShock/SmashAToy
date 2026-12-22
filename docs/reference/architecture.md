@@ -21,6 +21,7 @@
 | `src/client/Reveal.luau`, `RevealCards.luau`, `RevealLight.luau` | The prize reveal: the scene; its name ribbon and side cards; its own lighting, put back on close |
 | `src/shared/ToyStyle.luau`, `src/client/ToyModel.luau` | How a voxel box looks, with its trait; a toy drawn on one client from few parts |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
+| `src/server/Shops.luau` | The walk-in tool and bag shops: a stand and prompt for every item in `Tools` and `Bags` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
 | `src/shared/Traits.luau` | Pure: random toy traits and sizes, see `docs/reference/traits.md` |
 | `src/shared/Aura.luau`, `src/client/Auras.luau` | Glow, particles and shelf label of a trait; its animation |

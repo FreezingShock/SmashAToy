@@ -87,8 +87,7 @@ local function memberStrip(page: Layout)
 	local compact, member = page.view.compact, page.view.store.member
 	page.order += 1
 	local height = if compact then 76 else 132
-	local strip = Ui.box({ Name = "Member", Size = UDim2.fromOffset(page.width, height), LayoutOrder = page.order, Parent = page.list }, 16)
-	Ui.border(strip, 3, C.blue)
+	local strip = Ui.card({ Name = "Member", Size = UDim2.fromOffset(page.width, height), LayoutOrder = page.order, Parent = page.list }, C.blue)
 	local artWidth = math.floor((height - 12) * 1.5)
 	DealCard.art("member", "violet", "plus", artWidth, height - 12, strip).Position = UDim2.fromOffset(6, 6)
 	Ui.text({ Position = UDim2.fromOffset(artWidth + 20, if compact then 8 else 18), Size = UDim2.new(1, -artWidth - 30, 0, if compact then 22 else 34),
@@ -178,8 +177,11 @@ local function selling(view: DealCard.View): boolean
 	return false
 end
 
--- `start` is the section to open on
-function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
+-- `start` is the section to open on, and `item` the card to describe in it
+function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, item: string?): Panels.Panel
+	if start and item then
+		CoinShop.pick(start, item)
+	end
 	local window, header = Panels.frame(parent, compact, C.pink, "SHOP")
 	local coins = Panels.closeAndCoins(header, compact, actions.close)
 	local pad = if compact then 14 else 28
@@ -196,12 +198,12 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	if compact then
 		rail.ScrollBarThickness = 3
 	end
-	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 7 else 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
 	local tabs = {}
 	local order = 0
 	local function addTab(section: any)
 		order += 1
-		local height = if compact then 34 else 52
+		local height = if compact then 34 else 48
 		local button = Ui.button({ parent = rail, face = section.face, text = section.label, glow = false, icon = section.icon,
 			size = UDim2.new(1, 0, 0, height), order = order, textSize = if compact then 14 else 21 }, function()
 			tab = section.id
@@ -230,7 +232,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			return
 		end
 		last = state
-		coins.Text = Ui.number(state.coins)
+		Ui.setCoins(coins, state.coins)
 		local view: DealCard.View = {
 			compact = compact,
 			store = state.store,

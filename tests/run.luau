@@ -789,6 +789,33 @@ do
 	end
 	check(#plot.Covers:GetChildren() == 2 * (7 - save.tier), "locked rarities are covered")
 	check(save.starter, "the starter toy is only given once")
+
+	-- the walk-in shops
+	local Tools = load("Tools")
+	local tools, bags = root.Hall["shop-tools"], root.Hall["shop-bags"]
+	for _, tool in Tools.List do
+		local stand = tools:FindFirstChild("Stand_" .. tool.id)
+		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), tool.id .. " is on a stand")
+		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")
+	end
+	for _, bag in load("Bags").List do
+		local stand = bags:FindFirstChild("Stand_" .. bag.id)
+		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), bag.id .. " is on a stand")
+	end
+	for _, shop in { tools, bags } do
+		check(shop:FindFirstChild("KeeperSpot") and shop.KeeperSpot:GetAttribute("Shop"), shop.Name .. " has a keeper spot")
+	end
+	local sent = {}
+	Mock.game:GetService("ReplicatedStorage").ToClient.OnClientEvent:Connect(function(kind, payload)
+		table.insert(sent, { kind = kind, item = payload and payload.item })
+	end)
+	tools.Stand_bat.ShopItemPoint.ShopItem.Triggered:Fire(player)
+	Mock.step(0.1)
+	local asked = false
+	for _, message in sent do
+		asked = asked or (message.kind == "openTools" and message.item == "bat")
+	end
+	check(asked, "a stand opens the tool screen on its item")
 	toServer:FireServer("goRoom")
 	Mock.step(0.3)
 	local door = plot.Shell.Floor.Position
@@ -924,6 +951,19 @@ do
 	local Collection = Mock.game:GetService("CollectionService")
 	local grade = Lighting:FindFirstChild("MoodColor")
 	check(grade and Lighting:FindFirstChild("ArcadeHaze"), "the mood effects are made")
+	-- exactly one bloom and one colour grade are live, whatever the place brought with it
+	local Lights = Mock.require(server:FindFirstChild("Lights"))
+	local stray = Mock.Instance.new("BloomEffect", Lighting)
+	Lights.apply(Lighting)
+	local blooms, grades = 0, 0
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("BloomEffect") and child.Enabled ~= false then
+			blooms += 1
+		elseif child:IsA("ColorCorrectionEffect") and child.Enabled ~= false then
+			grades += 1
+		end
+	end
+	check(stray.Enabled == false and blooms == 1 and grades == 1, "no doubled bloom or colour grade")
 	local function tintAt(position)
 		rootPart.CFrame = CF.new(position)
 		Mock.step(3)
@@ -960,6 +1000,43 @@ do
 	for _, value in { 0, 1 } do
 		choices.set("shadows", value)
 		check(casting[1].Shadows == (value == 1), "shadow lamps follow the setting")
+	end
+end
+
+-- the hall is finished: a gallery of all seven rarities, four landmarks, nothing "soon"
+do
+	local Layout = load("MapLayout")
+	local hall = Mock.workspace.Factories.Hall
+	local unfinished = 0
+	for _, d in hall:GetDescendants() do
+		if d:IsA("TextLabel") and string.find(d.Text, "SOON", 1, true) then
+			unfinished += 1
+		end
+	end
+	check(unfinished == 0, "nothing in the hall says soon")
+	local machines = 0
+	for _, d in hall.Gallery:GetChildren() do
+		if d:IsA("Model") then
+			machines += 1
+		end
+	end
+	check(machines == 7, "the gallery has one machine of each rarity")
+	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
+		local piece = hall:FindFirstChild(id)
+		check(piece and #piece:GetChildren() > 10, id .. " is built")
+	end
+	-- the line from spawn to each shop front is clear of set pieces
+	for _, shop in Layout.hallItems do
+		if shop.kind == "shop" then
+			for _, other in Layout.hallItems do
+				if other ~= shop and other.kind ~= "shop" then
+					for t = 0.1, 0.95, 0.05 do
+						local x, z = shop.x * t, shop.z * t
+						check(not (math.abs(x - other.x) < other.w / 2 and math.abs(z - other.z) < other.d / 2), other.id .. " stands between spawn and " .. shop.id)
+					end
+				end
+			end
+		end
 	end
 end
 

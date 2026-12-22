@@ -10,6 +10,16 @@ const all = (n, c) => n.children.filter((k) => k.class === c);
 const visible = (n) => n.children.filter((k) => /^(Frame|TextLabel|TextButton|ImageLabel|ImageButton|ScrollingFrame|ViewportFrame|CanvasGroup)$/.test(k.class) && k.Visible !== false);
 const cssFont = (n, size) => `${font(n.FontFace) === 'Nunito' ? 800 : 400} ${size}px "${font(n.FontFace)}"`;
 
+// what a row measures: without rich text tags, and with a wide letter for the private one Roblox draws as its Robux sign
+const ROBUX = '\uE002';
+const bare = (node, row) => (node.RichText ? row.replace(/<[^>]*>/g, '') : row).replaceAll(ROBUX, 'O');
+const robuxSign = '<i style="display:inline-block;width:.78em;height:.78em;margin-right:.1em;box-sizing:border-box;border:.17em solid currentColor;border-radius:.2em;transform:rotate(15deg)"></i>';
+function write(into, node, row) {
+  if (!node.RichText && !row.includes(ROBUX)) { into.textContent = row; return; }
+  const text = node.RichText ? row : row.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  into.innerHTML = text.replaceAll(ROBUX, robuxSign);
+}
+
 function lines(node, size, width) {
   ruler.font = cssFont(node, size);
   const rows = [];
@@ -18,13 +28,13 @@ function lines(node, size, width) {
     let row = '';
     for (const word of paragraph.split(' ')) {
       const next = row ? row + ' ' + word : word;
-      if (row && ruler.measureText(next).width > width) { rows.push(row); row = word; } else row = next;
+      if (row && ruler.measureText(bare(node, next)).width > width) { rows.push(row); row = word; } else row = next;
     }
     rows.push(row);
   }
   return rows;
 }
-const textWidth = (node, size, rows) => { ruler.font = cssFont(node, size); return Math.max(0, ...rows.map((r) => ruler.measureText(r).width)); };
+const textWidth = (node, size, rows) => { ruler.font = cssFont(node, size); return Math.max(0, ...rows.map((r) => ruler.measureText(bare(node, r)).width)); };
 
 // sizes and places everything in pixels: node.box = [x, y, w, h] inside its parent
 function layout(node, pw, ph, given) {
@@ -61,13 +71,16 @@ function layout(node, pw, ph, given) {
       if (row) { k.box[0] = pl + at; k.box[1] = pt + (H - k.box[3]) * va; at += k.box[2] + gap; } else { k.box[1] = pt + at; k.box[0] = pl + (W - k.box[2]) * ha; at += k.box[3] + gap; }
     }
   } else {
-    for (const k of kids) {
+    const place = (iw, ih) => { for (const k of kids) {
       layout(k, iw, ih);
       const q = k.Position || [0, 0, 0, 0], a = k.AnchorPoint || [0, 0];
       k.box[0] = pl + q[0] * iw + q[1] - a[0] * k.box[2];
       k.box[1] = pt + q[2] * ih + q[3] - a[1] * k.box[3];
       cw = Math.max(cw, k.box[0] - pl + k.box[2]); ch = Math.max(ch, k.box[1] - pt + k.box[3]);
-    }
+    } };
+    place(iw, ih);
+    // a parent that grew to fit: children sized by scale follow it
+    if (auto !== 'None' && kids.length) { const [gw, gh] = [cw, ch]; place(auto.includes('X') ? Math.max(iw, gw) : iw, auto.includes('Y') ? Math.max(ih, gh) : ih); [cw, ch] = [gw, gh]; }
   }
   if (node.Text !== undefined && /^Text/.test(node.class)) {
     let size = node.TextSize || 14;
@@ -193,7 +206,7 @@ function draw(node, parent, images, dpr) {
       const t = document.createElement('div');
       const ax = { Left: 'flex-start', Right: 'flex-end' }[node.TextXAlignment] || 'center', ay = { Top: 'flex-start', Bottom: 'flex-end' }[node.TextYAlignment] || 'center';
       Object.assign(t.style, { position: 'absolute', inset: 0, display: 'flex', justifyContent: ay, alignItems: ax, flexDirection: 'column', font: cssFont(node, node.size), lineHeight: '1.12', whiteSpace: 'pre', color: rgb(node.TextColor3 || [0, 0, 0], node.TextTransparency), ...over });
-      for (const row of rows) { const r = document.createElement('div'); r.textContent = row; t.append(r); if (over.clip) Object.assign(r.style, { background: over.clip, webkitBackgroundClip: 'text', color: 'transparent' }); }
+      for (const row of rows) { const r = document.createElement('div'); write(r, node, row); t.append(r); if (over.clip) Object.assign(r.style, { background: over.clip, webkitBackgroundClip: 'text', color: 'transparent' }); }
       return t;
     };
     const glow = all(node, 'UIShadow').filter((s) => s.Mode === 'Text').sort((a, b) => (b.ZIndex || 0) - (a.ZIndex || 0)).map((s) => `0 ${(s.Offset || [0, 0, 0, 0])[3]}px ${s.BlurRadius[1]}px ${rgb(s.Color, s.Transparency)}`);
