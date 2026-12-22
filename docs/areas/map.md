@@ -107,7 +107,7 @@ Nate liked it; match it:
 | `src/client/Roofs.luau` | Hides ceilings |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
 | `src/server/Canopy.luau` | The leaves on the skylights |
-| `src/client/GodRays.luau` | Sun rays, floor light |
+| `src/client/GodRays.luau` | Sun rays |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |
 | `tools/greybox/` | The three.js greybox and layout check |
 | `tools/studio-preview/` | Plugin: the map in Studio's edit view |
