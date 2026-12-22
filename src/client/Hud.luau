@@ -533,7 +533,7 @@ local function build()
 	-- what to do next: a picture of the place and one line
 	local tall = if compact then 28 else 42
 	local step: Frame
-	hint, step = Ui.pill({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
+	hint, step = Ui.pill({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom - 8),
 		Visible = false, Parent = hud }, tall, C.gold, C.window)
 	hintIcon = Ui.clear({ Size = UDim2.fromOffset(tall - 10, tall - 10), LayoutOrder = 1, Parent = step })
 	hintText = Ui.text({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,

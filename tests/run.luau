@@ -1526,7 +1526,7 @@ end)
 	toServer:FireServer("equipBag", 2)
 	Mock.step(0.3)
 	check(character:FindFirstChild("BagOnBack"), "the bag shows on the back")
-	for _, name in { "TOOLS", "PARTS", "TOYS" } do
+	for _, name in { "TOOLS", "TOYS" } do
 		buttonNamed(name).Activated:Fire()
 	end
 	buttonNamed("^ X$").Activated:Fire()
