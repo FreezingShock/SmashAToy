@@ -21,6 +21,7 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | toolShop | orange | hammer | spin | bob |
 | vending | cyan, rarity rim | machine | bounce | bob |
 | talk | pink | chat | pop | bob |
+| nextToy | yellow | claw | drop | swing |
 | quickSell | yellow | coin | toss | wiggle |
 | shopItem | orange | deal | pop | bob |
 | soon | grey | lock | slide | still |

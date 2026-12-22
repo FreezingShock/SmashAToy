@@ -34,6 +34,8 @@ PromptStyles.Presets = {
 	toolShop = { face = "orange", icon = "hammer", enter = "spin", idle = "bob", notice = 26 },
 	vending = { face = "cyan", icon = "machine", enter = "bounce", idle = "bob", notice = 15 },
 	talk = { face = "pink", icon = "chat", enter = "pop", idle = "bob" },
+	-- a spot under each waiting toy; no far-off beacon, or fighting on the pad would light them up
+	nextToy = { face = "yellow", icon = "claw", enter = "drop", idle = "swing", notice = 6 },
 	quickSell = { face = "yellow", icon = "coin", enter = "toss", idle = "wiggle" },
 	shopItem = { face = "orange", icon = "deal", enter = "pop", idle = "bob", notice = 14 },
 	-- not open yet: grey means unavailable; give each one its own rim color
