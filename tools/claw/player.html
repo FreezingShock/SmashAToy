@@ -4,10 +4,9 @@
 html,body{overflow:hidden;background:#000}
 canvas{position:absolute;left:0;top:0}
 #ui{position:absolute;left:0;top:0;overflow:hidden}
-#ui div{position:absolute;white-space:pre}
-#ui .t{display:flex;line-height:1;inset:0}
 </style>
 <div id="ui"></div>
+<script src="/repo/tools/ui-preview/preview.js"></script>
 <script type="module">
 // Draws one recorded frame at a time: window.show(i). Lighting is close to Roblox's, not the same.
 import * as THREE from 'three'
@@ -150,73 +149,12 @@ function stepBits(dt) {
 }
 
 // screens ----------------------------------------------------------------------
-const FONTS = [['LuckiestGuy', 'Luckiest Guy'], ['Bangers', 'Bangers'], ['FredokaOne', 'Fredoka One'], ['PressStart2P', 'Press Start 2P'],
-  ['Nunito', 'Nunito'], ['12187374098', 'Monoton'], ['12187370000', 'Bungee Inline']]
-const len = (s, o) => `calc(${s * 100}% + ${o}px)`
-const ALIGN = { Left: 'flex-start', Top: 'flex-start', Center: 'center', Right: 'flex-end', Bottom: 'flex-end' }
-const rgba = (c, t) => `rgba(${c[0]},${c[1]},${c[2]},${1 - (t || 0)})`
-function draw(n, parent, list) {
-  const d = document.createElement('div'), s = d.style
-  if (n.class === 'ScreenGui') { s.inset = 0; s.zIndex = n.z }
-  else {
-    if (list) { s.position = 'relative'; s.flex = 'none'; s.order = n.order || 0 }
-    else { s.left = len(n.pos?.[0] || 0, n.pos?.[1] || 0); s.top = len(n.pos?.[2] || 0, n.pos?.[3] || 0) }
-    const [sx, ox, sy, oy] = n.size || [0, 0, 0, 0]
-    const autoX = n.auto === 'X' || n.auto === 'XY', autoY = n.auto === 'Y' || n.auto === 'XY'
-    if (autoX) { s.width = 'max-content'; s.minWidth = len(sx, ox) } else s.width = len(sx, ox)
-    if (autoY) { s.height = 'max-content'; s.minHeight = len(sy, oy) } else s.height = len(sy, oy)
-    const a = list ? [0, 0] : n.anchor || [0, 0]
-    s.transform = `translate(${-a[0] * 100}%,${-a[1] * 100}%)` + (n.scale ? ` scale(${n.scale})` : '') + (n.rot ? ` rotate(${n.rot}deg)` : '')
-    if (n.scale) s.transformOrigin = n.anchor ? `${n.anchor[0] * 100}% ${n.anchor[1] * 100}%` : '0 0'
-    s.zIndex = n.z || 1
-  }
-  if (n.bg && (n.bgT || 0) < 1) s.background = n.gradient ? `linear-gradient(${n.gradient.rot + 90}deg,${n.gradient.keys.map(k => css(k[1]) + ' ' + k[0] * 100 + '%')})` : rgba(n.bg, n.bgT)
-  if (n.corner) s.borderRadius = n.corner[0] ? n.corner[0] * 100 + '%' : n.corner[1] + 'px'
-  if (n.clip) s.overflow = 'hidden'
-  const shadows = []
-  for (const k of n.strokes || []) if (!k.text) shadows.push(`0 0 0 ${k.w}px ${rgba(k.color, k.t)}`)
-  for (const k of n.shadows || []) if (!k.text) shadows.push(`0 ${k.y}px ${k.blur}px ${rgba(k.color, k.t)}`)
-  if (shadows.length) s.boxShadow = shadows.join()
-  if (n.pad) s.padding = n.pad.map(v => v + 'px').join(' ')
-  if (n.list) {
-    s.display = 'flex'; const row = n.list.dir === 'Horizontal'; s.flexDirection = row ? 'row' : 'column'; s.gap = n.list.gap + 'px'
-    s.justifyContent = ALIGN[row ? n.list.ha : n.list.va] || 'flex-start'; s.alignItems = ALIGN[row ? n.list.va : n.list.ha] || 'flex-start'
-  }
-  parent.append(d)
-  if (n.text) {
-    const t = document.createElement('div'), q = t.style; t.className = 't'
-    if (n.auto) q.position = 'relative'
-    const span = document.createElement('span'); span.textContent = n.text; t.append(span)
-    q.fontFamily = `"${(FONTS.find(f => (n.font || '').includes(f[0])) || FONTS[2])[1]}"`; q.fontWeight = n.weight === 'Bold' ? 700 : 400
-    q.justifyContent = ALIGN[n.xa] || 'center'; q.alignItems = ALIGN[n.ya] || 'center'; q.textAlign = (n.xa || 'center').toLowerCase()
-    q.whiteSpace = n.wrap ? 'normal' : 'pre'; q.height = '100%'; q.color = rgba(n.color || [27, 42, 53], n.textT)
-    d.append(t)
-    let size = n.textSize || 14
-    if (n.scaled) {
-      size = Math.min(n.maxText || 100, 100)
-      q.fontSize = size + 'px'
-      while (size > 6 && (span.offsetWidth > d.clientWidth || span.offsetHeight > d.clientHeight)) q.fontSize = --size + 'px'
-    }
-    q.fontSize = size + 'px'
-    const strokes = (n.strokes || []).filter(k => k.text), glows = (n.shadows || []).filter(k => k.text)
-    if (strokes.length) { const k = strokes[0]; q.webkitTextStroke = `${(k.scaled ? k.w * size : k.w) * 2}px ${css(k.color)}`; q.paintOrder = 'stroke fill' }
-    if (glows.length) q.filter = glows.map(k => `drop-shadow(0 ${k.y}px ${k.blur / 2}px ${rgba(k.color, k.t)})`).join(' ')
-  }
-  if (n.image) {
-    const [sheet, x, y, cell] = n.image, big = v => v / (1024 - cell) * 100 + '%'
-    s.background = `url(/sheet/${sheet}.png) ${big(x)} ${big(y)} / ${1024 / cell * 100}%`
-  }
-  if (n.pixels?.length) {
-    const xs = n.pixels.map(p => p[0]), ys = n.pixels.map(p => p[1])
-    const x0 = Math.min(...xs) - .5, y1 = Math.max(...ys) + .5, w = Math.max(...xs) + .5 - x0, h = y1 - Math.min(...ys) + .5, big = Math.max(w, h)
-    d.innerHTML = `<svg viewBox="${x0 - (big - w) / 2} ${-y1 - (big - h) / 2} ${big} ${big}" width="100%" height="100%">` +
-      n.pixels.map(p => `<rect x="${p[0] - p[2] / 2}" y="${-p[1] - p[3] / 2}" width="${p[2] + .03}" height="${p[3] + .03}" fill="${css(p[4])}"/>`).join('') + '</svg>'
-  }
-  for (const kid of Object.values(n.kids || {})) draw(kid, d, n.list || n.auto)
-}
 const ui = document.getElementById('ui'); ui.style.width = W + 'px'; ui.style.height = H + 'px'
-for (let i = 1; i <= 5; i++) { const pic = new Image(); pic.src = `/sheet/${i}.png`; await pic.decode().catch(() => 0) }
-await Promise.all(FONTS.map(f => document.fonts.load(`20px "${f[1]}"`))); await document.fonts.load('700 20px "Nunito"')
+const FONTS = ['Luckiest Guy', 'Bangers', 'Fredoka One', 'Press Start 2P', 'Monoton', 'Bungee Inline']
+const pictures = await window.loadImages(Object.fromEntries(Object.entries(film.images).map(([id, file]) => [id, '/repo/' + file])))
+await Promise.all(FONTS.map(f => document.fonts.load(`20px "${f}"`))); await document.fonts.load('800 20px "Nunito"')
+// an empty list comes out of Luau as {}
+const tidy = n => { n.children = Object.values(n.children); n.children.forEach(tidy); return n }
 
 let at = -1
 window.count = film.frames.length; window.marks = film.marks
@@ -236,7 +174,7 @@ window.show = i => {
   const below = f.cam[1] < -60 // the prize chamber is unlit by the room
   hemi.intensity = below ? .6 : 1.35; sun.intensity = below ? 0 : 1.5
   composer.render()
-  if (gui) { ui.replaceChildren(); for (const g of Object.values(gui)) draw(g, ui) }
+  if (gui) { ui.replaceChildren(); for (const g of Object.values(gui)) window.paint(tidy(g), ui, pictures, W, H, ratio) }
 }
 window.ready = true
 </script>

@@ -12,13 +12,17 @@
 | `src/server/init.server.luau` | Sessions, smashing, remote handlers |
 | `src/shared/Claw.luau` | Pure: what is in the claw machine, what the claw touches, aim |
 | `src/server/ClawGame.luau` | Claw machine: stock, fee, grab, grade, win |
-| `src/client/ClawGame.luau`, `ClawHud.luau`, `Reveal.luau`, `Motion.luau` | The claw as played: toys, steering, camera, squeezes, lift and fall; its screen; the prize reveal; easing |
+| `src/shared/Grip.luau` | Pure: the three timing games (rings, circles in order, trace a path): what is laid out, and how a hit is judged |
+| `src/client/ClawGame.luau`, `ClawHud.luau`, `Motion.luau` | The claw as played: toys, steering, camera, lift and fall; its screen; easing |
+| `src/client/Grips.luau` | The timing games as drawn and played by mouse, touch, keys and gamepad |
+| `src/client/Reveal.luau`, `RevealCards.luau` | The prize reveal: the scene; its name ribbon and side cards |
 | `src/shared/ToyStyle.luau`, `src/client/ToyModel.luau` | How a voxel box looks, with its trait; a toy drawn on one client from few parts |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
 | `src/shared/Traits.luau` | Pure: random toy traits and sizes, see `docs/reference/traits.md` |
 | `src/shared/Aura.luau`, `src/client/Auras.luau` | Glow, particles and shelf label of a trait; its animation |
-| `src/client/TraitOdds.luau` | Odds table in the prize window |
+| `src/shared/Odds.luau` | Pure: every toy, trait and size chance as percentages that add up to 100 |
+| `src/client/ClawMenu.luau` | PRIZES: pick a machine, see its toys and all the odds, pay and play |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |
 | `src/server/Build.luau` | Part helper |

@@ -1,6 +1,6 @@
 # Icons
 
-One set, one look, 123 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+One set, one look, 139 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
 
 ## The look
 
@@ -32,6 +32,7 @@ Rules:
 | Pets & maker | `paw`, `treat`, `pet`, `maker`, `palette`, `blueprint`, `toys`, `badge`, `shiny`, `rainbow` |
 | Traits | `trait_poisonous`, `trait_zombified`, `trait_frozen`, `trait_candied`, `trait_fiery`, `trait_electric`, `trait_shadow`, `trait_golden`, `trait_emerald`, `trait_diamond`, `trait_rainbow`, `trait_galaxy` |
 | Sizes | `size_tiny`, `size_small`, `size_large`, `size_huge`, `size_colossal` |
+| Claw | `claw_common` to `claw_divine` (the machine in each rarity), `grip_rings`, `grip_dots`, `grip_path`, `grade_mint`, `grade_clean`, `grade_win`, `worth`, `bonus`, `odds` |
 
 An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets and the toy maker are not in the game yet.
 
@@ -44,9 +45,9 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 ## Uploading
 
-The game loads five sheets of up to 25 icons, not one file each.
+The game loads six sheets of up to 25 icons, not one file each.
 
-1. In Studio, open Asset Manager, press the import button and pick the five files in `art/icons/sheets/`.
+1. In Studio, open Asset Manager, press the import button and pick the six files in `art/icons/sheets/`.
 2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
 3. Put the five numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
 

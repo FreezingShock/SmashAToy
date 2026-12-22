@@ -5,6 +5,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 local Mock = require("../../tests/mock")
+local write = require("./write")
 
 local out, plain = process.args[1], process.args[2] == "plain"
 local _, client, shared = Mock.loadProject(".")
@@ -19,21 +20,7 @@ local function screen(name: string)
 	return Mock.require(client:FindFirstChild(name))
 end
 
-local images = {}
-for i, id in load("IconIds") do
-	local sheet = if id == 0 then 800000 + i else id -- not uploaded yet
-	load("IconIds")[i] = sheet
-	images[`rbxassetid://{sheet}`] = `art/icons/sheets/icons_{i}.png`
-end
-if shared:FindFirstChild("ArtIds") then
-	local ids = load("ArtIds")
-	local next = 900000
-	for name in ids do
-		next += 1
-		ids[name] = if plain then 0 else next
-		images[`rbxassetid://{next}`] = `art/ui/out/{name}.png`
-	end
-end
+local images = write.images(load, not plain)
 
 -- a player some way into the game
 local Economy, Rules, Tools = load("Economy"), load("Rules"), load("Tools")
@@ -89,75 +76,6 @@ local state = {
 	grabs = 12, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 }
 
--- writing it down ----------------------------------------------------------------
-local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZIndex", "Visible", "Rotation", "ClipsDescendants",
-	"BackgroundColor3", "BackgroundTransparency", "Text", "TextSize", "TextColor3", "TextTransparency", "TextXAlignment",
-	"TextYAlignment", "TextWrapped", "TextScaled", "TextTruncate", "FontFace", "AutomaticSize", "Image", "ImageColor3",
-	"ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "SliceCenter", "SliceScale", "TileSize",
-	"CornerRadius", "Thickness", "Color", "ApplyStrokeMode", "StrokeSizingMode", "Transparency", "Enabled", "Mode",
-	"BlurRadius", "Offset", "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight", "Padding", "FillDirection",
-	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition" }
-local function plainValue(value: any): any
-	local kind = typeof(value)
-	if kind == "UDim2" then
-		return { value.X.Scale, value.X.Offset, value.Y.Scale, value.Y.Offset }
-	elseif kind == "UDim" then
-		return { value.Scale, value.Offset }
-	elseif kind == "Vector2" then
-		return { value.X, value.Y }
-	elseif kind == "Color3" then
-		return { math.round(value.R * 255), math.round(value.G * 255), math.round(value.B * 255) }
-	elseif kind == "Rect" then
-		return { value.Min.X, value.Min.Y, value.Max.X, value.Max.Y }
-	elseif kind == "EnumItem" then
-		return value.Name
-	elseif kind == "Font" then
-		return value.Family
-	elseif kind == "ColorSequence" then
-		local stops = {}
-		for _, key in value.Keypoints do
-			table.insert(stops, { key.Time, plainValue(key.Value) })
-		end
-		return stops
-	elseif kind == "NumberSequence" then
-		local stops = {}
-		for _, key in value.Keypoints do
-			table.insert(stops, { key.Time, key.Value })
-		end
-		return stops
-	end
-	return value
-end
-local function write(object: any): any
-	local props = rawget(object, "_props")
-	local node: any = { class = object.ClassName, children = {} }
-	for _, key in PROPS do
-		if props[key] ~= nil then
-			node[key] = plainValue(props[key])
-		end
-	end
-	if object.ClassName == "ViewportFrame" then
-		local camera = props.CurrentCamera
-		if camera then
-			node.camera = { camera.CFrame:GetComponents() }
-			node.fov = camera.FieldOfView
-		end
-		node.parts = {}
-		for _, d in object:GetDescendants() do
-			if d:IsA("BasePart") then
-				local c = d.Color
-				table.insert(node.parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z },
-					color = { c.R * 255, c.G * 255, c.B * 255 }, t = d.Transparency })
-			end
-		end
-		return node
-	end
-	for _, child in object:GetChildren() do
-		table.insert(node.children, write(child))
-	end
-	return node
-end
-
 local nothing = function() end
 local actions = { send = nothing, equip = nothing, held = function()
 	return "hammer"
@@ -173,7 +91,7 @@ local function shoot(name: string, build: (any, boolean) -> any)
 			panel.draw(state)
 		end
 		Mock.step(0.8)
-		screens[name .. (if compact then "-phone" else "")] = write(root)
+		screens[name .. (if compact then "-phone" else "")] = write.gui(root)
 	end
 end
 shoot("prizes", function(root, compact)
@@ -223,13 +141,13 @@ do
 	Mock.step(0.5)
 	Hud.toast("Your progress is saved.", "good")
 	Mock.step(0.8)
-	screens["title-toast"] = write(gui:FindFirstChild("Root"))
+	screens["title-toast"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.open("items")
 	Hud.closePanel()
 	Mock.step(4)
 	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
 	Mock.step(0.8)
-	screens.hud = write(gui:FindFirstChild("Root"))
+	screens.hud = write.gui(gui:FindFirstChild("Root"))
 	-- the camera is a phone from here on
 	local camera = Mock.workspace.CurrentCamera
 	camera.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)
@@ -237,7 +155,7 @@ do
 	Hud.setState(state)
 	Hud.setTool(Tools.List[9])
 	Mock.step(0.8)
-	screens["hud-phone"] = write(gui:FindFirstChild("Root"))
+	screens["hud-phone"] = write.gui(gui:FindFirstChild("Root"))
 end
 assert(Theme)
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))

@@ -219,7 +219,7 @@ function ClawPlayer.play(self, tier: number, skill: boolean): any
 	-- skip the flight, then leave
 	self:press()
 	Mock.step(0.8)
-	assert(string.find(self:texts(), "Worth if fully smashed", 1, true), "the reveal says what the toy is worth")
+	assert(string.find(self:texts(), "If fully smashed", 1, true), "the reveal says what the toy is worth")
 	self:press()
 	Mock.step(0.2)
 	assert(not self:playing(), "a click after the reveal leaves the machine")

@@ -481,6 +481,7 @@ startReveal = function(g: any)
 		task.defer(ClawGame.leave)
 		return
 	end
+	Reveal.hush()
 	Reveal.show(g.result, false)
 	phase(g, "done")
 	Motion.over(K.AutoClose, function() end)

@@ -8,7 +8,7 @@ Every toy in the claw machine rolls at most one trait and, separately, at most o
 | `src/shared/Traits.luau` | Names, colors, looks, and the pure functions: `roll`, `value`, `title`, `paint`, `scale`, `key` |
 | `src/shared/ToyStyle.luau` | Paints the parts, on the pad, in the machine and in the reveal; debris keeps the paint |
 | `src/shared/Aura.luau`, `src/client/Auras.luau` | Glow, particles, light and shelf label; the client animates the glow |
-| `src/client/TraitOdds.luau` | Odds table at the bottom of the PRIZES window |
+| `src/shared/Odds.luau`, `src/client/ClawMenu.luau` | The chances as percentages, behind the ODDS button in PRIZES |
 
 ## How a look works
 

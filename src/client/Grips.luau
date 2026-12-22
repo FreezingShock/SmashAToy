@@ -508,7 +508,7 @@ export type Setup = {
 function Grips.announce(kind: string, count: number)
 	local title = TITLES[kind]
 	ClawHud.beginGrip(title[1], title[2], count)
-	ClawHud.tip(if gamepad() then title[5] elseif UserInputService.TouchEnabled then title[4] else title[3])
+	ClawHud.teach(if gamepad() then title[5] elseif UserInputService.TouchEnabled then title[4] else title[3])
 end
 
 function Grips.start(setup: Setup)

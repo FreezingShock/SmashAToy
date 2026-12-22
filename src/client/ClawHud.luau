@@ -4,7 +4,7 @@
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
-local Art = require(script.Parent.ClawArt)
+local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -18,6 +18,7 @@ local page: Frame? = nil
 local compact = false
 local aimLayer: Frame, clock: TextLabel, prize: Frame, prizeName: TextLabel, prizeWorth: TextLabel
 local pips: Frame
+local clockRim: (Color3) -> ()
 local word: TextLabel, tip: TextLabel, flash: Frame
 local stickBase: Frame, stickKnob: Frame
 local drag: InputObject? = nil
@@ -31,6 +32,14 @@ local scaler: UIScale
 
 local function circle(props: { [string]: any }): Frame
 	return Ui.box(props, 999)
+end
+
+-- where the line of help stands: along the bottom, or down the left side
+local function place(aside: boolean)
+	tip.AnchorPoint = if aside then Vector2.new(0, 0.5) else Vector2.new(0.5, 1)
+	tip.Position = if aside then UDim2.new(0, 16, 0.5, 0) else UDim2.new(0.5, 0, 1, if compact then -14 else -30)
+	tip.Size = if aside then UDim2.fromOffset(150, 120) else UDim2.fromOffset(640, 34)
+	tip.TextXAlignment = if aside then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 end
 
 -- `rarity` and `color` name the shelf; onDrop is the button, onTap any press outside the controls and where
@@ -80,24 +89,32 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	end))
 
 	aimLayer = Ui.clear({ Name = "Aim", Size = UDim2.fromScale(1, 1), Parent = root })
-	-- in the corner, since the claw hangs across the top middle
-	local top = Ui.clear({ Position = if compact then UDim2.fromOffset(16, 12) else UDim2.fromOffset(28, 24),
-		Size = UDim2.fromOffset(if compact then 190 else 290, if compact then 120 else 180), Parent = aimLayer })
-	Ui.plate(top, if compact then 15 else 24)(rarity, color)
-	local clockBox = Ui.box({ AnchorPoint = Vector2.new(1, 0), Position = if compact then UDim2.new(1, -16, 0, 12) else UDim2.new(1, -28, 0, 24),
-		Size = if compact then UDim2.fromOffset(78, 50) else UDim2.fromOffset(120, 76), BackgroundColor3 = C.window, Parent = aimLayer },
-		if compact then 12 else 18)
-	Ui.border(clockBox, 3, C.gold)
-	clock = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.hint, TextSize = if compact then 22 else 36,
-		TextColor3 = C.gold, Text = "", Parent = clockBox })
-	prize = Ui.box({ Position = UDim2.fromOffset(0, if compact then 36 else 52), Size = UDim2.new(1, 0, 0, if compact then 62 else 96),
-		BackgroundColor3 = C.window, Parent = top }, if compact then 10 else 16)
-	Ui.border(prize, 3, color)
-	prizeName = Ui.text({ Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0.6, -5), TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = prize })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 17 else 26, Parent = prizeName })
-	prizeWorth = Ui.text({ Position = UDim2.new(0, 12, 0.62, 0), Size = UDim2.new(1, -24, 0.32, 0), FontFace = Theme.Fonts.body,
-		TextSize = if compact then 12 else 18, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = prize })
+	-- in the corner, since the claw hangs across the top middle: the machine's picture, then its prize
+	local wide, high = if compact then 236 else 356, if compact then 66 else 102
+	prize = Ui.clear({ Name = "Prize", Position = if compact then UDim2.fromOffset(22, 12) else UDim2.fromOffset(36, 24),
+		Size = UDim2.fromOffset(wide, high), Parent = aimLayer })
+	local face = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = prize }, color)
+	Ui.make("UIGradient", { Color = ColorSequence.new(color:Lerp(C.window, 0.45), C.window), Parent = face })
+	local picture = Icons.new(`claw_{string.lower(rarity)}`, high, prize)
+	picture.AnchorPoint, picture.Position, picture.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, high * 0.36, 0.5, 0), 3
+	local words = Ui.clear({ Position = UDim2.fromOffset(high * 0.86, 0), Size = UDim2.new(1, -high * 0.86 - 12, 1, 0), ZIndex = 2, Parent = prize })
+	Ui.text({ Position = UDim2.fromScale(0, 0.09), Size = UDim2.fromScale(1, 0.22), FontFace = Theme.Fonts.button, TextWrapped = false,
+		TextSize = if compact then 11 else 16, TextColor3 = color:Lerp(C.text, 0.6), TextXAlignment = Enum.TextXAlignment.Left,
+		Text = string.upper(rarity), Parent = words })
+	prizeName = Ui.text({ Position = UDim2.fromScale(0, 0.31), Size = UDim2.fromScale(1, 0.36), TextScaled = true, TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = words })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 18 else 28, Parent = prizeName })
+	prizeWorth = Ui.text({ Position = UDim2.fromScale(0, 0.67), Size = UDim2.fromScale(1, 0.24), FontFace = Theme.Fonts.body,
+		TextSize = if compact then 12 else 17, TextWrapped = false, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "", Parent = words })
+	local clockBox
+	clockBox, clockRim = Ui.card({ Name = "Clock", AnchorPoint = Vector2.new(1, 0),
+		Position = if compact then UDim2.new(1, -16, 0, 14) else UDim2.new(1, -30, 0, 26),
+		Size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(164, 78), BackgroundColor3 = C.window, Parent = aimLayer }, C.gold)
+	local timer = Icons.new("timer", if compact then 38 else 60, clockBox)
+	timer.AnchorPoint, timer.Position, timer.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0, if compact then 18 else 28, 0.5, 0), 3
+	clock = Ui.text({ Position = UDim2.fromScale(0.34, 0), Size = UDim2.fromScale(0.64, 1), FontFace = Theme.Fonts.hint,
+		TextSize = if compact then 21 else 34, TextColor3 = C.gold, Text = "", ZIndex = 2, Parent = clockBox })
 
 	local dropSize = if compact then UDim2.fromOffset(136, 78) else UDim2.fromOffset(220, 108)
 	Ui.button({ parent = aimLayer, face = "red", text = "DROP!", size = dropSize, anchor = Vector2.new(1, 1),
@@ -114,18 +131,20 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		Size = UDim2.fromScale(0.44, 0.44), BackgroundColor3 = C.red, Parent = stickBase })
 	Ui.border(stickKnob, 3)
 	if not touch then
-		local hint = Ui.box({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 44, 1, -44),
-			Size = UDim2.fromOffset(232, 76), BackgroundColor3 = C.window, BackgroundTransparency = 0.1, Parent = aimLayer }, 16)
-		Ui.border(hint, 3, C.pink)
-		for i, line in { "WASD or drag to steer", "SPACE to drop" } do
-			Ui.text({ Position = UDim2.fromOffset(16, 8 + (i - 1) * 30), Size = UDim2.new(1, -24, 0, 30),
-				FontFace = Theme.Fonts.body, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left,
-				Text = line, Parent = hint })
+		local hint = Ui.card({ Name = "Keys", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 36, 1, -40),
+			Size = UDim2.fromOffset(276, 84), BackgroundColor3 = C.window, Parent = aimLayer }, C.pink)
+		for i, line in { { "WASD", "or drag to steer" }, { "SPACE", "to drop" } } do
+			local y = 9 + (i - 1) * 34
+			local key = Ui.box({ Position = UDim2.fromOffset(14, y + 2), Size = UDim2.fromOffset(84, 28), BackgroundColor3 = C.cream,
+				ZIndex = 2, Parent = hint }, 7)
+			Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 18, TextColor3 = C.ink, Text = line[1], Parent = key })
+			Ui.text({ Position = UDim2.fromOffset(108, y), Size = UDim2.new(1, -120, 0, 32), FontFace = Theme.Fonts.body, TextSize = 19,
+				TextXAlignment = Enum.TextXAlignment.Left, Text = line[2], ZIndex = 2, Parent = hint })
 		end
 	end
 
 	pips = Ui.clear({ Name = "Pips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 14 else 30),
-		Size = UDim2.fromOffset(700, if compact then 34 else 56), Visible = false, Parent = root })
+		Size = UDim2.fromOffset(700, if compact then 34 else 56), Visible = false, ZIndex = 4, Parent = root })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, if compact then 7 else 12), Parent = pips })
@@ -134,9 +153,8 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		Size = UDim2.fromOffset(700, 110), FontFace = Theme.Fonts.hit, TextSize = if compact then 44 else 76, Text = "",
 		Visible = false, ZIndex = 4, Parent = root })
 	Theme.outline(word, nil, 0.1)
-	tip = Ui.text({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -14 else -30),
-		Size = UDim2.fromOffset(640, 34), FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "",
-		Parent = root })
+	tip = Ui.text({ Name = "Tip", FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "", ZIndex = 4, Parent = root })
+	place(false)
 	Theme.outline(tip, nil, 0.14)
 	flash = Ui.box({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, BackgroundTransparency = 1,
 		ZIndex = 9, Parent = root })
@@ -182,7 +200,11 @@ end
 function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, oneIn: number?)
 	local left = math.max(0, math.ceil(secondsLeft))
 	clock.Text = tostring(left)
-	clock.TextColor3 = if left <= 5 then C.red else C.gold
+	local tone = if left <= 5 then C.red else C.gold
+	if clock.TextColor3 ~= tone then
+		clock.TextColor3 = tone
+		clockRim(tone)
+	end
 	prizeName.Text = name or "Line up a toy"
 	prizeName.TextColor3 = if name then C.text else C.muted
 	local odds = if oneIn and oneIn > 1 then `  •  1 in {Ui.number(oneIn)}` else ""
@@ -192,6 +214,13 @@ end
 
 function ClawHud.tip(text: string)
 	tip.Text = text
+	place(false)
+end
+
+-- a timing game's how-to: on a phone it stands at the side, clear of the board
+function ClawHud.teach(text: string)
+	tip.Text = text
+	place(compact)
 end
 
 -- the timing game's name, picture and a pip for each result, across the top
@@ -202,7 +231,7 @@ function ClawHud.beginGrip(title: string, icon: string, count: number)
 		end
 	end
 	local high = if compact then 34 else 56
-	Art.picture(icon, high, pips).LayoutOrder = 1
+	Icons.new(icon, high, pips).LayoutOrder = 1
 	local label = Ui.text({ Size = UDim2.fromOffset(0, high), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
 		FontFace = Theme.Fonts.button, TextSize = if compact then 22 else 36, TextColor3 = C.cream, Text = title, LayoutOrder = 2, Parent = pips })
 	Theme.outline(label, nil, 0.1)
