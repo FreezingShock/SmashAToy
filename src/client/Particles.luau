@@ -371,7 +371,7 @@ local function step(dt: number)
 				bit.object.Parent = nil
 				spare[bit.sprite] = spare[bit.sprite] or {}
 				table.insert(spare[bit.sprite], bit.object)
-			else -- destroyed along with its screen, so it can never be shown again
+			else -- destroyed with its screen, so it cannot be used again
 				bit.object:Destroy()
 			end
 			table.remove(bits, i)
