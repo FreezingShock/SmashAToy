@@ -106,10 +106,12 @@ local function row(parent: Instance, icon: string, color: Color3): (Frame, TextL
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0.025, 0), Parent = line })
+	-- Fit keeps the art square whatever the box: a constraint did, but not everywhere the card is drawn
 	local picture = Icons.new(icon, 40, line)
-	picture.Size, picture.LayoutOrder, picture.ZIndex = UDim2.fromScale(0.32, 0.96), 1, 5
-	Ui.make("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height,
-		AspectType = Enum.AspectType.ScaleWithParentSize, Parent = picture })
+	picture.Name, picture.Size, picture.LayoutOrder, picture.ZIndex = "Picture", UDim2.fromScale(0.25, 0.96), 1, 5
+	if picture:IsA("ImageLabel") then
+		picture.ScaleType = Enum.ScaleType.Fit
+	end
 	local label = words(line, color, 5)
 	label.LayoutOrder = 2
 	return line, label
@@ -119,6 +121,8 @@ end
 local function write(label: TextLabel, text: string, tall: number)
 	label.Text = text
 	label.Size = UDim2.fromScale(math.min(0.68, #text * tall * 0.5 / 188), 1.3)
+	local picture = (label.Parent :: Instance):FindFirstChild("Picture") :: GuiObject
+	picture.Size = UDim2.fromScale(tall / 188, 0.96) -- about square, so no room is left beside it
 end
 
 local function corners(part: Plate, x: number, y: number, w: number, h: number, inW: number?, inH: number?)
