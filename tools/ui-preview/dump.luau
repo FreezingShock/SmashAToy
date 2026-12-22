@@ -38,6 +38,7 @@ local Economy, Rules, Tools = load("Economy"), load("Rules"), load("Tools")
 local data = Rules.newData()
 data.coins, data.tier = 4250, 3
 data.upgrades = { hammer = 3, claw = 2, bag = 2, buyer = 1 }
+data.workers = { sweeper = 2 }
 data.tools = { nunchucks = true, bat = true, saw = true }
 local toys, tiers = {}, {}
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -84,7 +85,7 @@ local state = {
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 }
 
 -- writing it down ----------------------------------------------------------------

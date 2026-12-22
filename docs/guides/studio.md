@@ -2,18 +2,13 @@
 
 Setup is in [setup](setup.md). This is the loop once a computer is ready.
 
-## Sync
+## A test pass
 
-1. In the repo folder: pull the base branch, `rokit install`, `rojo serve`.
-2. Call `list_roblox_studios` and confirm the open place is the dev place.
-3. Connect the Rojo plugin. Edit files only: Rojo overwrites script edits made in Studio.
+Follow `.claude/skills/studio-check/SKILL.md`: `bash tools/studio/sync.sh <branch>`, press Play, run `src/shared/StudioCheck.luau` on the server and the client, walk the "Studio checks" from the merged pull requests, report.
 
-## Playtest
+Edit files only: Rojo overwrites script edits made in Studio.
 
-1. Press Play.
-2. Read the Output window. Fix errors in files, let Rojo sync, play again.
-3. Screenshot what changed. Check the phone layout with Studio's device emulator.
-4. Press Stop.
+A new feature that can be checked by code adds a file to `src/shared/StudioChecks/`.
 
 ## Map preview
 
@@ -29,9 +24,11 @@ require(game.ServerScriptService.Game.Lineup).build()
 
 About 14,000 parts appear under `Workspace.LineUp`. `.clear()` removes them.
 
-## Keep Nate's prompts down
+## Permission prompts
 
-Plan the commands first and group them. Read with the Studio MCP's read tools before using `execute_luau`.
+`.claude/settings.json` asks before `execute_luau`, `insert_asset`, `upload_image`, `open_place`, `http_get` and `subagent`. An ask rule wins over an allow rule, so "don't ask again" [does not silence these](https://code.claude.com/docs/en/permissions). Only a change Nate approves to that file does. Other Studio tools (play, screenshot, input) can be allowed from their prompt.
+
+So spend as few calls as possible: one `execute_luau` per datamodel, not one per question.
 
 ## Report
 
