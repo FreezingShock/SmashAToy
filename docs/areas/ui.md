@@ -32,7 +32,7 @@ HUD, menus, shop, popups.
 - An `Anim.tile` body is white until you set its transparency. On the guide card it showed as white corners behind the ticket.
 - Preview from the real code first: `tools/ui-preview` showed overlaps, cut-off words and a hidden tool label in seconds, before anyone opened Studio.
 - A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
-- A frame that grows with its text (`AutomaticSize`) keeps its drawn plate and its row in separate children: a list or padding in the same frame moves or squeezes the plate.
+- Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it (drawn rims do): Roblox grows it for ever. `Ui.pill` and `Ui.plate` take their width from the content row instead (`hug` in `Ui.luau`); the mock and the previewer do not show this.
 - Phones keep a 42 px tool slot and scroll the bar. Shrinking slots to fit makes them too small to tap.
 - A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
 - Where things sit on the play screen is decided in `HudLayout.luau` only; change numbers there, and `tests/hud` checks for overlaps.

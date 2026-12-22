@@ -43,7 +43,9 @@ function layout(node, pw, ph, given) {
   const pad = find(node, 'UIPadding');
   const p = (k) => (pad && pad[k] ? pad[k][1] : 0);
   const [pl, pr, pt, pb] = [p('PaddingLeft'), p('PaddingRight'), p('PaddingTop'), p('PaddingBottom')];
-  const auto = node.AutomaticSize || 'None';
+  // Ui.luau's plates take their width from a child named Hug
+  const hug = node.children.find((k) => k.Name === 'Hug' && k.AutomaticSize);
+  const auto = hug ? 'X' : node.AutomaticSize || 'None';
   const list = find(node, 'UIListLayout'), grid = find(node, 'UIGridLayout');
   let kids = visible(node);
   if (list || grid) kids = kids.map((k, i) => [k, i]).sort((a, b) => (a[0].LayoutOrder || 0) - (b[0].LayoutOrder || 0) || a[1] - b[1]).map((k) => k[0]);
@@ -89,6 +91,9 @@ function layout(node, pw, ph, given) {
     if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size); }
   }
   if (auto.includes('X')) w = Math.max(w, cw + pl + pr);
+  if (hug) { w = hug.box[2]; for (const k of kids) { if (k === hug) continue;
+    const [x, y] = k.box, q = k.Position || [0, 0, 0, 0], a = k.AnchorPoint || [0, 0];
+    layout(k, w, h); k.box[0] = q[0] * w + q[1] - a[0] * k.box[2]; k.box[1] = y; } }
   if (auto.includes('Y')) h = Math.max(h, ch + pt + pb);
   node.box = [0, 0, w, h];
 }
