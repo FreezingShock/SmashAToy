@@ -54,7 +54,7 @@ Nate liked it (12-22); match it:
 
 - Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`), never chained timers.
-- Turn the camera with `face` (`Map.face`).
+- Turn the camera with `Map.face`.
 - Tests find fixtures by name: keep new folder names unique.
 - Signs behind characters hang above the name tag (y 10+); add them to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map each frame.
@@ -90,7 +90,7 @@ Nate liked it (12-22); match it:
 | `src/server/Ceiling.luau` | Roofs and ceiling lights |
 | `src/server/Lights.luau` | Base lighting, bloom, lamp strength |
 | `src/server/Surfaces.luau` | What walls and floors are made of: layers, pilasters, carpet, inlays |
-| `src/client/NeonFlow.luau` | The slow wave of light along the neon |
+| `src/client/NeonFlow.luau` | The neon's slow wave |
 | `src/server/Showcase.luau` | Lamps and shafts on attractions |
 | `src/server/Landmarks.luau` | The Fizz Bar and Toy Showcase |
 | `src/server/Decor.luau` | Stands the props and the centrepiece in the hall and rooms |
@@ -99,12 +99,12 @@ Nate liked it (12-22); match it:
 | `src/shared/Warp.luau` | Pure: the teleport's times and paths |
 | `src/shared/WarpArt.luau` | The pictures its voxels make |
 | `src/client/Teleport.luau` | The voxel break-up, cover and rebuild |
-| `src/client/VoxelScreen.luau` | The voxel cover on its own, for any frame |
+| `src/client/VoxelScreen.luau` | The voxel cover, for any frame |
 | `src/client/Map.luau` | The map's client side |
 | `src/client/Belts.luau` | The hall belt's moving slats |
 | `src/shared/FloorArrow.luau` | Pure: the solid floor arrow |
 | `src/client/BeltQueue.luau` | Moves the waiting toys on screen |
-| `src/client/Roofs.luau` | Hides ceilings from a camera above them |
+| `src/client/Roofs.luau` | Hides ceilings from above |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |
 | `tools/greybox/` | The three.js greybox and layout check |
-| `tools/studio-preview/` | Studio plugin that shows the map in the edit view |
+| `tools/studio-preview/` | Plugin: the map in Studio's edit view |
