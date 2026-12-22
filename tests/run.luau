@@ -606,6 +606,7 @@ check(starter >= 39 and starter <= 41, "starter toy pays about 40 coins, got " .
 
 local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
+check(first.state.toy.power > 0, "the toy on the pad carries its breaking power")
 check(first.result.grade == "Win", "a grab wins even with no presses, got " .. first.result.grade)
 check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
@@ -1602,8 +1603,11 @@ do
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)
 	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
-	check(card().Card.Title.Text == "Claw machine" and card().Card.Action.Text == "PLAY", "card says what it does")
+	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY", "card says what it does")
 	check(card().StudsOffsetWorldSpace.Y > 1, "the card floats over its part")
+	prompt:SetAttribute("PromptRarity", "Divine")
+	Mock.step(0.1)
+	check(card().Card.Heading.Plate.Visible, "a rarity machine wears its rarity")
 	local input = Mock.game:GetService("UserInputService")
 	local top, face = card().Card.KeyCap.Top, card().Card.Face
 	local rest = face.Position.Y.Offset

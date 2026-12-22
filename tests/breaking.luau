@@ -1,0 +1,110 @@
+-- lune run tests/breaking         (from the game folder)
+-- Breaking power: rarity, materials, trait and size all count, and every toy can be broken with every tool.
+local fs = require("@lune/fs")
+local Mock = require("./mock")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+math.randomseed(7)
+local _, _, shared = Mock.loadProject(root)
+local function load(name)
+	return Mock.require(shared:FindFirstChild(name))
+end
+local Breaking, Config, Cuts, Economy, Rules, Tools, Traits, VoxelGrid = load("Breaking"), load("Config"), load("Cuts"),
+	load("Economy"), load("Rules"), load("Tools"), load("Traits"), load("VoxelGrid")
+
+local toys = {}
+for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+	table.insert(toys, Mock.require(module))
+end
+table.sort(toys, function(a, b)
+	return a.id < b.id
+end)
+check(#toys >= 50, "all the toys load")
+
+-- traits and sizes ------------------------------------------------------------
+do
+	local previous = 1
+	for _, trait in Traits.List do
+		local health = Economy.Traits[trait.id].health
+		check(health and health > 1 and health >= previous, trait.id .. ": a rarer trait is never easier to break")
+		previous = health
+	end
+end
+
+-- rarity, trait and size ------------------------------------------------------
+local hardestBelow, spread = 0, {}
+for tier = 1, #Economy.ToyTiers do
+	local lowest, highest = math.huge, 0
+	for _, toy in toys do
+		if Config.Rarity[toy.rarity].tier ~= tier then
+			continue
+		end
+		local plain = Breaking.power(toy, tier)
+		lowest, highest = math.min(lowest, plain), math.max(highest, plain)
+		check(Breaking.power(toy, tier, "gone", "lost") == plain, toy.id .. ": unknown ids count as plain")
+		for _, trait in Traits.List do
+			check(Breaking.power(toy, tier, trait.id) > plain, `{toy.id}: {trait.id} is tougher than plain`)
+		end
+		check(Breaking.power(toy, tier, nil, "tiny") < plain and Breaking.power(toy, tier, nil, "colossal") > plain,
+			toy.id .. ": size changes it")
+	end
+	check(lowest > hardestBelow, `every tier {tier} toy is tougher than every toy below it`)
+	hardestBelow = highest
+	spread[tier] = `{Economy.ToyTiers[tier].rarity} {lowest}-{highest}`
+end
+
+-- every toy can be broken -----------------------------------------------------
+-- The server's hit, without the scenery: cut, drop what floats, until only the Core is left.
+local function smash(toy, tier: number, tool, data, power: number): number?
+	local grid = VoxelGrid.new(toy)
+	local n = Rules.voxelsPerSwing(data, Economy, power, grid.total, tool.power)
+	local hits = 0
+	while grid.count - grid.coreCount > 0 do
+		-- a player walks round the toy and aims where voxels are left
+		local aim = { x = math.random(0, grid.gx), y = math.random(0, grid.gy), z = math.random(0, grid.gz),
+			fromX = math.random(-20, 40), fromZ = math.random(-20, 40) }
+		local before = grid.count
+		grid:remove(Cuts.pick(grid, tool.cut, aim, n, tool.shape, math.random))
+		grid:remove(grid:floating())
+		hits += 1
+		if grid.count == before and hits > 20000 then
+			return nil
+		end
+	end
+	return hits
+end
+
+-- the toughest version of each toy, with the biggest hammer, with every tool
+local best = Rules.newData()
+best.upgrades.hammer = #Economy.Upgrades.hammer.cost
+for _, toy in toys do
+	local tier = Config.Rarity[toy.rarity].tier
+	local power = Breaking.power(toy, tier, "galaxy", "colossal")
+	for _, tool in Tools.List do
+		check(smash(toy, tier, tool, best, power), `{toy.id} can be broken with the {tool.id}`)
+	end
+end
+
+-- a new player's hammer still gets through the first toys, whatever they rolled
+local new = Rules.newData()
+local hammer = Tools.List[1]
+local worstPlain, worstRolled = 0, 0
+for _, toy in toys do
+	if toy.rarity == "Common" then
+		local plain = smash(toy, 1, hammer, new, Breaking.power(toy, 1))
+		local rolled = smash(toy, 1, hammer, new, Breaking.power(toy, 1, "galaxy", "colossal"))
+		check(plain and rolled, toy.id .. " breaks with the first hammer")
+		worstPlain, worstRolled = math.max(worstPlain, plain), math.max(worstRolled, rolled)
+	end
+end
+check(worstPlain <= 12, "a first toy takes a handful of hits")
+
+print(table.concat(spread, ", "))
+print(`first hammer on a Common: at most {worstPlain} hits plain, {worstRolled} as Colossal Galaxy`)
+print(`breaking: {passed} checks passed`)

@@ -159,11 +159,6 @@ function Traits.value(traitId: string?, sizeId: string?): number
 	return (if trait then trait.value else 1) * (if size then size.value else 1)
 end
 
-function Traits.health(sizeId: string?): number
-	local size = Traits.size(sizeId)
-	return if size then size.health else 1
-end
-
 -- one in how many toys has exactly this trait and size; a plain half counts as certain
 function Traits.oneIn(traitId: string?, sizeId: string?): number
 	local trait, size = Traits.get(traitId), Traits.size(sizeId)

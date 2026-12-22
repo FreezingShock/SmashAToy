@@ -4,7 +4,7 @@ Every toy in the claw machine rolls at most one trait and, separately, at most o
 
 | Where | What |
 |---|---|
-| `src/shared/Economy.luau` | `Traits` and `Sizes`: odds (`oneIn`), value, and `health` for sizes. `AnnounceOneIn`: how rare a win is told to the server |
+| `src/shared/Economy.luau` | `Traits` and `Sizes`: odds (`oneIn`), value, and `health` (multiplier on breaking power) for both. `AnnounceOneIn`: how rare a win is told to the server |
 | `src/shared/Traits.luau` | Names, colors, looks, and the pure functions: `roll`, `value`, `title`, `paint`, `scale`, `key` |
 | `src/shared/ToyStyle.luau` | Paints the parts, on the pad, in the machine and in the reveal; debris keeps the paint |
 | `src/shared/Aura.luau`, `src/client/Auras.luau` | Glow, particles, light and shelf label; the client animates the glow |
@@ -32,7 +32,7 @@ Icons are `trait_<id>` and `size_<id>`; they appear in the odds table and the to
 
 ## Rules
 
-- Value = toy value x claw grade x trait x size. Sizes also change how much hitting a toy takes. Bag space never changes.
+- Value = toy value x claw grade x trait x size. Traits and sizes also change a toy's breaking power (`shared/Breaking.luau`). Bag space never changes.
 - Big sizes stop at the space the smash pad has (`Config.MaxToyWidth` 27, `Config.MaxToyHeight` 30). Every toy fits at Colossal; a height over about 23 needs the skylight over the pad.
 - Saved as `pad.trait`, `pad.size`, and `finds[toyId]["trait:size"] = wins`. Unknown ids are kept and shown as plain.
 - The free starter toy is always plain.
