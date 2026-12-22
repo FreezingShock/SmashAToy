@@ -4,6 +4,7 @@ local Arcade = require("./arcade")
 local Mock = require("./mock")
 
 local V, CF = roblox.Vector3, roblox.CFrame
+local V3 = roblox.Vector3.new
 local server, client, check, load = Arcade.server, Arcade.client, Arcade.check, Arcade.load
 
 local game = Arcade.start()
@@ -22,6 +23,15 @@ do
 		local floor = CF.new(10, 0, 4)
 		local model = Cast.build(id, nil, floor)
 		check(model.PrimaryPart and model.PrimaryPart.Anchored and model.PrimaryPart.Position.Y == 3, id .. " stands on the floor")
+		check(model:FindFirstChildOfClass("Humanoid").RigType == roblox.Enum.HumanoidRigType.R6, id .. " is an R6 rig")
+		local r6 = { Torso = V3(2, 2, 1), Head = V3(2, 1, 1), ["Left Arm"] = V3(1, 2, 1), ["Right Arm"] = V3(1, 2, 1),
+			["Left Leg"] = V3(1, 2, 1), ["Right Leg"] = V3(1, 2, 1) }
+		for name, size in r6 do
+			check(model:FindFirstChild(name).Size == size, `{id} has a standard {name}`)
+		end
+		for _, name in info.look.wear do
+			check(load("CastWear").Names[name], `{id} wears a real thing, not {name}`)
+		end
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
 				check(not d.CanQuery and not d.CanCollide, id .. " never blocks aim or movement")
@@ -160,8 +170,8 @@ do
 	local rusty = hall:FindFirstChild("Character_rusty")
 	tagClear("Rusty", hall:FindFirstChild("CartSign", true), rusty.Head.Position, rusty.Head.NamePlate.StudsOffsetWorldSpace.Y, rusty.Head.NamePlate.Size.Y.Scale)
 	for i, station in Mock.require(server:FindFirstChild("Stations")).get({ model = plot }) do
-		-- 1.65 is the head over the root; 2.4 and 1.6 are WorkerView's tag
-		tagClear("worker " .. i, station.model:FindFirstChild("Sign"), station.standPosition + V.new(0, Cast.RootHeight + 1.65, 0), 2.4, 1.6)
+		-- 1.5 is the head over the root; 2.4 and 1.6 are WorkerView's tag
+		tagClear("worker " .. i, station.model:FindFirstChild("Sign"), station.standPosition + V.new(0, Cast.RootHeight + 1.5, 0), 2.4, 1.6)
 	end
 
 	-- the goal trail stays out of the shot
@@ -190,6 +200,28 @@ do
 	penny.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
 	Mock.step(0.3)
 	check(not last.talk, "cannot talk from across the map")
+
+	-- poses turn about the parent's axes, whatever way the R6 joint frames face
+	do
+		local gus = hall:FindFirstChild("Character_gus")
+		goTo(gus.PrimaryPart.Position + V.new(0, -3, 25))
+		camera.CFrame = CF.new(gus.PrimaryPart.Position + V.new(0, 2, 12))
+		local function leg(): (any, any) -- the right leg, seen from the torso
+			local hip = gus.Torso:FindFirstChild("Right Hip")
+			local at = hip.C0 * hip.C1:Inverse()
+			return at.Position, at.UpVector
+		end
+		gus:SetAttribute("CastAct", "idle")
+		Mock.step(0.2)
+		local at, up = leg()
+		check((at - V.new(0.5, -2, 0)).Magnitude < 0.01 and up.Y > 0.99, "a leg hangs under its hip")
+		gus:SetAttribute("CastAct", "rest")
+		Mock.step(0.2)
+		at, up = leg()
+		check(at.Z < -0.9 and math.abs(at.X - 0.5) < 0.01 and up.Z > 0.99, "sitting puts the legs out in front")
+		gus:SetAttribute("CastAct", "idle")
+		Mock.step(0.2)
+	end
 
 	-- an answer that opens a screen
 	talkTo(hall:FindFirstChild("Character_keeper_tools"))

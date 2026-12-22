@@ -9,6 +9,7 @@ The people of the arcade: buyers, shopkeepers, talkers, their conversations, and
 ## Rules
 
 - One rig and one cast. Never make a second character builder.
+- Standard Roblox R6 rig. Clothes and hair are original parts from `CastWear`, named in a `look`; no catalog items or uploads.
 - A new conversation is data only: a tree in `Dialogue.luau` under the character's `Cast` id, at most three answers a node.
 - A hired worker visibly acts within seconds (Nate: "the workers do nothing").
 - Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline.
@@ -20,6 +21,8 @@ Spare workers break their own toys at the three stations (`Workers.Station`), pa
 
 ## Lessons
 
+- R6 joints have turned frames: write a pose along the parent's axes and apply it as `Actors` does, never `C0 * turn`.
+- Flat face pieces sit on the round head through `onFace`; `Flush` skips mesh parts.
 - Picture a conversation over the real map: the old camera cut Penny at the waist, and nobody had looked.
 - `BillboardGui.DistanceLowerLimit` is deprecated and did not cap worker tags in Studio; `WorkerView` shrinks them by camera distance instead.
 
@@ -35,7 +38,8 @@ Spare workers break their own toys at the three stations (`Workers.Station`), pa
 | `src/client/Messages/Places.luau` | Server messages: talk, turn, teleport |
 | `src/server/Features/Talk.luau` | Messages: answers; joins Npcs to coins and bag |
 | `src/server/Features/Workers.luau` | Messages: hire, rest; what the crew may do |
-| `src/shared/Cast.luau` | Every character and the one avatar builder, workers included |
+| `src/shared/Cast.luau` | Every character and the one R6 rig builder, workers included |
+| `src/shared/CastWear.luau` | Faces, hair, hats, clothes and accessories |
 | `src/shared/Dialogue.luau` | Every conversation, as data |
 | `src/shared/TalkShot.luau` | Pure: camera angles |
 | `src/server/Npcs.luau` | Places characters, runs conversations, the hall parts cart |

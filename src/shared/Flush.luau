@@ -16,6 +16,9 @@ local function read(part: any, loose: boolean?): any
 	if not (loose or part.Anchored) or part.Transparency >= 0.98 or not (part:IsA("Part") or part:IsA("SpawnLocation") or part:IsA("Seat")) then
 		return nil
 	end
+	if part:FindFirstChildOfClass("SpecialMesh") then -- rounded: no flat faces where its box is
+		return nil
+	end
 	local shape = if part.Shape then part.Shape.Name else "Block"
 	if shape ~= "Block" and shape ~= "Cylinder" or not part.Color then -- only the test engine has no color
 		return nil
