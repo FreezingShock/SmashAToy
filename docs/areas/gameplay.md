@@ -8,6 +8,11 @@ Claw, smashing, tools, economy and saving.
 
 **Check:** `lune run tests/run` and `lune run tests/traits` (side by side, the first takes over two minutes). A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
 
+## Workers
+
+- Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline. Keep these when adding a job.
+- The server sends walk legs and actions, never positions every frame. Workers walk straight lines around the pad (`Crew.route`).
+
 ## Lessons
 
 - When a player can choose among random rolls, balance for the best of the shelf, not the average: four visible rolls doubled the effect of traits.
@@ -37,3 +42,5 @@ Claw, smashing, tools, economy and saving.
 - Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library). Saves are versioned (`Rules.VERSION`); check with the player saves thread before changing them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.
 - Only the two built-in Roblox sounds.
+- Worker prices are not in `design/economy_sim.py`; not playtested.
+- The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.
