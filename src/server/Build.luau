@@ -1,5 +1,4 @@
 -- Small helpers for building the world from plain parts.
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local IconPicture = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IconPicture"))
@@ -83,7 +82,7 @@ function Build.prompt(
 		prompt:SetAttribute(key, value)
 	end
 	prompt.Parent = part
-	CollectionService:AddTag(prompt, PromptStyles.Tag)
+	prompt:AddTag(PromptStyles.Tag)
 	return prompt
 end
 

@@ -75,6 +75,9 @@ local function fromSpec(entry: Catalog.Entry, at: CFrame): Model
 			props.Shape = (Enum.PartType :: any)[spec.shape]
 		end
 		local part = Build.part(parent, props)
+		if spec.role then
+			part:SetAttribute("Role", spec.role)
+		end
 		if spec.text then
 			Build.label(part, spec.text, color(spec.textColor or { 255, 255, 255 }))
 		end

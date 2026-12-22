@@ -3,13 +3,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Codex = require(Shared:WaitForChild("Codex"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Traits = require(Shared:WaitForChild("Traits"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 local Catalog = require(Shared:WaitForChild("Models"):WaitForChild("Catalog"))
 
+local Anim = require(script.Parent.Anim)
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -213,12 +217,20 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local selected: { [string]: string } = {}
 	local last: any = nil
 	local draw: (any) -> ()
+	-- what was last on screen, so only new things animate
+	local shownSet, shownPick = "", ""
 
+	-- the traits page is only there once its cards are uploaded
+	local shown = table.clone(TABS)
+	if CardPicture.ready("trait_" .. Traits.List[1].id) then
+		table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+	end
+	local four = #shown > 3
 	local tabs = {}
-	for i, entry in TABS do
-		local width = if compact then 108 else 165
+	for i, entry in shown do
+		local width = if four then (if compact then 100 else 134) else (if compact then 108 else 165)
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
-			icon = if compact then nil else entry[4],
+			icon = if compact or four then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
 			position = UDim2.fromOffset((if compact then 140 else 250) + (i - 1) * (width + (if compact then 10 else 14)), 2),
 			textSize = if compact then 16 else 22 }, function()
@@ -240,9 +252,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(cell.X, cell.Y),
 		CellPadding = UDim2.fromOffset(if compact then 10 else 14, if compact then 10 else 14),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	local detail = Ui.box({ Name = "Detail", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = C.dark, Parent = window },
-		if compact then 14 else 20)
-	Ui.border(detail, 3, C.blue)
+	-- its contents are cleared on every draw, so the rim sits on a frame around it
+	local detailBox, setDetailRim = Ui.card({ Name = "DetailBox", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = C.dark,
+		Parent = window }, C.blue)
+	local detail = Ui.clear({ Name = "Detail", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = detailBox })
 
 	local nextLine = Ui.text({ Name = "Next", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -6),
 		Size = UDim2.new(1, -pad * 2 - (if compact then side + 8 else 0), 0, footer),
@@ -262,11 +275,12 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			order += 1
 			local on = group == current
 			local color = rarityColor(group.rarity)
-			local chip = Ui.make("TextButton", { Name = "Set_" .. group.id, Text = "", LayoutOrder = order,
-				Size = UDim2.new(1 / 7, if compact then -6 else -9, 1, 0), BackgroundColor3 = if on then color else C.card,
-				Parent = chips })
-			Ui.round(if compact then 8 else 12, chip)
-			Ui.border(chip, 3, color)
+			local button, chip = Anim.tile({ Name = "Set_" .. group.id, LayoutOrder = order,
+				Size = UDim2.new(1 / 7, if compact then -6 else -9, 1, 0), Parent = chips }, { hover = 1.06, press = 0.93 })
+			chip.BackgroundColor3 = if on then color else C.card
+			chip.BackgroundTransparency = 0
+			Ui.round(8, chip)
+			Ui.rim(chip, color)
 			local light = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 0.45
 			Ui.text({ Position = UDim2.fromOffset(3, 0), Size = UDim2.new(1, -6, 1, 0),
 				TextSize = if compact then 10 else 15, TextColor3 = if on and light then C.ink else C.text,
@@ -276,10 +290,11 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 					local dot = Ui.box({ Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -3, 0, 3),
 						Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.red, ZIndex = 3, Parent = chip }, 12)
 					Ui.border(dot, 2)
+					Anim.breathe(dot, 1.3)
 					break
 				end
 			end
-			chip.Activated:Connect(function()
+			button.Activated:Connect(function()
 				setId = group.id
 				draw(last)
 			end)
@@ -317,6 +332,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 				textSize = if compact then 15 else 23 }, function()
 				if face == "yellow" then
 					actions.send("claim", milestone.id)
+				elseif label ~= "CLAIMED" then
+					Anim.shake(rewards)
 				end
 			end)
 			button.root.Name = "Reward_" .. milestone.id
@@ -328,6 +345,13 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		local found = Codex.has(state, group.category, entry.id)
 		local line, rows, label, goes = about(state, group, entry, found)
 		local size = if compact then 62 else 108
+		setDetailRim(if entry.rarity then rarityColor(entry.rarity) else C.blue)
+		if found and Art.ready("burst") then
+			local rays = size * 2
+			Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, size / 2 + 6),
+				Size = UDim2.fromOffset(rays, rays), ImageColor3 = if entry.rarity then rarityColor(entry.rarity) else C.blue,
+				ImageTransparency = 0.5, ZIndex = 0, Parent = detail })
+		end
 		local picture = art(detail, group.category, entry.id, size, found)
 		picture.Position = UDim2.new(0.5, -size / 2, 0, if compact then 2 else 6)
 		local y = if compact then 64 else size + 10
@@ -370,12 +394,52 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		end
 	end
 
+	-- every trait and size with its card, odds and what it does to the value
+	local function drawTraits()
+		Panels.clear(grid)
+		local order = 0
+		for kind, list in { trait_ = Traits.List :: { any }, size_ = Traits.Sizes :: { any } } do
+			for i, entry in list do
+				order = i + (if kind == "size_" then #Traits.List else 0)
+				local color = Color3.fromRGB(entry.color[1], entry.color[2], entry.color[3])
+				local card = Ui.box({ Name = "Entry_" .. kind .. entry.id, LayoutOrder = order, BackgroundColor3 = C.card,
+					Parent = grid }, if compact then 10 else 16)
+				Ui.border(card, 3, color)
+				local size = if compact then 70 else 108
+				local picture = CardPicture.new(kind .. entry.id, size, card)
+				if picture then
+					picture.Position = UDim2.new(0.5, -size / 2, 0, 4)
+				end
+				Ui.text({ Position = UDim2.fromOffset(4, size + 4), Size = UDim2.new(1, -8, 0, if compact then 14 else 22),
+					TextSize = if compact then 11 else 16, TextColor3 = color, Text = entry.name, Parent = card })
+				local effect = if entry.value ~= 1 then `x{entry.value}` else "faster"
+				Ui.text({ Position = UDim2.fromOffset(2, size + (if compact then 18 else 26)),
+					Size = UDim2.new(1, -4, 0, if compact then 12 else 18), FontFace = Theme.Fonts.body,
+					TextSize = if compact then 9 else 12, TextColor3 = C.soft,
+					Text = `1 in {Ui.number(entry.oneIn)} • {effect}`, Parent = card })
+			end
+		end
+	end
+
 	draw = function(state: any)
 		if not state then
 			return
 		end
 		last = state
-		coins.Text = Ui.number(state.coins)
+		Ui.setCoins(coins, state.coins)
+		for name, entry in tabs do
+			entry.button.setFace(if name == tab then entry.face else "grey")
+		end
+
+		local reference = tab == "traits"
+		rewards.Visible, detail.Visible, nextLine.Visible = not reference, not reference, not reference
+		if reference then
+			chips.Visible = false
+			grid.Position = UDim2.fromOffset(pad - 8, chipsTop - 8)
+			grid.Size = UDim2.new(1, -pad * 2 + 16, 1, -chipsTop - pad + 16)
+			drawTraits()
+			return
+		end
 
 		-- the first time: a toy set with a reward waiting, else the highest shelf the player has open
 		if not setId and tab == "toys" then
@@ -401,9 +465,6 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		local group = current :: Codex.Set
 		setId = group.id
 
-		for name, entry in tabs do
-			entry.button.setFace(if name == tab then entry.face else "grey")
-		end
 		drawChips(state, group)
 
 		local rewardTop = if tab == "toys" then chipsTop + chipsHeight + (if compact then 6 else 14) else chipsTop
@@ -413,8 +474,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		grid.Position = UDim2.fromOffset(pad - 8, top - 8)
 		grid.Size = UDim2.new(1, -pad * 2 - side - 4, 1, -top - bottom + 14)
 		-- on the short window the detail runs to the bottom, beside the next-reward line
-		detail.Position = UDim2.new(1, -pad, 0, top)
-		detail.Size = UDim2.new(0, side, 1, -top - (if compact then 6 else bottom))
+		detailBox.Position = UDim2.new(1, -pad, 0, top)
+		detailBox.Size = UDim2.new(0, side, 1, -top - (if compact then 6 else bottom))
 		drawRewards(state, group)
 
 		local pick: Codex.Entry = group.entries[1]
@@ -427,14 +488,18 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 
 		local scroll = grid.CanvasPosition
 		Panels.clear(grid)
+		local arriving: { GuiObject } = {}
 		for i, entry in group.entries do
 			local found = Codex.has(state, group.category, entry.id)
 			local on = entry.id == pick.id
 			local color = if entry.rarity then rarityColor(entry.rarity) else C.green
-			local card = Ui.make("TextButton", { Name = "Entry_" .. entry.id, Text = "", LayoutOrder = i,
-				BackgroundColor3 = if found then C.card else C.well, Parent = grid })
-			Ui.round(if compact then 10 else 16, card)
-			Ui.border(card, if on then 4 else 3, if on then C.text elseif found then color else C.edge)
+			local button, card = Anim.tile({ Name = "Entry_" .. entry.id, LayoutOrder = i, Parent = grid },
+				{ hover = 1.05, press = 0.94 })
+			card.BackgroundColor3 = if found then C.card else C.well
+			card.BackgroundTransparency = 0
+			table.insert(arriving, card)
+			Ui.round(9, card)
+			Ui.rim(card, if on then C.text elseif found then color else C.edge)
 			if on then
 				Theme.glow(card, color, 16, 0.3)
 			end
@@ -444,13 +509,24 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			Ui.text({ Position = UDim2.new(0, 4, 0, size + 4), Size = UDim2.new(1, -8, 1, -size - 8),
 				TextSize = if compact then 10 else 15, TextColor3 = if found then C.text else C.muted,
 				Text = entry.name, Parent = card })
-			card.Activated:Connect(function()
+			button.Activated:Connect(function()
 				selected[group.id] = entry.id
 				draw(last)
 			end)
 		end
 		grid.CanvasPosition = scroll
 		drawDetail(state, group, pick)
+		if shownSet ~= group.id then
+			shownSet = group.id
+			Anim.stagger(arriving)
+		end
+		if shownPick ~= group.id .. pick.id then
+			shownPick = group.id .. pick.id
+			local picture = detail:FindFirstChild("Art_" .. pick.id) or detail:FindFirstChildOfClass("ViewportFrame")
+			if picture then
+				Anim.slide(picture :: GuiObject, Vector2.new(0, 14))
+			end
+		end
 
 		local next = Codex.next(state, sets, state.tier)
 		nextLine.Text = if next then goal(next) else "Every reward collected. Your book is complete!"

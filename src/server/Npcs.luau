@@ -248,7 +248,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 		place(plot.model, "penny", floor, Enum.KeyCode.F, 1.2)
 	end
 
-	-- shopkeepers stand wherever the shops leave a KeeperSpot; the tool shop has one regardless
+	-- shopkeepers stand wherever the walk-in shops leave a KeeperSpot (server/Shops)
 	local staffed: { [string]: boolean } = {}
 	local function staff(spot: Instance)
 		if spot.Name ~= "KeeperSpot" or not spot:IsA("BasePart") then
@@ -265,16 +265,6 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 		staff(d)
 	end
 	hall.model.DescendantAdded:Connect(staff)
-	if not staffed.keeper_tools then
-		for _, spec in Layout.hallItems do
-			if spec.id == "shop-tools" then
-				staffed.keeper_tools = true
-				local frame = CFrame.new(spec.x, 0, spec.z) * CFrame.Angles(0, math.rad(spec.yaw), 0)
-				place(hall.model, "keeper_tools", frame * CFrame.new(0, 0, 1) * CFrame.Angles(0, math.pi, 0), Enum.KeyCode.F, 1)
-			end
-		end
-	end
-
 	-- the hall's cast: beside the spawn, by the statue and by the benches
 	local cartAt = facing(14, 15, 0, 4)
 	cart(hall.model, cartAt)

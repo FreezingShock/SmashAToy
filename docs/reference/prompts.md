@@ -23,7 +23,7 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | talk | pink | chat | pop | bob |
 | quickSell | yellow | coin | toss | wiggle |
 | shopItem | orange | deal | pop | bob |
-| soon, drum | grey | lock | slide | still or swing |
+| soon | grey | lock | slide | still |
 
 ## Behaviour
 

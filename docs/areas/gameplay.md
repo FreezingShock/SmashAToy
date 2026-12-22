@@ -2,11 +2,11 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/ClawGame.luau`, `src/shared/Claw.luau`, `src/client/ClawGame.luau`, `src/client/ClawHud.luau`, `src/shared/Grip.luau`, `src/client/Grips.luau`, `src/client/Reveal.luau`, `src/client/RevealCards.luau`, `src/client/RevealLight.luau`, `src/shared/Odds.luau`, `src/client/ClawMenu.luau`, `tools/claw/`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/shared/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
-**Check:** `lune run tests/run` and `lune run tests/traits` (side by side, the first takes over two minutes). A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
+**Check:** `lune run tests/run`, `lune run tests/traits` and `lune run tests/claw`, under a minute each. For how the claw looks, film it: see `tools/claw/film.luau`. A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
 
 ## Workers
 
@@ -16,7 +16,11 @@ Claw, smashing, tools, economy and saving.
 ## Lessons
 
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
+- Judge a drag by where the finger went, sent as timed points the server replays, not by "done" from the client. Give fingers slack (`Config.Claw.DotSlack`) or the same game is harder on a phone.
+- Moving things round a prize must stay behind it or below its base: blocks that rose in front hid the toy on film.
 - When a player can choose among random rolls, balance for the best of the shelf, not the average: four visible rolls doubled the effect of traits.
+- A machine that keeps its toys between plays shows few new rolls, which made the game about 20% longer; swapping two plain toys after each win (`Economy.Qte.freshToys`) put the pacing back.
+- Film a screen before judging it: the claw covered the top bar and the cards covered the prize until rendered frames showed it.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
 - A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
 - After adding a toy, price, tool or unlock, check the player can actually get it and nothing advertises what does not exist (Orvale shipped both).
@@ -40,9 +44,9 @@ Claw, smashing, tools, economy and saving.
 - Prize Drum spin with earned tokens only: designed, not built.
 - Vending machines have no buying, stock or odds.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
-- Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library) and no version number, so there is no way to migrate it.
-- A saved half-smashed toy with an unknown id is discarded on load.
-- Client press time is trusted within 0.6 s, so a cheat script can hit every beat.
+- Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library). Saves are versioned (`Rules.VERSION`); check with the player saves thread before changing them.
+- The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
+- Client press time is trusted within 0.6 s, so a cheat script can hit every beat. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
 - Only the two built-in Roblox sounds.
 - Worker prices are not in `design/economy_sim.py`; not playtested.
 - The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.

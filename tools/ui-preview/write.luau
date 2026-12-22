@@ -1,0 +1,95 @@
+-- Writes screens of the test engine down for preview.js, for dump.luau and the claw film.
+local Write = {}
+
+-- Gives every picture without an id a made-up one and says which file each id is. `art` false
+-- leaves the frame art out, as before it is uploaded. `load` requires a shared module.
+function Write.images(load: (string) -> any, art: boolean): { [string]: string }
+	local images = {}
+	local icons = load("IconIds")
+	for i, id in icons do
+		local sheet = if id == 0 then 800000 + i else id
+		icons[i] = sheet
+		images[`rbxassetid://{sheet}`] = `art/icons/sheets/icons_{i}.png`
+	end
+	local ids, next = load("ArtIds"), 900000
+	for name in ids do
+		next += 1
+		ids[name] = if art then next else 0
+		images[`rbxassetid://{next}`] = `art/ui/out/{name}.png`
+	end
+	for i, id in load("StoreIds").sheets do
+		images[`rbxassetid://{id}`] = `art/shop/sheets/shop_{i}.png`
+	end
+	return images
+end
+
+local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZIndex", "Visible", "Rotation", "ClipsDescendants",
+	"BackgroundColor3", "BackgroundTransparency", "Text", "TextSize", "TextColor3", "TextTransparency", "TextXAlignment",
+	"TextYAlignment", "TextWrapped", "TextScaled", "TextTruncate", "FontFace", "AutomaticSize", "Image", "ImageColor3",
+	"ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "SliceCenter", "SliceScale", "TileSize",
+	"CornerRadius", "Thickness", "Color", "ApplyStrokeMode", "StrokeSizingMode", "Transparency", "Enabled", "Mode",
+	"BlurRadius", "Offset", "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight", "Padding", "FillDirection",
+	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition", "MaxTextSize",
+	"RichText" }
+local function plainValue(value: any): any
+	local kind = typeof(value)
+	if kind == "UDim2" then
+		return { value.X.Scale, value.X.Offset, value.Y.Scale, value.Y.Offset }
+	elseif kind == "UDim" then
+		return { value.Scale, value.Offset }
+	elseif kind == "Vector2" then
+		return { value.X, value.Y }
+	elseif kind == "Color3" then
+		return { math.round(value.R * 255), math.round(value.G * 255), math.round(value.B * 255) }
+	elseif kind == "Rect" then
+		return { value.Min.X, value.Min.Y, value.Max.X, value.Max.Y }
+	elseif kind == "EnumItem" then
+		return value.Name
+	elseif kind == "Font" then
+		return value.Family
+	elseif kind == "ColorSequence" then
+		local stops = {}
+		for _, key in value.Keypoints do
+			table.insert(stops, { key.Time, plainValue(key.Value) })
+		end
+		return stops
+	elseif kind == "NumberSequence" then
+		local stops = {}
+		for _, key in value.Keypoints do
+			table.insert(stops, { key.Time, key.Value })
+		end
+		return stops
+	end
+	return value
+end
+function Write.gui(object: any): any
+	local props = rawget(object, "_props")
+	local node: any = { class = object.ClassName, children = {} }
+	for _, key in PROPS do
+		if props[key] ~= nil then
+			node[key] = plainValue(props[key])
+		end
+	end
+	if object.ClassName == "ViewportFrame" then
+		local camera = props.CurrentCamera
+		if camera then
+			node.camera = { camera.CFrame:GetComponents() }
+			node.fov = camera.FieldOfView
+		end
+		node.parts = {}
+		for _, d in object:GetDescendants() do
+			if d:IsA("BasePart") then
+				local c = d.Color
+				table.insert(node.parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z },
+					color = { c.R * 255, c.G * 255, c.B * 255 }, t = d.Transparency })
+			end
+		end
+		return node
+	end
+	for _, child in object:GetChildren() do
+		table.insert(node.children, Write.gui(child))
+	end
+	return node
+end
+
+return Write

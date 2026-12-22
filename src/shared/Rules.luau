@@ -42,6 +42,9 @@ export type Data = {
 	workers: { [string]: number }, -- hired worker levels, by id
 	resting: { [string]: boolean }, -- hired workers told to take a break
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
+	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
+	boosts: { [string]: number }, -- seconds left of each boost, by boost id
+	receipts: { string }, -- Roblox purchase ids already paid out, oldest first
 }
 
 function Rules.newData(): Data
@@ -68,6 +71,9 @@ function Rules.newData(): Data
 		workers = {},
 		resting = {},
 		settings = {},
+		purchases = {},
+		boosts = {},
+		receipts = {},
 	}
 end
 
@@ -99,6 +105,19 @@ local function flags(saved: any): { [string]: boolean }
 		for id, on in saved do
 			if type(id) == "string" and on == true then
 				out[id] = true
+			end
+		end
+	end
+	return out
+end
+
+-- positive numbers by id
+local function amounts(saved: any): { [string]: number }
+	local out = {}
+	if type(saved) == "table" then
+		for id, value in saved do
+			if type(id) == "string" and number(value, 0) > 0 then
+				out[id] = number(value, 0)
 			end
 		end
 	end
@@ -195,6 +214,15 @@ function Rules.sanitize(saved: any, economy: any): Data
 	end
 	data.expansion = math.clamp(whole(saved.expansion, 0), 0, #economy.RoomExpansions.cost)
 	data.settings = Settings.sanitize(saved.settings)
+	data.purchases = amounts(saved.purchases)
+	data.boosts = amounts(saved.boosts)
+	if type(saved.receipts) == "table" then
+		for _, id in saved.receipts do
+			if type(id) == "string" then
+				table.insert(data.receipts, id)
+			end
+		end
+	end
 	return data
 end
 
@@ -369,6 +397,30 @@ function Rules.buyTool(data: Data, tool: any): boolean
 	return true
 end
 
+-- shop purchases: one thing out of Store.contents. A party is the server's job, it reaches everyone.
+function Rules.give(data: Data, content: any)
+	if content.coins then
+		data.coins += content.coins
+	elseif content.tool then
+		data.tools[content.tool] = true
+	elseif content.boost then
+		Rules.addBoost(data, content.boost, content.minutes * 60)
+	end
+end
+
+function Rules.addBoost(data: Data, id: string, seconds: number)
+	data.boosts[id] = (data.boosts[id] or 0) + seconds
+end
+
+-- Roblox repeats a receipt within days at most, so the last few hundred are plenty
+local RECEIPTS_KEPT = 300
+function Rules.recordReceipt(data: Data, id: string)
+	table.insert(data.receipts, id)
+	while #data.receipts > RECEIPTS_KEPT do
+		table.remove(data.receipts, 1)
+	end
+end
+
 -- voxels one hit removes; `power` is the tool's multiple of a hammer swing
 function Rules.voxelsPerSwing(data: Data, economy: any, tier: number, total: number, power: number?): number
 	local health = economy.ToyTiers[tier].health
@@ -388,54 +440,26 @@ function Rules.judge(errorSeconds: number?, perfect: number, good: number): stri
 	return "Miss"
 end
 
-function Rules.grade(economy: any, results: { string }, beats: number, firstGrab: boolean): (string, number)
+function Rules.grade(economy: any, results: { string }): (string, number)
 	local score = 0
 	for _, result in results do
 		score += economy.Qte.points[result] or 0
 	end
-	local share = score / math.max(1, beats * economy.Qte.points.Perfect)
-	for _, grade in economy.Qte.grades do
+	local share = score / math.max(1, #results * economy.Qte.points.Perfect)
+	local grades = economy.Qte.grades
+	for _, grade in grades do
 		if share >= grade.minShare - 0.005 then
-			if grade.name == "Slip" and firstGrab and economy.Qte.firstGrabAlwaysWins then
-				return "Win", 1
-			end
 			return grade.name, grade.multiplier
 		end
 	end
-	return "Slip", 0.15
+	return grades[#grades].name, grades[#grades].multiplier
 end
 
--- up to `slots` different entries of `list`, in the list's own order
-function Rules.pickPrizes(list: { any }, slots: number, random: (number) -> number): { any }
-	local left = {}
-	for i = 1, #list do
-		left[i] = i
-	end
-	while #left > slots do
-		table.remove(left, random(#left))
-	end
-	local out = {}
-	for _, i in left do
-		table.insert(out, list[i])
-	end
-	return out
-end
-
--- where prize `index` of `count` sits in the claw machine
-function Rules.slotX(index: number, count: number, spacing: number): number
-	return (index - (count + 1) / 2) * spacing
-end
-
--- the prize the claw picks up when dropped at x
-function Rules.nearestSlot(x: number, count: number, spacing: number): number
-	local best, bestDistance = 1, math.huge
-	for i = 1, count do
-		local distance = math.abs(Rules.slotX(i, count, spacing) - x)
-		if distance < bestDistance then
-			best, bestDistance = i, distance
-		end
-	end
-	return best
+-- what one go on the claw costs. Someone who cannot afford the cheapest shelf plays it free,
+-- so nobody is ever stuck without a toy.
+function Rules.playCost(coins: number, economy: any, tier: number): number
+	local cost = economy.ToyTiers[tier].playCost
+	return if tier == 1 and coins < cost then 0 else cost
 end
 
 -- price of the next room expansion, or nil when the room is as big as it gets
@@ -467,10 +491,6 @@ function Rules.storeStage(data: Data, stages: { number }): number
 		end
 	end
 	return stage
-end
-
-function Rules.clawX(seconds: number, range: number, period: number): number
-	return range * math.sin(seconds / period * 2 * math.pi)
 end
 
 return Rules

@@ -1,0 +1,231 @@
+-- Every particle effect in the game, by name. Pure data: src/client/Particles.luau plays it in the
+-- world and on screen.
+--
+-- One effect is a list of layers. A layer:
+--   sprite  a name in ParticleIds          n       particles per burst at full settings
+--   rate    particles per second (looping effects, used by attach)
+--   life, speed  { min, max }              spread  degrees around straight up (180 = all ways)
+--   size, fade   { start, middle, end } in studs and transparency
+--   pull    studs/s² up (negative falls)   drag    how fast they slow down
+--   spin    degrees per second             tint    "main", "accent", "white" or { r, g, b }
+--   light   LightEmission, 1 = neon        delay   seconds after the effect starts
+--   flash   true: skipped with Reduce flashing on
+--   flat    true: lies flat on the ground  radius  particles start this far out and fly inward
+--   tier    only for rarity tier this high or higher      flip  true: flips like paper
+--   along   true: stretched along the way it flies         z     studs toward the camera (- = behind)
+--   box     { x, y, z }: looping particles start anywhere in this box, which follows the part
+--   drop    moves the box down this many studs
+local Effects = {}
+
+export type Layer = { [string]: any }
+
+local function layer(base: Layer, changes: Layer?): Layer
+	local out = table.clone(base)
+	for key, value in changes or {} do
+		out[key] = value
+	end
+	return out
+end
+
+local STARS: Layer = {
+	sprite = "star", n = 8, life = { 0.35, 0.7 }, speed = { 6, 16 }, spread = 180, size = { 0.53, 1.57, 0 },
+	fade = { 0, 0, 1 }, pull = -8, drag = 3, spin = 180, tint = "accent", light = 1,
+}
+local CUBES: Layer = {
+	sprite = "cube", n = 14, life = { 0.45, 0.9 }, speed = { 12, 24 }, spread = 70, size = { 0.96, 0.88, 0.26 },
+	fade = { 0, 0, 1 }, pull = -55, drag = 1, spin = 360, tint = "main", light = 0.15,
+}
+local RING: Layer = {
+	sprite = "ring", n = 1, life = { 0.4, 0.4 }, speed = { 0.01, 0.01 }, spread = 0, size = { 0.5, 6, 8 },
+	fade = { 0, 0.4, 1 }, pull = 0, drag = 0, spin = 0, tint = "main", light = 1,
+}
+local FLASH: Layer = {
+	sprite = "glow", n = 1, life = { 0.22, 0.22 }, speed = { 0, 0 }, spread = 0, size = { 3, 7, 2 },
+	fade = { 0.25, 0.5, 1 }, pull = 0, drag = 0, spin = 0, tint = "main", light = 1, flash = true,
+}
+local PUFF: Layer = {
+	sprite = "puff", n = 8, life = { 0.5, 0.9 }, speed = { 3, 8 }, spread = 180, size = { 0.8, 2.2, 2.8 },
+	fade = { 0.35, 0.6, 1 }, pull = 3, drag = 5, spin = 60, tint = "white", light = 0.2,
+}
+local CONFETTI: Layer = {
+	sprite = "confetti", n = 30, life = { 1.1, 2 }, speed = { 10, 22 }, spread = 55, size = { 0.79, 0.79, 0.7 },
+	fade = { 0, 0, 1 }, pull = -18, drag = 2.2, spin = 420, tint = "main", light = 0.3, flip = true,
+}
+local SPARKS: Layer = {
+	sprite = "streak", n = 12, life = { 0.2, 0.45 }, speed = { 20, 38 }, spread = 180, size = { 1.57, 1.05, 0 },
+	fade = { 0, 0, 1 }, pull = -10, drag = 4, spin = 0, tint = "accent", light = 1, along = true,
+}
+local GLINT: Layer = {
+	sprite = "star", rate = 7, life = { 0.5, 1 }, speed = { 0.3, 1.5 }, spread = 180, size = { 0, 1.05, 0 },
+	fade = { 0, 0, 1 }, pull = 1, drag = 1, spin = 90, tint = "accent", light = 1,
+}
+
+Effects.List = {
+	-- the claw machine
+	grab = {
+		layer(FLASH, { size = { 1.5, 4, 1 } }),
+		layer(STARS, { n = 10, tint = "white" }),
+		layer(CUBES, { n = 8, speed = { 6, 12 }, size = { 0.53, 0.49, 0.18 }, spread = 90 }),
+		layer(RING, { size = { 0.4, 4, 5 }, life = { 0.3, 0.3 } }),
+	},
+	carry = {
+		layer(GLINT, { rate = 14, life = { 0.4, 0.7 }, pull = -6 }),
+		layer(GLINT, { sprite = "glow", rate = 8, size = { 0.9, 0.5, 0 }, fade = { 0.5, 0.7, 1 }, speed = { 0, 0.3 }, tint = "main" }),
+	},
+	drop = {
+		layer(PUFF, { n = 5, size = { 0.5, 1.4, 1.8 } }),
+		layer(STARS, { n = 6, speed = { 3, 8 }, pull = -30 }),
+	},
+	land = {
+		layer(FLASH),
+		layer(RING, { flat = true, size = { 0.5, 9, 12 }, life = { 0.5, 0.5 } }),
+		layer(PUFF, { n = 10, spread = 90, speed = { 5, 11 } }),
+		layer(CUBES, { n = 16 }),
+	},
+	beat_perfect = {
+		layer(FLASH),
+		layer(RING, { size = { 1, 7, 9 } }),
+		layer(SPARKS, { n = 16, tint = "main" }),
+		layer(STARS, { n = 10, tint = "white" }),
+	},
+	beat_good = {
+		layer(RING, { size = { 0.8, 5, 6 } }),
+		layer(STARS, { n = 8, tint = "main" }),
+	},
+	beat_miss = {
+		layer(PUFF, { n = 6, tint = { 150, 140, 175 }, pull = -4 }),
+	},
+	charge = { -- sparks pulled into the toy while the rarity climbs
+		layer(GLINT, { sprite = "streak", rate = 26, radius = 6, speed = { 7, 10 }, life = { 0.55, 0.65 }, size = { 0.35, 1.22, 0.18 }, pull = 0, drag = 0, tint = "main", along = true }),
+		layer(GLINT, { rate = 10, radius = 4, speed = { 4, 6 }, life = { 0.6, 0.7 }, pull = 0, drag = 0 }),
+	},
+	rung = {
+		layer(RING, { size = { 1, 6, 7.5 }, life = { 0.35, 0.35 } }),
+		layer(STARS, { n = 6, tint = "main" }),
+	},
+	reveal = {
+		layer(FLASH, { z = -5, size = { 4, 14, 6 }, life = { 0.35, 0.35 } }),
+		layer(RING, { z = -4, size = { 1, 14, 18 }, life = { 0.6, 0.6 } }),
+		layer(RING, { z = -4, size = { 1, 10, 13 }, life = { 0.6, 0.6 }, delay = 0.12, tint = "accent", tier = 4 }),
+		layer(SPARKS, { z = -3, n = 20, speed = { 26, 46 } }),
+		layer(STARS, { z = -3, n = 18, speed = { 8, 24 }, size = { 0.7, 2.27, 0 }, life = { 0.6, 1.2 } }),
+		layer(CUBES, { z = -3, n = 18, delay = 0.04 }),
+		layer(CONFETTI, { z = -3, n = 24, delay = 0.1, tier = 3 }),
+		layer(STARS, { z = -3, n = 14, delay = 0.35, speed = { 14, 28 }, tint = "white", tier = 5 }),
+		layer(CONFETTI, { z = -3, n = 30, delay = 0.45, tint = "accent", tier = 6 }),
+		layer(SPARKS, { z = -3, n = 24, delay = 0.6, tint = "white", tier = 7 }),
+		layer(FLASH, { z = -5, size = { 3, 10, 3 }, delay = 0.6, tint = "white", tier = 7 }),
+	},
+	confetti = {
+		layer(CONFETTI, { n = 22 }),
+		layer(CONFETTI, { n = 22, tint = "accent" }),
+		layer(CONFETTI, { n = 12, tint = "white" }),
+	},
+	rush = { -- neon streaks flying up past a falling toy
+		layer(GLINT, { sprite = "streak", rate = 70, box = { 9, 1, 9 }, drop = 7, spread = 0, speed = { 45, 65 }, life = { 0.3, 0.4 }, size = { 2.8, 4.2, 1.05 }, fade = { 0.2, 0.2, 1 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
+		layer(GLINT, { sprite = "streak", rate = 30, box = { 9, 1, 9 }, drop = 7, spread = 0, speed = { 30, 50 }, life = { 0.35, 0.45 }, size = { 1.75, 2.45, 0.7 }, pull = 0, drag = 0, spin = 0, along = true }),
+	},
+	shine = {
+		layer(GLINT, { radius = 2.5, speed = { 0.01, 0.01 }, rate = 9 }),
+	},
+
+	-- smashing and the rest of the game
+	chips = {
+		layer(CUBES, { n = 16 }),
+		layer(STARS, { n = 4, tint = "white", size = { 0.35, 1.05, 0 } }),
+		layer(PUFF, { n = 3, size = { 0.4, 1.2, 1.6 }, tint = "main" }),
+	},
+	explosion = {
+		layer(FLASH, { size = { 4, 12, 6 }, tint = { 255, 190, 70 } }),
+		layer(RING, { size = { 1, 15, 19 }, tint = { 255, 170, 60 } }),
+		layer(SPARKS, { n = 22, tint = { 255, 200, 80 }, speed = { 28, 50 } }),
+		layer(PUFF, { n = 14, size = { 2, 5, 6 }, speed = { 6, 16 }, life = { 0.8, 1.3 }, tint = { 110, 100, 125 }, light = 0 }),
+		layer(PUFF, { n = 9, size = { 1.5, 3, 1 }, speed = { 5, 12 }, life = { 0.25, 0.45 }, tint = { 255, 140, 40 }, light = 0.9 }),
+	},
+	poof = {
+		layer(PUFF, { n = 10 }),
+		layer(STARS, { n = 5 }),
+	},
+	coins = {
+		layer(CUBES, { sprite = "coin", n = 14, size = { 1.31, 1.31, 0.88 }, spread = 40, speed = { 14, 24 }, tint = { 255, 205, 66 }, spin = 200, flip = true }),
+		layer(STARS, { n = 6, tint = { 255, 225, 90 } }),
+	},
+	collect = {
+		layer(STARS, { n = 3, speed = { 2, 6 }, size = { 0.35, 1.22, 0 }, pull = 6, tint = "main" }),
+		layer(FLASH, { size = { 0.8, 1.8, 0.4 } }),
+	},
+	unlock = {
+		layer(FLASH),
+		layer(RING, { flat = true, size = { 0.5, 10, 13 }, life = { 0.6, 0.6 } }),
+		layer(CONFETTI),
+		layer(STARS, { n = 12, spread = 30, speed = { 8, 18 } }),
+	},
+	levelup = {
+		layer(RING, { flat = true, size = { 0.5, 8, 10 } }),
+		layer(RING, { flat = true, size = { 0.5, 6, 8 }, delay = 0.15, tint = "accent" }),
+		layer(SPARKS, { n = 18, spread = 12, speed = { 18, 30 }, drag = 2 }),
+		layer(STARS, { n = 12, spread = 40, speed = { 5, 14 }, pull = 2 }),
+	},
+	zap = {
+		layer(FLASH, { tint = { 150, 230, 255 } }),
+		layer(SPARKS, { n = 16, tint = { 190, 240, 255 } }),
+	},
+	frenzy = { -- looping, around whoever is in a frenzy
+		layer(GLINT, { sprite = "puff", rate = 14, size = { 0.8, 1.4, 0 }, speed = { 1, 3 }, spread = 30, pull = 8, fade = { 0.45, 0.7, 1 }, tint = { 255, 110, 40 }, light = 0.9 }),
+		layer(GLINT, { sprite = "cube", rate = 7, size = { 0.53, 0.44, 0 }, speed = { 3, 7 }, spread = 60, pull = 6, tint = "main" }),
+		layer(GLINT, { sprite = "streak", rate = 8, size = { 1.4, 0.88, 0 }, speed = { 8, 14 }, spread = 25, tint = { 255, 225, 90 }, along = true }),
+	},
+} :: { [string]: { Layer } }
+
+-- what an effect looks like when the caller gives no color
+Effects.Colors = {
+	default = { 255, 221, 51 },
+	grab = { 61, 245, 255 },
+	beat_perfect = { 255, 221, 51 },
+	beat_good = { 124, 255, 91 },
+	beat_miss = { 150, 140, 175 },
+	coins = { 255, 205, 66 },
+	levelup = { 124, 255, 91 },
+	frenzy = { 255, 140, 40 },
+	drop = { 255, 255, 255 },
+	poof = { 255, 255, 255 },
+} :: { [string]: { number } }
+
+-- flat screen effects, in pixels: for timing games, buttons and popups
+Effects.Screen = {
+	tap = {
+		{ sprite = "ring", n = 1, life = 0.3, speed = { 0, 0 }, size = { 30, 110 }, tint = "main" },
+		{ sprite = "star", n = 6, life = 0.45, speed = { 90, 220 }, size = { 22, 0 }, tint = "accent", spin = 200 },
+	},
+	perfect = {
+		{ sprite = "glow", n = 1, life = 0.25, speed = { 0, 0 }, size = { 80, 190 }, tint = "main", flash = true },
+		{ sprite = "ring", n = 1, life = 0.4, speed = { 0, 0 }, size = { 40, 180 }, tint = "main" },
+		{ sprite = "star", n = 12, life = 0.6, speed = { 150, 380 }, size = { 34, 0 }, tint = "accent", spin = 240 },
+		{ sprite = "cube", n = 8, life = 0.7, speed = { 120, 300 }, size = { 18, 8 }, tint = "main", spin = 300, pull = 700 },
+	},
+	good = {
+		{ sprite = "ring", n = 1, life = 0.35, speed = { 0, 0 }, size = { 36, 140 }, tint = "main" },
+		{ sprite = "star", n = 7, life = 0.5, speed = { 110, 260 }, size = { 24, 0 }, tint = "main", spin = 200 },
+	},
+	miss = {
+		{ sprite = "puff", n = 6, life = 0.5, speed = { 30, 90 }, size = { 26, 60 }, tint = { 150, 140, 175 } },
+	},
+	trail = {
+		{ sprite = "star", n = 1, life = 0.4, speed = { 10, 50 }, size = { 24, 0 }, tint = "accent", spin = 160 },
+		{ sprite = "glow", n = 1, life = 0.3, speed = { 0, 0 }, size = { 36, 8 }, tint = "main" },
+	},
+	fuse = { -- call every few frames at the head of a burning line
+		{ sprite = "streak", n = 3, life = 0.25, speed = { 70, 210 }, size = { 18, 4 }, tint = { 255, 180, 60 }, pull = 400, along = true },
+		{ sprite = "glow", n = 1, life = 0.14, speed = { 0, 0 }, size = { 30, 14 }, tint = { 255, 230, 140 }, flash = true },
+	},
+	coins = {
+		{ sprite = "coin", n = 10, life = 0.8, speed = { 140, 320 }, size = { 24, 20 }, tint = { 255, 205, 66 }, spin = 120, pull = 900 },
+		{ sprite = "star", n = 4, life = 0.4, speed = { 60, 160 }, size = { 20, 0 }, tint = { 255, 240, 160 }, spin = 160 },
+	},
+	confetti = {
+		{ sprite = "confetti", n = 24, life = 1.4, speed = { 160, 520 }, size = { 18, 16 }, tint = "main", spin = 420, pull = 650 },
+		{ sprite = "confetti", n = 24, life = 1.4, speed = { 160, 520 }, size = { 18, 16 }, tint = "accent", spin = 420, pull = 650 },
+	},
+} :: { [string]: { Layer } }
+
+return Effects

@@ -9,6 +9,7 @@ local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
 local Build = require(script.Parent.Build)
+local Lights = require(script.Parent.Lights)
 
 local Showcase = {}
 
@@ -54,7 +55,7 @@ local function add(part: BasePart, class: string, color: Color3, range: number, 
 	local light = Instance.new(class) :: any
 	light.Color = color
 	light.Range = range
-	light.Brightness = brightness
+	light.Brightness = brightness * Lights.LAMPS
 	light.Shadows = false
 	if tag then
 		light:AddTag(tag)
@@ -83,8 +84,8 @@ local function shaft(part: BasePart, color: Color3, length: number, top: number,
 	beam.LightInfluence = 0
 	beam.Color = ColorSequence.new(color)
 	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.72),
-		NumberSequenceKeypoint.new(0.7, 0.9),
+		NumberSequenceKeypoint.new(0, 0.86),
+		NumberSequenceKeypoint.new(0.7, 0.95),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	beam:AddTag("MoodLight")
@@ -187,13 +188,13 @@ function Showcase.hall(parent: Instance)
 			local color = rarityColor(Rarity.Order[(n - 1) % #Rarity.Order + 1]):Lerp(WHITE, 0.2)
 			spot(lit, at * CFrame.new(0, 0, spec.d / 2 + 2.5), CAN, color, 55, 2.2, 8)
 			glowPoint(lit, at * CFrame.new(0, 1.4, spec.d / 2 + 1), color, 12, 1.3)
-		elseif spec.kind == "shop" then
+		elseif spec.kind == "shop" or (spec.kind == "display" and spec.show ~= "gumball") then
 			local color = ACCENTS[spec.color] or WARM
 			for _, side in { -1, 1 } do
 				spot(lit, at * CFrame.new(side * spec.w / 4, 0, spec.d / 2 + 2.5), CAN, color, 65, 2.4, 11)
 			end
 			glowPoint(lit, at * CFrame.new(0, 6, spec.d / 2 + 1), color:Lerp(WARM, 0.5), 18, 1)
-		elseif spec.kind == "drum" or spec.kind == "statue" then
+		elseif spec.show == "gumball" or spec.kind == "statue" then
 			local light = spot(lit, at, CAN, GOLD, 70, 2.6, 13)
 			if spec.kind == "statue" then
 				light.Shadows = true

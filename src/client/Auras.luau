@@ -10,7 +10,7 @@ local Settings: any = settingsModule and require(settingsModule)
 
 local Auras = {}
 
-local TAG = "ToyAura" -- set by the server's Aura.luau
+local TAG = "ToyAura" -- set by Shared/Aura.luau
 local INTERVAL = 1 / 20
 local CALM_SPEED = 0.15 -- most color cycles per second when the player turns flashing down
 local nextTick = 0

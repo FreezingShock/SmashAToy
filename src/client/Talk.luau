@@ -253,10 +253,13 @@ end
 
 local function buildPanel()
 	local width = if compact then 620 else 780
-	local frame = Ui.window({ Name = "Talk", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 420),
-		Size = UDim2.fromOffset(width, 0), AutomaticSize = Enum.AutomaticSize.Y, Active = true, Parent = root }, C.pink, 20)
+	-- a plain box, not Ui.window: the rim takes each character's color and the box slides itself in
+	local frame = Ui.box({ Name = "Talk", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 420),
+		Size = UDim2.fromOffset(width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.window,
+		Active = true, Parent = root }, 20)
 	panel = frame
-	rim = frame:FindFirstChildOfClass("UIStroke") :: UIStroke
+	rim = Ui.border(frame, 4, C.pink)
+	Theme.glow(frame, C.pink, 40, 0.4)
 	Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = frame })
 	Ui.make("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 16),
 		PaddingRight = UDim.new(0, 16), Parent = frame })
