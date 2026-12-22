@@ -20,6 +20,10 @@ local TRUSS_Y = 22
 
 local function placer(list: { Place })
 	return function(id: string, x: number, z: number, yaw: number?, y: number?)
+		-- floor pieces sit clear of the floor's own layers, which reach y 0.07
+		if string.match(id, "^rug") or string.match(id, "^mosaic") or string.match(id, "^arrows") then
+			y = (y or 0) + 0.04
+		end
 		table.insert(list, { id = id, x = x, y = y or 0, z = z, yaw = yaw or 0 })
 	end
 end
