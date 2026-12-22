@@ -11,4 +11,4 @@ ModuleScript, so the Roblox version can build from the same numbers.
 Controls: WASD and drag on a computer (M for the map), left thumb to move and right thumb to
 look on a phone. Menu has room teleports, a timed claw, smash, sell, upgrade loop and toggles.
 
-Machine boxes are the 12 x 8 x 18 draft size. Item positions are room-local with the door on +Z.
+Room machine boxes use the real model sizes; hall machines are 12 x 8 x 18 placeholders. Item positions are room-local with the door on +Z.
