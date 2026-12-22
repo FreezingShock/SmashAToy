@@ -13,6 +13,9 @@
 | `src/server/SmashPad.luau` | The main smash pad: deck, light masts, debris fence |
 | `src/server/Stations.luau` | Worker smash stations and their lights; what is broken there belongs to the workers code |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
+| `src/shared/Traits.luau` | Pure: random toy traits and sizes, see `docs/reference/traits.md` |
+| `src/server/Aura.luau`, `src/client/Auras.luau` | Glow, particles and shelf label of a trait; its animation |
+| `src/client/TraitOdds.luau` | Odds table in the prize window |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |
 | `src/server/Build.luau` | Part helper |
@@ -35,7 +38,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. It does not simulate physics, rendering or real input.
+`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes. Neither one can simulate physics, rendering or real input.
 
 ## Interface
 

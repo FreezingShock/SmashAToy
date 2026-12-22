@@ -33,6 +33,13 @@ Rules:
 
 An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets and the toy maker are not in the game yet.
 
+## Using one
+
+- `Icons.new(name, size, parent)` on any screen. `Icons.ready(name)` says whether it can be drawn yet; check it before leaving room for a new icon.
+- `Ui.button({ icon = "coin", ... })` puts it left of the words, and skips it while it has no picture.
+- Signs in the world: `Build.icon(part, label, name)` after `Build.label`.
+- `shop` and `room` show the old deal and machine art until the upload (`STAND_IN` in `Icons.luau`).
+
 ## Uploading
 
 The game loads four sheets of 25 icons, not 100 files.
@@ -41,7 +48,7 @@ The game loads four sheets of 25 icons, not 100 files.
 2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
 3. Put the four numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
 
-Until a sheet has an id, `Icons.luau` draws the first 17 icons from pixel art with no upload: the eight tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name shows an empty square, so do not put one on a screen before the upload.
+Until a sheet has an id, `Icons.luau` draws the first 17 icons from pixel art with no upload: the eight tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
 
 ## Adding or changing one
 

@@ -9,6 +9,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
+local TraitOdds = require(script.Parent.TraitOdds)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -24,7 +25,7 @@ local UPGRADES = {
 	{ id = "buyer", name = "Buyer deal", about = "Every sale pays more", icon = "deal", hue = "violet",
 		field = "multiplier", show = "x%.1f price" },
 	-- not one of Economy.Upgrades: its values are the room sizes of MapLayout.json
-	{ id = "room", name = "Bigger room", about = "Walls move out, more shelf space", icon = "machine", hue = "cyan",
+	{ id = "room", name = "Bigger room", about = "Walls move out, more shelf space", icon = "expand", hue = "cyan",
 		show = "%s studs", send = "expand" },
 }
 
@@ -144,9 +145,10 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 	local draw: (any) -> ()
 
 	local tabs = {}
-	for i, entry in { { "tools", "TOOLS", "orange" }, { "upgrades", "UPGRADES", "lime" } } do
+	for i, entry in { { "tools", "TOOLS", "orange", "hammer" }, { "upgrades", "UPGRADES", "lime", "up" } } do
 		local width = if compact then 110 else 190
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
+			icon = if compact then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
 			position = UDim2.fromOffset((if compact then 140 else 250) + (i - 1) * (width + 14), 2),
 			textSize = if compact then 17 else 27 }, function()
@@ -205,7 +207,7 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 		end)
 	end
 
-	local function describe(info: any, rows: { { string } }, label: string, face: string, act: () -> ())
+	local function describe(info: any, rows: { { string } }, label: string, face: string, sign: string?, act: () -> ())
 		clear(detail)
 		local art = if compact then 54 else 112
 		local icon = Icons.new(info.icon, art, detail)
@@ -232,7 +234,7 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 				Parent = line })
 		end
 		local height = if compact then 42 else 70
-		Ui.button({ parent = detail, face = face, text = label, size = UDim2.new(1, -24, 0, height),
+		Ui.button({ parent = detail, face = face, text = label, icon = sign, size = UDim2.new(1, -24, 0, height),
 			anchor = Vector2.new(0, 1), position = UDim2.new(0, 12, 1, -10),
 			textSize = if compact then 20 else 32 }, act)
 	end
@@ -256,28 +258,28 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 				card(i, info, tag, if mine then C.green elseif state.coins >= tool.cost then C.cream else C.red,
 					not mine, selected.tools == tool.id)
 				if selected.tools == tool.id then
-					local label, face, act = "", "grey", function() end
+					local label, face, icon, act = "", "grey", nil :: string?, function() end
 					if mine then
 						if actions.held() == tool.id then
-							label = "IN HAND"
+							label, icon = "IN HAND", "check"
 						else
-							label, face, act = "EQUIP", "cyan", function()
+							label, face, icon, act = "EQUIP", "cyan", tool.id, function()
 								actions.equip(tool.id)
 								draw(last)
 							end
 						end
 					elseif state.coins >= tool.cost then
-						label, face, act = "BUY", "lime", function()
+						label, face, icon, act = "BUY", "lime", "coin", function()
 							actions.send("buyTool", tool.id)
 						end
 					else
-						label = "NEED " .. Ui.number(tool.cost - state.coins)
+						label, icon = "NEED " .. Ui.number(tool.cost - state.coins), "lock"
 					end
 					describe(info, {
 						{ "Power", "x" .. tool.power },
 						{ "Speed", tool.interval .. "s a hit" },
 						{ "Recharge", if tool.cooldown > 0 then tool.cooldown .. "s" else "None" },
-					}, label, face, act)
+					}, label, face, icon, act)
 				end
 			end
 		else
@@ -296,19 +298,19 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 						now = state.stats[info.id]
 						nextValue = (Economy.Upgrades :: any)[info.id][info.field][upgrade.level + 2]
 					end
-					local label, face, act = "MAXED", "grey", function() end
+					local label, face, icon, act = "MAXED", "grey", "trophy" :: string?, function() end
 					if cost and state.coins >= cost then
-						label, face, act = "UPGRADE", "lime", function()
+						label, face, icon, act = "UPGRADE", "lime", "up", function()
 							actions.send(info.send or "buy", info.id)
 						end
 					elseif cost then
-						label = "NEED " .. Ui.number(cost - state.coins)
+						label, icon = "NEED " .. Ui.number(cost - state.coins), "lock"
 					end
 					describe(info, {
 						{ "Level", `{upgrade.level} of {upgrade.max}` },
 						{ "Now", string.format(info.show, now) },
 						{ "Next", if nextValue then string.format(info.show, nextValue) else "Maxed" },
-					}, label, face, act)
+					}, label, face, icon, act)
 				end
 			end
 		end
@@ -374,14 +376,14 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				Text = `Parts worth about {Ui.number(tier.value)} coins  •  {collected}`, Parent = row })
 
 			local nextUp = i == state.tier + 1
-			local label, face = "LOCKED", "grey"
+			local label, face, icon = "LOCKED", "grey", "lock" :: string?
 			if unlocked then
-				label, face = "PLAY", "lime"
+				label, face, icon = "PLAY", "lime", "play"
 			elseif nextUp then
-				label = `UNLOCK {Ui.number(tier.unlockCost)}`
+				label, icon = `UNLOCK {Ui.number(tier.unlockCost)}`, nil -- a long price needs the whole button
 				face = if state.coins >= tier.unlockCost then "yellow" else "grey"
 			end
-			Ui.button({ parent = row, face = face, text = label, glow = false,
+			Ui.button({ parent = row, face = face, text = label, icon = icon, glow = false,
 				size = UDim2.fromOffset(side - 20, if compact then 44 else 62), anchor = Vector2.new(1, 0.5),
 				position = UDim2.new(1, -14, 0.5, 0), textSize = if compact then 17 else 26 }, function()
 				if unlocked then
@@ -391,6 +393,7 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				end
 			end)
 		end
+		TraitOdds.row(list, compact, #state.tiers + 1)
 		list.CanvasPosition = scroll
 	end
 

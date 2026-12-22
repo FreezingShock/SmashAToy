@@ -2,9 +2,7 @@
 -- Until a sheet has an id in IconIds, the names in ART below are drawn in a ViewportFrame.
 -- ART is pixel art from art/ui/vox.py; each letter is a color, '.' is empty.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local IconIds = require(Shared:WaitForChild("IconIds"))
-local IconSheet = require(Shared:WaitForChild("IconSheet"))
+local IconPicture = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IconPicture"))
 
 local Icons = {}
 
@@ -267,29 +265,21 @@ local ART: { [string]: { string } } = {
 
 Icons.Art = ART
 
--- the uploaded picture, or nil while its sheet has no id
-local function fromSheet(name: string, size: number, parent: Instance?): ImageLabel?
-	local cell = IconSheet.Icons[name]
-	local id = if cell then IconIds[cell[1]] else nil
-	if not id or id == 0 then
-		return nil
-	end
-	local label = Instance.new("ImageLabel")
-	label.Name = "Icon_" .. name
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromOffset(size, size)
-	label.Image = "rbxassetid://" .. id
-	label.ImageRectSize = Vector2.new(IconSheet.Cell, IconSheet.Cell)
-	label.ImageRectOffset = Vector2.new(cell[2] * IconSheet.Cell, cell[3] * IconSheet.Cell)
-	label.Parent = parent
-	return label
+-- what to draw for a newer icon until its sheet is uploaded
+local STAND_IN = { shop = "deal", room = "machine", expand = "machine" }
+
+-- whether anything can be drawn for this name yet
+function Icons.ready(name: string): boolean
+	return IconPicture.ready(name) or ART[STAND_IN[name] or name] ~= nil
 end
 
 -- a square picture of the named icon; names with no picture yet give an empty square
 function Icons.new(name: string, size: number, parent: Instance?): GuiObject
-	local label = fromSheet(name, size, parent)
-	if label then
-		return label
+	local picture = IconPicture.new(name)
+	if picture then
+		picture.Size = UDim2.fromOffset(size, size)
+		picture.Parent = parent
+		return picture
 	end
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Icon_" .. name
@@ -299,7 +289,7 @@ function Icons.new(name: string, size: number, parent: Instance?): GuiObject
 	view.LightColor = Color3.fromRGB(255, 250, 240)
 	view.LightDirection = Vector3.new(-0.3, -1, 0.6)
 
-	local rows = ART[name]
+	local rows = ART[STAND_IN[name] or name]
 	if rows then
 		local width, height = #rows[1], #rows
 		for y, row in rows do
