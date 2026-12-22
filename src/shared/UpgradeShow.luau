@@ -11,6 +11,7 @@ local BOX = Vector3.new(15.5, 15.5, 13) -- the space a thing may fill
 
 export type Part = {
 	cf: CFrame, size: { number }, color: { number }, material: string, shape: string?, transparency: number?,
+	face: Vector3?, -- an eye or a mouth: which way it looks. Too fine for cubes, so it is drawn on them (MorphLod.drawn)
 	loose: boolean?, -- what a tier hangs around it: not counted in its size, so a thing never shrinks
 }
 
@@ -27,15 +28,23 @@ function UpgradeShow.fromSpecs(specs: { any }): { Part }
 	return out
 end
 
+-- small and right in front of the head
+local function onFace(head: BasePart, part: BasePart): boolean
+	local at, size = head.CFrame:PointToObjectSpace(part.Position), part.Size
+	return math.max(size.X, size.Y, size.Z) < 0.5 and at.Z < -0.45 and math.abs(at.X) < 0.6 and math.abs(at.Y) < 0.5
+end
+
 -- the parts of a built model that can be seen
 function UpgradeShow.fromModel(model: Instance): { Part }
 	local out = {}
+	local head = model:FindFirstChild("Head", true) :: BasePart?
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") and part.Transparency < 0.9 then
 			local size, color = part.Size, part.Color
 			table.insert(out, {
 				cf = part.CFrame, size = { size.X, size.Y, size.Z }, color = { color.R * 255, color.G * 255, color.B * 255 },
 				material = part.Material.Name, transparency = part.Transparency, loose = part.Name == "Halo",
+				face = if head and part ~= head and onFace(head, part) then head.CFrame.LookVector else nil,
 			})
 		end
 	end
@@ -68,6 +77,7 @@ function UpgradeShow.fit(parts: { Part }): { Part }
 	for i, part in parts do
 		local new = table.clone(part)
 		new.cf = turn * part.cf
+		new.face = part.face and turn:VectorToWorldSpace(part.face)
 		turned[i] = new
 	end
 	low, high = bounds(turned)

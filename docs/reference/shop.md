@@ -29,7 +29,8 @@ What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear an
 The six gear upgrades also stand in every Arcade (Nate): the claw beside the machine, the bag by the door, the buyer deal by the bank, the rest on a workbench on the left wall.
 
 - Items of kind `gear` in `MapLayout.json` say where, and which gear each table holds. Table designs are in `src/server/GearStands.luau`.
-- The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does, and plays `Morph` when the number changes.
+- The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does (`MorphModel`), and plays `Morph` when the number changes.
+- Within 45 studs a stand is in the detailed cubes, further off in plain parts.
 - Buying at a stand and in the menu both go through `Upgrades.gear` on the server. The prompts are away while a window is open, and a level bought in the menu plays on the stand once the window shuts.
 - E buys one level, F every level the coins reach (`Rules.reach`, "all").
 
