@@ -231,6 +231,21 @@ shoot("live-gift", function(root, compact)
 	Mock.step(0.5)
 	return { draw = function() end }
 end)
+-- just bought: the pop-up in the window's header
+shoot("live-bought", function(root, compact)
+	local Popups = screen("Popups")
+	state.coins = 1005634230
+	local panel = screen("Shop").panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1)
+	gift(root, "Deal_boom_box")
+	Mock.step(0.5)
+	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+	Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
+	Popups.notice({ text = "Boom Box is yours. Have fun!", tone = "good" })
+	return { draw = function() end }
+end)
+state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
 shop("live-cart", nil, { "Cart_boom_box", "Cart_double_coins", "Cart_boost_power", "Cart_coins_3", "CartButton" })
 state.store.member, state.store.passes, state.store.purchases = true, { vip = true, titan_arms = true }, { first_warmup = 1, coins_1 = 1 }

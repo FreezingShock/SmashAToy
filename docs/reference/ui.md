@@ -97,7 +97,7 @@ Sources: Roblox DevForum threads 4934553 and 4846594 (gradients).
 
 ## Shine
 
-`src/client/Shine.luau` makes things worth looking at glint: `Shine.group(holder)` gives `glint`, `sparkles`, `motes`, `chase` (lights round an edge) and `spin`; `Shine.burst` throws blocks once. All of it is square blocks on one clock that stops when nothing shines. Set `group.lit = false` for what is out of sight. "Reduce flashing" and reduced motion make nothing at all, and the particles setting sets the number of sparkles. Keep it for deals, prices and rewards: if everything shines, nothing does.
+`src/client/Shine.luau` makes things worth looking at glint: `Shine.group(holder)` gives `glint`, `sparkles`, `motes` and `chase` (lights round an edge); `Shine.burst` throws blocks once. All of it is square blocks on one clock that stops when nothing shines. Set `group.lit = false` for what is out of sight. "Reduce flashing" and reduced motion make nothing at all, and a change counts at once in an open window; and the particles setting sets the number of sparkles. Keep it for deals, prices and rewards: if everything shines, nothing does.
 
 ## Animation
 

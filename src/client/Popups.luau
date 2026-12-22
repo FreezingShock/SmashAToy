@@ -36,6 +36,7 @@ export type Place = {
 	inset: number, -- pixels in from that side
 	top: number, -- the first one's top edge
 	low: boolean, -- stacked up from the bottom instead
+	slot: Vector2?, -- one at a time here instead, from the middle of the screen: a window with room in its header
 	max: number?,
 }
 
@@ -152,7 +153,7 @@ end
 -- notices ------------------------------------------------------------------------------
 
 local function limit(): number
-	return if banner then 1 else (place.max or layout.pop.max)
+	return if banner or place.slot then 1 else (place.max or layout.pop.max)
 end
 
 local function bannerRoom(): number
@@ -161,6 +162,9 @@ end
 
 local function spot(index: number): UDim2
 	local pop = layout.pop
+	if place.slot then
+		return UDim2.new(0.5, place.slot.X, 0.5, place.slot.Y - pop.height / 2)
+	end
 	local step = (index - 1) * (pop.height + pop.gap)
 	-- the seal reaches past its ticket
 	local over = math.ceil((pop.medal - pop.height) / 2)

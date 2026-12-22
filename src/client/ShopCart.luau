@@ -146,7 +146,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 	local rowHeight = if compact then 60 else 92
 	local function row(i: number, item: any, contents: { any }, swapped: { string })
 		local state = at[item.id]
-		local color = if state == "asking" then C.gold else DealCard.color(item)
+		local color = if state == "asking" then C.gold else Theme.Faces[item.hue][1] :: Color3
 		local panel = BookParts.panel({ Name = "CartRow_" .. item.id, LayoutOrder = i, Size = UDim2.fromOffset(listWidth, rowHeight), Parent = list }, color,
 			(Theme.Faces[item.hue][1] :: Color3):Lerp(C.ink, 0.76), if compact then 5 else 8, block)
 		local edge = block * 2

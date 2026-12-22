@@ -105,7 +105,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		return tile, line :: TextLabel
 	end
 	local me = who("ForMe", 0, "cyan", "bag", "FOR ME", "Buy it or cart it", false)
-	local friend, friendLine = who("ForFriend", tileWidth + (if compact then 6 else 12), "pink", "gift", "FOR A FRIEND", "Someone here", true)
+	local friend, friendLine = who("ForFriend", tileWidth + (if compact then 6 else 12), "pink", "gift", "FOR A FRIEND", "In this server", true)
 
 	-- right: the name, then what is inside or who gets it
 	local left = L.pad * 2 + L.art.X
@@ -305,7 +305,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 		end
 		me.light(not forFriend)
 		friend.light(forFriend, gift ~= "ok")
-		friendLine.Text = if gift == "ok" then "Someone here" elseif gift == "never" then "Only for yourself" else "Not yet"
+		friendLine.Text = if gift == "ok" then "In this server" elseif gift == "never" then "Only for yourself" else "Not yet"
 
 		local contents, swapped = DealCard.contents(item, view)
 		if forFriend then
