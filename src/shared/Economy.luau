@@ -71,28 +71,82 @@ Economy.CodexRewards = {
 	machines = { 100, 500 },
 }
 
--- prices of 500 or more were doubled on 2026-12-22 to pay for toy bonuses, traits and sizes. Later that day
--- payouts were tripled, and prices from 10,000 climbed with them (x3, or x2 from 100,000).
-Economy.Upgrades = {
-	hammer = {
-		cost = { 30, 55, 110, 205, 390, 1490, 2820, 5360, 30570, 58080, 110370, 209670, 265600, 504640, 958800, 1821740 }, -- price of level 1, 2, ...
-		damage = { 10, 14, 21, 30, 44, 64, 93, 135, 195, 283, 411, 596, 864, 1253, 1816, 2633, 3818 },
+-- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
+-- toys, without traits, boosts or workers (design/economy_sim.py prints it). Upgrade prices are
+-- written as { rarity, minutes } of this, so a price always means a known stretch of play. It is a
+-- fixed table and not the player's own income, so idling or hoarding never changes a price.
+Economy.Income = { 140, 400, 1450, 5500, 16000, 44000, 170000 }
+
+function Economy.price(tier: number, minutes: number): number
+	local coins = Economy.Income[tier] * minutes
+	-- two leading digits, so prices stay easy to read
+	local step = math.max(5, 10 ^ (math.floor(math.log10(coins)) - 1))
+	return math.floor(coins / step + 0.5) * step
+end
+
+-- Every weapon has its own level, 0 to 20. Damage is this x the tool's power (Tools.luau).
+-- Four levels make a tier (Tiers.luau).
+Economy.Weapon = {
+	price = {
+		{ 1, 0.2 }, { 1, 0.35 }, { 2, 0.18 }, { 2, 0.3 },
+		{ 3, 0.15 }, { 3, 0.25 }, { 3, 0.5 }, { 4, 0.25 },
+		{ 5, 0.25 }, { 5, 0.4 }, { 6, 0.3 }, { 6, 0.45 },
+		{ 7, 0.8 }, { 7, 1.4 }, { 7, 2.2 }, { 7, 3.5 },
+		{ 7, 5 }, { 7, 6 }, { 7, 7.5 }, { 7, 10 },
 	},
+	damage = { 10, 14, 21, 30, 44, 64, 93, 135, 195, 283, 411, 596, 864, 1253, 1816, 2633, 3818, 4770, 5960, 7450, 9310 },
+	-- levels your best weapon already has cost this share on the others, so trying a new one is cheap
+	catchUp = 0.25,
+	-- each tier adds one of these, by the kind of weapon
+	bigHit = 0.05, -- chance that a hit counts double, for weapons that never recharge
+	recharge = 0.06, -- share taken off the recharge time, for those that do
+}
+
+-- Everything in GEAR, in the order it is listed. Tiers are a fifth of the levels each.
+Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
+Economy.Upgrades = {
 	claw = {
-		cost = { 45, 85, 160, 310, 1170, 2230 }, -- price of level 1, 2, ...
-		perfectWindow = { 0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.096 }, -- +/- seconds
-		goodWindow = { 0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24 },
+		price = { { 1, 0.18 }, { 1, 0.34 }, { 2, 0.29 }, { 2, 0.56 }, { 3, 0.5 }, { 3, 0.8 }, { 5, 0.7 }, { 6, 0.8 }, { 7, 1 }, { 7, 2.5 } },
+		perfectWindow = { 0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.096, 0.1, 0.104, 0.108, 0.112 }, -- +/- seconds
+		goodWindow = { 0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24, 0.25, 0.26, 0.27, 0.28 },
 	},
 	bag = {
-		cost = { 35, 65, 115, 205, 365, 1320, 2380, 4290, 7710, 41670 }, -- price of level 1, 2, ...
+		price = { { 1, 0.14 }, { 1, 0.26 }, { 2, 0.21 }, { 2, 0.37 }, { 3, 0.23 }, { 3, 0.6 }, { 4, 0.25 }, { 4, 0.4 }, { 4, 0.7 }, { 5, 1 } },
 		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels)
 		capacity = { 220, 330, 460, 600, 750, 950, 1200, 1500, 1900, 2400, 3000 },
 	},
 	buyer = {
-		cost = { 80, 170, 355, 1480, 3110, 6530, 41160, 86460, 181560, 254160 }, -- price of level 1, 2, ...
-		sellMultiplier = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0 },
+		price = { { 1, 0.32 }, { 2, 0.25 }, { 2, 0.5 }, { 3, 0.7 }, { 4, 0.4 }, { 4, 0.8 }, { 5, 1.1 }, { 6, 1.2 },
+			{ 7, 0.9 }, { 7, 1.4 }, { 7, 2.2 }, { 7, 3.5 }, { 7, 5 }, { 7, 7 }, { 7, 10 } },
+		sellMultiplier = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 },
+	},
+	magnet = {
+		price = { { 2, 0.3 }, { 3, 0.2 }, { 3, 0.3 }, { 4, 0.2 }, { 4, 0.4 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1 }, { 7, 2.5 } },
+		pull = { 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2 }, -- times how far the bag reaches for loose parts
+	},
+	core = {
+		price = { { 2, 0.4 }, { 3, 0.3 }, { 3, 0.5 }, { 3, 0.8 }, { 4, 0.5 }, { 5, 0.4 }, { 5, 0.7 }, { 6, 0.6 }, { 7, 1 }, { 7, 2.5 } },
+		coreValue = { 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5 }, -- times what a Core sells for
+	},
+	frenzy = {
+		price = { { 2, 0.4 }, { 3, 0.25 }, { 3, 0.4 }, { 4, 0.3 }, { 4, 0.5 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1 }, { 7, 2.5 } },
+		seconds = { 6, 6.4, 6.8, 7.2, 7.6, 8, 8.4, 8.8, 9.2, 9.6, 10 }, -- how long a frenzy lasts
 	},
 }
+local function costs(list: { { number } }): { number }
+	local out = {}
+	for i, at in list do
+		out[i] = Economy.price(at[1], at[2])
+	end
+	return out
+end
+for _, upgrade in Economy.Upgrades :: any do
+	upgrade.cost = costs(upgrade.price) -- price of level 1, 2, ...
+end
+(Economy.Weapon :: any).cost = costs(Economy.Weapon.price)
+
+-- what levels 2 to 10 of a worker cost, for a worker of weight 1 (Workers.luau has the weights)
+Economy.WorkerPrice = { { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }, { 5, 1 }, { 6, 1 }, { 7, 0.9 }, { 7, 2 } }
 
 -- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3.
 -- Switched off for now (Nate 2026-12-22): every room is the level 0 size and nothing offers a

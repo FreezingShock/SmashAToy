@@ -17,6 +17,7 @@ local Catalog = require(Shared.Models.Catalog)
 local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Settings = require(Shared.Settings)
+local Tiers = require(Shared.Tiers)
 local Sounds = require(Shared.Sounds)
 local Tools = require(Shared.Tools)
 local Tour = require(Shared.Tour)
@@ -240,6 +241,7 @@ local function snapshot(session: Session)
 		stash = stash,
 		stashMax = Rules.StashMax,
 		tools = data.tools,
+		toolLevels = data.toolLevels,
 		settings = data.settings,
 		won = data.won,
 		seen = data.seen,
@@ -487,7 +489,7 @@ local function finishToy(session: Session)
 		material = Enum.Material.Neon,
 		velocity = Vector3.new(0, 34, 8),
 		voxels = math.max(1, #coreVoxels) * info.unit,
-		value = info.core,
+		value = info.core * Rules.stat(session.data, Economy, "core"),
 		core = true,
 		home = session.plot.padPosition,
 	})
@@ -536,8 +538,10 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	if toward then
 		Loose.gather(session.player, toward)
 	end
-	local n = Rules.voxelsPerSwing(session.data, Economy, info.power, view.grid.total,
-		tool.power * Checkout.perk(session, "power"))
+	local level = Rules.toolLevel(session.data, tool.id)
+	local big = math.random() < (Rules.toolPerk(Economy, tool, level))
+	local n = Rules.voxelsPerSwing(Rules.toolDamage(Economy, tool, level) * Checkout.perk(session, "power") * (if big then 2 else 1),
+		info.power, view.grid.total)
 	local before = view.grid.count
 	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	spill(session, removed, at, tool.pieces, tool.fling, toward)
@@ -560,11 +564,14 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 			then view:style({ x = first.x, y = first.y, z = first.z, w = 2, h = 2, d = 1, p = first.p }).color
 			else Color3.new(1, 1, 1),
 		count = #removed + #loose,
+		big = big,
 	}
 	send(session.player, "hit", shows)
 	tellNearby(session, "hit", table.clone(shows))
 
-	local started = Frenzy.add(session.frenzy, Config.Frenzy, (#removed + #loose) / view.grid.total, os.clock())
+	local rules = table.clone(Config.Frenzy)
+	rules.Seconds = Rules.stat(session.data, Economy, "frenzy")
+	local started = Frenzy.add(session.frenzy, rules, (#removed + #loose) / view.grid.total, os.clock())
 	if started then
 		-- everything is ready at once, to open the frenzy with a bang
 		table.clear(session.readyAt)
@@ -572,7 +579,7 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	send(session.player, "frenzy", {
 		meter = session.frenzy.meter,
 		full = Config.Frenzy.Full,
-		seconds = if started then Config.Frenzy.Seconds else 0,
+		seconds = if started then rules.Seconds else 0,
 	})
 	if view.grid.count > view.grid.coreCount and session.mood then
 		session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
@@ -636,7 +643,8 @@ Crew.init({
 		-- chips from the top down, so little is left hanging to fall off
 		local px, pz = math.random(0, view.grid.gx), math.random(0, view.grid.gz)
 		local py = view.grid.gy
-		local n = math.min(left, Rules.voxelsPerSwing(session.data, Economy, info.power, view.grid.total, power))
+		local n = math.min(left, Rules.voxelsPerSwing(Economy.Weapon.damage[Rules.bestLevel(session.data) + 1] * power,
+			info.power, view.grid.total))
 		local at = view:position(px, py, pz, 1, 1, 1).Position
 		-- a hit can drop a whole hanging piece, so shrink it until it stays above the floor
 		local keys = view.grid:nearest(px, py, pz, n)
@@ -723,7 +731,8 @@ local function swing(session: Session, payload: any)
 	local frenzied = Frenzy.left(session.frenzy, now) > 0
 	session.busyUntil = now + tool.interval * 0.9 * (if frenzied then Config.Frenzy.Interval else 1)
 	if tool.cooldown > 0 then
-		local seconds = tool.cooldown * Checkout.perk(session, "recharge") * (if frenzied then Config.Frenzy.Cooldown else 1)
+		local seconds = tool.cooldown * Checkout.perk(session, "recharge")
+			* select(2, Rules.toolPerk(Economy, tool, Rules.toolLevel(session.data, tool.id))) * (if frenzied then Config.Frenzy.Cooldown else 1)
 		session.readyAt[tool.id] = now + seconds * 0.98
 		send(session.player, "cooldown", { tool = tool.id, seconds = seconds })
 	end
@@ -840,9 +849,20 @@ local function giveTools(session: Session)
 	for _, info in Tools.List do
 		local held = model and model:FindFirstChild(info.name)
 		if Rules.ownsTool(session.data, info) and not held and not backpack:FindFirstChild(info.name) then
-			ToolView.new(info).Parent = backpack
+			ToolView.new(info, Tiers.of(Rules.toolLevel(session.data, info.id), #Economy.Weapon.cost)).Parent = backpack
 		end
 	end
+end
+
+-- a weapon that reached a new tier is built again in its new look; the client takes it back in hand
+local function remakeTool(session: Session, info: any)
+	for _, place in { session.player.Character, session.player:FindFirstChildOfClass("Backpack") } do
+		local old = place and place:FindFirstChild(info.name)
+		if old then
+			old:Destroy()
+		end
+	end
+	giveTools(session)
 end
 
 -- above the handlers: a local function declared below `handlers.buy` is not visible inside it
@@ -899,19 +919,49 @@ local function playing(session: Session): boolean
 	return session.game ~= nil
 end
 
-handlers.buy = function(session, key)
-	if type(key) ~= "string" or not Economy.Upgrades[key] or playing(session) then
+-- a request names the thing, or is { id, tier = true } to buy every level up to its next tier
+local function wanted(payload: any): (string?, boolean)
+	if type(payload) == "table" then
+		return if type(payload.id) == "string" then payload.id else nil, payload.tier == true
+	end
+	return if type(payload) == "string" then payload else nil, false
+end
+
+-- Pays for levels and tells the client, which shows it happen. Returns true if a new tier was reached.
+local function climb(session: Session, kind: string, id: string, step: Rules.Step, toTier: boolean): (boolean, boolean)
+	local before = Tiers.of(step.level, step.max)
+	local count, price = Rules.climb(session.data, step, toTier)
+	if count == 0 then
+		short(session, price)
+		return false, false
+	end
+	local level = step.level + count
+	local tier = Tiers.of(level, step.max)
+	send(session.player, "bought", { key = kind, id = id, level = level, from = before, tier = tier })
+	refreshPlot(session)
+	session.dirty = true
+	return true, tier > before
+end
+
+handlers.buy = function(session, payload)
+	local key, toTier = wanted(payload)
+	if not key or not Economy.Upgrades[key] or playing(session) then
 		return
 	end
-	if Rules.buy(session.data, Economy, key) then
-		send(session.player, "bought", { key = key })
-		if key == "bag" then
-			wearBag(session)
-		end
-		refreshPlot(session)
-		session.dirty = true
-	else
-		short(session, Rules.nextCost(session.data, Economy, key))
+	if climb(session, "gear", key, Rules.gearStep(session.data, Economy, key), toTier) and key == "bag" then
+		wearBag(session)
+	end
+end
+
+handlers.upgradeTool = function(session, payload)
+	local id, toTier = wanted(payload)
+	local tool = Tools.get(id)
+	if not tool or not Rules.ownsTool(session.data, tool) or playing(session) then
+		return
+	end
+	local _, changed = climb(session, "weapon", tool.id, Rules.weaponStep(session.data, Economy, tool.id), toTier)
+	if changed then
+		remakeTool(session, tool)
 	end
 end
 
@@ -947,22 +997,20 @@ handlers.buyTool = function(session, id)
 	end
 end
 
-handlers.hire = function(session, id)
-	if session.game then
-		return
-	end
+handlers.hire = function(session, payload)
+	local id, toTier = wanted(payload)
 	local info = Workers.get(id)
-	if not info then
+	if not info or playing(session) then
 		return
 	end
 	local hired = Workers.level(session.data, info.id) > 0
-	if Workers.buy(session.data, info.id) then
-		send(session.player, "bought", { key = "worker" })
-		toast(session.player, if hired then `{info.name} levelled up!` else `{info.name} joined your crew!`, "good",
-			{ kind = if hired then "trained" else "hired", worker = info.id })
-		session.dirty = true
-	else
-		short(session, Workers.cost(info.id, Workers.level(session.data, info.id)))
+	if not hired and session.data.tier < info.tier then
+		short(session, nil)
+		return
+	end
+	local done = climb(session, "worker", info.id, Workers.step(session.data, info.id), toTier and hired)
+	if done and not hired then
+		toast(session.player, `{info.name} joined your crew!`, "good", { kind = "hired", worker = info.id })
 	end
 end
 
@@ -1419,7 +1467,7 @@ RunService.Heartbeat:Connect(function(dt)
 				full = true
 			end
 			return taken, takenValue
-		end, Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach"))
+		end, Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"))
 		if #picked > 0 then
 			send(player, "pickup", { count = #picked })
 			session.dirty = true

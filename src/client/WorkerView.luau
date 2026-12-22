@@ -5,6 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Cast = require(ReplicatedStorage.Shared.Cast)
+local Outfit = require(ReplicatedStorage.Shared.Outfit)
+local Tiers = require(ReplicatedStorage.Shared.Tiers)
+local Workers = require(ReplicatedStorage.Shared.Workers)
 local NameTags = require(script.Parent.NameTags)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
@@ -15,6 +18,7 @@ local WorkerView = {}
 
 type View = {
 	model: Model,
+	tier: number, -- dressed for this one (Shared/Outfit)
 	root: BasePart,
 	heading: Vector3,
 	still: boolean, -- already standing where it belongs, so it can be skipped
@@ -36,48 +40,6 @@ function WorkerView.init()
 	folder = Instance.new("Folder")
 	folder.Name = "WorkerViews"
 	folder.Parent = Workspace
-end
-
--- what a worker carries, held in the right hand: { size, offset from the arm, color }
-local WOOD = Color3.fromRGB(160, 110, 70)
-local DOWN = CFrame.Angles(math.rad(-45), 0, 0)
-local TOOLS: { [string]: { any } } = {
-	worker_collector = { -- a broom that reaches the floor
-		{ Vector3.new(0.18, 0.18, 2.5), CFrame.new(0, -0.9, 0) * DOWN * CFrame.new(0, 0, -1.1), WOOD },
-		{ Vector3.new(1.1, 0.5, 0.45), CFrame.new(0, -0.9, 0) * DOWN * CFrame.new(0, 0, -2.45), Color3.fromRGB(255, 204, 60) },
-	},
-	worker_smasher = { -- a mallet
-		{ Vector3.new(0.22, 0.22, 1.9), CFrame.new(0, -0.9, -0.8), WOOD },
-		{ Vector3.new(1.1, 0.75, 0.65), CFrame.new(0, -0.9, -1.85), Color3.fromRGB(120, 126, 148) },
-	},
-}
-
-local function equip(model: Model, id: string)
-	local arm = model:FindFirstChild("Right Arm") :: BasePart?
-	if not arm then
-		return
-	end
-	for _, piece in TOOLS[id] or {} do
-		local part = Instance.new("Part")
-		part.Name = "Held"
-		part.Size = piece[1]
-		part.Color = piece[3]
-		part.Material = Enum.Material.SmoothPlastic
-		part.Anchored = false
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.Massless = true
-		part.CastShadow = false
-		part.CFrame = arm.CFrame * piece[2]
-		part.Parent = model
-		local motor = Instance.new("Motor6D")
-		motor.Name = "HeldJoint"
-		motor.Part0 = arm
-		motor.Part1 = part
-		motor.C0 = piece[2]
-		motor.Parent = arm
-	end
 end
 
 local INK = Color3.fromRGB(23, 16, 46)
@@ -154,20 +116,25 @@ local function fly(now: number)
 	end
 end
 
+local function tierOf(state: Instance): number
+	return Tiers.of(state:GetAttribute("Level") or 0, Workers.MaxLevel)
+end
+
 local function build(state: Instance): View?
 	local id = state:GetAttribute("Model")
 	if not Cast.List[id] then
 		return nil
 	end
-	local model = Cast.build(id, nil, CFrame.new(state:GetAttribute("To")))
+	local tier = tierOf(state)
+	local model = Outfit.build(id, tier, CFrame.new(state:GetAttribute("To")))
 	model.Name = state.Name
-	equip(model, id)
 	local plate = billboard(model:FindFirstChild("Head") :: BasePart, 7, 1.6, 2.4, 55)
 	label(plate, Cast.List[id].name, Cast.List[id].color, 0, 0.55)
 	local status = label(plate, "", Color3.new(1, 1, 1), 0.55, 0.45)
 	model.Parent = folder
 	return {
 		model = model,
+		tier = tier,
 		root = model.PrimaryPart :: BasePart,
 		heading = Vector3.zAxis,
 		still = false,
@@ -236,7 +203,16 @@ function WorkerView.update()
 	table.clear(moveFrames)
 	for _, room in root:GetChildren() do
 		for _, state in room:GetChildren() do
-			local view = views[state] or build(state)
+			local view: View? = views[state]
+			if view and view.tier ~= tierOf(state) then
+				local old, heading = view, view.heading
+				view = build(state)
+				if view then
+					view.heading, view.paid = heading, old.paid
+				end
+				old.model:Destroy()
+			end
+			view = view or build(state)
 			if view then
 				views[state] = view
 				seen[state] = true

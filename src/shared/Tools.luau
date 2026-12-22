@@ -1,5 +1,5 @@
--- Smash tools: what each one costs and how it breaks a toy. Damage is power x the hammer
--- upgrade's damage, so upgrades matter for every tool. Tools only change how fast a toy
+-- Smash tools: what each one costs and how it breaks a toy. Damage is power x what the
+-- weapon's own level does (Economy.Weapon), and each weapon is levelled up by itself. Tools only change how fast a toy
 -- breaks; what its parts sell for never changes.
 --   interval  seconds before any tool can be used again
 --   cooldown  seconds before this same tool can be used again
