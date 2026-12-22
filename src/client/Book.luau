@@ -178,9 +178,9 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		local rows = {
 			{ "Sell bonus", `+{percent(rarity)}%` },
 			{ "Breaking power", Ui.number(Breaking.power(toys[entry.id], group.tier)) },
-			{ "Times won", tostring(state.won[entry.id] or 0) },
 		}
 		if found then
+			table.insert(rows, { "Times won", tostring(state.won[entry.id] or 0) })
 			return "Yours for good. The bonus counts on every sale.", rows, nil, nil
 		elseif group.tier > state.tier then
 			return `Unlock the {rarity} shelf to win it.`, rows, "PRIZES", "machine"
@@ -369,7 +369,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			return
 		end
 		Panels.clear(detail)
-		local size = if compact then 62 else 108
+		-- a smaller picture leaves the rows clear of the button under them
+		local size = if compact then 62 elseif label then 80 else 108
 		setDetailRim(if entry.rarity then rarityColor(entry.rarity) else C.blue)
 		if found and Art.ready("burst") then
 			local rays = size * 2
@@ -396,10 +397,6 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		y += if compact then 32 else 46
 		local rowHeight = if compact then 18 else 30
 		for i, row in rows do
-			-- a short window has room for the first row only when there is also a button
-			if compact and label and i > 1 then
-				break
-			end
 			local back = Ui.box({ Position = UDim2.fromOffset(10, y + (i - 1) * (rowHeight + 4)),
 				Size = UDim2.new(1, -20, 0, rowHeight), Parent = detail }, 8)
 			for column, text in row do
