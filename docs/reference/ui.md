@@ -43,6 +43,8 @@ See any screen without Studio: [previews](../guides/previews.md#screens).
 - Don't draw a label of your own with `Ui.box` and text. Specs use `tag =`, because tests read `kind = "..."` as a pop-up kind.
 - The claw reveal has room for only half its labels between the corner pictures: a trait or size splits them into two rows.
 
+Hover cards: [tooltips](tooltips.md).
+
 ## Preloading pictures
 
 `src/client/Preload.luau` loads every picture in the background from the moment the title screen starts, in the order of `src/shared/Pictures.luau`: title, play screen, UPGRADES, ITEMS, SHOP, PRIZES, claw, BOOK, then the rest. Opening a window early moves its pictures to the front. PLAY never waits for it.

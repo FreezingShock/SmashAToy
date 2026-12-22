@@ -6,17 +6,20 @@ local Icons = require(script.Parent.Icons)
 local Panorama = require(script.Parent.Panorama)
 local Preload = require(script.Parent.Preload)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local Menu = {}
 
+-- `opens`: the window its tooltip tells about (Tips.menu); settings has a tip of its own
 local BUTTONS = {
-	{ id = "shop", text = "SHOP", face = "pink", icon = "shop" },
-	{ id = "upgrades", text = "UPGRADES", face = "yellow", icon = "up" },
-	{ id = "prizes", text = "PRIZES", face = "cyan", icon = "claw" },
-	{ id = "book", text = "BOOK", face = "violet", icon = "book" },
-	{ id = "items", text = "ITEMS", face = "orange", icon = "bag" },
+	{ id = "shop", text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
+	{ id = "upgrades", text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
+	{ id = "prizes", text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
+	{ id = "book", text = "BOOK", face = "violet", icon = "book", opens = "book" },
+	{ id = "items", text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
 	{ id = "settings", text = "SETTINGS", face = "violet", icon = "gear" },
 }
 
@@ -88,6 +91,9 @@ local function pictureButton(parent: Instance, compact: boolean, order: number, 
 	art.AnchorPoint = Vector2.new(0.5, 1)
 	art.Position = UDim2.new(0.5, 0, 1, if compact then -23 else -36)
 	art.ZIndex = 2
+	Tooltip.attach(button.root, function()
+		return if info.opens then Tips.menu(info) else Tips.settings()
+	end, { side = "top" })
 	button.root.MouseEnter:Connect(function()
 		Anim.wiggle(art)
 	end)
@@ -137,6 +143,7 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		choose("play")
 	end)
 	play.root.Name = "Title_play"
+	Tooltip.attach(play.root, Tips.play)
 	Anim.sway(play.body, 1, 1.8)
 
 	local row = Ui.clear({ Name = "Row", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, left, 1, if compact then -18 else -36),

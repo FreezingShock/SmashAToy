@@ -154,6 +154,39 @@ Effects.List = {
 		layer(STARS, { n = 4, tint = "white", size = { 0.35, 1.05, 0 } }),
 		layer(PUFF, { n = 3, size = { 0.4, 1.2, 1.6 }, tint = "main" }),
 	},
+	-- every hit on the pad toy (client/Impact): "main" is the toy's color, "accent" the weapon's
+	impact = {
+		layer(FLASH, { size = { 1.6, 4.4, 1 }, life = { 0.14, 0.14 }, tint = "accent" }),
+		layer(FLASH, { size = { 0.9, 2, 0.4 }, life = { 0.1, 0.1 }, tint = "white", z = 1 }),
+		layer(RING, { size = { 0.6, 5, 6.4 }, life = { 0.26, 0.26 }, tint = "accent" }),
+		layer(SPARKS, { n = 14, speed = { 26, 48 }, size = { 2, 1.4, 0 }, life = { 0.16, 0.34 } }),
+		layer(CUBES, { n = 14, spread = 180, speed = { 10, 24 }, size = { 0.7, 0.62, 0.15 } }),
+		layer(STARS, { n = 5, tint = "white", speed = { 8, 18 }, life = { 0.25, 0.45 } }),
+		layer(PUFF, { n = 5, size = { 0.6, 1.8, 2.3 }, tint = "main", life = { 0.35, 0.6 } }),
+	},
+	impact_quick = { -- weapons that land many times a second
+		layer(FLASH, { size = { 1, 2.8, 0.6 }, life = { 0.1, 0.1 }, tint = "accent" }),
+		layer(RING, { size = { 0.4, 3.2, 4 }, life = { 0.18, 0.18 }, tint = "accent" }),
+		layer(SPARKS, { n = 7, speed = { 20, 38 }, life = { 0.12, 0.26 } }),
+		layer(CUBES, { n = 6, spread = 180, speed = { 8, 18 }, size = { 0.55, 0.5, 0.12 }, life = { 0.35, 0.6 } }),
+	},
+	impact_blast = { -- explosives
+		layer(FLASH, { size = { 3, 9, 3 }, life = { 0.2, 0.2 }, tint = "accent" }),
+		layer(RING, { size = { 1, 9, 12 }, life = { 0.32, 0.32 }, tint = "white" }),
+		layer(RING, { size = { 0.8, 7, 9 }, life = { 0.36, 0.36 }, delay = 0.09, tint = "accent" }),
+		layer(SPARKS, { n = 22, speed = { 30, 58 }, size = { 2.6, 1.7, 0 }, life = { 0.22, 0.5 } }),
+		layer(CUBES, { n = 20, spread = 180, speed = { 16, 34 }, size = { 0.85, 0.75, 0.2 } }),
+		layer(CUBES, { n = 10, spread = 180, speed = { 12, 28 }, size = { 0.5, 0.42, 0 }, tint = "accent", light = 1 }),
+		layer(PUFF, { n = 7, size = { 1, 3, 3.8 }, tint = { 120, 108, 140 }, light = 0, delay = 0.05 }),
+	},
+	impact_shock = { -- lightning and the black hole
+		layer(FLASH, { size = { 2.2, 6.5, 1.5 }, life = { 0.18, 0.18 }, tint = "accent" }),
+		layer(RING, { size = { 6, 3, 0.4 }, life = { 0.16, 0.16 }, tint = "accent" }),
+		layer(RING, { size = { 0.6, 6, 8 }, life = { 0.3, 0.3 }, delay = 0.12, tint = "white" }),
+		layer(SPARKS, { n = 20, speed = { 26, 52 }, size = { 2.2, 1.5, 0 }, life = { 0.2, 0.42 } }),
+		layer(CUBES, { n = 14, spread = 180, speed = { 10, 26 }, size = { 0.7, 0.6, 0.15 } }),
+		layer(STARS, { n = 8, tint = "white" }),
+	},
 	-- where the close-up weapons meet the toy
 	pound = { -- hammer
 		layer(FLASH, { size = { 1.5, 4, 1 }, tint = { 255, 214, 90 } }),

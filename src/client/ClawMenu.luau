@@ -13,6 +13,8 @@ local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -104,6 +106,9 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 				Size = UDim2.new(1, -4, 0, if compact then 15 else 22), TextSize = if compact then 10 else 15, TextWrapped = false, Text = toy.name,
 				TextColor3 = if toy.won > 0 then C.text else C.muted, ZIndex = 3, Parent = spot })
 			Theme.outline(label, nil, 0.12)
+			Tooltip.attach(spot, function()
+				return Tips.prize(toy, tier.rarity)
+			end, { tap = true })
 			table.insert(arriving, spot)
 		end
 	end
@@ -132,6 +137,12 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 			local own = if entry.color then rgb(entry.color) else tint
 			local chip = Ui.box({ BackgroundColor3 = C.window, LayoutOrder = i, Parent = holder }, 9)
 			Ui.border(chip, 2, own)
+			local id = entry.id
+			if kind and id then
+				Tooltip.attach(chip, function()
+					return Tips.variant(if kind == "size_" then "size" else "trait", id)
+				end)
+			end
 			local left = 10
 			local art = if compact then 28 else 42
 			local card = if kind and entry.id then Icons.card(kind .. entry.id, art, chip) else nil
@@ -254,6 +265,9 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				local lock = Icons.new("lock", if compact then 20 else 30, body)
 				lock.AnchorPoint, lock.Position = Vector2.new(1, 0.5), UDim2.new(1, -9, 0.5, 0)
 			end
+			Tooltip.attach(button, function()
+				return Tips.shelf(tier)
+			end)
 			button.Activated:Connect(function()
 				chosen = i
 				draw(last)

@@ -26,6 +26,9 @@ local Pixel = require(script.Parent.Pixel)
 local Ring = require(script.Parent.Ring)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
+local TooltipCard = require(script.Parent.TooltipCard)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -325,6 +328,20 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 	}
 	local line = if found then "You have seen this one up close." else "Walk up to it out in the arcade hall."
 	return line, list, "PRIZES", "machine"
+end
+
+-- the same, for the pointer resting on its card
+local function tipOf(state: any, group: Codex.Set, entry: Codex.Entry): TooltipCard.Tip
+	local found = Codex.has(state, group.category, entry.id)
+	local text, list = about(state, group, entry, found)
+	local rows: { TooltipCard.Row } = {}
+	for i = 1, math.min(4, #list) do
+		rows[i] = { icon = list[i].icon, name = list[i].label, value = list[i].value }
+	end
+	local toy = group.category == "toys"
+	return { title = entry.name, kicker = if found then (if toy then `{entry.rarity} toy` else "In your book") else "Not found yet",
+		toy = if toy then { id = entry.id, unknown = not found } else nil, icon = if toy then nil elseif group.category == "tools" then entry.id else "machine",
+		rarity = entry.rarity, color = tint(group, entry), text = text, rows = rows }
 end
 
 -- panel -------------------------------------------------------------------------
@@ -751,6 +768,9 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 					if compact then 14 else 18)
 				Anim.stamp(tag, 2.4, 16, 0.25 + i * 0.03)
 			end
+			Tooltip.attach(button, function()
+				return tipOf(last, group, entry)
+			end)
 			button.Activated:Connect(function()
 				selected[group.id] = entry.id
 				fresh[`{group.category}:{entry.id}`] = nil
@@ -931,6 +951,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			spec.value = nil
 			spec.icon = "" -- the card above is its picture already
 			Tag.new(holder, spec, if compact then 9 else 14, if compact then 17 else 22)
+			local kind = if page == "size_" then "size" else "trait"
+			Tooltip.attach(button, function()
+				return Tips.variant(kind, entry.id)
+			end)
 			button.Activated:Connect(function()
 				looking[page] = entry.id
 				draw(last)
