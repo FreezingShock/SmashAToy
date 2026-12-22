@@ -1,0 +1,93 @@
+-- Keeps the claw machines and their signs moving: turning crowns, swaying tentacles, chasing
+-- lights. What moves and how is in the model specs (Models/PartAnim); this plays it nearby only.
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Models = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models")
+local PartAnim = require(Models:WaitForChild("PartAnim"))
+
+local Settings = require(script.Parent.Settings)
+
+local ClawIdle = {}
+
+local NEAR = 110 -- studs from the camera
+local TICK, SCAN = 1 / 30, 0.5
+local CALM_SPEED = 0.15 -- most blinks per second when the player turns flashing down
+local DARK = 0.3 -- how much of its color a light keeps when it is off
+
+type Moving = { part: BasePart, anim: any, rest: CFrame, model: Instance, color: Color3 }
+
+local known: { [Instance]: Moving } = setmetatable({}, { __mode = "k" }) :: any
+local moving: { Moving } = {}
+local nextTick, nextScan = 0, 0
+
+-- the model a part belongs to is the one that knows where it stands
+local function owner(part: Instance): Instance?
+	local node = part.Parent
+	while node and not node:GetAttribute("Origin") do
+		node = node.Parent
+	end
+	return node
+end
+
+local function scan()
+	moving = {}
+	for _, part in CollectionService:GetTagged(PartAnim.Tag) do
+		local entry = known[part]
+		if not entry then
+			local anim, rest = PartAnim.read(part)
+			local model = owner(part)
+			if anim and rest and model then
+				entry = { part = part, anim = anim, rest = rest, model = model, color = part.Color }
+				known[part] = entry
+			end
+		end
+		if entry and part:IsDescendantOf(Workspace) then
+			table.insert(moving, entry)
+		end
+	end
+end
+
+function ClawIdle.update()
+	local now = os.clock()
+	if now < nextTick then
+		return
+	end
+	nextTick = now + TICK
+	if now >= nextScan then
+		nextScan = now + SCAN
+		scan()
+	end
+	local eye = Workspace.CurrentCamera.CFrame.Position
+	local calm = Settings.on("calm")
+	local time = Workspace:GetServerTimeNow() % 3600
+	local origins: { [Instance]: CFrame | false } = {}
+	local parts, frames = {}, {}
+	for _, m in moving do
+		local origin = origins[m.model]
+		if origin == nil then
+			local at = m.model:GetAttribute("Origin")
+			origin = if at and (at.Position - eye).Magnitude < NEAR then at else false
+			origins[m.model] = origin
+		end
+		if origin and m.part.Parent then
+			if m.anim.kind == "blink" then
+				local speed = m.anim.speed
+				local a = if calm and speed > CALM_SPEED then table.clone(m.anim) else m.anim
+				if a ~= m.anim then
+					a.speed = CALM_SPEED
+				end
+				m.part.Color = m.color:Lerp(Color3.new(0, 0, 0), (1 - DARK) * (1 - PartAnim.glow(a, time)))
+			else
+				table.insert(parts, m.part)
+				table.insert(frames, origin * PartAnim.frame(m.anim, time, m.rest))
+			end
+		end
+	end
+	if #parts > 0 then
+		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+return ClawIdle

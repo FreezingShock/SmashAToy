@@ -318,6 +318,13 @@ function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
 end
 local tagged: { [string]: { any } } = {}
+function methods.IsDescendantOf(self, other)
+	local node = self.Parent
+	while node and node ~= other do
+		node = node.Parent
+	end
+	return node ~= nil
+end
 function methods.AddTag(self, tag)
 	tagged[tag] = tagged[tag] or {}
 	table.insert(tagged[tag], self)

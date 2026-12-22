@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Models.Catalog)
+local PartAnim = require(ReplicatedStorage.Shared.Models.PartAnim)
 local Build = require(script.Parent.Build)
 
 local ModelLoader = {}
@@ -45,10 +46,10 @@ local function fromAsset(entry: Catalog.Entry, at: CFrame): Model?
 	return model
 end
 
-local function fromSpec(entry: Catalog.Entry, at: CFrame): Model
+local function fromParts(parts: { any }, at: CFrame): Model
 	local model = Instance.new("Model")
 	local groups: { [string]: Model } = {}
-	for _, spec in entry.parts do
+	for _, spec in parts do
 		local parent: Instance = model
 		if spec.group then
 			local group = groups[spec.group]
@@ -62,8 +63,7 @@ local function fromSpec(entry: Catalog.Entry, at: CFrame): Model
 		local props: { [string]: any } = {
 			Name = spec.name,
 			Size = Vector3.new(spec.size[1], spec.size[2], spec.size[3]),
-			CFrame = at
-				* CFrame.new(spec.pos[1], spec.pos[2], spec.pos[3])
+			CFrame = CFrame.new(spec.pos[1], spec.pos[2], spec.pos[3])
 				* CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3])),
 			Color = color(spec.color),
 			Material = (Enum.Material :: any)[spec.material or "SmoothPlastic"],
@@ -74,7 +74,12 @@ local function fromSpec(entry: Catalog.Entry, at: CFrame): Model
 		if spec.shape then
 			props.Shape = (Enum.PartType :: any)[spec.shape]
 		end
+		local rest = props.CFrame
+		props.CFrame = at * rest
 		local part = Build.part(parent, props)
+		if spec.anim then
+			PartAnim.write(part, spec.anim, rest)
+		end
 		if spec.role then
 			part:SetAttribute("Role", spec.role)
 		end
@@ -93,7 +98,7 @@ end
 
 function ModelLoader.spawn(parent: Instance, id: string, at: CFrame): Model
 	local entry = assert(Catalog.get(id), `unknown model {id}`)
-	local model = fromAsset(entry, at) or fromSpec(entry, at)
+	local model = fromAsset(entry, at) or fromParts(entry.parts, at)
 	model.Name = id
 	model:SetAttribute("ModelId", id) -- lets the codex tell which machine a player is near
 	local claw = model:FindFirstChild("Claw")
@@ -102,6 +107,31 @@ function ModelLoader.spawn(parent: Instance, id: string, at: CFrame): Model
 	end
 	model.Parent = parent
 	return model
+end
+
+-- Swaps what a standing model is made of, keeping the model itself and its PromptPoint, which
+-- holds the prompt. `id` lets a swapped-in asset replace the parts.
+function ModelLoader.dress(model: Model, parts: { any }, at: CFrame, id: string?)
+	local entry = id and Catalog.get(id)
+	local fresh = (entry and fromAsset(entry, at)) or fromParts(parts, at)
+	local point = model:FindFirstChild("PromptPoint")
+	for _, child in model:GetChildren() do
+		if child ~= point then
+			child:Destroy()
+		end
+	end
+	for _, child in fresh:GetChildren() do
+		if point and child.Name == "PromptPoint" then
+			child:Destroy()
+		else
+			child.Parent = model
+		end
+	end
+	fresh:Destroy()
+	local claw = model:FindFirstChild("Claw")
+	if claw then
+		(claw :: Model).PrimaryPart = claw:FindFirstChild("Hub") :: BasePart
+	end
 end
 
 return ModelLoader
