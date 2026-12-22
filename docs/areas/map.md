@@ -26,7 +26,6 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 ## Teleport
 
-`Teleport.go(player, cframe)` is the only way to move a player who can see it: MY ROOM, the guide card and characters use it. The client breaks the body into cubes and closes a voxel cover above every menu, the server moves the player behind it once the place has loaded, and both run backwards. Respawning uses the same cover and takes `Warp.Respawn` seconds. Reduced motion, or Particles off, gives a plain fade. The cover makes a picture from `WarpArt.List`: a random toy on a trip, a joke death screen on respawn; its header says how to add one. Checks: `tests/teleport.luau`.
 `Teleport.go(player, cframe)` is the only way to move a player who can see it. A voxel cover hides the move, and respawning uses it too (`Warp.Respawn`). Pressing again is safe. Reduced motion, or Particles off, gives a plain fade. Cover pictures come from `WarpArt.List` (its header says how to add one). Check: `tests/teleport.luau`.
 
 ## Light
@@ -50,8 +49,6 @@ Nate liked the first shell pass ("using the materials, and making beams", 12-22)
 - Look from a player's eye height (y 6 to 9), not only from above.
 - Drive a re-pressable animation by one number that can turn round (`Warp`), not timers.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
-- Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
-- A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/characters.luau` checks it; add new ones there.
 - Tests find fixtures by name: do not reuse a folder name such as "Toy".
 - Signs behind a character hang 10 studs up or more, clear of name tags; add new ones to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map every frame: one run took many minutes.
