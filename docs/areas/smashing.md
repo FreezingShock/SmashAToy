@@ -8,11 +8,11 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 ## Rules
 
-- Ask `Breaking.power` how tough a toy is. Never multiply health anywhere else.
+- Ask `Breaking.power` how tough a toy is. Never multiply health elsewhere.
 - Weapons change break speed only, never what parts sell for. A weak weapon is slow, never useless.
-- A new weapon has its own `cut` and its own attack, or it feels like the same hit with other numbers.
+- A new weapon has its own `cut` and its own attack, or it feels like the same hit.
 - The server decides the break; the client's jumps round the toy are only on screen.
-- Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
+- Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list, `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
 - The fight camera (`client/CombatCam`) only looks: it never aims, delays or blocks an attack. It never sets `CameraType`. A scene that takes the camera calls `CombatCam.stop()` first.
 - Keep the cap per player (`Config.Debris`). Past it, voxels and value fold into an existing piece, so nothing is lost.
 - Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
@@ -24,12 +24,10 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 ## Lessons
 
-- A click must always do something you can see: away from the toy the server used to drop the press, so weapons looked broken.
+- A click must always do something you can see, with or without a toy near, or weapons look broken.
 - Attacks near the toy aim themselves (client/AutoAim). Score aims on 2x2x2 blocks for big toys, because whole voxels cost 15 to 28 ms.
-
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
-- Count pieces from the voxels, not per hit, then look at the floor: a far fling lines them all up at the edge.
-- Ease a camera in angle, height and distance round the toy, as an offset from the player's own view, with a capped turning speed: a straight glide goes through the toy.
+- Count pieces from the voxels, not per hit, then look at the floor for lines at the edge.
 - Ease a camera in angle, height and distance round the toy, as an offset from the player's own view: a straight glide goes through the toy. Move far by a cut with a bounce: Nate got motion sick from sweeps.
 - A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
 - Put a hit's burst a stud toward the camera, and its number above the spot, or it hides the hit.
