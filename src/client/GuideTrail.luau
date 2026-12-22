@@ -24,7 +24,7 @@ local WHITE = Color3.new(1, 1, 1)
 local FEET = 3.2 -- studs left free in front of the player
 local RING, RING_CUBES = 3.2, 12
 local ARROW_Y = 7.5
-local REROUTE = 1.5 -- studs walked before the way is worked out again
+local REROUTE = 2.5 -- studs walked before the way is worked out again
 
 local GuideTrail = {}
 

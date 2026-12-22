@@ -11,7 +11,12 @@ local Rooms = require(script.Parent.Rooms)
 local Walkways = {}
 
 local CELL = 3 -- studs
-local ROOM = 2.5 -- kept between the trail and anything solid
+local ROOM = 3 -- kept between the trail and anything solid: an arrow is 2.2 to each side
+local TIGHT = 1.8 -- as close as it goes where there is no wider way, like between two benches
+local DECK = 2.5 -- studs
+local SQUEEZE = 4 -- how many times farther a tight cell counts as
+local WIDE_OPEN, NARROW, SHUT = 2, 1, 0 -- what a cell can be
+local BESIDE = 1.2 -- a straight line also needs this much open floor to both sides
 local REACH = 5 -- how close to a fixture's edge counts as being at it
 local SIGHT = 28 -- cells ahead that are tried for a straight line
 local DOOR = Layout.door.width / 2 - ROOM
@@ -22,12 +27,19 @@ local WIDE = math.ceil((MAX_X - MIN_X) / CELL)
 local TALL = math.ceil(2 * MAX_Z / CELL)
 
 type Box = { x: number, z: number, w: number, d: number, cos: number, sin: number }
-export type Field = { next: { number }, cost: { number }, open: { boolean }, box: Box?, goal: Vector3 }
+export type Field = { next: { number }, cost: { number }, open: { number }, box: Box?, goal: Vector3, reach: number? }
 export type Route = { points: { Vector3 }, left: { number }, length: number } -- `left`: studs to go at each point
 
 local function box(x: number, z: number, w: number, d: number, yaw: number?): Box
 	local turn = math.rad(yaw or 0)
 	return { x = x, z = z, w = w, d = d, cos = math.cos(turn), sin = math.sin(turn) }
+end
+
+-- whether a point is well inside a box, like the toy on its pad: then any side of it will do.
+-- A prompt sits at the edge of its fixture and only works from there.
+local function deep(b: Box, x: number, z: number): boolean
+	local dx, dz = x - b.x, z - b.z
+	return math.min(b.w / 2 - math.abs(dx * b.cos - dz * b.sin), b.d / 2 - math.abs(dx * b.sin + dz * b.cos)) > 6
 end
 
 -- studs from a box's edge, 0 inside it
@@ -108,6 +120,12 @@ local function roomBoxes(index: number, level: number): { Box }
 	end
 	for _, spec in Layout.items do
 		local x, z = Rooms.position(spec, level)
+		if spec.id == "claw" then
+			-- its control deck stands out in front of the footprint in the layout
+			local turn = math.rad(spec.yaw)
+			add(box(x + math.sin(turn) * DECK / 2, z + math.cos(turn) * DECK / 2, spec.w, spec.d + DECK, spec.yaw))
+			continue
+		end
 		add(box(x, z, if spec.id == "trophies" then Rooms.shelfWidth(spec, level) else spec.w, spec.d, spec.yaw))
 	end
 	for _, place in DecorLayout.room(level) do
@@ -141,7 +159,7 @@ local function at(x: number, z: number): number
 	return j * WIDE + i + 1
 end
 
-local function fill(open: { boolean }, x0: number, x1: number, z0: number, z1: number)
+local function fill(open: { number }, x0: number, x1: number, z0: number, z1: number)
 	local i0, j0 = cellAt(x0, z0)
 	local i1, j1 = cellAt(x1, z1)
 	for j = j0, j1 do
@@ -149,13 +167,13 @@ local function fill(open: { boolean }, x0: number, x1: number, z0: number, z1: n
 			local cell = j * WIDE + i + 1
 			local x, z = middle(cell)
 			if x >= x0 and x <= x1 and z >= z0 and z <= z1 then
-				open[cell] = true
+				open[cell] = WIDE_OPEN
 			end
 		end
 	end
 end
 
-local function carve(open: { boolean }, boxes: { Box })
+local function carve(open: { number }, boxes: { Box })
 	for _, b in boxes do
 		local reach = (b.w + b.d) / 2 + ROOM
 		local i0, j0 = cellAt(b.x - reach, b.z - reach)
@@ -163,10 +181,13 @@ local function carve(open: { boolean }, boxes: { Box })
 		for j = j0, j1 do
 			for i = i0, i1 do
 				local cell = j * WIDE + i + 1
-				if open[cell] then
+				if open[cell] > SHUT then
 					local x, z = middle(cell)
-					if gap(b, x, z) < ROOM then
-						open[cell] = false
+					local far = gap(b, x, z)
+					if far < TIGHT then
+						open[cell] = SHUT
+					elseif far < ROOM then
+						open[cell] = NARROW
 					end
 				end
 			end
@@ -174,14 +195,14 @@ local function carve(open: { boolean }, boxes: { Box })
 	end
 end
 
--- the closest open cell, looking a few cells around
-local function nearest(open: { boolean }, x: number, z: number): number?
+-- the closest open cell, looking a few cells around; with `cost`, only one that leads to the goal
+local function nearest(open: { number }, x: number, z: number, cost: { number }?): number?
 	local i, j = cellAt(x, z)
 	local best, least = nil, math.huge
 	for dj = -7, 7 do
 		for di = -7, 7 do
 			local a, b = i + di, j + dj
-			if a >= 0 and a < WIDE and b >= 0 and b < TALL and open[b * WIDE + a + 1] then
+			if a >= 0 and a < WIDE and b >= 0 and b < TALL and open[b * WIDE + a + 1] > SHUT and (not cost or cost[b * WIDE + a + 1] < math.huge) then
 				local cx, cz = middle(b * WIDE + a + 1)
 				local far = (cx - x) ^ 2 + (cz - z) ^ 2
 				if far < least then
@@ -201,7 +222,7 @@ local STEPS = {
 -- Everything about one goal: the hall, the goal's room and whichever other room the player is in.
 -- `rooms` holds room number = expansion level.
 function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
-	local open: { boolean } = table.create(WIDE * TALL, false)
+	local open: { number } = table.create(WIDE * TALL, SHUT)
 	local half = HALL.concourseHalfWidth
 	fill(open, MIN_X + ROOM, MAX_X - ROOM, ROOM - half, half - ROOM)
 	local solids = { hall() }
@@ -219,8 +240,8 @@ function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
 		carve(open, boxes)
 	end
 
-	local field: Field = { next = table.create(WIDE * TALL, 0), cost = table.create(WIDE * TALL, math.huge), open = open, box = nil, goal = goal }
-	-- a goal inside a fixture is reached from any side of that fixture
+	local field: Field = { next = table.create(WIDE * TALL, 0), cost = table.create(WIDE * TALL, math.huge), open = open, box = nil, goal = goal, reach = nil }
+	-- a goal deep in a fixture is reached from any side of it, one at its edge only from in front
 	local closest = 1.5
 	for _, boxes in solids do
 		for _, b in boxes do
@@ -245,6 +266,15 @@ function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
 	end
 	local last = 0
 	local b = field.box
+	if b and not deep(b, goal.X, goal.Z) then
+		b, field.box = nil, nil
+		local front = nearest(open, goal.X, goal.Z)
+		if front then
+			local x, z = middle(front)
+			-- being there means standing about where the trail ends, well inside a prompt's 9 studs
+			field.reach = math.clamp(math.sqrt((x - goal.X) ^ 2 + (z - goal.Z) ^ 2) + 1.5, REACH, 7.5)
+		end
+	end
 	if b then
 		local reach = (b.w + b.d) / 2 + 9
 		local i0, j0 = cellAt(b.x - reach, b.z - reach)
@@ -253,7 +283,7 @@ function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
 			for i = i0, i1 do
 				local cell = j * WIDE + i + 1
 				local x, z = middle(cell)
-				if open[cell] and gap(b, x, z) < ROOM + CELL then
+				if open[cell] > SHUT and gap(b, x, z) < ROOM + CELL then
 					local cost = math.floor(math.sqrt((x - goal.X) ^ 2 + (z - goal.Z) ^ 2) / CELL * 5)
 					offer(cell, cost, 0)
 					last = math.max(last, cost)
@@ -279,9 +309,10 @@ function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
 						if a >= 0 and a < WIDE and c >= 0 and c < TALL then
 							local to = c * WIDE + a + 1
 							-- a diagonal needs both cells beside it, so corners are not cut
-							if open[to] and (step[3] == 5 or open[j * WIDE + a + 1] and open[c * WIDE + i + 1]) then
-								offer(to, cost + step[3], cell)
-								last = math.max(last, cost + step[3])
+							if open[to] > SHUT and (step[3] == 5 or open[j * WIDE + a + 1] > SHUT and open[c * WIDE + i + 1] > SHUT) then
+								local more = cost + step[3] * (if open[to] == NARROW then SQUEEZE else 1)
+								offer(to, more, cell)
+								last = math.max(last, more)
 							end
 						end
 					end
@@ -294,11 +325,16 @@ function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
 	return field
 end
 
-local function clear(open: { boolean }, x0: number, z0: number, x1: number, z1: number): boolean
-	local steps = math.ceil(math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) / 1.2)
+-- whether a straight line keeps its distance; out of a tight spot it may start and stay tight
+local function clear(open: { number }, x0: number, z0: number, x1: number, z1: number): boolean
+	local long = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+	local steps = math.ceil(long / 1.5)
+	local side, ahead = (z1 - z0) / long * BESIDE, (x1 - x0) / long * BESIDE
+	local least = math.max(NARROW, open[at(x0, z0)])
 	for i = 1, steps - 1 do
 		local t = i / steps
-		if not open[at(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)] then
+		local x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+		if open[at(x, z)] < least or open[at(x + side, z - ahead)] == SHUT or open[at(x - side, z + ahead)] == SHUT then
 			return false
 		end
 	end
@@ -319,7 +355,7 @@ function Walkways.away(field: Field, from: Vector3): number
 	if field.box then
 		return math.max(0, gap(field.box, from.X, from.Z) - REACH)
 	end
-	return math.max(0, Vector3.new(from.X - field.goal.X, 0, from.Z - field.goal.Z).Magnitude - REACH)
+	return math.max(0, Vector3.new(from.X - field.goal.X, 0, from.Z - field.goal.Z).Magnitude - (field.reach or REACH))
 end
 
 -- `points` (flat, y 0) with the studs still to go from each
@@ -338,8 +374,8 @@ function Walkways.route(field: Field, from: Vector3): Route?
 	local cell = at(from.X, from.Z)
 	if field.cost[cell] == math.huge then
 		-- standing on or against something: step off it first
-		local off = nearest(open, from.X, from.Z)
-		if not off or field.cost[off] == math.huge then
+		local off = nearest(open, from.X, from.Z, field.cost)
+		if not off then
 			return nil
 		end
 		cell = off
@@ -358,7 +394,7 @@ function Walkways.route(field: Field, from: Vector3): Route?
 		for k = i + 1, math.min(#cells, i + SIGHT) do
 			if clear(open, here.X, here.Z, cells[k].X, cells[k].Z) then
 				seen = k
-			elseif k > seen + 6 then
+			elseif k > seen + 2 then
 				break
 			end
 		end
@@ -374,7 +410,7 @@ function Walkways.route(field: Field, from: Vector3): Route?
 	local points = { corners[1] }
 	for k = 2, #corners - 1 do
 		local a, b, c = corners[k - 1], corners[k], corners[k + 1]
-		local cut = math.min(5, (b - a).Magnitude * 0.45, (c - b).Magnitude * 0.45)
+		local cut = math.min(3, (b - a).Magnitude * 0.45, (c - b).Magnitude * 0.45)
 		local p, q = b + (a - b).Unit * cut, b + (c - b).Unit * cut
 		for step = 0, 4 do
 			local t = step / 4
