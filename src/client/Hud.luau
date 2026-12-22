@@ -178,6 +178,9 @@ local function actions(): Panels.Actions
 		open = function(name: string)
 			Hud.open(name)
 		end,
+		warn = function(message: string)
+			Hud.toast(message, "warn")
+		end,
 	}
 end
 

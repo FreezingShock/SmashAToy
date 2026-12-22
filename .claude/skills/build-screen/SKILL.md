@@ -16,6 +16,7 @@ Read `docs/areas/ui.md` and `docs/reference/ui.md`.
 
 - Check icons at 28 px on colored buttons.
 - Many threads edit the HUD: merge the base before handoff and keep the other branch's layout.
+- The state changes many times a second while a worker works: update widgets in place, as `Inventory.luau` does. A button destroyed between press and release never fires.
 
 ## Improve this skill
 
