@@ -989,6 +989,10 @@ function Mock.loadProject(root: string)
 	addFolder(server, root .. "/src/server")
 	local client = add(nil, "LocalScript", "Client", root .. "/src/client/init.client.luau")
 	addFolder(client, root .. "/src/client")
+	-- suites count coins and levels from nothing; tests/start.luau puts Economy.Start back and covers it
+	local start = Mock.require(shared:FindFirstChild("Economy")).Start
+	Mock.newPlayer = table.clone(start)
+	start.coins, start.weapons, start.upgrades = 0, {}, {}
 	return server, client, shared
 end
 
