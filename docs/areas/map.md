@@ -53,6 +53,7 @@ Nate liked it (12-22); match it:
 
 ## Lessons
 
+- Corners are one piece (Nate): one strip runs to the outer edge, the other stops at its face. Give `Surfaces.wall` and `lining` their corner ends; `tests/corners` fails on a bad joint.
 - Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`).
 - Turn the camera with `Map.face`.
