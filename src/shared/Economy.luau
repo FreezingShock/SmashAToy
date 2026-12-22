@@ -110,6 +110,21 @@ Economy.Qte = {
 	},
 }
 
+-- Arrows that push the claw between the drop and the grab (shared/Drift). Each card is rolled on its own.
+Economy.Drift = {
+	cards = 4,
+	blank = 0.25, -- chance of an X, which does nothing
+	gold = 0.08, -- chance of a gold arrow: it pushes goldPush times as far and adds goldValue to the toy's worth
+	goldPush = 1.8,
+	goldValue = 0.25,
+	push = 1, -- studs one arrow moves the claw; toys stand 2.2 apart
+	tierGrow = 0.05, -- pushes grow this much with each rarity
+	steady = 0.06, -- and shrink this much with each claw upgrade
+	perfect = 0.08, -- +/- seconds around the hit to brace, before claw upgrades
+	good = 0.18,
+	brace = { Perfect = 0.8, Good = 0.5 }, -- share of the push a brace takes away
+}
+
 -- one swing removes damage * voxels / health voxels (before merging leftovers)
 Economy.Smash = { swingInterval = 0.55 }
 

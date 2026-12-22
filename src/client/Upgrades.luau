@@ -46,7 +46,7 @@ export type Section = {
 local GEAR = {
 	{ id = "hammer", name = "Hammer", about = "Knocks off more voxels per swing", icon = "hammer", hue = "red",
 		field = "damage", show = "%d power" },
-	{ id = "claw", name = "Claw", about = "Easier perfect grabs", icon = "claw", hue = "pink",
+	{ id = "claw", name = "Claw", about = "Easier perfect grabs, less drift", icon = "claw", hue = "pink",
 		field = "perfectWindow", show = "%.3fs perfect" },
 	{ id = "bag", name = "Next bag", about = "Carry more before selling", icon = "bag", hue = "orange",
 		field = "capacity", show = "%d parts" },

@@ -181,6 +181,10 @@ end
 toServer:FireServer("ready")
 Mock.step(0.2)
 goTo(find(plot, "ClawMachine"):FindFirstChild("PromptPoint").Position)
+-- no arrows, so the claw stays over the toy it is dropped on
+Mock.require(shared:FindFirstChild("Drift")).roll = function()
+	return { { way = "none", gold = false } }
+end
 Mock.require(shared:FindFirstChild("Grip")).pick = function()
 	return "rings"
 end
@@ -191,6 +195,8 @@ local prize = last.pit.toys[1]
 check(prize.trait == "golden" and prize.size == "huge", "the machine shows the roll")
 toServer:FireServer("drop", { x = prize.x, z = prize.z, time = Mock.now })
 Mock.step(0.3)
+toServer:FireServer("settle", { time = Mock.now, braces = {} })
+Mock.step(0.1)
 for i, target in last.grab.targets do
 	while Mock.now < target - 0.03 do
 		Mock.step(1 / 60)
