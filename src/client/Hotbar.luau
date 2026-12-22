@@ -89,7 +89,7 @@ local function buildBag(parent: Frame)
 	local inner = height
 	local art = if phone then 24 else 36
 	local picture = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(art, art),
-		Position = UDim2.fromOffset(art / 2 + 6, (inner - thick - 4) / 2), Parent = body })
+		Position = UDim2.fromOffset(art / 2 + 6, (inner - (if phone then 8 else 10)) / 2), Parent = body })
 	local left = art + 10
 	local count = Ui.text({ Position = UDim2.fromOffset(left, if phone then 2 else 6),
 		Size = UDim2.new(1, -left - 4, 0, if phone then 15 else 20), FontFace = Theme.Fonts.button,
