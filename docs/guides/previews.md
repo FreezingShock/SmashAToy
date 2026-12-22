@@ -82,7 +82,7 @@ lune run tools/machines/morph /tmp/frames.jsonl rare2 rare3 && node tools/machin
 
 ## Toys and traits
 
-Toys: `art/source/sheet.py`, or `sheet_high.py` for Legendary and up. Traits: `lune run tools/traits/export /tmp/traits.json`, then `node tools/traits/render.mjs /tmp/traits.json /tmp/traits`.
+Toys: `art/source/sheet.py`, or `python art/source/sheet_high.py toys_high2 <renders> <out.png>` for Legendary and up. Traits: `lune run tools/traits/export /tmp/traits.json`, then `node tools/traits/render.mjs /tmp/traits.json /tmp/traits`.
 
 ## Lessons
 

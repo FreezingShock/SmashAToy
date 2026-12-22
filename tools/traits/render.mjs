@@ -3,7 +3,6 @@ import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
-// packages are found beside the script or in NODE_PATH's folder
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [json, out] = process.argv.slice(2);

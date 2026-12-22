@@ -1,6 +1,6 @@
 # Icons
 
-One set, one look, 150 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+One set, one look, 168 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
 
 ## The look
 
@@ -32,6 +32,7 @@ Rules:
 | Pets & maker | `paw`, `treat`, `pet`, `maker`, `palette`, `blueprint`, `toys`, `badge`, `shiny`, `rainbow` |
 | Bags | `bag_1` to `bag_11`, in the order of `src/shared/Bags.luau` |
 | Traits | `trait_poisonous`, `trait_zombified`, `trait_frozen`, `trait_candied`, `trait_fiery`, `trait_electric`, `trait_shadow`, `trait_golden`, `trait_emerald`, `trait_diamond`, `trait_rainbow`, `trait_galaxy` |
+| Traits 2 (own sheet, 9) | `trait_wooden`, `trait_rusty`, `trait_inked`, `trait_chrome`, `trait_ruby`, `trait_glitched`, `trait_aurora`, `trait_celestial` |
 | Sizes | `size_tiny`, `size_small`, `size_large`, `size_huge`, `size_colossal` |
 | Claw (own sheet, 7) | `claw_common` to `claw_divine` (the machine in each rarity), `grip_rings`, `grip_dots`, `grip_path`, `grade_mint`, `grade_clean`, `grade_win`, `worth`, `bonus`, `odds` |
 | Drift (own sheet, 8) | `drift_up`, `drift_down`, `drift_left`, `drift_right`, `drift_none` (the X), `gold_up`, `gold_down`, `gold_left`, `gold_right`, `brace` |
@@ -47,7 +48,7 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 ## Uploading
 
-The game loads eight sheets of up to 25 icons, not one file each.
+The game loads nine sheets of up to 25 icons, not one file each.
 
 1. In Studio, open Asset Manager, press the import button and pick the files in `art/icons/sheets/`.
 2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
