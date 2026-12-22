@@ -10,6 +10,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Claw game, arrows, reveal, odds page | claw | 2026-12-22 | Works; Nate: "absolutely amazing" |
 | Claw machine stages to Divine, upgrade animation | models | 2026-12-22 | Works, about 107 fps or better on the desktop |
 | Sun rays, lit air, atmosphere off, lighting numbers | map | 2026-12-22 | Works: 118 fps on desktop at the spawn (worst 14 ms), 120 in the phone preview; the hall does not wash out. `Lighting` reads `Lights`' own numbers. Nate chose `bright` |
+| Leaf shadows on the floor | map | 2026-12-22 | Work at the spawn, The Big Smash and a smash pad: pointed leaves, not stretched, drifting slowly. Light is only built near the camera, so wait a few seconds after moving it before a photo |
 | All 14 weapons | smashing | 2026-12-22 | Work, about 120 fps, nuke and black hole included |
 | Mythic and Divine toys | toys | 2026-12-22 | Break in about 15 s with a level 12 hammer |
 | Traits (Galaxy), trait cards in the reveal | toys | 2026-12-22 | Work on a computer |
@@ -92,7 +93,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
 | Flicker pass: faces in one plane are pushed apart at build (`Flush`); claw sign back, Arcade door frame and marquee underside redone, cactus moved off the gold arch | map | Look behind a claw sign, at both sides of every Arcade door and up under each marquee; walk the hall and a full-grown room looking for shimmer. Time the server's start: the pass looks at about 21,000 parts and its cost in Studio is unmeasured |
-| Leaf shadows | map | The floor light under the skylights reads as leaf sprigs, not round dots: at the spawn, beside The Big Smash and on a smash pad |
 | Q and E, the rest | hud | Beside a prompt E works the prompt; typing in chat and leaving a talk do not page |
 | Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |
 | Shots, the rest | smashing | Shift lock, first person, phone, gamepad; a second player sees shots and turning |
