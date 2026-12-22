@@ -34,6 +34,7 @@ export type Spec = {
 -- what each kind looks like when the spec says nothing else
 local KINDS: { [string]: { color: Color3, icon: string?, sparkle: boolean? } } = {
 	plain = { color = C.window },
+	job = { color = C.gold, icon = "coin" },
 	rarity = { color = C.blue },
 	trait = { color = C.pink },
 	size = { color = C.blue },
@@ -72,6 +73,16 @@ end
 function Tag.size(id: string?): Spec?
 	local info = Traits.size(id)
 	return if info then extra("size", id :: string, info) else nil
+end
+
+-- Custom labels: one for a character's job, each with its own theme above (skill make-label)
+local JOBS: { [string]: { text: string, color: string, icon: string } } = {
+	parts_buyer = { text = "Parts buyer", color = "FFC21E", icon = "coin" },
+}
+
+function Tag.job(id: string): Spec
+	local job = JOBS[id]
+	return { tag = "job", text = job.text, color = Theme.hex(job.color), icon = job.icon, theme = `job_{id}` }
 end
 
 -- white words on every color, so the outline does the reading; the socket's words take the color
@@ -147,6 +158,13 @@ local THEMES: { [string]: Theme_ } = {
 		{ rows = STAR, at = { 0.04, 0.6 }, color = "FFFFFF", top = true },
 		{ rows = STAR, at = { 0.3, 0.92 }, color = "8CE8FF" },
 		{ rows = { "XX", "XX" }, at = { 0.18, 0.52, 0.74 }, color = "FF9CE8" } } },
+	-- a buyer's plate: banded gold with coins stacked along the edges
+	job_parts_buyer = { colors = { "A85E00", "F2A900", "FFDA55", "F2A900", "A85E00" }, across = true, stamps = {
+		{ rows = { ".XXX.", "XXXXX", "XXXXX", ".XXX." }, at = { 0.14, 0.86 }, color = "FFD93A" },
+		{ rows = { ".....", "..X..", "..X..", "....." }, at = { 0.14, 0.86 }, color = "9A5A00" },
+		{ rows = { ".XXX.", "XXXXX", ".XXX." }, at = { 0.5 }, color = "FFB81E" },
+		{ rows = { ".....", "..X..", "....." }, at = { 0.5 }, color = "FFF2A8" },
+		{ rows = STAR, at = { 0.3, 0.97 }, color = "FFFFFF", top = true } } },
 	size_tiny = ruler({ "70F0C8", "28A882" }, { 0.08, 0.18, 0.29, 0.39, 0.5, 0.61, 0.71, 0.82, 0.92 }, 1),
 	size_small = ruler({ "A8D4FF", "5A8CD0" }, { 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 }, 1),
 	size_large = ruler({ "FFD678", "CC9428" }, { 0.12, 0.31, 0.5, 0.69, 0.88 }, 2),
@@ -314,6 +332,29 @@ function Tag.sign(gui: BillboardGui)
 	if words then
 		words.Visible = false
 	end
+end
+
+-- A character's overhead name (server/Npcs, a billboard sized in studs): the plain job line under the
+-- name is swapped for its custom label, scaled with the billboard.
+function Tag.plate(gui: BillboardGui, id: string)
+	local words = gui:FindFirstChild("Title") :: TextLabel?
+	if not words or gui:FindFirstChild("Job") then
+		return
+	end
+	local holder = Ui.clear({ Name = "Job", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.82),
+		Size = UDim2.fromOffset(SIGN_WIDTH, LINE), Parent = gui })
+	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
+		Parent = holder })
+	Tag.new(holder, Tag.job(id), SIZE, LINE - 4)
+	local scale = Ui.make("UIScale", { Scale = 1, Parent = holder })
+	local function fit()
+		if gui.AbsoluteSize.Y > 0 then
+			scale.Scale = gui.AbsoluteSize.Y * words.Size.Y.Scale / LINE
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	words.Visible = false
 end
 
 return Tag

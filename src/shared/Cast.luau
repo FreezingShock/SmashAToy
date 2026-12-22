@@ -42,6 +42,7 @@ local GREY = rgb(120, 126, 148)
 export type Character = {
 	name: string,
 	title: string,
+	job: string?, -- its custom label in client/Tag, shown in place of the title
 	role: string, -- "buyer", "keeper", "talker" or "worker"
 	color: Color3, -- name plate and dialogue accent
 	icon: string?, -- the seal on their speech bar, for the ones you can talk to
@@ -49,7 +50,7 @@ export type Character = {
 }
 
 Cast.List = {
-	penny = { name = "Penny", title = "Parts buyer", role = "buyer", color = LIME, icon = "coin",
+	penny = { name = "Penny", title = "Parts buyer", job = "parts_buyer", role = "buyer", color = LIME, icon = "coin",
 		look = { skin = SKIN.warm, shirt = GREEN, pants = NAVY, shoes = INK, hair = BROWN, style = "bun",
 			hat = "visor", hatColor = LIME, sleeve = "rolled", accent = GOLD, trim = rgb(232, 178, 62),
 			wear = { "collar", "apron", "badge", "coins", "earrings", "watch" } } },
