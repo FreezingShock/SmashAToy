@@ -17,6 +17,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Sale coins | hud | 2026-12-22 | Burst, fly to the counter, total counts up |
 | Hotbar pages and keys, boost rings, TEST SAVE label | hud | 2026-12-22 | Work |
 | Toy health bar | hud | 2026-12-22 | Reaches 0 as the toy breaks |
+| Toy labels behind the goal arrow | hud | 2026-12-22 | Trait and size labels show through the claw machine's pane, which still looks clear, and the arrow covers them. Desktop only |
 | Guide card | hud | 2026-12-22 | SMASH and GRAB steps, SHOW ME turns the camera |
 | Proximity prompts | hud | 2026-12-22 | Work; Nate likes them |
 | Talking to Penny at the bank, Rusty, Pip and Gus | characters | 2026-12-22 | Work |
@@ -121,7 +122,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Outlines that hug the model, round 3 | effects | No gaps, no lines on the front, still a dark to light gradient. Photos: a Poisonous and a Fiery toy in the claw machine; a Galaxy or Rainbow dragon in the reveal; a Colossal toy with a trait on the pad, whole and half smashed; Common, Epic, Legendary and Divine III claw machines as the goal; Penny's stand; Rusty and their cart; a shop counter; loose parts and a Core. Walk round one machine: the line keeps up. Frame rate, desktop and phone, with four trait toys in view |
 | Goal lit in the trail's colors | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, counter with Penny, Rusty, Arcade doorway on a new save; goes out in a conversation and a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
 | Goal lit in the trail's colors, the rest | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, Rusty; goes out in a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
-| Labels behind the arrow | hud | A trait or size label in the claw machine shows through the pane, and the big arrow, walls and machine posts cover it; price tags over parts stay readable, and hide behind the toy, walls and arrow; prompt icons vanish behind the arrow and behind room walls |
+| Labels behind the arrow | hud | Price tags over parts stay readable in a pile, and hide behind the toy, walls and arrow; prompt icons vanish behind the arrow and behind room walls; all of it on a phone |
 | Goal trail hidden while talking | characters | Old Gus |
 | Tooltips, the rest | ui | Controller: select a weapon or a tile. Phone: tap a Core. A boost's card counting down |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
