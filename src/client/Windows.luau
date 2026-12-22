@@ -1,0 +1,79 @@
+-- The windows: what builds each one, and the side button that opens it. A new window is a new row here.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Economy = require(Shared:WaitForChild("Economy"))
+local Rules = require(Shared:WaitForChild("Rules"))
+local Tools = require(Shared:WaitForChild("Tools"))
+local Workers = require(Shared:WaitForChild("Workers"))
+
+local Book = require(script.Parent.Book)
+local ClawMenu = require(script.Parent.ClawMenu)
+local ClawPath = require(script.Parent.ClawPath)
+local Inventory = require(script.Parent.Inventory)
+local Panels = require(script.Parent.Panels)
+local Shop = require(script.Parent.Shop)
+local Upgrades = require(script.Parent.Upgrades)
+
+local Windows = {}
+
+-- `focus` opens UPGRADES on a section and one item in it: the walk-in shop's stands use it
+export type Focus = { tab: string, item: string? }
+type Build = (parent: Frame, compact: boolean, actions: Panels.Actions, focus: Focus?) -> Panels.Panel
+
+local BUILD: { [string]: Build } = {
+	shop = Shop.panel, -- Robux
+	upgrades = function(parent, compact, actions, focus) -- coins
+		return Upgrades.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
+	end,
+	machine = ClawMenu.panel,
+	clawpath = ClawPath.panel, -- the claw machine's sign
+	items = Inventory.new,
+	book = Book.panel,
+	settings = Panels.settings,
+}
+
+-- the menu tray, in order; a button without `opens` takes the player home
+Windows.Buttons = {
+	{ text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
+	{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
+	{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
+	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
+	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
+	{ text = "MY ARCADE", face = "lime", icon = "room" },
+}
+
+function Windows.build(name: string, parent: Frame, compact: boolean, actions: Panels.Actions, focus: Focus?): Panels.Panel
+	local build = assert(BUILD[name], `no window called "{name}"`)
+	return build(parent, compact, actions, focus)
+end
+
+-- what a window shows; it is only redrawn when this changes
+function Windows.shownBy(s: any): string
+	local parts = { s.coins, s.tier, s.toyBonus, s.bag, Shop.shownBy(s) }
+	for _, found in { s.seen, s.claimed } do
+		local count = 0
+		for _ in found do
+			count += 1
+		end
+		table.insert(parts, count)
+	end
+	for _, key in Economy.GearOrder do
+		table.insert(parts, if s.upgrades[key] then s.upgrades[key].level else 0)
+	end
+	for _, tool in Tools.List do
+		table.insert(parts, if s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
+	end
+	for _, worker in Workers.List do
+		table.insert(parts, s.workers[worker.id] or 0)
+		table.insert(parts, if s.resting[worker.id] then 1 else 0)
+	end
+	for _, tier in s.tiers do
+		for _, toy in tier.toys do
+			table.insert(parts, toy.won)
+		end
+	end
+	return table.concat(parts, ",")
+end
+
+return Windows
