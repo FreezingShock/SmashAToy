@@ -22,6 +22,7 @@ local Art = require(script.Parent.Art)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
 local ClawMenu = require(script.Parent.ClawMenu)
+local ClawPath = require(script.Parent.ClawPath)
 local CoinFly = require(script.Parent.CoinFly)
 local Hotbar = require(script.Parent.Hotbar)
 local Fx = require(script.Parent.Fx)
@@ -214,7 +215,7 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" (Robux), "upgrades" (coins), "machine", "items", "bags" (a page of items), "book" or "settings".
+-- "shop" (Robux), "upgrades" (coins), "machine", "clawpath" (the sign), "items", "bags" (a page of items), "book" or "settings".
 -- `focus` opens UPGRADES on a section and one item in it: the walk-in shop's stands use it
 function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	if name == "bags" then
@@ -230,6 +231,7 @@ function Hud.open(name: string, focus: { tab: string, item: string? }?)
 		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
+		elseif name == "clawpath" then ClawPath.panel(windows, compact, actions())
 		else ClawMenu.panel(windows, compact, actions())
 	openPanel = panel
 	showHud()
