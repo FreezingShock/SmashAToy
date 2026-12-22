@@ -109,7 +109,13 @@ shoot("odds", function(root, compact)
 			break
 		end
 	end
-	return panel
+	-- far enough down for the longest chances, the traits'
+	for _, d in root:GetDescendants() do
+		if d.ClassName == "ScrollingFrame" and d.Parent.Name == "Stage" then
+			d.CanvasPosition = require("@lune/roblox").Vector2.new(0, if compact then 215 else 290)
+		end
+	end
+	return { draw = function() end }
 end)
 for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades", "workers" } do
 	shoot("shop-" .. section, function(root, compact)
