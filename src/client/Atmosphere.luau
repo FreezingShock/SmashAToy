@@ -8,39 +8,32 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MapLayout"))
+local ArcadeColors = require(ReplicatedStorage.Shared.ArcadeColors)
 local Settings = require(script.Parent.Settings)
 
 local Atmosphere = {}
 
 type Mood = { tint: Color3, haze: Color3, density: number, saturation: number, contrast: number }
 
-local ACCENTS: { [string]: Color3 } = {
-	red = Color3.fromRGB(255, 85, 85),
-	blue = Color3.fromRGB(85, 140, 255),
-	gold = Color3.fromRGB(255, 180, 40),
-	green = Color3.fromRGB(85, 230, 110),
-	["light-purple"] = Color3.fromRGB(255, 100, 235),
-	aqua = Color3.fromRGB(75, 225, 225),
-}
 local WHITE = Color3.new(1, 1, 1)
 
 -- Tints stay close to white, so toys, rarity colours and text keep their own colours.
-local HALL: Mood = { tint = Color3.fromRGB(240, 238, 255), haze = Color3.fromRGB(112, 92, 170), density = 0.27, saturation = 0.14, contrast = 0.08 }
+local HALL: Mood = { tint = Color3.fromRGB(240, 238, 255), haze = Color3.fromRGB(112, 92, 170), density = 0.2, saturation = 0.16, contrast = 0.12 }
 local SHOP: Mood = { tint = Color3.fromRGB(255, 244, 230), haze = Color3.fromRGB(170, 120, 110), density = 0.16, saturation = 0.1, contrast = 0.05 }
 
 local function roomMood(accent: Color3): Mood
 	return {
 		tint = WHITE:Lerp(accent, 0.07),
 		haze = accent:Lerp(Color3.fromRGB(60, 45, 110), 0.65),
-		density = 0.2,
-		saturation = 0.1,
-		contrast = 0.06,
+		density = 0.16,
+		saturation = 0.12,
+		contrast = 0.1,
 	}
 end
 
 local rooms: { Mood } = {}
-for i, room in Layout.rooms do
-	rooms[i] = roomMood(ACCENTS[room.color] or WHITE)
+for i in Layout.rooms do
+	rooms[i] = roomMood(ArcadeColors.of(i))
 end
 
 -- the mood of the area around a point
@@ -95,7 +88,7 @@ function Atmosphere.init()
 	haze.Name = "ArcadeHaze"
 	haze.Offset = 0
 	haze.Glare = 0
-	haze.Haze = 1.4
+	haze.Haze = 1
 	haze.Density = HALL.density
 	haze.Color = HALL.haze
 	haze.Decay = Color3.fromRGB(58, 40, 100)

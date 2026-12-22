@@ -21,6 +21,9 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - Ceilings are non-colliding and tagged `Roof`. Ceiling fittings stay above y 22, shops fit under them. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
 - Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear, so move things there and run it.
 - A prop's part with `collide = false` is walked through; anything at head height that is solid must be on purpose.
+- Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Hall pilasters stand 23, 44 and 64 studs from each door's centre, room pilasters every 24; art goes between them from y 3.5 to 12. The 22 studs each side of a door belong to the entrance.
+- Ceilings are non-colliding and tagged `Roof`. Hall fittings stay above y 22, shops fit under them.
+- `Landmarks` is scenery: nothing there sells or opens. Divine stands at the back centre. Keep the lines from spawn to the shops clear (`tests/map` checks).
 - The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
 - The server never moves a waiting toy it built: it sets `At`, and `BeltQueue` walks it there, so animation never fights replication.
 
@@ -33,6 +36,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
 - Judge brightness only from a Studio photo. A render does not show blowout.
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`, so the settings work.
+- The title-screen renderer draws no materials or lights, so textures are only visible in Studio.
 
 ## Lessons
 
@@ -59,6 +63,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 | `src/shared/MapLayout.json` | Every position and size, in studs |
 | `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |
 | `src/shared/BeltPath.luau` | Pure: the hall belt's path |
+| `src/shared/ArcadeColors.luau` | Each Arcade's colour |
 | `src/server/World.luau` | Builds the hall and the six rooms |
 | `src/server/Build.luau` | Part, sign and prompt helpers |
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
@@ -69,6 +74,8 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 | `src/server/Belts.luau` | The hall's conveyor loop |
 | `src/server/Ceiling.luau` | Roofs and ceiling lights |
 | `src/server/Lights.luau` | Base lighting, bloom, lamp strength |
+| `src/server/Surfaces.luau` | What walls and floors are made of: layers, pilasters, carpet, inlays |
+| `src/client/NeonFlow.luau` | The slow wave of light along the neon |
 | `src/server/Showcase.luau` | Lamps and shafts on attractions |
 | `src/server/Landmarks.luau` | The Fizz Bar and Toy Showcase |
 | `src/server/Decor.luau` | Stands the props and the centrepiece in the hall and rooms |
