@@ -15,6 +15,9 @@
 | `src/client/React.luau` | Wobble, trembling and squeaks, on this player's screen only |
 | `src/client/Meter.luau` | Fills the smash meter row in the health bar, frenzy countdown |
 | `src/shared/Cuts.luau` | Pure: which voxels each tool takes (ball, tunnel, slice, scatter and so on) |
+| `src/shared/AttackPose.luau`, `src/shared/Attacks/`, `src/client/Attack.luau` | Attacks: reads the data; one file of data per weapon; plays it on every nearby character, see [attacks](attacks.md) |
+| `src/client/Rig.luau`, `Chain.luau`, `Prop.luau`, `src/client/Attacks/` | Posing R6 and R15 bodies; a stick on a chain; a loose copy of a weapon; each weapon's own effects |
+| `src/server/ToolView.luau` | Builds the held weapon, its moving groups on Motor6Ds |
 | `src/server/init.server.luau` | Sessions, smashing, remote handlers |
 | `src/shared/Claw.luau` | Pure: what is in the claw machine, what the claw touches, aim |
 | `src/shared/Drift.luau`, `src/client/Drift.luau` | The arrow cards that push the claw before it drops: pure rules; the cards, flights and brace on screen |

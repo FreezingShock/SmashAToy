@@ -1,40 +1,67 @@
--- Builds the Tool a player holds from the shared model data.
+-- Builds the Tool a player holds from the shared model data. The pieces hang from an invisible
+-- handle by Motor6Ds ("Body", and one per moving group), which client/Attack turns.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AttackPose = require(ReplicatedStorage.Shared.AttackPose)
 local ToolModels = require(ReplicatedStorage.Shared.Models.ToolModels)
 local Build = require(script.Parent.Build)
 
 local ToolView = {}
 
+local function join(name: string, from: BasePart, to: BasePart, pivot: CFrame)
+	local motor = Instance.new("Motor6D")
+	motor.Name = name
+	motor.Part0 = from
+	motor.Part1 = to
+	motor.C0 = from.CFrame:Inverse() * pivot
+	motor.C1 = to.CFrame:Inverse() * pivot
+	motor.Parent = to
+end
+
 function ToolView.new(info: any): Tool
+	local attack = AttackPose.get(info.id)
 	local tool = Instance.new("Tool")
 	tool.Name = info.name
 	tool.ToolTip = info.about
 	tool.CanBeDropped = false
-	tool.Grip = CFrame.new(0, if info.id == "hammer" then -1 else -0.2, 0)
+	tool.Grip = CFrame.new(0, attack.grip, 0)
 	tool:SetAttribute("SmashTool", info.id)
-	local handle: Part? = nil
-	for i, spec in ToolModels[info.id] do
-		local size, at, color = spec[1], spec[2], spec[3]
-		local part = Build.part(tool, {
-			Name = if i == 1 then "Handle" else "Piece",
-			Size = Vector3.new(size[1], size[2], size[3]),
-			Color = Color3.fromRGB(color[1], color[2], color[3]),
-			Material = (Enum.Material :: any)[spec[4]],
-			Shape = if spec[5] then (Enum.PartType :: any)[spec[5]] else nil,
-			Anchored = false,
-			CanCollide = false,
-			CanQuery = false,
-			Massless = true,
-			CFrame = CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(math.rad(spec[6] or 0), 0, 0),
-		})
-		if handle then
+	local handle = Build.part(tool, {
+		Name = "Handle",
+		Size = Vector3.one * 0.4,
+		CFrame = CFrame.identity,
+		Transparency = 1,
+		Anchored = false,
+		CanCollide = false,
+		CanQuery = false,
+		Massless = true,
+	})
+	local core = handle:Clone()
+	core.Name = "Core"
+	core.Parent = tool
+	-- the first piece of each group; the rest are welded to it
+	local roots: { [string]: BasePart } = { Body = core }
+	for _, spec in ToolModels[info.id] do
+		local group = spec.group or "Body"
+		local part = Build.piece(tool, spec, CFrame.identity, 1)
+		part.Anchored = false
+		part.Massless = true
+		local root = roots[group]
+		if root then
 			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = handle
+			weld.Part0 = root
 			weld.Part1 = part
 			weld.Parent = part
 		else
-			handle = part
+			roots[group] = part
+		end
+	end
+	join("Body", handle, roots.Body, CFrame.new(0, attack.grip, 0))
+	for name, root in roots do
+		if name ~= "Body" then
+			-- a group with no joint stays put, but can still be hidden
+			local joint = attack.joints[name] or { at = { 0, 0, 0 } }
+			join(name, roots[joint.parent or "Body"], root, CFrame.new(joint.at[1], joint.at[2], joint.at[3]))
 		end
 	end
 	return tool
