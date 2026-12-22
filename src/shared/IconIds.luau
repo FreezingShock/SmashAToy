@@ -5,6 +5,6 @@ return {
 	137740598388200, -- icons_2.png
 	107918461929918, -- icons_3.png
 	108996233468669, -- icons_4.png
-	78366122036264, -- icons_5.png
+	88815478631713, -- icons_5.png (before the size redraw: 78366122036264)
 	132848855658684, -- icons_6.png
 }

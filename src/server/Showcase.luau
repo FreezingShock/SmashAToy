@@ -9,6 +9,7 @@ local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
 local Build = require(script.Parent.Build)
+local Lights = require(script.Parent.Lights)
 
 local Showcase = {}
 
@@ -54,7 +55,7 @@ local function add(part: BasePart, class: string, color: Color3, range: number, 
 	local light = Instance.new(class) :: any
 	light.Color = color
 	light.Range = range
-	light.Brightness = brightness
+	light.Brightness = brightness * Lights.LAMPS
 	light.Shadows = false
 	if tag then
 		light:AddTag(tag)
@@ -83,8 +84,8 @@ local function shaft(part: BasePart, color: Color3, length: number, top: number,
 	beam.LightInfluence = 0
 	beam.Color = ColorSequence.new(color)
 	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.72),
-		NumberSequenceKeypoint.new(0.7, 0.9),
+		NumberSequenceKeypoint.new(0, 0.86),
+		NumberSequenceKeypoint.new(0.7, 0.95),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	beam:AddTag("MoodLight")
