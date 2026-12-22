@@ -69,7 +69,8 @@ local function signal()
 		end
 	end
 	function s.Wait()
-		return taskLib.wait(0.016)
+		taskLib.wait(0.016)
+		return 0.016 -- what Heartbeat:Wait hands back
 	end
 	return s
 end
@@ -311,16 +312,25 @@ function methods.ClearAllChildren(self)
 		methods.Destroy(child)
 	end
 end
+local tagged: { [string]: { any } } = {}
+local tagSignals: { [string]: any } = {}
+function methods.AddTag(self, tag)
+	tagged[tag] = tagged[tag] or {}
+	if not table.find(tagged[tag], self) then
+		table.insert(tagged[tag], self)
+		if tagSignals[tag] then
+			tagSignals[tag]:Fire(self)
+		end
+	end
+end
+function methods.HasTag(self, tag)
+	return table.find(tagged[tag] or {}, self) ~= nil
+end
 function methods.SetAttribute(self, name, value)
 	rawget(self, "_attributes")[name] = value
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
-end
-local tagged: { [string]: { any } } = {}
-function methods.AddTag(self, tag)
-	tagged[tag] = tagged[tag] or {}
-	table.insert(tagged[tag], self)
 end
 function methods.GetPropertyChangedSignal(self, name)
 	local watched = rawget(self, "_watched") or {}
@@ -466,6 +476,7 @@ end
 service("ReplicatedStorage")
 service("ServerScriptService")
 service("RunService")
+service("LogService", { GetLogHistory = function() return {} end })
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -502,6 +513,10 @@ service("CollectionService", {
 			end
 		end
 		return out
+	end,
+	GetInstanceAddedSignal = function(_, tag)
+		tagSignals[tag] = tagSignals[tag] or signal()
+		return tagSignals[tag]
 	end,
 })
 Mock.keys = {} :: { [string]: boolean } -- names of the keys held down

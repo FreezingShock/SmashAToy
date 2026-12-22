@@ -60,8 +60,8 @@ function Tour.spots(room: number, level: number): { Spot }
 	local spots: { Spot } = {}
 
 	-- down the aisle between the hall machines and the belt
-	local belt = Layout.belts[#Layout.belts]
-	local aisle = belt.z - belt.width / 2 - 2
+	local belt = Layout.beltLoop
+	local aisle = belt.z1 - belt.width / 2 - 2
 	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-64, 12, aisle), Vector3.new(-30, 10, aisle),
 		Vector3.new(40, -2, -5)))
 	table.insert(spots, around("CLAW MACHINE", fixture("claw"), 24, -34, 22, 9, 8))
