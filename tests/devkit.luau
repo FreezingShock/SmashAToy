@@ -91,6 +91,32 @@ check(string.find(run(client, "where", "GEAR"), "@", 1, true), "buttons can be f
 run(client, "close")
 Mock.step(0.5)
 check(not game.findButton("^ GEAR"), "and closes")
+-- every tab of every window opens on that tab, not on the first
+local Windows = Mock.require(Arcade.client:FindFirstChild("Windows"))
+local function words(name: string, tab: string): string
+	run(client, "open", { name = name, tab = tab })
+	Mock.step(0.5)
+	local out = game.texts()
+	run(client, "close")
+	Mock.step(0.5)
+	return out
+end
+for _, name in { "upgrades", "book", "items", "shop" } do
+	local tabs = Windows.tabs(name)
+	check(#tabs > 1, name .. " has tabs")
+	local first = words(name, tabs[1])
+	for i = 2, #tabs do
+		check(words(name, tabs[i]) ~= first, `{name} opens on {tabs[i]}`)
+	end
+end
+check(table.find(Windows.tabs("book"), "traits") and string.find(words("book", "traits"), "SIZES", 1, true), "the Book opens on TRAITS")
+local refused
+Mock.task.spawn(function()
+	refused = client:Invoke("open", { name = "book", tab = "nope" })
+end)
+Mock.step(0.2)
+check(string.find(refused, "toys, tools, machines, traits", 1, true), "a wrong tab says which there are")
+
 local timed = run(client, "windows")
 for _, name in { "upgrades", "settings", "bags" } do
 	check(string.find(timed, name .. ":", 1, true) and not string.find(timed, name .. ": ERROR", 1, true), name .. " can be timed")

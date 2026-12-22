@@ -344,7 +344,25 @@ local FILTERS = { { "all", "All", "violet" }, { "owned", "Owned", "lime" }, { "m
 
 local TRAIT_PAGES = { { "trait_", "TRAITS" }, { "size_", "SIZES" } }
 
-function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+-- the tabs the window has now: the traits page is only there once its cards are uploaded
+local function shownTabs(): { { string } }
+	local shown = table.clone(TABS)
+	if CardPicture.ready("trait_" .. Traits.List[1].id) then
+		table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+	end
+	return shown
+end
+
+function Book.tabs(): { string }
+	local ids = {}
+	for _, entry in shownTabs() do
+		table.insert(ids, entry[1])
+	end
+	return ids
+end
+
+-- `start` is the tab to open on
+function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
 	local L = if compact then LAYOUT.phone else LAYOUT.desktop
 	local window, header = Panels.frame(parent, compact, Theme.Faces.violet[1], "BOOK")
 	local coins = Panels.closeAndCoins(header, compact, actions.close)
@@ -371,10 +389,9 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local fresh: { [string]: boolean } = {}
 	local paid: { [string]: boolean }? = nil
 
-	-- the traits page is only there once its cards are uploaded
-	local shown = table.clone(TABS)
-	if CardPicture.ready("trait_" .. Traits.List[1].id) then
-		table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+	local shown = shownTabs()
+	if start and table.find(Book.tabs(), start) then
+		tab = start
 	end
 	local four = #shown > 3
 	local tabs = {}
