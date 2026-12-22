@@ -22,7 +22,7 @@ await page.evaluate((d) => window.setup(JSON.parse(d), 1280, 720), world);
 const { spots } = JSON.parse(world), n = +frames;
 for (let s = 0; s < spots.length; s++) if (!only || only.split(',').includes(String(s + 1))) for (let f = 0; f < n; f++) {
   const url = await page.evaluate(([a, b]) => window.look(a, b), [s, n === 1 ? 0.5 : f / (n - 1)]);
-  fs.writeFileSync(path.join(out, `${s + 1}-${String(f).padStart(3, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
+  fs.writeFileSync(path.join(out, spots[s].fov ? `${spots[s].name}.jpg` : `${s + 1}-${String(f).padStart(3, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
 }
 await browser.close();
 fs.unlinkSync(html);

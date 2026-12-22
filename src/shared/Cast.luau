@@ -54,29 +54,30 @@ export type Character = {
 	title: string,
 	role: string, -- "buyer", "keeper", "talker" or "worker"
 	color: Color3, -- name plate and dialogue accent
+	icon: string?, -- the seal on their speech bar, for the ones you can talk to
 	look: Look,
 }
 
 Cast.List = {
-	penny = { name = "Penny", title = "Parts buyer", role = "buyer", color = LIME,
+	penny = { name = "Penny", title = "Parts buyer", role = "buyer", color = LIME, icon = "coin",
 		look = { skin = SKIN.warm, shirt = GREEN, pants = NAVY, shoes = INK, hair = BROWN, style = "bun",
 			hat = "cap", hatColor = LIME, extras = { "apron", "badge" }, accent = GOLD } },
-	rusty = { name = "Rusty", title = "Scrap dealer", role = "buyer", color = ORANGE,
+	rusty = { name = "Rusty", title = "Scrap dealer", role = "buyer", color = ORANGE, icon = "scrap",
 		look = { skin = SKIN.tan, shirt = rgb(190, 100, 40), pants = BROWN, shoes = INK, hair = rgb(180, 180, 190),
 			style = "short", hat = "beanie", hatColor = TEAL, extras = { "mustache", "vest", "belt" }, accent = NAVY } },
-	keeper_tools = { name = "Max", title = "Tool shop", role = "keeper", color = RED,
+	keeper_tools = { name = "Max", title = "Tool shop", role = "keeper", color = RED, icon = "hammer",
 		look = { skin = SKIN.deep, shirt = RED, sleeves = SKIN.deep, pants = INK, shoes = BROWN, hair = INK, style = "short",
 			hat = "hardhat", hatColor = GOLD, extras = { "apron", "belt", "beard" }, accent = GREY } },
-	keeper_bags = { name = "Tilly", title = "Bag shop", role = "keeper", color = CYAN,
+	keeper_bags = { name = "Tilly", title = "Bag shop", role = "keeper", color = CYAN, icon = "bag",
 		look = { skin = SKIN.light, shirt = CYAN, pants = VIOLET, shoes = WHITE, hair = PINK, style = "long",
 			extras = { "backpack", "badge" }, accent = ORANGE } },
-	pip = { name = "Pip", title = "Arcade guide", role = "talker", color = PINK,
+	pip = { name = "Pip", title = "Arcade guide", role = "talker", color = PINK, icon = "map",
 		look = { skin = SKIN.light, shirt = PINK, pants = NAVY, shoes = WHITE, hair = ORANGE, style = "spiky",
 			extras = { "headphones", "badge" }, accent = CYAN } },
-	nova = { name = "Professor Nova", title = "Toy collector", role = "talker", color = VIOLET,
+	nova = { name = "Professor Nova", title = "Toy collector", role = "talker", color = VIOLET, icon = "book",
 		look = { skin = SKIN.warm, shirt = VIOLET, pants = INK, shoes = INK, hair = WHITE, style = "long",
 			hat = "wizard", hatColor = NAVY, extras = { "glasses", "tie" }, accent = GOLD } },
-	gus = { name = "Old Gus", title = "Retired champion", role = "talker", color = GOLD,
+	gus = { name = "Old Gus", title = "Retired champion", role = "talker", color = GOLD, icon = "trophy",
 		look = { skin = SKIN.tan, shirt = rgb(150, 120, 90), pants = GREY, shoes = BROWN, hair = WHITE, style = "bald",
 			extras = { "beard", "glasses", "vest" }, accent = BROWN } },
 	worker_collector = { name = "Dot", title = "Collector", role = "worker", color = CYAN,

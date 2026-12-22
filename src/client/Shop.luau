@@ -149,7 +149,13 @@ local TITLES = {
 local function plain(name: string): (Layout) -> ()
 	return function(page)
 		local list = if name == "passes" then Store.Passes else (Store.Products :: any)[name]
-		local ready, later = split(page, list)
+		local shown = {}
+		for _, item in list do
+			if not item.hidden then
+				table.insert(shown, item)
+			end
+		end
+		local ready, later = split(page, shown)
 		local draw = if name == "bundles"
 			then function(items: { any })
 				wide(page, items, 2)
