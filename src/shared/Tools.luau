@@ -8,6 +8,7 @@
 --   cut       which voxels it takes (see Cuts.luau); left out means `shape` around the hit
 --   bites     hits it keeps making on its own, biteGap seconds apart
 --   pull      pieces are tossed toward the player, along with those already on the floor
+--   blast     it explodes, this big: a shockwave, and the pieces come off glowing
 
 local Tools = {}
 
@@ -30,6 +31,7 @@ export type Tool = {
 	bites: number?,
 	biteGap: number?,
 	pull: boolean?,
+	blast: number?,
 }
 
 local ROUND = { 1, 1, 1 }
@@ -54,7 +56,7 @@ Tools.List = {
 		shake = 0.7, cut = "scatter" },
 	{ id = "dynamite", name = "Boom Bundle", about = "Toss it, wait, boom", cost = 1800, power = 9,
 		interval = 0.5, cooldown = 6, reach = 32, shape = ROUND, pieces = 16, fling = 1.7, delay = 1.3, kind = "throw",
-		shake = 1.4 },
+		shake = 1.4, blast = 0.8 },
 	{ id = "anvil", name = "Jumbo Anvil", about = "Squashes it flat from above", cost = 2500, power = 12,
 		interval = 0.5, cooldown = 6, reach = 32, shape = ROUND, pieces = 18, fling = 0.9, delay = 0.8, kind = "drop",
 		shake = 2, cut = "crush" },
@@ -69,13 +71,13 @@ Tools.List = {
 		shake = 0.8, cut = "layer" },
 	{ id = "rocket", name = "Pocket Rocket", about = "Fast, far and loud", cost = 7000, power = 16,
 		interval = 0.5, cooldown = 10, reach = 40, shape = ROUND, pieces = 18, fling = 2, delay = 0.6, kind = "rocket",
-		shake = 1.8, cut = "burrow" },
+		shake = 1.8, cut = "burrow", blast = 1 },
 	{ id = "blackhole", name = "Pocket Black Hole", about = "Sucks parts out and tosses them to you", cost = 36000,
 		power = 30, interval = 0.5, cooldown = 25, reach = 32, shape = ROUND, pieces = 24, fling = 1, delay = 1.2,
 		kind = "void", shake = 1.2, pull = true },
 	{ id = "nuke", name = "Mini Nuke", about = "Flattens almost anything", cost = 60000, power = 80,
 		interval = 1, cooldown = 45, reach = 40, shape = ROUND, pieces = 30, fling = 2.4, delay = 2.5, kind = "nuke",
-		shake = 3 },
+		shake = 3, blast = 2.4 },
 } :: { Tool }
 
 local byId: { [string]: Tool } = {}

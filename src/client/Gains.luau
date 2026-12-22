@@ -29,7 +29,7 @@ local function line(parent: Frame, name: string, icon: string, color: Color3, si
 	local art = math.floor(size * 1.15)
 	local picture = Icons.new(icon, art, row)
 	picture.AnchorPoint, picture.Position = Vector2.new(1, 0.5), UDim2.fromScale(1, 0.5)
-	local label = Ui.text({ Name = "Amount", Size = UDim2.new(1, -art - 4, 1, 0), FontFace = Theme.Fonts.value, TextSize = size,
+	local label = Ui.text({ Name = "Plus", Size = UDim2.new(1, -art - 4, 1, 0), FontFace = Theme.Fonts.value, TextSize = size,
 		TextColor3 = color, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, Text = "", Parent = row })
 	Theme.outline(label, nil, 0.16)
 	lines[name] = { row = row, label = label }
@@ -46,11 +46,11 @@ function Gains.make(parent: Instance, layout: HudLayout.Layout)
 	showing = false
 	table.clear(lines)
 	if layout.compact then -- side by side under the meter
-		line(frame, "Space", "bag", C.text, 16, UDim2.new(), UDim2.fromScale(0.44, 1))
-		line(frame, "Coins", "coin", C.gold, 16, UDim2.fromScale(0.46, 0), UDim2.fromScale(0.54, 1))
+		line(frame, "GainSpace", "bag", C.text, 16, UDim2.new(), UDim2.fromScale(0.44, 1))
+		line(frame, "GainCoins", "coin", C.gold, 16, UDim2.fromScale(0.46, 0), UDim2.fromScale(0.54, 1))
 	else -- level with the meter's own two lines
-		line(frame, "Space", "bag", C.text, 23, UDim2.new(), UDim2.fromScale(1, 0.48))
-		line(frame, "Coins", "coin", C.gold, 27, UDim2.fromScale(0, 0.48), UDim2.fromScale(1, 0.52))
+		line(frame, "GainSpace", "bag", C.text, 23, UDim2.new(), UDim2.fromScale(1, 0.48))
+		line(frame, "GainCoins", "coin", C.gold, 27, UDim2.fromScale(0, 0.48), UDim2.fromScale(1, 0.52))
 	end
 end
 
@@ -79,8 +79,8 @@ function Gains.land(space: number, worth: number)
 	if not frame then
 		return
 	end
-	lines.Space.label.Text = `+{PriceTag.short(voxels)}`
-	lines.Coins.label.Text = `+{PriceTag.short(value * PriceTag.rate())}`
+	lines.GainSpace.label.Text = `+{PriceTag.short(voxels)}`
+	lines.GainCoins.label.Text = `+{PriceTag.short(value * PriceTag.rate())}`
 	if not showing then
 		showing = true
 		Anim.show(frame, { from = 0.5, rise = 0 })
@@ -89,8 +89,8 @@ function Gains.land(space: number, worth: number)
 		punched = now
 		-- a longer streak hits harder
 		local hard = 1.12 + math.min(0.2, voxels * 0.002)
-		Anim.punch(lines.Space.row, hard)
-		Anim.punch(lines.Coins.row, hard)
+		Anim.punch(lines.GainSpace.row, hard)
+		Anim.punch(lines.GainCoins.row, hard)
 	end
 end
 

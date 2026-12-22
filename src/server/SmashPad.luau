@@ -1,5 +1,5 @@
--- The main smash pad in a player's room: the deck the toy stands on, the masts that light it
--- and the invisible fence that keeps loose parts close. Sizes come from MapLayout.smashBay.
+-- The main smash pad in a player's room: the deck the toy stands on, and the masts that light
+-- it. Loose parts are not simulated, so nothing has to fence them in. Sizes come from MapLayout.smashBay.
 -- The biggest toy (Colossal) is about 27 wide, 24.5 deep and 30 tall, so nothing here may
 -- reach into that box above the deck.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -178,22 +178,6 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	Build.label(banner, "SMASH ZONE", YELLOW)
 	trim("BannerGlow", Vector3.new(corner * 2 + 0.8, 0.2, 0.4), 0, 21.5, -corner, accent)
 	trim("BannerGlow", Vector3.new(corner * 2 - 0.8, 0.2, 0.4), 0, 19.3, -corner, accent)
-
-	-- invisible: keeps loose parts near the pad, players walk through (collision groups)
-	for _, spec in
-		{
-			{ bay.fenceW, 1, 0, -bay.fenceD / 2 },
-			{ bay.fenceW, 1, 0, bay.fenceD / 2 },
-			{ 1, bay.fenceD, -bay.fenceW / 2, 0 },
-			{ 1, bay.fenceD, bay.fenceW / 2, 0 },
-		}
-	do
-		part("DebrisFence", Vector3.new(spec[1], bay.fenceH, spec[2]), spec[3], bay.fenceH / 2, spec[4], accent, {
-			Transparency = 1,
-			CanQuery = false,
-			CollisionGroup = "Fence",
-		})
-	end
 
 	-- toys face -Z in their data, so the pad is turned to face the door
 	return frame * CFrame.new(0, top, 0) * CFrame.Angles(0, math.pi, 0), (frame * CFrame.new(0, top, 0)).Position

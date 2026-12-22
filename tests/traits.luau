@@ -274,19 +274,21 @@ check(find(toyFolder, "Aura"), "the roll is back after rejoining")
 
 -- smash it all and sell: 40 coins x the Mint grade x the roll, plus the first-win bonuses
 local before = save.coins
+local Loose = Mock.require(server:FindFirstChild("Loose"))
 for _ = 1, 60 do
 	if #toyFolder:GetChildren() == 0 then
 		break
 	end
 	swing()
-	for _, piece in plot:FindFirstChild("Loose"):GetChildren() do
-		check(math.max(piece.Size.X, piece.Size.Y, piece.Size.Z) <= Config.Debris.MaxEdge + 1e-4, "debris stays small")
+	for _, piece in Loose.list(player) do
+		check(math.max(piece.size.X, piece.size.Y, piece.size.Z) <= Config.Debris.MaxEdge + 1e-4, "debris stays small")
 	end
 end
 check(#toyFolder:GetChildren() == 0, "the toy can be finished")
 for _ = 1, 20 do
-	for _, piece in plot:FindFirstChild("Loose"):GetChildren() do
-		goTo(piece.Position - V.new(0, 2, 0))
+	Mock.step(1) -- the last ones land
+	for _, piece in table.clone(Loose.list(player)) do
+		goTo(piece.position + V.new(0, 1, 0))
 		Mock.step(0.15)
 	end
 	local sell = find(plot, "SellPoint")

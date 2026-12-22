@@ -22,7 +22,7 @@ local sessions, send, character, near = Sessions.all, Sessions.send, Sessions.ch
 
 local Smash = {}
 
--- where pulled pieces land: toward the player, but never past the debris fence
+-- where pulled pieces land: toward the player, but never off the pad
 local function pullSpot(session: Session): Vector3?
 	local _, root = character(session.player)
 	if not root then
@@ -65,13 +65,9 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	local n = Rules.voxelsPerSwing(Rules.toolDamage(Economy, tool, level) * Checkout.perk(session, "power") * (if big then 2 else 1),
 		info.power, view.grid.total)
 	local before = view.grid.count
-	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
-	ToyPad.spill(session, removed, at, tool.pieces, tool.fling, toward)
-
-	local loose = view.grid:floating()
-	if #loose > 0 then
-		ToyPad.spill(session, view:remove(loose), at, tool.pieces, tool.fling, toward)
-	end
+	local removed, fallen = view:carve(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
+	ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, blast = tool.blast })
+	ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, falls = true })
 	if view.grid.count < before then
 		info.lastHit = before - view.grid.count
 	end
@@ -85,7 +81,7 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 		color = if first
 			then view:style({ x = first.x, y = first.y, z = first.z, w = 2, h = 2, d = 1, p = first.p }).color
 			else Color3.new(1, 1, 1),
-		count = #removed + #loose,
+		count = #removed + #fallen,
 		big = big,
 	}
 	send(session.player, "hit", shows)
@@ -93,7 +89,7 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 
 	local rules = table.clone(Config.Frenzy)
 	rules.Seconds = Rules.stat(session.data, Economy, "frenzy")
-	local started = Frenzy.add(session.frenzy, rules, (#removed + #loose) / view.grid.total, os.clock())
+	local started = Frenzy.add(session.frenzy, rules, (#removed + #fallen) / view.grid.total, os.clock())
 	if started then
 		-- everything is ready at once, to open the frenzy with a bang
 		table.clear(session.readyAt)

@@ -6,8 +6,10 @@ local Shared = ReplicatedStorage.Shared
 local Breaking = require(Shared.Breaking)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
 local Traits = require(Shared.Traits)
+local VoxelFlight = require(Shared.VoxelFlight)
 local VoxelGrid = require(Shared.VoxelGrid)
 
 local Server = script.Parent
@@ -41,42 +43,47 @@ function ToyPad.save(session: Session)
 	end
 end
 
--- `toward` tosses the pieces to that spot instead of flinging them away from the hit. `rate` is the
--- share of full value they are worth (less than 1 when a worker breaks them).
-function ToyPad.spill(
-	session: Session,
-	voxels: { VoxelGrid.Voxel },
-	from: Vector3,
-	maxPieces: number,
-	fling: number,
-	toward: Vector3?,
-	rate: number?
-)
+-- how voxels come off:
+--   pieces  the most loose pieces they make       fling  how hard they fly from the hit
+--   falls   they lost what held them up           toward  tossed to this spot instead
+--   blast   the hit was an explosion this big     rate   share of full value they are worth (workers)
+export type How = { pieces: number, fling: number, falls: boolean?, toward: Vector3?, blast: number?, rate: number? }
+
+-- where loose pieces may lie round the toy on the pad
+local function area(session: Session): VoxelFlight.Area
+	local bay = Layout.smashBay
+	local view = session.pad
+	-- the toy's own floor may be turned, but only by quarter turns
+	local turned = math.abs(view.cframe.RightVector.X) < 0.5
+	local x, z = view.grid.gx * view.scale / 2, view.grid.gz * view.scale / 2
+	return { middle = session.plot.padPosition, plate = bay.padSize / 2 - 0.8, floor = bay.size / 2 - 0.8, step = bay.padTop,
+		toyX = if turned then z else x, toyZ = if turned then x else z }
+end
+
+-- `from` is the hit
+function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector3, how: How)
 	local view, info = session.pad, session.padInfo
 	if not info then
 		return
 	end
-	for _, chunk in VoxelGrid.chunk(voxels, maxPieces) do
+	local round = area(session)
+	for _, chunk in VoxelGrid.chunk(voxels, how.pieces) do
 		local style = view:style(chunk)
 		local cf = view:position(chunk.x, chunk.y, chunk.z, chunk.w, chunk.h, chunk.d)
-		local away = cf.Position - from
-		local flat = Vector3.new(away.X, 0, away.Z)
-		local direction = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
-		local velocity = direction * math.random(8, 18) * fling + Vector3.new(0, math.random(14, 30) * math.sqrt(fling), 0)
-		if toward then
-			velocity = Loose.lob(cf.Position, toward)
-		end
-		Loose.add(session.player, session.plot.loose, {
+		Loose.add(session.player, {
 			cframe = cf,
 			size = (Vector3.new(chunk.w, chunk.h, chunk.d) * view.scale * 0.92):Min(Vector3.one * Config.Debris.MaxEdge),
 			color = style.color,
 			material = style.material,
 			reflectance = style.reflectance,
-			velocity = velocity,
 			voxels = chunk.voxels * info.unit,
-			value = chunk.voxels * info.perVoxel * (rate or 1),
-			core = false,
-			home = session.plot.padPosition,
+			value = chunk.voxels * info.perVoxel * (how.rate or 1),
+			from = from,
+			fling = how.fling,
+			falls = how.falls,
+			toward = how.toward,
+			blast = how.blast,
+			area = round,
 		})
 	end
 end
@@ -102,7 +109,7 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	if removed > 0 then
 		view:remove(view.grid:nearest(view.grid.gx / 2, view.grid.gy, view.grid.gz / 2, removed))
 		-- the rebuilt cut is not exactly the old one: anything left in the air drops as parts
-		ToyPad.spill(session, view:remove(view.grid:floating()), session.plot.padPosition, 6, 1)
+		ToyPad.spill(session, view:remove(view.grid:floating()), session.plot.padPosition, { pieces = 6, fling = 1, falls = true })
 	end
 	session.mood = Mood.new(view)
 	session.mood:rest()
@@ -181,16 +188,17 @@ function ToyPad.finish(session: Session)
 		color = view:style({ x = first.x, y = first.y, z = first.z, w = 1, h = 1, d = 1, p = first.p }).color
 		position = view:position(first.x, first.y, first.z, 1, 1, 1)
 	end
-	Loose.add(session.player, session.plot.loose, {
+	Loose.add(session.player, {
 		cframe = position,
 		size = Vector3.new(1.3, 1.3, 1.3),
 		color = color,
 		material = Enum.Material.Neon,
-		velocity = Vector3.new(0, 34, 8),
 		voxels = math.max(1, #coreVoxels) * info.unit,
 		value = info.core * Rules.stat(session.data, Economy, "core"),
 		core = true,
-		home = session.plot.padPosition,
+		from = position.Position,
+		fling = 1,
+		area = area(session),
 	})
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size) })

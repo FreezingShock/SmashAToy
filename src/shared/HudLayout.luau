@@ -25,6 +25,8 @@ export type Layout = {
 	factor: number,
 	screen: { w: number, h: number },
 	corner: { top: number, right: number, width: number, height: number, gear: number, gap: number, bag: number },
+	-- "+12" while parts fly in: level with the bag count and left of it, or under it on a phone
+	gain: { top: number, right: number, width: number, height: number },
 	-- the running boosts' badges, right-aligned under the coins and bag count; `size` is a badge's ring
 	boost: { top: number, size: number },
 	-- `top` is only where a phone's tray starts; taller screens centre it
@@ -94,7 +96,10 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	return {
 		sprint = sprint,
 		corner = corner,
-		boost = { top = corner.top + corner.height + corner.bag + 16, size = pick(56, 62, 42) },
+		gain = if compact
+			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right, width = corner.width, height = 20 }
+			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 10, width = 128, height = corner.bag },
+		boost = { top = corner.top + corner.height + corner.bag + (if compact then 34 else 16), size = pick(56, 62, 42) },
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },
 		kind = kind,

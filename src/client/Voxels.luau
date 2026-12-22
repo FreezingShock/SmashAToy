@@ -643,8 +643,7 @@ function Voxels.update(dt: number)
 	stepCrumbs(dt)
 	stepWave(now)
 	if #parts > 0 then
-		-- only places changed, so nothing listening for a property has to hear about it
-		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireNone)
+		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 		table.clear(parts)
 		table.clear(frames)
 	end

@@ -558,6 +558,7 @@ end
 
 local toyFolder = find("Toy")
 local padPosition = find("PadTop").Position
+local Loose = Mock.require(server:FindFirstChild("Loose"))
 local function smashAll()
 	goTo(padPosition + V.new(0, 0, 9))
 	for _ = 1, 400 do
@@ -571,7 +572,7 @@ local function smashAll()
 		tool.Deactivated:Fire()
 		goTo(padPosition + V.new(0, 0, 9))
 		Mock.step(0.6)
-		check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, "loose pieces stay within budget")
+		check(Loose.count(player) <= Config.Debris.MaxPerPlayer + 1, "loose pieces stay within budget")
 		if #toyFolder:GetChildren() > 0 then
 			local hits: string? = nil
 			for _, d in gui:GetDescendants() do
@@ -583,13 +584,13 @@ local function smashAll()
 	error("toy never finished")
 end
 local function collectAll()
-	local loose = plot:FindFirstChild("Loose")
 	for _ = 1, 30 do
-		for _, piece in loose:GetChildren() do
-			goTo(piece.Position - V.new(0, 2, 0))
+		Mock.step(1) -- the last ones land
+		for _, piece in table.clone(Loose.list(player)) do
+			goTo(piece.position + V.new(0, 1, 0))
 			Mock.step(0.15)
 		end
-		if #loose:GetChildren() == 0 then
+		if Loose.count(player) == 0 then
 			break
 		end
 		local sellPoint = find("SellPoint")
@@ -597,7 +598,7 @@ local function collectAll()
 		sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
 		Mock.step(0.3)
 	end
-	check(#loose:GetChildren() == 0, "every piece could be collected")
+	check(Loose.count(player) == 0, "every piece could be collected")
 	local sellPoint = find("SellPoint")
 	goTo(sellPoint.Position)
 	sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
@@ -823,7 +824,7 @@ for _, tool in Tools.List do
 		Mock.step(tool.bites * tool.biteGap)
 		check(voxelsShown() < first, tool.id .. " keeps biting on its own")
 	end
-	check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
+	check(Loose.count(player) <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
 	if tool.cooldown > 0 and #toyFolder:GetChildren() > 0 then
 		local after = voxelsShown()
 		use(tool.id)
@@ -1631,7 +1632,7 @@ do
 	Stations.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
 
 	local fence = Layout.smashBay
-	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "the debris fence stands clear of the biggest toy")
+	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "loose parts have room round the biggest toy")
 
 	local biggest = V.zero
 	local shelf = {}
@@ -1648,7 +1649,7 @@ do
 	local top = deck.Position.Y + deck.Size.Y / 2
 	check(math.abs(top - Layout.smashBay.padTop) < 0.01, "toys stand on the deck")
 	for _, part in bay:GetChildren() do
-		if part.Name ~= "DebrisFence" and part.Name ~= "Target" and part.Name ~= "Tick" then
+		if part.Name ~= "Target" and part.Name ~= "Tick" then
 			local p = deck.CFrame:PointToObjectSpace(part.Position)
 			local half = part.Size / 2
 			local inside = math.abs(p.X) - half.X < biggest.X / 2 - 0.01
@@ -1669,7 +1670,7 @@ do
 		end
 		local standing = station.standPosition
 		for _, part in station.model:GetDescendants() do
-			if part:IsA("BasePart") and part.CanCollide and part.Name ~= "DebrisFence" then
+			if part:IsA("BasePart") and part.CanCollide then
 				local p = part.CFrame:PointToObjectSpace(V.new(standing.X, part.Position.Y, standing.Z))
 				local blocks = math.abs(p.X) < part.Size.X / 2 + 1
 					and math.abs(p.Z) < part.Size.Z / 2 + 1

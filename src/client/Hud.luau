@@ -25,6 +25,7 @@ local ClawMenu = require(script.Parent.ClawMenu)
 local CoinFly = require(script.Parent.CoinFly)
 local Hotbar = require(script.Parent.Hotbar)
 local Fx = require(script.Parent.Fx)
+local Gains = require(script.Parent.Gains)
 local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
@@ -462,6 +463,7 @@ end
 
 function Hud.update()
 	Hotbar.update()
+	Gains.update()
 	boostRow.update()
 	if quest and hud.Visible and quest.root.Visible then
 		local character = Players.LocalPlayer.Character
@@ -571,6 +573,7 @@ local function build()
 
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
+	Gains.make(hud, layout)
 	Hotbar.setTool(equipped)
 	if state then
 		Hotbar.setState(state)
