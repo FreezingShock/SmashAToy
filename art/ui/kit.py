@@ -1,0 +1,279 @@
+"""The frame art: window cabinet, neon tube, cards, buttons, tickets, shelf and patterns.
+
+Everything is built from square blocks, like the toys: corners go in steps, never curves. Pictures
+are drawn at twice their size on screen. Grey ones are tinted in the game (ImageColor3 or a gradient).
+"""
+import math
+import random
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+INK = (23, 16, 46)
+STEPS = (3, 1, 1)  # blocks missing from each row of a corner, outside in
+
+
+def stepped(w, h, block, steps=STEPS, inset=0):
+    """A box with stepped corners as a True/False picture, `inset` pixels in from the edge."""
+    m = np.zeros((h, w), bool)
+    m[inset:h - inset, inset:w - inset] = True
+    for i, n in enumerate(steps):
+        a, b, c = inset + i * block, inset + (i + 1) * block, inset + n * block
+        for rows in (slice(a, b), slice(h - b, h - a)):
+            m[rows, :c] = m[rows, w - c:] = False
+    return m
+
+
+def edges(mask, n):
+    """The n-pixel strips just inside a shape: (top, bottom, left, right)."""
+    pad = np.pad(mask, n)
+    core = slice(n, -n)
+    return tuple(mask & ~s for s in (pad[:-2 * n, core], pad[2 * n:, core], pad[core, :-2 * n], pad[core, 2 * n:]))
+
+
+class Plate:
+    def __init__(self, w, h):
+        self.px = np.zeros((h, w, 4), np.uint8)
+
+    def fill(self, mask, color, alpha=255):
+        if isinstance(color, int):
+            color = (color,) * 3
+        self.px[mask] = (*color, alpha)
+        return self
+
+    def bevel(self, mask, n, light, dark, sides=None):
+        top, bottom, left, right = edges(mask, n)
+        self.fill(right, sides or dark).fill(left, sides or light).fill(bottom, dark).fill(top, light)
+        return self
+
+    def image(self):
+        return Image.fromarray(self.px, 'RGBA')
+
+
+def grid(shape):
+    return np.mgrid[:shape[0], :shape[1]]
+
+
+# windows -------------------------------------------------------------------------
+
+BODY, BODY_HI, BODY_LO, BODY_FACE = (66, 52, 128), (122, 104, 206), (34, 25, 76), (50, 38, 102)
+FRAME, F_BLOCK, F_EDGE = 256, 10, 48  # picture size, corner block, frame width
+
+
+def tube_ring(inset, width):
+    outer = stepped(FRAME, FRAME, F_BLOCK, inset=inset)
+    return outer & ~stepped(FRAME, FRAME, F_BLOCK, inset=inset + width)
+
+
+def cabinet():
+    """The moulded cabinet around every window. The middle is empty; the neon tube goes on top."""
+    p, s = Plate(FRAME, FRAME), FRAME
+    p.fill(stepped(s, s, F_BLOCK), INK)
+    body = stepped(s, s, F_BLOCK, inset=6)
+    p.fill(body, BODY).bevel(body, 5, BODY_HI, BODY_LO)
+    p.fill(tube_ring(18, 20), INK)  # the groove the tube sits in
+    inner = stepped(s, s, F_BLOCK, inset=F_EDGE - 8)
+    p.fill(inner, INK)
+    p.fill(stepped(s, s, F_BLOCK, inset=F_EDGE - 2), INK, 0)
+    return p.image()
+
+
+def tube():
+    """The neon tube in the cabinet's groove; tinted with the screen's color."""
+    p = Plate(FRAME, FRAME)
+    p.fill(tube_ring(21, 14), 170).fill(tube_ring(23, 8), 255)
+    return p.image()
+
+
+def tube_core():
+    """The white-hot middle of the tube, on top of the tint."""
+    p = Plate(FRAME, FRAME)
+    p.fill(tube_ring(25, 3), (255, 255, 255), 215)
+    return p.image()
+
+
+def cap():
+    """A block bracket that holds each corner of the cabinet; tinted, and turned for each corner."""
+    s, b = 128, F_BLOCK
+    big = stepped(s * 2, s * 2, b)[:s, :s]
+    y, x = grid((s, s))
+    arm = (x < 104) & (y < 104) & ((x < 58) | (y < 58)) & ~((x > 84) & (y > 38)) & ~((y > 84) & (x > 38))
+    p, m = Plate(s, s), big & arm
+    p.fill(m, INK)
+    pad = np.pad(m, 6)
+    m = np.logical_and.reduce([pad[6 + dy:6 + dy + s, 6 + dx:6 + dx + s] for dy in (-6, 0, 6) for dx in (-6, 0, 6)])
+    p.fill(m, 214).bevel(m, 6, 255, 132)
+    # the bolt: a square head with a cross slot
+    p.fill((x >= 26) & (x < 54) & (y >= 26) & (y < 54), INK)
+    p.fill((x >= 30) & (x < 50) & (y >= 30) & (y < 50), 255)
+    p.fill((x >= 30) & (x < 50) & (y >= 44) & (y < 50), 160)
+    p.fill((x >= 38) & (x < 42) & (y >= 33) & (y < 47) | (y >= 38) & (y < 42) & (x >= 33) & (x < 47), INK)
+    return p.image()
+
+
+def bulbs():
+    """One lit and one resting marquee bulb; repeats along the top of a window."""
+    p, k = Plate(112, 48), 4
+    y, x = grid((48, 112))
+    for i, on in enumerate((True, False)):
+        cx = 28 + i * 56
+        r = np.maximum(abs(x - cx + .5), abs(y - 24 + .5)) + np.minimum(abs(x - cx + .5), abs(y - 24 + .5)) * .45
+        q = lambda v: (r // k * k) < v  # noqa: E731
+        p.fill(q(22), INK)
+        p.fill(q(16), (255, 178, 30) if on else (128, 84, 150))
+        p.fill(q(12), (255, 236, 110) if on else (168, 120, 190))
+        p.fill((x >= cx - 8) & (x < cx) & (y >= 14) & (y < 22), (255, 255, 255) if on else (214, 176, 232))
+    return p.image()
+
+
+def rays():
+    """The band behind a window's sign: light rays and halftone blocks, tinted."""
+    w, h = 1024, 172
+    y, x = grid((h, w))
+    a = np.arctan2(y + 60, x - 150.0)
+    beam = (np.floor(a / math.pi * 26) % 2 == 0)
+    v = np.where(beam, 120, 88).astype(float)
+    v *= 1 - .55 * np.clip(np.abs(x - 190) / 900, 0, 1)
+    dot = 16
+    for row in range(h // dot + 1):  # blocks that grow toward the bottom edge
+        size = max(0, (row / (h / dot)) ** 1.6) * 13
+        cy, cx = row * dot + 8, (np.arange(w) // dot) * dot + 8 + (row % 2) * 0
+        inside = (abs(y - cy) < size / 2) & (abs(x - cx) < size / 2) & (((x // dot) + row) % 2 == 0)
+        v = np.where(inside, v * .62, v)
+    p = Plate(w, h)
+    p.px[..., :3] = v[..., None].astype(np.uint8)
+    p.px[..., 3] = 255
+    p.fill(y >= h - 16, INK).fill((y >= h - 12) & (y < h - 4), 255)
+    return p.image()
+
+
+def carpet():
+    """Arcade carpet, quiet enough to sit behind text. Repeats every 256 px."""
+    n, k = 64, 8
+    base, ink = np.array((27, 21, 56)), []
+    im = np.tile(base, (n, n, 1)).astype(int)
+    a, b, c, d = (39, 30, 80), (45, 31, 88), (33, 34, 82), (52, 40, 100)
+
+    def put(x, y, rows, color):
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch != '.':
+                    im[(y + j) % n, (x + i) % n] = color if ch == '#' else d
+    star = ['...#...', '...#...', '.#####.', '#######', '.#####.', '..###..', '.##.##.']
+    planet = ['...####...', '..######..', '.########.', 'oooooooooo', '.########.', '..######..', '...####...']
+    claw = ['....#....', '....#....', '..#####..', '.#######.', '##..#..##', '#.......#', '#.......#', '##.....##', '.##...##.']
+    zig = ['##......##......', '####..####..####', '..####..####..##', '....##......##..']
+    heart = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...']
+    block = ['####', '#oo#', '#oo#', '####']
+    for x, y, s, col in ((4, 5, star, b), (38, 2, planet, c), (20, 18, claw, a), (46, 20, zig, b), (3, 30, zig, c), (34, 34, star, a),
+                         (52, 38, heart, b), (8, 46, planet, a), (28, 51, heart, c), (45, 51, claw, c), (28, 6, block, a), (58, 12, block, c),
+                         (12, 22, block, b), (24, 40, block, b), (40, 60, block, a), (0, 60, block, c)):
+        put(x, y, s, col)
+    random.seed(4)
+    for _ in range(26):
+        im[random.randrange(n), random.randrange(n)] = random.choice((a, b, c, d))
+    return Image.fromarray(im.astype(np.uint8)).resize((n * k, n * k), Image.NEAREST).convert('RGBA')
+
+
+# pieces --------------------------------------------------------------------------
+
+def card():
+    """The rim of a card, tinted with its rarity or meaning. The card's own color shows through."""
+    s, b, p = 128, 8, Plate(128, 128)
+    p.fill(stepped(s, s, b, (2, 1)), INK)
+    m = stepped(s, s, b, (2, 1), inset=5)
+    p.fill(m, 235).bevel(m, 3, 255, 150)
+    p.fill(stepped(s, s, b, (2, 1), inset=13), INK)
+    p.fill(stepped(s, s, b, (2, 1), inset=17), INK, 0)
+    return p.image()
+
+
+def button():
+    """The button's body: ink edge, bright top, blocky shine. The color comes from a gradient,
+    whose last part is the dark lip, so the picture itself stays light."""
+    w, h, b = 160, 128, 8
+    p = Plate(w, h)
+    p.fill(stepped(w, h, b, (2, 1)), INK)
+    m = stepped(w, h, b, (2, 1), inset=7)
+    y, x = grid((h, w))
+    p.fill(m, 232)
+    top, bottom, left, right = edges(m, 5)
+    p.fill(right, 205).fill(left, 250).fill(top, 255)
+    # two shine blocks in the top left corner
+    p.fill((x >= 22) & (x < 46) & (y >= 18) & (y < 26), 255).fill((x >= 50) & (x < 58) & (y >= 18) & (y < 26), 255)
+    return p.image()
+
+
+def ticket():
+    """An arcade ticket for the buttons of a side list: bitten corners and a stitched edge."""
+    w, h, b = 192, 128, 8
+    m = np.ones((h, w), bool)
+    y, x = grid((h, w))
+    dx, dy = np.minimum(x, w - 1 - x) // b, np.minimum(y, h - 1 - y) // b
+    m &= ~((dx < 3) & (dy < 1) | (dx < 2) & (dy < 2) | (dx < 1) & (dy < 3))
+    pad = np.pad(m, 14)
+
+    def shrink(n):
+        return np.logical_and.reduce([pad[14 + i:14 + i + h, 14 + j:14 + j + w] for i in (-n, 0, n) for j in (-n, 0, n)])
+    p = Plate(w, h)
+    p.fill(m, INK)
+    a = shrink(6)
+    p.fill(a, 225).bevel(a, 4, 255, 150)
+    p.fill((x >= 32) & (x < 36) & a & ~edges(a, 4)[0] & ~edges(a, 4)[1], 150)  # the tear line
+    return p.image()
+
+
+def shelf():
+    """A shelf board with a lit front edge; stretches sideways, tinted with the rarity color."""
+    w, h, p = 96, 72, Plate(96, 72)
+    y, x = grid((h, w))
+    p.fill(y >= 0, INK)
+    p.fill((y >= 4) & (y < 22), 128).fill((y >= 4) & (y < 8), 176)  # top of the board
+    p.fill((y >= 26) & (y < 66), 74).fill((y >= 26) & (y < 32), 255).fill((y >= 60) & (y < 66), 48)
+    for cx in (12, w - 12):
+        p.fill((abs(x - cx + .5) < 5) & (y >= 40) & (y < 50), 190)
+    return p.image()
+
+
+def stage():
+    """The inside of a prize cabinet: mirrored back wall, spotlights and floor glow; tinted."""
+    w, h = 1024, 512
+    y, x = grid((h, w))
+    v = 46 + 34 * (y / h)
+    v += np.where((x // 64 + y // 64) % 2 == 0, 5, 0)
+    for cx, lean in ((190, .28), (512, 0), (834, -.28)):
+        at = cx + lean * y
+        beam = np.floor((abs(x - at) - (26 + .34 * y)) / 10) < 0
+        soft = np.floor((abs(x - at) - (56 + .44 * y)) / 10) < 0
+        v += beam * 26 * (1 - .75 * y / h) + soft * 15 * (1 - .75 * y / h)
+        v = np.where((abs(x - cx) < 36) & (y < 12), 255, v)
+        v = np.where((abs(x - cx) < 44) & (y >= 12) & (y < 18), 30, v)
+    p = Plate(w, h)
+    p.px[..., :3] = np.clip(v, 0, 255)[..., None].astype(np.uint8)
+    p.px[..., 3] = 255
+    return p.image()
+
+
+def burst():
+    """The rays behind the title screen's picture, fading out at the edge; tinted."""
+    s = 512
+    y, x = grid((s, s))
+    dx, dy = (x // 4 * 4) - 256.0, (y // 4 * 4) - 256.0
+    r, a = np.hypot(dx, dy), np.arctan2(dy, dx)
+    beam = np.floor(a / math.pi * 12) % 2 == 0
+    alpha = np.where(beam, 200, 70) * np.clip(1 - r / 250, 0, 1) ** .8
+    p = Plate(s, s)
+    p.px[..., :3] = 255
+    p.px[..., 3] = alpha.astype(np.uint8)
+    return p.image()
+
+
+# name: (draw, slice margins in picture pixels or None, picture pixels per screen pixel)
+KIT = {
+    'cabinet': (cabinet, (100, 100, 156, 156), 2), 'tube': (tube, (100, 100, 156, 156), 2),
+    'tube_core': (tube_core, (100, 100, 156, 156), 2), 'cap': (cap, None, 2), 'bulbs': (bulbs, None, 4),
+    'rays': (rays, None, 2), 'carpet': (carpet, None, 2),
+    'card': (card, (40, 40, 88, 88), 2), 'button': (button, (60, 40, 100, 88), 2),
+    'ticket': (ticket, (48, 40, 144, 88), 2), 'shelf': (shelf, (28, 30, 68, 40), 2),
+    'stage': (stage, None, 2), 'burst': (burst, None, 1),
+}
