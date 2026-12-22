@@ -257,7 +257,7 @@ local function drawSlots()
 		local full = if compact then 42 else 74
 		-- on a tablet the bar stays between the thumbstick and the jump button, and scrolls
 		local tablet = layout.kind == "tablet"
-		local room = if compact then 284 elseif tablet then layout.bar.maxWidth - 312 else 900
+		local room = if compact then 284 elseif tablet then layout.bar.maxWidth - 12 else 900
 		local gap = if #mine > 8 then (if compact then 4 else 6) else (if compact then 10 else 18)
 		local layout = slots:FindFirstChildOfClass("UIListLayout") :: UIListLayout
 		layout.Padding = UDim.new(0, gap)
@@ -584,7 +584,7 @@ local function build()
 	wallet.Position = UDim2.fromScale(1, 0)
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + 8), Size = UDim2.fromOffset(300, 30), Parent = hud })
+		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + corner.bag + 16), Size = UDim2.fromOffset(300, 30), Parent = hud })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), Parent = boosts })
 	setBoosts = Shop.boostPills(boosts, compact)
@@ -644,6 +644,22 @@ local function build()
 		end
 	end
 
+	-- the bag count, right under the coins
+	local bag = Ui.card({ Name = "Bag", AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + 8),
+		Size = UDim2.fromOffset(corner.width, corner.bag), BackgroundColor3 = C.window, Parent = hud }, C.edge)
+	local art = if compact then 30 else 44
+	bagIcon = Ui.clear({ Name = "BagIcon", Position = UDim2.new(0, 6, 0.5, -art / 2), Size = UDim2.fromOffset(art, art), Parent = bag })
+	shownBag = 0
+	bagText = Ui.text({ Position = UDim2.fromOffset(art + 14, if compact then 5 else 9), Size = UDim2.new(1, -art - 20, 0, if compact then 15 else 20),
+		TextSize = if compact then 11 else 17, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		TextScaled = true, Text = "", Parent = bag })
+	-- shrinks rather than cuts off when the numbers get long
+	Ui.make("UITextSizeConstraint", { MaxTextSize = bagText.TextSize, Parent = bagText })
+	Theme.outline(bagText, nil, 0.14)
+	local _back
+	_back, setBag = Ui.bar(bag, UDim2.fromOffset(art + 17, if compact then 25 else 34),
+		UDim2.new(1, -art - 32, 0, if compact then 8 else 13), "cyan")
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()
 		if toasts then
@@ -651,23 +667,11 @@ local function build()
 		end
 	end)
 
-	-- bag and tools along the bottom
+	-- tools along the bottom
 	local bottom = Ui.clear({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.bar.bottom),
 		Size = UDim2.fromOffset(0, if compact then 42 else 74), AutomaticSize = Enum.AutomaticSize.X, Parent = hud })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, if compact then 16 else 34), Parent = bottom })
-	local bag = Ui.card({ Name = "Bag", Size = UDim2.fromOffset(if compact then 172 else 266, if compact then 42 else 62),
-		BackgroundColor3 = C.window, LayoutOrder = 1, Parent = bottom }, C.edge)
-	local art = if compact then 32 else 48
-	bagIcon = Ui.clear({ Name = "BagIcon", Position = UDim2.new(0, 6, 0.5, -art / 2), Size = UDim2.fromOffset(art, art), Parent = bag })
-	shownBag = 0
-	bagText = Ui.text({ Position = UDim2.fromOffset(art + 14, if compact then 5 else 9), Size = UDim2.new(1, -art - 20, 0, if compact then 15 else 20),
-		TextSize = if compact then 11 else 17, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-		Text = "", Parent = bag })
-	Theme.outline(bagText, nil, 0.14)
-	local _back
-	_back, setBag = Ui.bar(bag, UDim2.fromOffset(art + 17, if compact then 25 else 36),
-		UDim2.new(1, -art - 32, 0, if compact then 8 else 13), "cyan")
 	-- scrolls sideways when there are more tools than fit
 	slots = Ui.make("ScrollingFrame", { Name = "Slots", Size = UDim2.fromOffset(0, if compact then 54 else 86),
 		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
@@ -686,6 +690,7 @@ local function build()
 	-- what the HUD does each time it comes back into view
 	arriveHud = function()
 		Anim.slide(purse, Vector2.new(320, 0))
+		Anim.slide(bag, Vector2.new(320, 0))
 		Anim.stagger(sideBodies, { from = 0.4 })
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Anim.slide(bottom, Vector2.new(0, 110))
