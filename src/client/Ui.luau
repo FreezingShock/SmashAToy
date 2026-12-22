@@ -308,14 +308,18 @@ function Ui.sideButton(props: {
 		order = props.order,
 	}, onClick)
 	button.root.Name = "Side_" .. string.lower(props.text)
-	local icon = Icons.new(props.icon, math.floor(size * 0.8), button.body)
-	icon.Position = UDim2.fromOffset(math.floor(size * 0.1), -math.floor(size * 0.06))
+	-- the icon sits at the top and the name fills everything under it (Nate)
+	local art, band = math.floor(size * 0.68), math.floor(size * 0.38)
+	local icon = Icons.new(props.icon, art, button.body)
+	icon.Position = UDim2.fromOffset(math.floor((size - art) / 2), -math.floor(size * 0.01))
 	icon.ZIndex = 2
 	button.label.Text = props.text
-	-- a long name gets smaller, so it stays between its neighbours
-	button.label.TextSize = math.min(math.max(14, math.floor(size * 0.23)), math.floor((size + 8) / (#props.text * 0.6)))
-	button.label.Size = UDim2.new(1, 20, 0, math.floor(size * 0.28))
-	button.label.Position = UDim2.new(0, -10, 1, -math.floor(size * 0.22))
+	-- as big as its box allows, so a short name is big and a long one still fits
+	button.label.TextScaled = true
+	Ui.make("UITextSizeConstraint", { MaxTextSize = band, Parent = button.label })
+	button.label.Size = UDim2.new(1, -4, 0, band)
+	button.label.AnchorPoint = Vector2.new(0.5, 1)
+	button.label.Position = UDim2.new(0.5, 0, 1, -math.floor(size * 0.04))
 	button.label.ZIndex = 3
 	button.root.MouseEnter:Connect(function()
 		Anim.wiggle(icon)
