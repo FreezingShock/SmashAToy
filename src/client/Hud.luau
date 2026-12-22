@@ -287,10 +287,14 @@ end
 local shown = ""
 local shownItems = ""
 
--- the toy's health bar and smash meter show only near the smash pad; the gap between the two
--- distances stops them flickering at the edge
-local PAD_SHOW, PAD_HIDE = 46, 50
+-- The toy's health bar and smash meter show near the smash pad, and for a moment after one of your own
+-- hits from farther off (a shot reaches 70 studs). The claw and the counter are 46.6 studs from the
+-- pad's middle and a toy is smashed or grabbed from within 30; the gap between the two distances stops
+-- the bar flickering at the edge.
+local PAD_SHOW, PAD_HIDE = 30, 34
+local HIT_SHOWS = 4 -- seconds
 local atPad = true
+local hits = 0 -- of yours, still recent enough to keep the bar up
 local function watchPad(s: any)
 	local character = Players.LocalPlayer.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart")
@@ -299,7 +303,18 @@ local function watchPad(s: any)
 		local flat = Vector2.new(off.X, off.Z).Magnitude
 		atPad = flat <= (if atPad then PAD_HIDE else PAD_SHOW)
 	end
-	toyHud.near(atPad)
+	toyHud.near(atPad or hits > 0)
+end
+
+-- one of your own hits landed
+function Hud.struck()
+	hits += 1
+	if state then
+		watchPad(state)
+	end
+	task.delay(HIT_SHOWS, function()
+		hits -= 1
+	end)
 end
 
 local function paint(s: any)

@@ -74,6 +74,45 @@ buttonNamed("^ X$").Activated:Fire()
 Mock.step(0.4)
 check(not findButton("^ GEAR"), "UPGRADES closes")
 
+-- the toy's health bar is for the pad: gone at the claw and the counter (46.6 studs off), there while
+-- smashing and grabbing, and back for a moment when your own hit lands from farther away
+do
+	local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
+	local near = player:FindFirstChild("PlayerGui"):FindFirstChild("NearPad", true)
+	local pad = padPosition
+	local function at(spot: any)
+		goTo(spot)
+		Mock.step(0.1)
+		return near.Visible
+	end
+	local function off(studs: number)
+		return pad + V.new(studs, 3, 0)
+	end
+	for id, name in { Claw = "claw", Sell = "counter" } do
+		local prompt
+		for _, child in plot:GetDescendants() do
+			if child:IsA("ProximityPrompt") and child.Name == id then
+				prompt = child
+			end
+		end
+		local spot = prompt.Parent.Position
+		local flat = ((spot - pad) * V.new(1, 0, 1)).Magnitude
+		check(flat > 45 and flat < 48, `the {name} prompt is {flat} studs from the pad`)
+		check(not at(spot), `the health bar stays up at the {name} prompt`)
+	end
+	check(at(off(20)), "no health bar at the pad's corner")
+	check(at(off(33)), "it flickers just past the edge")
+	check(not at(off(40)), "the health bar stays up across the room")
+	check(not at(off(33)), "it comes back before you are near")
+	Hud.struck()
+	check(near.Visible, "a hit from farther off does not bring the bar up")
+	Mock.step(3)
+	check(near.Visible, "the bar goes too soon after a hit")
+	Mock.step(2)
+	check(not near.Visible, "the bar never goes after a hit")
+	check(at(off(20)), "back at the pad")
+end
+
 -- the side buttons and the menu button open and close their screens
 click("SettingsButton")
 check(findButton("TITLE SCREEN"), "the gear opens settings")

@@ -39,6 +39,7 @@ return {
 		if data.who then
 			return -- no shaking for somebody else's hits
 		end
+		Hud.struck()
 		Fx.shake(info.shake)
 		React.hit(info.shake, Weapons.shoveOf(info, data.position))
 		Fx.play(if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy", 0.92 + math.random() * 0.16)
