@@ -83,12 +83,15 @@ local function works(prompt: any, field: any, goal: any, route: any, what: strin
 	local range, point = prompt.MaxActivationDistance, prompt.Parent.Position
 	local last = route.points[#route.points]
 	local far = (V.new(last.X, 3, last.Z) - point).Magnitude
-	check(far <= range - 0.5, `{what}: ends {far} studs from a prompt that reaches {range}`)
+	check(far <= range - 5, `{what}: ends {far} studs from a prompt that reaches {range}`)
+	-- the arrowheads shrink over the last studs, so a player may stop at the last big one
+	local early = Walkways.at(route, math.min(route.length, 3.5))
+	check((V.new(early.X, 3, early.Z) - point).Magnitude <= range - 1.5, `{what}: the last big arrow is {(V.new(early.X, 3, early.Z) - point).Magnitude} studs from a prompt that reaches {range}`)
 	for turn = 0, 350, 10 do
 		for away = 1, 20 do
 			local at = V.new(goal.X + math.cos(math.rad(turn)) * away, 3, goal.Z + math.sin(math.rad(turn)) * away)
 			if Walkways.away(field, at) <= 0 then
-				check((at - point).Magnitude <= range, `{what}: arrives {(at - point).Magnitude} studs from a prompt that reaches {range}`)
+				check((at - point).Magnitude <= range - 3, `{what}: arrives {(at - point).Magnitude} studs from a prompt that reaches {range}`)
 			end
 		end
 	end
