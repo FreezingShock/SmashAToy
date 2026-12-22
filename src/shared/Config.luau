@@ -91,6 +91,14 @@ Config.Claw = {
 	AutoClose = 14,
 }
 
+-- player saves
+Config.Save = {
+	Store = "SmashAToy_Players", -- changing this name starts everyone over
+	AutoSavePeriod = 120, -- seconds; leaving and shutdown save as well
+	LoadTimeout = 90, -- seconds; long enough to take over from a server that still holds the save
+	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry
+}
+
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
 Config.StoreStages = { 3, 7, 12, 18 }
 

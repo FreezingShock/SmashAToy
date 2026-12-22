@@ -1,18 +1,18 @@
 -- The particle pictures, made by art/particles/build.py. Upload art/particles/png/<name>.png to
--- Roblox and put "rbxassetid://<number>" in `id`. While `id` is empty the built-in picture shows,
--- so every effect already works before the upload.
+-- Roblox and put "rbxassetid://<number>" in `id`. While an `id` is empty the built-in picture shows,
+-- so a new effect works before its upload.
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 
 local ParticleIds: { [string]: { id: string, fallback: string } } = {
-	glow = { id = "", fallback = SPARKLE },
-	star = { id = "", fallback = SPARKLE },
-	ring = { id = "", fallback = SPARKLE },
-	cube = { id = "", fallback = SPARKLE },
-	confetti = { id = "", fallback = SPARKLE },
-	streak = { id = "", fallback = SPARKLE },
-	puff = { id = "", fallback = SMOKE },
-	coin = { id = "", fallback = SPARKLE },
+	glow = { id = "rbxassetid://119279700293107", fallback = SPARKLE },
+	star = { id = "rbxassetid://89761588264511", fallback = SPARKLE },
+	ring = { id = "rbxassetid://121256216634685", fallback = SPARKLE },
+	cube = { id = "rbxassetid://84171011835161", fallback = SPARKLE },
+	confetti = { id = "rbxassetid://92552598676725", fallback = SPARKLE },
+	streak = { id = "rbxassetid://104345549995995", fallback = SPARKLE },
+	puff = { id = "rbxassetid://110146572516539", fallback = SMOKE },
+	coin = { id = "rbxassetid://101751446546768", fallback = SPARKLE },
 }
 
 return ParticleIds
