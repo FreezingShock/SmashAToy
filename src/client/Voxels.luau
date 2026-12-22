@@ -675,7 +675,7 @@ local function label(now: number)
 		if not piece.tag then
 			piece.tag = PriceTag.take(home(), piece.part, piece)
 		end
-		local full = #whole < cards and one.far < D.FullLabel
+		local full = #whole < cards
 		for _, other in whole do
 			if not full then
 				break

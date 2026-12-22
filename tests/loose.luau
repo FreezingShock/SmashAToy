@@ -448,5 +448,18 @@ do
 	end
 	check(ahead == 1 and tags == 2, `the Core's tag is in front and the two over it give way, got {ahead} and {tags}`)
 	Voxels.clear({ who = 1 })
+	-- however far the camera is, the nearest cards are whole: the magnet takes what lies close by
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(V.new(0, 16, D.LabelRange - 8), V.new(0, 0, 0))
+	Voxels.loose({ who = 1, add = { line(9100, V.new(-4, 0.5, 0), false), line(9101, V.new(4, 0.5, 0), false) }, grow = {}, blast = 0, at = V.zero })
+	Mock.step(0.5)
+	Voxels.update(1 / 60)
+	local whole = 0
+	for _, d in Mock.workspace:FindFirstChild("LooseVoxels"):GetDescendants() do
+		if d.ClassName == "BillboardGui" and d.Enabled then
+			whole += if d:FindFirstChild("Space").Visible then 1 else 0
+		end
+	end
+	check(whole == 2, `cards far off still show the bag space, got {whole} of 2`)
+	Voxels.clear({ who = 1 })
 end
 Arcade.done("loose voxel")

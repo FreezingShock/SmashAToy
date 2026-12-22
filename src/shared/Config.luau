@@ -35,7 +35,6 @@ Config.Debris = {
 	PhoneCards = 4,
 	PhoneScale = 1.7, -- how much bigger a card is on a phone, where its numbers were too small to read
 	LabelRange = 46, -- studs from the camera
-	FullLabel = 32, -- nearer than this a card can also show the bag space
 	Crumbs = 90, -- little blocks in the air at once, for looks only
 	PhoneCrumbs = 32,
 	Trails = 14, -- ribbons at once: hot chunks from a blast, and pieces flying to the bag
