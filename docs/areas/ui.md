@@ -26,7 +26,6 @@ HUD, menus, shop, popups.
 - Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
 - Prompts move in `PromptAnim.luau` (plain math, tested), not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - A new conversation is data only: add a tree in `src/shared/Dialogue.luau` under the character's `Cast` id, at most three answers a node. After a change, look at `tools/ui-preview/talk.sh`: it films every conversation in the real map.
-- Screenshot anything visual before calling it done; passing tests say nothing about looks.
 - A screen that is animating shut is still in the tree: tests skip buttons with `Interactable` off.
 - Check icons at 28 px and on colored buttons, not only large on dark.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
