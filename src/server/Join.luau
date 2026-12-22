@@ -245,7 +245,6 @@ local function addPlayer(player: Player)
 		freeAt = 0,
 		risingUntil = 0,
 		feedAt = nil,
-		held = false,
 		crew = {},
 		stations = {},
 		readyAt = {},
