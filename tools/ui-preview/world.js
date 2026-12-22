@@ -43,7 +43,10 @@ window.setup = (data, width, height) => {
     g.font = `${size}px "Luckiest Guy"`; const wide = Math.max(...rows.map((r) => g.measureText(r).width)); if (wide > 480) size *= 480 / wide;
     g.font = `${size}px "Luckiest Guy"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = `rgb(${p.sign.color.map(Math.round)})`;
     rows.forEach((r, i) => g.fillText(r, 256, c.height / 2 + (i - (rows.length - 1) / 2) * size));
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+    // a sign drawn beforehand by render.mjs (trail.mjs reads signs/<picture>.png)
+    const map = p.sign.image ? new THREE.TextureLoader().load(p.sign.image) : new THREE.CanvasTexture(c);
+    if (p.sign.image) { map.anisotropy = 8; THREE.DefaultLoadingManager.onLoad = () => { window.signsReady = true; }; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, transparent: true }));
     m.material.map.colorSpace = THREE.SRGBColorSpace;
     const at = new THREE.Matrix4().makeRotationY(side[1]);
     at.setPosition(side[2] === 0 ? side[4] * (p.size[0] / 2 + 0.03) : 0, 0, side[2] === 2 ? side[4] * (p.size[2] / 2 + 0.03) : 0);

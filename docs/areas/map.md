@@ -76,6 +76,7 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 | `src/server/SellStand.luau` | The bank where parts are sold |
 | `src/server/Stations.luau` | Worker smash stations |
 | `src/server/Conveyor.luau` | The waiting toys' ceiling line |
+| `src/server/PixelSign.luau` | A lit sign with stepped corners, a title and a plate |
 | `src/shared/QueueLine.luau` | Pure: its path, places and times |
 | `src/server/Belts.luau` | The hall's conveyor loop |
 | `src/server/Ceiling.luau` | Roofs and ceiling lights |

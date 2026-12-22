@@ -103,7 +103,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
-| Ceiling line: the arm dropping the next toy, the hatch, SEND NEXT spots, SMASH ZONE sign | map | Put a toy away with 3 waiting; win one with the pad full; stand on a yellow ring; a Colossal toy; a second player's screen; frame rate |
+| Ceiling line: the arm dropping the next toy, the hatch, SEND NEXT spots, SMASH ZONE sign, TOY LINE sign with stepped border | map | Smash a toy with 3 waiting; win one with the pad full; stand on a yellow ring; a Colossal toy; a second player's screen; frame rate |
 | Workers and stations, the rest | characters | Walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |

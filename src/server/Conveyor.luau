@@ -22,6 +22,7 @@ local Layout = require(Shared.MapLayout)
 local QueueLine = require(Shared.QueueLine)
 local Traits = require(Shared.Traits)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 local ToyView = require(script.Parent.ToyView)
 
 local Conveyor = {}
@@ -31,6 +32,8 @@ local MID = Color3.fromRGB(58, 62, 92)
 local RUBBER = Color3.fromRGB(26, 27, 36)
 local STEEL = Color3.fromRGB(154, 167, 184)
 local YELLOW = Color3.fromRGB(255, 196, 61)
+
+local EMPTY = "WIN A TOY" -- on the sign's plate while nothing waits
 
 local SPEC = Layout.queueLine
 local Neon, Metal = Enum.Material.Neon, Enum.Material.Metal
@@ -146,11 +149,8 @@ local function build(model: Model, frame: CFrame, accent: Color3): (TextLabel, {
 	-- how many more wait than the line can hold, on a screen turned to the room's middle
 	local screen = dock * CFrame.new(-size / 2 - 0.4, 0, -size / 2 - 0.4) * CFrame.Angles(0, math.rad(45), 0)
 	part("ScreenPost", Vector3.new(0.5, 4.6, 0.5), screen * CFrame.new(0, 2.3, 0), DARK, nil, true)
-	local face = part("Screen", Vector3.new(5, 2, 0.5), screen * CFrame.new(0, 5.6, 0), DARK)
-	for _, s in { -1, 1 } do
-		part("ScreenGlow", Vector3.new(5.2, 0.16, 0.6), screen * CFrame.new(0, 5.6 + s * 1.08, 0), accent, Neon)
-	end
-	local count = Build.label(face, "TOY LINE", YELLOW)
+	local count = PixelSign.new(model, "Screen", frame * screen * CFrame.new(0, 6.2, 0), Vector3.new(6.4, 3.2, 0.5), "TOY LINE", accent, YELLOW)
+	count.Text = EMPTY
 
 	-- a spot on the floor beside each waiting toy but the first: stand there to send it next
 	local prompts = {}
@@ -261,7 +261,7 @@ function Conveyor.show(plot: { model: Model }, records: { any }, toys: { [string
 			prompt:SetAttribute("PromptRarity", toy.rarity)
 		end
 	end
-	room.count.Text = if waiting > 0 then `+{waiting} WAITING` else "TOY LINE"
+	room.count.Text = if waiting > 0 then `+{waiting} WAITING` elseif #order > 0 then `{#order} WAITING` else EMPTY
 end
 
 function Conveyor.clear(plot: { model: Model })
@@ -275,7 +275,7 @@ function Conveyor.clear(plot: { model: Model })
 	for _, prompt in room.prompts do
 		prompt.Enabled = false
 	end
-	room.count.Text = "TOY LINE"
+	room.count.Text = EMPTY
 end
 
 function Conveyor.move(plot: { model: Model }, delta: Vector3)
