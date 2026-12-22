@@ -525,7 +525,9 @@ function Popups.banner(data: Message)
 			task.spawn(function()
 				while a.Parent and root.Parent do
 					task.wait(0.2)
-					a.Visible, b.Visible = b.Visible, a.Visible
+					if not Settings.on("calm") then
+						a.Visible, b.Visible = b.Visible, a.Visible
+					end
 				end
 			end)
 		end

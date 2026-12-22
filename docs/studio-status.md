@@ -26,7 +26,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Voxel teleport and a death screen | map | 2026-12-22 | Work, 113 fps or better on the phone emulator |
 | Title screen | ui | 2026-12-22 | First stops seen |
 | SHOP and UPGRADES open from tray, title and counters | shop | 2026-12-22 | Work; one free test purchase |
-| SHOP, one long page, item page, cart of three, gift screen | shop | 2026-12-22 | Work; drawers land on their section; 120 fps on desktop and the phone preview |
+| SHOP, one long page, item page, cart of three, gift screen | shop | 2026-12-22 | Work; drawers land on their section; 120 fps on desktop and the phone preview; the purchase pop-up stays in the header; Reduce flashing stops glints and motes |
 | Sounds and the picker | effects | 2026-12-22 | All 344 files load. Nobody has judged loudness |
 | Saving, API access on | economy | 2026-12-22 | Coins, claw level, bag and pad toy survive a rejoin |
 | Studio test kit: both bridges, arm and disarm, skipped title screen, preset | studio | 2026-12-22 | Work |
@@ -63,7 +63,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Workers and stations | characters | They act within seconds; walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
-| SHOP, small fixes | shop | With the shop open, Reduce flashing on: every glint stops at once, off: they come back. After a purchase the pop-up sits in the header, not over ADD TO CART and BUY NOW. Scrolling on a real phone |
+| SHOP, small fixes | shop | With the shop open, Reduce flashing on: the starred SAVE badges stop rocking at once, off: they rock again. The same for the labels on a prize's card and the rays behind the title's logo and pop-ups. Scrolling on a real phone |
 | Gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it |
 | Buy buttons while a worker earns | shop | Presses never lost |
 | The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags clear once seen; nothing from one tab stays on the next; item panels and benefit rows read well; long coin counts clear the tabs; CLAIM ALL pays both and coins fly; a full set wears the see-through COMPLETE stamp; gamepad reaches the arrows and shelves; frame rate with the book open |

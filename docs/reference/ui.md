@@ -120,9 +120,9 @@ Free, with nothing to call:
 | Slide in without resizing | `Anim.slide(obj, Vector2.new(0, 40))` |
 | Something changed, or "no" | `Anim.punch(obj)`, `Anim.wiggle(obj)`, `Anim.shake(obj)` |
 | Words too long for their space | `Anim.pan(obj, from, to, seconds)` in a clipped frame |
-| Ongoing attention | `Anim.breathe(obj)`, `Anim.sway(obj)`, `Anim.stop(obj)` |
+| Ongoing attention | `Anim.breathe(obj)`, `Anim.sway(obj)`, `Anim.stop(obj)`; `Anim.shimmer(obj)` is the sway for anything with stars or rays on it |
 | Coins and other numbers | `Ui.setCoins(label, n)` or `Anim.count(label, n, format)` |
-| Less motion | Roblox's own reduced motion setting, or `Anim.setReducedMotion(on)`; the game's Reduce flashing setting stops the sign flicker (`Anim.setCalm`) |
+| Less motion | Roblox's own reduced motion setting, or `Anim.setReducedMotion(on)`; the game's Reduce flashing setting stops the sign flicker, `shimmer` and `drift` (`Anim.setCalm`), at once in an open window |
 
 - Never rebuild a button because the coins changed: a worker changes them many times a second, and a press on a button that is replaced in between is lost. Update it in place (`setFace`, `label.Text`), or guard the rebuild with `Panels.changes()`. `tests/shop.luau` opens every window and fails if coins replace a button; add a new window to its list.
 - Scaling grows from the AnchorPoint, so centre the anchor. Layouts (lists, grids) ignore it: animate a centred child, as `Anim.tile` does.
