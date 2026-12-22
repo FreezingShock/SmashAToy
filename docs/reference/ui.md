@@ -31,7 +31,7 @@ Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit boar
 **Previewing without Studio.** Real screens, drawn from the game's own code on the test engine:
 
 ```
-npm i @fontsource/{monoton,bungee-inline,luckiest-guy,londrina-solid,rubik,bangers,silkscreen,nunito,lora,fredoka-one} three esbuild   # once, outside the repo
+npm i @fontsource/{monoton,bungee-inline,luckiest-guy,londrina-solid,teko,bangers,silkscreen,nunito,lora,fredoka-one} three esbuild   # once, outside the repo
 export UI_FONTS=<that folder>/node_modules
 lune run tools/ui-preview/dump /tmp/ui.json            # add "plain" for the look before the upload
 node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
@@ -107,11 +107,13 @@ A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by 
 
 ## Voxel teleport
 
-`Teleport.go(player, cframe)` in `src/server/Teleport.luau` is the only way to move a player who can see it: MY ROOM, the guide card and characters all use it. The client breaks the body into cubes and closes a voxel cover above every menu (`src/client/Teleport.luau`), the server moves the player behind it once the place has loaded, and both run backwards. Dying and coming back uses the same cover; the respawn takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Times and paths are in `src/shared/Warp.luau`, checks in `tests/teleport.luau`. Reduced motion, or Particles off, gives a plain fade.
+`Teleport.go(player, cframe)` in `src/server/Teleport.luau` is the only way to move a player who can see it: MY ROOM, the guide card and characters all use it. The client breaks the body into cubes and closes a voxel cover above every menu that makes a picture (`src/client/Teleport.luau`), the server moves the player behind it once the place has loaded, and both run backwards. Dying and coming back uses the same cover; the respawn takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Times and paths are in `src/shared/Warp.luau`, checks in `tests/teleport.luau`. Reduced motion, or Particles off, gives a plain fade.
+
+The pictures are `src/shared/WarpArt.luau`: mostly a random toy saying something on a trip (every toy in `Shared/Toys` takes part by itself), mostly a joke death screen after dying, never the same twice running. Add one as rows of letters in `WarpArt.List`; its header says how. The closed picture stays `Warp.Look` seconds, and pressing again skips that wait.
 
 `src/client/VoxelScreen.luau` is the cover on its own, for any frame (its header shows how).
 
-Film it: `lune run tools/ui-preview/teleport /tmp/tp [phone]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
+Film it: `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 
 ## Conversations
 
@@ -136,7 +138,7 @@ Nate chose the font for each use on 2026-12-22, after seeing mock-ups. It lives 
 |---|---|---|---|
 | Window titles | `sign` | Monoton | 12187374098 |
 | Headers | `heading` | Bungee Inline | 12187370000 |
-| Coins, prices, counts, percentages, timers | `value` | Rubik Heavy | 12187365977 |
+| Coins, prices, counts, percentages, timers | `value` | Teko Bold | 12187376174 |
 | Buttons, side labels | `button` | Londrina Solid Heavy | 113086061264643 |
 | Hit words | `hit` | Bangers | |
 | Item names, world signs | `name` | Fredoka One | |
@@ -144,7 +146,7 @@ Nate chose the font for each use on 2026-12-22, after seeing mock-ups. It lives 
 | Sentences | `body` | Nunito Bold | |
 | Character talk | `talk` | Lora SemiBold | 12187366657 |
 
-`Ui.button` switches to `value` by itself when its text is only a number or price. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.
+`Ui.button` switches to `value` by itself when its text is only a number or price. Teko is small for its TextSize, so `Ui.text` and `Ui.value(label, size)` enlarge it (`Theme.Value`): write the size you would give any other font, and pass a TextScaled number's limit through `Ui.valueSize`. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.
 
 ## Color meaning
 

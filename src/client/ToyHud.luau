@@ -141,10 +141,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local hitsTop = top + small + 2
 	local hitsSize = if phone then 31 else 48
 	local hitsValue = Ui.text({ Name = "HitsLeft", AnchorPoint = Vector2.new(0.5, 0.5),
-		-- Luckiest Guy sits high in its box
-		Position = UDim2.new(0.5, 2, 0, (hitsTop + tall - edge) / 2 + (if phone then 2 else 3)), Size = UDim2.new(1, -14, 0, hitsSize + 4),
+		Position = UDim2.new(0.5, 2, 0, (hitsTop + tall - edge) / 2 ), Size = UDim2.new(1, -14, 0, math.ceil(Ui.valueSize(hitsSize) * 1.12)),
 		FontFace = Theme.Fonts.value, TextScaled = true, TextWrapped = false, Text = "?", Parent = hits })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = hitsSize, Parent = hitsValue })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(hitsSize), Parent = hitsValue })
 	Ticket.loud(hitsValue, Theme.Faces.yellow, if phone then 2 else 4)
 
 	-- the smash meter, a strip under the ticket, right of the seal

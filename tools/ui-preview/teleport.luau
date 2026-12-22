@@ -1,6 +1,6 @@
--- lune run tools/ui-preview/teleport <out folder> [phone]     (from the game folder)
--- Films the voxel teleport in the real arcade on the test engine: hall to room, with MY ROOM pressed again
--- while the cover opens. Writes world.json (the map), film.json (cubes, camera and cover for each frame) and
+-- lune run tools/ui-preview/teleport <out folder> [phone|desktop] [seed]     (from the game folder)
+-- Films the voxel teleport in the real arcade on the test engine: hall to room twice, then
+-- a death and respawn. Writes world.json (the map), film.json (cubes, camera and cover for each frame) and
 -- ui.json (the play screen), for teleport.mjs.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -11,7 +11,7 @@ local write = require("./write")
 local V, CF = roblox.Vector3, roblox.CFrame
 
 local out, phone = process.args[1], process.args[2] == "phone"
-math.randomseed(11)
+math.randomseed(tonumber(process.args[3]) or 11)
 local server, client, shared = Mock.loadProject(".")
 local function load(name: string)
 	return Mock.require(shared:FindFirstChild(name))
@@ -108,9 +108,13 @@ local function part(d: any): any
 end
 local toServer = Mock.game:GetService("ReplicatedStorage").ToServer
 local frames = {}
-for frame = 0, 125 do
-	if frame == 12 or frame == 48 then
+for frame = 0, 209 do
+	if frame == 8 or frame == 72 then
 		toServer:FireServer("goRoom")
+	elseif frame == 136 then
+		character:FindFirstChildOfClass("Humanoid").Died:Fire()
+	elseif frame == 181 then
+		player.CharacterAdded:Fire(character)
 	end
 	follow()
 	Mock.step(1 / 30)

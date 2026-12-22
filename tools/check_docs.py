@@ -60,13 +60,6 @@ for skill in sorted((ROOT / ".claude/skills").glob("*/SKILL.md")):
 luau = (ROOT / "src/shared/Economy.luau").read_text(encoding="utf-8")
 sim = (ROOT / "design/economy_sim.py").read_text(encoding="utf-8")
 
-def numbers(key, block=luau):
-    found = re.search(rf"\b{key} = \{{([^}}]*)\}}", block)
-    return [float(x) for x in found.group(1).split(",") if x.strip()]
-
-def upgrade(name):
-    return re.search(rf"\t{name} = \{{(.*?)\n\t\}},", luau, re.S).group(1)
-
 values = {}
 for node in ast.parse(sim).body:
     if isinstance(node, ast.Assign):
@@ -101,14 +94,6 @@ stages = re.findall(r"stageCost = \{ (\d+), (\d+) \}", luau)
 check("claw stage cost", [float(c) for pair in stages for c in pair], [c for pair in ast.literal_eval(values["STAGE"]) for c in pair])
 check("claw stage value", [float(x) for x in re.search(r"Economy\.StageValue = \{(.*?)\}", luau).group(1).split(",")], ast.literal_eval(values["STAGE_VALUE"]))
 
-for call_key, call in zip(values["UP"].keys, values["UP"].values):
-    name = ast.literal_eval(call_key)
-    spec = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
-    costs = [round(spec["base"] * spec["g"] ** l / 5) * 5 for l in range(spec["max"])]
-    costs = [c * 2 if c >= 500 else c for c in costs]
-    costs = [c if c < 10000 else c * 3 if c < 100000 else c * 2 for c in costs]
-    check(f"{name} cost", numbers("cost", upgrade(name)), costs)
-
 def rolls(name):
     block = re.search(rf"Economy\.{name} = \{{(.*?)\n\}}", luau, re.S).group(1)
     return [float(x) for x in re.findall(r"= ([\d.]+)", block)]
@@ -117,16 +102,6 @@ for name, key in (("Traits", "TRAITS"), ("Sizes", "SIZES")):
     copy = [float(x) for k in values[key].keywords for x in ast.literal_eval(k.value)]
     check(name.lower(), rolls(name), copy)
 
-claw_levels = range(7)
-check("claw perfect window", numbers("perfectWindow"), [round(0.060 + 0.006 * l, 3) for l in claw_levels])
-check("claw good window", numbers("goodWindow"), [round(0.150 + 0.015 * l, 3) for l in claw_levels])
-check("buyer multiplier", numbers("sellMultiplier"), [round(1 + 0.10 * l, 2) for l in range(11)])
-check("hammer damage", numbers("damage"), [float(round(10 * 1.45 ** l)) for l in range(17)])
-# The window, multiplier and damage formulas above mirror these lines of the simulation.
-for formula in ("P=lambda l:10*1.45**l", "buyer=lambda l:1+.10*l",
-                "perfect=lambda l:.060+.006*l", "good=lambda l:.150+.015*l"):
-    if formula not in sim:
-        errors.append(f"simulation formula changed, update tools/check_docs.py: {formula}")
-
+# Upgrade prices and values need no check: the simulation reads them out of Economy.luau itself.
 print("\n".join(errors) if errors else f"OK: {len(docs)} docs checked, economy copies agree")
 sys.exit(1 if errors else 0)

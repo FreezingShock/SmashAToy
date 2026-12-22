@@ -1,6 +1,7 @@
 -- The voxel teleport. The server says "warp" (it is about to move someone) and "warped" (it has):
--- the body comes apart into cubes of its own colors, the same colors close over the screen above every
--- menu, and both run backwards at the new place. Math in Shared/Warp, the cover in VoxelScreen.
+-- the body comes apart into cubes of its own colors, voxels close over the screen above every menu and
+-- make a picture there, and both run backwards at the new place. Math in Shared/Warp, the pictures in
+-- Shared/WarpArt, the cover in VoxelScreen.
 -- Dying and coming back uses the same messages, so a respawn looks the same.
 -- Other players see the bodies come and go, without the cover.
 local Players = game:GetService("Players")
@@ -8,7 +9,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local Warp = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Warp"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Warp = require(Shared:WaitForChild("Warp"))
+local WarpArt = require(Shared:WaitForChild("WarpArt"))
 local Anim = require(script.Parent.Anim)
 local Fx = require(script.Parent.Fx)
 local Particles = require(script.Parent.Particles)
@@ -19,7 +22,6 @@ local Teleport = {}
 
 local ORDER = 1000 -- above every other ScreenGui
 local CUBES, PHONE_CUBES, OTHERS_CUBES = 150, 80, 45 -- in a body
-local CELLS, PHONE_CELLS = 170, 96 -- over the screen
 local SEEN = 130 -- studs: other players' teleports further away are not drawn
 local LOST = 6 -- seconds without word from the server before giving the player their view back
 local NEAR = 14 -- studs from the landing spot that count as there
@@ -47,7 +49,11 @@ local plain = false -- a fade instead of voxels
 local landing: CFrame? = nil
 local gui: ScreenGui? = nil
 local sheet: any = nil
-local palette: { Color3 } = NEON
+local palette: { Color3 } = NEON -- the player's, for the loose cubes
+local choice: WarpArt.Choice? = nil -- the picture
+local lastArt: string? = nil
+local toys: { any }? = nil
+local look, closedAt = 0, nil :: number? -- how long the closed picture stays, and since when it is closed
 
 local function phone(): boolean
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -278,30 +284,38 @@ local function origin(): (number, number)
 	return view.X / 2, view.Y / 2
 end
 
--- the body's colors from the head down, each as often as the body has it, with a little neon between:
--- the closed screen is one big blocky picture of the player
+-- the body's colors, each as often as the body has it
 local function mix(body: Body?): { Color3 }
-	local found = {}
-	for _, solid in if body then body.solids else {} do
-		for _, piece in solid.pieces do
-			table.insert(found, { height = piece.height, color = solid.color })
-		end
-	end
-	table.sort(found, function(a, b)
-		return a.height > b.height
-	end)
 	local colors = {}
-	for i, one in found do
-		table.insert(colors, one.color)
-		if i % 9 == 0 then
-			table.insert(colors, NEON[i // 9 % #NEON + 1])
+	for _, solid in if body then body.solids else {} do
+		for _ = 1, #solid.pieces do
+			table.insert(colors, solid.color)
 		end
 	end
 	return if #colors > 0 then colors else NEON
 end
 
+-- every toy in the game, read once
+local function allToys(): { any }
+	if not toys then
+		toys = {}
+		for _, module in Shared:WaitForChild("Toys"):GetChildren() do
+			table.insert(toys :: { any }, require(module) :: any)
+		end
+	end
+	return toys :: { any }
+end
+
 local function fit()
-	sheet:fit(Workspace.CurrentCamera.ViewportSize, palette, if phone() then PHONE_CELLS else CELLS)
+	local art = choice :: WarpArt.Choice
+	sheet:fit(Workspace.CurrentCamera.ViewportSize, if phone() then WarpArt.PhoneRows else WarpArt.Rows, function(columns: number, rows: number)
+		return WarpArt.paint(art, columns, rows)
+	end)
+end
+
+local function newPicture(died: boolean)
+	choice, lastArt = WarpArt.choose(if died then "death" else "travel", allToys(), lastArt, math.random)
+	fit()
 end
 
 local function burst()
@@ -357,8 +371,14 @@ function Teleport.leave(data: { who: Player, died: boolean? })
 	end
 	if phase == nil then
 		palette = mix(body)
-		fit()
+		look = Warp.Look
+	else
+		look = 0 -- in a hurry
 	end
+	if not plain and (phase == nil or data.died) then
+		newPicture(data.died == true)
+	end
+	closedAt = nil
 	delay = if data.died and share == 0 then Warp.DeathBeat else 0
 	enter("out")
 	burst()
@@ -385,6 +405,7 @@ function Teleport.arrive(data: { who: Player, at: CFrame, ok: boolean })
 	if data.ok then
 		-- the jump itself must never show, even after a slow frame
 		share = 1
+		closedAt = closedAt or os.clock()
 		landing = data.at
 		if not plain then
 			bodyOf(me, 1, myCubes()) -- after a death this is a new body, hidden until it is built
@@ -399,6 +420,7 @@ end
 -- the button was pressed again while the voxels are flying: throw some more
 function Teleport.nudge()
 	if phase ~= nil then
+		look = 0
 		burst()
 	end
 end
@@ -438,13 +460,17 @@ function Teleport.update(dt: number)
 		if phase == "out" then
 			share = if age < delay then share else math.min(1, share + step)
 			click(share, 0.8, 0.14)
+			if share >= 1 then
+				closedAt = closedAt or os.clock()
+			end
 			if age > LOST then
 				open()
 			end
 		elseif phase == "hold" then
 			share = 1
 			-- at least two frames, so the camera is already behind the player
-			if (age > 0.05 and landed()) or age > Warp.LandMax then
+			local seen = plain or os.clock() - (closedAt or 0) >= look
+			if (age > 0.05 and seen and landed()) or age > Warp.LandMax then
 				open()
 			end
 		else

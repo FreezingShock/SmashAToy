@@ -11,10 +11,11 @@ Warp.Cover = 0.55 -- the server waits this long before moving anyone
 Warp.Respawn = 1.5 -- from dying to the new body; Roblox's own wait is 5 seconds
 Warp.DeathBeat = 0.3 -- the fall is seen for this long before the cover starts to close
 Warp.StreamMax = 2.5 -- and at most this long for the room to load on the player's side
+Warp.Look = 0.45 -- the closed cover stays this long, so its picture can be read; pressing again skips it
 Warp.LandMax = 1.5 -- the client then waits at most this long to see the floor
 
 export type Piece = { offset: CFrame, size: Vector3, height: number, start: number, angle: number, reach: number, lift: number, spin: Vector3 }
-export type Cell = { x: number, y: number, size: number, order: number, turn: number, pick: number, shade: number }
+export type Cell = { x: number, y: number, size: number, order: number, turn: number, shade: number }
 
 local BODY_SPREAD, SCREEN_SPREAD = 0.5, 0.55 -- the share of the time spent on setting off one after another
 
@@ -102,13 +103,14 @@ end
 
 -- the screen -----------------------------------------------------------------------
 
--- square cells covering `width` by `height` pixels, about `count` of them
-function Warp.cells(width: number, height: number, count: number, random: () -> number): { Cell }
-	local size = math.max(8, math.ceil(math.sqrt(width * height / math.max(count, 1))))
-	local columns, rows = math.ceil(width / size), math.ceil(height / size)
-	local left, top = (width - columns * size) / 2, (height - rows * size) / 2
+-- square cells covering `width` by `height` pixels in `rows` rows, or more when that leaves too few columns.
+-- Returns the cells row by row from the top left, and how many columns and rows there are.
+function Warp.cells(width: number, height: number, rows: number, leastColumns: number, random: () -> number): ({ Cell }, number, number)
+	local size = math.max(6, math.ceil(math.min(height / rows, width / leastColumns)))
+	local columns, down = math.ceil(width / size), math.ceil(height / size)
+	local left, top = (width - columns * size) / 2, (height - down * size) / 2
 	local cells = {}
-	for row = 0, rows - 1 do
+	for row = 0, down - 1 do
 		for column = 0, columns - 1 do
 			table.insert(cells, {
 				x = left + (column + 0.5) * size,
@@ -116,13 +118,11 @@ function Warp.cells(width: number, height: number, count: number, random: () -> 
 				size = size,
 				order = random(),
 				turn = (random() - 0.5) * 300,
-				-- down the list of colors as the rows go down, a little ragged where one meets the next
-				pick = math.clamp((row + 0.5) / rows + (random() - 0.5) * 0.22, 0, 1),
-				shade = 0.82 + random() * 0.24,
+				shade = 0.95 + random() * 0.08,
 			})
 		end
 	end
-	return cells
+	return cells, columns, down
 end
 
 -- where a cell is, its size and turn, when `share` of the cover is done. Cells fly out of (`fromX`, `fromY`),

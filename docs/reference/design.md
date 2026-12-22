@@ -22,18 +22,25 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, time the s
 
 ## Smashing and selling
 
-- Every toy has a **breaking power** (`src/shared/Breaking.luau`): rarity's base health x what it is built from (`Economy.Materials`) x trait x size. A hit takes hammer damage x tool power off it, so weak tools are slow, never useless.
+- Every toy has a **breaking power** (`src/shared/Breaking.luau`): rarity's base health x what it is built from (`Economy.Materials`) x trait x size. A hit takes the weapon's own damage (its level, x the tool's power) off it, so weak tools are slow, never useless.
 - Toys break where hit. Anything cut off from the ground falls.
 - A hidden Core holds 20% of the toy's value, so finishing pays.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. Selling happens at the counter in your own plot.
 
 ## Progression
 
-Seven tiers, one per rarity from Common to Divine. The sign beside the claw machine sells one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. There are also four upgrades (Hammer, Claw, Bag, Buyer). The plot gains decorations as you upgrade.
+Seven tiers, one per rarity from Common to Divine. The sign beside the claw machine sells one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. The plot gains decorations as you upgrade.
+
+Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
+
+- **Weapons**, 20 levels each, on their own (`Economy.Weapon`). Each tier adds 5% chance of a double hit, or takes 6% off the recharge of weapons that have one. A new weapon arrives at the start of your best one's tier, and levels your best weapon already has cost a quarter on the others, so switching is never a setback.
+- **Gear**: claw, bag, buyer deal, parts magnet, Core cracker, frenzy battery (`Economy.Upgrades`).
+- **Workers**, 10 levels (`src/shared/Workers.luau`). Each tier adds 3% chance of double pay at a station.
+- **Prices** are written as minutes of play at a rarity, `{ 5, 0.7 }` = 0.7 minutes at Legendary, times what an average player earns there (`Economy.Income`). The table is fixed: a price never follows the player's own income, so idling or hoarding cannot change it. After a payout change, run the sim and update `Economy.Income` from what it prints.
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in 7, Divine in 70, and buys every upgrade, tool and claw stage in about 110. Before Divine the longest wait between purchases is about 7 minutes; only the last two hammer levels take longer (up to 14). The script now counts walking, tool prices and the first-win bonus, but not codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test. Prices of 500 or more were doubled that day; later, payouts were tripled, trait and size values raised, and prices from 10,000 climbed too (x3, or x2 from 100,000).
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in 7, Divine in 77, a weapon at the top level in about 180 and everything in about 200 (110 before weapons had their own levels). The longest wait between purchases is about 7 minutes, before and after Divine. The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

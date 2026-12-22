@@ -469,7 +469,7 @@ do
 	earn(3)
 	held.Activated:Fire()
 	Mock.step(0.3)
-	check(state().workers.sweeper == 2 and shows("2 of 5"), "a press that spans four redraws levels the worker up")
+	check(state().workers.sweeper == 2 and shows("LV 2/10"), "a press that spans four redraws levels the worker up")
 
 	-- the button follows the coins without being replaced
 	earn(1, 1)

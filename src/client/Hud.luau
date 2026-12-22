@@ -1,6 +1,7 @@
 -- Everything on screen: coins, side buttons, the toy and bag bars, the tool slots, pop-ups,
 -- and which of the windows is open. Layouts follow the UI design:
 -- a 1280x720 one for computers and an 844x390 one for phones.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8,9 +9,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
+local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
@@ -33,6 +36,7 @@ local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
+local Sprint = require(script.Parent.Sprint)
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -111,6 +115,8 @@ local function showHud()
 	local flying = CoinFly.flying() > 0
 	purse.Visible = show or flying
 	gearRoot.Visible = show
+	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
+	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy)
 	gui.DisplayOrder = if talking then 6 else 0
 	placePopups()
 	Popups.pause(busy)
@@ -294,11 +300,11 @@ local function shownBy(s: any): string
 		end
 		table.insert(parts, count)
 	end
-	for _, key in { "hammer", "claw", "bag", "buyer" } do
-		table.insert(parts, s.upgrades[key].level)
+	for _, key in Economy.GearOrder do
+		table.insert(parts, if s.upgrades[key] then s.upgrades[key].level else 0)
 	end
 	for _, tool in Tools.List do
-		table.insert(parts, if s.tools[tool.id] then 1 else 0)
+		table.insert(parts, if s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
 	end
 	for _, worker in Workers.List do
 		table.insert(parts, s.workers[worker.id] or 0)
@@ -561,6 +567,8 @@ local function build()
 		end
 	end)
 
+	Sprint.make(hud, layout)
+
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
 	Hotbar.setTool(equipped)
@@ -588,6 +596,7 @@ local function build()
 		Anim.stagger(sideBodies, { from = 0.4 })
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Hotbar.arrive()
+		Sprint.arrive()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	Popups.mount(page, layout)
@@ -617,7 +626,9 @@ resize = function()
 		compact = small
 		build()
 	elseif not busy then
-		Hotbar.fit(HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled))
+		local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
+		Hotbar.fit(fitted)
+		Sprint.fit(fitted)
 	end
 end
 
