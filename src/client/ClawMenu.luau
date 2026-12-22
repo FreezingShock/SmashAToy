@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
@@ -113,7 +114,12 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 			local chip = Ui.box({ BackgroundColor3 = C.window, LayoutOrder = i, Parent = holder }, 9)
 			Ui.border(chip, 2, own)
 			local left = 10
-			if kind and entry.id and Icons.ready(kind .. entry.id) then
+			local art = if compact then 28 else 42
+			local card = if kind and entry.id then CardPicture.new(kind .. entry.id, art, chip) else nil
+			if card then
+				card.Position = UDim2.new(0, 2, 0.5, -art / 2)
+				left = art + 7
+			elseif kind and entry.id and Icons.ready(kind .. entry.id) then
 				local size = if compact then 24 else 36
 				Icons.new(kind .. entry.id, size, chip).Position = UDim2.new(0, 5, 0.5, -size / 2)
 				left = size + 9
