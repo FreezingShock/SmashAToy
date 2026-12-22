@@ -2,11 +2,11 @@
 
 HUD, menus, shop, popups.
 
-**Owns:** `src/client/Hud.luau`, `src/client/Ui.luau`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`
+**Owns:** `src/client/Hud.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`
 
 **Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
 
-**Check:** `lune run tests/run`, then look at it in Studio at desktop and phone sizes.
+**Check:** `lune run tests/run`, then draw it with `tools/ui-preview` ([how](../reference/ui.md)), then look at it in Studio at desktop and phone sizes.
 
 ## Rules
 
@@ -22,7 +22,13 @@ HUD, menus, shop, popups.
 - Check icons at 28 px and on colored buttons, not only large on dark.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
 
+- Preview from the real code first: `tools/ui-preview` showed overlaps, cut-off words and a hidden tool label in seconds, before anyone opened Studio.
+- A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
+- Phones keep a 42 px tool slot and scroll the bar. Shrinking slots to fit makes them too small to tap.
+
 ## Gaps
+
+- The frame art and logo wait for their upload (`src/shared/ArtIds.luau`); until then screens draw plain shapes. The drawn look and the title tour have not been seen in Studio.
 
 - The five icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
 - Toasts have no cap and repeats stack.
