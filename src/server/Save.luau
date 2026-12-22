@@ -13,6 +13,8 @@ export type Session = {
 	data: Rules.Data,
 	persists: () -> boolean, -- false in Studio without API access: nothing is kept
 	close: () -> (),
+	-- Yields until a write holding what `landed` looks for has reached the store, or gives up.
+	commit: (landed: (any) -> boolean) -> boolean,
 }
 
 -- `onClosing` runs just before the last write, so the server can put its final state into the data.
@@ -76,6 +78,23 @@ function Save.new(library: any)
 			end,
 			close = function()
 				profile:EndSession()
+			end,
+			commit = function(landed)
+				if library.DataStoreState ~= "Access" then
+					return false
+				end
+				if profile:IsActive() then
+					profile:Save()
+				end
+				local deadline = os.clock() + Config.Save.CommitTimeout
+				-- LastSavedData only moves on when the store accepts a write
+				while not landed(profile.LastSavedData) do
+					if os.clock() > deadline then
+						return false
+					end
+					task.wait(0.1)
+				end
+				return true
 			end,
 		}
 	end

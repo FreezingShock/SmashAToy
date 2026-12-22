@@ -1,0 +1,340 @@
+-- Records a claw game from the real server and client scripts, for a preview outside Roblox.
+-- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N] [kind=rings|dots|path]
+-- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
+local fs = require("@lune/fs")
+local net = require("@lune/serde")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local ClawPlayer = require("../../tests/claw_player")
+local Mock = require("../../tests/mock")
+local write = require("../ui-preview/write")
+
+local out = process.args[1]
+local args: { [string]: string } = {}
+for i = 2, #process.args do
+	local key, value = string.match(process.args[i], "^(%w+)=(.+)$")
+	args[key or process.args[i]] = value or "yes"
+end
+local spot, tier = tonumber(args.spot or "8") :: number, tonumber(args.tier or "3") :: number
+local phone = args.phone ~= nil
+
+math.randomseed(tonumber(args.seed or "4") :: number)
+local server, client, shared = Mock.loadProject(".")
+local game_ = Mock.game
+local images = write.images(function(name)
+	return Mock.require(shared:FindFirstChild(name))
+end, true)
+if args.kind then
+	Mock.require(shared:FindFirstChild("Grip")).pick = function()
+		return args.kind
+	end
+end
+if phone then
+	Mock.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
+	rawget(game_:GetService("UserInputService"), "_props").TouchEnabled = true
+end
+
+-- tweens that really move, unlike the test engine's
+local tweens: { [any]: any } = {}
+rawget(game_:GetService("TweenService"), "_props").Create = function(_, object, info, goal)
+	return {
+		Cancel = function() end,
+		Play = function()
+			local from = {}
+			for key in goal do
+				from[key] = object[key]
+			end
+			for tween in tweens do
+				if tween.object == object then
+					tweens[tween] = nil
+				end
+			end
+			tweens[{ object = object, from = from, goal = goal, start = Mock.now, info = info }] = true
+		end,
+	}
+end
+local function stepTweens()
+	for tween in tweens do
+		local t = math.clamp((Mock.now - tween.start) / math.max(tween.info.Time, 1e-3), 0, 1)
+		local style = tween.info.EasingStyle
+		local u = t - 1
+		local f = if style and style.Name == "Back" then 1 + 2.7 * u ^ 3 + 1.7 * u ^ 2 else 1 - u * u
+		for key, goal in tween.goal do
+			local from = tween.from[key]
+			pcall(function()
+				tween.object[key] = if type(goal) == "number" then from + (goal - from) * f else from:Lerp(goal, f)
+			end)
+		end
+		if t >= 1 and tween.info.RepeatCount == -1 then
+			tween.start, tween.from, tween.goal = Mock.now, tween.goal, tween.from
+		elseif t >= 1 then
+			tweens[tween] = nil
+		end
+	end
+end
+
+local events = {}
+-- the particle pictures, as if uploaded
+local sprites: { [string]: string } = {}
+for name, entry in Mock.require(shared:FindFirstChild("ParticleIds")) do
+	entry.id = "rbxassetid://picture_" .. name
+	sprites[entry.id] = name
+	images[entry.id] = `art/particles/png/{name}.png`
+end
+local function rgb(c): { number }
+	return { math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255) }
+end
+local function keys(sequence): { any }
+	local list = {}
+	for _, key in sequence.Keypoints do
+		table.insert(list, { key.Time, key.Value })
+	end
+	return list
+end
+local function burst(emitter, count)
+	local at = emitter.Parent
+	local where = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
+	local box = if at.ClassName == "Attachment" then nil else at.Size
+	local one = roblox.NumberSequence.new(1, 0)
+	table.insert(events, {
+		n = count, at = { where.X, where.Y, where.Z }, color = rgb(emitter.Color.Keypoints[1].Value),
+		color2 = rgb(emitter.Color.Keypoints[#emitter.Color.Keypoints].Value),
+		speed = { emitter.Speed.Min, emitter.Speed.Max }, life = { emitter.Lifetime.Min, emitter.Lifetime.Max },
+		pull = emitter.Acceleration and emitter.Acceleration.Y or 0, drag = emitter.Drag or 0, size = keys(emitter.Size or one),
+		fade = keys(emitter.Transparency or roblox.NumberSequence.new(0)), spread = emitter.SpreadAngle and emitter.SpreadAngle.X or 0,
+		sprite = sprites[emitter.Texture or ""] or "star", light = emitter.LightEmission or 0, z = emitter.ZOffset or 0,
+		spin = emitter.RotSpeed and emitter.RotSpeed.Max or 0, along = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityParallel,
+		flat = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityPerpendicular,
+		box = box and { box.X, box.Y, box.Z }, inward = emitter.ShapeInOut == roblox.Enum.ParticleEmitterShapeInOut.Inward,
+	})
+end
+-- looping emitters, as a burst each frame
+local owed: { [any]: number } = {}
+local function loops(seconds: number)
+	local function take(root)
+		for _, e in root:GetDescendants() do
+			if e.ClassName == "ParticleEmitter" and e.Enabled ~= false and (e.Rate or 20) > 0 then
+				owed[e] = (owed[e] or math.random()) + (e.Rate or 20) * seconds
+				if owed[e] >= 1 then
+					burst(e, math.floor(owed[e]))
+					owed[e] %= 1
+				end
+			end
+		end
+	end
+	for _, child in Mock.workspace:GetChildren() do
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "PrizeChamber" then
+			take(child)
+		end
+	end
+end
+Mock.onEmit = burst
+
+local roll: { string? } = {}
+Mock.require(shared:FindFirstChild("Traits")).roll = function()
+	return roll[1], roll[2]
+end
+Mock.run(server)
+local players = game_:GetService("Players")
+local player = Mock.Instance.new("Player")
+rawget(player, "_props").UserId = 9
+player.Name, player.DisplayName = "Player", "Player"
+Mock.Instance.new("PlayerGui", player)
+Mock.Instance.new("Backpack", player)
+Mock.localPlayer = player
+rawget(players, "_props").LocalPlayer = player
+Mock.mouse = { Hit = roblox.CFrame.new() }
+local character = Mock.Instance.new("Model", Mock.workspace)
+local rootPart = Mock.Instance.new("Part", character)
+rootPart.Name = "HumanoidRootPart"
+Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
+Mock.Instance.new("Humanoid", character)
+player.Character = character
+Mock.saved.player_9 = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000, starter = true,
+	tier = tier, won = {}, upgrades = {} }
+player.Parent = players
+players.PlayerAdded:Fire(player)
+Mock.run(client)
+Mock.step(1)
+local plot
+for _, model in Mock.workspace.Factories:GetChildren() do
+	plot = if model:GetAttribute("Owner") == 9 then model else plot
+end
+local claw = ClawPlayer.new(player, plot)
+
+-- the asked toy and roll stand on the asked spot; a few others roll for real
+local pit = claw.pit.toys
+for i, prize in pit do
+	pit[i] = table.clone(prize)
+	pit[i].x += 0.001 -- so the client sees a new toy
+end
+pit[spot].trait, pit[spot].size = args.trait, args.size
+if args.toy then
+	pit[spot].id = args.toy
+end
+if not args.plain then
+	pit[2].trait, pit[12].size, pit[10].trait = "frozen", "tiny", "emerald"
+end
+claw.toServer:FireServer("ready")
+Mock.step(1)
+
+-- recording ------------------------------------------------------------------------
+local machine = claw:find("ClawMachine")
+local centre = machine:GetAttribute("Origin").Position
+local ids: { [any]: number } = {}
+local known: { [any]: string } = {}
+local count = 0
+local frames = {}
+local lastGui = ""
+
+local function r3(n: number): number
+	return math.round(n * 1000) / 1000
+end
+local function collect(): { any }
+	local parts = {}
+	local function take(rootObject)
+		for _, d in if rootObject then rootObject:GetDescendants() else {} do
+			if d:IsA("BasePart") then
+				table.insert(parts, d)
+			end
+		end
+	end
+	take(machine)
+	take(Mock.workspace:FindFirstChild("ClawToys"))
+	take(Mock.workspace:FindFirstChild("PrizeChamber"))
+	return parts
+end
+local room = {}
+local ownParts = {}
+for _, d in machine:GetDescendants() do
+	ownParts[d] = true
+end
+for _, d in plot:GetDescendants() do
+	if d:IsA("BasePart") and not ownParts[d] and (d.Position - centre).Magnitude < 60 then
+		table.insert(room, d)
+	end
+end
+
+local function describe(part): string?
+	local cf, size = part.CFrame, part.Size
+	local hidden = rawget(part, "_props").LocalTransparencyModifier == 1
+	local clear = if hidden then 1 else part.Transparency
+	local extra = nil
+	if part.Name == "Reticle" then
+		for _, d in part:GetDescendants() do
+			if d.ClassName == "UIStroke" then
+				extra = { ring = rgb(d.Color) }
+			end
+		end
+	elseif part.Name == "Aura" then
+		extra = { aura = true }
+		for _, d in part:GetDescendants() do
+			if d.ClassName == "BillboardGui" and d.Enabled then
+				extra.label = d.TextLabel.Text
+				extra.color = rgb(d.TextLabel.TextColor3)
+			end
+		end
+	elseif part.Name == "Lamp" and part:FindFirstChildOfClass("PointLight") then
+		local light = part:FindFirstChildOfClass("PointLight")
+		extra = { light = { light.Brightness, light.Range }, color = rgb(light.Color or roblox.Color3.new(1, 1, 1)) }
+	end
+	local c = { cf:GetComponents() }
+	for i, v in c do
+		c[i] = r3(v)
+	end
+	return net.encode("json", {
+		c = c, s = { r3(size.X), r3(size.Y), r3(size.Z) }, k = rgb(part.Color or roblox.Color3.new(0.6, 0.6, 0.6)), t = r3(clear or 0),
+		m = part.Material and part.Material.Name or "Plastic", h = part.Shape and part.Shape.Name or "Block",
+		r = part.Reflectance or 0, x = extra, wedge = if part.ClassName == "WedgePart" then true else nil,
+	})
+end
+
+-- an empty table would be written as an object
+local function array(list: { any }): string
+	return if #list == 0 then "[]" else net.encode("json", list)
+end
+
+local function record()
+	local frame: any = { t = r3(Mock.now) }
+	local seen, changed = {}, {}
+	for _, part in collect() do
+		seen[part] = true
+		if not ids[part] then
+			count += 1
+			ids[part] = count
+		end
+		local text = describe(part)
+		if known[part] ~= text then
+			known[part] = text
+			table.insert(changed, `[{ids[part]},{text}]`)
+		end
+	end
+	local gone = {}
+	for part in known do
+		if not seen[part] then
+			known[part] = nil
+			table.insert(gone, ids[part])
+		end
+	end
+	local camera = Mock.workspace.CurrentCamera
+	local c = { camera.CFrame:GetComponents() }
+	for i, v in c do
+		c[i] = r3(v)
+	end
+	local screens = {}
+	for _, screen in player:FindFirstChild("PlayerGui"):GetChildren() do
+		if screen.ClassName == "ScreenGui" and screen.Enabled ~= false then
+			local node = write.gui(screen)
+			node.BackgroundTransparency, node.ZIndex = 1, screen.DisplayOrder or 0
+			table.insert(screens, node)
+		end
+	end
+	local screenText = net.encode("json", screens)
+	table.insert(frames, `\{"t":{r3(Mock.now)},"cam":{net.encode("json", c)},"fov":{r3(camera.FieldOfView)},"parts":[{table.concat(changed, ",")}],"gone":{array(gone)},"emit":{array(events)}{if screenText ~= lastGui then `,"gui":{screenText}` else ""}}`)
+	lastGui = screenText
+	events = {}
+end
+
+-- the film: one recorded frame for every two of the game, so 30 a second
+game_:GetService("RunService").RenderStepped:Connect(stepTweens)
+local marks = {}
+local function mark(label: string)
+	marks[label] = #frames
+end
+claw:start(tier)
+local step, tick = Mock.step, 0
+Mock.step = function(seconds: number)
+	local finish = Mock.now + seconds
+	while Mock.now < finish - 1e-9 do
+		step(1 / 60)
+		tick += 1
+		if tick % 2 == 0 then
+			loops(1 / 30)
+			record()
+		end
+	end
+end
+mark("aim")
+claw:steer(pit[1].x + 0.6, pit[1].z + 1)
+claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
+Mock.step(0.5)
+mark("drop")
+claw:press()
+Mock.step(0.25)
+mark("squeeze")
+claw:squeeze(args.miss == nil)
+mark("carry")
+Mock.step(tonumber(args.show or "13") :: number)
+mark("end")
+if args.leave then
+	claw:press()
+	Mock.step(1)
+end
+
+local still = {}
+for _, part in room do
+	table.insert(still, describe(part))
+end
+fs.writeFile(out, `\{"size":[{if phone then "844,390" else "1280,720"}],"images":{net.encode("json", images)},"marks":{net.encode("json", marks)},"room":[{table.concat(still, ",")}],"frames":[{table.concat(frames, ",")}]}`)
+print(`{#frames} frames, {count} parts`, net.encode("json", marks), net.encode("json", claw.last.result))
+process.exit(0)

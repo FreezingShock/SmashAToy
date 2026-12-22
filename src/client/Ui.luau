@@ -1,6 +1,6 @@
 -- The pieces every screen is built from: labels, arcade buttons, windows, bars and plates.
-local TweenService = game:GetService("TweenService")
-
+local Anim = require(script.Parent.Anim)
+local Art = require(script.Parent.Art)
 local Theme = require(script.Parent.Theme)
 local Icons = require(script.Parent.Icons)
 local C = Theme.Colors
@@ -77,6 +77,27 @@ function Ui.number(n: number): string
 	end
 end
 
+-- a card's drawn rim, tinted; a plain border until the picture is uploaded. Returns a setter for its color.
+function Ui.rim(parent: GuiObject, color: Color3): (Color3) -> ()
+	if Art.ready("card") then
+		local rim = Art.new("card", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), ImageColor3 = color,
+			Parent = parent })
+		return function(value: Color3)
+			rim.ImageColor3 = value
+		end
+	end
+	local stroke = Ui.border(parent, 3, color)
+	return function(value: Color3)
+		stroke.Color = value
+	end
+end
+
+-- a plate with a colored rim: the box behind every item, deal, toy and row
+function Ui.card(props: { [string]: any }, color: Color3): (Frame, (Color3) -> ())
+	local card = Ui.box(props, 9)
+	return card, Ui.rim(card, color)
+end
+
 -- a chunky arcade button -----------------------------------------------------
 
 export type Button = {
@@ -86,32 +107,24 @@ export type Button = {
 	setFace: (face: string) -> (),
 }
 
-local function faceColors(gradient: UIGradient, face: string)
+-- `lip` is where the dark lower edge starts, for the drawn button that has it in its gradient
+local function faceColors(gradient: UIGradient, face: string, lip: number?)
 	local colors = Theme.Faces[face]
+	if lip then
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, colors[2]),
+			ColorSequenceKeypoint.new(0.42, colors[1]),
+			ColorSequenceKeypoint.new(lip, colors[1]),
+			ColorSequenceKeypoint.new(lip + 0.004, colors[3]),
+			ColorSequenceKeypoint.new(1, colors[3]),
+		})
+		return
+	end
 	gradient.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, colors[2]),
 		ColorSequenceKeypoint.new(0.55, colors[1]),
 		ColorSequenceKeypoint.new(1, colors[1]),
 	})
-end
-
--- hover lifts, press sinks
-local function bounce(root: GuiButton, body: GuiObject)
-	local function to(y: number)
-		TweenService:Create(body, TweenInfo.new(0.08), { Position = UDim2.fromOffset(0, y) }):Play()
-	end
-	root.MouseEnter:Connect(function()
-		to(-3)
-	end)
-	root.MouseLeave:Connect(function()
-		to(0)
-	end)
-	root.MouseButton1Down:Connect(function()
-		to(4)
-	end)
-	root.MouseButton1Up:Connect(function()
-		to(0)
-	end)
 end
 
 function Ui.button(props: {
@@ -140,11 +153,21 @@ function Ui.button(props: {
 		Text = "",
 		Parent = props.parent,
 	})
-	local body = Ui.clear({ Name = "Body", Size = UDim2.fromScale(1, 1), Parent = root })
-	local base = Ui.box({ Name = "Lip", Size = UDim2.fromScale(1, 1), Parent = body }, radius)
-	Ui.border(base, 4)
-	local face = Ui.box({ Name = "Face", Size = UDim2.new(1, 0, 1, -lip), BackgroundColor3 = C.text, Parent = base }, radius)
+	-- centred, so it grows from its middle while the click area stays still
+	local body = Ui.clear({ Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1), Parent = root })
+	local drawn = Art.ready("button")
+	local base = Ui.box({ Name = "Lip", Size = UDim2.fromScale(1, 1), Parent = body }, if drawn then 8 else radius)
+	local face: GuiObject
+	if drawn then
+		face = Art.new("button", { Name = "Face", Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, 8), Parent = base },
+			if height < 50 then 0.8 else 1)
+	else
+		Ui.border(base, 4)
+		face = Ui.box({ Name = "Face", Size = UDim2.new(1, 0, 1, -lip), BackgroundColor3 = C.text, Parent = base }, radius)
+	end
 	local gradient = Theme.gradient(face, { C.text, C.text })
+	local lipAt = if drawn then (height + 4 - lip) / (height + 8) else nil
 	local textSize = props.textSize or math.floor(height * 0.46)
 	local label = Ui.text({
 		Name = "Label",
@@ -171,13 +194,13 @@ function Ui.button(props: {
 
 	local function setFace(name: string)
 		base.BackgroundColor3 = Theme.Faces[name][3]
-		faceColors(gradient, name)
+		faceColors(gradient, name, lipAt)
 	end
 	setFace(props.face)
 	if props.glow ~= false then
 		Theme.glow(base, Theme.Faces[props.face][1], 18)
 	end
-	bounce(root, body)
+	Anim.button(root, body, { lift = 3, sink = 4 })
 	root.Activated:Connect(onClick)
 	return { root = root, body = body, label = label, setFace = setFace }
 end
@@ -208,6 +231,9 @@ function Ui.sideButton(props: {
 	button.label.Size = UDim2.new(1, 20, 0, math.floor(size * 0.28))
 	button.label.Position = UDim2.new(0, -10, 1, -math.floor(size * 0.22))
 	button.label.ZIndex = 3
+	button.root.MouseEnter:Connect(function()
+		Anim.wiggle(icon)
+	end)
 
 	local dot = math.floor(size / 3)
 	local badge = Ui.box({
@@ -226,16 +252,61 @@ function Ui.sideButton(props: {
 	return button, function(value: string?)
 		badge.Visible = value ~= nil
 		count.Text = value or ""
+		if value then
+			Anim.breathe(badge, 1.15)
+		else
+			Anim.stop(badge)
+		end
 	end
 end
 
 -- panels ----------------------------------------------------------------------
 
--- a dark window with a colored neon rim
+-- The drawn cabinet around a window. It reaches 12 pixels (8 on small windows) past the
+-- window's own edge and as far inside it.
+local function cabinet(frame: Frame, rim: Color3)
+	local small = frame.Size.Y.Offset < 400
+	local scale = if small then 0.67 else 1
+	local out = if small then 8 else 12
+	Art.tile("carpet", { Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = frame })
+	for _, name in { "cabinet", "tube", "tube_core" } do
+		Art.new(name, { Position = UDim2.fromOffset(-out, -out), Size = UDim2.new(1, out * 2, 1, out * 2),
+			ImageColor3 = if name == "tube" then rim else C.text, Parent = frame }, scale)
+	end
+	local cap = 64 * scale
+	for i, corner in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(1, 1), Vector2.new(0, 1) } do
+		-- the middle of each bracket, just outside the window's corner
+		local inset = cap / 2 - out - 3
+		Art.new("cap", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(cap, cap), Rotation = (i - 1) * 90,
+			Position = UDim2.new(corner.X, inset * (1 - 2 * corner.X), corner.Y, inset * (1 - 2 * corner.Y)),
+			ImageColor3 = rim, Parent = frame })
+	end
+	if not small then
+		-- whole pairs of bulbs only, between the brackets
+		local width = math.floor((frame.Size.X.Offset - 130) / 28) * 28
+		Art.tile("bulbs", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.fromOffset(width, 12), Parent = frame })
+	end
+end
+
+-- An arcade cabinet with a neon tube in its frame, carpet inside and lit bulbs along the top.
+-- It pops in when made and each time it is shown.
 function Ui.window(props: { [string]: any }, rim: Color3, radius: number): Frame
-	local frame = Ui.box(merge({ BackgroundColor3 = C.window }, props), radius)
-	Ui.border(frame, 4, rim)
+	local drawn = Art.ready("cabinet")
+	local frame = Ui.box(merge({ BackgroundColor3 = C.window }, props), if drawn then 4 else radius)
 	Theme.glow(frame, rim, 40, 0.4)
+	if drawn then
+		cabinet(frame, rim)
+	else
+		Ui.border(frame, 4, rim)
+	end
+	local function arrive()
+		if frame.Visible then
+			Anim.open(frame)
+		end
+	end
+	frame:GetPropertyChangedSignal("Visible"):Connect(arrive)
+	arrive()
 	return frame
 end
 
@@ -260,6 +331,16 @@ function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
 	return pill, value
 end
 
+-- rolls the number to its new value, and wobbles the coin when it grew
+function Ui.setCoins(label: TextLabel, coins: number)
+	if Anim.count(label, coins, Ui.number) then
+		local icon = label.Parent and label.Parent:FindFirstChildOfClass("ViewportFrame")
+		if icon then
+			Anim.wiggle(icon)
+		end
+	end
+end
+
 -- returns the back and a function that sets how full it is and its color
 function Ui.bar(parent: Instance, position: UDim2, size: UDim2, face: string): (Frame, (number, string?) -> ())
 	local back = Ui.box({ Position = position, Size = size, BackgroundColor3 = C.well, Parent = parent }, 20)
@@ -267,8 +348,15 @@ function Ui.bar(parent: Instance, position: UDim2, size: UDim2, face: string): (
 	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.text, Parent = back }, 20)
 	local gradient = Theme.gradient(fill, { C.text, C.text })
 	faceColors(gradient, face)
+	local filled = false
 	return back, function(amount: number, color: string?)
-		fill.Size = UDim2.fromScale(math.clamp(amount, 0, 1), 1)
+		local goal = UDim2.fromScale(math.clamp(amount, 0, 1), 1)
+		if filled and not Anim.reduced() then
+			Anim.tween(fill, 0.2, { Size = goal })
+		else
+			fill.Size = goal
+		end
+		filled = true
 		fill.Visible = amount > 0
 		faceColors(gradient, color or face)
 	end

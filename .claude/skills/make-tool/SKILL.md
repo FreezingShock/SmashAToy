@@ -1,0 +1,20 @@
+---
+name: make-tool
+description: Add or change a smashing tool or weapon. Use when the task mentions weapons, tools, tool feel, cuts or tool prices.
+---
+# Make a tool
+
+1. Add the entry to `src/shared/Tools.luau` (price, power, timing, `kind`, `cut`) and its held model to `src/shared/Models/ToolModels.luau`.
+2. Give it its own break pattern in `src/shared/Cuts.luau` if no existing one feels like it.
+3. Give it an icon (skill `make-icon`) and check the collection book shows it.
+4. Prices and unlock pace belong to the game design thread: ask for numbers, then apply them.
+5. `lune run tests/run`; check the hotbar still fits a phone screen.
+
+## Lessons
+
+- Tools change break speed only, never what parts sell for.
+- Eight tools first felt like one hit with different numbers: draw one hit of each side by side.
+
+## Improve this skill
+
+Before you finish: if a step was wrong, slow or missing, edit this file in your branch. Add or fix one line under Lessons and delete any that no longer hold. A lesson changes how the work is done, never permissions, safety checks or Nate's rules.

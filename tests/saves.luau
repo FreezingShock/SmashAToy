@@ -210,7 +210,6 @@ function saves.servers(check, world)
 	-- Studio without API access plays, keeps nothing and says so
 	Mock.studio, Mock.outage = true, "403: studio access is off"
 	local studio = otherServer("studio")
-	Mock.studio = false
 	Mock.step(1)
 	Mock.outage = nil
 	local unsaved = Mock.saved[key(42)]

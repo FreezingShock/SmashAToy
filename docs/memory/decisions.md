@@ -3,6 +3,13 @@
 | Date | Decision | Why | Who |
 |---|---|---|---|
 | 2026-12-22 | Saves use ProfileStore, vendored; a save that cannot load kicks the player instead of playing unsaved | A tried session lock beats a new one, and unsaved play loses progress without saying why | Claude, open to change |
+| 2026-12-22 | Three claw timing games: rings, circles in order, drag along a path; one at random per grab | Nate's request | Nate; never repeating one twice in a row and the timings are Claude's |
+| 2026-12-22 | Every toy, trait and size chance shows in PRIZES before paying | Nate wants the Robux coin packs to wait for it; Roblox requires it | Nate |
+| 2026-12-22 | One claw machine per room that changes to the picked rarity | Asked on a decision card | Nate |
+| 2026-12-22 | The claw takes what it touches, drops it in the hole, and the reveal stays inside the machine | Nate's request | Nate |
+| 2026-12-22 | Claw plays cost coins | Nate's request | Nate; the prices and the free play for broke players are Claude's |
+| 2026-12-22 | No Slip: a grab never loses the toy | A paid play should always win something | Claude, open to change |
+| 2026-12-22 | Trait and size toys stay in the machine until won; two plain ones swap after a win | Something to hunt for, and it keeps the pacing | Claude, open to change |
 | 2026-12-22 | Toys roll one random trait and one size, shown with odds on the shelf | Makes every claw play exciting | Nate asked; list, odds and values are Claude's, open to change |
 | 2026-12-22 | Prices of 500 coins or more doubled | Toy bonuses and traits had halved the game's length | Claude, open to change |
 | 2026-12-22 | Docs split into area cards, guides and reference; one area per thread | Parallel threads need small reads and separate files | Nate asked; layout is Claude's |
@@ -26,3 +33,7 @@
 | 2026-12-22 | New players get one free toy on the pad at first join | Orvale handoff suggests something to smash at once; easy to turn off with `Config.StarterToy` | Claude, not confirmed by Nate |
 | 2026-12-22 | The bag upgrade's 11 levels are 11 named bags you can swap; magnet ones reach further | Grows the existing bag without moving prices | Claude, open to change |
 | 2026-12-22 | A win while the pad is busy goes to the inventory (12 slots) | Gives unsmashed toys somewhere to live | Claude, open to change |
+| 2026-12-22 | Shop overhaul: sections, art per deal, passes, products, bundles, hot and first-time deals, member discounts | Nate's request; passes for later features may wait | Nate |
+| 2026-12-22 | Items, names, prices, deal rotation | First proposal | Claude, open to change |
+| 2026-12-22 | Unfinished passes show COMING SOON and cannot be bought | Selling what does not exist breaks trust and Roblox's rules | Claude |
+| 2026-12-22 | The Robux shop opens all at once, coin packs included, after the claw screen shows full odds | Roblox counts coins as a paid random item; offered to launch without them first | Nate |
