@@ -39,9 +39,9 @@ local C = Theme.Colors
 
 local Inventory = {}
 
--- `gain` is how it differs from the one in use, already written; `good` is its color. `kind` puts the
+-- `gain` is how it differs from the one in use, already written; `good` is its color. `unit` puts the
 -- picture of coins, bag space or damage beside the number (Amount.luau).
-type Row = { name: string, value: string, gain: string?, good: boolean?, kind: string? }
+type Row = { name: string, value: string, gain: string?, good: boolean?, unit: string? }
 type Press = { label: string, face: string, icon: string?, act: () -> () }
 type Entry = {
 	key: string, -- stays the same for as long as the player has it
@@ -52,7 +52,7 @@ type Entry = {
 	color: Color3, -- of its tile
 	light: UpgradeStage.Light, -- of the podium
 	note: string, -- under the picture on its tile
-	noteKind: string?, -- coins or bag space, when that is what the note counts
+	noteUnit: string?, -- coins or bag space, when that is what the note counts
 	mark: string?, -- an icon in the tile's corner
 	used: boolean, -- on the pad, worn or in hand
 	owned: boolean,
@@ -113,8 +113,8 @@ local function studs(value: number): string
 end
 
 -- a value, and how it compares with the one in use; `less` when a smaller one is better
-local function compare(name: string, value: number, now: number?, write: (number) -> string, kind: string?, less: boolean?): Row
-	local row: Row = { name = name, value = write(value), kind = kind }
+local function compare(name: string, value: number, now: number?, write: (number) -> string, unit: string?, less: boolean?): Row
+	local row: Row = { name = name, value = write(value), unit = unit }
 	if now then
 		local gain = write(math.abs(value - now))
 		if gain ~= write(0) then
@@ -213,7 +213,7 @@ local function toyEntries(state: any, actions: Panels.Actions): { Entry }
 			table.insert(rows, compare("Toughness", toy.power, pad and pad.power, Ui.number, nil, true))
 		end
 		table.insert(rows, { name = "Left to smash", value = if share >= 0.999 then "All of it" else `{math.max(1, math.round(share * 100))}%` })
-		table.insert(rows, { name = "Bag space", value = Ui.number(math.ceil(bulkOf(toy, share))), kind = "bag" })
+		table.insert(rows, { name = "Bag space", value = Ui.number(math.ceil(bulkOf(toy, share))), unit = "bag" })
 		for _, special in { Traits.get(toy.trait) or false, Traits.size(toy.size) or false } :: { any } do
 			if special then
 				table.insert(rows, { name = `{special.name} value`, value = times(special.value) })
@@ -316,15 +316,15 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 			compare("With magnet", bag.reach * magnet, other and other.reach * magnet, studs),
 		}
 		if used then
-			table.insert(rows, 2, { name = "In it now", value = Ui.number(math.floor(state.bagVoxels + 1e-6)), kind = "bag" })
+			table.insert(rows, 2, { name = "In it now", value = Ui.number(math.floor(state.bagVoxels + 1e-6)), unit = "bag" })
 		elseif not owned then
-			table.insert(rows, 1, { name = "Price", value = Ui.number(bag.cost), kind = "coins" })
+			table.insert(rows, 1, { name = "Price", value = Ui.number(bag.cost), unit = "coins" })
 		end
 		table.insert(rows, { name = "Bag", value = `{i} of {#Bags.List}` })
 		local color = rgb(bag.color)
 		table.insert(out, {
 			key = bag.id, name = bag.name, about = bag.about, icon = Icons.bag(i), color = color, light = GearInfo.tier("bag", i - 1),
-			note = if used then "WORN" else Ui.number(bag.capacity), noteKind = if used then nil else "bag", mark = if owned then nil else "lock", used = used, owned = owned,
+			note = if used then "WORN" else Ui.number(bag.capacity), noteUnit = if used then nil else "bag", mark = if owned then nil else "lock", used = used, owned = owned,
 			status = if used then "WEARING IT" elseif owned then "YOURS" else "NOT YOURS YET", tags = {}, rows = rows,
 			look = bag.id, style = "bag", word = "WORN",
 			parts = function()
@@ -392,14 +392,14 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 			table.insert(rows, 2, { name = "Level", value = `{level} of {max}` })
 			local cost, goal = Rules.weaponCost(state, Economy, level), Tiers.next(level, max)
 			if cost then
-				table.insert(rows, { name = "Next level", value = Ui.number(cost), kind = "coins" })
+				table.insert(rows, { name = "Next level", value = Ui.number(cost), unit = "coins" })
 			end
 			if goal then
 				table.insert(rows, { name = `{Tiers.get(tier + 1).name} tier`, value = `at level {goal}` })
 				table.insert(rows, { name = "It adds", value = if tool.cooldown > 0 then `{percent(Economy.Weapon.recharge)} less recharge` else `+{percent(Economy.Weapon.bigHit)} double hits` })
 			end
 		else
-			table.insert(rows, 1, { name = "Price", value = Ui.number(tool.cost), kind = "coins" })
+			table.insert(rows, 1, { name = "Price", value = Ui.number(tool.cost), unit = "coins" })
 			table.insert(rows, { name = "Starts at level", value = `{level} of {max}` })
 		end
 		local function upgrades()
@@ -407,7 +407,7 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 		end
 		table.insert(out, {
 			key = tool.id, name = tool.name, about = tool.about, icon = tool.id, color = if owned then tierColor(tier) else C.edge, light = tier,
-			note = if used then "IN HAND" elseif owned then `LV {level}` else Ui.number(tool.cost), noteKind = if owned then nil else "coins", mark = if owned then nil else "lock", used = used, owned = owned,
+			note = if used then "IN HAND" elseif owned then `LV {level}` else Ui.number(tool.cost), noteUnit = if owned then nil else "coins", mark = if owned then nil else "lock", used = used, owned = owned,
 			status = if used then "IN YOUR HAND" elseif owned then `{Tiers.get(tier).name}  LV {level}/{max}` else "NOT YOURS YET", tags = {}, rows = rows,
 			look = `{tool.id}{tier}`, style = "weapon", word = "IN HAND",
 			parts = function()
@@ -464,7 +464,7 @@ local function newTile(entry: Entry, compact: boolean, parent: Instance, pick: (
 	local shown, drawn, mark = "", "", ""
 	return function(now, order, on)
 		holder.LayoutOrder = order
-		setNote(now.note, now.noteKind or "")
+		setNote(now.note, now.noteUnit or "")
 		if drawn ~= now.look then
 			drawn = now.look
 			slot:ClearAllChildren()
@@ -539,7 +539,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 			one.line.Visible = info ~= nil
 			if info then
 				one.name.Text = info.name
-				one.set(if info.gain then `{info.value} {Rich.paint(info.gain, if info.good then C.green else C.red)}` else info.value, info.kind or "")
+				one.set(if info.gain then `{info.value} {Rich.paint(info.gain, if info.good then C.green else C.red)}` else info.value, info.unit or "")
 			end
 		end
 		if shown ~= entry.key then -- another one starts at its first row again
@@ -591,7 +591,7 @@ local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 		count.Position, count.Size = UDim2.fromOffset(36, 6), UDim2.new(1, -40, 0, 28)
 	end
 	local _back, set = Ui.bar(plate, UDim2.fromOffset(10, if compact then 38 else 108), UDim2.new(1, -20, 0, if compact then 9 else 15), "cyan")
-	local _row, setWorth = Amount.new(plate, { kind = "coins", size = if compact then 16 else 28, color = C.gold, align = Enum.HorizontalAlignment.Center,
+	local _row, setWorth = Amount.new(plate, { unit = "coins", size = if compact then 16 else 28, color = C.gold, align = Enum.HorizontalAlignment.Center,
 		icon = if compact then 16 else 28, props = { Name = "Worth", Position = UDim2.fromOffset(6, if compact then 50 else 130),
 			Size = UDim2.new(1, -12, 0, if compact then 20 else 34) } })
 	local cores = line(if compact then 70 else 164, if compact then 22 else 40, if compact then 9 else 13, C.soft, Theme.Fonts.body)

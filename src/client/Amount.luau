@@ -1,8 +1,8 @@
 -- A number with its picture beside it: a coin for coins, a backpack for bag space, a fist for damage.
 -- Every number of those kinds is drawn here, so they look the same in every window.
---   local row, set = Amount.new(parent, { kind = "coins", text = "1,250", size = 20 })
+--   local row, set = Amount.new(parent, { unit = "coins", text = "1,250", size = 20 })
 --   set("900")             the text; rich text is fine
---   set("40", "bag")       and another kind; "" shows no picture
+--   set("40", "bag")       and another unit; "" shows no picture
 -- The row fills its parent's height. Place it with `props`, line it up with `align`.
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
@@ -10,11 +10,11 @@ local Ui = require(script.Parent.Ui)
 
 local Amount = {}
 
--- the shared icon of each kind; any other kind is the name of an icon itself
+-- the shared icon of each unit; any other unit is the name of an icon itself
 Amount.Icons = { coins = "coin", bag = "bag", damage = "power" }
 
 export type Spec = {
-	kind: string?,
+	unit: string?,
 	text: string?,
 	size: number, -- of the text
 	icon: number?, -- of the picture, 1.3 times the text when left out
@@ -24,7 +24,7 @@ export type Spec = {
 	props: { [string]: any }?, -- of the row
 }
 
-function Amount.new(parent: Instance, spec: Spec): (Frame, (text: string, kind: string?) -> (), TextLabel)
+function Amount.new(parent: Instance, spec: Spec): (Frame, (text: string, unit: string?) -> (), TextLabel)
 	local props = table.clone(spec.props or {})
 	props.Name, props.Size, props.Parent = props.Name or "Amount", props.Size or UDim2.fromScale(1, 1), parent
 	local row = Ui.clear(props)
@@ -39,18 +39,18 @@ function Amount.new(parent: Instance, spec: Spec): (Frame, (text: string, kind: 
 		Theme.outline(label, nil, spec.outline)
 	end
 	local shown = ""
-	local function set(text: string, kind: string?)
+	local function set(text: string, unit: string?)
 		label.Text = text
-		if kind and kind ~= shown then
-			shown = kind
+		if unit and unit ~= shown then
+			shown = unit
 			slot:ClearAllChildren()
-			slot.Visible = kind ~= ""
-			if kind ~= "" then
-				Icons.new(Amount.Icons[kind] or kind, art, slot)
+			slot.Visible = unit ~= ""
+			if unit ~= "" then
+				Icons.new(Amount.Icons[unit] or unit, art, slot)
 			end
 		end
 	end
-	set(spec.text or "", spec.kind)
+	set(spec.text or "", spec.unit)
 	return row, set, label
 end
 
