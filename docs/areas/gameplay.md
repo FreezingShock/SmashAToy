@@ -2,7 +2,7 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/ClawGame.luau`, `src/shared/Claw.luau`, `src/client/ClawGame.luau`, `src/client/ClawHud.luau`, `src/shared/Grip.luau`, `src/client/Grips.luau`, `src/client/Reveal.luau`, `src/client/RevealCards.luau`, `src/client/RevealLight.luau`, `src/shared/Odds.luau`, `src/client/ClawMenu.luau`, `tools/claw/`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/Vendor/`, `tests/saves.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Breaking.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/shared/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/ClawGame.luau`, `src/shared/Claw.luau`, `src/client/ClawGame.luau`, `src/client/ClawHud.luau`, `src/shared/Grip.luau`, `src/client/Grips.luau`, `src/client/Reveal.luau`, `src/client/RevealCards.luau`, `src/client/RevealLight.luau`, `src/shared/Odds.luau`, `src/client/ClawMenu.luau`, `tools/claw/`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/Vendor/`, `tests/saves.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Breaking.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/shared/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `src/shared/Reactions.luau`, `src/shared/Frenzy.luau`, `src/server/Mood.luau`, `src/client/React.luau`, `src/client/Meter.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
@@ -16,6 +16,7 @@ Claw, smashing, tools, economy and saving.
 ## Lessons
 
 - Ask `Breaking.power` for how tough a toy is; never multiply health elsewhere.
+- Keep claw overlays out of the top middle, where the claw hangs: a card row there hid it. Nate wants the arrow cards in a centred row along the bottom.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
 - Judge a drag by where the finger went, sent as timed points the server replays, not by "done" from the client. Give fingers slack (`Config.Claw.DotSlack`) or the same game is harder on a phone.
 - Moving things round a prize must stay behind it or below its base: blocks that rose in front hid the toy on film.
@@ -44,17 +45,16 @@ Claw, smashing, tools, economy and saving.
 
 ## Gaps
 
+- Reactions and the smash meter are untested in Studio. Squeaks use a pitched built-in ping until a real sound is uploaded. 20 of 50 toys change their eyes; the rest only get a mood bubble.
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
-- `design/economy_sim.py` does not count toy bonuses or codex rewards, and prices have not been playtested since they were doubled.
+- `design/economy_sim.py` does not count frenzies (which make smashing faster), toy bonuses, codex rewards or worker prices, and models the bag in chunks, so bag pacing is approximate. Prices have not been playtested since they were doubled.
 - Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
 - The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
-- `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
 - Glass shatters and rubber bounces: designed, not built (materials only change breaking power). Breaking power has not been felt in Studio.
-- Prize Drum spin with earned tokens only: designed, not built.
-- Vending machines have no buying, stock or odds. Sound is only the two built-in Roblox sounds.
+- Not built: a Prize Drum spin with earned tokens only, and buying, stock or odds for vending machines. Sound is only the two built-in Roblox sounds.
 - Saving has never run against real data stores: it needs a published test place with API access.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
-- Client press time is trusted within 0.6 s, so a cheat script can hit every beat. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
-- Worker prices are not in `design/economy_sim.py`; not playtested.
+- Client press time is trusted within 0.6 s, so a cheat script can hit every beat and brace every arrow.
+- The arrow drift has only been played on the mock engine. How hard it pushes and the brace window need a play test. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
 - The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.

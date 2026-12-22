@@ -1,0 +1,32 @@
+--!strict
+-- The smash meter: hits fill it, and a full meter starts a short frenzy of faster smashing.
+-- Pure logic, so it can be tested outside Studio. It is never saved.
+
+local Frenzy = {}
+
+export type Rules = { Seconds: number, Full: number, PerToy: number, MaxPerHit: number }
+export type State = { meter: number, ends: number }
+
+function Frenzy.new(): State
+	return { meter = 0, ends = 0 }
+end
+
+function Frenzy.left(state: State, now: number): number
+	return math.max(0, state.ends - now)
+end
+
+-- `share` is the part of a whole toy that one hit took. True when this hit starts a frenzy.
+function Frenzy.add(state: State, rules: Rules, share: number, now: number): boolean
+	if Frenzy.left(state, now) > 0 or share <= 0 then
+		return false
+	end
+	state.meter += math.min(rules.MaxPerHit, share * rules.PerToy)
+	if state.meter < rules.Full - 1e-6 then
+		return false
+	end
+	state.meter = 0
+	state.ends = now + rules.Seconds
+	return true
+end
+
+return Frenzy

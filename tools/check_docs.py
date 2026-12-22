@@ -86,11 +86,20 @@ check("fresh toys", [float(re.search(r"freshToys = (\d+)", luau).group(1))], [as
 aim = [float(x) for x in re.findall(r"aim(?:Perfect|Good) = ([\d.]+)", luau)]
 if f"AIM_PERFECT,AIM_GOOD={aim[0]:g},{aim[1]:g}".replace("=0.", "=.").replace(",0.", ",.") not in sim:
     errors.append(f"economy drift, aim windows: game {aim}")
+block = re.search(r"Economy\.Drift = \{(.*?)\n\}", luau, re.S).group(1)
+game = {k: float(v) for k, v in re.findall(r"\b(\w+) = ([\d.]+)", block)}
+game |= {"bracePerfect": game.pop("Perfect"), "braceGood": game.pop("Good")}
+model = {k.arg: float(ast.literal_eval(k.value)) for k in values["DRIFT"].keywords}
+if game != model:
+    errors.append(f"economy drift, arrows: game {game}, simulation {model}")
 check("tier health", [float(t[1]) for t in tiers], [t["hp"] for t in toys])
 bonus = [float(x) for x in re.findall(r"(?:Common|Uncommon|Rare|Epic|Legendary|Mythic|Divine) = (0\.\d+)", re.search(r"Economy\.ToyBonus = \{(.*?)\}", luau).group(1))]
 shelves = ast.literal_eval(values["BONUS"])
 check("toy bonus", bonus, [shelf[0] for shelf in shelves])
 check("unlock cost", [float(t[2]) for t in tiers], ast.literal_eval(values["UNLOCK"]))
+stages = re.findall(r"stageCost = \{ (\d+), (\d+) \}", luau)
+check("claw stage cost", [float(c) for pair in stages for c in pair], [c for pair in ast.literal_eval(values["STAGE"]) for c in pair])
+check("claw stage value", [float(x) for x in re.search(r"Economy\.StageValue = \{(.*?)\}", luau).group(1).split(",")], ast.literal_eval(values["STAGE_VALUE"]))
 
 for call_key, call in zip(values["UP"].keys, values["UP"].values):
     name = ast.literal_eval(call_key)

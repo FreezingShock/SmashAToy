@@ -1,17 +1,17 @@
--- The shop window: a list of sections on the left, the chosen one on the right. The top five are the
--- Robux shop (Store.luau says what is in it); the ones below are paid with coins (CoinShop.luau).
+-- The SHOP window: everything paid with Robux (Store.luau says what is in it), and the boost timers
+-- on the main screen. What coins buy is in Upgrades.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Store = require(Shared:WaitForChild("Store"))
 
-local CoinShop = require(script.Parent.CoinShop)
 local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
+local SectionWindow = require(script.Parent.SectionWindow)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -168,7 +168,7 @@ local function plain(name: string): (Layout) -> ()
 	end
 end
 
-local ROBUX = {
+local SECTIONS = {
 	{ id = "deals", label = "DEALS", face = "red", icon = "gift", draw = deals },
 	{ id = "passes", label = "PASSES", face = "violet", icon = "ticket_gold", draw = plain("passes") },
 	{ id = "bundles", label = "BUNDLES", face = "pink", icon = "machine", draw = plain("bundles") },
@@ -196,68 +196,36 @@ local function selling(view: DealCard.View): boolean
 	return false
 end
 
--- `start` is the section to open on, and `item` the card to describe in it
-function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, item: string?): Panels.Panel
-	if start and item then
-		CoinShop.pick(start, item)
+-- `start` is the section to open on
+function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
+	local tab = "deals"
+	local sections = {}
+	for _, section in SECTIONS do
+		sections[section.id] = section
+		if section.id == start then
+			tab = section.id
+		end
 	end
-	local window, header = Panels.frame(parent, compact, C.pink, "SHOP")
-	local coins = Panels.closeAndCoins(header, compact, actions.close)
-	local pad = if compact then 14 else 28
-	local top = if compact then 62 else 100
-	local railWidth = if compact then 116 else 176
-	local tab: string? = start
 	local last: any = nil
 	local drawn: string? = nil
 	local draw: (any) -> ()
-
-	-- the sections
-	local rail = Panels.scroller({ Name = "Sections", Position = UDim2.fromOffset(pad - 8, top - 8),
-		Size = UDim2.new(0, railWidth + 18, 1, -top - pad + 16), Parent = window })
-	if compact then
-		rail.ScrollBarThickness = 3
-	end
-	Ui.make("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
-	local tabs = {}
-	local order = 0
-	local function addTab(section: any)
-		order += 1
-		local height = if compact then 34 else 48
-		local button = Ui.button({ parent = rail, face = section.face, text = section.label, glow = false, icon = section.icon,
-			size = UDim2.new(1, 0, 0, height), order = order, textSize = if compact then 14 else 21 }, function()
-			tab = section.id
+	local window = SectionWindow.new(parent, compact, { title = "SHOP", color = C.pink, sections = SECTIONS, close = actions.close,
+		pick = function(id)
+			tab = id
 			draw(last)
-		end)
-		button.root.Name = "Section_" .. section.id
-		tabs[section.id] = { button = button, section = section }
-	end
-	local function groupName(text: string, color: Color3)
-		order += 1
-		Ui.text({ Size = UDim2.new(1, 0, 0, if compact then 14 else 18), LayoutOrder = order, FontFace = Theme.Fonts.body,
-			TextSize = if compact then 12 else 15, TextColor3 = color, Text = text, Parent = rail })
-	end
-	if not compact then -- a phone has no room to spare: the cut-off last button shows there is more
-		groupName("Paid with Robux", C.green)
-	end
-	for _, section in ROBUX do
-		addTab(section)
-	end
-	groupName("Paid with coins", C.gold)
-	for _, section in CoinShop.Sections do
-		addTab(section)
-	end
-
-	local bodyX = pad + railWidth + (if compact then 6 else 10)
-	local body = Ui.clear({ Name = "Body", Position = UDim2.fromOffset(bodyX, top - 8),
-		Size = UDim2.new(1, -bodyX - pad + 8, 1, -top - pad + 16), Parent = window })
-	local bodyWidth = (if compact then 804 else 1120) - bodyX - pad + 8
+		end })
+	-- until sales start, one sign says so for the whole shop
+	local sign = Ui.plate(window.header, if compact then 13 else 20)("OPENING SOON", C.gold)
+	sign.Name, sign.AnchorPoint = "OpeningSoon", Vector2.new(0, 0.5)
+	sign.Position = UDim2.new(0, if compact then 146 else 262, 0.5, 0)
+	sign.Visible = false
 
 	draw = function(state: any)
 		if not state then
 			return
 		end
 		last = state
-		Ui.setCoins(coins, state.coins)
+		Ui.setCoins(window.coins, state.coins)
 		local view: DealCard.View = {
 			compact = compact,
 			store = state.store,
@@ -267,38 +235,27 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 				actions.send("buyRobux", id)
 			end,
 		}
-		if not tab or not tabs[tab] then
-			tab = if selling(view) then "deals" else "tools"
-		end
-		for name, entry in tabs do
-			entry.button.setFace(if name == tab then entry.section.face else "grey")
-		end
-		local section = tabs[tab].section
-		if section.list then
-			CoinShop.draw(section, body, state, compact, actions, function()
-				draw(last)
-			end)
-			drawn = tab
-			return
-		end
-		local old = body:FindFirstChild("Page") :: ScrollingFrame?
+		view.closed = not selling(view)
+		sign.Visible = view.closed == true
+		window.choose(tab)
+		local old = window.body:FindFirstChild("Page") :: ScrollingFrame?
 		local scroll = if old and drawn == tab then old.CanvasPosition else nil
-		Panels.clear(body)
-		local list = Panels.scroller({ Name = "Page", Size = UDim2.fromScale(1, 1), Parent = body })
+		Panels.clear(window.body)
+		local list = Panels.scroller({ Name = "Page", Size = UDim2.fromScale(1, 1), Parent = window.body })
 		Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 8 else 14), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-		section.draw({ list = list, view = view, width = bodyWidth - 24, order = 0 })
+		sections[tab].draw({ list = list, view = view, width = window.width - 24, order = 0 })
 		if scroll then
 			list.CanvasPosition = scroll
 		end
 		drawn = tab
 	end
 	Prices.load(function()
-		if window.Parent then
+		if window.root.Parent then
 			draw(last)
 		end
 	end)
 
-	return { name = "shop", root = window, draw = draw }
+	return { name = "shop", root = window.root, draw = draw }
 end
 
 -- running boosts, for the main screen --------------------------------------------------------

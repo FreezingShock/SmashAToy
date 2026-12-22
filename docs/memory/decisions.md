@@ -3,6 +3,10 @@
 | Date | Decision | Why | Who |
 |---|---|---|---|
 | 2026-12-22 | Every toy has a breaking power from its type, rarity, trait and size, worked out in one place; higher rarity and trait are harder | Nate's request | Nate; "type" read as what the toy is built from, the numbers are Claude's, open to change |
+| 2026-12-22 | Claw machines: 7 rarities x 3 stages; one path at the sign unlocks the next rarity, not PRIZES | Asked on a decision card | Nate |
+| 2026-12-22 | Stages 2 and 3 add 5% and 10% toy value | Asked on a decision card | Nate |
+| 2026-12-22 | The old unlock price is split over the three steps; machine names, looks and the word spelled in cubes | Keeps the pacing near what it was | Claude, open to change |
+| 2026-12-22 | Four random arrows (or an X) push the claw before it drops; they can be reduced and skipped, and some raise the value but push harder | Nate's request, so winning is not just picking a toy | Nate; bracing by a timed press, gold arrows and all numbers are Claude's, open to change |
 | 2026-12-22 | Characters are blocky avatars from one rig; talking uses 1/2/3 answers with icons, a camera move, and walking away ends it | Nate's request | Nate asked; cast, names and lines are Claude's |
 | 2026-12-22 | Saves use ProfileStore, vendored; a save that cannot load kicks the player instead of playing unsaved | A tried session lock beats a new one, and unsaved play loses progress without saying why | Claude, open to change |
 | 2026-12-22 | Three claw timing games: rings, circles in order, drag along a path; one at random per grab | Nate's request | Nate; never repeating one twice in a row and the timings are Claude's |
@@ -39,3 +43,4 @@
 | 2026-12-22 | Items, names, prices, deal rotation | First proposal | Claude, open to change |
 | 2026-12-22 | Unfinished passes show COMING SOON and cannot be bought | Selling what does not exist breaks trust and Roblox's rules | Claude |
 | 2026-12-22 | The Robux shop opens all at once, coin packs included, after the claw screen shows full odds | Roblox counts coins as a paid random item; offered to launch without them first | Nate |
+| 2026-12-22 | SHOP sells for Robux only; what coins buy is its own menu, UPGRADES | Nate's request: two different menus | Nate |

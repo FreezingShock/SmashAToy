@@ -10,6 +10,7 @@ local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
+local Frenzy = require(Shared.Frenzy)
 local Economy = require(Shared.Economy)
 local Catalog = require(Shared.Models.Catalog)
 local Rooms = require(Shared.Rooms)
@@ -25,8 +26,10 @@ local BagView = require(script.BagView)
 local Build = require(script.Build)
 local Checkout = require(script.Checkout)
 local ClawGame = require(script.ClawGame)
+local ClawUpgrade = require(script.ClawUpgrade)
 local Crew = require(script.Crew)
 local Loose = require(script.Loose)
+local Mood = require(script.Mood)
 local Npcs = require(script.Npcs)
 local ProfileStore = require(script.Vendor.ProfileStore)
 local Save = require(script.Save)
@@ -112,11 +115,14 @@ type Session = {
 	save: Save.Session,
 	canSave: boolean,
 	game: ClawGame.Round?, -- while playing the claw
+	morphing: boolean, -- while the claw machine turns into its next stage
 	pit: { any }, -- the toys in the claw machine
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	mood: any, -- the face of the toy on the pad
+	frenzy: Frenzy.State,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
@@ -182,7 +188,7 @@ local function snapshot(session: Session)
 		for _, toy in toysByTier[i] do
 			table.insert(names, { id = toy.id, name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
 		end
-		tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost,
+		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
 			playCost = Rules.playCost(data.coins, Economy, i), toys = names }
 	end
 	local pad, padInfo = session.pad, session.padInfo
@@ -211,6 +217,7 @@ local function snapshot(session: Session)
 		bagVoxels = data.bagVoxels,
 		capacity = stats.bag,
 		tier = data.tier,
+		clawStage = data.clawStage,
 		upgrades = costs,
 		stats = stats,
 		tiers = tiers,
@@ -366,6 +373,8 @@ local function setPad(session: Session, toy: any, mult: number, removed: number,
 		-- the rebuilt cut is not exactly the old one: anything left in the air drops as parts
 		spill(session, view:remove(view.grid:floating()), session.plot.padPosition, 6, 1)
 	end
+	session.mood = Mood.new(view)
+	session.mood:rest()
 	savePad(session)
 end
 
@@ -456,6 +465,20 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 		count = #removed + #loose,
 	})
 
+	local started = Frenzy.add(session.frenzy, Config.Frenzy, (#removed + #loose) / view.grid.total, os.clock())
+	if started then
+		-- everything is ready at once, to open the frenzy with a bang
+		table.clear(session.readyAt)
+	end
+	send(session.player, "frenzy", {
+		meter = session.frenzy.meter,
+		full = Config.Frenzy.Full,
+		seconds = if started then Config.Frenzy.Seconds else 0,
+	})
+	if view.grid.count > view.grid.coreCount and session.mood then
+		session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
+	end
+
 	if view.grid.count - view.grid.coreCount <= 0 then
 		finishToy(session)
 	else
@@ -529,6 +552,10 @@ Crew.init({
 		if #loose > 0 then
 			spill(session, view:remove(loose), at, 3, 0.6, nil, rate)
 		end
+		-- the toy minds a worker too, but only the player's own hits fill the smash meter
+		if session.mood then
+			session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
+		end
 		savePad(session)
 		session.dirty = true
 		return true
@@ -589,11 +616,12 @@ local function swing(session: Session, payload: any)
 	if not held or held:GetAttribute("SmashTool") ~= tool.id then
 		return
 	end
-	session.busyUntil = now + tool.interval * 0.9
+	local frenzied = Frenzy.left(session.frenzy, now) > 0
+	session.busyUntil = now + tool.interval * 0.9 * (if frenzied then Config.Frenzy.Interval else 1)
 	if tool.cooldown > 0 then
-		local wait = tool.cooldown * Checkout.perk(session, "recharge")
-		session.readyAt[tool.id] = now + wait * 0.98
-		send(session.player, "cooldown", { tool = tool.id, seconds = wait })
+		local seconds = tool.cooldown * Checkout.perk(session, "recharge") * (if frenzied then Config.Frenzy.Cooldown else 1)
+		session.readyAt[tool.id] = now + seconds * 0.98
+		send(session.player, "cooldown", { tool = tool.id, seconds = seconds })
 	end
 
 	-- aim is only a hint: a point away from the toy falls back to the side facing the player
@@ -662,6 +690,15 @@ ClawGame.init({
 	end,
 })
 
+ClawUpgrade.init({
+	send = send,
+	toast = toast,
+	alive = function(session: Session)
+		return sessions[session.player] == session
+	end,
+	refresh = refreshPlot,
+})
+
 -- accept the client's press time only if it is close to the server's clock
 local function pressTime(stamp: any): number?
 	local now = Workspace:GetServerTimeNow()
@@ -693,11 +730,25 @@ end
 
 local handlers: { [string]: (Session, any) -> () } = {}
 
-handlers.play = ClawGame.play
+handlers.play = function(session, tier)
+	if not ClawUpgrade.busy(session) then
+		ClawGame.play(session, tier)
+	end
+end
+
+handlers.noshow = function(session)
+	ClawGame.refuse(session)
+end
 
 handlers.drop = function(session, payload)
 	if type(payload) == "table" and pressTime(payload.time) then
 		ClawGame.drop(session, payload)
+	end
+end
+
+handlers.settle = function(session, payload)
+	if type(payload) == "table" and pressTime(payload.time) then
+		ClawGame.settle(session, payload)
 	end
 end
 
@@ -726,7 +777,7 @@ handlers.buy = function(session, key)
 end
 
 handlers.expand = function(session)
-	if session.game then
+	if session.game or ClawUpgrade.busy(session) then
 		return
 	end
 	if Rules.expand(session.data, Economy) then
@@ -751,21 +802,6 @@ handlers.buyTool = function(session, id)
 		giveTools(session)
 		send(session.player, "bought", { key = "tool", tool = tool.id })
 		toast(session.player, `{tool.name} unlocked!`, "good")
-		session.dirty = true
-	else
-		toast(session.player, "Not enough coins yet.", "warn")
-	end
-end
-
-handlers.unlock = function(session, tier)
-	if type(tier) ~= "number" or session.game then
-		return
-	end
-	if Rules.unlockTier(session.data, Economy, tier) then
-		send(session.player, "bought", { key = "tier" })
-		toast(session.player, `{Economy.ToyTiers[tier].rarity} toys unlocked!`, "good")
-		ClawGame.stock(session, tier)
-		refreshPlot(session)
 		session.dirty = true
 	else
 		toast(session.player, "Not enough coins yet.", "warn")
@@ -910,7 +946,7 @@ toServer.OnServerEvent:Connect(function(player, kind, payload)
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
 	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and kind ~= "swing" and now - session.lastAction < 0.08 then
+	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and kind ~= "noshow" and now - session.lastAction < 0.08 then
 		return
 	end
 	session.lastAction = now
@@ -1003,8 +1039,7 @@ Checkout.init({
 -- loose parts still on the floor go into the bag, so leaving never costs money
 local function bankLoose(player: Player, data: Rules.Data)
 	local voxels, value = Loose.drain(player)
-	data.bagVoxels += voxels
-	data.bagValue += value
+	Rules.bank(data, Economy, voxels, value)
 end
 
 local function removePlayer(player: Player)
@@ -1027,10 +1062,11 @@ local function removePlayer(player: Player)
 	World.setSize(plot, 0)
 	World.setStage(plot, 0)
 	World.setUnlocked(plot, nil)
-	World.skinClaw(plot, "Common")
+	ClawUpgrade.reset(plot)
 	plot.sign.Text = "OPEN FACTORY"
 	plot.sign.TextColor3 = signColors[plot]
 	plot.model:SetAttribute("Owner", nil)
+	plot.machine:RemovePersistentPlayer(player)
 	plot.owner = nil
 end
 
@@ -1081,6 +1117,7 @@ local function addPlayer(player: Player)
 	end
 	plot.owner = player
 	plot.model:SetAttribute("Owner", player.UserId)
+	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
 	local session: Session = {
 		player = player,
 		plot = plot,
@@ -1088,11 +1125,14 @@ local function addPlayer(player: Player)
 		save = save,
 		canSave = save.persists(),
 		game = nil,
+		morphing = false,
 		pit = {},
 		pitTier = 0,
 		pits = {},
 		pad = nil,
 		padInfo = nil,
+		mood = nil,
+		frenzy = Frenzy.new(),
 		busyUntil = 0,
 		crew = {},
 		readyAt = {},
@@ -1116,6 +1156,7 @@ local function addPlayer(player: Player)
 	giveStarter(session)
 	refreshPlot(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
+	ClawUpgrade.sign(session)
 	refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)
@@ -1211,7 +1252,7 @@ end
 Npcs.init(plots, hall, {
 	context = function(player)
 		local session = sessions[player]
-		if not session or session.game or not character(player) then
+		if not session or session.game or ClawUpgrade.busy(session) or not character(player) then
 			return nil
 		end
 		local data = session.data
@@ -1244,7 +1285,7 @@ Npcs.init(plots, hall, {
 		end
 	end,
 	actions = {
-		openShop = screen("openShop"),
+		openUpgrades = screen("openUpgrades"),
 		openTools = screen("openTools"),
 		openBags = screen("openBags"),
 		openBook = screen("openBook"),
@@ -1265,7 +1306,9 @@ handlers.leaveTalk = function(session)
 	Npcs.stop(session.player)
 end
 
+-- what each room's prompts do
 for _, plot in plots do
+	ClawUpgrade.reset(plot)
 	local function owner(player: Player): Session?
 		local session = sessions[player]
 		return if session and session.plot == plot then session else nil
@@ -1282,10 +1325,16 @@ for _, plot in plots do
 			send(player, "openMachine")
 		end
 	end)
+	plot.prompts.clawUp.Triggered:Connect(function(player)
+		local session = owner(player)
+		if session then
+			ClawUpgrade.buy(session)
+		end
+	end)
 	plot.prompts.shop.Triggered:Connect(function(player)
 		local session = owner(player)
 		if session and not session.game then
-			send(player, "openShop")
+			send(player, "openUpgrades")
 		end
 	end)
 	-- every vending machine opens the prize window, where rarities are unlocked and played

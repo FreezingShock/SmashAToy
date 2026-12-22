@@ -80,6 +80,19 @@ Config.Claw = {
 	CarrySpeed = 6.5, -- studs per second
 	Retry = 7, -- least time left after an empty grab
 	LastCall = 0.25, -- a drop this close to the end of the clock takes the nearest toy
+	-- the arrow cards between the drop and the grab, in seconds
+	Drift = {
+		Spin = 0.8, -- all cards spin this long, then stop one by one
+		LockGap = 0.13,
+		Wait = 0.15,
+		Gap = 0.65, -- from one hit to the next arrow's
+		Blank = 0.28, -- the same for an X
+		Fly = 0.45, -- an arrow's flight from its card to the claw
+		Early = 0.3, -- a press further ahead of the hit than this does not count
+		Settle = 0.35, -- after the last hit, before the claw goes down
+		Follow = 11, -- how fast the claw swings to where a push sends it
+		Lost = 4, -- with no answer for this long, the player aims again
+	},
 	Latency = 0.6, -- how late a press message may arrive
 	PlayRange = 16, -- studs from the machine a game can start
 	IdleRange = 90, -- studs within which your own machine shows its toys
@@ -119,6 +132,23 @@ Config.Rarity = {
 	Legendary = { tier = 5, color = Color3.fromRGB(255, 180, 40) },
 	Mythic = { tier = 6, color = Color3.fromRGB(255, 80, 200) },
 	Divine = { tier = 7, color = Color3.fromRGB(90, 235, 255) },
+}
+
+-- the toy's reactions
+Config.WinceTime = 0.45 -- seconds the "ouch" face shows after a hit
+Config.WobbleTime = 0.4
+Config.WobbleDegrees = 4
+Config.ShiverDegrees = 1.6 -- constant trembling when nearly smashed
+Config.SqueakGap = 0.35 -- seconds between squeaks, so fast tools do not chatter
+
+-- the smash meter
+Config.Frenzy = {
+	Seconds = 6,
+	Full = 100,
+	PerToy = 70, -- meter filled by smashing one whole toy
+	MaxPerHit = 34, -- so one huge blast cannot fill it alone
+	Interval = 0.5, -- tools swing this much sooner during a frenzy
+	Cooldown = 0.35, -- and recharge in this share of the time
 }
 
 return Config

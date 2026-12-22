@@ -16,6 +16,7 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Book = require(script.Parent.Book)
 local ClawMenu = require(script.Parent.ClawMenu)
+local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
@@ -26,6 +27,7 @@ local Shop = require(script.Parent.Shop)
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local Ui = require(script.Parent.Ui)
+local Upgrades = require(script.Parent.Upgrades)
 local C = Theme.Colors
 
 local Hud = {}
@@ -39,6 +41,9 @@ local PLAY_RANGE = Config.Claw.PlayRange
 
 local send: (string, any?) -> () = function() end
 local equip: (string) -> () = function() end
+local clawReady: () -> boolean = function()
+	return true
+end
 
 local state: any = nil
 local compact = false
@@ -55,7 +60,7 @@ local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
 local coins: TextLabel
 local menuRoot: Frame?
-local shopBadge: (string?) -> ()
+local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
 local bagIcon: Frame, shownBag = nil, 0
 local setBoosts: (any?) -> ()
@@ -68,7 +73,8 @@ local drawnTool = ""
 local slotOwned = ""
 local slotStep = 0
 local toolLabel: TextLabel
-local hint: Frame, hintText: TextLabel, hintIcon: Frame
+local hint: Frame, setHint: (string, string?) -> ()
+local layout: HudLayout.Layout
 local shownNext = ""
 local toasts: Frame
 local TOAST_SECONDS, MAX_TOASTS = 3, 3
@@ -83,6 +89,8 @@ local scaler: UIScale
 
 -- windows ---------------------------------------------------------------------
 
+local placeToasts: () -> ()
+
 local function showHud()
 	local show = not menuOpen and openPanel == nil and not busy and not talking
 	if show and not hud.Visible then
@@ -90,6 +98,7 @@ local function showHud()
 	end
 	hud.Visible = show
 	toasts.Visible = not busy
+	placeToasts()
 end
 
 function Hud.isPanelOpen(): boolean
@@ -105,13 +114,19 @@ function Hud.setTalking(on: boolean)
 	showHud()
 end
 
--- pop-ups come down the middle, but on the title screen that is where the logo is
-local function placeToasts()
-	toasts.AnchorPoint = Vector2.new(if menuOpen then 1 else 0.5, 0)
+-- Pop-ups come down the middle, under the toy's health bar. While a window is open they go to the
+-- bottom, clear of its header, and on the title screen to the right of the logo.
+function placeToasts()
+	local low = openPanel ~= nil and not menuOpen
+	toasts.AnchorPoint = Vector2.new(if menuOpen then 1 else 0.5, if low then 1 else 0)
 	toasts.Position = if menuOpen
 		then UDim2.new(1, if compact then -24 else -36, 0, if compact then 54 else 72)
-		-- under the toy's health bar
+		elseif low then UDim2.new(0.5, 0, 1, -8)
 		else UDim2.new(0.5, 0, 0, toyHud.bottom() + 8)
+	local list = toasts:FindFirstChildOfClass("UIListLayout")
+	if list then
+		list.VerticalAlignment = if low then Enum.VerticalAlignment.Bottom else Enum.VerticalAlignment.Top
+	end
 end
 
 local function closeMenu()
@@ -120,7 +135,6 @@ local function closeMenu()
 		Hud.onTitle(false)
 	end
 	menuOpen = false
-	placeToasts()
 	if menuRoot then
 		Anim.close(menuRoot)
 		menuRoot = nil
@@ -157,10 +171,12 @@ local function actions(): Panels.Actions
 		end,
 		play = function(tier: number)
 			Hud.closePanel()
-			if atClaw() then
+			if not atClaw() then
+				Hud.toast("Walk to your claw machine to play.", "warn")
+			elseif clawReady() then
 				send("play", tier)
 			else
-				Hud.toast("Walk to your claw machine to play.", "warn")
+				Hud.toast("Your claw machine is still loading. Try again in a moment.", "warn")
 			end
 		end,
 		close = Hud.closePanel,
@@ -173,8 +189,8 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "items", "book" or "settings".
--- `focus` opens the shop on a section and one item in it: the walk-in shop's stands use it
+-- "shop" (Robux), "upgrades" (coins), "machine", "items", "bags" (a page of items), "book" or "settings".
+-- `focus` opens UPGRADES on a section and one item in it: the walk-in shop's stands use it
 function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	if name == "bags" then
 		Inventory.show("bags")
@@ -183,8 +199,8 @@ function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
-		then Shop.panel(windows, compact, actions(), focus and focus.tab, focus and focus.item)
-		elseif name == "tools" then Shop.panel(windows, compact, actions(), "tools")
+		then Shop.panel(windows, compact, actions())
+		elseif name == "upgrades" then Upgrades.panel(windows, compact, actions(), focus and focus.tab, focus and focus.item)
 		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
@@ -210,19 +226,10 @@ function Hud.openMenu()
 	local screen: Panorama.Screen
 	menuRoot, screen = Menu.build(windows, compact, function(choice: string)
 		closeMenu()
-		if choice == "shop" then
-			Hud.open("shop")
-		elseif choice == "prizes" then
-			Hud.open("machine")
-		elseif choice == "settings" then
-			Hud.open("settings")
-		elseif choice == "book" then
-			Hud.open("book")
-		elseif choice == "items" then
-			Hud.open("items")
+		if choice ~= "play" then
+			Hud.open(if choice == "prizes" then "machine" else choice)
 		end
 	end)
-	placeToasts()
 	Hud.onTitle(true)
 	Panorama.start(screen, function()
 		return if state then state.plot else 1, if state then state.expansion else 0
@@ -253,7 +260,9 @@ local function drawSlots()
 		-- many tools share the bar: on computers the slots shrink to fit, on phones they keep a
 		-- size a thumb can hit and the bar scrolls
 		local full = if compact then 42 else 74
-		local room = if compact then 284 else 900
+		-- on a tablet the bar stays between the thumbstick and the jump button, and scrolls
+		local tablet = layout.kind == "tablet"
+		local room = if compact then 284 elseif tablet then layout.bar.maxWidth - 12 else 900
 		local gap = if #mine > 8 then (if compact then 4 else 6) else (if compact then 10 else 18)
 		local layout = slots:FindFirstChildOfClass("UIListLayout") :: UIListLayout
 		layout.Padding = UDim.new(0, gap)
@@ -264,7 +273,8 @@ local function drawSlots()
 			end
 		end
 		table.clear(slotButtons)
-		local size = if compact then full else math.min(full, math.floor((room - gap * (#mine - 1)) / #mine))
+		local size = if compact then full
+			else math.max(if tablet then 60 else 0, math.min(full, math.floor((room - gap * (#mine - 1)) / #mine)))
 		local width = #mine * (size + gap) - gap
 		slots.Size = UDim2.fromOffset(math.min(room, width) + 12, slots.Size.Y.Offset)
 		slotStep = size + gap
@@ -369,12 +379,7 @@ local function drawHint(s: any)
 		return
 	end
 	shownNext = words
-	hintText.Text = words
-	hintIcon:ClearAllChildren()
-	local icon = target and NEXT_ICONS[target]
-	if icon then
-		Icons.new(icon, hintIcon.Size.X.Offset, hintIcon)
-	end
+	setHint(words, target and NEXT_ICONS[target])
 	if words ~= "" then
 		Anim.slide(hint, Vector2.new(0, 16))
 	end
@@ -423,7 +428,7 @@ local function paint(s: any)
 	setBag(s.bagVoxels / s.capacity, if full then "red" else "cyan")
 	toyHud.draw(s.toy)
 	local can = Panels.affordable(s)
-	shopBadge(if can > 0 then tostring(can) else nil)
+	upgradesBadge(if can > 0 then tostring(can) else nil)
 	setBoosts(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
@@ -570,57 +575,28 @@ local function build()
 	local page = Ui.clear({ Name = "Layer", Size = UDim2.fromScale(1, 1), Parent = root })
 	layer = page
 	hud = Ui.clear({ Name = "Hud", Size = UDim2.fromScale(1, 1), Parent = page })
+	local view = Workspace.CurrentCamera.ViewportSize
+	layout = HudLayout.get(view.X, view.Y, UserInputService.TouchEnabled)
 
-	local edge = if compact then 26 else 30
-	local wallet = Ui.clear({ Position = UDim2.fromOffset(edge, if compact then 54 else 72),
-		Size = UDim2.fromOffset(220, 60), Parent = hud })
-	local _
-	_, coins = Ui.coins(wallet, if compact then 18 else 30)
+	-- top right: the coins, the settings gear beside them and running boosts under them
+	local corner = layout.corner
+	local purse = Ui.clear({ Name = "Corner", AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -corner.right, 0, corner.top),
+		Size = UDim2.fromOffset(corner.width + corner.gap + corner.gear, corner.height), Parent = hud })
+	local wallet: Frame
+	wallet, coins = HudParts.wallet(purse, layout)
+	wallet.AnchorPoint = Vector2.new(1, 0)
+	wallet.Position = UDim2.fromScale(1, 0)
 
-	-- running boosts, beside the coins on a phone and under them on a computer
-	local boosts = Ui.clear({ Name = "Boosts", Position = if compact then UDim2.fromOffset(edge + 130, 60) else UDim2.fromOffset(edge, 134),
-		Size = UDim2.fromOffset(300, 30), Parent = hud })
+	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + corner.bag + 16), Size = UDim2.fromOffset(300, 30), Parent = hud })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 8), Parent = boosts })
+		HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), Parent = boosts })
 	setBoosts = Shop.boostPills(boosts, compact)
 
-	local size = if compact then 60 else 92
-	local gap = if compact then 20 else 28
-	local nav = Ui.clear({ Name = "Side", Position = UDim2.fromOffset(edge, if compact then 112 else 190),
-		Size = UDim2.fromOffset(size * 2 + gap, size * 3 + gap * 2), Parent = hud })
-	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
-		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
-	local _shop
-	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "shop", text = "SHOP", order = 1 },
-		function()
-			toggle("shop")
-		end)
-	Ui.sideButton({ parent = nav, face = "cyan", size = size, icon = "claw", text = "PRIZES", order = 2 }, function()
-		toggle("machine")
-	end)
-	local _book
-	_book, bookBadge = Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "book", text = "BOOK", order = 3 },
-		function()
-			toggle("book")
-		end)
-	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "room", text = "MY ROOM", order = 5 }, function()
-		send("goRoom")
-	end)
-	Ui.sideButton({ parent = nav, face = "orange", size = size, icon = "bag", text = "ITEMS", order = 4 }, function()
-		toggle("items")
-	end)
-
-	local sideBodies: { GuiObject } = {}
-	for _, child in nav:GetChildren() do
-		local body = child:FindFirstChild("Body")
-		if body then
-			table.insert(sideBodies, body :: GuiObject)
-		end
-	end
-
-	local gearSize = if compact then 44 else 60
-	local gearButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
-		anchor = Vector2.new(1, 0), position = UDim2.new(1, if compact then -24 else -36, 0, if compact then 16 else 72) },
+	local gearSize = corner.gear
+	local gearButton = Ui.button({ parent = purse, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
+		anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(0, 0.5) },
 		function()
 			-- a second press closes it again
 			if openPanel and openPanel.name == "settings" then
@@ -630,35 +606,77 @@ local function build()
 			end
 		end)
 	gearButton.root.Name = "SettingsButton"
-	local gear = Icons.new("gear", gearSize - 16, gearButton.body)
-	gear.Position = UDim2.fromOffset(8, 5)
+	local gear = Icons.new("gear", gearSize - 14, gearButton.body)
+	gear.Position = UDim2.fromOffset(7, 4)
 	gear.ZIndex = 3
 
+	-- left: the menu tray, a button for each window and the way home
+	local dock = layout.dock
+	local tray = HudParts.tray(hud, { Name = "Side", Size = UDim2.fromOffset(dock.width, dock.height),
+		AnchorPoint = Vector2.new(0, if compact then 0 else 0.5),
+		Position = if compact then UDim2.fromOffset(dock.left, dock.top) else UDim2.new(0, dock.left, 0.5, 0) })
+	local size, gap, pad = dock.button, dock.gap, dock.pad
+	local nav = Ui.clear({ Name = "Grid", Position = UDim2.fromOffset(pad, pad),
+		Size = UDim2.new(1, -pad * 2, 1, -pad * 2), Parent = tray })
+	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
+		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
+	local badges: { [string]: (string?) -> () } = {}
+	for i, info in {
+		{ text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
+		{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
+		{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
+		{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
+		{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
+		{ text = "MY ROOM", face = "lime", icon = "room" },
+	} do
+		local _button
+		_button, badges[info.text] = Ui.sideButton({ parent = nav, face = info.face, size = size, icon = info.icon, text = info.text,
+			order = i }, function()
+			if info.opens then
+				toggle(info.opens)
+			else
+				send("goRoom")
+			end
+		end)
+	end
+	upgradesBadge, bookBadge = badges.UPGRADES, badges.BOOK
+
+	local sideBodies: { GuiObject } = {}
+	for _, child in nav:GetChildren() do
+		local body = child:FindFirstChild("Body")
+		if body then
+			table.insert(sideBodies, body :: GuiObject)
+		end
+	end
+
+	-- the bag count, right under the coins
+	local bag = Ui.card({ Name = "Bag", AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + 8),
+		Size = UDim2.fromOffset(corner.width, corner.bag), BackgroundColor3 = C.window, Parent = hud }, C.edge)
+	local art = if compact then 30 else 44
+	bagIcon = Ui.clear({ Name = "BagIcon", Position = UDim2.new(0, 6, 0.5, -art / 2), Size = UDim2.fromOffset(art, art), Parent = bag })
+	shownBag = 0
+	bagText = Ui.text({ Position = UDim2.fromOffset(art + 14, if compact then 5 else 9), Size = UDim2.new(1, -art - 20, 0, if compact then 15 else 20),
+		TextSize = if compact then 11 else 17, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		TextScaled = true, Text = "", Parent = bag })
+	-- shrinks rather than cuts off when the numbers get long
+	Ui.make("UITextSizeConstraint", { MaxTextSize = bagText.TextSize, Parent = bagText })
+	Theme.outline(bagText, nil, 0.14)
+	local _back
+	_back, setBag = Ui.bar(bag, UDim2.fromOffset(art + 17, if compact then 25 else 34),
+		UDim2.new(1, -art - 32, 0, if compact then 8 else 13), "cyan")
 	-- the toy being smashed
-	local view = Workspace.CurrentCamera.ViewportSize
-	toyHud = ToyHud.new(hud, HudLayout.get(view.X, view.Y, UserInputService.TouchEnabled), function()
+	toyHud = ToyHud.new(hud, layout, function()
 		if toasts then
 			placeToasts()
 		end
 	end)
 
-	-- bag and tools along the bottom
-	local bottom = Ui.clear({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -14 else -24),
+	-- tools along the bottom
+	local bottom = Ui.clear({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.bar.bottom),
 		Size = UDim2.fromOffset(0, if compact then 42 else 74), AutomaticSize = Enum.AutomaticSize.X, Parent = hud })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, if compact then 16 else 34), Parent = bottom })
-	local bag = Ui.card({ Name = "Bag", Size = UDim2.fromOffset(if compact then 172 else 266, if compact then 42 else 62),
-		BackgroundColor3 = C.window, LayoutOrder = 1, Parent = bottom }, C.edge)
-	local art = if compact then 32 else 48
-	bagIcon = Ui.clear({ Name = "BagIcon", Position = UDim2.new(0, 6, 0.5, -art / 2), Size = UDim2.fromOffset(art, art), Parent = bag })
-	shownBag = 0
-	bagText = Ui.text({ Position = UDim2.fromOffset(art + 14, if compact then 5 else 9), Size = UDim2.new(1, -art - 20, 0, if compact then 15 else 20),
-		TextSize = if compact then 11 else 17, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-		Text = "", Parent = bag })
-	Theme.outline(bagText, nil, 0.14)
-	local _back
-	_back, setBag = Ui.bar(bag, UDim2.fromOffset(art + 17, if compact then 25 else 36),
-		UDim2.new(1, -art - 32, 0, if compact then 8 else 13), "cyan")
 	-- scrolls sideways when there are more tools than fit
 	slots = Ui.make("ScrollingFrame", { Name = "Slots", Size = UDim2.fromOffset(0, if compact then 54 else 86),
 		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
@@ -668,30 +686,24 @@ local function build()
 		Padding = UDim.new(0, if compact then 10 else 18), Parent = slots })
 	table.clear(slotButtons)
 
-	toolLabel = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -72 else -116),
-		Size = UDim2.fromOffset(420, 24), TextSize = if compact then 14 else 19, Text = "", Visible = false, Parent = hud })
+	toolLabel = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.toolName.bottom),
+		Size = UDim2.fromOffset(420, layout.toolName.height), TextSize = if compact then 14 else 19, Text = "", Visible = false, Parent = hud })
 	Theme.outline(toolLabel, nil, 0.14)
-	-- what to do next: a picture of the place and one line
-	local tall = if compact then 28 else 42
-	local step: Frame
-	hint, step = Ui.pill({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -94 else -146),
-		Visible = false, Parent = hud }, tall, C.gold, C.window)
-	hintIcon = Ui.clear({ Size = UDim2.fromOffset(tall - 10, tall - 10), LayoutOrder = 1, Parent = step })
-	hintText = Ui.text({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		TextSize = if compact then 14 else 20, Text = "", LayoutOrder = 2, Parent = step })
+	hint, setHint = HudParts.nextStep(hud, layout)
 	shownNext = ""
 
 	-- what the HUD does each time it comes back into view
 	arriveHud = function()
-		Anim.slide(wallet, Vector2.new(-260, 0))
+		Anim.slide(purse, Vector2.new(320, 0))
+		Anim.slide(bag, Vector2.new(320, 0))
 		Anim.stagger(sideBodies, { from = 0.4 })
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Anim.slide(bottom, Vector2.new(0, 110))
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	toasts = Ui.clear({ Size = UDim2.fromOffset(520, 220), ZIndex = 30, Parent = page })
-	placeToasts()
-	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = toasts })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder, Parent = toasts })
 	table.clear(live)
 	banner = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
 		Size = UDim2.fromOffset(if compact then 600 else 860, if compact then 84 else 132), Visible = false, ZIndex = 25, Parent = page })
@@ -725,6 +737,11 @@ resize = function()
 		compact = small
 		build()
 	end
+end
+
+-- `ready` says whether this client can show the claw machine, asked before any coins are spent
+function Hud.setClawReady(ready: () -> boolean)
+	clawReady = ready
 end
 
 -- `useTool` puts a tool the player owns in their hand

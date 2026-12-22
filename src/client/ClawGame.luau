@@ -18,9 +18,11 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
 local ClawHud = require(script.Parent.ClawHud)
+local Drift = require(script.Parent.Drift)
 local Fx = require(script.Parent.Fx)
 local Grips = require(script.Parent.Grips)
 local Hud = require(script.Parent.Hud)
+local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local Reveal = require(script.Parent.Reveal)
@@ -31,6 +33,7 @@ local ToyModel = require(script.Parent.ToyModel)
 local K = Config.Claw
 local OPEN, LOOSE, SHUT = 0.36, 0.2, 0.05 -- prong angles, in radians
 local BEATS = { Perfect = "beat_perfect", Good = "beat_good", Miss = "beat_miss" }
+local OPEN_WAIT = 2 -- seconds a paid game waits for the machine before the coins go back
 local OVER_PIT = 1.4 -- studs of trolley travel per tick of the motor sound
 
 local ClawGame = {}
@@ -43,10 +46,11 @@ type Toy = any -- a ToyModel
 
 local pit: any = nil -- what the server says is in the machine
 local shown: { [number]: { prize: Claw.Prize, toy: Toy } } = {}
-local shownFor: any = nil -- the machine `shown` stands in
-local shownAt: CFrame? = nil -- and where that was: a bigger room moves it
+local pitHidden = false
+local shownAt: CFrame? = nil -- where the machine stood for `shown`: a bigger room moves it
 local folder: Folder? = nil
 local game_: any = nil -- while playing
+local opening: any = nil -- a game paid for, while the machine is not all here
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -71,7 +75,7 @@ local function clearPit()
 		slot.toy:destroy()
 	end
 	shown = {}
-	shownFor = nil
+	shownAt = nil
 end
 
 local function standing(prize: Claw.Prize): CFrame
@@ -83,14 +87,14 @@ local function fillPit(limit: number)
 	if not pit then
 		return
 	end
-	if shownFor ~= pit.machine or shownAt ~= pit.origin then
+	if shownAt ~= pit.origin then
 		clearPit()
-		shownFor, shownAt = pit.machine, pit.origin
+		shownAt = pit.origin
 	end
 	if not folder then
 		local made = Instance.new("Folder")
 		made.Name = "ClawToys"
-		made.Parent = Workspace
+		made.Parent = if pitHidden then nil else Workspace
 		folder = made
 	end
 	for i, prize in pit.toys do
@@ -114,6 +118,14 @@ end
 
 function ClawGame.setPit(data: any)
 	pit = data
+end
+
+-- the pit's toys are out of sight while the machine turns into its next stage
+function ClawGame.showToys(on: boolean)
+	pitHidden = not on
+	if folder then
+		folder.Parent = if on then Workspace else nil
+	end
 end
 
 -- machine parts --------------------------------------------------------------------
@@ -314,7 +326,7 @@ local function stepGuides(g: any)
 	end
 	g.wasAim = aim
 	ClawHud.aim(g.deadline - now(), if prize then Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size) else nil,
-		if prize then math.floor(Economy.ToyTiers[g.tier].value * Traits.value(prize.trait, prize.size) + 0.5) else nil,
+		if prize then math.floor(Economy.ToyTiers[g.tier].value * g.bonus * Traits.value(prize.trait, prize.size) + 0.5) else nil,
 		if prize then Traits.oneIn(prize.trait, prize.size) else nil)
 end
 
@@ -585,22 +597,10 @@ local function missed(g: any)
 	startAiming(g)
 end
 
-local function drop(g: any)
-	local at = now()
-	if g.phase ~= "aim" or at < g.freeAt then
-		return
-	end
-	local x, z = Claw.limit(K, g.x, g.z)
-	send("drop", { x = x, z = z, time = at })
-	local index = Claw.touch(K, pit.toys, g.shapes, x, z)
-	if not index and at >= g.deadline - K.LastCall then
-		index = Claw.nearest(pit.toys, x, z)
-		x, z = pit.toys[index].x, pit.toys[index].z
-	end
-	g.freeAt = at + K.DropTime * 2
+-- the claw goes down at x, z, onto toy `index` or onto nothing
+local function plunge(g: any, x: number, z: number, index: number?, at: number)
 	g.index = index
 	phase(g, "drop")
-	g.vx, g.vz, g.stick = 0, 0, Vector2.zero
 	g.glow.Adornee = nil
 	g.ring.Parent = nil
 	labels(false)
@@ -651,6 +651,89 @@ local function drop(g: any)
 	end)
 end
 
+-- the arrows are over or skipped: tells the server which were braced and goes down where they left it
+local function settle(g: any)
+	local at = now()
+	local braces, x, z = Drift.finish()
+	send("settle", { braces = braces, time = at })
+	Drift.close()
+	local index, _, slid = Claw.settle(K, pit.toys, g.shapes, x, z)
+	if slid then
+		x, z = pit.toys[index].x, pit.toys[index].z
+	end
+	plunge(g, x, z, index, at)
+end
+
+local function skipDrift(g: any)
+	-- only once the cards are known, and never with the press that dropped the claw
+	if g.phase == "drift" and g.dealt and os.clock() - g.since >= K.SkipAfter then
+		settle(g)
+	end
+end
+
+-- four random arrows push the claw before it goes down
+local function drift(g: any, x: number, z: number)
+	phase(g, "drift")
+	g.dealt, g.toX, g.toZ = false, x, z
+	ClawHud.setAiming(false)
+	Fx.play("ping", 0.75)
+	Drift.open({
+		level = g.level, tier = g.tier, x = x, z = z,
+		claw = function()
+			return hubFrame(g).Position
+		end,
+		onPush = function(toX, toZ, card, fresh)
+			g.toX, g.toZ = toX, toZ
+			if fresh then
+				g.shake = if card.gold then 0.4 else 0.25
+				Fx.play("smash", if card.gold then 0.6 else 0.8)
+				Particles.play(if card.gold then "push_gold" else "push", hubFrame(g).Position, { color = Drift.color(card) })
+			end
+		end,
+		onSkip = function()
+			skipDrift(g)
+		end,
+	})
+end
+
+local function stepDrift(g: any, dt: number)
+	local f = Motion.follow(K.Drift.Follow, dt)
+	g.x, g.z = Motion.lerp(g.x, g.toX, f), Motion.lerp(g.z, g.toZ, f)
+	g.pressed *= math.exp(-6 * dt)
+	-- lower and further back than while aiming, to see the claw swing
+	view(g, Vector3.new(g.x * 0.15 - 0.8, 15.6, 15), Vector3.new(g.x * 0.12 - 0.8, 6.6, 0.4), 52, 6)
+	stepGuides(g)
+	Drift.step()
+	if not g.dealt and os.clock() - g.since > K.Drift.Lost then
+		-- the drop never reached the server
+		Drift.close()
+		startAiming(g)
+	elseif g.dealt and Drift.done() then
+		settle(g)
+	end
+end
+
+local function drop(g: any)
+	local at = now()
+	if g.phase ~= "aim" or at < g.freeAt then
+		return
+	end
+	local x, z = Claw.limit(K, g.x, g.z)
+	send("drop", { x = x, z = z, time = at })
+	local index = Claw.touch(K, pit.toys, g.shapes, x, z)
+	if not index and at >= g.deadline - K.LastCall then
+		index = Claw.nearest(pit.toys, x, z)
+		x, z = pit.toys[index].x, pit.toys[index].z
+	end
+	g.freeAt = at + K.DropTime * 2
+	g.vx, g.vz, g.stick, g.pressed = 0, 0, Vector2.zero, 1
+	if index then
+		drift(g, x, z)
+	else
+		plunge(g, x, z, nil, at)
+	end
+end
+
 -- input ---------------------------------------------------------------------------------------
 
 local thumb = Vector2.zero
@@ -679,6 +762,8 @@ local function press(at: Vector2?)
 	local settled = os.clock() - g.since >= K.SkipAfter
 	if g.phase == "aim" then
 		drop(g)
+	elseif g.phase == "drift" then
+		Drift.press()
 	elseif g.phase == "squeeze" then
 		Grips.press(at)
 	elseif (g.phase == "carry" or g.phase == "reveal") and settled then
@@ -728,11 +813,11 @@ end
 
 -- start and stop ---------------------------------------------------------------------------------
 
-function ClawGame.start(data: any)
-	local machine = pit and pit.machine
-	if game_ or not machine or not machine:FindFirstChild("Claw") then
-		return
-	end
+local function whole(): Model?
+	return pit and Machine.whole(pit.room)
+end
+
+local function open(data: any, machine: Model)
 	fillPit(math.huge)
 	local origin: CFrame = pit.origin
 	local camera = Workspace.CurrentCamera
@@ -748,7 +833,7 @@ function ClawGame.start(data: any)
 	local look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12)
 	local g: any = {
 		origin = origin, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
-		tier = data.tier, level = data.level, perfect = data.perfect, good = data.good,
+		tier = data.tier, level = data.level, bonus = data.bonus or 1, perfect = data.perfect, good = data.good,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline, freeAt = 0,
 		shapes = shapes(), rocking = {},
 		x = K.Hole.x, z = K.Hole.z, vx = 0, vz = 0, lower = K.AimLower, prong = OPEN, travel = 0,
@@ -778,15 +863,42 @@ function ClawGame.start(data: any)
 			-- the other pad buttons only answer the circles
 			if key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 				press()
+			elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonB then
+				skipDrift(g)
 			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY)
+	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY)
 	Fx.play("ping", 1.5)
 	startAiming(g)
 end
 
+-- the server has taken the fee: open the game, or say that it cannot be shown to get the fee back
+function ClawGame.start(data: any)
+	if game_ then
+		send("noshow")
+		return
+	end
+	opening = data
+	local began = os.clock()
+	local machine = whole()
+	while not machine and os.clock() - began < OPEN_WAIT do
+		RunService.RenderStepped:Wait()
+		if opening ~= data then
+			return -- called off meanwhile
+		end
+		machine = whole()
+	end
+	opening = nil
+	if machine then
+		open(data, machine)
+	else
+		send("noshow")
+	end
+end
+
 function ClawGame.leave()
+	opening = nil
 	local g = game_
 	if not g then
 		return
@@ -797,6 +909,7 @@ function ClawGame.leave()
 	end
 	ContextActionService:UnbindAction("Claw")
 	stopTrail(g)
+	Drift.close()
 	Grips.close()
 	Reveal.close()
 	ClawHud.close()
@@ -833,6 +946,14 @@ end
 
 -- server messages -----------------------------------------------------------------------------------
 
+function ClawGame.onDrift(data: any)
+	local g = game_
+	if g and g.phase == "drift" then
+		g.dealt = true
+		Drift.deal(data.cards, data.hits)
+	end
+end
+
 function ClawGame.onGrab(data: any)
 	local g = game_
 	if g then
@@ -858,7 +979,7 @@ function ClawGame.update(dt: number)
 	local g = game_
 	if not g then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local close = root and pit and pit.machine and pit.machine.Parent
+		local close = root and pit and Machine.find(pit.room)
 			and (root.Position - pit.origin.Position).Magnitude < K.IdleRange
 		if close then
 			fillPit(1)
@@ -877,6 +998,8 @@ function ClawGame.update(dt: number)
 	end
 	if g.phase == "aim" then
 		stepAim(g, dt)
+	elseif g.phase == "drift" then
+		stepDrift(g, dt)
 	elseif g.phase == "squeeze" then
 		stepSqueeze(g, dt)
 	end
@@ -888,6 +1011,9 @@ end
 
 function ClawGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	send, setFrozen = sender, freeze
+	Hud.setClawReady(function()
+		return whole() ~= nil
+	end)
 	UserInputService.InputChanged:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 			thumb = Vector2.new(input.Position.X, input.Position.Y)
