@@ -20,6 +20,7 @@ local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
+local Ticket = require(script.Parent.Ticket)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -54,16 +55,7 @@ local banner: Banner? = nil
 
 -- looks ------------------------------------------------------------------------------
 
--- base, light and dark, like Theme.Faces, from any one color
-local function faceOf(color: Color3): { Color3 }
-	return { color, color:Lerp(C.text, 0.5), color:Lerp(C.ink, 0.35) }
-end
-
--- the deep color a ticket, sign or seal is filled with, behind its drawn frame
-local function fill(parent: Instance, face: { Color3 }, props: { [string]: any })
-	props.Name, props.BackgroundColor3, props.ZIndex, props.Parent = "Fill", C.text, 0, parent
-	Theme.gradient(Ui.box(props), { face[1]:Lerp(face[3], 0.55), face[3] })
-end
+local faceOf, fill, loud = Ticket.face, Ticket.fill, Ticket.loud
 
 local function faceFor(data: Message, kind: Notices.Kind): { Color3 }
 	if data.color then
@@ -105,15 +97,7 @@ end
 
 -- the seal with the picture of what this is about; `size` across
 local function seal(parent: Instance, data: Message, kind: Notices.Kind, face: { Color3 }, size: number): Frame
-	local medal = Ui.clear({ Name = "Seal", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = 4, Parent = parent })
-	if Art.ready("seal") then
-		fill(medal, face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5) })
-		Art.new("seal", { Size = UDim2.fromScale(1, 1), ImageColor3 = face[1], Parent = medal })
-	else
-		local back = math.floor(size * 0.74)
-		Ui.card({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(back, back),
-			BackgroundColor3 = face[3], Parent = medal }, face[1])
-	end
+	local medal = Ticket.seal(parent, face, size)
 	local picture: GuiObject
 	if data.toy then
 		picture = ToyPreview.new(data.toy, medal, data.trait)
@@ -135,14 +119,6 @@ local function rays(parent: Instance, at: UDim2, size: number, color: Color3, se
 	local art = Art.new("burst", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(size, size),
 		ImageColor3 = color, ImageTransparency = 0.25, ZIndex = 0, Parent = parent })
 	Anim.drift(art, seconds, { Rotation = 28 * seconds })
-end
-
--- numbers and big words: chunky letters lit from above, with a hard edge under them
-local function loud(label: TextLabel, face: { Color3 }, drop: number)
-	label.TextColor3 = C.text
-	Theme.gradient(label, { C.text, face[2], face[1] })
-	Theme.outline(label, nil, 0.13)
-	Theme.shadow(label, face[3], 0, drop, -1)
 end
 
 -- a glint that crosses a ticket or sign
@@ -246,12 +222,7 @@ local function setWorth(notice: Notice, text: string, coin: boolean)
 	else
 		local worth = Ui.clear({ Name = "Worth", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(full, 0),
 			Size = UDim2.fromOffset(width, pop.height), Parent = notice.words })
-		-- the tear line
-		local dash = if compact then 4 else 5
-		for y = pop.height * 0.2, pop.height * 0.78, dash * 2 do
-			Ui.box({ Position = UDim2.fromOffset(0, math.floor(y)), Size = UDim2.fromOffset(if compact then 2 else 3, dash), BackgroundColor3 = C.ink,
-				BackgroundTransparency = 0.25, Parent = worth })
-		end
+		Ticket.tear(worth, pop.height, compact)
 		-- the row pops from its middle when the number changes
 		local row = Ui.clear({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 1, 0.5, math.floor(size / 12)), Size = UDim2.fromScale(1, 1),
 			Parent = worth })
@@ -299,22 +270,8 @@ local function open(data: Message)
 	end
 
 	local ticket = Ui.clear({ Name = "Ticket", Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = holder })
-	if Art.ready("notice") then
-		local art = Art.new("notice", { Size = UDim2.fromScale(1, 1), Parent = ticket }, height / 64)
-		Theme.gradient(art, { face[2], face[1], face[1] })
-		local rim = math.floor(height * 0.14)
-		fill(ticket, face, { Position = UDim2.fromOffset(rim, rim), Size = UDim2.new(1, -rim * 2, 1, -rim * 2) })
-	else
-		local plate = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = face[3]:Lerp(face[1], 0.2), Parent = ticket }, face[1])
-		Theme.glow(plate, face[1], 14, 0.5)
-	end
 	local edge = math.ceil(height * 0.15)
-	local shine = Ui.clear({ Name = "Shine", Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 1, -edge * 2),
-		ClipsDescendants = true, Parent = ticket })
-	if Art.ready("stripes") then
-		local tile = Art.tile("stripes", { Position = UDim2.fromOffset(-64, 0), Size = UDim2.fromOffset(width + 64, height), Parent = shine })
-		Anim.drift(tile, 6, { Position = UDim2.new() })
-	end
+	local shine = Ticket.body(ticket, width, height, face)
 
 	-- the words keep their places while the ticket rolls out over them
 	local left = math.floor(height / 2 + pop.medal / 2) + (if compact then 3 else 6)

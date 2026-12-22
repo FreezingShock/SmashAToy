@@ -13,6 +13,7 @@
 | `src/shared/Frenzy.luau` | Pure: the smash meter and its 6 second frenzy |
 | `src/server/Mood.luau` | Draws the changed eyes, or a mood bubble, on the pad toy |
 | `src/client/React.luau` | Wobble, trembling and squeaks, on this player's screen only |
+| `src/client/Ticket.luau` | The ticket look shared by the pop-ups and the toy's health bar |
 | `src/client/Meter.luau` | Fills the smash meter row in the health bar, frenzy countdown |
 | `src/shared/Cuts.luau` | Pure: which voxels each tool takes (ball, tunnel, slice, scatter and so on) |
 | `src/shared/AttackPose.luau`, `src/shared/Attacks/`, `src/client/Attack.luau` | Attacks: reads the data; one file of data per weapon; plays it on every nearby character, see [attacks](attacks.md) |
@@ -34,6 +35,7 @@
 | `src/shared/ToyStyle.luau`, `src/client/ToyModel.luau` | How a voxel box looks, with its trait; a toy drawn on one client from few parts |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
 | `src/server/SmashPad.luau` | The main smash pad: deck, light masts, debris fence |
+| `src/server/SellStand.luau` | The sell stand in each room's corner: the buyer's counter, vault, marquee and money, with its Sell prompt |
 | `src/server/Stations.luau` | Worker smash stations and their lights; what is broken there belongs to the workers code |
 | `src/server/Shops.luau` | The walk-in tool and bag shops: a stand and prompt for every item in `Tools` and `Bags` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |

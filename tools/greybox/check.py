@@ -6,7 +6,9 @@ L = json.loads((pathlib.Path(__file__).resolve().parent / "../../src/shared/MapL
 half = L["roomSize"] / 2
 
 def box(i):
-    w, d = (i["d"], i["w"]) if i["yaw"] % 180 == 90 else (i["w"], i["d"])
+    turn = math.radians(i["yaw"])
+    c, s = abs(math.cos(turn)), abs(math.sin(turn))
+    w, d = round(i["w"] * c + i["d"] * s, 3), round(i["w"] * s + i["d"] * c, 3)
     return (i["x"] - w / 2, i["x"] + w / 2, i["z"] - d / 2, i["z"] + d / 2)
 
 def sized(i, level):
@@ -18,6 +20,8 @@ def sized(i, level):
         i["z"] -= size["d"] - base
     elif wall == "left":
         i["x"] -= (size["w"] - base) / 2
+    elif wall == "front-right":
+        i["x"] += (size["w"] - base) / 2
     elif wall == "right":
         i["x"] += (size["w"] - base) / 2
         i["w"] += level * L["shelfGrowth"]
@@ -32,6 +36,8 @@ for level, size in enumerate(L["roomLevels"]):
     for n, st in enumerate(L.get("stations", [])):
         things.append((f"Station {n + 1}", box(sized({**st, "w": 10, "d": 10}, level)), "station"))
     z = s["z"] - (size["d"] - L["roomSize"]) / 2  # the pad stays in the middle of a grown room
+    q = L["queueBelt"]
+    things.append(("Queue belt", (s["x"] + q["x"] - q["width"] / 2, s["x"] + q["x"] + q["width"] / 2, z + q["back"], z + q["front"]), "belt"))
     things.append(("Smash bay", (s["x"] - s["size"] / 2, s["x"] + s["size"] / 2, z - s["size"] / 2, z + s["size"] / 2), "bay"))
     for name, b, _ in things:
         if b[0] < -size["w"] / 2 or b[1] > size["w"] / 2 or b[2] < half - size["d"] or b[3] > half:

@@ -15,7 +15,9 @@ local Rooms = require(Shared.Rooms)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Ceiling = require(script.Parent.Ceiling)
+local Conveyor = require(script.Parent.Conveyor)
 local Lights = require(script.Parent.Lights)
+local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
 local Shops = require(script.Parent.Shops)
@@ -235,23 +237,6 @@ local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: 
 	Showcase.room(shell, origin, level, accent)
 end
 
-local function buildCounter(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
-	local frame = itemFrame(origin, item(Layout.items, "sell"))
-	local counter = folder(model, "Sell")
-	local function part(name, size, offset, color, extra)
-		return block(counter, frame, name, size, offset, color, extra)
-	end
-	part("Counter", Vector3.new(10, 3.4, 4), Vector3.new(0, 1.7, 0), WOOD, { Material = Enum.Material.WoodPlanks })
-	part("CounterTop", Vector3.new(10.6, 0.4, 4.6), Vector3.new(0, 3.6, 0), DARK)
-	for _, sx in { -4.5, 4.5 } do
-		part("Post", Vector3.new(0.4, 11, 0.4), Vector3.new(sx, 5.5, -4), DARK)
-	end
-	local board = part("SellSign", Vector3.new(9.4, 2.2, 0.4), Vector3.new(0, 10.5, -3.9), DARK)
-	Build.icon(board, Build.label(board, "SELL PARTS", Color3.fromRGB(120, 230, 140)), "deal")
-	local point = part("SellPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 2.6), DARK, { Transparency = 1, CanCollide = false })
-	return Build.prompt(point, "Sell", "Sell bag", "Parts buyer", "sell")
-end
-
 local function buildBoard(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
 	local frame = itemFrame(origin, item(Layout.items, "upgrades"))
 	local upgrades = folder(model, "Upgrades")
@@ -325,7 +310,8 @@ local function buildPlot(root: Folder, index: number): Plot
 
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
 	Stations.build(model, origin, accent)
-	local sellPrompt = buildCounter(model, origin, accent)
+	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
+	local _, sellPrompt = SellStand.build(model, itemFrame(origin, item(Layout.items, "sell")))
 	local shopPrompt = buildBoard(model, origin, accent)
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
@@ -421,6 +407,9 @@ function World.setSize(plot: Plot, level: number)
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
 	move(plot.clawSign, item(Layout.items, "claw-sign"))
 	plot.clawSign:SetAttribute("Origin", World.itemCFrame(plot, "claw-sign"))
+	local stand = plot.model:FindFirstChild("Sell") :: Model
+	move(stand, item(Layout.items, "sell"))
+	stand:SetAttribute("Origin", World.itemCFrame(plot, "sell"))
 	-- decorations are placed from the walls, so the next refresh rebuilds them
 	plot.decor:SetAttribute("Stage", nil)
 	plot.decor:ClearAllChildren()
@@ -439,6 +428,7 @@ function World.movePad(plot: Plot): Vector3
 	local delta = (plot.origin * CFrame.new(x, 0, z)).Position - plot.bayCFrame.Position
 	local bay = plot.model:FindFirstChild("Bay") :: Model
 	bay:PivotTo(bay:GetPivot() + delta)
+	Conveyor.move(plot, delta)
 	plot.padLevel = plot.level
 	plot.bayCFrame += delta
 	plot.padCFrame += delta
@@ -464,6 +454,9 @@ function World.setStage(plot: Plot, stage: number)
 	if stage >= 1 then -- lamp posts in the corners
 		for _, x in { 3 - edge, edge - 3 } do
 			for _, z in { back + 3, HALF - 3 } do
+				if x > 0 and z > 0 then
+					continue -- the sell stand has this corner
+				end
 				piece(Vector3.new(0.6, 10, 0.6), x, 5, z, DARK)
 				local bulb = piece(Vector3.new(1.8, 1.8, 1.8), x, 10.6, z, Color3.fromRGB(255, 236, 170), {
 					Shape = Enum.PartType.Ball,
@@ -473,16 +466,8 @@ function World.setStage(plot: Plot, stage: number)
 			end
 		end
 	end
-	if stage >= 2 then -- conveyor behind the sell counter, with crates
-		local sell = item(Layout.items, "sell")
-		local x, z = sell.x, sell.z - 14
-		piece(Vector3.new(2.4, 0.6, 9), x, 1.6, z, DARK)
-		for dz = -3, 3, 2 do
-			piece(Vector3.new(2.4, 0.2, 0.3), x, 2, z + dz, STEEL, NEON)
-		end
-		for i, dz in { -3, 0, 3 } do
-			piece(Vector3.new(1.4, 1.4, 1.4), x, 2.7, z + dz, if i == 2 then accent else Color3.fromRGB(176, 130, 80))
-		end
+	if stage >= 2 then -- more money at the sell stand
+		SellStand.extra(plot.decor, World.itemCFrame(plot, "sell"))
 	end
 	if stage >= 3 then -- neon trim
 		for _, x in { 0.2 - edge, edge - 0.2 } do

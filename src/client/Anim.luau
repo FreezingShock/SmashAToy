@@ -24,7 +24,19 @@ Anim.Time = {
 local weak = { __mode = "k" }
 local tokens = setmetatable({}, weak) -- newest show/hide wins
 local homes = setmetatable({}, weak) -- where a moving object belongs
-local faded = setmetatable({}, weak) -- transparencies before a fade
+-- transparencies before a fade. Not weak: Roblox drops an Instance from a weak table once no script
+-- holds it, even while it is on screen, and whatever was dropped mid-fade stayed see-through.
+local faded: { [Instance]: { [string]: number } } = {}
+local watched: { [Instance]: RBXScriptConnection } = {} -- forgets a faded object that is destroyed
+
+local function forget(object: Instance)
+	faded[object] = nil
+	local connection = watched[object]
+	if connection then
+		watched[object] = nil
+		connection:Disconnect()
+	end
+end
 local fading = setmetatable({}, weak) -- the fade running on an object
 local counts = setmetatable({}, weak)
 local loops = setmetatable({}, weak)
@@ -215,6 +227,9 @@ function Anim.fade(root: Instance, show: boolean, seconds: number)
 				original[property] = (object :: any)[property] or 0
 			end
 			faded[object] = original
+			watched[object] = object.Destroying:Connect(function()
+				forget(object)
+			end)
 		end
 		for property, value in original do
 			goal[property] = if show then value else 1
@@ -236,7 +251,7 @@ function Anim.fade(root: Instance, show: boolean, seconds: number)
 		end
 		if show then
 			-- forget them, so a later change by the screen is not undone
-			faded[object] = nil
+			forget(object)
 		end
 	end
 end

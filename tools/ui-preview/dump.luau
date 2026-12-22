@@ -252,6 +252,7 @@ do
 	local busy = table.clone(state)
 	busy.toy = table.clone(state.toy)
 	busy.toy.trait, busy.toy.size, busy.toy.left, busy.toy.power = "golden", "huge", 180, 1250
+	busy.toy.core, busy.toy.lastHit = 20, 32
 	Hud.setState(busy)
 	Hud.meter(0.62)
 	Mock.step(1)

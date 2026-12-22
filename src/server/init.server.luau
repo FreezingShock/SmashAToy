@@ -29,6 +29,7 @@ local Build = require(script.Build)
 local Checkout = require(script.Checkout)
 local ClawGame = require(script.ClawGame)
 local ClawUpgrade = require(script.ClawUpgrade)
+local Conveyor = require(script.Conveyor)
 local Crew = require(script.Crew)
 local Loose = require(script.Loose)
 local Mood = require(script.Mood)
@@ -124,13 +125,16 @@ type Session = {
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number?, lastHit: number? }?,
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
 	stations: { [number]: any }, -- the toys on the worker stations (see StationWork)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
+	risingUntil: number, -- the toy coming up through the pad cannot be hit yet
+	feedAt: number?, -- when the next queued toy goes down the hatch
+	held: boolean, -- the only queued toy was just put away, so leave it there
 	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,
@@ -217,6 +221,7 @@ local function snapshot(session: Session)
 			})
 		end
 	end
+	Conveyor.show(session.plot, data.stash, toys)
 	send(session.player, "state", {
 		coins = data.coins,
 		bagValue = data.bagValue * Rules.sellMultiplier(data, Economy, saleBonus(session)),
@@ -248,6 +253,8 @@ local function snapshot(session: Session)
 				power = padInfo.power,
 				left = pad.grid.count,
 				total = pad.grid.total,
+				core = pad.grid.coreCount, -- the toy is smashed when only these are left
+				lastHit = padInfo.lastHit, -- voxels the player's last hit took off
 				trait = padInfo.trait,
 				size = padInfo.size,
 			}
@@ -399,6 +406,55 @@ local function setPad(session: Session, toy: any, mult: number, removed: number,
 	savePad(session)
 end
 
+-- brings the toy just set down up through the pad, `after` seconds from now
+local function deliver(session: Session, after: number)
+	local view = session.pad
+	if not view then
+		return
+	end
+	view.folder.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- it moves as one on screen
+	view.folder:SetAttribute("Height", view.grid.gy * view.scale)
+	view.folder:SetAttribute("Rise", Workspace:GetServerTimeNow() + after)
+	local seconds = after + Config.Conveyor.Rise
+	session.risingUntil = os.clock() + seconds
+	session.busyUntil = math.max(session.busyUntil, session.risingUntil)
+end
+
+-- whether a toy is standing in line for the pad
+local function queued(session: Session): boolean
+	for _, record in session.data.stash do
+		if toys[record.id] then
+			return true
+		end
+	end
+	return false
+end
+
+-- an empty pad takes the toy at the front of the queue, after a moment to grab the Core
+local function feedPad(session: Session)
+	if session.pad or session.held or session.game or World.padDue(session.plot) or not queued(session) then
+		session.feedAt = nil
+		return
+	end
+	local now = os.clock()
+	session.feedAt = session.feedAt or now + Config.Conveyor.Wait
+	if now < session.feedAt then
+		return
+	end
+	session.feedAt = nil
+	for i, record in session.data.stash do
+		if toys[record.id] then
+			-- out of the line and onto the pad in one step, so a save never sees it twice or not at all
+			table.remove(session.data.stash, i)
+			Conveyor.drop(session.plot, record)
+			setPad(session, toys[record.id], record.mult, record.removed, record.trait, record.size)
+			deliver(session, Config.Conveyor.Drop)
+			session.dirty = true
+			return
+		end
+	end
+end
+
 -- takes the toy off the pad, keeping its record so it can be put back
 local function clearPad(session: Session)
 	if session.pad then
@@ -480,12 +536,16 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	end
 	local n = Rules.voxelsPerSwing(session.data, Economy, info.power, view.grid.total,
 		tool.power * Checkout.perk(session, "power"))
+	local before = view.grid.count
 	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	spill(session, removed, at, tool.pieces, tool.fling, toward)
 
 	local loose = view.grid:floating()
 	if #loose > 0 then
 		spill(session, view:remove(loose), at, tool.pieces, tool.fling, toward)
+	end
+	if view.grid.count < before then
+		info.lastHit = before - view.grid.count
 	end
 
 	local first = removed[1]
@@ -563,7 +623,7 @@ Crew.init({
 		return if list and #list > 0 then list[math.random(#list)] else nil
 	end,
 	canBash = function(session: Session)
-		return bashable(session) > 0
+		return os.clock() >= session.risingUntil and bashable(session) > 0
 	end,
 	bash = function(session: Session, from: Vector3, power: number, rate: number)
 		local view, info = session.pad, session.padInfo
@@ -602,7 +662,8 @@ Crew.init({
 		return true
 	end,
 	canStock = function(session: Session)
-		if session.pad or session.game or not restockToy(session) then
+		-- the line comes first: the Stocker only fetches when nothing is waiting
+		if session.pad or session.game or (queued(session) and not session.held) or not restockToy(session) then
 			return false
 		end
 		-- an uncollected Core waits for its owner, which also stops an idle player farming toys
@@ -735,10 +796,14 @@ ClawGame.init({
 		if session.pad and session.padInfo and session.padInfo.stocked then
 			clearPad(session)
 		end
-		if session.pad then
+		-- with a line waiting the new toy joins the back of it; a pad held empty takes it straight
+		local lined = not session.held and queued(session) and #session.data.stash < Rules.StashMax
+		session.held = false
+		if session.pad or lined then
 			table.insert(session.data.stash, { id = toy.id, mult = mult, removed = 0, trait = trait, size = size })
 		else
 			setPad(session, toy, mult, 0, trait, size)
+			deliver(session, 0.2)
 		end
 		refreshTrophies(session)
 		return Rules.sellMultiplier(session.data, Economy, saleBonus(session))
@@ -938,6 +1003,8 @@ handlers.placeToy = function(session, slot)
 		table.remove(session.data.stash, slot)
 	end
 	setPad(session, toys[record.id], record.mult, record.removed, record.trait, record.size)
+	deliver(session, 0.2)
+	session.held = false
 	session.dirty = true
 end
 
@@ -957,6 +1024,8 @@ handlers.storeToy = function(session)
 	end
 	table.insert(session.data.stash, current)
 	clearPad(session)
+	-- it goes to the back of the line; alone there, it stays until picked or another is won
+	session.held = #session.data.stash == 1
 	session.dirty = true
 end
 
@@ -1162,6 +1231,9 @@ local function removePlayer(player: Player)
 			session.pad:destroy()
 		end
 	end)
+	leaveStep("queue belt", function()
+		Conveyor.clear(plot)
+	end)
 	leaveStep("trophies", function()
 		plot.trophies:ClearAllChildren()
 		plot.loose:ClearAllChildren()
@@ -1259,6 +1331,9 @@ local function addPlayer(player: Player)
 		frenzy = Frenzy.new(),
 		busyUntil = 0,
 		landsAt = 0,
+		risingUntil = 0,
+		feedAt = nil,
+		held = false,
 		crew = {},
 		stations = {},
 		readyAt = {},
@@ -1333,6 +1408,7 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 		settlePad(session)
+		feedPad(session)
 		Checkout.tick(session, step)
 		local full = false
 		local picked = Loose.step(player, step, root and root.Position, function(voxels, value)

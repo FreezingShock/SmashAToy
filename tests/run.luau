@@ -566,6 +566,13 @@ local function smashAll()
 		goTo(padPosition + V.new(0, 0, 9))
 		Mock.step(0.6)
 		check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, "loose pieces stay within budget")
+		if #toyFolder:GetChildren() > 0 then
+			local hits: string? = nil
+			for _, d in gui:GetDescendants() do
+				hits = if d.Name == "HitsLeft" then d.Text else hits
+			end
+			check(hits and string.match(hits, "^%d+%+?$"), `the health bar counts the hits left after one, got {hits}`)
+		end
 	end
 	error("toy never finished")
 end
@@ -877,7 +884,7 @@ end
 do
 	local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
 	local hall = Mock.workspace.Factories.Hall
-	local penny = plot:FindFirstChild("Character_penny")
+	local penny = plot.Sell:FindFirstChild("Character_penny")
 	check(penny, "a buyer stands behind the counter")
 	for _, id in { "keeper_tools", "rusty", "pip", "nova", "gus" } do
 		check(hall:FindFirstChild("Character_" .. id), id .. " is in the hall")
