@@ -382,7 +382,7 @@ local function drawBar(data: any)
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), Parent = names })
 	Tag.new(names, { text = data.name, color = data.color }, size.name, size.name + 12).LayoutOrder = 1
-	Tag.new(names, { text = data.title }, size.title, size.title + 12).LayoutOrder = 2
+	Tag.new(names, if data.job then Tag.job(data.job) else { text = data.title }, size.title, size.title + 12).LayoutOrder = 2
 
 	-- a press on the bar shows the whole line at once
 	local speech = Ui.make("TextButton", { Name = "Speech", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - rim * 2, 1, 0),

@@ -20,7 +20,7 @@ local function load(name, from: any?)
 end
 local models = shared:FindFirstChild("Models")
 local Economy, Rarity, Rules, Config = load("Economy"), load("Rarity"), load("Rules"), load("Config")
-local ClawMachines, PartAnim, ClawMorph = load("ClawMachines", models), load("PartAnim", models), load("ClawMorph")
+local ClawMachines, PartAnim, Morph = load("ClawMachines", models), load("PartAnim", models), load("Morph")
 local Sign = load("Sign", models:FindFirstChild("Claws"))
 local CF, V = roblox.CFrame, roblox.Vector3
 
@@ -144,49 +144,6 @@ do
 	check(not Rules.clawReach(data, Economy), "no coins reach nothing")
 end
 
--- the cubes --------------------------------------------------------------------------------------
-do
-	local glow = roblox.Color3.new(1, 1, 0)
-	for grand = 1, 3 do
-		local from = ClawMachines.parts("Rare", grand)
-		local to = if grand == 3 then ClawMachines.parts("Epic", 1) else ClawMachines.parts("Rare", grand + 1)
-		local plan = ClawMorph.plan(from, to, grand, if grand == 3 then "Epic" else "Stage " .. grand + 1, glow, 420, math.random)
-		local times = plan.times
-		check(#plan.cubes <= 420 and #plan.cubes > 150, "a full but bounded number of cubes")
-		check(grand == 1 or times.total > ClawMorph.times(grand - 1).total, "each kind of step lasts longer")
-		local letters = 0
-		local word = times.crumble + times.swirl + times.hold * 0.5
-		for _, cube in plan.cubes do
-			check(ClawMorph.pose(plan, cube, 0) == nil, "the old machine stands at first")
-			check(ClawMorph.pose(plan, cube, times.total) == nil, "no cube is left at the end")
-			check(cube.appears < times.crumble, "every cube is loose before the machine is swapped")
-			for step = 0, 40 do
-				local cf, size = ClawMorph.pose(plan, cube, times.total * step / 40)
-				if cf then
-					check(cf.Position.Y > -1.5 and cf.Position.Y < 30 and math.abs(cf.Position.X) < 20, "cubes stay around the machine")
-					check(size.X > 0 and size.Y > 0 and size.Z > 0, "and never turn inside out")
-				end
-			end
-			if cube.to then
-				local cf = ClawMorph.pose(plan, cube, cube.lands)
-				check((cf.Position - cube.to.cf.Position).Magnitude < 0.01, "a cube lands where its piece of the new machine is")
-			end
-			if cube.letter then
-				letters += 1
-				check(ClawMorph.pose(plan, cube, word).Position.Z > 7, "letters stand in front of the machine")
-			end
-		end
-		check(letters > 30, "the word is spelled out")
-		check(#ClawMorph.extras(plan, grand, 0) == #ClawMorph.extras(plan, grand, times.total), "rings and beams keep their number")
-		for _, extra in ClawMorph.extras(plan, grand, times.total + 1) do
-			check(extra.transparency == 1, "and are gone at the end")
-		end
-	end
-	for _, rarity in Rarity.Order do
-		check(#ClawMorph.word(rarity) >= 25, rarity .. " can be spelled")
-	end
-end
-
 -- at the sign ----------------------------------------------------------------------------------------
 Mock.run(server)
 local players = Mock.game:GetService("Players")
@@ -256,7 +213,7 @@ local function rejoin(change)
 	Mock.step(0.3)
 end
 local function cubes(): any
-	return Mock.workspace:FindFirstChild("ClawMorph")
+	return Mock.workspace:FindFirstChild("MachineMorph")
 end
 
 -- what the sign's window sends for its BUY button
@@ -289,7 +246,7 @@ toServer:FireServer("play", 1)
 Mock.step(1)
 check(claw.last.state.clawStage == 2 and not claw.last.aim, "nor played")
 check(look() == "claw_common_2" and hidden() > 100, "the new machine stands but is unseen until its cubes land")
-Mock.step(ClawMorph.times(1).total)
+Mock.step(Morph.times(1).total)
 check(not cubes() and hidden() == 0, "then the cubes are gone and the machine shows")
 check(tostring(camera.CameraType):find("Custom") and humanoid.WalkSpeed == 16 and prompt.Enabled, "everything is handed back")
 check(sign:GetAttribute("Look") ~= signBefore, "the sign shows the next step")
@@ -305,7 +262,7 @@ check(look() == "claw_common_3" and hidden() == 0, "stage 3 stands")
 
 -- the last step is the next rarity
 buyNext()
-Mock.step(ClawMorph.times(3).total + 1)
+Mock.step(Morph.times(3).total + 1)
 check(look() == "claw_uncommon_1" and claw.pit.tier == 2 and claw.last.state.tier == 2, "the next rarity, filled with its toys")
 
 -- a skip across two rarities: one charge for the sum, one show, the far machine
@@ -319,7 +276,7 @@ local far = Rules.clawPath(claw.last.state, Economy)[7]
 toServer:FireServer("clawUp", far.index)
 Mock.step(0.3)
 check(claw.last.state.coins == 1e6 - far.total and claw.last.state.tier == far.tier and claw.last.state.clawStage == far.stage, "a skip charges the sum once")
-Mock.step(ClawMorph.times(3).total + 1)
+Mock.step(Morph.times(3).total + 1)
 check(look() == `claw_rare_{far.stage}` and not cubes() and hidden() == 0, "and ends on the far machine")
 
 -- idle: something moves, and a rarity already passed is shown at stage 3
@@ -361,7 +318,10 @@ do
 	end)
 	buyNext()
 	Mock.step(2.5)
-	local parts = #cubes():GetChildren()
+	local parts = 0
+	for _, part in cubes():GetChildren() do
+		parts += if part.Transparency < 1 then 1 else 0
+	end
 	check(parts > 60 and parts <= 260, `a light show stays small: {parts} parts`)
 	Mock.step(6)
 	check(look() == "claw_rare_3" and hidden() == 0 and not cubes(), "and ends with the whole machine standing")

@@ -9,6 +9,7 @@ local Rules = require(Shared:WaitForChild("Rules"))
 
 local Anim = require(script.Parent.Anim)
 local Panels = require(script.Parent.Panels)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -56,8 +57,9 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		for tier, rarity in Rarity.Order do
 			local color = colorOf(rarity)
 			local x = (tier - 1) * (column + gap)
-			Ui.text({ Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(column, head), TextSize = if compact then 13 else 21,
-				TextColor3 = color, Text = rarity, TextWrapped = false, Parent = grid })
+			-- the rarity tag every other screen uses: its solid plate keeps the dark colors readable
+			local tag = Tag.new(grid, Tag.rarity(rarity), if compact then 11 else 17, head)
+			tag.AnchorPoint, tag.Position = Vector2.new(0.5, 0), UDim2.fromOffset(x + column / 2, 0)
 			for stage = 1, #Economy.StageValue do
 				local index = Rules.clawIndex(Economy, tier, stage)
 				local stop = stops[index]
