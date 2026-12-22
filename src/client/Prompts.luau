@@ -14,6 +14,7 @@ local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pr
 local Anim = require(script.Parent.PromptAnim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
+local Highlighter = require(script.Parent.Highlighter)
 local KeyCap = require(script.Parent.KeyCap)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -542,6 +543,40 @@ function Prompts.setHidden(key: string, hide: boolean)
 	hidden[key] = hide or nil
 end
 
+-- what a prompt belongs to: the model its point sits in, unless that is a whole room or the hall
+local function thingOf(prompt: ProximityPrompt): Instance?
+	local model = prompt:FindFirstAncestorOfClass("Model")
+	if not model or model.Name == "Hall" or string.match(model.Name, "^Plot%d+$") then
+		return nil
+	end
+	return model
+end
+
+-- the thing you can use right now wears an outline in its card's color
+local rims: { [string]: { Color3 } } = {}
+local function outline(quiet: boolean)
+	local best: View?, nearest = nil, math.huge
+	local eye = Workspace.CurrentCamera.CFrame.Position
+	for prompt in shown do
+		local view, at = views[prompt], positionOf(prompt)
+		if view and at and not quiet and (at - eye).Magnitude < nearest then
+			best, nearest = view, (at - eye).Magnitude
+		end
+	end
+	local model = best and thingOf(best.prompt)
+	if not best or not model then
+		Highlighter.set("prompt", nil)
+		return
+	end
+	local color = rimOf(best.prompt, best.style, best.style.face)
+	local key = color:ToHex()
+	if not rims[key] then
+		local h, s, v = color:ToHSV()
+		rims[key] = { color, Color3.fromHSV((h + 0.09) % 1, s, v), color:Lerp(Color3.new(1, 1, 1), 0.55), Color3.fromHSV((h - 0.09) % 1, s, v) }
+	end
+	Highlighter.set("prompt", { model = model, colors = rims[key], priority = Highlighter.Priority.prompt, strength = 0.85 })
+end
+
 -- called every frame. `quiet` is true while a window or the claw game has the screen
 function Prompts.update(dt: number, quiet: boolean)
 	quiet = quiet or next(hidden) ~= nil
@@ -594,6 +629,7 @@ function Prompts.update(dt: number, quiet: boolean)
 			drop(prompt)
 		end
 	end
+	outline(quiet)
 end
 
 function Prompts.init(triggered: (() -> ())?)

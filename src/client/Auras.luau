@@ -1,22 +1,33 @@
--- Animates the glow around toys with a trait. One color per toy per tick, never one per part.
+-- The glow around toys with a trait: asks for the voxel outline in the trait's colors, and keeps the
+-- particles to the player's settings.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Traits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Traits"))
+local Highlighter = require(script.Parent.Highlighter)
+local Settings = require(script.Parent.Settings)
 local Tag = require(script.Parent.Tag)
-
--- player settings; everything runs at full strength in a build that does not have them
-local settingsModule = script.Parent:FindFirstChild("Settings")
-local Settings: any = settingsModule and require(settingsModule)
 
 local Auras = {}
 
 local TAG = "ToyAura" -- set by Shared/Aura.luau
 local SIGN = "ToySign"
 local INTERVAL = 1 / 20
-local CALM_SPEED = 0.15 -- most color cycles per second when the player turns flashing down
 local nextTick = 0
 local baseRate: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+local colorsOf: { [string]: { Color3 } } = {}
+local function colors(trait: Traits.Trait): { Color3 }
+	local known = colorsOf[trait.id]
+	if not known then
+		known = {}
+		for _, c in trait.look.aura.cycle do
+			table.insert(known, Color3.fromRGB(c[1], c[2], c[3]))
+		end
+		colorsOf[trait.id] = known
+	end
+	return known
+end
 
 function Auras.update()
 	local now = os.clock()
@@ -27,17 +38,17 @@ function Auras.update()
 	for _, sign in CollectionService:GetTagged(SIGN) do
 		Tag.sign(sign :: BillboardGui)
 	end
-	local amount = if Settings then Settings.get("particles") else 1
-	local calm = Settings and Settings.on("calm")
-	for _, glow in CollectionService:GetTagged(TAG) do
-		local trait = Traits.get(glow:GetAttribute("Trait"))
+	local amount = Settings.get("particles")
+	for _, anchor in CollectionService:GetTagged(TAG) do
+		local trait = Traits.get(anchor:GetAttribute("Trait"))
 		if trait then
-			local spec = trait.look.aura
-			local c = Traits.cycle(spec.cycle, now * (if calm then math.min(spec.speed, CALM_SPEED) else spec.speed))
-			local color = Color3.fromRGB(c[1], c[2], c[3])
-			glow.FillColor = color
-			glow.OutlineColor = color
-			local emitter = glow.Parent and glow.Parent:FindFirstChildOfClass("ParticleEmitter")
+			-- keyed by the aura, so it goes out by itself with its toy
+			local body = anchor.Parent and anchor.Parent:FindFirstChild("Body")
+			Highlighter.set(anchor, body and {
+				model = body, colors = colors(trait), speed = trait.look.aura.speed, strength = 0.6,
+				priority = Highlighter.Priority.trait, range = 70,
+			})
+			local emitter = anchor:FindFirstChildOfClass("ParticleEmitter")
 			if emitter then
 				baseRate[emitter] = baseRate[emitter] or emitter.Rate
 				local rate = baseRate[emitter] * amount

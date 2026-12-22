@@ -39,7 +39,7 @@ do
 		check(not trait.look.dark or Enum.Material[trait.look.dark], trait.id .. " dark material exists")
 		check(trait.look.ramp or trait.look.wave, trait.id .. " recolors the toy")
 		local look = trait.look
-		check(look.aura.fill >= 0.95 and (look.reflect or 0) <= 0.2 and (not look.spark or look.spark.share <= 0.2),
+		check((look.reflect or 0) <= 0.2 and (not look.spark or look.spark.share <= 0.2),
 			trait.id .. " glows gently enough to read the toy")
 		local previous = Traits.List[i - 1]
 		check(not previous or (trait.oneIn > previous.oneIn and trait.value > previous.value), trait.id .. ": rarer is worth more")
@@ -221,13 +221,11 @@ do
 	local module = client:FindFirstChild("Settings")
 	local Settings = module and Mock.require(module)
 	local Auras = Mock.require(client:FindFirstChild("Auras"))
-	local glow, emitter = find(aura, "Glow"), find(aura, "ParticleEmitter")
+	local Highlighter = Mock.require(client:FindFirstChild("Highlighter"))
+	local emitter = find(aura, "ParticleEmitter")
 	local rate = emitter.Rate
 	Auras.update()
-	local color = glow.FillColor
-	Mock.now += 0.3
-	Auras.update()
-	check(glow.FillColor ~= color, "the glow changes color")
+	check(Highlighter.stats().lights > 0 and find(toyFolder, "Highlight") == nil, "a trait asks for the shared outline, not one of its own")
 	if Settings then
 		check(emitter.Rate == rate * Settings.get("particles"), "particles follow the setting")
 		Settings.set("particles", 0)

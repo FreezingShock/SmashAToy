@@ -108,7 +108,7 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	ChildAdded = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
@@ -325,6 +325,13 @@ function methods.Clone(self)
 		methods.Clone(child).Parent = copy
 	end
 	return copy
+end
+function methods.FindFirstAncestorOfClass(self, class: string)
+	local node = rawget(self, "_parent")
+	while node and node.ClassName ~= class do
+		node = rawget(node, "_parent")
+	end
+	return node
 end
 -- axis-aligned, ignoring part rotation: enough for the flat test models
 function methods.GetBoundingBox(self)
