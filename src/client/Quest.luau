@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Badges = require(Shared:WaitForChild("Badges"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
@@ -127,7 +128,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		Size = UDim2.fromOffset(countWidth, 16), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 14,
 		TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = body }))
 
-	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal)
+	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal, Badges.of({ step = Goals.Steps[1].id }))
 	seal.Position = UDim2.new(0, medal / 2, 0.5, 0)
 	local picture = iconHolder(seal, math.floor(medal * 0.62), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 	local alert = Ui.badge(seal, if compact then 18 else 24, UDim2.fromScale(0.86, 0.14))
@@ -178,7 +179,6 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local unlock: Goals.Unlock? = nil
 	local goal: Goals.Goal? = nil
 	local shownStep: number? = nil
-	local shownFace = "cyan"
 	local distance: number? = nil
 	local open = false
 	local mode = ""
@@ -283,10 +283,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			end
 			shownStep = new.step
 		end
-		if shownFace ~= step.face then
-			shownFace = step.face
+		if moved then
 			recolor(Theme.Faces[step.face])
-			recolorSeal(Theme.Faces[step.face])
+			recolorSeal(Theme.Faces[step.face], Badges.of({ step = step.id }))
 		end
 		setIcon(picture, step.icon)
 		words.Text = if compact then new.short else new.words
