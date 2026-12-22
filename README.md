@@ -1,76 +1,50 @@
 # Smash a Toy
 
-Win a toy from the claw machine, smash it, collect the parts, sell them and grow your factory.
+Win a toy from the claw machine, smash it to pieces, sell the parts and grow your arcade room. A Roblox game in Luau, built from files with Rojo.
 
 ## Play it
 
-**Quickest:** build `SmashAToy.rbxlx` with steps 1 and 2 below, open it in Roblox Studio and press **Play**.
-
-**From source, with live sync:**
+**Quickest:** build `SmashAToy.rbxlx` with steps 1 and 2, open it in Roblox Studio and press **Play**.
 
 1. Install [Rokit](https://github.com/rojo-rbx/rokit), then run `rokit install` in the repository root.
 2. `rojo build -o SmashAToy.rbxlx`, and open that file in Studio.
-3. `rojo serve`, then connect with the Rojo plugin in Studio (`rojo plugin install` adds it). Full setup is in [docs/guides/setup.md](docs/guides/setup.md).
+3. For live sync, run `rojo serve` and connect with the Rojo plugin. Full setup: [docs/guides/setup.md](docs/guides/setup.md).
 
-Saving needs a published place with **Game Settings > Security > Enable Studio Access to API Services** on.
-Without it the game runs and says that progress will reset.
+Saving needs **Game Settings > Security > Enable Studio Access to API Services** on a published place. Without it the game runs and says that progress will reset.
+
+## Loop
+
+1. Pick a rarity at the claw machine and pay. Steer the claw over a toy and drop it.
+2. Four arrows push the claw: press as each hits to brace. Then play one of three timing games. The better you do, the more the toy sells for, and what the claw touches is always won.
+3. The toy lands on your smash pad. Break it until only the hidden Core is left.
+4. Walk over the parts to bag them, and sell them at the bank in your room.
+5. Buy upgrades, weapons, bags and workers, and take the claw machine from Common to Divine.
 
 ## Controls
 
 | Action | Mouse and keyboard | Phone | Gamepad |
 |---|---|---|---|
-| Use the claw machine, counter, upgrades | E | tap the prompt | X |
-| Drop the claw, stop the needle | Space or the red button | red button | A |
-| Swing the hammer (hold to repeat) | click | tap | R2 |
+| Use what you stand at | the key on its card | tap the card | the button on its card |
+| Drop the claw, hit a beat | Space or the red button | red button | A |
+| Swing (hold to repeat) | click | tap | R2 |
+| Pick a weapon | 1 to 9 and 0, `-` and `=` turn the page | tap, swipe | L1, R1 |
+| Open the backpack | B | tap the bag | Y |
 
-## Loop
+## Where things are
 
-1. Play the claw machine. Stop the claw over a prize, then time Drop, Grip and Carry.
-2. The toy lands on your smash pad. Hit it until only the hidden Core is left.
-3. Walk over the parts. Your bag has a limit.
-4. Sell at the counter, then buy Hammer, Claw, Bag and Buyer upgrades, and unlock rarer toys.
-
-The first grab always wins. A later round with almost no hits slips and pays a small scrap bag.
-
-## Code map
-
-| Path | What it does |
+| Path | What is there |
 |---|---|
-| `src/shared/Economy.luau` | Prices, values, health, timing windows (tune here) |
-| `src/shared/Config.luau` | Sizes, debris limits, QTE timing |
-| `src/shared/Rules.luau` | Money, upgrades, saving shape and grading (pure) |
-| `src/shared/VoxelGrid.luau` | Voxel carving, merging, falling parts (pure) |
-| `src/shared/Cuts.luau` | Which voxels each tool takes (pure) |
-| `src/shared/Toys/*.json` | One file per toy (format v1) |
-| `src/server/` | World building, claw machine, smashing, loose parts, saving |
-| `src/client/` | Interface, input, camera, claw animation, effects |
-| `tests/` | `lune run tests/run` (needs [Lune](https://github.com/lune-org/lune), tested with 0.11.2) |
-| `art/` | Toy generator and render scripts, claw machine mesh, concept renders ([art/README.md](art/README.md)) |
-| `design/economy_sim.py` | Economy simulation (keeps its own copy of the numbers) |
-| `docs/` | Area cards, guides, references, project memory and retros. Start at [docs/README.md](docs/README.md) |
-| `tools/check_docs.py` | Checks that the docs still match the repo |
+| `src/shared/` | Numbers, data and rules both sides use. Tune in `src/shared/Economy.luau` and `src/shared/Config.luau` |
+| `src/server/` | Every decision: wins, cash, breaks, saves |
+| `src/client/` | Drawing, input, camera, sound |
+| `tests/` | One suite per file, on a stand-in for the engine. Needs [Lune](https://github.com/lune-org/lune) 0.11.2 |
+| `art/` | Scripts that draw every toy, icon, picture and sound ([art/README.md](art/README.md)) |
+| `design/` | The economy simulation |
+| `tools/` | Previews without Studio, the Studio sync, the docs check |
+| `docs/` | Area cards, guides and references. Start at [docs/README.md](docs/README.md) |
 
-Toy files are generated: edit `art/source/toys.py`, then run `python art/source/toys.py src/shared/Toys` (needs NumPy). A new toy's `.json` goes in `src/shared/Toys`. Its rarity decides which shelf it is on.
+[docs/reference/architecture.md](docs/reference/architecture.md) shows how it fits together, and each file is described in its area card.
 
-## Tests
+## Status
 
-`lune run tests/run` checks the rules and every toy, then boots the real server and client scripts
-against a small stand-in for the engine and plays the loop. It does **not** simulate physics, rendering
-or real input, so those still need a play test in Studio.
-
-## How it improves
-
-Every task ends with a retro that updates the docs Claude reads next time. See [docs/improvement.md](docs/improvement.md).
-
-## Known limits
-
-- The server decides wins and cash, but trusts the client's press time within 0.6 s, so a cheat
-  script could hit every beat.
-- Saving (session lock, versions) is tested on the mock engine only, never against real data stores.
-- Sounds are the two built-in Roblox clicks and pings.
-- Toys, store and claw machine are built from plain parts. `art/meshes/claw_machine.fbx` is not wired in yet.
-
-## Smash tools
-
-Press TOOLS in game to unlock more ways to break toys, then switch between them on the hotbar.
-Prices and feel are in `src/shared/Tools.luau`, and the held models in `src/shared/Models/ToolModels.luau`.
+`integration` is the working branch; `main` is behind it. [docs/studio-status.md](docs/studio-status.md) lists what has been seen working in Studio. The tests do not simulate physics, rendering or real input.

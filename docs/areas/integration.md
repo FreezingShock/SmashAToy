@@ -1,19 +1,37 @@
 # Integration
 
-Merging thread branches, docs, checks and repo tooling.
-
-**Owns:** `default.project.json`, `rokit.toml`, `tests/`, `tools/check_docs.py`, `.github/`, `.claude/`, `docs/`, `CLAUDE.md`, `README.md`
-
-Any thread may edit its own area card, add a check to `tests/run.luau` and add a stand-in to `tests/mock.luau`.
+Merging thread branches, the docs, the checks and repo tooling.
 
 **Read:** [threads](../guides/threads.md), [improvement](../improvement.md)
 
-**Check:** `python3 tools/check_docs.py`, `lune run tests/run`, `rojo build -o /tmp/SmashAToy.rbxlx`.
+**Check:** `python3 tools/check_docs.py`, every `tests/*.luau`, `rojo build -o /tmp/SmashAToy.rbxlx`.
+
+## Rules
+
+- Any thread may edit its own area card, add its own `tests/<feature>.luau`, and add a stand-in to `tests/mock.luau`.
+- `.gitattributes` keeps both sides when branches add lines to a card, the decisions or the Studio status. That works in a local merge, not on GitHub's page, so merge `integration` locally.
 
 ## Lessons
 
-- Give parallel tasks one owner per file and one final copy: the game briefly existed in two places.
+- In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
+- The mock calls its own instance methods before a service stand-in, so `CollectionService:AddTag` and `instance:AddTag` share one function there.
+- Before the cards were split, one UI card owned over 40 files and was edited in 38 commits, and its conflicts held up at least three pull requests in one night.
 
 ## Gaps
 
+- `src/server/init.server.luau` (about 1,600 lines) and `tests/run.luau` are still edited by nearly every feature: [hub-files](../guides/hub-files.md).
 - Search "Smash a Toy" on Roblox and in the USPTO database before publishing.
+
+## Files
+
+| File | Job |
+|---|---|
+| `default.project.json` | What Rojo syncs where |
+| `rokit.toml` | Pinned tool versions |
+| `tests/` | One suite per file; `mock.luau` is the stand-in engine |
+| `tools/check_docs.py` | Fails when the docs drift from the code |
+| `tools/dump_models.luau` | Model specs as JSON, for the renderers |
+| `.github/` | CI and the pull request template |
+| `.claude/` | Skills, path rules, Studio permissions |
+| `docs/` | These files |
+| `CLAUDE.md` | Where every session starts |

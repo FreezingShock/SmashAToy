@@ -1,51 +1,85 @@
-# Decisions
+# Decisions in force
 
-| Date | Decision | Why | Who |
-|---|---|---|---|
-| 2026-12-22 | Going to your room and respawning break the player into voxels that cover the screen and rebuild them there; respawning takes 1.5 s instead of Roblox's 5 | Nate's request | Nate; the cover as a big blocky picture of the player, the times and the shorter respawn are Claude's, open to change |
-| 2026-12-22 | The sell spot is a corner bank: teller counter, vault door, lit marquee, turning gold coin and piles of money, angled into the room's front-right corner | Nate asked for a grander, money-themed stand | Nate; the bank design, the "SMASH BANK" name and sizes are Claude's, open to change |
-| 2026-12-22 | Two pop-up designs: a prize ticket for small news, a marquee for big moments, with icons and count-up numbers | Nate asked for both to be reworked separately | Nate; the ticket and marquee looks, sizes and timings are Claude's, open to change |
-| 2026-12-22 | Every weapon has a real attack: moving parts, body poses seen by others, and a break timed to the contact | Nate's request: nunchucks should act like nunchucks | Nate; the body darting to the toy on screen is Claude's, open to change |
-| 2026-12-22 | Toys pay 3x, traits and sizes pay more, prices from 10,000 climb (x3, x2 from 100,000); everything takes about 110 simulated minutes | Toys sold for too little and progress took too much work | Nate asked for higher payouts and less work; the numbers are Claude's, the two-hour length the coordinator's suggestion |
-| 2026-12-22 | Every toy has a breaking power from its type, rarity, trait and size, worked out in one place; higher rarity and trait are harder | Nate's request | Nate; "type" read as what the toy is built from, the numbers are Claude's, open to change |
-| 2026-12-22 | Claw machines: 7 rarities x 3 stages; one path at the sign unlocks the next rarity, not PRIZES | Asked on a decision card | Nate |
-| 2026-12-22 | Stages 2 and 3 add 5% and 10% toy value | Asked on a decision card | Nate |
-| 2026-12-22 | The old unlock price is split over the three steps; machine names, looks and the word spelled in cubes | Keeps the pacing near what it was | Claude, open to change |
-| 2026-12-22 | Four random arrows (or an X) push the claw before it drops; they can be reduced and skipped, and some raise the value but push harder | Nate's request, so winning is not just picking a toy | Nate; bracing by a timed press, gold arrows and all numbers are Claude's, open to change |
-| 2026-12-22 | Characters are blocky avatars from one rig; talking uses 1/2/3 answers with icons, a camera move, and walking away ends it | Nate's request | Nate asked; cast, names and lines are Claude's |
-| 2026-12-22 | Saves use ProfileStore, vendored; a save that cannot load kicks the player instead of playing unsaved | A tried session lock beats a new one, and unsaved play loses progress without saying why | Claude, open to change |
-| 2026-12-22 | Three claw timing games: rings, circles in order, drag along a path; one at random per grab | Nate's request | Nate; never repeating one twice in a row and the timings are Claude's |
-| 2026-12-22 | Every toy, trait and size chance shows in PRIZES before paying | Nate wants the Robux coin packs to wait for it; Roblox requires it | Nate |
-| 2026-12-22 | One claw machine per room that changes to the picked rarity | Asked on a decision card | Nate |
-| 2026-12-22 | The claw takes what it touches, drops it in the hole, and the reveal stays inside the machine | Nate's request | Nate |
-| 2026-12-22 | Claw plays cost coins | Nate's request | Nate; the prices and the free play for broke players are Claude's |
-| 2026-12-22 | No Slip: a grab never loses the toy | A paid play should always win something | Claude, open to change |
-| 2026-12-22 | Trait and size toys stay in the machine until won; two plain ones swap after a win | Something to hunt for, and it keeps the pacing | Claude, open to change |
-| 2026-12-22 | Toys roll one random trait and one size, shown with odds on the shelf | Makes every claw play exciting | Nate asked; list, odds and values are Claude's, open to change |
-| 2026-12-22 | Prices of 500 coins or more doubled | Toy bonuses and traits had halved the game's length | Claude, open to change |
-| 2026-12-22 | Docs split into area cards, guides and reference; one area per thread | Parallel threads need small reads and separate files | Nate asked; layout is Claude's |
-| 2026-12-22 | One UI design system: many fonts, colorful text, neon glow | Nate's request | Nate |
-| 2026-12-22 | Indoor arcade spawn with a room per player, greyboxed before building | Nate's request | Nate |
-| 2026-12-22 | Unlockable smash tools in the style of Kick the Buddy | Nate's request | Nate |
-| 2026-12-22 | Each toy gives a permanent sell bonus on its first win; toys are still smashed | Rare toys need a job or the loop goes flat (Orvale) | Nate |
-| 2026-12-22 | Bonus sizes 0.5/0.5/1/1/2/2.5/4% by rarity | The first numbers (2 to 20%) stacked to +344% with 50 toys; not playtested | Claude, open to change |
-| 2026-12-22 | Seven rarities as in SkyBlock, several vending types each | Nate's request | Nate |
-| 2026-12-22 | The seven are Common to Divine; Special tiers left out | Reading of the request | Claude, open to change |
-| 2026-12-22 | All models saved in one place and swapped in when made | Nate's request | Nate |
-| 2026-12-22 | One icon set: voxel body, ink outline, neon rim | Nate asked for a central, playful, neon, saturated icon language; it extends the first voxel icons | Nate asked, look by Claude |
-| 2026-12-22 | Icons ship as four sheets | Four uploads instead of 100 | Claude, open to change |
-| 2026-12-22 | Machines are parts in code, not meshes | Nothing to upload, lives in Git | Claude, open to change |
-| 2026-12-22 | Name: Smash a Toy | Verb-style name. Only a web search so far | Nate |
-| 2026-12-22 | This repo is the only copy of the game | Two copies were drifting | Project |
-| 2026-12-21 | Claw machine is the main loop, spin comes later | Skill loop first | Claude, open to change |
-| 2026-12-21 | Earned currency only in the MVP | Keeps paid random item rules out of scope | Claude, open to change |
-| 2026-12-21 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude, open to change |
-| 2026-12-21 | Toys are voxel data, not meshes | They have to break apart, and live in Git | Claude, open to change |
-| 2026-12-22 | New players get one free toy on the pad at first join | Orvale handoff suggests something to smash at once; easy to turn off with `Config.StarterToy` | Claude, not confirmed by Nate |
-| 2026-12-22 | The bag upgrade's 11 levels are 11 named bags you can swap; magnet ones reach further | Grows the existing bag without moving prices | Claude, open to change |
-| 2026-12-22 | A win while the pad is busy goes to the inventory (12 slots) | Gives unsmashed toys somewhere to live | Claude, open to change |
-| 2026-12-22 | Shop overhaul: sections, art per deal, passes, products, bundles, hot and first-time deals, member discounts | Nate's request; passes for later features may wait | Nate |
-| 2026-12-22 | Items, names, prices, deal rotation | First proposal | Claude, open to change |
-| 2026-12-22 | Unfinished passes show COMING SOON and cannot be bought | Selling what does not exist breaks trust and Roblox's rules | Claude |
-| 2026-12-22 | The Robux shop opens all at once, coin packs included, after the claw screen shows full odds | Roblox counts coins as a paid random item; offered to launch without them first | Nate |
-| 2026-12-22 | SHOP sells for Robux only; what coins buy is its own menu, UPGRADES | Nate's request: two different menus | Nate |
+What was chosen, by whom. **Nate** rows are settled: change them only when Nate says so. **Claude** rows are open: improve them when there is a reason, and say so. When a choice replaces another, replace the row. Dates are UTC.
+
+## Game
+
+| Decision | Why | Who |
+|---|---|---|
+| The name is Smash a Toy | Verb-style name. Only a web search so far | Nate |
+| Seven rarities as in SkyBlock, Common to Divine | Nate's request; leaving out the Special tiers is Claude's | Nate |
+| Finish, merge and test what is in progress before starting new systems | Too much was open at once | Nate |
+| First milestone: polished core loop with saving, map, menus and codex, tested with real players. Pets and the toy maker after | Project goal | Nate |
+| Rare toys always have a purpose: the first win of each gives a permanent sell bonus, and toys are still smashed | Or the loop goes flat (Orvale) | Nate |
+| Earned currency only; the Prize Drum spin comes later, with earned tokens | Skill loop first, and keeps paid random item rules out | Claude |
+
+## Claw
+
+| Decision | Why | Who |
+|---|---|---|
+| One claw machine per room that changes to the picked rarity | Decision card | Nate |
+| One upgrade path at the sign: stage 1, 2, 3, then the next rarity. Not from PRIZES | Decision card | Nate |
+| Stages 2 and 3 add 5% and 10% toy value | Decision card | Nate |
+| Plays cost coins; the claw takes what it touches and drops it in the hole; the reveal stays inside the machine | Nate's request | Nate; prices and the free play for broke players are Claude's |
+| A grab never loses the toy | A paid play always wins something | Claude |
+| Three timing games: rings, circles in order, drag along a path | Nate's request | Nate; random pick, never twice in a row, is Claude's |
+| Four arrows (or an X) push the claw before it drops; they can be reduced and skipped. Cards in one row along the bottom | So winning is not just picking a toy | Nate; bracing, gold arrows and numbers are Claude's |
+| Every toy, trait and size chance shows before paying | Roblox requires it once coins are sold | Nate |
+| Keep the feel of the claw as it is; only fix bugs and speed | Nate played it: "absolutely amazing" | Nate |
+| Trait toys stay in the pit until won; two plain ones swap after a win | Something to hunt for, and it keeps the pacing | Claude |
+
+## Smashing, toys and economy
+
+| Decision | Why | Who |
+|---|---|---|
+| Unlockable weapons in the style of Kick the Buddy, each with a real attack | Nate's request: nunchucks should act like nunchucks | Nate; the body darting to the toy is Claude's |
+| Toys react, and a smash meter starts a frenzy. Weapon combos wait | "First two for now" | Nate |
+| Every toy has one breaking power from type, rarity, trait and size; every toy can be broken | Nate's request | Nate; numbers are Claude's |
+| At most one trait and one size per toy | Nate's request | Nate; the list, odds and values are Claude's |
+| Toys pay 3x, prices from 10,000 climb; about 110 simulated minutes for everything | Toys sold for too little and it took too much work | Nate asked for more pay and less work; numbers and length are Claude's |
+| Toy bonus 0.5/0.5/1/1/2/2.5/4% by rarity | The first numbers stacked to +344% | Claude |
+| 11 named bags you can swap; toys waiting go to a 12-slot stash | Grows the bag upgrade without moving prices | Claude |
+| Toys are voxel data, machines are parts in code, not meshes | They break apart, live in Git, need no upload | Claude |
+| Saves use ProfileStore; a save that cannot load kicks the player | Unsaved play loses progress without saying why | Claude |
+
+## Map and characters
+
+| Decision | Why | Who |
+|---|---|---|
+| Indoor arcade spawn with a room per player, greyboxed before building | Nate's request | Nate |
+| All rooms are one size; the size upgrade is off "for now", its code kept | Replaces the earlier ask for rooms that grow | Nate |
+| Smash pad in the middle of the room, workers along the back wall | Nate's request | Nate |
+| No old vending machines anywhere; models stay in the catalog | Replaced by the claw machines | Nate |
+| Waiting toys ride a belt, drop in a hatch and pop up on the pad; past about 5 to 7, only a label | Nate's request | Nate; showing 6 and the pad reloading itself are Claude's |
+| The sell spot is a grander, money-themed stand | Nate's request | Nate; the "SMASH BANK" design is Claude's |
+| One set of characters and one dialogue system: answers on 1/2/3 with icons, camera moves, walking away ends it | Nate's request | Nate; cast, names and lines are Claude's |
+| Hand play pays best and workers earn nothing offline | Workers help, not replace | Claude |
+| New players get one free toy on the pad | Something to smash at once | Claude |
+| Going to your room and respawning use one voxel animation, above all menus, safe to spam | Nate's request | Nate; a 1.5 s respawn is Claude's |
+
+## Screens, sound and shop
+
+| Decision | Why | Who |
+|---|---|---|
+| One UI design system: arcade cabinet, pixel frames, original art, colorful text, neon | Nate's request | Nate |
+| Coins and bag count top right; ten hotbar slots on 1 to 9 and 0, with pages | Nate's request | Nate |
+| Health bar looks like the pop-ups, with fewer segments, hits left and toys waiting | Nate's request | Nate |
+| Small news and big moments are two different pop-ups | Nate's request | Nate; ticket and marquee looks are Claude's |
+| Badges have different shapes for each character and rarity | Nate's request | Nate |
+| Boost time shows as a ring out of the whole | Nate's request | Nate |
+| Menus never wait on pictures | Nate's request | Nate |
+| One icon set: voxel body, ink outline, neon rim | Playful, neon, saturated | Nate approved; look by Claude |
+| Sounds: a picked version of all 86, punchy and wooden | Nate chose each one | Nate |
+| SHOP sells for Robux only; coins buy in UPGRADES | Two different menus | Nate |
+| The Robux shop opens all at once, coin packs included, after the odds are shown and checked | Coins count as a paid random item | Nate |
+| Unfinished passes show COMING SOON and cannot be bought | Selling what does not exist breaks trust and Roblox's rules | Claude |
+| Shop items, names, prices and deal rotation | First proposal | Claude |
+
+## Working
+
+| Decision | Why | Who |
+|---|---|---|
+| `integration` is the shared build and playtest branch; `main` waits for Nate | Nate's request | Nate |
+| This repo is the only copy of the game | Two copies were drifting | Project |
+| Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude |
+| One area card per kind of work, each file in exactly one card; Studio results in one list; retros in the pull request | One card for all screens was edited 38 times and blocked merges | Nate asked for the audit; the layout is Claude's |

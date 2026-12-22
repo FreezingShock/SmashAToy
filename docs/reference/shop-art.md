@@ -27,4 +27,4 @@ Model offsets must be whole numbers; half a voxel draws nothing.
 
 ## Seeing the screens
 
-`tools/ui-preview` draws every shop section from the game's own code, on a computer and a phone, as `shop-deals`, `shop-passes` and so on ([how](ui.md)). It is close, not exact: Studio still decides.
+`tools/ui-preview` draws every shop section from the game's own code, on a computer and a phone, as `shop-deals`, `shop-passes` and so on ([how](../guides/previews.md#screens)). It is close, not exact: Studio still decides.

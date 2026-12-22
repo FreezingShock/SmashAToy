@@ -30,13 +30,6 @@ Rarity names, order and SkyBlock colours are in `src/shared/Rarity.luau`.
 - **Load:** stage 1 has 183 to 241 parts, stage 2 up to about 320, stage 3 304 to 442, and the sign about 80 to 100. Six stage 3 rooms are about 3,200 parts. An upgrade moves at most 506 more for its owner (306 on touch screens) and 246 for each neighbour's, three shows at once. `src/client/Pace.luau` turns on a lighter version below about 38 frames a second or with Particles at LOW or OFF: at most 256 moving parts at 30 steps a second, no neighbours' shows, slower idle movement, and other players' machines without small decorations.
 - **Limit:** 480 parts a machine. `lune run tests/claw_machines` checks every machine with every slot.
 
-Pictures and the upgrade film (needs three, `@fontsource/fredoka-one` and playwright; see `tools/machines/stage.mjs`):
-
-```
-node tools/machines/claws.mjs /tmp/models.json /tmp/claws
-lune run tools/machines/morph /tmp/frames.jsonl rare2 rare3 && node tools/machines/video.mjs /tmp/frames.jsonl /tmp/upgrade.mp4
-```
-
 ## Add a model
 
 1. Write a spec that returns a list of parts (format in `src/shared/Models/Spec.luau`). Vending machines start from `src/shared/Models/VendingKit.luau`.
@@ -51,12 +44,7 @@ Save the model in Studio as `assets/models/<id>.rbxm`. Rojo syncs it to `Replica
 
 ## Previews
 
-```
-lune run tools/dump_models /tmp/models.json
-python art/source/machines.py /tmp/models.json art/previews
-```
-
-Renders are made in Blender from the same parts, so they show shape and colour, not Roblox lighting.
+Commands: [previews](../guides/previews.md#models). Renders are made in Blender from the same parts, so they show shape and colour, not Roblox lighting.
 
 ## See every model at once
 

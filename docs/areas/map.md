@@ -1,54 +1,78 @@
 # Map
 
-The indoor arcade hall (spawn) and each player's own room.
+The indoor arcade hall (spawn), each player's room, and what is built in them.
 
-**Owns:** `src/server/World.luau`, `src/server/Shops.luau`, `src/server/SmashPad.luau`, `src/server/SellStand.luau`, `src/server/Stations.luau`, `src/shared/Rooms.luau`, `src/client/Map.luau`, `src/client/Belts.luau`, `src/client/Roofs.luau`, `src/server/Belts.luau`, `src/server/Ceiling.luau`, `src/server/Lights.luau`, `src/server/Showcase.luau`, `src/server/Landmarks.luau`, `src/client/Atmosphere.luau`, `src/shared/BeltPath.luau`, `src/server/Conveyor.luau`, `src/client/BeltQueue.luau`, `tests/conveyor.luau`, `src/shared/MapLayout.json`, `tools/greybox/`
+**Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Read:** `tools/greybox/README.md`, the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ), the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH)
+**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `lune run tests/run`, `tests/conveyor`, `tests/sell_stand`.
 
-**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `lune run tests/run`.
+## Rooms
 
-## Rules
+- One server, 6 rooms, 3 a side, every one 96×96. Bigger rooms are switched off (Nate, "for now"): `Economy.RoomExpansions.open = true` brings them back. Keep the code, `roomLevels` in the JSON and saved `data.expansion`. Read a size through `Rules.roomLevel`, never the save.
+- Each lot is reserved at full size. The door wall never moves; items marked `"wall"` or `"front-right"` in the JSON move with their wall.
+- Ask `World.itemCFrame(plot, id)` where something is now. Do not cache positions.
+- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
+- The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
+- One claw machine per room, upgraded at the sign.
+- A new player gets one free toy on their pad and spawns facing it (`Config.StarterToy`). Later visits arrive in the hall facing their own door.
 
-- Sizes and positions come from `src/shared/MapLayout.json` (studs). Change the layout there, not in code.
-- The sell stand (`SellStand.luau`) has the front-right corner of each room, about x 22 to the side wall and z 24 to the door wall, and moves out with that wall (`"front-right"` in the JSON). Its `Sell` model holds the buyer, so they move together; keep decor and belts out of the corner.
-- One server, 6 player rooms, 3 per side. Nate wants a big centre with vending machines, conveyor belts both directions and shops.
-- Every room is 96×96. Buying a bigger one (112, 128, 128×152) is switched off (Nate 2026-12-22, "for now"): set `Economy.RoomExpansions.open = true` to bring it back. The code, `roomLevels` in the JSON and saved `data.expansion` stay; read a room's size through `Rules.roomLevel`, never the save. Set `SHOWN` in the greybox too.
-- Each lot is reserved at full size. The door wall never moves; back and side walls move out, and items with `"wall"` in the JSON move with them.
-- Ask `World.itemCFrame(plot, id)` where a claw or machine is now; do not cache positions, rooms grow during play.
+## Hall
 
-- The hall belt is one loop (`beltLoop` in the JSON). `BeltPath` is the path the drawn arrows follow; change it with the server surfaces.
-- The queue belt (`queueBelt` in the JSON, measured from the pad's middle) is left of the pad and moves with it. The server never moves a waiting toy it built: it sets `At`, and `client/BeltQueue` walks it there, so animation never fights replication.
-- Ceilings are non-colliding and tagged `Roof`; the client hides them from a camera above y 22. Hall fittings stay above y 22 so shops fit under them.
-- Lighting: base in `Lights`, ceiling fill in `Ceiling`, attraction lamps and shafts in `Showcase`, per-area haze and colour in `Atmosphere`. Keep ceiling fill dim so attractions stand out. Roblox adds lamps together: tune with `Lights.LAMPS`, keep one bloom and one colour grade, and judge brightness only from a Studio photo (a render does not show blowout). Tag optional effects `MoodLight` and shadow casters `ShadowLight` so the settings work; keep shadow casters few.
-- Each room has a 29×29 opening over the smash pad with a skylight at y 34, for the tallest toys. Keep it clear.
-- `Landmarks` builds the rarity gallery (each rarity's stage 3 claw machine) and the Fizz bar, Toy showcase, Decor lab and Gumball tower. They are scenery: nothing there sells or opens. Divine stands at the back centre framed by Mythic and Legendary; the other four are beyond the belts. Keep the lines from spawn to the walk-in shops clear (`tests/run` checks).
-- A new player gets one free toy on their pad and spawns facing it (`Config.StarterToy`). Later visits arrive in the hall facing their own door; "My room" goes home.
+- Ceilings are non-colliding and tagged `Roof`. Hall fittings stay above y 22, shops fit under them.
+- `Landmarks` is scenery: nothing there sells or opens. Divine stands at the back centre. Keep the lines from spawn to the shops clear (`tests/run` checks).
+- The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
+- The server never moves a waiting toy it built: it sets `At`, and `BeltQueue` walks it there, so animation never fights replication.
 
-- The tool and bag shops are 34×20 walk-in stalls west of spawn. They sell from `Tools` and `Bags`; never list items in `Shops.luau`. 14 stands each, with a `KeeperSpot` part for the shopkeeper.
+## Teleport
+
+`Teleport.go(player, cframe)` is the only way to move a player who can see it: MY ROOM, the guide card and characters use it. The client breaks the body into cubes and closes a voxel cover above every menu, the server moves the player behind it once the place has loaded, and both run backwards. Respawning uses the same cover and takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Reduced motion, or Particles off, gives a plain fade. Checks: `tests/teleport.luau`.
+
+## Light
+
+- Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
+- Judge brightness only from a Studio photo. A render does not show blowout.
+- Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`, so the settings work.
 
 ## Lessons
 
-- The smash pad (28 studs) is sized for a Colossal toy, about 27 wide and 30 tall: keep decor out of that box. Stations are 10×10, listed in `MapLayout.stations`; station 1 opens first. The pad is in the middle of the room and moves to the new middle when the room grows (`Rooms.padPosition`, `World.movePad`), with its skylight and toy, once no swing is in the air; the stations stand along the back wall and move out with it (`Stations.setLevel`). Nate 2026-12-22: leave the side walls open.
-- Name new folders carefully: the tests find fixtures by name anywhere under the workspace (a second "Toy" folder broke the run).
+- An animation that can be pressed again halfway is driven by one number that can turn round (`Warp`), never by a chain of timers.
+- Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
+- Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
 - Keep a tall walk-in building open-fronted with low side walls, or the third-person camera has no room.
-
-- Greybox first and walk it, then build in Roblox.
-- A mock-engine dump of the world, drawn with three.js, shows layout mistakes without Studio.
-- The mock test must not walk the whole map every frame: it made one run take many minutes.
-
-- Turning the character does not turn Roblox's camera: after standing a player somewhere, send `face` (`Map.face`).
+- The mock must not walk the whole map every frame: one run took many minutes.
 
 ## Gaps
 
-- Queue belt, hatch drop, pop-up and waiting label have only run on the mock engine; the label is not drawn by the preview renderer. Workers walk in straight lines and may clip the belt's front end.
-- The sell stand (about 450 parts a room, 2026-12-22) has only been seen in a three.js render: check the look of the gold, the talk camera at the counter, the two prompts and phone frame rate in Studio.
-- Smash pad and worker stations are not played in Studio. Stations stay empty until the workers code uses `Stations.get` and `setActive`. Toys over 23 studs tall need the skylight over the pad.
-- Roofs, lamps, `Lights` and the belt loop have not been played in Studio. The camera cut-away and riding the corners need a playtest.
-- Light levels, haze and shafts have only been judged in a three.js render. Tune them from Studio photos.
-- Room expansion (switched off) has only run on the mock engine; its prices were placeholders.
+- Max players is 30 in the place but there are 6 rooms: set it to 6 in Game Settings before publishing.
+- Clothing and textured accessories have no readable color, so their teleport cubes use skin or neon colors.
 
-- Not run in Studio: camera inside rooms, streaming, frame rate on a phone (about 11,000 map parts).
-- Walk-in shops: camera under the roof, prompt spacing and sign text are only seen in a mock render.
-- The hall gallery and landmarks are display only; making any of them usable would be a new system.
-- A room has one claw machine, upgraded at the sign. No rarity machines stand along its walls (Nate 2026-12-22); that wall space is free. The book's rarity machines are found at the hall gallery.
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/MapLayout.json` | Every position and size, in studs |
+| `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |
+| `src/shared/BeltPath.luau` | Pure: the hall belt's path |
+| `src/server/World.luau` | Builds the hall and the six rooms |
+| `src/server/Build.luau` | Part, sign and prompt helpers |
+| `src/server/Shops.luau` | The walk-in tool and bag shops |
+| `src/server/SmashPad.luau` | The main smash pad |
+| `src/server/SellStand.luau` | The bank where parts are sold |
+| `src/server/Stations.luau` | Worker smash stations |
+| `src/server/Conveyor.luau` | The belt of toys waiting for the pad |
+| `src/server/Belts.luau` | The hall's conveyor loop |
+| `src/server/Ceiling.luau` | Roofs and ceiling lights |
+| `src/server/Lights.luau` | Base lighting, bloom, lamp strength |
+| `src/server/Showcase.luau` | Lamps and shafts on attractions |
+| `src/server/Landmarks.luau` | The rarity gallery and four set pieces |
+| `src/server/Teleport.luau` | The only way to move a player who can see it |
+| `src/shared/Warp.luau` | Pure: the teleport's times and paths |
+| `src/client/Teleport.luau` | The voxel break-up, cover and rebuild |
+| `src/client/VoxelScreen.luau` | The voxel cover on its own, for any frame |
+| `src/client/Map.luau` | Client side of the map, and `Map.face` |
+| `src/client/Belts.luau` | The hall belt's moving slats |
+| `src/client/BeltQueue.luau` | Moves the waiting toys on screen |
+| `src/client/Roofs.luau` | Hides ceilings from a camera above them |
+| `src/client/Atmosphere.luau` | Haze, colour and dust by area |
+| `tools/greybox/` | The three.js greybox and layout check |
+| `tools/studio-preview/` | Studio plugin that shows the map in the edit view |

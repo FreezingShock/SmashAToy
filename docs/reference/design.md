@@ -47,4 +47,4 @@ The claw grade follows the toy to the sale, every toy hides a Core, and the stor
 
 ## Monetization and policy
 
-The Robux shop is built but nothing is on sale: see [shop](shop.md) for what it holds and Roblox's rules. Claw plays cost coins, so coins sold for Robux count as paid random items; they stay off until the claw screen shows every outcome with its percentage. Simulated gambling is [banned or age-limited](https://create.roblox.com/docs/production/promotion/content-ratings).
+The Robux shop is built but nothing is on sale: see [shop](shop.md) for what it holds and Roblox's rules. Claw plays cost coins, so coins sold for Robux count as paid random items: every outcome shows with its percentage behind ODDS in PRIZES, and the coin packs stay off until that is checked. Simulated gambling is [banned or age-limited](https://create.roblox.com/docs/production/promotion/content-ratings).

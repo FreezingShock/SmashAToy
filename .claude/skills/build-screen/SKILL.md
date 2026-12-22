@@ -4,13 +4,13 @@ description: Build or change any game screen, window, button, HUD element, promp
 ---
 # Build a screen
 
-Read `docs/areas/ui.md` and `docs/reference/ui.md`.
+Read `docs/reference/ui.md` and the card that owns it: `docs/areas/hud.md` for the play screen, `docs/areas/ui.md` for windows.
 
 1. Put a new screen in its own file in `src/client/`; keep the edit to `Hud.luau` or `Panels.luau` to a few lines.
 2. Reuse `Panels.frame`, `closeAndCoins`, `scroller`, `Ui.button`, `Icons.new` and `Anim`. Read settings from `src/client/Settings.luau`.
 3. Mouse, touch and gamepad; desktop and phone sizes.
-4. `lune run tests/run`.
-5. "Studio checks": how to open it, at both sizes. A browser or mock render is a preview, not proof: label it so.
+4. `lune run tests/run` and the suites your card names, then draw it and look: `docs/guides/previews.md`.
+5. Add its row to `docs/studio-status.md` and fill "Studio checks": how to open it, at both sizes. A browser or mock render is a preview, not proof: label it so.
 
 ## Lessons
 

@@ -1,0 +1,66 @@
+# Previews: see it without Studio
+
+Every tool here runs the game's own code on the mock engine and draws the result, so mistakes show in seconds. A preview is not proof: glow, brightness, physics, real fonts and frame rate are only close. Label the pictures "preview".
+
+## Setup, once per container, outside the repo
+
+```
+mkdir -p /tmp/npm && cd /tmp/npm
+npm i three esbuild @fontsource/{monoton,bungee-inline,luckiest-guy,bangers,fredoka-one,press-start-2p,nunito}
+export NODE_MODULES=/tmp/npm/node_modules UI_FONTS=/tmp/npm/node_modules
+```
+
+They also need Playwright and, for films, ffmpeg. Run everything from the repo root. Each script's header lists all its options.
+
+## Screens
+
+```
+lune run tools/ui-preview/dump /tmp/ui.json                 # add "loading" for the stand-ins, "plain" for no frame art
+node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
+```
+
+Name the screens you changed: drawing all of them is slow. Useful ones: `hud-busy`, `hud-tablet`, `hud-page2`, `shop-deals`. Look at desktop and phone, and a tablet for anything on the play screen.
+
+- **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
+- **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
+- **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`.
+- **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
+
+## Conversations
+
+`bash tools/ui-preview/talk.sh /tmp/talk [penny,gus]` draws every conversation over the real map, desktop and phone.
+
+## Claw
+
+```
+lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=rings|dots|path] [arrows=up,gold_left,none,right]
+node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
+```
+
+## Weapons
+
+```
+lune run tools/weapons/film hammer /tmp/hammer.jsonl r15 3
+node tools/weapons/render.mjs /tmp/hammer.jsonl /tmp/hammer.mp4
+```
+
+Film both bodies (`r6`, `r15`).
+
+## Models
+
+```
+lune run tools/dump_models /tmp/models.json
+python art/source/machines.py /tmp/models.json art/previews       # Blender: pip install bpy pillow numpy
+node tools/machines/claws.mjs /tmp/models.json /tmp/claws          # the 21 claw machines
+lune run tools/machines/morph /tmp/frames.jsonl rare2 rare3 && node tools/machines/video.mjs /tmp/frames.jsonl /tmp/upgrade.mp4
+```
+
+## Toys and traits
+
+Toys: `art/source/sheet.py`, or `sheet_high.py` for Legendary and up. Traits: `lune run tools/traits/export /tmp/traits.json`, then `node tools/traits/render.mjs /tmp/traits.json /tmp/traits`.
+
+## Lessons
+
+- `render.mjs` opens every screen at once and can run out of memory: pass names.
+- A tablet preview needs `TouchEnabled` set on the mock and a resize through the phone size.
+- Judge brightness only from a Studio photo.

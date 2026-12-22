@@ -7,14 +7,14 @@ How several Claude threads work on this repo without overwriting each other.
 | Role | How many | Job |
 |---|---|---|
 | Integrator | One | Owns `integration`, merges other branches, runs every check |
-| Studio runner | One | The only thread on Nate's computer. Syncs, playtests, reports |
+| Studio runner | One | The only thread on Nate's computer. Syncs, playtests, reports, updates `docs/studio-status.md` |
 | Builder | Many | One area card each |
 
 ## Before starting
 
 1. One thread, one area, one branch. Two tasks in the same area run one after the other.
 2. Branch from `integration`, the shared build that everything merges into and that is playtested. `main` only takes `integration` when Nate asks.
-3. Say which files you will touch outside your area. The area card's **Owns** line settles who owns what; project memory's `threads.md` names the thread.
+3. Say which files you will touch outside your area. The **Files** table in the area cards settles who owns what (`grep -l "<file>" docs/areas/*.md`); project memory's `threads.md` names the thread.
 4. Before making something others might also need (an icon, a character rig, a folder), ask its owner.
 
 ## While working
@@ -22,8 +22,8 @@ How several Claude threads work on this repo without overwriting each other.
 - Prefer a new module plus a few lines in a shared file over a long edit to it. The busiest files are `src/server/init.server.luau`, `src/shared/Economy.luau` and `tests/run.luau`.
 - A new feature's tests go in `tests/<feature>.luau`, its Studio check in `src/shared/StudioChecks/`. The plan for the other shared files: [hub-files](hub-files.md).
 - Need a number or choice that another area owns? Ask that thread for the value and apply it yourself. Do not push to another thread's branch.
-- Lessons and gaps go in your own area card, so two retros rarely touch one file. `decisions.md`, `lessons.md` and `roadmap.md` merge by keeping both sides (`.gitattributes`); the integrator removes duplicates.
-- New retro file per task, never edit another's.
+- Lessons go in your own area card, so two threads rarely touch one file. The cards, `docs/studio-status.md` and `docs/memory/` merge by keeping both sides (`.gitattributes`). GitHub's page does not do that, so a pull request can show a conflict that disappears when you merge `integration` locally. Read the result: delete doubled lines and rows that were replaced.
+- Add a line, don't rewrite or re-wrap a file you share: a reworded paragraph conflicts, a new row does not.
 
 ## Handoff to the integrator
 

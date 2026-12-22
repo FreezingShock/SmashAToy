@@ -1,10 +1,10 @@
 # Game feel
 
-Targets for smashing and feedback. The numbers come from the [Orvale handoff](../orvale-handoff.md): another game, not playtested by outsiders, so they are starting points. "Today" was read from the code on 2026-12-22 and not seen in Studio. Distances there are in blocks (knee to hip), so convert by eye.
+Targets for smashing and feedback. The numbers come from the [Orvale handoff](../sources/orvale-handoff.md): another game, not playtested by outsiders, so they are starting points. "Today" was read from the code on 2026-12-22 and not seen in Studio. Distances there are in blocks (knee to hip), so convert by eye.
 
 | Area | Target | Today |
 |---|---|---|
-| Hit freeze | 30 ms, +30 critical, +40 last hit, 90 cap | None |
+| Hit freeze | 30 ms, +30 critical, +40 last hit, 90 cap | Per weapon: hammer 50 ms, bat 70, nunchucks 20 (`freeze` in `src/shared/Attacks/`). Nothing extra for a last hit |
 | Sound variety | Pitch ±4%, volume down to 92%, never the same clip twice running | Each moment has its own [sound](sounds.md); random pitch on hits |
 | Sound limits | 32 at once, 2 of one sound, 0.03 s between breaks, drop if 0.15 s late | No limits |
 | Pickup chime | Steps up (3 times at most) while pickups are within 0.9 s | Random pitch |
@@ -24,5 +24,4 @@ Targets for smashing and feedback. The numbers come from the [Orvale handoff](..
 
 1. Pickup streak and rising chime: the handoff rates it the piece most worth copying.
 2. Real hit sounds with variation and limits.
-3. Cap toasts at 3 and count repeats.
-4. Hit freeze, then the reward card.
+3. A longer hit freeze on the last hit.

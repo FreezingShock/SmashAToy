@@ -2,6 +2,7 @@
 paths:
   - "src/server/World.luau"
   - "src/shared/MapLayout.json"
+  - "src/shared/Rooms.luau"
   - "tools/greybox/**"
 ---
 # Map

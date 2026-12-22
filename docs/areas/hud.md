@@ -1,0 +1,53 @@
+# Play screen
+
+Everything on screen while playing: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, pop-ups, badges and proximity prompts.
+
+**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), and [ui](../reference/ui.md) for the shared pieces.
+
+**Check:** `lune run tests/hud`, `tests/popups`, `tests/goals`, `tests/badges`, `tests/boosts`, `tests/coins`, `tests/run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+
+## Rules
+
+- Coins and the bag count are top right (Nate). Ten slots on keys 1 to 9 and 0, paging past ten (Nate).
+- Never cover the claw, the prize or the player with a pop-up.
+- A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
+- Count a timer down in the client every frame. Waiting for the server's next state made it stand still.
+
+## Lessons
+
+- Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
+- Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
+- A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
+- Phones keep a 42 px slot and scroll. Slots shrunk to fit are too small to tap.
+- Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
+
+## Gaps
+
+- No tutorial beyond the guide card.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/HudLayout.luau` | Every position on the play screen. Change places here only |
+| `src/client/Hud.luau` | Puts the play screen together; which window is open |
+| `src/client/HudParts.luau` | Coin counter and menu tray |
+| `src/client/ToyHud.luau` | The toy's health bar |
+| `src/client/Ticket.luau` | The ticket look shared by pop-ups, health bar, guide and talk |
+| `src/client/Hotbar.luau` | Weapon slots and bag meter |
+| `src/client/Inventory.luau` | The ITEMS window |
+| `src/client/Quest.luau` | The guide card |
+| `src/shared/Goals.luau` | Its words and rules |
+| `src/client/Popups.luau` | The ticket and the marquee |
+| `src/shared/Notices.luau` | Every kind of pop-up, as data |
+| `src/shared/Badges.luau` | Which badge shape goes behind an icon |
+| `src/client/Ring.luau` | Any limit, as a ring of blocks |
+| `src/client/Boosts.luau` | Running boosts, as rings |
+| `src/client/CoinFly.luau` | Coins flying to the counter after a sale |
+| `src/shared/CoinFlight.luau` | Pure: their paths and counts |
+| `src/client/Prompts.luau` | Custom proximity prompts |
+| `src/client/PromptAnim.luau` | Pure: their motion |
+| `src/shared/PromptStyles.luau` | Their look per object |
+| `src/client/KeyCap.luau` | The key that clicks down |
+| `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
+| `src/client/init.client.luau` | Weapons, guide beam, messages from the server. Shared by every area |

@@ -2,26 +2,31 @@
 
 Roblox voxel destruction game: win a toy from a claw machine with timing beats, smash it, sell the parts, upgrade. Luau in `src/`, synced into Studio by Rojo.
 
-State: the core loop, arcade map and menus have been played in real Studio (2026-12-22). Much newer work has only passed the mock tests. Call something working in Studio only if it was seen there; each area card says what was.
+What works in real Studio, and what has only passed the mock tests, is listed in `docs/studio-status.md`. Call something working in Studio only if it is under "Seen" there.
 
 ## Start here
 
 1. Read `docs/memory/lessons.md`.
-2. Pick your area below and read **its card only**. The card lists what else to read, the files you own and the checks.
+2. Pick your area and read **its card only**. The card says what else to read, the rules, the checks and which files it owns.
 3. Branch from `integration` and point pull requests at it. Working alongside other threads? Read `docs/guides/threads.md` first.
 
 | Area | Card |
 |---|---|
-| Claw, smashing, tools, economy, saving | `docs/areas/gameplay.md` |
-| Toys | `docs/areas/toys.md` |
+| Playing the claw, arrows, reveal, odds, upgrade sign | `docs/areas/claw.md` |
+| Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
+| Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
+| Toys, traits, sizes | `docs/areas/toys.md` |
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
-| Arcade map and player rooms | `docs/areas/map.md` |
-| Screens, HUD, menus | `docs/areas/ui.md` |
-| Robux shop, passes, products, deals | `docs/areas/shop.md` |
+| Arcade hall, player rooms, lights, teleport | `docs/areas/map.md` |
+| Characters, conversations, workers | `docs/areas/characters.md` |
+| Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
+| Design system, title, book, settings, icons | `docs/areas/ui.md` |
+| Sounds and particles | `docs/areas/effects.md` |
+| Robux shop, UPGRADES window, deals | `docs/areas/shop.md` |
 | Running and testing in Roblox Studio | `docs/areas/studio.md` |
 | Merging branches, docs, repo tooling | `docs/areas/integration.md` |
 
-Full index: `docs/README.md`.
+Whose file is it? `grep -l "<file name>" docs/areas/*.md`. Full index: `docs/README.md`.
 
 ## Skills: use them without being asked
 
@@ -42,10 +47,10 @@ If the Skill tool does not list one (common when a session starts outside the re
 ## Commands
 
 - `lune run tests/run`: rules, toys, and a full loop on a mock engine
-- `lune run tests/traits`, `tests/claw`, `tests/shop`, `tests/studiocheck` and any other `tests/*.luau`: CI runs them all, each under a minute
-- `bash tools/studio/sync.sh integration`: pull and serve before a Studio test
-- `python3 tools/check_docs.py`: broken paths, missing index entries, oversized files, economy drift
-- `rojo build -o SmashAToy.rbxlx` / `rojo serve`
+- `lune run tests/<name>`: one suite; your card names yours. CI runs every `tests/*.luau`, each under a minute
+- `python3 tools/check_docs.py`: broken paths, files without an owner, oversized docs, economy drift
+- `docs/guides/previews.md`: draw or film anything without Studio
+- `rojo build -o SmashAToy.rbxlx` / `rojo serve`; `bash tools/studio/sync.sh integration` before a Studio test
 - `python art/source/toys.py src/shared/Toys`: regenerate toys (needs NumPy)
 
 ## Hard rules
@@ -57,13 +62,12 @@ If the Skill tool does not list one (common when a session starts outside the re
 - Never publish the game. Never insert Toolbox assets that contain scripts.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
 - Nothing is on sale for Robux yet. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
+- This repo is public: no secrets, and nothing personal about anyone.
 
 ## Finishing a task
 
-1. Run the tests and the docs check.
-2. Run `/retro`: it files what you learned in your area card.
+1. Run the tests and the docs check. Look at anything visual in a preview.
+2. Run `/retro`: what you learned goes in your card, what to look at goes in `docs/studio-status.md`.
 3. In a multi-thread job, run `/handoff` to pass your branch to the integrator.
 
-When you report a feature, say whether it is merged into `integration`, whether anyone has seen it in Studio, and what to do there to see it.
-
-The docs are part of the code: a change that makes a doc wrong fixes it in the same pull request.
+When you report a feature, say whether it is merged into `integration`, whether anyone has seen it in Studio, and what to do there to see it. The docs are part of the code: a change that makes a doc wrong fixes it in the same pull request.

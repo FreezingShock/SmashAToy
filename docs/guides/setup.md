@@ -1,6 +1,6 @@
 # Roblox workflow: VS Code, Rojo, Studio MCP, Blender
 
-Checked against online sources on December 21, 2026. Nothing has been installed on your computers, and none of the MCP setup has been run on them.
+For setting up a new computer. Checked against online sources on December 21, 2026. The Windows desktop is already set up (Rokit, Rojo, Studio MCP; seen working 2026-12-22). The Mac and Blender steps have not been run. Day to day, use [studio](studio.md) instead.
 
 ## The setup to use
 
@@ -10,8 +10,8 @@ Checked against online sources on December 21, 2026. Nothing has been installed 
 | Put code into Studio | Rojo | files |
 | Let Claude see and test the game | Studio's built-in MCP server | nothing is stored here |
 | Breakable toys | Luau data that builds Parts | files |
-| Claw machine, store props | Blender, then Studio's importer | `.blend` file, then a Roblox asset ID |
-| Maps, UI laid out by hand | Studio | the place file |
+| Machines and props | Luau part specs ([models](../reference/models.md)); Blender only for a mesh | files |
+| Map and screens | Code: `src/shared/MapLayout.json`, `src/client/` | files |
 
 ```
 VS Code + Claude Code --edits--> src/*.luau --Rojo--> Studio (dev place) --playtest
@@ -80,7 +80,7 @@ rokit install
 rojo plugin install
 ```
 
-`rokit install` reads `rokit.toml`. Say yes if Rokit asks you to trust a tool. `rojo plugin install` puts the matching plugin into Studio, so don't also install the Creator Store copy.
+`rokit install` reads `rokit.toml`. Say yes if Rokit asks you to trust a tool. `rojo plugin install` puts the matching plugin into Studio, so don't also install the Creator Store copy. (The Windows desktop already has the Creator Store one, and it works: leave it.)
 
 **4. Open VS Code** with `code .` (or File > Open Folder) and accept the recommended extensions. [Luau LSP](https://github.com/JohnnyMorganz/luau-lsp) gives autocomplete, StyLua formats, selene catches mistakes.
 
@@ -124,13 +124,6 @@ Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Recurse -Filter blender-mcp.exe -
 
 **Breakable toys shouldn't be meshes.** Your destruction system breaks Parts apart. A toy stored as a Luau table of blocks needs no upload, lives in Git, and Claude can write and edit it directly. Use Blender for things that never break.
 
-## Daily loop
-
-1. Open the dev place, run `rojo serve`, connect the plugin.
-2. Open VS Code and run `claude`.
-3. Ask for one change. Claude edits files, playtests through MCP, reads the console and fixes errors.
-4. Play it yourself. Commit when it works.
-
 ## Two computers
 
-Use the private GitHub repository: commit and push before you leave a computer, pull when you sit down at the other. Rokit keeps tool versions identical. Run the `claude mcp add` commands once per computer, because the paths differ.
+Use the GitHub repository: commit and push before you leave a computer, pull when you sit down at the other. Rokit keeps tool versions identical. Run the `claude mcp add` commands once per computer, because the paths differ.

@@ -33,9 +33,4 @@ What a weapon shoots, throws or drops is a function of time in `src/shared/Shots
 
 ## See it
 
-```
-lune run tools/weapons/film hammer /tmp/hammer.jsonl r15 3
-NODE_MODULES=<folder with three> node tools/weapons/render.mjs /tmp/hammer.jsonl /tmp/hammer.mp4
-```
-
-Poses, breaks and timing are the game's own. Particles, loose parts and light are only close.
+Film it: [previews](../guides/previews.md#weapons). Poses, breaks and timing are the game's own. Particles, loose parts and light are only close.

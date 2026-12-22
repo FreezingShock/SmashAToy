@@ -1,0 +1,49 @@
+# Economy and saves
+
+Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's rewards, and everything saved with the player.
+
+**Read:** [design](../reference/design.md); skill `change-save` before touching saved data.
+
+**Check:** `lune run tests/run` (it runs `tests/saves.luau`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
+
+## Money
+
+- `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it, and put the new pacing in [design](../reference/design.md).
+- New payments go through `saleBonus(session)`, so boosts and passes count.
+- Judge pacing with walking and every coin sink counted. A simulation without sinks looked far kinder than play.
+- Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.
+- After adding a toy, price, weapon or unlock, check the player can get it and that nothing advertises what does not exist.
+
+## Saves
+
+- A field with an empty default: add it to `Rules.newData` and `Rules.sanitize`. A changed meaning or shape: also bump `Rules.VERSION` and add a step to `MIGRATIONS`.
+- `session.data` is the stored table. Change it and the next autosave has it; never replace it.
+- Refer to things by string id and keep ids you do not know. A new store name in `Config.Save.Store` starts every player over.
+
+## Bags and stored toys
+
+- Bag n is level n-1 of the `bag` upgrade. Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest).
+- `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the belt, front first: an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. A toy put away while nothing else waits stays put (`session.held`).
+- Move whole records, and change record and pad in one step, never across a wait, or a rejoin loses or doubles a toy.
+
+## Gaps
+
+- The simulation leaves out frenzies, codex rewards, workers and their stations. Its walking times are guesses: time a fresh save and correct `WALK` and `HUMAN`.
+- Not built: the Prize Drum spin (earned tokens only), pets, player levels and skills.
+- Saving across two real servers has not been tried.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/Economy.luau` | Money, health, odds and timing windows: tune here |
+| `src/shared/Config.luau` | Sizes, caps, feel and layout numbers |
+| `src/shared/Rules.luau` | Pure: saved data, buying, selling, grading |
+| `src/shared/Bags.luau` | The 11 bags |
+| `src/shared/Codex.luau` | Collection book: sets, rewards, what to aim for |
+| `src/shared/Rarity.luau` | The seven rarities and their colors |
+| `src/server/init.server.luau` | Sessions, smashing, remote handlers. Shared by every area: keep edits to a few lines |
+| `src/server/Save.luau` | Opens and closes a save: load, refuse, release |
+| `src/server/Vendor/` | ProfileStore, unmodified. Replace whole, never edit |
+| `src/server/BagView.luau` | The bag on a player's back |
+| `design/` | The pacing simulation, with its own copy of the numbers |

@@ -1,23 +1,34 @@
 # Plan: stop features colliding in shared files
 
-Status: a plan only. Start after the open feature branches are merged, and agree the timing with the integrator. Nate asked on 2026-12-21 to finish work in progress first.
+Status: step 1 done, the rest is a plan. Nate asked on 2026-12-21 to finish work in progress first. Start when few feature branches are open, and agree the timing with the integrator.
 
-## The problem
+## The problem, counted on 2026-12-22
 
-In the first merges into the base branch, these needed hand resolution most often: `tests/run.luau`, `src/client/Hud.luau`, `src/client/Panels.luau`, `src/server/init.server.luau`, `src/client/init.client.luau`. Each new feature edits the same lists.
+Commits that touched each file since the start, merges left out:
+
+| File | Commits | Why everyone edits it |
+|---|---|---|
+| `tests/run.luau` | 64 | Checks for every feature |
+| `src/server/init.server.luau` | 52 | Every remote handler and join or leave step, 1,600 lines |
+| `src/client/init.client.luau` | 38 | Every message from the server |
+| `src/client/Hud.luau` | 37 | Which windows exist and what opens them |
+| `src/server/World.luau` | 30 | Every builder in the hall and rooms |
+
+The docs had the same trouble (the module list 42 times, the UI card 38) until each file got one row in one card.
 
 ## The fix: each feature registers itself
 
-A folder that the hub file loops over, one file per feature. This already works for `src/shared/StudioChecks/` and for test suites in `tests/`.
+A folder that the hub file loops over, one file per feature. This already works for `src/shared/StudioChecks/`, `src/shared/Attacks/` and the test suites.
 
 | Order | Hub | Becomes |
 |---|---|---|
 | 1 (done) | `tests/run.luau` | New features add `tests/<feature>.luau` |
-| 2 | Remote handlers in `init.server.luau` | `src/server/Features/<name>.luau` returns its handlers and player join or leave hooks |
-| 3 | Panels and side buttons | `src/client/Screens/<name>.luau` returns its button (icon, label, order) and builder |
-| 4 | Hall builders in `World.luau` and entries in `MapLayout.json` | One builder module and one layout file per zone |
-| 5 | `Economy.luau` | Per-feature tables; `tools/check_docs.py` and the simulation read this file, so change them together |
+| 2 | Remote handlers in `init.server.luau` | `src/server/Features/<name>.luau` returns its handlers and its player join and leave steps |
+| 3 | Messages in `init.client.luau` | The screen that draws a message registers for it |
+| 4 | Windows and tray buttons in `Hud.luau` | `src/client/Screens/<name>.luau` returns its button (icon, label, order) and builder |
+| 5 | Builders in `World.luau`, entries in `MapLayout.json` | One builder module and one layout file per zone |
+| 6 | `Economy.luau` | Per-feature tables. `tools/check_docs.py` and the simulation read this file, so change them together |
 
 ## How to do it
 
-One thread, no other code work running on those files. Move one hub per pull request, with no behavior change, and run every test and a Studio pass after each.
+One thread, with no other code work running on those files. One hub per pull request, no behavior change, every test and a Studio pass after each. Update the Files tables as modules appear.

@@ -1,6 +1,6 @@
 // node tools/ui-preview/popups.mjs <film.json> <out folder> [frames: 10,small-sale+8] [background picture]
 // Draws what popups.luau filmed: the frames asked for, or all of it to <out folder>/popups.mp4.
-// Needs playwright and ffmpeg, and the fonts of docs/reference/ui.md in the folder named by UI_FONTS.
+// Needs playwright and ffmpeg, and the fonts of docs/guides/previews.md in the folder named by UI_FONTS.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

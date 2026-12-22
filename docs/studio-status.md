@@ -1,0 +1,47 @@
+# What has been seen in Studio
+
+The one list of what works in real Roblox Studio. A feature that is not under "Seen" has only passed the mock tests. Add a row to "Still to check" when you merge something visible; the Studio thread moves it up once it has looked. One row per feature, and replace a row instead of adding a second one.
+
+## Seen
+
+| Feature | Area | Seen | Result |
+|---|---|---|---|
+| Win, smash, collect, sell, upgrade | economy | 2026-12-22 | Works. Uncommon in about 1.5 minutes, Rare in about 6 |
+| Claw game, arrows, reveal, odds page | claw | 2026-12-22 | Works; Nate: "absolutely amazing" |
+| Claw machine stages to Divine, upgrade animation | models | 2026-12-22 | Works, about 107 fps or better on the desktop |
+| All 14 weapons | smashing | 2026-12-22 | Work, about 120 fps, nuke and black hole included |
+| Mythic and Divine toys | toys | 2026-12-22 | Break in about 15 s with a level 12 hammer |
+| Traits (Galaxy), trait cards in the reveal | toys | 2026-12-22 | Work on a computer |
+| Six 418-part toys and 360 loose parts | smashing | 2026-12-22 | 120 fps on the desktop client |
+| Sale coins | hud | 2026-12-22 | Burst, fly to the counter, total counts up |
+| Hotbar pages and keys, boost rings, TEST SAVE label | hud | 2026-12-22 | Work |
+| Toy health bar | hud | 2026-12-22 | Reaches 0 as the toy breaks |
+| Guide card | hud | 2026-12-22 | SMASH and GRAB steps, SHOW ME turns the camera |
+| Proximity prompts | hud | 2026-12-22 | Work; Nate likes them |
+| Talking to Penny at the bank, Rusty, Pip and Gus | characters | 2026-12-22 | Work |
+| Hall, gallery, landmarks, walk-in shops, lights | map | 2026-12-22 | Work; brightness needed no more tuning |
+| Bank (sell stand) | map | 2026-12-22 | Sign, sale and talk work |
+| Title screen | ui | 2026-12-22 | First stops seen |
+| SHOP and UPGRADES open from tray, title and counters | shop | 2026-12-22 | Work; one free test purchase |
+| Sounds and the picker | effects | 2026-12-22 | All 344 files load. Nobody has judged loudness |
+| Saving, API access on | economy | 2026-12-22 | Coins, claw level, bag and pad toy survive a rejoin |
+
+## Still to check
+
+| Feature | Area | Look for |
+|---|---|---|
+| Name tag and plates that hug their words | hud | Tool name tag, rarity plates, wallets |
+| Guide beam hidden while talking | characters | Old Gus |
+| Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
+| Voxel teleport and respawn | map | Mash MY ROOM for 10 s, reset, real avatar's face, hair and tool, phone frame rate |
+| Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
+| Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
+| Smash pad, queue belt and hatch | map | Six toys and "+N WAITING", a Colossal toy, rejoining mid-drop, the belt in the way |
+| Workers and stations | characters | They act within seconds; walking, lamps, toy size |
+| Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
+| Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
+| Buy buttons while a worker earns | shop | Presses never lost |
+| The collection book, settings | ui | Layout on a computer and a phone |
+| Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
+| Small screens and a real phone | hud | Every window, tapping, frame rate |
+| Gamepad | ui | Every window |
