@@ -374,12 +374,11 @@ local handlers: { [string]: (any) -> () } = {
 	openBook = function()
 		Hud.open("book")
 	end,
-	-- the bags screen arrives with the inventory; until then the shop is the place to grow the bag
-	openBags = function()
-		Hud.open("shop")
-	end,
 	talk = Talk.show,
 	talkEnd = Talk.finish,
+	openBags = function()
+		Hud.open("bags")
+	end,
 	openTools = function()
 		Hud.open("shop")
 	end,
@@ -402,9 +401,7 @@ local handlers: { [string]: (any) -> () } = {
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
 		Fx.burst(data.position, data.color, data.count)
-		if info.delay > 0 then
-			Fx.explode(info, data.position)
-		end
+		Fx.explode(info, data.position)
 		Fx.shake(info.shake)
 		Fx.play("smash", 0.55 + math.random() * 0.2)
 	end,

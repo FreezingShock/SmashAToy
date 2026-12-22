@@ -2,8 +2,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
+local Rooms = require(Shared:WaitForChild("Rooms"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Icons = require(script.Parent.Icons)
@@ -20,15 +22,24 @@ local UPGRADES = {
 		field = "damage", show = "%d power" },
 	{ id = "claw", name = "Claw", about = "Wider timing windows", icon = "claw", hue = "pink",
 		field = "perfectWindow", show = "%.3fs perfect" },
-	{ id = "bag", name = "Parts bag", about = "Carry more before selling", icon = "bag", hue = "orange",
+	{ id = "bag", name = "Next bag", about = "Carry more before selling", icon = "bag", hue = "orange",
 		field = "capacity", show = "%d parts" },
 	{ id = "buyer", name = "Buyer deal", about = "Every sale pays more", icon = "deal", hue = "violet",
 		field = "multiplier", show = "x%.1f price" },
+	-- not one of Economy.Upgrades: its values are the room sizes of MapLayout.json
+	{ id = "room", name = "Bigger room", about = "Walls move out, more shelf space", icon = "expand", hue = "cyan",
+		show = "%s studs", send = "expand" },
 }
+
+local function sizeText(level: number): string
+	local width, depth = Rooms.size(level)
+	return `{width} x {depth}`
+end
 
 local TOOL_HUES = {
 	hammer = "red", nunchucks = "orange", bat = "cyan", saw = "violet",
 	dynamite = "red", zapper = "yellow", rocket = "pink", nuke = "lime",
+	drill = "lime", blaster = "cyan", anvil = "grey", chompers = "pink", disc = "yellow", blackhole = "violet",
 }
 
 export type Actions = {
@@ -127,6 +138,9 @@ local function clear(parent: Instance)
 		end
 	end
 end
+
+-- for other windows, so they look like these
+Panels.kit = { frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
 
 -- shop ------------------------------------------------------------------------
 
@@ -283,19 +297,31 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 					if not cost then C.green elseif state.coins >= cost then C.cream else C.red,
 					cost ~= nil, selected.upgrades == info.id)
 				if selected.upgrades == info.id then
-					local values = (Economy.Upgrades :: any)[info.id][info.field]
-					local nextValue = values[upgrade.level + 2]
+					local now, nextValue
+					if info.id == "room" then
+						now = sizeText(upgrade.level)
+						nextValue = if upgrade.level < upgrade.max then sizeText(upgrade.level + 1) else nil
+					else
+						now = state.stats[info.id]
+						nextValue = (Economy.Upgrades :: any)[info.id][info.field][upgrade.level + 2]
+					end
 					local label, face, icon, act = "MAXED", "grey", "trophy" :: string?, function() end
 					if cost and state.coins >= cost then
 						label, face, icon, act = "UPGRADE", "lime", "up", function()
-							actions.send("buy", info.id)
+							actions.send(info.send or "buy", info.id)
 						end
 					elseif cost then
 						label, icon = "NEED " .. Ui.number(cost - state.coins), "lock"
 					end
-					describe(info, {
+					local shownInfo = info
+					local nextBag = if info.id == "bag" then Bags.List[upgrade.level + 2] else nil
+					if nextBag then
+						shownInfo = table.clone(info)
+						shownInfo.name, shownInfo.about = nextBag.name, nextBag.about
+					end
+					describe(shownInfo, {
 						{ "Level", `{upgrade.level} of {upgrade.max}` },
-						{ "Now", string.format(info.show, state.stats[info.id]) },
+						{ "Now", string.format(info.show, now) },
 						{ "Next", if nextValue then string.format(info.show, nextValue) else "Maxed" },
 					}, label, face, icon, act)
 				end
