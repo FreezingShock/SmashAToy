@@ -4,7 +4,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor conveyor rise sell_stand`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor conveyor rise sell_stand sunlight`.
 
 ## Rooms
 
@@ -41,7 +41,15 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
 - Judge brightness only from a Studio photo. A render does not show blowout.
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`, so the settings work.
-- Previews draw no materials or lights.
+- Previews draw no materials or lights, except the sun rays: `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold]`, then `world.mjs`.
+
+## Sun rays and komorebi
+
+- Roblox lights cannot light the air. The forum trick (a volume packed with lit beams or particles) needs a high graphics level and is heavy, so our volume (`Workspace.SunAir`, one unseen part round the building) holds a few drawn rays instead.
+- `Sunlight` splits each skylight into leaves and gaps. `Canopy` builds the leaves, `GodRays` draws a beam and a floor spot per gap. Change the numbers there and both follow.
+- Tune in a running game: `SunAir` attribute `Look` = soft, golden or bold, or any single number. Save the winner in `Sunlight.Looks`.
+- Light is drawn within 72 studs, fewer rays on touch devices. Off with "Arcade atmosphere", still with "Reduce flashing".
+- Keep rays below the glass: Roblox hides see-through things behind Glass.
 
 ## Approved style
 
@@ -106,6 +114,9 @@ Nate liked it (12-22); match it:
 | `src/client/Belts.luau` | The hall belt's moving slats |
 | `src/client/BeltQueue.luau` | Moves the waiting toys on screen |
 | `src/client/Roofs.luau` | Hides ceilings from a camera above them |
+| `src/shared/Sunlight.luau` | Pure: leaves, gaps, where each sun ray lands, the three looks |
+| `src/server/Canopy.luau` | The leaves on the skylights |
+| `src/client/GodRays.luau` | Draws the sun rays and the light on the floor |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |
 | `tools/greybox/` | The three.js greybox and layout check |
 | `tools/studio-preview/` | Studio plugin that shows the map in the edit view |
