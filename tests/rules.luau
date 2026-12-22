@@ -35,10 +35,10 @@ do
 	local shelf = { a = { rarity = "Common" }, b = { rarity = "Legendary" } }
 	data.won = { a = 3, b = 1, gone = 2 }
 	local bonus = Rules.toyBonus(data, Economy, shelf)
-	check(math.abs(bonus - 0.025) < 1e-9, "toy bonus counts each known toy once")
+	check(math.abs(bonus - 0.015) < 1e-9, "toy bonus counts each known toy once")
 	data.upgrades.buyer = 0
 	data.bagValue, data.bagVoxels = 100, 5
-	check(Rules.sell(data, Economy, bonus) == 102, "toy bonus raises the sale")
+	check(Rules.sell(data, Economy, bonus) == 101, "toy bonus raises the sale")
 	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end

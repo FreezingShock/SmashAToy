@@ -474,31 +474,31 @@ def eternity_hourglass():
 
 
 def nebula_serpent():
-    v = Vox("nebula_serpent", "Nebula Serpent", "Divine", 22, 24, 22).plinth(1, 1, 20, 20)
+    v = Vox("nebula_serpent", "Nebula Serpent", "Divine", 22, 24, 20).plinth(1, 1, 20, 18)
     v.use("purple", "navy", "lilac", "pink", "teal", "blue", "green", "white", "gold", "ink", "cloud",
           "neoncyan", "neonpink", "neonyellow", "neonviolet", "gemviolet")
-    v.cyl("y", 11, 11, 1, 1, 8.4, "navy")
-    for x, z in ((6, 5), (15, 6), (5, 14), (16, 15), (11, 18)):
+    v.cyl("y", 11, 10, 1, 1, 8.4, "navy")
+    for x, z in ((6, 5), (15, 6), (5, 13), (16, 14), (11, 17)):
         v.put(x, 1, z, "neonyellow")
-    v.cyl("y", 11, 11, 2, 2, 3.0, "gold").box(10, 3, 10, 11, 6, 11, "gold")
+    v.cyl("y", 11, 10, 2, 2, 3.0, "gold").box(10, 3, 9, 11, 6, 10, "gold")
     # the world it guards
-    v.ell(11, 11, 11.4, 4.7, 4.7, 4.7, "blue")
-    for cx, cy, cz, r in ((8, 13, 8, 2.4), (14, 10, 8, 2.2), (11, 7.4, 9, 1.9), (15, 12, 14, 2.6), (8, 9, 15, 2.6)):
+    v.ell(11, 11, 10.4, 4.7, 4.7, 4.7, "blue")
+    for cx, cy, cz, r in ((8, 13, 7, 2.4), (14, 10, 7, 2.2), (11, 7.4, 8, 1.9), (15, 12, 13, 2.6), (8, 9, 14, 2.6)):
         v.ell(cx, cy, cz, r, r, r, "green", only="blue")
-    v.ell(11, 15, 11.4, 2.4, 1.6, 2.4, "white", only="blue")
-    v.ell(11, 10.8, 11.4, 5, 0.9, 5, "white", only="blue")
+    v.ell(11, 15, 10.4, 2.4, 1.6, 2.4, "white", only="blue")
+    v.ell(11, 10.8, 10.4, 5, 0.9, 5, "white", only="blue")
     # the serpent climbs round it once and a half, thinner toward the tail
     pts, rad = [], []
     for k in range(40):
         t = k / 39
         a = -math.pi / 2 - 2 * math.pi * 1.5 * (1 - t)
-        pts.append((11 + 8.6 * math.cos(a), 3 + 13.5 * t, 11.4 + 8.4 * math.sin(a)))
+        pts.append((11 + 8.6 * math.cos(a), 3 + 13.5 * t, 10.4 + 7.6 * math.sin(a)))
         rad.append(0.95 + 1.0 * min(1, t * 1.6))
     tube(v, pts, rad, "purple")
     p = centres(v)
-    v._set((np.floor(np.arctan2(p[2] - 11.4, p[0] - 11) / (math.pi / 6)) % 2 == 0) & (v.g == v.keys["purple"]), "neonviolet")
+    v._set((np.floor(np.arctan2(p[2] - 10.4, p[0] - 11) / (math.pi / 6)) % 2 == 0) & (v.g == v.keys["purple"]), "neonviolet")
     # belly side and fins
-    near = np.sqrt((p[0] - 11) ** 2 + (p[2] - 11.4) ** 2) < 7.8
+    near = np.sqrt((p[0] - 11) ** 2 + (p[2] - 10.4) ** 2) < 7.8
     v._set(near & np.isin(v.g, [v.keys["purple"], v.keys["neonviolet"]]), "pink")
     # head at the front, over the world
     v.rbox(6, 16, 1, 15, 21, 8, "purple", r=2.4)
@@ -511,10 +511,10 @@ def nebula_serpent():
     # crown star
     v.box(10, 22, 4, 11, 22, 5, "gold").box(9, 23, 4, 12, 23, 5, "neonyellow")
     # moons on golden arms from the pedestal
-    for x, z, y, c, b in ((18.4, 3.4, 7, "teal", "white"), (3.4, 18.4, 13, "pink", "neonyellow"), (18.4, 18.6, 15, "cloud", "neoncyan")):
+    for x, z, y, c, b in ((18.4, 3.4, 7, "teal", "white"), (3.4, 16.6, 13, "pink", "neonyellow"), (18.4, 16.6, 15, "cloud", "neoncyan")):
         v.box(int(x), 1, int(z), int(x), y, int(z), "gold", only="")
         orb(v, x, y + 1.8, z, 1.9, c, b)
-    v.box(10, 10, 11, 11, 11, 13, "gemviolet")
+    v.box(10, 10, 10, 11, 11, 12, "gemviolet")
     return surprise(v, "neonpink", "neoncyan", "neonyellow")
 
 
