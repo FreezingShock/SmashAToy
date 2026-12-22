@@ -107,7 +107,7 @@ end, send = function(kind: string, payload: any)
 		Rules.buyTool(data, Tools.get(id))
 	else
 		local step = if kind == "buy" then Rules.gearStep(data, Economy, id) elseif kind == "hire" then Workers.step(data, id) else Rules.weaponStep(data, Economy, id)
-		Rules.climb(data, step, all)
+		Rules.climb(data, step, if all then "tier" else "one")
 	end
 	panel.draw(state())
 end }

@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local VoxelBounce = require(ReplicatedStorage.Shared.VoxelBounce)
 local VoxelFlight = require(ReplicatedStorage.Shared.VoxelFlight)
 
 local D = Config.Debris
@@ -31,6 +32,7 @@ export type Piece = {
 	reflectance: number,
 	lands: number, -- os.clock() when it touches the ground
 	count: number, -- pieces in it: more than 1 once old ones have joined up
+	perched: boolean?, -- it rests on the toy, so it falls when that part of the toy goes
 }
 export type Spec = {
 	cframe: CFrame, size: Vector3, color: Color3, material: Enum.Material, reflectance: number?,
@@ -126,6 +128,43 @@ local function gapFor(size: Vector3): number
 	return math.max(math.max(size.X, size.Z) + D.Gap, D.TagRoom)
 end
 
+-- bends a flight round the standing toy, if it runs into it
+local function collide(pile: Pile, piece: Piece, path: VoxelFlight.Path, want: Vector3)
+	local area = pile.area :: VoxelFlight.Area
+	local start = path.from.Position
+	local air = VoxelFlight.air(path)
+	local velocity = Vector3.new((want.X - start.X) / air, path.up, (want.Z - start.Z) / air)
+	local result = VoxelBounce.run(area, start, velocity, piece.size.Y / 2)
+	local points = result.points
+	if not points then
+		return -- a clear flight
+	end
+	local last = points[#points]
+	local rest = last.at
+	if not result.settled then
+		-- still rattling about: one last hop to the spot first chosen
+		rest = piece.position
+		table.insert(points, { at = rest, t = last.t + 0.35, roll = false })
+	elseif not result.perched then
+		local crowded = false
+		for _, other in places(pile, piece) do
+			if (other - rest).Magnitude < piece.size.X * 0.9 then
+				crowded = true
+				break
+			end
+		end
+		if crowded then
+			rest = VoxelFlight.spot(area, rest, piece.size, places(pile, piece), piece.size.X + 0.1, 24)
+			table.insert(points, { at = rest, t = last.t + 0.2, roll = true })
+		end
+	end
+	for _, point in points do
+		point.at -= rest
+	end
+	piece.position, piece.perched = rest, result.perched
+	path.to, path.via = rest, points
+end
+
 -- picks where a piece lands and how it gets there
 local function throw(pile: Pile, piece: Piece, from: CFrame, want: Vector3, up: number, delay: number, turns: number): VoxelFlight.Path
 	local gap = if #pile.list < D.Crowded then gapFor(piece.size) else math.max(piece.size.X, piece.size.Z) + 0.1
@@ -139,6 +178,10 @@ local function throw(pile: Pile, piece: Piece, from: CFrame, want: Vector3, up: 
 		axis = if way.Magnitude > 0.1 then Vector3.yAxis:Cross(way.Unit) else Vector3.xAxis,
 		yaw = rng:NextNumber(-0.7, 0.7),
 	}
+	piece.perched = false
+	if (pile.area :: VoxelFlight.Area).solid and not piece.core then
+		collide(pile, piece, path, want) -- thrown the way it was aimed: the spot kept clear of the toy
+	end
 	piece.lands = os.clock() + (VoxelFlight.times(path))
 	return path
 end
@@ -236,6 +279,33 @@ function Loose.add(player: Player, spec: Spec)
 	end, spec.core == true)
 end
 
+-- Pieces resting on the toy drop when what held them has gone. `area` is the toy as it is now;
+-- without one the toy has left the pad.
+function Loose.settle(player: Player, area: VoxelFlight.Area?)
+	local pile = piles[player]
+	if not pile or not pile.area then
+		return
+	end
+	if area then
+		pile.area = area
+	else
+		pile.area = table.clone(pile.area)
+		pile.area.solid = nil
+	end
+	local solid = (pile.area :: VoxelFlight.Area).solid
+	local moved = {}
+	for _, piece in pile.list do
+		if piece.perched and not (solid and solid(piece.position - Vector3.new(0, piece.size.Y / 2 + 0.15, 0))) then
+			local path = throw(pile, piece, CFrame.new(piece.position), piece.position, 4, rng:NextNumber(0, 0.1), 1)
+			table.insert(moved, { piece.id, path })
+		end
+	end
+	if #moved > 0 then
+		flush(player) -- what is still waiting to be sent has to arrive first
+		tell(player, pile, "toss", { list = moved })
+	end
+end
+
 -- tosses every ordinary piece on the floor to one spot
 function Loose.gather(player: Player, to: Vector3)
 	local pile = piles[player]
@@ -311,7 +381,7 @@ end
 local function group(player: Player, pile: Pile, now: number)
 	local old = {}
 	for _, piece in pile.list do
-		if not piece.core and now - piece.lands >= D.GroupAfter then
+		if not piece.core and not piece.perched and now - piece.lands >= D.GroupAfter then
 			table.insert(old, piece)
 		end
 	end

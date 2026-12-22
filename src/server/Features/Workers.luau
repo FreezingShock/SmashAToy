@@ -135,7 +135,7 @@ end
 local handlers: { [string]: (Session, any) -> () } = {}
 
 handlers.hire = function(session, payload)
-	local id, toTier = Buying.wanted(payload)
+	local id, reach = Buying.wanted(payload)
 	local info = Workers.get(id)
 	if not info or Buying.playing(session) then
 		return
@@ -145,7 +145,7 @@ handlers.hire = function(session, payload)
 		Buying.short(session, nil)
 		return
 	end
-	local done = Buying.climb(session, "worker", info.id, Workers.step(session.data, info.id), toTier and hired)
+	local done = Buying.climb(session, "worker", info.id, Workers.step(session.data, info.id), if hired then reach else "one")
 	if done and not hired then
 		toast(session.player, `{info.name} joined your crew!`, "good", { kind = "hired", worker = info.id })
 	end

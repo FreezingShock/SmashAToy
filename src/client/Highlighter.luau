@@ -11,8 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
-local PartAnim = require(Shared:WaitForChild("Models"):WaitForChild("PartAnim"))
-local VoxelShell = require(Shared:WaitForChild("VoxelShell"))
+local Outline = require(Shared:WaitForChild("Outline"))
 
 local Anim = require(script.Parent.Anim)
 local GlowBars = require(script.Parent.GlowBars)
@@ -38,48 +37,43 @@ type Light = {
 	spec: Spec,
 	gone: boolean, -- nobody asks for it any more, and it has left the screen
 	shown: number, -- 0 to 1, swept up from the floor
-	cage: GlowBars.Cage?,
-	ref: BasePart?, -- the part the outline is held to
-	rel: CFrame, -- from that part to the outline's own axes
+	cage: GlowBars.Cage,
 	parts: { BasePart },
-	seats: { CFrame }, -- where each part was, from `ref`, when the outline was last worked out
+	seats: { CFrame }, -- where each part was when the outline was last traced
+	eye: Vector3, -- and where the camera was
+	want: boolean, -- it should be showing this frame
 	stale: boolean, -- parts came or went
-	checkAt: number,
-	pause: number, -- seconds between looks at whether it moved; short while it does
-	made: number, -- when the outline was last worked out
+	counted: number, -- when the parts were last looked up
+	made: number, -- when the outline was last traced
 	cost: number, -- the seconds that took
 	small: boolean,
-	cell: number, -- how fine it came out, so the next try starts there
 	links: { RBXScriptConnection },
 }
 
 local TICK = 1 / 14 -- seconds between steps of the colors
-local QUICK, SLOW = 1 / 12, 0.4 -- how often a moving and a resting model is measured again
-local SHARE = 0.03 -- of the time, at most, goes into measuring one thing, so a slow phone does it less often
-local SLICE = 0.0015 -- seconds a frame, at most, for working outlines out
+-- of the time, at most, goes into tracing one thing, so a slow device does it less often; and seconds a frame
+local SHARE, PHONE_SHARE = 0.2, 0.08
+local SLICE, PHONE_SLICE = 0.0025, 0.0015
 local SWEEP, LEAVE = 0.32, 0.18 -- seconds to light up and go out
 local BIGGEST = 34 -- studs; a whole shop or room is not a thing to outline
 local MOST_PARTS = 900
 local MOVED = 0.04
+local TURNED = 0.02 -- how far the camera goes, as a share of its distance, before the outline is traced again
 local SMALL = 5 -- studs; under this a glow is most of what you see, and bloom would drown the thing itself
-local THIN = 1.15 -- in a model marked "WholeGlow", parts thinner than this both ways do not count
-local GAP = 0.07 -- at least this between two measures of one thing, however fast it breaks
+local RECOUNT = 1 -- seconds; parts that were see-through may show by now
+local FAR = 6 -- times its own size away, a thing gets the simpler outline
+-- how full the pool of blocks may be for each priority, so toys with a trait never leave the goal without
+local SHARES = { 0.6, 0.85, 0.9, 1 }
+local GAP = 0.06 -- at least this between two traces of one thing
 
 local lights: { [any]: Light } = {}
 local leaving: { Light } = {}
 local ticked = 0
 
--- measuring ------------------------------------------------------------------------------------
+-- tracing --------------------------------------------------------------------------------------
 
 local function visible(part: BasePart): boolean
 	return part.Transparency < 0.95 and part.LocalTransparencyModifier < 0.95
-end
-
--- a rope, a coin or a carpet: it would only put a bump on the shape
-local function flimsy(part: BasePart): boolean
-	local s = part.Size
-	local least, most = math.min(s.X, s.Y, s.Z), math.max(s.X, s.Y, s.Z)
-	return least < 0.2 or s.X + s.Y + s.Z - least - most < THIN
 end
 
 local function collect(light: Light)
@@ -92,116 +86,56 @@ local function collect(light: Light)
 	if model:IsA("BasePart") then
 		table.insert(light.parts, model)
 	end
-	-- one simple shape for a stand full of odds and ends; whoever works there is a model inside it
-	local whole = model:GetAttribute("WholeGlow")
-	for _, d in if whole then model:GetChildren() else model:GetDescendants() do
-		-- a turning crown or a waving tentacle would have the whole machine measured again all day
-		if d:IsA("BasePart") and not d:HasTag(PartAnim.Tag) then
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and visible(d) then
 			table.insert(light.parts, d)
 		end
 	end
 end
 
--- the axes to build the outline along: the part's own, turned so that up is up
-local function upright(turn: CFrame): CFrame
-	local best, way = turn.UpVector, 0
-	for _, axis in { turn.RightVector, turn.UpVector, turn.LookVector } do
-		if math.abs(axis.Y) > way then
-			best, way = axis * math.sign(axis.Y), math.abs(axis.Y)
-		end
-	end
-	if way < 0.96 then
-		return CFrame.identity -- the part leans, so it says nothing about the model
-	end
-	local side = if math.abs(turn.RightVector.Y) < 0.3 then turn.RightVector else turn.LookVector
-	side = (side - best * side:Dot(best)).Unit
-	return CFrame.fromMatrix(Vector3.zero, side, best)
-end
-
-local function pickRef(light: Light): BasePart?
-	local best, size = nil, -1
-	for _, part in light.parts do
-		if part.Name == "HumanoidRootPart" then
-			return part
-		end
-		local volume = part.Size.X * part.Size.Y * part.Size.Z
-		if volume > size and visible(part) then
-			best, size = part, volume
-		end
-	end
-	return best
-end
-
-local function drop(light: Light)
-	if light.cage then
-		GlowBars.clear(light.cage)
-		light.cage = nil
-	end
-end
-
--- works the outline out again
-local function measure(light: Light, now: number, breathe: () -> ())
-	light.made = now
-	local spec = light.spec
-	local boxes: { VoxelShell.Box } = {}
-	local whole = spec.model ~= nil and spec.model:GetAttribute("WholeGlow") == true
-	-- the old outline is held to the old part until the new one is ready
-	local ref, rel, seats = light.ref, light.rel, {}
+-- finds the outline again
+local function trace(light: Light, eye: Vector3, now: number, breathe: () -> ())
+	light.made, light.eye = now, eye
+	local spec, cage = light.spec, light.cage
 	if spec.model then
-		collect(light)
-		if #light.parts > MOST_PARTS then
-			return drop(light)
-		end
-		if not ref or not ref:IsDescendantOf(spec.model) and ref ~= spec.model then
-			ref = pickRef(light)
-			rel = if ref then ref.CFrame.Rotation:Inverse() * upright(ref.CFrame.Rotation) else CFrame.identity
-		end
-		if not ref then
-			return drop(light) -- nothing left of it, or not streamed in yet
-		end
-		local home = ref.CFrame
-		local back = (home * rel):Inverse()
-		for i, part in light.parts do
-			seats[i] = home:ToObjectSpace(part.CFrame)
-			if visible(part) and not (whole and flimsy(part)) then
-				table.insert(boxes, { cframe = back * part.CFrame, size = part.Size })
+		if light.stale or #light.parts == 0 or now - light.counted > RECOUNT then
+			collect(light)
+			light.counted = now
+			if #light.parts > MOST_PARTS then
+				return GlowBars.clear(cage)
 			end
+			GlowBars.fit(cage, light.parts :: any)
 		end
-	elseif spec.size then
-		table.insert(boxes, { cframe = CFrame.identity, size = spec.size })
+		table.clear(light.seats)
+		for i, part in light.parts do
+			light.seats[i] = part.CFrame
+		end
+	elseif spec.size and spec.frame then
+		GlowBars.fit(cage, { { CFrame = spec.frame, Size = spec.size } })
 	end
-	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
-	for _, box in boxes do
-		low, high = low:Min(box.cframe.Position), high:Max(box.cframe.Position)
-	end
-	local across = if #boxes > 0 then high - low else Vector3.zero
-	local longest = math.max(across.X, across.Y, across.Z)
-	if longest > BIGGEST then
-		return drop(light)
-	end
-	local phone = GlowBars.phone()
-	local small = longest < SMALL
-	local shell = VoxelShell.build(boxes, math.max(math.clamp(longest / (if whole or small then 9 elseif phone then 11 else 16), 0.12, 2.4), light.cell), {
-		bars = if phone then 260 else 620,
-		planes = if phone then 20 else 30,
-	}, #boxes > 24, breathe, whole)
-	drop(light)
+	local size = (cage.high - cage.low).Magnitude
+	local coarse = GlowBars.phone() or cage.traced and ((cage.low + cage.high) / 2 - eye).Magnitude > size * FAR
+	cage.share = SHARES[spec.priority or 2] or 1
+	local traced = Outline.trace(cage.items, eye, if coarse then Outline.Coarse else Outline.Fine, breathe)
 	if light.gone then
 		return
 	end
-	light.ref, light.rel, light.seats = ref, rel, seats
-	light.cage = shell and GlowBars.cage(shell)
-	light.small = small
-	light.cell = if shell then shell.cell else 0
+	local across = traced and traced.high - traced.low
+	if not traced or not across or math.max(across.X, across.Y, across.Z) > BIGGEST then
+		return GlowBars.clear(cage) -- nothing left of it, not streamed in yet, or far too big
+	end
+	light.small = math.max(across.X, across.Y, across.Z) < SMALL
+	cage.floor = traced.low.Y
+	GlowBars.follow(cage, traced)
 end
 
--- One outline is worked out at a time, a slice each frame, so lighting up something big never makes a
--- hitch. Until the new one is ready the old one stays up.
+-- One outline is traced at a time, a slice each frame, so lighting up something big never makes a hitch.
+-- Until the new one is ready the old one stays up.
 local job: { light: Light, thread: thread, spent: number }? = nil
-local slice = 0
+local slice, most = 0, SLICE
 
 local function breathe()
-	if os.clock() - slice > SLICE then
+	if os.clock() - slice > most then
 		coroutine.yield()
 	end
 end
@@ -211,7 +145,7 @@ local function work()
 	if not now_ then
 		return
 	end
-	slice = os.clock()
+	slice, most = os.clock(), if GlowBars.phone() then PHONE_SLICE else SLICE
 	local ok, problem = coroutine.resume(now_.thread)
 	now_.spent += os.clock() - slice
 	if not ok or coroutine.status(now_.thread) == "dead" then
@@ -223,23 +157,29 @@ local function work()
 	end
 end
 
-local function start(light: Light, now: number)
+local function start(light: Light, eye: Vector3, now: number)
 	job = { light = light, thread = coroutine.create(function()
-		measure(light, now, breathe)
+		trace(light, eye, now, breathe)
 	end), spent = 0 }
 	work()
 end
 
--- has any part moved against the others, or gone, since the outline was worked out?
-local function changed(light: Light): boolean
-	local ref = light.ref
-	if light.stale or not ref or not ref.Parent then
+-- does it look any different from here than when the outline was traced?
+local function changed(light: Light, eye: Vector3): boolean
+	local cage = light.cage
+	if light.stale or not cage.traced then
 		return true
 	end
-	local home = ref.CFrame
+	if (eye - light.eye).Magnitude > ((cage.low + cage.high) / 2 - eye).Magnitude * TURNED then
+		return true
+	end
 	for i, part in light.parts do
-		local seat, was = home:ToObjectSpace(part.CFrame), light.seats[i]
-		if not part.Parent or not was or (seat.Position - was.Position).Magnitude > MOVED or (seat.LookVector - was.LookVector).Magnitude > 0.06 then
+		if not part.Parent or not visible(part) then
+			light.stale = true
+			return true
+		end
+		local seat, was = part.CFrame, light.seats[i]
+		if not was or (seat.Position - was.Position).Magnitude > MOVED or (seat.LookVector - was.LookVector).Magnitude > 0.06 then
 			return true
 		end
 	end
@@ -279,13 +219,13 @@ function Highlighter.set(key: any, spec: Spec?)
 		retire(key)
 	end
 	local new: Light = {
-		spec = spec, gone = false, shown = 0, cage = nil, ref = nil, rel = CFrame.identity, parts = {}, seats = {},
-		stale = true, checkAt = 0, pause = SLOW, made = -math.huge, cost = 0, small = false, cell = 0, links = {},
+		spec = spec, gone = false, shown = 0, cage = GlowBars.cage(true), parts = {}, seats = {}, eye = Vector3.zero,
+		want = false, stale = true, counted = -math.huge, made = -math.huge, cost = 0, small = false, links = {},
 	}
 	if spec.model then
 		local function stale(d: Instance)
 			if d:IsA("BasePart") then
-				new.stale, new.checkAt = true, 0
+				new.stale = true
 			end
 		end
 		table.insert(new.links, spec.model.DescendantAdded:Connect(stale))
@@ -308,27 +248,20 @@ function Highlighter.rarity(model: Instance?): { Color3 }?
 	return GlowLooks.rarity(name)
 end
 
-local function frameOf(light: Light): CFrame?
-	if light.spec.model then
-		return if light.ref then light.ref.CFrame * light.rel else nil
-	end
-	return light.spec.frame
-end
-
 -- the middle of the top of what `key` lights up, to hang something over it
 function Highlighter.top(key: any): Vector3?
 	local light = lights[key]
-	local frame, cage = light and frameOf(light), light and light.cage
-	if not frame or not cage then
+	if not light or not light.cage.traced then
 		return nil
 	end
-	local middle = (cage.low + cage.high) / 2
-	return frame * Vector3.new(middle.X, cage.high.Y, middle.Z)
+	local low, high = light.cage.low, light.cage.high
+	return Vector3.new((low.X + high.X) / 2, high.Y, (low.Z + high.Z) / 2)
 end
 
 -- every frame, after everything that moves things and the camera ----------------------------------------------------------------------------------------
 
 local order: { Light } = {}
+local cages: { GlowBars.Cage } = {}
 
 function Highlighter.update(dt: number)
 	local now = os.clock()
@@ -346,66 +279,86 @@ function Highlighter.update(dt: number)
 			lights[key] = nil -- it is gone, so there is nothing to fade out
 			unlink(light)
 			light.gone = true
-			drop(light)
+			GlowBars.clear(light.cage)
 		else
 			table.insert(order, light)
 		end
 	end
+	-- what matters most is drawn first, then what is nearest
 	table.sort(order, function(a, b)
-		return (a.spec.priority or 2) > (b.spec.priority or 2)
+		local first, second = a.spec.priority or 2, b.spec.priority or 2
+		if first ~= second then
+			return first > second
+		end
+		return (a.cage.low - eye).Magnitude < (b.cage.low - eye).Magnitude
 	end)
 
+	table.clear(cages)
+	for _, light in leaving do
+		table.insert(cages, light.cage)
+	end
 	local taken: { [Instance]: boolean } = {}
+	local next_: Light?, waited = nil, 0
+	local share = if halo then SHARE else PHONE_SHARE
 	work()
 	for _, light in order do
-		local spec = light.spec
+		local spec, cage = light.spec, light.cage
 		local want = true
 		if spec.model then
 			want = not taken[spec.model]
 			taken[spec.model] = true
 		end
-		local frame = frameOf(light)
-		if frame then
+		local at = if cage.traced then (cage.low + cage.high) / 2
+			elseif spec.frame then spec.frame.Position
+			elseif spec.model then (if spec.model:IsA("BasePart") then spec.model.Position else (spec.model :: Model):GetPivot().Position)
+			else nil
+		if at then
 			-- a little slack, so it does not come and go at the edge
 			local range = (spec.range or 130) + (if light.shown > 0 then 4 else 0)
-			want = want and (frame.Position - eye).Magnitude < range
+			want = want and (at - eye).Magnitude < range
 		end
-		-- one outline is worked out a frame, so a row of new things never makes a hitch
-		if want and not job and now >= light.checkAt and now - light.made >= math.max(GAP, light.cost / SHARE) then
-			if not light.cage or spec.model and changed(light) then
-				light.pause = if light.cage and not light.stale then QUICK else light.pause
-				start(light, now)
-				frame = frameOf(light)
-			else
-				light.pause = math.min(SLOW, light.pause * 1.3)
-			end
-			light.checkAt = now + (if light.cage then light.pause else SLOW)
+		-- whoever has waited longest is traced next
+		local since = now - light.made
+		if want and not job and since > waited and since >= math.max(GAP, light.cost / share) and changed(light, eye) then
+			next_, waited = light, since
 		end
-		local step = if Anim.reduced() then 1 elseif want then dt / SWEEP else -dt / LEAVE
+		light.want = want
+		if light.shown > 0 or want then
+			table.insert(cages, cage)
+		end
+	end
+	GlowBars.allot(cages)
+	for _, light in order do
+		local spec, cage, want = light.spec, light.cage, light.want
+		local step = if want then dt / SWEEP else -dt / LEAVE
 		light.shown = math.clamp(if Anim.reduced() then (if want then 1 else 0) else light.shown + step, 0, 1)
-		local cage = light.cage
-		if cage and frame then
-			if light.shown > 0 then
-				GlowBars.draw(cage, frame, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not light.small, nil, light.small)
-			elseif cage.frame then
-				GlowBars.clear(cage)
-			end
-		elseif want then
+		if not cage.traced or not cage.fits then
 			light.shown = 0
+		end
+		if light.shown > 0 then
+			GlowBars.draw(cage, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not light.small, light.small)
+		else
+			GlowBars.clear(cage)
+		end
+	end
+	if next_ then
+		start(next_, eye, now)
+		if next_.cage.traced and next_.shown > 0 then
+			local spec = next_.spec
+			GlowBars.draw(next_.cage, eye, next_.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not next_.small, next_.small)
 		end
 	end
 
 	for i = #leaving, 1, -1 do
 		local light = leaving[i]
 		light.shown -= dt / LEAVE
-		local cage, frame, model = light.cage, frameOf(light), light.spec.model
-		local gone = light.shown <= 0 or not cage or not frame or model and not model:IsDescendantOf(Workspace) or Anim.reduced()
-		if gone then
+		local cage, spec = light.cage, light.spec
+		if light.shown <= 0 or not cage.traced or spec.model and not spec.model:IsDescendantOf(Workspace) or Anim.reduced() then
 			light.gone = true
-			drop(light)
+			GlowBars.clear(cage)
 			table.remove(leaving, i)
 		else
-			GlowBars.draw(cage :: any, frame :: CFrame, eye, light.shown, light.spec.strength or 1, light.spec.colors, light.spec.speed or 0.35, now, recolor, halo and not light.small, nil, light.small)
+			GlowBars.draw(cage, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not light.small, light.small)
 		end
 	end
 	GlowBars.flush()

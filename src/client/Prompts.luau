@@ -17,6 +17,7 @@ local Art = require(script.Parent.Art)
 local GuideTrail = require(script.Parent.GuideTrail)
 local Icons = require(script.Parent.Icons)
 local Highlighter = require(script.Parent.Highlighter)
+local NameTags = require(script.Parent.NameTags)
 local KeyCap = require(script.Parent.KeyCap)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -33,26 +34,37 @@ local CARD_W, CARD_H = 330, 94
 local FACE_W = CARD_W - 52 - 80
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 local SPARKS = 10
+-- several prompts as rows of one card (PromptGroup): one column of buttons, one of keys
+local ROW_Y, ROW_PITCH, ROW_FACE_W, ROW_KEY_X = 48, 44, FACE_W + 10, CARD_W - 33
+
+-- one button and its key: a card has one for each prompt it stands for
+type Row = {
+	prompt: ProximityPrompt,
+	face: GuiObject,
+	faceGradient: UIGradient,
+	lip: GuiObject,
+	action: TextLabel,
+	key: KeyCap.KeyCap,
+	y: number,
+	width: number,
+}
 
 type View = {
 	prompt: ProximityPrompt,
+	rows: { Row },
 	style: any,
 	gui: BillboardGui,
 	card: Frame,
 	cardScale: UIScale,
 	hit: TextButton,
 	title: TextLabel,
-	action: TextLabel,
-	face: GuiObject,
-	faceGradient: UIGradient,
-	lip: GuiObject,
+	height: number,
 	paintRim: (Color3) -> (),
 	setRarity: (spec: any) -> (),
 	rarity: Frame,
 	iconTile: Frame,
 	icon: GuiObject?,
 	iconName: string,
-	key: KeyCap.KeyCap,
 	holdFill: Frame,
 	beacon: Frame,
 	beaconScale: UIScale,
@@ -130,6 +142,65 @@ local function keyName(prompt: ProximityPrompt, input: string): string
 	return prompt.KeyboardKeyCode.Name
 end
 
+-- the prompts that share a card with this one, top row first (just itself without a PromptGroup)
+local function membersOf(prompt: ProximityPrompt): { ProximityPrompt }
+	local group, parent = prompt:GetAttribute("PromptGroup"), prompt.Parent
+	if not group or not parent then
+		return { prompt }
+	end
+	local members = {}
+	for _, other in parent:GetChildren() do
+		if other:IsA("ProximityPrompt") and other:GetAttribute("PromptGroup") == group then
+			table.insert(members, other)
+		end
+	end
+	table.sort(members, function(a, b)
+		return (a:GetAttribute("PromptRow") or 0) < (b:GetAttribute("PromptRow") or 0)
+	end)
+	return members
+end
+
+-- the one that names the card and gives it its look
+local function leadOf(prompt: ProximityPrompt): ProximityPrompt
+	for _, member in membersOf(prompt) do
+		if member:GetAttribute("PromptCard") then
+			return member
+		end
+	end
+	return prompt
+end
+
+local function viewOf(prompt: ProximityPrompt): (View?, Row?)
+	for _, view in views do
+		for _, row in view.rows do
+			if row.prompt == prompt then
+				return view, row
+			end
+		end
+	end
+	return nil, nil
+end
+
+local function shownIn(view: View): string?
+	for _, row in view.rows do
+		if shown[row.prompt] then
+			return shown[row.prompt]
+		end
+	end
+	return nil
+end
+
+-- the overhead name of a character the card already names steps aside (PromptCovers: its model)
+local function cover(prompt: ProximityPrompt, covered: boolean)
+	local name, model = prompt:GetAttribute("PromptCovers"), prompt:FindFirstAncestorOfClass("Model")
+	local character = name and model and model:FindFirstChild(name)
+	local head = character and character:FindFirstChild("Head")
+	local plate = head and head:FindFirstChild("NamePlate")
+	if plate then
+		NameTags.cover(plate :: BillboardGui, covered)
+	end
+end
+
 local function newIcon(name: string, size: number, parent: Instance): GuiObject
 	local icon = Icons.new(name, size, parent)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -142,6 +213,9 @@ local function build(prompt: ProximityPrompt): View
 	local style = Styles.resolve(prompt)
 	local faceName, iconName = looks(prompt, style)
 	local rimColor = rimOf(prompt, style, faceName)
+	local members = membersOf(prompt)
+	local grouped = #members > 1
+	local height = if grouped then ROW_Y + #members * ROW_PITCH + 6 else CARD_H
 
 	-- it lives in PlayerGui: buttons take input there and icons draw reliably
 	local gui: BillboardGui = Ui.make("BillboardGui", {
@@ -160,7 +234,7 @@ local function build(prompt: ProximityPrompt): View
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(CARD_W, CARD_H),
+		Size = UDim2.fromOffset(CARD_W, height),
 		Visible = false,
 		Parent = gui,
 	})
@@ -209,7 +283,7 @@ local function build(prompt: ProximityPrompt): View
 
 	local iconTile = Ui.box({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(8, CARD_H / 2),
+		Position = UDim2.fromOffset(8, height / 2),
 		Size = UDim2.fromOffset(70, 70),
 		BackgroundColor3 = C.card,
 		Rotation = -6,
@@ -249,61 +323,91 @@ local function build(prompt: ProximityPrompt): View
 	})
 	Theme.outline(title, nil, 0.11)
 
-	-- the action button stands on a lip, so it can sink when its key does
-	local function slab(name: string, y: number): GuiObject
-		local props = {
-			Name = name,
-			Position = UDim2.fromOffset(52, y),
-			Size = UDim2.fromOffset(FACE_W, 30),
-			ZIndex = 3,
-			Parent = card,
-		}
-		if Art.ready("button") then
-			local art = Art.new("button", props, 0.5)
-			art.Name = name
-			return art
+	-- each action button stands on a lip, so it can sink when its key does
+	local rows = {}
+	local function addRow(member: ProximityPrompt, index: number): Row
+		local y = ROW_Y + (index - 1) * ROW_PITCH
+		local width = if grouped then ROW_FACE_W else FACE_W
+		local function slab(name: string, top: number): GuiObject
+			local props = {
+				Name = name,
+				Position = UDim2.fromOffset(52, top),
+				Size = UDim2.fromOffset(width, 30),
+				ZIndex = 3,
+				Parent = card,
+			}
+			if Art.ready("button") then
+				local art = Art.new("button", props, 0.5)
+				art.Name = name
+				return art
+			end
+			props.BackgroundColor3 = C.text
+			local box = Ui.box(props, 4)
+			Ui.border(box, 3)
+			return box
 		end
-		props.BackgroundColor3 = C.text
-		local box = Ui.box(props, 4)
-		Ui.border(box, 3)
-		return box
-	end
-	local lip = slab("Lip", 48 + BUTTON_TRAVEL)
-	local face = slab("Face", 48)
-	local faceGradient = Theme.gradient(face, { C.text, C.text })
-	local action = Ui.text({
-		Name = "Action",
-		Position = UDim2.fromOffset(52, 50),
-		Size = UDim2.fromOffset(FACE_W, 30),
-		FontFace = Theme.Fonts.button,
-		TextSize = 21,
-		TextWrapped = false,
-		ZIndex = 5,
-		Parent = card,
-	})
-	Theme.outline(action, nil, 0.12)
+		local suffix = if index == 1 then "" else tostring(index)
+		local lip = slab("Lip" .. suffix, y + BUTTON_TRAVEL)
+		local face = slab("Face" .. suffix, y)
+		local action = Ui.text({
+			Name = "Action" .. suffix,
+			Position = UDim2.fromOffset(52, y + 2),
+			Size = UDim2.fromOffset(width, 30),
+			FontFace = Theme.Fonts.button,
+			TextSize = 21,
+			TextWrapped = false,
+			ZIndex = 5,
+			Parent = card,
+		})
+		Theme.outline(action, nil, 0.12)
+		local parts: { [GuiObject]: number } = { [face] = y, [action] = y + 2 }
+		-- rows that share a card each wear a small picture, all on one line down the left
+		local rowIcon = grouped and member:GetAttribute("PromptRowIcon")
+		local home: { [GuiObject]: number } = { [face] = 52, [action] = 52 }
+		if rowIcon then
+			local picture = Icons.new(rowIcon, 28, card)
+			picture.Name = "RowIcon" .. suffix
+			picture.Position = UDim2.fromOffset(62, y + 1)
+			picture.ZIndex = 5
+			parts[picture], home[picture] = y + 1, 62
+		end
 
-	local function sink(down: boolean)
-		local travel = if down then BUTTON_TRAVEL else 0
-		for label, y in { [face] = 48, [action] = 50 } do
-			local goal = { Position = UDim2.fromOffset(52, y + travel) }
-			if UiAnim.reduced() then
-				(label :: GuiObject).Position = goal.Position
-			else
-				local style = if down then Enum.EasingStyle.Quad else Enum.EasingStyle.Back
-				UiAnim.tween(label, if down then UiAnim.Time.press else UiAnim.Time.release, goal, style)
+		local function sink(down: boolean)
+			local travel = if down then BUTTON_TRAVEL else 0
+			for label, top in parts do
+				local goal = { Position = UDim2.fromOffset(home[label], top + travel) }
+				if UiAnim.reduced() then
+					label.Position = goal.Position
+				else
+					local easing = if down then Enum.EasingStyle.Quad else Enum.EasingStyle.Back
+					UiAnim.tween(label, if down then UiAnim.Time.press else UiAnim.Time.release, goal, easing)
+				end
 			end
 		end
+		local key = KeyCap.new({
+			parent = card,
+			text = "E",
+			size = if grouped then 36 else 56,
+			position = if grouped then UDim2.fromOffset(ROW_KEY_X, y + 17) else UDim2.fromOffset(CARD_W - 40, 62),
+			anchor = Vector2.new(0.5, 0.5),
+			zIndex = 4,
+			onDown = sink,
+		})
+		key.root.Name = "KeyCap" .. suffix
+		return {
+			prompt = member,
+			face = face,
+			faceGradient = Theme.gradient(face, { C.text, C.text }),
+			lip = lip,
+			action = action,
+			key = key,
+			y = y,
+			width = width,
+		}
 	end
-	local key = KeyCap.new({
-		parent = card,
-		text = "E",
-		size = 56,
-		position = UDim2.fromOffset(CARD_W - 40, 62),
-		anchor = Vector2.new(0.5, 0.5),
-		zIndex = 4,
-		onDown = sink,
-	})
+	for index, member in members do
+		rows[index] = addRow(member, index)
+	end
 
 	local holdFill = Ui.box({
 		Name = "Hold",
@@ -362,17 +466,14 @@ local function build(prompt: ProximityPrompt): View
 		cardScale = cardScale,
 		hit = hit,
 		title = title,
-		action = action,
-		face = face,
-		faceGradient = faceGradient,
-		lip = lip,
+		rows = rows,
+		height = height,
 		paintRim = paintRim,
 		setRarity = setRarity,
 		rarity = rarityPlate,
 		iconTile = iconTile,
 		icon = newIcon(iconName, 62, iconTile),
 		iconName = iconName,
-		key = key,
 		holdFill = holdFill,
 		beacon = beacon,
 		beaconScale = beaconScale,
@@ -389,18 +490,36 @@ local function build(prompt: ProximityPrompt): View
 	local function pointer(input: InputObject): boolean
 		return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 	end
-	hit.InputBegan:Connect(function(input)
-		if pointer(input) and shown[prompt] and prompt.ClickablePrompt then
-			key.press("pointer")
-			prompt:InputHoldBegin()
+	local function tappable(button: TextButton, row: Row)
+		button.InputBegan:Connect(function(input)
+			if pointer(input) and shown[row.prompt] and row.prompt.ClickablePrompt then
+				row.key.press("pointer")
+				row.prompt:InputHoldBegin()
+			end
+		end)
+		button.InputEnded:Connect(function(input)
+			if pointer(input) then
+				row.key.release("pointer")
+				row.prompt:InputHoldEnd()
+			end
+		end)
+	end
+	if grouped then
+		for i, row in rows do
+			tappable(Ui.make("TextButton", {
+				Name = "Tap" .. i,
+				Position = UDim2.fromOffset(44, row.y - 5),
+				Size = UDim2.fromOffset(CARD_W - 44, ROW_PITCH),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 10,
+				Parent = card,
+			}), row)
 		end
-	end)
-	hit.InputEnded:Connect(function(input)
-		if pointer(input) then
-			key.release("pointer")
-			prompt:InputHoldEnd()
-		end
-	end)
+	else
+		tappable(hit, rows[1])
+	end
 
 	views[prompt] = view
 	return view
@@ -409,6 +528,7 @@ end
 local function drop(prompt: ProximityPrompt)
 	local view = views[prompt]
 	if view then
+		cover(prompt, false)
 		view.gui:Destroy()
 		views[prompt] = nil
 	end
@@ -418,7 +538,9 @@ end
 local function stackIndex(prompt: ProximityPrompt): number
 	local index = 0
 	for other in shown do
-		if other ~= prompt and other.Parent == prompt.Parent and other.Name > prompt.Name then
+		local group = prompt:GetAttribute("PromptGroup")
+		local sameCard = group ~= nil and other:GetAttribute("PromptGroup") == group
+		if other ~= prompt and not sameCard and other.Parent == prompt.Parent and other.Name > prompt.Name then
 			index += 1
 		end
 	end
@@ -448,29 +570,42 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 			view.icon, view.beaconIcon = newIcon(iconName, 62, view.iconTile), newIcon(iconName, 36, view.beacon)
 			view.iconName = iconName
 		end
-		local faces = Theme.Faces[faceName]
-		view.faceGradient.Color = ColorSequence.new(faces[2], faces[1])
-		if view.lip:IsA("ImageLabel") then
-			view.lip.ImageColor3 = faces[3]
-		else
-			view.lip.BackgroundColor3 = faces[3]
-		end
-		local rarity = prompt:GetAttribute("PromptRarity")
+		local rim = rimOf(prompt, style, faceName)
+		-- a plate beside the name: the machine's rarity in front of it, or a custom label behind it
+		local rarity, label = prompt:GetAttribute("PromptRarity"), prompt:GetAttribute("PromptLabel")
 		if rarity then
 			local spec = if Rarity.Info[rarity] then Tag.rarity(rarity) else { text = rarity }
-			spec.color = rimOf(prompt, style, faceName)
+			spec.color = rim
 			view.setRarity(spec)
+		elseif label then
+			view.setRarity(Tag.job(label))
 		end
-		view.rarity.Visible = rarity ~= nil
+		view.rarity.LayoutOrder = if rarity then 1 else 3
+		view.rarity.Visible = rarity ~= nil or label ~= nil
 		view.title.Text = prompt.ObjectText
-		view.action.Text = actionText
-		local key = keyName(prompt, shown[prompt] or "Keyboard")
-		local input = shown[prompt] or "Keyboard"
-		view.key.set(
-			key,
-			if input == "Gamepad" then "pad" elseif input == "Touch" then "touch" else "key",
-			rimOf(prompt, style, faceName)
-		)
+		local input = shownIn(view) or "Keyboard"
+		for _, row in view.rows do
+			local rowFace = faceName
+			local rowText = actionText
+			if #view.rows > 1 then
+				local rowStyle = Styles.resolve(row.prompt)
+				local _
+				rowFace, _, rowText = looks(row.prompt, rowStyle)
+			end
+			local faces = Theme.Faces[rowFace]
+			row.faceGradient.Color = ColorSequence.new(faces[2], faces[1])
+			if row.lip:IsA("ImageLabel") then
+				row.lip.ImageColor3 = faces[3]
+			else
+				row.lip.BackgroundColor3 = faces[3]
+			end
+			row.action.Text = rowText
+			row.key.set(
+				keyName(row.prompt, input),
+				if input == "Gamepad" then "pad" elseif input == "Touch" then "touch" else "key",
+				if #view.rows > 1 then Theme.Faces[rowFace][1] else rim
+			)
+		end
 
 		local target
 		if wantOpen then
@@ -516,6 +651,8 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 			else 0
 		view.holdFill.Size = UDim2.fromOffset(FACE_W * held, 4)
 	end
+
+	cover(prompt, view.open > 0)
 
 	-- the beacon can sit lower than the card, clear of what the object shows off
 	local raised = math.min(1, view.open * 2.5)
@@ -616,7 +753,7 @@ function Prompts.update(dt: number, quiet: boolean)
 		for prompt in tracked do
 			local position = positionOf(prompt)
 			if position and prompt.Enabled and not shown[prompt] and ownership(prompt) == "mine" then
-				local view = views[prompt]
+				local view = views[leadOf(prompt)]
 				local notice = if view then view.style.notice else Styles.resolve(prompt).notice
 				local distance = ((root :: BasePart).Position - position).Magnitude
 				-- a little slack on the way out, so the beacon does not flicker at the edge
@@ -642,15 +779,24 @@ function Prompts.update(dt: number, quiet: boolean)
 		if count < MAX_BEACONS and prompt.Parent and not taken[prompt.Parent] and not GuideTrail.covers(entry.at) and not behindWall(prompt, entry.at) then
 			taken[prompt.Parent] = true
 			count += 1
-			wantNear[prompt] = true
-			if not views[prompt] then
-				build(prompt)
+			local lead = leadOf(prompt)
+			wantNear[lead] = true
+			if not views[lead] then
+				build(lead)
 			end
 		end
 	end
 
 	for prompt, view in views do
-		local wantOpen = shown[prompt] ~= nil and not quiet
+		-- a row that streamed in after its card was built: build it again with both
+		if #view.rows ~= #membersOf(prompt) then
+			drop(prompt)
+			if shownIn(view) then
+				build(leadOf(view.rows[1].prompt))
+			end
+			continue
+		end
+		local wantOpen = shownIn(view) ~= nil and not quiet
 		step(view, dt, wantOpen, wantNear[prompt] == true)
 		if not wantOpen and not wantNear[prompt] and view.open <= 0 and view.near <= 0 then
 			drop(prompt)
@@ -680,7 +826,10 @@ function Prompts.init(triggered: (() -> ())?)
 	local function remove(prompt: any)
 		tracked[prompt] = nil
 		shown[prompt], offered[prompt] = nil, nil
-		drop(prompt)
+		local view = viewOf(prompt)
+		if view then
+			drop(view.prompt)
+		end
 	end
 	CollectionService:GetInstanceAddedSignal(Styles.Tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(Styles.Tag):Connect(remove)
@@ -694,17 +843,19 @@ function Prompts.init(triggered: (() -> ())?)
 			return
 		end
 		for prompt in shown do
-			local view = views[prompt]
-			if view and (input.KeyCode == prompt.KeyboardKeyCode or input.KeyCode == prompt.GamepadKeyCode) then
-				view.key.press("key")
+			local _, row = viewOf(prompt)
+			if row and (input.KeyCode == prompt.KeyboardKeyCode or input.KeyCode == prompt.GamepadKeyCode) then
+				row.key.press("key")
 			end
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		-- every card, so one that left while the key was held is let go too
-		for prompt, view in views do
-			if input.KeyCode == prompt.KeyboardKeyCode or input.KeyCode == prompt.GamepadKeyCode then
-				view.key.release("key")
+		for _, view in views do
+			for _, row in view.rows do
+				if input.KeyCode == row.prompt.KeyboardKeyCode or input.KeyCode == row.prompt.GamepadKeyCode then
+					row.key.release("key")
+				end
 			end
 		end
 	end)
@@ -724,39 +875,39 @@ function Prompts.init(triggered: (() -> ())?)
 		end
 		tracked[prompt] = true
 		shown[prompt] = if inputType then inputType.Name else "Keyboard"
-		if not views[prompt] then
-			build(prompt)
+		if not views[leadOf(prompt)] then
+			build(leadOf(prompt))
 		end
 	end)
 	ProximityPromptService.PromptHidden:Connect(function(prompt)
 		shown[prompt], offered[prompt] = nil, nil
-		local view = views[prompt]
-		if view then
+		local view, row = viewOf(prompt)
+		if view and row then
 			view.holding = nil
-			view.key.release("hold")
-			view.key.release("pointer")
+			row.key.release("hold")
+			row.key.release("pointer")
 		end
 	end)
 	ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt)
-		local view = views[prompt]
-		if view then
+		local view, row = viewOf(prompt)
+		if view and row then
 			view.holding = os.clock()
-			view.key.press("hold")
+			row.key.press("hold")
 		end
 	end)
 	ProximityPromptService.PromptButtonHoldEnded:Connect(function(prompt)
-		local view = views[prompt]
-		if view then
+		local view, row = viewOf(prompt)
+		if view and row then
 			view.holding = nil
-			view.key.release("hold")
+			row.key.release("hold")
 		end
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
-		local view = views[prompt]
-		if view then
+		local view, row = viewOf(prompt)
+		if view and row then
 			view.punch = view.age
 			view.holding = nil
-			view.key.tap()
+			row.key.tap()
 			if onTrigger then
 				onTrigger()
 			end
