@@ -299,7 +299,7 @@ local function newDetail(entry: Entry, compact: boolean, detail: Frame): Update
 		local line = Ui.box({ Position = UDim2.fromOffset(10, rowY + (i - 1) * (rowHeight + 4)),
 			Size = UDim2.new(1, -20, 0, rowHeight), Parent = detail }, 9)
 		for column = 1, 2 do
-			values[i] = Ui.text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), FontFace = Theme.Fonts.body,
+			values[i] = Ui.text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), FontFace = if column == 1 then Theme.Fonts.body else Theme.Fonts.value,
 				TextSize = if compact then 12 else 16, TextColor3 = if column == 1 then C.muted else VALUE[row[1]] or C.gold, Text = row[column],
 				TextXAlignment = if column == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Parent = line })
 		end

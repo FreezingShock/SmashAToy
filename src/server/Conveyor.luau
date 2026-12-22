@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Fonts = require(Shared.Fonts)
 local Layout = require(Shared.MapLayout)
 local Traits = require(Shared.Traits)
 local Build = require(script.Parent.Build)
@@ -122,7 +123,7 @@ local function build(model: Model, frame: CFrame, accent: Color3)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundColor3 = DARK
 	label.BackgroundTransparency = 0.15
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Fonts.name
 	label.TextScaled = true
 	label.TextColor3 = YELLOW
 	local corner = Instance.new("UICorner")

@@ -43,6 +43,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
+- The fonts chosen on 2026-12-22 (`src/shared/Fonts.luau`) have only been drawn in the previewer. In Studio check how Londrina, Rubik and Silkscreen sit in buttons, odds chips and phone counters: Roblox sizes fonts its own way.
 - The guide card (`Quest.luau`) has not been seen in Studio: SHOW ME turning the camera, the stamp, the drawer and a phone.
 - The ticket health bar (hits left, toys waiting) has not been seen in Studio, nor has the see-through fix in `Anim.fade`.
 - The two pop-ups have not been seen in Studio with their uploaded pictures (`notice`, `stripes`, `seal`, `marquee`, `marquee_a`, `marquee_b`).

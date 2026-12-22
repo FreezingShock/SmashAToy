@@ -310,7 +310,7 @@ local function wideButton(props: { name: string, position: UDim2, size: Vector2,
 	label.Size = UDim2.new(1, -x - 4, 0, face)
 	if props.hint then
 		local hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -math.floor(height * 0.26), 0, label.Position.Y.Offset),
-			Size = UDim2.fromOffset(110, face), FontFace = Theme.Fonts.button, TextSize = props.textSize, TextColor3 = C.cream,
+			Size = UDim2.fromOffset(110, face), FontFace = if string.find(props.hint, "%d") then Theme.Fonts.value else Theme.Fonts.button, TextSize = props.textSize, TextColor3 = C.cream,
 			TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = props.hint, ZIndex = 2, Parent = button.body })
 		Theme.outline(hint, nil, 0.14)
 	end

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Cast = require(Shared.Cast)
 local Dialogue = require(Shared.Dialogue)
+local Fonts = require(Shared.Fonts)
 local Layout = require(Shared.MapLayout)
 
 local Build = require(script.Parent.Build)
@@ -161,7 +162,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 		label.BackgroundTransparency = 1
 		label.Position = UDim2.fromScale(0, line[3] :: number)
 		label.Size = UDim2.fromScale(1, line[4] :: number)
-		label.Font = Enum.Font.FredokaOne
+		label.FontFace = Fonts.name
 		label.TextScaled = true
 		label.Text = line[1] :: string
 		label.TextColor3 = line[2] :: Color3

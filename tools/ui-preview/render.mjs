@@ -1,5 +1,5 @@
 // node tools/ui-preview/render.mjs <dump.json> <out folder> [screen,screen] [background picture, or a folder with <screen>.jpg] [scale]
-// Needs playwright, and the seven @fontsource packages of docs/reference/ui.md in the folder named by UI_FONTS.
+// Needs playwright, and the @fontsource packages of docs/reference/ui.md in the folder named by UI_FONTS.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

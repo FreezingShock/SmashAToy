@@ -113,7 +113,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end
 
 	local words = plain(Ui.text({ Name = "Words", Position = UDim2.fromOffset(left, if compact then 2 else 33),
-		Size = UDim2.fromOffset(textWidth, if compact then 19 else 26), FontFace = Theme.Fonts.name,
+		Size = UDim2.fromOffset(textWidth, if compact then 19 else 26), FontFace = Theme.Fonts.body,
 		TextSize = if compact then 15 else 20, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 		Parent = body }))
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 15 else 20, Parent = words })
