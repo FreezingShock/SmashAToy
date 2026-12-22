@@ -16,7 +16,7 @@ A Studio play test loads Nate's real save, so buying things spends their coins. 
 game:GetService("ServerStorage"):SetAttribute("TestSave", "check1")
 ```
 
-Output says `[Save] using the throwaway test save` and the game shows a notice. Each name is its own save: keep a name to test rejoining, use a new one to start as a new player. When the pass is over, set the attribute to `nil` so Nate gets their own save back. Only Studio reads it, so a live server cannot be switched.
+Output says `[Save] using the throwaway test save` the game shows a notice, and a TEST SAVE label sits under the menu buttons (Studio only). Each name is its own save: keep a name to test rejoining, use a new one to start as a new player. Once the test session is running, set the attribute to `nil`: that session keeps the test save, and the next Play gets Nate's own, which is what the label tells them. Only Studio reads it, so a live server cannot be switched.
 
 A new feature that can be checked by code adds a file to `src/shared/StudioChecks/`.
 

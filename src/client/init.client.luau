@@ -30,6 +30,7 @@ local Preload = require(script.Preload)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local Talk = require(script.Talk)
+local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
 local WorkerView = require(script.WorkerView)
@@ -79,6 +80,7 @@ Settings.changed(function(id)
 	end
 end)
 Fx.init()
+TestLabel.start()
 
 -- the player stands still while the title screen's camera is away
 local function onTitle(showing: boolean)
