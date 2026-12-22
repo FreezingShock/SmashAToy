@@ -50,6 +50,8 @@ return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", 
 return Kit.run({ { "phone" }, { "windows" }, { "phone", false } })
 ```
 
+Performance runs need weak weapons, or the toy is gone before there is anything to measure (a top rocket ends a Colossal Divine toy in under a second). After a preset, lower the weapon first: `{ "set", { tools = { rocket = 1 } } }`, then `autosmash`.
+
 In Edit, `Kit.render({ kind = "toy", id = "...", trait = "golden", turn = 30 })` stands one toy, tool or model on its own and frames it; `Kit.render()` removes it.
 
 It is all dead outside Studio, and on the real save only looking works. Each line is printed as it runs, so a script cut off by Stop still left its results in Output. New command: a function in `commands` in `src/server/Dev.luau` or `src/client/DevClient.luau`.
