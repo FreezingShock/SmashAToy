@@ -15,6 +15,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 
 local ClawHud = require(script.Parent.ClawHud)
 local Fx = require(script.Parent.Fx)
+local LineClaw = require(script.Parent.LineClaw)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local RevealCards = require(script.Parent.RevealCards)
@@ -314,6 +315,11 @@ function Reveal.update(dt: number)
 			item.part.CFrame = HOME * turned * item.offset
 		end
 	end
+	if s.claw then
+		-- it holds the toy by the top, wherever the toy is
+		local head = HOME.Y + s.y + s.toy.height + 0.5 * s.claw.scale + s.hang
+		LineClaw.pose(s.claw, HOME * CFrame.new(0, TUBE_HIGH, 0), head, s.prong)
+	end
 	s.shake *= math.exp(-7 * dt)
 	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * s.shake * Settings.get("shake")
 	local camera = Workspace.CurrentCamera
@@ -528,12 +534,58 @@ function Reveal.finished(): boolean
 	return now_ ~= nil and now_.done
 end
 
+-- a claw of the ceiling line comes down the shaft, takes the toy off the table and pulls it up out of sight.
+-- `covering` is told how far the shaft's wall has come down over the screen, 0 to 1.
+function Reveal.lift(covering: (number) -> ())
+	local s = now_
+	if not s then
+		return
+	end
+	s.stage, s.settled, s.spinSpeed = "lift", false, 0
+	attach(s, nil)
+	if s.layer then
+		s.layer:Destroy()
+		s.layer = nil
+	end
+	ClawHud.tip("")
+	s.claw = LineClaw.new(room.folder, K.RevealSize / Config.Conveyor.ToySize)
+	s.hang, s.prong = TUBE_LOW, 1
+	Fx.play("claw_lower")
+	-- the toy turns its face to the front, the short way, while the claw comes down
+	local spin = (s.spin + math.pi) % (math.pi * 2) - math.pi
+	local y, eye, look, rays = s.y, s.eye, s.look, s.rays
+	Motion.over(0.34, function(t)
+		local f = Motion.out(t)
+		s.hang = Motion.lerp(TUBE_LOW, 0, f)
+		s.spin = Motion.lerp(spin, 0, Motion.smooth(t))
+	end)
+	Fx.play("claw_grab")
+	s.shake = 0.16
+	Particles.play("grab", (HOME * CFrame.new(0, y + s.toy.height, 0)).Position, { color = s.color, tier = s.tier })
+	Motion.over(0.18, function(t)
+		s.prong = 1 - Motion.smooth(t)
+		s.y = y - 0.12 * math.sin(t * math.pi)
+	end)
+	Fx.play("claw_lift", 1.2)
+	Motion.over(0.5, function(t)
+		s.y = y + 11 * t * t
+		s.rays = rays * (1 - t)
+		-- the camera only starts to look up: the wall coming down does the rest
+		s.look = look + Vector3.new(0, 2.2 * Motion.smooth(t), 0)
+		s.eye = eye
+		covering(math.clamp((t - 0.5) / 0.5, 0, 1))
+	end)
+end
+
 function Reveal.close()
 	local s = now_
 	now_ = nil
 	if s then
 		attach(s, nil)
 		s.toy:destroy()
+		if s.claw then
+			LineClaw.destroy(s.claw)
+		end
 		if s.layer then
 			s.layer:Destroy()
 		end

@@ -316,7 +316,7 @@ Mock.step(12)
 check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false, "the reveal is lit by its own lamps alone")
 check(claw.last.result.grade == "Win" and claw:playing(), "the reveal waits to be read")
 check(string.find(claw:texts(), "Click to continue", 1, true), "and says how to go on")
-Mock.step(Config.Claw.AutoClose)
+Mock.step(Config.Claw.AutoClose + 4)
 check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
 check(lighting.Brightness == arcade[1] and lighting.Ambient == arcade[2]
 	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and lighting:FindFirstChild("RevealBloom").Enabled == false,
@@ -345,14 +345,14 @@ end
 check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
 spot = claw.pit.toys[8]
 claw:steer(spot.x, spot.z)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in 24,000", 1, true),
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in 32,000", 1, true),
 	"the screen names it with its odds before the claw drops")
 claw:drop()
 check(not label.Enabled, "the labels get out of the claw's way")
 claw:squeeze(true)
 check(claw.last.result.grade == "Mint", "pressing on every target is Mint")
 Mock.step(12)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN", 1, true) and string.find(claw:texts(), "1 IN 300", 1, true), "the reveal names it with its odds")
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN", 1, true) and string.find(claw:texts(), "1 IN 400", 1, true), "the reveal names it with its odds")
 local worth = Economy.ToyTiers[1].value * Economy.Worth * 1.25 * Traits.value("golden", "huge")
 check(math.abs(claw.last.result.value - worth) <= worth * 0.02 + 1, "the reveal's worth counts the roll")
 local finds = 0

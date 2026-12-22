@@ -22,7 +22,7 @@ for (const p of drawn) p.sign.image = `data:image/png;base64,${fs.readFileSync(p
 await page.evaluate(([world, w, h]) => window.setup(world, w, h), [world, w, h]);
 if (drawn.length) await page.waitForFunction(() => window.signsReady);
 for (const i of only ? only.split(',').map(Number) : frames.keys()) {
-  const url = await page.evaluate(([f, view]) => window.frame({ ...f, view }), [frames[i], view]);
+  const url = await page.evaluate(([f, view]) => window.frame({ ...f, parts: Object.values(f.parts), view }), [frames[i], view]);
   fs.writeFileSync(path.join(dir, `f-${String(i).padStart(3, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
 }
 await browser.close();

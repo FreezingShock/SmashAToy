@@ -117,7 +117,7 @@ Free, with nothing to call:
 | Your own button shape | `Anim.button(button, body, feel)` |
 | Open or close something | `Anim.open(obj)`, `Anim.close(obj)` (destroys), `Anim.show(obj)`, `Anim.hide(obj)` |
 | Items arriving in turn | `Anim.stagger(list)`, only for new content, not every redraw |
-| Stamp down, spin away | `Anim.stamp(obj, from, turn)`, `Anim.unstamp(obj)` |
+| Stamp; a piece of a whole | `Anim.stamp`, `unstamp`; `cell`, `enter`, `exit` |
 | Roll a strip out or up, switch a sign off | `Anim.roll(obj, width)`, `Anim.switchOff(obj, done)` |
 | Glide to a new place | `Anim.moveTo(obj, position)` |
 | Slide in without resizing | `Anim.slide(obj, Vector2.new(0, 40))` |

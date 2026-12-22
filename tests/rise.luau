@@ -142,6 +142,7 @@ do
 	local pulled = toy:Clone()
 	pulled:SetAttribute("Place", 5)
 	pulled:SetAttribute("Enters", Mock.workspace:GetServerTimeNow())
+	pulled.PrimaryPart = pulled:FindFirstChildOfClass("Part") -- the mock's Clone leaves it out
 	pulled:PivotTo(stand)
 	pulled.Parent = queue
 	local held = pulled:FindFirstChildOfClass("Part")

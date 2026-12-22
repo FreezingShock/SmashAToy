@@ -9,6 +9,7 @@ local Fonts = require(Shared.Fonts)
 local Layout = require(Shared.MapLayout)
 
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
 
 local Npcs = {}
@@ -248,10 +249,9 @@ local function cart(hall: Instance, at: CFrame)
 		block("CartPost", Vector3.new(0.3, 10, 0.3), Vector3.new(x, 5, 1), dark)
 	end
 	-- clear of the name tag over whoever stands in front of it
-	local board = block("CartSign", Vector3.new(7.4, 1.8, 0.3), Vector3.new(0, 10.7, 1), dark)
-	-- Build.label writes on the +Z face, and the cart's front is -Z
-	board.CFrame *= CFrame.Angles(0, math.pi, 0)
-	Build.label(board, "PARTS BOUGHT", orange)
+	-- a sign faces +Z, and the cart's front is -Z
+	PixelSign.new(hall, { name = "CartSign", at = at * CFrame.new(0, 10.7, 1) * CFrame.Angles(0, math.pi, 0), size = Vector3.new(7.4, 1.8, 0.3), title = "PARTS BOUGHT",
+		rim = orange, step = 0.14, back = "words" })
 end
 
 local function sellPrompts(parent: Instance, at: CFrame, onSell: (Player) -> ()): ProximityPrompt

@@ -27,6 +27,8 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 ## Bags and stored toys
 
 - Bag n is level n-1 of the `bag` upgrade. Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest).
+- `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. A toy put away while nothing else waits stays put (`session.held`).
+- `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the belt, front first: an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. Picking one in ITEMS (`placeToy`) swaps it with the toy on the pad; there is no putting a toy away.
 - `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. Picking one in ITEMS (`placeToy`) swaps it with the toy on the pad; there is no putting a toy away.
 - Every toy has a number while its player is on (`ToyPad.number`), the same on the pad and in the queue. Clients ask by it, never by position: the queue moves by itself, and a late press moved the wrong toy.
 - Move whole records, and change record and pad in one step, never across a wait, or a rejoin loses or doubles a toy.

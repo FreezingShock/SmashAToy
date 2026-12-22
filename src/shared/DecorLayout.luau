@@ -196,7 +196,8 @@ local function overhead(put)
 	for _, at in { { -154, 12 }, { -110, -12 }, { 66, 0 }, { 110, 12 }, { 154, -12 } } do
 		put("mobile_cubes", at[1], at[2], 0, TRUSS_Y - 8)
 	end
-	for _, at in { { -198, 0 }, { -154, -14 }, { -110, 14 }, { -22, -14 }, { -22, 14 }, { 110, -13 }, { 154, 13 }, { 198, 0 } } do
+	-- the two at the ends hang beside the entrance sign and the leaderboard, never in front of them
+	for _, at in { { -198, -25 }, { -154, -14 }, { -110, 14 }, { -22, -14 }, { -22, 14 }, { 110, -13 }, { 154, 13 }, { 198, 25 } } do
 		put("mobile_star", at[1], at[2], 0, TRUSS_Y - 6)
 	end
 end

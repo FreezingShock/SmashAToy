@@ -473,6 +473,99 @@ function Anim.drift(object: Instance, seconds: number, goal: { [string]: any })
 	end
 end
 
+-- choreography: one piece of a bigger thing arriving or leaving on its own ------------------
+
+export type Move = {
+	offset: Vector2?, -- where it comes from and leaves to, in pixels from its place
+	from: number?, -- the size it comes from and leaves at
+	turn: number?, -- degrees it turns through on the way
+	delay: number?,
+	seconds: number?,
+	keep: boolean?, -- stays Visible: in a row, hiding it would move its neighbors
+}
+
+local function placed(object: GuiObject): UDim2
+	homes[object] = homes[object] or object.Position
+	return homes[object]
+end
+
+-- Puts `object` in a see-through frame as big as its parent, pivoted on the object's own middle
+-- (`x`, `y` as shares of the parent). Move and scale that: the object keeps its own place and bumps.
+function Anim.cell(object: GuiObject, x: number, y: number): Frame
+	local cell = Instance.new("Frame")
+	cell.Name = "Cell"
+	cell.BackgroundTransparency = 1
+	cell.BorderSizePixel = 0
+	cell.AnchorPoint = Vector2.new(x, y)
+	cell.Position = UDim2.fromScale(x, y)
+	cell.Size = UDim2.fromScale(1, 1)
+	cell.ZIndex = object.ZIndex or 1 -- the mock engine has no default
+	cell.Parent = object.Parent
+	object.Parent = cell
+	return cell
+end
+
+-- puts a piece straight back in its place, whole
+function Anim.rest(object: GuiObject)
+	nextToken(object)
+	object.Position = placed(object)
+	object.Rotation = 0
+	Anim.scale(object).Scale = 1
+	object.Visible = true
+end
+
+-- lands in its place with a small overshoot, after `delay`
+function Anim.enter(object: GuiObject, move: Move)
+	Anim.rest(object)
+	if Anim.reduced() then
+		return
+	end
+	local token, home, scale = nextToken(object), placed(object), Anim.scale(object)
+	local offset = move.offset or Vector2.zero
+	scale.Scale = move.from or 1
+	object.Position = home + UDim2.fromOffset(offset.X, offset.Y)
+	object.Rotation = move.turn or 0
+	object.Visible = move.keep == true
+	local function go()
+		if not alive(object, token) then
+			return
+		end
+		local seconds = move.seconds or Anim.Time.popup
+		object.Visible = true
+		Anim.tween(scale, seconds, { Scale = 1 }, Enum.EasingStyle.Back)
+		Anim.tween(object, seconds, { Position = home, Rotation = 0 }, Enum.EasingStyle.Back)
+	end
+	if (move.delay or 0) > 0 then
+		task.delay(move.delay, go)
+	else
+		go()
+	end
+end
+
+-- the same backwards: winds up a little, then goes, and stays gone until `enter` or `rest`
+function Anim.exit(object: GuiObject, move: Move)
+	local token = nextToken(object)
+	if Anim.reduced() then
+		return
+	end
+	local home, scale = placed(object), Anim.scale(object)
+	local offset = move.offset or Vector2.zero
+	task.delay(move.delay or 0, function()
+		if not alive(object, token) then
+			return
+		end
+		local seconds = move.seconds or Anim.Time.close
+		Anim.tween(scale, seconds, { Scale = move.from or 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		Anim.tween(object, seconds, { Position = home + UDim2.fromOffset(offset.X, offset.Y), Rotation = move.turn or 0 },
+			Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		task.delay(seconds, function()
+			if tokens[object] == token and not move.keep then
+				object.Visible = false
+			end
+		end)
+	end)
+end
+
 -- attention -------------------------------------------------------------------------
 
 -- a quick bump, for something that changed

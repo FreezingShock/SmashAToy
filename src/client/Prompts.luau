@@ -135,7 +135,8 @@ end
 
 local function keyName(prompt: ProximityPrompt, input: string): string
 	if input == "Gamepad" then
-		return (string.gsub(prompt.GamepadKeyCode.Name, "^Button", ""))
+		local name = string.gsub(prompt.GamepadKeyCode.Name, "^Button", "")
+		return (string.gsub(name, "^DPad", "D-"))
 	elseif input == "Touch" then
 		return "TAP"
 	end

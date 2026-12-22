@@ -7,11 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Outfit = require(Shared:WaitForChild("Outfit"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Rules = require(Shared:WaitForChild("Rules"))
-local TierLook = require(Shared:WaitForChild("Models"):WaitForChild("TierLook"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -182,12 +182,12 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 			end }
 		end
 		table.insert(out, {
-			id = tool.id, name = tool.name, about = tool.about, icon = tool.id, owned = mine, level = level, max = max,
+			id = tool.id, name = if tool.bare then Gloves.name(tier) else tool.name, about = tool.about, icon = tool.id, owned = mine, level = level, max = max,
 			price = price, locked = false, rows = rows, arrive = "Yours",
-			perk = if tool.cooldown > 0 then `Recharges {percent(Economy.Weapon.recharge)} faster` else `+{percent(Economy.Weapon.bigHit)} chance of a double hit`,
+			perk = if tool.cooldown > 0 then `Recharges {percent(Economy.Weapon.recharge)} faster` else `+{percent(tool.bigHit or Economy.Weapon.bigHit)} chance of a double hit`,
 			look = `{tool.id}{tier}`, style = "weapon",
 			parts = function()
-				return UpgradeShow.fit(UpgradeShow.fromSpecs(TierLook.dress(ToolModels[tool.id], tier)))
+				return UpgradeShow.fit(UpgradeShow.fromSpecs(ToolModels.dressed(tool.id, tier)))
 			end,
 			main = main, bulk = bulk, extra = extra,
 		})
@@ -458,9 +458,12 @@ local function newLadder(parent: Instance, compact: boolean): (Entry) -> ()
 				end
 			end
 		end
+		local now = Tiers.of(entry.level, entry.max)
 		for level, block in blocks do
-			-- a pip wears the color of the tier it leads to
-			local color = tierColor(Tiers.of(level - 1, entry.max) + 1)
+			-- a group wears the color of the tier it leads to; until that tier is reached, its lit pips
+			-- keep the color of the tier held now, so none looks like a tier not yet owned
+			local leads = Tiers.of(level - 1, entry.max) + 1
+			local color = tierColor(if level <= entry.level then math.min(leads, now) else leads)
 			block.BackgroundColor3 = if level <= entry.level then color else color:Lerp(C.well, 0.82)
 		end
 		for tier, label in names do

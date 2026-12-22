@@ -30,9 +30,11 @@ Config.Debris = {
 	FlyOutlines = 40, -- the same for pieces in the air, which move every frame
 	PhoneFlyOutlines = 12,
 	Labels = 44, -- price tags at once, for the nearest pieces
-	PhoneLabels = 20,
+	PhoneLabels = 14,
+	Cards = 10, -- of those, the most that show the whole card; the rest show the coins only
+	PhoneCards = 4,
+	PhoneScale = 1.7, -- how much bigger a card is on a phone, where its numbers were too small to read
 	LabelRange = 46, -- studs from the camera
-	FullLabel = 22, -- nearer than this a tag also shows the bag space
 	Crumbs = 90, -- little blocks in the air at once, for looks only
 	PhoneCrumbs = 32,
 	Trails = 14, -- ribbons at once: hot chunks from a blast, and pieces flying to the bag
@@ -182,6 +184,9 @@ Config.Conveyor = {
 	Pull = 1.2, -- or seconds a claw that already has the toy takes to pull it from there to the rail
 	Shut = 0.7, -- seconds the hatch stays open after the claw has taken the toy
 	Enter = 1.6, -- seconds it then takes to the back of the line
+	Lower = 0.85, -- seconds a claw takes to lower a toy just won onto an empty pad
+	LetGo = 0.2, -- then to open
+	Leave = 0.5, -- and to go back up out of sight
 	Dip = 5.6, -- studs a toy sent to the front drops, to pass under the others
 }
 

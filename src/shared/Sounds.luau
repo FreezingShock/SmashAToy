@@ -32,6 +32,8 @@ Sounds.StyleNames = { A = "ARCADE", B = "TOYBOX", C = "PUNCHY", D = "SILLY" }
 Sounds.Picks = {
 	swing = "C",
 	hit_hammer = "C",
+	hit_fists = "C",
+	fist_slam = "C",
 	hit_nunchucks = "C",
 	bat_crack = "C",
 	hit_drill = "B",
@@ -122,6 +124,8 @@ Sounds.Groups = {
 	{ id = "smash", name = "SMASHING", icon = "hammer", list = {
 		{ id = "swing", name = "Tool swing", about = "Hammer, bat and nunchucks cutting the air", old = {}, volume = 0.45 },
 		{ id = "hit_hammer", name = "Hammer hit", about = "The hammer lands on a toy", old = { { "smash", 0.65 } }, volume = 1 },
+		{ id = "hit_fists", name = "Punch", about = "Knuckles on a toy", old = { { "smash", 1.2 } }, volume = 0.75 },
+		{ id = "fist_slam", name = "Double fist slam", about = "The punching combo's last blow", old = { { "smash", 0.4 } }, volume = 1 },
 		{ id = "hit_nunchucks", name = "Nunchucks hit", about = "One quick whack", old = { { "smash", 0.65 } }, volume = 0.8 },
 		{ id = "bat_crack", name = "Bat hit", about = "The crack of the bat", old = { { "smash", 1.5 } }, volume = 1 },
 		{ id = "hit_drill", name = "Drill bite", about = "Each bite while you hold it", old = { { "smash", 0.65 } }, volume = 0.6 },

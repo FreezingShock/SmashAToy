@@ -120,7 +120,7 @@ function ClawPlayer.start(self, tier: number?)
 	button("ODDS").Activated:Fire()
 	Mock.step(0.1)
 	assert(string.find(self:texts(), "Gold arrow", 1, true), "so are the arrow cards")
-	assert(string.find(self:texts(), "1 in 3,000", 1, true) and string.find(self:texts(), "0.033333%", 1, true) and string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
+	assert(string.find(self:texts(), "1 in 4,000", 1, true) and string.find(self:texts(), "0.025%", 1, true) and string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
 	button("TOYS").Activated:Fire()
 	Mock.step(0.1)
 	self:gui("Play").Activated:Fire()
@@ -271,7 +271,13 @@ function ClawPlayer.play(self, tier: number, skill: boolean): any
 	end
 	assert(string.find(self:texts(), "If fully smashed", 1, true), "the reveal says what the toy is worth")
 	self:press()
-	Mock.step(0.2)
+	-- the claw takes the toy to its place first
+	for _ = 1, 100 do
+		if not self:playing() then
+			break
+		end
+		Mock.step(0.05)
+	end
 	assert(not self:playing(), "a click after the reveal leaves the machine")
 	assert(self.player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 16, "controls are restored")
 	assert(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Custom, "the camera is given back")

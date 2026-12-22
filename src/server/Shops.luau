@@ -7,9 +7,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Fonts = require(Shared.Fonts)
 local ToolModels = require(Shared.Models.ToolModels)
 local Tools = require(Shared.Tools)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 local Surfaces = require(script.Parent.Surfaces)
 
 local Shops = {}
@@ -23,6 +25,7 @@ local STEEL = Color3.fromRGB(154, 167, 184)
 local WOOD = Color3.fromRGB(150, 104, 70)
 local WHITE = Color3.fromRGB(240, 240, 245)
 local YELLOW = Color3.fromRGB(255, 232, 90)
+local GOLD = Color3.fromRGB(255, 180, 40)
 local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 
 local STYLES = {
@@ -60,6 +63,9 @@ Shops.capacity = #STANDS
 local function toolItems(): { Item }
 	local items = {}
 	for _, tool in Tools.List do
+		if tool.bare then
+			continue -- hands are not for sale
+		end
 		table.insert(items, { id = tool.id, name = tool.name, cost = tool.cost, parts = ToolModels[tool.id] })
 	end
 	return items
@@ -150,8 +156,8 @@ local function buildStand(shop: Instance, frame: CFrame, style: any, item: Item?
 		CastShadow = false,
 	})
 	if not item then
-		local mark = block(stand, frame, "SoonMark", Vector3.new(1.8, 1.8, 0.2), Vector3.new(0, PEDESTAL + 1.6, 0), DARK, { CanCollide = false })
-		Build.label(mark, "?", STEEL)
+		PixelSign.new(stand, { name = "SoonMark", at = frame * CFrame.new(0, PEDESTAL + 1.6, 0), size = Vector3.new(1.8, 1.8, 0.2), title = "?", rim = STEEL,
+			step = 0.15, back = "words" })
 		return nil
 	end
 
@@ -160,13 +166,10 @@ local function buildStand(shop: Instance, frame: CFrame, style: any, item: Item?
 	else
 		displayBag(stand, frame, item.bag)
 	end
-	local name = block(stand, frame, "NameTag", Vector3.new(3.1, 0.9, 0.15), Vector3.new(0, 1.85, 1.58), DARK, { CanCollide = false })
-	Build.label(name, string.upper(item.name), WHITE)
-	local tag = block(stand, frame, "PriceTag", Vector3.new(2.8, 0.8, 0.15), Vector3.new(0, 0.85, 1.58), DARK, { CanCollide = false })
-	local label = Build.label(tag, price(item.cost), YELLOW)
-	if item.cost > 0 then
-		Build.icon(tag, label, "coin")
-	end
+	PixelSign.new(stand, { name = "NameTag", at = frame * CFrame.new(0, 1.85, 1.58), size = Vector3.new(3.1, 0.9, 0.15), title = string.upper(item.name),
+		font = Fonts.name, rim = style.accent, step = 0.1, small = true })
+	PixelSign.new(stand, { name = "PriceTag", at = frame * CFrame.new(0, 0.85, 1.58), size = Vector3.new(2.8, 0.8, 0.15), title = price(item.cost),
+		font = Fonts.value, color = YELLOW, icon = if item.cost > 0 then "coin" else nil, rim = GOLD, step = 0.1, small = true })
 
 	local made, point = prompt(stand, frame, "ShopItem", Vector3.new(0, 2.4, 2), "Look", item.name, 6, "shopItem", if item.bag then { PromptIcon = "bag" } else nil)
 	point:SetAttribute("ShopKind", style.kind)
@@ -221,8 +224,8 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 			CastShadow = false,
 		})
 	end
-	local board = part("ShopSign", Vector3.new(20, 3.2, 0.5), Vector3.new(0, h - 3, d / 2 - 0.3), DARK, { CanCollide = false })
-	Build.icon(board, Build.label(board, style.title, style.accent), style.icon)
+	PixelSign.new(shop, { name = "ShopSign", at = frame * CFrame.new(0, h - 3, d / 2 - 0.3), size = Vector3.new(20, 3.2, 0.5), title = style.title, icon = style.icon,
+		rim = style.accent, step = 0.25, back = "words" })
 
 	for _, x in { -w / 4, w / 4 } do
 		local lamp = part("ShopLamp", Vector3.new(5, 0.3, 3), Vector3.new(x, h - 0.15, 0), Color3.fromRGB(255, 244, 220), {
@@ -243,14 +246,8 @@ end
 local function buildSideSign(shop: Instance, frame: CFrame, style: any, spec: any)
 	local toSpawn = frame:PointToObjectSpace(Vector3.zero)
 	local sx = if toSpawn.X >= 0 then 1 else -1
-	local board = Build.part(shop, {
-		Name = "SideSign",
-		Size = Vector3.new(14, 2.8, 0.4),
-		CFrame = frame * CFrame.new(sx * (spec.w / 2 + 0.1), spec.h - 2, 0) * CFrame.Angles(0, sx * math.pi / 2, 0),
-		Color = DARK,
-		CanCollide = false,
-	})
-	Build.icon(board, Build.label(board, style.title, style.accent), style.icon)
+	PixelSign.new(shop, { name = "SideSign", at = frame * CFrame.new(sx * (spec.w / 2 + 0.1), spec.h - 2, 0) * CFrame.Angles(0, sx * math.pi / 2, 0),
+		size = Vector3.new(14, 2.8, 0.4), title = style.title, icon = style.icon, rim = style.accent, back = "words" })
 end
 
 local function buildCounter(shop: Instance, frame: CFrame, style: any, stock: string): Offer

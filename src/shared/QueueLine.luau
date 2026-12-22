@@ -151,6 +151,18 @@ function QueueLine.pulled(t: number, tall: number): number
 	return (SPEC.rail - SPEC.hang + tall + 0.3) * (1 - smooth(math.clamp((t - K.Open) / K.Pull, 0, 1)))
 end
 
+-- A toy just won, lowered onto the empty pad at full size by a claw of its own, `t` seconds after it
+-- set off: how high its floor is above the pad, how tall it is squashed, how far open the claw is and
+-- how far the claw has gone back up, 0 to 1.
+QueueLine.Lowered = K.Lower + K.LetGo + K.Leave -- seconds until the claw is out of sight
+function QueueLine.lowered(t: number): (number, number, number, number)
+	local down = math.clamp(t / K.Lower, 0, 1)
+	local settle = math.clamp((t - K.Lower) / K.Settle, 0, 1)
+	local away = math.clamp((t - K.Lower - K.LetGo) / K.Leave, 0, 1)
+	return SPEC.rail * (1 - down) ^ 2, 1 - 0.12 * math.sin(settle * math.pi) * (1 - settle),
+		smooth(math.clamp((t - K.Lower) / K.LetGo, 0, 1)), away * away
+end
+
 -- how far out the arm is `t` seconds after it set off, 0 to 1
 function QueueLine.arm(t: number): number
 	if t <= K.Carry then
