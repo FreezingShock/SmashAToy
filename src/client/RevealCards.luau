@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
@@ -28,9 +29,9 @@ local GRADES = {
 
 -- every size, for a wide screen and for a phone
 local WIDE = { card = Vector2.new(262, 100), badge = 92, lean = 30, title = 16, value = 38, coin = 34, edge = 58, gap = 26,
-	chip = 24, name = 66, ribbon = 88, top = 20 }
+	chip = 24, name = 66, ribbon = 88, top = 20, art = 150 }
 local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, value = 24, coin = 21, edge = 26, gap = 14,
-	chip = 14, name = 36, ribbon = 46, top = 8 }
+	chip = 14, name = 36, ribbon = 46, top = 8, art = 88 }
 
 local function rgb(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
@@ -141,6 +142,25 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		cards[i] = { frame = frame, badge = badge, value = value, spec = spec }
 	end
 
+	-- the size and trait pictures in the top corners, clear of the toy and the tip
+	local arts = {}
+	local won = {}
+	if Traits.size(result.size) then
+		table.insert(won, "size_" .. result.size)
+	end
+	if Traits.get(result.trait) then
+		table.insert(won, "trait_" .. result.trait)
+	end
+	for i, key in won do
+		local picture = CardPicture.new(key, L.art, layer)
+		if picture then
+			picture.AnchorPoint = Vector2.new(if i == 1 then 0 else 1, 0)
+			picture.Position = UDim2.new(if i == 1 then 0 else 1, if i == 1 then L.edge else -L.edge, 0, L.top)
+			picture.Visible = false
+			table.insert(arts, picture)
+		end
+	end
+
 	local function finish()
 		s.done = true
 		for _, item in cards do
@@ -157,6 +177,9 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 			return
 		end
 		chips.Visible, name.Visible = true, true
+		for _, picture in arts do
+			picture.Visible = true
+		end
 		for _, item in cards do
 			item.frame.Visible, item.badge.Visible = true, true
 		end
@@ -176,6 +199,10 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		chips.Visible = true
 		Anim.slide(chips, Vector2.new(0, -90))
 		Fx.play("ping", 1.26)
+		for _, picture in arts do
+			picture.Visible = true
+			Anim.show(picture, { from = 1.6, rise = 0, seconds = 0.3 })
+		end
 	end
 	pause(0.25)
 	for i, item in cards do

@@ -109,9 +109,15 @@ shoot("odds", function(root, compact)
 			break
 		end
 	end
-	return panel
+	-- far enough down for the longest chances, the traits'
+	for _, d in root:GetDescendants() do
+		if d.ClassName == "ScrollingFrame" and d.Parent.Name == "Stage" then
+			d.CanvasPosition = require("@lune/roblox").Vector2.new(0, if compact then 215 else 290)
+		end
+	end
+	return { draw = function() end }
 end)
-for _, section in { "tools", "upgrades", "workers" } do
+for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades", "workers" } do
 	shoot("shop-" .. section, function(root, compact)
 		return screen("Shop").panel(root, compact, actions, section)
 	end)
@@ -164,6 +170,28 @@ do
 	Hud.setTool(Tools.List[9])
 	Mock.step(0.8)
 	screens["hud-phone"] = write.gui(gui:FindFirstChild("Root"))
+	-- the health bar with everything on it: a trait, the smash meter and low health
+	local Vector2 = require("@lune/roblox").Vector2
+	local busy = table.clone(state)
+	busy.toy = table.clone(state.toy)
+	busy.toy.trait, busy.toy.size, busy.toy.left, busy.toy.power = "golden", "huge", 180, 1250
+	Hud.setState(busy)
+	Hud.meter(0.62)
+	Mock.step(1)
+	screens["hud-busy-phone"] = write.gui(gui:FindFirstChild("Root"))
+	for _, view in { { "hud-busy", 1280, 720, false }, { "hud-tablet", 1024, 768, true } } do
+		rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = view[4]
+		-- the HUD is rebuilt going between phone and not, so go through a phone each time
+		camera.ViewportSize = Vector2.new(844, 390)
+		Hud.resize()
+		camera.ViewportSize = Vector2.new(view[2], view[3])
+		Hud.resize()
+		Hud.setState(busy)
+		Hud.setTool(Tools.List[1])
+		Hud.meter(0.62)
+		Mock.step(4)
+		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
+	end
 end
 assert(Theme)
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))

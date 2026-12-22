@@ -1,7 +1,6 @@
 -- Client: tools, guidance beam and feedback; the claw machine is in ClawGame. It decides nothing.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -15,6 +14,7 @@ local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
 local Panorama = require(script.Panorama)
+local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local Ui = require(script.Ui)
 local WorkerView = require(script.WorkerView)
@@ -84,6 +84,9 @@ end
 Hud.onTitle = onTitle
 Hud.init(send, useTool)
 Map.init()
+Prompts.init(function()
+	Fx.play("ping", 1.35)
+end)
 WorkerView.init()
 
 -- claw machine --------------------------------------------------------------
@@ -204,23 +207,13 @@ beam.Enabled = false
 beam.Parent = Workspace.Terrain
 local target: Vector3? = nil
 
--- other players' machines and counters should not offer prompts
-ProximityPromptService.PromptShown:Connect(function(prompt)
-	local node: Instance? = prompt
-	while node and node:GetAttribute("Owner") == nil do
-		node = node.Parent
-	end
-	if node and node:GetAttribute("Owner") ~= player.UserId then
-		prompt.Enabled = false
-	end
-end)
-
 -- messages ------------------------------------------------------------------
 
 local handlers: { [string]: (any) -> () } = {
 	state = function(data)
 		Settings.load(data.settings)
 		target = Hud.setState(data)
+		Prompts.setUnlocked(data.tier)
 		if target then
 			goal.WorldPosition = target
 		end
@@ -299,6 +292,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Map.update()
 	WorkerView.update()
 	Auras.update()
+	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local show = Settings.on("guide") and not ClawGame.playing() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
