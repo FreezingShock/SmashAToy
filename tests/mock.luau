@@ -475,8 +475,10 @@ rawget(players, "_props").GetPlayers = function()
 end
 service("ReplicatedStorage")
 service("ServerScriptService")
-service("RunService")
-service("LogService", { GetLogHistory = function() return {} end })
+Mock.studio = true
+Mock.log = {} :: { { message: string, messageType: any } }
+service("RunService", { IsStudio = function() return Mock.studio end })
+service("LogService", { GetLogHistory = function() return Mock.log end })
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)

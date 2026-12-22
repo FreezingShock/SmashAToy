@@ -3,7 +3,7 @@
 -- beat, then it all goes off and the toy turns in front of its rarity's rays.
 --
 -- The chamber is built on this client only, far under the map, the first time it is needed.
--- The words and cards are in RevealCards, the particles in Particles.
+-- The words and cards are in RevealCards, the lighting in RevealLight, the particles in Particles.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -18,6 +18,7 @@ local Fx = require(script.Parent.Fx)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local RevealCards = require(script.Parent.RevealCards)
+local RevealLight = require(script.Parent.RevealLight)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
@@ -256,6 +257,7 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 		attach(now_, nil)
 		now_.toy:destroy()
 	end
+	RevealLight.on()
 	-- a trait shines in its own color beside the rarity's
 	local special = Traits.color(prize.trait, prize.size)
 	local accent = rgb(special or theme.glow)
@@ -461,8 +463,10 @@ function Reveal.show(result: any, quick: boolean)
 	s.toy:paint(nil)
 	room.ring.Color = s.color
 	room.halo.Color, room.halo.Transparency = s.color, 0.1
-	lights(2.6, 1.3, 2.4, s.color)
-	room.key.Color = Theme.hex("FFF6E8")
+	-- low enough that white voxels stay below full white; the front light is neutral, so the rarity's
+	-- color only rims the toy from behind
+	lights(0.8, 0.3, 0.9, s.color)
+	room.key.Color, room.fill.Color = Theme.hex("FFF6E8"), C.text
 	wave(s.color, 60, 0.8)
 	s.shake = 0.35 + s.tier * 0.09
 	-- rarer toys get a bigger party
@@ -537,6 +541,7 @@ function Reveal.close()
 			s.layer:Destroy()
 		end
 		lights(0, 0, 0, C.text)
+		RevealLight.off()
 	end
 end
 
