@@ -144,6 +144,9 @@ do
 end
 
 -- end to end ------------------------------------------------------------------
+local saves = require("./saves")
+saves.rules(check, Rules, Economy)
+
 Mock.run(server)
 local players = Mock.game:GetService("Players")
 local player = Mock.Instance.new("Player")
@@ -414,7 +417,9 @@ check(not backpack:FindFirstChild("Noodle Nunchucks") and not character:FindFirs
 -- rejoin with a rich save that owns nothing yet, then buy every tool
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-Mock.saved.player_42.coins = 100000
+saves.edit(42, function(data)
+	data.coins = 100000
+end)
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 for _, tool in Tools.List do
@@ -468,7 +473,10 @@ for _ = 1, 1 do
 end
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-local save = Mock.saved.player_42
+local record = saves.record(42)
+local save = record.Data
+check(record.MetaData.ActiveSession == nil, "leaving releases the session lock")
+check(save.version == Rules.VERSION and save.won, "the save is versioned")
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
@@ -476,6 +484,7 @@ check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 check(#toyFolder:GetChildren() == 1, "toy is restored on rejoin")
+check(saves.record(42).MetaData.ActiveSession, "playing holds the session lock")
 
 -- a saved asset replaces the parts version
 do
@@ -540,6 +549,8 @@ do
 	Lineup.clear()
 	check(not Mock.workspace:FindFirstChild("LineUp"), "line-up clears")
 end
+
+saves.servers(check, { player = player, server = server, shared = shared, character = character })
 
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)

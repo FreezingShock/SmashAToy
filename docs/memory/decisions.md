@@ -2,6 +2,7 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Saves use ProfileStore, vendored; a save that cannot load kicks the player instead of playing unsaved | A tried session lock beats a new one, and unsaved play loses progress without saying why | Claude, open to change |
 | 2026-12-22 | Docs split into area cards, guides and reference; one area per thread | Parallel threads need small reads and separate files | Nate asked; layout is Claude's |
 | 2026-12-22 | One UI design system: many fonts, colorful text, neon glow | Nate's request | Nate |
 | 2026-12-22 | Indoor arcade spawn with a room per player, greyboxed before building | Nate's request | Nate |

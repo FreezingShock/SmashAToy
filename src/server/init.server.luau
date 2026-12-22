@@ -13,12 +13,14 @@ local VoxelGrid = require(Shared.VoxelGrid)
 
 local Build = require(script.Build)
 local Loose = require(script.Loose)
+local ProfileStore = require(script.Vendor.ProfileStore)
 local Save = require(script.Save)
 local ToolView = require(script.ToolView)
 local ToyView = require(script.ToyView)
 local World = require(script.World)
 
 local Q = Config.Qte
+local saves = Save.new(ProfileStore)
 
 -- toys ------------------------------------------------------------------
 
@@ -85,7 +87,7 @@ type Session = {
 	player: Player,
 	plot: World.Plot,
 	data: Rules.Data,
-	canSave: boolean,
+	save: Save.Session,
 	game: Game?,
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, mult: number, perVoxel: number, core: number, unit: number }?,
@@ -126,9 +128,10 @@ end
 local function snapshot(session: Session)
 	local data = session.data
 	local stats, costs = {}, {}
-	for key, level in data.upgrades :: any do
+	for key, upgrade in Economy.Upgrades do
+		local level = (data.upgrades :: any)[key]
 		stats[key] = Rules.stat(data, Economy, key)
-		costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
+		costs[key] = { level = level, max = #upgrade.cost, cost = Rules.nextCost(data, Economy, key) }
 	end
 	local tiers = {}
 	for i, info in Economy.ToyTiers do
@@ -391,6 +394,8 @@ local function finishGame(session: Session, game_: Game)
 	local scrap = 0
 	if won then
 		data.won[toy.id] = (data.won[toy.id] or 0) + 1
+		-- saved now, so leaving during the claw animation does not lose the toy
+		data.pad = { id = toy.id, mult = mult, removed = 0 }
 		if data.won[toy.id] == 1 then
 			local percent = math.round(Economy.ToyBonus[toy.rarity] * 1000) / 10
 			toast(session.player, `New toy! Every sale now pays {percent}% more.`, "good")
@@ -676,72 +681,11 @@ local function onCharacter(session: Session, model: Model)
 	end
 end
 
-local joining: { [Player]: boolean } = {}
-
-local function addPlayer(player: Player)
-	if sessions[player] or joining[player] then
-		return
-	end
-	joining[player] = true
-	local ok, saved = Save.load(player.UserId)
-	joining[player] = nil
-	if not player.Parent then
-		return
-	end
-	local plot: World.Plot? = nil
-	for _, candidate in plots do
-		if not candidate.owner then
-			plot = candidate
-			break
-		end
-	end
-	if not plot then
-		player:Kick("Every factory on this server is taken. Please join again.")
-		return
-	end
-	plot.owner = player
-	plot.model:SetAttribute("Owner", player.UserId)
-	plot.sign.Text = `{string.upper(player.DisplayName)}'S FACTORY`
-	local session: Session = {
-		player = player,
-		plot = plot,
-		data = Rules.sanitize(saved, Economy),
-		canSave = ok,
-		game = nil,
-		pad = nil,
-		padInfo = nil,
-		busyUntil = 0,
-		readyAt = {},
-		lastAction = 0,
-		dirty = true,
-		hinted = 0,
-	}
-	sessions[player] = session
-	local pad = session.data.pad
-	if pad and toys[pad.id] then
-		setPad(session, toys[pad.id], pad.mult, pad.removed)
-	else
-		session.data.pad = nil
-	end
-	refreshPlot(session)
-	refreshTrophies(session)
-
-	player.CharacterAdded:Connect(function(model)
-		onCharacter(session, model)
-	end)
-	if player.Character then
-		task.spawn(onCharacter, session, player.Character)
-	end
-	if not ok then
-		toast(player, "Saving is off here, so progress will reset when you leave.", "warn")
-	end
-end
-
 -- loose parts still on the floor go into the bag, so leaving never costs money
-local function bankLoose(session: Session)
-	local voxels, value = Loose.drain(session.player)
-	session.data.bagVoxels += voxels
-	session.data.bagValue += value
+local function bankLoose(player: Player, data: Rules.Data)
+	local voxels, value = Loose.drain(player)
+	data.bagVoxels += voxels
+	data.bagValue += value
 end
 
 local function removePlayer(player: Player)
@@ -750,10 +694,8 @@ local function removePlayer(player: Player)
 		return
 	end
 	sessions[player] = nil
-	bankLoose(session)
-	if session.canSave then
-		Save.store(player.UserId, session.data)
-	end
+	bankLoose(player, session.data)
+	session.save.close()
 	local plot = session.plot
 	if session.pad then
 		session.pad:destroy()
@@ -765,6 +707,86 @@ local function removePlayer(player: Player)
 	plot.sign.Text = "OPEN FACTORY"
 	plot.model:SetAttribute("Owner", nil)
 	plot.owner = nil
+end
+
+local joining: { [Player]: boolean } = {}
+
+local function addPlayer(player: Player)
+	if sessions[player] or joining[player] then
+		return
+	end
+	joining[player] = true
+	local save, problem = saves.open(player, {
+		onClosing = function(data)
+			bankLoose(player, data)
+		end,
+		onLost = function()
+			if sessions[player] then
+				removePlayer(player)
+				player:Kick("Your save was opened on another server. Please join again.")
+			end
+		end,
+	})
+	joining[player] = nil
+	if not save then
+		if player.Parent then
+			player:Kick(problem)
+		end
+		return
+	end
+	if not player.Parent then
+		save.close()
+		return
+	end
+	local plot: World.Plot? = nil
+	for _, candidate in plots do
+		if not candidate.owner then
+			plot = candidate
+			break
+		end
+	end
+	if not plot then
+		save.close()
+		player:Kick("Every factory on this server is taken. Please join again.")
+		return
+	end
+	plot.owner = player
+	plot.model:SetAttribute("Owner", player.UserId)
+	plot.sign.Text = `{string.upper(player.DisplayName)}'S FACTORY`
+	local session: Session = {
+		player = player,
+		plot = plot,
+		data = save.data,
+		save = save,
+		game = nil,
+		pad = nil,
+		padInfo = nil,
+		busyUntil = 0,
+		readyAt = {},
+		lastAction = 0,
+		dirty = true,
+		hinted = 0,
+	}
+	sessions[player] = session
+	Rules.restorePad(session.data, function(id)
+		return toys[id] ~= nil
+	end)
+	local pad = session.data.pad
+	if pad then
+		setPad(session, toys[pad.id], pad.mult, pad.removed)
+	end
+	refreshPlot(session)
+	refreshTrophies(session)
+
+	player.CharacterAdded:Connect(function(model)
+		onCharacter(session, model)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, session, player.Character)
+	end
+	if not save.persists() then
+		toast(player, "Saving is off here, so progress will reset when you leave.", "warn")
+	end
 end
 
 Players.PlayerAdded:Connect(addPlayer)
@@ -843,33 +865,3 @@ for _, plot in plots do
 		end
 	end)
 end
-
--- autosave every two minutes, and save everyone on shutdown
-task.spawn(function()
-	while true do
-		task.wait(120)
-		for player, session in sessions do
-			if session.canSave then
-				Save.store(player.UserId, session.data)
-				task.wait(1)
-			end
-		end
-	end
-end)
-
-game:BindToClose(function()
-	local pending = 0
-	for player, session in sessions do
-		if session.canSave then
-			pending += 1
-			task.spawn(function()
-				bankLoose(session)
-				Save.store(player.UserId, session.data)
-				pending -= 1
-			end)
-		end
-	end
-	while pending > 0 do
-		task.wait()
-	end
-end)

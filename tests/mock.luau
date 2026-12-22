@@ -369,9 +369,14 @@ end
 function methods.GetMouse(_)
 	return Mock.mouse
 end
-function methods.Kick(_, reason)
-	table.insert(Mock.errors, "kicked: " .. reason)
+function methods.Kick(self, reason)
+	if Mock.onKick then
+		Mock.onKick(self, reason)
+	else
+		table.insert(Mock.errors, "kicked: " .. reason)
+	end
 end
+function methods.SetExperimentalFeatures() end
 function methods.Emit() end
 
 -- world ----------------------------------------------------------------------
@@ -439,26 +444,100 @@ service("PhysicsService", {
 	RegisterCollisionGroup = function() end,
 	CollisionGroupSetCollidable = function() end,
 })
-Mock.saved = {} :: { [string]: any }
+-- saved data, by "store/key"; kept as JSON text so it can be compared byte for byte
+Mock.saved = {} :: { [string]: string }
+Mock.outage = nil :: string? -- while set, every data store request fails with this message
+Mock.messaging = true -- false drops cross-server messages
+Mock.studio = false
+
+local function datastore(name: string)
+	local function request()
+		if Mock.outage then
+			error(Mock.outage)
+		end
+	end
+	local function read(key)
+		local text = Mock.saved[name .. "/" .. key]
+		return if text then serde.decode("json", text) else nil
+	end
+	local function write(key, value)
+		-- a real store rejects anything JSON cannot hold
+		Mock.saved[name .. "/" .. key] = serde.encode("json", value)
+	end
+	return {
+		GetAsync = function(_, key)
+			request()
+			return read(key), {}
+		end,
+		SetAsync = function(_, key, value)
+			request()
+			write(key, value)
+		end,
+		UpdateAsync = function(_, key, transform)
+			request()
+			local value = transform(read(key))
+			if value == nil then
+				return nil
+			end
+			write(key, value)
+			taskLib.wait() -- a real request yields
+			return read(key), {}
+		end,
+	}
+end
 service("DataStoreService", {
-	GetDataStore = function()
+	GetDataStore = function(_, name)
+		return datastore(name)
+	end,
+})
+
+local topics: { [string]: { any } } = {}
+service("MessagingService", {
+	SubscribeAsync = function(_, topic, fn)
+		topics[topic] = topics[topic] or {}
+		table.insert(topics[topic], fn)
 		return {
-			GetAsync = function(_, key)
-				return Mock.saved[key]
-			end,
-			SetAsync = function(_, key, value)
-				-- a real store rejects anything JSON cannot hold
-				Mock.saved[key] = serde.decode("json", serde.encode("json", value))
+			Disconnect = function()
+				local i = table.find(topics[topic], fn)
+				if i then
+					table.remove(topics[topic], i)
+				end
 			end,
 		}
 	end,
+	PublishAsync = function(_, topic, data)
+		if Mock.messaging then
+			for _, fn in table.clone(topics[topic] or {}) do
+				schedule(0.1, fn, { Data = data })
+			end
+		end
+	end,
 })
+local guids = 0
+service("HttpService", {
+	GenerateGUID = function()
+		guids += 1
+		return `guid-{guids}`
+	end,
+})
+rawget(services.RunService, "_props").IsStudio = function()
+	return Mock.studio
+end
 service("StarterPlayer", { CharacterWalkSpeed = 16, CharacterJumpPower = 50, CharacterJumpHeight = 7.2 })
 rawget(game, "_props").GetService = function(_, name)
 	return service(name)
 end
+local closers = {}
 rawget(game, "_props").BindToClose = function(_, fn)
-	Mock.onClose = fn
+	table.insert(closers, fn)
+end
+rawget(game, "_props").PlaceId = 1
+rawget(game, "_props").JobId = "server-A"
+-- runs every shutdown handler at once, as the engine does
+function Mock.shutdown()
+	for _, fn in closers do
+		taskLib.spawn(fn)
+	end
 end
 
 Mock.game, Mock.workspace, Mock.Instance = game, workspace, Instance_
@@ -499,7 +578,10 @@ local function run(script: any)
 		warn = function(...)
 			table.insert(Mock.warnings, table.concat({ ... }, " "))
 		end,
-		os = { clock = function() return Mock.now end, time = os.time },
+		os = {
+			clock = function() return Mock.now end,
+			time = function() return 1800000000 + math.floor(Mock.now) end,
+		},
 		require = function(module)
 			if loaded[module] == nil then
 				loaded[module] = run(module)

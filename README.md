@@ -65,7 +65,7 @@ Every task ends with a retro that updates the docs Claude reads next time. See [
 
 - The server decides wins and cash, but trusts the client's press time within 0.6 s, so a cheat
   script could hit every beat.
-- Saving has no session locking. Add it before any money or trading is involved.
+- Saving (session lock, versions) is tested on the mock engine only, never against real data stores.
 - Sounds are the two built-in Roblox clicks and pings.
 - Toys, store and claw machine are built from plain parts. `art/meshes/claw_machine.fbx` is not wired in yet.
 

@@ -12,7 +12,8 @@
 | `src/server/World.luau` | Builds plots, machine, counter, decorations |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
-| `src/server/Save.luau` | DataStore load and save |
+| `src/server/Save.luau` | Opens and closes a player's save: load, refuse, release |
+| `src/server/Vendor/ProfileStore.luau` | Third-party save library, unmodified ([ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), Apache-2.0, fetched 2026-12-22): session lock, autosave, shutdown write |
 | `src/server/Build.luau` | Part helper |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
@@ -29,7 +30,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. It does not simulate physics, rendering or real input.
+`tests/run.luau` checks rules, saves (`tests/saves.luau`) and every toy, then boots server and client on `tests/mock.luau`. It does not simulate physics, rendering or real input.
 
 ## Interface
 

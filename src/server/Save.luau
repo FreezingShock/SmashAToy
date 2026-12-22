@@ -1,50 +1,86 @@
--- DataStore wrapper. A failed load is never overwritten by a fresh save.
-local DataStoreService = game:GetService("DataStoreService")
+-- Player saves on ProfileStore (Vendor/ProfileStore.luau), which locks a save to one server,
+-- autosaves it and writes it on shutdown. Nothing here may write over a save that did not load.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local KEY_PREFIX = "player_"
+local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local Rules = require(ReplicatedStorage.Shared.Rules)
 
 local Save = {}
-local store: DataStore? = nil
-do
-	local ok, result = pcall(function()
-		return DataStoreService:GetDataStore("SmashAToy_v1")
-	end)
-	if ok then
-		store = result
-	else
-		warn("[Save] data stores are unavailable, progress will not persist:", result)
-	end
-end
 
--- returns (ok, saved table or nil)
-function Save.load(userId: number): (boolean, any)
-	if not store then
-		return false, nil
-	end
-	for attempt = 1, 3 do
-		local ok, result = pcall(function()
-			return (store :: DataStore):GetAsync(KEY_PREFIX .. userId)
+export type Session = {
+	data: Rules.Data,
+	persists: () -> boolean, -- false in Studio without API access: nothing is kept
+	close: () -> (),
+}
+
+-- `onClosing` runs just before the last write, so the server can put its final state into the data.
+-- `onLost` runs when the save stops being ours while the player is still here.
+export type Callbacks = { onClosing: (Rules.Data) -> (), onLost: () -> () }
+
+local FAILED = "Your save could not be loaded, so nothing was changed. Please join again in a minute."
+local NEWER = "Your save is from a newer version of the game. Please join again to get a new server."
+
+function Save.new(library: any)
+	library.SetConstant("AUTO_SAVE_PERIOD", Config.Save.AutoSavePeriod)
+	local store = library.New(Config.Save.Store, {})
+	store = store :: any
+
+	local saves = {}
+
+	-- Yields. Returns a session, or nil and what to tell the player.
+	function saves.open(player: Player, callbacks: Callbacks): (Session?, string?)
+		local deadline = os.clock() + Config.Save.LoadTimeout
+		local ok, profile = pcall(function()
+			return store:StartSessionAsync(`player_{player.UserId}`, {
+				Cancel = function()
+					return player.Parent ~= Players or os.clock() > deadline
+				end,
+			})
 		end)
-		if ok then
-			return true, result
+		if not ok then
+			warn(`[Save] load failed for {player.UserId}: {profile}`)
+			return nil, FAILED
 		end
-		warn("[Save] load failed:", result)
-		task.wait(attempt)
-	end
-	return false, nil
-end
+		if not profile then
+			return nil, FAILED
+		end
 
-function Save.store(userId: number, data: any): boolean
-	if not store then
-		return false
+		-- a save this build cannot read is closed without touching its data
+		local read, data = pcall(Rules.load, profile.Data, Economy)
+		if not read or not data then
+			if not read then
+				warn(`[Save] could not read the save of {player.UserId}: {data}`)
+			end
+			profile:EndSession()
+			return nil, if read then NEWER else FAILED
+		end
+
+		profile:AddUserId(player.UserId) -- ties the key to the user for data deletion requests
+		profile.Data = data
+
+		profile.OnLastSave:Connect(function()
+			callbacks.onClosing(data)
+		end)
+		profile.OnSessionEnd:Connect(function()
+			if not library.IsClosing then
+				callbacks.onLost()
+			end
+		end)
+
+		return {
+			data = data,
+			persists = function()
+				return library.DataStoreState == "Access"
+			end,
+			close = function()
+				profile:EndSession()
+			end,
+		}
 	end
-	local ok, err = pcall(function()
-		(store :: DataStore):SetAsync(KEY_PREFIX .. userId, data)
-	end)
-	if not ok then
-		warn("[Save] save failed:", err)
-	end
-	return ok
+
+	return saves
 end
 
 return Save
