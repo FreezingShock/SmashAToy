@@ -5,19 +5,15 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
-local Traits = require(Shared.Traits)
 
 local Server = script.Parent
+local Cabinet = require(Server.Cabinet)
 local Checkout = require(Server.Checkout)
 local Loose = require(Server.Loose)
 local Sessions = require(Server.Sessions)
-local ToyList = require(Server.ToyList)
-local ToyView = require(Server.ToyView)
 local World = require(Server.World)
 
 type Session = Sessions.Session
-
-local toys = ToyList.byId
 
 local Room = {}
 
@@ -41,35 +37,13 @@ function Room.refresh(session: Session)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
 end
 
--- mini copies of the toys the player has won, each in its best trait and size, rarest first, on the room's shelves
+-- marks the cabinet with the toys the player has won, each in its best trait and size
 function Room.refreshTrophies(session: Session)
-	local plot = session.plot
-	plot.trophies:ClearAllChildren()
-	local ids = {}
-	for id, count in session.data.won do
-		if count > 0 and toys[id] then
-			table.insert(ids, id)
-		end
-	end
-	table.sort(ids, function(a, b)
-		local ta, tb = Config.Rarity[toys[a].rarity].tier, Config.Rarity[toys[b].rarity].tier
-		if ta ~= tb then
-			return ta > tb
-		end
-		return a < b
-	end)
-	for i, id in ids do
-		local at = World.trophyCFrame(plot, i)
-		if not at then
-			break
-		end
-		local toy = toys[id]
-		local trait, size = Traits.best(session.data.finds[id])
-		local sizeInfo = Traits.size(size)
-		local scale = Traits.scale(toy.grid, Config.TrophySize / math.max(toy.grid[1], toy.grid[2], toy.grid[3]),
-			if sizeInfo then sizeInfo.shelf else 1, Config.TrophyMax, Config.TrophyMax)
-		ToyView.new(plot.trophies, toy, at, scale, false, { trait = trait, size = size })
-	end
+	Cabinet.show(session.plot.model:FindFirstChild("Shelves") :: Instance, session.data.won, session.data.finds)
+end
+
+function Room.clearTrophies(plot: World.Plot)
+	Cabinet.clear(plot.model:FindFirstChild("Shelves") :: Instance)
 end
 
 local VIP_COLOR = Color3.fromRGB(255, 217, 46)

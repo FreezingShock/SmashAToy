@@ -162,8 +162,6 @@ Config.StoreStages = { 3, 7, 12, 18 }
 
 -- the arcade map (positions are in MapLayout.json)
 Config.StarterToy = true -- a new player finds one free toy on their pad
-Config.TrophySize = 2.8 -- studs, the longest side of a toy on the shelves
-Config.TrophyMax = 3.4 -- the most a big size can stretch that
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
 -- the queue belt (server/Conveyor, client/BeltQueue); where it stands is MapLayout.queueBelt
