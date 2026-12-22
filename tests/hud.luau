@@ -207,6 +207,7 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	end
 	check(long, "a big power number is not shortened")
 
+	Mock.step(1) -- the ticket has landed
 	local before = bar.bottom()
 	bar.meter(0.5)
 	check(find("Meter").Visible and bar.bottom() == before + layout.toy.meter, "meter row does not grow the card")
@@ -238,6 +239,37 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	bar.draw(toy)
 	Mock.step(1)
 	check(bar.root.Visible, "bar does not come back")
+
+	-- walking off: the pieces leave one after another, and walking back brings them all in again
+	local function whole(when: string)
+		for _, piece in bar.root:GetDescendants() do
+			if piece.Name == "Cell" or piece.Name == "Mark" or piece.Name == "Dash" or piece.Name == "Card" then
+				check(piece.Visible ~= false, `{when}: a piece of the bar stays hidden`)
+				local scale = piece:FindFirstChild("AnimScale")
+				check(not scale or math.abs(scale.Scale - 1) < 1e-6, `{when}: a piece is left shrunk`)
+			end
+		end
+		check(math.abs(find("Health").Size.X.Offset - (layout.toy.width - find("Health").Position.X.Offset * 2 + 6)) <= 8,
+			`{when}: the health bar did not stretch back out: {find("Health").Size.X.Offset}`)
+	end
+	bar.meter(0.4)
+	bar.near(false)
+	check(bar.bottom() == layout.toy.top, "pop-ups wait for a ticket that is leaving")
+	Mock.step(0.1)
+	check(bar.root.Visible, "the bar vanishes without leaving")
+	Mock.step(1)
+	check(not bar.root.Visible, "the bar never finishes leaving")
+	bar.near(true)
+	Mock.step(1.5)
+	check(bar.root.Visible, "the bar does not arrive again")
+	whole("back again")
+	-- turning round half way
+	bar.near(false)
+	Mock.step(0.3)
+	bar.near(true)
+	Mock.step(1.5)
+	check(bar.root.Visible, "turned round: the bar leaves anyway")
+	whole("turned round")
 	-- swapped away while still healthy: gone at once, not "smashed"
 	toy.left = 900
 	bar.draw(toy)
@@ -250,11 +282,11 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	local function solid(when: string)
 		local ticket, clear = find("Ticket"), nil
 		for _, child in ticket:GetDescendants() do
-			if child.Name == "Fill" and child.BackgroundTransparency ~= 0 then
+			if child.Name == "Fill" and (child.BackgroundTransparency or 0) ~= 0 then
 				clear = child
 			end
 		end
-		check(clear == nil and find("Health").BackgroundTransparency == 0 and find("Well").BackgroundTransparency == 0,
+		check(clear == nil and (find("Health").BackgroundTransparency or 0) == 0 and (find("Well").BackgroundTransparency or 0) == 0,
 			`{when}: the ticket is see-through`)
 	end
 	toy.left = 900

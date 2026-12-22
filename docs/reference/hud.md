@@ -10,6 +10,7 @@ Coin counter, gear and bag count top right, with "+12" bag space and "+340" wort
 
 `src/client/ToyHud.luau` is a ticket like the pop-ups, in the toy's rarity color (Common uses slate). `src/client/Ticket.luau` draws the shared pieces: body, seal, tear line, loud numbers; change the look there and both follow.
 
+- Coming near the pad (or a toy landing on it) every piece arrives on its own: the seal spins down, the card unrolls out of it, then the toy, words, tear line, hit count, health bar (stretches, drops its blocks, fills and counts up), smash meter and labels, in about a second. Walking off or losing the toy sends them away last in, first out, in about 0.7 s, then hides the ticket. `arrive` and `depart` in `ToyHud.luau` hold the timings; each piece sits in an `Anim.cell`, so its entrance never fights its own bump, throb or scroll. Reduced motion shows and hides at once.
 - Ten blocks, each a tenth. It empties when only the Core is left (`toy.core`), because that is when the toy counts as smashed.
 - One row over the bar: rarity at the left, breaking power at the right, the name centered over the bar in what they leave. A name too long for that slides back and forth (`Anim.pan`); with reduced motion it shrinks to fit.
 - HITS LEFT is an estimate from the weapon in hand, its level, passes and boosts (`src/shared/HitsLeft.luau`, on the server's own damage rules). It changes with the weapon and never goes up after a hit. Each cut has a share for the pieces that fall by themselves; a new cut needs its own, and `tests/breaking.luau` fails without it.

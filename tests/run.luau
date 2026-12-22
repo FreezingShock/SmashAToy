@@ -82,7 +82,7 @@ do
 	local pad = padPosition
 	local function at(spot: any)
 		goTo(spot)
-		Mock.step(0.1)
+		Mock.step(1) -- the ticket's pieces take a moment to leave
 		return near.Visible
 	end
 	local function off(studs: number)

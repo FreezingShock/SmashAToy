@@ -88,6 +88,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Health bar arriving and leaving | hud | Walk up to the pad with a toy and away again: each piece lands and leaves on its own, the meter comes from under the card, nothing stays missing or shrunk after stepping back and forth at the edge, and the labels row does not jump. Also a smashed toy and a phone |
 | Hit numbers and bigger impacts | smashing | Passed on desktop, glow toned down. Look again at: a big break, whose flying pieces now have few and thin outlines; the last hit on a toy, whose number now drops below the SMASHED banner. Also Reduce Motion |
 | Easier start, the rest | economy | Once a new player gets the 50 coins and free toy again: the hammer looks Steel, parts jump in from about 9 studs, does two hits feel good, time to reach Rare |
 | Hit numbers and bigger impacts | smashing | Passed on desktop, glow toned down. Look again at: the number, which now hangs in front of the toy instead of being drawn over everything (does a flying piece or your character cover it?); a big break, whose flying pieces now have few and thin outlines; the last hit on a toy, whose number now drops below the SMASHED banner. Also Reduce Motion |
