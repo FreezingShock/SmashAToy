@@ -23,7 +23,7 @@ export type Piece = {
 	voxels: number,
 	value: number,
 	core: boolean,
-	rarity: string?, -- of the toy a Core came out of
+	rarity: string?, -- of the toy it came out of
 	position: Vector3, -- where it lies, or will once it lands
 	size: Vector3,
 	color: Color3,
@@ -87,7 +87,7 @@ end
 -- a piece as it is sent, in the order client/Voxels.luau reads it
 local function pack(piece: Piece, path: VoxelFlight.Path?): { any }
 	return { piece.id, piece.position, piece.size, piece.color, piece.material, piece.reflectance,
-		piece.voxels, piece.value, piece.core, piece.count, path }
+		piece.voxels, piece.value, piece.core, piece.count, piece.rarity or "", path }
 end
 
 -- sends everything one hit broke off in one message

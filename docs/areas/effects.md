@@ -10,6 +10,7 @@ Every sound, particle, highlight and camera shake. Other areas call these by nam
 
 - Call by name: `Fx.play("hit_hammer")`, `Particles.play("grab", ...)`. Never make a `Sound` or `ParticleEmitter` elsewhere.
 - To light something up, call `Highlighter.set`. Never make a Roblox `Highlight`.
+- Neon close to the camera blooms to white in Studio. Keep outlines on small things thin and dim, and leave white out of their colors.
 - Everything here reads the player's settings (sound, shake, particles, reduce flashing). Callers do not check them.
 - Nate's taste in sounds: punchy and wooden, few chip or silly ones.
 - Uploading audio puts it on Nate's Roblox account: it waits for Nate's yes.
@@ -38,7 +39,8 @@ Every sound, particle, highlight and camera shake. Other areas call these by nam
 | `src/shared/ParticleIds.luau` | Uploaded particle pictures |
 | `src/client/Highlighter.luau` | What is lit, by whom and in which colors |
 | `src/client/GlowBars.luau` | Draws outlines from one pool of neon blocks |
-| `src/client/PileGlow.luau` | The glow on loose parts |
+| `src/client/PileGlow.luau` | The glow on loose parts, on the floor and in the air |
+| `src/shared/GlowLooks.luau` | Dark to light colors of a rarity |
 | `src/shared/VoxelShell.luau` | Pure: a model's parts into the bars of its outline |
 | `tools/highlights/` | Films highlights |
 | `art/sounds/` | Four versions of each sound |

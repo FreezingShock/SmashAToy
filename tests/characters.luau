@@ -158,7 +158,7 @@ do
 		end
 	end
 	local rusty = hall:FindFirstChild("Character_rusty")
-	tagClear("Rusty", hall:FindFirstChild("CartSign"), rusty.Head.Position, rusty.Head.NamePlate.StudsOffsetWorldSpace.Y, rusty.Head.NamePlate.Size.Y.Scale)
+	tagClear("Rusty", hall:FindFirstChild("CartSign", true), rusty.Head.Position, rusty.Head.NamePlate.StudsOffsetWorldSpace.Y, rusty.Head.NamePlate.Size.Y.Scale)
 	for i, station in Mock.require(server:FindFirstChild("Stations")).get({ model = plot }) do
 		-- 1.65 is the head over the root; 2.4 and 1.6 are WorkerView's tag
 		tagClear("worker " .. i, station.model:FindFirstChild("Sign"), station.standPosition + V.new(0, Cast.RootHeight + 1.65, 0), 2.4, 1.6)
@@ -205,7 +205,7 @@ do
 	rejoin(function(data)
 		data.bagValue, data.bagVoxels = 100, 20
 	end)
-	local point = hall:FindFirstChild("CartPoint")
+	local point = hall:FindFirstChild("CartPoint", true)
 	goTo(point.Position)
 	before = coins()
 	point:FindFirstChild("Sell").Triggered:Fire(player)

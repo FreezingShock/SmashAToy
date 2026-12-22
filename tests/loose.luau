@@ -274,7 +274,7 @@ do
 	local function glow(red: boolean): number
 		local n = 0
 		for _, p in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
-			n += if p.Position.Y < 1000 and (not red or p.Color.R > p.Color.B + 0.2) then 1 else 0
+			n += if p.Position.Y < 1000 and (not red or p.Color.R > p.Color.G + 0.2) then 1 else 0
 		end
 		return n
 	end
@@ -311,6 +311,9 @@ do
 	for _ = 1, 90 do
 		Mock.step(1 / 60, 1 / 60)
 		Gains.update()
+		local flying_, lit = Voxels.stats().pulls, get(Arcade.client, "PileGlow").stats()
+		check(lit.riding == flying_ and lit.slabs == 0, `each piece stays lit until it is in the bag, {lit.riding} of {flying_}`)
+		check(lit.cages <= D.Outlines + 6, "and only so many wear an outline on the way")
 		local _, voxels = Gains.shown()
 		check(voxels >= seen, "the +N only counts up")
 		seen = voxels

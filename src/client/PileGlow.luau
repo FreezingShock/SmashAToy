@@ -1,10 +1,12 @@
--- The highlight on loose parts. There can be hundreds, so each only gets one glowing slab under it, and
--- the nearest also wear a voxel outline. The colors run across the whole pile, red when the bag is full
--- and gold on Cores. client/Voxels hands it the pieces.
+-- The highlight on loose parts, from the crack in the toy to the bag, in the rarity of the toy they came
+-- from; red when the bag is full and gold on Cores. There can be hundreds, so each has one glowing block,
+-- its skin: a shell round it in the air that drops to a slab under it on the floor. The nearest also wear
+-- a voxel outline, which stays on while they fly to the player. client/Voxels hands it the pieces.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local D = require(Shared:WaitForChild("Config")).Debris
+local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local VoxelShell = require(Shared:WaitForChild("VoxelShell"))
 
 local GlowBars = require(script.Parent.GlowBars)
@@ -12,24 +14,42 @@ local GlowBars = require(script.Parent.GlowBars)
 local PileGlow = {}
 
 local hex = Color3.fromHex
-local OWN = { hex("#E9F6FF"), hex("#7FE3FF"), hex("#9A8CFF"), hex("#FFA6F2") }
-local GOLD = { hex("#FFD64A"), hex("#FFF3B0"), hex("#FFB21A"), hex("#FFE27A") }
-local RED = { hex("#FF3B3B"), hex("#FF7A4A"), hex("#FF2B5E"), hex("#FF5C5C") }
+local PLAIN = GlowLooks.of(hex("#BEC4CC")) -- a piece nobody named a rarity for
+local GOLD = { hex("#A85F00"), hex("#FFC21A"), hex("#FFF3B0"), hex("#FFC21A") }
+local RED = { hex("#8A0F1E"), hex("#FF2B3B"), hex("#FF9A80"), hex("#FF2B3B") }
 
-type Lit = { slab: Part?, cage: GlowBars.Cage?, size: Vector3, at: Vector3, frame: CFrame, shade: number, seen: number }
+type Lit = {
+	skin: Part, cage: GlowBars.Cage?, size: Vector3, at: Vector3, frame: CFrame, shade: number, colors: { Color3 },
+	lying: boolean,
+	landed: number, -- when it last came to rest, for the slab's splash
+	place: number, -- where it is in the gradient
+}
 
 local lit: { [any]: Lit } = {}
-local goal: { Color3 }? = nil
-local full = false
-local ticked, round = 0, 0
-local SLAB, LIP = 0.16, 0.34 -- studs: how thick the slab is, and how far it shows round the piece
+local wanted, full = false, false
+local ticked = 0
+local SLAB, LIP = 0.16, 0.36 -- studs: how thick the slab is, and how far it shows round the piece
+local SHELL, CLEAR = 0.24, 0.8 -- how far the shell reaches past a flying piece, and how see-through it is
+local SPLASH = 0.32 -- seconds the slab takes to draw in after a landing
 
-function PileGlow.colors(colors: { Color3 }?)
-	goal = colors
+-- while picking parts up is the goal they glow stronger
+function PileGlow.want(on: boolean)
+	wanted = on
 end
 
 function PileGlow.setFull(now: boolean)
 	full = now
+end
+
+-- the colors of a piece, or of a pull into the bag
+function PileGlow.colorsOf(thing: any): { Color3 }
+	return if thing.core then GOLD else GlowLooks.rarity(thing.rarity) or PLAIN
+end
+
+-- one color for its ribbon and its sparkles: the light end, as the plain one can be dark
+function PileGlow.mainOf(thing: any): Color3
+	local colors = PileGlow.colorsOf(thing)
+	return if thing.core then colors[2] else colors[3]:Lerp(colors[4], 0.4)
 end
 
 local function strip(one: Lit)
@@ -39,60 +59,144 @@ local function strip(one: Lit)
 	end
 end
 
-function PileGlow.forget(piece: any)
-	local one = lit[piece]
+function PileGlow.forget(thing: any)
+	local one = lit[thing]
 	if one then
 		strip(one)
-		if one.slab then
-			GlowBars.give(one.slab)
-		end
-		lit[piece] = nil
+		GlowBars.give(one.skin)
+		lit[thing] = nil
 	end
+end
+
+-- a piece leaves for the bag: its light goes with it
+function PileGlow.pass(piece: any, pull: any)
+	lit[pull], lit[piece] = lit[piece], nil
+end
+
+local function lightUp(thing: any, at: Vector3): Lit
+	local one: Lit = {
+		skin = GlowBars.take(CLEAR), cage = nil, size = thing.size, at = at, frame = CFrame.identity, shade = -1, colors = PLAIN,
+		lying = false, landed = -10, place = (at.X + at.Z) * 0.06 % 1,
+	}
+	lit[thing] = one
+	return one
+end
+
+local function paint(one: Lit, colors: { Color3 }, hurry: number, now: number)
+	if one.colors ~= colors then
+		one.colors, one.shade = colors, -1
+	end
+	local shade, color = GlowBars.shade(colors, one.place + (if GlowBars.still() then 0 else hurry), 0.4, now)
+	if shade ~= one.shade then
+		one.shade = shade
+		one.skin.Color = color
+	end
+end
+
+local function dress(one: Lit)
+	if not one.cage then
+		local shell = VoxelShell.build({ { cframe = CFrame.identity, size = one.size } }, 4, { bars = 40, planes = 8 })
+		one.cage = shell and GlowBars.cage(shell)
+	end
+end
+
+-- a piece in the air: the shell and the outline ride along with it, however it turns and shrinks
+local function ride(thing: any, eye: Vector3, now: number, recolor: boolean, spare: number, hurry: number, strength: number): number
+	local part: BasePart = thing.part
+	local one = lit[thing] or lightUp(thing, part.Position)
+	if one.lying then
+		one.lying = false
+		one.skin.Transparency = CLEAR
+	end
+	if one.size ~= thing.size then
+		strip(one)
+		one.size = thing.size
+	end
+	local frame, size = part.CFrame, part.Size
+	one.skin.Size = size + Vector3.one * SHELL * math.min(1, size.Y / one.size.Y)
+	GlowBars.move(one.skin, frame)
+	local colors = PileGlow.colorsOf(thing)
+	if recolor or one.shade < 0 then
+		paint(one, colors, hurry, now)
+	end
+	if spare > 0 and not one.cage then -- one that had an outline on the floor keeps it, however many fly
+		dress(one)
+		spare -= 1
+	end
+	if one.cage then
+		-- in steps, so its blocks are not all resized every frame
+		local scale = math.max(0.25, math.round(size.Magnitude / one.size.Magnitude * 8) / 8)
+		GlowBars.draw(one.cage, frame, eye, 1, strength, colors, 0.4, now, recolor, false, scale)
+	end
+	return spare
 end
 
 local near: { any } = {}
 
--- `pile` is this player's pieces by id. Runs a few times a second; a piece lying still costs nothing between.
-function PileGlow.update(pile: { [number]: any }?, eye: Vector3, now: number)
-	if now - ticked < 1 / 12 then
-		return
-	end
-	ticked = now
-	round += 1
-	table.clear(near)
-	for _, piece in pile or {} do
-		local one = lit[piece]
-		if piece.path then
-			if one then
-				PileGlow.forget(piece) -- tossed again
+-- a piece at rest: a slab under it, which spreads as it lands and draws in
+local function rest(piece: any, eye: Vector3, now: number)
+	local one = lit[piece]
+	local still = GlowBars.still()
+	if not one or not one.lying or one.size ~= piece.size or one.at ~= piece.at then
+		if one then
+			if not one.lying then
+				one.landed = now
 			end
-			continue
-		end
-		if not one or one.size ~= piece.size or one.at ~= piece.at then
-			if one then
+			if one.size ~= piece.size then
 				strip(one)
 			end
-			local slab = if one and one.slab then one.slab else GlowBars.take(0)
-			local size: Vector3 = piece.size
-			local frame = piece.part.CFrame.Rotation + piece.at
-			slab.Size = Vector3.new(size.X + LIP, SLAB, size.Z + LIP)
-			-- sunk a little into the floor, and no two at quite the same height
-			GlowBars.move(slab, frame * CFrame.new(0, -size.Y / 2 + 0.03 + (piece.id % 7) * 0.004, 0))
-			one = { slab = slab, cage = nil, size = size, at = piece.at, frame = frame, shade = -1, seen = round }
-			lit[piece] = one
 		end
-		local colors = if piece.core then GOLD elseif full then RED else goal or OWN
-		local place = (piece.at.X + piece.at.Z) * 0.045 % 1
-		local shade, color = GlowBars.shade(colors, place, 0.3, now)
-		if colors ~= OWN then
-			shade += if colors == GOLD then 1000 elseif colors == RED then 2000 else 3000
+		local ready: Lit = one or lightUp(piece, piece.at)
+		ready.lying, ready.size, ready.at = true, piece.size, piece.at
+		ready.frame = piece.part.CFrame.Rotation + piece.at
+		ready.skin.Transparency = 0
+		-- sunk a little into the floor, and no two at quite the same height
+		GlowBars.move(ready.skin, ready.frame * CFrame.new(0, -piece.size.Y / 2 + 0.03 + (piece.id % 7) * 0.004, 0))
+		one = ready
+	end
+	local known = one :: Lit
+	local since = (now - known.landed) / SPLASH
+	local lip = LIP * (if since < 1 and not still then 1 + 2.4 * (1 - since) ^ 2 else 1)
+	local wide = Vector3.new(known.size.X + lip, SLAB, known.size.Z + lip)
+	if known.skin.Size ~= wide then
+		known.skin.Size = wide
+	end
+	local colors = if full and not piece.core then RED else PileGlow.colorsOf(piece)
+	paint(known, colors, 0, now)
+	table.insert(near, { one = known, colors = colors, far = if piece.core then 0 else (piece.at - eye).Magnitude })
+end
+
+-- `pile` is this player's pieces by id, `pulls` what is on its way to a bag. Every frame for what flies; a
+-- piece lying still is only looked at a few times a second.
+function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3, now: number)
+	local recolor = now - ticked >= 1 / 14
+	if recolor then
+		ticked = now
+	end
+	-- how many more in the air may put an outline on, past those that already wear one
+	local spare = if GlowBars.phone() then D.PhoneFlyOutlines else D.FlyOutlines
+	for thing, one in lit do
+		if one.cage and (thing.path or thing.glows) then
+			spare -= 1
 		end
-		local known = one :: Lit
-		if shade ~= known.shade then
-			known.shade = shade;
-			(known.slab :: Part).Color = color
+	end
+	for _, pull in pulls do
+		if pull.glows then
+			local t = math.clamp((now - pull.began) / pull.length, 0, 1)
+			-- the colors race as it rushes in
+			spare = ride(pull, eye, now, recolor, spare, -t * t * 1.5, 1.6)
 		end
-		table.insert(near, { piece = piece, one = known, colors = colors, far = if piece.core then 0 else (piece.at - eye).Magnitude })
+	end
+	table.clear(near)
+	for _, piece in pile or {} do
+		if piece.path then
+			spare = ride(piece, eye, now, recolor, spare, 0, 1)
+		elseif recolor then
+			rest(piece, eye, now)
+		end
+	end
+	if not recolor then
+		return
 	end
 
 	table.sort(near, function(a, b)
@@ -103,12 +207,9 @@ function PileGlow.update(pile: { [number]: any }?, eye: Vector3, now: number)
 		local one: Lit = entry.one
 		-- the last few places are sticky, so two pieces equally far do not swap every tick
 		if i <= most or one.cage and i <= most + 6 then
-			if not one.cage then
-				local shell = VoxelShell.build({ { cframe = CFrame.identity, size = one.size } }, 4, { bars = 40, planes = 8 })
-				one.cage = shell and GlowBars.cage(shell)
-			end
+			dress(one)
 			if one.cage then
-				GlowBars.draw(one.cage, one.frame, eye, 1, 0.8, entry.colors, 0.3, now, true, false)
+				GlowBars.draw(one.cage, one.frame, eye, 1, if wanted then 1.6 else 0.9, entry.colors, 0.4, now, true, false)
 			end
 		else
 			strip(one)
@@ -116,13 +217,15 @@ function PileGlow.update(pile: { [number]: any }?, eye: Vector3, now: number)
 	end
 end
 
+-- `riding` is how many are lit in the air
 function PileGlow.stats(): { [string]: number }
-	local slabs, cages = 0, 0
+	local slabs, cages, riding = 0, 0, 0
 	for _, one in lit do
-		slabs += 1
+		slabs += if one.lying then 1 else 0
+		riding += if one.lying then 0 else 1
 		cages += if one.cage then 1 else 0
 	end
-	return { slabs = slabs, cages = cages }
+	return { slabs = slabs, cages = cages, riding = riding }
 end
 
 return PileGlow

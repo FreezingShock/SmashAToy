@@ -37,6 +37,7 @@ function ToyView.new(parent: Instance, toy: any, cframe: CFrame, scale: number, 
 	}, ToyView)
 	self.folder.Name = toy.id
 	self.body.Name = "Body"
+	self.folder:SetAttribute("Rarity", toy.rarity) -- its highlight wears it (client/Highlighter)
 	self:addBoxes(self.grid:allKeys())
 	self.body.Parent = self.folder
 	if aura and variant and (trait or Traits.size(variant.size)) then

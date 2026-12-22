@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local GlowLooks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GlowLooks"))
 local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
 local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptStyles"))
 local Anim = require(script.Parent.PromptAnim)
@@ -552,8 +553,7 @@ local function thingOf(prompt: ProximityPrompt): Instance?
 	return model
 end
 
--- the thing you can use right now wears an outline in its card's color
-local rims: { [string]: { Color3 } } = {}
+-- the thing you can use right now wears an outline: dark to light in its rarity, or in its card's color
 local function outline(quiet: boolean)
 	local best: View?, nearest = nil, math.huge
 	local eye = Workspace.CurrentCamera.CFrame.Position
@@ -568,13 +568,8 @@ local function outline(quiet: boolean)
 		Highlighter.set("prompt", nil)
 		return
 	end
-	local color = rimOf(best.prompt, best.style, best.style.face)
-	local key = color:ToHex()
-	if not rims[key] then
-		local h, s, v = color:ToHSV()
-		rims[key] = { color, Color3.fromHSV((h + 0.09) % 1, s, v), color:Lerp(Color3.new(1, 1, 1), 0.55), Color3.fromHSV((h - 0.09) % 1, s, v) }
-	end
-	Highlighter.set("prompt", { model = model, colors = rims[key], priority = Highlighter.Priority.prompt, strength = 0.85 })
+	local colors = Highlighter.rarity(model) or GlowLooks.of(rimOf(best.prompt, best.style, best.style.face))
+	Highlighter.set("prompt", { model = model, colors = colors, priority = Highlighter.Priority.prompt, strength = 0.85 })
 end
 
 -- called every frame. `quiet` is true while a window or the claw game has the screen

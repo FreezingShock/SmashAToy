@@ -26,13 +26,12 @@ local Settings = require(script.Parent.Settings)
 local D = Config.Debris
 local HOT = Color3.fromRGB(255, 246, 214)
 local EMBER = Color3.fromRGB(255, 122, 32)
-local GOLD = Color3.fromRGB(255, 214, 74)
 local FAR = CFrame.new(0, 3000, 0) -- where spare parts wait; Roblox deletes what goes too far down
 
 local Voxels = {}
 
 type Piece = {
-	id: number, part: Part, own: boolean, core: boolean,
+	id: number, part: Part, own: boolean, core: boolean, rarity: string?,
 	size: Vector3, color: Color3, material: Enum.Material,
 	voxels: number, value: number, count: number,
 	path: any, began: number, touch: number, rests: number, -- while it flies
@@ -47,6 +46,7 @@ type Piece = {
 type Pull = {
 	part: Part, size: Vector3, from: CFrame, began: number, length: number, side: number, spin: Vector3,
 	target: () -> Vector3?, last: Vector3, own: boolean, voxels: number, value: number, core: boolean, id: number, color: Color3, ribbon: any,
+	rarity: string?, glows: boolean, -- lit in that rarity's colors
 }
 type Crumb = { part: Part, position: Vector3, velocity: Vector3, spin: Vector3, age: number, life: number, size: number, floor: number }
 
@@ -191,11 +191,11 @@ local function crumble(position: Vector3, size: Vector3, color: Color3, material
 end
 
 local function add(piles_: { [number]: Piece }, own: boolean, line: { any }, now: number, blast: number)
-	local id, at, size, color, material, reflectance, voxels, value, core, count, path = table.unpack(line, 1, 11)
+	local id, at, size, color, material, reflectance, voxels, value, core, count, rarity, path = table.unpack(line, 1, 12)
 	local part = takePart(home())
 	part.Size, part.Color, part.Material, part.Reflectance = size, color, material, reflectance
 	local piece: Piece = {
-		id = id, part = part, own = own, core = core, size = size, color = color, material = material,
+		id = id, part = part, own = own, core = core, rarity = rarity, size = size, color = color, material = material,
 		voxels = voxels, value = value, count = count, path = nil, began = now, touch = 0, rests = 0,
 		touched = true, hot = false, ember = blast > 0, at = at, tag = nil, light = nil, ribbon = nil, bump = -10, sleeping = true,
 	}
@@ -280,7 +280,7 @@ end
 
 -- old pieces joining up: the others hop into one, which swells
 function Voxels.merge(data: any)
-	local pile = pileOf(data.who)
+	local pile, own = pileOf(data.who)
 	local now = os.clock()
 	local joined = 0
 	for _, line in data.list do
@@ -295,17 +295,20 @@ function Voxels.merge(data: any)
 				continue
 			end
 			local part = piece.part
-			forget(pile, piece)
-			part.Color, part.Material = piece.color, piece.material
-			part.Parent = home()
 			joined += 1
-			table.insert(pulls, {
+			local pull: Pull = {
 				part = part, size = piece.size, from = part.CFrame, began = now + math.min(i * 0.02, 0.3),
 				length = VoxelFlight.pullTime((at - part.Position).Magnitude), side = if i % 2 == 0 then 1 else -1, spin = Vector3.zero,
 				target = function()
 					return at
 				end, last = at, own = false, voxels = 0, value = 0, core = false, id = other, color = piece.color, ribbon = false,
-			})
+				rarity = piece.rarity, glows = own,
+			}
+			PileGlow.pass(piece, pull)
+			forget(pile, piece)
+			part.Color, part.Material = piece.color, piece.material
+			part.Parent = home()
+			table.insert(pulls, pull)
 		end
 		into.voxels, into.value, into.count, into.size, into.at = voxels, value, count, size, at
 		into.path = nil
@@ -413,18 +416,22 @@ function Voxels.taken(data: any)
 			if piece.tag then
 				PriceTag.set(piece.tag, piece)
 			end
-		else
+		end
+		local aim = target() or from.Position
+		local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 16
+		local pull: Pull = {
+			part = part, size = size, from = from, began = now + (i - 1) * gap,
+			length = VoxelFlight.pullTime((aim - from.Position).Magnitude), side = if i % 2 == 0 then 1 else -1, spin = spin,
+			target = target, last = aim, own = own, voxels = voxels, value = value, core = piece.core, id = piece.id, color = piece.color, ribbon = nil,
+			rarity = piece.rarity, glows = own,
+		}
+		if left <= 0 then
+			PileGlow.pass(piece, pull) -- it stays lit all the way in
 			forget(pile, piece)
 			part.Color, part.Material = piece.color, piece.material
 			part.Parent = home()
 		end
-		local aim = target() or from.Position
-		local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 16
-		table.insert(pulls, {
-			part = part, size = size, from = from, began = now + (i - 1) * gap,
-			length = VoxelFlight.pullTime((aim - from.Position).Magnitude), side = if i % 2 == 0 then 1 else -1, spin = spin,
-			target = target, last = aim, own = own, voxels = voxels, value = value, core = piece.core, id = piece.id, color = piece.color, ribbon = nil,
-		})
+		table.insert(pulls, pull)
 	end
 end
 
@@ -447,7 +454,7 @@ local function arrive(pull: Pull, now: number)
 		Fx.shake(0.4)
 	elseif streak % 2 == 1 and now - sparked > 0.06 then
 		sparked = now
-		Particles.play("collect", pull.last, { color = pull.color })
+		Particles.play("collect", pull.last, { color = PileGlow.mainOf(pull) })
 	end
 end
 
@@ -527,12 +534,13 @@ local function stepPulls(now: number)
 		if t >= 1 then
 			table.remove(pulls, i)
 			dropRibbon(pull.ribbon)
+			PileGlow.forget(pull)
 			giveBack(pull.part)
 			arrive(pull, now)
 			continue
 		end
 		if t > 0.25 and pull.ribbon == nil then
-			pull.ribbon = ribbonOn(pull.part, if pull.core then GOLD else pull.color:Lerp(HOT, 0.35), 0.6, 0.18) or false
+			pull.ribbon = ribbonOn(pull.part, if pull.glows then PileGlow.mainOf(pull) else pull.color:Lerp(HOT, 0.35), 0.8, 0.24) or false
 		end
 		local position, scale = VoxelFlight.pull(pull.from.Position, pull.last, pull.side, t)
 		pull.part.Size = pull.size * scale
@@ -654,7 +662,7 @@ function Voxels.update(dt: number)
 		table.clear(frames)
 	end
 	label(now)
-	PileGlow.update(piles[Players.LocalPlayer.UserId], Workspace.CurrentCamera.CFrame.Position, now)
+	PileGlow.update(piles[Players.LocalPlayer.UserId], pulls, Workspace.CurrentCamera.CFrame.Position, now)
 end
 
 -- what is in use, for the tests and the Studio check
