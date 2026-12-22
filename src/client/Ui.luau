@@ -235,11 +235,12 @@ function Ui.button(props: {
 		new.Position = UDim2.new(0, left, 0, math.floor((height - lip - art) / 2))
 		new.ZIndex = 2
 		icon = new
+		-- the words move over to make room, whenever the picture arrives
+		label.Size = UDim2.new(1, -left * 2 - art, 1, -lip)
+		label.Position = UDim2.fromOffset(left + art, 0)
 	end
 	if props.icon and Icons.ready(props.icon) then
 		setIcon(props.icon)
-		label.Size = UDim2.new(1, -left * 2 - art, 1, -lip)
-		label.Position += UDim2.fromOffset(left + art, 0)
 	end
 
 	local glow = if props.glow ~= false then Theme.glow(base, Theme.Faces[props.face][1], 18) else nil

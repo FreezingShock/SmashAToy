@@ -18,6 +18,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
+local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
@@ -78,6 +79,9 @@ local function seconds(value: number): string
 end
 
 -- a value now and after the next level; no `next` when it stays the same
+-- the rows whose number gets a picture
+local ROW_KINDS = { Damage = "damage", ["Per second"] = "damage", Holds = "bag" }
+
 local function row(name: string, now: string, following: string?): Row
 	return { name = name, now = now, next = if following ~= now then following else nil }
 end
@@ -100,7 +104,7 @@ local function climbing(state: any, actions: Panels.Actions, step: Rules.Step, m
 			actions.send(message, id)
 		end }
 	else
-		main = { label = "NEED " .. Ui.number(price - state.coins), face = "grey", icon = "lock", act = function()
+		main = { label = "NEED " .. Ui.number(price - state.coins), face = "grey", icon = "coin", act = function()
 			short(price)
 		end }
 	end
@@ -122,7 +126,7 @@ local function buying(state: any, actions: Panels.Actions, price: number, label:
 	if state.coins >= price then
 		return { label = label, face = "lime", icon = icon, act = act }
 	end
-	return { label = "NEED " .. Ui.number(price - state.coins), face = "grey", icon = "lock", act = function()
+	return { label = "NEED " .. Ui.number(price - state.coins), face = "grey", icon = "coin", act = function()
 		actions.warn("You still need", { kind = "broke", amount = math.ceil(price - state.coins) })
 	end }
 end
@@ -298,7 +302,7 @@ local function workerEntries(state: any, actions: Panels.Actions): { Entry }
 		elseif locked then
 			local rarity = Economy.ToyTiers[worker.tier].rarity
 			price = worker.cost
-			main = { label = `NEEDS {string.upper(rarity)}`, face = "grey", icon = "lock", act = function()
+			main = { label = `NEEDS {string.upper(rarity)}`, face = "grey", icon = "coin", act = function()
 				actions.warn(`Unlock {rarity} toys in PRIZES first.`, { kind = "locked" })
 			end }
 		else
@@ -367,9 +371,9 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 	local art = if compact then 38 else 58
 	local slot = Ui.clear({ Position = UDim2.new(0.5, -art / 2, 0, if compact then 4 else 6), Size = UDim2.fromOffset(art, art), Parent = body })
 	local setIcon = iconSlot(slot, art)
-	local tag = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -4 else -6), Size = UDim2.new(1, -8, 0, if compact then 15 else 20),
-		FontFace = Theme.Fonts.value, TextSize = if compact then 13 else 17, TextWrapped = false, Text = "", ZIndex = 2, Parent = body })
-	Theme.outline(tag, nil, 0.12)
+	local _, setTag, tag = Amount.new(body, { size = if compact then 13 else 17, align = Enum.HorizontalAlignment.Center, outline = 0.12,
+		props = { Name = "Worth", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -4 else -6),
+			Size = UDim2.new(1, -8, 0, if compact then 15 else 20), ZIndex = 2 } })
 	local ready = Icons.new("up", if compact then 20 else 28, body) -- an arrow while it can be bought
 	ready.AnchorPoint, ready.Position, ready.ZIndex = Vector2.new(1, 0), UDim2.new(1, 3, 0, -3), 3
 	Anim.button(holder, body)
@@ -383,7 +387,8 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 		local tier = Tiers.of(now.level, now.max)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
 		local key = `{tier}{on}{now.owned}{can}`
-		tag.Text = if now.owned then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0)
+		setTag(if now.owned then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
+			if now.owned or now.locked then "" else "coins")
 		if key == shown then
 			return
 		end
@@ -454,9 +459,9 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		local size = if compact then 11 else 15
 		local name = Ui.text({ Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0.5, -8, 1, 0), FontFace = Theme.Fonts.body, TextSize = size,
 			TextColor3 = C.muted, TextWrapped = false, Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = line })
-		local value = Ui.text({ Position = UDim2.fromScale(0.3, 0), Size = UDim2.new(0.7, -8, 1, 0), FontFace = Theme.Fonts.value, TextSize = size,
-			TextWrapped = false, RichText = true, Text = "", TextXAlignment = Enum.TextXAlignment.Right, Parent = line })
-		rows[i] = { line = line, name = name, value = value }
+		local _, setValue, value = Amount.new(line, { size = size, align = Enum.HorizontalAlignment.Right,
+			props = { Name = "Figure", Position = UDim2.fromScale(0.3, 0), Size = UDim2.new(0.7, -8, 1, 0) } })
+		rows[i] = { line = line, name = name, value = value, set = setValue }
 	end
 	-- from the bottom up: a small button, a whole tier, one level, the price
 	local small, middle, big = if compact then 27 else 40, if compact then 30 else 46, if compact then 42 else 66
@@ -513,7 +518,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 			one.line.Visible = info ~= nil
 			if info then
 				one.name.Text = info.name
-				one.value.Text = if info.next then `{info.now} {Rich.paint("> " .. string.gsub(info.next, ">", ""), C.green)}` else info.now
+				one.set(if info.next then `{info.now} {Rich.paint("> " .. string.gsub(info.next, ">", ""), C.green)}` else info.now, ROW_KINDS[info.name] or "")
 				one.value.TextColor3 = if info.next then C.text else C.gold
 			end
 		end
@@ -542,6 +547,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		if entry.bulk then
 			local look = Tiers.get(entry.bulk.tier)
 			bulk.label.Text = `TO {look.name}: {Ui.number(entry.bulk.price)}`
+			bulk.setIcon("coin")
 			bulk.setFace(if state.coins >= entry.bulk.price then look.face else "grey")
 		end
 		extra.root.Visible = entry.extra ~= nil

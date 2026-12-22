@@ -63,6 +63,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 |---|---|---|
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
+| Coin, bag and damage pictures beside numbers, shop price tags, claw sign | ui | UPGRADES, BOOK, guide card, hotbar tag, CLAW window, shop stands and the claw sign; phone too |
 | Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
 | Gear upgrades standing in the Arcade | map | Claw beside the machine, bag by the door, buyer deal by the bank, workbench with three on the left wall. Each turns to you; E buys one level, F all you can pay for; voxels spell "LV 5" or the tier; prompts come back after. Then buy gear in UPGRADES and close it: the stand changes too. Card clear of the gear, desktop and phone; frame rate during a tier change |
 | Upgrade animation, rebuilt and shared | effects | The claw machine at its sign, and a level and a tier in UPGRADES: small voxels, big blocks in the model's colors, the word readable, big blocks stack, burst into the new look. Frame rate at a Divine step, phone too |
