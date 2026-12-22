@@ -26,7 +26,7 @@ export async function open(w, h, ratio = 1) {
   await page.waitForFunction('window.ready', null, { timeout: 30000 })
   return {
     async shot(models, cam) {
-      const url = await page.evaluate(([m, c]) => { window.draw(m, c); return document.querySelector('canvas').toDataURL('image/jpeg', .93) }, [models, cam])
+      const url = await page.evaluate(async ([m, c]) => { await window.load(m); window.draw(m, c); return document.querySelector('canvas').toDataURL('image/jpeg', .93) }, [models, cam])
       return Buffer.from(url.split(',')[1], 'base64')
     },
     async save(models, cam, file) { writeFileSync(file, await this.shot(models, cam)) },
