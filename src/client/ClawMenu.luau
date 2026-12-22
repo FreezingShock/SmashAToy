@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CardPicture = require(Shared:WaitForChild("CardPicture"))
+local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
@@ -152,6 +153,10 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	line("Size, rolled for each toy", C.cream, heading)
 	chips(Odds.sizes(), "size_", C.edge)
 	line("Trait and size values multiply.", C.soft, note)
+	line(`Each of the {Economy.Drift.cards} arrow cards`, C.cream, heading)
+	chips(Odds.arrows(), nil, C.edge)
+	line(`Arrows push the claw before it goes down, each way as often as the others. Every gold arrow adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth.`,
+		C.soft, note)
 end
 
 -- the window ----------------------------------------------------------------------------------------

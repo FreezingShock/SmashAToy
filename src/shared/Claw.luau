@@ -92,6 +92,18 @@ function Claw.refill(config: any, pit: { Prize }, index: number, pool: { string 
 	end
 end
 
+-- the same toys on different spots, so no two plays look alike. Toy i still stands on spot i.
+function Claw.shuffle(pit: { Prize }, random: (number) -> number)
+	for i = #pit, 2, -1 do
+		local j = random(i)
+		if i ~= j then
+			local a, b = table.clone(pit[i]), table.clone(pit[j])
+			a.x, a.z, a.yaw, b.x, b.z, b.yaw = b.x, b.z, b.yaw, a.x, a.z, a.yaw
+			pit[i], pit[j] = b, a
+		end
+	end
+end
+
 function Claw.limit(config: any, x: number, z: number): (number, number)
 	return math.clamp(x, -config.Range.x, config.Range.x), math.clamp(z, -config.Range.z, config.Range.z)
 end
@@ -123,6 +135,17 @@ function Claw.nearest(pit: { Prize }, x: number, z: number): number
 		end
 	end
 	return best
+end
+
+-- What a claw that always comes down on something takes: the toy under it, or the nearest one when
+-- it hangs over a gap. The last value says whether it had to slide over to it.
+function Claw.settle(config: any, pit: { Prize }, shapes: { Shape }, x: number, z: number): (number, number, boolean)
+	local index, distance = Claw.touch(config, pit, shapes, x, z)
+	if index then
+		return index, distance, false
+	end
+	local near = Claw.nearest(pit, x, z)
+	return near, math.sqrt((pit[near].x - x) ^ 2 + (pit[near].z - z) ^ 2), true
 end
 
 -- how far the claw has to be let down to touch a toy of this height without hitting the floor
