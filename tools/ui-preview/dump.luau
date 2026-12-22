@@ -29,7 +29,7 @@ for i, id in sheets do
 	images[`rbxassetid://{id}`] = `art/icons/sheets/icons_{i}.png`
 end
 for i, id in load("StoreIds").sheets do
-	images[`rbxassetid://{id}`] = `art/shop/sheets/deals_{i}.png`
+	images[`rbxassetid://{id}`] = `art/shop/sheets/shop_{i}.png`
 end
 for i, id in load("CardIds") do
 	images[`rbxassetid://{id}`] = `art/traits/sheets/cards_{i}.png`

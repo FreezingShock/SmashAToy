@@ -13,6 +13,7 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Rim only | `Ui.rim(frame, color)` returns the setter | for a frame you already have; the frame needs `Ui.round(9, frame)` |
 | Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces` |
 | Bar, plate, coins | `Ui.bar`, `Ui.plate`, `Ui.coins` | block-cut bar in a metal frame, stamped name tag, gold-rimmed wallet |
+| One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, boosts, the next step |
 | Pop-up | `Hud.toast(message, tone)` | three at most; a repeat counts up (x2) instead of stacking |
 | Announcement | `Hud.banner(message, color)` | the ribbon takes the text's color |
 | Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |

@@ -331,12 +331,11 @@ end
 
 function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
 	local height = math.floor(textSize * 1.75)
-	local pill, row = Ui.pill({ Name = "Coins", Parent = parent }, height, C.gold)
+	local pill, row = Ui.pill({ Name = "Coins", Parent = parent }, height, C.gold, C.window)
 	Icons.new("coin", math.floor(textSize * 1.4), row).LayoutOrder = 1
-	local value = Ui.text({ FontFace = Theme.Fonts.button, TextSize = textSize, TextColor3 = C.cream,
+	local value = Ui.text({ TextSize = textSize, TextColor3 = C.cream,
 		Size = UDim2.fromOffset(0, textSize), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
 		LayoutOrder = 2, Text = "0", Parent = row })
-	Theme.shadow(value, Theme.Faces.orange[1], 10)
 	return pill, value
 end
 

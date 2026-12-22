@@ -206,13 +206,13 @@ local function card(entry: Entry, order: number, on: boolean, compact: boolean, 
 	local face = Theme.Faces[entry.hue]
 	local holder = Ui.make("TextButton", { Name = "Card_" .. entry.id, BackgroundColor3 = C.card, Text = "",
 		AutoButtonColor = true, LayoutOrder = order, Parent = parent })
-	Ui.round(if compact then 12 else 18, holder)
-	Ui.border(holder, if on then 4 else 3, if on then C.text else Color3.fromRGB(74, 67, 120))
+	Ui.round(9, holder)
+	Ui.rim(holder, if on then C.text else C.edge)
 	if on then
 		Theme.glow(holder, face[1], 18, 0.2)
 	end
 	local art = if compact then 60 else 130
-	local well = Ui.box({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, art), BackgroundColor3 = C.text, Parent = holder }, 10)
+	local well = Ui.box({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, art), BackgroundColor3 = C.text, Parent = holder }, 4)
 	Theme.gradient(well, { face[1], face[3] })
 	local icon = Icons.new(entry.icon, art - 4, well)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
