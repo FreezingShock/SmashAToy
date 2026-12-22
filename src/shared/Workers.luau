@@ -13,7 +13,7 @@ export type Info = {
 	name: string,
 	job: string,
 	about: string,
-	model: string, -- id in Models/Catalog
+	cast: string, -- id in Models/Catalog
 	icon: string,
 	hue: string,
 	tier: number, -- toy tier needed before hiring
@@ -29,26 +29,38 @@ Workers.MaxLevel = 5
 Workers.CostGrowth = 2.2 -- each level costs this much more than the one before
 Workers.SmashFloor = 0.25 -- the Basher leaves this share of a toy's voxels for the player
 
+-- Spare moments are spent at a worker smash station, breaking a small toy of the worker's own.
+-- Those parts are worth only a share of a real toy, so your own pad stays the money maker.
+Workers.Station = {
+	-- who gets a station first when more are hired than there are stations
+	order = { "basher", "cashier", "stocker", "sweeper" },
+	share = { 0.08, 0.09, 0.1, 0.12, 0.14 }, -- of a toy's value, by the worker's level
+	swing = { 3, 2.7, 2.4, 2.1, 1.8 }, -- seconds a swing, by level
+	swings = 12, -- to break one toy
+	rest = 8, -- seconds before the next toy appears
+	maxLoose = 30, -- no new swings while this many parts are on the floor
+}
+
 Workers.List = {
 	{
-		id = "sweeper", name = "Dusty", job = "Sweeper", about = "Sweeps loose parts into your bag",
-		model = "worker_sweeper", icon = "bag", hue = "cyan", tier = 1, cost = 250,
+		id = "sweeper", name = "Dot", job = "Sweeper", about = "Sweeps loose parts into your bag",
+		cast = "worker_collector", icon = "bag", hue = "cyan", tier = 1, cost = 250,
 		speed = { 7, 8.5, 10, 11.5, 13 }, work = { 0.8, 0.7, 0.6, 0.5, 0.4 }, reach = { 3, 3.5, 4, 4.5, 5 },
 	},
 	{
-		id = "cashier", name = "Penny", job = "Cashier", about = "Sells a full bag, keeping a small cut",
-		model = "worker_cashier", icon = "coin", hue = "lime", tier = 2, cost = 600,
+		id = "cashier", name = "Sol", job = "Cashier", about = "Sells a full bag, keeping a small cut",
+		cast = "worker_seller", icon = "coin", hue = "lime", tier = 2, cost = 600,
 		speed = { 8, 8, 8, 8, 8 }, work = { 8, 7, 6, 5, 4 }, rate = { 0.8, 0.84, 0.88, 0.92, 0.95 },
 	},
 	{
-		id = "basher", name = "Bonk", job = "Basher", about = "Softens up toys. Leaves the finish to you",
-		model = "worker_basher", icon = "hammer", hue = "red", tier = 2, cost = 1500,
+		id = "basher", name = "Bo", job = "Basher", about = "Softens up toys. Leaves the finish to you",
+		cast = "worker_smasher", icon = "hammer", hue = "red", tier = 2, cost = 1500,
 		speed = { 7, 7.5, 8, 8.5, 9 }, work = { 3, 2.6, 2.3, 2, 1.7 }, rate = { 0.6, 0.65, 0.7, 0.75, 0.8 },
 		power = { 0.4, 0.45, 0.5, 0.6, 0.7 },
 	},
 	{
-		id = "stocker", name = "Hooks", job = "Stocker", about = "Puts a toy you have won back on the pad",
-		model = "worker_stocker", icon = "claw", hue = "violet", tier = 3, cost = 5000,
+		id = "stocker", name = "Kit", job = "Stocker", about = "Puts a toy you have won back on the pad",
+		cast = "worker_stocker", icon = "claw", hue = "violet", tier = 3, cost = 5000,
 		speed = { 8, 9, 10, 11, 12 }, work = { 20, 16, 13, 10, 8 }, rate = { 0.7, 0.75, 0.8, 0.85, 0.9 },
 	},
 } :: { Info }
@@ -75,6 +87,18 @@ function Workers.cost(id: string, level: number): number?
 	end
 	-- rounded to the nearest 10 so the shop shows tidy numbers
 	return math.floor(info.cost * Workers.CostGrowth ^ level / 10 + 0.5) * 10
+end
+
+-- which station each hired, working worker has: { [id] = 1..count }
+function Workers.stations(data: any, count: number): { [string]: number }
+	local out, nextFree = {}, 1
+	for _, id in Workers.Station.order do
+		if nextFree <= count and Workers.level(data, id) > 0 and not data.resting[id] then
+			out[id] = nextFree
+			nextFree += 1
+		end
+	end
+	return out
 end
 
 -- hires or levels up; returns false when locked, maxed or too dear

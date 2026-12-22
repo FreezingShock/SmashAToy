@@ -1,21 +1,20 @@
 -- Draws every room's workers. The server publishes where each one is going (see server/Crew);
--- here the bots are copied from their templates and walked and swung locally. Only bots near
--- the camera are moved, all of them in one bulk move a frame.
+-- here each one is built from Shared/Cast and walked locally. client/Actors swings the joints from
+-- the CastAct attribute, so only the root moves, and all of them move in one bulk move a frame.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local FAR = 170 -- studs from the camera past which a bot is not animated
+local Cast = require(ReplicatedStorage.Shared.Cast)
+
+local FAR = 170 -- studs from the camera past which a worker is not moved
 
 local WorkerView = {}
 
-type Limb = { name: string, joint: CFrame, parts: { BasePart }, offsets: { CFrame } }
 type View = {
 	model: Model,
-	parts: { BasePart }, -- everything that is not a limb
-	offsets: { CFrame },
-	limbs: { Limb },
+	root: BasePart,
 	heading: Vector3,
-	still: boolean, -- already posed for standing, so it can be skipped
+	still: boolean, -- already standing where it belongs, so it can be skipped
 	pose: string,
 }
 
@@ -30,67 +29,58 @@ function WorkerView.init()
 	folder.Parent = Workspace
 end
 
-local function build(state: Instance): View?
-	local templates = ReplicatedStorage:FindFirstChild("WorkerTemplates")
-	local template = templates and templates:FindFirstChild(state:GetAttribute("Model"))
-	if not template then
-		return nil
+-- what a worker carries, held in the right hand: { size, offset from the arm, color }
+local WOOD = Color3.fromRGB(160, 110, 70)
+local DOWN = CFrame.Angles(math.rad(-45), 0, 0)
+local TOOLS: { [string]: { any } } = {
+	worker_collector = { -- a broom that reaches the floor
+		{ Vector3.new(0.18, 0.18, 2.5), CFrame.new(0, -0.9, 0) * DOWN * CFrame.new(0, 0, -1.1), WOOD },
+		{ Vector3.new(1.1, 0.5, 0.45), CFrame.new(0, -0.9, 0) * DOWN * CFrame.new(0, 0, -2.45), Color3.fromRGB(255, 204, 60) },
+	},
+	worker_smasher = { -- a mallet
+		{ Vector3.new(0.22, 0.22, 1.9), CFrame.new(0, -0.9, -0.8), WOOD },
+		{ Vector3.new(1.1, 0.75, 0.65), CFrame.new(0, -0.9, -1.85), Color3.fromRGB(120, 126, 148) },
+	},
+}
+
+local function equip(model: Model, id: string)
+	local arm = model:FindFirstChild("Right Arm") :: BasePart?
+	if not arm then
+		return
 	end
-	local model = template:Clone()
-	model.Name = state.Name
-	local view: View = { model = model, parts = {}, offsets = {}, limbs = {}, heading = Vector3.zAxis, still = false, pose = "" }
-	local limbOf: { [Instance]: boolean } = {}
-	local function prepare(part: BasePart)
-		part.Anchored = true
+	for _, piece in TOOLS[id] or {} do
+		local part = Instance.new("Part")
+		part.Name = "Held"
+		part.Size = piece[1]
+		part.Color = piece[3]
+		part.Material = Enum.Material.SmoothPlastic
+		part.Anchored = false
 		part.CanCollide = false
-		part.CanQuery = false -- or the bots would block the player's aim
+		part.CanQuery = false
 		part.CanTouch = false
+		part.Massless = true
 		part.CastShadow = false
+		part.CFrame = arm.CFrame * piece[2]
+		part.Parent = model
+		local motor = Instance.new("Motor6D")
+		motor.Name = "HeldJoint"
+		motor.Part0 = arm
+		motor.Part1 = part
+		motor.C0 = piece[2]
+		motor.Parent = arm
 	end
-	-- templates stand at the world origin, so a part's CFrame is its offset from the feet
-	for _, name in { "ArmL", "ArmR", "LegL", "LegR" } do
-		local group = model:FindFirstChild(name)
-		local joint = group and group:FindFirstChild("Joint")
-		if joint then
-			local limb: Limb = { name = name, joint = CFrame.new((joint :: BasePart).Position), parts = {}, offsets = {} }
-			for _, part in (group :: Instance):GetDescendants() do
-				if part:IsA("BasePart") then
-					limbOf[part] = true
-					prepare(part)
-					table.insert(limb.parts, part)
-					table.insert(limb.offsets, limb.joint:ToObjectSpace(part.CFrame))
-				end
-			end
-			table.insert(view.limbs, limb)
-		end
-	end
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") and not limbOf[part] then
-			prepare(part)
-			table.insert(view.parts, part)
-			table.insert(view.offsets, part.CFrame)
-		end
-	end
-	model.Parent = folder
-	return view
 end
 
--- how far a limb is turned about its X axis; negative swings the hand or foot forward
-local function swing(act: string, limb: string, clock: number): number
-	local side = if limb == "ArmR" or limb == "LegL" then 1 else -1
-	if act == "walk" then
-		local stride = math.sin(clock * 9) * side
-		return stride * (if string.sub(limb, 1, 3) == "Leg" then 0.65 else 0.45)
-	elseif act == "work" then
-		if limb == "ArmR" then
-			return -0.55 - 0.85 * math.abs(math.sin(clock * 4.5))
-		elseif limb == "ArmL" then
-			return -0.35
-		end
-	elseif act == "rest" and string.sub(limb, 1, 3) == "Leg" then
-		return -1.45 -- sits down
+local function build(state: Instance): View?
+	local id = state:GetAttribute("Model")
+	if not Cast.List[id] then
+		return nil
 	end
-	return 0
+	local model = Cast.build(id, nil, CFrame.new(state:GetAttribute("To")))
+	model.Name = state.Name
+	equip(model, id)
+	model.Parent = folder
+	return { model = model, root = model.PrimaryPart :: BasePart, heading = Vector3.zAxis, still = false, pose = "" }
 end
 
 local function place(view: View, state: Instance, now: number, eye: Vector3)
@@ -108,6 +98,9 @@ local function place(view: View, state: Instance, now: number, eye: Vector3)
 		local look = state:GetAttribute("Look")
 		facing = if look then look - to else nil
 	end
+	if view.model:GetAttribute("CastAct") ~= act then
+		view.model:SetAttribute("CastAct", act)
+	end
 	if (position - eye).Magnitude > FAR then
 		view.still = false
 		return
@@ -119,25 +112,13 @@ local function place(view: View, state: Instance, now: number, eye: Vector3)
 		end
 	end
 	local pose = `{act}{position}{view.heading}`
-	if (act == "idle" or act == "rest") and view.still and view.pose == pose then
+	if act ~= "walk" and view.still and view.pose == pose then
 		return
 	end
-	view.still = act == "idle" or act == "rest"
+	view.still = act ~= "walk"
 	view.pose = pose
-	local lift = if act == "walk" then math.abs(math.sin(now * 9)) * 0.22 elseif act == "rest" then -1.05 else 0
-	-- bot fronts face +Z, so look away from the heading
-	local root = CFrame.lookAt(position + Vector3.new(0, lift, 0), position + Vector3.new(0, lift, 0) - view.heading)
-	for i, part in view.parts do
-		table.insert(moveParts, part)
-		table.insert(moveFrames, root * view.offsets[i])
-	end
-	for _, limb in view.limbs do
-		local frame = root * limb.joint * CFrame.Angles(swing(act, limb.name, now), 0, 0)
-		for i, part in limb.parts do
-			table.insert(moveParts, part)
-			table.insert(moveFrames, frame * limb.offsets[i])
-		end
-	end
+	table.insert(moveParts, view.root)
+	table.insert(moveFrames, Cast.rootAt(CFrame.lookAt(position, position + view.heading)))
 end
 
 function WorkerView.update()
