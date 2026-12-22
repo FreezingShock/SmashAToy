@@ -29,6 +29,9 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 | File | Job |
 |---|---|
+| `src/client/Windows.luau` | Every window: its builder and its side button. A new window is a row here |
+| `src/client/Dock.luau` | The menu tray on the left |
+| `src/client/Purse.luau` | The coin counter, and coins landing on it |
 | `src/client/Guide.luau` | The gold trail to the next goal, and SHOW ME |
 | `src/client/Messages/Windows.luau` | Server messages: state, open a window, pop-up |
 | `src/shared/HudLayout.luau` | Every position on the play screen. Change places here only |

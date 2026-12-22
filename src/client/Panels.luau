@@ -26,7 +26,7 @@ export type Actions = {
 	play: (number) -> (),
 	close: () -> (),
 	menu: () -> (), -- the title screen
-	open: (string) -> (), -- any name Hud.open knows
+	open: (name: string, focus: { tab: string, item: string? }?) -> (), -- a name and focus from Windows.luau
 	warn: (string, { [string]: any }?) -> (), -- a pop-up saying why a press did nothing; what it carries: Notices.luau
 }
 
