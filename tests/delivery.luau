@@ -181,5 +181,60 @@ seconds, room, walled = watch()
 check(room and walled and seconds < 1.7, `is quick, but the toy is still seen arriving ({seconds})`)
 check((camera.CFrame.Position - home.Position).Magnitude < 0.01, "after a toy for the line the view is back at the machine")
 
+-- the tap that ends the game never swings at the toy just won
+do
+	local ToyPad
+	for _, d in server:GetDescendants() do
+		ToyPad = ToyPad or (d.Name == "ToyPad" and Mock.require(d))
+	end
+	ToyPad.clear(session)
+	table.clear(session.data.stash)
+	winning(10)
+	local view = session.pad
+	local whole = view.grid.total
+	local function near()
+		rootPart.CFrame = roblox.CFrame.new(session.plot.padPosition + roblox.Vector3.new(0, 3, 9))
+	end
+	local function weapon()
+		return character:FindFirstChildOfClass("Tool")
+	end
+	near()
+	local hammer
+	for _, tool in player:FindFirstChildOfClass("Backpack"):GetChildren() do
+		hammer = if tool:GetAttribute("SmashTool") == "hammer" then tool else hammer
+	end
+	hammer.Parent = character
+	claw.toServer:FireServer("swing", { tool = "hammer", aim = session.plot.padPosition })
+	Mock.step(1)
+	check(view.grid.count == whole, "the server takes no hit during the reveal")
+	hammer.Parent = player:FindFirstChildOfClass("Backpack")
+	claw:press()
+	Mock.step(1)
+	local Input = Mock.game:GetService("UserInputService")
+	local tap = { UserInputType = roblox.Enum.UserInputType.Touch, KeyCode = { Name = "Unknown" }, Position = roblox.Vector3.zero }
+	claw:press()
+	Input.InputBegan:Fire(tap, true)
+	check(not claw:playing() and weapon(), "the tap ends the game, and the weapon is back in the hand")
+	near()
+	for _ = 1, 3 do
+		weapon().Activated:Fire()
+		Mock.step(0.5)
+	end
+	check(view.grid.count == whole, "the finger still down does not swing")
+	Input.InputEnded:Fire(tap, true)
+	weapon().Activated:Fire()
+	Mock.step(0.1)
+	weapon().Deactivated:Fire()
+	Mock.step(0.5)
+	check(view.grid.count == whole, "nor does lifting it")
+	near()
+	Input.InputBegan:Fire(tap, false)
+	weapon().Activated:Fire()
+	Mock.step(0.1)
+	weapon().Deactivated:Fire()
+	Mock.step(1)
+	check(view.grid.count < whole, "the next tap does")
+end
+
 print(`OK: {passed} checks passed`)
 process.exit(0)

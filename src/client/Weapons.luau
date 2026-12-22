@@ -159,6 +159,9 @@ local function hookTool(tool: Instance)
 		send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike })
 	end
 	tool.Activated:Connect(function()
+		if ClawGame.spent() then
+			return -- the tap that ended a claw game would hit the toy just won
+		end
 		swinging = tool
 		-- holding the button keeps swinging
 		while swinging == tool and tool.Parent == player.Character do

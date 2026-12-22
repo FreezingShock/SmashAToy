@@ -175,7 +175,7 @@ local function swing(session: Session, payload: any)
 	local view = session.pad
 	local now = os.clock()
 	-- the 0.9 allows for uneven delivery of the client's messages
-	if not view or now < session.busyUntil or now < (session.readyAt[tool.id] or 0) then
+	if not view or now < session.busyUntil or (session.unseen and now < session.risingUntil) or now < (session.readyAt[tool.id] or 0) then
 		return
 	end
 	local model, root = character(session.player)
