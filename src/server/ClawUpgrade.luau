@@ -70,7 +70,7 @@ function ClawUpgrade.buy(session: any)
 	local times = ClawMorph.times(grand)
 	for _, player in Players:GetPlayers() do
 		host.send(player, "clawUpgrade", {
-			machine = plot.machine,
+			room = plot.model.Name,
 			origin = plot.machine:GetAttribute("Origin"),
 			from = before,
 			to = { rarity = Economy.ToyTiers[step.tier].rarity, stage = step.stage },

@@ -15,6 +15,7 @@
 | `src/server/ClawGame.luau` | Claw machine: stock, fee, grab, grade, win |
 | `src/server/ClawUpgrade.luau`, `src/client/ClawUpgrade.luau` | Upgrades at the sign: price, swap, sign text; the show and its camera |
 | `src/shared/ClawMorph.luau` | Pure: where every cube of an upgrade is at a moment |
+| `src/client/Machine.luau` | Finds a room's claw machine on the client, and says when all of it has loaded |
 | `src/client/Pace.luau` | Whether the device is slow, so effects go easy |
 | `src/client/ClawIdle.luau` | Plays the moving parts and lights of claw machines nearby |
 | `src/shared/Grip.luau` | Pure: the three timing games (rings, circles in order, trace a path): what is laid out, and how a hit is judged |

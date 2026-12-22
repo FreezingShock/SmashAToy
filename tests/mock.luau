@@ -367,6 +367,22 @@ function methods.GetPivot(self)
 	end
 	return roblox.CFrame.new()
 end
+-- who a model always stays loaded for
+function methods.AddPersistentPlayer(self, player)
+	local list = rawget(self, "_persistent") or {}
+	rawset(self, "_persistent", list)
+	table.insert(list, player)
+end
+function methods.RemovePersistentPlayer(self, player)
+	local list = rawget(self, "_persistent") or {}
+	local i = table.find(list, player)
+	if i then
+		table.remove(list, i)
+	end
+end
+function methods.GetPersistentPlayers(self)
+	return table.clone(rawget(self, "_persistent") or {})
+end
 function methods.PivotTo(self, target)
 	local delta = target * methods.GetPivot(self):Inverse()
 	if isA(self, "BasePart") then
@@ -396,12 +412,30 @@ local function checkPayload(value, path)
 	end
 	assert(kind ~= "function" and kind ~= "thread", "cannot send a " .. kind .. " at " .. path)
 end
+-- an instance the client does not have (streamed out, or never parented) arrives as nil, as in Roblox
+local function received(value)
+	if type(value) ~= "table" then
+		return value
+	elseif getmetatable(value) == meta then
+		return if value:IsDescendantOf(Mock.game) then value else nil
+	elseif getmetatable(value) ~= nil then
+		return value
+	end
+	local out = {}
+	for k, v in value do
+		out[k] = received(v)
+	end
+	return out
+end
 function methods.FireClient(self, player, ...)
 	for _, v in { ... } do
 		checkPayload(v, "arg")
 	end
 	if player == Mock.localPlayer then
 		local args = { ... }
+		for i, v in args do
+			args[i] = received(v)
+		end
 		schedule(0, function()
 			self.OnClientEvent:Fire(table.unpack(args))
 		end)

@@ -22,6 +22,7 @@ local Drift = require(script.Parent.Drift)
 local Fx = require(script.Parent.Fx)
 local Grips = require(script.Parent.Grips)
 local Hud = require(script.Parent.Hud)
+local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local Reveal = require(script.Parent.Reveal)
@@ -32,6 +33,7 @@ local ToyModel = require(script.Parent.ToyModel)
 local K = Config.Claw
 local OPEN, LOOSE, SHUT = 0.36, 0.2, 0.05 -- prong angles, in radians
 local BEATS = { Perfect = "beat_perfect", Good = "beat_good", Miss = "beat_miss" }
+local OPEN_WAIT = 2 -- seconds a paid game waits for the machine before the coins go back
 local OVER_PIT = 1.4 -- studs of trolley travel per tick of the motor sound
 
 local ClawGame = {}
@@ -45,10 +47,10 @@ type Toy = any -- a ToyModel
 local pit: any = nil -- what the server says is in the machine
 local shown: { [number]: { prize: Claw.Prize, toy: Toy } } = {}
 local pitHidden = false
-local shownFor: any = nil -- the machine `shown` stands in
-local shownAt: CFrame? = nil -- and where that was: a bigger room moves it
+local shownAt: CFrame? = nil -- where the machine stood for `shown`: a bigger room moves it
 local folder: Folder? = nil
 local game_: any = nil -- while playing
+local opening: any = nil -- a game paid for, while the machine is not all here
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -73,7 +75,7 @@ local function clearPit()
 		slot.toy:destroy()
 	end
 	shown = {}
-	shownFor = nil
+	shownAt = nil
 end
 
 local function standing(prize: Claw.Prize): CFrame
@@ -85,9 +87,9 @@ local function fillPit(limit: number)
 	if not pit then
 		return
 	end
-	if shownFor ~= pit.machine or shownAt ~= pit.origin then
+	if shownAt ~= pit.origin then
 		clearPit()
-		shownFor, shownAt = pit.machine, pit.origin
+		shownAt = pit.origin
 	end
 	if not folder then
 		local made = Instance.new("Folder")
@@ -811,11 +813,11 @@ end
 
 -- start and stop ---------------------------------------------------------------------------------
 
-function ClawGame.start(data: any)
-	local machine = pit and pit.machine
-	if game_ or not machine or not machine:FindFirstChild("Claw") then
-		return
-	end
+local function whole(): Model?
+	return pit and Machine.whole(pit.room)
+end
+
+local function open(data: any, machine: Model)
 	fillPit(math.huge)
 	local origin: CFrame = pit.origin
 	local camera = Workspace.CurrentCamera
@@ -871,7 +873,32 @@ function ClawGame.start(data: any)
 	startAiming(g)
 end
 
+-- the server has taken the fee: open the game, or say that it cannot be shown to get the fee back
+function ClawGame.start(data: any)
+	if game_ then
+		send("noshow")
+		return
+	end
+	opening = data
+	local began = os.clock()
+	local machine = whole()
+	while not machine and os.clock() - began < OPEN_WAIT do
+		RunService.RenderStepped:Wait()
+		if opening ~= data then
+			return -- called off meanwhile
+		end
+		machine = whole()
+	end
+	opening = nil
+	if machine then
+		open(data, machine)
+	else
+		send("noshow")
+	end
+end
+
 function ClawGame.leave()
+	opening = nil
 	local g = game_
 	if not g then
 		return
@@ -952,7 +979,7 @@ function ClawGame.update(dt: number)
 	local g = game_
 	if not g then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local close = root and pit and pit.machine and pit.machine.Parent
+		local close = root and pit and Machine.find(pit.room)
 			and (root.Position - pit.origin.Position).Magnitude < K.IdleRange
 		if close then
 			fillPit(1)
@@ -984,6 +1011,9 @@ end
 
 function ClawGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	send, setFrozen = sender, freeze
+	Hud.setClawReady(function()
+		return whole() ~= nil
+	end)
 	UserInputService.InputChanged:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
 			thumb = Vector2.new(input.Position.X, input.Position.Y)

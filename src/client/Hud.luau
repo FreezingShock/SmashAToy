@@ -39,6 +39,9 @@ local PLAY_RANGE = Config.Claw.PlayRange
 
 local send: (string, any?) -> () = function() end
 local equip: (string) -> () = function() end
+local clawReady: () -> boolean = function()
+	return true
+end
 
 local state: any = nil
 local compact = false
@@ -157,10 +160,12 @@ local function actions(): Panels.Actions
 		end,
 		play = function(tier: number)
 			Hud.closePanel()
-			if atClaw() then
+			if not atClaw() then
+				Hud.toast("Walk to your claw machine to play.", "warn")
+			elseif clawReady() then
 				send("play", tier)
 			else
-				Hud.toast("Walk to your claw machine to play.", "warn")
+				Hud.toast("Your claw machine is still loading. Try again in a moment.", "warn")
 			end
 		end,
 		close = Hud.closePanel,
@@ -725,6 +730,11 @@ resize = function()
 		compact = small
 		build()
 	end
+end
+
+-- `ready` says whether this client can show the claw machine, asked before any coins are spent
+function Hud.setClawReady(ready: () -> boolean)
+	clawReady = ready
 end
 
 -- `useTool` puts a tool the player owns in their hand
