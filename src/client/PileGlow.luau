@@ -2,6 +2,7 @@
 -- from; red when the bag is full and gold on Cores. There can be hundreds, so each has one glowing block,
 -- its skin: a shell round it in the air that drops to a slab under it on the floor. The nearest also wear
 -- a voxel outline, which stays on while they fly to the player. client/Voxels hands it the pieces.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -39,6 +40,14 @@ local RING, RING_TIME = 4.2, 1.5 -- studs the ring reaches, and seconds it takes
 local THROWN, PHONE_THROWN, FAINT = 12, 5, 0.35 -- pieces breaking off that wear an outline at once, and how strong it is
 local SPLASH = 0.32 -- seconds the slab takes to draw in after a landing
 
+-- A few parts each get a clear outline. The more there are, the quieter each one is, or a big break is one
+-- white tangle: fewer and thinner outlines, all near the player, and narrow, darker slabs under the rest.
+local CROWD_FROM, CROWD_FULL = 14, 70 -- parts at rest when it starts to calm down, and when it is as calm as it gets
+local CROWD_STEPS = 4
+local CROWD_OUTLINES, PHONE_CROWD_OUTLINES = 12, 6 -- outlines left in the biggest pile
+local CROWD_THIN, CROWD_LIP = 0.45, 0.14 -- how strong those are, times the usual, and how far a slab shows
+local crowd = 0 -- 0 to 1, in steps, so slabs are not resized for every part that comes or goes
+
 -- while picking parts up is the goal they glow stronger
 function PileGlow.want(on: boolean)
 	wanted = on
@@ -57,6 +66,18 @@ end
 function PileGlow.mainOf(thing: any): Color3
 	local colors = PileGlow.colorsOf(thing)
 	return if thing.core then colors[2] else colors[3]:Lerp(colors[4], 0.4)
+end
+
+local quiets: { [any]: { Color3 } } = {}
+
+-- a gradient without its light end, for the slabs of a crowd
+local function quiet(colors: { Color3 }): { Color3 }
+	local known = quiets[colors]
+	if not known then
+		known = { colors[1], colors[1]:Lerp(colors[#colors], 0.6) }
+		quiets[colors] = known
+	end
+	return known
 end
 
 local function strip(one: Lit)
@@ -200,7 +221,7 @@ end
 local near: { any } = {}
 
 -- a piece at rest: a slab under it, which spreads as it lands and draws in
-local function rest(piece: any, eye: Vector3, now: number)
+local function rest(piece: any, from: Vector3, now: number)
 	local one = lit[piece]
 	local still = GlowBars.still()
 	if not one or not one.lying or one.size ~= piece.size or one.at ~= piece.at then
@@ -223,17 +244,17 @@ local function rest(piece: any, eye: Vector3, now: number)
 	end
 	local known = one :: Lit
 	local since = (now - known.landed) / SPLASH
-	local lip = (if piece.core then CORE_LIP else LIP) * (if since < 1 and not still then 1 + 2.4 * (1 - since) ^ 2 else 1)
+	local lip = (if piece.core then CORE_LIP else LIP + (CROWD_LIP - LIP) * crowd) * (if since < 1 and not still then 1 + 2.4 * (1 - since) ^ 2 else 1)
 	local wide = Vector3.new(known.size.X + lip, SLAB, known.size.Z + lip)
 	if known.skin.Size ~= wide then
 		known.skin.Size = wide
 	end
 	local colors = if full and not piece.core then RED else PileGlow.colorsOf(piece)
-	paint(known, colors, 0, now)
+	paint(known, if crowd >= 0.5 and not piece.core then quiet(colors) else colors, 0, now)
 	if piece.core then
 		beacon(known, now)
 	end
-	table.insert(near, { one = known, colors = colors, core = piece.core, far = if piece.core then 0 else (piece.at - eye).Magnitude })
+	table.insert(near, { one = known, colors = colors, core = piece.core, far = if piece.core then 0 else (piece.at - from).Magnitude })
 end
 
 -- `pile` is this player's pieces by id, `pulls` what is on its way to a bag. Every frame for what flies; a
@@ -262,6 +283,22 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 			spare = ride(pull, eye, now, recolor, spare, -t * t * 1.5, 1.6)
 		end
 	end
+	if recolor then
+		local resting = 0
+		for _, piece in pile or {} do
+			resting += if piece.path or piece.core then 0 else 1
+		end
+		-- it calms down at once and livens up a little later, so it does not flip back and forth
+		local step = 1 / CROWD_STEPS
+		local full_ = math.clamp((resting - CROWD_FROM) / (CROWD_FULL - CROWD_FROM), 0, 1)
+		if full_ >= crowd + step or full_ < crowd - step / 2 then
+			crowd = math.floor(full_ / step) * step
+		end
+	end
+	-- the parts round the player matter, not the ones by the camera
+	local character = Players.LocalPlayer and Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local from = if root then root.Position else eye
 	table.clear(near)
 	for _, piece in pile or {} do
 		if piece.path then
@@ -270,7 +307,7 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 			spare -= used
 			thrown -= if piece.core then 0 else used
 		elseif recolor then
-			rest(piece, eye, now)
+			rest(piece, from, now)
 		end
 	end
 	if not recolor then
@@ -280,14 +317,19 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 	table.sort(near, function(a, b)
 		return a.far < b.far
 	end)
-	local most = if GlowBars.phone() then D.PhoneOutlines else D.Outlines
+	local most, least = D.Outlines, CROWD_OUTLINES
+	if GlowBars.phone() then
+		most, least = D.PhoneOutlines, PHONE_CROWD_OUTLINES
+	end
+	most = math.round(most + (least - most) * math.sqrt(crowd))
+	local strength = (if wanted then 1.6 else 0.9) * (1 + (CROWD_THIN - 1) * crowd)
 	for i, entry in near do
 		local one: Lit = entry.one
 		-- the last few places are sticky, so two pieces equally far do not swap every tick
 		if i <= most or one.cage and i <= most + 6 then
 			dress(one)
 			if one.cage then
-				outline(one, one.frame, one.size, eye, if entry.core then CORE_BOLD elseif wanted then 1.6 else 0.9, entry.colors, now, true, entry.core and not GlowBars.phone())
+				outline(one, one.frame, one.size, eye, if entry.core then CORE_BOLD else strength, entry.colors, now, true, entry.core and not GlowBars.phone())
 			end
 		else
 			strip(one)

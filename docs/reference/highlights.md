@@ -34,7 +34,9 @@ Highlighter.pile(true)            -- loose parts are the goal: they glow stronge
 
 ## Loose parts
 
-`PileGlow` gives each piece one glowing block for its whole life. In the air it is a clear shell round the piece; on landing it drops to a slab that splashes out and draws in; picked up, `PileGlow.pass` hands it to the flight and it stays on, shrinking with the piece, until it is in the bag. The nearest `Config.Debris.Outlines` also wear a voxel outline and keep it as they fly; `FlyOutlines` limits how many more can put one on in the air. Pieces breaking off a toy get few, thin ones until they land (`THROWN`, `FAINT`), so a big break does not look busy.
+`PileGlow` gives each piece one glowing block for its whole life. In the air it is a clear shell round the piece; on landing it drops to a slab that splashes out and draws in; picked up, `PileGlow.pass` hands it to the flight and it stays on, shrinking with the piece, until it is in the bag. The nearest `Config.Debris.Outlines` on a small pile also wear a voxel outline and keep it as they fly; `FlyOutlines` limits how many more can put one on in the air. Pieces breaking off a toy get few, thin ones until they land (`THROWN`, `FAINT`), so a big break does not look busy.
+
+From 14 parts at rest the pile calms down in steps, until at 70 only the 12 nearest the player (6 on a phone) wear an outline, a thinner one, and the slabs are narrow and leave out their light end (`CROWD_*` in `PileGlow`). A pile of Common parts was one white tangle before. Cores and parts in the air do not calm down.
 
 A Core is small and worth the most, so it gets more: a bold gold outline with a soft block, a wider slab, a ring that spreads over the floor, and a stepped beam that climbs past the parts round it. The beam goes out when the Core flies off. Reduce flashing keeps the beam and stops the ring and the swell.
 
