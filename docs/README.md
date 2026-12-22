@@ -57,6 +57,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [highlights](reference/highlights.md) | Lighting up a machine, toy, character or loose part |
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
 | [ceiling-line](reference/ceiling-line.md) | The waiting toys: rail, arm, hatch, sending one next |
+| [map-style](reference/map-style.md) | The look of walls and floors that Nate approved |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |
 | [shop](reference/shop.md) | How the Robux shop works, its cart and gifts, Roblox's rules |
 | [shop-launch](reference/shop-launch.md) | Putting it on sale: steps, prices, descriptions |

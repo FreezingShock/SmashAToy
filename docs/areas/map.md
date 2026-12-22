@@ -2,11 +2,9 @@
 
 The indoor arcade hall (spawn), each player's room (players read "Arcade", code says room/plot), and what is built in them.
 
-**Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
+**Read:** [style and light](../reference/map-style.md) first; `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor conveyor queue_line rise sell_stand sunlight`.
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor gear_stands conveyor rise sell_stand sunlight`.
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map collection decor conveyor rise sell_stand sunlight`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map collection decor gear_stands conveyor queue_line rise sell_stand sunlight`.
 
 ## Rooms
 
@@ -15,9 +13,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Ask `World.itemCFrame(plot, id)` where something is now. Never cache it.
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
-- One claw machine per room, upgraded at the sign.
-- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open to walk along (Nate).
-- The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
 - Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
@@ -40,17 +35,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel cover hides the move, and respawning uses it too. Pictures: `WarpArt.List`.
 
-## Light
-
-- Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
-- Sun rays: [sunlight](../reference/sunlight.md).
-- Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
-- Previews draw no light but sun rays: judge brightness in Studio photos.
-
-## Approved style
-
-Nate liked it; match it: [map style](../reference/map-style.md).
-
 ## Lessons
 
 - A thing on the door wall at x = ±28.5 drops the pilaster there (`Surfaces.room`).
@@ -62,7 +46,6 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 - Keep the mock from walking the whole map each frame.
 - Animate each part from its true place, not `PivotTo` nudges.
 - A swinging model needs a `PrimaryPart` at its hinge.
-- Animate each part from its true place.
 
 ## Gaps
 
@@ -77,11 +60,9 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 | `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
 | `src/server/Room.luau` | A room as it changes |
 | `src/server/Doors.luau` | What prompts open |
-| `src/server/Room.luau` | A room as it changes: size, stage, collection, sign |
 | `src/server/Cabinet.luau` | Collection shelves |
 | `src/client/Collection.luau` | Their toys and prompts |
 | `src/shared/Collection.luau` | Pure: places, prices |
-| `src/server/Doors.luau` | What the rooms' and shops' prompts open |
 | `src/server/HallShow.luau` | Statue and leaderboard |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |
