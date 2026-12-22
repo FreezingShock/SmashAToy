@@ -1,0 +1,83 @@
+-- Everyone playing: their session, the remotes, and sending to their screen.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Frenzy = require(Shared.Frenzy)
+local Rules = require(Shared.Rules)
+
+local Server = script.Parent
+local ClawGame = require(Server.ClawGame)
+local Save = require(Server.Save)
+local World = require(Server.World)
+
+local Sessions = {}
+
+local function remote(name: string): RemoteEvent
+	local event = Instance.new("RemoteEvent")
+	event.Name = name
+	event.Parent = ReplicatedStorage
+	return event
+end
+local toClient = remote("ToClient")
+local toServer = remote("ToServer")
+
+export type Session = {
+	player: Player,
+	plot: World.Plot,
+	data: Rules.Data,
+	save: Save.Session,
+	canSave: boolean,
+	game: ClawGame.Round?, -- while playing the claw
+	morphing: boolean, -- while the claw machine turns into its next stage
+	pit: { any }, -- the toys in the claw machine
+	pitTier: number,
+	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
+	pad: any, -- ToyView of the toy being smashed
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number?, lastHit: number? }?,
+	mood: any, -- the face of the toy on the pad
+	frenzy: Frenzy.State,
+	crew: { [string]: any }, -- hired workers on the floor (see Crew)
+	stations: { [number]: any }, -- the toys on the worker stations (see StationWork)
+	lastToy: string?, -- what the Stocker fetches again
+	busyUntil: number, -- no tool can be used before this
+	risingUntil: number, -- the toy coming up through the pad cannot be hit yet
+	feedAt: number?, -- when the next queued toy goes down the hatch
+	held: boolean, -- the only queued toy was just put away, so leave it there
+	landsAt: number, -- when the last thrown tool has hit
+	readyAt: { [string]: number }, -- per-tool cooldowns
+	lastAction: number,
+	dirty: boolean,
+	hinted: number,
+	waiting: number, -- codex rewards ready, to announce new ones
+	passes: { [string]: boolean }, -- owned game passes, by Store id
+	restricted: boolean, -- Roblox does not allow this player paid random items
+}
+
+-- by player
+Sessions.all = {} :: { [Player]: Session }
+Sessions.toServer = toServer
+
+function Sessions.send(player: Player, kind: string, payload: any?)
+	toClient:FireClient(player, kind, payload)
+end
+
+-- `info` says what it is about, for its picture and color: src/shared/Notices.luau
+function Sessions.toast(player: Player, text: string, tone: string?, info: { [string]: any }?)
+	Sessions.send(player, "toast", { text = text, tone = tone, info = info })
+end
+
+function Sessions.character(player: Player): (Model?, BasePart?)
+	local model = player.Character
+	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+	if not model or not humanoid or humanoid.Health <= 0 then
+		return nil, nil
+	end
+	return model, model:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+function Sessions.near(player: Player, position: Vector3, distance: number): boolean
+	local _, root = Sessions.character(player)
+	return root ~= nil and (root.Position - position).Magnitude <= distance
+end
+
+return Sessions

@@ -1,0 +1,61 @@
+-- What the prompts on a room's machines and in the walk-in shops open.
+
+local Server = script.Parent
+local ClawUpgrade = require(Server.ClawUpgrade)
+local Sales = require(Server.Sales)
+local Sessions = require(Server.Sessions)
+local World = require(Server.World)
+
+type Session = Sessions.Session
+
+local sessions, send = Sessions.all, Sessions.send
+
+local Doors = {}
+
+function Doors.open(plots: { World.Plot }, hall: any)
+	-- what each room's prompts do
+	for _, plot in plots do
+		ClawUpgrade.reset(plot)
+		local function owner(player: Player): Session?
+			local session = sessions[player]
+			return if session and session.plot == plot then session else nil
+		end
+		plot.prompts.sell.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session then
+				Sales.sell(session)
+			end
+		end)
+		plot.prompts.claw.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openMachine")
+			end
+		end)
+		plot.prompts.clawUp.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session then
+				ClawUpgrade.buy(session)
+			end
+		end)
+		plot.prompts.shop.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openUpgrades")
+			end
+		end)
+	end
+
+	-- the walk-in shops: the counter opens the buy screen, a stand opens it on that item
+	for _, offer in hall.shopOffers do
+		local message = if offer.kind == "bag" then "openBags" else "openTools"
+		offer.prompt.Triggered:Connect(function(player)
+			local session = sessions[player]
+			if session and not session.game then
+				send(player, message, { item = offer.item })
+			end
+		end)
+	end
+end
+
+return Doors
