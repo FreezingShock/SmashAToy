@@ -1,7 +1,9 @@
 -- The odds table under the prize list: every trait and size, its real chance and what it does to the value.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Traits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Traits"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CardPicture = require(Shared:WaitForChild("CardPicture"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
@@ -31,7 +33,12 @@ function TraitOdds.row(parent: Instance, compact: boolean, order: number)
 			local chip = Ui.box({ BackgroundColor3 = C.window, LayoutOrder = i, Parent = holder }, 10)
 			Ui.border(chip, 2, color)
 			local left = 10
-			if Icons.ready(kind .. entry.id) then
+			local art = if compact then 34 else 46
+			local picture = CardPicture.new(kind .. entry.id, art, chip)
+			if picture then
+				picture.Position = UDim2.new(0, 3, 0.5, -art / 2)
+				left = art + 8
+			elseif Icons.ready(kind .. entry.id) then
 				local size = if compact then 28 else 38
 				Icons.new(kind .. entry.id, size, chip).Position = UDim2.new(0, 6, 0.5, -size / 2)
 				left = size + 10

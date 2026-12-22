@@ -15,6 +15,7 @@ export type Part = {
 	light: number?, -- PointLight range
 	collide: boolean?, -- false for trim that players should pass through
 	group: string?, -- child Model to put the part in
+	role: string?, -- what the part is for, so the game can recolor it ("body", "trim", "glow", "floor")
 }
 
 local Spec = {}

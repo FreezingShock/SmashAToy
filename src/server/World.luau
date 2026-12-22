@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Models.Catalog)
+local ClawThemes = require(Shared.Models.ClawThemes)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
@@ -35,7 +36,6 @@ export type Plot = {
 	machine: Model,
 	vending: { Model },
 	covers: Folder,
-	prizes: Folder,
 	toy: Folder,
 	loose: Folder,
 	trophies: Folder,
@@ -84,8 +84,8 @@ local WALL_COLOR = Color3.fromRGB(46, 40, 88)
 local WALL_TRIM = Color3.fromRGB(92, 66, 150)
 local HALL_FLOOR = Color3.fromRGB(52, 54, 82)
 local HALL_TILE = Color3.fromRGB(66, 62, 104)
-local ROOM_FLOOR = Color3.fromRGB(206, 200, 220)
-local ROOM_TILE = Color3.fromRGB(178, 170, 200)
+local ROOM_FLOOR = Color3.fromRGB(138, 130, 160)
+local ROOM_TILE = Color3.fromRGB(112, 104, 138)
 local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 
 local function folder(parent: Instance, name: string): Folder
@@ -135,7 +135,7 @@ local function checker(parent: Instance, frame: CFrame, width: number, depth: nu
 					Vector3.new(tile, 0.04, tile),
 					Vector3.new((i - (columns - 1) / 2) * tile, 0.02, (j - (rows - 1) / 2) * tile),
 					color,
-					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.06 } -- polished
+					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.02 } -- a little polish
 				)
 			end
 		end
@@ -346,7 +346,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local shell = folder(model, "Shell")
 	buildShell(shell, origin, accent, 0)
 
-	-- the claw machine first: the owner's client reads its parts and the prizes beside it
+	-- the claw machine: its owner's client moves the claw and shows the toys in it
 	local clawItem = item(Layout.items, "claw")
 	local clawAt = itemFrame(origin, clawItem)
 	local machine = spawnModel(model, "claw_machine", clawAt)
@@ -395,7 +395,6 @@ local function buildPlot(root: Folder, index: number): Plot
 		machine = machine,
 		vending = vending,
 		covers = folder(model, "Covers"),
-		prizes = folder(model, "Prizes"),
 		toy = folder(model, "Toy"),
 		loose = folder(model, "Loose"),
 		trophies = folder(model, "Trophies"),
@@ -403,6 +402,23 @@ local function buildPlot(root: Folder, index: number): Plot
 		sign = sign,
 		prompts = { claw = clawPrompt, sell = sellPrompt, shop = shopPrompt },
 	}
+end
+
+-- dresses the claw machine in one rarity's colors
+function World.skinClaw(plot: Plot, rarity: string)
+	local theme: any = ClawThemes[rarity]
+	for _, part in plot.machine:GetDescendants() do
+		local rgb = part:IsA("BasePart") and theme[part:GetAttribute("Role") or ""]
+		if rgb then
+			part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		elseif part:IsA("TextLabel") then
+			part.TextColor3 = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3])
+			if part.Parent and part.Parent.Parent and part.Parent.Parent.Name == "Marquee" then
+				part.Text = `{string.upper(rarity)} CLAW`
+			end
+		end
+	end
+	plot.machine:SetAttribute("Rarity", rarity)
 end
 
 -- moves the walls out to an expansion level, and everything standing against them

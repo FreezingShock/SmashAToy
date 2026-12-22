@@ -122,54 +122,63 @@ def trait_galaxy(i):
         i.box(x - 1, y - 1, x + 1, y + 1, 'yellow', z=(1, 3), neon=True)
 
 
-def _toy(i, s, cy=0):
-    """The same toy block at half width s."""
-    i.rbox(-s, cy - s, s, cy + s, s * .2, 'cyan', z=(-s * .7, s * .7))
-    if s > 3:
-        i.eyes(0, cy + s * .1, s * .42, max(1.4, s * .3)).front((abs(X) < s * .25) & (abs(Y - cy + s * .45) < max(.6, s * .08)), 'ink')
-    else:
-        i.front((abs(abs(X) - 1.5) < .6) & (abs(Y - cy) < 1.1), 'ink')
+def _face(i, cy, gap, size):
+    i.eyes(0, cy, gap, size)
 
 
-def _arrow(i, deg, tip, back, w, color):
-    """Arrow along direction deg (0 is up); tip and back are distances from the middle."""
-    t = math.radians(deg)
-    s = 1 if tip > back else -1
-    neck = tip - s * w
-    shape = [(0, tip), (w, neck), (w * .45, neck), (w * .45, back), (-w * .45, back), (-w * .45, neck), (-w, neck)]
-    i.poly([(a * math.cos(t) + b * math.sin(t), b * math.cos(t) - a * math.sin(t)) for a, b in shape], color, z=(-2, 2), neon=True)
-
-
-@icon('Sizes', 'white', 'Tiny')
+@icon('Sizes', 'teal', 'Tiny')
 def size_tiny(i):
-    _toy(i, 3, -8.6)
-    _arrow(i, 0, -4, 11.8, 6.6, 'yellow')
+    # a speck of a toy under a magnifying glass
+    i.line(3.6, -3.6, 9.6, -9.6, 2.2, 'brown', z=(-2, 2))
+    i.disc(-2, 2, 10, 'steel', z=(-2, 2))
+    i.disc(-2, 2, 8, 'cyan', z=(-2, 2))
+    i.front((abs(np.hypot(X + 2, Y - 2) - 6.4) < .7) & (X < -3) & (Y > 3), 'white', True, depth=2)
+    i.rbox(-5.5, -3, 1.5, 4, 1, 'yellow', z=(-1, 5))
+    i.front((abs(abs(X + 2) - 1.5) < .6) & (abs(Y - 1.5) < 1.1), 'ink')
 
 
-@icon('Sizes', 'lime', 'Small')
+@icon('Sizes', 'cyan', 'Small')
 def size_small(i):
-    _toy(i, 4)
-    for d in (45, 135, 225, 315):
-        _arrow(i, d, 6, 15, 4, 'yellow')
+    # peeking out of a teacup
+    i.rbox(-5.5, -2, 4.5, 9, 2, 'yellow', z=(-4, 4))
+    i.eyes(-.5, 5, 2.6, 2.4).front((abs(X + .5) < 2) & (abs(Y - 1.8) < .9), 'orange')
+    i.tube(-.5, 0, 6.5, -10, 0, 'blue', r2=9).tube(-.5, 0, 9.4, 0, 1.6, 'white')
+    i.disc(9, -4, 4, 'blue', z=(-1.5, 1.5), hole=2)
+    i.front((abs(Y + 5) < 1.3) & (((X + 24) % 4) < 2), 'white')
+    i.tube(-.5, 0, 11, -12, -10, 'white')
 
 
-@icon('Sizes', 'blue', 'Large')
+@icon('Sizes', 'gold', 'Large')
 def size_large(i):
-    _toy(i, 5.6)
-    for d in (45, 135, 225, 315):
-        _arrow(i, d, 16.4, 8, 4.4, 'orange')
+    # flexing
+    for s in (-1, 1):
+        i.line(s * 5, -3, s * 9.5, -3, 2.2, 'orange', z=(-2, 2)).line(s * 9.5, -3, s * 9.5, 4, 2, 'orange', z=(-2, 2))
+        i.ell(s * 8, -1.4, 0, 3, 2.8, 2.8, 'orange').ell(s * 9.2, 6, 0, 2.8, color='orange')
+    i.rbox(-6, -10, 6, 6, 2, 'yellow', z=(-4, 4))
+    i.eyes(0, 1, 2.8, 2.4).front((abs(X) < 2.6) & (abs(Y + 3.5) < 1.1), 'ink')
+    i.front((abs(Y - 4.4) < .7) & (abs(abs(X) - 2.8) < 2), 'ink')
 
 
-@icon('Sizes', 'gold', 'Huge')
+@icon('Sizes', 'orange', 'Huge')
 def size_huge(i):
-    _toy(i, 11.4)
+    # head up past the clouds, a house by its foot
+    i.rbox(-5, -11, 5, 11, 2, 'orange', z=(-4, 4))
+    i.eyes(0, 6.5, 2.4, 2.4).front((abs(X) < 1.6) & (abs(Y - 3) < .6), 'ink')
+    for x, y, r in ((-7, -2, 3.6), (-2.6, -1, 3), (6.5, -3, 3.6), (2.6, -3.6, 2.6)):
+        i.ell(x, y, 4, r, r * .8, 3, 'white')
+    i.box(-11.6, -11, -7, -8, 'cream', z=(1, 5)).poly([(-12, -8), (-6.6, -8), (-9.3, -5)], 'red', z=(1, 5))
+    i.box(-11.6, -12, 11.6, -11, 'green', z=(-5, 6))
 
 
-@icon('Sizes', 'pink', 'Colossal')
+@icon('Sizes', 'red', 'Colossal')
 def size_colossal(i):
-    # breaking through a picture frame
-    i.box(-11.6, -11.6, 11.6, 11.6, 'orange', z=(-6, -3)).box(-9, -9, 9, 9, 'ink', z=(-6, -4))
-    for x, y in ((-10, 5), (10, -4), (4, 10.4)):
-        i.add((abs(X - x) + abs(Y - y) < 3) & (Z < -2), None)
-    i.rbox(-8, -10, 8, 8, 2, 'cyan', z=(-5, 9))
-    i.eyes(0, 0, 3.6, 3).front((abs(X) < 2.6) & (abs(Y + 5) < 1.1), 'ink').front((abs(X) < 1.6) & (abs(Y + 4.6) < .6), 'white')
+    # a horned giant over the city
+    for s in (-1, 1):
+        i.poly([(s * 3, 8), (s * 7, 8), (s * 7.6, 12)], 'cream', z=(-2, 2))
+    i.rbox(-7.5, -10, 7.5, 9, 2.5, 'red', z=(-5, 3))
+    for s in (-1, 1):
+        i.front(i.m_poly([(s * 1.2, 2.4), (s * 6, 5.4), (s * 5.6, 2), (s * 2, 1)]), 'yellow', True)
+    i.front((abs(X) < 4.6) & (abs(Y + 2) < 2), 'ink').front((abs(X) < 4.6) & (abs(Y + .8) < .9) & (((X + 20) % 3) < 1.5), 'white')
+    for x, h in ((-10, 9), (-5.5, 5), (5.5, 4), (10, 11)):
+        i.box(x - 2.2, -12, x + 2.2, -12 + h, 'violet', z=(3, 7))
+        i.front((abs(X - x) < 1.2) & (((Y + 24) % 3) < 1) & (Y < -13 + h) & (Y > -11) & (Z > 3), 'yellow', True)

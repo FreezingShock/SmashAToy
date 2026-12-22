@@ -2,6 +2,41 @@
 
 Source of truth: the [design file](https://claude.ai/artifact/8snJYksyhZADdL6WU3opUi) (menu, side buttons and shop, desktop and phone). Nate asked for it on 2026-12-22: many good fonts, colorful text, neon glow, Roblox's newer text features. This page is the short version.
 
+## The look: arcade cabinet
+
+Everything is cut from square blocks, like the toys: corners go in steps, never curves.
+
+| Piece | Use | Notes |
+|---|---|---|
+| Window | `Panels.frame`, or `Ui.window` without a header | thick cabinet, neon tube and corner brackets in the screen's color, bulbs, arcade carpet |
+| Card | `Ui.card(props, color)` returns the card and a setter for its rim | any item, toy, row or pop-up |
+| Rim only | `Ui.rim(frame, color)` returns the setter | for a frame you already have; the frame needs `Ui.round(9, frame)` |
+| Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces` |
+| Picture | `Art.new(name, props)`, `Art.tile(name, props)` | check `Art.ready(name)` and draw something plain when it says no |
+
+Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit board), `ticket` (list button). Grey pictures are tinted with `ImageColor3`.
+
+**Adding a picture.** Frames are functions in `art/ui/kit.py`, voxel figures in `art/ui/scenes.py`. Run `python3 art/ui/build.py [name]` (needs numpy and Pillow), add the name to `src/shared/ArtIds.luau` as 0, and use it through `Art`.
+
+**Uploading.** Import `art/ui/out/*.png` in Studio's Asset Manager, then put each Image id (not the Decal id) in `ArtIds.luau`. Nothing else changes.
+
+**Previewing without Studio.** Real screens, drawn from the game's own code on the test engine:
+
+```
+npm i @fontsource/{monoton,bungee-inline,luckiest-guy,bangers,fredoka-one,press-start-2p,nunito} three esbuild   # once, outside the repo
+export UI_FONTS=<that folder>/node_modules
+lune run tools/ui-preview/dump /tmp/ui.json            # add "plain" for the look before the upload
+node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
+lune run tools/ui-preview/world /tmp/world.json        # the arcade, and the title's camera stops
+node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour
+```
+
+It is close to Roblox, not exact: check text fit and glow in Studio.
+
+## Title screen
+
+`Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
+
 ## Fonts (at most 4 on one screen)
 
 | Use | Font | Asset id |
@@ -28,3 +63,27 @@ Rarity colors come from `src/shared/Rarity.luau`. Put a rarity name on a solid p
 - There is no letter spacing.
 
 Sources: Roblox DevForum threads 4934553 and 4846594 (gradients).
+
+## Animation
+
+All UI motion lives in `src/client/Anim.luau`. Call it; don't make UI tweens of your own. World motion (claw, effects) is not covered.
+
+Free, with nothing to call:
+- `Ui.button` and `Ui.sideButton`: hover, press, release, gamepad selection.
+- `Ui.window`: pops in when made and whenever `Visible` turns on.
+- `Ui.bar`: glides to its new fill.
+
+| Need | Call |
+|---|---|
+| Clickable card, chip or slot | `Anim.tile(props, feel)` returns the button and a centred body for the visuals |
+| Your own button shape | `Anim.button(button, body, feel)` |
+| Open or close something | `Anim.open(obj)`, `Anim.close(obj)` (destroys), `Anim.show(obj)`, `Anim.hide(obj)` |
+| Items arriving in turn | `Anim.stagger(list)`, only for new content, not every redraw |
+| Slide in without resizing | `Anim.slide(obj, Vector2.new(0, 40))` |
+| Something changed, or "no" | `Anim.punch(obj)`, `Anim.wiggle(obj)`, `Anim.shake(obj)` |
+| Ongoing attention | `Anim.breathe(obj)`, `Anim.sway(obj)`, `Anim.stop(obj)` |
+| Coins and other numbers | `Ui.setCoins(label, n)` or `Anim.count(label, n, format)` |
+| Less motion | Roblox's own reduced motion setting, or `Anim.setReducedMotion(on)`; the game's Reduce flashing setting stops the sign flicker (`Anim.setCalm`) |
+
+- Scaling grows from the AnchorPoint, so centre the anchor. Layouts (lists, grids) ignore it: animate a centred child, as `Anim.tile` does.
+- An object that already has a `UIScale` can only be moved or rotated (`slide`, `sway`).
