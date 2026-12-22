@@ -74,7 +74,11 @@ Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone
 
 ## The play screen
 
-`src/shared/HudLayout.luau` holds every position: coin counter, gear and bag count top right, boost timers under them, the toy's health bar top centre, the menu tray left, then the next step, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter, tray and next-step card. Roblox's player list is off so it does not cover the coins.
+`src/shared/HudLayout.luau` holds every position: coin counter, gear and bag count top right, boost timers under them, the toy's health bar top centre, the menu tray left, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter and tray. Roblox's player list is off so it does not cover the coins.
+
+## The guide card
+
+`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells the trail, PLAY opens PRIZES at the machine, MY ROOM when far, ITEMS when a toy waits). Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
 
 ## Coins after a sale
 
