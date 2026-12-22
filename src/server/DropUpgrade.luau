@@ -38,6 +38,7 @@ local function progress(data: any): any
 		stage = data.dropStage,
 		claw = data.tier,
 		cost = step and step.cost,
+		afford = step ~= nil and data.coins >= step.cost,
 		bonus = if not step
 			then nil
 			elseif step.stage > 1 then `Toys +{percent(step.stage)}%, {Drop.litPegs(Economy, step.stage)} gold pegs`

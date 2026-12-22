@@ -23,7 +23,7 @@ local DROP = { -- a capsule falling through pegs, on the back
 
 -- tier and stage: how far this machine is. claw: the claw machine's tier, which this one cannot pass.
 -- cost: price of the next step, or nil when there is none yet. bonus: what it brings.
-export type Progress = { tier: number, stage: number, claw: number, cost: number?, bonus: string? }
+export type Progress = { tier: number, stage: number, claw: number, cost: number?, bonus: string?, afford: boolean? }
 
 local Sign = {}
 

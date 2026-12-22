@@ -22,10 +22,18 @@ local function standAt(model: any, prompt: string)
 	point:FindFirstChild(prompt).Triggered:Fire(player)
 end
 
+local function face(): any
+	return sign:FindFirstChild("PriceGlow", true).Color
+end
+session.data.coins = 0
+session.dirty = true
+Mock.step(0.3)
+local red = face()
 session.data.coins = 1e6
 session.dirty = true
 standAt(sign, "DropUpgrade")
 Mock.step(0.3)
+check(red.R > red.G and face().G > face().R, "the price is red until it can be paid")
 check(last.openDropPath and string.find(game.texts(), "TOY DROP", 1, true), "the board opens the path")
 check(string.find(game.texts(), "LOCKED", 1, true), "rarities past the claw machine's are locked")
 local path = Drop.upgradePath(session.data, Economy)

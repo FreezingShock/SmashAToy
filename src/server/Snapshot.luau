@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
+local Drop = require(Shared.Drop)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
@@ -79,7 +80,9 @@ function Snapshot.send(session: Session)
 	end
 	Conveyor.show(session.plot, data.stash, toys)
 	local step = Rules.nextClawStep(data, Economy)
-	World.tintClawSign(session.plot, step ~= nil and data.coins >= step.cost, step ~= nil)
+	World.tintSign(session.plot.clawSign, step ~= nil and data.coins >= step.cost, step ~= nil)
+	local dropStep = Drop.upgradePath(data, Economy)[1]
+	World.tintSign(session.plot.dropSign, dropStep ~= nil and data.coins >= dropStep.cost, dropStep ~= nil)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	send(session.player, "state", {
 		coins = data.coins,

@@ -337,15 +337,16 @@ function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.machine:SetAttribute("Look", id) -- last: clients look at the new parts when it changes
 end
 
--- turns the sign's price button green or red as the owner's coins change; the top stage stays gold
-function World.tintClawSign(plot: Plot, afford: boolean?, priced: boolean)
+-- turns the price button of a machine's sign green or red as the owner's coins change; without a
+-- price it stays gold
+function World.tintSign(sign: Model, afford: boolean?, priced: boolean)
 	-- this runs with every state sent, so the parts are only walked when the answer changes
-	if not priced or plot.clawSign:GetAttribute("Afford") == (afford ~= false) then
+	if not priced or sign:GetAttribute("Afford") == (afford ~= false) then
 		return
 	end
-	plot.clawSign:SetAttribute("Afford", afford ~= false)
+	sign:SetAttribute("Afford", afford ~= false)
 	local face, glow = ClawSign.button(afford)
-	for _, part in plot.clawSign:GetDescendants() do
+	for _, part in sign:GetDescendants() do
 		local rgb = if part.Name == "Price" then face elseif part.Name == "PriceGlow" then glow else nil
 		if rgb and part:IsA("BasePart") then
 			part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
@@ -358,7 +359,7 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
 	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
-		World.tintClawSign(plot, progress.afford, progress.cost ~= nil)
+		World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
 		return
 	end
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
@@ -371,7 +372,7 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 			Build.price(tag :: BasePart, label, "coin")
 		end
 	end
-	World.tintClawSign(plot, progress.afford, progress.cost ~= nil)
+	World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
 	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
 	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
 	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
@@ -398,16 +399,19 @@ function World.setDropSign(plot: Plot, progress: DropSign.Progress)
 	local here, following, price = DropSign.words(progress)
 	local key = `{here} {following} {price} {progress.claw}`
 	if plot.dropSign:GetAttribute("Look") == key then
+		World.tintSign(plot.dropSign, progress.afford, progress.cost ~= nil)
 		return
 	end
 	ModelLoader.dress(plot.dropSign, DropSign.parts(progress), plot.dropSign:GetAttribute("Origin"))
+	plot.dropSign:SetAttribute("Afford", nil)
 	plot.dropSign:SetAttribute("Look", key)
 	local tag = plot.dropSign:FindFirstChild("Price", true)
 	for _, label in if tag and progress.cost then tag:GetDescendants() else {} do
 		if label:IsA("TextLabel") then
-			Build.icon(tag :: BasePart, label, "coin")
+			Build.price(tag :: BasePart, label, "coin")
 		end
 	end
+	World.tintSign(plot.dropSign, progress.afford, progress.cost ~= nil)
 	plot.prompts.dropUp:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
 	plot.prompts.dropUp.ActionText = if progress.cost then `{price} coins` elseif progress.tier == 7 then "Top stage" else "Needs a better claw"
 	plot.prompts.dropUp.ObjectText = progress.bonus or "Toy Drop"
