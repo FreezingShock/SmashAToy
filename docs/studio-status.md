@@ -71,6 +71,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | ITEMS rebuild (#212, not merged) | ui | 2026-12-22 | Desktop: toys, bags, tools show; PUT ON PAD swaps pad and queue. Phone: TOOLS fits |
 | Goal arrow and labels (#223, not merged) | hud | 2026-12-22 | Trait and size labels show through the claw pane; the arrow covers them; the pane still looks clear |
 | Penny's one card (#210, not merged) | characters | 2026-12-22 | E sells, F talks; card is built (PARTS BUYER, TALK, SELL BAG). Its look is unchecked: captures leave prompt cards out |
+| Calmer fight camera (#220, not merged) | smashing | 2026-12-22 | Small toy: 2 to 4 jumps. Colossal: still 23 to 52 studs about once a second, player hidden or off screen at times. No shake, tilt or zoom; never inside a part |
 
 ## Still to check
 
