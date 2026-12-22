@@ -95,7 +95,7 @@ Config.Claw = {
 	},
 	Latency = 0.6, -- how late a press message may arrive
 	PlayRange = 16, -- studs from the machine a game can start
-	IdleRange = 90, -- studs within which your own machine shows its toys
+	IdleRange = 90, -- studs from you or your camera within which your own machine shows its toys
 
 	-- the reveal, in a chamber at the bottom of the shaft
 	ChamberAt = { 0, -160, 0 },

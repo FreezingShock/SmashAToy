@@ -974,14 +974,18 @@ function ClawGame.onResult(data: any)
 	end
 end
 
+-- the player or the camera is close enough to see the toys; the title screen's tour moves only the camera
+local function inView(at: Vector3): boolean
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return (Workspace.CurrentCamera.CFrame.Position - at).Magnitude < K.IdleRange
+		or (root ~= nil and (root.Position - at).Magnitude < K.IdleRange)
+end
+
 function ClawGame.update(dt: number)
 	dt = math.clamp(dt, 1 / 240, 1 / 20)
 	local g = game_
 	if not g then
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local close = root and pit and Machine.find(pit.room)
-			and (root.Position - pit.origin.Position).Magnitude < K.IdleRange
-		if close then
+		if pit and Machine.find(pit.room) and inView(pit.origin.Position) then
 			fillPit(1)
 		elseif next(shown) then
 			clearPit()

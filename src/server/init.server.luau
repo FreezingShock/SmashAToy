@@ -1165,6 +1165,9 @@ local function addPlayer(player: Player)
 	if player.Character then
 		task.spawn(onCharacter, session, player.Character)
 	end
+	if saves.test then
+		toast(player, `Test save "{saves.test}". Your real save is untouched.`, "warn")
+	end
 	if not session.canSave then
 		toast(player, "Saving is off here, so progress will reset when you leave.", "warn")
 	end
