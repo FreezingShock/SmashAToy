@@ -23,7 +23,7 @@ What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear an
 3. Passes are given only when `UserOwnsGamePassAsync` says so, on joining and after a purchase.
 4. An owned tool in a bundle turns into Double Fizz time. The card says so before paying.
 
-Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`. New payments must use `saleBonus(session)` in `src/server/init.server.luau`, not `toyBonus`.
+Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`. New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
 
 ## Roblox rules (checked 2026-12-22, check again before selling)
 

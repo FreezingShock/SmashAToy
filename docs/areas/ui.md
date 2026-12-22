@@ -35,6 +35,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 
 | File | Job |
 |---|---|
+| `src/server/Features/Choices.luau` | Messages: settings, sound picks |
 | `src/shared/Fonts.luau` | The font for each use, chosen by Nate. The only place that names a font |
 | `src/client/Theme.luau` | Colors and text effects: the only place for them |
 | `src/client/Ui.luau` | Labels, buttons, windows, bars, plates |

@@ -50,6 +50,10 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 | File | Job |
 |---|---|
+| `src/server/Room.luau` | A room as it changes: size, stage, trophies, sign |
+| `src/server/Doors.luau` | What the rooms' and shops' prompts open |
+| `src/server/HallShow.luau` | Statue and leaderboard |
+| `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |
 | `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |
 | `src/shared/BeltPath.luau` | Pure: the hall belt's path |
