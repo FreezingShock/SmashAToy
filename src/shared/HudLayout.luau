@@ -6,7 +6,7 @@
 -- is real pixels. Top edges count down from the top of the screen, bottom edges up from the bottom.
 --
 --   top right      the coin counter with the settings gear beside it, the bag count under it, then boost timers
---   top centre     the toy's health bar, with the trait tag and smash meter; the big banner and pop-ups go under it
+--   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
 --   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ROOM), halfway down
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the next step
 --
@@ -25,7 +25,7 @@ export type Layout = {
 	corner: { top: number, right: number, width: number, height: number, gear: number, gap: number, bag: number },
 	-- `top` is only where a phone's tray starts; taller screens centre it
 	dock: { left: number, top: number, button: number, gap: number, pad: number, width: number, height: number },
-	toy: { top: number, width: number, height: number, meter: number, tag: number },
+	toy: { top: number, width: number, height: number, medal: number, meter: number, tag: number },
 	bar: { bottom: number, maxWidth: number, slot: number, gap: number, height: number },
 	toolName: { bottom: number, height: number },
 	hint: { bottom: number, width: number, height: number },
@@ -83,12 +83,13 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		compact = compact,
 		factor = factor,
 		screen = { w = w, h = h },
-		-- height is the card itself; `meter` is added while the smash meter shows, and `tag`
-		-- hangs under the card for a toy with a trait or size
+		-- height is the ticket itself and `medal` its seal, which is a little taller; `meter` is added
+		-- while the smash meter shows, and the `tag` row (toys waiting, trait) hangs under it all
 		toy = {
 			top = pick(14, 18, 8),
 			width = math.min(pick(540, 580, 350), w - 320),
 			height = pick(96, 104, 66),
+			medal = pick(114, 124, 78),
 			meter = pick(30, 32, 20),
 			tag = pick(40, 42, 26),
 		},

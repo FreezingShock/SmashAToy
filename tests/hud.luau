@@ -29,6 +29,7 @@ for _, view in {
 	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
 	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)
+	check(l.toy.top >= (l.toy.medal - l.toy.height) / 2, `{at}: the seal leaves the screen`)
 	local lowest = l.toy.top + l.toy.height + l.toy.meter + l.toy.tag
 	check(lowest < h - (l.hint.bottom + l.hint.height) - h * 0.3, `{at}: no room left to see the toy`)
 	check(l.toolName.bottom >= l.bar.bottom + l.bar.height, `{at}: tool name over the hotbar`)
@@ -68,7 +69,23 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	check(find("ToyName").Text == "Biscuit Bot", "name not shown")
 	check(not find("Power").Visible, "power shows for a toy without it")
 	check(not find("Variant").Visible, "a plain toy has a trait tag")
-	local plain = bar.bottom()
+	check(find("HitsLeft").Text == "?", "hits left before the first hit: " .. find("HitsLeft").Text)
+	local function waiting(count: number, text: string)
+		bar.draw(toy, count)
+		for _, child in find("Waiting"):GetDescendants() do
+			if child.ClassName == "TextLabel" and child.Text == text then
+				return true
+			end
+		end
+		return false
+	end
+	check(waiting(0, if layout.compact then "0 WAITING" else "NO TOYS WAITING") and waiting(1, if layout.compact then "1 WAITING" else "1 TOY WAITING")
+		and waiting(3, if layout.compact then "3 WAITING" else "3 TOYS WAITING"), "wrong count of toys waiting")
+	local marks = 0
+	for _, child in find("Health"):GetChildren() do
+		marks += if child.Name == "Mark" then 1 else 0
+	end
+	check(marks == 9, `{marks + 1} segments in the health bar`)
 
 	toy.left = 400
 	bar.draw(toy)
@@ -83,10 +100,23 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	check(math.abs(find("Health"):FindFirstChild("Fill").Size.X.Scale - 0.4) < 1e-6, "bar not at 40%")
 	check(math.abs(find("Ghost").Size.X.Scale - 0.4) < 1e-6, "trailing chip does not catch up")
 
+	-- hits like the last one, not counting the Core, which is never smashed
+	toy.left, toy.core, toy.lastHit = 350, 100, 60
+	bar.draw(toy)
+	Mock.step(1)
+	check(find("HitsLeft").Text == "5", "250 voxels at 60 a hit: " .. find("HitsLeft").Text)
+	check(find("Percent").Text == "28%", "the Core counts as health: " .. find("Percent").Text)
+	toy.left, toy.lastHit = 340, 0.1
+	bar.draw(toy)
+	Mock.step(1)
+	check(find("HitsLeft").Text == "999+", "a huge count is not shortened: " .. find("HitsLeft").Text)
+	toy.core, toy.lastHit = nil, nil
+
 	toy.left, toy.trait, toy.size, toy.power = 1000, "golden", "huge", 1250
 	bar.draw(toy)
 	Mock.step(1)
-	check(find("Variant").Visible and bar.bottom() > plain, "no trait tag, or pop-ups not moved under it")
+	check(find("Variant").Visible, "no trait tag")
+	check(bar.bottom() == layout.toy.top + layout.toy.height + layout.toy.tag, "pop-ups are not under the tags")
 	check(find("Power").Visible, "power not shown")
 	toy.power = 200000
 	bar.draw(nil)
@@ -110,6 +140,7 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	bar.draw(nil)
 	check(find("Percent").Text == "SMASHED!", "a broken toy does not say so")
 	Mock.step(2)
+	check(find("HitsLeft").Text == "0", "hits left on a smashed toy: " .. find("HitsLeft").Text)
 	check(not bar.root.Visible, "bar stays after the toy is gone")
 	bar.draw(toy)
 	Mock.step(1)
@@ -124,8 +155,14 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 
 	-- after leaving and coming back, every backing is solid again
 	local function solid(when: string)
-		check(find("Card").BackgroundTransparency == 0 and find("Portrait").BackgroundTransparency == 0
-			and find("Health").BackgroundTransparency == 0, `{when}: the card is see-through`)
+		local ticket, clear = find("Ticket"), nil
+		for _, child in ticket:GetDescendants() do
+			if child.Name == "Fill" and child.BackgroundTransparency ~= 0 then
+				clear = child
+			end
+		end
+		check(clear == nil and find("Health").BackgroundTransparency == 0 and find("Well").BackgroundTransparency == 0,
+			`{when}: the ticket is see-through`)
 	end
 	toy.left = 900
 	bar.draw(toy)

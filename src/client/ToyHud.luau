@@ -1,5 +1,7 @@
--- The health bar of the toy on the smash pad, at the top of the screen: its picture, name, rarity,
--- health, the smash meter and its trait. Positions and sizes come from shared/HudLayout.
+-- The health bar of the toy on the smash pad, at the top of the screen. It is a prize ticket like the
+-- pop-ups under it (Ticket.luau), in the toy's rarity color: the toy in the seal, its health, and the
+-- hits left on the stub. The smash meter, the toys waiting and the trait hang below.
+-- Positions and sizes come from shared/HudLayout.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -11,11 +13,15 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
+local Ticket = require(script.Parent.Ticket)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local ToyHud = {}
+
+local SEGMENTS = 10 -- blocks in the health bar, so each is a tenth
+local FEW = 3 -- hits left that make the number throb
 
 -- health colors, at the same points where the toy gets scared and panics
 local SCARED, PANIC = 0.55, 0.25
@@ -27,9 +33,22 @@ local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
+-- big numbers shortened to fit a badge
+local function short(n: number): string
+	if n >= 1e6 then
+		return `{math.floor(n / 1e5 + 0.5) / 10}M`
+	end
+	return if n >= 10000 then `{math.floor(n / 1000 + 0.5)}k` else Ui.number(n)
+end
+
+local function hitsText(n: number): string
+	return if n > 999 then "999+" else tostring(math.floor(n + 0.5))
+end
+
 export type ToyHud = {
 	root: Frame,
-	draw: (toy: any?) -> (),
+	-- `waiting` is how many more toys the player has to smash
+	draw: (toy: any?, waiting: number?) -> (),
 	-- the smash meter's row: `share` 0 to 1, or nil to put it away
 	meter: (share: number?, text: string?, color: Color3?) -> (),
 	-- the y just under everything showing, for pop-ups
@@ -39,112 +58,132 @@ export type ToyHud = {
 function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ())?): ToyHud
 	local size = layout.toy
 	local phone = layout.compact
-	local pad = if phone then 7 else 10
-	local tile = size.height - pad * 2
-	local left = pad + tile + (if phone then 8 else 14)
-	local column = size.width - left - pad - 2
-	local nameSize = if phone then 17 else 28
-	local barHeight = if phone then 21 else 34
-	local barTop = size.height - pad - barHeight
-	local percentSize = if phone then 17 else 25
+	local width, tall = size.width, size.height
+	local edge = math.ceil(tall * 0.15)
+	local left = math.floor(tall / 2 + size.medal / 2) + (if phone then 3 else 6)
+	local stub = if phone then 78 else 118
+	local stubLeft = width - edge - stub
+	local column = stubLeft - left - (if phone then 8 else 13)
+	local small, nameSize = if phone then 10 else 14, if phone then 15 else 24
+	local barHeight = if phone then 17 else 27
+	local barTop = tall - edge - barHeight - (if phone then 2 else 3)
+	local face = Theme.Faces.cyan
 
 	local root = Ui.clear({ Name = "ToyHealth", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, size.top),
-		Size = UDim2.fromOffset(size.width, size.height), Visible = false, Parent = parent })
-	local card, setRim = Ui.card({ Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window,
-		Parent = root }, C.edge)
+		Size = UDim2.fromOffset(width, tall), Visible = false, Parent = parent })
+	local ticket = Ui.clear({ Name = "Ticket", Size = UDim2.fromOffset(width, tall), Parent = root })
+	local _, setBody = Ticket.body(ticket, width, tall, face)
+	local content = Ui.clear({ Name = "Content", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = ticket })
 
-	-- the toy's picture
-	local well, setWellRim = Ui.card({ Name = "Portrait", Position = UDim2.fromOffset(pad, pad),
-		Size = UDim2.fromOffset(tile, tile), BackgroundColor3 = C.well, ClipsDescendants = false, Parent = card }, C.edge)
+	-- the toy, in the seal
+	local medal, setSeal = Ticket.seal(root, face, size.medal)
+	medal.Position = UDim2.fromOffset(tall / 2, tall / 2)
 	local picture = Ui.clear({ Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.94, 0.94), Parent = well })
+		Size = UDim2.fromScale(0.72, 0.72), ZIndex = 3, Parent = medal })
 
-	local plateWidth = if phone then 96 else 140
-	local name = Ui.text({ Name = "ToyName", Position = UDim2.fromOffset(left, pad - (if phone then 1 else 0)),
-		Size = UDim2.fromOffset(column - plateWidth - 6, barTop - pad), TextSize = nameSize, TextScaled = true,
-		TextWrapped = false, -- long names shrink to fit on one line, clear of the bar below
-		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = card })
+	-- the heading: rarity on the left, how hard the toy is to break (`toy.power`) on the right
+	local top = edge + (if phone then 0 else 1)
+	local rarity = Ui.text({ Name = "Rarity", Position = UDim2.fromOffset(left, top), Size = UDim2.fromOffset(column * 0.6, small + 2),
+		FontFace = Theme.Fonts.button, TextSize = small, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = "",
+		Parent = content })
+	Theme.outline(rarity, nil, 0.16)
+	local power = Ui.clear({ Name = "Power", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(left + column, top),
+		Size = UDim2.fromOffset(column * 0.4, small + 2), Visible = false, Parent = content })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = power })
+	if Icons.ready("power") then
+		Icons.new("power", small + (if phone then 4 else 6), power).LayoutOrder = 1
+	end
+	local powerText = Ui.text({ Name = "Value", Size = UDim2.fromOffset(0, small + 2), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2,
+		FontFace = Theme.Fonts.button, TextSize = small, TextColor3 = C.cream, TextWrapped = false, Text = "", Parent = power })
+	Theme.outline(powerText, nil, 0.16)
+
+	local nameTop = top + small + 1
+	local name = Ui.text({ Name = "ToyName", Position = UDim2.fromOffset(left, nameTop), Size = UDim2.fromOffset(column, barTop - nameTop - (if phone then 4 else 5)),
+		TextScaled = true, TextWrapped = false, -- long names shrink to fit on one line, clear of the bar below
+		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = content })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = nameSize, Parent = name })
 	Theme.outline(name, nil, 0.12)
-	local plateHolder = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(left + column, pad),
-		Size = UDim2.fromOffset(plateWidth, barTop - pad), Parent = card })
-	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Parent = plateHolder })
-	local setRarity = Ui.plate(plateHolder, if phone then 10 else 14)
-
-	-- how hard the toy is to break (`toy.power`): a badge along the foot of the picture, which
-	-- leaves the top row to the name. Hidden until a toy has one.
-	local powerSize = if phone then 13 else 19
-	local power = Ui.box({ Name = "Power", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(pad + tile / 2, pad + tile),
-		Size = UDim2.fromOffset(tile + 4, powerSize + 5), BackgroundColor3 = C.dark, ZIndex = 5, Visible = false,
-		Parent = card }, 3)
-	local powerArt = 0
-	if Icons.ready("power") then
-		powerArt = powerSize + 4
-		Icons.new("power", powerArt, power).Position = UDim2.fromOffset(2, 0)
-	end
-	local powerText = Ui.text({ Position = UDim2.fromOffset(powerArt + 2, 0), Size = UDim2.new(1, -powerArt - 4, 1, 0),
-		FontFace = Theme.Fonts.button, TextSize = powerSize, TextColor3 = C.cream, TextWrapped = false, Text = "",
-		Parent = power })
-	Theme.outline(powerText, nil, 0.14)
 
 	-- health: a well, a white chip that trails behind a hit, then the colored fill
 	local drawn = Art.ready("bar")
 	local corner = if drawn then 2 else 6
-	-- the drawn frame and blocks every bar in the game wears (see Ui.bar), or a plain border
-	local function frame(bar: GuiObject, notched: boolean)
+	local function frame(bar: GuiObject)
 		if drawn then
-			if notched then
-				Art.tile("notch", { Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = bar })
-			end
 			Art.new("bar", { Position = UDim2.fromOffset(-5, -5), Size = UDim2.new(1, 10, 1, 10), ZIndex = 3, Parent = bar })
 		else
 			Ui.border(bar, 3)
 		end
 	end
-	local back = Ui.box({ Name = "Health", Position = UDim2.fromOffset(left, barTop),
-		Size = UDim2.fromOffset(column, barHeight), BackgroundColor3 = C.well, Parent = card }, corner)
+	local back = Ui.box({ Name = "Health", Position = UDim2.fromOffset(left + 3, barTop), Size = UDim2.fromOffset(column - 6, barHeight),
+		BackgroundColor3 = C.well, Parent = content }, corner)
 	local ghost = Ui.box({ Name = "Ghost", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = back }, corner)
-	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, ZIndex = 2,
-		Parent = back }, corner)
+	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, ZIndex = 2, Parent = back }, corner)
 	local gradient = Theme.gradient(fill, { C.text, C.text })
-	frame(back, true)
+	for i = 1, SEGMENTS - 1 do
+		Ui.box({ Name = "Mark", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / SEGMENTS, 0),
+			Size = UDim2.new(0, if phone then 2 else 3, 1, 0), BackgroundColor3 = C.edge, BackgroundTransparency = 0.2, ZIndex = 3, Parent = back })
+	end
+	frame(back)
 	local percent = Ui.text({ Name = "Percent", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(column, barHeight), FontFace = Theme.Fonts.button, TextSize = percentSize, Text = "",
+		Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if phone then 15 else 23, TextWrapped = false, Text = "",
 		ZIndex = 4, Parent = back })
-	Theme.outline(percent, nil, 0.14)
+	Theme.outline(percent, nil, 0.16)
 
-	-- the smash meter, a second row in the same card
-	local meterHeight = if phone then 10 else 16
-	local meterRow = Ui.clear({ Name = "Meter", Position = UDim2.fromOffset(pad, size.height - 3),
-		Size = UDim2.new(1, -pad * 2, 0, size.meter - 3), Visible = false, Parent = card })
-	local meterText = Ui.text({ Size = UDim2.new(0, tile + (if phone then 30 else 40), 1, 0), FontFace = Theme.Fonts.button,
-		TextSize = if phone then 12 else 17, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
+	-- the stub past the tear line: how many more hits like the last one
+	local hits = Ui.clear({ Name = "Hits", Position = UDim2.fromOffset(stubLeft, 0), Size = UDim2.fromOffset(stub, tall), Parent = content })
+	Ticket.tear(hits, tall, phone)
+	local hitsLabel = Ui.text({ Name = "Label", Position = UDim2.fromOffset(3, top), Size = UDim2.new(1, -3, 0, small + 2),
+		FontFace = Theme.Fonts.button, TextSize = small, TextWrapped = false, Text = "HITS LEFT", Parent = hits })
+	Theme.outline(hitsLabel, nil, 0.16)
+	local hitsTop = top + small + 2
+	local hitsSize = if phone then 31 else 48
+	local hitsValue = Ui.text({ Name = "HitsLeft", AnchorPoint = Vector2.new(0.5, 0.5),
+		-- Luckiest Guy sits high in its box
+		Position = UDim2.new(0.5, 2, 0, (hitsTop + tall - edge) / 2 + (if phone then 2 else 3)), Size = UDim2.new(1, -14, 0, hitsSize + 4),
+		FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false, Text = "?", Parent = hits })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = hitsSize, Parent = hitsValue })
+	Ticket.loud(hitsValue, Theme.Faces.yellow, if phone then 2 else 4)
+
+	-- the smash meter, a strip under the ticket, right of the seal
+	local meterRow = Ui.box({ Name = "Meter", Position = UDim2.fromOffset(left, tall + 4), Size = UDim2.fromOffset(width - left - 6, size.meter - 7),
+		BackgroundColor3 = C.window, Visible = false, Parent = root }, 4)
+	Ui.border(meterRow, if phone then 2 else 3)
+	local meterLabel = if phone then 84 else 124
+	local meterText = Ui.text({ Position = UDim2.fromOffset(if phone then 5 else 8, 1), Size = UDim2.new(0, meterLabel - 8, 1, 0),
+		FontFace = Theme.Fonts.button, TextSize = if phone then 11 else 16, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = false, Text = "", Parent = meterRow })
 	Theme.outline(meterText, nil, 0.14)
-	local meterLeft = math.max(left - pad, tile + (if phone then 34 else 46))
-	local meterBack = Ui.box({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, meterLeft, 0.5, 0),
-		Size = UDim2.new(1, -meterLeft, 0, meterHeight), BackgroundColor3 = C.well, Parent = meterRow }, corner)
-	frame(meterBack, false)
-	local meterFill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold,
-		Parent = meterBack }, corner)
+	local meterBack = Ui.box({ Name = "Well", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, meterLabel, 0.5, 0),
+		Size = UDim2.new(1, -meterLabel - (if phone then 5 else 7), 0, if phone then 7 else 12), BackgroundColor3 = C.well, Parent = meterRow }, 2)
+	local meterFill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, Parent = meterBack }, 2)
 
-	-- trait and size, hanging under the card
-	local tag = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 7),
-		Size = UDim2.new(1, 0, 0, size.tag - 8), Visible = false, ZIndex = 3, Parent = root })
-	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
-		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = tag })
-	local setTag = Ui.plate(tag, if phone then 10 else 14)
+	-- under it all: the toys waiting, then this one's trait and size
+	local tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, left, 1, 7), Size = UDim2.new(1, -left, 0, size.tag - 8), Parent = root })
+	Ui.make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
+		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 6 else 10), Parent = tags })
+	-- a tag is its icons, then its plate
+	local function newTag(tagName: string, order: number): (Frame, (string, Color3) -> Frame)
+		local tag = Ui.clear({ Name = tagName, Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = tags })
+		Ui.make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = tag })
+		return tag, Ui.plate(tag, if phone then 10 else 14)
+	end
+	local queue, setQueue = newTag("Waiting", 1)
+	if Icons.ready("toys") then
+		Icons.new("toys", size.tag - 8, queue).LayoutOrder = -1
+	end
+	local variant, setVariant = newTag("Variant", 2)
 
 	local shown: string? = nil -- which toy is drawn
 	local share = 1
 	local closing = 0
 	local meterOn = false
-	local leaving = false -- the card is fading out
+	local waitingShown: number? = nil
+	local leaving = false -- the ticket is fading out
 
 	local function height(): number
-		return size.height + (if meterOn then size.meter else 0)
+		return tall + (if meterOn then size.meter else 0)
 	end
 
 	local function changed()
@@ -153,9 +192,45 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		end
 	end
 
+	local function setWaiting(count: number)
+		if count == waitingShown then
+			return
+		end
+		local before = waitingShown
+		waitingShown = count
+		-- a phone has no room for "toys" beside a long trait; the icon says it
+		setQueue(if phone then `{count} waiting` elseif count == 0 then "No toys waiting" elseif count == 1 then "1 toy waiting" else `{count} toys waiting`,
+			Theme.Faces[if count == 0 then "grey" else "cyan"][1])
+		if before and root.Visible then
+			Anim.punch(queue, 1.12)
+		end
+	end
+
+	-- `left` hits like the last one, or nil before the first
+	local function setHits(count: number?, hit: boolean)
+		if not count then
+			Anim.stop(hitsValue)
+			hitsValue.Text = "?"
+			return
+		end
+		if hit then
+			Anim.count(hitsValue, count, hitsText, 0.2)
+		else
+			Anim.set(hitsValue, count, hitsText)
+		end
+		if count > 0 and count <= FEW then
+			Anim.breathe(hitsValue, 1.14, 0.6)
+		else
+			Anim.stop(hitsValue)
+			if hit then
+				Anim.punch(hitsValue, 1.25)
+			end
+		end
+	end
+
 	local function paintHealth(to: number)
-		local face = faceFor(to)
-		gradient.Color = ColorSequence.new(face[2], face[1])
+		local color = faceFor(to)
+		gradient.Color = ColorSequence.new(color[2], color[1])
 		percent.Text = if to <= 0 then "SMASHED!" else `{math.max(1, math.ceil(to * 100 - 1e-6))}%`
 		fill.Visible = to > 0
 		if to > 0 and to <= PANIC then
@@ -173,9 +248,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			return
 		end
 		local word = Ui.text({ Name = "Damage", AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -(if phone then 22 else 34), 0.5, 0),
-			Size = UDim2.fromOffset(if phone then 56 else 80, barHeight), FontFace = Theme.Fonts.button,
-			TextSize = if phone then 16 else 26, TextColor3 = C.cream, TextWrapped = false,
+			Position = UDim2.new(1, -(if phone then 14 else 24), 0.5, 0),
+			Size = UDim2.fromOffset(if phone then 50 else 76, barHeight), FontFace = Theme.Fonts.button,
+			TextSize = if phone then 14 else 22, TextColor3 = C.cream, TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Right, Text = `-{number}%`, ZIndex = 6, Parent = back })
 		Theme.outline(word, nil, 0.16)
 		-- the outline does not fade with the letters by itself
@@ -201,8 +276,8 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 					Anim.tween(ghost, 0.35, { Size = goal })
 				end
 			end)
-			Anim.punch(root, 1.04)
-			Anim.punch(well, 1.12)
+			Anim.punch(root, 1.03)
+			Anim.punch(medal, 1.14)
 			pop(from - to)
 		else
 			fill.Size = goal
@@ -212,51 +287,56 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 
 	local function look(toy: any)
 		local info = Rarity.Info[toy.rarity]
-		local color = if info then rgb(info.trim) else C.edge
+		-- Common's light grey would swallow the white words, so its ticket is the darker slate
+		face = Ticket.face(if info and toy.rarity ~= "Common" then rgb(info.trim) else C.edge)
+		setBody(face)
+		setSeal(face)
 		name.Text = toy.name
-		setRim(color)
-		setWellRim(color)
-		setRarity(toy.rarity, color)
+		rarity.Text = string.upper(toy.rarity)
+		rarity.TextColor3 = face[2]
+		hitsLabel.TextColor3 = face[2]
 		local strength: number? = toy.power
 		power.Visible = strength ~= nil
-		-- it runs into the hundreds of thousands, so big ones are shortened
-		powerText.Text = if not strength
-			then ""
-			elseif strength >= 10000 then `{math.floor(strength / 1000 + 0.5)}k`
-			else Ui.number(strength)
+		powerText.Text = if strength then short(strength) else ""
 
 		for _, child in picture:GetChildren() do
 			child:Destroy()
 		end
 		ToyPreview.new(toy.id, picture, toy.trait).Size = UDim2.fromScale(1, 1)
 
-		for _, child in tag:GetChildren() do
+		for _, child in variant:GetChildren() do
 			if child:GetAttribute("VariantIcon") then
 				child:Destroy()
 			end
 		end
 		local special = Traits.color(toy.trait, toy.size)
-		tag.Visible = special ~= nil
+		variant.Visible = special ~= nil
 		if special then
 			for i, icon in { `size_{toy.size or ""}`, `trait_{toy.trait or ""}` } do
 				if Icons.ready(icon) then
-					local art = Icons.new(icon, size.tag - 8, tag)
+					local art = Icons.new(icon, size.tag - 8, variant)
 					art.LayoutOrder = i - 3 -- before the words
 					art:SetAttribute("VariantIcon", true)
 				end
 			end
 			local worth = Traits.value(toy.trait, toy.size)
 			local bonus = if worth ~= 1 then `  x{math.round(worth * 100) / 100}` else ""
-			setTag(Traits.prefix(toy.trait, toy.size) .. bonus, rgb(special))
+			setVariant(Traits.prefix(toy.trait, toy.size) .. bonus, rgb(special))
 		end
 	end
 
-	local function draw(toy: any?)
+	local function draw(toy: any?, waiting: number?)
+		setWaiting(waiting or 0)
 		if toy then
 			closing += 1
 			local key = `{toy.id}:{toy.trait or ""}:{toy.size or ""}`
-			local to = math.clamp(toy.left / toy.total, 0, 1)
-			-- a toy put down while the last card is still fading out brings the card back
+			-- the toy is smashed once only its Core is left, so that is where the bar runs out
+			local core = toy.core or 0
+			local left = math.max(0, toy.left - core)
+			local to = math.clamp(left / math.max(1, toy.total - core), 0, 1)
+			local lastHit: number? = toy.lastHit
+			local count = if lastHit and lastHit > 0 then math.ceil(left / lastHit) else nil
+			-- a toy put down while the last ticket is still fading out brings it back
 			local arriving = not root.Visible or leaving
 			leaving = false
 			-- a different toy, or a fresh one of the same kind: nothing was lost
@@ -264,15 +344,19 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 				shown = key
 				look(toy)
 				setHealth(to, false)
+				setHits(count, false)
 				if arriving then
 					Anim.show(root, { rise = -40 })
-					changed()
+					if not Anim.reduced() then
+						Anim.stamp(medal, 0.2, -120)
+					end
 				else
-					Anim.punch(root, 1.08)
-					changed()
+					Anim.punch(root, 1.06)
 				end
+				changed()
 			elseif to < share - 1e-6 then
 				setHealth(to, true)
+				setHits(count, true)
 			end
 		elseif root.Visible and shown then
 			shown = nil
@@ -282,6 +366,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			local smashed = share <= PANIC
 			if smashed then
 				setHealth(0, true)
+				setHits(0, true)
 			end
 			task.delay(if smashed then 0.6 else 0, function()
 				if closing == token then
@@ -308,7 +393,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			if on ~= meterOn then
 				meterOn = on
 				meterRow.Visible = on
-				root.Size = UDim2.fromOffset(size.width, height())
+				root.Size = UDim2.fromOffset(width, height())
 				changed()
 			end
 		end,
@@ -316,7 +401,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			if not root.Visible or shown == nil then
 				return size.top
 			end
-			return size.top + height() + (if tag.Visible then size.tag else 0)
+			return size.top + height() + size.tag
 		end,
 	}
 end

@@ -339,7 +339,7 @@ local function paint(s: any)
 	else
 		Ui.setCoins(coins, known)
 	end
-	toyHud.draw(s.toy)
+	toyHud.draw(s.toy, #s.stash)
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
 	setBoosts(s)
