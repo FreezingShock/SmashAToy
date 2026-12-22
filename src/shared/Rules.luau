@@ -421,10 +421,10 @@ function Rules.recordReceipt(data: Data, id: string)
 	end
 end
 
--- voxels one hit removes; `power` is the tool's multiple of a hammer swing
-function Rules.voxelsPerSwing(data: Data, economy: any, tier: number, total: number, power: number?): number
-	local health = economy.ToyTiers[tier].health
-	return math.max(1, math.floor(Rules.stat(data, economy, "hammer") * (power or 1) * total / health + 0.5))
+-- voxels one hit removes; `toughness` is the toy's breaking power (shared/Breaking), `power` the
+-- tool's multiple of a hammer swing
+function Rules.voxelsPerSwing(data: Data, economy: any, toughness: number, total: number, power: number?): number
+	return math.max(1, math.floor(Rules.stat(data, economy, "hammer") * (power or 1) * total / toughness + 0.5))
 end
 
 function Rules.judge(errorSeconds: number?, perfect: number, good: number): string

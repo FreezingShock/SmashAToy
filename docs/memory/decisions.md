@@ -2,6 +2,7 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Every toy has a breaking power from its type, rarity, trait and size, worked out in one place; higher rarity and trait are harder | Nate's request | Nate; "type" read as what the toy is built from, the numbers are Claude's, open to change |
 | 2026-12-22 | Three claw timing games: rings, circles in order, drag along a path; one at random per grab | Nate's request | Nate; never repeating one twice in a row and the timings are Claude's |
 | 2026-12-22 | Every toy, trait and size chance shows in PRIZES before paying | Nate wants the Robux coin packs to wait for it; Roblox requires it | Nate |
 | 2026-12-22 | One claw machine per room that changes to the picked rarity | Asked on a decision card | Nate |

@@ -1,4 +1,4 @@
-import random,json,statistics as st
+import random,json,pathlib,statistics as st
 # --- economy under test ---
 import sys
 TOYS=[
@@ -17,10 +17,22 @@ UP={
  'buyer':dict(base=80,g=2.1,max=10)}
 UNLOCK=[0,150,1800,8000,28000,100000,320000]
 BONUS=[[.005],[.005],[.01],[.01],[.02],[.025],[.04]] # first win per shelf; the sim does not count it
-# traits: (one in, value). sizes: (one in, value, health). Same numbers as Economy.luau
-TRAITS=dict(poisonous=(60,1.25),zombified=(70,1.3),frozen=(85,1.4),candied=(100,1.5),fiery=(120,1.75),electric=(160,2),
- shadow=(220,2.5),golden=(300,3.5),emerald=(450,5),diamond=(800,8),rainbow=(1500,12),galaxy=(3000,20))
+# traits and sizes: (one in, value, health on the breaking power). Same numbers as Economy.luau
+TRAITS=dict(poisonous=(60,1.25,1.1),zombified=(70,1.3,1.15),frozen=(85,1.4,1.2),candied=(100,1.5,1.2),fiery=(120,1.75,1.3),electric=(160,2,1.4),
+ shadow=(220,2.5,1.5),golden=(300,3.5,1.6),emerald=(450,5,1.8),diamond=(800,8,2),rainbow=(1500,12,2.25),galaxy=(3000,20,2.5))
 SIZES=dict(small=(15,1,.65),large=(20,1.2,1.15),tiny=(50,1.3,.4),huge=(80,1.8,1.3),colossal=(500,4,1.6))
+# hardness of each voxel kind, averaged over every toy of a shelf (shared/Breaking)
+MATERIALS=dict(Plastic=1,Trim=1,Metal=1.8,Rubber=1.4,Neon=.85,Glass=.6)
+def hardness():
+  by={}
+  for f in sorted(pathlib.Path(__file__).resolve().parent.parent.glob('src/shared/Toys/*.json')):
+    t=json.loads(f.read_text()); s=n=0
+    for b in t['blocks']:
+      kind=t['palette'][b[6]-1]['kind']
+      if kind!='Gem': v=b[3]*b[4]*b[5]; s+=v*MATERIALS.get(kind,1); n+=v
+    by.setdefault(t['rarity'],[]).append(s/n)
+  return [sum(by[r])/len(by[r]) for r in ('Common','Uncommon','Rare','Epic','Legendary','Mythic','Divine')]
+HARD=hardness()
 PIT=13       # toys in the machine, each with its own roll
 FRESH=2      # plain toys swapped for new ones after a win, besides the one won
 AIM=.75      # how often the player goes for the best toy in the machine instead of any
@@ -28,13 +40,13 @@ VARIANTS='--plain' not in sys.argv
 def roll(r):
   v=h=1
   x=r.random()
-  for n,a in TRAITS.values():
+  for n,a,b in TRAITS.values():
     x-=1/n
-    if x<0: v*=a; break
+    if x<0: v*=a; h*=b; break
   x=r.random()
   for n,a,b in SIZES.values():
     x-=1/n
-    if x<0: v*=a; h=b; break
+    if x<0: v*=a; h*=b; break
   return v,h
 def stock(r): return [roll(r) for _ in range(PIT)]
 def prize(r,pit):
@@ -79,7 +91,7 @@ def cycle(t,u,sd,r,pit=None):
   T=7+1.5+.8*(t['squeezes']-1)+8 # aim, drop and squeezes, flight and reveal
   q=grab(t,u['claw'],sd,r)
   v,h=prize(r,pit) if pit else MEAN
-  hits=-(-t['hp']*h//P(u['hammer'])); T+=3+hits*SWING*1.25
+  hits=-(-t['hp']*HARD[t['tier']-1]*h//P(u['hammer'])); T+=3+hits*SWING*1.25
   trips=-(-t['chunks']//bag(u['bag'])); T+=trips*7+t['chunks']*.12
   return T,t['value']*v*MULT[q]*buyer(u['buyer'])-t['play'],q
 def ev(ti,u,sd,seed=1):

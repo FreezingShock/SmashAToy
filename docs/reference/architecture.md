@@ -5,6 +5,7 @@
 | Module | Job |
 |---|---|
 | `src/shared/Economy.luau` | Money, health, timing numbers |
+| `src/shared/Breaking.luau` | A toy's breaking power: the one place toughness is worked out |
 | `src/shared/Config.luau` | Sizes, debris caps, claw layout and timing |
 | `src/shared/Rules.luau` | Pure rules: saved data, buying, selling, grading |
 | `src/shared/VoxelGrid.luau` | Pure voxel carving, merging, falling parts |

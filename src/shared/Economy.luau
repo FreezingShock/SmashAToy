@@ -7,7 +7,7 @@ local Economy = {}
 
 Economy.ToyTiers = {
 	-- playCost = coins for one go on the claw, squeezes = timing beats once it has the toy
-	-- value = coins for all parts at x1.0, health = total for the toy, voxels = target solid voxel count
+	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
 	{ value = 40, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, playCost = 10 },
 	{ value = 110, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 150, playCost = 25 },
 	{ value = 300, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 1800, playCost = 65 },
@@ -21,23 +21,27 @@ Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's valu
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
 Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.02, Mythic = 0.025, Divine = 0.04 }
 
+-- How hard each voxel kind is to break (the toy's "type"), beside plastic. A toy's breaking power
+-- is its rarity's health x this averaged over its voxels x trait x size (shared/Breaking).
+Economy.Materials = { Plastic = 1, Trim = 1, Metal = 1.8, Rubber = 1.4, Neon = 0.85, Glass = 0.6 }
+
 -- What a prize can roll on top of its rarity: at most one trait and one size, two separate rolls.
 -- oneIn = one toy in this many has it, value = multiplier on the toy's parts. Looks are in Traits.luau.
 Economy.Traits = {
-	poisonous = { oneIn = 60, value = 1.25 },
-	zombified = { oneIn = 70, value = 1.3 },
-	frozen = { oneIn = 85, value = 1.4 },
-	candied = { oneIn = 100, value = 1.5 },
-	fiery = { oneIn = 120, value = 1.75 },
-	electric = { oneIn = 160, value = 2 },
-	shadow = { oneIn = 220, value = 2.5 },
-	golden = { oneIn = 300, value = 3.5 },
-	emerald = { oneIn = 450, value = 5 },
-	diamond = { oneIn = 800, value = 8 },
-	rainbow = { oneIn = 1500, value = 12 },
-	galaxy = { oneIn = 3000, value = 20 },
+	poisonous = { oneIn = 60, value = 1.25, health = 1.1 },
+	zombified = { oneIn = 70, value = 1.3, health = 1.15 },
+	frozen = { oneIn = 85, value = 1.4, health = 1.2 },
+	candied = { oneIn = 100, value = 1.5, health = 1.2 },
+	fiery = { oneIn = 120, value = 1.75, health = 1.3 },
+	electric = { oneIn = 160, value = 2, health = 1.4 },
+	shadow = { oneIn = 220, value = 2.5, health = 1.5 },
+	golden = { oneIn = 300, value = 3.5, health = 1.6 },
+	emerald = { oneIn = 450, value = 5, health = 1.8 },
+	diamond = { oneIn = 800, value = 8, health = 2 },
+	rainbow = { oneIn = 1500, value = 12, health = 2.25 },
+	galaxy = { oneIn = 3000, value = 20, health = 2.5 },
 }
--- health = multiplier on how much hitting the whole toy takes. Bag space does not change.
+-- health = multiplier on the toy's breaking power (shared/Breaking). Bag space does not change.
 Economy.Sizes = {
 	small = { oneIn = 15, value = 1, health = 0.65 },
 	large = { oneIn = 20, value = 1.2, health = 1.15 },

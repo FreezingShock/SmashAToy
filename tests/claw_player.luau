@@ -198,7 +198,11 @@ function ClawPlayer.squeeze(self, skill: boolean, pace: number?)
 		Play[grab.kind](self, grab, pace)
 	else
 		local ends = { rings = 1.2, dots = grab.count * 1.6 + 0.5, path = 9 }
-		waitUntil((grab.targets[#grab.targets] or grab.begins) + ends[grab.kind])
+		-- stop as soon as the server has graded it, or a short round's reveal plays out before the skip
+		local last = (grab.targets[#grab.targets] or grab.begins) + ends[grab.kind]
+		while Mock.now < last and not self.last.result do
+			Mock.step(1 / 60)
+		end
 	end
 	Mock.step(1.6)
 	assert(self.last.result, "round ends with a result")
