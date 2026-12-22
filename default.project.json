@@ -19,10 +19,6 @@
         "Client": { "$path": "src/client" }
       }
     },
-    "Lighting": {
-      "$ignoreUnknownInstances": true,
-      "$properties": { "Brightness": 2, "ClockTime": 14 }
-    },
     "Workspace": {
       "$ignoreUnknownInstances": true
     }
