@@ -222,7 +222,7 @@ function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, oneIn: 
 		tagged = roll
 		tags:ClearAllChildren()
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 12), Parent = tags })
+			Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = tags })
 		for i, spec in { Tag.size(size) or false, Tag.trait(trait) or false } :: { any } do
 			if spec then
 				spec.value = nil

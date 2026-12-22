@@ -37,6 +37,7 @@ See any screen without Studio: [previews](../guides/previews.md#screens).
 - Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
 - A new trait or size needs a `THEMES` entry. The trim hangs below the tag, so leave about half the tag's height under it.
 - Show a toy's trait or size as a tag wherever it appears. Over a toy in the world, `Aura.sign` makes the billboard and `Tag.sign` dresses it (`src/client/Auras.luau` calls it).
+- Center a row of tags under what it belongs to.
 - A tag only says something that happened. The claw's reveal shows rarity, trait, size, double roll, machine bonus and new, first of its rarity or first win.
 - Don't draw a label of your own with `Ui.box` and text. Specs use `tag =`, because tests read `kind = "..."` as a pop-up kind.
 - The claw reveal has room for only half its labels between the corner pictures: a trait or size splits them into two rows.

@@ -35,7 +35,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, white outlines (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
 | Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
-| Pixel labels | ui | Rarity, trait, size and bonus tags in the claw reveal, health bar, book, shop and prompts; tags hug their words |
+| Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
 | Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
 | Backpack, TOOLS page with weapons still locked | ui | Open the backpack (B), then TOOLS, on a save that does not own every weapon: locked ones show a lock and IN SHOP. It used to crash there |
 | Guide beam hidden while talking | characters | Old Gus |

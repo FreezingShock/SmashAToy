@@ -239,14 +239,17 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			local picture = ToyPreview.new(id, well, trait)
 			picture.Size = UDim2.fromOffset(size, size)
 			centred(picture)
-			local text, tall = if compact then 9 else 12, if compact then 17 else 22
-			local y = if compact then -5 else -8
-			for _, spec in { Tag.trait(trait) or false, Tag.size(grown) or false } :: { any } do
+			-- one row, centred under the toy
+			local text, tall = if compact then 8 else 11, if compact then 15 else 20
+			local row = Ui.clear({ Name = "Tags", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -7 else -10),
+				Size = UDim2.new(1, 0, 0, tall), ZIndex = 2, Parent = well })
+			Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Bottom,
+				SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 4 else 8), Parent = row })
+			for i, spec in { Tag.size(grown) or false, Tag.trait(trait) or false } :: { any } do
 				if spec then
-					spec.value = nil
-					local label = Tag.new(well, spec, text, tall)
-					label.AnchorPoint, label.Position, label.ZIndex = Vector2.new(0, 1), UDim2.new(0, 3, 1, y), 2
-					y -= tall + (if compact then 5 else 8)
+					spec.value, spec.icon = nil, "" -- the toy is the picture
+					Tag.new(row, spec, text, tall).LayoutOrder = i
 				end
 			end
 		end }

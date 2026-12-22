@@ -206,8 +206,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local meterFill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, Parent = meterBack }, 2)
 
 	-- under it all: the toys waiting, then this one's trait and size
-	local tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, left, 1, 7), Size = UDim2.new(1, -left, 0, size.tag - 8), Parent = root })
+	local tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, 0, 1, 7), Size = UDim2.new(1, 0, 0, size.tag - 8), Parent = root })
 	Ui.make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 6 else 10), Parent = tags })
 	local function group(groupName: string, order: number): Frame
 		local frame = Ui.clear({ Name = groupName, Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = tags })

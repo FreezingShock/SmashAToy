@@ -251,8 +251,9 @@ function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): 
 				icon = picture
 			end
 		end
-		pad.PaddingLeft = UDim.new(0, if icon then block else block * 2 + 5)
-		pad.PaddingRight = UDim.new(0, if new.value then block * 2 else block * 2 + 5)
+		-- the same room at both ends, so the picture and words sit in the middle of the face
+		pad.PaddingLeft = UDim.new(0, if icon then block * 2 else block * 2 + 5)
+		pad.PaddingRight = UDim.new(0, if new.value then block * 2 elseif icon then block * 2 + 2 else block * 2 + 5)
 
 		for _, child in deco:GetChildren() do
 			child:Destroy()
