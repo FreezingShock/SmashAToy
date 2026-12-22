@@ -1,0 +1,313 @@
+-- Voxel icons drawn in ViewportFrames, so nothing has to be uploaded as an image.
+-- Pixel art is the same as art/ui/vox.py; each letter is a color, '.' is empty.
+local Icons = {}
+
+local PALETTE = {
+	B = Color3.fromRGB(135, 80, 42),
+	C = Color3.fromRGB(20, 170, 205),
+	G = Color3.fromRGB(130, 140, 170),
+	L = Color3.fromRGB(52, 190, 70),
+	P = Color3.fromRGB(190, 40, 170),
+	R = Color3.fromRGB(196, 40, 66),
+	V = Color3.fromRGB(98, 62, 214),
+	Y = Color3.fromRGB(255, 178, 30),
+	b = Color3.fromRGB(190, 122, 66),
+	c = Color3.fromRGB(61, 245, 255),
+	e = Color3.fromRGB(255, 236, 205),
+	g = Color3.fromRGB(190, 200, 220),
+	k = Color3.fromRGB(38, 34, 64),
+	l = Color3.fromRGB(124, 255, 91),
+	o = Color3.fromRGB(255, 154, 46),
+	p = Color3.fromRGB(255, 79, 216),
+	r = Color3.fromRGB(255, 77, 94),
+	v = Color3.fromRGB(150, 105, 255),
+	w = Color3.fromRGB(255, 255, 255),
+	y = Color3.fromRGB(255, 221, 51),
+}
+
+local ART: { [string]: { string } } = {
+	hammer = {
+		"..rrrrrrrr..",
+		".RrrrrrrrrRg",
+		".RrwwrrrrrRg",
+		".RrrrrrrrrRg",
+		".RRRRRRRRRRg",
+		".....bB.....",
+		".....bB.....",
+		".....bB.....",
+		".....bB.....",
+		".....bB.....",
+		".....yy.....",
+		".....yy.....",
+	},
+	nunchucks = {
+		".yy......yy.",
+		".oogGgGgGoo.",
+		".oo......oo.",
+		".oo......oo.",
+		".yy......yy.",
+		".oo......oo.",
+		".oo......oo.",
+		".oo......oo.",
+		".yy......yy.",
+		".oo......oo.",
+		".oo......oo.",
+	},
+	bat = {
+		".........cc.",
+		"........cccc",
+		".......ccwcc",
+		"......ccwcc.",
+		".....ccwcc..",
+		"....CcwcC...",
+		"....CccC....",
+		"...CccC.....",
+		"..kkC.......",
+		".ppk........",
+		"ppp.........",
+		".p..........",
+	},
+	saw = {
+		"....g..g....",
+		"..gggggggg..",
+		"..ggGGGGgg..",
+		".ggGGggGGgg.",
+		".ggGgrrgGgg.",
+		".ggGgrrgGgg.",
+		".ggGGggGGgg.",
+		"..ggGGGGggg.",
+		"..gggggggkk.",
+		"....g..gkyyk",
+		".........yyy",
+		"..........yy",
+	},
+	dynamite = {
+		".......yo...",
+		"......y.....",
+		"...k.k.k....",
+		".rrk.rr.krr.",
+		".rrwrrrrwrr.",
+		".rrwrrrrwrr.",
+		".kkkkkkkkkk.",
+		".yyyyyyyyyy.",
+		".kkkkkkkkkk.",
+		".rrwrrrrwrr.",
+		".rrwrrrrwrr.",
+		".RRRRRRRRRR.",
+	},
+	zapper = {
+		"......yyyyy.",
+		".....yyyyy..",
+		"....yyyyy...",
+		"...yyyyy....",
+		"..yyyyyyyy..",
+		".....yyyy...",
+		"....yyyy....",
+		"...yyyy.....",
+		"...yyy......",
+		"..yy........",
+		"..y.........",
+	},
+	rocket = {
+		".....pp.....",
+		"....pppp....",
+		"....pppp....",
+		"...wwwwww...",
+		"...wccccw...",
+		"...wccccw...",
+		"...wwwwww...",
+		"..pwwwwwwp..",
+		".ppwwwwwwpp.",
+		".pp.kkkk.pp.",
+		".p..oyyo..p.",
+		".....yy.....",
+	},
+	nuke = {
+		"...LLLLLL...",
+		"..LllllllL..",
+		"..lllkkkll..",
+		".llykkkyyll.",
+		".llyykyyyll.",
+		".llkkykkyll.",
+		".llkkykkyll.",
+		"..llllllll..",
+		"...LLLLLL...",
+		"..k.LLLL.k..",
+		"..kkkkkkkk..",
+		"..k..kk..k..",
+	},
+	coin = {
+		"...yyyyyy...",
+		"..yYYYYYYy..",
+		".yYYyyyyYYy.",
+		".yYyyYYyyYy.",
+		".yYyYYYYYYy.",
+		".yYyyyyyYYy.",
+		".yYYYYYyyYy.",
+		".yYyyYYyyYy.",
+		".yYYyyyyYYy.",
+		"..yYYYYYYy..",
+		"...yyyyyy...",
+	},
+	bag = {
+		"....bb.bb...",
+		"....bBBBb...",
+		".....yy.....",
+		"....bbbb....",
+		"...bbbbbb...",
+		"..bbeebbbb..",
+		".bbeebbbbbb.",
+		".bbebbyybbb.",
+		".bbbbbyybbb.",
+		".bbbbbbbbbB.",
+		"..bbbbbbBB..",
+		"...BBBBBB...",
+	},
+	claw = {
+		".....gg.....",
+		".....gg.....",
+		"....yyyy....",
+		"...yyyyyy...",
+		"...YYYYYY...",
+		"..gg.gg.gg..",
+		".gg..gg..gg.",
+		".gg..gg..gg.",
+		".gg..gg..gg.",
+		"..gg.gg.gg..",
+		"...y.yy.y...",
+		"............",
+	},
+	deal = {
+		".....lllll..",
+		"....llllkll.",
+		"...llllllll.",
+		"..lllyyllll.",
+		".lllyyyylll.",
+		"llllyllllll.",
+		"lllllyylll..",
+		".lllllyll...",
+		"..lyyyll....",
+		"...llll.....",
+		"....ll......",
+	},
+	book = {
+		".ppppppppp..",
+		".pPPPPPPPpw.",
+		".pPyyPPyPpw.",
+		".pPyyyyyPpw.",
+		".pPykykyPpw.",
+		".pPyyyyyPpw.",
+		".pPPyyyPPpw.",
+		".pPPPPPPPpw.",
+		".ppppppppPw.",
+		".pwwwwwwwww.",
+		".pppppppppp.",
+	},
+	gear = {
+		"....gggg....",
+		".gg.gggg.gg.",
+		".gggggggggg.",
+		"..ggGGGGgg..",
+		"gggG....Gggg",
+		"gggG....Gggg",
+		"gggG....Gggg",
+		"gggG....Gggg",
+		"..ggGGGGgg..",
+		".gggggggggg.",
+		".gg.gggg.gg.",
+		"....gggg....",
+	},
+	machine = {
+		".pppppppppp.",
+		".pyypyypyyp.",
+		".pppppppppp.",
+		".k...gg...k.",
+		".k..g..g..k.",
+		".k..g..g..k.",
+		".k.yy..cc.k.",
+		".kryyr.cc.k.",
+		".pppppppppp.",
+		".vvvvvvvvvv.",
+		".vkkkvvrvyv.",
+		".vVVVVVVVVv.",
+	},
+	up = {
+		".....ll.....",
+		"....llll....",
+		"...llllll...",
+		"..llllllll..",
+		".llllllllll.",
+		"....llll....",
+		"....llll....",
+		"....LLLL....",
+		"............",
+		"....llll....",
+		"....LLLL....",
+	},
+	lock = {
+		"....gggg....",
+		"...gg..gg...",
+		"...g....g...",
+		"...g....g...",
+		"..YYYYYYYY..",
+		"..yyyyyyyy..",
+		"..yyykkyyy..",
+		"..yyykkyyy..",
+		"..yyyykyyy..",
+		"..yyyyyyyy..",
+		"..YYYYYYYY..",
+	},
+}
+
+Icons.Art = ART
+
+-- a square picture of the named icon; unknown names give an empty square
+function Icons.new(name: string, size: number, parent: Instance?): ViewportFrame
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Icon_" .. name
+	view.BackgroundTransparency = 1
+	view.Size = UDim2.fromOffset(size, size)
+	view.Ambient = Color3.fromRGB(175, 175, 185)
+	view.LightColor = Color3.fromRGB(255, 250, 240)
+	view.LightDirection = Vector3.new(-0.3, -1, 0.6)
+
+	local rows = ART[name]
+	if rows then
+		local width, height = #rows[1], #rows
+		for y, row in rows do
+			local x = 1
+			while x <= width do
+				local letter = string.sub(row, x, x)
+				local run = 1
+				while x + run <= width and string.sub(row, x + run, x + run) == letter do
+					run += 1
+				end
+				local color = PALETTE[letter]
+				if color then
+					local part = Instance.new("Part")
+					part.Anchored = true
+					part.Material = Enum.Material.SmoothPlastic
+					part.Color = color
+					part.Size = Vector3.new(run - 0.08, 0.92, 3)
+					-- x is mirrored because the camera looks along +Z
+					part.CFrame = CFrame.new(width / 2 - (x - 1) - run / 2, height / 2 - y + 0.5, 0)
+					part.Parent = view
+				end
+				x += run
+			end
+		end
+	end
+
+	-- a long lens far away keeps the voxels square
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 10
+	local distance = 13.6 / (2 * math.tan(math.rad(5)))
+	local eye = Vector3.new(math.sin(0.42), math.sin(0.32), -math.cos(0.42)).Unit * distance
+	camera.CFrame = CFrame.lookAt(eye, Vector3.zero)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	view.Parent = parent
+	return view
+end
+
+return Icons

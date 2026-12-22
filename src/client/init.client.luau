@@ -26,11 +26,6 @@ local function send(kind: string, payload: any?)
 	toServer:FireServer(kind, payload)
 end
 
-Fx.init()
-Hud.init(send)
-
--- claw machine --------------------------------------------------------------
-
 local machine: any = nil -- while playing
 local selected = "hammer" -- the tool to hold again after respawning or playing
 local readyAt: { [string]: number } = {} -- tool cooldowns, for the display
@@ -44,6 +39,24 @@ local function equipSelected()
 		humanoid:EquipTool(tool :: Tool)
 	end
 end
+
+-- from the tool slots, the number keys and the shop
+local function useTool(id: string)
+	selected = id
+	if not machine then
+		equipSelected()
+	end
+end
+
+-- our tool slots replace Roblox's backpack bar
+pcall(function()
+	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+end)
+
+Fx.init()
+Hud.init(send, useTool)
+
+-- claw machine --------------------------------------------------------------
 
 local function freeze(frozen: boolean)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -380,9 +393,7 @@ local handlers: { [string]: (any) -> () } = {
 	bought = function(data)
 		Fx.play("ping", 1.1)
 		if data.key == "tool" then
-			selected = data.tool
-			Hud.closePanel()
-			task.defer(equipSelected)
+			task.defer(useTool, data.tool)
 		end
 	end,
 }

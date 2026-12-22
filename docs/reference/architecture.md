@@ -18,7 +18,9 @@
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Input, camera, claw animation |
-| `src/client/Hud.luau`, `src/client/Ui.luau` | Interface |
+| `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
+| `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
+| `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
 
 Flow: the client sends requests on the `ToServer` remote, the server checks them and changes state, and replies on `ToClient`. The client only draws.
@@ -28,3 +30,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 ## Testing
 
 `tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. It does not simulate physics, rendering or real input.
+
+## Interface
+
+The look follows the [UI design](https://claude.ai/artifact/8snJYksyhZADdL6WU3opUi). Put new text effects in `Theme.luau`, never inline. Two layouts: 1280x720, and 844x390 when the screen is under 500 px tall, each scaled to fit. Icons are voxel pixel art drawn in ViewportFrames, so no image uploads. `PRIZES` can browse and unlock anywhere, but the server only starts a claw game within 16 studs of the machine.

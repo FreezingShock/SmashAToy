@@ -197,14 +197,53 @@ local function texts(): string
 	end
 	return table.concat(out, " | ")
 end
-local function buttonNamed(pattern)
+-- arcade buttons keep their words in a label inside them
+local function words(button): string
+	local out = { button.Text }
+	for _, d in button:GetDescendants() do
+		if d.ClassName == "TextLabel" then
+			table.insert(out, d.Text)
+		end
+	end
+	return table.concat(out, " ")
+end
+local function findButton(pattern)
 	for _, d in gui:GetDescendants() do
-		if d.ClassName == "TextButton" and string.find(d.Text, pattern) then
+		if d.ClassName == "TextButton" and string.find(words(d), pattern) then
 			return d
 		end
 	end
-	error("no button " .. pattern .. " in: " .. texts())
+	return nil
 end
+local function buttonNamed(pattern)
+	return findButton(pattern) or error("no button " .. pattern .. " in: " .. texts())
+end
+local function click(name: string)
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "TextButton" and d.Name == name then
+			d.Activated:Fire()
+			return
+		end
+	end
+	error("no button named " .. name)
+end
+local function shownCoins(): number
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Coins" then
+			for _, label in d:GetChildren() do
+				if label.ClassName == "TextLabel" then
+					return tonumber((label.Text:gsub("[^%d]", ""))) :: number
+				end
+			end
+		end
+	end
+	error("no coin label")
+end
+
+-- the title screen comes up first, and PLAY closes it
+check(buttonNamed("^ PLAY$"), "main menu shows on joining")
+buttonNamed("^ PLAY$").Activated:Fire()
+check(not findButton("^ PLAY$"), "PLAY closes the main menu")
 local remote = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient")
 local last = {}
 remote.OnClientEvent:Connect(function(kind, payload)
@@ -291,14 +330,7 @@ local function collectAll()
 	sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
 	Mock.step(0.3)
 end
-local function coins(): number
-	for _, d in gui:GetDescendants() do
-		if d.ClassName == "TextLabel" and d.Text:match("^🪙 [%d,]+$") then
-			return tonumber((d.Text:gsub("[^%d]", ""))) :: number
-		end
-	end
-	error("no coin label")
-end
+local coins = shownCoins
 
 smashAll()
 collectAll()
@@ -311,10 +343,31 @@ local shop = find("ShopPoint")
 goTo(shop.Position)
 shop:FindFirstChild("Shop").Triggered:Fire(player)
 Mock.step(0.3)
-check(string.find(texts(), "Factory upgrades"), "shop opens")
-buttonNamed("🪙 30").Activated:Fire()
+check(findButton("UPGRADES"), "shop opens")
+buttonNamed("UPGRADES").Activated:Fire()
+buttonNamed("^ UPGRADE$").Activated:Fire()
 Mock.step(0.3)
 check(coins() == earned - 30, "hammer upgrade charged")
+check(string.find(texts(), "1 of 16", 1, true), "the open shop redraws after buying")
+buttonNamed("TOOLS").Activated:Fire()
+click("Card_nuke")
+check(findButton("NEED "), "a tool you cannot afford says how much more you need")
+buttonNamed("^ X$").Activated:Fire()
+check(not findButton("UPGRADES"), "the shop closes")
+
+-- the side buttons and the menu button open and close their screens
+click("MenuButton")
+check(findButton("^ PLAY$"), "the menu button reopens the title screen")
+buttonNamed("SHOP").Activated:Fire()
+check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
+buttonNamed("^ X$").Activated:Fire()
+goTo(padPosition + V.new(200, 0, 0))
+buttonNamed("PRIZES").Activated:Fire()
+check(findButton("UNLOCK"), "PRIZES lists the shelves")
+last = {}
+buttonNamed("^ PLAY$").Activated:Fire()
+Mock.step(0.3)
+check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
 -- a skilled round grades higher
 local second = play(1, true)
