@@ -30,7 +30,6 @@ The shared look, and every window that is not the play screen: title, settings, 
 
 ## Gaps
 
-- The guide drawer's goals, the steps of the upgrade sign's window and the title screen have no tooltips.
 - No page for pets in the book; add a set in `src/shared/Codex.luau` when pets exist.
 - `Icons.luau` still carries pixel art for icons whose sheets are now uploaded.
 

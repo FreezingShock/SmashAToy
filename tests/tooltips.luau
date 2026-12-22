@@ -230,10 +230,16 @@ events:FindFirstChild("ToServer"):FireServer("ready")
 Mock.step(0.5)
 check(state, "no state from the server")
 
+for _, info in load("Windows").Buttons do
+	draw(Tips.menu(info), info.text .. " before the first state")
+end
+draw(Tips.play(), "play before the first state")
 check(not Tips.coins() and not Tips.bag() and not Tips.toy(), "nothing to say before the first state")
 Tips.setState(state, { buys = 2, rewards = 1 })
 draw(Tips.coins(), "coins")
 draw(Tips.bag(), "bag")
+draw(Tips.play(), "play")
+draw(Tips.unlock(), "unlock")
 draw(Tips.settings(), "settings")
 draw(Tips.sprint(), "sprint")
 draw(Tips.meter(), "meter")
@@ -300,7 +306,7 @@ do
 	local actions = { send = nothing, equip = nothing, held = function()
 		return "hammer"
 	end, play = nothing, close = nothing, menu = nothing, open = nothing, warn = nothing }
-	for name, least in { Upgrades = 10, Inventory = 3, ClawMenu = 8, Book = 5, Shop = 10 } do
+	for name, least in { Upgrades = 10, Inventory = 3, ClawMenu = 8, Book = 5, Shop = 10, ClawPath = 21 } do
 		table.clear(hung)
 		local screen = Mock.Instance.new("Frame")
 		screen.Parent = home
@@ -321,6 +327,14 @@ do
 			end
 		end
 		screen:Destroy()
+	end
+	table.clear(hung)
+	local screen = Mock.Instance.new("Frame")
+	screen.Parent = home
+	load("Menu").build(screen, false, nothing)
+	check(#hung == 7, `the title screen has {#hung} tooltips, not one for each button`)
+	for i, make in hung do
+		draw(make(), `title {i}`)
 	end
 	Tooltip.attach = real
 end

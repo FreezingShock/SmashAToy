@@ -112,6 +112,8 @@ for _, item in Store.All do
 	end
 end
 
+local paths = { Tips.play(), Tips.step(1), Tips.step(4), Tips.unlock(), Tips.clawStep(4, 1, nil, true), Tips.clawStep(5, 3, 98500, false), Tips.clawStep(7, 2, 5200000, false) }
+
 if film then
 	local root = room()
 	local scale = Mock.Instance.new("UIScale", root)
@@ -155,6 +157,7 @@ else
 		board("menu", menu, compact)
 		board("things", extras, compact)
 		board("toys", more, compact)
+		board("paths", paths, compact)
 	end
 	fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))
 end

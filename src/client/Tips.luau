@@ -86,20 +86,18 @@ end
 
 -- the menu tray ------------------------------------------------------------------------
 
-local MENU: { [string]: (any) -> ({ Row }, string) } = {
-	shop = function()
-		return {}, "Bundles, passes and boosts for Robux. You never need any of them to win."
-	end,
-	upgrades = function(s)
+local MENU: { [string]: { text: string, rows: ((any) -> { Row })? } } = {
+	shop = { text = "Bundles, passes and boosts for Robux. You never need any of them to win." },
+	upgrades = { text = "Level up weapons, gear and workers with coins.", rows = function(s)
 		return { { icon = "up", name = "Ready to buy", value = tostring(more.buys), color = if more.buys > 0 then C.green else C.muted },
-			{ icon = "coin", name = "You have", value = Ui.number(s.coins) } }, "Level up weapons, gear and workers with coins."
-	end,
-	machine = function(s)
+			{ icon = "coin", name = "You have", value = Ui.number(s.coins) } }
+	end },
+	machine = { text = "Every toy you can win, what a play costs, and the full odds.", rows = function(s)
 		local rarity = s.tiers[s.tier].rarity
 		return { { icon = "machine", name = "Newest machine", value = rarity, color = Tag.rarity(rarity).color:Lerp(C.text, 0.35) },
-			{ icon = "ticket", name = "Free plays", value = tostring(s.tickets or 0) } }, "Every toy you can win, what a play costs, and the full odds."
-	end,
-	book = function(s)
+			{ icon = "ticket", name = "Free plays", value = tostring(s.tickets or 0) } }
+	end },
+	book = { text = "Your collection. Fill a set to earn coins.", rows = function(s)
 		local found, all = 0, 0
 		for _, tier in s.tiers do
 			for _, toy in tier.toys do
@@ -108,29 +106,34 @@ local MENU: { [string]: (any) -> ({ Row }, string) } = {
 			end
 		end
 		return { { icon = "toys", name = "Toys found", value = `{found} of {all}` },
-			{ icon = "gift", name = "Rewards waiting", value = tostring(more.rewards), color = if more.rewards > 0 then C.green else C.muted } },
-			"Your collection. Fill a set to earn coins."
-	end,
-	items = function(s)
+			{ icon = "gift", name = "Rewards waiting", value = tostring(more.rewards), color = if more.rewards > 0 then C.green else C.muted } }
+	end },
+	items = { text = "Pick the toy, the bag and the weapon you want to use.", rows = function(s)
 		return { { icon = "toys", name = "Toys in line", value = `{#s.stash} of {s.stashMax}` },
-			{ icon = "bag", name = "Bag space used", value = `{Ui.number(math.floor(s.bagVoxels))} / {Ui.number(s.capacity)}` } },
-			"Pick the toy, the bag and the weapon you want to use."
-	end,
+			{ icon = "bag", name = "Bag space used", value = `{Ui.number(math.floor(s.bagVoxels))} / {Ui.number(s.capacity)}` } }
+	end },
 }
 
--- a button of Windows.Buttons
-function Tips.menu(info: { text: string, face: string, icon: string, opens: string? }): Tip?
-	if not state then
-		return nil
-	end
-	local write = MENU[info.opens or ""]
-	if not write then
+-- a button of Windows.Buttons; the title screen shows some before there is a state, so the numbers may be missing
+function Tips.menu(info: { text: string, face: string, icon: string, opens: string? }): Tip
+	local page = MENU[info.opens or ""]
+	if not page then
 		return { title = "My Arcade", kicker = "Teleport", icon = info.icon, face = info.face, text = "Takes you straight back to your own room.",
 			hint = Tips.press("GO HOME") }
 	end
-	local rows, text = write(state)
 	return { title = string.gsub(string.lower(info.text), "^%l", string.upper), kicker = "Menu", icon = info.icon, face = info.face,
-		text = text, rows = rows, hint = Tips.press("OPEN") }
+		text = page.text, rows = if state and page.rows then page.rows(state) else nil, hint = Tips.press("OPEN") }
+end
+
+-- PLAY on the title screen
+function Tips.play(): Tip
+	local rows: { Row }? = nil
+	if state then
+		rows = { { icon = "coin", name = "You have", value = Ui.number(state.coins) },
+			{ icon = "ticket", name = "Free plays", value = tostring(state.tickets or 0) } }
+	end
+	return { title = "Play", kicker = "Smash a Toy", icon = "play", face = "lime", glow = 4, text = "Win a toy, smash it, sell the parts and grow your Arcade.",
+		rows = rows, hint = Tips.press("START") }
 end
 
 function Tips.settings(): Tip
@@ -431,6 +434,42 @@ end
 function Tips.step(index: number): Tip
 	local step = Goals.Steps[index]
 	return { title = string.gsub(string.lower(step.name), "^%l", string.upper), kicker = `Step {index} of {#Goals.Steps}`, icon = step.icon, face = step.face, text = step.tip }
+end
+
+-- the thing to save for, in the guide's drawer
+function Tips.unlock(): Tip?
+	local unlock = if state then Goals.unlock(state) else nil
+	if not unlock then
+		return nil
+	end
+	local short = math.max(0, unlock.cost - state.coins)
+	return { title = unlock.name, kicker = if unlock.ready then "You can buy it now" else "Saving for", icon = unlock.icon, face = if unlock.ready then "lime" else "yellow",
+		glow = if unlock.ready then 4 else 2, bar = { share = unlock.progress, face = if unlock.ready then "lime" else "yellow" },
+		rows = {
+			{ icon = "unlock", name = "It costs", value = coins(unlock.cost) },
+			{ icon = "coin_bag", name = "Still to earn", value = if short > 0 then coins(short) else "nothing", color = if short > 0 then nil else C.green },
+		},
+		lines = { if unlock.focus then "{up} In UPGRADES" else "{claw} At the sign beside your claw machine" } }
+end
+
+-- a step of the upgrade sign's path. `total` is what getting there costs from here, nil when it is owned
+function Tips.clawStep(tier: number, stage: number, total: number?, here: boolean): Tip?
+	if not state then
+		return nil
+	end
+	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
+	local rows: { Row } = {
+		{ icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Economy.StageValue[stage]) },
+		{ icon = "claw", name = "A play costs", value = coins(info.playCost) },
+		{ icon = "brace", name = "Grab presses", value = tostring(info.squeezes) },
+	}
+	if total then
+		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
+	end
+	local bonus = math.floor((Economy.StageValue[stage] - 1) * 100 + 0.5)
+	return { title = `{rarity} {string.rep("I", stage)}`, kicker = if here then "You are here" elseif total then "Claw upgrade" else "Yours", icon = "machine", rarity = rarity,
+		text = if bonus > 0 then `Its toys pay {Rich.paint(`+{bonus}%`, C.green)} over {rarity} I.` else `Opens the {rarity} toys.`, rows = rows,
+		hint = if total then Tips.press("PICK IT") else nil }
 end
 
 -- the shop: an item of Store.All and what this player gets in it. Prices stay on the card, where the real one is
