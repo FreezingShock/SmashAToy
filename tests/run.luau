@@ -873,6 +873,12 @@ do
 	check(last.talk and last.talk.name == "Penny", "Talk opens a conversation")
 	check(camera.CameraType == roblox.Enum.CameraType.Scriptable and camera.FieldOfView == 52, "the camera moves in")
 	check(Mock.bound.Talk, "the number keys answer")
+	local function platesOn(): boolean
+		local a = penny.Head.NamePlate.Enabled ~= false
+		local b = hall.Character_gus.Head.NamePlate.Enabled ~= false
+		return a or b
+	end
+	check(not platesOn(), "name tags are hidden during a conversation")
 	check(last.talk.choices[1].label == "Sell everything" and last.talk.choices[1].hint, "selling is answer 1, with its worth")
 	local before = coins()
 	local stale = last.talk.serial
@@ -894,6 +900,7 @@ do
 	goTo(rootPart.Position + V.new(7, -2, 0))
 	Mock.step(0.5)
 	check(not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "walking away ends it")
+	check(platesOn(), "name tags come back afterwards")
 	talkTo(penny)
 	Mock.bound.Talk("Talk", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.Q })
 	Mock.step(0.3)

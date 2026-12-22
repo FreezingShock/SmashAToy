@@ -33,6 +33,14 @@ local actors: { [Model]: Actor } = {}
 local speaking: Model? = nil
 local speakingUntil = 0
 local count = 0
+local platesShown = true
+
+local function showPlate(head: Instance)
+	local plate = head:FindFirstChild("NamePlate") :: BillboardGui?
+	if plate then
+		plate.Enabled = platesShown
+	end
+end
 
 local function add(model: Instance)
 	if not model:IsA("Model") or not model:GetAttribute("CastId") or actors[model] then
@@ -53,6 +61,7 @@ local function add(model: Instance)
 		end
 		local mouth = head:FindFirstChild("MouthJoint") :: Motor6D?
 		count += 1
+		showPlate(head)
 		actors[model] = {
 			model = model,
 			root = root,
@@ -69,6 +78,14 @@ local function add(model: Instance)
 			nodAt = -10,
 		}
 	end)
+end
+
+-- the overhead names, hidden while a conversation is on screen (the dialogue box names the speaker)
+function Actors.setPlates(shown: boolean)
+	platesShown = shown
+	for _, actor in actors do
+		showPlate(actor.head)
+	end
 end
 
 -- moves the mouth and hands of `model` for `seconds`
