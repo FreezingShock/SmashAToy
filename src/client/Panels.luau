@@ -174,12 +174,14 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 			end
 			Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -6), Size = UDim2.new(1, -side - 24, 0, 22),
 				TextSize = if compact then 13 else 19, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
-				Text = `Parts worth about {Ui.number(tier.value)} coins  •  {collected}`, Parent = row })
+				Text = `Parts worth about {Ui.number(tier.value)}  •  {collected}`, Parent = row })
 
 			local nextUp = i == state.tier + 1
 			local label, face, icon = "LOCKED", "grey", "lock" :: string?
 			if unlocked then
-				label, face, icon = "PLAY", "lime", "play"
+				label = if tier.playCost == 0 then "PLAY FREE" else `PLAY {Ui.number(tier.playCost)}`
+				face = if state.coins >= tier.playCost then "lime" else "grey"
+				icon = if #label <= 8 then "play" else nil -- a long price needs the whole button
 			elseif nextUp then
 				label, icon = `UNLOCK {Ui.number(tier.unlockCost)}`, nil -- a long price needs the whole button
 				face = if state.coins >= tier.unlockCost then "yellow" else "grey"

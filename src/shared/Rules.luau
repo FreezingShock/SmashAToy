@@ -440,54 +440,26 @@ function Rules.judge(errorSeconds: number?, perfect: number, good: number): stri
 	return "Miss"
 end
 
-function Rules.grade(economy: any, results: { string }, beats: number, firstGrab: boolean): (string, number)
+function Rules.grade(economy: any, results: { string }): (string, number)
 	local score = 0
 	for _, result in results do
 		score += economy.Qte.points[result] or 0
 	end
-	local share = score / math.max(1, beats * economy.Qte.points.Perfect)
-	for _, grade in economy.Qte.grades do
+	local share = score / math.max(1, #results * economy.Qte.points.Perfect)
+	local grades = economy.Qte.grades
+	for _, grade in grades do
 		if share >= grade.minShare - 0.005 then
-			if grade.name == "Slip" and firstGrab and economy.Qte.firstGrabAlwaysWins then
-				return "Win", 1
-			end
 			return grade.name, grade.multiplier
 		end
 	end
-	return "Slip", 0.15
+	return grades[#grades].name, grades[#grades].multiplier
 end
 
--- up to `slots` different entries of `list`, in the list's own order
-function Rules.pickPrizes(list: { any }, slots: number, random: (number) -> number): { any }
-	local left = {}
-	for i = 1, #list do
-		left[i] = i
-	end
-	while #left > slots do
-		table.remove(left, random(#left))
-	end
-	local out = {}
-	for _, i in left do
-		table.insert(out, list[i])
-	end
-	return out
-end
-
--- where prize `index` of `count` sits in the claw machine
-function Rules.slotX(index: number, count: number, spacing: number): number
-	return (index - (count + 1) / 2) * spacing
-end
-
--- the prize the claw picks up when dropped at x
-function Rules.nearestSlot(x: number, count: number, spacing: number): number
-	local best, bestDistance = 1, math.huge
-	for i = 1, count do
-		local distance = math.abs(Rules.slotX(i, count, spacing) - x)
-		if distance < bestDistance then
-			best, bestDistance = i, distance
-		end
-	end
-	return best
+-- what one go on the claw costs. Someone who cannot afford the cheapest shelf plays it free,
+-- so nobody is ever stuck without a toy.
+function Rules.playCost(coins: number, economy: any, tier: number): number
+	local cost = economy.ToyTiers[tier].playCost
+	return if tier == 1 and coins < cost then 0 else cost
 end
 
 -- price of the next room expansion, or nil when the room is as big as it gets
@@ -519,10 +491,6 @@ function Rules.storeStage(data: Data, stages: { number }): number
 		end
 	end
 	return stage
-end
-
-function Rules.clawX(seconds: number, range: number, period: number): number
-	return range * math.sin(seconds / period * 2 * math.pi)
 end
 
 return Rules

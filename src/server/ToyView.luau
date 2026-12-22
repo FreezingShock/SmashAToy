@@ -1,52 +1,22 @@
 -- Turns a VoxelGrid into anchored parts and keeps them in step as voxels are carved out.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Aura = require(ReplicatedStorage.Shared.Aura)
 local Config = require(ReplicatedStorage.Shared.Config)
+local ToyStyle = require(ReplicatedStorage.Shared.ToyStyle)
 local Traits = require(ReplicatedStorage.Shared.Traits)
 local VoxelGrid = require(ReplicatedStorage.Shared.VoxelGrid)
-local Aura = require(script.Parent.Aura)
 local Build = require(script.Parent.Build)
 
 local ToyView = {}
 ToyView.__index = ToyView
 
-local MATERIALS = {
-	Trim = Enum.Material.SmoothPlastic,
-	Rubber = Enum.Material.Plastic,
-	Glass = Enum.Material.Glass,
-	Plastic = Enum.Material.SmoothPlastic,
-	Metal = Enum.Material.Metal,
-	Gem = Enum.Material.Neon,
-	Neon = Enum.Material.Neon,
-}
-
 -- `variant` is what the toy rolled; nil, or nil fields, for a plain toy
 export type Variant = { trait: string?, size: string? }
-export type Style = { color: Color3, material: Enum.Material, reflectance: number, transparency: number, kind: string }
-type Box = { x: number, y: number, z: number, w: number, h: number, d: number, p: number }
 
 -- how a box of voxels looks, with the toy's trait applied
-function ToyView.style(self, box: Box): Style
-	local toy, look = self.toy, self.look
-	local entry = toy.palette[box.p]
-	local color, kind = entry.color, entry.kind
-	local material = MATERIALS[kind] or Enum.Material.SmoothPlastic
-	local reflectance, transparency = 0, if kind == "Glass" then 0.35 else 0
-	if look then
-		local grid = self.grid
-		local paint = Traits.paint(look, color, kind, (box.x + box.w / 2) / grid.gx, (box.y + box.h / 2) / grid.gy,
-			(box.z + box.d / 2) / grid.gz, box.w * box.h * box.d)
-		color, reflectance = paint.color, paint.reflect
-		material = if paint.material then (Enum.Material :: any)[paint.material] else material
-		transparency = if paint.clear then transparency else 0
-	end
-	return {
-		color = Color3.fromRGB(color[1], color[2], color[3]),
-		material = material,
-		reflectance = reflectance,
-		transparency = transparency,
-		kind = kind,
-	}
+function ToyView.style(self, box: any): ToyStyle.Style
+	return ToyStyle.of(self.toy, box, self.look)
 end
 
 -- `cframe` is the centre of the toy's floor. `aura` adds the trait's glow and particles, and "label" also

@@ -2,6 +2,7 @@
 local process = require("@lune/process")
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local ClawPlayer = require("./claw_player")
 local Mock = require("./mock")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
@@ -25,10 +26,12 @@ do
 	check(Rules.judge(0.02, 0.06, 0.15) == "Perfect", "perfect window")
 	check(Rules.judge(-0.1, 0.06, 0.15) == "Good", "good window")
 	check(Rules.judge(0.3, 0.06, 0.15) == "Miss" and Rules.judge(nil, 0.06, 0.15) == "Miss", "miss")
-	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }, 3, false) == "Mint", "mint")
-	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }, 3, false) == "Clean", "clean")
-	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, false) == "Slip", "slip")
-	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, true) == "Win", "first grab always wins")
+	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }) == "Mint", "mint")
+	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }) == "Clean", "clean")
+	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }) == "Win", "a grab never loses the toy")
+	check(Rules.playCost(1000, Economy, 2) == Economy.ToyTiers[2].playCost, "a play costs coins")
+	check(Rules.playCost(Economy.ToyTiers[1].playCost - 1, Economy, 1) == 0, "a broke player's Common play is free")
+	check(Rules.playCost(0, Economy, 2) == Economy.ToyTiers[2].playCost, "only Common is ever free")
 	check(not Rules.buy(data, Economy, "hammer"), "cannot buy without coins")
 	data.coins = 1e7
 	while Rules.buy(data, Economy, "hammer") do
@@ -194,36 +197,6 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 		voxels += piece.voxels
 	end
 	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
-end
-
--- every toy can actually be won ---------------------------------------------
-do
-	local range, slots = Config.Qte.ClawRange, Config.Qte.Slots
-	for count = 1, slots do
-		local reachable, found = {}, 0
-		for step = -100, 100 do
-			local slot = Rules.nearestSlot(range * step / 100, count, Config.Qte.SlotSpacing)
-			if not reachable[slot] then
-				reachable[slot] = true
-				found += 1
-			end
-		end
-		check(found == count, `the claw reaches {found} of {count} slots`)
-	end
-	local pool = { "a", "b", "c", "d", "e", "f", "g" }
-	local seen = {}
-	for _ = 1, 500 do
-		local shelf = Rules.pickPrizes(pool, slots, math.random)
-		check(#shelf == slots, "a shelf is full")
-		local onShelf = {}
-		for _, id in shelf do
-			check(not onShelf[id], "no toy twice on a shelf")
-			onShelf[id], seen[id] = true, true
-		end
-	end
-	for _, id in pool do
-		check(seen[id], `{id} can turn up on a shelf`)
-	end
 end
 
 -- every tool's cut, on every shipped toy ------------------------------------
@@ -436,39 +409,10 @@ remote.OnClientEvent:Connect(function(kind, payload)
 	last[kind] = payload or true
 end)
 
-local claw = find("ClawMachine")
-local origin = claw:GetAttribute("Origin")
-
--- plays one round; `skill` = press on the target, otherwise never press
+local clawPlayer = ClawPlayer.new(player, plot)
 local function play(tier: number, skill: boolean)
 	last = {}
-	goTo(find("PromptPoint").Position)
-	find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw").Triggered:Fire(player)
-	Mock.step(0.3)
-	check(last.openMachine, "machine menu opens")
-	check(string.find(texts(), "1 in 3,000", 1, true), "trait odds are on show where you play")
-	buttonNamed("PLAY").Activated:Fire()
-	Mock.step(0.6)
-	check(last.aim, "aim phase starts")
-	check(humanoid.WalkSpeed == 0, "character is held still while playing")
-	Mock.bound.Qte("Qte", roblox.Enum.UserInputState.Begin)
-	Mock.step(0.2)
-	check(last.dropped, "claw drops")
-	local index = 0
-	for _ = 1, 900 do
-		if last.result then
-			break
-		end
-		local beat = last.beat
-		if skill and beat and beat.index > index and Mock.now >= beat.target - 0.03 then
-			index = beat.index
-			Mock.bound.Qte("Qte", roblox.Enum.UserInputState.Begin)
-		end
-		Mock.step(1 / 60)
-	end
-	check(last.result, "round ends with a result")
-	Mock.step(2)
-	check(humanoid.WalkSpeed == 16 and not Mock.bound.Qte, "controls are restored")
+	last.result = clawPlayer:play(tier, skill)
 	return last
 end
 
@@ -526,16 +470,20 @@ collectAll()
 local starter = coins()
 check(starter >= 39 and starter <= 41, "starter toy pays about 40 coins, got " .. starter)
 
+local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
-check(first.result.grade == "Win", "first grab wins even with no presses, got " .. first.result.grade)
+check(first.result.grade == "Win", "a grab wins even with no presses, got " .. first.result.grade)
+check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
-check(string.find(texts(), "New toy!", 1, true), "first win announces the bonus")
+check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
 
 smashAll()
 collectAll()
 local earned = coins()
--- a first Common toy is worth 40 coins at x1.0, plus the 2% bonus of the toy just won
-check(earned - starter >= 39 and earned - starter <= 42, "first win pays about 40 coins, got " .. earned - starter)
+-- a first Common toy is worth 40 coins at x1.0, plus the bonus of the toy just won
+local paid = earned - starter + fee
+check(paid >= 39 and paid <= 42, "first win pays about 40 coins, got " .. paid)
+check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
 -- buy an upgrade through the shop menu
 local shop = find("ShopPoint")
@@ -578,7 +526,7 @@ goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
 check(findButton("UNLOCK"), "PRIZES lists the shelves")
 last = {}
-buttonNamed("^ PLAY$").Activated:Fire()
+buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
@@ -636,10 +584,6 @@ do
 	buttonNamed("^ X$").Activated:Fire()
 	check(not findButton("MACHINES"), "the book closes")
 end
-
--- a missed round after the first slips and pays scrap
-local third = play(1, false)
-check(third.result.grade == "Slip" and not third.result.won and third.result.scrap == 6, "slip pays 15% scrap")
 
 -- swinging from across the map does nothing
 play(1, true)
