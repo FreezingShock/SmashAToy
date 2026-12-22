@@ -1,5 +1,5 @@
 -- Everything on screen: coins, side buttons, the toy and bag bars, the tool slots, pop-ups,
--- the claw timing bar, and which of the windows is open. Layouts follow the UI design:
+-- and which of the windows is open. Layouts follow the UI design:
 -- a 1280x720 one for computers and an 844x390 one for phones.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,9 +7,11 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
+local Workers = require(Shared:WaitForChild("Workers"))
 
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
@@ -19,6 +21,7 @@ local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
 local Settings = require(script.Parent.Settings)
+local Shop = require(script.Parent.Shop)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -30,7 +33,7 @@ Hud.onTitle = function(_showing: boolean) end
 Hud.resize = function() end
 
 -- how close to the claw machine the server lets a game start
-local PLAY_RANGE = 16
+local PLAY_RANGE = Config.Claw.PlayRange
 
 local send: (string, any?) -> () = function() end
 local equip: (string) -> () = function() end
@@ -51,6 +54,7 @@ local coins: TextLabel, menuCoins: TextLabel?
 local menuRoot: Frame?
 local shopBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
+local setBoosts: (any?) -> ()
 local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyCard: Frame, setToyRim: (Color3) -> (), toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
@@ -60,28 +64,27 @@ local slots: ScrollingFrame
 local slotButtons: { [string]: { body: Frame, setRim: (Color3) -> (), cool: TextLabel, order: number } } = {}
 local arriveHud: () -> () = function() end
 local drawnTool = ""
-local qteHiding = false
 local slotOwned = ""
 local slotStep = 0
 local toolLabel: TextLabel
 local hint: TextLabel
 local toasts: Frame
-local qte: Frame, qteTitle: TextLabel, qteBar: Frame, qteGood: Frame, qtePerfect: Frame, qteNeedle: Frame
-local qteButton: Ui.Button, qteJudge: TextLabel
 local banner: TextLabel
 local bannerToken = 0
+local resize: () -> ()
 
-local beat: any = nil
-local onPress: (() -> ())? = nil
+local busy = false -- the claw machine has the screen
+local scaler: UIScale
 
 -- windows ---------------------------------------------------------------------
 
 local function showHud()
-	local show = not menuOpen and openPanel == nil
+	local show = not menuOpen and openPanel == nil and not busy
 	if show and not hud.Visible then
 		arriveHud()
 	end
 	hud.Visible = show
+	toasts.Visible = not busy
 end
 
 function Hud.isPanelOpen(): boolean
@@ -155,7 +158,7 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "items", "book" or "settings"
+-- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "items", "book" or "settings"
 function Hud.open(name: string)
 	if name == "bags" then
 		Inventory.show("bags")
@@ -164,7 +167,8 @@ function Hud.open(name: string)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
-		then Panels.shop(windows, compact, actions())
+		then Shop.panel(windows, compact, actions())
+		elseif name == "tools" then Shop.panel(windows, compact, actions(), "tools")
 		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
@@ -301,7 +305,7 @@ local function drawTool()
 		end
 		Anim.punch(toolLabel)
 	end
-	toolLabel.Visible = equipped ~= nil and not qte.Visible
+	toolLabel.Visible = equipped ~= nil
 	if equipped then
 		local left = (coolUntil[equipped.id] or 0) - os.clock()
 		toolLabel.Text = if left > 0 then `{equipped.name}  •  {math.ceil(left)}s` else equipped.name
@@ -344,7 +348,7 @@ end
 
 -- what a window shows; it is only redrawn when this changes
 local function shownBy(s: any): string
-	local parts = { s.coins, s.tier, s.toyBonus, s.bag }
+	local parts = { s.coins, s.tier, s.toyBonus, s.bag, Shop.shownBy(s) }
 	for _, found in { s.seen, s.claimed } do
 		local count = 0
 		for _ in found do
@@ -357,6 +361,10 @@ local function shownBy(s: any): string
 	end
 	for _, tool in Tools.List do
 		table.insert(parts, if s.tools[tool.id] then 1 else 0)
+	end
+	for _, worker in Workers.List do
+		table.insert(parts, s.workers[worker.id] or 0)
+		table.insert(parts, if s.resting[worker.id] then 1 else 0)
 	end
 	for _, tier in s.tiers do
 		for _, toy in tier.toys do
@@ -420,6 +428,7 @@ local function paint(s: any)
 	end
 	local can = Panels.affordable(s)
 	shopBadge(if can > 0 then tostring(can) else nil)
+	setBoosts(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
 	drawSlots()
@@ -492,114 +501,32 @@ function Hud.banner(message: string, color: Color3, seconds: number?)
 	end)
 end
 
--- QTE --------------------------------------------------------------------------
+-- claw machine -------------------------------------------------------------------
 
-local function showBar()
-	-- only on the way in: between beats the window stays put
-	if qteHiding or not qte.Visible then
-		qteHiding = false
-		Anim.show(qte)
+-- clears the screen for the claw machine and its reveal, and brings everything back after
+function Hud.setBusy(on: boolean)
+	if on then
+		closeMenu()
+		Hud.closePanel()
+		banner.Visible = false
 	end
-	qteJudge.Text = ""
-	drawTool()
-end
-
-function Hud.showAim(duration: number, press: () -> ())
-	beat = { aim = true, start = Workspace:GetServerTimeNow(), duration = duration }
-	onPress = press
-	showBar()
-	qteBar.Visible = false
-	qteButton.label.Text = if compact then "DROP!" else "DROP!  (Space)"
-end
-
-function Hud.showBeat(data: any, press: () -> ())
-	beat = data
-	onPress = press
-	showBar()
-	qteBar.Visible = true
-	qteTitle.Text = `{data.name}  ({data.index}/{data.count})`
-	qteButton.label.Text = if compact then "STOP!" else "STOP!  (Space)"
-	local center = (data.target - data.start) / data.duration
-	local function zone(frame: Frame, window: number)
-		local width = window * 2 / data.duration
-		frame.Position = UDim2.fromScale(center - width / 2, 0)
-		frame.Size = UDim2.fromScale(width, 1)
-	end
-	zone(qteGood, data.good)
-	zone(qtePerfect, data.perfect)
-	qteNeedle.Position = UDim2.fromScale(0, 0.5)
-end
-
-function Hud.press()
-	if onPress then
-		local callback = onPress
-		onPress = nil
-		callback()
+	busy = on
+	showHud()
+	if not on then
+		resize()
 	end
 end
 
-function Hud.judge(result: string)
-	onPress = nil
-	beat = nil
-	qteJudge.Text = string.upper(result) .. "!"
-	qteJudge.TextColor3 = if result == "Perfect" then C.gold elseif result == "Good" then C.green else C.red
-	Anim.punch(qteJudge, if result == "Perfect" then 1.7 else 1.35)
-	if result == "Miss" then
-		Anim.shake(qteJudge)
-	end
-end
-
-function Hud.hideQte()
-	beat = nil
-	onPress = nil
-	qteHiding = qte.Visible
-	Anim.hide(qte)
+-- where the claw machine draws: the full-screen root, whether it is the phone layout, the scale
+function Hud.stage(): (Frame, boolean, UIScale)
+	return root, compact, scaler
 end
 
 function Hud.update()
 	drawTool()
-	if not beat then
-		return
-	end
-	local elapsed = Workspace:GetServerTimeNow() - beat.start
-	if beat.aim then
-		qteTitle.Text = `Line up the claw  ({math.max(0, math.ceil(beat.duration - elapsed))}s)`
-	else
-		qteNeedle.Position = UDim2.fromScale(math.clamp(elapsed / beat.duration, 0, 1), 0.5)
-	end
 end
 
 -- build ------------------------------------------------------------------------
-
-local function buildQte(parent: Instance)
-	qte = Ui.window({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -10 else -24),
-		Size = if compact then UDim2.fromOffset(360, 160) else UDim2.fromOffset(520, 214), Visible = false, Active = true,
-		ZIndex = 6, Parent = parent }, C.blue, 20)
-	qteTitle = Ui.text({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 26),
-		TextSize = if compact then 18 else 24, Text = "", Parent = qte })
-	qteBar = Ui.box({ Position = UDim2.fromOffset(24, if compact then 38 else 46), Size = UDim2.new(1, -48, 0, if compact then 30 else 42),
-		BackgroundColor3 = C.well, Parent = qte }, 8)
-	Ui.border(qteBar, 3)
-	qteGood = Ui.box({ BackgroundColor3 = C.green, Parent = qteBar })
-	qtePerfect = Ui.box({ BackgroundColor3 = C.gold, Parent = qteBar })
-	qteNeedle = Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 6, 1, 14), BackgroundColor3 = C.text,
-		ZIndex = 2, Parent = qteBar })
-	Ui.border(qteNeedle, 2)
-	qteJudge = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, if compact then 87 else 109), Size = UDim2.new(1, -24, 0, 30),
-		FontFace = Theme.Fonts.hit, TextSize = if compact then 28 else 38, Text = "", Parent = qte })
-	Theme.outline(qteJudge)
-	qteButton = Ui.button({ parent = qte, face = "red", text = "STOP!",
-		size = if compact then UDim2.fromOffset(200, 48) else UDim2.fromOffset(300, 66), anchor = Vector2.new(0.5, 1),
-		position = UDim2.new(0.5, 0, 1, -12), textSize = if compact then 22 else 30 }, function() end)
-	-- InputBegan reacts on the press itself; Activated would wait for the release
-	qteButton.root.InputBegan:Connect(function(input)
-		local kind = input.UserInputType
-		if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
-			Hud.press()
-		end
-	end)
-end
 
 local function build()
 	if layer then
@@ -618,6 +545,13 @@ local function build()
 		Size = UDim2.fromOffset(220, 60), Parent = hud })
 	local _
 	_, coins = Ui.coins(wallet, if compact then 18 else 30)
+
+	-- running boosts, beside the coins on a phone and under them on a computer
+	local boosts = Ui.clear({ Name = "Boosts", Position = if compact then UDim2.fromOffset(edge + 130, 60) else UDim2.fromOffset(edge, 134),
+		Size = UDim2.fromOffset(300, 30), Parent = hud })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8), Parent = boosts })
+	setBoosts = Shop.boostPills(boosts, compact)
 
 	local size = if compact then 60 else 92
 	local gap = if compact then 20 else 28
@@ -733,7 +667,6 @@ local function build()
 		Anim.slide(bottom, Vector2.new(0, 110))
 	end
 
-	buildQte(page)
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 98 else 148),
 		Size = UDim2.fromOffset(460, 220), ZIndex = 30, Parent = page })
@@ -746,10 +679,26 @@ local function build()
 	if state then
 		paint(state)
 	end
+	showHud()
 	if reopenMenu then
 		Hud.openMenu()
 	elseif reopenSettings then
 		Hud.open("settings")
+	end
+end
+
+-- fits the layout to the window, swapping between the computer and phone ones
+resize = function()
+	local size = Workspace.CurrentCamera.ViewportSize
+	local small = size.Y < 500
+	local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
+	factor = math.clamp(factor, 0.5, 1.6)
+	scaler.Scale = factor
+	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
+	-- not in the middle of a claw game, which keeps the layout it started with
+	if small ~= compact and not busy then
+		compact = small
+		build()
 	end
 end
 
@@ -767,21 +716,8 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	})
 	-- a full-screen root that stays full-screen after UIScale resizes the layout
 	root = Ui.clear({ Name = "Root", Size = UDim2.fromScale(1, 1), Parent = gui })
-	local scale = Ui.make("UIScale", { Parent = root })
+	scaler = Ui.make("UIScale", { Parent = root })
 	local camera = Workspace.CurrentCamera
-	local function resize()
-		local size = camera.ViewportSize
-		local small = size.Y < 500
-		local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
-		factor = math.clamp(factor, 0.5, 1.6)
-		scale.Scale = factor
-		root.Size = UDim2.fromScale(1 / factor, 1 / factor)
-		-- not in the middle of a claw game, where the bar must stay up
-		if small ~= compact and not beat then
-			compact = small
-			build()
-		end
-	end
 	compact = camera.ViewportSize.Y < 500
 	Theme.Shadows = Settings.on("glow")
 	Anim.setCalm(Settings.on("calm"))
@@ -791,7 +727,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		elseif id == "glow" then
 			Theme.Shadows = Settings.on("glow")
 			-- glows are made with the screens, so build them again
-			if not beat then
+			if not busy then
 				build()
 			end
 		elseif id == "guide" and state then

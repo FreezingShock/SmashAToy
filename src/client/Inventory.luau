@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
+local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -125,11 +126,20 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		object.Position = UDim2.fromScale(0.5, 0.5)
 	end
 
-	local function toyArt(id: string, trait: string?)
+	-- the toy, with its trait and size cards in the corner
+	local function toyArt(id: string, trait: string?, grown: string?)
 		return function(well: Instance, size: number)
 			local picture = ToyPreview.new(id, well, trait)
 			picture.Size = UDim2.fromOffset(size, size)
 			centred(picture)
+			local badge, x = if compact then 26 else 40, 3
+			for _, name in { `size_{grown or ""}`, `trait_{trait or ""}` } do
+				local extra = CardPicture.new(name, badge, well)
+				if extra then
+					extra.Position, extra.ZIndex = UDim2.fromOffset(x, 3), 2
+					x += badge + 3
+				end
+			end
 		end
 	end
 
@@ -168,7 +178,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		if toy then
 			local share = toy.left / toy.total
 			card(0, Traits.title(toy.name, toy.trait, toy.size), `On the pad • {left(share)}`, C.green, toyRim(toy),
-				toyArt(toy.id, toy.trait),
+				toyArt(toy.id, toy.trait, toy.size),
 				"PUT AWAY", if #state.stash < state.stashMax then "violet" else "grey", function()
 					actions.send("storeToy")
 				end)
@@ -177,7 +187,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			local worth = Traits.value(record.trait, record.size)
 			local bonus = if worth ~= 1 then `x{worth} • ` else ""
 			card(i, Traits.title(record.name, record.trait, record.size), `{bonus}{record.rarity} • {left(record.left)}`,
-				C.soft, toyRim(record), toyArt(record.id, record.trait), if toy then "SWAP IN" else "SMASH", "lime", function()
+				C.soft, toyRim(record), toyArt(record.id, record.trait, record.size), if toy then "SWAP IN" else "SMASH", "lime", function()
 					actions.send("placeToy", record.slot)
 					actions.close()
 				end)
