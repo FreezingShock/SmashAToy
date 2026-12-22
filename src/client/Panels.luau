@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Workers = require(Shared:WaitForChild("Workers"))
 
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
@@ -47,6 +48,13 @@ function Panels.affordable(state: any): number
 	end
 	for _, upgrade in state.upgrades do
 		if upgrade.cost and state.coins >= upgrade.cost then
+			count += 1
+		end
+	end
+	for _, info in Workers.List do
+		local level = state.workers[info.id] or 0
+		local cost = Workers.cost(info.id, level)
+		if cost and state.coins >= cost and (level > 0 or state.tier >= info.tier) then
 			count += 1
 		end
 	end

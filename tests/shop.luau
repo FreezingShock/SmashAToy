@@ -332,7 +332,7 @@ toServer:FireServer("buyRobux", "nonsense")
 check(state().coins == before + 1000, "made-up and used-up requests do nothing")
 
 -- the coin sections: every card can be described
-for _, section in { "tools", "upgrades" } do
+for _, section in { "tools", "upgrades", "workers" } do
 	press("Section_" .. section)
 	local cards = {}
 	for _, d in gui:GetDescendants() do
@@ -346,6 +346,36 @@ for _, section in { "tools", "upgrades" } do
 	end
 end
 
+-- a worker can be hired, sent on a break and called back from the shop
+do
+	local session = Mock.saved.player_42
+	check(session, "there is a save")
+	press("Card_sweeper")
+	if not shows("HIRE") then
+		-- test purchases bring in enough coins to hire
+		press("Section_coins")
+		press("Buy_coins_1")
+		press("Section_workers")
+	end
+	press("Card_sweeper")
+	local function pressWords(words: string)
+		for _, d in gui:GetDescendants() do
+			if d.ClassName == "TextButton" and texts(d) == words then
+				d.Activated:Fire()
+				Mock.step(0.3)
+				return
+			end
+		end
+		error("no button " .. words)
+	end
+	pressWords("HIRE")
+	check(state().workers.sweeper == 1, "the sweeper is hired")
+	pressWords("TAKE A BREAK")
+	check(shows("BACK TO WORK"), "the button turns around when a worker rests")
+	pressWords("BACK TO WORK")
+	check(shows("TAKE A BREAK"), "and back again")
+end
+
 -- time runs down (the server only sends the state when something changes, so buy something)
 Mock.step(3)
 press("Section_boosts")
@@ -353,7 +383,7 @@ press("Buy_boost_quick")
 check(state().store.boosts.double < topped, "boost time runs down while playing")
 
 -- drawing limits
-for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades" } do
+for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades", "workers" } do
 	press("Section_" .. section)
 	local count = { UIShadow = 0, UIStroke = 0 }
 	for _, d in gui:GetDescendants() do

@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
+local Workers = require(Shared:WaitForChild("Workers"))
 
 local Book = require(script.Parent.Book)
 local Icons = require(script.Parent.Icons)
@@ -51,6 +52,7 @@ local setBoosts: (any?) -> ()
 local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
+local variantIcons = "" -- the trait and size whose icons are showing
 local variantHolder: Frame, setVariant: (string, Color3) -> Frame
 local slots: Frame
 local slotButtons: { [string]: { border: UIStroke, cool: TextLabel } } = {}
@@ -303,6 +305,10 @@ local function shownBy(s: any): string
 	for _, tool in Tools.List do
 		table.insert(parts, if s.tools[tool.id] then 1 else 0)
 	end
+	for _, worker in Workers.List do
+		table.insert(parts, s.workers[worker.id] or 0)
+		table.insert(parts, if s.resting[worker.id] then 1 else 0)
+	end
 	for _, tier in s.tiers do
 		for _, toy in tier.toys do
 			table.insert(parts, toy.won)
@@ -334,6 +340,22 @@ local function paint(s: any)
 		if special then
 			local worth = Traits.value(s.toy.trait, s.toy.size)
 			local bonus = if worth ~= 1 then `  x{math.round(worth * 100) / 100}` else ""
+			local shown = Traits.key(s.toy.trait, s.toy.size)
+			if shown ~= variantIcons then
+				variantIcons = shown
+				for _, child in variantHolder:GetChildren() do
+					if child:GetAttribute("VariantIcon") then
+						child:Destroy()
+					end
+				end
+				for i, name in { `size_{s.toy.size or ""}`, `trait_{s.toy.trait or ""}` } do
+					if Icons.ready(name) then
+						local icon = Icons.new(name, if compact then 22 else 32, variantHolder)
+						icon.LayoutOrder = i - 3 -- before the words
+						icon:SetAttribute("VariantIcon", true)
+					end
+				end
+			end
 			setVariant(Traits.prefix(s.toy.trait, s.toy.size) .. bonus, Color3.fromRGB(special[1], special[2], special[3]))
 		end
 		setToy(s.toy.left / s.toy.total)
@@ -585,11 +607,13 @@ local function build()
 		Size = UDim2.fromOffset(140, 30), Parent = toyCard })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = plateHolder })
 	setRarity = Ui.plate(plateHolder, if compact then 10 else 14)
-	-- trait and size, hanging off the bottom edge of the card
-	variantHolder = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.new(1, 0, 0, if compact then 20 else 26), Visible = false, ZIndex = 3, Parent = toyCard })
+	-- trait and size, just under the card
+	variantHolder = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, if compact then 5 else 8),
+		Size = UDim2.new(1, 0, 0, if compact then 22 else 32), Visible = false, ZIndex = 3, Parent = toyCard })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Parent = variantHolder })
+		VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
+		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = variantHolder })
+	variantIcons = ""
 	setVariant = Ui.plate(variantHolder, if compact then 10 else 14)
 	local _bar
 	_bar, setToy = Ui.bar(toyCard, UDim2.fromOffset(14, if compact then 36 else 52),
@@ -627,7 +651,7 @@ local function build()
 
 	buildQte(page)
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
-	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 72 else 112),
+	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 98 else 148),
 		Size = UDim2.fromOffset(460, 220), ZIndex = 30, Parent = page })
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = toasts })
 	banner = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3),

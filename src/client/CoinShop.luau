@@ -7,6 +7,7 @@ local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Workers = require(Shared:WaitForChild("Workers"))
 
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
@@ -142,9 +143,60 @@ local function upgradeEntries(state: any, actions: Panels.Actions): { Entry }
 	return out
 end
 
+local PACE = { cashier = "Waits", basher = "Swings every", stocker = "Restocks in" }
+local PAYS = { cashier = "You keep", basher = "Parts worth", stocker = "Toy worth" }
+
+local function workerEntries(state: any, actions: Panels.Actions): { Entry }
+	local out = {}
+	for _, worker in Workers.List do
+		local level = state.workers[worker.id] or 0
+		local cost = Workers.cost(worker.id, level)
+		local locked = level == 0 and state.tier < worker.tier
+		local can = cost ~= nil and not locked and state.coins >= cost
+		local label, face, sign, act = "MAXED", "grey", "trophy", nothing
+		if locked then
+			label, sign = `NEEDS {string.upper(Economy.ToyTiers[worker.tier].rarity)}`, "lock"
+		elseif can then
+			label, face, sign, act = "HIRE", "lime", "friends", function()
+				actions.send("hire", worker.id)
+			end
+			if level > 0 then
+				label, sign = "LEVEL UP", "up"
+			end
+		elseif cost then
+			label, sign = "NEED " .. Ui.number(cost - state.coins), "lock"
+		end
+		local now = math.max(1, level)
+		local rows = { { "Level", `{level} of {Workers.MaxLevel}` } }
+		if worker.reach then
+			table.insert(rows, { "Walks", `{worker.speed[now]} studs/s` })
+			table.insert(rows, { "Reach", `{worker.reach[now]} studs` })
+		else
+			table.insert(rows, { (PACE :: any)[worker.id], `{worker.work[now]}s` })
+			table.insert(rows, { (PAYS :: any)[worker.id], `{math.round((worker.rate :: { number })[now] * 100)}%` })
+		end
+		local resting = state.resting[worker.id] == true
+		table.insert(out, {
+			id = worker.id, name = `{worker.name} the {worker.job}`, about = worker.about, icon = worker.icon, hue = worker.hue,
+			tag = if locked then "LOCKED" elseif cost then Ui.number(cost) else "MAX",
+			tagColor = if not cost then C.green elseif can then C.cream else C.red,
+			coin = cost ~= nil and not locked,
+			rows = rows, label = label, face = face, sign = sign, act = act,
+			extra = if level > 0
+				then { label = if resting then "BACK TO WORK" else "TAKE A BREAK", face = if resting then "cyan" else "grey",
+					act = function()
+						actions.send("restWorker", worker.id)
+					end }
+				else nil,
+		})
+	end
+	return out
+end
+
 CoinShop.Sections = {
 	{ id = "tools", label = "TOOLS", face = "orange", icon = "hammer", list = toolEntries },
 	{ id = "upgrades", label = "UPGRADES", face = "lime", icon = "up", list = upgradeEntries },
+	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", list = workerEntries },
 } :: { Section }
 
 -- the cards ------------------------------------------------------------------------

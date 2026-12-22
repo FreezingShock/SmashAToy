@@ -17,6 +17,8 @@ jobs:
           curl -sSfLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
           unzip -q lune.zip -d "$RUNNER_TEMP/lune"
           echo "$RUNNER_TEMP/lune" >> "$GITHUB_PATH"
-      - run: lune run tests/traits
-      - run: lune run tests/shop
-      - run: lune run tests/run
+      # every tests/*.luau is a suite; a new feature adds its own file
+      - run: |
+          for test in tests/*.luau; do
+            [ "$test" = tests/mock.luau ] || lune run "${test%.luau}"
+          done

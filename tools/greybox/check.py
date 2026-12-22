@@ -57,7 +57,10 @@ if max(map(abs, xs)) + lot["w"] / 2 > L["hall"]["maxX"]:
 # center hall: inside the hall, off the belts and the spawn pad, no overlaps
 H = L["hall"]
 hall = [(i["label"], box(i)) for i in L["hallItems"]]
-keep_clear = [("Belt", (b["x0"], b["x1"], b["z"] - b["width"] / 2, b["z"] + b["width"] / 2)) for b in L["belts"]]
+B = L["beltLoop"]
+r = B["width"] / 2
+keep_clear = [("Belt", (B["x0"] - r, B["x1"] + r, z - r, z + r)) for z in (B["z0"], B["z1"])]
+keep_clear += [("Belt", (x - r, x + r, B["z0"] - r, B["z1"] + r)) for x in (B["x0"], B["x1"])]
 a = L["atrium"]["spawnSize"] / 2
 keep_clear.append(("Spawn pad", (-a, a, -a, a)))
 def hits(p, q):

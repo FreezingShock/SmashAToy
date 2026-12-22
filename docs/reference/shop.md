@@ -13,7 +13,7 @@ Nothing is on sale yet (`Store.Open` is false). An item with id 0 shows COMING S
 | Bundles | Tools, coins and boosts together | "Bought separately" only when every part really is sold alone |
 | Boosts | Timed perks | Time runs only while playing |
 | Coins | Coin packs | The first purchase of each pack is doubled |
-| Tools, Upgrades | Paid with coins | `src/client/CoinShop.luau`; add a section to `CoinShop.Sections` |
+| Tools, Upgrades, Workers | Paid with coins | `src/client/CoinShop.luau`; add a section to `CoinShop.Sections` |
 
 ## How a purchase works
 
