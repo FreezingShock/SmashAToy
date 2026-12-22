@@ -57,6 +57,10 @@ function PartAnim.frame(a: Playing, t: number, rest: CFrame): CFrame
 	elseif a.kind == "sway" then
 		local pivot = CFrame.new(a.at)
 		return CFrame.new(0, a.lift * wave, 0) * pivot * CFrame.Angles(0, 0, math.rad(a.amp * wave)) * pivot:Inverse() * rest
+	elseif a.kind == "hand" then
+		-- a clock hand: `speed` seconds a turn, clockwise from the front, stepping each second
+		local pivot = CFrame.new(a.at)
+		return pivot * CFrame.Angles(0, 0, -math.floor(t) % a.speed / a.speed * math.pi * 2) * pivot:Inverse() * rest
 	elseif a.kind == "bob" then
 		return CFrame.new(0, a.lift * wave, 0) * rest
 	end

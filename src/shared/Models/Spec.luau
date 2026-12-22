@@ -15,7 +15,7 @@ export type Part = {
 	color: { number },
 	material: string?, -- Enum.Material name, default SmoothPlastic
 	transparency: number?,
-	shape: string?, -- "Ball" or "Cylinder"; a cylinder's length runs along its own X
+	shape: string?, -- "Ball", "Cylinder" (length along its own X) or "Wedge" (slopes down to -Z)
 	text: string?, -- painted on the +Z face
 	textColor: { number }?,
 	light: number?, -- PointLight range
