@@ -25,8 +25,8 @@ end
 
 local out = {}
 for _, state in {
-	{ "common1", "claw_common_1", { tier = 1, stage = 1, cost = 30, bonus = "Stage 2: toys +5%" } },
-	{ "rare3", "claw_rare_3", { tier = 3, stage = 3, cost = 12500, bonus = "Epic claw" } },
+	{ "common1", "claw_common_1", { tier = 1, stage = 1, cost = 30, bonus = "Stage 2: toys +5%", afford = true } },
+	{ "rare3", "claw_rare_3", { tier = 3, stage = 3, cost = 12500, bonus = "Epic claw", afford = false } },
 	{ "max", "claw_divine_3", { tier = 7, stage = 3 } },
 } do
 	table.insert(out, { name = state[1], sign = solid(Sign.parts(state[3])), claw = solid(Catalog.get(state[2]).parts) })

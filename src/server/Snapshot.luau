@@ -19,6 +19,7 @@ local Sessions = require(Server.Sessions)
 local Tickets = require(Server.Tickets)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
+local World = require(Server.World)
 
 type Session = Sessions.Session
 
@@ -76,6 +77,8 @@ function Snapshot.send(session: Session)
 		end
 	end
 	Conveyor.show(session.plot, data.stash, toys)
+	local step = Rules.nextClawStep(data, Economy)
+	World.tintClawSign(session.plot, step ~= nil and data.coins >= step.cost, step ~= nil)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	send(session.player, "state", {
 		coins = data.coins,

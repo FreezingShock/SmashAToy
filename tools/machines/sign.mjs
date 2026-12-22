@@ -4,9 +4,12 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { open } from './stage.mjs'
 const [file, out] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
+// the coin the game puts beside the price, from the icon sheet's picture if one is given
+const coin = process.env.COIN && 'data:image/png;base64,' + readFileSync(process.env.COIN).toString('base64')
 const states = JSON.parse(readFileSync(file)), one = await open(900, 1200), pair = await open(1500, 1000)
 const cam = { at: [0, 9, 34], look: [0, 7.1, 0], fov: 28 }
 for (const s of states) {
+  for (const p of s.sign) if (coin && p.name === 'Price' && s.name !== 'max') p.icon = coin
   await one.save([{ parts: s.sign }], cam, `${out}/${s.name}.jpg`)
   await one.save([{ parts: s.sign, turn: 180 }], cam, `${out}/${s.name}-back.jpg`)
   await pair.save([{ parts: s.claw, x: -7, turn: 8 }, { parts: s.sign, x: 7.5, turn: -12 }], { at: [0, 13, 50], look: [0, 8, 0], fov: 33 }, `${out}/${s.name}-room.jpg`)

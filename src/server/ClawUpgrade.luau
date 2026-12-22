@@ -38,6 +38,7 @@ function ClawUpgrade.sign(session: any)
 		tier = data.tier,
 		stage = data.clawStage,
 		cost = step and step.cost,
+		afford = step ~= nil and data.coins >= step.cost,
 		bonus = if not step
 			then nil
 			elseif step.stage > 1 then `Stage {step.stage}: toys +{percent(step.stage)}%`

@@ -65,6 +65,35 @@ function Build.label(part: BasePart, text: string, color: Color3?): TextLabel
 	return label
 end
 
+-- A price on a sign made by Build.label: the icon and the number side by side, the pair centred
+-- across and down. TextScaled can't say how wide a number came out, so the size is picked here.
+function Build.price(part: BasePart, label: TextLabel, name: string)
+	local width, height = part.Size.X * 40, part.Size.Y * 40 -- Build.label draws 40 pixels to a stud
+	local art = math.floor(height * 0.8)
+	local size = math.floor(math.min(height * 1.1, (width - art - 16) / (#label.Text * 0.48)))
+	label.TextScaled, label.TextSize, label.TextWrapped = false, size, false
+	label.AutomaticSize, label.Size = Enum.AutomaticSize.X, UDim2.fromScale(0, 1)
+	label.LayoutOrder = 2
+	-- Teko's figures sit high in their line (Theme.Value.drop on screens)
+	local drop = Instance.new("UIPadding")
+	drop.PaddingTop = UDim.new(0, math.floor(size * 0.11 + 0.5))
+	drop.Parent = label
+	local row = Instance.new("UIListLayout")
+	row.FillDirection = Enum.FillDirection.Horizontal
+	row.SortOrder = Enum.SortOrder.LayoutOrder
+	row.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	row.VerticalAlignment = Enum.VerticalAlignment.Center
+	row.Padding = UDim.new(0, 8)
+	row.Parent = label.Parent
+	local picture = IconPicture.new(name)
+	if picture then
+		picture.Size = UDim2.fromOffset(art, art)
+		picture.ScaleType = Enum.ScaleType.Fit
+		picture.LayoutOrder = 1
+		picture.Parent = label.Parent
+	end
+end
+
 -- puts an icon at the left end of a sign made by Build.label, once the icon has a picture
 function Build.icon(part: BasePart, label: TextLabel, name: string)
 	local picture = IconPicture.new(name)
