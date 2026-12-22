@@ -1,6 +1,27 @@
 -- How a won toy gets from the reveal to its room, as pure numbers: which wins get the whole show and
--- where the shaft's wall is as it passes down the screen. Drawn by client/Delivery.luau.
+-- where the shaft's wall is as it passes down the screen. Pure. Drawn by client/Delivery.luau.
+local Config = require(script.Parent.Config)
+local QueueLine = require(script.Parent.QueueLine)
+
+local K = Config.Conveyor
 local Delivery = {}
+
+Delivery.Cover, Delivery.Clear = 0.2, 0.26 -- seconds the wall takes to cover the screen, and to leave it
+Delivery.Dim = 0.15 -- seconds to go dark before going back to the machine
+
+-- where the camera stands, from the middle of the pad on the floor, with the door on +Z
+Delivery.Views = {
+	line = { eye = Vector3.new(-34, 8.5, -2), look = Vector3.new(-26, 8.6, -25), fov = 47 },
+	pad = { eye = Vector3.new(-18, 8, 33), look = Vector3.new(0, 8.3, 0), fov = 46 },
+}
+
+-- seconds the room is watched, from the moment the toy is let go
+function Delivery.watch(place: string, full: boolean): number
+	if place == "pad" then
+		return if full then QueueLine.Lowered else QueueLine.Arrival - K.Carry
+	end
+	return if full then K.Open + K.Pull + 0.9 else QueueLine.HatchSeconds
+end
 
 Delivery.FullFrom = 4 -- Epic: wins from this rarity up always get the whole show (Nate)
 

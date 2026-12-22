@@ -14,8 +14,8 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local ClawHud = require(script.Parent.ClawHud)
-local ClawProp = require(script.Parent.ClawProp)
 local Fx = require(script.Parent.Fx)
+local LineClaw = require(script.Parent.LineClaw)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local RevealCards = require(script.Parent.RevealCards)
@@ -317,8 +317,8 @@ function Reveal.update(dt: number)
 	end
 	if s.claw then
 		-- it holds the toy by the top, wherever the toy is
-		local hub = HOME * CFrame.new(0, s.y + s.toy.height + s.claw:above() + s.hang, 0)
-		s.claw:pose(hub, s.prong, (HOME * CFrame.new(0, TUBE_HIGH, 0)).Position.Y)
+		local head = HOME.Y + s.y + s.toy.height + 0.5 * s.claw.scale + s.hang
+		LineClaw.pose(s.claw, HOME * CFrame.new(0, TUBE_HIGH, 0), head, s.prong)
 	end
 	s.shake *= math.exp(-7 * dt)
 	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * s.shake * Settings.get("shake")
@@ -534,9 +534,9 @@ function Reveal.finished(): boolean
 	return now_ ~= nil and now_.done
 end
 
--- the claw comes back down the shaft, takes the toy off the table and pulls it up out of sight.
+-- a claw of the ceiling line comes down the shaft, takes the toy off the table and pulls it up out of sight.
 -- `covering` is told how far the shaft's wall has come down over the screen, 0 to 1.
-function Reveal.lift(rig: any, covering: (number) -> ())
+function Reveal.lift(covering: (number) -> ())
 	local s = now_
 	if not s then
 		return
@@ -548,8 +548,8 @@ function Reveal.lift(rig: any, covering: (number) -> ())
 		s.layer = nil
 	end
 	ClawHud.tip("")
-	s.claw = ClawProp.new(room.folder, rig, K.RevealSize / K.ToySize)
-	s.hang, s.prong = TUBE_LOW, ClawProp.OPEN
+	s.claw = LineClaw.new(room.folder, K.RevealSize / Config.Conveyor.ToySize)
+	s.hang, s.prong = TUBE_LOW, 1
 	Fx.play("claw_lower")
 	-- the toy turns its face to the front, the short way, while the claw comes down
 	local spin = (s.spin + math.pi) % (math.pi * 2) - math.pi
@@ -563,7 +563,7 @@ function Reveal.lift(rig: any, covering: (number) -> ())
 	s.shake = 0.16
 	Particles.play("grab", (HOME * CFrame.new(0, y + s.toy.height, 0)).Position, { color = s.color, tier = s.tier })
 	Motion.over(0.18, function(t)
-		s.prong = Motion.lerp(ClawProp.OPEN, ClawProp.SHUT, Motion.back(t))
+		s.prong = 1 - Motion.smooth(t)
 		s.y = y - 0.12 * math.sin(t * math.pi)
 	end)
 	Fx.play("claw_lift", 1.2)
@@ -584,7 +584,7 @@ function Reveal.close()
 		attach(s, nil)
 		s.toy:destroy()
 		if s.claw then
-			s.claw:destroy()
+			LineClaw.destroy(s.claw)
 		end
 		if s.layer then
 			s.layer:Destroy()

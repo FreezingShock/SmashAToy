@@ -26,11 +26,12 @@ local BEAMS = { Color3.fromRGB(58, 62, 92), Color3.fromRGB(255, 196, 61), Color3
 
 type Claw = LineClaw.Claw
 -- `spot`: where on the line it is now; it goes `from` -> `to`, starting at `start`
-type Glide = { offset: CFrame, claw: Claw, tall: number, spot: number, from: number, to: number, start: number, still: boolean, held: boolean, opened: boolean, gripped: boolean }
+type Glide = { offset: CFrame, claw: Claw, tall: number, spot: number, from: number, to: number, start: number, still: boolean, held: boolean, opened: boolean, gripped: boolean, waiting: boolean }
 -- where each part really stands and its size (the server's), and where this screen last put it
 type Home = { rel: CFrame, size: Vector3, shown: CFrame, shownSize: Vector3 }
 type Hatch = { doors: { Model }, lift: BasePart?, lifts: boolean, start: number, still: boolean, frame: CFrame? }
-type Flight = { parts: { [BasePart]: Home }, dropped: boolean, landed: boolean }
+-- `mode`: "held" hidden until whoever shows the win lets go, "lowered" by a claw of its own, else dropped
+type Flight = { parts: { [BasePart]: Home }, dropped: boolean, landed: boolean, start: number, mode: string?, claw: Claw?, tall: number }
 type Arm = { claw: Claw, beams: { Part }, start: number, tall: number, still: boolean, frame: CFrame? }
 
 local glides: { [Instance]: Glide } = {}
@@ -45,8 +46,33 @@ BeltQueue.HatchSeconds = QueueLine.HatchSeconds
 -- While on, a toy that just joined this player's line stays under the shut hatch: whoever shows it
 -- being won lets go when the hatch should open. `how` "carried": a claw already has it, and pulls it
 -- from under the floor to the rail in one go; otherwise a lift brings it up and the claw comes down.
+-- The same goes for a toy won straight onto the empty pad: carried, a claw lowers it at full size.
 function BeltQueue.hold(on: boolean, how: string?)
 	holding, gripped = on, not on and how == "carried"
+	local now = Workspace:GetServerTimeNow()
+	for _, state in flights do
+		if state.mode == "held" and not on then
+			state.mode = if gripped then "lowered" else nil
+			state.start = if gripped then now else now - K.Carry
+			gripped = false
+		end
+	end
+end
+
+-- where the toy being held will come out: "line" or "pad", or nil when it will not be seen (the
+-- line is full, or it has moved on by itself)
+function BeltQueue.held(): string?
+	for _, state in flights do
+		if state.mode == "held" then
+			return "pad"
+		end
+	end
+	for _, state in glides do
+		if state.waiting and not state.opened then
+			return "line"
+		end
+	end
+	return nil
 end
 
 function BeltQueue.init()
@@ -113,7 +139,7 @@ local function glide(model: Model, conveyor: Instance, frame: CFrame, own: boole
 		local enters = model:GetAttribute("Enters")
 		local fresh = enters ~= nil and now - enters < QueueLine.HatchSeconds + K.Enter
 		state = { offset = stand:ToObjectSpace(model:GetPivot()), claw = LineClaw.new(folder), tall = model:GetAttribute("Tall") or K.ToySize,
-			spot = place, from = place, to = place, start = -10, still = false, held = not fresh, opened = false, gripped = false }
+			spot = place, from = place, to = place, start = -10, still = false, held = not fresh, opened = false, gripped = false, waiting = false }
 		if fresh then
 			state.spot, state.from, state.start = QueueLine.Dock, QueueLine.Dock, enters
 		end
@@ -135,7 +161,7 @@ local function glide(model: Model, conveyor: Instance, frame: CFrame, own: boole
 	local grab, sunk = 1, 0 -- how far down the claw has come, and how deep in the hatch the toy still is
 	if not state.held then
 		if own and holding and not state.opened then
-			state.start, age = now, 0
+			state.start, age, state.waiting = now, 0, true
 		elseif not state.opened then
 			state.opened, state.gripped = true, own and gripped
 			gripped = gripped and not own
@@ -178,7 +204,8 @@ local function glide(model: Model, conveyor: Instance, frame: CFrame, own: boole
 	local dip = if not entering and state.from - state.to > 1.01 then K.Dip * math.min(1, math.sin(t * math.pi) * 1.6) else 0
 	local pose = QueueLine.pose(state.spot)
 	model:PivotTo(frame * (pose - Vector3.new(0, dip + sunk, 0)) * state.offset)
-	local head = pose.Y - dip + state.tall + 0.5
+	-- a claw that already has the toy comes up with it
+	local head = pose.Y - dip - (if state.gripped then sunk else 0) + state.tall + 0.5
 	if grab < 1 then
 		head += (RAIL - 2 - head) * (1 - smooth(grab))
 	end
@@ -232,15 +259,18 @@ local function arrive(plot: Instance, model: Instance, now: number)
 	if not start or not floor then
 		return
 	end
-	local t = now - start
 	local state = flights[model]
+	local t = now - (if state then state.start else start)
 	if not state then
 		if t >= QueueLine.Arrival then
 			model:SetAttribute("Arrive", nil)
 			return -- old news: the toy is already down
 		end
-		state = { parts = {}, dropped = t > K.Carry, landed = t > QueueLine.Landing }
+		state = { parts = {}, dropped = t > K.Carry, landed = t > QueueLine.Landing, start = start, mode = nil, claw = nil, tall = 0 }
 		flights[model] = state
+		if holding and mine(plot) and not model:GetAttribute("Carried") then
+			state.mode, state.dropped, state.landed = "held", false, false
+		end
 		local conveyor = plot:FindFirstChild("Conveyor")
 		local arm = conveyor and arms[conveyor]
 		if arm and model:GetAttribute("Carried") then
@@ -256,10 +286,26 @@ local function arrive(plot: Instance, model: Instance, now: number)
 		end
 	end
 	local pad = floor * CFrame.new(0, -TOP, 0) * CFrame.Angles(0, -math.pi, 0) -- the middle of the pad, on the floor
-	local pose, size, squash = QueueLine.flight(math.max(t, 0), model:GetAttribute("Small") or 0.3, TOP)
+	local small = model:GetAttribute("Small") or 0.3
+	local pose, size, squash = QueueLine.flight(math.max(t, 0), small, TOP)
+	local done, landing = t >= QueueLine.Arrival, QueueLine.Landing
+	if state.mode == "held" then
+		pose, size, squash, done = CFrame.new(0, -60, 0), 1, 1, false -- under the floor
+	elseif state.mode == "lowered" then
+		local high, tall, open, away = QueueLine.lowered(t)
+		pose, size, squash = CFrame.new(0, TOP + high, 0) * CFrame.Angles(0, math.pi, 0), 1, tall
+		done, landing = t >= QueueLine.Lowered, K.Lower
+		if not state.claw then
+			state.claw = LineClaw.new(folder, 1 / small)
+			Fx.play("claw_lower")
+		end
+		local claw = state.claw :: Claw
+		local k = claw.scale
+		local head = floor.Y + high + (state.tall * tall + 0.5 * k) + away * RAIL * 1.6
+		LineClaw.pose(claw, pad * CFrame.new(0, RAIL * 3, 0), head, open)
+	end
 	local at = pad * pose
 	local stretch = Vector3.new(size / math.sqrt(squash), size * squash, size / math.sqrt(squash))
-	local done = t >= QueueLine.Arrival
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			local home = state.parts[part]
@@ -267,6 +313,7 @@ local function arrive(plot: Instance, model: Instance, now: number)
 				-- first seen, or the server has moved it since
 				home = { rel = floor:ToObjectSpace(part.CFrame), size = part.Size, shown = part.CFrame, shownSize = part.Size }
 				state.parts[part] = home
+				state.tall = math.max(state.tall, home.rel.Position.Y + part.Size.Y / 2)
 			end
 			if done then
 				part.Size, part.CFrame = home.size, floor * home.rel
@@ -278,11 +325,12 @@ local function arrive(plot: Instance, model: Instance, now: number)
 		end
 	end
 	local own = mine(plot)
-	if own and not state.dropped and t >= K.Carry then
+	local flying = state.mode ~= "held"
+	if own and flying and not state.dropped and t >= (if state.mode then K.Lower else K.Carry) then
 		state.dropped = true
 		Fx.play("claw_open")
 	end
-	if not state.landed and t >= QueueLine.Landing then
+	if flying and not state.landed and t >= landing then
 		state.landed = true
 		if own then
 			Fx.play("reveal_land")
@@ -294,6 +342,9 @@ local function arrive(plot: Instance, model: Instance, now: number)
 		end
 	end
 	if done then
+		if state.claw then
+			LineClaw.destroy(state.claw)
+		end
 		flights[model] = nil
 		model:SetAttribute("Arrive", nil) -- on this screen only: it is down
 	end
@@ -332,8 +383,11 @@ function BeltQueue.update()
 			glides[model] = nil
 		end
 	end
-	for model in flights do
+	for model, state in flights do
 		if gone(model) then
+			if state.claw then
+				LineClaw.destroy(state.claw)
+			end
 			flights[model] = nil
 		end
 	end
