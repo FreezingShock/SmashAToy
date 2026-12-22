@@ -588,7 +588,7 @@ local function collectAll()
 	local sellPoint = find("SellPoint")
 	goTo(sellPoint.Position)
 	sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
-	Mock.step(0.3)
+	Mock.step(2) -- long enough for the coins to fly into the counter
 end
 local coins = shownCoins
 

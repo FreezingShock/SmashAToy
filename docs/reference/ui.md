@@ -60,6 +60,10 @@ See the stand-ins with `lune run tools/ui-preview/dump /tmp/ui.json loading`. In
 
 `src/shared/HudLayout.luau` holds every position: coin counter, gear and bag count top right, boost timers under them, the toy's health bar top centre, the menu tray left, then the next step, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter, tray and next-step card. Roblox's player list is off so it does not cover the coins.
 
+## Coins after a sale
+
+`Hud.sale(earned, total)` throws coins from the middle of the screen into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and counts (40 at most, 22 on phones, half that on slow frames), `src/client/CoinFly.luau` draws them with reused icons under the counter. With Reduce Motion or particles off the counter only rolls up. Opening a window drops the coins and shows the real total.
+
 ## Title screen
 
 `Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
