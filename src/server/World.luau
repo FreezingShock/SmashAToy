@@ -16,6 +16,7 @@ local Rooms = require(Shared.Rooms)
 local Sunlight = require(Shared.Sunlight)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
+local Cabinet = require(script.Parent.Cabinet)
 local Canopy = require(script.Parent.Canopy)
 local Ceiling = require(script.Parent.Ceiling)
 local Conveyor = require(script.Parent.Conveyor)
@@ -52,7 +53,6 @@ export type Plot = {
 	machine: Model,
 	clawSign: Model,
 	toy: Folder,
-	trophies: Folder,
 	decor: Folder,
 	sign: TextLabel,
 	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
@@ -86,7 +86,6 @@ local COLORS: { [string]: Color3 } = {
 }
 local DARK = Color3.fromRGB(34, 36, 52)
 local STEEL = Color3.fromRGB(154, 167, 184)
-local WOOD = Color3.fromRGB(150, 104, 70)
 local WALL_COLOR = Color3.fromRGB(46, 40, 88)
 local WALL_TRIM = Color3.fromRGB(92, 66, 150)
 local HALL_FLOOR = Color3.fromRGB(46, 34, 92)
@@ -218,32 +217,7 @@ end
 
 local function buildShelves(shelves: Folder, origin: CFrame, level: number)
 	local spec = item(Layout.items, "trophies")
-	local frame = fixtureFrame(origin, spec, level)
-	local width = Rooms.shelfWidth(spec, level)
-	for _, y in { 3, 7, 11 } do
-		block(shelves, frame, "Shelf", Vector3.new(width, 0.4, spec.d + 1), Vector3.new(0, y, 0), WOOD, {
-			Material = Enum.Material.WoodPlanks,
-		})
-	end
-	for x = -width / 2, width / 2, 12 do
-		block(shelves, frame, "ShelfPost", Vector3.new(0.6, spec.h + 1, spec.d), Vector3.new(x, (spec.h + 1) / 2, 0), DARK)
-	end
-	local board = block(shelves, frame, "ShelfSign", Vector3.new(20, 2.4, 0.3), Vector3.new(0, spec.h + 3, -0.8), DARK)
-	Build.icon(board, Build.label(board, "TOY COLLECTION", Color3.fromRGB(255, 196, 61)), "trophy")
-end
-
--- where trophy number `i` (from 1) stands, or nil when the shelves are full
-function World.trophyCFrame(plot: Plot, i: number): CFrame?
-	local spec = item(Layout.items, "trophies")
-	local width = Rooms.shelfWidth(spec, plot.level)
-	local perRow, rows = math.floor(width / 6), 3 -- two toys in each 12-stud bay between posts
-	if i > perRow * rows then
-		return nil
-	end
-	local column, row = (i - 1) % perRow, (i - 1) // perRow
-	local along = -width / 2 + 3 + column * 6
-	local frame = fixtureFrame(plot.origin, spec, plot.level)
-	return frame * CFrame.new(along, 3.2 + row * 4, 0) * CFrame.Angles(0, math.pi, 0)
+	Cabinet.build(shelves, fixtureFrame(origin, spec, level), Rooms.shelfWidth(spec, level))
 end
 
 local function buildPlot(root: Folder, index: number): Plot
@@ -311,7 +285,6 @@ local function buildPlot(root: Folder, index: number): Plot
 		machine = machine,
 		clawSign = clawSign,
 		toy = folder(model, "Toy"),
-		trophies = folder(model, "Trophies"),
 		decor = folder(model, "Decor"),
 		sign = sign,
 		prompts = { claw = clawPrompt, clawUp = upPrompt, sell = sellPrompt, shop = shopPrompt },
