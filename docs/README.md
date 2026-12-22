@@ -53,6 +53,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [icons](reference/icons.md) | Icon look, names, how to upload |
 | [particles](reference/particles.md) | Effect names and how to call them |
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
+| [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |
 | [shop](reference/shop.md) | What the Robux shop sells, Roblox's rules, going on sale |
 | [shop-art](reference/shop-art.md) | Pictures for passes and deals |
 | [store-page](reference/store-page.md) | Roblox page: icon, thumbnail, genre, description |
