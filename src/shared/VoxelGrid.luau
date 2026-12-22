@@ -1,0 +1,287 @@
+--!strict
+-- Pure voxel logic (no Roblox types), so it can be tested outside Studio.
+-- Toy format v1: blocks = { {x, y, z, w, h, d, paletteIndex} }, min corner, y up, 1-based palette.
+
+local VoxelGrid = {}
+VoxelGrid.__index = VoxelGrid
+
+export type Voxel = { x: number, y: number, z: number, p: number, core: boolean }
+export type Box = { x: number, y: number, z: number, w: number, h: number, d: number, p: number, keys: { number } }
+export type Toy = {
+	id: string,
+	name: string,
+	rarity: string,
+	grid: { number },
+	palette: { { color: { number }, kind: string } },
+	blocks: { { number } },
+}
+
+export type Grid = typeof(setmetatable(
+	{} :: {
+		gx: number,
+		gy: number,
+		gz: number,
+		cells: { [number]: Voxel },
+		count: number,
+		coreCount: number,
+		total: number,
+		coreTotal: number,
+	},
+	VoxelGrid
+))
+
+local NEIGHBORS = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }
+
+function VoxelGrid.key(self: Grid, x: number, y: number, z: number): number
+	return x + self.gx * (z + self.gz * y) + 1
+end
+
+function VoxelGrid.new(toy: Toy): Grid
+	local self: Grid = setmetatable({
+		gx = toy.grid[1],
+		gy = toy.grid[2],
+		gz = toy.grid[3],
+		cells = {},
+		count = 0,
+		coreCount = 0,
+		total = 0,
+		coreTotal = 0,
+	}, VoxelGrid)
+	for _, b in toy.blocks do
+		local x, y, z, w, h, d, p = b[1], b[2], b[3], b[4], b[5], b[6], b[7]
+		local entry = toy.palette[p]
+		assert(entry, "block uses a palette index that does not exist")
+		local core = entry.kind == "Gem"
+		for ix = x, x + w - 1 do
+			for iy = y, y + h - 1 do
+				for iz = z, z + d - 1 do
+					assert(
+						ix >= 0 and iy >= 0 and iz >= 0 and ix < self.gx and iy < self.gy and iz < self.gz,
+						"block is outside the grid"
+					)
+					local key = VoxelGrid.key(self, ix, iy, iz)
+					if not self.cells[key] then
+						self.cells[key] = { x = ix, y = iy, z = iz, p = p, core = core }
+						self.count += 1
+						if core then
+							self.coreCount += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	self.total = self.count
+	self.coreTotal = self.coreCount
+	return self
+end
+
+local function sortedKeys(cells: { [number]: Voxel }): { number }
+	local keys = {}
+	for key in cells do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	return keys
+end
+
+-- Greedy merge of the given voxels (same palette index) into boxes, edges capped at maxEdge.
+function VoxelGrid.merge(self: Grid, keys: { number }, maxEdge: number): { Box }
+	local open: { [number]: boolean } = {}
+	for _, key in keys do
+		if self.cells[key] then
+			open[key] = true
+		end
+	end
+	local order = table.clone(keys)
+	table.sort(order)
+	local boxes: { Box } = {}
+
+	local function fits(x: number, y: number, z: number, p: number): boolean
+		if x >= self.gx or y >= self.gy or z >= self.gz then
+			return false
+		end
+		local key = self:key(x, y, z)
+		return open[key] == true and self.cells[key].p == p
+	end
+
+	for _, start in order do
+		if not open[start] then
+			continue
+		end
+		local v = self.cells[start]
+		local w, h, d = 1, 1, 1
+		while w < maxEdge and fits(v.x + w, v.y, v.z, v.p) do
+			w += 1
+		end
+		local function rowFits(z: number, y: number): boolean
+			for x = v.x, v.x + w - 1 do
+				if not fits(x, y, z, v.p) then
+					return false
+				end
+			end
+			return true
+		end
+		while d < maxEdge and rowFits(v.z + d, v.y) do
+			d += 1
+		end
+		local function layerFits(y: number): boolean
+			for z = v.z, v.z + d - 1 do
+				if not rowFits(z, y) then
+					return false
+				end
+			end
+			return true
+		end
+		while h < maxEdge and layerFits(v.y + h) do
+			h += 1
+		end
+		local used = {}
+		for x = v.x, v.x + w - 1 do
+			for y = v.y, v.y + h - 1 do
+				for z = v.z, v.z + d - 1 do
+					local key = self:key(x, y, z)
+					open[key] = nil
+					table.insert(used, key)
+				end
+			end
+		end
+		table.insert(boxes, { x = v.x, y = v.y, z = v.z, w = w, h = h, d = d, p = v.p, keys = used })
+	end
+	return boxes
+end
+
+function VoxelGrid.allKeys(self: Grid): { number }
+	return sortedKeys(self.cells)
+end
+
+function VoxelGrid.remove(self: Grid, keys: { number }): { Voxel }
+	local removed = {}
+	for _, key in keys do
+		local v = self.cells[key]
+		if v then
+			self.cells[key] = nil
+			self.count -= 1
+			if v.core then
+				self.coreCount -= 1
+			end
+			table.insert(removed, v)
+		end
+	end
+	return removed
+end
+
+-- Voxels no longer face-connected to the ground layer. The core is held in place until the end.
+function VoxelGrid.floating(self: Grid): { number }
+	local seen: { [number]: boolean } = {}
+	local queue: { number } = {}
+	for key, v in self.cells do
+		if v.y == 0 or v.core then
+			seen[key] = true
+			table.insert(queue, key)
+		end
+	end
+	local head = 1
+	while head <= #queue do
+		local v = self.cells[queue[head]]
+		head += 1
+		for _, n in NEIGHBORS do
+			local x, y, z = v.x + n[1], v.y + n[2], v.z + n[3]
+			if x >= 0 and y >= 0 and z >= 0 and x < self.gx and y < self.gy and z < self.gz then
+				local key = self:key(x, y, z)
+				if self.cells[key] and not seen[key] then
+					seen[key] = true
+					table.insert(queue, key)
+				end
+			end
+		end
+	end
+	local loose = {}
+	for key in self.cells do
+		if not seen[key] then
+			table.insert(loose, key)
+		end
+	end
+	table.sort(loose)
+	return loose
+end
+
+-- The `n` non-core voxels nearest to a point given in voxel coordinates.
+function VoxelGrid.nearest(self: Grid, px: number, py: number, pz: number, n: number): { number }
+	local list: { { key: number, dist: number } } = {}
+	for key, v in self.cells do
+		if not v.core then
+			local dx, dy, dz = v.x + 0.5 - px, v.y + 0.5 - py, v.z + 0.5 - pz
+			table.insert(list, { key = key, dist = dx * dx + dy * dy + dz * dz })
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.dist == b.dist then
+			return a.key < b.key
+		end
+		return a.dist < b.dist
+	end)
+	local out = {}
+	for i = 1, math.min(n, #list) do
+		table.insert(out, list[i].key)
+	end
+	return out
+end
+
+export type Chunk = { x: number, y: number, z: number, w: number, h: number, d: number, p: number, voxels: number }
+
+-- Groups removed voxels into at most `maxChunks` debris pieces. No voxel is lost.
+function VoxelGrid.chunk(voxels: { Voxel }, maxChunks: number): { Chunk }
+	if #voxels == 0 or maxChunks < 1 then
+		return {}
+	end
+	local size = 2
+	local groups: { { Voxel } } = {}
+	while true do
+		local byCell: { [string]: { Voxel } } = {}
+		groups = {}
+		for _, v in voxels do
+			local id = `{v.x // size},{v.y // size},{v.z // size}`
+			local group = byCell[id]
+			if not group then
+				group = {}
+				byCell[id] = group
+				table.insert(groups, group)
+			end
+			table.insert(group, v)
+		end
+		if #groups <= maxChunks or size >= 8 then
+			break
+		end
+		size += 1
+	end
+	while #groups > maxChunks do
+		local extra = table.remove(groups) :: { Voxel }
+		local target = groups[(#groups % maxChunks) + 1]
+		for _, v in extra do
+			table.insert(target, v)
+		end
+	end
+	local chunks = {}
+	for _, group in groups do
+		local first = group[1]
+		local x0, y0, z0, x1, y1, z1 = first.x, first.y, first.z, first.x, first.y, first.z
+		for _, v in group do
+			x0, y0, z0 = math.min(x0, v.x), math.min(y0, v.y), math.min(z0, v.z)
+			x1, y1, z1 = math.max(x1, v.x), math.max(y1, v.y), math.max(z1, v.z)
+		end
+		table.insert(chunks, {
+			x = x0,
+			y = y0,
+			z = z0,
+			w = math.min(x1 - x0 + 1, 3),
+			h = math.min(y1 - y0 + 1, 3),
+			d = math.min(z1 - z0 + 1, 3),
+			p = first.p,
+			voxels = #group,
+		})
+	end
+	return chunks
+end
+
+return VoxelGrid

@@ -1,0 +1,547 @@
+-- A small stand-in for the Roblox engine, enough to boot the real server and client scripts
+-- under Lune. Property names are checked against Roblox's reflection database.
+local roblox = require("@lune/roblox")
+local luau = require("@lune/luau")
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+
+local db = roblox.getReflectionDatabase()
+local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0 }
+
+-- scheduler ----------------------------------------------------------------
+local timers: { { at: number, thread: thread, args: { any } } } = {}
+local function resume(thread: thread, ...)
+	local ok, err = coroutine.resume(thread, ...)
+	if not ok then
+		table.insert(Mock.errors, tostring(err) .. "\n" .. debug.traceback(thread))
+	end
+end
+local function schedule(delay: number, fn: any, ...)
+	local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+	table.insert(timers, { at = Mock.now + delay, thread = thread, args = { ... } })
+	return thread
+end
+local taskLib = {
+	spawn = function(fn, ...)
+		local thread = if type(fn) == "thread" then fn else coroutine.create(fn)
+		resume(thread, ...)
+		return thread
+	end,
+	delay = schedule,
+	defer = function(fn, ...)
+		return schedule(0, fn, ...)
+	end,
+	wait = function(seconds: number?)
+		schedule(seconds or 0, coroutine.running())
+		return coroutine.yield()
+	end,
+}
+
+-- signals --------------------------------------------------------------------
+local function signal()
+	local handlers = {}
+	local s = {}
+	function s.Connect(_, fn)
+		table.insert(handlers, fn)
+		return {
+			Disconnect = function()
+				local i = table.find(handlers, fn)
+				if i then
+					table.remove(handlers, i)
+				end
+			end,
+		}
+	end
+	function s.Fire(_, ...)
+		for _, fn in table.clone(handlers) do
+			taskLib.spawn(fn, ...)
+		end
+	end
+	function s.Wait()
+		return taskLib.wait(0.016)
+	end
+	return s
+end
+Mock.signal = signal
+
+-- instances ------------------------------------------------------------------
+local function classChain(name: string)
+	local chain = {}
+	local current: string? = name
+	while current do
+		local class = db:GetClass(current)
+		if not class then
+			break
+		end
+		table.insert(chain, class)
+		current = class.Superclass
+	end
+	return chain
+end
+
+local function findProperty(className: string, key: string)
+	for _, class in classChain(className) do
+		local property = class.Properties[key]
+		if property then
+			return property
+		end
+	end
+	return nil
+end
+
+local EVENTS = {
+	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
+	Activated = true, Deactivated = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true,
+}
+
+local Instance_ = {}
+local methods = {}
+
+local function isA(self, name: string): boolean
+	for _, class in classChain(self.ClassName) do
+		if class.Name == name then
+			return true
+		end
+	end
+	return false
+end
+
+local DEFAULTS: { [string]: any } = {
+	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
+	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
+	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
+	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
+}
+
+local meta = {}
+meta.__index = function(self, key)
+	if methods[key] then
+		return methods[key]
+	end
+	local props = rawget(self, "_props")
+	if key == "Parent" then
+		return rawget(self, "_parent")
+	end
+	if key == "Position" and isA(self, "BasePart") then
+		return (props.CFrame or DEFAULTS.CFrame).Position
+	end
+	if props[key] ~= nil then
+		return props[key]
+	end
+	if EVENTS[key] then
+		props[key] = signal()
+		return props[key]
+	end
+	for _, child in rawget(self, "_children") do
+		if child.Name == key then
+			return child
+		end
+	end
+	local property = findProperty(self.ClassName, key)
+	if property then
+		return DEFAULTS[key]
+	end
+	error(`{key} is not a valid member of {self.ClassName} "{props.Name}"`, 2)
+end
+meta.__newindex = function(self, key, value)
+	if key == "Parent" then
+		local old = rawget(self, "_parent")
+		if old then
+			local i = table.find(rawget(old, "_children"), self)
+			if i then
+				table.remove(rawget(old, "_children"), i)
+			end
+		end
+		rawset(self, "_parent", value)
+		if value then
+			assert(not rawget(self, "_destroyed"), "parenting a destroyed instance")
+			table.insert(rawget(value, "_children"), self)
+			value.ChildAdded:Fire(self)
+			local node = value
+			while node do
+				local added = rawget(node, "_props").DescendantAdded
+				if added then
+					added:Fire(self)
+				end
+				node = rawget(node, "_parent")
+			end
+		end
+		return
+	end
+	local props = rawget(self, "_props")
+	if key == "Position" and isA(self, "BasePart") then
+		local cf = props.CFrame or DEFAULTS.CFrame
+		props.CFrame = cf - cf.Position + value
+		return
+	end
+	if not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
+		error(`cannot set unknown property {key} on {self.ClassName}`, 2)
+	end
+	props[key] = value
+end
+
+function Instance_.new(className: string, parent: any?)
+	assert(db:GetClass(className), "unknown class " .. tostring(className))
+	local object = setmetatable({
+		ClassName = className,
+		_props = { Name = className },
+		_children = {},
+		_attributes = {},
+	}, meta)
+	if parent then
+		object.Parent = parent
+	end
+	return object
+end
+
+function methods.IsA(self, name)
+	return isA(self, name)
+end
+function methods.GetChildren(self)
+	return table.clone(rawget(self, "_children"))
+end
+function methods.GetDescendants(self)
+	local out = {}
+	local function walk(node)
+		for _, child in rawget(node, "_children") do
+			table.insert(out, child)
+			walk(child)
+		end
+	end
+	walk(self)
+	return out
+end
+function methods.FindFirstChild(self, name)
+	for _, child in rawget(self, "_children") do
+		if child.Name == name then
+			return child
+		end
+	end
+	return nil
+end
+function methods.FindFirstChildOfClass(self, className)
+	for _, child in rawget(self, "_children") do
+		if child.ClassName == className then
+			return child
+		end
+	end
+	return nil
+end
+function methods.WaitForChild(self, name, timeout)
+	local found = methods.FindFirstChild(self, name)
+	local deadline = Mock.now + (timeout or 10)
+	while not found and Mock.now < deadline do
+		taskLib.wait(0.05)
+		found = methods.FindFirstChild(self, name)
+	end
+	assert(found or timeout, "WaitForChild gave up on " .. name)
+	return found
+end
+function methods.Destroy(self)
+	self.Parent = nil
+	rawset(self, "_destroyed", true)
+	for _, child in methods.GetChildren(self) do
+		methods.Destroy(child)
+	end
+end
+function methods.ClearAllChildren(self)
+	for _, child in methods.GetChildren(self) do
+		methods.Destroy(child)
+	end
+end
+function methods.SetAttribute(self, name, value)
+	rawget(self, "_attributes")[name] = value
+end
+function methods.GetAttribute(self, name)
+	return rawget(self, "_attributes")[name]
+end
+function methods.GetPropertyChangedSignal(_, _name)
+	return signal()
+end
+function methods.SetNetworkOwner(self, _owner)
+	assert(isA(self, "BasePart") and not self.Anchored, "SetNetworkOwner needs an unanchored part in the world")
+end
+function methods.GetPivot(self)
+	if isA(self, "BasePart") then
+		return self.CFrame
+	end
+	local primary = rawget(self, "_props").PrimaryPart
+	if primary then
+		return primary.CFrame
+	end
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			return d.CFrame
+		end
+	end
+	return roblox.CFrame.new()
+end
+function methods.PivotTo(self, target)
+	local delta = target * methods.GetPivot(self):Inverse()
+	if isA(self, "BasePart") then
+		self.CFrame = target
+	end
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			d.CFrame = delta * d.CFrame
+		end
+	end
+end
+-- remotes, humanoids, players
+local function checkPayload(value, path)
+	local kind = typeof(value)
+	if kind == "table" and getmetatable(value) == nil then
+		local strings, numbers = 0, 0
+		for k, v in value do
+			if type(k) == "number" then
+				numbers += 1
+			else
+				strings += 1
+			end
+			checkPayload(v, path .. "." .. tostring(k))
+		end
+		assert(strings == 0 or numbers == 0, "mixed table sent over a remote at " .. path)
+		assert(numbers == 0 or numbers == #value, "sparse array sent over a remote at " .. path)
+	end
+	assert(kind ~= "function" and kind ~= "thread", "cannot send a " .. kind .. " at " .. path)
+end
+function methods.FireClient(self, player, ...)
+	for _, v in { ... } do
+		checkPayload(v, "arg")
+	end
+	if player == Mock.localPlayer then
+		local args = { ... }
+		schedule(0, function()
+			self.OnClientEvent:Fire(table.unpack(args))
+		end)
+	end
+end
+function methods.FireServer(self, ...)
+	local args = { ... }
+	for _, v in args do
+		checkPayload(v, "arg")
+	end
+	schedule(0.03, function()
+		self.OnServerEvent:Fire(Mock.localPlayer, table.unpack(args))
+	end)
+end
+function methods.EquipTool(self, tool)
+	tool.Parent = rawget(self, "_parent")
+end
+function methods.UnequipTools(self)
+	for _, child in methods.GetChildren(rawget(self, "_parent")) do
+		if child.ClassName == "Tool" then
+			child.Parent = Mock.localPlayer:FindFirstChildOfClass("Backpack")
+		end
+	end
+end
+function methods.GetMouse(_)
+	return Mock.mouse
+end
+function methods.Kick(_, reason)
+	table.insert(Mock.errors, "kicked: " .. reason)
+end
+function methods.Emit() end
+
+-- world ----------------------------------------------------------------------
+local game = Instance_.new("DataModel")
+local services: { [string]: any } = {}
+local function service(name: string, extra: { [string]: any }?)
+	local s = services[name]
+	if not s then
+		s = Instance_.new(if db:GetClass(name) then name else "Folder")
+		rawget(s, "_props").Name = name
+		s.Parent = game
+		services[name] = s
+	end
+	for key, value in extra or {} do
+		rawget(s, "_props")[key] = value
+	end
+	return s
+end
+
+local workspace = service("Workspace", { Gravity = 196.2 })
+rawget(workspace, "_props").GetServerTimeNow = function()
+	return Mock.now
+end
+local camera = Instance_.new("Camera")
+rawget(camera, "_props").ViewportSize = roblox.Vector2.new(1280, 720)
+rawget(workspace, "_props").CurrentCamera = camera
+rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
+
+local players = service("Players")
+rawget(players, "_props").GetPlayers = function()
+	return players:GetChildren()
+end
+service("ReplicatedStorage")
+service("ServerScriptService")
+service("RunService")
+service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
+service("TweenService", {
+	Create = function(_, object, _info, goal)
+		return {
+			Play = function()
+				for k, v in goal do
+					object[k] = v
+				end
+			end,
+		}
+	end,
+	GetValue = function(_, alpha)
+		return alpha
+	end,
+})
+local bound: { [string]: any } = {}
+Mock.bound = bound
+service("ContextActionService", {
+	BindActionAtPriority = function(_, name, fn)
+		bound[name] = fn
+	end,
+	UnbindAction = function(_, name)
+		bound[name] = nil
+	end,
+})
+service("ProximityPromptService")
+service("PhysicsService", {
+	RegisterCollisionGroup = function() end,
+	CollisionGroupSetCollidable = function() end,
+})
+Mock.saved = {} :: { [string]: any }
+service("DataStoreService", {
+	GetDataStore = function()
+		return {
+			GetAsync = function(_, key)
+				return Mock.saved[key]
+			end,
+			SetAsync = function(_, key, value)
+				-- a real store rejects anything JSON cannot hold
+				Mock.saved[key] = serde.decode("json", serde.encode("json", value))
+			end,
+		}
+	end,
+})
+service("StarterPlayer", { CharacterWalkSpeed = 16, CharacterJumpPower = 50, CharacterJumpHeight = 7.2 })
+rawget(game, "_props").GetService = function(_, name)
+	return service(name)
+end
+rawget(game, "_props").BindToClose = function(_, fn)
+	Mock.onClose = fn
+end
+
+Mock.game, Mock.workspace, Mock.Instance = game, workspace, Instance_
+Mock.task = taskLib
+
+-- scripts --------------------------------------------------------------------
+local sources: { [any]: string } = {}
+local loaded: { [any]: any } = {}
+
+local random = {
+	new = function()
+		return {
+			NextNumber = function(_, a, b)
+				return if a then a + math.random() * (b - a) else math.random()
+			end,
+			NextUnitVector = function()
+				return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
+			end,
+		}
+	end,
+}
+
+local function run(script: any)
+	local env: { [string]: any } = {
+		game = game,
+		workspace = workspace,
+		script = script,
+		task = taskLib,
+		Instance = Instance_,
+		Random = random,
+		TweenInfo = { new = function() return {} end },
+		typeof = function(v)
+			if type(v) == "table" and getmetatable(v) == meta then
+				return "Instance"
+			end
+			return typeof(v)
+		end,
+		warn = function(...)
+			table.insert(Mock.warnings, table.concat({ ... }, " "))
+		end,
+		os = { clock = function() return Mock.now end, time = os.time },
+		require = function(module)
+			if loaded[module] == nil then
+				loaded[module] = run(module)
+			end
+			return loaded[module]
+		end,
+	}
+	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "ColorSequence" } do
+		env[name] = (roblox :: any)[name]
+	end
+	local source = sources[script]
+	assert(source, "no source for " .. script.Name)
+	if source:sub(1, 1) == "{" then
+		return serde.decode("json", source)
+	end
+	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true })()
+end
+Mock.run = run
+
+local function add(parent: any, className: string, name: string, path: string?)
+	local object = Instance_.new(className)
+	object.Name = name
+	object.Parent = parent
+	if path then
+		sources[object] = fs.readFile(path)
+	end
+	return object
+end
+
+local function addFolder(parent: any, directory: string)
+	for _, file in fs.readDir(directory) do
+		local path = directory .. "/" .. file
+		if fs.isDir(path) then
+			addFolder(add(parent, "Folder", file), path)
+		elseif file:match("^init%.") == nil then
+			add(parent, "ModuleScript", (file:gsub("%.luau$", ""):gsub("%.json$", "")), path)
+		end
+	end
+end
+
+function Mock.loadProject(root: string)
+	local shared = add(service("ReplicatedStorage"), "Folder", "Shared")
+	addFolder(shared, root .. "/src/shared")
+	local server = add(service("ServerScriptService"), "Script", "Game", root .. "/src/server/init.server.luau")
+	addFolder(server, root .. "/src/server")
+	local client = add(nil, "LocalScript", "Client", root .. "/src/client/init.client.luau")
+	addFolder(client, root .. "/src/client")
+	return server, client, shared
+end
+
+-- time -----------------------------------------------------------------------
+function Mock.step(seconds: number)
+	local finish = Mock.now + seconds
+	while Mock.now < finish - 1e-9 do
+		Mock.now += 1 / 60
+		local due = {}
+		for i = #timers, 1, -1 do
+			if timers[i].at <= Mock.now then
+				table.insert(due, 1, table.remove(timers, i))
+			end
+		end
+		for _, t in due do
+			resume(t.thread, table.unpack(t.args))
+		end
+		services.RunService.Heartbeat:Fire(1 / 60)
+		services.RunService.RenderStepped:Fire(1 / 60)
+		-- there is no physics here: loose parts simply stop after being thrown
+		for _, d in workspace:GetDescendants() do
+			if d.Name == "Loose" and d:IsA("BasePart") or d.Name == "Core" then
+				d.AssemblyLinearVelocity = roblox.Vector3.zero
+			end
+		end
+		assert(#Mock.errors == 0, Mock.errors[1])
+	end
+end
+
+return Mock
