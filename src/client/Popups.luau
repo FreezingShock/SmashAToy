@@ -227,7 +227,7 @@ local function setWorth(notice: Notice, text: string, coin: boolean)
 			Size = UDim2.fromOffset(width, pop.height), Parent = notice.words })
 		Ticket.tear(worth, pop.height, compact)
 		-- the row pops from its middle when the number changes
-		local row = Ui.clear({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 1, 0.5, math.floor(size / 12)), Size = UDim2.fromScale(1, 1),
+		local row = Ui.clear({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 1, 0.5, 0), Size = UDim2.fromScale(1, 1),
 			Parent = worth })
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 3),
@@ -539,11 +539,10 @@ function Popups.banner(data: Message)
 	local mainHeight = room - subSize
 	local format = plus(kind)
 	local main = Ui.text({ Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), 
-		-- the letters sit a little high in their box
-		Position = UDim2.new(0.5, 0, 0, mainHeight * 0.56),
-		Size = UDim2.new(1, 0, 0, mainHeight + 10), FontFace = if data.amount then Theme.Fonts.value else Theme.Fonts.button, TextScaled = true, TextWrapped = false,
+		Position = UDim2.new(0.5, 0, 0, mainHeight * 0.52),
+		Size = UDim2.new(1, 0, 0, if data.amount then math.ceil(Ui.valueSize(mainHeight + 4) * 1.12) else mainHeight + 10), FontFace = if data.amount then Theme.Fonts.value else Theme.Fonts.button, TextScaled = true, TextWrapped = false,
 		Text = if data.amount then format(data.amount) else (data.text or kind.label), Parent = words })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = mainHeight + 4, Parent = main })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if data.amount then Ui.valueSize(mainHeight + 4) else mainHeight + 4, Parent = main })
 	loud(main, face, if compact then 2 else 4)
 	local sub = Ui.text({ Name = "Sub", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 1), Size = UDim2.new(1, 0, 0, subSize + 2),
 		FontFace = Theme.Fonts.body, TextScaled = true, TextWrapped = false, Text = data.sub or "", Parent = words })

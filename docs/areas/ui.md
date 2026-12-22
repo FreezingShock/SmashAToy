@@ -43,7 +43,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- The fonts chosen on 2026-12-22 (`src/shared/Fonts.luau`) have only been drawn in the previewer. In Studio check how Londrina, Rubik and Silkscreen sit in buttons, odds chips and phone counters: Roblox sizes fonts its own way.
+- The fonts chosen on 2026-12-22 (`src/shared/Fonts.luau`) were seen in Studio in UPGRADES, SHOP and PRIZES, desktop and phone, except Teko (numbers), which came after. Check its size and height in the counters, badges, price buttons and odds. Also check that the phone's thumbstick and jump button leave while a window is open and come back.
 - The voxel teleport and respawn have only run on the mock engine and in a film: check the hidden body, tools in hand, real avatars, and phone frame rate in Studio. Clothing and textured accessories have no readable color, so their cubes use skin or neon colors.
 - The badge shapes and the pop-ups have not been seen in Studio with their uploaded pictures.
 - The guide card (`Quest.luau`) has not been seen in Studio: SHOW ME turning the camera, the stamp, the drawer and a phone.
