@@ -37,7 +37,9 @@ check(#toyFolder:GetChildren() == 1, "a starter toy is waiting on the pad")
 smashAll()
 collectAll()
 local starter = coins()
-check(starter >= Economy.ToyTiers[1].value - 1 and starter <= Economy.ToyTiers[1].value + 1, "starter toy pays its value, got " .. starter)
+-- the Core pays its bonus on top of the toy's value
+local whole = Economy.ToyTiers[1].value * (1 + Economy.CoreShare * (Economy.CoreBonus - 1))
+check(starter >= whole - 1 and starter <= whole + 1, "starter toy pays its value, got " .. starter)
 
 local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
@@ -52,7 +54,7 @@ collectAll()
 local earned = coins()
 -- a first Common toy is worth its tier value at x1.0, plus the bonus of the toy just won
 local paid = earned - starter + fee
-check(paid >= Economy.ToyTiers[1].value - 1 and paid <= Economy.ToyTiers[1].value * 1.05, "first win pays its value, got " .. paid)
+check(paid >= whole - 1 and paid <= whole * 1.05, "first win pays its value, got " .. paid)
 check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
 -- buy an upgrade through the shop menu

@@ -259,7 +259,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		-- what is in it, on the left
 		local newBonus = bonusLeft(tier)
 		local facts = {
-			{ "worth", "coins", `Toys worth about {Ui.number(math.floor(tier.value * Economy.StageValue[tier.stage or 1] + 0.5))}` },
+			{ "worth", "coins", `Toys worth about {Ui.number(math.floor(tier.value * Economy.Worth * Economy.StageValue[tier.stage or 1] + 0.5))}` },
 			if newBonus > 0 then { "bonus", "deal", `Each new toy: +{math.round(newBonus * 1000) / 10}% on every sale` } else { "grade_mint", "trophy", "Every toy won!" },
 		}
 		local size = if compact then 24 else 38

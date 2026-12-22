@@ -298,6 +298,7 @@ for _ = 1, 20 do
 end
 local earned = last.state.coins - before
 local expected = Economy.ToyTiers[1].value * 1.25 * Traits.value("golden", "huge")
+	* (1 + Economy.CoreShare * (Economy.CoreBonus - 1)) -- the Core's bonus
 check(earned >= expected - 2 and earned <= expected * 1.02 + 2, `a Mint Huge Golden toy pays about {expected}, got {earned}`)
 check(humanoid.Health == 100, "nobody was hurt")
 

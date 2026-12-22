@@ -221,7 +221,7 @@ local function finish(session: any, round: Round)
 	local before = #data.stash
 	local rate = host.win(session, toy, gradeMult * gold * bonus, trait, size)
 	local stored = #data.stash > before -- the pad is taken or has a line, so it waits its turn
-	local value = Economy.ToyTiers[round.tier].value * mult * rate
+	local value = Economy.ToyTiers[round.tier].value * Economy.Worth * mult * rate
 	host.send(session.player, "result", {
 		id = toy.id,
 		stored = stored,

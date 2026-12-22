@@ -64,7 +64,7 @@ local function worthOf(state: any, record: any, share: number): number
 			tier = i
 		end
 	end
-	local whole = Economy.ToyTiers[tier].value * (record.mult or 1) * Traits.value(record.trait, record.size)
+	local whole = Economy.ToyTiers[tier].value * Economy.Worth * (record.mult or 1) * Traits.value(record.trait, record.size)
 	local bonus = ((state.stats and state.stats.buyer) or 1) * (1 + (state.toyBonus or 0))
 	return math.floor(whole * (Economy.CoreShare + (1 - Economy.CoreShare) * share) * bonus)
 end

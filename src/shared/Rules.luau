@@ -511,7 +511,8 @@ end
 -- `dt` seconds more in the game. Returns the tickets that arrived.
 function Rules.tickTickets(data: Data, economy: any, dt: number, premium: boolean): number
 	local every = Rules.ticketEvery(economy, premium)
-	data.ticketClock += dt
+	-- a shorter wait (joining Premium) never pays out the time already waited more than once
+	data.ticketClock = math.min(data.ticketClock, every) + dt
 	if data.ticketClock < every then
 		return 0
 	end

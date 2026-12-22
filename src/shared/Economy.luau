@@ -22,6 +22,7 @@ Economy.ToyTiers = {
 Economy.StageValue = { 1, 1.05, 1.1 } -- multiplier on toys won from a machine at stage 1, 2, 3
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
 Economy.CoreBonus = 1.75 -- and pays this much extra on it, so a Core is 35% of the toy and worth the walk
+Economy.Worth = 1 + Economy.CoreShare * (Economy.CoreBonus - 1) -- what a whole toy pays, x its value
 
 -- Claw tickets: one is one free play on the highest rarity unlocked. A new save starts with `start`,
 -- one more arrives every `every` seconds in the game (`premium` for Roblox Premium members), and a
