@@ -108,6 +108,50 @@ for _, toy in toys do
 end
 check(worstPlain <= 12, "a first toy takes a handful of hits")
 
+-- the estimate on the health bar (HitsLeft) against real smashing, from full and from halfway ------
+local HitsLeft = load("HitsLeft")
+for _, tool in Tools.List do
+	local real, guessed = 0, 0
+	for i = 1, #toys, 5 do
+		local toy = toys[i]
+		local grid = VoxelGrid.new(toy)
+		local n = math.ceil((grid.count - grid.coreCount) / 14)
+		local guesses, last = {}, math.huge
+		while grid.count > grid.coreCount do
+			local guess = HitsLeft.estimate(grid.count - grid.coreCount, n, tool.cut)
+			check(guess >= 1 and guess <= last, `{toy.id}: the {tool.id} estimate went up after a hit`)
+			last = guess
+			table.insert(guesses, guess)
+			-- players aim at what is left, from where they stand
+			local keys = grid:allKeys()
+			local v = grid.cells[keys[math.random(#keys)]]
+			local angle = math.random() * math.pi * 2
+			local aim = { x = v.x, y = v.y, z = v.z, fromX = grid.gx / 2 + 30 * math.cos(angle), fromZ = grid.gz / 2 + 30 * math.sin(angle) }
+			grid:remove(Cuts.pick(grid, tool.cut, aim, n, tool.shape, math.random))
+			grid:remove(grid:floating())
+		end
+		local half = math.ceil(#guesses / 2)
+		real += #guesses + #guesses - half + 1
+		guessed += guesses[1] + guesses[half]
+	end
+	check(math.abs(guessed / real - 1) < 0.2, `{tool.id}: the hits estimate is off by {math.round((guessed / real - 1) * 100)}%: measure its cut again`)
+	print(string.format("%s hits estimate %+d%%", tool.id, math.round((guessed / real - 1) * 100)))
+end
+do
+	-- the weapon, its level, a power boost and the breaking power all move it
+	local data = Rules.newData()
+	local state = { toolLevels = {}, tools = {}, store = { passes = {}, boosts = {} }, toy = { left = 1000, total = 1000, core = 0, power = 40 } }
+	local base = HitsLeft.count(state, hammer) :: number
+	state.toolLevels.hammer = #Economy.Weapon.cost
+	check(HitsLeft.count(state, hammer) < base, "a better hammer takes fewer hits")
+	state.toolLevels = {}
+	check(HitsLeft.count(state, Tools.get("bat")) < base and HitsLeft.count(state, Tools.get("nunchucks")) > base, "the weapon in hand counts")
+	state.store.boosts.power = 60
+	check(HitsLeft.count(state, hammer) < base, "a power boost counts")
+	state.toy.power = nil
+	check(HitsLeft.count(state, hammer) == nil and HitsLeft.count({ toolLevels = {} }, hammer) == nil and data ~= nil, "no toy, no estimate")
+end
+
 print(table.concat(spread, ", "))
 print(`first hammer on a Common: at most {worstPlain} hits plain, {worstRolled} as Colossal Galaxy`)
 print(`breaking: {passed} checks passed`)

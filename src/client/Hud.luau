@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
+local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -22,6 +23,7 @@ local Art = require(script.Parent.Art)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
 local ClawMenu = require(script.Parent.ClawMenu)
+local ClawPath = require(script.Parent.ClawPath)
 local CoinFly = require(script.Parent.CoinFly)
 local Hotbar = require(script.Parent.Hotbar)
 local Fx = require(script.Parent.Fx)
@@ -213,7 +215,7 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" (Robux), "upgrades" (coins), "machine", "items", "bags" (a page of items), "book" or "settings".
+-- "shop" (Robux), "upgrades" (coins), "machine", "clawpath" (the sign), "items", "bags" (a page of items), "book" or "settings".
 -- `focus` opens UPGRADES on a section and one item in it: the walk-in shop's stands use it
 function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	if name == "bags" then
@@ -229,6 +231,7 @@ function Hud.open(name: string, focus: { tab: string, item: string? }?)
 		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
+		elseif name == "clawpath" then ClawPath.panel(windows, compact, actions())
 		else ClawMenu.panel(windows, compact, actions())
 	openPanel = panel
 	showHud()
@@ -270,6 +273,9 @@ function Hud.setTool(tool: any)
 	equipped = tool
 	if tool then
 		held = tool.id
+		if state then
+			toyHud.hits(HitsLeft.count(state, tool))
+		end
 	end
 	Hotbar.setTool(tool)
 end
@@ -328,7 +334,7 @@ local function paint(s: any)
 	else
 		Ui.setCoins(coins, known)
 	end
-	toyHud.draw(s.toy, #s.stash)
+	toyHud.draw(s.toy, #s.stash, HitsLeft.count(s, Tools.get(held)))
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
 	boostRow.sync(s)

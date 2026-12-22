@@ -8,7 +8,7 @@ Read `docs/reference/models.md`; `docs/guides/blender.md` only if a mesh is trul
 
 1. Write a spec (`src/shared/Models/Spec.luau` format) and add a row to `src/shared/Models/Catalog.luau`.
 2. Spawn it with `ModelLoader.spawn`. Front is +Z, origin is the floor centre.
-3. `lune run tests/run`, then `lune run tools/dump_models /tmp/models.json` and `python art/source/machines.py /tmp/models.json art/previews`.
+3. `lune run tests/models`, then `lune run tools/dump_models /tmp/models.json` and `python art/source/machines.py /tmp/models.json art/previews`.
 4. List it in "Studio checks".
 
 ## Lessons

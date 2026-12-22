@@ -483,7 +483,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		for _, tool in Tools.List do
 			if tool.cost > 0 and not state.tools[tool.id] then
 				order += 1
-				card(order, tool.name, `{Ui.number(tool.cost)} coins`, tool.about, C.muted, C.edge, iconArt("lock"),
+				card(`locked:{tool.id}`, order, tool.name, `{Ui.number(tool.cost)} coins`, tool.about, C.muted, C.edge, iconArt("lock"),
 					"IN SHOP", if state.coins >= tool.cost then "yellow" else "grey", function()
 						actions.open("tools")
 					end)

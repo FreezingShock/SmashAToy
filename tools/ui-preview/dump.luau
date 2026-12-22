@@ -244,6 +244,21 @@ do
 		end
 	end
 	openGuide("guide")
+	-- the upgrade sign's window, skipping two rarities
+	local path = table.clone(state)
+	path.tier, path.clawStage, path.coins = 2, 1, 40000
+	Hud.setState(path)
+	Hud.open("clawpath")
+	Mock.step(0.8)
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Step11" then
+			d.Activated:Fire()
+		end
+	end
+	Mock.step(0.8)
+	screens.clawpath = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	Hud.setState(state)
 	Hud.open("shop")
 	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
@@ -276,6 +291,12 @@ do
 	Hud.setState(state)
 	Hud.setTool(Tools.List[9])
 	Mock.step(0.8)
+	Hud.setState(path)
+	Hud.open("clawpath")
+	Mock.step(0.8)
+	screens["clawpath-phone"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	Hud.setState(state)
 	screens["hud-phone"] = write.gui(gui:FindFirstChild("Root"))
 	openGuide("guide-phone")
 	-- the health bar with everything on it: a trait, the smash meter and low health
@@ -283,7 +304,7 @@ do
 	local busy = table.clone(state)
 	busy.toy = table.clone(state.toy)
 	busy.toy.trait, busy.toy.size, busy.toy.left, busy.toy.power = "golden", "huge", 180, 1250
-	busy.toy.core, busy.toy.lastHit = 20, 32
+	busy.toy.core = 20
 	Hud.setState(busy)
 	Hud.meter(0.62)
 	Mock.step(1)
