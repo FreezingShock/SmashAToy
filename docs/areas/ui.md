@@ -22,7 +22,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- The four icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio.
+- The five icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
 - Toasts have no cap and repeats stack.
 - No tutorial.
 - The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.

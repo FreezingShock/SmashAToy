@@ -40,6 +40,7 @@ The first grab always wins. A later round with almost no hits slips and pays a s
 | `src/shared/Config.luau` | Sizes, debris limits, QTE timing |
 | `src/shared/Rules.luau` | Money, upgrades, saving shape and grading (pure) |
 | `src/shared/VoxelGrid.luau` | Voxel carving, merging, falling parts (pure) |
+| `src/shared/Cuts.luau` | Which voxels each tool takes (pure) |
 | `src/shared/Toys/*.json` | One file per toy (format v1) |
 | `src/server/` | World building, claw machine, smashing, loose parts, saving |
 | `src/client/` | Interface, input, camera, claw animation, effects |

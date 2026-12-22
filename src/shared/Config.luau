@@ -14,7 +14,11 @@ Config.Debris = {
 	PickupDelay = 0.6, -- seconds a new piece flies before it can be collected
 	SettleSpeed = 1.5,
 	SettleTime = 0.8,
+	Gravity = 196.2, -- studs/s^2, Roblox's default
+	LobSpeed = 26, -- upward speed of a piece tossed to a spot
 }
+
+Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land
 
 Config.Qte = {
 	Lead = 0.9, -- seconds from a beat starting to the needle reaching a centred target

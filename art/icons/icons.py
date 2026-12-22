@@ -336,6 +336,54 @@ def nuke(i):
     i.eyes(0, 2.4, 2.2, 2).front((abs(X) < 2.1) & (abs(Y + .6) < .6), 'ink')
 
 
+@icon('Tools', 'orange', 'Pogo driller')
+def drill(i):
+    i.rbox(-10, -3, 1, 6, 2, 'lime', z=(-4, 4)).box(-7, -11, -3, -3, 'ink', z=(-2, 2)).box(-6, 6, -2, 9, 'red', z=(-2, 2))
+    i.box(1, -2, 4, 5, 'steel', z=(-3.5, 3.5)).box(4, -1, 7, 4, 'yellow', z=(-2.5, 2.5)).box(7, 0, 9.5, 3, 'steel', z=(-1.5, 1.5))
+    i.box(9.5, 1, 12, 2, 'yellow', z=(-1, 1)).front(i.m_line(-8, 4, -2, 4, .8), 'white')
+
+
+@icon('Tools', 'cyan', 'Marble blaster')
+def blaster(i):
+    i.rbox(-10, -5, 6, 1, 2, 'cyan', z=(-3, 3)).box(6, -6, 9, 2, 'yellow', z=(-4, 4)).line(-6, -5, -8, -11, 2, 'ink', z=(-2, 2))
+    i.disc(-3, 5, 4.6, 'white', z=(-3, 3)).front(i.m_disc(-4.4, 5.6, 1.6), 'pink', True).front(i.m_disc(-1.4, 4, 1.6), 'lime', True)
+    for x, y, c in ((11, 2, 'pink'), (11, -6, 'lime')):
+        i.disc(x, y, 1.6, c, z=(-1.6, 1.6), neon=True)
+
+
+@icon('Tools', 'steel', 'Jumbo anvil')
+def anvil(i):
+    i.box(-7, 2, 9, 8, 'steel', z=(-4, 4)).poly([(-7, 7), (-12, 6), (-7, 2)], 'steel', z=(-2.5, 2.5))
+    i.box(-3, -5, 5, 2, 'grey', z=(-3, 3)).rbox(-8, -11, 10, -5, 2, 'grey', z=(-4.5, 4.5))
+    i.front(i.m_line(-6, 6.6, 7, 6.6, .9), 'white').front((abs(Y + 8) < .9) & (abs(X - 1) < 5), 'yellow', True)
+
+
+@icon('Tools', 'pink', 'Chatter chompers')
+def chompers(i):
+    i.rbox(-10, -11, 10, -3, 3, 'pink', z=(-4, 4)).rbox(-10, 0, 10, 7, 3, 'pink', z=(-4, 4))
+    for x in (-7, -2.4, 2.2, 6.8):
+        i.box(x - 1.6, -3, x + 1.6, -.6, 'white', z=(1, 4)).box(x - 1.6, -2.4, x + 1.6, 0, 'white', z=(-4, -1))
+    for s in (-1, 1):
+        i.disc(s * 4, 8.6, 3, 'white', z=(0, 4)).front(i.m_disc(s * 4, 8.4, 1.3), 'ink')
+
+
+@icon('Tools', 'yellow', 'Slicer disc')
+def disc(i):
+    for k in range(8):
+        a, b = i.spin(k * 45)
+        i.add((b > 8) & (b < 11.8) & (a > -2.4) & (a < (11.8 - b) * .8) & (abs(Z) < 1.2), 'yellow')
+    i.disc(0, 0, 9, 'yellow', z=(-1.5, 1.5)).disc(0, 0, 6.4, 'steel', z=(-2, 2)).disc(0, 0, 3, 'cyan', z=(-2, 4), neon=True)
+    i.front(i.m_line(-5, 2, -2, 5, .8), 'white')
+
+
+@icon('Tools', 'violet', 'Pocket black hole')
+def blackhole(i):
+    for k in range(3):
+        a, b = i.spin(k * 120 + 20)
+        i.add((a ** 2 + b ** 2 < 130) & (a ** 2 + b ** 2 > 62) & (b > 0) & (a > -6) & (abs(Z) < 1.4), 'violet')
+    i.disc(0, 0, 6.6, 'purple', z=(-1.5, 1.5)).ell(0, 0, 1, 5, color='ink').front(i.m_disc(0, 0, 2.2), 'pink', True)
+
+
 # ---------------------------------------------------------------- upgrades and boosts
 @icon('Upgrades', 'pink', 'Claw grip')
 def claw(i):
