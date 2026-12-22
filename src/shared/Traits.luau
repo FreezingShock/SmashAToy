@@ -50,56 +50,57 @@ local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 
 -- most common first
+-- Keep glows weak: in Studio, fill under 0.95, white neon or strong reflections washed out faces.
 local TRAITS: { any } = {
 	{ id = "poisonous", name = "Poisonous", color = { 140, 255, 60 }, look = {
 		ramp = { { 34, 12, 58 }, { 92, 34, 140 }, { 96, 190, 40 }, { 196, 255, 92 } }, keep = 0.12,
-		material = "SmoothPlastic", reflect = 0.08, spark = { color = { 150, 255, 40 }, share = 0.25 }, core = { 150, 255, 40 },
-		aura = { cycle = { { 140, 255, 60 }, { 150, 60, 220 } }, speed = 0.4, fill = 0.9, texture = SMOKE, rise = 2, rate = 7, size = 1.2 } } },
+		material = "SmoothPlastic", reflect = 0.04, spark = { color = { 150, 255, 40 }, share = 0.15 }, core = { 150, 255, 40 },
+		aura = { cycle = { { 140, 255, 60 }, { 150, 60, 220 } }, speed = 0.4, fill = 0.96, texture = SMOKE, rise = 2, rate = 7, size = 1.2 } } },
 	{ id = "zombified", name = "Zombified", color = { 134, 176, 96 }, look = {
 		ramp = { { 30, 34, 26 }, { 78, 92, 58 }, { 124, 152, 92 }, { 190, 204, 150 } }, keep = 0.22,
-		material = "Slate", spark = { color = { 255, 60, 50 }, share = 0.12 }, core = { 255, 60, 50 },
-		aura = { cycle = { { 90, 130, 60 }, { 40, 60, 30 } }, speed = 0.25, fill = 0.94, texture = SMOKE, rise = 1, rate = 5, size = 1.5 } } },
+		material = "Slate", spark = { color = { 255, 60, 50 }, share = 0.1 }, core = { 255, 60, 50 },
+		aura = { cycle = { { 90, 130, 60 }, { 40, 60, 30 } }, speed = 0.25, fill = 0.97, texture = SMOKE, rise = 1, rate = 5, size = 1.5 } } },
 	{ id = "frozen", name = "Frozen", color = { 150, 228, 255 }, look = {
 		ramp = { { 30, 72, 140 }, { 84, 160, 226 }, { 160, 222, 255 }, { 240, 252, 255 } }, keep = 0.1,
-		material = "Ice", reflect = 0.12, core = { 150, 240, 255 },
-		aura = { cycle = { { 170, 232, 255 }, { 255, 255, 255 } }, speed = 0.3, fill = 0.92, rise = -2, rate = 8, size = 0.4 } } },
+		material = "Ice", reflect = 0.05, core = { 150, 240, 255 },
+		aura = { cycle = { { 170, 232, 255 }, { 255, 255, 255 } }, speed = 0.3, fill = 0.96, rise = -2, rate = 8, size = 0.4 } } },
 	{ id = "candied", name = "Candied", color = { 255, 140, 200 }, look = {
 		wave = { { 255, 120, 190 }, { 255, 244, 250 }, { 130, 226, 255 }, { 255, 244, 250 } }, keep = 0.12,
-		material = "SmoothPlastic", reflect = 0.1, core = { 255, 120, 190 },
-		aura = { cycle = { { 255, 140, 200 }, { 140, 226, 255 } }, speed = 0.4, fill = 0.95, rise = 1, rate = 6, size = 0.5 } } },
+		material = "SmoothPlastic", reflect = 0.04, core = { 255, 120, 190 },
+		aura = { cycle = { { 255, 140, 200 }, { 140, 226, 255 } }, speed = 0.4, fill = 0.97, rise = 1, rate = 6, size = 0.5 } } },
 	{ id = "fiery", name = "Fiery", color = { 255, 122, 30 }, look = {
 		ramp = { { 34, 12, 12 }, { 132, 20, 10 }, { 236, 70, 12 }, { 255, 176, 40 } }, keep = 0.05,
-		material = "CrackedLava", dark = "Basalt", spark = { color = { 255, 190, 40 }, share = 0.35 }, core = { 255, 150, 30 },
-		aura = { cycle = { { 255, 90, 20 }, { 255, 200, 60 } }, speed = 1.4, fill = 0.9, texture = FIRE, rise = 5, rate = 12, size = 1.3 } } },
+		material = "CrackedLava", dark = "Basalt", spark = { color = { 255, 190, 40 }, share = 0.2 }, core = { 255, 150, 30 },
+		aura = { cycle = { { 255, 90, 20 }, { 255, 200, 60 } }, speed = 1.4, fill = 0.95, texture = FIRE, rise = 5, rate = 12, size = 1.3 } } },
 	{ id = "electric", name = "Electric", color = { 255, 240, 70 }, look = {
 		ramp = { { 14, 22, 60 }, { 24, 70, 190 }, { 40, 170, 255 }, { 255, 244, 90 } }, keep = 0.05,
-		material = "Metal", reflect = 0.1, spark = { color = { 255, 250, 120 }, share = 0.35 }, core = { 255, 250, 120 },
-		aura = { cycle = { { 255, 240, 70 }, { 60, 190, 255 } }, speed = 1.5, fill = 0.93, rise = 0, rate = 12, size = 0.6 } } },
+		material = "Metal", reflect = 0.05, spark = { color = { 255, 250, 120 }, share = 0.2 }, core = { 255, 250, 120 },
+		aura = { cycle = { { 255, 240, 70 }, { 60, 190, 255 } }, speed = 1.5, fill = 0.96, rise = 0, rate = 12, size = 0.6 } } },
 	{ id = "shadow", name = "Shadow", color = { 150, 90, 255 }, look = {
 		ramp = { { 6, 4, 12 }, { 20, 14, 36 }, { 44, 30, 76 }, { 128, 84, 226 } }, keep = 0,
-		material = "Slate", spark = { color = { 170, 80, 255 }, share = 0.3 }, core = { 170, 80, 255 },
-		aura = { cycle = { { 90, 30, 190 }, { 20, 8, 44 } }, speed = 0.35, fill = 0.85, texture = SMOKE, rise = 2, rate = 9, size = 1.8 } } },
+		material = "Slate", spark = { color = { 170, 80, 255 }, share = 0.18 }, core = { 170, 80, 255 },
+		aura = { cycle = { { 90, 30, 190 }, { 20, 8, 44 } }, speed = 0.35, fill = 0.95, texture = SMOKE, rise = 2, rate = 9, size = 1.8 } } },
 	{ id = "golden", name = "Golden", color = { 255, 205, 50 }, look = {
 		ramp = { { 92, 48, 6 }, { 196, 126, 14 }, { 255, 196, 40 }, { 255, 240, 150 } }, keep = 0,
-		material = "Metal", reflect = 0.3, core = { 255, 220, 80 },
-		aura = { cycle = { { 255, 200, 40 }, { 255, 246, 170 } }, speed = 0.5, fill = 0.93, rise = 1, rate = 8, size = 0.5 } } },
+		material = "Metal", reflect = 0.18, core = { 255, 220, 80 },
+		aura = { cycle = { { 255, 200, 40 }, { 255, 246, 170 } }, speed = 0.5, fill = 0.96, rise = 1, rate = 8, size = 0.5 } } },
 	{ id = "emerald", name = "Emerald", color = { 40, 230, 120 }, look = {
 		ramp = { { 2, 44, 28 }, { 6, 122, 68 }, { 24, 204, 108 }, { 170, 255, 206 } }, keep = 0,
-		material = "Glass", reflect = 0.28, spark = { color = { 120, 255, 180 }, share = 0.12 }, core = { 90, 255, 160 },
-		aura = { cycle = { { 40, 230, 120 }, { 180, 255, 214 } }, speed = 0.5, fill = 0.9, rise = 1, rate = 9, size = 0.5 } } },
+		material = "Glass", reflect = 0.12, spark = { color = { 120, 255, 180 }, share = 0.08 }, core = { 90, 255, 160 },
+		aura = { cycle = { { 40, 230, 120 }, { 180, 255, 214 } }, speed = 0.5, fill = 0.96, rise = 1, rate = 9, size = 0.5 } } },
 	{ id = "diamond", name = "Diamond", color = { 130, 240, 255 }, look = {
 		ramp = { { 40, 116, 170 }, { 92, 204, 238 }, { 176, 244, 255 }, { 255, 255, 255 } }, keep = 0,
-		material = "Glass", reflect = 0.42, spark = { color = { 230, 255, 255 }, share = 0.22 }, core = { 200, 255, 255 },
-		aura = { cycle = { { 120, 236, 255 }, { 255, 255, 255 } }, speed = 0.8, fill = 0.88, rise = 1, rate = 14, size = 0.7 } } },
+		material = "Glass", reflect = 0.16, spark = { color = { 150, 226, 255 }, share = 0.12 }, core = { 200, 255, 255 },
+		aura = { cycle = { { 120, 236, 255 }, { 255, 255, 255 } }, speed = 0.8, fill = 0.95, rise = 1, rate = 14, size = 0.7 } } },
 	{ id = "rainbow", name = "Rainbow", color = { 255, 110, 200 }, look = {
 		wave = { { 255, 60, 70 }, { 255, 150, 30 }, { 255, 232, 50 }, { 60, 220, 90 }, { 50, 160, 255 }, { 170, 80, 255 } }, keep = 0,
-		material = "SmoothPlastic", reflect = 0.12, spark = { color = { 255, 255, 255 }, share = 0.1 }, core = { 255, 255, 255 },
+		material = "SmoothPlastic", reflect = 0.04, spark = { color = { 255, 214, 120 }, share = 0.05 }, core = { 255, 255, 255 },
 		aura = { cycle = { { 255, 60, 70 }, { 255, 210, 40 }, { 60, 220, 90 }, { 50, 160, 255 }, { 200, 80, 255 } }, speed = 0.35,
-			fill = 0.82, rise = 2, rate = 14, size = 0.7 } } },
+			fill = 0.96, rise = 2, rate = 14, size = 0.7 } } },
 	{ id = "galaxy", name = "Galaxy", color = { 190, 110, 255 }, look = {
 		wave = { { 30, 16, 96 }, { 96, 28, 176 }, { 206, 44, 178 }, { 52, 40, 190 }, { 16, 96, 196 } }, keep = 0,
-		material = "SmoothPlastic", reflect = 0.18, spark = { color = { 255, 250, 255 }, share = 0.3 }, core = { 255, 170, 255 },
-		aura = { cycle = { { 150, 60, 255 }, { 255, 80, 200 }, { 50, 150, 255 } }, speed = 0.25, fill = 0.8, rise = 0.5, rate = 18, size = 0.6 } } },
+		material = "SmoothPlastic", reflect = 0.04, spark = { color = { 176, 140, 255 }, share = 0.15 }, core = { 255, 170, 255 },
+		aura = { cycle = { { 150, 60, 255 }, { 255, 80, 200 }, { 50, 150, 255 } }, speed = 0.25, fill = 0.96, rise = 0.5, rate = 18, size = 0.6 } } },
 }
 
 local SIZES: { any } = {

@@ -572,9 +572,9 @@ local function build()
 		Size = UDim2.fromOffset(140, 30), Parent = toyCard })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = plateHolder })
 	setRarity = Ui.plate(plateHolder, if compact then 10 else 14)
-	-- trait and size, hanging off the bottom edge of the card
-	variantHolder = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.new(1, 0, 0, if compact then 20 else 26), Visible = false, ZIndex = 3, Parent = toyCard })
+	-- trait and size, just under the card
+	variantHolder = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, if compact then 5 else 8),
+		Size = UDim2.new(1, 0, 0, if compact then 22 else 32), Visible = false, ZIndex = 3, Parent = toyCard })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
 		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = variantHolder })
@@ -616,7 +616,7 @@ local function build()
 
 	buildQte(page)
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
-	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 72 else 112),
+	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 98 else 148),
 		Size = UDim2.fromOffset(460, 220), ZIndex = 30, Parent = page })
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = toasts })
 	banner = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3),

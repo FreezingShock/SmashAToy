@@ -37,6 +37,9 @@ do
 		check(Enum.Material[trait.look.material], trait.id .. " material exists")
 		check(not trait.look.dark or Enum.Material[trait.look.dark], trait.id .. " dark material exists")
 		check(trait.look.ramp or trait.look.wave, trait.id .. " recolors the toy")
+		local look = trait.look
+		check(look.aura.fill >= 0.95 and (look.reflect or 0) <= 0.2 and (not look.spark or look.spark.share <= 0.2),
+			trait.id .. " glows gently enough to read the toy")
 		local previous = Traits.List[i - 1]
 		check(not previous or (trait.oneIn > previous.oneIn and trait.value > previous.value), trait.id .. ": rarer is worth more")
 	end
