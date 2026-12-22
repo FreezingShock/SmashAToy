@@ -664,6 +664,11 @@ local function giveTools(session: Session)
 	end
 end
 
+-- above the handlers: a local function declared below `handlers.buy` is not visible inside it
+local function wearBag(session: Session)
+	BagView.wear(session.player.Character, Bags.List[Rules.equippedBag(session.data)])
+end
+
 local handlers: { [string]: (Session, any) -> () } = {}
 
 handlers.play = ClawGame.play
@@ -770,10 +775,6 @@ handlers.restWorker = function(session, id)
 	end
 	session.data.resting[info.id] = if session.data.resting[info.id] then nil else true
 	session.dirty = true
-end
-
-local function wearBag(session: Session)
-	BagView.wear(session.player.Character, Bags.List[Rules.equippedBag(session.data)])
 end
 
 handlers.equipBag = function(session, index)
