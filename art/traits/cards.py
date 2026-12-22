@@ -3,7 +3,7 @@
     python3 art/traits/cards.py            # needs numpy and Pillow
 
 Each trait card is one game toy painted with that trait's look (read from src/shared/Traits.luau) in its own
-voxel scene. Each size card shows one toy at its real size next to the outline of a normal one.
+voxel scene. Each size card has its own toy and props that show how big it is.
 Writes png/<name>.png (512), sheets/cards_N.png (1020, what gets uploaded) and preview.png.
 """
 import json
@@ -15,7 +15,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -125,16 +125,16 @@ def col(c):
     return name
 
 
-def place(i, data, look=None):
-    """The toy, two cells a voxel, turned to face the viewer, standing on FLOOR."""
+def place(i, data, look=None, k=2, floor=FLOOR):
+    """The toy, `k` cells a voxel, turned to face the viewer, standing on `floor`."""
     gx, gy, gz = data['grid']
     for x, y, z, w, h, d, p in data['blocks']:
         entry = data['palette'][p - 1]
         color, neon = entry['color'], entry['kind'] in ('Neon', 'Gem')
         if look:
             color, neon = paint(look, color, entry['kind'], (x + w / 2) / gx, (y + h / 2) / gy, (z + d / 2) / gz, w * h * d)
-        x0, y0, z0 = -gx + 2 * (gx - x - w), FLOOR + 2 * y, -gz + 2 * (gz - z - d)
-        i.add((X > x0) & (X < x0 + 2 * w) & (Y > y0) & (Y < y0 + 2 * h) & (Z > z0) & (Z < z0 + 2 * d), col(color), neon)
+        x0, y0, z0 = k * (gx / 2 - x - w), floor + k * y, k * (gz / 2 - z - d)
+        i.add((X > x0) & (X < x0 + k * w) & (Y > y0) & (Y < y0 + k * h) & (Z > z0) & (Z < z0 + k * d), col(color), neon)
 
 
 def cube(i, x, y, z, r, color, neon=False):
@@ -354,7 +354,6 @@ CAST = {
     'emerald': (emerald, 'cactus_cowboy', 'facets'), 'diamond': (diamond, 'milk_cat', 'facets'),
     'rainbow': (rainbow, 'moonpop_rocket', 'glints'), 'galaxy': (galaxy, 'moon_whale', 'stars'),
 }
-SIZE_TOY = 'sir_quackers'
 
 
 # backdrop ---------------------------------------------------------------------
@@ -446,70 +445,175 @@ def trait_card(key):
     return frame(im, color)
 
 
+# each size has its own toy, scene and sky; the props around the toy tell you how big it is
+
+def tiny(i, rng):
+    # sitting on a bottle cap, next to a match and a button
+    for k in range(28):
+        a = k * math.tau / 28
+        i.tube(19 * math.cos(a), 19 * math.sin(a), 2.6, FLOOR - 4, FLOOR + 3, col([206, 30, 66]))
+    i.tube(0, 0, 19, FLOOR - 4, FLOOR + 1, col([255, 72, 96]))
+    i.tube(0, 0, 15, FLOOR, FLOOR + 1, col([236, 232, 248]))
+    place(i, toy('popcorn_chick'), k=1, floor=FLOOR + 1)
+    i.line(-27, -20, -19, 12, 1.6, col([230, 188, 128]), z=(-8, -5))
+    i.ell(-19, 14, -6.5, 3.4, 4.6, 3, col([255, 80, 60]))
+    i.disc(22, -13, 8, col([80, 190, 255]), z=(-6, -3))
+    for dx, dy in ((-2.5, 2.5), (2.5, 2.5), (-2.5, -2.5), (2.5, -2.5)):
+        i.front((abs(X - 22 - dx) < 1.2) & (abs(Y + 13 - dy) < 1.2) & (Z < 0), 'ink')
+
+
+def small(i, rng):
+    # having a bath in a teacup
+    cup, rim = [90, 190, 255], [255, 255, 255]
+    place(i, toy('sir_quackers'), k=1.5, floor=-12)
+    d2 = X ** 2 + Z ** 2
+    r = 15 + (Y + 18) * .28
+    i.add((d2 <= r * r) & (Y > -18) & (Y < 0), col(cup))
+    i.add((d2 <= r * r) & (d2 > (r - 2.5) ** 2) & (Y >= 0) & (Y < 2), col(rim))
+    i.front((abs(Y + 9) < 2.2) & (((np.arctan2(X, Z) * 5) % 2) < 1) & (Y < 0), 'white')
+    ring = np.hypot(X - 21, Y + 8)
+    i.add((ring < 8) & (ring > 4.5) & (abs(Z) < 2.5), col(cup))
+    i.tube(0, 0, 26, FLOOR - 2, -18, col([255, 236, 250]))
+    for x, z in ((-22, 12), (-15, 18), (-25, 3)):
+        i.rbox(x - 3.5, -18, x + 3.5, -11, 1, col([250, 250, 255]), z=(z - 3.5, z + 3.5))
+    for x, y, rr in ((-19, 8, 3.5), (-23, 16, 2.4), (19, 12, 4), (24, 21, 2.2), (-13, 2, 2.6)):
+        i.ell(x, y, 4, rr, color=col([190, 236, 255]))
+        cube(i, x - rr * .35, y + rr * .35, 4 + rr, 1, [255, 255, 255], True)
+
+
+def large(i, rng):
+    # a gym regular: big arms and a barbell
+    place(i, toy('toaster_pup'), floor=-20)
+    skin, band = [255, 176, 60], [255, 70, 90]
+    for s in (-1, 1):
+        i.line(s * 12, -5, s * 23, -6, 4.2, col(skin), z=(-4, 4))
+        i.line(s * 23, -6, s * 23, 8, 3.8, col(skin), z=(-4, 4))
+        i.ell(s * 19, -2, 0, 6.5, 5.5, 5.5, col(skin))
+        i.box(s * 23 - 4.5, 3, s * 23 + 4.5, 6, col(band), z=(-4.5, 4.5))
+        i.ell(s * 23, 11, 0, 5.5, color=col(skin))
+    i.box(-26, -22, 26, -19.5, col([200, 206, 230]), z=(14, 17))
+    for s in (-1, 1):
+        for x, rr in ((20, 7.5), (24.5, 6)):
+            d = np.hypot(Y + 20.5, Z - 15.5)
+            i.add((abs(X - s * x) < 2) & (d < rr), col([70, 62, 120]))
+    platform(i, [120, 92, 220], 0)
+
+
+def huge(i, rng):
+    # head in the clouds, houses and trees at its feet
+    place(i, toy('ramen_panda'), floor=-22)
+    i.tube(0, 0, 29, FLOOR - 4, FLOOR, col([90, 214, 110]))
+    for x, z in ((-22, 12), (-12, 21), (23, 8), (-26, -4)):
+        i.tube(x, z, 1.2, FLOOR, FLOOR + 3, col([140, 90, 59]))
+        i.tube(x, z, 3.5, FLOOR + 3, FLOOR + 10, col([30, 160, 90]), r2=.4)
+    for x, z, c in ((17, 18, [255, 90, 100]), (7, 23, [255, 205, 60])):
+        i.box(x - 3, FLOOR, x + 3, FLOOR + 4, col([255, 244, 220]), z=(z - 3, z + 3))
+        i.poly([(x - 4, FLOOR + 4), (x + 4, FLOOR + 4), (x, FLOOR + 8)], col(c), z=(z - 3.5, z + 3.5))
+    for cx, cy, cz in ((-21, 4, 8), (22, -2, 8), (20, 19, -6)):
+        for dx, dy, rr in ((0, 0, 5.5), (-6, -1.5, 3.8), (6, -1.5, 4), (2, 2.5, 4)):
+            i.ell(cx + dx, cy + dy, cz, rr, rr * .75, rr * .8, col([250, 252, 255]))
+
+
+def colossal(i, rng):
+    # a friendly giant wading through the city at night
+    place(i, toy('dozer_dino'), floor=-22)
+    i.tube(0, 0, 30, FLOOR - 4, FLOOR, col([52, 40, 84]))
+    for x, z, w, h in ((-24, 6, 4, 20), (-17, 17, 3.5, 12), (-8, 23, 3, 8), (6, 23, 3, 6), (16, 18, 3.5, 14), (24, 7, 4, 23),
+                       (-26, -8, 3, 28), (26, -7, 3, 17)):
+        i.box(x - w, FLOOR, x + w, FLOOR + h, col([86, 92, 160]), z=(z - w, z + w))
+        i.front((abs(Z - z) <= w) & (abs(X - x) < w - 1) & (((X - x) % 3) < 1.6) & (((Y - FLOOR) % 4) > 2) & (Y > FLOOR)
+                & (Y < FLOOR + h - 1), col([255, 230, 90]), True)
+    # a helicopter, dwarfed
+    i.ell(-22, 20, 4, 4, 3, 3, col([255, 80, 90])).box(-20, 19.5, -13, 21, col([255, 80, 90]), z=(3, 5))
+    i.box(-30, 23.5, -14, 25, col([220, 224, 245]), z=(3, 5))
+    cube(i, -24, 20, 7, 1.2, [150, 240, 255], True)
+
+
+SIZE_SCENES = {'tiny': (tiny, 'lens'), 'small': (small, 'cloth'), 'large': (large, 'stripes'), 'huge': (huge, 'sky'),
+               'colossal': (colossal, 'night')}
+
+
+def sky(color, kind, rng):
+    im = backdrop(color, 'none', rng)
+    d = ImageDraw.Draw(im)
+    if kind == 'lens':
+        # seen through a magnifying glass
+        d.line([760, 760, 1000, 1000], fill=vx.INK + (255,), width=120)
+        d.line([760, 760, 1000, 1000], fill=(178, 116, 70, 255), width=78)
+        d.ellipse([92, 72, 908, 888], fill=mix(vx.INK, color, .62) + (255,), outline=vx.INK + (255,), width=62)
+        d.ellipse([108, 88, 892, 872], outline=(196, 206, 240, 255), width=30)
+        d.arc([170, 150, 830, 810], 190, 250, fill=(255, 255, 255, 210), width=26)
+    elif kind == 'cloth':
+        lay = Image.new('RGBA', im.size)
+        dl = ImageDraw.Draw(lay)
+        for k in range(0, SIZE, 128):
+            dl.rectangle([k, 600, k + 63, SIZE], fill=(255, 120, 190, 90))
+            if k >= 600:
+                dl.rectangle([0, k, SIZE, k + 63], fill=(255, 120, 190, 90))
+        im.alpha_composite(lay)
+    elif kind == 'stripes':
+        lay = Image.new('RGBA', im.size)
+        dl = ImageDraw.Draw(lay)
+        for k in range(-SIZE, SIZE, 190):
+            dl.polygon([(k, SIZE), (k + 90, SIZE), (k + 90 + SIZE, 0), (k + SIZE, 0)], fill=color + (60,))
+        im.alpha_composite(lay)
+    elif kind == 'sky':
+        t = np.linspace(0, 1, SIZE)[:, None, None]
+        grad = np.array((34, 74, 190), float) * (1 - t) + np.array((150, 226, 255), float) * t
+        im = Image.fromarray(np.repeat(grad, SIZE, 1).astype(np.uint8)).convert('RGBA')
+        d = ImageDraw.Draw(im)
+        d.ellipse([90, 90, 250, 250], fill=(255, 226, 90, 255))
+        for x, y, r in ((840, 130, 46), (720, 180, 30), (190, 430, 34)):
+            for dx, rr in ((-r, .7), (0, 1), (r, .75)):
+                d.ellipse([x + dx - r * rr, y - r * rr, x + dx + r * rr, y + r * rr], fill=(255, 255, 255, 190))
+    elif kind == 'night':
+        t = np.linspace(0, 1, SIZE)[:, None, None]
+        grad = np.array((40, 8, 52), float) * (1 - t) + np.array((236, 62, 80), float) * t
+        im = Image.fromarray(np.repeat(grad, SIZE, 1).astype(np.uint8)).convert('RGBA')
+        lay = Image.new('RGBA', im.size)
+        dl = ImageDraw.Draw(lay)
+        for x0, x1 in ((140, 30), (870, 960)):
+            dl.polygon([(x0, SIZE), (x1 - 90, 0), (x1 + 90, 0)], fill=(255, 240, 170, 60))
+        im.alpha_composite(lay)
+        d = ImageDraw.Draw(im)
+        d.ellipse([720, 100, 880, 260], fill=(255, 238, 210, 255))
+    return im
+
+
 def size_card(key):
     size = SIZES[key]
+    scene, kind = SIZE_SCENES[key]
     rng = random.Random(key)
     color = tuple(int(v) for v in size['color'])
     icon = vx.Icon('white')
     icon.rim = col(color)
-    place(icon, toy(SIZE_TOY))
-    duck = vx.render(icon, SIZE)
-    duck = duck.crop(duck.getchannel('A').point(lambda p: 255 if p > 200 else 0).getbbox())
-    normal = 450  # height of a normal toy on the card; Colossal still fits
-    floor = 905
-
-    def at(scale):
-        h = round(normal * scale)
-        return duck.resize((round(duck.width * h / duck.height), h), Image.LANCZOS)
-
-    im = backdrop(color, 'glints', rng)
+    scene(icon, rng)
+    art = vx.render(icon, SIZE)
+    art = art.crop(art.getbbox())
+    # tiny sits inside the lens; colossal is too big for its card
+    wide = {'tiny': 640, 'small': 850, 'large': 940, 'huge': 930, 'colossal': 1060}[key]
+    k = min(wide / art.width, wide / art.height)
+    art = art.resize((round(art.width * k), round(art.height * k)), Image.LANCZOS)
+    im = sky(color, kind, rng)
+    at = ((SIZE - art.width) // 2, (SIZE - art.height) // 2 - (30 if key == 'tiny' else 0))
+    if key != 'colossal':
+        im.alpha_composite(art, at)
+        return frame(im, color)
+    # the frame cracks and the giant comes out over it
+    im = frame(im, color)
     d = ImageDraw.Draw(im)
-    pale = mix(color, (255, 255, 255), .4)
-    # floor tiles and a ruler marked in normal-toy heights
-    d.rectangle([0, floor, SIZE, SIZE], fill=mix(vx.INK, color, .2) + (255,))
-    d.rectangle([0, floor, SIZE, floor + 10], fill=color + (255,))
-    for x in range(-600, 1700, 150):
-        d.line([512 + (x - 512) * .55, floor + 10, x, SIZE], fill=mix(vx.INK, color, .42) + (255,), width=5)
-    d.rectangle([66, floor - normal * 1.85, 80, floor], fill=pale + (255,))
-    for n in range(8):
-        y = floor - normal * n / 4
-        d.rectangle([66, y - 5, 134 if n % 4 == 0 else 108, y + 5], fill=pale + (255,))
-    # dashed outline of a normal toy
-    ref = at(1)
-    pad = Image.new('L', (ref.width + 40, ref.height + 40))
-    pad.paste(ref.getchannel('A').point(lambda p: 255 if p > 200 else 0), (20, 20))
-    edge = ImageChops.subtract(pad.filter(ImageFilter.MaxFilter(17)), pad)
-    gy, gx = np.mgrid[0:pad.height, 0:pad.width]
-    edge = Image.fromarray((np.array(edge) * (((gx + gy) // 26) % 2 == 0)).astype(np.uint8))
-    ghost = Image.new('RGBA', pad.size, (255, 255, 255, 0))
-    ghost.putalpha(edge.point(lambda p: int(p * .85)))
-
-    toy_im = at(size['scale'])
-    s = size['scale']
-    # tiny and small stand beside the outline; bigger ones stand in front of it
-    cx = 735 if s < 1 else 640
-    gx0 = 330
-    shadow_w = toy_im.width * .58
-    d.ellipse([cx - shadow_w, floor - 16, cx + shadow_w, floor + 34], fill=(10, 6, 24, 255))
-    if s >= 1.7:
-        for k in range(9):
-            x, y = cx + rng.uniform(-shadow_w, shadow_w), floor + 14
-            pts = [(x, y)]
-            for _ in range(4):
-                x += rng.uniform(-45, 45) + (x - cx) * .08
-                y += rng.uniform(14, 28)
-                pts.append((x, y))
-            d.line(pts, fill=vx.INK + (255,), width=9)
-    im.alpha_composite(ghost, (round(gx0 - pad.width / 2), floor - ref.height - 20))
-    im.alpha_composite(toy_im, (cx - toy_im.width // 2, floor - toy_im.height + 6))
-    d = ImageDraw.Draw(im)
-    if s >= 1.7:
-        for k in range(34):
-            side = rng.choice((-1, 1))
-            x, y = cx + side * rng.uniform(shadow_w * .75, shadow_w * 1.05), floor - rng.uniform(-6, 70)
-            r = rng.uniform(6, 15)
-            d.rectangle([x - r, y - r, x + r, y + r], fill=mix(pale, (150, 130, 140), .6) + (255,), outline=vx.INK + (255,), width=5)
-    return frame(im, color)
+    for x, y, dx, dy in ((300, 12, 1, 1), (724, 12, -1, 1), (12, 330, 1, 1), (1012, 300, -1, 1), (12, 760, 1, -1), (1012, 740, -1, -1)):
+        pts = [(x, y)]
+        for _ in range(4):
+            x += dx * rng.uniform(5, 55)
+            y += dy * rng.uniform(5, 55)
+            pts.append((x, y))
+        d.line(pts, fill=vx.INK + (255,), width=16)
+        d.line(pts, fill=(255, 235, 235, 255), width=5)
+    over = Image.new('RGBA', im.size)
+    over.alpha_composite(art, (max(0, at[0]), max(0, at[1])), (max(0, -at[0]), max(0, -at[1])))
+    im.alpha_composite(over)
+    return im
 
 
 def draw(name):
