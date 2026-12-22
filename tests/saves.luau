@@ -50,6 +50,17 @@ function saves.rules(check, Rules, Economy)
 	check(kept.seen.claw_machine and kept.claimed["toys:Common:half"], "codex progress is kept")
 	check(Rules.storeStage(kept, { 1 }) == 1, "an unknown upgrade does not break the store")
 
+	local full = Rules.load({ bagVoxels = 150, bagValue = 10, upgrades = { bag = 0 } }, Economy)
+	Rules.bank(full, Economy, 167, 25)
+	check(full.bagVoxels == Economy.Upgrades.bag.capacity[1], "leaving never overfills the bag")
+	check(full.bagValue == 35, "and loses no money")
+	Rules.bank(full, Economy, 0, 0)
+	full.bagVoxels = 317
+	Rules.bank(full, Economy, 10, 1)
+	check(full.bagVoxels == 317, "an older overfull load is not cut")
+	local big = Rules.load({ bagVoxels = 317, upgrades = { bag = 3 } }, Economy)
+	check(Rules.stat(big, Economy, "bag") == Economy.Upgrades.bag.capacity[4], "a bought bag is there as soon as the save loads")
+
 	Rules.restorePad(kept, function()
 		return false
 	end)

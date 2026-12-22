@@ -1007,8 +1007,7 @@ Checkout.init({
 -- loose parts still on the floor go into the bag, so leaving never costs money
 local function bankLoose(player: Player, data: Rules.Data)
 	local voxels, value = Loose.drain(player)
-	data.bagVoxels += voxels
-	data.bagValue += value
+	Rules.bank(data, Economy, voxels, value)
 end
 
 local function removePlayer(player: Player)
