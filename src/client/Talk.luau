@@ -147,7 +147,7 @@ local function frameShot(model: Model, name: string)
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
 	-- from where they stand, not from the head: it bobs
-	local eyes = (stand.CFrame * CFrame.new(0, 1.75, 0)).Position
+	local eyes = (stand.CFrame * CFrame.new(0, 1.6, 0)).Position
 	local front = TalkShot.front(stand.CFrame.LookVector, me.Position - eyes)
 	local side, distance = TalkShot.place(eyes, front, shot, function(from, to)
 		return clear(from, to, { model, me.Parent :: Instance })
