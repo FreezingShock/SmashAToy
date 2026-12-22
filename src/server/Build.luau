@@ -1,7 +1,7 @@
 -- Small helpers for building the world from plain parts.
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local IconPicture = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IconPicture"))
 local PromptStyles = require(ReplicatedStorage.Shared.PromptStyles)
 
 local Build = {}
@@ -46,6 +46,20 @@ function Build.label(part: BasePart, text: string, color: Color3?): TextLabel
 	return label
 end
 
+-- puts an icon at the left end of a sign made by Build.label, once the icon has a picture
+function Build.icon(part: BasePart, label: TextLabel, name: string)
+	local picture = IconPicture.new(name)
+	if not picture then
+		return
+	end
+	local share = math.min(0.4, part.Size.Y / part.Size.X)
+	picture.Size = UDim2.fromScale(share, 1)
+	picture.ScaleType = Enum.ScaleType.Fit
+	picture.Parent = label.Parent
+	label.Position = UDim2.fromScale(share, 0)
+	label.Size = UDim2.fromScale(1 - share, 1)
+end
+
 -- `style` names a preset in Shared/PromptStyles; `attributes` override it for this one object
 function Build.prompt(
 	part: BasePart,
@@ -68,7 +82,7 @@ function Build.prompt(
 		prompt:SetAttribute(key, value)
 	end
 	prompt.Parent = part
-	CollectionService:AddTag(prompt, PromptStyles.Tag)
+	prompt:AddTag(PromptStyles.Tag)
 	return prompt
 end
 

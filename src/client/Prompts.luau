@@ -58,6 +58,9 @@ local shown: { [ProximityPrompt]: string } = {} -- in reach, with the input type
 local unlockedTier = 7
 local container: Instance
 local reducedMotion = false
+local calm: () -> boolean = function()
+	return false
+end
 local onTrigger: (() -> ())? = nil
 
 -- whose room is it in: "mine" (or the shared hall), "theirs", or "empty" (nobody has claimed it)
@@ -401,7 +404,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 			burst = sincePunch / 0.4
 		end
 		for _, spark in view.sparks do
-			spark.part.Visible = burst < 1 and not reducedMotion
+			spark.part.Visible = burst < 1 and not reducedMotion and not calm()
 			spark.part.Position = UDim2.new(0.5, spark.dx * (60 + 110 * burst), 0.5, spark.dy * (20 + 70 * burst))
 			spark.part.Size = UDim2.fromOffset(12 * (1 - burst), 12 * (1 - burst))
 			spark.part.Rotation = burst * 180
@@ -491,6 +494,15 @@ function Prompts.init(triggered: (() -> ())?)
 	pcall(function()
 		reducedMotion = game:GetService("GuiService").ReducedMotionEnabled
 	end)
+
+	-- the settings screen's "calm" switch turns the confetti off
+	local settings = script.Parent:FindFirstChild("Settings")
+	if settings then
+		local Settings = require(settings) :: any
+		calm = function()
+			return Settings.on("calm")
+		end
+	end
 
 	local function add(prompt: Instance)
 		if prompt:IsA("ProximityPrompt") then
