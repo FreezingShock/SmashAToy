@@ -64,6 +64,7 @@ function Checkout.state(session: any): any
 		passes = session.passes,
 		purchases = session.data.purchases,
 		boosts = session.data.boosts,
+		full = session.data.boostFull,
 		restricted = session.restricted,
 		testing = TESTING,
 		member = isMember(session.player),
@@ -198,6 +199,7 @@ function Checkout.tick(session: any, dt: number)
 			session.data.boosts[id] = seconds - dt
 		else
 			session.data.boosts[id] = nil
+			session.data.boostFull[id] = nil
 			session.dirty = true
 			local boost = Store.Boosts[id]
 			if boost then

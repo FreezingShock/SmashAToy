@@ -27,6 +27,11 @@ for _, view in {
 	local corner, dock = l.corner, l.dock
 	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
 	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
+	-- four badges in a row, with their gaps, stay under the coins and above the bottom group
+	local badges = #{ 1, 2, 3, 4 } * (l.boost.size + 10)
+	check(badges <= corner.width + corner.gap + corner.gear, `{at}: boost rings wider than the coins`)
+	check(l.boost.top >= corner.top + corner.height + corner.bag, `{at}: boost rings over the bag count`)
+	check(l.boost.top + l.boost.size + 18 <= h - l.bar.bottom - l.bar.height - 40, `{at}: boost rings reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
 	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)
 	check(l.toy.top >= (l.toy.medal - l.toy.height) / 2, `{at}: the seal leaves the screen`)
