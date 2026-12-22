@@ -178,9 +178,9 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		local rows = {
 			{ "Sell bonus", `+{percent(rarity)}%` },
 			{ "Breaking power", Ui.number(Breaking.power(toys[entry.id], group.tier)) },
-			{ "Times won", tostring(state.won[entry.id] or 0) },
 		}
 		if found then
+			table.insert(rows, { "Times won", tostring(state.won[entry.id] or 0) })
 			return "Yours for good. The bonus counts on every sale.", rows, nil, nil
 		elseif group.tier > state.tier then
 			return `Unlock the {rarity} shelf to win it.`, rows, "PRIZES", "machine"
@@ -369,7 +369,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			return
 		end
 		Panels.clear(detail)
-		local size = if compact then 62 else 108
+		-- a smaller picture leaves the rows clear of the button under them
+		local size = if compact then 62 elseif label then 80 else 108
 		setDetailRim(if entry.rarity then rarityColor(entry.rarity) else C.blue)
 		if found and Art.ready("burst") then
 			local rays = size * 2
@@ -396,10 +397,6 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		y += if compact then 32 else 46
 		local rowHeight = if compact then 18 else 30
 		for i, row in rows do
-			-- a short window has room for the first row only when there is also a button
-			if compact and label and i > 1 then
-				break
-			end
 			local back = Ui.box({ Position = UDim2.fromOffset(10, y + (i - 1) * (rowHeight + 4)),
 				Size = UDim2.new(1, -20, 0, rowHeight), Parent = detail }, 8)
 			for column, text in row do
@@ -435,10 +432,13 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 				if picture then
 					picture.Position = UDim2.new(0.5, -size / 2, 0, 4)
 				end
-				Ui.text({ Position = UDim2.fromOffset(4, size + 4), Size = UDim2.new(1, -8, 0, if compact then 14 else 22),
-					TextSize = if compact then 11 else 16, TextColor3 = color, Text = entry.name, Parent = card })
+				local holder = Ui.clear({ Position = UDim2.fromOffset(0, size + 2), Size = UDim2.new(1, 0, 0, if compact then 18 else 24), Parent = card })
+				Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = holder })
+				local spec = (if kind == "trait_" then Tag.trait(entry.id) else Tag.size(entry.id)) :: any
+				spec.value = nil
+				Tag.new(holder, spec, if compact then 10 else 14, if compact then 18 else 24)
 				local effect = if entry.value ~= 1 then `x{entry.value}` else "faster"
-				Ui.text({ Position = UDim2.fromOffset(2, size + (if compact then 18 else 26)),
+				Ui.text({ Position = UDim2.fromOffset(2, size + (if compact then 21 else 30)),
 					Size = UDim2.new(1, -4, 0, if compact then 12 else 18), FontFace = Theme.Fonts.body,
 					TextSize = if compact then 9 else 12, TextColor3 = C.soft,
 					Text = `1 in {Ui.number(entry.oneIn)} • {effect}`, Parent = card })
@@ -457,7 +457,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		end
 
 		local reference = tab == "traits"
-		rewards.Visible, detail.Visible, nextLine.Visible = not reference, not reference, not reference
+		rewards.Visible, detailBox.Visible, nextLine.Visible = not reference, not reference, not reference
 		if reference then
 			chips.Visible = false
 			grid.Position = UDim2.fromOffset(pad - 8, chipsTop - 8)
