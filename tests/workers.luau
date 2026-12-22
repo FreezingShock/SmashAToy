@@ -50,11 +50,18 @@ rootPart.Name = "HumanoidRootPart"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
 
-local data = Rules.newData()
-data.coins, data.tier, data.starter = 100, 3, true
-data.workers = { basher = 5 }
-Mock.saved.player_42 = data
+-- join once to make a save, then change it and come back
+local saves = require("./saves")
 player.Parent = players
+players.PlayerAdded:Fire(player)
+Mock.step(1)
+players.PlayerRemoving:Fire(player)
+Mock.step(1)
+saves.edit(42, function(data)
+	data.coins, data.tier, data.starter, data.pad = 100, 3, true, nil
+	data.bagValue, data.bagVoxels = 0, 0
+	data.workers = { basher = 5 }
+end)
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 
@@ -105,8 +112,9 @@ check(value > 0 and value < 100 * 400 / 30 * Workers.Station.share[5], "station 
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
 check(#toyOn(1):GetChildren() == 0, "the station is cleared when the room is freed")
-check(Mock.saved.player_42.coins == 100, "nothing is paid without selling")
-check(Mock.saved.player_42.bagValue > 0 and Mock.saved.player_42.bagValue < value + 1, "parts on the floor are banked")
+local left = saves.record(42).Data
+check(left.coins == 100, "nothing is paid without selling")
+check(left.bagValue > 0 and left.bagValue < value + 1, "parts on the floor are banked")
 
 print(`OK: {passed} checks passed`)
 process.exit(0)

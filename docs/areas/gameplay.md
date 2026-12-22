@@ -45,7 +45,7 @@ Claw, smashing, tools, economy and saving.
 ## Gaps
 
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
-- `design/economy_sim.py` does not count toy bonuses or codex rewards, and prices have not been playtested since they were doubled.
+- `design/economy_sim.py` does not count toy bonuses, codex rewards or workers and their stations, and prices have not been playtested since they were doubled.
 - Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
 - The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
 - `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
@@ -57,5 +57,4 @@ Claw, smashing, tools, economy and saving.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
 - Only the two built-in Roblox sounds.
-- Worker prices are not in `design/economy_sim.py`; not playtested.
-- The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Station income is not in the economy sim.
+- The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in.
