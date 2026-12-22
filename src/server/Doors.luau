@@ -4,6 +4,7 @@ local Server = script.Parent
 local ClawUpgrade = require(Server.ClawUpgrade)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local Upgrades = require(Server.Features.Upgrades)
 local World = require(Server.World)
 
 type Session = Sessions.Session
@@ -44,6 +45,16 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openUpgrades")
 			end
 		end)
+		for id, prompts in plot.gear do
+			for reach, prompt in prompts do
+				prompt.Triggered:Connect(function(player)
+					local session = owner(player)
+					if session then
+						Upgrades.gear(session, id, reach :: any)
+					end
+				end)
+			end
+		end
 	end
 
 	-- the walk-in shops: the counter opens the buy screen, a stand opens it on that item
