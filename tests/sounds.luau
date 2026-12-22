@@ -87,6 +87,8 @@ for id in ids do
 	check(used[id], `{id} is never played`)
 end
 
+table.clear(Sounds.Picks) -- the rest starts from nothing picked
+
 -- playing ----------------------------------------------------------------------------
 local Fx = Mock.require(client:FindFirstChild("Fx"))
 Fx.init()
