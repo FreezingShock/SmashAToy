@@ -11,6 +11,7 @@ local DealCard = require(script.Parent.DealCard)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Prices = require(script.Parent.Prices)
+local Rich = require(script.Parent.Rich)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -21,27 +22,40 @@ type Layout = { list: ScrollingFrame, view: DealCard.View, width: number, order:
 
 -- pieces of a Robux page --------------------------------------------------------------
 
-local function heading(page: Layout, text: string, note: string?, color: Color3)
+local function gapOf(page: Layout): number
+	return if page.view.compact then 10 else 16
+end
+
+local function widthOf(page: Layout, across: number): number
+	return math.floor((page.width - gapOf(page) * (across - 1)) / across)
+end
+
+-- a title with its icon, and a short note on the right (which may hold Rich colors)
+local function heading(page: Layout, text: string, note: string?, hue: string, icon: string)
 	local compact = page.view.compact
 	page.order += 1
-	local line = Ui.clear({ Size = UDim2.fromOffset(page.width, if compact then 22 else 34), LayoutOrder = page.order, Parent = page.list })
-	Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if compact then 18 else 28, TextColor3 = color,
-		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = text, Parent = line })
+	local height = if compact then 24 else 36
+	local line = Ui.clear({ Size = UDim2.fromOffset(page.width, height), LayoutOrder = page.order, Parent = page.list })
+	Icons.new(icon, height, line).Position = UDim2.new()
+	local title = Ui.text({ Position = UDim2.fromOffset(height + 8, 1), Size = UDim2.new(1, -height - 8, 1, 0), FontFace = Theme.Fonts.button,
+		TextSize = if compact then 19 else 30, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		Text = text, Parent = line })
+	local face = Theme.Faces[hue]
+	Theme.gradient(title, { face[2], face[1] })
+	Theme.outline(title)
 	if note then
-		Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 17, TextColor3 = C.soft,
-			TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = note, Parent = line })
+		Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.body, TextSize = if compact then 13 else 18, TextColor3 = C.soft,
+			RichText = true, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = note, Parent = line })
 	end
 end
 
-local function rows(page: Layout, across: number, height: number, count: number): (Frame, number)
-	local gap = if page.view.compact then 10 else 16
-	local width = math.floor((page.width - gap * (across - 1)) / across)
+-- one row of cards, centred so a short last row does not leave a hole on the right
+local function row(page: Layout, height: number): Frame
 	page.order += 1
-	local lines = math.ceil(count / across)
-	local holder = Ui.clear({ Size = UDim2.fromOffset(page.width, lines * height + (lines - 1) * gap), LayoutOrder = page.order, Parent = page.list })
-	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(width, height), CellPadding = UDim2.fromOffset(gap, gap),
-		SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
-	return holder, width
+	local holder = Ui.clear({ Size = UDim2.fromOffset(page.width, height), LayoutOrder = page.order, Parent = page.list })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, gapOf(page)), SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
+	return holder
 end
 
 local function shown(list: { any }, page: Layout): { any }
@@ -56,30 +70,28 @@ local function shown(list: { any }, page: Layout): { any }
 end
 
 local function wide(page: Layout, list: { any }, across: number)
-	if #list == 0 then
-		return
-	end
-	local gap = if page.view.compact then 10 else 16
-	local lines = 1
-	for _, item in list do
-		local contents, swapped = Store.contents(item, page.view.tools, page.view.store.purchases)
-		lines = math.max(lines, #contents + (if #swapped > 0 then 1 else 0))
-	end
-	local height = DealCard.wideHeight(page.view.compact, math.floor((page.width - gap * (across - 1)) / across), lines)
-	local holder, width = rows(page, across, height, #list)
-	for i, item in list do
-		DealCard.wide(item, page.view, width, lines, i, holder)
+	local width = widthOf(page, across)
+	for start = 1, #list, across do
+		-- each row is only as tall as its own fullest card
+		local lines, last = 1, math.min(#list, start + across - 1)
+		for i = start, last do
+			lines = math.max(lines, DealCard.lines(list[i], page.view, width))
+		end
+		local holder = row(page, DealCard.wideHeight(page.view.compact, width, lines))
+		for i = start, last do
+			DealCard.wide(list[i], page.view, width, lines, i, holder)
+		end
 	end
 end
 
 local function square(page: Layout, list: { any })
-	if #list == 0 then
-		return
-	end
 	local compact = page.view.compact
-	local holder, width = rows(page, if compact then 2 else 4, if compact then DealCard.RowHeight else DealCard.SquareHeight, #list)
-	for i, item in list do
-		DealCard.square(item, page.view, width, i, holder)
+	local across = if compact then 2 else 4
+	for start = 1, #list, across do
+		local holder = row(page, if compact then DealCard.RowHeight else DealCard.SquareHeight)
+		for i = start, math.min(#list, start + across - 1) do
+			DealCard.square(list[i], page.view, widthOf(page, across), i, holder)
+		end
 	end
 end
 
@@ -95,10 +107,10 @@ local function memberStrip(page: Layout)
 		Text = if member then "You have member prices" else "Members pay less", Parent = strip })
 	Ui.text({ Position = UDim2.fromOffset(artWidth + 20, if compact then 32 else 56), Size = UDim2.new(1, -artWidth - 30, 0, if compact then 32 else 50),
 		FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 17, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top, Parent = strip,
+		TextYAlignment = Enum.TextYAlignment.Top, RichText = true, Parent = strip,
 		Text = if member
-			then "Smaller items cost less for you, every day. The prices you see already count it."
-			else "With Roblox Plus or Premium, the smaller items in this shop cost less, every day." })
+			then `Smaller items {Rich.paint("cost less", C.green)} for you, every day. The prices you see already count it.`
+			else `Smaller items {Rich.paint("cost less", C.green)} every day with {Rich.paint("Roblox Plus", C.blue)} or {Rich.paint("Premium", C.gold)}.` })
 end
 
 -- the Robux sections --------------------------------------------------------------------
@@ -115,16 +127,23 @@ local function deals(page: Layout)
 	local hot, ends = Store.hotDeals(page.view.now)
 	hot = shown(hot, page)
 	if #hot > 0 then
-		heading(page, "HOT DEALS", `New ones in {Store.timeLeft(ends - page.view.now)}`, C.gold)
+		heading(page, "HOT DEALS", `New ones in {Rich.paint(Store.timeLeft(ends - page.view.now), C.gold)}`, "yellow", "timer")
 		wide(page, hot, 2)
 	end
 	local first = shown(Store.Products.first, page)
 	if #first > 0 then
-		heading(page, "FIRST TIME DEALS", "One of each, no rush", C.pink)
-		wide(page, first, 3)
+		heading(page, "FIRST TIME DEALS", `{Rich.paint("One of each", C.pink)}, no rush`, "pink", "gift")
+		wide(page, first, math.clamp(#first, 2, 3))
 	end
 	memberStrip(page)
 end
+
+local TITLES = {
+	passes = { text = "GAME PASSES", hue = "violet", icon = "ticket_gold", note = `Buy once, keep {Rich.paint("forever", C.green)}` },
+	bundles = { text = "BUNDLES", hue = "pink", icon = "machine", note = `Open {Rich.paint("everything inside", C.pink)} right away` },
+	boosts = { text = "BOOSTS", hue = "cyan", icon = "potion_power", note = `Time only runs {Rich.paint("while you play", C.blue)}` },
+	coins = { text = "COINS", hue = "yellow", icon = "coins", note = `Your first of each pack is {Rich.paint("doubled", C.gold)}` },
+}
 
 local function plain(name: string): (Layout) -> ()
 	return function(page)
@@ -142,8 +161,8 @@ local function plain(name: string): (Layout) -> ()
 			table.insert(ready, item)
 		end
 		if #ready > 0 then
-			local note = ({ passes = "Buy once, keep forever", boosts = "Time only runs while you play" } :: any)[name]
-			heading(page, ({ passes = "GAME PASSES", coins = "COINS", boosts = "BOOSTS", bundles = "BUNDLES" } :: any)[name], note, C.gold)
+			local title = (TITLES :: any)[name]
+			heading(page, title.text, title.note, title.hue, title.icon)
 			draw(ready)
 		end
 	end
@@ -212,12 +231,18 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		button.root.Name = "Section_" .. section.id
 		tabs[section.id] = { button = button, section = section }
 	end
+	local function groupName(text: string, color: Color3)
+		order += 1
+		Ui.text({ Size = UDim2.new(1, 0, 0, if compact then 14 else 18), LayoutOrder = order, FontFace = Theme.Fonts.body,
+			TextSize = if compact then 12 else 15, TextColor3 = color, Text = text, Parent = rail })
+	end
+	if not compact then -- a phone has no room to spare: the cut-off last button shows there is more
+		groupName("Paid with Robux", C.green)
+	end
 	for _, section in ROBUX do
 		addTab(section)
 	end
-	order += 1
-	Ui.text({ Size = UDim2.new(1, 0, 0, if compact then 14 else 20), LayoutOrder = order, FontFace = Theme.Fonts.body,
-		TextSize = if compact then 11 else 15, TextColor3 = C.cream, Text = "Paid with coins", Parent = rail })
+	groupName("Paid with coins", C.gold)
 	for _, section in CoinShop.Sections do
 		addTab(section)
 	end
@@ -284,15 +309,10 @@ function Shop.boostPills(parent: Instance, compact: boolean): (any?) -> ()
 	for i, id in Store.BoostOrder do
 		local item = Store.get(Store.Boosts[id].item) :: any
 		local height = if compact then 22 else 30
-		local pill = Ui.box({ Name = "Boost_" .. id, Size = UDim2.fromOffset(0, height), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i,
-			BackgroundColor3 = C.well, Visible = false, Parent = parent }, height)
-		Ui.border(pill, 2, Theme.Faces[item.hue][1])
-		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = pill })
-		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 9), Parent = pill })
-		Icons.new(item.icon, height - 4, pill).LayoutOrder = 1
+		local pill, row = Ui.pill({ Name = "Boost_" .. id, LayoutOrder = i, Visible = false, Parent = parent }, height, Theme.Faces[item.hue][1])
+		Icons.new(item.icon, height - 4, row).LayoutOrder = 1
 		local time = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = if compact then 12 else 16,
-			TextWrapped = false, LayoutOrder = 2, Text = "", Parent = pill })
+			TextWrapped = false, LayoutOrder = 2, Text = "", Parent = row })
 		pills[id] = { pill = pill, time = time }
 	end
 	local boosts, since = {}, 0

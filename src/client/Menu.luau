@@ -110,7 +110,7 @@ local function sign(parent: Instance, compact: boolean): (number, number, string
 end
 
 -- builds the title into `parent`; `choose` gets "play" or the id of a window in BUTTONS
-function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()): (Frame, TextLabel, Panorama.Screen)
+function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()): (Frame, Panorama.Screen)
 	local root = Ui.clear({ Name = "Menu", Size = UDim2.fromScale(1, 1), Active = true, ZIndex = 20, Parent = parent })
 	local fade = Ui.box({ Name = "Fade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, Parent = root })
 	shade(root, UDim2.new(), UDim2.fromScale(0.62, 1), 0, 0.88)
@@ -139,12 +139,7 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	end
 	Anim.stagger(arriving, { delay = 0.25 })
 
-	local wallet = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if compact then -24 else -36, 0, if compact then 54 else 72),
-		Size = UDim2.fromOffset(200, 60), Parent = root })
-	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = wallet })
-	local _, coins = Ui.coins(wallet, if compact then 18 else 28)
-	Anim.slide(wallet, Vector2.new(80, 0))
-	return root, coins, { fade = fade, stop = sign(root, compact) }
+	return root, { fade = fade, stop = sign(root, compact) }
 end
 
 return Menu

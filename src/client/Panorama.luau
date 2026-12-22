@@ -18,11 +18,32 @@ export type Screen = {
 }
 
 local token = 0
+local lamp: PointLight? = nil -- lights the stops that ask for it
 local touring = false
 local nameDistance = 100
 
 function Panorama.active(): boolean
 	return touring
+end
+
+local function shine(spot: Tour.Spot)
+	local light = lamp
+	if not light then
+		local holder = Instance.new("Part")
+		holder.Name = "TourLamp"
+		holder.Size = Vector3.one
+		holder.Transparency = 1
+		holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+		light = Instance.new("PointLight")
+		light.Range = 45
+		light.Shadows = false
+		light.Color = Color3.fromRGB(255, 240, 220)
+		light.Parent = holder
+		holder.Parent = Workspace
+		lamp = light
+	end
+	light.Brightness = spot.lamp or 0;
+	(light.Parent :: Part).CFrame = CFrame.new(spot.from.Position:Lerp(spot.to.Position, 0.5))
 end
 
 -- `room` gives the player's room number and size level, once the server has sent them;
@@ -63,6 +84,7 @@ function Panorama.start(screen: Screen, room: () -> (number, number), load: (num
 				return spot.from:Lerp(spot.to, if still then 0.5 else alpha)
 			end
 			screen.stop(at, #spots, spot.name)
+			shine(spot)
 			hold(0.3, function()
 				return view(0) -- a moment behind the fade, for the map to arrive
 			end)
@@ -98,6 +120,10 @@ function Panorama.stop()
 	end
 	token += 1
 	touring = false
+	if lamp then
+		(lamp.Parent :: Part):Destroy()
+		lamp = nil
+	end
 	Players.LocalPlayer.NameDisplayDistance = nameDistance
 	ProximityPromptService.Enabled = true
 	Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
