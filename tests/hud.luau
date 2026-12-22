@@ -34,6 +34,9 @@ for _, view in {
 	check(l.boost.top + l.boost.size + 18 <= h - l.bar.bottom - l.bar.height - 40, `{at}: boost rings reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
 	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)
+	local label = l.test
+	check(label.top >= dock.top + dock.height and label.top + label.height <= h, `{at}: test save label over the tray or off screen`)
+	check(label.left + label.width <= left - 8 and label.left + label.width <= (w - l.bar.maxWidth) / 2, `{at}: test save label over the health bar or hotbar`)
 	check(l.toy.top >= (l.toy.medal - l.toy.height) / 2, `{at}: the seal leaves the screen`)
 	local lowest = l.toy.top + l.toy.height + l.toy.meter + l.toy.tag
 	check(lowest < h - (l.hint.bottom + l.hint.height) - h * 0.3, `{at}: no room left to see the toy`)
@@ -45,6 +48,26 @@ for _, view in {
 		local jump = if math.min(view[1], view[2]) <= 500 then 95 else 170
 		check((w - l.bar.maxWidth) / 2 * l.factor >= jump, `{at}: hotbar under the jump button`)
 	end
+end
+
+-- the test save label: only in Studio, only on a test save --------------------------
+do
+	local player = Mock.Instance.new("Player")
+	local playerGui = Mock.Instance.new("PlayerGui", player)
+	rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
+	local TestLabel = Mock.require(client:FindFirstChild("TestLabel"))
+	local storage = Mock.game:GetService("ReplicatedStorage")
+	local function shown()
+		TestLabel.start()
+		return playerGui:FindFirstChild("TestSaveLabel")
+	end
+	check(not shown(), "a label without a test save")
+	Mock.studio = false
+	storage:SetAttribute("TestSave", "run1")
+	check(not shown(), "a live player is shown the test label")
+	Mock.studio = true
+	check(shown(), "no label on a test save")
+	storage:SetAttribute("TestSave", nil)
 end
 
 -- the health bar itself ---------------------------------------------------------------
