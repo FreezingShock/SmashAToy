@@ -36,6 +36,9 @@ Config.Vending = {
 	RowOffset = 34, -- from the front edge of the plots
 }
 
+-- how close (studs) a player walks to a machine to add it to the collection book
+Config.Codex = { SeeRange = 12 }
+
 Config.Rarity = {
 	Common = { tier = 1, color = Color3.fromRGB(190, 196, 204) },
 	Uncommon = { tier = 2, color = Color3.fromRGB(96, 200, 120) },
