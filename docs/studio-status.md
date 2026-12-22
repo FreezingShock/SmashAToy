@@ -39,7 +39,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
 | Pixel labels | ui | Rarity, trait, size and bonus tags in the claw reveal, health bar, book, shop and prompts; tags hug their words |
 | Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
-| Backpack, TOOLS page with weapons still locked | ui | Open the backpack (B), then TOOLS, on a save that does not own every weapon: locked ones show a lock and IN SHOP. It used to crash there |
+| Backpack, TOOLS page with weapons still locked | ui | Open the backpack (B), then TOOLS, on a save that does not own every weapon: locked ones show a lock, and IN SHOP opens that weapon in UPGRADES. It used to crash there |
 | Guide beam hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
@@ -59,4 +59,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Walls, floors and neon, second pass | map | Walk-in shops inside and behind, corner columns, ceiling coffers and girders; frame rate on a real phone |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
+| Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
+| New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |

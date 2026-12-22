@@ -1,0 +1,67 @@
+-- Messages for swings, hits, the smash meter and loose parts.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Sounds = require(Shared:WaitForChild("Sounds"))
+local Tools = require(Shared:WaitForChild("Tools"))
+
+local Client = script.Parent.Parent
+local Attack = require(Client.Attack)
+local AutoAim = require(Client.AutoAim)
+local Fx = require(Client.Fx)
+local Hud = require(Client.Hud)
+local Meter = require(Client.Meter)
+local React = require(Client.React)
+local Voxels = require(Client.Voxels)
+local Weapons = require(Client.Weapons)
+
+return {
+	cooldown = function(data)
+		Weapons.setCooldown(data.tool, data.seconds)
+	end,
+	-- somebody else's swing; your own starts the moment you press
+	attack = function(data)
+		Attack.play(data.who and data.who.Character, Tools.get(data.tool), data.to, data.speed)
+	end,
+	launch = function(data)
+		local info = Tools.get(data.tool)
+		local character = (data.who or Players.LocalPlayer).Character
+		Attack.launch(character, info, data.to, data.delay)
+	end,
+	hit = function(data)
+		local info = Tools.get(data.tool) :: any
+		Fx.burst(data.position, data.color, data.count)
+		if not data.who then
+			AutoAim.hit(data.count)
+		end
+		Attack.hit((data.who or Players.LocalPlayer).Character, info, data.position)
+		if data.who then
+			return -- no shaking for somebody else's hits
+		end
+		Fx.shake(info.shake)
+		React.hit(info.shake, Weapons.shoveOf(info, data.position))
+		Fx.play(if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy", 0.92 + math.random() * 0.16)
+	end,
+	frenzy = function(data)
+		Meter.set(data)
+		if data.seconds > 0 then
+			for _, tool in Tools.List do
+				Weapons.setCooldown(tool.id, 0)
+			end
+			Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
+		end
+	end,
+	-- loose parts: thrown, picked up, gathered to a spot, moved with the pad, cleared
+	loose = Voxels.loose,
+	taken = Voxels.taken,
+	toss = Voxels.toss,
+	shift = Voxels.shift,
+	clear = Voxels.clear,
+	core = function(data)
+		Fx.burst(data.position, data.color, 30)
+		Fx.shake(1.2)
+		Fx.play("core")
+		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, rarity = data.rarity, sub = `{data.name}: grab the Core` })
+	end,
+} :: { [string]: (any) -> () }

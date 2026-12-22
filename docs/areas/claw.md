@@ -34,8 +34,10 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 
 | File | Job |
 |---|---|
+| `src/client/Messages/Claw.luau` | Server messages: the claw game and its upgrade |
 | `src/server/Features/Claw.luau` | Messages: play, drop, press; joins the claw to pad and queue |
 | `src/client/Tickets.luau` | The claw ticket counter and the Core chips under the bag count |
+| `src/client/Messages/Tickets.luau` | The server message for a ticket a Core dropped |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
 | `src/server/ClawUpgrade.luau` | Buying at the sign: one step, a skip, or all you can pay for |
 | `src/shared/Claw.luau` | Pure: what is in the pit, what the claw touches, aim |

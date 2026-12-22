@@ -215,7 +215,7 @@ local function addPlayer(player: Player)
 	end
 	if not plot then
 		save.close()
-		player:Kick("Every factory on this server is taken. Please join again.")
+		player:Kick("Every Arcade on this server is taken. Please join again.")
 		return
 	end
 	plot.owner = player

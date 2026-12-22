@@ -37,6 +37,8 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 | File | Job |
 |---|---|
+| `src/client/Weapons.luau` | The weapon in hand: equip, aim, hold to swing, cooldowns |
+| `src/client/Messages/Smash.luau` | Server messages: swings, hits, smash meter, pickup |
 | `src/server/ToyPad.luau` | The toy on the pad: set, `spill`, finish, and the queue feeding it |
 | `src/server/Features/Smash.luau` | Messages: a swing, and what a hit does |
 | `src/server/Pickup.luau` | Loose parts going into the bag |
