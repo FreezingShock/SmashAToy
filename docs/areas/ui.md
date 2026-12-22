@@ -39,7 +39,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- The two pop-ups have not been seen in Studio. Their six pictures (`notice`, `stripes`, `seal`, `marquee`, `marquee_a`, `marquee_b`) wait for upload; plain cards show until then.
+- The two pop-ups have not been seen in Studio with their uploaded pictures (`notice`, `stripes`, `seal`, `marquee`, `marquee_a`, `marquee_b`).
 - The sale's flying coins have only run on the mock and the previewer: check the pace, the sounds and a phone in Studio.
 - The preloader has not been seen in Studio: whether pictures really stay loaded, how long each window waits on a fresh join, and memory on a phone.
 - The play-screen layout and its `wallet`, `dock`, `coinpile` and `chevron` pictures have not been seen in Studio.
