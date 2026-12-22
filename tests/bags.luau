@@ -44,26 +44,123 @@ do
 	check(#Rules.sanitize({ stash = full }, Economy).stash == Rules.StashMax, "the shelf of stored toys is capped")
 end
 
--- the inventory on screen: put the toy away, win another, swap, and wear an old bag
+-- the toys: one on the pad, the rest in the queue, and picking one swaps the two
+local function named(name: string)
+	for _, object in gui:GetDescendants() do
+		if object.ClassName == "TextButton" and object.Name == name then
+			return object
+		end
+	end
+	return nil
+end
+local function byName(name: string): any
+	for _, object in gui:GetDescendants() do
+		if object.Name == name then
+			return object
+		end
+	end
+	return nil
+end
+local latest: any = nil
+local function state(): any
+	latest = game.last.state or latest
+	return latest
+end
+local function toyTiles(): { string }
+	local found = {}
+	for _, object in gui:GetDescendants() do
+		if string.find(object.Name, "^Card_toy") then
+			table.insert(found, object.Name)
+		end
+	end
+	table.sort(found)
+	return found
+end
 do
 	collectAll()
 	goTo(padPosition + V.new(0, 0, 9))
-	if #toyFolder:GetChildren() == 0 then
+	while #state().stash < 2 do
 		play(1, true)
 	end
-	local first = toyFolder:GetChildren()[1].Name
+	local onPad, second = state().toy, state().stash[1]
+	local all = {}
+	for _, toy in { onPad, second, state().stash[2] } do
+		check(not all[toy.number], "every toy has a number of its own")
+		all[toy.number] = toy.id
+	end
 	click("Side_items")
-	check(findButton("PUT AWAY"), "the inventory shows the toy on the pad")
-	buttonNamed("PUT AWAY").Activated:Fire()
+	Mock.step(0.5)
+	check(#toyTiles() == 3, "one tile for each toy")
+	-- every item lists its numbers, with a picture beside coins, bag space and damage
+	local function stats(): { [string]: { text: string, icon: boolean } }
+		local found = {}
+		for _, line in byName("Stats"):GetChildren() do
+			if line:IsA("Frame") and line.Visible then
+				local amount = line:FindFirstChild("Amount")
+				found[line:FindFirstChild("Name").Text] = { text = amount:FindFirstChild("Value").Text, icon = amount:FindFirstChild("Icon").Visible }
+			end
+		end
+		return found
+	end
+	local WANT = {
+		toys = { ["Worth about"] = true, ["Its Core"] = true, ["Hits to smash"] = false, Toughness = false, ["Left to smash"] = false, ["Bag space"] = true,
+			["Grip bonus"] = false, ["Ticket chance"] = false, ["Sell bonus"] = false, ["Times won"] = false },
+		bags = { Holds = true, ["Room left"] = true, ["Full load"] = true, Reach = false, ["With magnet"] = false, Bag = false },
+		tools = { Damage = true, ["Per second"] = true, ["Works from"] = false, ["Breaks off"] = false },
+	}
+	for _, section in { "bags", "tools", "toys" } do
+		named("Section_" .. section).Activated:Fire()
+		Mock.step(0.3)
+		local tiles = {}
+		for _, object in gui:GetDescendants() do
+			if object.ClassName == "TextButton" and string.find(object.Name, "^Card_") then
+				table.insert(tiles, object)
+			end
+		end
+		check(#tiles == ({ bags = 11, tools = #load("Tools").List, toys = 3 })[section], "a tile for every one of the " .. section)
+		for _, tile in tiles do
+			tile.Activated:Fire()
+			Mock.step(0.1)
+			local shown = stats()
+			for name, icon in WANT[section] do
+				check(shown[name] and shown[name].text ~= "" and shown[name].icon == icon, `{tile.Name} shows {name}`)
+			end
+			check(section == "toys" or shown.Price == nil or shown.Price.icon, tile.Name .. " has a coin by its price")
+		end
+	end
+	named("Card_toy" .. onPad.number).Activated:Fire()
 	Mock.step(0.3)
-	check(#toyFolder:GetChildren() == 0 and findButton("^ SMASH$"), "the toy moves to the inventory")
+	check(findButton("SMASH IT"), "it opens on the toy on the pad")
+	-- looking at another one changes nothing
+	named("Card_toy" .. second.number).Activated:Fire()
+	Mock.step(1.5)
+	check(state().toy.number == onPad.number and #toyFolder:GetChildren() == 1, "a tile only shows the toy")
+	-- pressed twice before the server answers, and once more, late: it moves once
+	local before = toyTiles()
+	buttonNamed("PUT ON PAD").Activated:Fire()
+	toServer:FireServer("placeToy", second.number)
+	toServer:FireServer("placeToy", second.number)
+	Mock.step(4)
+	check(state().toy.number == second.number and #toyFolder:GetChildren() == 1 and toyFolder:GetChildren()[1].Name == second.id, "the chosen toy is on the pad")
+	check(#state().stash == 2 and state().stash[1].number == onPad.number, "the toy that was there has its place in the queue")
+	check(table.concat(toyTiles(), ",") == table.concat(before, ","), "the same toys, each with the same tile")
+	check(findButton("SMASH IT"), "and the window says so")
+	for _, wrong in { 0, -1, 1.5, 99999, 0 / 0, "1", {} } :: { any } do
+		toServer:FireServer("placeToy", wrong)
+	end
+	-- back and forth many times
+	for i = 1, 12 do
+		toServer:FireServer("placeToy", state().stash[i % 2 + 1].number)
+		Mock.step(0.3)
+	end
+	local seen = {}
+	for _, toy in { state().toy, state().stash[1], state().stash[2] } do
+		check(all[toy.number] == toy.id and not seen[toy.number], "no toy is lost or doubled")
+		seen[toy.number] = true
+	end
+	check(#state().stash == 2, "still three toys")
 	buttonNamed("^ X$").Activated:Fire()
-	play(1, true)
-	check(#toyFolder:GetChildren() == 1, "an empty pad takes the next win")
-	play(1, true) -- with the pad busy, this win goes to the inventory
-	toServer:FireServer("placeToy", 1)
-	Mock.step(0.3)
-	check(toyFolder:GetChildren()[1].Name == first, "a stored toy goes back on the pad")
+	local first = state().toy.id
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
 	check(#saves.record(42).Data.stash == 2 and saves.record(42).Data.pad.id == first, "stored toys are saved")
@@ -73,10 +170,14 @@ end)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	click("Side_items")
-	buttonNamed("BAGS").Activated:Fire()
-	check(findButton("WEAR"), "owned bags can be worn")
-	toServer:FireServer("equipBag", 2)
+	named("Section_bags").Activated:Fire()
 	Mock.step(0.3)
+	check(findButton("WEARING"), "it opens on the bag being worn")
+	named("Card_lunchbox").Activated:Fire()
+	Mock.step(0.3)
+	buttonNamed("^ WEAR$").Activated:Fire()
+	Mock.step(0.3)
+	check(state().bag == 2 and findButton("WEARING"), "an owned bag can be worn")
 	check(character:FindFirstChild("BagOnBack"), "the bag shows on the back")
 	for _, name in { "TOOLS", "TOYS" } do
 		buttonNamed(name).Activated:Fire()
@@ -100,87 +201,59 @@ end)
 	Mock.step(0.5)
 	check(findButton("BAGS"), "the bag meter opens the backpack")
 	-- a worker sweeping redraws the open backpack all the time: the buttons must outlive it
-	local function named(name: string)
-		for _, object in gui:GetDescendants() do
-			if object.ClassName == "TextButton" and object.Name == name then
-				return object
-			end
-		end
-		return nil
-	end
-	local bigger, shelf = named("BiggerBag"), findButton("^ SMASH$") or findButton("^ SWAP IN$")
-	toServer:FireServer("placeToy", 1) -- changes what the backpack shows
+	local act, tile = named("Act"), toyTiles()[1]
+	local root = named(tile)
+	toServer:FireServer("placeToy", state().stash[1].number)
 	Mock.step(0.3)
-	check(bigger and named("BiggerBag") == bigger, "BIGGER BAG is the same button after a redraw")
-	check(shelf and shelf.Parent, "a toy's button is the same after a redraw")
-	buttonNamed("TOOLS").Activated:Fire()
-	buttonNamed("IN SHOP").Activated:Fire()
+	check(act and named("Act") == act and named(tile) == root, "the buttons are the same after a redraw")
+	named("Section_tools").Activated:Fire()
+	named("Card_nuke").Activated:Fire()
+	Mock.step(0.3)
+	buttonNamed("SEE IN UPGRADES").Activated:Fire()
 	Mock.step(0.5)
-	check(findButton("^ GEAR") and findButton("NEED "), "a locked weapon in the backpack leads to it in UPGRADES")
+	check(findButton("^ GEAR") and findButton("NEED "), "a locked tool leads to it in UPGRADES")
 	buttonNamed("^ X$").Activated:Fire()
 	Mock.step(0.5)
 end
 
--- every tab, opened again from shut: the grid is there and each thing has one card -------------
+-- every section, opened again from shut, shows every bag and tool once ---------------------------
 do
-	local Tools = load("Tools")
+	local Tools, Bags = load("Tools"), load("Bags")
 	local camera = Mock.workspace.CurrentCamera
-	local function cards(): ({ any }, any)
-		local found, grid = {}, nil
-		for _, object in gui:GetDescendants() do
-			if string.find(object.Name, "^Item_") and object.Parent.ClassName == "ScrollingFrame" then
-				table.insert(found, object)
-				grid = grid or object.Parent:FindFirstChildOfClass("UIGridLayout")
-			end
-		end
-		return found, grid
-	end
-	local function named(card: any): boolean
-		for _, object in card:GetDescendants() do
-			if object.ClassName == "TextLabel" then
-				for _, tool in Tools.List do
-					if object.Text == tool.name then
-						return true
-					end
-				end
-			end
-		end
-		return false
-	end
-	-- `open` is how many of the tools are not locked behind the shop
-	local function tools(at: string, open: number)
-		local found, grid = cards()
-		check(grid ~= nil, `{at}: the tool cards have no grid`)
-		check(#found == #Tools.List, `{at}: {#found} cards for {#Tools.List} tools`)
-		local shop = 0
-		for _, card in found do
-			check(named(card), `{at}: a card without a tool on it`)
-			for _, object in card:GetDescendants() do
-				if object.ClassName == "TextLabel" and object.Text == "IN SHOP" then
-					shop += 1
-				end
-			end
-		end
-		check(shop == #Tools.List - open, `{at}: {shop} locked tools, with {open} open`)
-	end
-	local function reopen(name: string)
-		buttonNamed(name).Activated:Fire()
-		Mock.step(0.5)
-		buttonNamed("^ X$").Activated:Fire()
-		Mock.step(0.5)
+	local function everything(at: string, open: number)
 		click("Side_items")
 		Mock.step(0.5)
-	end
-	local function everyTab(at: string, open: number)
-		click("Side_items")
-		Mock.step(0.5)
-		for _, name in { "TOOLS", "BAGS", "TOOLS", "TOYS", "TOOLS" } do
-			reopen(name)
-			local found, grid = cards()
-			check(#found > 0 and grid, `{at}: {name} is empty when opened again`)
-			if name == "TOOLS" then
-				tools(at, open)
+		for _, id in { "tools", "bags", "tools", "toys", "tools" } do
+			named("Section_" .. id).Activated:Fire()
+			Mock.step(0.3)
+			buttonNamed("^ X$").Activated:Fire()
+			Mock.step(0.5)
+			click("Side_items")
+			Mock.step(0.5)
+			local count, locks = 0, 0
+			for _, object in gui:GetDescendants() do
+				if object.ClassName == "TextButton" and string.find(object.Name, "^Card_") then
+					count += 1
+				elseif object.Name == "Mark" and string.find(object.Parent.Parent.Name, "^Card_") and #object:GetChildren() > 0 then
+					locks += 1
+				end
 			end
+			local list = if id == "tools" then Tools.List elseif id == "bags" then Bags.List else { state().toy, table.unpack(state().stash) }
+			check(count == #list, `{at}: {count} tiles for {#list} {id}`)
+			if id == "tools" then
+				check(locks == #Tools.List - open, `{at}: {locks} locked tools, with {open} open`)
+			end
+			if id == "toys" then
+				continue
+			end
+			-- each one can be looked at, and says what it is
+			for _, item in list do
+				named("Card_" .. item.id).Activated:Fire()
+				Mock.step(0.1)
+				local title = gui:FindFirstChild("Title", true)
+				check(title and title.Text == item.name, `{at}: {item.name} does not show`)
+			end
+			Mock.step(2)
 		end
 		buttonNamed("^ X$").Activated:Fire()
 		Mock.step(0.5)
@@ -188,22 +261,26 @@ do
 	for _, view in { { "desktop", 1280, 720 }, { "phone", 844, 390 } } do
 		camera.ViewportSize = roblox.Vector2.new(view[2], view[3])
 		Mock.step(1)
-		everyTab(`{view[1]}, one tool`, 1)
+		everything(`{view[1]}, one tool`, 1)
 	end
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
 	saves.edit(42, function(data)
+		data.stash, data.pad = {}, nil
 		for _, tool in Tools.List do
 			data.tools[tool.id] = true
 		end
 	end)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
-	for _, view in { { "desktop", 1280, 720 }, { "phone", 844, 390 } } do
-		camera.ViewportSize = roblox.Vector2.new(view[2], view[3])
-		Mock.step(1)
-		everyTab(`{view[1]}, every tool`, #Tools.List)
-	end
+	click("Side_items")
+	named("Section_tools").Activated:Fire()
+	named("Card_bat").Activated:Fire()
+	Mock.step(0.3)
+	buttonNamed("^ EQUIP$").Activated:Fire()
+	Mock.step(3)
+	check(findButton("^ IN HAND$"), "a tool can be put in hand")
+	check(#Mock.errors == 0, "no errors: " .. table.concat(Mock.errors, "; "))
 end
 
 Arcade.done("bag")

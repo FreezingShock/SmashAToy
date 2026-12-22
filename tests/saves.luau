@@ -5,7 +5,7 @@ local Mock = require("./mock")
 
 local saves = {}
 
-local STORE = "SmashAToy_Players"
+local STORE = "SmashAToy_Progress"
 
 local function key(userId: number): string
 	return `{STORE}/player_{userId}`
@@ -28,9 +28,39 @@ function saves.edit(userId: number, change: (any) -> ())
 end
 
 function saves.rules(check, Rules, Economy)
-	local old = Rules.load({ coins = 50, won = { sir_quackers = 2 } }, Economy)
-	check(old.version == Rules.VERSION and old.coins == 50 and old.won.sir_quackers == 2, "an unversioned save upgrades")
-	check(next(old.seen) == nil and next(old.claimed) == nil, "codex fields start empty")
+	local part = Rules.load({ version = 1, coins = 50, won = { sir_quackers = 2 } }, Economy)
+	check(part.version == Rules.VERSION and part.coins == 50 and part.won.sir_quackers == 2, "a partial save loads")
+	check(next(part.seen) == nil and next(part.claimed) == nil, "missing fields get their defaults")
+
+	-- a plain new field needs only newData: it is kept, and a wrong type falls back to the default
+	local newData = Rules.newData
+	Rules.newData = function()
+		local data = newData()
+		data.pets = {}
+		data.gems = 0
+		return data
+	end
+	local added = Rules.load({ version = 1, pets = { "cat" }, gems = "lots" }, Economy)
+	check(added.pets[1] == "cat" and added.gems == 0, "a new field is kept, and checked for type")
+	check(next(Rules.load({ version = 1, coins = 1 }, Economy).pets) == nil, "and an older save gets its default")
+	Rules.newData = newData
+
+	-- versions upgrade one step at a time
+	local version = Rules.VERSION
+	Rules.VERSION = version + 2
+	Rules.MIGRATIONS[version] = function(saved)
+		saved.gold, saved.coins = saved.coins, nil
+	end
+	Rules.MIGRATIONS[version + 1] = function(saved)
+		saved.coins, saved.gold = saved.gold * 2, nil
+	end
+	local stepped = Rules.load({ version = version, coins = 21 }, Economy)
+	check(stepped.version == version + 2 and stepped.coins == 42, "each step runs in order")
+	Rules.VERSION = version
+	Rules.MIGRATIONS[version], Rules.MIGRATIONS[version + 1] = nil, nil
+	for step = 1, Rules.VERSION - 1 do
+		check(Rules.MIGRATIONS[step], `version {step} has a way up`)
+	end
 	check(Rules.load(nil, Economy).coins == 0, "a new player starts fresh")
 	check(Rules.load({ version = Rules.VERSION + 1, coins = 5 }, Economy) == nil, "a newer save is refused")
 	local kept = Rules.load({

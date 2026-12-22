@@ -28,6 +28,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Sun rays:** `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold]`, then `world.mjs` the same way.
 - **UPGRADES moving:** `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws everything at every tier.
 - **Gear in the Arcade:** `lune run tools/ui-preview/gear /tmp/gear`, then `world.mjs /tmp/gear/world.json /tmp/gear/s`; add `magnet 4 6` for a film of it going from level 4 to 6, then `trail.mjs /tmp/gear`.
+- **ITEMS moving:** `lune run tools/ui-preview/items <out.json> [phone]`, then `popups.mjs`. `upgrades <out.json> bags` draws every bag.
 - **SHOP moving:** `lune run tools/ui-preview/shop <out.json>`, then `popups.mjs`: the shine, scrolling, an item's page, a gift.
 - **Goal trail:** `lune run tools/ui-preview/trail /tmp/trail [still]`, then `node tools/ui-preview/trail.mjs /tmp/trail [20,60]` (no list makes `trail.mp4`).
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
@@ -45,6 +46,8 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 `lune run tools/highlights/film /tmp/h.jsonl <new|old> [seconds] [claw model] [all|toy|npc|machine|pile|fly|rarity|stands|traits]`, then the weapons `render.mjs`.
 
 ## Claw
+
+The upgrade board, front, back and beside its machine: `lune run tools/machines/sign /tmp/sign.json && node tools/machines/sign.mjs /tmp/sign.json /tmp/signs`.
 
 ```
 lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=rings|dots|path] [arrows=up,gold_left,none,right]

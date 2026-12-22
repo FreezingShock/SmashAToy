@@ -44,7 +44,10 @@ end
 
 -- how it looks at a level, standing on the podium (UpgradeShow.fit)
 function GearInfo.parts(id: string, level: number): { UpgradeShow.Part }
-	return UpgradeShow.fit(UpgradeShow.fromSpecs(TierLook.dress(GearModels.get(id, GearInfo.bag(id, level)), GearInfo.tier(id, level))))
+	local bag = GearInfo.bag(id, level)
+	local specs = GearModels.get(id, bag)
+	-- every bag has a shape and colors of its own, so a tier adds nothing to it
+	return UpgradeShow.fit(UpgradeShow.fromSpecs(if bag then specs else TierLook.dress(specs, GearInfo.tier(id, level))))
 end
 
 return GearInfo

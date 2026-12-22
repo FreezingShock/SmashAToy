@@ -45,9 +45,8 @@ function Claw.init()
 			if session.pad and session.padInfo and session.padInfo.stocked then
 				ToyPad.clear(session)
 			end
-			-- with a line waiting the new toy joins the back of it; a pad held empty takes it straight
-			local lined = not session.held and ToyPad.queued(session) and #session.data.stash < Rules.StashMax
-			session.held = false
+			-- with a line waiting the new toy joins the back of it
+			local lined = ToyPad.queued(session) and #session.data.stash < Rules.StashMax
 			if session.pad or lined then
 				table.insert(session.data.stash, { id = toy.id, mult = mult, removed = 0, trait = trait, size = size })
 			else

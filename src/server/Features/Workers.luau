@@ -99,7 +99,7 @@ function WorkerDesk.init()
 		end,
 		canStock = function(session: Session)
 			-- the line comes first: the Stocker only fetches when nothing is waiting
-			if session.pad or session.game or (ToyPad.queued(session) and not session.held) or not restockToy(session) then
+			if session.pad or session.game or ToyPad.queued(session) or not restockToy(session) then
 				return false
 			end
 			-- an uncollected Core waits for its owner, which also stops an idle player farming toys

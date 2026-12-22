@@ -6,10 +6,12 @@ description: Add or change anything saved with the player. Use when touching Rul
 
 The player saves thread owns the format; tell it first.
 
-1. A new field with an empty default: add it to `Data`, `newData` and `sanitize` in `src/shared/Rules.luau`.
-2. A renamed or reshaped field: also bump `Rules.VERSION` and add a step to `MIGRATIONS`.
+Read `docs/guides/saves.md` first.
+
+1. A plain new field: add it to `Data` and `newData` in `src/shared/Rules.luau`. One that needs a range or shape check: also `sanitize` and `CHECKED`.
+2. A renamed or reshaped field: also bump `Rules.VERSION` and add a step to `Rules.MIGRATIONS`.
 3. Refer to things by string id; keep ids this build does not know.
-4. Test an old save and a round trip in your own `tests/<feature>.luau`.
+4. Test a save from before and a round trip in your own `tests/<feature>.luau`.
 
 ## Lessons
 

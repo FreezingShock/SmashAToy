@@ -36,6 +36,27 @@ function StudioKit.disarm(): string
 	return "disarmed: the next Play uses the real save"
 end
 
+-- Studio's phone preview: a device id such as "iphone_14" (the default), or false to go back. The
+-- game's own scripts cannot reach this service (GetService gives them nil), so it runs here, in the
+-- caller's script, and not through a bridge.
+function StudioKit.phone(device: (string | boolean)?): string
+	studioOnly()
+	local ok, problem = pcall(function()
+		local simulator = game:GetService("StudioDeviceSimulatorService") :: any
+		assert(simulator, "this context cannot reach StudioDeviceSimulatorService")
+		if device == false then
+			simulator:StopSimulationAsync()
+		else
+			simulator:SetDeviceAsync(if type(device) == "string" then device else "iphone_14")
+		end
+	end)
+	if not ok then
+		return `ERROR: {problem}`
+	end
+	task.wait(2) -- the screen takes a moment to lay itself out again
+	return if device == false then "desktop" else "phone"
+end
+
 -- Runs commands on the side this is called from, in order, and returns one report. A step is
 -- { "name", argument }, or { "wait", seconds }. "help" lists the commands of this side.
 function StudioKit.run(steps: { { any } }): string
@@ -50,7 +71,7 @@ function StudioKit.run(steps: { { any } }): string
 		if step[1] == "wait" then
 			task.wait(math.min(step[2], 60)) -- a long script dies when Play stops and loses its report
 		else
-			local result = bridge:Invoke(step[1], step[2])
+			local result: any = if step[1] == "phone" then StudioKit.phone(step[2]) else bridge:Invoke(step[1], step[2])
 			if type(result) == "table" then
 				local ok, text = pcall(function()
 					return HttpService:JSONEncode(result)
