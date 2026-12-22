@@ -56,7 +56,7 @@ local function moodAt(position: Vector3): Mood
 		return rooms[best]
 	end
 	for _, spec in Layout.hallItems do
-		if spec.kind == "shop" and math.abs(position.X - spec.x) <= spec.w / 2 and math.abs(position.Z - spec.z) <= spec.d / 2 then
+		if (spec.kind == "shop" or spec.kind == "display") and math.abs(position.X - spec.x) <= spec.w / 2 and math.abs(position.Z - spec.z) <= spec.d / 2 then
 			return SHOP
 		end
 	end

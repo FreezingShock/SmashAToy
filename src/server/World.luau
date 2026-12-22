@@ -16,6 +16,7 @@ local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Ceiling = require(script.Parent.Ceiling)
 local Lights = require(script.Parent.Lights)
+local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
 local Showcase = require(script.Parent.Showcase)
 
@@ -580,24 +581,6 @@ local function buildShop(hall: Model, spec: any): Folder
 	return shop
 end
 
-local function buildDrum(hall: Model, spec: any)
-	local frame = itemFrame(CFrame.identity, spec)
-	local drum = folder(hall, "PrizeDrum")
-	block(drum, frame, "Base", Vector3.new(spec.w, 2, spec.d), Vector3.new(0, 1, 0), DARK)
-	for _, sx in { -1, 1 } do
-		block(drum, frame, "Arm", Vector3.new(1, 8, 2), Vector3.new(sx * 4, 6, 0), STEEL, { Material = Enum.Material.Metal })
-	end
-	block(drum, frame, "Wheel", Vector3.new(6, 9, 9), Vector3.new(0, 8, 0), COLORS.gold, { Shape = Enum.PartType.Cylinder })
-	local rim = { COLORS.red, COLORS.blue, COLORS.green, COLORS["light-purple"], COLORS.aqua, COLORS.yellow }
-	for i = 0, 11 do
-		local angle = i / 12 * math.pi * 2
-		block(drum, frame, "Peg", Vector3.new(6.4, 1, 1), Vector3.new(0, 8 + math.sin(angle) * 4.6, math.cos(angle) * 4.6), rim[i % #rim + 1], NEON)
-	end
-	-- readable from the spawn side (-X)
-	local sign = block(drum, CFrame.new(spec.x - 6, 0, spec.z) * CFrame.Angles(0, -math.pi / 2, 0), "DrumSign", Vector3.new(12, 3, 0.4), Vector3.new(0, 15, 0), DARK)
-	Build.icon(sign, Build.label(sign, "PRIZE DRUM\nSOON", COLORS.gold), "drum")
-end
-
 local function buildHall(root: Folder): Hall
 	local hall = Build.model(root, "Hall")
 	local maxX = Layout.hall.maxX
@@ -649,22 +632,7 @@ local function buildHall(root: Folder): Hall
 	local leaderboard = Build.label(board, "RICHEST SMASHERS", COLORS.gold)
 	Build.icon(board, leaderboard, "trophy")
 
-	-- the hall's own machines, not open yet: each one shows off a rarity cabinet
-	local machines = folder(hall, "Machines")
-	local n = 0
-	for _, spec in Layout.hallItems do
-		if spec.kind == "machine" then
-			n += 1
-			local rarity = Rarity.Order[(n - 1) % #Rarity.Order + 1]
-			local frame = itemFrame(at, spec)
-			local first = Catalog.vending(rarity)[1]
-			if first then
-				spawnModel(machines, first.id, frame)
-			end
-			local plate = block(machines, frame, "MachineName", Vector3.new(8, 2, 0.3), Vector3.new(0, spec.h + 1, 2), DARK)
-			Build.label(plate, `{string.upper(spec.label)} - SOON`, COLORS.yellow)
-		end
-	end
+	Landmarks.build(hall)
 
 	local toolShop
 	for _, spec in Layout.hallItems do
@@ -680,8 +648,6 @@ local function buildHall(root: Folder): Hall
 				local soon = block(shop, itemFrame(at, spec), "Soon", Vector3.new(7, 1.6, 0.2), Vector3.new(0, 1.8, spec.d / 2 + 0.1), DARK)
 				Build.label(soon, "OPENING SOON", COLORS.white)
 			end
-		elseif spec.kind == "drum" then
-			buildDrum(hall, spec)
 		elseif spec.kind == "bench" then
 			local frame = itemFrame(at, spec)
 			block(hall, frame, "Bench", Vector3.new(spec.w, 0.5, spec.d), Vector3.new(0, spec.h - 0.25, 0), WOOD, { Material = Enum.Material.WoodPlanks })
