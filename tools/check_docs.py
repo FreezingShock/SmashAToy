@@ -120,9 +120,9 @@ def rolls(name):
     block = re.search(rf"Economy\.{name} = \{{(.*?)\n\}}", luau, re.S).group(1)
     return [float(x) for x in re.findall(r"= ([\d.]+)", block)]
 
-for name, key in (("Traits", "TRAITS"), ("Sizes", "SIZES")):
-    copy = [float(x) for k in values[key].keywords for x in ast.literal_eval(k.value)]
-    check(name.lower(), rolls(name), copy)
+# the simulation reads the traits out of Economy.luau itself
+copy = [float(x) for k in values["SIZES"].keywords for x in ast.literal_eval(k.value)]
+check("sizes", rolls("Sizes"), copy)
 
 # Upgrade prices and values need no check: the simulation reads them out of Economy.luau itself.
 print("\n".join(errors) if errors else f"OK: {len(docs)} docs checked, economy copies agree")

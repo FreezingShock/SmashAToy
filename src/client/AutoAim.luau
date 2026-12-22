@@ -34,7 +34,10 @@ local seen: any = nil -- how the toy and player were when last looked at
 local function info(): any
 	local character = Players.LocalPlayer.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
-	return tool and Tools.get(tool:GetAttribute("SmashTool"))
+	if not tool then
+		return character and Tools.get("fists") -- empty hands
+	end
+	return Tools.get(tool:GetAttribute("SmashTool"))
 end
 
 -- the toy's voxels that are still on it, or nil while it cannot be read
@@ -99,10 +102,13 @@ local function start(toy: Instance, tool: any): any
 	local floor, scale = toy:GetAttribute("Floor"), toy:GetAttribute("Scale") * block
 	local from = floor:PointToObjectSpace(source or root.Position) / scale
 	local fromX, fromZ = from.X + grid.gx / 2, from.Z + grid.gz / 2
+	-- punches land level with the player's chest, or on top of a toy shorter than that
+	local level = if tool.bare then (floor:PointToObjectSpace(root.Position).Y + 0.8) / scale else nil
 	return {
+		level = level,
 		bite = math.max(2, math.floor(bite * grid.count / full.count + 0.5)),
 		toy = toy, tool = tool, grid = grid, floor = floor, scale = scale, fromX = fromX, fromZ = fromZ,
-		source = source, high = high, spots = Aim.candidates(grid, fromX, fromZ, grid.gy, SPOTS), next = 1, score = -math.huge,
+		source = source, high = high, spots = Aim.candidates(grid, fromX, fromZ, level or grid.gy, SPOTS), next = 1, score = -math.huge,
 	}
 end
 
@@ -144,6 +150,9 @@ local function update()
 		-- a finisher comes down on top, unless somewhere lower breaks off much more
 		if round.high and spot.y > round.grid.gy * 0.55 then
 			score += round.bite * 0.5
+		end
+		if round.level then
+			score -= round.bite * 0.3 * math.abs(spot.y - round.level) * round.scale
 		end
 		if score > round.score then
 			round.score, round.spot = score, spot

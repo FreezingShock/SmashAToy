@@ -13,7 +13,7 @@ jobs:
   # the branch rulesets require a check with exactly this name
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/check_docs.py

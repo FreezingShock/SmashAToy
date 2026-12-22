@@ -9,7 +9,8 @@ const here = path.dirname(new URL(import.meta.url).pathname), modules = process.
 const head = '<script type="importmap">{"imports":{"three":"/m/three/build/three.module.js","three/addons/":"/m/three/examples/jsm/"}}</script>' +
   '<style>@font-face{font-family:"Fredoka One";src:url(/m/@fontsource/fredoka-one/files/fredoka-one-latin-400-normal.woff2)}' +
   '@font-face{font-family:"Bungee Inline";src:url(/m/@fontsource/bungee-inline/files/bungee-inline-latin-400-normal.woff2)}' +
-  '@font-face{font-family:"Teko";font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}</style>'
+  '@font-face{font-family:"Teko";font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}' +
+  '@font-face{font-family:"Londrina Solid";font-weight:900;src:url(/m/@fontsource/londrina-solid/files/londrina-solid-latin-900-normal.woff2)}</style>'
 export async function open(w, h, ratio = 1) {
   const server = createServer((req, res) => {
     const url = req.url.split('?')[0]
@@ -26,7 +27,7 @@ export async function open(w, h, ratio = 1) {
   await page.waitForFunction('window.ready', null, { timeout: 30000 })
   return {
     async shot(models, cam) {
-      const url = await page.evaluate(([m, c]) => { window.draw(m, c); return document.querySelector('canvas').toDataURL('image/jpeg', .93) }, [models, cam])
+      const url = await page.evaluate(async ([m, c]) => { await window.load(m); window.draw(m, c); return document.querySelector('canvas').toDataURL('image/jpeg', .93) }, [models, cam])
       return Buffer.from(url.split(',')[1], 'base64')
     },
     async save(models, cam, file) { writeFileSync(file, await this.shot(models, cam)) },

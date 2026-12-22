@@ -30,9 +30,11 @@ Config.Debris = {
 	FlyOutlines = 40, -- the same for pieces in the air, which move every frame
 	PhoneFlyOutlines = 12,
 	Labels = 44, -- price tags at once, for the nearest pieces
-	PhoneLabels = 20,
+	PhoneLabels = 14,
+	Cards = 10, -- of those, the most that show the whole card; the rest show the coins only
+	PhoneCards = 4,
+	PhoneScale = 1.7, -- how much bigger a card is on a phone, where its numbers were too small to read
 	LabelRange = 46, -- studs from the camera
-	FullLabel = 22, -- nearer than this a tag also shows the bag space
 	Crumbs = 90, -- little blocks in the air at once, for looks only
 	PhoneCrumbs = 32,
 	Trails = 14, -- ribbons at once: hot chunks from a blast, and pieces flying to the bag
@@ -167,15 +169,25 @@ Config.StoreStages = { 3, 7, 12, 18 }
 Config.StarterToy = true -- a new player finds one free toy on their pad
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
--- the queue belt (server/Conveyor, client/BeltQueue); where it stands is MapLayout.queueBelt
+-- the ceiling line of waiting toys (server/Conveyor, client/BeltQueue); where it hangs is MapLayout.queueLine
 Config.Conveyor = {
 	ToySize = 4.2, -- studs, the longest side of a waiting toy
 	ToyMax = 5.2, -- the most a big size can stretch that
-	Wait = 1.5, -- seconds the pad stays empty before the next toy goes down
-	Drop = 0.9, -- seconds to fall into the hatch
-	Rise = 0.7, -- seconds to come up out of the pad
-	Step = 0.5, -- seconds for the line to move up one place
-	Speed = 9, -- studs a second the slats run while it does
+	Wait = 1.5, -- seconds the pad stays empty before the next toy comes
+	Carry = 0.9, -- seconds the arm takes to bring it over the pad
+	Fall = 0.5, -- seconds to drop, growing to full size
+	Settle = 0.3, -- seconds it squashes and springs back once down
+	Retract = 0.35, -- seconds the arm takes to pull back
+	Step = 0.55, -- seconds for the line to move up
+	Open = 0.4, -- seconds the hatch's doors take to swing open, or shut
+	Raise = 0.6, -- seconds a new toy then takes to come up out of it, as a claw comes down for it
+	Pull = 1.2, -- or seconds a claw that already has the toy takes to pull it from there to the rail
+	Shut = 0.7, -- seconds the hatch stays open after the claw has taken the toy
+	Enter = 1.6, -- seconds it then takes to the back of the line
+	Lower = 0.85, -- seconds a claw takes to lower a toy just won onto an empty pad
+	LetGo = 0.2, -- then to open
+	Leave = 0.5, -- and to go back up out of sight
+	Dip = 5.6, -- studs a toy sent to the front drops, to pass under the others
 }
 
 -- pop-ups (Popups.luau): seconds, and what makes a sale big

@@ -42,8 +42,8 @@ export type Session = {
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
 	freeAt: number, -- no tool can be used away from the toy before this
-	risingUntil: number, -- the toy coming up through the pad cannot be hit yet
-	feedAt: number?, -- when the next queued toy goes down the hatch
+	risingUntil: number, -- the toy on its way to the pad cannot be hit yet
+	feedAt: number?, -- when the next queued toy is brought to the pad
 	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,

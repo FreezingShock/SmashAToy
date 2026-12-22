@@ -19,6 +19,7 @@ local Sessions = require(Server.Sessions)
 local Tickets = require(Server.Tickets)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
+local World = require(Server.World)
 
 type Session = Sessions.Session
 
@@ -55,6 +56,7 @@ function Snapshot.send(session: Session)
 			playCost = fee, ticket = ticket, toys = names }
 	end
 	local pad, padInfo = session.pad, session.padInfo
+	local looseVoxels, looseCore = Loose.left(session.player)
 	local stash = {}
 	for i, record in data.stash do
 		local toy = toys[record.id]
@@ -76,6 +78,8 @@ function Snapshot.send(session: Session)
 		end
 	end
 	Conveyor.show(session.plot, data.stash, toys)
+	local step = Rules.nextClawStep(data, Economy)
+	World.tintClawSign(session.plot, step ~= nil and data.coins >= step.cost, step ~= nil)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	send(session.player, "state", {
 		coins = data.coins,
@@ -123,6 +127,8 @@ function Snapshot.send(session: Session)
 			}
 			else nil,
 		loose = Loose.count(session.player),
+		looseVoxels = looseVoxels,
+		looseCore = looseCore,
 		pad = session.plot.padPosition,
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		cart = Npcs.CartSpot, -- where the hall's cart buys parts

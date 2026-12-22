@@ -7,7 +7,11 @@ local server, client, check, load = Arcade.server, Arcade.client, Arcade.check, 
 -- card sheets ---------------------------------------------------------------
 do
 	local cards, traits = load("CardPicture"), load("Traits")
-	check(#cards.Names == #traits.List + #traits.Sizes, "every trait and size has a card")
+	for _, trait in traits.List do
+		check(table.find(cards.Names, "trait_" .. trait.id), trait.name .. " has a card")
+	end
+	-- these cells are on uploaded sheets, so they can never move
+	check(table.find(cards.Names, "trait_galaxy") == 12 and table.find(cards.Names, "size_colossal") == 17, "uploaded cards keep their cells")
 	for _, size in traits.Sizes do
 		check(table.find(cards.Names, "size_" .. size.id), size.name .. " has a card")
 	end

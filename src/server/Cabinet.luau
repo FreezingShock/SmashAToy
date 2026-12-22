@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local Collection = require(Shared.Collection)
 local Traits = require(Shared.Traits)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 local ToyList = require(script.Parent.ToyList)
 
 local Cabinet = {}
@@ -42,8 +43,8 @@ function Cabinet.build(parent: Instance, frame: CFrame, width: number)
 	end
 	part("Cornice", Vector3.new(width + 1.2, 0.6, 2), Vector3.new(0, top + 0.3, back + 0.8), METAL, { Material = Enum.Material.Metal })
 	neon("CorniceGlow", Vector3.new(width, 0.16, 0.1), Vector3.new(0, top + 0.1, back + 1.82), GOLD)
-	local board = part("ShelfSign", Vector3.new(24, 2.2, 0.3), Vector3.new(0, top + 1.8, back + 0.3), CASE)
-	Build.icon(board, Build.label(board, "TOY COLLECTION", GOLD), "trophy")
+	PixelSign.new(parent, { name = "ShelfSign", at = frame * CFrame.new(0, top + 1.8, back + 0.3), size = Vector3.new(24, 2.3, 0.3), title = "TOY COLLECTION",
+		icon = "trophy", rim = GOLD })
 	-- where the client's shelves measure from: the cabinet's middle, on the floor
 	local anchor = part("Middle", Vector3.new(0.2, 0.2, 0.2), Vector3.zero, CASE,
 		{ Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })

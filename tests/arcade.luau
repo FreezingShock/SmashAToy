@@ -274,4 +274,21 @@ function Arcade.start()
 	return game
 end
 
+-- The Fists are no Tool: they are the pointer held down with the hands empty. This stands in for a
+-- Tool in suites that press every weapon.
+function Arcade.fists(): any
+	local input = { UserInputType = require("@lune/roblox").Enum.UserInputType.MouseButton1, KeyCode = require("@lune/roblox").Enum.KeyCode.F1,
+		Position = require("@lune/roblox").Vector3.new(0, 0, 0) }
+	local service = Mock.game:GetService("UserInputService")
+	return {
+		Name = "Fists",
+		Activated = { Fire = function()
+			service.InputBegan:Fire(input, false)
+		end },
+		Deactivated = { Fire = function()
+			service.InputEnded:Fire(input, false)
+		end },
+	}
+end
+
 return Arcade

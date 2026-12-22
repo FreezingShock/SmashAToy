@@ -1,11 +1,12 @@
--- The main smash pad in a player's room: the deck the toy stands on, and the masts that light
--- it. Loose parts are not simulated, so nothing has to fence them in. Sizes come from MapLayout.smashBay.
+-- The main smash pad in a player's room: the deck the toy stands on, and the sign and lamps
+-- that hang over it. Loose parts are not simulated, so nothing has to fence them in. Sizes come from MapLayout.smashBay.
 -- The biggest toy (Colossal) is about 27 wide, 24.5 deep and 30 tall, so nothing here may
 -- reach into that box above the deck.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 
 local SmashPad = {}
 
@@ -137,28 +138,24 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		trim("Tick", Vector3.new(0.5, 0.04, 2.4), 0, top + 0.02, s * (ring / 2 + 0.8), accent)
 	end
 
-	-- short bollards at the front, tall light masts at the back where they hide nothing
+	-- a short bollard on each corner
 	local corner = size / 2 - 0.45
 	for _, sx in { -1, 1 } do
-		part("Bollard", Vector3.new(0.9, 2.4, 0.9), sx * corner, 1.2, corner, DARK)
-		part("BollardBand", Vector3.new(1, 0.3, 1), sx * corner, 2.1, corner, YELLOW, { CastShadow = false })
-		trim("BollardCap", Vector3.new(0.7, 0.35, 0.7), sx * corner, 2.55, corner, accent)
-
-		part("Mast", Vector3.new(0.8, 19.6, 0.8), sx * corner, 9.8, -corner, DARK)
-		part(
-			"MastFoot",
-			Vector3.new(0.9, 2.2, 0.9),
-			sx * corner,
-			1.1,
-			-corner,
-			STEEL,
-			{ Material = Enum.Material.Metal }
-		)
-		for y = 5, 17, 4 do
-			trim("MastLight", Vector3.new(0.2, 1.6, 0.1), sx * corner, y, -corner + 0.45, accent)
+		for _, sz in { -1, 1 } do
+			part("Bollard", Vector3.new(0.9, 2.4, 0.9), sx * corner, 1.2, sz * corner, DARK)
+			part("BollardBand", Vector3.new(1, 0.3, 1), sx * corner, 2.1, sz * corner, YELLOW, { CastShadow = false })
+			trim("BollardCap", Vector3.new(0.7, 0.35, 0.7), sx * corner, 2.55, sz * corner, accent)
 		end
-		-- the lamp sits on the mast itself and looks down at the middle of the pad
-		local head = frame:PointToWorldSpace(Vector3.new(sx * (corner - 0.2), 20, -corner + 0.55))
+	end
+
+	-- the sign hangs from the ceiling behind the pad, with a lamp at each end looking down at the middle
+	local wide, y, z = 22, 20.2, -15.8
+	PixelSign.new(pad, { name = "Banner", at = frame * CFrame.new(0, y, z), size = Vector3.new(wide, 3.2, 0.6), title = "SMASH ZONE", rim = accent, color = YELLOW,
+		step = 0.25, back = "words" })
+	for _, s in { -1, 1 } do
+		part("BannerRod", Vector3.new(0.5, 2.4, 0.5), s * 8, y + 2.8, z, DARK, DECOR)
+		part("LampArm", Vector3.new(1.2, 0.35, 0.35), s * (wide / 2 + 0.8), y, z, STEEL, DECOR)
+		local head = frame:PointToWorldSpace(Vector3.new(s * (wide / 2 + 1.9), y, z + 0.4))
 		local aim = CFrame.lookAt(head, frame:PointToWorldSpace(Vector3.new(0, 6, 0)))
 		local lampHead = part("LampHead", Vector3.new(1.6, 1, 0.8), 0, 0, 0, STEEL, DECOR)
 		lampHead.CFrame = aim
@@ -167,18 +164,16 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		local spot = Instance.new("SpotLight")
 		spot.Face = Enum.NormalId.Front
 		spot.Angle = 70
-		spot.Range = 34
+		spot.Range = 36
 		spot.Brightness = 2
 		spot.Color = lens.Color
 		spot.Shadows = false
 		spot.Parent = lens
 	end
-
-	-- the banner hangs between the masts, above the tallest toy
-	local banner = part("Banner", Vector3.new(corner * 2 - 0.8, 2, 0.3), 0, 20.4, -corner, DARK, DECOR)
-	Build.label(banner, "SMASH ZONE", YELLOW)
-	trim("BannerGlow", Vector3.new(corner * 2 + 0.8, 0.2, 0.4), 0, 21.5, -corner, accent)
-	trim("BannerGlow", Vector3.new(corner * 2 - 0.8, 0.2, 0.4), 0, 19.3, -corner, accent)
+	for i = 0, 8 do
+		local bulb = trim("BannerBulb", Vector3.one * 0.5, (i - 4) * wide / 9.5, y + 1.86, z, if i % 2 == 0 then YELLOW else Color3.fromRGB(255, 241, 196))
+		bulb.Shape = Enum.PartType.Ball
+	end
 
 	-- toys face -Z in their data, so the pad is turned to face the door
 	return frame * CFrame.new(0, top, 0) * CFrame.Angles(0, math.pi, 0), (frame * CFrame.new(0, top, 0)).Position

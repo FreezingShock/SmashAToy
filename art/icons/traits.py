@@ -122,6 +122,82 @@ def trait_galaxy(i):
         i.box(x - 1, y - 1, x + 1, y + 1, 'yellow', z=(1, 3), neon=True)
 
 
+@icon('Traits 2', 'orange', 'Wooden')
+def trait_wooden(i):
+    # a log end with rings and one leaf
+    i.disc(-1, -1, 10, 'brown', z=(-5, 4)).front(i.m_disc(-1, -1, 8.2), 'cream')
+    for r in (6, 3):
+        i.front(i.m_disc(-1, -1, r, r - 1.3), 'orange')
+    i.poly([(5, 6), (6, 11), (11.8, 11.8), (11, 6), (8, 4)], 'lime', z=(0, 5)).front(i.m_line(6, 6, 10, 10, .6), 'green')
+
+
+@icon('Traits 2', 'orange', 'Rusty')
+def trait_rusty(i):
+    # a cog eaten by rust
+    for k in range(8):
+        a, b = i.spin(k * 45)
+        i.add((abs(a) < 2.2) & (b > 6) & (b < 11.6) & (abs(Z) < 3), 'orange')
+    i.disc(0, 0, 8.6, 'orange', z=(-3, 3), hole=3)
+    for x, y, r in ((-5, 4, 2.6), (5, -4, 3), (2, 6.6, 1.6), (-4, -6, 1.8)):
+        i.front(i.m_disc(x, y, r), 'brown')
+    i.front(i.m_disc(6, 4, 1.8) | i.m_disc(-7, -1, 1.4), 'teal')
+
+
+@icon('Traits 2', 'white', 'Inked')
+def trait_inked(i):
+    # a pot of ink, running over
+    i.rbox(-8, -11, 8, 3, 2.5, 'ink', z=(-6, 6)).box(-5, 3, 5, 6, 'ink', z=(-4, 4)).rbox(-6.4, 6, 6.4, 9, 1, 'white', z=(-5, 5))
+    i.rbox(-6, -8, 6, 0, 1, 'white', z=(4, 7)).front(i.m_poly([(0, -1), (2.6, -4.6), (0, -7), (-2.6, -4.6)]), 'red')
+    i.line(3, 8, 10, 11.4, 1.2, 'steel', z=(-1, 2)).line(-5, 6, -6.4, 0, 1.2, 'ink', z=(4, 7))
+
+
+@icon('Traits 2', 'steel', 'Chrome')
+def trait_chrome(i):
+    # a polished block with the light sliding over it
+    i.rbox(-9, -9, 8, 8, 2, 'steel', z=(-6, 6))
+    d = X + Y
+    i.paint((d > -4) & (d < 2), 'white').paint((d > 4) & (d < 6), 'white').paint(d < -10, 'grey')
+    i.eyes(-.5, 0, 3.4, 2.6).front((abs(X + .5) < 2) & (abs(Y + 5) < .7), 'ink')
+    for x, y, r in ((8.4, 8.4, 3.2), (-9, 9.4, 1.8)):
+        i.box(x - r, y - .7, x + r, y + .7, 'cyan', z=(5, 7), neon=True).box(x - .7, y - r, x + .7, y + r, 'cyan', z=(5, 7), neon=True)
+
+
+@icon('Traits 2', 'red', 'Ruby')
+def trait_ruby(i):
+    # round cut from above, unlike the tall emerald and the pointed diamond
+    for r, z, c in ((11, 2, 'red'), (8.4, 3, 'pink'), (5.6, 4, 'red')):
+        i.poly([(r * math.cos(k * math.pi / 4 + .39), r * math.sin(k * math.pi / 4 + .39)) for k in range(8)], c, z=(-z, z))
+    i.front(i.m_line(-2.6, .6, .6, 3.4, .9), 'white', True)
+
+
+@icon('Traits 2', 'cyan', 'Glitched')
+def trait_glitched(i):
+    # a toy's face torn into slipping slices
+    i.rbox(-8, -9, 8, 9, 2, 'violet', z=(-5, 5)).eyes(0, 1, 3.4, 3).front((abs(X) < 3) & (abs(Y + 5) < 1), 'ink')
+    for y, h, s, c in ((5, 2, 3, 'cyan'), (-1, 2, -3, 'pink'), (-6, 2, 3, 'lime')):
+        j = 12 + y
+        i.v[:, j:j + h], i.neon[:, j:j + h] = np.roll(i.v[:, j:j + h], s, axis=0), np.roll(i.neon[:, j:j + h], s, axis=0)
+        i.paint((Y > y) & (Y < y + h) & ((X < -6) | (X > 6)), c, True)
+
+
+@icon('Traits 2', 'teal', 'Aurora')
+def trait_aurora(i):
+    # curtains of light over a dark hill
+    for k, c in enumerate(('violet', 'cyan', 'teal', 'lime')):
+        w = np.sin(X * .5 + k * .8) * 1.6
+        i.add((abs(X) < 11) & (Y > 5 - k * 4 + w) & (Y < 10 - k * 4 + w) & (Z > k * 1.4 - 4) & (Z < k * 1.4 - 1), c, True)
+    i.poly([(-11.6, -12), (-6, -4), (-1, -9), (5, -3), (11.6, -12)], 'ink', z=(1, 6))
+
+
+@icon('Traits 2', 'gold', 'Celestial')
+def trait_celestial(i):
+    # a winged star under a halo
+    for s in (-1, 1):
+        i.poly([(s * 3, -3), (s * 11.8, 6), (s * 11, 0), (s * 9, -3.4), (s * 6, -6)], 'white', z=(-3, 0))
+    i.poly(i.star(0, -2, 8.6), 'gold', z=(-3, 3)).front(i.m_poly(i.star(0, -2, 5)), 'yellow', True)
+    i.add(((X / 6) ** 2 + ((Y - 9.4) / 2) ** 2 <= 1) & ((X / 4.4) ** 2 + ((Y - 9.4) / .9) ** 2 > 1) & (abs(Z) < 1.5), 'yellow', True)
+
+
 def _face(i, cy, gap, size):
     i.eyes(0, cy, gap, size)
 

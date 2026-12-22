@@ -109,7 +109,7 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	ChildAdded = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
@@ -117,6 +117,7 @@ local EVENTS = {
 
 local Instance_ = {}
 local methods = {}
+local treeChanges = 0 -- anything re-parented, so Raycast knows its list of parts is old
 
 local ancestorsOf: { [string]: { [string]: boolean } } = {}
 local function isA(self, name: string): boolean
@@ -182,6 +183,11 @@ meta.__newindex = function(self, key, value)
 			end
 		end
 		rawset(self, "_parent", value)
+		local removed = old and old ~= value and rawget(old, "_props").ChildRemoved
+		if removed then
+			removed:Fire(self)
+		end
+		treeChanges += 1
 		if value then
 			assert(not rawget(self, "_destroyed"), "parenting a destroyed instance")
 			table.insert(rawget(value, "_children"), self)
@@ -323,7 +329,11 @@ function methods.Clone(self)
 		rawget(copy, "_attributes")[name] = value
 	end
 	for _, child in rawget(self, "_children") do
-		methods.Clone(child).Parent = copy
+		local twin = methods.Clone(child)
+		twin.Parent = copy
+		if child == rawget(self, "_props").PrimaryPart then
+			copy.PrimaryPart = twin
+		end
 	end
 	return copy
 end
@@ -397,6 +407,10 @@ function methods.GetPivot(self)
 	if primary then
 		return primary.CFrame
 	end
+	local set = rawget(self, "_props").WorldPivot
+	if set then
+		return set
+	end
 	for _, d in methods.GetDescendants(self) do
 		if isA(d, "BasePart") then
 			return d.CFrame
@@ -426,6 +440,8 @@ function methods.PivotTo(self, target)
 	local delta = target * methods.GetPivot(self):Inverse()
 	if isA(self, "BasePart") then
 		self.CFrame = target
+	elseif rawget(self, "_props").WorldPivot then
+		self.WorldPivot = target
 	end
 	for _, d in methods.GetDescendants(self) do
 		if isA(d, "BasePart") then
@@ -572,6 +588,12 @@ rawget(camera, "_props").WorldToViewportPoint = function(self, point)
 	local x, y = view.X / 2 + seen.X * perPixel, view.Y / 2 - seen.Y * perPixel
 	return roblox.Vector3.new(x, y, depth), depth > 0 and x >= 0 and y >= 0 and x <= view.X and y <= view.Y
 end
+-- straight ahead of the camera, whatever the pixel: suites that click things set their own
+local function pixelRay(self)
+	return { Origin = self.CFrame.Position, Direction = self.CFrame.LookVector }
+end
+rawget(camera, "_props").ScreenPointToRay = pixelRay
+rawget(camera, "_props").ViewportPointToRay = pixelRay
 rawget(workspace, "_props").CurrentCamera = camera
 rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 	for i, part in parts do
@@ -580,6 +602,36 @@ rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 end
 -- the sun rays cast constantly, so theirs look at a copy of the map up to a minute old
 local sunCast: any, sunCastUntil = nil, 0
+-- Every part under the workspace in tree order, listed again only when something was re-parented, and
+-- each one's centre and reach kept until it moves. The hall has thousands of parts, so a cast that
+-- walked the tree and turned the ray into each part's space took a tenth of a second.
+local listed: { any }, listedAt = {}, -1
+local bounds: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+local function parts(): { any }
+	if listedAt ~= treeChanges then
+		listed, listedAt = {}, treeChanges
+		local function walk(node)
+			for _, child in rawget(node, "_children") do
+				if isA(child, "BasePart") then
+					table.insert(listed, child)
+				end
+				walk(child)
+			end
+		end
+		walk(workspace)
+	end
+	return listed
+end
+local function skipped(part: any, skip: { any }): boolean
+	local node = part
+	while node and node ~= workspace do
+		if table.find(skip, node) then
+			return true
+		end
+		node = rawget(node, "_parent")
+	end
+	return false
+end
 -- hits the boxes of parts, whatever their shape; honours CanQuery and an exclude list
 rawget(workspace, "_props").Raycast = function(self, from, along, params)
 	local skip = params and params.FilterDescendantsInstances or {}
@@ -590,36 +642,45 @@ rawget(workspace, "_props").Raycast = function(self, from, along, params)
 		return sunCast(from, along)
 	end
 	local best, found, normal = 1, nil, nil
-	local function look(object)
-		for _, child in object:GetChildren() do
-			if not table.find(skip, child) then
-				if child:IsA("BasePart") and child.CanQuery ~= false and child.Size then
-					local a, d = child.CFrame:PointToObjectSpace(from), child.CFrame:VectorToObjectSpace(along)
-					local near, far, side = 0, best, nil
-					for _, axis in { "X", "Y", "Z" } do
-						local half = (child.Size :: any)[axis] / 2
-						if math.abs(d[axis]) < 1e-9 then
-							if math.abs(a[axis]) > half then
-								near, far = 1, 0
-							end
-						else
-							local one, two = (-half - a[axis]) / d[axis], (half - a[axis]) / d[axis]
-							if math.min(one, two) > near then
-								near, side = math.min(one, two), roblox.Vector3.new(if axis == "X" then -math.sign(d.X) else 0, if axis == "Y" then -math.sign(d.Y) else 0, if axis == "Z" then -math.sign(d.Z) else 0)
-							end
-							far = math.min(far, math.max(one, two))
-						end
-					end
-					-- like Roblox, a ray that starts inside a part does not hit it
-					if near > 0 and near <= far then
-						best, found, normal = near, child, child.CFrame:VectorToWorldSpace(side)
-					end
+	local fx, fy, fz, dx, dy, dz = from.X, from.Y, from.Z, along.X, along.Y, along.Z
+	local long = math.max(1e-12, dx * dx + dy * dy + dz * dz)
+	for _, child in parts() do
+		local props = rawget(child, "_props")
+		local cf, size = props.CFrame or DEFAULTS.CFrame, props.Size or DEFAULTS.Size
+		local known = bounds[child]
+		if not known or not rawequal(known.cf, cf) or not rawequal(known.size, size) then
+			local at = cf.Position
+			known = { cf = cf, size = size, x = at.X, y = at.Y, z = at.Z, reach = (size.X ^ 2 + size.Y ^ 2 + size.Z ^ 2) / 4 + 0.01 }
+			bounds[child] = known
+		end
+		-- most parts are nowhere near the ray: rule them out with plain numbers
+		local ox, oy, oz = known.x - fx, known.y - fy, known.z - fz
+		local t = math.clamp((ox * dx + oy * dy + oz * dz) / long, 0, 1)
+		ox, oy, oz = ox - dx * t, oy - dy * t, oz - dz * t
+		if ox * ox + oy * oy + oz * oz > known.reach or props.CanQuery == false or skipped(child, skip) then
+			continue
+		end
+		local a, d = cf:PointToObjectSpace(from), cf:VectorToObjectSpace(along)
+		local near, far, side = 0, best, nil
+		for _, axis in { "X", "Y", "Z" } do
+			local half = (size :: any)[axis] / 2
+			if math.abs(d[axis]) < 1e-9 then
+				if math.abs(a[axis]) > half then
+					near, far = 1, 0
 				end
-				look(child)
+			else
+				local one, two = (-half - a[axis]) / d[axis], (half - a[axis]) / d[axis]
+				if math.min(one, two) > near then
+					near, side = math.min(one, two), roblox.Vector3.new(if axis == "X" then -math.sign(d.X) else 0, if axis == "Y" then -math.sign(d.Y) else 0, if axis == "Z" then -math.sign(d.Z) else 0)
+				end
+				far = math.min(far, math.max(one, two))
 			end
 		end
+		-- like Roblox, a ray that starts inside a part does not hit it
+		if near > 0 and near <= far then
+			best, found, normal = near, child, cf:VectorToWorldSpace(side)
+		end
 	end
-	look(self)
 	return if found then { Instance = found, Position = from + along * best, Normal = normal, Distance = along.Magnitude * best } else nil
 end
 -- nothing is ever near, unless a suite says otherwise: looking through the whole mock map is slow

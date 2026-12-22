@@ -56,7 +56,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | All rooms are one size; the size upgrade is off "for now", its code kept | Replaces the earlier ask for rooms that grow | Nate |
 | Smash pad in the middle of the room, workers along the back wall | Nate's request | Nate |
 | No old vending machines anywhere; models stay in the catalog | Replaced by the claw machines | Nate |
-| Waiting toys ride a belt, drop in a hatch and pop up on the pad; past about 5 to 7, only a label | Nate's request | Nate; showing 6 and the pad reloading itself are Claude's |
+| Waiting toys hang from a ceiling line: a hatch by the workers lifts them out, claws carry them, an arm level with the pad's middle drops the next; players may send one next | Nate picked it from three films | Nate; 5 shown, the spots on the floor and the times are Claude's |
 | The sell spot is a grander, money-themed stand | Nate's request | Nate; the "SMASH BANK" design is Claude's |
 | One set of characters and one dialogue system: answers on 1/2/3 with icons, camera moves, walking away ends it | Nate's request | Nate; cast, names and lines are Claude's |
 | Hand play pays best and workers earn nothing offline | Workers help, not replace | Claude |
@@ -96,3 +96,5 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude |
 | One area card per kind of work, each file in exactly one card; Studio results in one list; retros in the pull request | One card for all screens was edited 38 times and blocked merges | Nate asked for the audit; the layout is Claude's |
 | The fight camera is laid over Roblox's camera and never switches it off; it only looks, so attacks never wait for it | The player keeps turning, zooming and walking, and nothing can be left frozen | Nate asked for the camera; how it works, the angles and the OFF, LOW, FULL setting are Claude's |
+| What stands on a podium stands in the cubes of the upgrade animation, not in plain parts | It looked better during the change than after it | Nate; the cube counts, and plain parts from afar, are Claude's |
+| A claw of the ceiling line carries a won toy from the reveal to the rail or the pad; the whole show only for first wins and Epic or rarer | Picked from three films; it matches the ceiling claws and stays quick when farming | Nate; the camera spots, the shaft wall, the times and first win meaning the first of that toy are Claude's |

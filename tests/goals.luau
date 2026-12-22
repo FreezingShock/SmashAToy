@@ -41,6 +41,21 @@ id, goal = step({ toy = { name = "Biscuit Bot", left = 600, total = 1000, core =
 check(id == "smash" and goal.target == "pad" and goal.count == "50%", "smashing does not count the Core out")
 id, goal = step({ loose = 12 })
 check(id == "grab" and goal.count == "12 LEFT" and not goal.progress, "loose parts")
+local function left(over: { [string]: any }): string
+	local s = { loose = 3, looseVoxels = 24, coins = 500 }
+	for key, value in over do
+		s[key] = value
+	end
+	return (step(s))
+end
+check(left({}) == "win", "three scraps after a sale hold up the next toy")
+check(left({ stash = { {} } }) == "smash", "or the one that is waiting")
+check(left({ bagValue = 5, bagVoxels = 8 }) == "sell", "scraps picked up in passing are not sold")
+check(left({ coins = 0 }) == "grab", "without coins for a toy every part counts")
+check(left({ looseCore = true }) == "grab", "a Core is left behind")
+check(left({ looseVoxels = 90 }) == "grab", "a few big piles are left behind")
+check(left({ loose = 30 }) == "grab", "a floor full of parts is left behind")
+check(left({ bagValue = 90, bagVoxels = 180 }) == "grab", "the last parts of a toy, before the sale")
 id, goal = step({ bagValue = 40, bagVoxels = 110 })
 check(id == "sell" and goal.target == "sell" and goal.count == "BAG 50%", "selling")
 id, goal = step({ bagValue = 90, bagVoxels = 220, toy = { name = "x", left = 1, total = 2 } })

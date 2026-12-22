@@ -73,6 +73,12 @@ end
 do
 	local all: { Box } = {}
 	local places = DecorLayout.hall()
+	-- the entrance sign and the leaderboard are read from the middle of the hall
+	for _, place in places do
+		if string.find(place.id, "^mobile") and math.abs(place.x) > 180 then
+			check(math.abs(place.z) > 23, `{place.id} at {place.x}, {place.z} hangs in front of a sign`)
+		end
+	end
 	local parts = 0
 	for n, place in places do
 		local list = boxes(place, CF.identity, n)
@@ -165,9 +171,9 @@ for level = 0, Rooms.MAX do
 		table.insert(things, { id = `station {i}`, x = station.x, z = z, yaw = 0, w = 10, d = 10 })
 	end
 	local bayX, bayZ = Rooms.padPosition(level)
-	local bay, belt = Layout.smashBay, Layout.queueBelt
+	local bay, line = Layout.smashBay, Layout.queueLine
 	table.insert(things, { id = "the pad", x = bayX, z = bayZ, yaw = 0, w = bay.size, d = bay.size })
-	table.insert(things, { id = "the queue belt", x = bayX + belt.x, z = bayZ + (belt.back + belt.front) / 2, yaw = 0, w = belt.width, d = belt.front - belt.back })
+	table.insert(things, { id = "the hatch", x = bayX + line.dockX, z = bayZ + line.dockZ, yaw = 0, w = line.dockSize, d = line.dockSize })
 	for _, b in all do
 		check(b.x0 >= -edge - 0.05 and b.x1 <= edge + 0.05 and b.z0 >= back - 0.05 and b.z1 <= front + 0.05, `{b.id} stays inside the room (level {level})`)
 		if b.y0 >= 8 or b.y1 <= 0.3 then

@@ -117,6 +117,70 @@ for grand = 1, 3 do
 	check(Morph.when(times, grand, true, times.total) < times.total * 0.8, "small things change faster")
 end
 
+-- What stands on a podium stands in the voxels of the animation, so nothing may jump at either end:
+-- at the start every old voxel is in its place, and at the end every new one.
+for i, id in Economy.GearOrder do
+	for _, limit in { 760, 320, 160 } do
+		local from, to = GearInfo.parts(id, 0), GearInfo.parts(id, GearInfo.max(id))
+		local plan = Morph.plan(from, to, 1 + i % 3, "GOLD", glow, limit, math.random, id, { was = limit, stays = true })
+		for _, moment in { { "old", from, 0 }, { "new", to, plan.times.total - 0.001 } } do
+			local kind, parts, t = table.unpack(moment)
+			local lod = MorphLod.of(parts, limit)
+			local seen = 0
+			for _, cube in plan.cubes do
+				local cf, size, color = Morph.pose(plan, cube, t)
+				if cf then
+					seen += 1
+					local voxel = lod.voxels[cube.slot]
+					check(cube.kind == kind and (cf.Position - voxel.at).Magnitude < 1e-3 and color == voxel.color
+						and math.abs(size.X - lod.cell * Morph.Tight) < 1e-3 and (cf.XVector - lod.turn.XVector).Magnitude < 1e-3, `{id}: the {kind} one is made of its own voxels`)
+				end
+			end
+			check(seen == #lod.voxels, `{id}: all of them ({seen} of {#lod.voxels})`)
+		end
+	end
+	-- the cubes hang together: thin arms and handles are not lost, however few there are
+	for tier = 0, Tiers.Top do
+		for _, limit in { 760, 480, 320, 200 } do
+			local parts = GearInfo.parts(id, Tiers.start(tier, GearInfo.max(id)))
+			local lod = MorphLod.of(parts, limit)
+			local low, high = math.huge, -math.huge
+			for _, part in parts do
+				low, high = math.min(low, part.cf.Position.Y), math.max(high, part.cf.Position.Y)
+			end
+			for y = low, high, lod.cell do
+				local level = false
+				for _, voxel in lod.voxels do
+					level = level or math.abs(voxel.at.Y - y) < lod.cell * 1.6
+				end
+				check(level, `{id} tier {tier} with {limit} cubes has no gap at {y}`)
+			end
+		end
+	end
+end
+
+-- a worker's face is too fine for cubes, so it is drawn on them, in front of every one
+local Outfit, Workers = load("Outfit"), load("Workers")
+for _, worker in Workers.List do
+	local parts = UpgradeShow.fit(UpgradeShow.fromModel(Outfit.build(worker.cast, 2, roblox.CFrame.identity)))
+	for _, limit in { 760, 320 } do
+		local lod = MorphLod.of(parts, limit)
+		local eyes = 0
+		for _, part in MorphLod.drawn(parts, lod) do
+			if part.face and part.size[1] < part.size[2] then
+				eyes += 1
+				local hidden = 0
+				for _, voxel in lod.voxels do
+					local to = part.cf:PointToObjectSpace(voxel.at)
+					hidden += if math.abs(to.X) < 0.1 and math.abs(to.Y) < 0.1 and (voxel.at - part.cf.Position):Dot(part.face) > lod.cell * 0.5 then 1 else 0
+				end
+				check(hidden == 0, `{worker.id}'s eyes are not behind a cube ({limit})`)
+			end
+		end
+		check(eyes >= 2, `{worker.id} looks at you with {limit} cubes`)
+	end
+end
+
 -- colors come from the model: a red box gives red voxels
 local red = MorphLod.of({ { cf = roblox.CFrame.new(0, 5, 0), size = { 8, 8, 8 }, color = { 255, 0, 0 }, material = "SmoothPlastic" } }, 200)
 for _, voxel in red.voxels do
@@ -126,8 +190,9 @@ end
 -- cheap enough to start in one frame
 local parts, best = ClawMachines.parts("Divine", 3), math.huge
 for _ = 1, 3 do
+	local from, to = table.clone(parts), table.clone(parts) -- the levels of detail are kept for each table
 	local began = os.clock()
-	Morph.plan(parts, parts, 3, "Divine", glow, 420, math.random)
+	Morph.plan(from, to, 3, "Divine", glow, 420, math.random)
 	best = math.min(best, os.clock() - began)
 end
 print(`a Divine machine is planned in {math.round(best * 1000)} ms on the test engine`)

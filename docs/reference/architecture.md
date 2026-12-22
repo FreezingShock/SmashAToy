@@ -51,4 +51,4 @@ Most features have the same three pieces. Build new ones this way, because the m
 
 ## Testing
 
-Every `tests/*.luau` is a suite. `tests/arcade.luau` boots the real server and client on `tests/mock.luau` with one player, and hands a suite what it needs to walk, click, play and rejoin; `tests/run.luau` plays the full loop with it. None can simulate physics, rendering or real input: [previews](../guides/previews.md) show the look, and only [Studio](../studio-status.md) proves it. During a playtest, `src/shared/StudioCheck.luau` runs the checks in `src/shared/StudioChecks/`.
+Every `tests/*.luau` is a suite. `tests/arcade.luau` boots the real server and client on `tests/mock.luau` with one player, and hands a suite what it needs to walk, click, play and rejoin; `tests/run.luau` plays the full loop with it; every tool is in `tests/arsenal_*.luau` and save trouble in `tests/outages.luau`, so that each stays short. None can simulate physics, rendering or real input: [previews](../guides/previews.md) show the look, and only [Studio](../studio-status.md) proves it. During a playtest, `src/shared/StudioCheck.luau` runs the checks in `src/shared/StudioChecks/`.

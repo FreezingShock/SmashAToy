@@ -9,6 +9,7 @@ local Fonts = require(Shared.Fonts)
 local Layout = require(Shared.MapLayout)
 
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
 
 local Npcs = {}
@@ -183,22 +184,24 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 	return model, prompt
 end
 
--- One card for a buyer's two prompts: F talks on the top row, E sells under it. Both sit where the
--- selling is, so they always show together.
-local function buyerCard(talk: ProximityPrompt, sell: ProximityPrompt, model: Model, info: any)
-	talk.Parent = sell.Parent
-	talk.MaxActivationDistance = sell.MaxActivationDistance
+-- One card for a character who talks and does a second thing (sells, opens a shop): F talks on the
+-- top row, the other prompt sits under it. Talking moves to where the other one is, so the two always
+-- show together.
+local function shareCard(talk: ProximityPrompt, other: ProximityPrompt, model: Model, icon: string)
+	local info = Cast.List[model:GetAttribute("CastId") :: string]
+	talk.Parent = other.Parent
+	talk.MaxActivationDistance = other.MaxActivationDistance
 	talk.GamepadKeyCode = Enum.KeyCode.ButtonY -- the two cannot share a button
-	for row, prompt in { talk, sell } do
+	for row, prompt in { talk, other } do
 		prompt.ObjectText = info.name
 		prompt:SetAttribute("PromptGroup", model.Name)
 		prompt:SetAttribute("PromptRow", row)
 	end
 	talk:SetAttribute("PromptRowIcon", "chat")
-	sell:SetAttribute("PromptRowIcon", "coin")
-	sell:SetAttribute("PromptCard", true)
-	sell:SetAttribute("PromptLabel", info.job)
-	sell:SetAttribute("PromptCovers", model.Name)
+	other:SetAttribute("PromptRowIcon", icon)
+	other:SetAttribute("PromptCard", true)
+	other:SetAttribute("PromptLabel", info.job)
+	other:SetAttribute("PromptCovers", model.Name)
 end
 
 local function facing(x: number, z: number, atX: number, atZ: number): CFrame
@@ -246,13 +249,12 @@ local function cart(hall: Instance, at: CFrame)
 		block("CartPost", Vector3.new(0.3, 10, 0.3), Vector3.new(x, 5, 1), dark)
 	end
 	-- clear of the name tag over whoever stands in front of it
-	local board = block("CartSign", Vector3.new(7.4, 1.8, 0.3), Vector3.new(0, 10.7, 1), dark)
-	-- Build.label writes on the +Z face, and the cart's front is -Z
-	board.CFrame *= CFrame.Angles(0, math.pi, 0)
-	Build.label(board, "PARTS BOUGHT", orange)
+	-- a sign faces +Z, and the cart's front is -Z
+	PixelSign.new(hall, { name = "CartSign", at = at * CFrame.new(0, 10.7, 1) * CFrame.Angles(0, math.pi, 0), size = Vector3.new(7.4, 1.8, 0.3), title = "PARTS BOUGHT",
+		rim = orange, step = 0.14, back = "words" })
 end
 
-local function sellPrompts(parent: Instance, at: CFrame, onSell: (Player) -> ())
+local function sellPrompts(parent: Instance, at: CFrame, onSell: (Player) -> ()): ProximityPrompt
 	local point = Build.part(parent, {
 		Name = "CartPoint",
 		Size = Vector3.new(1, 1, 1),
@@ -263,6 +265,7 @@ local function sellPrompts(parent: Instance, at: CFrame, onSell: (Player) -> ())
 	})
 	local prompt = Build.prompt(point, "Sell", "Sell bag", "Scrap cart", "sell")
 	prompt.Triggered:Connect(onSell)
+	return prompt
 end
 
 -- `plots` and `hall` are what World.build returned
@@ -276,7 +279,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 		local floor = itemFrame(plot.origin, "sell") * CFrame.new(SellStand.BuyerSpot) * CFrame.Angles(0, math.pi, 0)
 		-- inside the stand's model, so they move with it when the room grows
 		local model, talk = place(stand, "penny", floor, Enum.KeyCode.F, SellStand.BuyerStep)
-		buyerCard(talk, (stand :: any).SellPoint.Sell, model, Cast.List.penny)
+		shareCard(talk, (stand :: any).SellPoint.Sell, model, "coin")
 	end
 
 	-- shopkeepers stand wherever the walk-in shops leave a KeeperSpot (server/Shops)
@@ -289,7 +292,13 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 		local id = `keeper_{shop}`
 		if Cast.List[id] and not staffed[id] then
 			staffed[id] = true
-			place(hall.model, id, spot.CFrame, Enum.KeyCode.F, 1)
+			local model, talk = place(hall.model, id, spot.CFrame, Enum.KeyCode.F, 1)
+			-- the shop's Browse prompt, on the counter in front of them (server/Shops)
+			local point = (spot.Parent :: Instance):FindFirstChild(if shop == "tools" then "ToolShopPoint" else "BagShopPoint")
+			local browse = point and point:FindFirstChildOfClass("ProximityPrompt")
+			if browse then
+				shareCard(talk, browse, model, if shop == "tools" then "hammer" else "bag")
+			end
 		end
 	end
 	for _, d in hall.model:GetDescendants() do
@@ -302,12 +311,13 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	-- a model of its own, so the highlight has something to go round
 	local stand = Build.model(hall.model, "Cart")
 	cart(stand, cartAt)
-	place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
-	sellPrompts(stand, CFrame.new(Npcs.CartSpot) * cartAt.Rotation, function(player)
+	local rusty, talk = place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
+	local sell = sellPrompts(stand, CFrame.new(Npcs.CartSpot) * cartAt.Rotation, function(player)
 		if host.context(player) then
 			host.sell(player)
 		end
 	end)
+	shareCard(talk, sell, rusty, "coin")
 	place(hall.model, "pip", facing(-12, 12, 0, 0), Enum.KeyCode.E)
 	-- these two follow what they stand beside: the statue and the seating
 	local statue, bench = hallItem("statue"), hallItem("bench3")

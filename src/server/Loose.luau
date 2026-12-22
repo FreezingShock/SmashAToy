@@ -114,6 +114,16 @@ function Loose.count(player: Player): number
 	return piles[player] and #piles[player].list or 0
 end
 
+-- what a player has on the floor: its voxels, and whether a Core is among it
+function Loose.left(player: Player): (number, boolean)
+	local voxels, core = 0, false
+	for _, piece in if piles[player] then piles[player].list else {} do
+		voxels += piece.voxels
+		core = core or piece.core
+	end
+	return voxels, core
+end
+
 local function places(pile: Pile, except: Piece?): { Vector3 }
 	local taken = {}
 	for _, piece in pile.list do

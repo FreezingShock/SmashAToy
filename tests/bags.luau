@@ -261,7 +261,7 @@ do
 	for _, view in { { "desktop", 1280, 720 }, { "phone", 844, 390 } } do
 		camera.ViewportSize = roblox.Vector2.new(view[2], view[3])
 		Mock.step(1)
-		everything(`{view[1]}, one tool`, 1)
+		everything(`{view[1]}, fists and hammer`, 2)
 	end
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
