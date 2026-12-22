@@ -44,7 +44,7 @@ The first grab always wins. A later round with almost no hits slips and pays a s
 | `src/server/` | World building, claw machine, smashing, loose parts, saving |
 | `src/client/` | Interface, input, camera, claw animation, effects |
 | `tests/` | `lune run tests/run` (needs [Lune](https://github.com/lune-org/lune), tested with 0.11.2) |
-| `art/source/`, `art/previews/` | Toy generator and renderer scripts, toy renders |
+| `art/` | Toy generator and render scripts, claw machine mesh, concept renders ([art/README.md](art/README.md)) |
 | `design/economy_sim.py` | Economy simulation (keeps its own copy of the numbers) |
 | `docs/` | Design and architecture references, project memory, retros, setup guide. Start at [docs/README.md](docs/README.md) |
 | `tools/check_docs.py` | Checks that the docs still match the repo |
@@ -67,4 +67,4 @@ Every task ends with a retro that updates the docs Claude reads next time. See [
   script could hit every beat.
 - Saving has no session locking. Add it before any money or trading is involved.
 - Sounds are the two built-in Roblox clicks and pings.
-- Toys, store and claw machine are built from plain parts. No imported meshes yet.
+- Toys, store and claw machine are built from plain parts. `art/meshes/claw_machine.fbx` is not wired in yet.
