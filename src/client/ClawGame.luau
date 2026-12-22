@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
+local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -327,7 +328,7 @@ local function stepGuides(g: any)
 	g.wasAim = aim
 	ClawHud.aim(g.deadline - now(), if prize then Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size) else nil,
 		if prize then math.floor(Economy.ToyTiers[g.tier].value * Economy.Worth * g.bonus * Traits.value(prize.trait, prize.size) + 0.5) else nil,
-		if prize then Traits.oneIn(prize.trait, prize.size) else nil)
+		if prize then Traits.oneIn(prize.trait, prize.size) else nil, prize and prize.trait, prize and prize.size)
 end
 
 -- camera -----------------------------------------------------------------------------------
@@ -970,6 +971,9 @@ end
 function ClawGame.onResult(data: any)
 	if game_ then
 		game_.result = data
+		if DevFlags.skip("cutscenes") then
+			task.defer(ClawGame.leave) -- a Studio test: the toy is won, so skip the show
+		end
 	end
 end
 

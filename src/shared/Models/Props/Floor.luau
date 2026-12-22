@@ -1,6 +1,7 @@
 -- Things on the floor: rugs, mosaics, lamps and arcade clutter.
 local Art = require(script.Parent.Art)
 local Kit = require(script.Parent.Kit)
+local FloorArrow = require(script.Parent.Parent.Parent.FloorArrow)
 
 return function(add: (string, string, { any }) -> ())
 	-- round rugs: three rings and a middle. `y` steps keep overlapping faces apart
@@ -45,15 +46,15 @@ return function(add: (string, string, { any }) -> ())
 		add(`mosaic_{name}`, "Floor mosaic", s.parts)
 	end
 
-	-- chevrons that point the way (toward +Z at yaw 0)
+	-- one solid arrow that points the way (toward +Z at yaw 0)
 	for _, arrow in { { "arrows_gold", Kit.GOLD }, { "arrows_aqua", Kit.AQUA } } do
 		local s = Kit.new()
-		for i = -1, 1 do
-			for _, side in { -1, 1 } do
-				s.box("Chevron", side * 0.85, 0.08, i * 2.6, 2.4, 0.06, 0.6, arrow[2] :: { number }, { material = "Neon", collide = false, rot = { 0, side * 38, 0 } })
-			end
+		for _, piece in FloorArrow.pieces(1.5, 4.2, 2.1, 3.2, 0.06) do
+			local p = piece.pos
+			s.box("Arrow", p[1], 0.08 + p[2], p[3], piece.size[1], piece.size[2], piece.size[3], arrow[2] :: { number },
+				{ material = "Neon", collide = false, rot = piece.rot, shape = piece.shape })
 		end
-		add(arrow[1] :: string, "Floor arrows", s.parts)
+		add(arrow[1] :: string, "Floor arrow", s.parts)
 	end
 
 	do -- a floor lamp with a shade that glows

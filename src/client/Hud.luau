@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
@@ -151,6 +152,8 @@ local function closeMenu()
 	end
 	showHud()
 end
+
+Hud.closeMenu = closeMenu
 
 function Hud.closePanel()
 	if openPanel then
@@ -359,9 +362,9 @@ end
 
 -- claw machine -------------------------------------------------------------------
 
--- the smash meter's row in the toy's health bar; nil puts it away
-function Hud.meter(share: number?, text: string?, color: Color3?)
-	toyHud.meter(share, text, color)
+-- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
+function Hud.meter(share: number?, left: number?, calm: boolean?)
+	toyHud.meter(share, left, calm)
 end
 
 -- clears the screen for the claw machine and its reveal, and brings everything back after
@@ -602,7 +605,9 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		end
 	end)
 
-	Hud.openMenu()
+	if not DevFlags.skip("menu") then
+		Hud.openMenu()
+	end
 end
 
 return Hud

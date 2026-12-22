@@ -34,6 +34,7 @@ local Join = {}
 
 local ProfileStore = require(Server.Vendor.ProfileStore)
 local saves = Save.new(ProfileStore)
+Join.testName = saves.test -- the throwaway save this server is on, if any
 -- tells the client to label the screen; always nil outside Studio
 ReplicatedStorage:SetAttribute("TestSave", saves.test)
 

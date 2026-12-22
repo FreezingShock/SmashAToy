@@ -15,8 +15,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room, upgraded at the sign.
 - Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
-- One claw machine per room.
-- A new player spawns facing one free toy on their pad (`Config.StarterToy`); later visits arrive in the hall facing their door.
 
 ## Entrances
 
@@ -64,7 +62,7 @@ Nate liked it (12-22); match it:
 
 - Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`), never chained timers.
-- To turn the camera too, send `face` (`Map.face`).
+- Turn the camera with `face` (`Map.face`).
 - Tests find fixtures by name: keep new folder names unique.
 - Signs behind characters hang above the name tag (y 10+); add them to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map each frame.
@@ -110,8 +108,9 @@ Nate liked it (12-22); match it:
 | `src/shared/WarpArt.luau` | The pictures its voxels make |
 | `src/client/Teleport.luau` | The voxel break-up, cover and rebuild |
 | `src/client/VoxelScreen.luau` | The voxel cover on its own, for any frame |
-| `src/client/Map.luau` | Client side of the map, and `Map.face` |
+| `src/client/Map.luau` | The map's client side |
 | `src/client/Belts.luau` | The hall belt's moving slats |
+| `src/shared/FloorArrow.luau` | Pure: the solid floor arrow |
 | `src/client/BeltQueue.luau` | Moves the waiting toys on screen |
 | `src/client/Roofs.luau` | Hides ceilings from a camera above them |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, where each sun ray lands, the three looks |

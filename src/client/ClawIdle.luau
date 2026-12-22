@@ -87,7 +87,8 @@ function ClawIdle.update()
 	local near = if light then LIGHT_NEAR else NEAR
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	local calm = Settings.on("calm")
-	local time = Workspace:GetServerTimeNow() % 3600
+	local server = Workspace:GetServerTimeNow()
+	local time = server % 3600
 	local origins: { [Instance]: CFrame | false } = {}
 	local parts, frames = {}, {}
 	for _, m in moving do
@@ -96,6 +97,11 @@ function ClawIdle.update()
 			local at = m.model:GetAttribute("Origin")
 			origin = if at and (at.Position - eye).Magnitude < near then at else false
 			origins[m.model] = origin
+		end
+		-- a clock must be right from across the hall, and it is only a few parts
+		local clock = m.anim.kind == "hand"
+		if clock and not origin then
+			origin = m.model:GetAttribute("Origin")
 		end
 		if origin and m.part.Parent then
 			if m.anim.kind == "blink" then
@@ -107,7 +113,7 @@ function ClawIdle.update()
 				m.part.Color = m.color:Lerp(Color3.new(0, 0, 0), (1 - DARK) * (1 - PartAnim.glow(a, time)))
 			else
 				table.insert(parts, m.part)
-				table.insert(frames, origin * PartAnim.frame(m.anim, time, m.rest))
+				table.insert(frames, origin * PartAnim.frame(m.anim, if clock then server else time, m.rest))
 			end
 		end
 	end

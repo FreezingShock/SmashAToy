@@ -32,12 +32,14 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Solid floor arrows (hall, Arcade doors, belt) and the live wall clock | map | Arrows are one shape with no seams or flicker, belt and door arrows point the way of travel and inward; the two hall clocks show UTC and the second hand steps |
 | Claw tickets and Cores | claw | Counter under the bag count with its countdown; a new or old save has 3; PRIZES shows TICKET on the newest machine and uses it; smash a toy, walk over the Core: a chip with its rarity appears, sometimes a ticket flies into the counter; selling clears the chips. Desktop and phone |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
 | Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, white outlines (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
 | Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
-| Pixel labels | ui | Rarity, trait, size and bonus tags in the claw reveal, health bar, book, shop and prompts; tags hug their words |
+| Smash meter, redrawn | hud | Hangs under the health bar, over the labels, all on one middle; fills with each hit; ALMOST FRENZY! from 75%; at full: sparks, FRENZY!, the seconds count down; "Reduce flashing" stops the blinking; phone too |
+| Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
 | Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
 | Backpack, TOOLS page with weapons still locked | ui | Open the backpack (B), then TOOLS, on a save that does not own every weapon: locked ones show a lock, and IN SHOP opens that weapon in UPGRADES. It used to crash there |
 | Guide beam hidden while talking | characters | Old Gus |
@@ -54,6 +56,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
 | Buy buttons while a worker earns | shop | Presses never lost |
+| The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags and COMPLETE after a win; CLAIM ALL pays both and coins fly; gamepad reaches the arrows and shelves; frame rate with the book open |
+| Settings window | ui | Layout on a computer and a phone |
 | The collection book, settings | ui | Layout on a computer and a phone |
 | Spawning | map | With a new `TestSave` name you start by the hall's spawn, the card says "Go to your ... Arcade!" and MY ARCADE takes you; die, and rejoin: both in your own room |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
@@ -63,5 +67,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Gamepad | ui | Every window |
 | Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
+| New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
+| Studio test kit (StudioKit) | studio | That `execute_luau` on Server and Client reaches the running game through the bridges; arm and disarm; preset, toy, pad, autosmash, advance; open, windows, shot and cut, where (do its coordinates hit with mouse input?), render in Edit; that the skips work |
 | New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button and swinging as each one arrives: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
 | Sun rays and komorebi | map | By the spawn, at The Big Smash, in the gardens (x 130) and at your smash pad: soft rays fall through leaves on the skylights, spots sway on the floor and the pad (not mirrored, not floating). Photograph `Workspace.SunAir` attribute `Look` at soft, golden and bold. Text and toys stay readable; phone frame rate with "Arcade atmosphere" on and off |

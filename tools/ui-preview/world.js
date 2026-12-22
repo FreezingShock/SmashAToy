@@ -13,10 +13,12 @@ window.setup = (data, width, height) => {
   scene.background = new THREE.Color('#6fb4e8');
   scene.add(new THREE.HemisphereLight('#cfd6ff', '#5a4a80', 1.5));
   const sun = new THREE.DirectionalLight('#fff3e0', 1.5); sun.position.set(40, 100, 60); scene.add(sun);
-  const groups = new Map(), shapes = { Ball: new THREE.SphereGeometry(0.5, 20, 14), Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2) };
+  const wedge = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); // Roblox's: the top slopes down to -Z
+  { const at = wedge.attributes.position; for (let i = 0; i < at.count; i++) if (at.getY(i) > 0 && at.getZ(i) < 0) at.setY(i, -0.5); wedge.computeVertexNormals(); }
+  const groups = new Map(), shapes = { Wedge: wedge, Ball: new THREE.SphereGeometry(0.5, 20, 14), Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2) };
   const box = new THREE.BoxGeometry(1, 1, 1);
   for (const p of data.parts) {
-    const key = `${p.s === 'Ball' || p.s === 'Cylinder' ? p.s : 'Block'}|${p.m === 'Neon'}|${p.t || 0}`;
+    const key = `${p.s === 'Ball' || p.s === 'Cylinder' || p.s === 'Wedge' ? p.s : 'Block'}|${p.m === 'Neon'}|${p.t || 0}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(p);
   }

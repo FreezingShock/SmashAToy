@@ -185,6 +185,27 @@ for level = 0, Rooms.MAX do
 	end
 end
 
+-- the wall clock's hands tell the server's time -------------------------------
+do
+	local PartAnim = Mock.require(shared.Models:FindFirstChild("PartAnim"))
+	local hands = {}
+	for _, part in Catalog.get("wall_clock").parts do
+		if part.anim and part.anim.kind == "hand" then
+			hands[part.name] = part
+		end
+	end
+	-- 03:30:15 UTC, some day: where on the face each hand's middle is
+	local now = 20000 * 86400 + 3 * 3600 + 30 * 60 + 15
+	for name, turn in { HourHand = (3 + 30 / 60 + 15 / 3600) / 12, MinuteHand = (30 + 15 / 60) / 60, SecondHand = 15 / 60 } do
+		local part = hands[name]
+		check(part, `the clock has a {name}`)
+		local rest = CF.new(part.pos[1], part.pos[2], part.pos[3])
+		local out = PartAnim.frame(PartAnim.fromSpec(part.anim), now + 0.4, rest).Position - V.new(0, 3, part.pos[3])
+		local angle = math.atan2(out.X, out.Y) % (math.pi * 2)
+		check(math.abs(angle - turn * math.pi * 2) < 0.01, `{name} points at the right time`)
+	end
+end
+
 if #failures > 0 then
 	for i = 1, math.min(#failures, 60) do
 		print("FAIL " .. failures[i])

@@ -1,0 +1,296 @@
+-- Studio's test controls on this screen: open windows, aim the camera for a screenshot, hide the HUD,
+-- measure frames. Reached through a BindableFunction, as server/Dev.luau is. Studio only.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Tour = require(Shared:WaitForChild("Tour"))
+
+local Hud = require(script.Parent.Hud)
+local Windows = require(script.Parent.Windows)
+
+local DevClient = {}
+
+DevClient.Bridge = "DevClientBridge"
+
+local CAMERA = "DevCamera"
+local UserInputService = game:GetService("UserInputService")
+
+-- what has been pressed and moved, so a test can tell that someone else is at the keyboard
+local presses, moves, lastInput = 0, 0, 0
+local cut: { BasePart } = {}
+
+local send: (string, any?) -> ()
+local hidden: { LayerCollector } = {}
+local held = false
+
+local commands: { [string]: (any) -> any } = {}
+
+function commands.help()
+	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags), close, title, windows, "
+		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, "
+		.. "where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}"
+end
+
+function commands.open(what: any)
+	if type(what) == "table" then
+		Hud.open(what.name, { tab = what.tab, item = what.item })
+		return `{what.name} {what.tab}`
+	end
+	Hud.open(what)
+	return what
+end
+
+function commands.close()
+	Hud.closeMenu()
+	Hud.closePanel()
+	return "closed"
+end
+
+function commands.title()
+	Hud.openMenu()
+	return "title"
+end
+
+-- every window in turn: how long it takes to build, and the worst frame while it opens
+function commands.windows()
+	local out = {}
+	for _, button in Windows.Buttons do
+		local name = button.opens
+		if name then
+			local began = os.clock()
+			local ok, problem = pcall(Hud.open, name)
+			local built = os.clock() - began
+			local worst = 0
+			for _ = 1, 20 do
+				worst = math.max(worst, RunService.RenderStepped:Wait())
+			end
+			table.insert(out, if ok
+				then `{name}: {math.floor(built * 1000 + 0.5)} ms to build, worst frame {math.floor(worst * 1000 + 0.5)} ms`
+				else `{name}: ERROR {problem}`)
+			Hud.closePanel()
+		end
+	end
+	return table.concat(out, "\n")
+end
+
+function commands.hud(show: boolean)
+	if show then
+		for _, gui in hidden do
+			gui.Enabled = true
+		end
+		table.clear(hidden)
+	else
+		for _, gui in (Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") :: PlayerGui):GetChildren() do
+			if gui:IsA("ScreenGui") and gui.Enabled then
+				gui.Enabled = false
+				table.insert(hidden, gui)
+			end
+		end
+	end
+	return show
+end
+
+local function uncut()
+	for _, part in cut do
+		part.LocalTransparencyModifier = 0
+	end
+	table.clear(cut)
+end
+
+local function plot(): Model
+	for _, model in workspace:WaitForChild("Factories"):GetChildren() do
+		if model:GetAttribute("Owner") == Players.LocalPlayer.UserId then
+			return model
+		end
+	end
+	error("no room of yours")
+end
+
+local function lookAt(model: Instance, name: string, distance: number): CFrame
+	local found = assert(model:FindFirstChild(name, true), `no {name}`) :: any
+	local at = (found:GetPivot() :: CFrame).Position
+	local centre = (plot():GetPivot() :: CFrame).Position
+	local toward = Vector3.new(centre.X - at.X, 0, centre.Z - at.Z)
+	toward = if toward.Magnitude > 1 then toward.Unit else Vector3.zAxis
+	return CFrame.lookAt(at + toward * distance + Vector3.new(0, distance * 0.55, 0), at + Vector3.new(0, 2, 0))
+end
+
+local function view(info: any): CFrame
+	if info.from then
+		return CFrame.lookAt(info.from, info.at)
+	end
+	local which = info.view or "pad"
+	if which == "pad" then
+		return lookAt(plot(), "PadTop", 18)
+	elseif which == "claw" then
+		return lookAt(plot(), "ClawMachine", 24)
+	end
+	local index = tonumber(which) or 1
+	local room = tonumber(string.match(plot().Name, "%d+")) or 1
+	local spots = Tour.spots(room, 0)
+	return assert(spots[index], `hall views are 1 to {#spots}`).from
+end
+
+-- holds the camera until `free`, for screen_capture
+function commands.shot(info: any)
+	local target = view(info or {})
+	local camera = workspace.CurrentCamera
+	if held then
+		RunService:UnbindFromRenderStep(CAMERA)
+	end
+	held = true
+	uncut()
+	if info and info.cut then
+		-- hides everything that starts above this height, such as a ceiling
+		for _, part in workspace:GetDescendants() do
+			if part:IsA("BasePart") and part.Position.Y - part.Size.Y / 2 >= info.cut then
+				part.LocalTransparencyModifier = 1
+				table.insert(cut, part)
+			end
+		end
+	end
+	RunService:BindToRenderStep(CAMERA, Enum.RenderPriority.Last.Value, function()
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.FieldOfView = info and info.fov or 70
+		camera.CFrame = target
+	end)
+	return "camera held"
+end
+
+function commands.free()
+	uncut()
+	if held then
+		held = false
+		RunService:UnbindFromRenderStep(CAMERA)
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+		workspace.CurrentCamera.FieldOfView = 70
+	end
+	return "camera free"
+end
+
+-- Buttons on screen whose name or words contain `text`, with their middle in GUI coordinates, which is
+-- what Studio's mouse input takes. A script cannot press a button itself.
+function commands.where(text: string)
+	local wanted = string.lower(text or "")
+	local out = {}
+	for _, button in (Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") :: PlayerGui):GetDescendants() do
+		if button:IsA("GuiButton") then
+			local label = button.Name
+			for _, child in button:GetDescendants() do
+				if child:IsA("TextLabel") then
+					label ..= " " .. (child.Text or "")
+				end
+			end
+			local shown, parent = true, button :: Instance?
+			while parent and not parent:IsA("PlayerGui") do
+				if (parent:IsA("GuiObject") and not parent.Visible) or (parent:IsA("ScreenGui") and not parent.Enabled) then
+					shown = false
+				end
+				parent = parent.Parent
+			end
+			if shown and string.find(string.lower(label), wanted, 1, true) then
+				local middle = button.AbsolutePosition + button.AbsoluteSize / 2
+				table.insert(out, `{label} @ {math.floor(middle.X)},{math.floor(middle.Y)}`)
+			end
+		end
+	end
+	return if #out > 0 then table.concat(out, "; ", 1, math.min(#out, 25)) else "no button on screen matches"
+end
+
+-- the toy on your pad as this screen draws it, which can differ from the server's
+function commands.pad()
+	local top = (assert(plot():FindFirstChild("PadTop", true), "no pad") :: BasePart)
+	local folder = assert(plot():FindFirstChild("Toy", true), "no toy folder")
+	local low, high, parts = math.huge, -math.huge, 0
+	for _, part in folder:GetDescendants() do
+		if part:IsA("BasePart") then
+			low = math.min(low, part.Position.Y - part.Size.Y / 2)
+			high = math.max(high, part.Position.Y + part.Size.Y / 2)
+			parts += 1
+		end
+	end
+	if parts == 0 then
+		return "nothing on the pad"
+	end
+	local surface = top.Position.Y + top.Size.Y / 2
+	return { parts = parts, padTop = surface, lowest = low, highest = high, gap = low - surface }
+end
+
+-- presses and mouse moves seen since the last reset. Studio's simulated input counts too.
+function commands.input(reset: boolean?)
+	local out = { presses = presses, moves = moves,
+		secondsAgo = if lastInput > 0 then math.floor(os.clock() - lastInput) else -1 }
+	if reset then
+		presses, moves, lastInput = 0, 0, 0
+	end
+	return out
+end
+
+function commands.send(message: any)
+	send(message.kind, message.payload)
+	return "sent"
+end
+
+function commands.perf(info: any)
+	local times = {}
+	local total = 0
+	repeat
+		local step = RunService.RenderStepped:Wait()
+		table.insert(times, step)
+		total += step
+	until total >= (info and info.seconds or 3)
+	table.sort(times)
+	local function ms(seconds: number): number
+		return math.floor(seconds * 1000 + 0.5)
+	end
+	local out: any = {
+		fps = math.floor(#times / total + 0.5),
+		p95Ms = ms(times[math.max(1, math.floor(#times * 0.95))]),
+		worstFrameMs = ms(times[#times]),
+	}
+	local stats = game:GetService("Stats") :: any
+	for key, property in { memoryMb = "TotalMemory", instances = "InstanceCount", drawCalls = "SceneDrawcallCount", triangles = "SceneTriangleCount" } do
+		local ok, value = pcall(function()
+			return if property == "TotalMemory" then stats:GetTotalMemoryUsageMb() else stats[property]
+		end)
+		if ok then
+			out[key] = math.floor(value)
+		end
+	end
+	return out
+end
+
+function DevClient.run(name: string, argument: any): any
+	local command = commands[name]
+	if not command then
+		return `ERROR: no command "{name}". {commands.help()}`
+	end
+	local ok, result = pcall(command, argument)
+	return if ok then result else `ERROR: {result}`
+end
+
+function DevClient.start(sender: (string, any?) -> ())
+	if not RunService:IsStudio() then
+		return
+	end
+	send = sender
+	UserInputService.InputBegan:Connect(function(input)
+		local kind = input.UserInputType
+		if kind and (kind == Enum.UserInputType.Keyboard or kind.Name:find("^MouseButton") or kind == Enum.UserInputType.Touch) then
+			presses, lastInput = presses + 1, os.clock()
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement then
+			moves, lastInput = moves + 1, os.clock()
+		end
+	end)
+	local bridge = Instance.new("BindableFunction")
+	bridge.Name = DevClient.Bridge
+	bridge.OnInvoke = DevClient.run
+	bridge.Parent = ReplicatedStorage
+end
+
+return DevClient
