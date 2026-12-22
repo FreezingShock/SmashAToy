@@ -51,12 +51,10 @@ Claw, smashing, tools, economy and saving.
 - The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
 - `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
 - Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.
-- Prize Drum spin with earned tokens only: designed, not built.
-- Vending machines have no buying, stock or odds.
+- Not built: a Prize Drum spin with earned tokens only, and buying, stock or odds for vending machines.
 - Saving has never run against real data stores: it needs a published test place with API access.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
-- Only the two built-in Roblox sounds.
-- Worker prices are not in `design/economy_sim.py`; not playtested.
+- Only the two built-in Roblox sounds. Worker prices are not in `design/economy_sim.py`; not playtested.
 - The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.
