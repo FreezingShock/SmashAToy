@@ -9,7 +9,7 @@ One pass per build, batching every waiting check, so Nate answers as few prompts
 1. `bash tools/studio/sync.sh integration` (pull, build, `rojo serve`).
 2. Call `list_roblox_studios` and confirm the dev place. Check the Rojo plugin says Connected.
 3. Collect the "Studio checks" lists from the pull requests merged since the last pass.
-4. With Play stopped, `execute_luau`, Edit: `game:GetService("ServerStorage"):SetAttribute("TestSave", "check1")`, so buying and resetting never touches Nate's save ([studio guide](../../../docs/guides/studio.md)). Then `start_stop_play` to start.
+4. With Play stopped, `execute_luau`, Edit: `game:GetService("ServerStorage"):SetAttribute("TestSave", "check1")`, so buying and resetting never touches Nate's save ([studio guide](../../../docs/guides/studio.md)). Then `start_stop_play` to start. Once Output says it is on the test save, set `TestSave` back to `nil` (Edit): the running session keeps it, and Nate's Stop then Play gets their own save, as the on-screen label says. Set it again before each Play of yours.
 5. `execute_luau`, Server: `return require(game.ReplicatedStorage.Shared.StudioCheck).run("Server")`
 6. `execute_luau`, Client: `return require(game.ReplicatedStorage.Shared.StudioCheck).run("Client")`
 7. Do the listed checks in one walk. `screen_capture` each screen that changed. For phone layout, switch the device emulator and repeat step 6.
