@@ -98,6 +98,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Goal card and target arrow (#246, not merged) | hud | 2026-12-22 | Few parts left after a sale moves on to SMASH or WIN; arrow never covers SMASH ZONE with a small toy and only bobs. With a Colossal toy it drops in front and is easy to miss |
 | Redone signs and joining (#242, not merged) | map | 2026-12-22 | Four joins in a row clean; SMASH A TOY and RICHEST SMASHERS fully readable |
 | Fists and gloves, fixes (#237, not merged) | smashing | 2026-12-22 | Gloves hidden while a tool is held; LV 13 reads GOLD with its pip; punching near a loose piece leaves it, no errors |
+| Toy health bar arriving and leaving (#248, not merged) | hud | 2026-12-22 | Arrives in 0.65 s, leaves in 0.7 s; nothing stuck after quick back and forth; a hit during the entrance reads right; desktop and phone preview |
 
 ## Still to check
 
