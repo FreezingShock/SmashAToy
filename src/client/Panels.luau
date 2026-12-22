@@ -17,7 +17,7 @@ local C = Theme.Colors
 
 local Panels = {}
 
-local SETTING_ICONS = { sound = "sound", shake = "hammer", particles = "shiny", calm = "bell", shadows = "photo", glow = "skill", guide = "map", mood = "rainbow" }
+local SETTING_ICONS = { sound = "sound", shake = "hammer", cinema = "rocket", particles = "shiny", calm = "bell", shadows = "photo", glow = "skill", guide = "map", mood = "rainbow" }
 
 export type Actions = {
 	send: (string, any?) -> (),

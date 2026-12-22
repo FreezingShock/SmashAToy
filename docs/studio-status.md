@@ -61,6 +61,9 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
 | BOOK footer small on a phone | ui | Open BOOK on the phone emulator |
 | ITEMS rebuilt like UPGRADES, 11 bag models | hud | Press B. TOYS: tap a waiting toy, its voxels turn into it; PUT ON PAD spells ON PAD and the two swap on the pad and the belt. BAGS and TOOLS the same. Desktop and phone, frame rate while the voxels fly, a locked tool opens UPGRADES. The list of stats on the right scrolls (finger, wheel, gamepad), and each icon sits beside its number. The bag on the bench in your Arcade has its own shape |
+| Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
+| Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
+| R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
 | R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
@@ -82,6 +85,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
+| Fight camera | smashing | Hold the button with each combo weapon, then fire the rocket, anvil, nuke and the rest at the toy: the view goes round, follows and comes back with no jump. Turn and zoom during it, walk off, switch to the hammer while the nuke falls. Not through walls or the ceiling, in the smallest room and by a Colossal toy. No fight with sprint's wider view. Conversation or claw right after a swing starts and ends normally. Settings: ACTION CAMERA OFF, LOW, FULL. Phone and gamepad; frame rate |
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |

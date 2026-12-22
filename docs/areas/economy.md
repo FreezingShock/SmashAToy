@@ -10,6 +10,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 - `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it, and put the new pacing in [design](../reference/design.md).
 - A whole toy pays `Economy.Worth` times its value (the Core's bonus). Use it wherever a toy's worth is shown.
+- `Economy.Start` is what a new player gets. `tests/mock.luau` zeroes it for every suite; `tests/start.luau` covers it.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
 - `Economy.Income` is a price yardstick set below real earnings since the 2026-12-22 payout raise. Raising it raises every upgrade price, so change it only on purpose.
 - Judge pacing with walking and every coin sink counted. A simulation without sinks looked far kinder than play.

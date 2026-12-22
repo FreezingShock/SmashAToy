@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sprint"))
 
 local Anim = require(script.Parent.Anim)
+local CombatCam = require(script.Parent.CombatCam)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
@@ -160,7 +161,7 @@ function Sprint.update(dt: number)
 	if math.abs(goal - wide) < 0.01 then
 		wide = goal
 	end
-	if camera.CameraType == Enum.CameraType.Custom then
+	if camera.CameraType == Enum.CameraType.Custom and not CombatCam.active() then
 		local now = camera.FieldOfView or FOV
 		-- the second half puts back a wider view that a conversation saved mid-run and returned to
 		if wide > 0 or (now > FOV and now <= FOV + WIDER) then

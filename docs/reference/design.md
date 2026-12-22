@@ -6,6 +6,10 @@ Numbers live in `src/shared/Economy.luau`. The [design doc](https://claude.ai/ar
 
 Pick a rarity and pay, steer the claw over the toy you want, drop it, time the squeezes, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
 
+## Start
+
+A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain Common breaks in two hits), parts magnet level 3 and a paper sack that holds 450 parts, two Common toys (`Economy.Start`, `Economy.Upgrades.bag`). A save from before is raised to the hammer and magnet levels and gets no coins. Starting levels never count toward the store's decorations.
+
 ## Claw
 
 - One machine per room. It changes colors and toys to the rarity picked in PRIZES.
@@ -41,7 +45,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in 7, Divine in 67, a weapon at the top level in about 125 and everything in about 134. The longest wait between purchases is about 5 minutes. The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in about 4, Divine in about 54 (a casual player 61), a weapon at the top level in about 115 and everything in about 124. The longest wait between purchases is about 5 minutes. The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

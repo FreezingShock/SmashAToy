@@ -18,6 +18,10 @@ local function place(shot: Kit.Shot, t: number): Vector3
 	return shot.from:Lerp(shot.to, along) + cf.RightVector * math.cos(x * 9) * wide + cf.UpVector * math.sin(x * 9) * wide
 end
 
+function Rocket.at(shot: Kit.Shot, t: number): Vector3
+	return place(shot, t)
+end
+
 function Rocket.length(shot: Kit.Shot): number
 	return shot.delay + Kit.BlastTime
 end

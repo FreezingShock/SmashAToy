@@ -1,0 +1,225 @@
+-- lune run tests/combat_cam
+-- The fight camera, through the real client and server: every weapon moves it smoothly, attacks land
+-- as they do without it, and it always ends exactly on the player's own view.
+local roblox = require("@lune/roblox")
+local Arcade = require("./arcade")
+local Mock = require("./mock")
+local saves = require("./saves")
+
+local V, CF = roblox.Vector3, roblox.CFrame
+local check, load = Arcade.check, Arcade.load
+local Tools, Rules, Shot, AttackPose = load("Tools"), load("Rules"), load("CombatShot"), load("AttackPose")
+
+-- every shot, for the smallest and biggest toys: a real view, inside the room, that never jumps
+for name, view in Shot.Views do
+	local plan = Shot.Plans[name]
+	check(plan, `{name} has a plan`)
+	for _, half in { V.new(1, 1, 1), V.new(4, 6, 4), V.new(13.5, 15, 13.5) } do
+		for _, side in { -1, 1 } do
+			local last = nil
+			local from, to, delay = V.new(3, 3, 17), V.new(0.5, half.Y, half.Z), 1
+			for t = 0, delay + plan.stay, 1 / 60 do
+				local seen = Shot.fit(view({ t = t, delay = delay, side = side, me = V.new(2, 4, half.Z + 3), stand = from, from = from, to = to,
+					half = half, at = from:Lerp(to, math.min(t, 1)), last = false, angle = 0.3, style = 2 }))
+				local eye = V.new(math.sin(seen.angle) * seen.far, seen.height, math.cos(seen.angle) * seen.far)
+				check(eye == eye and seen.look == seen.look and seen.fov > 40 and seen.fov < 95, `{name} is a real view at {t}`)
+				check((eye - seen.look).Magnitude > 3, `{name} is not inside what it looks at, {t}`)
+				check(not last or (eye - last).Magnitude < 2.5, `{name} does not jump at {t}`)
+				last = eye
+			end
+		end
+	end
+end
+for _, tool in Tools.List do
+	check(AttackPose.get(tool.id).combo or Shot.Plans[tool.id], `{tool.id} has a camera shot`)
+end
+
+local owned = {}
+for _, tool in Tools.List do
+	owned[tool.id] = true
+end
+saves.put(Arcade.USER, { Data = { version = Rules.VERSION, coins = 0, starter = true, tier = 1, won = {}, upgrades = {}, tools = owned,
+	pad = { id = "world_tree", mult = 1, removed = 0, size = "colossal" } },
+	MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
+local ToyPad = Mock.require(Arcade.server:FindFirstChild("ToyPad"))
+local set, session, worldTree = ToyPad.set, nil, nil
+ToyPad.set = function(s, toy, ...)
+	session, worldTree = s, toy
+	return set(s, toy, ...)
+end
+local game = Arcade.start()
+game.enter()
+local character, root, humanoid, backpack = game.character, game.rootPart, game.humanoid, game.backpack
+local pad = game.find("PadTop").Position
+local Client = Arcade.client
+local Cam, Settings, Anim = Mock.require(Client:FindFirstChild("CombatCam")), Mock.require(Client:FindFirstChild("Settings")),
+	Mock.require(Client:FindFirstChild("Anim"))
+local lens = Mock.workspace.CurrentCamera
+local Type = roblox.Enum.CameraType
+
+-- a cast through the whole mock map is slow, so walls are made up below
+local cast = rawget(Mock.workspace, "_props").Raycast
+local wall = nil
+rawget(Mock.workspace, "_props").Raycast = function(_, from, along)
+	return wall and wall(from, along)
+end
+
+-- Roblox's camera, near enough: it turns from wherever the camera looks now, and follows the player
+local zoom, drag = 13, 0
+local function ownView()
+	local way = CF.Angles(0, drag, 0):VectorToWorldSpace(lens.CFrame.LookVector)
+	local head = root.Position + V.new(0, 1.5, 0)
+	return CF.lookAt(head - way * zoom, head)
+end
+Mock.game:GetService("RunService"):BindToRenderStep("Roblox", 200, function()
+	if lens.CameraType ~= Type.Scriptable then
+		lens.CFrame = ownView()
+	end
+end)
+local furthest, fastest, was = 0, 0, nil
+local home = nil
+Mock.game:GetService("RunService"):BindToRenderStep("Watch", 5000, function(dt)
+	local at = lens.CFrame.Position
+	furthest = math.max(furthest, if home then (at - home).Magnitude else 0)
+	fastest = math.max(fastest, if was then (at - was).Magnitude / dt else 0)
+	was = at
+end)
+
+local hits = 0
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind)
+	hits += if kind == "hit" then 1 else 0
+end)
+local function hold(id: string)
+	humanoid:UnequipTools()
+	for _, held in character:GetChildren() do
+		if held:IsA("Tool") then
+			held.Parent = backpack
+		end
+	end
+	local item = backpack:FindFirstChild(Tools.get(id).name)
+	item.Parent = character
+	return item
+end
+-- stands the player beside the pad with the camera behind them
+local function stand()
+	Mock.step(2, 1 / 60)
+	ToyPad.set(session, worldTree, 1, 0, nil, "colossal")
+	root.CFrame = CF.lookAt(pad + V.new(0, 1.8, 16.5), pad + V.new(0, 1.8, 0))
+	lens.CameraType, lens.FieldOfView = Type.Custom, 70
+	lens.CFrame = CF.lookAt(root.Position + V.new(3, 7, 11), root.Position + V.new(0, 1.5, 0))
+	Mock.step(1, 1 / 60)
+	check(not Cam.active(), "the player's own view before a fight")
+	furthest, fastest, was, hits, home = 0, 0, nil, 0, lens.CFrame.Position
+end
+local function same(a, b): boolean
+	return (a.Position - b.Position).Magnitude < 0.05 and a.LookVector:Dot(b.LookVector) > 0.99999
+end
+local function press(item, seconds: number)
+	item.Activated:Fire()
+	Mock.step(seconds, 1 / 60)
+	item.Deactivated:Fire()
+end
+
+for _, tool in Tools.List do
+	local item = hold(tool.id)
+	stand()
+	local before = lens.CFrame
+	press(item, math.max(1.6, tool.delay + 0.9))
+	check(Cam.active() or furthest > 3, `{tool.id} starts the fight camera`)
+	Mock.step(3 + (if Shot.Plans[tool.id] then Shot.Plans[tool.id].stay else 0), 1 / 60)
+	check(hits > 0, `{tool.id} hits, {hits}`)
+	check(furthest > 3, `{tool.id} moves the camera, {furthest}`)
+	check(fastest < 110, `{tool.id} moves it smoothly, {fastest} studs a second`)
+	check(not Cam.active(), `{tool.id} gives the camera back`)
+	check(same(before, lens.CFrame) and math.abs(lens.FieldOfView - 70) < 1e-3, `{tool.id} ends on the player's own view`)
+	check(lens.CameraType == Type.Custom, `{tool.id} never takes Roblox's camera away`)
+end
+
+-- another weapon works at once while the nuke is falling
+local nuke = hold("nuke")
+stand()
+press(nuke, 0.5)
+local hammer = hold("hammer")
+hits = 0
+press(hammer, 1.5)
+check(hits >= 2, `the hammer hits during the nuke's scene, {hits}`)
+check(Cam.active(), "and the scene goes on")
+
+-- turning their own camera during a fight is kept afterwards
+stand()
+local yaw = lens.CFrame.LookVector
+hammer.Activated:Fire()
+Mock.step(0.8, 1 / 60)
+drag = 0.02
+Mock.step(0.5, 1 / 60)
+drag = 0
+hammer.Deactivated:Fire()
+Mock.step(4, 1 / 60)
+local turned = math.deg(math.acos(math.clamp(((lens.CFrame.LookVector * V.new(1, 0, 1)).Unit):Dot((yaw * V.new(1, 0, 1)).Unit), -1, 1)))
+check(math.abs(turned - math.deg(0.02 * 30)) < 3, `their own turning is kept, {turned}`)
+
+-- the pointer means what it meant in the player's own view
+stand()
+local own = lens.CFrame
+hammer.Activated:Fire()
+Mock.step(1.5, 1 / 60)
+local steady = Cam.steady({ Origin = lens.CFrame.Position, Direction = lens.CFrame.LookVector })
+check(math.abs((steady.Origin - own.Position).Magnitude) < 2.5 and steady.Direction:Dot(own.LookVector) > 0.98, "a pointer ray is taken from the player's own view")
+
+-- another scene takes the camera in the middle: it starts from the player's view and is left alone
+Cam.stop()
+check(same(lens.CFrame, own) and not Cam.active(), "stop puts the player's view back at once")
+Mock.step(0.8, 1 / 60)
+check(Cam.active(), "the next swing starts it again")
+lens.CameraType = Type.Scriptable
+lens.CFrame = CF.new(1, 2, 3)
+Mock.step(1, 1 / 60)
+check(not Cam.active() and lens.CFrame.Position == V.new(1, 2, 3), "a scripted scene keeps the camera")
+hammer.Deactivated:Fire()
+
+-- something turns the player to a new view: that stays
+stand()
+press(hammer, 1)
+lens.CFrame = CF.lookAt(root.Position + V.new(-12, 5, 0), root.Position)
+local moved = lens.CFrame.LookVector
+Mock.step(2, 1 / 60)
+check(not Cam.active() and lens.CFrame.LookVector:Dot(moved) > 0.98, "a view set by another script is kept")
+
+-- a wall in the way brings it closer
+stand()
+wall = function(from, along)
+	return { Instance = { Transparency = 0, Size = V.new(40, 20, 1) }, Position = from + along * 0.5, Normal = V.new(0, 0, 1) }
+end
+press(hammer, 1.5)
+Mock.step(4, 1 / 60)
+check(not Cam.active(), "it still gets home past a wall")
+wall = nil
+
+-- far away, off, first person and Reduce Motion: the camera stays put
+stand()
+press(hammer, 1)
+root.CFrame += V.new(300, 0, 0)
+Mock.step(0.1, 1 / 60)
+check(not Cam.active(), "leaving ends it")
+local function still(why: string)
+	press(hammer, 1.5)
+	check(hits > 0 and not Cam.active() and furthest < 3, `{why}: the camera stays with the player, {furthest}`)
+end
+stand()
+Settings.set("cinema", 0)
+still("switched off")
+Settings.set("cinema", 1)
+stand()
+zoom = 0.5
+Mock.step(0.2, 1 / 60)
+furthest, home = 0, lens.CFrame.Position
+still("first person")
+zoom = 13
+stand()
+Anim.reduced = function()
+	return true
+end
+still("Reduce Motion")
+
+rawget(Mock.workspace, "_props").Raycast = cast
+Arcade.done("combat camera")

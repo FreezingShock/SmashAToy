@@ -67,7 +67,7 @@ function picture([name, x, y, z, size, clear, r, g, bl, glows, way, turn, vx, vy
 }
 const lamp = new THREE.PointLight('#fff', 0, 40, 1.4); scene.add(lamp); let shown = null
 window.draw = ({ parts, cam, sprites, lamp: lit, tags }) => {
-  camera.fov = cam.fov || 40; camera.position.set(...cam.at); camera.lookAt(...cam.look); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
+  camera.fov = cam.fov || 40; camera.position.set(...cam.at); camera.up.set(...(cam.up || [0, 1, 0])); camera.lookAt(...cam.look); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
   if (shown) { scene.remove(shown); shown.children.forEach(m => { if (m.renderOrder === 10) m.material.map.dispose(); m.material.dispose(); m.dispose?.() }) }
   shown = build(parts); if (sprites?.length) sprites.forEach(p => shown.add(picture(p))); if (tags?.length) tags.forEach(t => shown.add(tag(t))); scene.add(shown)
   lamp.intensity = lit ? lit.bright * 22 : 0; if (lit) { lamp.color.setRGB(...lit.color); lamp.position.set(lit.pos[0], lit.pos[1] + 3, lit.pos[2]) }

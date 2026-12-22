@@ -649,12 +649,24 @@ service("ServerScriptService")
 Mock.studio = true
 Mock.service = service -- for a suite that needs a stand-in of its own
 Mock.log = {} :: { { message: string, messageType: any } }
+local renderSteps: { any } = {}
 service("RunService", {
 	IsStudio = function() return Mock.studio end,
 	-- one Lua state plays both sides, so a test says which side it is on
 	IsServer = function() return Mock.serverSide end,
-	BindToRenderStep = function() end,
-	UnbindFromRenderStep = function() end,
+	BindToRenderStep = function(_, name, priority, fn)
+		table.insert(renderSteps, { name = name, priority = priority, fn = fn })
+		table.sort(renderSteps, function(a, b)
+			return a.priority < b.priority
+		end)
+	end,
+	UnbindFromRenderStep = function(_, name)
+		for i = #renderSteps, 1, -1 do
+			if renderSteps[i].name == name then
+				table.remove(renderSteps, i)
+			end
+		end
+	end,
 })
 Mock.serverSide = true
 service("LogService", { GetLogHistory = function() return Mock.log end })
@@ -977,6 +989,10 @@ function Mock.loadProject(root: string)
 	addFolder(server, root .. "/src/server")
 	local client = add(nil, "LocalScript", "Client", root .. "/src/client/init.client.luau")
 	addFolder(client, root .. "/src/client")
+	-- suites count coins and levels from nothing; tests/start.luau puts Economy.Start back and covers it
+	local start = Mock.require(shared:FindFirstChild("Economy")).Start
+	Mock.newPlayer = table.clone(start)
+	start.coins, start.weapons, start.upgrades = 0, {}, {}
 	return server, client, shared
 end
 
@@ -998,6 +1014,9 @@ function Mock.step(seconds: number, frame: number?)
 		end
 		services.RunService.Heartbeat:Fire(dt)
 		services.RunService.PreSimulation:Fire(dt)
+		for _, bound in table.clone(renderSteps) do
+			bound.fn(dt)
+		end
 		services.RunService.RenderStepped:Fire(dt)
 		assert(#Mock.errors == 0, Mock.errors[1])
 	end

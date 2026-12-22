@@ -85,13 +85,18 @@ export type Data = {
 }
 
 function Rules.newData(): Data
+	local start = Economy.Start
+	local upgrades = { claw = 0, bag = 0, buyer = 0, magnet = 0, core = 0, frenzy = 0 }
+	for key, level in start.upgrades do
+		(upgrades :: any)[key] = level
+	end
 	return {
 		version = Rules.VERSION,
-		coins = 0,
+		coins = start.coins,
 		bagValue = 0,
 		bagVoxels = 0,
-		upgrades = { claw = 0, bag = 0, buyer = 0, magnet = 0, core = 0, frenzy = 0 },
-		toolLevels = {},
+		upgrades = upgrades,
+		toolLevels = table.clone(start.weapons),
 		tier = 1,
 		clawStage = 1,
 		grabs = 0,
@@ -125,7 +130,7 @@ end
 
 -- a save nobody has played on yet: this is the player's first visit
 function Rules.neverPlayed(data: Data): boolean
-	return not data.starter and data.pad == nil and data.grabs == 0 and data.coins == 0 and data.bagVoxels == 0 and next(data.won) == nil
+	return not data.starter and data.pad == nil and data.grabs == 0 and data.coins == Economy.Start.coins and data.bagVoxels == 0 and next(data.won) == nil
 end
 
 local function copy(value: any): any
@@ -245,6 +250,12 @@ function Rules.sanitize(saved: any, economy: any): Data
 			end
 		end
 	end
+	for id, level in economy.Start.weapons do
+		data.toolLevels[id] = math.max(data.toolLevels[id] or 0, level)
+	end
+	for key, level in economy.Start.upgrades do
+		(data.upgrades :: any)[key] = math.max((data.upgrades :: any)[key], level)
+	end
 	data.seen = flags(saved.seen)
 	data.claimed = flags(saved.claimed)
 	data.pad = padFrom(saved.pad)
@@ -311,7 +322,7 @@ function Rules.spent(data: Data, economy: any): number
 		end
 	end
 	for key, upgrade in economy.Upgrades do
-		for level = 1, (data.upgrades :: any)[key] or 0 do
+		for level = (economy.Start.upgrades[key] or 0) + 1, (data.upgrades :: any)[key] or 0 do
 			total += upgrade.cost[level] or 0
 		end
 	end
@@ -841,6 +852,13 @@ function Rules.storeStage(data: Data, stages: { number }): number
 		if type(level) == "number" then
 			levels += level
 		end
+	end
+	-- what everyone starts with is not progress
+	for _, level in Economy.Start.weapons do
+		levels -= level
+	end
+	for _, level in Economy.Start.upgrades do
+		levels -= level
 	end
 	local stage = 0
 	for i, needed in stages do

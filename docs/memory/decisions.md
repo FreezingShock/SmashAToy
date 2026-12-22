@@ -93,3 +93,4 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | This repo is the only copy of the game | Two copies were drifting | Project |
 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude |
 | One area card per kind of work, each file in exactly one card; Studio results in one list; retros in the pull request | One card for all screens was edited 38 times and blocked merges | Nate asked for the audit; the layout is Claude's |
+| The fight camera is laid over Roblox's camera and never switches it off; it only looks, so attacks never wait for it | The player keeps turning, zooming and walking, and nothing can be left frozen | Nate asked for the camera; how it works, the angles and the OFF, LOW, FULL setting are Claude's |
