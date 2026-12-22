@@ -31,6 +31,9 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 | File | Job |
 |---|---|
+| `src/server/ToyPad.luau` | The toy on the pad: set, `spill`, finish, and the queue feeding it |
+| `src/server/Features/Smash.luau` | Messages: a swing, and what a hit does |
+| `src/server/Pickup.luau` | Loose parts going into the bag |
 | `src/shared/Tools.luau` | Every weapon: price, power, timing, kind, cut |
 | `src/shared/Cuts.luau` | Pure: which voxels each hit takes |
 | `src/shared/Aim.luau` | Pure: the best spot for a weapon to attack |
