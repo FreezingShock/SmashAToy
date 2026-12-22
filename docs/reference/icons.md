@@ -1,6 +1,6 @@
 # Icons
 
-One set, one look, 100 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+One set, one look, 106 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
 
 ## The look
 
@@ -42,13 +42,13 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 ## Uploading
 
-The game loads four sheets of 25 icons, not 100 files.
+The game loads five sheets of up to 25 icons, not 106 files.
 
-1. In Studio, open Asset Manager, press the import button and pick the four files in `art/icons/sheets/`.
+1. In Studio, open Asset Manager, press the import button and pick the five files in `art/icons/sheets/`.
 2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
 3. Put the four numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
 
-Until a sheet has an id, `Icons.luau` draws the first 17 icons from pixel art with no upload: the eight tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
+Until a sheet has an id, `Icons.luau` draws 23 icons from pixel art with no upload: the 14 tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
 
 ## Adding or changing one
 

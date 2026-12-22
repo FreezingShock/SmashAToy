@@ -5,6 +5,9 @@
 --   cooldown  seconds before this same tool can be used again
 --   shape     weights for x, y, z distance: a bigger number makes the cut thinner that way
 --   delay     seconds between using it and the hit (fuse or flight time)
+--   cut       which voxels it takes (see Cuts.luau); left out means `shape` around the hit
+--   bites     hits it keeps making on its own, biteGap seconds apart
+--   pull      pieces are tossed toward the player, along with those already on the floor
 
 local Tools = {}
 
@@ -21,8 +24,12 @@ export type Tool = {
 	pieces: number,
 	fling: number,
 	delay: number,
-	kind: string, -- "swing", "throw", "rocket", "zap" or "nuke"
+	kind: string, -- what it looks like: "swing", "throw", "rocket", "zap", "nuke", "shot", "drop", "disc", "chomp" or "void"
 	shake: number,
+	cut: string?,
+	bites: number?,
+	biteGap: number?,
+	pull: boolean?,
 }
 
 local ROUND = { 1, 1, 1 }
@@ -32,22 +39,40 @@ Tools.List = {
 		cooldown = 0, reach = 18, shape = ROUND, pieces = 10, fling = 1, delay = 0, kind = "swing", shake = 0.5 },
 	{ id = "nunchucks", name = "Noodle Nunchucks", about = "Very fast little whacks", cost = 120, power = 0.55,
 		interval = 0.25, cooldown = 0, reach = 18, shape = ROUND, pieces = 5, fling = 0.8, delay = 0, kind = "swing",
-		shake = 0.25 },
+		shake = 0.25, cut = "pair" },
 	{ id = "bat", name = "Slugger Bat", about = "Wide hit that sends parts flying", cost = 350, power = 2.4,
 		interval = 0.9, cooldown = 0, reach = 18, shape = { 0.4, 2, 1 }, pieces = 12, fling = 1.8, delay = 0,
 		kind = "swing", shake = 0.9 },
-	{ id = "saw", name = "Buzz Saw", about = "Hold to slice straight through", cost = 900, power = 0.4,
+	{ id = "drill", name = "Pogo Driller", about = "Hold to bore right through", cost = 600, power = 0.8,
+		interval = 0.25, cooldown = 0, reach = 18, shape = ROUND, pieces = 4, fling = 0.9, delay = 0, kind = "swing",
+		shake = 0.2, cut = "tunnel" },
+	{ id = "saw", name = "Buzz Saw", about = "Hold to slice straight through", cost = 900, power = 0.6,
 		interval = 0.15, cooldown = 0, reach = 18, shape = { 12, 0.3, 0.6 }, pieces = 4, fling = 0.7, delay = 0,
 		kind = "swing", shake = 0.15 },
+	{ id = "blaster", name = "Marble Blaster", about = "Peppers the whole side with holes", cost = 1300, power = 4.5,
+		interval = 1, cooldown = 0, reach = 32, shape = ROUND, pieces = 21, fling = 1.3, delay = 0.2, kind = "shot",
+		shake = 0.7, cut = "scatter" },
 	{ id = "dynamite", name = "Boom Bundle", about = "Toss it, wait, boom", cost = 1800, power = 9,
 		interval = 0.5, cooldown = 6, reach = 32, shape = ROUND, pieces = 16, fling = 1.7, delay = 1.3, kind = "throw",
 		shake = 1.4 },
+	{ id = "anvil", name = "Jumbo Anvil", about = "Squashes it flat from above", cost = 2500, power = 12,
+		interval = 0.5, cooldown = 6, reach = 32, shape = ROUND, pieces = 18, fling = 0.9, delay = 0.8, kind = "drop",
+		shake = 2, cut = "crush" },
 	{ id = "zapper", name = "Zap Rod", about = "Lightning drills from top to bottom", cost = 3500, power = 8,
 		interval = 0.5, cooldown = 5, reach = 32, shape = { 3, 0.08, 3 }, pieces = 12, fling = 1.2, delay = 0.35,
 		kind = "zap", shake = 1 },
+	{ id = "chompers", name = "Chatter Chompers", about = "Wind-up teeth that eat on their own", cost = 4500,
+		power = 1.6, interval = 0.5, cooldown = 10, reach = 32, shape = ROUND, pieces = 4, fling = 0.9, delay = 0.5,
+		kind = "chomp", shake = 0.3, cut = "nibble", bites = 10, biteGap = 0.5 },
+	{ id = "disc", name = "Slicer Disc", about = "Cuts it level and the top drops off", cost = 6000, power = 6,
+		interval = 1.2, cooldown = 0, reach = 32, shape = ROUND, pieces = 16, fling = 0.8, delay = 0.35, kind = "disc",
+		shake = 0.8, cut = "layer" },
 	{ id = "rocket", name = "Pocket Rocket", about = "Fast, far and loud", cost = 7000, power = 16,
 		interval = 0.5, cooldown = 10, reach = 40, shape = ROUND, pieces = 18, fling = 2, delay = 0.6, kind = "rocket",
-		shake = 1.8 },
+		shake = 1.8, cut = "burrow" },
+	{ id = "blackhole", name = "Pocket Black Hole", about = "Sucks parts out and tosses them to you", cost = 12000,
+		power = 30, interval = 0.5, cooldown = 25, reach = 32, shape = ROUND, pieces = 24, fling = 1, delay = 1.2,
+		kind = "void", shake = 1.2, pull = true },
 	{ id = "nuke", name = "Mini Nuke", about = "Flattens almost anything", cost = 20000, power = 80,
 		interval = 1, cooldown = 45, reach = 40, shape = ROUND, pieces = 30, fling = 2.4, delay = 2.5, kind = "nuke",
 		shake = 3 },
