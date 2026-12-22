@@ -16,6 +16,7 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, boosts, the next step |
 | Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](#pop-ups) |
 | Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](#pop-ups) |
+| Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](#badges) |
 | Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |
 | Picture | `Art.new(name, props)`, `Art.tile(name, props)` | check `Art.ready(name)` and draw something plain when it says no |
 
@@ -71,6 +72,12 @@ Both are drawn by `src/client/Popups.luau`. Every kind (color, icon, heading, so
 - News during the claw game waits until it ends. Times are `Config.Popups`, sizes `HudLayout.pop`, checks `tests/popups.luau`.
 
 Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
+
+## Badges
+
+The shape behind an icon is decided in `src/shared/Badges.luau` and nowhere else: each rarity has its own, plainer to grander, each character has its own, and every kind of notice and step of the guide card has one that fits. A screen says what the badge is about (`rarity`, `character`, `worker`, `step` or `kind`) and `Badges.of` answers. The setter that `Ticket.seal` returns takes a color and, if it changes, a shape.
+
+A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by its outline because the icon hides the middle. Run `python3 art/ui/build.py badges badges_face`; both sheets are then uploaded again (they are full at 25). While either has no id every badge is the star. `tests/badges.luau` checks that nothing is missing or shared. To see them all: `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
 
 ## The play screen
 

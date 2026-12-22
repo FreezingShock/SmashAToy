@@ -2,6 +2,8 @@
 -- plain shapes instead. Use the Image id, not the Decal id (docs/reference/ui.md says how).
 return {
 	badge = 87917003319886,
+	badges = 0,
+	badges_face = 0,
 	bar = 94885949035846,
 	burst = 77736983935136,
 	button = 87890683384538,
