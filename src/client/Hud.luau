@@ -443,9 +443,9 @@ end
 
 -- claw machine -------------------------------------------------------------------
 
--- the smash meter's row in the toy's health bar; nil puts it away
-function Hud.meter(share: number?, text: string?, color: Color3?)
-	toyHud.meter(share, text, color)
+-- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
+function Hud.meter(share: number?, left: number?, calm: boolean?)
+	toyHud.meter(share, left, calm)
 end
 
 -- clears the screen for the claw machine and its reveal, and brings everything back after

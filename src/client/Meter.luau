@@ -1,6 +1,4 @@
--- Feeds the smash meter's row in the toy's health bar (Hud.meter), and keeps the frenzy countdown.
-local Theme = require(script.Parent.Theme)
-local C = Theme.Colors
+-- Feeds the smash meter under the toy's health bar (Hud.meter), and keeps the frenzy countdown.
 local Hud = require(script.Parent.Hud)
 local Settings = require(script.Parent.Settings)
 
@@ -23,12 +21,10 @@ end
 function Meter.update()
 	local left = ends - os.clock()
 	if left > 0 then
-		local color = if Settings.on("calm") then C.gold else Color3.fromHSV((os.clock() * 0.8) % 1, 0.75, 1)
-		Hud.meter(math.clamp(left / seconds, 0, 1), `FRENZY! {math.ceil(left)}s`, color)
-	elseif meter > 0 then
-		Hud.meter(math.clamp(meter / full, 0, 1))
+		Hud.meter(math.clamp(left / seconds, 0, 1), left, Settings.on("calm"))
 	else
-		Hud.meter(nil)
+		-- shown empty too, so nothing under it jumps at the first hit
+		Hud.meter(math.clamp(meter / full, 0, 1))
 	end
 end
 
