@@ -38,6 +38,10 @@ node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour
 
 It is close to Roblox, not exact: check text fit and glow in Studio.
 
+## HUD layout
+
+`src/shared/HudLayout.luau` says where the toy health bar, hotbar and bag sit on desktop, tablet and phone; change positions there, and `tests/hud.luau` checks that nothing overlaps. The health bar is `src/client/ToyHud.luau`: `Hud.meter(share, text, color)` fills its smash meter row, and it shows `toy.power` when the server sends one. `tools/ui-preview` draws it as `hud-busy` and `hud-tablet`.
+
 ## Title screen
 
 `Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
