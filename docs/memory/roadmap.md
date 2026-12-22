@@ -25,7 +25,9 @@
 
 - Legendary to Divine toys and the three new tiers have never been loaded in Studio: check part count (up to 335 per toy), frame rate, and whether 15-stud toys fit the pad and claw machine.
 - Seven-tier pacing and prices have not been re-simulated with toy bonuses.
-- The claw machine mesh (`art/meshes/claw_machine.fbx`) is not wired into the game or tried in Studio.
+
+- Vending machines are models only: no buying, stock or odds yet. They stand in a row across the street.
+- The claw machine is built from parts; `art/meshes/claw_machine.fbx` is unused and untried in Studio.
 
 - No session locking on saves. Needed before money or trading ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library).
 - Saved data has no version number, so there is no way to migrate it.

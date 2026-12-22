@@ -4,6 +4,7 @@
 - `previews/toys-high.png`: the Legendary, Mythic and Divine sheet (`source/sheet_high.py`)
 - `meshes/claw_machine.fbx` + `claw_machine-parts.md` static claw machine, 30 meshes, 5,552 triangles, 1 unit = 1 stud
 - `previews/` toy sheet, before/after remake sheet, claw machine, store and smash concepts, 1024 icon, 1920x1080 thumbnail
+- `previews/vending-*.png`, `previews/claw-machine-ingame.png` renders of the models the game builds (see `../docs/reference/models.md`); the FBX is not used by the game
 - `source/` scripts that generate everything. `pip install bpy pillow numpy`, then:
   - `python toys.py ../../src/shared/Toys` (checks size limits and that each toy is one connected body)
   - `python scenes.py claw|store|smash|icon|thumb|export <toys dir> <out dir>`

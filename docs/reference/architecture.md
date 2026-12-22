@@ -1,6 +1,6 @@
 # Architecture
 
-`default.project.json` maps `src/shared` to ReplicatedStorage, `src/server` to ServerScriptService and `src/client` to StarterPlayerScripts.
+`default.project.json` maps `src/shared` to ReplicatedStorage, `src/server` to ServerScriptService `src/client` to StarterPlayerScripts, and `assets/models` to ReplicatedStorage.Assets.
 
 | Module | Job |
 |---|---|
@@ -14,6 +14,9 @@
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |
 | `src/server/Build.luau` | Part helper |
+| `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
+| `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
+| `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Input, camera, claw animation |
 | `src/client/Hud.luau`, `src/client/Ui.luau` | Interface |
 | `src/client/Fx.luau` | Effects |

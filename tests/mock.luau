@@ -245,6 +245,33 @@ function methods.Destroy(self)
 		methods.Destroy(child)
 	end
 end
+function methods.Clone(self)
+	local copy = Instance_.new(self.ClassName)
+	for key, value in rawget(self, "_props") do
+		if key ~= "PrimaryPart" then
+			rawget(copy, "_props")[key] = value
+		end
+	end
+	for name, value in rawget(self, "_attributes") do
+		rawget(copy, "_attributes")[name] = value
+	end
+	for _, child in rawget(self, "_children") do
+		methods.Clone(child).Parent = copy
+	end
+	return copy
+end
+-- axis-aligned, ignoring part rotation: enough for the flat test models
+function methods.GetBoundingBox(self)
+	local low, high
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local a, b = d.Position - d.Size / 2, d.Position + d.Size / 2
+			low = if low then low:Min(a) else a
+			high = if high then high:Max(b) else b
+		end
+	end
+	return roblox.CFrame.new((low + high) / 2), high - low
+end
 function methods.ClearAllChildren(self)
 	for _, child in methods.GetChildren(self) do
 		methods.Destroy(child)

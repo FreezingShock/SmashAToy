@@ -78,8 +78,10 @@ local function placeClaw(x: number, lower: number)
 		if name == "Cable" then
 			part.Size = Vector3.new(0.2, 1 + lower, 0.2)
 			part.CFrame = machine.origin * CFrame.new(x, offset.Y - lower / 2, offset.Z)
+		elseif name == "Trolley" then
+			part.CFrame = machine.origin * CFrame.new(x + offset.X, 0, 0) * offset
 		else
-			part.CFrame = machine.origin * CFrame.new(x + offset.X, offset.Y - lower, offset.Z)
+			part.CFrame = machine.origin * CFrame.new(x, -lower, 0) * offset
 		end
 	end
 	local prize = machine.prize

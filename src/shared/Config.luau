@@ -34,6 +34,12 @@ Config.Qte = {
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
 Config.StoreStages = { 3, 7, 12, 18 }
 
+-- the showroom of vending machines beyond the street
+Config.Vending = {
+	Spacing = 14, -- studs between machine centres
+	RowOffset = 34, -- from the front edge of the plots
+}
+
 Config.Rarity = {
 	Common = { tier = 1, color = Color3.fromRGB(190, 196, 204) },
 	Uncommon = { tier = 2, color = Color3.fromRGB(96, 200, 120) },

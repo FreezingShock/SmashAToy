@@ -1,0 +1,39 @@
+# Models
+
+Every non-toy model is listed in `src/shared/Models/Catalog.luau`. Toys stay as voxel data in `src/shared/Toys/`.
+
+## The list
+
+| Id | Name | Spec |
+|---|---|---|
+| `claw_machine` | Claw machine | `src/shared/Models/claw_machine.luau` |
+| `vend_common_drop` | Penny Pop | `src/shared/Models/Machines/Common.luau` |
+| `vend_uncommon_drop` | Sprout Stop | `src/shared/Models/Machines/Uncommon.luau` |
+| `vend_rare_drop` | Tide Tank | `src/shared/Models/Machines/Rare.luau` |
+| `vend_epic_drop` | Hex Cabinet | `src/shared/Models/Machines/Epic.luau` |
+| `vend_legendary_drop` | Golden Vault | `src/shared/Models/Machines/Legendary.luau` |
+| `vend_mythic_drop` | Dream Bloom | `src/shared/Models/Machines/Mythic.luau` |
+| `vend_divine_drop` | Sky Shrine | `src/shared/Models/Machines/Divine.luau` |
+
+Rarity names, order and SkyBlock colours are in `src/shared/Rarity.luau`.
+
+## Add a model
+
+1. Write a spec that returns a list of parts (format in `src/shared/Models/Spec.luau`). Vending machines start from `src/shared/Models/VendingKit.luau`.
+2. Add a row to `src/shared/Models/Catalog.luau`. A second vending type for a rarity gets its own `variant` and shows up behind the first in the row across the street.
+3. Place it with `ModelLoader.spawn(parent, id, floorCFrame)`. Front faces +Z.
+
+Vending machines must fit 12 wide, 8 deep, 18 tall; `lune run tests/run` checks this.
+
+## Swap in a mesh or Studio build
+
+Save the model in Studio as `assets/models/<id>.rbxm`. Rojo syncs it to `ReplicatedStorage.Assets`, and it replaces the parts version wherever that id is spawned. A claw machine asset must keep the parts named `Claw`, `Hub`, `Cable` and `PromptPoint`, or the built-in one is used.
+
+## Previews
+
+```
+lune run tools/dump_models /tmp/models.json
+python art/source/machines.py /tmp/models.json art/previews
+```
+
+Renders are made in Blender from the same parts, so they show shape and colour, not Roblox lighting.

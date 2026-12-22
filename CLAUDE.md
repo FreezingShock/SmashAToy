@@ -14,6 +14,7 @@ State: the MVP passes mock-engine tests and **has not been run in Roblox Studio*
 | Toys and art | `docs/reference/toy-style.md`, `docs/reference/toy-format.md`, `docs/reference/modelling.md`, `art/README.md` |
 | Smashing feel, sound, popups | `docs/reference/game-feel.md` |
 | Lessons from Orvale (advice, not a spec) | `docs/orvale-handoff.md` |
+| Machines and other models | `docs/reference/models.md` |
 | Why something is the way it is | `docs/memory/decisions.md` |
 | Setup, Studio MCP, Blender | `docs/workflow-guide.md` |
 | Borrowing from the original destruction system | `docs/destruction-guide.md` (long; read only the section you need) |
