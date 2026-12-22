@@ -59,12 +59,12 @@ Nate liked it (12-22); match it:
 - Tests find fixtures by name: keep new folder names unique.
 - Signs behind characters hang above the name tag (y 10+); add them to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map each frame.
-- Animate a model on screen from each part's true place, not `PivotTo` nudges (`tests/rise`).
+- Animate a model from each part's true place, not `PivotTo` nudges.
 
 ## Gaps
 
 - Before publishing set max players to 6 (rooms), not 30.
-- Clothing has no readable color, so its teleport cubes use skin or neon.
+- Teleport cubes cannot read clothing colors.
 
 ## Files
 
