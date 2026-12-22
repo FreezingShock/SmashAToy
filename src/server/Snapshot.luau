@@ -14,6 +14,7 @@ local Conveyor = require(Server.Conveyor)
 local Loose = require(Server.Loose)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local Tickets = require(Server.Tickets)
 local ToyList = require(Server.ToyList)
 
 type Session = Sessions.Session
@@ -46,8 +47,9 @@ function Snapshot.send(session: Session)
 		for _, toy in toysByTier[i] do
 			table.insert(names, { id = toy.id, name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
 		end
+		local fee, ticket = Rules.playFee(data, Economy, i)
 		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
-			playCost = Rules.playCost(data.coins, Economy, i), toys = names }
+			playCost = fee, ticket = ticket, toys = names }
 	end
 	local pad, padInfo = session.pad, session.padInfo
 	local stash = {}
@@ -72,6 +74,10 @@ function Snapshot.send(session: Session)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	send(session.player, "state", {
 		coins = data.coins,
+		tickets = data.tickets,
+		ticketLeft = math.max(0, Rules.ticketEvery(Economy, Tickets.premium(session.player)) - data.ticketClock),
+		ticketEvery = Rules.ticketEvery(Economy, Tickets.premium(session.player)),
+		bagCores = data.bagCores,
 		bagValue = data.bagValue * sellRate,
 		sellRate = sellRate, -- for the price tags on loose parts
 		toyBonus = Sales.toyBonus(session),

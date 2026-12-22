@@ -38,6 +38,7 @@ local Teleport = require(script.Teleport)
 local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
+local Tickets = require(script.Tickets)
 local Voxels = require(script.Voxels)
 local WorkerView = require(script.WorkerView)
 
@@ -399,6 +400,7 @@ local handlers: { [string]: (any) -> () } = {
 			Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
 		end
 	end,
+	ticket = Tickets.won,
 	loose = Voxels.loose,
 	taken = Voxels.taken,
 	toss = Voxels.toss,

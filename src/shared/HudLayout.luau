@@ -28,6 +28,9 @@ export type Layout = {
 	corner: { top: number, right: number, width: number, height: number, gear: number, gap: number, bag: number },
 	-- "+12" while parts fly in: level with the bag count and left of it, or under it on a phone
 	gain: { top: number, right: number, width: number, height: number },
+	-- under the bag count: the Cores being carried (only while there are any), then the claw tickets
+	cores: { top: number, height: number },
+	ticket: { top: number, width: number, height: number },
 	-- the running boosts' badges, right-aligned under the coins and bag count; `size` is a badge's ring
 	boost: { top: number, size: number },
 	-- `top` is only where a phone's tray starts; taller screens centre it
@@ -94,13 +97,20 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		width = pick(170, 150, if touch then 92 else 118),
 		height = pick(56, 62, 46),
 	}
+	-- under the bag meter, and on a phone under the gains that sit there
+	local under = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
+	local cores = { top = under, height = pick(28, 30, 22) }
+	-- `top` is where it sits with no Cores carried; it moves down by the row when there are
+	local ticket = { top = under, width = pick(150, 160, 112), height = pick(42, 46, 30) }
 	return {
 		sprint = sprint,
 		corner = corner,
 		gain = if compact
 			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right + 8, width = corner.width - 8, height = 20 }
 			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 26, width = 128, height = corner.bag },
-		boost = { top = corner.top + corner.height + corner.bag + (if compact then 34 else 16), size = pick(56, 62, 42) },
+		cores = cores,
+		ticket = ticket,
+		boost = { top = ticket.top + cores.height + 4 + ticket.height + 8, size = pick(56, 62, 42) },
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },
 		kind = kind,

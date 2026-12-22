@@ -98,8 +98,13 @@ end
 
 -- loose parts still on the floor go into the bag, so leaving never costs money
 local function bankLoose(player: Player, data: Rules.Data)
-	local voxels, value = Loose.drain(player)
+	local voxels, value, cores = Loose.drain(player)
 	Rules.bank(data, Economy, voxels, value)
+	-- a Core left lying still counts, ticket chance and all
+	for _, rarity in cores do
+		Rules.addCore(data, rarity)
+		Rules.rollTicket(data, Economy, Config.Rarity[rarity].tier, math.random())
+	end
 end
 
 -- one step of a player leaving: a step that fails is reported, and the save and the room still get their turn
@@ -242,6 +247,7 @@ local function addPlayer(player: Player)
 		lastAction = 0,
 		dirty = true,
 		hinted = 0,
+		premium = false,
 		waiting = 0,
 		passes = {},
 		restricted = true,

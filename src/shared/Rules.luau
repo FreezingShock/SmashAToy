@@ -734,6 +734,19 @@ function Rules.playCost(coins: number, economy: any, tier: number): number
 	return if tier == 1 and coins < cost then 0 else cost
 end
 
+-- The fee for a go on this player's machine, and whether a ticket pays it: a ticket is used on the
+-- newest rarity whenever there is one.
+function Rules.playFee(data: Data, economy: any, tier: number): (number, boolean)
+	if tier == data.tier and data.tickets > 0 then
+		return 0, true
+	end
+	return Rules.playCost(data.coins, economy, tier), false
+end
+
+function Rules.refundTicket(data: Data, economy: any)
+	data.tickets = math.min(data.tickets + 1, economy.Tickets.max)
+end
+
 -- the size a room is built at: the saved level, or 0 while expansions are switched off
 function Rules.roomLevel(data: Data, economy: any): number
 	return if economy.RoomExpansions.open then data.expansion else 0
