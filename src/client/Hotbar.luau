@@ -365,7 +365,7 @@ function Hotbar.make(parent: Frame, given: any)
 	local made = holder :: Frame
 	buildBag(made)
 	nameChip = Ui.box({ Name = "ToolName", AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -layout.toolName.bottom),
+		Position = UDim2.new(0.5, 0, 1, -layout.toolName.bottom - 2), ZIndex = 5,
 		Size = UDim2.fromOffset(0, layout.toolName.height), AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = C.window, Visible = false, Parent = made }, 7)
 	Ui.border(nameChip, 2, C.gold)
