@@ -33,3 +33,7 @@
 | 2026-12-22 | New players get one free toy on the pad at first join | Orvale handoff suggests something to smash at once; easy to turn off with `Config.StarterToy` | Claude, not confirmed by Nate |
 | 2026-12-22 | The bag upgrade's 11 levels are 11 named bags you can swap; magnet ones reach further | Grows the existing bag without moving prices | Claude, open to change |
 | 2026-12-22 | A win while the pad is busy goes to the inventory (12 slots) | Gives unsmashed toys somewhere to live | Claude, open to change |
+| 2026-12-22 | Shop overhaul: sections, art per deal, passes, products, bundles, hot and first-time deals, member discounts | Nate's request; passes for later features may wait | Nate |
+| 2026-12-22 | Items, names, prices, deal rotation | First proposal | Claude, open to change |
+| 2026-12-22 | Unfinished passes show COMING SOON and cannot be bought | Selling what does not exist breaks trust and Roblox's rules | Claude |
+| 2026-12-22 | The Robux shop opens all at once, coin packs included, after the claw screen shows full odds | Roblox counts coins as a paid random item; offered to launch without them first | Nate |

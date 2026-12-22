@@ -61,13 +61,16 @@ function layout(node, pw, ph, given) {
       if (row) { k.box[0] = pl + at; k.box[1] = pt + (H - k.box[3]) * va; at += k.box[2] + gap; } else { k.box[1] = pt + at; k.box[0] = pl + (W - k.box[2]) * ha; at += k.box[3] + gap; }
     }
   } else {
-    for (const k of kids) {
+    const place = (iw, ih) => { for (const k of kids) {
       layout(k, iw, ih);
       const q = k.Position || [0, 0, 0, 0], a = k.AnchorPoint || [0, 0];
       k.box[0] = pl + q[0] * iw + q[1] - a[0] * k.box[2];
       k.box[1] = pt + q[2] * ih + q[3] - a[1] * k.box[3];
       cw = Math.max(cw, k.box[0] - pl + k.box[2]); ch = Math.max(ch, k.box[1] - pt + k.box[3]);
-    }
+    } };
+    place(iw, ih);
+    // a parent that grew to fit: children sized by scale follow it
+    if (auto !== 'None' && kids.length) { const [gw, gh] = [cw, ch]; place(auto.includes('X') ? Math.max(iw, gw) : iw, auto.includes('Y') ? Math.max(ih, gh) : ih); [cw, ch] = [gw, gh]; }
   }
   if (node.Text !== undefined && /^Text/.test(node.class)) {
     let size = node.TextSize || 14;

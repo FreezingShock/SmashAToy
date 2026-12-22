@@ -13,6 +13,7 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 | [models](areas/models.md) | Machines, props, meshes |
 | [map](areas/map.md) | Arcade hall and player rooms |
 | [ui](areas/ui.md) | HUD and menus |
+| [shop](areas/shop.md) | Robux shop, passes, products, deals |
 | [studio](areas/studio.md) | Running and testing in Roblox Studio |
 | [integration](areas/integration.md) | Merging, docs, repo tooling |
 
@@ -37,6 +38,8 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 | [modelling](reference/modelling.md) | Making a toy that smashes well |
 | [models](reference/models.md) | Model catalog and swap-in |
 | [particles](reference/particles.md) | The one particle system: effect names and how to call them |
+| [shop](reference/shop.md) | What the Robux shop sells, Roblox's rules, going on sale |
+| [shop-art](reference/shop-art.md) | Pictures for passes and deals |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
 | [traits](reference/traits.md) | Random toy traits and sizes |

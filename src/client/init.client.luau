@@ -235,8 +235,8 @@ local handlers: { [string]: (any) -> () } = {
 	openBags = function()
 		Hud.open("bags")
 	end,
-	openTools = function()
-		Hud.open("tools")
+	openTools = function(data)
+		Hud.open("shop", { tab = "tools", item = data and data.item })
 	end,
 	pit = ClawGame.setPit,
 	aim = ClawGame.start,
@@ -274,6 +274,10 @@ local handlers: { [string]: (any) -> () } = {
 	sold = function(data)
 		Hud.banner(`+{Ui.number(data.coins)} coins`, Ui.Colors.gold, 1.4)
 		Fx.play("ping", 1.6)
+	end,
+	purchased = function(data)
+		Hud.toast(`{data.name} is yours!`, "good")
+		Fx.play("ping", 1.4)
 	end,
 	bought = function(data)
 		Fx.play("ping", 1.1)
