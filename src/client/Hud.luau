@@ -48,6 +48,7 @@ local held = "hammer"
 local equipped: any = nil
 local openPanel: Panels.Panel? = nil
 local menuOpen = false
+local talking = false -- a conversation is on screen (Talk.luau)
 
 local gui: ScreenGui
 local root: Frame
@@ -79,7 +80,7 @@ local scaler: UIScale
 local placeToasts: () -> ()
 
 local function showHud()
-	local show = not menuOpen and openPanel == nil and not busy
+	local show = not menuOpen and openPanel == nil and not busy and not talking
 	if show and not hud.Visible then
 		arriveHud()
 	end
@@ -89,7 +90,16 @@ local function showHud()
 end
 
 function Hud.isPanelOpen(): boolean
-	return openPanel ~= nil or menuOpen
+	return openPanel ~= nil or menuOpen or talking
+end
+
+-- the HUD steps aside for a conversation
+function Hud.setTalking(on: boolean)
+	talking = on
+	if on then
+		Hud.closePanel()
+	end
+	showHud()
 end
 
 -- Pop-ups come down the middle, under the toy's health bar. While a window is open they go to the

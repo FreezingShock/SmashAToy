@@ -62,30 +62,31 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local plateWidth = if phone then 96 else 140
 	local name = Ui.text({ Name = "ToyName", Position = UDim2.fromOffset(left, pad - (if phone then 1 else 0)),
 		Size = UDim2.fromOffset(column - plateWidth - 6, barTop - pad), TextSize = nameSize, TextScaled = true,
+		TextWrapped = false, -- long names shrink to fit on one line, clear of the bar below
 		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = card })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = nameSize, Parent = name })
 	Theme.outline(name, nil, 0.12)
 	local plateHolder = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(left + column, pad),
 		Size = UDim2.fromOffset(plateWidth, barTop - pad), Parent = card })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
-		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 6 else 10), Parent = plateHolder })
-	-- how hard the toy is to break (`toy.power`), left of the rarity. Hidden until a toy has one.
-	local powerSize = if phone then 14 else 22
-	local powerWidth = if phone then 58 else 84
-	local power = Ui.clear({ Name = "Power", Size = UDim2.fromOffset(powerWidth, powerSize + 6), LayoutOrder = 1,
-		Visible = false, Parent = plateHolder })
+		VerticalAlignment = Enum.VerticalAlignment.Center, Parent = plateHolder })
+	local setRarity = Ui.plate(plateHolder, if phone then 10 else 14)
+
+	-- how hard the toy is to break (`toy.power`): a badge along the foot of the picture, which
+	-- leaves the top row to the name. Hidden until a toy has one.
+	local powerSize = if phone then 13 else 19
+	local power = Ui.box({ Name = "Power", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(pad + tile / 2, pad + tile + 3),
+		Size = UDim2.fromOffset(tile + 4, powerSize + 5), BackgroundColor3 = C.dark, ZIndex = 5, Visible = false,
+		Parent = card }, 3)
 	local powerArt = 0
 	if Icons.ready("power") then
-		powerArt = powerSize + 6
-		Icons.new("power", powerArt, power)
+		powerArt = powerSize + 4
+		Icons.new("power", powerArt, power).Position = UDim2.fromOffset(2, 0)
 	end
-	local powerText = Ui.text({ Position = UDim2.fromOffset(powerArt + 2, 0), Size = UDim2.new(1, -powerArt - 2, 1, 0),
-		FontFace = Theme.Fonts.button, TextSize = powerSize, TextColor3 = C.cream, TextWrapped = false,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = power })
+	local powerText = Ui.text({ Position = UDim2.fromOffset(powerArt + 2, 0), Size = UDim2.new(1, -powerArt - 4, 1, 0),
+		FontFace = Theme.Fonts.button, TextSize = powerSize, TextColor3 = C.cream, TextWrapped = false, Text = "",
+		Parent = power })
 	Theme.outline(powerText, nil, 0.14)
-	local setRarity = Ui.plate(plateHolder, if phone then 10 else 14)
-	setRarity("Common", C.edge).LayoutOrder = 2
 
 	-- health: a well, a white chip that trails behind a hit, then the colored fill
 	local drawn = Art.ready("bar")
@@ -163,20 +164,25 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		end
 	end
 
-	-- "-7%" hopping off the end of the bar
-	local function pop(lost: number, at: number)
+	-- "-7%" at the right end of the health bar. It stays inside the bar, so it never covers the
+	-- name above it, and the percent in the middle stays readable.
+	local function pop(lost: number)
 		local number = math.floor(lost * 100 + 0.5)
 		if number < 1 or Anim.reduced() then
 			return
 		end
-		local word = Ui.text({ Name = "Damage", AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(left + column * math.clamp(at, 0.08, 0.92), barTop),
-			Size = UDim2.fromOffset(80, 30), FontFace = Theme.Fonts.button, TextSize = if phone then 18 else 28,
-			TextColor3 = C.cream, Text = `-{number}%`, ZIndex = 6, Parent = card })
-		Theme.outline(word, nil, 0.14)
-		Anim.punch(word, 1.5)
-		Anim.tween(word, 0.55, { Position = word.Position - UDim2.fromOffset(0, if phone then 22 else 34),
-			TextTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local word = Ui.text({ Name = "Damage", AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -(if phone then 22 else 34), 0.5, 0),
+			Size = UDim2.fromOffset(if phone then 56 else 80, barHeight), FontFace = Theme.Fonts.button,
+			TextSize = if phone then 16 else 26, TextColor3 = C.cream, TextWrapped = false,
+			TextXAlignment = Enum.TextXAlignment.Right, Text = `-{number}%`, ZIndex = 6, Parent = back })
+		Theme.outline(word, nil, 0.16)
+		-- the outline does not fade with the letters by itself
+		Anim.tween(word:FindFirstChildOfClass("UIStroke") :: UIStroke, 0.55, { Transparency = 1 }, Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In)
+		Anim.punch(word, 1.15)
+		Anim.tween(word, 0.55, { Position = UDim2.new(1, -6, 0.5, 0), TextTransparency = 1 },
+			Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.delay(0.55, function()
 			word:Destroy()
 		end)
@@ -196,7 +202,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			end)
 			Anim.punch(root, 1.04)
 			Anim.punch(well, 1.12)
-			pop(from - to, to)
+			pop(from - to)
 		else
 			fill.Size = goal
 			ghost.Size = goal
@@ -217,10 +223,6 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			then ""
 			elseif strength >= 10000 then `{math.floor(strength / 1000 + 0.5)}k`
 			else Ui.number(strength)
-		-- the name gives up room for the number
-		local plates = plateWidth + (if strength then powerWidth + 8 else 0)
-		plateHolder.Size = UDim2.fromOffset(plates, barTop - pad)
-		name.Size = UDim2.fromOffset(column - plates - 6, barTop - pad)
 
 		for _, child in picture:GetChildren() do
 			child:Destroy()

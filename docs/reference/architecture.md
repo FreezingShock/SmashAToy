@@ -31,6 +31,11 @@
 | `src/server/Vendor/ProfileStore.luau` | Third-party save library, unmodified ([ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), Apache-2.0, fetched 2026-12-22): session lock, autosave, shutdown write |
 | `src/server/Build.luau` | Part helper |
 | `src/client/Map.luau` | Moving arrows on the hall belts |
+| `src/server/Npcs.luau` | Places the characters, runs conversations and the hall parts cart |
+| `src/shared/Cast.luau` | Every character and the avatar builder, workers included |
+| `src/shared/Dialogue.luau` | Every conversation as data |
+| `src/client/Talk.luau` | Dialogue box, 1/2/3 keys, camera |
+| `src/client/Actors.luau` | Character animation from the `CastAct` attribute |
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
@@ -40,6 +45,7 @@
 | `src/client/init.client.luau` | Tools, guidance beam, messages from the server |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
 | `src/client/ToyHud.luau`, `HudParts.luau`, `src/shared/HudLayout.luau` | The health bar of the toy on the pad; the coin counter, menu tray and next-step card; where everything on the play screen sits |
+| `src/client/Hotbar.luau`, `Inventory.luau` | The bag meter and tool slots along the bottom; the backpack window with the bag summary, toys, bags and tools |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; prize shelf and settings windows |
 | `src/shared/Store.luau`, `StoreIds.luau`, `DealSheet.luau` | Robux catalog and rules; Roblox ids; where each picture is |
 | `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |
