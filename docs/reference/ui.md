@@ -66,6 +66,8 @@ It is close to Roblox, not exact: check text fit and glow in Studio.
 
 lime play and buy · cyan equip and prizes · yellow coins and titles · pink brand and shop · orange tools · violet toy book and settings · red close and danger · grey unavailable
 
+Colored words in a sentence: `src/client/Rich.luau`, with RichText on. `Rich.tone(hue)` is a name in its item's color, `Rich.marks(text, color)` picks out the numbers and words like "double", `Rich.paint` does one word. In the shop: coins gold, time blue, gains green, tools orange, old prices red.
+
 Rarity colors come from `src/shared/Rarity.luau`. Put a rarity name on a solid plate: Rare and Epic text is too dark on a loose background.
 
 ## Roblox limits (checked 2026-12-22)
