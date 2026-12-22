@@ -192,8 +192,9 @@ local function finish(session: any, round: Round)
 	end
 	local bonus = stageValue(session, round.tier)
 	local mult = gradeMult * gold * bonus * Traits.value(trait, size)
-	local stored = session.pad ~= nil -- the pad is taken, so it waits in the inventory
+	local before = #data.stash
 	local rate = host.win(session, toy, gradeMult * gold * bonus, trait, size)
+	local stored = #data.stash > before -- the pad is taken or has a line, so it waits its turn
 	local value = Economy.ToyTiers[round.tier].value * mult * rate
 	host.send(session.player, "result", {
 		id = toy.id,
