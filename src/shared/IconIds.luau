@@ -8,5 +8,5 @@ return {
 	88815478631713, -- icons_5.png (before the size redraw: 78366122036264)
 	132848855658684, -- icons_6.png
 	71249340765863, -- icons_7.png: the claw machine's own art
-	0, -- icons_8.png: the arrow cards
+	90204067610336, -- icons_8.png: the arrow cards
 }
