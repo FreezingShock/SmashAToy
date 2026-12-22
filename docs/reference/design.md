@@ -24,7 +24,9 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, time the s
 
 - Every toy has a **breaking power** (`src/shared/Breaking.luau`): rarity's base health x what it is built from (`Economy.Materials`) x trait x size. A hit takes the weapon's own damage (its level, x the tool's power) off it, so weak tools are slow, never useless.
 - Toys break where hit. Anything cut off from the ground falls.
-- A hidden Core holds 20% of the toy's value, so finishing pays.
+- A hidden Core holds 20% of the toy's value and pays 1.75 times that (`Economy.CoreBonus`), so finishing pays. A bagged Core can drop a claw ticket: 25% Common, then 30, 36, 43, 50, 60 and 75% Divine.
+- Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Premium. Never sold.
+- Pacing with both (simulation, average player): Divine in about 63 minutes and everything in about 170, against 77 and 201 without.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. Selling happens at the counter in your own plot.
 
 ## Progression

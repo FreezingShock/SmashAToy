@@ -66,13 +66,26 @@ local function worthOf(state: any, record: any, share: number): number
 	end
 	local whole = Economy.ToyTiers[tier].value * (record.mult or 1) * Traits.value(record.trait, record.size)
 	local bonus = ((state.stats and state.stats.buyer) or 1) * (1 + (state.toyBonus or 0))
-	return math.floor(whole * (Economy.CoreShare + (1 - Economy.CoreShare) * share) * bonus)
+	return math.floor(whole * (Economy.CoreShare * Economy.CoreBonus + (1 - Economy.CoreShare) * share) * bonus)
+end
+
+-- "1 DIVINE, 2 RARE", the rarest first; empty while no Core is carried
+local function coresCarried(state: any): string
+	local names = {}
+	for i = #Rarity.Order, 1, -1 do
+		local n = (state.bagCores or {})[Rarity.Order[i]]
+		if n and n > 0 then
+			table.insert(names, `{n} {string.upper(Rarity.Order[i])}`)
+		end
+	end
+	return table.concat(names, ", ")
 end
 
 -- the window is redrawn only when one of these changes
 function Inventory.shownBy(state: any): string
 	local parts = { state.bag, state.bags, math.floor(state.bagVoxels), math.floor(state.bagValue),
 		if state.toy then `{state.toy.id}:{state.toy.left}:{Traits.key(state.toy.trait, state.toy.size)}` else "-" }
+	table.insert(parts, coresCarried(state))
 	for _, record in state.stash do
 		table.insert(parts, `{record.slot}:{record.id}:{record.left}:{Traits.key(record.trait, record.size)}`)
 	end
@@ -364,7 +377,10 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			room.TextColor3 = if full then C.red else C.soft
 			local value = math.floor(state.bagValue)
 			worth.Text = Ui.number(value)
-			each.Text = if state.bagVoxels >= 1
+			local cores = coresCarried(state)
+			each.TextColor3 = if cores == "" then C.soft else C.gold
+			each.Text = if cores ~= "" then `CORES IN BAG: {cores}`
+				elseif state.bagVoxels >= 1
 				then `about {string.format("%.1f", value / state.bagVoxels)} a part`
 				else "Smash a toy to fill it"
 
