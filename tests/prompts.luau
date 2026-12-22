@@ -217,6 +217,27 @@ do
 	for _, id in { "Character_rusty", "Character_keeper_tools", "Character_keeper_bags", "gear_claw", "gear_bag" } do
 		check(seen[id], id .. " has one card")
 	end
+	-- every card that names a character puts that overhead name away, wherever the character stands
+	local input = roblox.Enum.ProximityPromptInputType.Keyboard
+	for _, lead in pairs_ do
+		local who = lead:GetAttribute("PromptCovers")
+		local room = lead.Parent
+		while room and room.Name ~= "Hall" do
+			room = room.Parent
+		end
+		if who and room then
+			local plate = room:FindFirstChild(who, true).Head.NamePlate
+			rootPart.CFrame = CF.new(lead.Parent.Position + V.new(0, 0, 4))
+			Mock.step(0.5)
+			service.PromptShown:Fire(lead, input)
+			Mock.step(0.8)
+			check(plate.MaxDistance < 1, who .. " keeps no name over the card")
+			service.PromptHidden:Fire(lead)
+			rootPart.CFrame = CF.new(lead.Parent.Position + V.new(0, 500, 0))
+			Mock.step(0.8)
+			check(plate.MaxDistance > 1, who .. " gets the name back")
+		end
+	end
 	local talk = partner("Talk", "ShopItem")
 	check(talk == nil, "the shop stands keep their single prompt")
 end

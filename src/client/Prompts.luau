@@ -35,7 +35,7 @@ local FACE_W = CARD_W - 52 - 80
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 local SPARKS = 10
 -- several prompts as rows of one card (PromptGroup): one column of buttons, one of keys
-local ROW_Y, ROW_PITCH, ROW_FACE_W, ROW_KEY_X = 48, 44, FACE_W + 10, CARD_W - 33
+local ROW_Y, ROW_PITCH, ROW_FACE_W, ROW_KEY_X = 48, 44, FACE_W + 16, CARD_W - 33
 
 -- one button and its key: a card has one for each prompt it stands for
 type Row = {
@@ -192,8 +192,13 @@ end
 
 -- the overhead name of a character the card already names steps aside (PromptCovers: its model)
 local function cover(prompt: ProximityPrompt, covered: boolean)
-	local name, model = prompt:GetAttribute("PromptCovers"), prompt:FindFirstAncestorOfClass("Model")
-	local character = name and model and model:FindFirstChild(name)
+	-- the character may stand beside the prompt's model instead of inside it (Rusty at his cart)
+	local name, node = prompt:GetAttribute("PromptCovers"), prompt.Parent
+	local character = nil
+	while name and node and node ~= Workspace and not character do
+		character = node:FindFirstChild(name)
+		node = node.Parent
+	end
 	local head = character and character:FindFirstChild("Head")
 	local plate = head and head:FindFirstChild("NamePlate")
 	if plate then
@@ -362,9 +367,9 @@ local function build(prompt: ProximityPrompt): View
 		Theme.outline(action, nil, 0.12)
 		local actionX = 52
 		if grouped and member:GetAttribute("PromptRowIcon") then
-			actionX = 86
+			actionX = 96 -- clear of the picture, with a margin at the far end for a long price
 			action.Position = UDim2.fromOffset(actionX, y + 2)
-			action.Size = UDim2.fromOffset(width - 40, 30)
+			action.Size = UDim2.fromOffset(width - 52, 30)
 			action.TextScaled = true
 			Ui.make("UITextSizeConstraint", { MaxTextSize = 21, Parent = action })
 		end
