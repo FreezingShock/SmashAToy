@@ -37,7 +37,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 
 ## Gaps
 
-- `icons_9.png` (the update icons) is not uploaded: pixel stand-ins show until its id is in `IconIds.luau`.
+- `icons_9.png` (the update icons) is uploaded but not yet seen drawing: it may still be in Roblox's moderation, and pixel stand-ins show until it loads.
 - No page for pets in the book; add a set in `src/shared/Codex.luau` when pets exist.
 - `Icons.luau` still carries pixel art for icons whose sheets are now uploaded.
 

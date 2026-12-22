@@ -62,7 +62,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
-| Changelog on the title screen | ui | Top right says the version; it opens the window, releases open and shut, OPEN ALL works, X returns to the title. Computer, phone and gamepad. After `sync.sh` the newest change is listed |
+| Changelog on the title screen | ui | Top right says the version; it opens the window, releases open and shut, OPEN ALL works, X returns to the title. The changelog icons draw as voxel pictures (pixel ones mean the upload has not cleared moderation). Computer, phone and gamepad. After `sync.sh` the newest change is listed |
 | Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
