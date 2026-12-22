@@ -73,6 +73,10 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	toy.left = 400
 	bar.draw(toy)
 	check(find("Damage") ~= nil and find("Damage").Text == "-60%", "no damage number on a hit")
+	-- it stays inside the health bar, clear of the name above
+	local damage, health = find("Damage"), find("Health")
+	check(damage.Parent == health and damage.Size.Y.Offset <= health.Size.Y.Offset, "damage number leaves the bar")
+	check(damage.Position.Y.Scale == 0.5 and damage.Position.Y.Offset == 0, "damage number is not level with the bar")
 	Mock.step(1)
 	check(find("Percent").Text == "40%", "health after a hit: " .. find("Percent").Text)
 	check(find("Damage") == nil, "damage number stays on screen")

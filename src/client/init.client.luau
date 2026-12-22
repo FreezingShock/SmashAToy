@@ -247,6 +247,7 @@ local handlers: { [string]: (any) -> () } = {
 	end,
 	pit = ClawGame.setPit,
 	aim = ClawGame.start,
+	drift = ClawGame.onDrift,
 	grab = ClawGame.onGrab,
 	empty = ClawGame.onEmpty,
 	result = ClawGame.onResult,
