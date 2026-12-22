@@ -15,6 +15,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
+local Map = require(script.Map)
 local Ui = require(script.Ui)
 
 local player = Players.LocalPlayer
@@ -55,6 +56,7 @@ end)
 
 Fx.init()
 Hud.init(send, useTool)
+Map.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -352,6 +354,9 @@ local handlers: { [string]: (any) -> () } = {
 	openShop = function()
 		Hud.open("shop")
 	end,
+	openTools = function()
+		Hud.open("tools")
+	end,
 	aim = startAim,
 	dropped = onDropped,
 	beat = onBeat,
@@ -410,6 +415,7 @@ RunService.RenderStepped:Connect(function()
 		placeClaw(Rules.clawX(Workspace:GetServerTimeNow() - machine.start, Config.Qte.ClawRange, Config.Qte.ClawPeriod), 0)
 	end
 	Hud.update()
+	Map.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local show = not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show

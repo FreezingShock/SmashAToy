@@ -27,6 +27,7 @@ export type Data = {
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
+	starter: boolean, -- the free first toy has been given
 }
 
 function Rules.newData(): Data
@@ -44,6 +45,7 @@ function Rules.newData(): Data
 		shelved = {},
 		seen = {},
 		claimed = {},
+		starter = false,
 	}
 end
 
@@ -132,6 +134,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 			data.shelved[id] = padFrom(pad)
 		end
 	end
+	data.starter = saved.starter == true
 	return data
 end
 

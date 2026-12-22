@@ -398,6 +398,11 @@ end
 local camera = Instance_.new("Camera")
 rawget(camera, "_props").ViewportSize = roblox.Vector2.new(1280, 720)
 rawget(workspace, "_props").CurrentCamera = camera
+rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
+	for i, part in parts do
+		part.CFrame = frames[i]
+	end
+end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
@@ -550,6 +555,19 @@ function Mock.loadProject(root: string)
 	return server, client, shared
 end
 
+-- only the folders that hold loose parts: walking the whole map every frame is too slow
+function Mock.loosePieces()
+	local out = {}
+	local factories = workspace:FindFirstChild("Factories")
+	for _, plot in if factories then factories:GetChildren() else {} do
+		local loose = plot:FindFirstChild("Loose")
+		for _, piece in if loose then loose:GetChildren() else {} do
+			table.insert(out, piece)
+		end
+	end
+	return out
+end
+
 -- time -----------------------------------------------------------------------
 function Mock.step(seconds: number)
 	local finish = Mock.now + seconds
@@ -567,7 +585,7 @@ function Mock.step(seconds: number)
 		services.RunService.Heartbeat:Fire(1 / 60)
 		services.RunService.RenderStepped:Fire(1 / 60)
 		-- there is no physics here: loose parts simply stop after being thrown
-		for _, d in workspace:GetDescendants() do
+		for _, d in Mock.loosePieces() do
 			if d.Name == "Loose" and d:IsA("BasePart") or d.Name == "Core" then
 				d.AssemblyLinearVelocity = roblox.Vector3.zero
 			end

@@ -20,7 +20,7 @@ Rarity names, order and SkyBlock colours are in `src/shared/Rarity.luau`.
 ## Add a model
 
 1. Write a spec that returns a list of parts (format in `src/shared/Models/Spec.luau`). Vending machines start from `src/shared/Models/VendingKit.luau`.
-2. Add a row to `src/shared/Models/Catalog.luau`. A second vending type for a rarity gets its own `variant` and shows up behind the first in the row across the street.
+2. Add a row to `src/shared/Models/Catalog.luau`. A second vending type for a rarity gets its own `variant`. Rooms show only the first type of each rarity (`World.buildPlot`).
 3. Place it with `ModelLoader.spawn(parent, id, floorCFrame)`. Front faces +Z.
 
 Vending machines must fit 12 wide, 8 deep, 18 tall; `lune run tests/run` checks this.
@@ -48,4 +48,4 @@ With Rojo connected and Play stopped, paste into Studio's command bar:
 require(game.ServerScriptService.Game.Lineup).build()
 ```
 
-It puts every toy, machine and tool in labelled lines under `Workspace.LineUp`, about 600 studs behind the plots (roughly 14,000 parts). `.clear()` removes it. The server also removes it when a game starts, so it never shows in play.
+It puts every toy, machine and tool in labelled lines under `Workspace.LineUp`, about 600 studs behind the rooms (roughly 14,000 parts). `.clear()` removes it. The server also removes it when a game starts, so it never shows in play.

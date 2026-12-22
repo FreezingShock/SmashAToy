@@ -482,7 +482,7 @@ local function build()
 	local size = if compact then 60 else 92
 	local gap = if compact then 20 else 28
 	local nav = Ui.clear({ Name = "Side", Position = UDim2.fromOffset(edge, if compact then 112 else 190),
-		Size = if compact then UDim2.fromOffset(size * 2 + gap, size * 2 + gap) else UDim2.fromOffset(size, size * 3 + gap * 2),
+		Size = if compact then UDim2.fromOffset(size * 2 + gap, size * 2 + gap) else UDim2.fromOffset(size, size * 4 + gap * 3),
 		Parent = hud })
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
@@ -499,6 +499,9 @@ local function build()
 		function()
 			toggle("book")
 		end)
+	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "machine", text = "MY ROOM", order = 4 }, function()
+		send("goRoom")
+	end)
 
 	local menuSize = if compact then 44 else 60
 	local menuButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(menuSize, menuSize),

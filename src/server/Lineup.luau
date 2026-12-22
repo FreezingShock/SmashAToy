@@ -21,7 +21,7 @@ local Lineup = {}
 
 Lineup.Name = "LineUp"
 
-local ORIGIN = Vector3.new(0, 0, -600) -- well clear of the plots and the street
+local ORIGIN = Vector3.new(0, 0, -600) -- well clear of the arcade
 local GAP = 5 -- studs between neighbours
 local TOY_Z, MACHINE_Z, TOOL_Z = 0, -45, 35 -- tall models at the back, small ones in front
 

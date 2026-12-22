@@ -1,10 +1,6 @@
 -- Feel and performance numbers. Money, health and QTE windows live in Economy.luau.
 local Config = {}
 
-Config.Plots = 6
-Config.PlotSize = 70
-Config.PlotSpacing = 76
-
 Config.VoxelSize = 0.7 -- studs per voxel of a toy on the smash pad
 Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
 
@@ -30,11 +26,10 @@ Config.Qte = {
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
 Config.StoreStages = { 3, 7, 12, 18 }
 
--- the showroom of vending machines beyond the street
-Config.Vending = {
-	Spacing = 14, -- studs between machine centres
-	RowOffset = 34, -- from the front edge of the plots
-}
+-- the arcade map (positions are in MapLayout.json)
+Config.StarterToy = true -- a new player finds one free toy on their pad
+Config.TrophySize = 2.8 -- studs, the longest side of a toy on the shelves
+Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
 -- how close (studs) a player walks to a machine to add it to the collection book
 Config.Codex = { SeeRange = 12 }

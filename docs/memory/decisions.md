@@ -18,3 +18,4 @@
 | 2026-12-21 | Earned currency only in the MVP | Keeps paid random item rules out of scope | Claude, open to change |
 | 2026-12-21 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude, open to change |
 | 2026-12-21 | Toys are voxel data, not meshes | They have to break apart, and live in Git | Claude, open to change |
+| 2026-12-22 | New players get one free toy on the pad at first join | Orvale handoff suggests something to smash at once; easy to turn off with `Config.StarterToy` | Claude, not confirmed by Nate |

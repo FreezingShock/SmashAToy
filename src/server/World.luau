@@ -1,12 +1,15 @@
--- Builds the factory street: one plot per player, each with a claw machine, smash pad,
--- sell counter, upgrade board and trophy shelf.
+-- Builds the arcade: one building with a central hall (spawn, belts, machines, shops) and six
+-- player rooms, three a side. Every position comes from Shared/MapLayout.json, the same file the
+-- three.js greybox walks (tools/greybox). Each room is a player's factory.
+local Lighting = game:GetService("Lighting")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage.Shared.Config)
-local Catalog = require(ReplicatedStorage.Shared.Models.Catalog)
-local Rarity = require(ReplicatedStorage.Shared.Rarity)
+local Shared = ReplicatedStorage.Shared
+local Catalog = require(Shared.Models.Catalog)
+local Layout = require(Shared.MapLayout)
+local Rarity = require(Shared.Rarity)
 local Build = require(script.Parent.Build)
 local ModelLoader = require(script.Parent.ModelLoader)
 
@@ -14,13 +17,18 @@ local World = {}
 
 export type Plot = {
 	index: number,
-	origin: CFrame,
+	origin: CFrame, -- room centre on the floor; the door is toward +Z
 	model: Model,
 	owner: Player?,
 	padCFrame: CFrame,
 	padPosition: Vector3,
-	spawnCFrame: CFrame,
+	spawnCFrame: CFrame, -- first visit: inside the room, facing the claw
+	padSpawnCFrame: CFrame, -- first visit with a starter toy: facing the smash pad
+	hallCFrame: CFrame, -- later visits: in the hall, facing your own door
+	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
+	vending: { Model },
+	covers: Folder,
 	prizes: Folder,
 	toy: Folder,
 	loose: Folder,
@@ -30,17 +38,40 @@ export type Plot = {
 	prompts: { claw: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
 }
 
-local PAD_TOP = 1.2
-local PLOT_COLORS = {
-	Color3.fromRGB(255, 111, 97),
-	Color3.fromRGB(88, 170, 255),
-	Color3.fromRGB(255, 196, 61),
-	Color3.fromRGB(120, 214, 130),
-	Color3.fromRGB(190, 130, 255),
-	Color3.fromRGB(80, 214, 210),
+export type Hall = {
+	model: Model,
+	spawn: CFrame,
+	toolShop: ProximityPrompt,
+	leaderboard: TextLabel,
+	statue: CFrame,
 }
-local DARK = Color3.fromRGB(44, 46, 60)
-local FLOOR = Color3.fromRGB(214, 208, 196)
+
+local PAD_TOP = Layout.smashBay.padTop
+local WALL = Layout.wall
+local HEIGHT, THICK = WALL.height, WALL.thickness
+local HALF = Layout.roomSize / 2
+local HALL_HALF = Layout.hall.concourseHalfWidth
+
+local COLORS: { [string]: Color3 } = {
+	white = Color3.fromRGB(240, 240, 245),
+	red = Color3.fromRGB(255, 85, 85),
+	blue = Color3.fromRGB(85, 140, 255),
+	gold = Color3.fromRGB(255, 180, 40),
+	green = Color3.fromRGB(85, 230, 110),
+	["light-purple"] = Color3.fromRGB(255, 100, 235),
+	aqua = Color3.fromRGB(75, 225, 225),
+	yellow = Color3.fromRGB(255, 232, 90),
+}
+local DARK = Color3.fromRGB(34, 36, 52)
+local STEEL = Color3.fromRGB(154, 167, 184)
+local WOOD = Color3.fromRGB(150, 104, 70)
+local WALL_COLOR = Color3.fromRGB(46, 40, 88)
+local WALL_TRIM = Color3.fromRGB(92, 66, 150)
+local HALL_FLOOR = Color3.fromRGB(52, 54, 82)
+local HALL_TILE = Color3.fromRGB(66, 62, 104)
+local ROOM_FLOOR = Color3.fromRGB(206, 200, 220)
+local ROOM_TILE = Color3.fromRGB(178, 170, 200)
+local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 
 local function folder(parent: Instance, name: string): Folder
 	local f = Instance.new("Folder")
@@ -49,115 +80,279 @@ local function folder(parent: Instance, name: string): Folder
 	return f
 end
 
-local function buildMachine(parent: Model, at: CFrame): (Model, ProximityPrompt)
-	local machine = ModelLoader.spawn(parent, "claw_machine", at)
-	machine.Name = "ClawMachine"
-	machine:SetAttribute("Origin", at)
-	local point = machine:FindFirstChild("PromptPoint", true) :: BasePart
-	return machine, Build.prompt(point, "Claw", "Play", "Claw machine")
+-- a part placed relative to `frame`; `extra` overrides any property
+local function block(
+	parent: Instance,
+	frame: CFrame,
+	name: string,
+	size: Vector3,
+	offset: Vector3,
+	color: Color3,
+	extra: { [string]: any }?
+): Part
+	local props: { [string]: any } = { Name = name, Size = size, CFrame = frame * CFrame.new(offset), Color = color }
+	for key, value in extra or {} do
+		props[key] = value
+	end
+	return Build.part(parent, props)
 end
 
-local function buildPlot(root: Folder, index: number): Plot
-	local x = (index - (Config.Plots + 1) / 2) * Config.PlotSpacing
-	local origin = CFrame.new(x, 0, 0)
-	local accent = PLOT_COLORS[(index - 1) % #PLOT_COLORS + 1]
-	local model = Build.model(root, "Plot" .. index)
-	local size = Config.PlotSize
+local function light(part: BasePart, range: number, brightness: number?)
+	local point = Instance.new("PointLight")
+	point.Range = range
+	point.Brightness = brightness or 1
+	point.Color = part.Color
+	point.Shadows = false
+	point.Parent = part
+end
 
-	local function at(px: number, py: number, pz: number): CFrame
-		return origin * CFrame.new(px, py, pz)
-	end
-	local function block(name: string, s: Vector3, cf: CFrame, color: Color3, extra: { [string]: any }?): Part
-		local props: { [string]: any } = { Name = name, Size = s, CFrame = cf, Color = color }
-		for key, value in extra or {} do
-			props[key] = value
+-- every second tile of a floor, laid just above it
+local function checker(parent: Instance, frame: CFrame, width: number, depth: number, color: Color3)
+	local tile = 8
+	local columns, rows = math.floor(width / tile), math.floor(depth / tile)
+	for i = 0, columns - 1 do
+		for j = 0, rows - 1 do
+			if (i + j) % 2 == 0 then
+				block(
+					parent,
+					frame,
+					"Tile",
+					Vector3.new(tile, 0.04, tile),
+					Vector3.new((i - (columns - 1) / 2) * tile, 0.02, (j - (rows - 1) / 2) * tile),
+					color,
+					{ CanCollide = false, CanQuery = false, CastShadow = false }
+				)
+			end
 		end
-		return Build.part(model, props)
 	end
+end
 
-	block("Floor", Vector3.new(size, 1, size), at(0, -0.5, 0), FLOOR)
-	block("Path", Vector3.new(10, 0.1, 30), at(0, 0.05, 16), Color3.fromRGB(176, 170, 162))
-	block("BackWall", Vector3.new(size, 16, 1), at(0, 8, -size / 2 + 0.5), Color3.fromRGB(236, 229, 214))
-	block("Stripe", Vector3.new(size, 1.4, 0.2), at(0, 12.5, -size / 2 + 1.1), accent)
+local function itemFrame(origin: CFrame, item: any): CFrame
+	return origin * CFrame.new(item.x, 0, item.z) * CFrame.Angles(0, math.rad(item.yaw), 0)
+end
+
+local function item(list: { any }, id: string): any
+	for _, entry in list do
+		if entry.id == id then
+			return entry
+		end
+	end
+	error(`MapLayout.json has no item {id}`)
+end
+
+-- a catalogued model, with shadows off on its small trim to keep the draw cost down
+local function spawnModel(parent: Instance, id: string, at: CFrame): Model
+	local model = ModelLoader.spawn(parent, id, at)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and math.max(part.Size.X, part.Size.Y, part.Size.Z) < 2 then
+			part.CastShadow = false
+		end
+	end
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	return model
+end
+
+-- rooms ---------------------------------------------------------------------
+
+local function buildShell(model: Model, origin: CFrame, accent: Color3): TextLabel
+	local shell = folder(model, "Shell")
+	local function part(name, size, offset, color, extra)
+		return block(shell, origin, name, size, offset, color, extra)
+	end
+	local outer = Layout.roomSize + 2 * THICK
+	part("Floor", Vector3.new(Layout.roomSize, 1, Layout.roomSize), Vector3.new(0, -0.5, 0), ROOM_FLOOR)
+	checker(shell, origin, Layout.roomSize, Layout.roomSize, ROOM_TILE)
+
+	local door = Layout.door
+	local side = HALF - door.width / 2
+	local front = HALF + THICK / 2
+	part("BackWall", Vector3.new(outer, HEIGHT, THICK), Vector3.new(0, HEIGHT / 2, -front), WALL_COLOR)
 	for _, sx in { -1, 1 } do
-		block("SideWall", Vector3.new(1, 3, size), at(sx * (size / 2 - 0.5), 1.5, 0), accent)
+		part("SideWall", Vector3.new(THICK, HEIGHT, Layout.roomSize), Vector3.new(sx * front, HEIGHT / 2, 0), WALL_COLOR)
+		part("FrontWall", Vector3.new(side, HEIGHT, THICK), Vector3.new(sx * (door.width / 2 + side / 2), HEIGHT / 2, front), WALL_COLOR)
+		part("Jamb", Vector3.new(0.6, door.height, 1.4), Vector3.new(sx * (door.width / 2 + 0.3), door.height / 2, front), accent, NEON)
+		-- neon lines high on the side walls
+		part("Glow", Vector3.new(0.2, 0.6, Layout.roomSize), Vector3.new(sx * (HALF - 0.1), 20, 0), accent, NEON)
 	end
+	part("Glow", Vector3.new(Layout.roomSize, 0.6, 0.2), Vector3.new(0, 20, -HALF + 0.1), accent, NEON)
+	part("Lintel", Vector3.new(door.width, HEIGHT - door.height, THICK), Vector3.new(0, door.height + (HEIGHT - door.height) / 2, front), WALL_TRIM)
+	part("LintelGlow", Vector3.new(door.width + 1.2, 0.5, 1.4), Vector3.new(0, door.height, front), accent, NEON)
 
-	local signBoard = block("Sign", Vector3.new(30, 4, 0.4), at(0, 18.2, -size / 2 + 0.7), DARK)
-	local sign = Build.label(signBoard, "OPEN FACTORY", accent)
+	-- the sign faces the hall; a second lamp lights the room
+	local board = part("Sign", Vector3.new(30, 6, 0.4), Vector3.new(0, door.height + 5, HALF + THICK + 0.25), DARK)
+	local sign = Build.label(board, "OPEN FACTORY", accent)
+	for _, sx in { -18, 18 } do
+		local lamp = part("Lamp", Vector3.new(4, 0.4, 4), Vector3.new(sx, HEIGHT - 2, 0), Color3.fromRGB(255, 244, 220), {
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			CastShadow = false,
+		})
+		light(lamp, 44, 0.7)
+	end
+	return sign
+end
 
-	local machine, clawPrompt = buildMachine(model, at(-21, 0, -10))
-
-	-- smash pad
-	block("PadBase", Vector3.new(16.6, 1, 16.6), at(0, 0.5, -10), DARK)
-	block("PadTop", Vector3.new(15.6, 0.2, 15.6), at(0, PAD_TOP - 0.1, -10), Color3.fromRGB(110, 114, 132), {
+local function buildBay(model: Model, origin: CFrame, accent: Color3): (CFrame, Vector3)
+	local bay = Layout.smashBay
+	local frame = origin * CFrame.new(bay.x, 0, bay.z)
+	local pad = folder(model, "Bay")
+	local function part(name, size, offset, color, extra)
+		return block(pad, frame, name, size, offset, color, extra)
+	end
+	local edge = bay.size / 2
+	for _, s in { -1, 1 } do
+		part("Line", Vector3.new(bay.size, 0.06, 0.5), Vector3.new(0, 0.07, s * edge), accent, NEON)
+		part("Line", Vector3.new(0.5, 0.06, bay.size), Vector3.new(s * edge, 0.07, 0), accent, NEON)
+	end
+	part("PadBase", Vector3.new(bay.padSize, PAD_TOP - 0.2, bay.padSize), Vector3.new(0, (PAD_TOP - 0.2) / 2, 0), DARK)
+	part("PadTop", Vector3.new(bay.padSize - 1.4, 0.2, bay.padSize - 1.4), Vector3.new(0, PAD_TOP - 0.1, 0), Color3.fromRGB(110, 114, 132), {
 		Material = Enum.Material.DiamondPlate,
 	})
+	local corner = bay.padSize / 2 - 0.6
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			block("Hazard", Vector3.new(1.4, 1.1, 1.4), at(sx * 6.4, 0.6, -10 + sz * 6.4), Color3.fromRGB(255, 196, 61))
+			part("Hazard", Vector3.new(1.4, PAD_TOP, 1.4), Vector3.new(sx * corner, PAD_TOP / 2 + 0.01, sz * corner), Color3.fromRGB(255, 196, 61))
 		end
 	end
-	-- keeps loose parts on the plot; players walk through (collision groups)
+	-- invisible: keeps loose parts near the pad, players walk through (collision groups)
 	for _, spec in {
-		{ Vector3.new(34, 6, 1), Vector3.new(0, 3, -27) },
-		{ Vector3.new(34, 6, 1), Vector3.new(0, 3, 7) },
-		{ Vector3.new(1, 6, 34), Vector3.new(-13.5, 3, -10) },
-		{ Vector3.new(1, 6, 34), Vector3.new(13.5, 3, -10) },
+		{ Vector3.new(bay.fenceW, bay.fenceH, 1), Vector3.new(0, bay.fenceH / 2, -bay.fenceD / 2) },
+		{ Vector3.new(bay.fenceW, bay.fenceH, 1), Vector3.new(0, bay.fenceH / 2, bay.fenceD / 2) },
+		{ Vector3.new(1, bay.fenceH, bay.fenceD), Vector3.new(-bay.fenceW / 2, bay.fenceH / 2, 0) },
+		{ Vector3.new(1, bay.fenceH, bay.fenceD), Vector3.new(bay.fenceW / 2, bay.fenceH / 2, 0) },
 	} do
-		local p = spec[2] :: Vector3
-		block("DebrisFence", spec[1] :: Vector3, at(p.X, p.Y, p.Z), accent, {
+		part("DebrisFence", spec[1] :: Vector3, spec[2] :: Vector3, accent, {
 			Transparency = 1,
 			CanQuery = false,
 			CollisionGroup = "Fence",
 		})
 	end
+	-- toys face -Z in their data, so the pad is turned to face the door
+	return frame * CFrame.new(0, PAD_TOP, 0) * CFrame.Angles(0, math.pi, 0), (frame * CFrame.new(0, PAD_TOP, 0)).Position
+end
 
-	-- sell counter and buyer
-	block("Counter", Vector3.new(10, 3.4, 4), at(21, 1.7, -10), Color3.fromRGB(150, 104, 70), {
-		Material = Enum.Material.WoodPlanks,
-	})
-	block("CounterTop", Vector3.new(10.6, 0.4, 4.6), at(21, 3.6, -10), DARK)
-	block("BuyerBody", Vector3.new(2.6, 3, 1.4), at(21, 4.4, -13.4), Color3.fromRGB(70, 150, 110))
-	block("BuyerHead", Vector3.new(1.8, 1.8, 1.8), at(21, 6.8, -13.4), Color3.fromRGB(245, 205, 160))
-	block("BuyerCap", Vector3.new(2.1, 0.5, 2.1), at(21, 7.9, -13.4), accent)
-	for _, sx in { -0.4, 0.4 } do
-		block("Eye", Vector3.new(0.25, 0.25, 0.1), at(21 + sx, 7, -12.5), DARK)
+local function buildCounter(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
+	local frame = itemFrame(origin, item(Layout.items, "sell"))
+	local counter = folder(model, "Sell")
+	local function part(name, size, offset, color, extra)
+		return block(counter, frame, name, size, offset, color, extra)
 	end
-	local sellSign = block("SellSign", Vector3.new(9, 2.2, 0.4), at(21, 10.5, -14), DARK)
-	Build.label(sellSign, "SELL PARTS", Color3.fromRGB(120, 230, 140))
-	local sellPoint = block("SellPoint", Vector3.new(1, 1, 1), at(21, 3, -7.4), DARK, { Transparency = 1, CanCollide = false })
-	local sellPrompt = Build.prompt(sellPoint, "Sell", "Sell bag", "Parts buyer")
+	part("Counter", Vector3.new(10, 3.4, 4), Vector3.new(0, 1.7, 0), WOOD, { Material = Enum.Material.WoodPlanks })
+	part("CounterTop", Vector3.new(10.6, 0.4, 4.6), Vector3.new(0, 3.6, 0), DARK)
+	part("BuyerBody", Vector3.new(2.6, 3, 1.4), Vector3.new(0, 4.4, -3.4), Color3.fromRGB(70, 150, 110))
+	part("BuyerHead", Vector3.new(1.8, 1.8, 1.8), Vector3.new(0, 6.8, -3.4), Color3.fromRGB(245, 205, 160))
+	part("BuyerCap", Vector3.new(2.1, 0.5, 2.1), Vector3.new(0, 7.9, -3.4), accent)
+	for _, sx in { -0.4, 0.4 } do
+		part("Eye", Vector3.new(0.25, 0.25, 0.1), Vector3.new(sx, 7, -2.5), DARK)
+	end
+	for _, sx in { -4.5, 4.5 } do
+		part("Post", Vector3.new(0.4, 11, 0.4), Vector3.new(sx, 5.5, -4), DARK)
+	end
+	local board = part("SellSign", Vector3.new(9.4, 2.2, 0.4), Vector3.new(0, 10.5, -3.9), DARK)
+	Build.label(board, "SELL PARTS", Color3.fromRGB(120, 230, 140))
+	local point = part("SellPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 2.6), DARK, { Transparency = 1, CanCollide = false })
+	return Build.prompt(point, "Sell", "Sell bag", "Parts buyer")
+end
 
-	-- upgrade board
-	local board = block("UpgradeBoard", Vector3.new(10, 7, 0.6), at(21, 5.5, 12), DARK)
+local function buildBoard(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
+	local frame = itemFrame(origin, item(Layout.items, "upgrades"))
+	local upgrades = folder(model, "Upgrades")
+	local function part(name, size, offset, color, extra)
+		return block(upgrades, frame, name, size, offset, color, extra)
+	end
+	local board = part("UpgradeBoard", Vector3.new(10, 7, 0.6), Vector3.new(0, 5.5, 0), DARK)
 	Build.label(board, "UPGRADES", accent)
 	for _, sx in { -4, 4 } do
-		block("BoardLeg", Vector3.new(0.6, 2, 0.6), at(21 + sx, 1, 12), DARK)
+		part("BoardLeg", Vector3.new(0.6, 2, 0.6), Vector3.new(sx, 1, 0), DARK)
 	end
-	local shopPoint = block("ShopPoint", Vector3.new(1, 1, 1), at(21, 3, 13.6), DARK, { Transparency = 1, CanCollide = false })
-	local shopPrompt = Build.prompt(shopPoint, "Shop", "Browse", "Upgrades")
+	local point = part("ShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 1.6), DARK, { Transparency = 1, CanCollide = false })
+	return Build.prompt(point, "Shop", "Browse", "Upgrades")
+end
 
-	-- trophy shelf on the back wall
-	for _, height in { 2.4, 6.4 } do
-		block("Shelf", Vector3.new(20, 0.4, 3), at(21, height, -size / 2 + 2.4), Color3.fromRGB(150, 104, 70), {
+local function buildShelves(model: Model, origin: CFrame)
+	local spec = item(Layout.items, "trophies")
+	local frame = itemFrame(origin, spec)
+	local shelves = folder(model, "Shelves")
+	for _, y in { 3, 7, 11 } do
+		block(shelves, frame, "Shelf", Vector3.new(spec.w, 0.4, spec.d + 1), Vector3.new(0, y, 0), WOOD, {
 			Material = Enum.Material.WoodPlanks,
 		})
 	end
+	for x = -spec.w / 2, spec.w / 2, 12 do
+		block(shelves, frame, "ShelfPost", Vector3.new(0.6, spec.h + 1, spec.d), Vector3.new(x, (spec.h + 1) / 2, 0), DARK)
+	end
+	local board = block(shelves, frame, "ShelfSign", Vector3.new(20, 2.4, 0.3), Vector3.new(0, spec.h + 3, -0.8), DARK)
+	Build.label(board, "TOY COLLECTION", Color3.fromRGB(255, 196, 61))
+end
 
-	local spawnPad = block("SpawnPad", Vector3.new(8, 0.2, 8), at(0, 0.15, 25), accent)
-	spawnPad.CanCollide = false
+-- where trophy number `i` (from 1) stands, or nil when the shelves are full
+function World.trophyCFrame(plot: Plot, i: number): CFrame?
+	local perRow, rows = 8, 3
+	if i > perRow * rows then
+		return nil
+	end
+	local column, row = (i - 1) % perRow, (i - 1) // perRow
+	-- two toys in each 12-stud bay between posts
+	local along = -21 + column * 6
+	local frame = itemFrame(plot.origin, item(Layout.items, "trophies"))
+	return frame * CFrame.new(along, 3.2 + row * 4, 0) * CFrame.Angles(0, math.pi, 0)
+end
+
+local function buildPlot(root: Folder, index: number): Plot
+	local room = Layout.rooms[index]
+	local origin = CFrame.new(room.x, 0, room.z) * CFrame.Angles(0, math.rad(room.yaw), 0)
+	local accent = COLORS[room.color]
+	local model = Build.model(root, "Plot" .. index)
+
+	local sign = buildShell(model, origin, accent)
+
+	-- the claw machine first: the owner's client reads its parts and the prizes beside it
+	local clawItem = item(Layout.items, "claw")
+	local clawAt = itemFrame(origin, clawItem)
+	local machine = spawnModel(model, "claw_machine", clawAt)
+	machine.Name = "ClawMachine"
+	machine:SetAttribute("Origin", clawAt)
+	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
+	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw machine")
+
+	-- the seven rarity machines stand along the back and left walls
+	local vending = {}
+	local row = folder(model, "Vending")
+	for i, rarity in Rarity.Order do
+		local first = Catalog.vending(rarity)[1]
+		if first then
+			vending[i] = spawnModel(row, first.id, itemFrame(origin, item(Layout.items, string.lower(rarity))))
+		end
+	end
+
+	local padCFrame, padPosition = buildBay(model, origin, accent)
+	local sellPrompt = buildCounter(model, origin, accent)
+	local shopPrompt = buildBoard(model, origin, accent)
+	buildShelves(model, origin)
+
+	local function standing(x: number, z: number, lookAt: Vector3): CFrame
+		local position = (origin * CFrame.new(x, 3.5, z)).Position
+		return CFrame.lookAt(position, Vector3.new(lookAt.X, position.Y, lookAt.Z))
+	end
+	local start = Layout.firstSpawn
+	local zSide = if room.z < 0 then -1 else 1
+	local hallAt = Vector3.new(room.x / 8, 3.5, zSide * 8)
+	local doorAt = (origin * CFrame.new(0, 3.5, HALF)).Position
 
 	return {
 		index = index,
 		origin = origin,
 		model = model,
 		owner = nil,
-		-- toys face -Z in their data, so the pad is turned to face the player
-		padCFrame = at(0, PAD_TOP, -10) * CFrame.Angles(0, math.pi, 0),
-		padPosition = at(0, PAD_TOP, -10).Position,
-		spawnCFrame = at(0, 3.5, 25),
+		padCFrame = padCFrame,
+		padPosition = padPosition,
+		spawnCFrame = standing(start.x, start.z, clawAt.Position),
+		padSpawnCFrame = standing(start.x, start.z, padPosition),
+		hallCFrame = CFrame.lookAt(hallAt, doorAt),
+		doorCFrame = standing(0, HALF - 8, (origin * CFrame.new(0, 0, 0)).Position),
 		machine = machine,
+		vending = vending,
+		covers = folder(model, "Covers"),
 		prizes = folder(model, "Prizes"),
 		toy = folder(model, "Toy"),
 		loose = folder(model, "Loose"),
@@ -168,6 +363,34 @@ local function buildPlot(root: Folder, index: number): Plot
 	}
 end
 
+-- rarities above `tier` stand under dark covers; pass nil to uncover everything
+function World.setUnlocked(plot: Plot, tier: number?)
+	if plot.covers:GetAttribute("Tier") == tier then
+		return
+	end
+	plot.covers:SetAttribute("Tier", tier)
+	plot.covers:ClearAllChildren()
+	-- a covered machine cannot be looked at, so the codex does not count it
+	for i, model in plot.vending do
+		model:SetAttribute("Covered", tier ~= nil and i > tier)
+	end
+	if not tier then
+		return
+	end
+	for i, rarity in Rarity.Order do
+		if i > tier and plot.vending[i] then
+			local spec = item(Layout.items, string.lower(rarity))
+			local frame = itemFrame(plot.origin, spec)
+			local cover = block(plot.covers, frame, "Cover", Vector3.new(spec.w + 0.4, spec.h + 0.4, spec.d + 0.8), Vector3.new(0, (spec.h + 0.4) / 2, 0), Color3.fromRGB(24, 22, 38), {
+				Material = Enum.Material.Fabric,
+			})
+			local c = Rarity.Info[rarity].color
+			local plate = block(plot.covers, frame, "CoverSign", Vector3.new(spec.w - 1, 3, 0.2), Vector3.new(0, 8, cover.Size.Z / 2 + 0.1), DARK)
+			Build.label(plate, `{string.upper(rarity)}\nLOCKED`, Color3.fromRGB(c[1], c[2], c[3]))
+		end
+	end
+end
+
 -- decorations added as the factory grows (stage 0 to 4)
 function World.setStage(plot: Plot, stage: number)
 	if plot.decor:GetAttribute("Stage") == stage then
@@ -175,82 +398,256 @@ function World.setStage(plot: Plot, stage: number)
 	end
 	plot.decor:SetAttribute("Stage", stage)
 	plot.decor:ClearAllChildren()
-	local accent = PLOT_COLORS[(plot.index - 1) % #PLOT_COLORS + 1]
+	local accent = COLORS[Layout.rooms[plot.index].color]
 	local function piece(size: Vector3, x: number, y: number, z: number, color: Color3, extra: { [string]: any }?): Part
-		local props: { [string]: any } = { Size = size, CFrame = plot.origin * CFrame.new(x, y, z), Color = color }
-		for key, value in extra or {} do
-			props[key] = value
-		end
-		return Build.part(plot.decor, props)
+		return block(plot.decor, plot.origin, "Decor", size, Vector3.new(x, y, z), color, extra)
 	end
-	local neon = { Material = Enum.Material.Neon }
-	if stage >= 1 then -- lamp posts
-		for _, x in { -31, 31 } do
-			for _, z in { -20, 20 } do
+	if stage >= 1 then -- lamp posts in the corners
+		for _, x in { -33, 33 } do
+			for _, z in { -33, 33 } do
 				piece(Vector3.new(0.6, 10, 0.6), x, 5, z, DARK)
 				local bulb = piece(Vector3.new(1.8, 1.8, 1.8), x, 10.6, z, Color3.fromRGB(255, 236, 170), {
 					Shape = Enum.PartType.Ball,
 					Material = Enum.Material.Neon,
 				})
-				local light = Instance.new("PointLight")
-				light.Range = 18
-				light.Color = bulb.Color
-				light.Parent = bulb
+				light(bulb, 18)
 			end
 		end
 	end
 	if stage >= 2 then -- conveyor from the pad to the counter, with crates
-		piece(Vector3.new(9, 0.6, 2.4), 11, 1.6, -18, DARK)
-		for x = 7, 15, 2 do
-			piece(Vector3.new(0.3, 0.2, 2.4), x, 2, -18, Color3.fromRGB(150, 154, 170), neon)
+		piece(Vector3.new(2.4, 0.6, 9), 22, 1.6, 18, DARK)
+		for z = 15, 21, 2 do
+			piece(Vector3.new(2.4, 0.2, 0.3), 22, 2, z, STEEL, NEON)
 		end
-		for i, x in { 8, 11.5, 14.5 } do
-			piece(Vector3.new(1.4, 1.4, 1.4), x, 2.7, -18, if i == 2 then accent else Color3.fromRGB(176, 130, 80))
+		for i, z in { 15, 18, 21 } do
+			piece(Vector3.new(1.4, 1.4, 1.4), 22, 2.7, z, if i == 2 then accent else Color3.fromRGB(176, 130, 80))
 		end
 	end
 	if stage >= 3 then -- neon trim
-		piece(Vector3.new(68, 0.5, 0.3), 0, 15.4, -33.8, accent, neon)
-		for _, x in { -33.9, 33.9 } do
-			piece(Vector3.new(0.3, 0.4, 68), x, 3.2, 0, accent, neon)
+		for _, x in { -35.8, 35.8 } do
+			piece(Vector3.new(0.3, 0.5, 70), x, 1, 0, accent, NEON)
 		end
-		for _, x in { -6, 6 } do
-			piece(Vector3.new(0.4, 0.15, 26), x, 0.15, 14, accent, neon)
+		piece(Vector3.new(70, 0.5, 0.3), 0, 1, -35.8, accent, NEON)
+		for _, x in { -7, 7 } do
+			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, 25, accent, NEON)
 		end
 	end
-	if stage >= 4 then -- golden arch over the entrance
+	if stage >= 4 then -- golden arch inside the door
 		local gold = { Material = Enum.Material.Foil }
-		for _, x in { -12, 12 } do
+		for _, x in { -9.5, 9.5 } do
 			piece(Vector3.new(2, 16, 2), x, 8, 33, Color3.fromRGB(255, 200, 60), gold)
 		end
-		local top = piece(Vector3.new(26, 3, 2), 0, 17.5, 33, Color3.fromRGB(255, 200, 60), gold)
+		local top = piece(Vector3.new(21, 3, 2), 0, 17.5, 33, Color3.fromRGB(255, 200, 60), gold)
+		top.CFrame *= CFrame.Angles(0, math.pi, 0)
 		Build.label(top, "SMASH A TOY", DARK)
 	end
 end
 
--- the vending row across the street: one column per rarity, more types stack up behind
-local function buildVendingRow(root: Folder)
-	local row = folder(root, "VendingRow")
-	local z = Config.PlotSize / 2 + Config.Vending.RowOffset
-	for i, rarity in Rarity.Order do
-		local x = (i - (#Rarity.Order + 1) / 2) * Config.Vending.Spacing
-		for depth, entry in Catalog.vending(rarity) do
-			-- turned round to face the street and the factories
-			local at = CFrame.new(x, -0.9, z + (depth - 1) * Config.Vending.Spacing) * CFrame.Angles(0, math.pi, 0)
-			ModelLoader.spawn(row, entry.id, at)
-			local plaque = Build.part(row, {
-				Name = "Plaque",
-				Size = Vector3.new(7, 1.2, 0.3),
-				CFrame = at * CFrame.new(0, 0.7, 5.4),
-				Color = DARK,
-				CanCollide = false,
-			})
-			local c = Rarity.Info[rarity].color
-			Build.label(plaque, string.upper(rarity), Color3.fromRGB(c[1], c[2], c[3]))
+-- the hall ------------------------------------------------------------------
+
+local function buildShop(hall: Model, spec: any): Folder
+	local frame = itemFrame(CFrame.identity, spec)
+	local shop = folder(hall, spec.id)
+	local accent = COLORS[spec.color]
+	local w, d, h = spec.w, spec.d, spec.h
+	local function part(name, size, offset, color, extra)
+		return block(shop, frame, name, size, offset, color, extra)
+	end
+	part("Counter", Vector3.new(w, 3.4, 3), Vector3.new(0, 1.7, d / 2 - 1.5), WOOD, { Material = Enum.Material.WoodPlanks })
+	part("CounterGlow", Vector3.new(w, 0.3, 0.2), Vector3.new(0, 3, d / 2 + 0.1), accent, NEON)
+	part("BackWall", Vector3.new(w, h, 1), Vector3.new(0, h / 2, -d / 2 + 0.5), WALL_TRIM)
+	for _, sx in { -1, 1 } do
+		part("Post", Vector3.new(1, h, 1), Vector3.new(sx * (w / 2 - 0.5), h / 2, d / 2 - 0.5), DARK)
+	end
+	part("Roof", Vector3.new(w + 1, 1, d + 1), Vector3.new(0, h + 0.5, 0), accent)
+	-- striped awning
+	for i = 0, 9 do
+		part("Awning", Vector3.new(w / 10, 1.2, 0.3), Vector3.new((i - 4.5) * w / 10, h - 0.6, d / 2 + 0.4), if i % 2 == 0 then accent else COLORS.white, { CanCollide = false })
+	end
+	for _, y in { 5, 8 } do
+		part("Shelf", Vector3.new(w - 3, 0.3, 1.6), Vector3.new(0, y, -d / 2 + 1.8), DARK)
+		for i = -3, 3 do
+			part("Stock", Vector3.new(1.3, 1.3, 1.3), Vector3.new(i * 2.3, y + 0.85, -d / 2 + 1.8), if (i + y) % 2 == 0 then accent else STEEL, { CastShadow = false })
 		end
+	end
+	part("Keeper", Vector3.new(2.6, 3, 1.4), Vector3.new(0, 4, 0), accent)
+	part("KeeperHead", Vector3.new(1.8, 1.8, 1.8), Vector3.new(0, 6.4, 0), Color3.fromRGB(245, 205, 160))
+	for _, sx in { -0.4, 0.4 } do
+		part("Eye", Vector3.new(0.25, 0.25, 0.1), Vector3.new(sx, 6.6, 0.95), DARK)
+	end
+	local board = part("ShopSign", Vector3.new(w - 2, 3, 0.4), Vector3.new(0, h + 2.6, d / 2 - 0.5), DARK)
+	Build.label(board, string.upper(spec.label), accent)
+	return shop
+end
+
+local function buildDrum(hall: Model, spec: any)
+	local frame = itemFrame(CFrame.identity, spec)
+	local drum = folder(hall, "PrizeDrum")
+	block(drum, frame, "Base", Vector3.new(spec.w, 2, spec.d), Vector3.new(0, 1, 0), DARK)
+	for _, sx in { -1, 1 } do
+		block(drum, frame, "Arm", Vector3.new(1, 8, 2), Vector3.new(sx * 4, 6, 0), STEEL, { Material = Enum.Material.Metal })
+	end
+	block(drum, frame, "Wheel", Vector3.new(6, 9, 9), Vector3.new(0, 8, 0), COLORS.gold, { Shape = Enum.PartType.Cylinder })
+	local rim = { COLORS.red, COLORS.blue, COLORS.green, COLORS["light-purple"], COLORS.aqua, COLORS.yellow }
+	for i = 0, 11 do
+		local angle = i / 12 * math.pi * 2
+		block(drum, frame, "Peg", Vector3.new(6.4, 1, 1), Vector3.new(0, 8 + math.sin(angle) * 4.6, math.cos(angle) * 4.6), rim[i % #rim + 1], NEON)
+	end
+	-- readable from the spawn side (-X)
+	local sign = block(drum, CFrame.new(spec.x - 6, 0, spec.z) * CFrame.Angles(0, -math.pi / 2, 0), "DrumSign", Vector3.new(12, 3, 0.4), Vector3.new(0, 15, 0), DARK)
+	Build.label(sign, "PRIZE DRUM\nSOON", COLORS.gold)
+end
+
+local function buildBelt(hall: Model, belt: any)
+	local belts = hall:FindFirstChild("Belts") or folder(hall, "Belts")
+	local length, middle = belt.x1 - belt.x0, (belt.x0 + belt.x1) / 2
+	local frame = CFrame.new(middle, 0, belt.z)
+	local surface = block(belts, frame, "Belt", Vector3.new(length, 0.2, belt.width), Vector3.new(0, 0.1, 0), Color3.fromRGB(26, 27, 36), {
+		Material = Enum.Material.DiamondPlate,
+	})
+	-- an anchored part with a velocity carries whoever stands on it
+	surface.AssemblyLinearVelocity = Vector3.new(belt.dir * belt.speed, 0, 0)
+	for _, s in { -1, 1 } do
+		block(belts, frame, "Rail", Vector3.new(length, 0.4, 0.5), Vector3.new(0, 0.2, s * (belt.width / 2 + 0.25)), COLORS.yellow, NEON)
 	end
 end
 
-function World.build(): { Plot }
+local function buildHall(root: Folder): Hall
+	local hall = Build.model(root, "Hall")
+	local maxX = Layout.hall.maxX
+	local rooms = Layout.rooms
+	local zEdge = math.abs(rooms[1].z) + HALF + THICK
+	local roomEdge = math.abs(rooms[1].x) + HALF + THICK
+	local at = CFrame.identity
+	local function part(name, size, offset, color, extra)
+		return block(hall, at, name, size, offset, color, extra)
+	end
+
+	part("Floor", Vector3.new((maxX + THICK) * 2, 1, HALL_HALF * 2), Vector3.new(0, -0.5, 0), HALL_FLOOR)
+	checker(hall, at, maxX * 2, HALL_HALF * 2, HALL_TILE)
+	for _, s in { -1, 1 } do
+		-- floor under the doorways and between the rooms
+		part("Floor", Vector3.new(roomEdge * 2, 0.9, zEdge - HALL_HALF), Vector3.new(0, -0.55, s * (HALL_HALF + zEdge) / 2), HALL_FLOOR)
+		part("EndWall", Vector3.new(THICK, HEIGHT, HALL_HALF * 2), Vector3.new(s * (maxX + THICK / 2), HEIGHT / 2, 0), WALL_COLOR)
+		part("EndGlow", Vector3.new(0.3, 0.6, HALL_HALF * 2), Vector3.new(s * (maxX - 0.15), 20, 0), COLORS["light-purple"], NEON)
+		-- close the hall where it runs past the end rooms
+		local len = maxX - roomEdge
+		for _, sz in { -1, 1 } do
+			part("Wall", Vector3.new(len + THICK, HEIGHT, THICK), Vector3.new(s * (roomEdge + len / 2), HEIGHT / 2, sz * (HALL_HALF + THICK / 2)), WALL_COLOR)
+		end
+		-- and the slivers between neighbouring rooms
+		for i = 1, 2 do
+			local x = (rooms[i].x + rooms[i + 1].x) / 2
+			local gap = math.abs(rooms[i + 1].x - rooms[i].x) - Layout.roomSize - 2 * THICK
+			part("Filler", Vector3.new(gap, HEIGHT, zEdge - HALL_HALF), Vector3.new(x, HEIGHT / 2, s * (HALL_HALF + zEdge) / 2), WALL_TRIM)
+		end
+	end
+	-- open roof beams, so the camera never snaps inward
+	for x = -maxX + 4, maxX - 4, 36 do
+		part("Beam", Vector3.new(1.5, 1.5, zEdge * 2), Vector3.new(x, HEIGHT + 2, 0), DARK, { CanCollide = false, CanQuery = false, CastShadow = false })
+		for _, z in { -24, 24 } do
+			local lamp = part("Lamp", Vector3.new(5, 0.4, 5), Vector3.new(x, HEIGHT + 1, z), Color3.fromRGB(230, 225, 255), {
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+			})
+			light(lamp, 50, 0.8)
+		end
+	end
+
+	-- entry facade at the west end, leaderboard at the east end
+	local west = CFrame.new(-maxX, 0, 0) * CFrame.Angles(0, math.pi / 2, 0)
+	for _, x in { -16, 16 } do
+		block(hall, west, "EntryPillar", Vector3.new(3, 18, 3), Vector3.new(x, 9, 1.5), WALL_TRIM)
+		block(hall, west, "PillarGlow", Vector3.new(0.6, 18, 0.2), Vector3.new(x, 9, 3.1), COLORS.aqua, NEON)
+	end
+	local name = block(hall, west, "Welcome", Vector3.new(35, 7, 1), Vector3.new(0, 20, 2), DARK)
+	Build.label(name, "SMASH A TOY", COLORS.yellow)
+	local doors = block(hall, west, "EntryDoors", Vector3.new(29, 17, 0.4), Vector3.new(0, 8.5, 0.3), Color3.fromRGB(90, 170, 220), {
+		Material = Enum.Material.Glass,
+	})
+	Build.label(doors, "ARCADE", COLORS.white)
+
+	local east = CFrame.new(maxX, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
+	block(hall, east, "BoardFrame", Vector3.new(42, 18, 0.6), Vector3.new(0, 13, 0.4), COLORS.gold)
+	local board = block(hall, east, "Leaderboard", Vector3.new(40, 16, 0.4), Vector3.new(0, 13, 0.9), DARK)
+	local leaderboard = Build.label(board, "RICHEST SMASHERS", COLORS.gold)
+
+	-- the hall's own machines, not open yet: each one shows off a rarity cabinet
+	local machines = folder(hall, "Machines")
+	local n = 0
+	for _, spec in Layout.hallItems do
+		if spec.kind == "machine" then
+			n += 1
+			local rarity = Rarity.Order[(n - 1) % #Rarity.Order + 1]
+			local frame = itemFrame(at, spec)
+			local first = Catalog.vending(rarity)[1]
+			if first then
+				spawnModel(machines, first.id, frame)
+			end
+			local plate = block(machines, frame, "MachineName", Vector3.new(8, 2, 0.3), Vector3.new(0, spec.h + 1, 2), DARK)
+			Build.label(plate, `{string.upper(spec.label)} - SOON`, COLORS.yellow)
+		end
+	end
+
+	local toolShop
+	for _, spec in Layout.hallItems do
+		if spec.kind == "shop" then
+			local shop = buildShop(hall, spec)
+			if spec.id == "shop-tools" then
+				local point = block(shop, itemFrame(at, spec), "ToolShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, spec.d / 2 + 1), DARK, {
+					Transparency = 1,
+					CanCollide = false,
+				})
+				toolShop = Build.prompt(point, "ToolShop", "Browse", "Tool shop")
+			else
+				local soon = block(shop, itemFrame(at, spec), "Soon", Vector3.new(7, 1.6, 0.2), Vector3.new(0, 1.8, spec.d / 2 + 0.1), DARK)
+				Build.label(soon, "OPENING SOON", COLORS.white)
+			end
+		elseif spec.kind == "drum" then
+			buildDrum(hall, spec)
+		elseif spec.kind == "bench" then
+			local frame = itemFrame(at, spec)
+			block(hall, frame, "Bench", Vector3.new(spec.w, 0.5, spec.d), Vector3.new(0, spec.h - 0.25, 0), WOOD, { Material = Enum.Material.WoodPlanks })
+			block(hall, frame, "BenchBase", Vector3.new(spec.w - 1, spec.h - 0.5, spec.d - 1), Vector3.new(0, (spec.h - 0.5) / 2, 0), DARK)
+		end
+	end
+
+	local statueSpec = item(Layout.hallItems, "statue")
+	local statueFrame = itemFrame(at, statueSpec)
+	block(hall, statueFrame, "Plinth", Vector3.new(statueSpec.w, 3, statueSpec.d), Vector3.new(0, 1.5, 0), WALL_TRIM, {
+		Material = Enum.Material.Marble,
+	})
+	block(hall, statueFrame, "PlinthGlow", Vector3.new(statueSpec.w + 0.4, 0.4, statueSpec.d + 0.4), Vector3.new(0, 3, 0), COLORS.gold, NEON)
+
+	for _, belt in Layout.belts do
+		buildBelt(hall, belt)
+	end
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Anchored = true
+	spawn.CanCollide = false
+	spawn.Size = Vector3.new(Layout.atrium.spawnSize, 0.2, Layout.atrium.spawnSize)
+	spawn.CFrame = CFrame.new(0, 0.15, 0)
+	spawn.Color = COLORS.aqua
+	spawn.Material = Enum.Material.Neon
+	spawn.Transparency = 0.4
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Parent = hall
+
+	return {
+		model = hall,
+		spawn = spawn.CFrame + Vector3.new(0, 3.5, 0),
+		toolShop = assert(toolShop, "MapLayout.json has no shop-tools"),
+		leaderboard = leaderboard,
+		-- toys face -Z in their data; the statue looks back toward spawn (-X)
+		statue = statueFrame * CFrame.new(0, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0),
+	}
+end
+
+function World.build(): ({ Plot }, Hall)
 	PhysicsService:RegisterCollisionGroup("Debris")
 	PhysicsService:RegisterCollisionGroup("Players")
 	PhysicsService:RegisterCollisionGroup("Fence")
@@ -261,7 +658,7 @@ function World.build(): { Plot }
 	PhysicsService:CollisionGroupSetCollidable("Fence", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Fence", "Default", false)
 
-	-- the Studio baseplate would z-fight with the plot floors
+	-- the Studio baseplate would z-fight with the floors
 	local baseplate = Workspace:FindFirstChild("Baseplate")
 	if baseplate then
 		baseplate:Destroy()
@@ -271,53 +668,17 @@ function World.build(): { Plot }
 		default:Destroy()
 	end
 
+	-- raised ambient light keeps the dark palette readable on phones
+	Lighting.Ambient = Color3.fromRGB(118, 110, 150)
+	Lighting.OutdoorAmbient = Color3.fromRGB(128, 122, 160)
+
 	local root = folder(Workspace, "Factories")
-	local length = Config.Plots * Config.PlotSpacing
-	Build.part(root, {
-		Name = "Street",
-		Size = Vector3.new(length, 1, 24),
-		CFrame = CFrame.new(0, -0.6, Config.PlotSize / 2 + 12),
-		Color = Color3.fromRGB(90, 92, 104),
-		Material = Enum.Material.Asphalt,
-	})
-	local welcome = Build.part(root, {
-		Name = "Welcome",
-		Size = Vector3.new(34, 6, 0.6),
-		CFrame = CFrame.new(0, 24, Config.PlotSize / 2 + 23),
-		Color = DARK,
-	})
-	welcome.CFrame *= CFrame.Angles(0, math.pi, 0)
-	Build.label(welcome, "SMASH A TOY", Color3.fromRGB(255, 196, 61))
-	for _, x in { -16, 16 } do
-		Build.part(root, {
-			Name = "WelcomePost",
-			Size = Vector3.new(1, 21, 1),
-			CFrame = CFrame.new(x, 10.5, Config.PlotSize / 2 + 23),
-			Color = DARK,
-		})
-	end
-	Build.part(root, {
-		Name = "Ground",
-		Size = Vector3.new(length + 80, 1, Config.PlotSize + 90),
-		CFrame = CFrame.new(0, -1.4, 10),
-		Color = Color3.fromRGB(110, 170, 96),
-		Material = Enum.Material.Grass,
-	})
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Anchored = true
-	spawn.Size = Vector3.new(8, 0.4, 8)
-	spawn.CFrame = CFrame.new(0, 0, Config.PlotSize / 2 + 12)
-	spawn.Color = Color3.fromRGB(255, 255, 255)
-	spawn.Neutral = true
-	spawn.Parent = root
-
-	buildVendingRow(root)
-
+	local hall = buildHall(root)
 	local plots = {}
-	for i = 1, Config.Plots do
+	for i = 1, #Layout.rooms do
 		plots[i] = buildPlot(root, i)
 	end
-	return plots
+	return plots, hall
 end
 
 return World

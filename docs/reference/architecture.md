@@ -9,11 +9,13 @@
 | `src/shared/Rules.luau` | Pure rules: saved data, buying, selling, grading |
 | `src/shared/VoxelGrid.luau` | Pure voxel carving, merging, falling parts |
 | `src/server/init.server.luau` | Sessions, claw machine, smashing, remote handlers |
-| `src/server/World.luau` | Builds plots, machine, counter, decorations |
+| `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |
 | `src/server/Build.luau` | Part helper |
+| `src/client/Map.luau` | Moving arrows on the hall belts |
+| `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
 | `src/shared/Codex.luau` | Collection book: sets, set rewards, what to aim for next |
