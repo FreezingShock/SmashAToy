@@ -1,30 +1,40 @@
--- The gold trail on the floor to the next thing to do, and the guide card's SHOW ME.
+-- Where the goal trail leads and when it shows, and the guide card's SHOW ME.
+-- GuideTrail draws it, Walkways finds the way, TrailLooks has its colors.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Layout = require(Shared:WaitForChild("MapLayout"))
+local Rooms = require(Shared:WaitForChild("Rooms"))
+local TrailLooks = require(Shared:WaitForChild("TrailLooks"))
+local Walkways = require(Shared:WaitForChild("Walkways"))
 
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
+local GuideTrail = require(script.Parent.GuideTrail)
 local Panorama = require(script.Parent.Panorama)
 local Settings = require(script.Parent.Settings)
 local Talk = require(script.Parent.Talk)
-local Ui = require(script.Parent.Ui)
 
 local player = Players.LocalPlayer
 
 local Guide = {}
 
-local goal = Instance.new("Attachment")
-goal.Parent = Workspace.Terrain
-local beam = Instance.new("Beam")
-beam.Color = ColorSequence.new(Ui.Colors.gold)
-beam.Width0, beam.Width1 = 0.5, 0.5
-beam.FaceCamera = true
-beam.Transparency = NumberSequence.new(0.35)
-beam.Segments = 1
-beam.Attachment1 = goal
-beam.Enabled = false
-beam.Parent = Workspace.Terrain
-local target: Vector3? = nil
+-- `kind` is a goal of TrailLooks, or "door" for the way home; `room` and `level` are the player's own
+export type Goal = { spot: Vector3, kind: string, room: number, level: number }
+
+-- how far past "there" the player goes before the trail comes back
+local AGAIN = 5
+
+local goal: Goal? = nil
+local look: TrailLooks.Look? = nil
+local field: Walkways.Field? = nil
+local fieldKey, lookKey = "", ""
+local near = false
+local KEEP = 6
+local found: { [string]: Walkways.Field } = {}
+local kept = 0
 
 -- the guide card's SHOW ME: the trail swells and the camera turns that way
 local SHOW_SECONDS, TURN_SECONDS = 2.5, 0.5
@@ -37,8 +47,7 @@ end
 
 local function stepShow()
 	local age = os.clock() - shownAt
-	local swell = if age < SHOW_SECONDS then 1.5 + math.sin(age * 10) else 0.5
-	beam.Width0, beam.Width1 = swell, swell
+	GuideTrail.swell(age < SHOW_SECONDS)
 	local camera = Workspace.CurrentCamera
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if turnTo and root and age < TURN_SECONDS and camera.CameraType == Enum.CameraType.Custom then
@@ -55,22 +64,59 @@ local function stepShow()
 	end
 end
 
-function Guide.setTarget(spot: Vector3?)
-	target = spot
-	if spot then
-		goal.WorldPosition = spot
+function Guide.setGoal(to: Goal?)
+	goal = to
+end
+
+-- the flooded map for this goal, looked up again only when the goal or the room underfoot changes
+local function findWay(to: Goal, from: Vector3)
+	local rooms = { [to.room] = to.level }
+	local key = `{math.round(to.spot.X)} {math.round(to.spot.Z)} {to.room} {to.level}`
+	for i = 1, #Layout.rooms do
+		if i ~= to.room and Rooms.contains(i, 0, from) then
+			rooms[i] = 0
+			key ..= ` {i}`
+		end
+	end
+	if key ~= fieldKey then
+		if not found[key] then
+			-- the loop keeps coming back to the same few goals
+			if kept >= KEEP then
+				table.clear(found)
+				kept = 0
+			end
+			found[key] = Walkways.field(to.spot, rooms)
+			kept += 1
+		end
+		fieldKey, field = key, found[key]
+		near = false
+	end
+	local dressed = `{to.kind} {to.room}`
+	if dressed ~= lookKey then
+		lookKey, look = dressed, TrailLooks.of(to.kind, to.room)
 	end
 end
 
-function Guide.update()
+function Guide.update(dt: number)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show = Settings.on("guide") and not Talk.isOpen() and not ClawGame.playing() and not ClawUpgrade.watching()
-		and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
-	beam.Enabled = show
 	stepShow()
-	if show then
-		beam.Attachment0 = root:FindFirstChild("RootAttachment")
+	local from: Vector3? = nil
+	if goal and root and Settings.on("guide") and not Talk.isOpen() and not ClawGame.playing() and not ClawUpgrade.watching()
+		and not Panorama.active() then
+		local at = (root :: BasePart).Position
+		findWay(goal, at)
+		local away = Walkways.away(field :: Walkways.Field, at)
+		if near then
+			near = away < AGAIN
+		elseif away <= 0 then
+			near = true
+			GuideTrail.arrived()
+		end
+		if not near then
+			from = at
+		end
 	end
+	GuideTrail.update(dt, from, field, look)
 end
 
 return Guide

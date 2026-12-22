@@ -47,6 +47,13 @@ id, goal = step({ bagValue = 90, bagVoxels = 220, toy = { name = "x", left = 1, 
 check(id == "sell" and goal.count == "BAG FULL", "a full bag does not come first")
 id, goal = step({ stash = { {} } })
 check(goal.action == "items", "a waiting toy sends the player to the claw")
+-- out in the hall, whoever buys parts closest by
+local function hall(cart: boolean): any
+	return Goals.now(state({ bagValue = 40, bagVoxels = 110, won = { x = 1 }, plot = 1, cart = "cart" }), true, cart)
+end
+check(hall(true).target == "cart" and string.find(hall(true).words, "Rusty"), "Rusty is closer")
+check(hall(false).target == "sell", "the counter is closer")
+check(Goals.now(state({ bagValue = 40, cart = "cart" }), false, true).target == "sell", "at home it is always the counter")
 check(Goals.now(state({ playing = true })) == nil, "shows during the claw game")
 
 -- what to save for: the cheapest thing left, wherever it is sold

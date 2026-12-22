@@ -23,7 +23,7 @@ export type Goal = {
 	step: number, -- which of Goals.Steps
 	words: string,
 	short: string, -- for phones
-	target: string?, -- "claw", "pad", "sell" or "door": where the trail leads
+	target: string?, -- "claw", "pad", "sell", "cart" or "door": where the trail leads
 	progress: number?, -- 0 to 1, when there is something to fill
 	count: string?, -- beside the progress bar
 	action: string?, -- what the card's button does wherever the player stands: opens "items", or goes "home"
@@ -65,8 +65,9 @@ local function loop(s: any): Goal
 		count = if cost > 0 then `PLAY {cost}` else "FREE PLAY" }
 end
 
--- `away`: outside their own room. nil while the claw game is running.
-function Goals.now(s: any, away: boolean?): Goal?
+-- `away`: outside their own room; `cart`: Rusty's cart in the hall is closer than their counter.
+-- nil while the claw game is running.
+function Goals.now(s: any, away: boolean?, cart: boolean?): Goal?
 	if s.playing then
 		return nil
 	end
@@ -76,6 +77,11 @@ function Goals.now(s: any, away: boolean?): Goal?
 		local color = ArcadeColors.List[s.plot].name
 		return { step = goal.step, words = if s.toy then `Go to your {color} Arcade! A toy is waiting.` else `Go to your {color} Arcade!`,
 			short = `Go to your {color} Arcade!`, target = "door", count = `THE {string.upper(color)} DOOR`, action = "home" }
+	end
+	if away and cart and s.cart and goal.target == "sell" then
+		goal.target = "cart"
+		goal.words = if goal.progress == 1 then "Your bag is full. Sell it to Rusty." else "Sell your parts to Rusty."
+		goal.short = "Sell to Rusty!"
 	end
 	return goal
 end

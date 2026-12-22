@@ -37,7 +37,7 @@ What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear an
 
 1. checks that the friend is on the server, does not own the pass and may have the item (`Store.canReceive`),
 2. writes who it is for in the buyer's save (`data.gifting`) and opens Roblox's window,
-3. when the receipt comes, leaves a message in the friend's save (`Save.tell`). They get it at once, or when they next join. The message carries the receipt id, so it is given once.
+3. when the receipt comes, leaves a message in the friend's save (`Save.mail`). They get it at once, or when they next join. The message carries the receipt id, so it is given once.
 
 The contents are worked out for the friend: their tools, their growth, no doubled first pack. A gifted pass is kept in `data.gifted`. A pass they came to own meanwhile turns into Double Fizz worth its price. A receipt with nobody written down goes to the buyer. Gifts cost the normal price, also for members.
 

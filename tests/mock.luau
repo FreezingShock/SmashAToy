@@ -244,6 +244,11 @@ function methods.BulkMoveTo(_, parts, frames)
 end
 function methods.Clear() end -- a Trail or an emitter forgetting what it drew
 function methods.SetTextureOffset() end -- where a Beam's picture starts
+-- toward the sun, close to Roblox's own: up at noon, sinking toward -X
+function methods.GetSunDirection(self)
+	local turn = (self.ClockTime or 14) / 24 * math.pi * 2
+	return roblox.Vector3.new(math.sin(turn), -math.cos(turn), -0.25).Unit
+end
 function methods.IsA(self, name)
 	return isA(self, name)
 end

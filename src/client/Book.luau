@@ -336,7 +336,7 @@ local LAYOUT = {
 		ring = 84, block = 3, stage = 166, benefit = 46 },
 	phone = { width = 804, height = 350, pad = 16, top = 60, rail = 112, side = 216, gap = 8, footer = 24,
 		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(103, 108), space = 5, picture = 74, lip = 24,
-		ring = 56, block = 2, stage = 92, benefit = 32 },
+		ring = 56, block = 2, stage = 76, benefit = 38 },
 }
 
 -- the drawers beside the tools and machines
@@ -344,10 +344,30 @@ local FILTERS = { { "all", "All", "violet" }, { "owned", "Owned", "lime" }, { "m
 
 local TRAIT_PAGES = { { "trait_", "TRAITS" }, { "size_", "SIZES" } }
 
-function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+-- the tabs the window has now: the traits page is only there once its cards are uploaded
+local function shownTabs(): { { string } }
+	local shown = table.clone(TABS)
+	if CardPicture.ready("trait_" .. Traits.List[1].id) then
+		table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+	end
+	return shown
+end
+
+function Book.tabs(): { string }
+	local ids = {}
+	for _, entry in shownTabs() do
+		table.insert(ids, entry[1])
+	end
+	return ids
+end
+
+-- `start` is the tab to open on
+function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
 	local L = if compact then LAYOUT.phone else LAYOUT.desktop
 	local window, header = Panels.frame(parent, compact, Theme.Faces.violet[1], "BOOK")
 	local coins = Panels.closeAndCoins(header, compact, actions.close)
+	-- over the flying coins (ZIndex 30), so they slip in behind the balance and never cover it
+	header.ZIndex = 31
 	local bodyHeight = L.height - L.top - L.footer - (if compact then 6 else 16)
 	local mid = L.width - L.pad * 2 - L.rail - L.side - L.gap * 2
 	local midLeft = L.pad + L.rail + L.gap
@@ -369,10 +389,9 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local fresh: { [string]: boolean } = {}
 	local paid: { [string]: boolean }? = nil
 
-	-- the traits page is only there once its cards are uploaded
-	local shown = table.clone(TABS)
-	if CardPicture.ready("trait_" .. Traits.List[1].id) then
-		table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+	local shown = shownTabs()
+	if start and table.find(Book.tabs(), start) then
+		tab = start
 	end
 	local four = #shown > 3
 	local tabs = {}
@@ -446,7 +465,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		if Anim.reduced() then
 			return
 		end
-		local to = Vector2.new(L.width - L.pad - (if compact then 150 else 190), if compact then 34 else 52)
+		-- inside the balance's pill however short the number is
+		local to = Vector2.new(L.width - L.pad - (if compact then 44 else 58) - 18 - 50, if compact then 34 else 52)
 		local size = if compact then 24 else 36
 		for i = 1, 9 do
 			local coin = Icons.new("coin", size, window)
@@ -596,11 +616,12 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		end
 		Panels.clear(rewards)
 		local button = L.button
-		local used = (button.X + (if compact then 6 else 10)) * #group.milestones
+		-- with every reward claimed there are no buttons, and the bar has the whole row
+		local used = if claimed == #group.milestones then 0 else (button.X + (if compact then 6 else 10)) * #group.milestones
 		Ui.text({ Size = UDim2.new(1, -used, 0, if compact then 18 else 30), TextSize = if compact then 12 else 19,
 			TextScaled = compact, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.cream,
 			Text = `{found} of {#group.entries} {group.name} found`, Parent = rewards })
-		local barWidth = mid - used - (if compact then 8 else 12)
+		local barWidth = mid - used - (if used == 0 then 0 elseif compact then 8 else 12)
 		local barTop, barHeight = if compact then 24 else 40, if compact then 10 else 16
 		local _, fill = Ui.bar(rewards, UDim2.fromOffset(3, barTop), UDim2.fromOffset(barWidth - 6, barHeight), "violet")
 		fill(found / #group.entries, if found >= #group.entries then "lime" else nil)
@@ -613,19 +634,19 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			marker.Position = UDim2.fromOffset(math.floor(3 + (barWidth - 6) * share) - (if share >= 1 then size - 4 else size / 2),
 				barTop + barHeight / 2 - size / 2)
 		end
-		local done = claimed == #group.milestones
-		if done then
-			local width = used - (if compact then 6 else 10)
-			local plate = BookParts.panel({ Name = "Finished", AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, 0, 0, if compact then 2 else 6), Size = UDim2.fromOffset(width, button.Y),
-				Parent = rewards }, Theme.Faces.lime[1], Theme.Faces.lime[1]:Lerp(C.ink, 0.7), if compact then 6 else 9, L.block)
-			local size = button.Y - (if compact then 12 else 18)
-			local picture = Icons.new("trophy", size, plate.root)
-			picture.Position = UDim2.fromOffset(if compact then 9 else 14, if compact then 4 else 6)
-			picture.ZIndex = 3
-			Ui.text({ Position = UDim2.fromOffset(size + 14, 0), Size = UDim2.new(1, -size - 20, 1, -(if compact then 6 else 9)),
-				FontFace = Theme.Fonts.button, TextSize = if compact then 15 else 24, TextColor3 = C.cream, Text = "SET COMPLETE",
-				ZIndex = 3, Parent = plate.root })
+		-- a full set is stamped, over the count and the bar; see-through, so both still read
+		if found >= #group.entries then
+			local height = if compact then 26 else 48
+			local stamp = Ui.box({ Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5),
+				-- on the left, where the count is, and low enough to stay off the tabs
+				Position = UDim2.fromOffset(if compact then 112 else 200, if compact then 20 else 32),
+				Size = UDim2.fromOffset(if compact then 140 else 240, height), BackgroundColor3 = C.ink,
+				BackgroundTransparency = 0.4, Rotation = -7, ZIndex = 8, Parent = rewards }, 2)
+			local red = Theme.Faces.red[1]
+			Ui.border(stamp, if compact then 3 else 5, red).Transparency = 0.2
+			Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.heading, TextSize = if compact then 20 else 36,
+				TextColor3 = red, TextTransparency = 0.15, Text = "COMPLETE", ZIndex = 9, Parent = stamp })
+			Anim.punch(stamp, 1.4)
 		end
 		for i, milestone in group.milestones do
 			if state.claimed[milestone.id] then
@@ -990,7 +1011,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		claimAll.label.Text = `CLAIM ALL {Ui.number(worth)}`
 		nextLine.Visible = tab ~= "traits"
 		local next = Codex.next(state, sets, state.tier)
-		nextLine.Text = if next then goal(next) else "Every reward collected. Your book is complete!"
+		nextLine.Text = if next then goal(next) else ""
 
 		rewards.Visible = tab ~= "traits"
 		if tab == "traits" then

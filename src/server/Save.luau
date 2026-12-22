@@ -19,7 +19,7 @@ export type Session = {
 	commit: (landed: (any) -> boolean) -> boolean,
 	-- Yields. Leaves a message in another player's save, wherever they are: they get it at once when they
 	-- are playing, else when they next join. False when it could not be written.
-	tell: (userId: number, message: any) -> boolean,
+	mail: (userId: number, message: any) -> boolean,
 	-- `take` gets each message left for this player and returns true once it is in the data; the message
 	-- then goes with the same write that keeps what it gave.
 	listen: (take: (any) -> boolean) -> (),
@@ -123,7 +123,7 @@ function Save.new(library: any)
 				end
 				return true
 			end,
-			tell = function(userId, message)
+			mail = function(userId, message)
 				return library.DataStoreState == "Access" and store:MessageAsync(`player_{userId}`, message) == true
 			end,
 			listen = function(take)

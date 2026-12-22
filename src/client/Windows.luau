@@ -17,19 +17,29 @@ local Upgrades = require(script.Parent.Upgrades)
 
 local Windows = {}
 
--- `focus` opens UPGRADES on a section and one item in it: the walk-in shop's stands use it
+-- `focus` opens a window on one of its tabs (`Windows.tabs`). UPGRADES also takes an item in it:
+-- the walk-in shop's stands use that.
 export type Focus = { tab: string, item: string? }
 type Build = (parent: Frame, compact: boolean, actions: Panels.Actions, focus: Focus?) -> Panels.Panel
 
 local BUILD: { [string]: Build } = {
-	shop = Shop.panel, -- Robux
+	shop = function(parent, compact, actions, focus) -- Robux
+		return Shop.panel(parent, compact, actions, focus and focus.tab)
+	end,
 	upgrades = function(parent, compact, actions, focus) -- coins
 		return Upgrades.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
 	machine = ClawMenu.panel,
 	clawpath = ClawPath.panel, -- the claw machine's sign
-	items = Inventory.new,
-	book = Book.panel,
+	items = function(parent, compact, actions, focus)
+		if focus then
+			Inventory.show(focus.tab)
+		end
+		return Inventory.new(parent, compact, actions)
+	end,
+	book = function(parent, compact, actions, focus)
+		return Book.panel(parent, compact, actions, focus and focus.tab)
+	end,
 	settings = Panels.settings,
 }
 
@@ -46,6 +56,24 @@ Windows.Buttons = {
 function Windows.build(name: string, parent: Frame, compact: boolean, actions: Panels.Actions, focus: Focus?): Panels.Panel
 	local build = assert(BUILD[name], `no window called "{name}"`)
 	return build(parent, compact, actions, focus)
+end
+
+-- the tabs a window can be opened on; none for a window without them
+function Windows.tabs(name: string): { string }
+	if name == "shop" then
+		return Shop.tabs()
+	elseif name == "book" then
+		return Book.tabs()
+	elseif name == "items" then
+		return Inventory.tabs()
+	elseif name == "upgrades" then
+		local ids = {}
+		for _, section in Upgrades.Sections do
+			table.insert(ids, section.id)
+		end
+		return ids
+	end
+	return {}
 end
 
 -- what a window shows; it is only redrawn when this changes

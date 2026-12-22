@@ -320,7 +320,7 @@ local function sendGift(session: any, item: Store.Item, purchase: string): boole
 		return true
 	end
 	gift.paid = true
-	local sent = session.save.tell(gift.to, { what = "gift", item = item.id, purchase = purchase, from = session.player.DisplayName })
+	local sent = session.save.mail(gift.to, { what = "gift", item = item.id, purchase = purchase, from = session.player.DisplayName })
 	if not sent or host.sessions[session.player] ~= session then
 		return false
 	end

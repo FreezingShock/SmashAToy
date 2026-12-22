@@ -196,9 +196,9 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 	for _, sx in { -1, 1 } do
 		local inside = frame * CFrame.new(sx * (w / 2 - 0.8), 0, 0.4) * CFrame.Angles(0, -sx * math.pi / 2, 0)
 		local outside = frame * CFrame.new(sx * w / 2, 0, 0.4) * CFrame.Angles(0, sx * math.pi / 2, 0)
-		for _, face in { inside, outside } do
-			Surfaces.lining(shop, face, d - 0.8, WALL_HEIGHT, style.wall, style.accent, {})
-		end
+		-- inside, the layers stop at the back wall's: that end is local -X on the right wall
+		Surfaces.lining(shop, inside, d - 0.8, WALL_HEIGHT, style.wall, style.accent, {}, sx > 0, sx < 0)
+		Surfaces.lining(shop, outside, d - 0.8, WALL_HEIGHT, style.wall, style.accent, {})
 	end
 	-- beams under the roof
 	for _, z in { -d / 4, d / 4 } do

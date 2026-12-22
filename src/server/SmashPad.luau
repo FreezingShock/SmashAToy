@@ -76,8 +76,9 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	trim("Mat", Vector3.new(bay.fenceW - 1, 0.02, bay.fenceD - 1), 0, 0.05, 0, MAT, Enum.Material.Fabric)
 	local edge = bay.size / 2
 	for _, s in { -1, 1 } do
-		trim("Line", Vector3.new(bay.size, 0.06, 0.5), 0, 0.07, s * edge, accent)
-		trim("Line", Vector3.new(0.5, 0.06, bay.size), s * edge, 0.07, 0, accent)
+		-- one square frame: two sides run to the outer corners and the other two fit between
+		trim("Line", Vector3.new(bay.size + 0.5, 0.06, 0.5), 0, 0.07, s * edge, accent)
+		trim("Line", Vector3.new(0.5, 0.06, bay.size - 0.5), s * edge, 0.07, 0, accent)
 	end
 
 	-- the deck: a plinth, a glowing seam, a steel step and the plate the toy stands on

@@ -37,6 +37,14 @@ local TABS = {
 
 local tab = "toys" -- remembered while the game runs
 
+function Inventory.tabs(): { string }
+	local ids = {}
+	for _, entry in TABS do
+		table.insert(ids, entry.id)
+	end
+	return ids
+end
+
 -- "toys", "bags" or "tools": the page the next window opens on
 function Inventory.show(id: string)
 	for _, entry in TABS do

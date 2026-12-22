@@ -107,6 +107,14 @@ local function selling(view: DealCard.View): boolean
 	return false
 end
 
+function Shop.tabs(): { string }
+	local ids = {}
+	for _, section in SECTIONS do
+		table.insert(ids, section.id)
+	end
+	return ids
+end
+
 -- what a section shows, with what can be bought first
 local function listed(section: string, view: DealCard.View): { any }
 	local from: { any } = if section == "deals"
