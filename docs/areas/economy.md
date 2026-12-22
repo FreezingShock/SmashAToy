@@ -9,6 +9,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 ## Money
 
 - `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it, and put the new pacing in [design](../reference/design.md).
+- A whole toy pays `Economy.Worth` times its value (the Core's bonus). Use it wherever a toy's worth is shown.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
 - Judge pacing with walking and every coin sink counted. A simulation without sinks looked far kinder than play.
 - Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.

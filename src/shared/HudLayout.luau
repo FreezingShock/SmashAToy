@@ -99,9 +99,9 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	}
 	-- under the bag meter, and on a phone under the gains that sit there
 	local under = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
-	local cores = { top = under, height = pick(28, 30, 22) }
+	local cores = { top = under, height = pick(28, 30, 20) }
 	-- `top` is where it sits with no Cores carried; it moves down by the row when there are
-	local ticket = { top = under, width = pick(150, 160, 112), height = pick(42, 46, 30) }
+	local ticket = { top = under, width = pick(150, 160, 112), height = pick(42, 46, 26) }
 	return {
 		sprint = sprint,
 		corner = corner,
@@ -110,7 +110,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 26, width = 128, height = corner.bag },
 		cores = cores,
 		ticket = ticket,
-		boost = { top = ticket.top + cores.height + 4 + ticket.height + 8, size = pick(56, 62, 42) },
+		boost = { top = ticket.top + cores.height + 4 + ticket.height + pick(8, 8, 4), size = pick(56, 62, 36) },
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },
 		kind = kind,
