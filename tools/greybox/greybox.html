@@ -275,6 +275,9 @@ function buildItem(room, item) {
     put(0, h, 0, w + 1, 1, d + 1, c);
     put(0, 0, -1, 2.6, 4.4, 1.4, G.block);
     label(item.label.toUpperCase(), p.x, h + 3, p.z, { color: hex(c), size: 3 });
+  } else if (kind === 'display') {
+    put(0, 0, 0, w, 3, d, G.prop, { solid: true });
+    label(item.label.toUpperCase(), p.x, h + 1, p.z, { color: hex(PAL[item.color]), size: 3 });
   } else if (kind === 'drum') {
     put(0, 0, 0, w, 2, d, G.prop, { solid: true });
     for (const sx of [-1, 1]) put(sx * (w / 2 - 0.6), 2, 0, 1, 7, 2, G.dark);

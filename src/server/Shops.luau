@@ -278,7 +278,8 @@ local function buildCounter(shop: Instance, frame: CFrame, style: any, stock: st
 	keeper:SetAttribute("Shop", stock)
 
 	local name = if stock == "tools" then "ToolShop" else "BagShop"
-	local made = prompt(shop, frame, name, Vector3.new(0, 3, -2.2), "Browse", if stock == "tools" then "Tool shop" else "Bag shop", 7)
+	local made = prompt(shop, frame, name, Vector3.new(0, 3, -2.2), "Browse", if stock == "tools" then "Tool shop" else "Bag shop", 7,
+		"toolShop", if stock == "tools" then nil else { PromptIcon = "bag", PromptFace = "cyan" })
 	return { prompt = made, kind = style.kind, item = nil }
 end
 
