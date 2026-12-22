@@ -12,6 +12,7 @@ local Attack = require(script.Parent.Attack)
 local AutoAim = require(script.Parent.AutoAim)
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
+local CollectionArrows = require(script.Parent.CollectionArrows)
 local CombatCam = require(script.Parent.CombatCam)
 local Combos = require(script.Parent.Combos)
 local Facing = require(script.Parent.Facing)
@@ -159,6 +160,9 @@ local function hookTool(tool: Instance)
 		send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike })
 	end
 	tool.Activated:Connect(function()
+		if CollectionArrows.taken() then
+			return -- that click turned the collection's page
+		end
 		swinging = tool
 		-- holding the button keeps swinging
 		while swinging == tool and tool.Parent == player.Character do

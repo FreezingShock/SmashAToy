@@ -1,7 +1,11 @@
 -- The two page buttons in front of a collection cabinet (client/Collection puts them up): a glowing
 -- chunky button each side, with neon pixel chevrons, that sinks and flashes when pressed. A click or tap
--- anywhere near one works, and in your own room a prompt on each answers R or a gamepad's Y.
+-- anywhere near one works, and in your own room a prompt on each answers a key or a pad button.
+-- Clicks and taps are read here: a ClickDetector hears nothing while a tool is held, which is
+-- nearly always. client/Weapons asks `taken` so that a press on a button does not also swing.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
@@ -15,7 +19,10 @@ local CollectionArrows = {}
 
 CollectionArrows.X = 11 -- studs each side of the cabinet's middle
 local Y, Z = 0.92, 3.15 -- low enough to leave the bottom shelf's prices clear
-local CLICK = 90 -- a click or a tap answers from across the room
+local CLICK = 160 -- studs from the camera that a click or a tap still reaches
+local TAP_SLIDE = 20 -- pixels a finger may move and still be a tap, not a camera drag
+local TAP_TIME = 0.6
+local CLAIM = 0.4 -- seconds after a press on a button that the tool still leaves it alone
 local REACH = 14 -- both buttons answer from the middle of the cabinet
 local PRESS = 0.3 -- seconds down and back up
 local DEPTH = 0.42 -- studs the cap goes in
@@ -26,6 +33,8 @@ local DARK = Color3.fromRGB(34, 22, 60)
 
 type Button = {
 	way: number,
+	hit: BasePart,
+	turn: (way: number) -> (),
 	cap: { BasePart },
 	rest: { CFrame },
 	chevrons: { BasePart },
@@ -34,10 +43,109 @@ type Button = {
 	light: PointLight,
 	prompt: ProximityPrompt?,
 	pressed: number?, -- seconds since the last press
-	hover: boolean,
 }
 
 export type Controls = { model: Model, buttons: { Button }, middle: CFrame, age: number }
+
+local live: { [Controls]: true } = {}
+local claimed = -math.huge
+local finger: { input: InputObject, at: Vector3, when: number, button: Button }? = nil
+
+-- how far along the ray the box of `part` is first met, nil if it is missed
+local function meets(part: BasePart, ray: Ray): number?
+	local o, d = part.CFrame:PointToObjectSpace(ray.Origin), part.CFrame:VectorToObjectSpace(ray.Direction.Unit)
+	local half = part.Size / 2
+	local enter, leave = 0, CLICK
+	for _, axis in { "X", "Y", "Z" } do
+		local from, along, edge = (o :: any)[axis], (d :: any)[axis], (half :: any)[axis]
+		if math.abs(along) < 1e-6 then
+			if math.abs(from) > edge then
+				return nil
+			end
+		else
+			local a, b = (-edge - from) / along, (edge - from) / along
+			enter, leave = math.max(enter, math.min(a, b)), math.min(leave, math.max(a, b))
+		end
+	end
+	return if enter <= leave then enter else nil
+end
+
+local function under(ray: Ray): Button?
+	local best: Button?, near = nil, math.huge
+	for controls in live do
+		if not controls.model.Parent then
+			live[controls] = nil
+			continue
+		end
+		-- only from in front of the cabinet
+		if controls.middle:PointToObjectSpace(ray.Origin).Z <= Z then
+			continue
+		end
+		for _, b in controls.buttons do
+			local far = meets(b.hit, ray)
+			if far and far < near then
+				best, near = b, far
+			end
+		end
+	end
+	return best
+end
+
+local function onScreen(at: Vector3): Button?
+	local camera = Workspace.CurrentCamera
+	return camera and under(camera:ScreenPointToRay(at.X, at.Y)) or nil
+end
+
+local function pointed(): Button?
+	local kind = UserInputService:GetLastInputType()
+	local camera = Workspace.CurrentCamera
+	if not camera or (kind ~= Enum.UserInputType.MouseMovement and kind ~= Enum.UserInputType.MouseButton1) then
+		return nil
+	end
+	local at = UserInputService:GetMouseLocation()
+	return under(camera:ViewportPointToRay(at.X, at.Y))
+end
+
+-- true when the click or tap going on now is for a page button, so a held tool stays still
+function CollectionArrows.taken(): boolean
+	return finger ~= nil or os.clock() - claimed < CLAIM or pointed() ~= nil
+end
+
+local listening = false
+local function listen()
+	if listening then
+		return
+	end
+	listening = true
+	UserInputService.InputBegan:Connect(function(input: InputObject, used: boolean)
+		local kind = input.UserInputType
+		if used or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) then
+			return
+		end
+		local b = onScreen(input.Position)
+		if not b then
+			return
+		end
+		claimed = os.clock()
+		if kind == Enum.UserInputType.Touch then
+			finger = { input = input, at = input.Position, when = os.clock(), button = b }
+		else
+			b.turn(b.way)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		local tap = finger
+		if not tap or tap.input ~= input then
+			return
+		end
+		finger = nil
+		claimed = os.clock()
+		if os.clock() - tap.when <= TAP_TIME and (input.Position - tap.at).Magnitude <= TAP_SLIDE
+			and onScreen(input.Position) == tap.button then
+			tap.button.turn(tap.button.way)
+		end
+	end)
+end
 
 local function block(parent: Instance, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?): Part
 	local part = Instance.new("Part")
@@ -80,13 +188,6 @@ local function button(model: Model, middle: CFrame, way: number, mine: boolean, 
 	-- a tap target well past the edges of the button
 	local hit = block(model, Vector3.new(8.6, 3.6, 1.3), at * CFrame.new(0, 0.4, 0.35), GOLD)
 	hit.Name, hit.Transparency, hit.CanQuery = name, 1, true
-	local click = Instance.new("ClickDetector")
-	click.MaxActivationDistance = CLICK
-	click.MouseClick:Connect(function()
-		turn(way)
-	end)
-	click.Parent = hit
-
 	local prompt: ProximityPrompt? = nil
 	if mine then
 		local made = Instance.new("ProximityPrompt")
@@ -114,14 +215,8 @@ local function button(model: Model, middle: CFrame, way: number, mine: boolean, 
 	for i, part in cap do
 		rest[i] = part.CFrame
 	end
-	local out: Button = { way = way, cap = cap, rest = rest, chevrons = chevrons, rim = rim, halo = halo,
-		light = light, prompt = prompt, pressed = nil, hover = false }
-	click.MouseHoverEnter:Connect(function()
-		out.hover = true
-	end)
-	click.MouseHoverLeave:Connect(function()
-		out.hover = false
-	end)
+	local out: Button = { way = way, hit = hit, turn = turn, cap = cap, rest = rest, chevrons = chevrons, rim = rim, halo = halo,
+		light = light, prompt = prompt, pressed = nil }
 	return out
 end
 
@@ -133,6 +228,8 @@ function CollectionArrows.new(parent: Instance, middle: CFrame, mine: boolean, t
 		table.insert(controls.buttons, button(model, middle, way, mine, turn))
 	end
 	model.Parent = parent
+	live[controls] = true
+	listen()
 	return controls
 end
 
@@ -152,6 +249,7 @@ end
 function CollectionArrows.update(controls: Controls, dt: number, at: Vector3?)
 	controls.age += dt
 	local still, calm = Anim.reduced(), Settings.on("calm")
+	local hovered = pointed()
 	for _, b in controls.buttons do
 		if b.prompt then
 			b.prompt.Enabled = at ~= nil and math.abs(at.X - b.way * CollectionArrows.X) < 13
@@ -174,7 +272,7 @@ function CollectionArrows.update(controls: Controls, dt: number, at: Vector3?)
 		for i, part in b.cap do
 			part.CFrame = b.rest[i] + back + (if i > 1 then lean else Vector3.zero)
 		end
-		local lit = math.max(flash, if b.hover then 0.7 else 0)
+		local lit = math.max(flash, if hovered == b then 0.7 else 0)
 		b.cap[1].Color = DARK:Lerp(GOLD, lit * 0.8) -- the face fills with gold under a press
 		for _, cube in b.chevrons do
 			cube.Color = GOLD:Lerp(HOT, math.max(lit, beat * 0.5))
@@ -182,7 +280,7 @@ function CollectionArrows.update(controls: Controls, dt: number, at: Vector3?)
 		for _, bar in b.rim do
 			bar.Color = GOLD:Lerp(HOT, flash)
 		end
-		b.halo.Transparency = 0.66 - 0.18 * beat - 0.25 * flash - (if b.hover then 0.15 else 0)
+		b.halo.Transparency = 0.66 - 0.18 * beat - 0.25 * flash - (if hovered == b then 0.15 else 0)
 		b.light.Brightness = 1 + 0.6 * beat + 2 * flash
 	end
 end

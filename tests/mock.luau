@@ -111,7 +111,7 @@ end
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, MouseClick = true, MouseHoverEnter = true, MouseHoverLeave = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
+	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
@@ -769,6 +769,9 @@ service("CollectionService", {
 })
 Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
 service("UserInputService", {
+	GetMouseLocation = function()
+		return roblox.Vector2.zero
+	end,
 	TouchEnabled = false,
 	GetLastInputType = function()
 		return Mock.lastInput

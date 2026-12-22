@@ -44,7 +44,7 @@ end
 game.goTo((centre * CFrame.new(0, 1, 5)).Position)
 Mock.step(6)
 for _ = 2, tonumber(process.args[2]) or 1 do
-	Mock.workspace.CollectionView.Arrows.Next.ClickDetector.MouseClick:Fire(game.player)
+	Mock.workspace.CollectionView.Arrows.Next.CollectionPage.Triggered:Fire(game.player)
 	Mock.step(6)
 end
 
