@@ -177,6 +177,21 @@ shoot("menu", function(root, compact)
 		view.stop(5, 6, "SMASH PAD")
 	end
 end)
+-- the sound picker (Studio only), with a few sounds picked
+do
+	local SoundLab, camera = screen("SoundLab"), Mock.workspace.CurrentCamera
+	local full = camera.ViewportSize
+	SoundLab.init(nothing)
+	SoundLab.load({ snd_hit_hammer = 3, snd_swing = 1, snd_pickup = 0, snd_core = 2 })
+	for name, size in { sounds = { 1280, 720 }, ["sounds-phone"] = { 844, 390 } } do
+		camera.ViewportSize = require("@lune/roblox").Vector2.new(size[1], size[2])
+		SoundLab.toggle()
+		Mock.step(0.8)
+		screens[name] = write.gui(playerGui:FindFirstChild("SoundLab"):FindFirstChild("Page"))
+		SoundLab.toggle()
+	end
+	camera.ViewportSize = full
+end
 -- the HUD is one screen that builds itself, so it is made twice at the two sizes
 do
 	local Hud = screen("Hud")
@@ -271,6 +286,16 @@ do
 		Mock.step(4)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 	end
+	-- the hotbar's second page, with a tool from it in hand
+	rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = false
+	camera.ViewportSize = Vector2.new(844, 390)
+	Hud.resize()
+	camera.ViewportSize = Vector2.new(1280, 720)
+	Hud.resize()
+	Hud.setState(state)
+	Hud.setTool(Tools.List[12])
+	Mock.step(2)
+	screens["hud-page2"] = write.gui(gui:FindFirstChild("Root"))
 end
 assert(Theme)
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))

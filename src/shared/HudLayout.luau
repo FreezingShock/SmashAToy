@@ -45,11 +45,11 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	end
 
 	-- kept clear at each side of the bottom group
-	local side = pick(190, 230, 180)
+	local side = pick(190, 230, 150)
 	local slot = pick(66, 72, 46)
 	local bar = {
 		bottom = pick(16, 20, 8),
-		maxWidth = math.min(pick(940, 860, 490), w - side * 2),
+		maxWidth = math.min(pick(940, 860, 540), w - side * 2),
 		slot = slot,
 		gap = pick(8, 10, 6),
 		height = slot + 12,

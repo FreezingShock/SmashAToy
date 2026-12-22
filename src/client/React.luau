@@ -55,7 +55,7 @@ function React.hit(power: number, shove: Vector3?)
 		nextSqueak = now + Config.SqueakGap
 		local left = current:GetAttribute("Left") or 1
 		-- higher and higher as it gets scared
-		Fx.play("ping", 1.9 + (1 - left) * 0.9 + math.random() * 0.25)
+		Fx.play("squeak", 1 + (1 - left) * 0.47 + math.random() * 0.13)
 	end
 end
 

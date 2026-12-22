@@ -393,12 +393,12 @@ local function onCoins(worth: number, last: boolean)
 		if pile then
 			Anim.wiggle(pile)
 		end
-		Fx.play("ping", 1.9)
+		Fx.play("coin_total")
 		showHud()
 	elseif now - lastTick >= 0.06 then
 		lastTick = now
 		Anim.punch(wallet, 1.07)
-		Fx.play("pickup", 1.5 + 0.7 * (1 - pending / math.max(1, known)))
+		Fx.play("coin_tick", 1 + 0.47 * (1 - pending / math.max(1, known)))
 	end
 end
 
@@ -675,7 +675,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	Hud.resize = resize -- for the previewer (tools/ui-preview)
 	resize()
 
-	-- B or Y opens and shuts the backpack; numbers and L1/R1 pick tools
+	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not state or state.playing then
 			return

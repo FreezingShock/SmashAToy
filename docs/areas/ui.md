@@ -4,7 +4,9 @@ HUD, menus, shop, popups.
 
 **Owns:** `src/client/Hud.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/shared/Badges.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`
 
-**Read:** [ui](../reference/ui.md), [particles](../reference/particles.md) before adding an effect, [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
+**Owns, sound:** `src/client/SoundLab.luau`, `src/shared/Sounds.luau`, `src/shared/SoundIds.luau`, `art/sounds/`, `tools/sounds/`
+
+**Read:** [ui](../reference/ui.md), [particles](../reference/particles.md) before adding an effect, [sounds](../reference/sounds.md) before adding or changing a sound, [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
 
 **Check:** `lune run tests/run` (and `tests/coins` for the sale coins), then draw it with `tools/ui-preview` ([how](../reference/ui.md)), then look at it in Studio at desktop and phone sizes.
 

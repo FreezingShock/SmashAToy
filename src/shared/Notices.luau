@@ -13,7 +13,7 @@ export type Kind = {
 	face: string, -- a color of Theme.Faces
 	icon: string,
 	label: string,
-	pitch: number?, -- of the sound; none is silent
+	sound: string?, -- from Sounds.luau; none is silent
 	effect: string?, -- a flat effect of Effects.Screen as it lands
 	win: boolean?, -- rays and confetti, and it stays longer
 	sum: boolean?, -- repeats add their amounts together
@@ -22,38 +22,38 @@ export type Kind = {
 
 Notices.Kinds = {
 	-- plain ones, from the tone alone
-	info = { face = "cyan", icon = "info", label = "HEADS UP", pitch = 1 },
-	good = { face = "lime", icon = "check", label = "NICE", pitch = 1.3, effect = "good" },
-	warn = { face = "orange", icon = "bell", label = "HOLD ON", pitch = 0.7, no = true },
+	info = { face = "cyan", icon = "info", label = "HEADS UP", sound = "news_info" },
+	good = { face = "lime", icon = "check", label = "NICE", sound = "news_good", effect = "good" },
+	warn = { face = "orange", icon = "bell", label = "HOLD ON", sound = "news_no", no = true },
 
 	-- something is in the way
-	broke = { face = "red", icon = "coin", label = "NOT ENOUGH COINS", pitch = 0.6, no = true },
-	bagFull = { face = "orange", icon = "bag", label = "BAG FULL", pitch = 0.7, no = true },
-	bagEmpty = { face = "orange", icon = "bag", label = "BAG EMPTY", pitch = 0.7, no = true },
-	shelfFull = { face = "orange", icon = "toys", label = "SHELF FULL", pitch = 0.7, no = true },
-	claw = { face = "orange", icon = "claw", label = "CLAW MACHINE", pitch = 0.7, no = true },
-	locked = { face = "grey", icon = "lock", label = "LOCKED", pitch = 0.6, no = true },
-	save = { face = "violet", icon = "info", label = "YOUR SAVE", pitch = 0.8 },
+	broke = { face = "red", icon = "coin", label = "NOT ENOUGH COINS", sound = "news_no", no = true },
+	bagFull = { face = "orange", icon = "bag", label = "BAG FULL", sound = "news_no", no = true },
+	bagEmpty = { face = "orange", icon = "bag", label = "BAG EMPTY", sound = "news_no", no = true },
+	shelfFull = { face = "orange", icon = "toys", label = "SHELF FULL", sound = "news_no", no = true },
+	claw = { face = "orange", icon = "claw", label = "CLAW MACHINE", sound = "news_no", no = true },
+	locked = { face = "grey", icon = "lock", label = "LOCKED", sound = "news_no", no = true },
+	save = { face = "violet", icon = "info", label = "YOUR SAVE", sound = "news_info" },
 
 	-- something good
-	sale = { face = "yellow", icon = "coin_bag", label = "SOLD", pitch = 1.6, effect = "coins", sum = true },
-	prize = { face = "violet", icon = "gift", label = "BOOK REWARD", pitch = 1.5, effect = "coins", win = true, sum = true },
-	reward = { face = "violet", icon = "book", label = "SET COMPLETE", pitch = 1.4, effect = "good", win = true },
-	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", pitch = 1.3, effect = "good" },
-	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", pitch = 1.4, effect = "perfect", win = true },
-	room = { face = "lime", icon = "expand", label = "BIGGER ROOM", pitch = 1.4, effect = "perfect", win = true },
-	hired = { face = "cyan", icon = "friends", label = "NEW WORKER", pitch = 1.4, effect = "perfect", win = true },
-	trained = { face = "cyan", icon = "level", label = "LEVEL UP", pitch = 1.4, effect = "good" },
-	top = { face = "yellow", icon = "trophy", label = "FULLY UPGRADED", pitch = 1.4, effect = "good" },
-	bought = { face = "pink", icon = "gift", label = "THANK YOU", pitch = 1.4, effect = "perfect", win = true },
-	party = { face = "pink", icon = "music", label = "PARTY TIME", pitch = 1.4, effect = "perfect", win = true },
-	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", pitch = 0.8 },
-	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", pitch = 1.3, effect = "good" },
+	sale = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", effect = "coins", sum = true },
+	prize = { face = "violet", icon = "gift", label = "BOOK REWARD", sound = "news_coins", effect = "coins", win = true, sum = true },
+	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true },
+	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good" },
+	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
+	room = { face = "lime", icon = "expand", label = "BIGGER ROOM", sound = "news_win", effect = "perfect", win = true },
+	hired = { face = "cyan", icon = "friends", label = "NEW WORKER", sound = "news_win", effect = "perfect", win = true },
+	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "good" },
+	top = { face = "yellow", icon = "trophy", label = "FULLY UPGRADED", sound = "news_good", effect = "good" },
+	bought = { face = "pink", icon = "gift", label = "THANK YOU", sound = "news_win", effect = "perfect", win = true },
+	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
+	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
+	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "good" },
 
 	-- the big banner's
-	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", pitch = 1.6, win = true, sum = true }, -- its coins are the sale animation's
+	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", win = true, sum = true }, -- its coins are the sale animation's
 	smashed = { face = "lime", icon = "core", label = "SMASHED!", effect = "perfect", win = true },
-	frenzy = { face = "orange", icon = "power", label = "FRENZY!", pitch = 1.4, effect = "perfect", win = true },
+	frenzy = { face = "orange", icon = "power", label = "FRENZY!", sound = "news_frenzy", effect = "perfect", win = true },
 	upgraded = { face = "cyan", icon = "claw", label = "UPGRADED!", effect = "perfect", win = true },
 } :: { [string]: Kind }
 
