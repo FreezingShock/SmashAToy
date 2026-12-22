@@ -50,6 +50,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [models](reference/models.md) | Model catalog and swap-in |
 | [ui](reference/ui.md) | The look, fonts, colors, motion, preloading, Roblox text limits |
+| [tooltips](reference/tooltips.md) | The one hover card: attaching it, what it holds, rarity colors, pictures in text |
 | [hud](reference/hud.md) | Each piece of the play screen |
 | [prompts](reference/prompts.md) | Proximity prompts and the keycap |
 | [conversations](reference/conversations.md) | Lines, answers and camera angles |

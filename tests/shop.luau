@@ -232,7 +232,7 @@ local function named(name: string)
 	end
 	return nil
 end
--- BUY NOW on an item's own page, then back to the shop
+-- the green price on a card, which goes straight to Roblox's window
 local function buyNow(id: string)
 	local function tap(name: string)
 		local button = named(name)
@@ -240,11 +240,17 @@ local function buyNow(id: string)
 		button.Activated:Fire()
 		Mock.step(0.3)
 	end
+	-- the little cart and the card itself open the page, and ask for nothing
+	local asked = #Mock.account.prompts
+	for _, from in { "Cart_", "Deal_" } do
+		tap(from .. id)
+		check(named("ItemPage"), from .. id .. " opens the page")
+		tap("PageBack")
+		check(not named("ItemPage"), "BACK closes the page")
+	end
+	check(#Mock.account.prompts == asked, id .. ": looking asks for nothing")
 	tap("Buy_" .. id)
-	check(named("ItemPage"), id .. " opens its page before anything is bought")
-	tap("PageBuy")
-	tap("PageBack")
-	check(not named("ItemPage"), "BACK closes the page")
+	check(not named("ItemPage"), id .. " is bought without its page")
 end
 local function press(name: string)
 	local button = named(name)

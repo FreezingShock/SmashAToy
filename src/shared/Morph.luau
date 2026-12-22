@@ -6,7 +6,8 @@
 --   the voxels fold together into a few big blocks
 --   the blocks fly the way their style says (MorphStyles) and spell what was reached
 --   they stack up as the new model in big blocks, bottom to top
---   each block bursts into the new model's small voxels, which clear to show the real thing
+--   each block bursts into the new model's small voxels. They clear to show the real thing, or
+--   are the thing: what stands on a podium stands in these same voxels (client/MorphModel)
 -- `wave` is one new level: voxels jump off the model as light runs over it, and spell the level.
 --
 -- All of it is in "machine space": about 22 tall, standing on y 0, the front toward +Z. This is not
@@ -35,6 +36,7 @@ type Voxel = {
 export type Cube = Block | Voxel
 export type Plan = {
 	cubes: { any }, slots: number, times: Times, high: number, glow: Color3, style: MorphStyles.Style,
+	oldTurn: CFrame, newTurn: CFrame,
 	letterCell: number, word: Vector3, oldCell: number, newCell: number, oldBig: number, newBig: number,
 }
 
@@ -49,6 +51,7 @@ local SQUASH, BURST, CLEAR = 0.1, 0.2, 0.1 -- a landed block, its voxels, and th
 local SETTLE = SQUASH + BURST + 0.04 -- from landing until the real thing can show
 local FRAME = 18 -- blocks that ring around the word, at least
 local TIGHT = 0.95 -- how much of its cell a voxel fills, so the grid can be seen
+Morph.Tight = TIGHT
 
 -- 1 = stage 2, 2 = stage 3, 3 = a new rarity: each one longer than the last
 local TIMES = {
@@ -129,14 +132,20 @@ function Morph.showAt(plan: Plan, y: number): number
 	return landAt(plan, y) + SETTLE
 end
 
+-- How the thing stands before and after. `was` is the limit of the voxels the old one stands in, so
+-- they are there from the start. With `stays` the new one's do not clear away. Without, it is in real parts.
+export type Stands = { was: number?, stays: boolean? }
+
 -- `limit` is the most small voxels on screen at once
-function Morph.plan(from: { any }, to: { any }, grand: number, text: string, glow: Color3, limit: number, random: () -> number, style: string?): Plan
+function Morph.plan(from: { any }, to: { any }, grand: number, text: string, glow: Color3, limit: number, random: () -> number, style: string?, stands: Stands?): Plan
 	local times = Morph.times(grand)
-	local old, new = MorphLod.of(from, limit), MorphLod.of(to, limit)
+	local was, stays = stands and stands.was, stands ~= nil and stands.stays == true
+	local old, new = MorphLod.of(from, was or limit), MorphLod.of(to, limit)
 	local letters, letterCell = Morph.word(text)
 	local cubes: { any } = {}
 	local plan: Plan = {
-		cubes = cubes, slots = 0, times = times, high = 22, glow = glow, style = MorphStyles.get(style), letterCell = letterCell, word = Vector3.zero,
+		cubes = cubes, slots = 0, times = times, high = 22, glow = glow, style = MorphStyles.get(style),
+		oldTurn = old.turn, newTurn = new.turn, letterCell = letterCell, word = Vector3.zero,
 		oldCell = old.cell, newCell = new.cell, oldBig = old.big, newBig = new.big,
 	}
 	for _, at in letters do
@@ -186,18 +195,18 @@ function Morph.plan(from: { any }, to: { any }, grand: number, text: string, glo
 	for i, voxel in old.voxels do
 		local merge = merges[voxel.block]
 		table.insert(cubes, {
-			kind = "old", slot = i, neon = voxel.neon, at = voxel.at, rest = CFrame.new(voxel.at), middle = old.blocks[voxel.block].at, color = voxel.color,
+			kind = "old", slot = i, neon = voxel.neon, at = voxel.at, rest = CFrame.new(voxel.at) * old.turn, middle = old.blocks[voxel.block].at, color = voxel.color,
 			-- with its own height, or earlier when the part it was cut from is hidden in one piece
-			appears = math.min(Morph.crumbleAt(plan, voxel.at.Y), Morph.crumbleAt(plan, voxel.y)),
+			appears = if was then 0 else math.min(Morph.crumbleAt(plan, voxel.at.Y), Morph.crumbleAt(plan, voxel.y)),
 			moves = merge, gone = merge + FOLD,
 		})
 	end
 	for i, voxel in new.voxels do
 		local bursts = lands[voxel.block] + SQUASH
 		table.insert(cubes, {
-			kind = "new", slot = i, neon = voxel.neon, at = voxel.at, rest = CFrame.new(voxel.at), middle = new.blocks[voxel.block].at, color = voxel.color,
-			appears = bursts, moves = bursts,
-			gone = math.max(bursts + BURST, Morph.showAt(plan, voxel.y)) + CLEAR * (1 + 0.6 * random()),
+			kind = "new", slot = i, neon = voxel.neon, at = voxel.at, rest = CFrame.new(voxel.at) * new.turn, middle = new.blocks[voxel.block].at, color = voxel.color,
+			appears = bursts, moves = bursts, stays = stays,
+			gone = if stays then times.total else math.max(bursts + BURST, Morph.showAt(plan, voxel.y)) + CLEAR * (1 + 0.6 * random()),
 		})
 	end
 	return plan
@@ -215,19 +224,19 @@ local function oldPose(plan: Plan, cube: any, t: number): (CFrame, Vector3, Colo
 	out = if out.Magnitude > 0.05 then out.Unit else Vector3.zAxis
 	local fold = ease(t, cube.moves, cube.gone)
 	local at = (cube.at + out * jump * cell * 0.9):Lerp(cube.middle, fold)
-	return CFrame.new(at), Vector3.one * cell * TIGHT * (1 - 0.7 * fold), cube.color:Lerp(plan.glow:Lerp(WHITE, 0.4), 0.75 * jump)
+	return CFrame.new(at) * plan.oldTurn, Vector3.one * cell * TIGHT * (1 - 0.7 * fold), cube.color:Lerp(plan.glow:Lerp(WHITE, 0.4), 0.75 * jump)
 end
 
 local function newPose(plan: Plan, cube: any, t: number): (CFrame, Vector3, Color3)
 	local cell = plan.newCell
 	local u = math.clamp((t - cube.moves) / BURST, 0, 1)
-	local left = math.clamp((cube.gone - t) / CLEAR, 0, 1)
+	local left = if cube.stays then 1 else math.clamp((cube.gone - t) / CLEAR, 0, 1)
 	if u >= 1 then
 		return cube.rest, Vector3.one * cell * TIGHT * left, cube.color
 	end
 	-- out of the block, a little too far, and back
 	local far = 1 + 2.2 * (u - 1) ^ 3 + 1.2 * (u - 1) ^ 2
-	return CFrame.new(cube.middle:Lerp(cube.at, far)), Vector3.one * cell * TIGHT * (0.45 + 0.55 * u) * left,
+	return CFrame.new(cube.middle:Lerp(cube.at, far)) * plan.newTurn, Vector3.one * cell * TIGHT * (0.45 + 0.55 * u) * left,
 		(plan.glow:Lerp(WHITE, 0.5)):Lerp(cube.color, u * u)
 end
 
@@ -242,10 +251,10 @@ local function blockPose(plan: Plan, cube: any, t: number): (CFrame, Vector3, Co
 	local at = cube.from
 	local size = Vector3.one * (rest + (side - rest) * up)
 	local color = cube.fromColor:Lerp(cube.toColor, ease(t, times.crumble, spun))
-	local rot = CFrame.identity
+	local rot = plan.oldTurn
 	if up > 0 then
 		at = at:Lerp(plan.style.orbit(cube.lane, age, t), up)
-		rot = CFrame.Angles(cube.spin.X * age, cube.spin.Y * age, cube.spin.Z * age)
+		rot *= CFrame.Angles(cube.spin.X * age, cube.spin.Y * age, cube.spin.Z * age)
 	end
 
 	if cube.letter then
@@ -272,7 +281,7 @@ local function blockPose(plan: Plan, cube: any, t: number): (CFrame, Vector3, Co
 	if t > start and cube.to then
 		local u = ease(t, start, cube.lands)
 		at = at:Lerp(cube.to, u) + plan.style.hop(cube.lane, u)
-		rot = rot:Lerp(CFrame.identity, math.min(1, u * 1.2))
+		rot = rot:Lerp(plan.newTurn, math.min(1, u * 1.2))
 		size = size:Lerp(Vector3.one * plan.newBig * TIGHT * (if cube.extra then 0.2 else 1), u * u)
 		color = color:Lerp(cube.toColor, u)
 		local flat = math.clamp((t - cube.lands) / SQUASH, 0, 1)
@@ -305,7 +314,7 @@ end
 
 -- One new level ----------------------------------------------------------------------------------
 
-export type Wave = { cubes: { any }, slots: number, seconds: number, glow: Color3, cell: number, letterCell: number }
+export type Wave = { cubes: { any }, slots: number, seconds: number, glow: Color3, turn: CFrame, cell: number, letterCell: number }
 
 local WAVE, LEAP = 0.42, 0.34 -- seconds the light runs over the model, and one voxel jumps
 local LEVEL_AT = Vector3.new(0, 20.6, 4) -- over the model
@@ -335,7 +344,7 @@ function Morph.wave(parts: { any }, text: string, glow: Color3, limit: number, r
 		table.insert(cubes, { kind = "letter", slot = #lod.voxels + i, neon = true, at = source.at, letter = at, color = source.color, appears = source.appears })
 	end
 	return {
-		cubes = cubes, slots = #cubes, glow = glow, cell = lod.cell, letterCell = letterCell,
+		cubes = cubes, slots = #cubes, glow = glow, turn = lod.turn, cell = lod.cell, letterCell = letterCell,
 		seconds = if #letters > 0 then WAVE + LEAP + LEVEL_HOLD + 0.2 else WAVE + LEAP,
 	}
 end
@@ -354,7 +363,7 @@ function Morph.wavePose(wave: Wave, cube: any, t: number): (CFrame?, Vector3?, C
 		-- out of the surface, half a turn, and back into it
 		local pop = math.sin(u * math.pi)
 		local flip = CFrame.fromAxisAngle(Vector3.new(cube.out.Z, 0, -cube.out.X), u * u * (3 - 2 * u) * math.pi)
-		return CFrame.new(cube.at + cube.out * pop * wave.cell * 1.8 + Vector3.new(0, pop * wave.cell * 0.5, 0)) * flip,
+		return CFrame.new(cube.at + cube.out * pop * wave.cell * 1.8 + Vector3.new(0, pop * wave.cell * 0.5, 0)) * flip * wave.turn,
 			Vector3.one * wave.cell * (0.35 + 0.55 * pop), cube.color:Lerp(bright, 0.25 + 0.75 * pop)
 	end
 	local u = ease(age, 0, 0.36)

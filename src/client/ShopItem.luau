@@ -1,4 +1,4 @@
--- An item's own page in the Robux shop, the last look before Roblox asks: its picture, everything inside
+-- An item's own page in the Robux shop, for a closer look before buying: its picture, everything inside
 -- and the price. FOR ME can buy now or fill the cart; FOR A FRIEND picks someone on this server.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

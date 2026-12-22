@@ -17,6 +17,8 @@ local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -111,6 +113,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			local tick = iconHolder(pip, 18, UDim2.new(0, 2, 0, 1), Vector2.new(0.5, 0.5))
 			setIcon(tick, "check")
 			tick.ZIndex = 5
+			Tooltip.attach(pip, function()
+				return Tips.step(i)
+			end, { side = "top" })
 			pips[i] = { frame = pip, face = face, label = label, tick = tick }
 		end
 	end
@@ -152,6 +157,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18, Text = step.name, Parent = tile }))
 		local tick = iconHolder(tile, if compact then 16 else 22, UDim2.fromScale(0.96, 0.08), Vector2.new(0.5, 0.5))
 		setIcon(tick, "check")
+		Tooltip.attach(tile, function()
+			return Tips.step(i)
+		end, { side = "top", tap = true })
 		tiles[i] = { face = face, tick = tick, frame = tile }
 	end
 
@@ -164,6 +172,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local rowHeight = drawerHeight - rowTop - 6
 	local row = Ui.clear({ Name = "Unlock", Position = UDim2.fromOffset(8, rowTop), Size = UDim2.new(1, -16, 0, rowHeight),
 		Parent = drawer })
+	Tooltip.attach(row, Tips.unlock, { side = "top", tap = true })
 	local unlockIcon = iconHolder(row, rowHeight, UDim2.new())
 	local unlockWidth = width - 16 - rowHeight - buttonWidth - 20
 	local unlockName = plain(Ui.text({ Name = "UnlockName", Position = UDim2.fromOffset(rowHeight + 8, 0),
