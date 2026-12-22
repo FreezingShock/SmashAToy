@@ -5,8 +5,8 @@ local ClawUpgrade = require(Server.ClawUpgrade)
 local Conveyor = require(Server.Conveyor)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
-local Upgrades = require(Server.Features.Upgrades)
 local ToyPad = require(Server.ToyPad)
+local Upgrades = require(Server.Features.Upgrades)
 local World = require(Server.World)
 
 type Session = Sessions.Session
