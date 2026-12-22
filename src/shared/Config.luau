@@ -31,6 +31,9 @@ Config.StarterToy = true -- a new player finds one free toy on their pad
 Config.TrophySize = 2.8 -- studs, the longest side of a toy on the shelves
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
+-- how close (studs) a player walks to a machine to add it to the collection book
+Config.Codex = { SeeRange = 12 }
+
 Config.Rarity = {
 	Common = { tier = 1, color = Color3.fromRGB(190, 196, 204) },
 	Uncommon = { tier = 2, color = Color3.fromRGB(96, 200, 120) },

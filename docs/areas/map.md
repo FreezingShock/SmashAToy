@@ -21,8 +21,10 @@ The indoor arcade hall (spawn) and each player's own room.
 - A mock-engine dump of the world, drawn with three.js, shows layout mistakes without Studio.
 - The mock test must not walk the whole map every frame: it made one run take many minutes.
 
+- Turning the character does not turn Roblox's camera: after standing a player somewhere, send `face` (`Map.face`).
+
 ## Gaps
 
 - Not run in Studio: conveyor belts, camera inside rooms, streaming, frame rate on a phone (about 11,000 map parts).
 - Hall machines, Room decor, Boosts, Toy exchange and Prize drum are signs that say soon. Their names are placeholders.
-- Room vending machines are display only.
+- Room vending machines are display only. The book counts one when the player walks up to it; `World.setUnlocked` marks covered ones so they do not count.

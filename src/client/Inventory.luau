@@ -53,7 +53,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 	local draw: (any) -> ()
 
 	local tabs = {}
-	local width = if compact then 92 else 150
+	local width = if compact then 92 else 130
 	for i, entry in TABS do
 		local button = Ui.button({ parent = header, face = entry.face, text = entry.name, glow = false,
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
