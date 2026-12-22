@@ -50,6 +50,17 @@ function saves.rules(check, Rules, Economy)
 	check(kept.seen.claw_machine and kept.claimed["toys:Common:half"], "codex progress is kept")
 	check(Rules.storeStage(kept, { 1 }) == 1, "an unknown upgrade does not break the store")
 
+	local full = Rules.load({ bagVoxels = 150, bagValue = 10, upgrades = { bag = 0 } }, Economy)
+	Rules.bank(full, Economy, 167, 25)
+	check(full.bagVoxels == Economy.Upgrades.bag.capacity[1], "leaving never overfills the bag")
+	check(full.bagValue == 35, "and loses no money")
+	Rules.bank(full, Economy, 0, 0)
+	full.bagVoxels = 317
+	Rules.bank(full, Economy, 10, 1)
+	check(full.bagVoxels == 317, "an older overfull load is not cut")
+	local big = Rules.load({ bagVoxels = 317, upgrades = { bag = 3 } }, Economy)
+	check(Rules.stat(big, Economy, "bag") == Economy.Upgrades.bag.capacity[4], "a bought bag is there as soon as the save loads")
+
 	Rules.restorePad(kept, function()
 		return false
 	end)
@@ -176,6 +187,30 @@ function saves.servers(check, world)
 		Mock.step(1)
 		record = saves.record(42)
 	end
+
+	-- the throwaway save for Studio tests
+	local storage = Mock.game:GetService("ServerStorage")
+	local real = Mock.saved[key(42)]
+	storage:SetAttribute("TestSave", "run1")
+	local testing = otherServer("test")
+	check(testing.test == "run1", "Studio picks up the test save")
+	local trial = openOn(testing, player)
+	check(trial.session and trial.session.data.coins == 0, "a test save starts fresh")
+	trial.session.data.coins = 12345
+	trial.session.close()
+	Mock.step(1)
+	check(Mock.saved["SmashAToy_Test_run1/player_42"], "and is kept apart")
+	check(Mock.saved[key(42)] == real, "the real save is not touched")
+	Mock.studio = false
+	local live = otherServer("live")
+	Mock.studio = true
+	check(live.test == nil, "a live server ignores the test switch")
+	local normal = openOn(live, player)
+	check(normal.session and normal.session.data.coins ~= 12345, "and opens the real save")
+	normal.session.close()
+	Mock.step(1)
+	storage:SetAttribute("TestSave", nil)
+	record = saves.record(42)
 
 	-- shutdown
 	players.PlayerAdded:Fire(player)

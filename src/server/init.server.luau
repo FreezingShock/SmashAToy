@@ -1036,8 +1036,7 @@ Checkout.init({
 -- loose parts still on the floor go into the bag, so leaving never costs money
 local function bankLoose(player: Player, data: Rules.Data)
 	local voxels, value = Loose.drain(player)
-	data.bagVoxels += voxels
-	data.bagValue += value
+	Rules.bank(data, Economy, voxels, value)
 end
 
 local function removePlayer(player: Player)
@@ -1162,6 +1161,9 @@ local function addPlayer(player: Player)
 	end)
 	if player.Character then
 		task.spawn(onCharacter, session, player.Character)
+	end
+	if saves.test then
+		toast(player, `Test save "{saves.test}". Your real save is untouched.`, "warn")
 	end
 	if not session.canSave then
 		toast(player, "Saving is off here, so progress will reset when you leave.", "warn")
