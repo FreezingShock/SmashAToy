@@ -172,6 +172,29 @@ shoot("bags", function(root, compact)
 	screen("Inventory").show("bags")
 	return screen("Inventory").new(root, compact, actions)
 end)
+-- the weapons: with most still locked, and then every one, scrolled to the end as well
+local function weapons(name: string, every: boolean, down: number)
+	shoot(name, function(root, compact)
+		local was = state.tools
+		state.tools = {}
+		for _, tool in load("Tools").List do
+			state.tools[tool.id] = every or tool.cost == 0 or nil
+		end
+		screen("Inventory").show("tools")
+		local panel = screen("Inventory").new(root, compact, actions)
+		panel.draw(state)
+		for _, d in root:GetDescendants() do
+			if d.ClassName == "ScrollingFrame" then
+				d.CanvasPosition = require("@lune/roblox").Vector2.new(0, down * (if compact then 182 else 252))
+			end
+		end
+		state.tools = was
+		return { draw = function() end }
+	end)
+end
+weapons("tools", true, 0)
+weapons("tools-end", true, 1.5)
+weapons("tools-locked", false, 0)
 shoot("menu", function(root, compact)
 	local _, view = screen("Menu").build(root, compact, nothing)
 	if view then
