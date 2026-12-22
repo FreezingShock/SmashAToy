@@ -171,12 +171,33 @@ do
 	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
+	Hud.open("shop")
+	Hud.toast("Your bag is full.", "warn")
+	Mock.step(0.8)
+	screens["hud-window"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	Mock.step(4)
+	-- a tablet: the same pixels, but touch
+	local input = Mock.game:GetService("UserInputService")
+	rawget(input, "_props").TouchEnabled = true
+	local camera = Mock.workspace.CurrentCamera
+	camera.ViewportSize = require("@lune/roblox").Vector2.new(1024, 768)
+	-- the layout is only rebuilt by a settings change or a change of kind
+	camera.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)
+	Hud.resize()
+	camera.ViewportSize = require("@lune/roblox").Vector2.new(1024, 768)
+	Hud.resize()
+	Hud.setState(state)
+	Hud.setTool(Tools.List[1])
+	Mock.step(0.8)
+	screens["hud-tablet"] = write.gui(gui:FindFirstChild("Root"))
+	rawget(input, "_props").TouchEnabled = false
 	Hud.banner("MINT!  You won Cauldron Cat  (x3.5)", require("@lune/roblox").Color3.fromRGB(255, 217, 46), 2)
 	Mock.step(0.8)
 	screens.banner = write.gui(gui:FindFirstChild("Root"))
 	Mock.step(4)
 	-- the camera is a phone from here on
-	local camera = Mock.workspace.CurrentCamera
+	rawget(input, "_props").TouchEnabled = true
 	camera.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)
 	Hud.resize()
 	Hud.setState(state)
