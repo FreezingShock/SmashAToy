@@ -2,6 +2,7 @@
 -- The Robux shop: every pass, product, bundle and deal, what is in it and who can buy it.
 -- Pure, so the server and the screens decide the same way. Roblox ids are in StoreIds.luau,
 -- pictures come from art/shop by the same id. Rules behind it: docs/reference/shop.md.
+local Economy = require(script.Parent.Economy)
 local Tools = require(script.Parent.Tools)
 
 local Store = {}
@@ -27,6 +28,7 @@ export type Item = {
 	hue: string, -- a face in Theme
 	icon: string, -- drawn until the art sheets are uploaded
 	soon: boolean?, -- what it gives is not in the game yet
+	hidden: boolean?, -- left off the shop's shelves
 	perk: { [string]: number }?, -- see Store.perk
 	contents: { Content }?,
 	of: { { id: string, count: number } }?, -- a hot deal: other items, sold together for less
@@ -61,7 +63,8 @@ Store.Passes = {
 	{ id = "lucky_star", name = "Lucky Star", about = "Better odds for traits and sizes, always shown", price = 299, hue = "lime",
 		icon = "luck", soon = true },
 	{ id = "crew_boss", name = "Crew Boss", about = "Room for one more worker", price = 249, hue = "cyan", icon = "friends", soon = true },
-	{ id = "penthouse", name = "Penthouse", about = "An extra floor for your room", price = 349, hue = "violet", icon = "expand", soon = true },
+	{ id = "penthouse", name = "Penthouse", about = "An extra floor for your room", price = 349, hue = "violet", icon = "expand", soon = true,
+		hidden = not Economy.RoomExpansions.open }, -- a bigger room, so it follows that switch
 	{ id = "jukebox", name = "Jukebox", about = "Pick the music in your room", price = 99, hue = "orange", icon = "music", soon = true },
 	{ id = "golden_tools", name = "Golden Tools", about = "All your tools, in gold", price = 149, hue = "yellow", icon = "hammer", soon = true },
 	{ id = "pet_pal", name = "Pet Pal", about = "Two more pets can follow you", price = 249, hue = "lime", icon = "pet", soon = true },
