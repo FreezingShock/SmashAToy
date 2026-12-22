@@ -31,11 +31,16 @@
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Sounds, shake, thrown tools |
 | `src/client/Particles.luau` | Every particle, see [particles](particles.md) |
+| `src/shared/Workers.luau` | Hired workers: levels, prices and hiring rules |
+| `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
+| `src/client/WorkerView.luau` | Builds and animates the worker bots from those |
 | `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |
 
 Flow: the client sends requests on the `ToServer` remote, the server checks them and changes state, and replies on `ToClient`. The client only draws.
 
 Past the per-player debris cap, new voxels and their value are folded into an existing piece, so nothing is lost.
+
+`src/shared/StudioCheck.luau` runs the checks in `src/shared/StudioChecks/` during a Studio playtest.
 
 ## Testing
 

@@ -15,7 +15,7 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 }
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
-export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string? }
+export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
 -- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
 Rules.StashMax = 12
 
@@ -38,6 +38,9 @@ export type Data = {
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
+	starter: boolean, -- the free first toy has been given
+	workers: { [string]: number }, -- hired worker levels, by id
+	resting: { [string]: boolean }, -- hired workers told to take a break
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 }
 
@@ -61,6 +64,9 @@ function Rules.newData(): Data
 		shelved = {},
 		seen = {},
 		claimed = {},
+		starter = false,
+		workers = {},
+		resting = {},
 		settings = {},
 	}
 end
@@ -166,6 +172,15 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	-- unknown ids are kept, so a worker is not lost if it leaves the game for a while
+	if type(saved.workers) == "table" then
+		for id, level in saved.workers do
+			if type(id) == "string" then
+				data.workers[id] = math.clamp(whole(level, 0), 0, 5)
+			end
+		end
+	end
+	data.resting = flags(saved.resting)
 	data.bag = whole(saved.bag, 0)
 	if data.bag > data.upgrades.bag + 1 then
 		data.bag = 0
@@ -324,8 +339,9 @@ function Rules.sellMultiplier(data: Data, economy: any, bonus: number?): number
 end
 
 -- Sells the whole bag. Fractions of a coin stay in the bag for next time.
-function Rules.sell(data: Data, economy: any, bonus: number?): number
-	local multiplier = Rules.sellMultiplier(data, economy, bonus)
+-- `share` is what the seller keeps for you: 1 at the counter, less through the Cashier.
+function Rules.sell(data: Data, economy: any, bonus: number?, share: number?): number
+	local multiplier = Rules.sellMultiplier(data, economy, bonus) * (share or 1)
 	local earned = math.floor(data.bagValue * multiplier + 1e-6)
 	data.coins += earned
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)
