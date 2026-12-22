@@ -202,6 +202,10 @@ function draw(n, parent, list) {
     if (strokes.length) { const k = strokes[0]; q.webkitTextStroke = `${(k.scaled ? k.w * size : k.w) * 2}px ${css(k.color)}`; q.paintOrder = 'stroke fill' }
     if (glows.length) q.filter = glows.map(k => `drop-shadow(0 ${k.y}px ${k.blur / 2}px ${rgba(k.color, k.t)})`).join(' ')
   }
+  if (n.image) {
+    const [sheet, x, y, cell] = n.image, big = v => v / (1024 - cell) * 100 + '%'
+    s.background = `url(/sheet/${sheet}.png) ${big(x)} ${big(y)} / ${1024 / cell * 100}%`
+  }
   if (n.pixels?.length) {
     const xs = n.pixels.map(p => p[0]), ys = n.pixels.map(p => p[1])
     const x0 = Math.min(...xs) - .5, y1 = Math.max(...ys) + .5, w = Math.max(...xs) + .5 - x0, h = y1 - Math.min(...ys) + .5, big = Math.max(w, h)
@@ -211,6 +215,7 @@ function draw(n, parent, list) {
   for (const kid of Object.values(n.kids || {})) draw(kid, d, n.list || n.auto)
 }
 const ui = document.getElementById('ui'); ui.style.width = W + 'px'; ui.style.height = H + 'px'
+for (let i = 1; i <= 5; i++) { const pic = new Image(); pic.src = `/sheet/${i}.png`; await pic.decode().catch(() => 0) }
 await Promise.all(FONTS.map(f => document.fonts.load(`20px "${f[1]}"`))); await document.fonts.load('700 20px "Nunito"')
 
 let at = -1

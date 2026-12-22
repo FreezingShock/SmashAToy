@@ -5,6 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -262,9 +263,9 @@ function ClawHud.endSqueeze()
 	tip.Text = ""
 end
 
--- covers the screen in a color; `amount` 1 is solid
+-- covers the screen in a color; `amount` 1 is solid. Calm mode fades to dark instead of flashing.
 function ClawHud.cover(color: Color3, amount: number)
-	flash.BackgroundColor3 = color
+	flash.BackgroundColor3 = if Settings.on("calm") then C.well else color
 	flash.BackgroundTransparency = 1 - math.clamp(amount, 0, 1)
 end
 

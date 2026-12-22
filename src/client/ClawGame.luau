@@ -23,6 +23,7 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Motion = require(script.Parent.Motion)
 local Reveal = require(script.Parent.Reveal)
+local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
 
@@ -328,7 +329,7 @@ local function stepCamera(g: any, dt: number)
 	g.eye, g.look = g.eye:Lerp(want.eye, f), g.look:Lerp(want.look, f)
 	g.fov = Motion.lerp(g.fov, want.fov, f)
 	g.shake *= math.exp(-9 * dt)
-	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * g.shake
+	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * g.shake * Settings.get("shake")
 	camera.CFrame = CFrame.lookAt(g.origin * (g.eye + jolt), g.origin * (g.look + jolt))
 	camera.FieldOfView = g.fov
 end

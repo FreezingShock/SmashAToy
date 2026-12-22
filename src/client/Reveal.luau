@@ -18,6 +18,7 @@ local ClawHud = require(script.Parent.ClawHud)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
+local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
 local Ui = require(script.Parent.Ui)
@@ -231,7 +232,7 @@ function Reveal.update(dt: number)
 		return
 	end
 	s.spin += s.spinSpeed * dt
-	s.turn += dt * 0.22
+	s.turn += dt * (if Settings.on("calm") then 0.06 else 0.22)
 	local bob = if s.stage == "show" then math.sin(os.clock() * 1.8) * 0.12 else 0
 	local half = s.toy.height / 2
 	local jitter = if s.stage == "charge" then Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * s.tremble else Vector3.zero
@@ -249,13 +250,16 @@ function Reveal.update(dt: number)
 		end
 	end
 	s.shake *= math.exp(-7 * dt)
-	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * s.shake
+	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * s.shake * Settings.get("shake")
 	local camera = Workspace.CurrentCamera
 	camera.CFrame = CFrame.lookAt(HOME * (s.eye + jolt), HOME * (s.look + jolt * 0.6))
 	camera.FieldOfView = s.fov
 end
 
 local function wave(color: Color3, width: number, seconds: number)
+	if Settings.on("calm") then
+		return
+	end
 	local w = room.wave
 	w.Color, w.Size, w.Transparency = color, Vector3.new(0.06, 8, 8), 0.1
 	TweenService:Create(w, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { Size = Vector3.new(0.06, width, width), Transparency = 1 }):Play()
@@ -499,11 +503,11 @@ function Reveal.show(result: any, quick: boolean)
 		task.delay((i - 1) * 0.05, function()
 			if now_ == s then
 				room.confetti.Color = ColorSequence.new(tone)
-				room.confetti:Emit(10 + s.tier * 6)
+				room.confetti:Emit(math.floor((10 + s.tier * 6) * Settings.get("particles")))
 			end
 		end)
 	end
-	room.embers.Rate = 8 + s.tier * 4
+	room.embers.Rate = (8 + s.tier * 4) * Settings.get("particles")
 	for i, pitch in { 1, 1.26, 1.5, 2 } do
 		task.delay((i - 1) * 0.07, Fx.play, "ping", pitch * (1 + s.tier * 0.02))
 	end
@@ -519,7 +523,9 @@ function Reveal.show(result: any, quick: boolean)
 			s.rays = Motion.back(t)
 			-- the toy leaps, whirls and settles into a slow turn
 			s.y = STAND + (K.RevealSize - s.toy.height) / 2 + HOVER * out + math.sin(math.min(1, t * 1.3) * math.pi) * 1.1
-			s.spinSpeed = Motion.lerp(22, 1.1, out)
+			-- timed so its face comes past while the words come in
+			s.spin = Motion.lerp(-14, -1.5, out)
+			s.spinSpeed = if t < 1 then 0 else 0.85
 			s.eye = from:Lerp(EYE, Motion.back(t))
 			s.look = LOOK
 			s.fov = FOV

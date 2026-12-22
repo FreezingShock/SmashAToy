@@ -52,6 +52,13 @@ local HEIGHT, THICK = WALL.height, WALL.thickness
 local HALF = Layout.roomSize / 2
 local HALL_HALF = Layout.hall.concourseHalfWidth
 
+local SHOP_ICONS: { [string]: string } = {
+	["shop-tools"] = "hammer",
+	["shop-decor"] = "decorate",
+	["shop-boosts"] = "potion_luck",
+	["shop-exchange"] = "toys",
+}
+
 local COLORS: { [string]: Color3 } = {
 	white = Color3.fromRGB(240, 240, 245),
 	red = Color3.fromRGB(255, 85, 85),
@@ -492,7 +499,10 @@ local function buildShop(hall: Model, spec: any): Folder
 		part("Eye", Vector3.new(0.25, 0.25, 0.1), Vector3.new(sx, 6.6, 0.95), DARK)
 	end
 	local board = part("ShopSign", Vector3.new(w - 2, 3, 0.4), Vector3.new(0, h + 2.6, d / 2 - 0.5), DARK)
-	Build.label(board, string.upper(spec.label), accent)
+	local name = Build.label(board, string.upper(spec.label), accent)
+	if SHOP_ICONS[spec.id] then
+		Build.icon(board, name, SHOP_ICONS[spec.id])
+	end
 	return shop
 end
 
@@ -511,7 +521,7 @@ local function buildDrum(hall: Model, spec: any)
 	end
 	-- readable from the spawn side (-X)
 	local sign = block(drum, CFrame.new(spec.x - 6, 0, spec.z) * CFrame.Angles(0, -math.pi / 2, 0), "DrumSign", Vector3.new(12, 3, 0.4), Vector3.new(0, 15, 0), DARK)
-	Build.label(sign, "PRIZE DRUM\nSOON", COLORS.gold)
+	Build.icon(sign, Build.label(sign, "PRIZE DRUM\nSOON", COLORS.gold), "drum")
 end
 
 local function buildBelt(hall: Model, belt: any)
@@ -589,6 +599,7 @@ local function buildHall(root: Folder): Hall
 	block(hall, east, "BoardFrame", Vector3.new(42, 18, 0.6), Vector3.new(0, 13, 0.4), COLORS.gold)
 	local board = block(hall, east, "Leaderboard", Vector3.new(40, 16, 0.4), Vector3.new(0, 13, 0.9), DARK)
 	local leaderboard = Build.label(board, "RICHEST SMASHERS", COLORS.gold)
+	Build.icon(board, leaderboard, "trophy")
 
 	-- the hall's own machines, not open yet: each one shows off a rarity cabinet
 	local machines = folder(hall, "Machines")

@@ -5,14 +5,19 @@
 | Module | Job |
 |---|---|
 | `src/shared/Economy.luau` | Money, health, timing numbers |
-| `src/shared/Config.luau` | Sizes, debris caps, QTE feel |
+| `src/shared/Config.luau` | Sizes, debris caps, claw layout and timing |
 | `src/shared/Rules.luau` | Pure rules: saved data, buying, selling, grading |
 | `src/shared/VoxelGrid.luau` | Pure voxel carving, merging, falling parts |
-| `src/server/init.server.luau` | Sessions, claw machine, smashing, remote handlers |
+| `src/shared/Cuts.luau` | Pure: which voxels each tool takes (ball, tunnel, slice, scatter and so on) |
+| `src/server/init.server.luau` | Sessions, smashing, remote handlers |
+| `src/shared/Claw.luau` | Pure: what is in the claw machine, what the claw touches, aim |
+| `src/server/ClawGame.luau` | Claw machine: stock, fee, grab, grade, win |
+| `src/client/ClawGame.luau`, `ClawHud.luau`, `Reveal.luau`, `Motion.luau` | The claw as played: toys, steering, camera, squeezes, lift and fall; its screen; the prize reveal; easing |
+| `src/shared/ToyStyle.luau`, `src/client/ToyModel.luau` | How a voxel box looks, with its trait; a toy drawn on one client from few parts |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
 | `src/shared/Traits.luau` | Pure: random toy traits and sizes, see `docs/reference/traits.md` |
-| `src/server/Aura.luau`, `src/client/Auras.luau` | Glow, particles and shelf label of a trait; its animation |
+| `src/shared/Aura.luau`, `src/client/Auras.luau` | Glow, particles and shelf label of a trait; its animation |
 | `src/client/TraitOdds.luau` | Odds table in the prize window |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |
@@ -24,11 +29,12 @@
 | `src/shared/Codex.luau` | Collection book: sets, set rewards, what to aim for next |
 | `src/client/Book.luau` | The book screen (toys, tools, machines) |
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
-| `src/client/init.client.luau` | Input, camera, claw animation |
+| `src/client/init.client.luau` | Tools, guidance beam, messages from the server |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
+| `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |
 
 Flow: the client sends requests on the `ToServer` remote, the server checks them and changes state, and replies on `ToClient`. The client only draws.
 
@@ -36,7 +42,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes. Neither one can simulate physics, rendering or real input.
+`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, and `tests/claw.luau` for the claw machine, playing it through its real keys. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
 
 ## Interface
 

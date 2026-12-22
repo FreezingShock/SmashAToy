@@ -14,7 +14,11 @@ Config.Debris = {
 	PickupDelay = 0.6, -- seconds a new piece flies before it can be collected
 	SettleSpeed = 1.5,
 	SettleTime = 0.8,
+	Gravity = 196.2, -- studs/s^2, Roblox's default
+	LobSpeed = 26, -- upward speed of a piece tossed to a spot
 }
+
+Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land
 
 -- The claw machine. Positions are studs from the machine's floor centre, front toward +Z.
 -- The model (Models/claw_machine.luau), the server and the client all read these.

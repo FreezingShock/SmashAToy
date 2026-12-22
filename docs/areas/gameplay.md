@@ -2,16 +2,19 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/ClawGame.luau`, `src/shared/Claw.luau`, `src/client/ClawGame.luau`, `src/client/ClawHud.luau`, `src/client/Reveal.luau`, `tools/claw/`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/shared/Aura.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
-**Check:** `lune run tests/run` and `lune run tests/traits` (side by side, the first takes over two minutes). A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
+**Check:** `lune run tests/run`, `lune run tests/traits` and `lune run tests/claw`, side by side. For how the claw looks, film it: see `tools/claw/film.luau`. A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
 
 ## Lessons
 
 - When a player can choose among random rolls, balance for the best of the shelf, not the average: four visible rolls doubled the effect of traits.
+- A machine that keeps its toys between plays shows few new rolls, which made the game about 20% longer; swapping two plain toys after each win (`Economy.Qte.freshToys`) put the pacing back.
+- Film a screen before judging it: the claw covered the top bar and the cards covered the prize until rendered frames showed it.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
+- A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
 - After adding a toy, price, tool or unlock, check the player can actually get it and nothing advertises what does not exist (Orvale shipped both).
 - Check the design against the code before calling a feature done: per-material breaking was designed and never built.
 - Merge small voxels into blocks and keep debris caps per player, or one player's smash deletes another's parts.
@@ -21,6 +24,7 @@ Claw, smashing, tools, economy and saving.
 
 - `design/economy_sim.py` does not count toy bonuses or codex rewards, and prices have not been playtested since they were doubled.
 - Trait looks, particles and big sizes have not been seen in Studio or on a phone.
+- The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
 - `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
 - Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.
 - Prize Drum spin with earned tokens only: designed, not built.
@@ -28,5 +32,6 @@ Claw, smashing, tools, economy and saving.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library) and no version number, so there is no way to migrate it.
 - A saved half-smashed toy with an unknown id is discarded on load.
+- The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.
 - Only the two built-in Roblox sounds.

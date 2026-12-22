@@ -18,6 +18,7 @@ const server = createServer((req, res) => {
   try {
     if (url === '/') return res.setHeader('content-type', 'text/html'), res.end(head + readFileSync(here + '/player.html', 'utf8'))
     if (url === '/film.json') return res.end(readFileSync(film))
+    if (url.startsWith('/sheet/')) return res.setHeader('cache-control', 'max-age=999'), res.end(readFileSync(`${here}/../../art/icons/sheets/icons_${url.slice(7)}`))
     if (url.endsWith('.js')) res.setHeader('content-type', 'text/javascript')
     res.end(readFileSync(path.join(modules, url.replace('/m/', ''))))
   } catch { res.statusCode = 404; res.end() }

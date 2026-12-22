@@ -1,20 +1,20 @@
 # Toy traits and sizes
 
-Every toy on a claw shelf rolls at most one trait and, separately, at most one size: "Huge Galaxy Sushi Sumo". The roll is shown on the shelf with its odds, so players can aim for it. About 8% of toys get a trait and 15% a size.
+Every toy in the claw machine rolls at most one trait and, separately, at most one size: "Huge Galaxy Sushi Sumo". The roll floats over the toy, and its odds show while the claw is over it, so players can aim for it. About 8% of toys get a trait and 15% a size.
 
 | Where | What |
 |---|---|
 | `src/shared/Economy.luau` | `Traits` and `Sizes`: odds (`oneIn`), value, and `health` for sizes. `AnnounceOneIn`: how rare a win is told to the server |
 | `src/shared/Traits.luau` | Names, colors, looks, and the pure functions: `roll`, `value`, `title`, `paint`, `scale`, `key` |
-| `src/server/ToyView.luau` | Paints the parts, and debris keeps the paint |
-| `src/server/Aura.luau`, `src/client/Auras.luau` | Glow, particles, light and shelf label; the client animates the glow |
+| `src/shared/ToyStyle.luau` | Paints the parts, on the pad, in the machine and in the reveal; debris keeps the paint |
+| `src/shared/Aura.luau`, `src/client/Auras.luau` | Glow, particles, light and shelf label; the client animates the glow |
 | `src/client/TraitOdds.luau` | Odds table at the bottom of the PRIZES window |
 
 ## How a look works
 
 Roblox has no custom shaders for parts, so a look is a recipe run on each part's color: a gradient map or a sweep of colors, a material, a reflectance, and neon on some of the smallest parts. It adds no parts, needs no artwork, and works on any toy, including new ones. The toy's light and dark areas are kept so faces still read.
 
-The overlay is one [Highlight](https://create.roblox.com/docs/reference/engine/classes/Highlight) (255 at most on screen), one particle emitter and one light, on the pad and claw shelf only. Trophy shelves get the paint without the overlay, to spare phones.
+The overlay is one [Highlight](https://create.roblox.com/docs/reference/engine/classes/Highlight) (255 at most on screen), one particle emitter and one light, on the pad, in the claw machine and in the reveal only. Trophy shelves get the paint without the overlay, to spare phones.
 
 ## Adding one
 

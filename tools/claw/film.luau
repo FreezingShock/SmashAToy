@@ -211,6 +211,7 @@ end
 local function name(enum): string?
 	return if enum then enum.Name else nil
 end
+local sheets = Mock.require(shared:FindFirstChild("IconIds"))
 local function gui(object): any
 	local node: any = { class = object.ClassName, name = object.Name, kids = {} }
 	node.pos, node.size = udim2(object.Position), udim2(object.Size)
@@ -223,6 +224,10 @@ local function gui(object): any
 		node.scaled, node.wrap, node.textT = object.TextScaled, object.TextWrapped, object.TextTransparency
 		node.xa, node.ya = name(object.TextXAlignment), name(object.TextYAlignment)
 		node.font, node.weight = object.FontFace and object.FontFace.Family, object.FontFace and name(object.FontFace.Weight)
+	end
+	local sheet = object.ClassName == "ImageLabel" and table.find(sheets, tonumber(string.match(object.Image or "", "%d+")) or -1)
+	if sheet then
+		node.image = { sheet, object.ImageRectOffset.X, object.ImageRectOffset.Y, object.ImageRectSize.X }
 	end
 	if object.ClassName == "ViewportFrame" then
 		node.pixels = {}

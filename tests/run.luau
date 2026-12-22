@@ -52,6 +52,45 @@ do
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end
 
+-- icon sheets ---------------------------------------------------------------
+do
+	local sheet, ids = load("IconSheet"), load("IconIds")
+	local used = {}
+	for name, cell in sheet.Icons do
+		local key = table.concat(cell, ",")
+		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
+		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
+		used[key] = true
+	end
+	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
+		check(sheet.Icons[name], name .. " icon exists")
+	end
+	for _, tool in load("Tools").List do
+		check(sheet.Icons[tool.id], tool.id .. " has an icon")
+	end
+	-- every name the code asks for by hand
+	for _, folder in { client, server } do
+		for _, script in folder:GetDescendants() do
+			local source = Mock.source(script)
+			for _, pattern in { 'icon = "(%l[%w_]*)"', 'Icons%.new%("([%w_]+)"', 'Icons%.ready%("([%w_]+)"', 'Build%.icon%([^\n]-"([%w_]+)"%)' } do
+				for name in string.gmatch(source or "", pattern) do
+					check(sheet.Icons[name], `{script.Name} uses the icon {name}`)
+				end
+			end
+		end
+	end
+end
+
+-- settings ------------------------------------------------------------------
+do
+	local Settings = load("Settings")
+	local kept = Rules.sanitize({ settings = { sound = 0.25, shake = 7, later = 3, [1] = 1, glow = "off" } }, Economy).settings
+	check(kept.sound == 0.25 and kept.later == 3 and not kept.shake and not kept.glow and not kept[1], "settings sanitize")
+	for _, setting in Settings.List do
+		check(Settings.valid(setting.id, setting.default), setting.id .. " default is one of its choices")
+	end
+end
+
 -- the collection book -------------------------------------------------------
 do
 	local Codex = load("Codex")
@@ -107,24 +146,6 @@ do
 	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
 end
 
--- icon sheets ---------------------------------------------------------------
-do
-	local sheet, ids = load("IconSheet"), load("IconIds")
-	local used = {}
-	for name, cell in sheet.Icons do
-		local key = table.concat(cell, ",")
-		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
-		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
-		used[key] = true
-	end
-	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
-		check(sheet.Icons[name], name .. " icon exists")
-	end
-	for _, tool in load("Tools").List do
-		check(sheet.Icons[tool.id], tool.id .. " has an icon")
-	end
-end
-
 -- voxel grid on every shipped toy ------------------------------------------
 local toyCount = 0
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -147,6 +168,57 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 		voxels += piece.voxels
 	end
 	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
+end
+
+-- every tool's cut, on every shipped toy ------------------------------------
+do
+	local Cuts, Tools = load("Cuts"), load("Tools")
+	local function random(n: number): number
+		return math.random(n)
+	end
+	for _, tool in Tools.List do
+		check(Cuts.Patterns[tool.cut or "ball"], tool.id .. " names a cut that exists")
+	end
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local grid = VoxelGrid.new(toy)
+		local aim = { x = grid.gx / 2, y = grid.gy / 2, z = 0, fromX = grid.gx / 2, fromZ = -20 }
+		for cut in Cuts.Patterns do
+			local keys = Cuts.pick(grid, cut, aim, 40, { 1, 1, 1 }, random)
+			local seen, distinct = {}, true
+			for _, key in keys do
+				distinct = distinct and not seen[key] and grid.cells[key] ~= nil and not grid.cells[key].core
+				seen[key] = true
+			end
+			check(distinct and #keys == math.min(40, grid.count - grid.coreCount), `{toy.id} {cut} takes what it should`)
+		end
+	end
+	-- on a solid block, each cut leaves its own shape
+	local block = VoxelGrid.new({
+		id = "block", name = "Block", rarity = "Common", grid = { 9, 9, 9 },
+		palette = { { color = { 1, 1, 1 }, kind = "Plastic" } }, blocks = { { 0, 0, 0, 9, 9, 9, 1 } },
+	})
+	local aim = { x = 4.5, y = 4.5, z = 0, fromX = 4.5, fromZ = -20 }
+	local function spread(cut: string, n: number)
+		local low, high = { 9, 9, 9 }, { 0, 0, 0 }
+		for _, key in Cuts.pick(block, cut, aim, n, { 1, 1, 1 }, random) do
+			local v = block.cells[key]
+			for i, value in { v.x, v.y, v.z } do
+				low[i], high[i] = math.min(low[i], value), math.max(high[i], value)
+			end
+		end
+		return low, high
+	end
+	local low, high = spread("tunnel", 9)
+	check(high[1] - low[1] <= 1 and high[2] - low[2] <= 1 and high[3] == 8, "tunnel goes right through")
+	low, high = spread("layer", 81)
+	check(low[2] == 4 and high[2] == 4, "layer is one level slice")
+	low, high = spread("crush", 40)
+	check(low[2] >= 6 and high[2] == 8, "crush flattens from the top")
+	low, high = spread("pair", 20)
+	check(low[3] == 0 and high[3] == 8, "pair bites both sides")
+	low, high = spread("scatter", 35)
+	check(high[1] - low[1] >= 4, "scatter is spread out")
 end
 
 -- every catalogued model ---------------------------------------------------
@@ -277,6 +349,14 @@ local function click(name: string)
 	end
 	error("no button named " .. name)
 end
+local function shadowed(): boolean
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "UIShadow" then
+			return true
+		end
+	end
+	return false
+end
 local function shownCoins(): number
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
@@ -394,8 +474,22 @@ buttonNamed("^ X$").Activated:Fire()
 check(not findButton("UPGRADES"), "the shop closes")
 
 -- the side buttons and the menu button open and close their screens
-click("MenuButton")
-check(findButton("^ PLAY$"), "the menu button reopens the title screen")
+click("SettingsButton")
+check(findButton("TITLE SCREEN"), "the gear opens settings")
+click("SettingsButton")
+check(not findButton("TITLE SCREEN"), "the gear closes settings again")
+click("SettingsButton")
+check(shadowed(), "shadows and glow are on by default")
+for _, pick in { "sound_50%", "shake_OFF", "particles_OFF", "calm_ON", "shadows_OFF", "glow_OFF", "guide_OFF" } do
+	Mock.step(0.1)
+	click("Choice_" .. pick)
+end
+Mock.step(0.3)
+check(Mock.game:GetService("Lighting").GlobalShadows == false, "world shadows turn off")
+check(findButton("TITLE SCREEN"), "turning glow off rebuilds the screen with settings still open")
+check(not shadowed(), "no glow is left on the rebuilt screen")
+buttonNamed("TITLE SCREEN").Activated:Fire()
+check(findButton("^ PLAY$") and findButton("^ SETTINGS$"), "settings leads back to the title screen")
 buttonNamed("SHOP").Activated:Fire()
 check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
 buttonNamed("^ X$").Activated:Fire()
@@ -444,7 +538,8 @@ do
 	Mock.step(0.5)
 	check(coins() == before, "an unearned reward pays nothing")
 
-	click("MenuButton")
+	click("SettingsButton")
+	buttonNamed("TITLE SCREEN").Activated:Fire()
 	buttonNamed("^ BOOK$").Activated:Fire()
 	check(findButton("MACHINES"), "BOOK on the title screen opens the book")
 	check(string.find(texts(), "Common toys found", 1, true), "it opens on the Common set")
@@ -509,7 +604,7 @@ for _, tool in Tools.List do
 	end
 end
 
--- all eight tools owned: both tool rewards are waiting, and each pays once
+-- every tool owned: both tool rewards are waiting, and each pays once
 do
 	local before = coins()
 	for _ = 1, 2 do
@@ -548,6 +643,11 @@ for _, tool in Tools.List do
 	end
 	Mock.step(tool.delay + 0.3)
 	check(voxelsShown() < before, tool.id .. " breaks the toy")
+	if tool.bites and #toyFolder:GetChildren() > 0 then
+		local first = voxelsShown()
+		Mock.step(tool.bites * tool.biteGap)
+		check(voxelsShown() < first, tool.id .. " keeps biting on its own")
+	end
 	check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
 	if tool.cooldown > 0 and #toyFolder:GetChildren() > 0 then
 		local after = voxelsShown()
@@ -575,11 +675,19 @@ local save = Mock.saved.player_42
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
+check(save.settings.sound == 0.5 and save.settings.shake == 0 and save.settings.guide == 0, "settings are saved")
 check(save.seen.claw_machine and save.seen.vend_common_drop, "machines found are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 check(#toyFolder:GetChildren() == 1, "toy is restored on rejoin")
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("setting", { id = "sound", value = 40 })
+Mock.step(0.3)
+players.PlayerRemoving:Fire(player)
+Mock.step(0.5)
+check(Mock.saved.player_42.settings.sound == 0.5, "a value the menu never offers is refused")
+players.PlayerAdded:Fire(player)
+Mock.step(1)
 
 -- the map
 do
