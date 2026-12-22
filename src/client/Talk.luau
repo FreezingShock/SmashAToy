@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Badges = require(Shared:WaitForChild("Badges"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local TalkShot = require(Shared:WaitForChild("TalkShot"))
 
@@ -365,7 +366,7 @@ local function drawBar(data: any)
 	Ui.box({ Name = "Pane", Position = UDim2.fromOffset(rim, rim), Size = UDim2.new(1, -rim * 2, 1, -rim * 2), BackgroundColor3 = C.window,
 		BackgroundTransparency = 0.18, Parent = body_ })
 
-	local medal = Ticket.seal(holder, face, seal)
+	local medal = Ticket.seal(holder, face, seal, Badges.of({ character = data.id }))
 	medal.Position = UDim2.new(0, math.floor(seal * 0.36), 0.5, 0)
 	local picture = Icons.new(data.icon or "heart", math.floor(seal * 0.6), medal)
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)

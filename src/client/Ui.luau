@@ -339,17 +339,33 @@ function Ui.window(props: { [string]: any }, rim: Color3, radius: number): Frame
 	return frame
 end
 
+-- Makes a plate as wide as what is written on it. Never AutomaticSize here: the drawn art sticks out
+-- past the plate and is sized from it, so Roblox counts the art as content and the plate only grows.
+-- The width comes from `content` alone, a row that fills the frame's height and sizes itself.
+function Ui.hug(frame: GuiObject, content: GuiObject, height: number)
+	local function fit()
+		-- on-screen pixels; the content is `height` tall in the screen's own units
+		local real = content.AbsoluteSize
+		if real.Y > 0 then
+			frame.Size = UDim2.fromOffset(math.ceil(real.X * height / real.Y - 0.01), height)
+		end
+	end
+	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+end
+
 -- A one-line plate that grows with what is in it. Returns the plate and the row to fill.
 function Ui.pill(props: { [string]: any }, height: number, color: Color3, back: Color3?): (Frame, Frame)
-	local pill = Ui.clear(merge({ Size = UDim2.fromOffset(0, height), AutomaticSize = Enum.AutomaticSize.X }, props))
+	local pill = Ui.clear(merge({ Size = UDim2.fromOffset(0, height) }, props))
 	-- the plate is its own layer, so the row's list does not place the rim too
 	local plate = Ui.box({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = back or C.well, Parent = pill },
 		if Art.ready("card") then 8 else height)
 	Ui.rim(plate, color)
-	local row = Ui.clear({ Name = "Row", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = pill })
+	local row = Ui.clear({ Name = "Hug", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = pill })
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.floor(height / 6)), Parent = row })
 	make("UIPadding", { PaddingLeft = UDim.new(0, math.floor(height / 6) + 2), PaddingRight = UDim.new(0, math.floor(height / 3)), Parent = row })
+	Ui.hug(pill, row, height)
 	return pill, row
 end
 

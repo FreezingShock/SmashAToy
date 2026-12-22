@@ -13,7 +13,7 @@ local Art = {}
 -- Frames whose words or buttons would float on nothing while the picture loads: a flat plate stands
 -- in, in the given color or the picture's own tint. The others have a solid box behind them already.
 local FLAT: { [string]: Color3 | string } = {
-	shelf = "tint", ribbon = Color3.fromRGB(27, 18, 56), dock = Color3.fromRGB(36, 27, 74),
+	tag = "tint", badges = "tint", shelf = "tint", ribbon = Color3.fromRGB(27, 18, 56), dock = Color3.fromRGB(36, 27, 74),
 }
 
 local function plate(name: string, label: ImageLabel)
@@ -71,6 +71,20 @@ function Art.new(name: string, props: { [string]: any }, scale: number?): ImageL
 		plate(name, label)
 	end
 	return label
+end
+
+-- one badge of a badge sheet (art/ui/badges.py)
+function Art.badge(sheet: string, shape: string, props: { [string]: any }): ImageLabel
+	local label = Art.new(sheet, props)
+	Art.setBadge(label, sheet, shape)
+	return label
+end
+
+function Art.setBadge(label: ImageLabel, sheet: string, shape: string)
+	local info = ArtSheet[sheet]
+	local at = info.cells[shape]
+	label.ImageRectOffset = Vector2.new(at[1], at[2])
+	label.ImageRectSize = Vector2.new(info.cell, info.cell)
 end
 
 -- a picture that repeats

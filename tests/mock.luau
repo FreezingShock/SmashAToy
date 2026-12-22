@@ -137,6 +137,7 @@ local DEFAULTS: { [string]: any } = {
 	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
 	AbsolutePosition = roblox.Vector2.zero, AbsoluteSize = roblox.Vector2.zero,
 	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
+	LocalTransparencyModifier = 0, TextureID = "", TextureId = "",
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
 }
 

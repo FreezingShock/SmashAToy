@@ -246,6 +246,14 @@ do
 		check(find("Slot_" .. Tools.List[1].id).Size.X.Offset >= (if view[2] < 500 then 40 else 56), `{at}: slots too small`)
 		local top = -find("ToolName").Position.Y.Offset + find("ToolName").Size.Y.Offset
 		check(top <= layout.hint.bottom, `{at}: the name tag reaches into the guide card`)
+		-- the tag hugs its words, long or short (Roblox's AutomaticSize grew it for ever)
+		local pill = find("ToolName")
+		local words = pill:FindFirstChild("Hug")
+		for _, wide in { 230, 90 } do
+			words.AbsoluteSize = Roblox.Vector2.new(wide * 2, pill.Size.Y.Offset * 2) -- a screen at twice the size
+			check(pill.Size.X.Offset == wide, `{at}: the name tag is {pill.Size.X.Offset} wide around {wide}`)
+		end
+		check(pill.AutomaticSize ~= Roblox.Enum.AutomaticSize.X, `{at}: the name tag sizes itself again`)
 
 		local function press(key: string): boolean
 			local used = Hotbar.key((Roblox.Enum.KeyCode :: any)[key])

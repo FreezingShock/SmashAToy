@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Badges = require(Shared:WaitForChild("Badges"))
 local Config = require(Shared:WaitForChild("Config"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
@@ -97,7 +98,9 @@ end
 
 -- the seal with the picture of what this is about; `size` across
 local function seal(parent: Instance, data: Message, kind: Notices.Kind, face: { Color3 }, size: number): Frame
-	local medal = Ticket.seal(parent, face, size)
+	local _, id = Notices.kind(data.kind, data.tone)
+	local shape = Badges.of({ rarity = data.rarity, character = data.character, worker = data.worker, kind = id })
+	local medal = Ticket.seal(parent, face, size, shape)
 	local picture: GuiObject
 	if data.toy then
 		picture = ToyPreview.new(data.toy, medal, data.trait)

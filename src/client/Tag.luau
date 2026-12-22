@@ -104,7 +104,7 @@ end
 function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): (Frame, (Spec) -> ())
 	local tall = height or size + 14
 	local block = if tall >= 30 then 3 else 2
-	local root = Ui.clear({ Name = "Tag", Size = UDim2.fromOffset(0, tall), AutomaticSize = Enum.AutomaticSize.X, Parent = parent })
+	local root = Ui.clear({ Name = "Tag", Size = UDim2.fromOffset(0, tall), Parent = parent })
 	-- the shape is its own layer, so the row's list does not place it too
 	local plate = Ui.clear({ Name = "Shape", Size = UDim2.fromScale(1, 1), Parent = root })
 	Pixel.box({ Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = plate }, C.ink, block)
@@ -118,7 +118,7 @@ function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): 
 	local shine = Ui.box({ Name = "Shine", Size = UDim2.new(1, 0, 0, block), BackgroundTransparency = 0.45, Parent = face }, 0)
 	local deco = Ui.clear({ Name = "Deco", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = root })
 
-	local row = Ui.clear({ Name = "Row", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 4, Parent = root })
+	local row = Ui.clear({ Name = "Hug", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 4, Parent = root })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.max(3, math.floor(size / 4))), Parent = row })
 	local pad = Ui.make("UIPadding", { Parent = row })
@@ -130,6 +130,9 @@ function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): 
 	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, block * 2), PaddingRight = UDim.new(0, block * 2), Parent = socket })
 	local value = Ui.text({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
 		FontFace = Theme.Fonts.button, TextSize = math.max(9, math.floor(size * 0.85)), Parent = socket })
+
+	-- the deco reaches past the shape, so the width comes from the words, not AutomaticSize
+	Ui.hug(root, row, tall)
 
 	local icon: GuiObject? = nil
 	local shownIcon: string? = nil

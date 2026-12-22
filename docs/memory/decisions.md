@@ -2,6 +2,7 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Going to your room and respawning break the player into voxels that cover the screen and rebuild them there; respawning takes 1.5 s instead of Roblox's 5 | Nate's request | Nate; the cover as a big blocky picture of the player, the times and the shorter respawn are Claude's, open to change |
 | 2026-12-22 | The sell spot is a corner bank: teller counter, vault door, lit marquee, turning gold coin and piles of money, angled into the room's front-right corner | Nate asked for a grander, money-themed stand | Nate; the bank design, the "SMASH BANK" name and sizes are Claude's, open to change |
 | 2026-12-22 | Two pop-up designs: a prize ticket for small news, a marquee for big moments, with icons and count-up numbers | Nate asked for both to be reworked separately | Nate; the ticket and marquee looks, sizes and timings are Claude's, open to change |
 | 2026-12-22 | Every weapon has a real attack: moving parts, body poses seen by others, and a break timed to the contact | Nate's request: nunchucks should act like nunchucks | Nate; the body darting to the toy on screen is Claude's, open to change |
