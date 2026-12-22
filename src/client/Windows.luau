@@ -90,7 +90,7 @@ function Windows.shownBy(s: any): string
 		table.insert(parts, if s.upgrades[key] then s.upgrades[key].level else 0)
 	end
 	for _, tool in Tools.List do
-		table.insert(parts, if s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
+		table.insert(parts, if tool.cost == 0 or s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
 	end
 	for _, worker in Workers.List do
 		table.insert(parts, s.workers[worker.id] or 0)

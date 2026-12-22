@@ -174,6 +174,8 @@ RECIPES = {
     # smashing
     "swing": lambda s: s.air(0.2, 400, 1800),
     "hit_hammer": lambda s: s.hit(0.65, 0.6),
+    "hit_fists": lambda s: mix(s.hit(0.3, 0.75, 0.09), (0.012, s.hit(0.7, 0.3, 0.06), 0.45)),
+    "fist_slam": lambda s: mix(s.hit(1, 0.45, 0.3) * 1.2, (0.02, s.boom(0.3), 0.55), (0.0, s.air(0.2, 2000, 300), 0.35)),
     "hit_nunchucks": lambda s: mix(s.hit(0.15, 0.8, 0.08), (0.055, s.hit(0.25, 0.6, 0.09), 0.8)),
     "bat_crack": lambda s: mix(s.hit(0.3, 1, 0.16) * 1.2, (0.01, s.note(1250, 0.12), 0.35), (0.04, s.air(0.25, 2500, 600), 0.4)),
     "hit_drill": lambda s: mix(buzz(s, 150, 0.2, 45) * 0.8, s.hit(0.2, 0.9, 0.08) * 0.7),

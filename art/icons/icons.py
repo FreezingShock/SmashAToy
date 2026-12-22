@@ -272,6 +272,16 @@ def hammer(i):
     i.add((abs(a) > 5.4) & (abs(a) < 8.4) & (b > 2.4) & (b < 11) & (abs(Z) < 4.6), 'white').front(i.m_poly(i.star(-3.9, 5.5, 3)), 'yellow', True)
 
 
+@icon('Tools', 'orange', 'Fists')
+def fists(i):
+    # a red boxing glove seen knuckles up, with its white cuff
+    i.disc(-.5, 2.4, 7.2, 'red', z=(-3.4, 3.4)).line(-.5, -4, -.5, 2, 5.6, 'red', z=(-3.4, 3.4))
+    i.line(5.4, -3.2, 7.2, 1.6, 2.6, 'red', z=(-1.5, 4))
+    i.add((abs(X + .5) < 5.6) & (Y < -4.6) & (Y > -10.4) & (abs(Z) < 3.8), 'white')
+    i.front((abs(X + .5) < 5.6) & (abs(Y + 7.5) < 1), 'yellow', True)
+    i.front(i.m_poly(i.star(-1.8, 3.6, 3)), 'yellow', True)
+
+
 @icon('Tools', 'orange', 'Noodle nunchucks')
 def nunchucks(i):
     i.line(-8, -10, -6, 4, 2.4, 'lime', z=(-2.5, 2.5)).line(8, -10, 6, 4, 2.4, 'pink', z=(-2.5, 2.5))

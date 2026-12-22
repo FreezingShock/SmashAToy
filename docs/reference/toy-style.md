@@ -15,7 +15,7 @@ Every toy looks like a chunky collectible figure from one toy line. Helpers are 
 ## Breaking
 
 1. **Three layers:** shell, then `v.filling(a, b)` (call it last) in candy-bright bands that fit the joke, then the Gem core.
-2. **Breakaways:** at least two big pieces (head, hat, prop, wing) joined by a neck of 1 to 4 voxels, so cutting it drops the whole piece. The generator prints `biggest drop`; aim for 15% or more.
+2. **Breakaways:** at least two big pieces (head, hat, prop, wing) joined by a neck of 1 to 4 voxels, so cutting it drops the whole piece. The generator prints `biggest drop`; aim for 15% or more. Keep the grid to 22 wide, 24 tall and 20 deep: a deeper Colossal toy stands in the smash pad's bollards (`tests/map.luau`).
 3. **Core:** one Gem color, 2×2×2 to 3×3×3, low and central. The game holds the Core in place, so anything touching it never falls. Keep it away from necks.
 
 ## Rarity ladder

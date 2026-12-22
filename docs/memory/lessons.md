@@ -11,3 +11,4 @@ Newest first. Format: `- date: what to do, because what happened.` A lesson abou
 - 2026-12-22: never send a workspace model to a client in a remote; send the room's name and look it up with `src/client/Machine.luau`, because rooms stream in late, the model arrived as nil, and the claw took coins without opening.
 - 2026-12-22: wrap each step of a player leaving in `leaveStep`, because a Roblox call that errors for a player already gone stopped the cleanup and kept their room taken for good.
 - 2026-12-22: time a slow test run by section before living with it, because a 6 minute suite was only the mock re-reading Roblox's class database.
+- 2026-12-22: count what a test stand-in costs when the world grows, because the mock walked every part for each ray cast and the play-through went from 3 to 9 minutes; it now lists parts once and rules out far ones first (`tests/mock.luau`).

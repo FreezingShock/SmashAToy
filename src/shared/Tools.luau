@@ -7,6 +7,7 @@
 --   delay     seconds between using it and the hit (fuse or flight time)
 --   cut       which voxels it takes (see Cuts.luau); left out means `shape` around the hit
 --   bites     hits it keeps making on its own, biteGap seconds apart
+--   bare      it is the player's own hands: in use while nothing is held
 --   pull      pieces are tossed toward the player, along with those already on the floor
 --   blast     it explodes, this big: a shockwave, and the pieces come off glowing
 
@@ -30,6 +31,8 @@ export type Tool = {
 	kind: string, -- what it looks like: "swing", "throw", "rocket", "zap", "nuke", "shot", "drop", "disc", "chomp" or "void"
 	shake: number,
 	cut: string?,
+	bare: boolean?, -- no weapon at all: used with the hands empty, and the upgrades are gloves
+	bigHit: number?, -- its own chance of a double hit for each tier, over Economy.Weapon.bigHit
 	bites: number?,
 	biteGap: number?,
 	pull: boolean?,
@@ -39,6 +42,10 @@ export type Tool = {
 local ROUND = { 1, 1, 1 }
 
 Tools.List = {
+	-- what a player hits with when holding nothing; its tiers are gloves (Models/Gloves)
+	{ id = "fists", name = "Fists", about = "Quick punches. Upgrade for gloves", cost = 0, power = 0.4, interval = 0.24,
+		cooldown = 0, reach = 18, shape = ROUND, pieces = 5, fling = 1.1, delay = 0, kind = "swing", shake = 0.3,
+		cut = "knuckles", bare = true, bigHit = 0.08 },
 	{ id = "hammer", name = "Hammer", about = "Trusty and steady", cost = 0, power = 1, interval = 0.55,
 		cooldown = 0, reach = 18, shape = ROUND, pieces = 10, fling = 1, delay = 0, kind = "swing", shake = 0.5 },
 	{ id = "nunchucks", name = "Noodle Nunchucks", about = "Very fast little whacks", cost = 120, power = 0.55,

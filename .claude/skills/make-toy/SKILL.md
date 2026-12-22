@@ -16,6 +16,7 @@ Read `docs/reference/toy-style.md`, `docs/reference/modelling.md` and `docs/refe
 
 - The Core holds whatever touches it. Put it on the far side of the neck from the part meant to fall.
 - One stray voxel, or a prop touching both the part and the base, stops it falling.
+- Render all of a batch small (420 px, 10 samples, four at a time takes 20 seconds) after every edit; faces and props go wrong in ways the numbers do not show.
 - A full filling blows the part limit on large toys; use `surprise`.
 
 ## Improve this skill

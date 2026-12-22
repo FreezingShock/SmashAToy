@@ -44,9 +44,12 @@ local sheets = { same = {}, mixed = {}, sizes = {} }
 for _, trait in Traits.List do
 	table.insert(sheets.same, export("boba_axolotl", trait.id, nil))
 end
-for i, id in { "taco_tumbler", "cauldron_cat", "snowglobe_yeti", "cupcake_pug", "volcano_tortoise", "arcade_ape",
-	"mimic_chest", "sir_quackers", "dozer_dino", "geode_dragon", "balloon_fox", "moon_whale" } do
-	table.insert(sheets.mixed, export(id, Traits.List[i].id, nil))
+for i, id in { "taco_tumbler", "cauldron_cat", "snowglobe_yeti", "cupcake_pug", "volcano_tortoise", "arcade_ape", "mimic_chest", "sir_quackers",
+	"dozer_dino", "geode_dragon", "balloon_fox", "moon_whale", "frost_mammoth", "honey_queen", "wishlight_genie", "gumdrop_hydra",
+	"celestial_stag", "moth_empress", "nebula_serpent", "infinity_arcade" } do
+	if Traits.List[i] then
+		table.insert(sheets.mixed, export(id, Traits.List[i].id, nil))
+	end
 end
 for _, pair in { { nil, "tiny" }, { "frozen", "small" }, { nil, nil }, { "fiery", "large" }, { "golden", "huge" }, { "galaxy", "colossal" } } :: { any } do
 	table.insert(sheets.sizes, export("sushi_sumo", pair[1], pair[2]))

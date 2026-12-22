@@ -119,6 +119,18 @@ Patterns.pair = function(grid, aim, n)
 	return bites(grid, n, { { aim.x, aim.y, aim.z }, { grid.gx - aim.x, aim.y, grid.gz - aim.z } })
 end
 
+-- four knuckle craters side by side across the face that was punched
+Patterns.knuckles = function(grid, aim, n)
+	local dx, dz = aim.x - aim.fromX, aim.z - aim.fromZ
+	local length = math.max(1e-6, math.sqrt(dx * dx + dz * dz))
+	local ax, az = -dz / length, dx / length -- across the punch
+	local seeds = {}
+	for i = -1.5, 1.5 do
+		table.insert(seeds, { aim.x + ax * i * 1.6, aim.y + (if math.abs(i) < 1 then 0.4 else 0), aim.z + az * i * 1.6 })
+	end
+	return bites(grid, n, seeds)
+end
+
 -- a narrow hole bored straight through
 Patterns.tunnel = function(grid, aim, n)
 	local measure = lineInto(grid, aim)

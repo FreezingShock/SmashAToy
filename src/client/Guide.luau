@@ -175,7 +175,7 @@ function Guide.update(dt: number)
 		end
 		lit = goal -- until it is done, not only until the player is there
 	end
-	GuideTrail.update(dt, from, field, look, light(lit))
+	GuideTrail.update(dt, from, field, look, light(lit), goal and goal.room)
 end
 
 return Guide

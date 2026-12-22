@@ -110,6 +110,9 @@ local function hold(id: string)
 			held.Parent = backpack
 		end
 	end
+	if Tools.get(id).bare then
+		return Arcade.fists()
+	end
 	local item = backpack:FindFirstChild(Tools.get(id).name)
 	item.Parent = character
 	return item

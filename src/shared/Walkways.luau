@@ -369,6 +369,35 @@ function Walkways.floor(x: number, z: number): number
 	return if inside and not within then 0.35 else 0.08
 end
 
+-- the SMASH ZONE sign over the pad (server/SmashPad), with its rim and bulbs, in the room's own axes
+local SIGN = { low = 18.2, high = 22.5, back = -15.8, half = 12.2 }
+local INSIDE = 32 -- the skylight over the pad
+
+-- How high the big arrow has to hang at `at` to keep off that sign, as seen from `eye`: under it when there is
+-- room above `least`, or else over it. `half` is half its height and `bob` how far it floats up.
+-- nil: neither fits.
+function Walkways.offSign(index: number, eye: Vector3, at: Vector3, half: number, bob: number, least: number): number?
+	local room = Layout.rooms[index]
+	local s = if room.yaw == 180 then -1 else 1
+	local ex, ez, ax, az = s * (eye.X - room.x), s * (eye.Z - room.z), s * (at.X - room.x), s * (at.Z - room.z)
+	if ez <= az or az <= SIGN.back then
+		return at.Y -- the sign is not behind it
+	end
+	local k = (ez - SIGN.back) / (ez - az) -- how much bigger things are at the sign than at the arrow
+	if math.abs(ex + (ax - ex) * k) > SIGN.half + half * k then
+		return at.Y
+	end
+	local low, high = eye.Y + (SIGN.low - eye.Y) / k, eye.Y + (SIGN.high - eye.Y) / k
+	if at.Y + half + bob <= low or at.Y - half >= high then
+		return at.Y
+	end
+	local under, above = low - half - bob, high + half
+	if under - half >= least then
+		return under
+	end
+	return if above + half + bob <= INSIDE then above else nil
+end
+
 -- studs from a point to the goal: to its fixture's edge when it is one
 function Walkways.away(field: Field, from: Vector3): number
 	if field.box then
