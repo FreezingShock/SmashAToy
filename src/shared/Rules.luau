@@ -45,6 +45,7 @@ export type Data = {
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
 	boosts: { [string]: number }, -- seconds left of each boost, by boost id
+	boostFull: { [string]: number }, -- what a full ring is for each: the time there was after the last top-up
 	receipts: { string }, -- Roblox purchase ids already paid out, oldest first
 }
 
@@ -75,6 +76,7 @@ function Rules.newData(): Data
 		settings = {},
 		purchases = {},
 		boosts = {},
+		boostFull = {},
 		receipts = {},
 	}
 end
@@ -219,6 +221,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.settings = Settings.sanitize(saved.settings)
 	data.purchases = amounts(saved.purchases)
 	data.boosts = amounts(saved.boosts)
+	data.boostFull = amounts(saved.boostFull)
 	if type(saved.receipts) == "table" then
 		for _, id in saved.receipts do
 			if type(id) == "string" then
@@ -437,6 +440,7 @@ end
 
 function Rules.addBoost(data: Data, id: string, seconds: number)
 	data.boosts[id] = (data.boosts[id] or 0) + seconds
+	data.boostFull[id] = data.boosts[id]
 end
 
 -- Roblox repeats a receipt within days at most, so the last few hundred are plenty

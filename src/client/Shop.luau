@@ -1,4 +1,4 @@
--- The SHOP window: everything paid with Robux (Store.luau says what is in it), and the boost timers
+-- The SHOP window: everything paid with Robux (Store.luau says what is in it)
 -- on the main screen. What coins buy is in Upgrades.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -271,35 +271,6 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	end)
 
 	return { name = "shop", root = window.root, draw = draw }
-end
-
--- running boosts, for the main screen --------------------------------------------------------
-
--- small pills with the time left; returns what to call with the server's state, and with nil to only count down
-function Shop.boostPills(parent: Instance, compact: boolean): (any?) -> ()
-	local pills = {}
-	for i, id in Store.BoostOrder do
-		local item = Store.get(Store.Boosts[id].item) :: any
-		local height = if compact then 22 else 30
-		local pill, row = Ui.pill({ Name = "Boost_" .. id, LayoutOrder = i, Visible = false, Parent = parent }, height, Theme.Faces[item.hue][1])
-		Icons.new(item.icon, height - 4, row).LayoutOrder = 1
-		local time = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = if compact then 12 else 16,
-			TextWrapped = false, LayoutOrder = 2, Text = "", Parent = row })
-		pills[id] = { pill = pill, time = time }
-	end
-	local boosts, since = {}, 0
-	return function(state: any?)
-		if state then
-			boosts, since = state.store.boosts, os.clock()
-		end
-		for id, entry in pills do
-			local left = (boosts[id] or 0) - (os.clock() - since)
-			entry.pill.Visible = left > 0
-			if left > 0 then
-				entry.time.Text = Store.minutes(math.ceil(left / 60))
-			end
-		end
-	end
 end
 
 return Shop
