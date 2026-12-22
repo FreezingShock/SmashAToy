@@ -1,6 +1,6 @@
 # Highlights
 
-One system lights things up: a voxel outline in gradient colors that move in steps. `src/client/Highlighter.luau` decides what is lit, `src/shared/VoxelShell.luau` works out the outline, `src/client/GlowBars.luau` draws it. Never make a Roblox `Highlight`; the one left is the goal trail's big arrow, which must show through walls.
+One system lights things up: a voxel outline in gradient colors that move in steps. `src/client/Highlighter.luau` decides what is lit, `src/shared/VoxelShell.luau` works out the outline, `src/client/GlowBars.luau` draws it. Never make a Roblox `Highlight`.
 
 ```lua
 local Highlighter = require(script.Parent.Highlighter)
@@ -21,6 +21,8 @@ Highlighter.pile(look.colors)     -- loose parts; nil for their own colors
 
 | Asker | Lights |
 |---|---|
+| `Guide` | What the goal trail leads to (claw machine, toy, counter, Rusty, Arcade door), in the trail's colors; loose parts through `pile` |
+| `GuideTrail` | The big arrow over the goal |
 | `Prompts` | The thing whose card is open, in the card's color |
 | `ClawGame` | The toy under the claw |
 | `Auras` | Toys with a trait, in the trait's colors |

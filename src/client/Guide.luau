@@ -1,5 +1,5 @@
 -- Where the goal trail leads and when it shows, and the guide card's SHOW ME.
--- GuideTrail draws it, Walkways finds the way, TrailLooks has its colors.
+-- GuideTrail draws it, Highlighter lights up what it leads to, Walkways finds the way, TrailLooks has its colors.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +13,8 @@ local Walkways = require(Shared:WaitForChild("Walkways"))
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
 local GuideTrail = require(script.Parent.GuideTrail)
+local Highlighter = require(script.Parent.Highlighter)
+local Machine = require(script.Parent.Machine)
 local Panorama = require(script.Parent.Panorama)
 local Settings = require(script.Parent.Settings)
 local Talk = require(script.Parent.Talk)
@@ -21,14 +23,15 @@ local player = Players.LocalPlayer
 
 local Guide = {}
 
--- `kind` is a goal of TrailLooks, or "door" for the way home; `room` and `level` are the player's own
-export type Goal = { spot: Vector3, kind: string, room: number, level: number }
+-- `kind` is a goal of TrailLooks, or "door" for the way home; `target` is what stands there; `room` and `level` are the player's own
+export type Goal = { spot: Vector3, kind: string, room: number, level: number, target: string }
 
 -- how far past "there" the player goes before the trail comes back
 local AGAIN = 5
 
 local goal: Goal? = nil
 local look: TrailLooks.Look? = nil
+local piled: TrailLooks.Look? = nil -- the loose parts have these colors
 local field: Walkways.Field? = nil
 local fieldKey, lookKey = "", ""
 local near = false
@@ -97,10 +100,65 @@ local function findWay(to: Goal, from: Vector3)
 	end
 end
 
+-- What to light up at the goal: the claw machine, the toy, the counter with Penny, Rusty, or the way
+-- into the Arcade. Loose parts are colored as a pile instead.
+local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
+	if to.kind == "grab" then
+		return nil
+	end
+	if to.target == "door" then
+		local room, door = Layout.rooms[to.room], Layout.door
+		local origin = CFrame.new(room.x, 0, room.z) * CFrame.Angles(0, math.rad(room.yaw), 0)
+		-- just outside the wall, inside the pillars
+		return nil, origin * CFrame.new(0, door.height / 2, Layout.roomSize / 2 + 5), Vector3.new(door.width - 1, door.height - 0.5, 1)
+	end
+	local map = Workspace:FindFirstChild("Factories")
+	if to.target == "cart" then
+		local hall = map and map:FindFirstChild("Hall")
+		return hall and hall:FindFirstChild("Character_rusty")
+	end
+	local plot = map and map:FindFirstChild(`Plot{to.room}`)
+	if to.target == "claw" then
+		return Machine.find(`Plot{to.room}`)
+	elseif to.target == "sell" then
+		return plot and plot:FindFirstChild("Sell")
+	end
+	local pad = plot and plot:FindFirstChild("Toy")
+	local toy = pad and pad:FindFirstChildOfClass("Model")
+	-- the voxels only, so it takes the place of a trait's own light
+	return toy and toy:FindFirstChild("Body")
+end
+
+local TAG_ROOM = 3.5 -- studs over a character's head for the name tag
+
+-- `to` nil puts everything out. Returns the top of what is lit, for the big arrow.
+local function light(to: Goal?): Vector3?
+	local pile = if to and to.kind == "grab" then look else nil
+	if pile ~= piled then
+		piled = pile
+		Highlighter.pile(pile and pile.colors)
+	end
+	local model, frame, size
+	if to then
+		model, frame, size = thingAt(to)
+	end
+	if not look or not model and not frame then
+		Highlighter.set("goal", nil)
+		return nil
+	end
+	Highlighter.set("goal", { model = model, frame = frame, size = size, colors = look.colors, priority = Highlighter.Priority.goal })
+	local top = Highlighter.top("goal")
+	if to and to.target == "door" then
+		return nil -- the arrow stays in the doorway, clear of the sign with the player's name
+	end
+	return top and top + Vector3.new(0, if to and to.target == "cart" then TAG_ROOM else 0, 0)
+end
+
 function Guide.update(dt: number)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	stepShow()
 	local from: Vector3? = nil
+	local lit: Goal? = nil
 	if goal and root and Settings.on("guide") and not Talk.isOpen() and not ClawGame.playing() and not ClawUpgrade.watching()
 		and not Panorama.active() then
 		local at = (root :: BasePart).Position
@@ -115,8 +173,9 @@ function Guide.update(dt: number)
 		if not near then
 			from = at
 		end
+		lit = goal -- until it is done, not only until the player is there
 	end
-	GuideTrail.update(dt, from, field, look)
+	GuideTrail.update(dt, from, field, look, light(lit))
 end
 
 return Guide

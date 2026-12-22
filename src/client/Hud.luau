@@ -323,13 +323,13 @@ end
 
 -- Where the trail leads now, which changes as the player walks in and out of their room, and
 -- which step of the loop colors it (Guide.luau).
-function Hud.goal(): { spot: Vector3, kind: string, room: number, level: number }?
+function Hud.goal(): { spot: Vector3, kind: string, target: string, room: number, level: number }?
 	local goal = state and Goals.now(state, away, cart)
 	local spot = goal and goal.target and state[goal.target]
 	if not spot then
 		return nil
 	end
-	return { spot = spot, kind = if goal.target == "door" then "door" else Goals.Steps[goal.step].id, room = state.plot, level = state.expansion }
+	return { spot = spot, kind = if goal.target == "door" then "door" else Goals.Steps[goal.step].id, target = goal.target, room = state.plot, level = state.expansion }
 end
 
 -- pop-ups ----------------------------------------------------------------------
