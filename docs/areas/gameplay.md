@@ -57,4 +57,4 @@ Claw, smashing, tools, economy and saving.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
 - Only the two built-in Roblox sounds.
-- The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in.
+- Workers are `Cast` characters (`worker_*`); held tools are in `WorkerView.TOOLS`. Not seen in Studio.

@@ -57,9 +57,9 @@ local Workers = load("Workers")
 do
 	local data = Rules.newData()
 	data.coins = 1e7
-	check(not Workers.buy(data, "cashier"), "Penny needs Uncommon toys first")
+	check(not Workers.buy(data, "cashier"), "Sol needs Uncommon toys first")
 	check(not Workers.buy(data, "nobody"), "unknown worker")
-	check(Workers.buy(data, "sweeper") and data.coins == 1e7 - 250, "Dusty hired at the listed price")
+	check(Workers.buy(data, "sweeper") and data.coins == 1e7 - 250, "Dot hired at the listed price")
 	while Workers.buy(data, "sweeper") do
 	end
 	check(data.workers.sweeper == Workers.MaxLevel and Workers.cost("sweeper", Workers.MaxLevel) == nil, "levels stop")
@@ -1298,9 +1298,13 @@ do
 	for _, model in drawn:GetChildren() do
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
-				check(d.Anchored and not d.CanCollide and not d.CanQuery, model.Name .. " parts stay out of the way")
+				check(d.Anchored == (d == model.PrimaryPart) and not d.CanCollide and not d.CanQuery, model.Name .. " parts stay out of the way")
 			end
 		end
+	end
+
+	for _, name in { "sweeper", "basher" } do
+		check(drawn:FindFirstChild(name):FindFirstChild("Held"), name .. " carries a tool")
 	end
 
 	-- the player stands far from the pad and does nothing
@@ -1322,11 +1326,11 @@ do
 	end
 	check(sawWork.sweeper and sawWork.basher and sawWork.stocker and sawWork.cashier, "every worker did its job")
 	check(loads == 1 and #toyFolder:GetChildren() == 1, "an idle player gets one toy, not a farm: " .. loads)
-	check(coins() > coinsBefore, "Penny sold a full bag")
+	check(coins() > coinsBefore, "Sol sold a full bag")
 	local earned = coins() - coinsBefore
 	check(earned < 300 * 0.75, "workers alone earn less than a hand-smashed toy, got " .. earned)
 
-	-- Bonk has stopped at the floor and left the finish to the player
+	-- Bo has stopped at the floor and left the finish to the player
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
 	local left = saves.record(42).Data

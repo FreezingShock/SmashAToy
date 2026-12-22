@@ -1,9 +1,9 @@
 -- Runs each player's hired workers. The server only keeps where a worker is going and what it
--- is doing, and publishes that as attributes; clients build and animate the little bots, so no
+-- is doing, and publishes that as attributes; clients build and animate the characters, so no
 -- worker parts, physics or per-frame positions cross the network.
 --
 -- ReplicatedStorage.WorkerState.Plot<n>.<id> (Configuration):
---   Model, Level            which bot to show
+--   Model, Level            which Shared/Cast character to show
 --   From, To, Start, Time   the current walk, in server time (To is where it stands after)
 --   Act                     "idle", "walk", "work" or "rest"
 --   Look                    the point it turns to while standing
@@ -16,7 +16,6 @@ local Layout = require(Shared.MapLayout)
 local Workers = require(Shared.Workers)
 
 local Loose = require(script.Parent.Loose)
-local ModelLoader = require(script.Parent.ModelLoader)
 local Stations = require(script.Parent.Stations)
 local StationWork = require(script.Parent.StationWork)
 local World = require(script.Parent.World)
@@ -57,13 +56,6 @@ function Crew.init(given: Hooks)
 	folder = Instance.new("Folder")
 	folder.Name = "WorkerState"
 	folder.Parent = ReplicatedStorage
-	-- the bots clients copy, built once through the catalog so swapped-in assets apply
-	local templates = Instance.new("Folder")
-	templates.Name = "WorkerTemplates"
-	templates.Parent = ReplicatedStorage
-	for _, info in Workers.List do
-		ModelLoader.spawn(templates, info.model, CFrame.new())
-	end
 end
 
 -- where a layout item stands in this room; follows the room if it grows
@@ -237,7 +229,7 @@ local function newBot(plot: any, info: Workers.Info): Bot
 	local home = HOMES[info.id](plot)
 	local state = Instance.new("Configuration")
 	state.Name = info.id
-	state:SetAttribute("Model", info.model)
+	state:SetAttribute("Model", info.cast)
 	state:SetAttribute("From", home)
 	state:SetAttribute("To", home)
 	state:SetAttribute("Start", 0)
@@ -358,7 +350,7 @@ JOBS.cashier = function(session, bot, info, level, now)
 	end
 	bot.wait = nil
 	work(bot, 1.2, spot(plot, "sell", 0, 0), now, function()
-		-- the player may have sold it themselves while Penny counted
+		-- the player may have sold it themselves while the cashier counted
 		if hooks.bagFull(session) then
 			hooks.sell(session, (info.rate :: { number })[level])
 		end

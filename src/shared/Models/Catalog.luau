@@ -7,7 +7,7 @@ local Machines = Models.Machines
 
 export type Entry = {
 	id: string,
-	kind: string, -- "claw", "vending" or "worker"
+	kind: string, -- "claw" or "vending"
 	name: string,
 	rarity: string?,
 	variant: string?, -- vending type; each rarity gets "drop" first
@@ -45,18 +45,6 @@ vending("Epic", "Hex Cabinet", require(Machines.Epic))
 vending("Legendary", "Golden Vault", require(Machines.Legendary))
 vending("Mythic", "Dream Bloom", require(Machines.Mythic))
 vending("Divine", "Sky Shrine", require(Machines.Divine))
-
--- hired workers (see Shared/Workers); WorkerView swings these limb groups
-local bots = require(Models.worker_bots)
-for _, row in { { "sweeper", "Dusty" }, { "cashier", "Penny" }, { "basher", "Bonk" }, { "stocker", "Hooks" } } do
-	table.insert(list, {
-		id = `worker_{row[1]}`,
-		kind = "worker",
-		name = row[2],
-		parts = bots[row[1]],
-		required = { "Joint", "ArmL", "ArmR", "LegL", "LegR" },
-	})
-end
 
 Catalog.List = list
 

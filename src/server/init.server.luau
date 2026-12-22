@@ -561,7 +561,7 @@ Crew.init({
 	sell = function(session: Session, share: number)
 		local earned = Rules.sell(session.data, Economy, saleBonus(session), share)
 		if earned > 0 then
-			toast(session.player, `Penny sold your bag for {earned} coins.`, "good")
+			toast(session.player, `{Workers.List[2].name} sold your bag for {earned} coins.`, "good")
 			session.dirty = true
 		end
 		return earned
