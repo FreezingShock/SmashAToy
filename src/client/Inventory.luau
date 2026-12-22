@@ -10,7 +10,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
-local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
@@ -240,7 +239,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			centred(picture)
 			local badge, x = if compact then 26 else 40, 3
 			for _, name in { `size_{grown or ""}`, `trait_{trait or ""}` } do
-				local extra = CardPicture.new(name, badge, well)
+				local extra = Icons.card(name, badge, well)
 				if extra then
 					extra.Position, extra.ZIndex = UDim2.fromOffset(x, 3), 2
 					x += badge + 3

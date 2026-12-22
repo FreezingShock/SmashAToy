@@ -593,6 +593,20 @@ service("TweenService", {
 		return alpha
 	end,
 })
+-- pictures arrive after this many seconds; an address in `broken` never does
+Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = {} :: { string } }
+service("ContentProvider", {
+	PreloadAsync = function(_, list)
+		for _, object in list do
+			local image = object.Image
+			table.insert(Mock.pictures.order, image)
+			taskLib.wait(Mock.pictures.seconds)
+			if not Mock.pictures.broken[image] then
+				object.IsLoaded = true
+			end
+		end
+	end,
+})
 local bound: { [string]: any } = {}
 Mock.bound = bound
 service("ContextActionService", {
