@@ -1,5 +1,5 @@
 -- Everything on screen: coins, side buttons, the toy and bag bars, the tool slots, pop-ups,
--- the claw timing bar, and which of the windows is open. Layouts follow the UI design:
+-- and which of the windows is open. Layouts follow the UI design:
 -- a 1280x720 one for computers and an 844x390 one for phones.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -25,7 +26,7 @@ local C = Theme.Colors
 local Hud = {}
 
 -- how close to the claw machine the server lets a game start
-local PLAY_RANGE = 16
+local PLAY_RANGE = Config.Claw.PlayRange
 
 local send: (string, any?) -> () = function() end
 local equip: (string) -> () = function() end
@@ -49,6 +50,7 @@ local bookBadge: (string?) -> ()
 local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
+local variantIcons = "" -- the trait and size whose icons are showing
 local variantHolder: Frame, setVariant: (string, Color3) -> Frame
 local slots: Frame
 local slotButtons: { [string]: { border: UIStroke, cool: TextLabel } } = {}
@@ -56,18 +58,18 @@ local slotOwned = ""
 local toolLabel: TextLabel
 local hint: TextLabel
 local toasts: Frame
-local qte: Frame, qteTitle: TextLabel, qteBar: Frame, qteGood: Frame, qtePerfect: Frame, qteNeedle: Frame
-local qteButton: Ui.Button, qteJudge: TextLabel
 local banner: TextLabel
 local bannerToken = 0
+local resize: () -> ()
 
-local beat: any = nil
-local onPress: (() -> ())? = nil
+local busy = false -- the claw machine has the screen
+local scaler: UIScale
 
 -- windows ---------------------------------------------------------------------
 
 local function showHud()
-	hud.Visible = not menuOpen and openPanel == nil
+	hud.Visible = not menuOpen and openPanel == nil and not busy
+	toasts.Visible = not busy
 end
 
 function Hud.isPanelOpen(): boolean
@@ -243,7 +245,7 @@ local function drawTool()
 		slot.cool.Visible = left > 0
 		slot.cool.Text = if left > 0 then tostring(math.ceil(left)) else ""
 	end
-	toolLabel.Visible = equipped ~= nil and not qte.Visible
+	toolLabel.Visible = equipped ~= nil
 	if equipped then
 		local left = (coolUntil[equipped.id] or 0) - os.clock()
 		toolLabel.Text = if left > 0 then `{equipped.name}  •  {math.ceil(left)}s` else equipped.name
@@ -331,6 +333,22 @@ local function paint(s: any)
 		if special then
 			local worth = Traits.value(s.toy.trait, s.toy.size)
 			local bonus = if worth ~= 1 then `  x{math.round(worth * 100) / 100}` else ""
+			local shown = Traits.key(s.toy.trait, s.toy.size)
+			if shown ~= variantIcons then
+				variantIcons = shown
+				for _, child in variantHolder:GetChildren() do
+					if child:GetAttribute("VariantIcon") then
+						child:Destroy()
+					end
+				end
+				for i, name in { `size_{s.toy.size or ""}`, `trait_{s.toy.trait or ""}` } do
+					if Icons.ready(name) then
+						local icon = Icons.new(name, if compact then 22 else 32, variantHolder)
+						icon.LayoutOrder = i - 3 -- before the words
+						icon:SetAttribute("VariantIcon", true)
+					end
+				end
+			end
 			setVariant(Traits.prefix(s.toy.trait, s.toy.size) .. bonus, Color3.fromRGB(special[1], special[2], special[3]))
 		end
 		setToy(s.toy.left / s.toy.total)
@@ -403,104 +421,32 @@ function Hud.banner(message: string, color: Color3, seconds: number?)
 	end)
 end
 
--- QTE --------------------------------------------------------------------------
+-- claw machine -------------------------------------------------------------------
 
-local function showBar()
-	qte.Visible = true
-	qteJudge.Text = ""
-	drawTool()
-end
-
-function Hud.showAim(duration: number, press: () -> ())
-	beat = { aim = true, start = Workspace:GetServerTimeNow(), duration = duration }
-	onPress = press
-	showBar()
-	qteBar.Visible = false
-	qteButton.label.Text = if compact then "DROP!" else "DROP!  (Space)"
-end
-
-function Hud.showBeat(data: any, press: () -> ())
-	beat = data
-	onPress = press
-	showBar()
-	qteBar.Visible = true
-	qteTitle.Text = `{data.name}  ({data.index}/{data.count})`
-	qteButton.label.Text = if compact then "STOP!" else "STOP!  (Space)"
-	local center = (data.target - data.start) / data.duration
-	local function zone(frame: Frame, window: number)
-		local width = window * 2 / data.duration
-		frame.Position = UDim2.fromScale(center - width / 2, 0)
-		frame.Size = UDim2.fromScale(width, 1)
+-- clears the screen for the claw machine and its reveal, and brings everything back after
+function Hud.setBusy(on: boolean)
+	if on then
+		closeMenu()
+		Hud.closePanel()
+		banner.Visible = false
 	end
-	zone(qteGood, data.good)
-	zone(qtePerfect, data.perfect)
-	qteNeedle.Position = UDim2.fromScale(0, 0.5)
-end
-
-function Hud.press()
-	if onPress then
-		local callback = onPress
-		onPress = nil
-		callback()
+	busy = on
+	showHud()
+	if not on then
+		resize()
 	end
 end
 
-function Hud.judge(result: string)
-	onPress = nil
-	beat = nil
-	qteJudge.Text = string.upper(result) .. "!"
-	qteJudge.TextColor3 = if result == "Perfect" then C.gold elseif result == "Good" then C.green else C.red
-end
-
-function Hud.hideQte()
-	beat = nil
-	onPress = nil
-	qte.Visible = false
+-- where the claw machine draws: the full-screen root, whether it is the phone layout, the scale
+function Hud.stage(): (Frame, boolean, UIScale)
+	return root, compact, scaler
 end
 
 function Hud.update()
 	drawTool()
-	if not beat then
-		return
-	end
-	local elapsed = Workspace:GetServerTimeNow() - beat.start
-	if beat.aim then
-		qteTitle.Text = `Line up the claw  ({math.max(0, math.ceil(beat.duration - elapsed))}s)`
-	else
-		qteNeedle.Position = UDim2.fromScale(math.clamp(elapsed / beat.duration, 0, 1), 0.5)
-	end
 end
 
 -- build ------------------------------------------------------------------------
-
-local function buildQte(parent: Instance)
-	qte = Ui.window({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -10 else -24),
-		Size = if compact then UDim2.fromOffset(360, 160) else UDim2.fromOffset(520, 214), Visible = false, Active = true,
-		ZIndex = 6, Parent = parent }, C.blue, 20)
-	qteTitle = Ui.text({ Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 26),
-		TextSize = if compact then 18 else 24, Text = "", Parent = qte })
-	qteBar = Ui.box({ Position = UDim2.fromOffset(24, if compact then 38 else 46), Size = UDim2.new(1, -48, 0, if compact then 30 else 42),
-		BackgroundColor3 = C.well, Parent = qte }, 8)
-	Ui.border(qteBar, 3)
-	qteGood = Ui.box({ BackgroundColor3 = C.green, Parent = qteBar })
-	qtePerfect = Ui.box({ BackgroundColor3 = C.gold, Parent = qteBar })
-	qteNeedle = Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 6, 1, 14), BackgroundColor3 = C.text,
-		ZIndex = 2, Parent = qteBar })
-	Ui.border(qteNeedle, 2)
-	qteJudge = Ui.text({ Position = UDim2.fromOffset(12, if compact then 72 else 94), Size = UDim2.new(1, -24, 0, 30),
-		FontFace = Theme.Fonts.hit, TextSize = if compact then 28 else 38, Text = "", Parent = qte })
-	Theme.outline(qteJudge)
-	qteButton = Ui.button({ parent = qte, face = "red", text = "STOP!",
-		size = if compact then UDim2.fromOffset(200, 48) else UDim2.fromOffset(300, 66), anchor = Vector2.new(0.5, 1),
-		position = UDim2.new(0.5, 0, 1, -12), textSize = if compact then 22 else 30 }, function() end)
-	-- InputBegan reacts on the press itself; Activated would wait for the release
-	qteButton.root.InputBegan:Connect(function(input)
-		local kind = input.UserInputType
-		if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
-			Hud.press()
-		end
-	end)
-end
 
 local function build()
 	if layer then
@@ -574,11 +520,13 @@ local function build()
 		Size = UDim2.fromOffset(140, 30), Parent = toyCard })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = plateHolder })
 	setRarity = Ui.plate(plateHolder, if compact then 10 else 14)
-	-- trait and size, hanging off the bottom edge of the card
-	variantHolder = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.new(1, 0, 0, if compact then 20 else 26), Visible = false, ZIndex = 3, Parent = toyCard })
+	-- trait and size, just under the card
+	variantHolder = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, if compact then 5 else 8),
+		Size = UDim2.new(1, 0, 0, if compact then 22 else 32), Visible = false, ZIndex = 3, Parent = toyCard })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Parent = variantHolder })
+		VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
+		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = variantHolder })
+	variantIcons = ""
 	setVariant = Ui.plate(variantHolder, if compact then 10 else 14)
 	local _bar
 	_bar, setToy = Ui.bar(toyCard, UDim2.fromOffset(14, if compact then 36 else 52),
@@ -614,9 +562,8 @@ local function build()
 		TextSize = if compact then 14 else 20, Text = "", Parent = hud })
 	Theme.outline(hint, nil, 0.16)
 
-	buildQte(page)
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
-	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 72 else 112),
+	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 98 else 148),
 		Size = UDim2.fromOffset(460, 220), ZIndex = 30, Parent = page })
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = toasts })
 	banner = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3),
@@ -627,10 +574,26 @@ local function build()
 	if state then
 		paint(state)
 	end
+	showHud()
 	if reopenMenu then
 		Hud.openMenu()
 	elseif reopenSettings then
 		Hud.open("settings")
+	end
+end
+
+-- fits the layout to the window, swapping between the computer and phone ones
+resize = function()
+	local size = Workspace.CurrentCamera.ViewportSize
+	local small = size.Y < 500
+	local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
+	factor = math.clamp(factor, 0.5, 1.6)
+	scaler.Scale = factor
+	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
+	-- not in the middle of a claw game, which keeps the layout it started with
+	if small ~= compact and not busy then
+		compact = small
+		build()
 	end
 end
 
@@ -648,21 +611,8 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	})
 	-- a full-screen root that stays full-screen after UIScale resizes the layout
 	root = Ui.clear({ Name = "Root", Size = UDim2.fromScale(1, 1), Parent = gui })
-	local scale = Ui.make("UIScale", { Parent = root })
+	scaler = Ui.make("UIScale", { Parent = root })
 	local camera = Workspace.CurrentCamera
-	local function resize()
-		local size = camera.ViewportSize
-		local small = size.Y < 500
-		local factor = if small then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
-		factor = math.clamp(factor, 0.5, 1.6)
-		scale.Scale = factor
-		root.Size = UDim2.fromScale(1 / factor, 1 / factor)
-		-- not in the middle of a claw game, where the bar must stay up
-		if small ~= compact and not beat then
-			compact = small
-			build()
-		end
-	end
 	compact = camera.ViewportSize.Y < 500
 	Theme.Shadows = Settings.on("glow")
 	Settings.changed(function(id)

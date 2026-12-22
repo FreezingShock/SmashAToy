@@ -4,7 +4,7 @@ description: Record what a finished task taught and update the docs. Use before 
 ---
 # Retro
 
-1. Look at what changed: `git diff` against the base branch, plus what went wrong or surprised you, and any correction the user made.
+1. Look at what changed: `git diff` against `integration`, plus what went wrong or surprised you, and any correction the user made.
 2. Fix docs the change made wrong: `docs/reference/`, `README.md`, `.claude/rules/`.
 3. Your area card in `docs/areas/`: add only lessons that would change how the next task is done, and update its gaps. A lesson every area needs goes in `docs/memory/lessons.md`. If it is already written, promote it (ladder in `docs/improvement.md`).
 4. `docs/memory/decisions.md`: add choices made, with the reason and who made them. Never record your own assumption as the user's choice.

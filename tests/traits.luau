@@ -14,7 +14,7 @@ local function check(condition: any, message: string)
 end
 
 math.randomseed(11)
-local server, _, shared = Mock.loadProject(root)
+local server, client, shared = Mock.loadProject(root)
 local function load(name)
 	return Mock.run(shared:FindFirstChild(name))
 end
@@ -37,6 +37,9 @@ do
 		check(Enum.Material[trait.look.material], trait.id .. " material exists")
 		check(not trait.look.dark or Enum.Material[trait.look.dark], trait.id .. " dark material exists")
 		check(trait.look.ramp or trait.look.wave, trait.id .. " recolors the toy")
+		local look = trait.look
+		check(look.aura.fill >= 0.95 and (look.reflect or 0) <= 0.2 and (not look.spark or look.spark.share <= 0.2),
+			trait.id .. " glows gently enough to read the toy")
 		local previous = Traits.List[i - 1]
 		check(not previous or (trait.oneIn > previous.oneIn and trait.value > previous.value), trait.id .. ": rarer is worth more")
 	end
@@ -124,9 +127,6 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 		check(math.max(toy.grid[1], toy.grid[3]) * scale <= Config.MaxToyWidth + 1e-6, `{size.id} {toy.id} fits the bay`)
 		check(toy.grid[2] * scale <= Config.MaxToyHeight + 1e-6, `{size.id} {toy.id} fits under the ceiling`)
 		check(if size.scale > 1 then scale > last else scale < last, `{size.id} {toy.id} looks its size`)
-		local base = Config.PrizeSize / math.max(toy.grid[1], toy.grid[2], toy.grid[3])
-		local shelf = Traits.scale(toy.grid, base, size.shelf, Config.PrizeMaxWidth, Config.PrizeMaxHeight)
-		check(toy.grid[1] * shelf <= Config.Qte.SlotSpacing, `{size.id} {toy.id} leaves its shelf neighbours alone`)
 	end
 end
 
@@ -176,32 +176,26 @@ local function goTo(position)
 	rootPart.CFrame = CF.new(position + V.new(0, 2, 0))
 end
 
+-- the claw is played by its rules here; tests/claw.luau plays it through the screens
+toServer:FireServer("ready")
+Mock.step(0.2)
 goTo(find(plot, "ClawMachine"):FindFirstChild("PromptPoint").Position)
 toServer:FireServer("play", 1)
 Mock.step(0.3)
 check(last.aim, "round starts")
-local prizes = plot:FindFirstChild("Prizes")
-check(#prizes:GetChildren() == Config.Qte.Slots, "shelf is full")
-for _, prize in prizes:GetChildren() do
-	local label = find(prize, "Label")
-	check(label and label.TextLabel.Text == "HUGE GOLDEN\n1 in 24,000", "the shelf names the roll and its odds")
-	check(find(prize, "Glow").Adornee == prize:FindFirstChild("Body"), "the glow wraps only the toy")
-end
-toServer:FireServer("drop", Mock.now)
-local pressed = 0
-for _ = 1, 900 do
-	if last.result then
-		break
+local prize = last.pit.toys[1]
+check(prize.trait == "golden" and prize.size == "huge", "the machine shows the roll")
+toServer:FireServer("drop", { x = prize.x, z = prize.z, time = Mock.now })
+Mock.step(0.3)
+for i, target in last.grab.targets do
+	while Mock.now < target - 0.03 do
+		Mock.step(1 / 60)
 	end
-	local beat = last.beat
-	if beat and beat.index > pressed and Mock.now >= beat.target - 0.03 then
-		pressed = beat.index
-		toServer:FireServer("press", { index = pressed, time = Mock.now })
-	end
-	Mock.step(1 / 60)
+	toServer:FireServer("press", { index = i, time = Mock.now })
 end
+Mock.step(0.5)
 check(last.result and last.result.grade == "Mint", "round is won")
-check(string.find(last.result.name, "^Huge Golden "), "the result names the roll")
+check(last.result.trait == "golden" and last.result.size == "huge", "the result carries the roll")
 check(math.abs(last.result.mult - 1.25 * Traits.value("golden", "huge")) < 1e-6, "the result shows the full multiplier")
 Mock.step(2)
 
@@ -209,8 +203,32 @@ local toyFolder = plot:FindFirstChild("Toy")
 local aura = find(toyFolder, "Aura")
 check(aura and find(aura, "ParticleEmitter") and aura.Transparency == 1, "the toy on the pad has its aura")
 local gold = find(toyFolder, "Plastic") or find(toyFolder, "Trim")
-check(gold.Material == Enum.Material.Metal and math.abs(gold.Reflectance - 0.3) < 1e-6, "the body is gold")
+check(gold.Material == Enum.Material.Metal and math.abs(gold.Reflectance - (Traits.get("golden") :: any).look.reflect) < 1e-6, "the body is gold")
 check(last.state.toy.trait == "golden" and last.state.toy.size == "huge", "the client is told")
+
+-- the client animates the glow, and follows the player's effect settings when the build has them
+do
+	local module = client:FindFirstChild("Settings")
+	local Settings = module and Mock.require(module)
+	local Auras = Mock.require(client:FindFirstChild("Auras"))
+	local glow, emitter = find(aura, "Glow"), find(aura, "ParticleEmitter")
+	local rate = emitter.Rate
+	Auras.update()
+	local color = glow.FillColor
+	Mock.now += 0.3
+	Auras.update()
+	check(glow.FillColor ~= color, "the glow changes color")
+	if Settings then
+		check(emitter.Rate == rate * Settings.get("particles"), "particles follow the setting")
+		Settings.set("particles", 0)
+		Mock.now += 0.3
+		Auras.update()
+		check(emitter.Rate == 0, "particles can be turned off")
+		Settings.set("particles", 1)
+	else
+		check(emitter.Rate == rate, "particles run at full strength without settings")
+	end
+end
 
 -- rejoin half way: the roll survives
 local pad = find(plot, "PadTop").Position

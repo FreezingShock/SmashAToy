@@ -1,6 +1,6 @@
 ---
 name: merge-branches
-description: Merge thread branches into the base branch. Use when you are the integrator or a handoff arrives for you.
+description: Merge thread branches into `integration`. Use when you are the integrator or a handoff arrives for you.
 ---
 # Merge branches
 

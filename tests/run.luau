@@ -2,6 +2,7 @@
 local process = require("@lune/process")
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local ClawPlayer = require("./claw_player")
 local Mock = require("./mock")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
@@ -25,10 +26,12 @@ do
 	check(Rules.judge(0.02, 0.06, 0.15) == "Perfect", "perfect window")
 	check(Rules.judge(-0.1, 0.06, 0.15) == "Good", "good window")
 	check(Rules.judge(0.3, 0.06, 0.15) == "Miss" and Rules.judge(nil, 0.06, 0.15) == "Miss", "miss")
-	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }, 3, false) == "Mint", "mint")
-	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }, 3, false) == "Clean", "clean")
-	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, false) == "Slip", "slip")
-	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, true) == "Win", "first grab always wins")
+	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }) == "Mint", "mint")
+	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }) == "Clean", "clean")
+	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }) == "Win", "a grab never loses the toy")
+	check(Rules.playCost(1000, Economy, 2) == Economy.ToyTiers[2].playCost, "a play costs coins")
+	check(Rules.playCost(Economy.ToyTiers[1].playCost - 1, Economy, 1) == 0, "a broke player's Common play is free")
+	check(Rules.playCost(0, Economy, 2) == Economy.ToyTiers[2].playCost, "only Common is ever free")
 	check(not Rules.buy(data, Economy, "hammer"), "cannot buy without coins")
 	data.coins = 1e7
 	while Rules.buy(data, Economy, "hammer") do
@@ -194,36 +197,6 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 		voxels += piece.voxels
 	end
 	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
-end
-
--- every toy can actually be won ---------------------------------------------
-do
-	local range, slots = Config.Qte.ClawRange, Config.Qte.Slots
-	for count = 1, slots do
-		local reachable, found = {}, 0
-		for step = -100, 100 do
-			local slot = Rules.nearestSlot(range * step / 100, count, Config.Qte.SlotSpacing)
-			if not reachable[slot] then
-				reachable[slot] = true
-				found += 1
-			end
-		end
-		check(found == count, `the claw reaches {found} of {count} slots`)
-	end
-	local pool = { "a", "b", "c", "d", "e", "f", "g" }
-	local seen = {}
-	for _ = 1, 500 do
-		local shelf = Rules.pickPrizes(pool, slots, math.random)
-		check(#shelf == slots, "a shelf is full")
-		local onShelf = {}
-		for _, id in shelf do
-			check(not onShelf[id], "no toy twice on a shelf")
-			onShelf[id], seen[id] = true, true
-		end
-	end
-	for _, id in pool do
-		check(seen[id], `{id} can turn up on a shelf`)
-	end
 end
 
 -- every tool's cut, on every shipped toy ------------------------------------
@@ -436,39 +409,10 @@ remote.OnClientEvent:Connect(function(kind, payload)
 	last[kind] = payload or true
 end)
 
-local claw = find("ClawMachine")
-local origin = claw:GetAttribute("Origin")
-
--- plays one round; `skill` = press on the target, otherwise never press
+local clawPlayer = ClawPlayer.new(player, plot)
 local function play(tier: number, skill: boolean)
 	last = {}
-	goTo(find("PromptPoint").Position)
-	find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw").Triggered:Fire(player)
-	Mock.step(0.3)
-	check(last.openMachine, "machine menu opens")
-	check(string.find(texts(), "1 in 3,000", 1, true), "trait odds are on show where you play")
-	buttonNamed("PLAY").Activated:Fire()
-	Mock.step(0.6)
-	check(last.aim, "aim phase starts")
-	check(humanoid.WalkSpeed == 0, "character is held still while playing")
-	Mock.bound.Qte("Qte", roblox.Enum.UserInputState.Begin)
-	Mock.step(0.2)
-	check(last.dropped, "claw drops")
-	local index = 0
-	for _ = 1, 900 do
-		if last.result then
-			break
-		end
-		local beat = last.beat
-		if skill and beat and beat.index > index and Mock.now >= beat.target - 0.03 then
-			index = beat.index
-			Mock.bound.Qte("Qte", roblox.Enum.UserInputState.Begin)
-		end
-		Mock.step(1 / 60)
-	end
-	check(last.result, "round ends with a result")
-	Mock.step(2)
-	check(humanoid.WalkSpeed == 16 and not Mock.bound.Qte, "controls are restored")
+	last.result = clawPlayer:play(tier, skill)
 	return last
 end
 
@@ -526,16 +470,20 @@ collectAll()
 local starter = coins()
 check(starter >= 39 and starter <= 41, "starter toy pays about 40 coins, got " .. starter)
 
+local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
-check(first.result.grade == "Win", "first grab wins even with no presses, got " .. first.result.grade)
+check(first.result.grade == "Win", "a grab wins even with no presses, got " .. first.result.grade)
+check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
-check(string.find(texts(), "New toy!", 1, true), "first win announces the bonus")
+check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
 
 smashAll()
 collectAll()
 local earned = coins()
--- a first Common toy is worth 40 coins at x1.0, plus the 2% bonus of the toy just won
-check(earned - starter >= 39 and earned - starter <= 42, "first win pays about 40 coins, got " .. earned - starter)
+-- a first Common toy is worth 40 coins at x1.0, plus the bonus of the toy just won
+local paid = earned - starter + fee
+check(paid >= 39 and paid <= 42, "first win pays about 40 coins, got " .. paid)
+check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
 -- buy an upgrade through the shop menu
 local shop = find("ShopPoint")
@@ -578,7 +526,7 @@ goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
 check(findButton("UNLOCK"), "PRIZES lists the shelves")
 last = {}
-buttonNamed("^ PLAY$").Activated:Fire()
+buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
@@ -636,10 +584,6 @@ do
 	buttonNamed("^ X$").Activated:Fire()
 	check(not findButton("MACHINES"), "the book closes")
 end
-
--- a missed round after the first slips and pays scrap
-local third = play(1, false)
-check(third.result.grade == "Slip" and not third.result.won and third.result.scrap == 6, "slip pays 15% scrap")
 
 -- swinging from across the map does nothing
 play(1, true)
@@ -789,6 +733,174 @@ do
 	Mock.step(0.3)
 	local door = plot.Shell.Floor.Position
 	check((rootPart.Position - door).Magnitude < Layout0.roomSize, "My room brings the player home")
+end
+
+-- roofs and the conveyor loop
+do
+	local Layout = load("MapLayout")
+	local BeltPath = load("BeltPath")
+	local root = Mock.workspace.Factories
+	local loop = Layout.beltLoop
+
+	-- the path closes on itself with no jumps, and each tangent points where it goes next
+	local previousX, previousZ = BeltPath.at(0)
+	local smooth, forward = true, true
+	for i = 1, math.ceil(BeltPath.length) do
+		local s = math.min(i, BeltPath.length)
+		local x, z = BeltPath.at(s)
+		local _, _, dx, dz = BeltPath.at(s - 0.5)
+		smooth = smooth and math.sqrt((x - previousX) ^ 2 + (z - previousZ) ^ 2) <= 1.01
+		forward = forward and (x - previousX) * dx + (z - previousZ) * dz > 0
+		previousX, previousZ = x, z
+	end
+	check(smooth and forward, "the belt path is one smooth loop")
+
+	-- a rider left on the middle of the belt goes all the way round, both corners of each end
+	local x, z, corners = 0, loop.z0, {}
+	local surfaces = {}
+	for _, part in root.Hall.Belts:GetChildren() do
+		if part.Name == "Belt" or part.Name == "Corner" then
+			table.insert(surfaces, part)
+		end
+	end
+	for _ = 1, 4000 do
+		for _, part in surfaces do
+			local d = V.new(x, 0.1, z) - part.Position
+			if math.abs(d.X) <= part.Size.X / 2 and math.abs(d.Z) <= part.Size.Z / 2 then
+				x += part.AssemblyLinearVelocity.X * 0.05
+				z += part.AssemblyLinearVelocity.Z * 0.05
+				if part.Name == "Corner" then
+					corners[part] = true
+				end
+				break
+			end
+		end
+	end
+	local turned = 0
+	for _ in corners do
+		turned += 1
+	end
+	check(turned == 4 and math.abs(x) <= loop.x1 + loop.width and math.abs(z) <= loop.z1 + loop.width, "the belt carries a rider round")
+
+	-- the tip of every arrow leads the way the belt carries
+	local arrows = {}
+	for _, part in Mock.workspace.BeltArrows:GetChildren() do
+		if part.Name == "BeltArrow" then
+			table.insert(arrows, part)
+		end
+	end
+	local leading = #arrows > 0
+	for i = 1, #arrows, 2 do
+		local a, b = arrows[i].CFrame, arrows[i + 1].CFrame
+		local function ends(c, size)
+			return c * V.new(size / 2, 0, 0), c * V.new(-size / 2, 0, 0)
+		end
+		local a1, a2 = ends(a, arrows[i].Size.X)
+		local b1, b2 = ends(b, arrows[i + 1].Size.X)
+		local tip, near = V.zero, math.huge
+		for _, p in { a1, a2 } do
+			for _, q in { b1, b2 } do
+				if (p - q).Magnitude < near then
+					tip, near = (p + q) / 2, (p - q).Magnitude
+				end
+			end
+		end
+		local centre = (a.Position + b.Position) / 2
+		-- nearest point of the path, for the direction of travel there
+		local best, bx, bz = math.huge, 0, 0
+		for s = 0, BeltPath.length, 0.5 do
+			local px, pz, dx, dz = BeltPath.at(s)
+			local d = (px - centre.X) ^ 2 + (pz - centre.Z) ^ 2
+			if d < best then
+				best, bx, bz = d, dx, dz
+			end
+		end
+		leading = leading and near < 0.1 and (tip.X - centre.X) * bx + (tip.Z - centre.Z) * bz > 0
+	end
+	check(leading, "belt arrows point the way of travel")
+
+	-- every roof piece lets the camera and players through, and hides from above
+	local Collection = Mock.game:GetService("CollectionService")
+	local roofs = Collection:GetTagged("Roof")
+	local open = #roofs > 0
+	for _, part in roofs do
+		open = open and not part.CanCollide and part.Anchored
+	end
+	check(open, "roofs do not collide")
+	for i = 1, 6 do
+		check(root["Plot" .. i].Shell:FindFirstChild("Roof"), "room " .. i .. " has a roof")
+	end
+	check(root.Hall:FindFirstChild("Roof"), "the hall has a roof")
+	-- the box over a smash pad stays empty up to the raised skylight
+	local bay = Layout.smashBay
+	local clear = true
+	for _, part in root.Plot1.Shell.Roof:GetChildren() do
+		local origin = CF.new(Layout.rooms[1].x, 0, Layout.rooms[1].z)
+		local d = part.Position - origin * V.new(bay.x, 0, bay.z)
+		local inside = math.abs(d.X) < 14.5 + part.Size.X / 2 - 0.5 and math.abs(d.Z) < 14.5 + part.Size.Z / 2 - 0.5
+		if inside and part.Position.Y - part.Size.Y / 2 < 32 then
+			clear = part.Name == "Lip" or part.Name == "LanternWall"
+			if not clear then
+				break
+			end
+		end
+	end
+	check(clear, "nothing hangs over the smash pad")
+	local camera = Mock.workspace.CurrentCamera
+	Mock.step(1) -- let a "face the player" turn finish first
+	local was = camera.CFrame
+	camera.CFrame = CF.new(0, 60, 0)
+	Mock.step(0.1)
+	check(roofs[1].LocalTransparencyModifier == 1, "roofs hide from a camera above them")
+	camera.CFrame = CF.new(0, 8, 0)
+	Mock.step(0.1)
+	check(roofs[1].LocalTransparencyModifier == 0, "and show again indoors")
+	camera.CFrame = was
+end
+
+-- the atmosphere: it shifts by area and the setting turns it off
+do
+	local Lighting = Mock.game:GetService("Lighting")
+	local Collection = Mock.game:GetService("CollectionService")
+	local grade = Lighting:FindFirstChild("MoodColor")
+	check(grade and Lighting:FindFirstChild("ArcadeHaze"), "the mood effects are made")
+	local function tintAt(position)
+		rootPart.CFrame = CF.new(position)
+		Mock.step(3)
+		return grade.TintColor
+	end
+	local hall = tintAt(V.new(0, 3, 0))
+	local room = tintAt(V.new(load("MapLayout").rooms[1].x, 3, load("MapLayout").rooms[1].z))
+	check(math.abs(hall.R - room.R) + math.abs(hall.G - room.G) + math.abs(hall.B - room.B) > 0.05, "a room has its own mood")
+	local accents = Collection:GetTagged("MoodLight")
+	check(#accents > 0, "there are accent lights")
+	local choices = Mock.require(client:FindFirstChild("Settings"))
+	for _, value in { 0, 1 } do
+		choices.set("mood", value)
+		Mock.step(0.3)
+		local follows = grade.Enabled == (value == 1)
+		for _, light in accents do
+			follows = follows and light.Enabled == (value == 1)
+		end
+		check(follows, "the atmosphere setting turns the mood " .. (if value == 1 then "on" else "off"))
+	end
+
+	-- all three light types are used, and the costly shadows follow their setting
+	local kinds, shafts = {}, 0
+	for _, d in Mock.workspace.Factories:GetDescendants() do
+		if d:IsA("Light") then
+			kinds[d.ClassName] = true
+		elseif d:IsA("Beam") then
+			shafts += 1
+		end
+	end
+	check(kinds.PointLight and kinds.SpotLight and kinds.SurfaceLight and shafts > 0, "point, spot, surface lights and shafts")
+	local casting = Collection:GetTagged("ShadowLight")
+	check(#casting > 0 and #casting <= 14, "only a few lamps cast shadows")
+	for _, value in { 0, 1 } do
+		choices.set("shadows", value)
+		check(casting[1].Shadows == (value == 1), "shadow lamps follow the setting")
+	end
 end
 
 -- expanding the room: walls move out, wall fixtures move with them, and it is saved

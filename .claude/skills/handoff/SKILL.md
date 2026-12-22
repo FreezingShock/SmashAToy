@@ -4,7 +4,7 @@ description: Pass a finished thread branch to the integrator. Use as soon as you
 ---
 # Handoff
 
-1. Merge the latest base branch into yours and resolve conflicts in your own files. Ask the owner about theirs.
+1. Merge the latest `integration` into yours and resolve conflicts in your own files. Ask the owner about theirs.
 2. Run `lune run tests/run` and `python3 tools/check_docs.py`.
 3. Run `/retro` if you have not.
 4. Push your branch.

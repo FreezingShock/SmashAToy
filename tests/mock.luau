@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0 }
+local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -30,6 +30,17 @@ local taskLib = {
 	delay = schedule,
 	defer = function(fn, ...)
 		return schedule(0, fn, ...)
+	end,
+	cancel = function(thread)
+		assert(thread ~= coroutine.running(), "a thread cannot cancel itself")
+		for i = #timers, 1, -1 do
+			if timers[i].thread == thread then
+				table.remove(timers, i)
+			end
+		end
+		if coroutine.status(thread) == "suspended" then
+			coroutine.close(thread)
+		end
 	end,
 	wait = function(seconds: number?)
 		schedule(seconds or 0, coroutine.running())
@@ -66,50 +77,56 @@ end
 Mock.signal = signal
 
 -- instances ------------------------------------------------------------------
--- The reflection database builds a fresh table every time it is asked, and the game asks
--- on nearly every property access, so each class is looked up once and remembered.
-local chains: { [string]: { string } } = {}
-local properties: { [string]: { [string]: any } } = {}
-local function classChain(name: string): { string }
-	local chain = chains[name]
-	if not chain then
-		chain = {}
-		local merged = {}
-		local current: string? = name
-		while current do
-			local class = db:GetClass(current)
-			if not class then
-				break
-			end
-			table.insert(chain, class.Name)
-			for key, property in class.Properties do
-				if merged[key] == nil then
-					merged[key] = property
-				end
-			end
-			current = class.Superclass
+local function classChain(name: string)
+	local chain = {}
+	local current: string? = name
+	while current do
+		local class = db:GetClass(current)
+		if not class then
+			break
 		end
-		chains[name], properties[name] = chain, merged
+		table.insert(chain, class)
+		current = class.Superclass
 	end
 	return chain
 end
 
+-- both lookups run for nearly every line of a test, so their answers are kept
+local propertyOf: { [string]: any } = {}
 local function findProperty(className: string, key: string)
-	classChain(className)
-	return properties[className][key]
+	local name = className .. "." .. key
+	if propertyOf[name] == nil then
+		propertyOf[name] = false
+		for _, class in classChain(className) do
+			if class.Properties[key] then
+				propertyOf[name] = class.Properties[key]
+				break
+			end
+		end
+	end
+	return propertyOf[name] or nil
 end
 
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true,
+	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true,
 }
 
 local Instance_ = {}
 local methods = {}
 
+local ancestorsOf: { [string]: { [string]: boolean } } = {}
 local function isA(self, name: string): boolean
-	return table.find(classChain(self.ClassName), name) ~= nil
+	local ancestors = ancestorsOf[self.ClassName]
+	if not ancestors then
+		ancestors = {}
+		for _, class in classChain(self.ClassName) do
+			ancestors[class.Name] = true
+		end
+		ancestorsOf[self.ClassName] = ancestors
+	end
+	return ancestors[name] == true
 end
 
 local DEFAULTS: { [string]: any } = {
@@ -282,16 +299,25 @@ function methods.ClearAllChildren(self)
 		methods.Destroy(child)
 	end
 end
+local tagged: { [string]: { any } } = {}
+local tagSignals: { [string]: any } = {}
+function methods.AddTag(self, tag)
+	tagged[tag] = tagged[tag] or {}
+	if not table.find(tagged[tag], self) then
+		table.insert(tagged[tag], self)
+		if tagSignals[tag] then
+			tagSignals[tag]:Fire(self)
+		end
+	end
+end
+function methods.HasTag(self, tag)
+	return table.find(tagged[tag] or {}, self) ~= nil
+end
 function methods.SetAttribute(self, name, value)
 	rawget(self, "_attributes")[name] = value
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
-end
-local tagged: { [string]: { any } } = {}
-function methods.AddTag(self, tag)
-	tagged[tag] = tagged[tag] or {}
-	table.insert(tagged[tag], self)
 end
 function methods.GetPropertyChangedSignal(_, _name)
 	return signal()
@@ -382,7 +408,11 @@ end
 function methods.Kick(_, reason)
 	table.insert(Mock.errors, "kicked: " .. reason)
 end
-function methods.Emit() end
+function methods.Emit(self, count)
+	if Mock.onEmit then
+		Mock.onEmit(self, count)
+	end
+end
 
 -- world ----------------------------------------------------------------------
 local game = Instance_.new("DataModel")
@@ -407,6 +437,14 @@ rawget(workspace, "_props").GetServerTimeNow = function()
 end
 local camera = Instance_.new("Camera")
 rawget(camera, "_props").ViewportSize = roblox.Vector2.new(1280, 720)
+rawget(camera, "_props").FieldOfView = 70
+rawget(camera, "_props").WorldToViewportPoint = function(self, point)
+	local seen, view = self.CFrame:PointToObjectSpace(point), self.ViewportSize
+	local depth = -seen.Z
+	local perPixel = view.Y / 2 / math.tan(math.rad(self.FieldOfView) / 2) / math.max(depth, 1e-3)
+	local x, y = view.X / 2 + seen.X * perPixel, view.Y / 2 - seen.Y * perPixel
+	return roblox.Vector3.new(x, y, depth), depth > 0 and x >= 0 and y >= 0 and x <= view.X and y <= view.Y
+end
 rawget(workspace, "_props").CurrentCamera = camera
 rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 	for i, part in parts do
@@ -459,8 +497,18 @@ service("CollectionService", {
 		end
 		return out
 	end,
+	GetInstanceAddedSignal = function(_, tag)
+		tagSignals[tag] = tagSignals[tag] or signal()
+		return tagSignals[tag]
+	end,
 })
-service("UserInputService")
+Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
+service("UserInputService", {
+	TouchEnabled = false,
+	IsKeyDown = function(_, key)
+		return Mock.keys[key.Name] == true
+	end,
+})
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {
 	RegisterCollisionGroup = function() end,
@@ -516,7 +564,11 @@ local function run(script: any)
 		task = taskLib,
 		Instance = Instance_,
 		Random = random,
-		TweenInfo = { new = function() return {} end },
+		TweenInfo = {
+			new = function(time, style, direction)
+				return { Time = time or 1, EasingStyle = style, EasingDirection = direction }
+			end,
+		},
 		typeof = function(v)
 			if type(v) == "table" and getmetatable(v) == meta then
 				return "Instance"
@@ -526,6 +578,7 @@ local function run(script: any)
 		warn = function(...)
 			table.insert(Mock.warnings, table.concat({ ... }, " "))
 		end,
+		setmetatable = setmetatable,
 		os = { clock = function() return Mock.now end, time = os.time },
 		require = function(module)
 			if loaded[module] == nil then
@@ -534,7 +587,7 @@ local function run(script: any)
 			return loaded[module]
 		end,
 	}
-	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
+	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
 	local source = sources[script]

@@ -8,11 +8,16 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Models.Catalog)
+local ClawThemes = require(Shared.Models.ClawThemes)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
+local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
+local Ceiling = require(script.Parent.Ceiling)
+local Lights = require(script.Parent.Lights)
 local ModelLoader = require(script.Parent.ModelLoader)
+local Showcase = require(script.Parent.Showcase)
 
 local World = {}
 
@@ -31,7 +36,6 @@ export type Plot = {
 	machine: Model,
 	vending: { Model },
 	covers: Folder,
-	prizes: Folder,
 	toy: Folder,
 	loose: Folder,
 	trophies: Folder,
@@ -131,7 +135,7 @@ local function checker(parent: Instance, frame: CFrame, width: number, depth: nu
 					Vector3.new(tile, 0.04, tile),
 					Vector3.new((i - (columns - 1) / 2) * tile, 0.02, (j - (rows - 1) / 2) * tile),
 					color,
-					{ CanCollide = false, CanQuery = false, CastShadow = false }
+					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.06 } -- polished
 				)
 			end
 		end
@@ -201,7 +205,7 @@ local function buildFront(model: Model, origin: CFrame, accent: Color3): TextLab
 	return sign
 end
 
--- floor, back and side walls and lamps, rebuilt whenever the room grows
+-- floor, back and side walls and the roof, rebuilt whenever the room grows
 local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: number)
 	local function part(name, size, offset, color, extra)
 		return block(shell, origin, name, size, offset, color, extra)
@@ -221,16 +225,8 @@ local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: 
 	end
 	part("Glow", Vector3.new(width, 0.6, 0.2), Vector3.new(0, 20, back + 0.1), accent, NEON)
 
-	for _, z in { middle + depth / 4, middle - depth / 4 } do
-		for _, sx in { -width / 4, width / 4 } do
-			local lamp = part("Lamp", Vector3.new(4, 0.4, 4), Vector3.new(sx, HEIGHT - 2, z), Color3.fromRGB(255, 244, 220), {
-				Material = Enum.Material.Neon,
-				CanCollide = false,
-				CastShadow = false,
-			})
-			light(lamp, 52, 0.7)
-		end
-	end
+	Ceiling.room(shell, origin, width, depth, HEIGHT, accent)
+	Showcase.room(shell, origin, level, accent)
 end
 
 local function buildBay(model: Model, origin: CFrame, accent: Color3): (CFrame, Vector3)
@@ -350,7 +346,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local shell = folder(model, "Shell")
 	buildShell(shell, origin, accent, 0)
 
-	-- the claw machine first: the owner's client reads its parts and the prizes beside it
+	-- the claw machine: its owner's client moves the claw and shows the toys in it
 	local clawItem = item(Layout.items, "claw")
 	local clawAt = itemFrame(origin, clawItem)
 	local machine = spawnModel(model, "claw_machine", clawAt)
@@ -399,7 +395,6 @@ local function buildPlot(root: Folder, index: number): Plot
 		machine = machine,
 		vending = vending,
 		covers = folder(model, "Covers"),
-		prizes = folder(model, "Prizes"),
 		toy = folder(model, "Toy"),
 		loose = folder(model, "Loose"),
 		trophies = folder(model, "Trophies"),
@@ -407,6 +402,23 @@ local function buildPlot(root: Folder, index: number): Plot
 		sign = sign,
 		prompts = { claw = clawPrompt, sell = sellPrompt, shop = shopPrompt },
 	}
+end
+
+-- dresses the claw machine in one rarity's colors
+function World.skinClaw(plot: Plot, rarity: string)
+	local theme: any = ClawThemes[rarity]
+	for _, part in plot.machine:GetDescendants() do
+		local rgb = part:IsA("BasePart") and theme[part:GetAttribute("Role") or ""]
+		if rgb then
+			part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		elseif part:IsA("TextLabel") then
+			part.TextColor3 = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3])
+			if part.Parent and part.Parent.Parent and part.Parent.Parent.Name == "Marquee" then
+				part.Text = `{string.upper(rarity)} CLAW`
+			end
+		end
+	end
+	plot.machine:SetAttribute("Rarity", rarity)
 end
 
 -- moves the walls out to an expansion level, and everything standing against them
@@ -586,20 +598,6 @@ local function buildDrum(hall: Model, spec: any)
 	Build.icon(sign, Build.label(sign, "PRIZE DRUM\nSOON", COLORS.gold), "drum")
 end
 
-local function buildBelt(hall: Model, belt: any)
-	local belts = hall:FindFirstChild("Belts") or folder(hall, "Belts")
-	local length, middle = belt.x1 - belt.x0, (belt.x0 + belt.x1) / 2
-	local frame = CFrame.new(middle, 0, belt.z)
-	local surface = block(belts, frame, "Belt", Vector3.new(length, 0.2, belt.width), Vector3.new(0, 0.1, 0), Color3.fromRGB(26, 27, 36), {
-		Material = Enum.Material.DiamondPlate,
-	})
-	-- an anchored part with a velocity carries whoever stands on it
-	surface.AssemblyLinearVelocity = Vector3.new(belt.dir * belt.speed, 0, 0)
-	for _, s in { -1, 1 } do
-		block(belts, frame, "Rail", Vector3.new(length, 0.4, 0.5), Vector3.new(0, 0.2, s * (belt.width / 2 + 0.25)), COLORS.yellow, NEON)
-	end
-end
-
 local function buildHall(root: Folder): Hall
 	local hall = Build.model(root, "Hall")
 	local maxX = Layout.hall.maxX
@@ -630,19 +628,7 @@ local function buildHall(root: Folder): Hall
 			part("Filler", Vector3.new(gap, HEIGHT, zEdge - HALL_HALF), Vector3.new(x, HEIGHT / 2, s * (HALL_HALF + zEdge) / 2), WALL_TRIM)
 		end
 	end
-	-- open roof beams, so the camera never snaps inward
-	for x = -maxX + 4, maxX - 4, 36 do
-		part("Beam", Vector3.new(1.5, 1.5, zEdge * 2), Vector3.new(x, HEIGHT + 2, 0), DARK, { CanCollide = false, CanQuery = false, CastShadow = false })
-		for _, z in { -24, 24 } do
-			local lamp = part("Lamp", Vector3.new(5, 0.4, 5), Vector3.new(x, HEIGHT + 1, z), Color3.fromRGB(230, 225, 255), {
-				Material = Enum.Material.Neon,
-				CanCollide = false,
-				CanQuery = false,
-				CastShadow = false,
-			})
-			light(lamp, 50, 0.8)
-		end
-	end
+	Ceiling.hall(hall, maxX, roomEdge, HALL_HALF, HEIGHT)
 
 	-- entry facade at the west end, leaderboard at the east end
 	local west = CFrame.new(-maxX, 0, 0) * CFrame.Angles(0, math.pi / 2, 0)
@@ -710,9 +696,8 @@ local function buildHall(root: Folder): Hall
 	})
 	block(hall, statueFrame, "PlinthGlow", Vector3.new(statueSpec.w + 0.4, 0.4, statueSpec.d + 0.4), Vector3.new(0, 3, 0), COLORS.gold, NEON)
 
-	for _, belt in Layout.belts do
-		buildBelt(hall, belt)
-	end
+	Belts.build(hall)
+	Showcase.hall(hall)
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Anchored = true
@@ -757,9 +742,7 @@ function World.build(): ({ Plot }, Hall)
 		default:Destroy()
 	end
 
-	-- raised ambient light keeps the dark palette readable on phones
-	Lighting.Ambient = Color3.fromRGB(118, 110, 150)
-	Lighting.OutdoorAmbient = Color3.fromRGB(128, 122, 160)
+	Lights.apply(Lighting)
 
 	local root = folder(Workspace, "Factories")
 	local hall = buildHall(root)

@@ -8,7 +8,7 @@ State: the core loop, arcade map and menus have been played in real Studio (2026
 
 1. Read `docs/memory/lessons.md`.
 2. Pick your area below and read **its card only**. The card lists what else to read, the files you own and the checks.
-3. Working alongside other threads? Read `docs/guides/threads.md` before you branch.
+3. Branch from `integration` and point pull requests at it. Working alongside other threads? Read `docs/guides/threads.md` first.
 
 | Area | Card |
 |---|---|
@@ -40,9 +40,9 @@ Each skill ends by improving itself. Keep that step.
 
 ## Commands
 
-- `lune run tests/run`: rules, toys, and a full loop on a mock engine (under a minute)
-- `lune run tests/traits`, `lune run tests/studiocheck`, and any other `tests/*.luau`: CI runs them all
-- `bash tools/studio/sync.sh`: pull and serve before a Studio test
+- `lune run tests/run`: rules, toys, and a full loop on a mock engine
+- `lune run tests/traits`, `tests/claw`, `tests/studiocheck` and any other `tests/*.luau`: CI runs them all, each under a minute
+- `bash tools/studio/sync.sh integration`: pull and serve before a Studio test
 - `python3 tools/check_docs.py`: broken paths, missing index entries, oversized files, economy drift
 - `rojo build -o SmashAToy.rbxlx` / `rojo serve`
 - `python art/source/toys.py src/shared/Toys`: regenerate toys (needs NumPy)
