@@ -16,6 +16,7 @@ local Book = require(script.Parent.Book)
 local Icons = require(script.Parent.Icons)
 local Menu = require(script.Parent.Menu)
 local Panels = require(script.Parent.Panels)
+local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -117,19 +118,23 @@ local function actions(): Panels.Actions
 			end
 		end,
 		close = Hud.closePanel,
+		menu = function()
+			Hud.openMenu()
+		end,
 		open = function(name: string)
 			Hud.open(name)
 		end,
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "book"
+-- "shop" or "machine", the names the server uses, or "book" or "settings"
 function Hud.open(name: string)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
 		then Panels.shop(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
+		elseif name == "settings" then Panels.settings(windows, compact, actions())
 		else Panels.prizes(windows, compact, actions())
 	openPanel = panel
 	showHud()
@@ -155,6 +160,8 @@ function Hud.openMenu()
 			Hud.open("shop")
 		elseif choice == "prizes" then
 			Hud.open("machine")
+		elseif choice == "settings" then
+			Hud.open("settings")
 		elseif choice == "book" then
 			Hud.open("book")
 		end
@@ -322,7 +329,7 @@ local function paint(s: any)
 	drawSlots()
 	drawTool()
 	hint.Text = (objective(s))
-	hint.Visible = hint.Text ~= ""
+	hint.Visible = Settings.on("guide") and hint.Text ~= ""
 end
 
 function Hud.setState(s: any): Vector3?
@@ -482,6 +489,7 @@ local function build()
 	if layer then
 		layer:Destroy()
 	end
+	local reopenSettings = openPanel ~= nil and openPanel.name == "settings"
 	openPanel, menuRoot, menuCoins, slotOwned, shown = nil, nil, nil, "", ""
 	local reopenMenu = menuOpen
 	menuOpen = false
@@ -519,12 +527,19 @@ local function build()
 		send("goRoom")
 	end)
 
-	local menuSize = if compact then 44 else 60
-	local menuButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(menuSize, menuSize),
+	local gearSize = if compact then 44 else 60
+	local gearButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
 		anchor = Vector2.new(1, 0), position = UDim2.new(1, if compact then -24 else -36, 0, if compact then 16 else 72) },
-		Hud.openMenu)
-	menuButton.root.Name = "MenuButton"
-	local gear = Icons.new("gear", menuSize - 16, menuButton.body)
+		function()
+			-- a second press closes it again
+			if openPanel and openPanel.name == "settings" then
+				Hud.closePanel()
+			else
+				toggle("settings")
+			end
+		end)
+	gearButton.root.Name = "SettingsButton"
+	local gear = Icons.new("gear", gearSize - 16, gearButton.body)
 	gear.Position = UDim2.fromOffset(8, 5)
 	gear.ZIndex = 3
 
@@ -595,6 +610,8 @@ local function build()
 	end
 	if reopenMenu then
 		Hud.openMenu()
+	elseif reopenSettings then
+		Hud.open("settings")
 	end
 end
 
@@ -628,6 +645,21 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		end
 	end
 	compact = camera.ViewportSize.Y < 500
+	Theme.Shadows = Settings.on("glow")
+	Settings.changed(function(id)
+		if id == "glow" then
+			Theme.Shadows = Settings.on("glow")
+			-- glows are made with the screens, so build them again
+			if not beat then
+				build()
+			end
+		elseif id == "guide" and state then
+			paint(state)
+		end
+		if openPanel and openPanel.name == "settings" then
+			openPanel.draw(state)
+		end
+	end)
 	build()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
 	resize()

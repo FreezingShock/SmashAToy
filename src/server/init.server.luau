@@ -10,6 +10,7 @@ local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Catalog = require(Shared.Models.Catalog)
 local Rules = require(Shared.Rules)
+local Settings = require(Shared.Settings)
 local Tools = require(Shared.Tools)
 local Traits = require(Shared.Traits)
 local VoxelGrid = require(Shared.VoxelGrid)
@@ -109,7 +110,7 @@ type Session = {
 	canSave: boolean,
 	game: Game?,
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean? }?,
+	padInfo: { tier: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
@@ -180,6 +181,7 @@ local function snapshot(session: Session)
 		stats = stats,
 		tiers = tiers,
 		tools = data.tools,
+		settings = data.settings,
 		won = data.won,
 		seen = data.seen,
 		claimed = data.claimed,
@@ -377,14 +379,18 @@ end
 
 -- workers ------------------------------------------------------------------
 
+-- the ordinary voxels the Basher must leave on the toy
+local function bashFloor(view: any): number
+	return math.ceil((view.grid.total - view.grid.coreTotal) * Workers.SmashFloor)
+end
+
 -- the voxels the Basher may still take before it must leave the toy to the player
 local function bashable(session: Session): number
-	local view = session.pad
-	if not view then
+	local view, info = session.pad, session.padInfo
+	if not view or not info or info.softened then
 		return 0
 	end
-	local ordinary = view.grid.total - view.grid.coreTotal
-	return view.grid.count - view.grid.coreCount - math.ceil(ordinary * Workers.SmashFloor)
+	return view.grid.count - view.grid.coreCount - bashFloor(view)
 end
 
 -- the toys the Stocker may fetch: the last one on the pad, else the best tier already won
@@ -414,23 +420,29 @@ Crew.init({
 		if not view or not info or left <= 0 then
 			return false
 		end
-		local px, py, pz = view:toVoxel(from + Vector3.new(0, math.random(1, 5), math.random(-3, 3)))
-		px = math.clamp(px, 0, view.grid.gx)
-		py = math.clamp(py, 0, view.grid.gy)
-		pz = math.clamp(pz, 0, view.grid.gz)
+		-- chips from the top down, so little is left hanging to fall off
+		local px, pz = math.random(0, view.grid.gx), math.random(0, view.grid.gz)
+		local py = view.grid.gy
 		local n = math.min(left, Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total, power / Traits.health(info.size)))
 		local at = view:position(px, py, pz, 1, 1, 1).Position
-		spill(session, view:remove(view.grid:nearest(px, py, pz, n)), at, 3, 0.6, rate)
+		-- a hit can drop a whole hanging piece, so shrink it until it stays above the floor
+		local keys = view.grid:nearest(px, py, pz, n)
+		while view.grid:ordinaryAfter(keys) < bashFloor(view) do
+			if #keys <= 1 then
+				-- try elsewhere next swing; after several dead ends the toy is soft enough
+				info.misses = (info.misses or 0) + 1
+				info.softened = info.misses >= 8
+				return false
+			end
+			keys = view.grid:nearest(px, py, pz, #keys // 2)
+		end
+		info.misses = 0
+		spill(session, view:remove(keys), at, 3, 0.6, rate)
 		local loose = view.grid:floating()
 		if #loose > 0 then
 			spill(session, view:remove(loose), at, 3, 0.6, rate)
 		end
-		-- a big piece falling off can take the last of it; the Core is still the player's to grab
-		if view.grid.count - view.grid.coreCount <= 0 then
-			finishToy(session)
-		else
-			savePad(session)
-		end
+		savePad(session)
 		session.dirty = true
 		return true
 	end,
@@ -868,6 +880,13 @@ handlers.goRoom = function(session)
 	if model and not session.game then
 		model:PivotTo(session.plot.doorCFrame)
 		send(session.player, "face", session.plot.doorCFrame)
+	end
+end
+
+handlers.setting = function(session, payload)
+	if type(payload) == "table" and Settings.valid(payload.id, payload.value) then
+		session.data.settings[payload.id] = payload.value
+		session.dirty = true
 	end
 end
 

@@ -82,25 +82,25 @@ local function spot(plot: any, id: string, x: number, z: number): Vector3
 	return (itemCFrame(plot, id) * CFrame.new(x, 0, z)).Position
 end
 
+-- walking round the smash pad ----------------------------------------------
+
+local KEEP = Layout.smashBay.padSize / 2 + 1 -- nothing walks closer to the middle of the pad
+local CORNER = KEEP + 1
+
 local HOMES = {
 	sweeper = function(plot)
-		return bay(plot, -12, 12)
+		return bay(plot, -(KEEP + 3), KEEP + 3)
 	end,
 	cashier = function(plot)
 		return spot(plot, "sell", -7, 0)
 	end,
 	basher = function(plot)
-		return bay(plot, 11, 2)
+		return bay(plot, KEEP + 1.7, 2)
 	end,
 	stocker = function(plot)
 		return spot(plot, "claw", -8, 3)
 	end,
 }
-
--- walking round the smash pad ----------------------------------------------
-
-local KEEP = Layout.smashBay.padSize / 2 + 1 -- nothing walks closer to the middle of the pad
-local CORNER = KEEP + 1
 
 -- whether the straight line a-b (bay-local) passes through the pad
 local function crossesPad(a: Vector3, b: Vector3): boolean
