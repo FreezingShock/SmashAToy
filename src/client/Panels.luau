@@ -93,7 +93,7 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 	return window, header
 end
 
-local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): TextLabel
+local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): (TextLabel, Frame)
 	local size = if compact then 44 else 58
 	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, close)
@@ -101,7 +101,7 @@ local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): 
 		Size = UDim2.fromOffset(200, size), Parent = header })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = wallet })
 	local _, coins = Ui.coins(wallet, if compact then 18 else 28)
-	return coins
+	return coins, wallet
 end
 
 local function scroller(props: { [string]: any }): ScrollingFrame

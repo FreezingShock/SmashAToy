@@ -33,13 +33,14 @@ do
 	for _, bag in load("Bags").List do
 		check(sheet.Icons["bag_" .. bag.index], bag.name .. " has an icon")
 	end
-	-- every name the code asks for by hand
+	-- every name the code asks for by hand: on a sheet, or drawn in Icons.luau for as long as it is not
+	local drawn = Mock.require(client:FindFirstChild("Icons")).Art
 	for _, folder in { client, server } do
 		for _, script in folder:GetDescendants() do
 			local source = Mock.source(script)
 			for _, pattern in { 'icon = "(%l[%w_]*)"', 'Icons%.new%("([%w_]+)"', 'Icons%.ready%("([%w_]+)"', 'Build%.icon%([^\n]-"([%w_]+)"%)' } do
 				for name in string.gmatch(source or "", pattern) do
-					check(sheet.Icons[name], `{script.Name} uses the icon {name}`)
+					check(sheet.Icons[name] or drawn[name], `{script.Name} uses the icon {name}`)
 				end
 			end
 		end

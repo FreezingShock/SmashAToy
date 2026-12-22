@@ -13,6 +13,7 @@
 --   chain   names of joints that hang and whip like a chain, from the hand outward
 --   carry   the pose of the arms between attacks
 --   moves   used one after another. Each is a list of { seconds, pose, ease? }
+--   combo   instead of moves, for a close-up weapon: the style Shared/Combo makes its strikes up from
 --   trail   { a, b, on?, from, to, color }: a streak behind the weapon, between two times
 --   hide    { name = { from, to } }: a group that is out of the hand between two times
 --   buzz    studs the whole body rattles while attacking

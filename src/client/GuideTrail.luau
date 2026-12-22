@@ -14,6 +14,7 @@ local Looks = require(Shared:WaitForChild("TrailLooks"))
 local Walkways = require(Shared:WaitForChild("Walkways"))
 
 local Anim = require(script.Parent.Anim)
+local Highlighter = require(script.Parent.Highlighter)
 local Particles = require(script.Parent.Particles)
 local Settings = require(script.Parent.Settings)
 
@@ -24,7 +25,9 @@ local WHITE = Color3.new(1, 1, 1)
 local FEET = 3.2 -- studs left free in front of the player
 local RING, RING_CUBES = 3.2, 12
 local ARROW_Y = 7.5
-local REROUTE = 1.5 -- studs walked before the way is worked out again
+local HIGHEST = 15 -- anything taller keeps its arrow in front of it, clear of the ceiling
+local SIZES = 5 -- the big arrow grows in steps of 1/5, since its outline is worked out again at each
+local REROUTE = 2.5 -- studs walked before the way is worked out again
 
 local GuideTrail = {}
 
@@ -35,6 +38,8 @@ local folder: Folder? = nil
 local groups: { Group } = {}
 local ring: { Voxel } = {}
 local arrow: { { voxel: Voxel, x: number, y: number, row: number } } = {}
+local arrowModel: Model
+local hung: Vector3? = nil -- where the big arrow hangs, gliding when that changes
 local glow: Beam, lamp: PointLight, hub: Part
 local length = T.length
 
@@ -81,7 +86,7 @@ local function build()
 	for i = 1, RING_CUBES do
 		ring[i] = voxel(made)
 	end
-	-- the arrow is a model, so one outline keeps it in sight behind walls
+	-- the arrow is a model, so one voxel outline goes round it
 	local model = Instance.new("Model")
 	model.Name = "GoalArrow"
 	model.Parent = made
@@ -92,11 +97,7 @@ local function build()
 			end
 		end
 	end
-	local outline = Instance.new("Highlight")
-	outline.Adornee = model
-	outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-	outline.FillTransparency, outline.OutlineColor, outline.OutlineTransparency = 1, WHITE, 0.1
-	outline.Parent = model
+	arrowModel = model
 
 	-- a soft column of light under the arrow
 	hub = Instance.new("Part")
@@ -159,6 +160,8 @@ local function dress(new: Looks.Look)
 end
 
 local function putAway()
+	hung = nil
+	Highlighter.set("goalArrow", nil)
 	for _, group in groups do
 		group.id = -1
 	end
@@ -222,7 +225,8 @@ local function stepTrail(way: Walkways.Route, dt: number, now: number, still: bo
 	end
 end
 
-local function stepGoal(way: Walkways.Route, now: number, still: boolean, scale: number)
+-- `over`: the top of what is lit up, when the arrow can hang above it
+local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boolean, scale: number, over: Vector3?)
 	local size = pop((grown - math.min(way.length, length)) / 25) * scale
 	local spot = way.points[#way.points]
 	local floor = spot + Vector3.new(0, Walkways.floor(spot.X, spot.Z), 0)
@@ -233,8 +237,13 @@ local function stepGoal(way: Walkways.Route, now: number, still: boolean, scale:
 		bob, sway = math.abs(math.sin(now * 2.6)) * 1.5, math.sin(now * 1.7) * 0.45
 	end
 	-- far away it grows, so it can still be made out
-	local big = size * math.clamp((eye - spot).Magnitude / 60, 1, 2.2)
-	local hang = floor + Vector3.new(0, ARROW_Y, 0)
+	local big = math.round(size * math.clamp((eye - spot).Magnitude / 60, 1, 2.2) * SIZES) / SIZES
+	local aim = floor + Vector3.new(0, ARROW_Y, 0)
+	if over and over.Y < HIGHEST then
+		aim = over + Vector3.new(0, 1.8 + 3 * big, 0)
+	end
+	local hang = if hung and not still then hung:Lerp(aim, 1 - math.exp(-10 * dt)) else aim
+	hung = hang
 	local facing = CFrame.new(hang + Vector3.new(0, bob, 0)) * CFrame.Angles(0, math.atan2(eye.X - hang.X, eye.Z - hang.Z) + sway, 0)
 	for _, piece in arrow do
 		put(piece.voxel, facing * CFrame.new(piece.x * big, piece.y * big, 0), CUBE * big)
@@ -254,7 +263,7 @@ end
 
 -- `to` nil hides it. `from` is where the player stands. A new field or look: the old trail leaves,
 -- then the new one shoots out from the player's feet.
-function GuideTrail.update(dt: number, from: Vector3?, to: Walkways.Field?, dressed: Looks.Look?)
+function GuideTrail.update(dt: number, from: Vector3?, to: Walkways.Field?, dressed: Looks.Look?, over: Vector3?)
 	if to and not folder then
 		build()
 	end
@@ -300,10 +309,15 @@ function GuideTrail.update(dt: number, from: Vector3?, to: Walkways.Field?, dres
 	end
 	local scale = fade * (1 + boost * (if still then 0.3 else 0.3 + 0.12 * math.sin(now * 10)))
 	stepTrail(route, dt, now, still, scale)
-	stepGoal(route, now, still, scale)
+	-- the arrow swells but does not throb, or its outline would be worked out over and over
+	stepGoal(route, dt, now, still, fade * (1 + boost * 0.3), over)
 	Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	table.clear(parts)
 	table.clear(frames)
+	-- stops at walls, like every highlight; what it points at comes first when a phone runs out of bars
+	Highlighter.set("goalArrow", if fade == 1 and look
+		then { model = arrowModel, colors = look.colors, strength = 0.6, range = 400, priority = Highlighter.Priority.prompt }
+		else nil)
 end
 
 -- the player got there

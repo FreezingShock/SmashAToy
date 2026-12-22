@@ -112,6 +112,34 @@ function Rig.reach(self, turns: Frames, chest: CFrame, target: Vector3)
 	end
 end
 
+-- While the body is away from the character, its limbs must not bump into anything or pull on it, so
+-- the root part does the standing and colliding. Only for the player's own character: this screen
+-- works out its physics. Call every frame, because a Humanoid turns its limbs solid again.
+function Rig.loosen(self, away: boolean)
+	if not away and not self.solid then
+		return
+	end
+	if not self.solid then
+		self.solid = {}
+		for _, part in self.root.Parent:GetChildren() do
+			if part:IsA("BasePart") then
+				self.solid[part] = { part.CanCollide, part.Massless }
+			end
+		end
+	end
+	for part, was in self.solid do
+		if part == self.root then
+			part.CanCollide = away or was[1]
+		else
+			part.CanCollide = not away and was[1]
+			part.Massless = away or was[2]
+		end
+	end
+	if not away then
+		self.solid = nil
+	end
+end
+
 -- Lays the turns over whatever the character is already doing.
 function Rig.apply(self, turns: Frames, bodyWeight: number, armWeight: number, leftWeight: number)
 	for name, joint in self.joints do

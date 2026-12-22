@@ -69,7 +69,7 @@ local function count(kind: string): number
 end
 -- the mock delivers messages to one player: the watcher
 Mock.localPlayer = watcher
-local function attack(id: string, far: boolean, ping: number)
+local function attack(id: string, far: boolean, ping: number, extra: { [string]: any }?)
 	local tool = Tools.get(id)
 	for _, d in body:GetChildren() do
 		if d.ClassName == "Tool" then
@@ -80,7 +80,11 @@ local function attack(id: string, far: boolean, ping: number)
 	body:FindFirstChild("HumanoidRootPart").CFrame = CF.new(pad + V.new(0, 0, 9))
 	eyes:FindFirstChild("HumanoidRootPart").CFrame = CF.new(pad + V.new(if far then 900 else 20, 0, 9))
 	heard, Mock.ping = {}, ping
-	toServer.OnServerEvent:Fire(smasher, "swing", { tool = id, aim = pad + V.new(0, 3, 0) })
+	local press: { [string]: any } = { tool = id, aim = pad + V.new(0, 3, 0) }
+	for key, value in extra or {} do
+		press[key] = value
+	end
+	toServer.OnServerEvent:Fire(smasher, "swing", press)
 	Mock.step(0.04, 1 / 240)
 end
 
@@ -104,6 +108,24 @@ attack("hammer", false, 0.15)
 Mock.step(0.06, 1 / 240)
 check(count("hit") == 1, "ping comes off the wind-up")
 Mock.step(1)
+
+-- a combo: others see the same strike from the same side, and nonsense is dropped
+local function seen(): any
+	for _, message in heard do
+		if message.kind == "attack" then
+			return message.data
+		end
+	end
+	return nil
+end
+attack("hammer", false, 0, { from = pad + V.new(0, 3, -18), strike = 12 })
+check(seen().strike == 12 and seen().from == pad + V.new(0, 3, -18), "others see the same strike, from the same side")
+Mock.step(1)
+for _, bad in { { from = "x", strike = "x" }, { from = V.new(0 / 0, 0, 0), strike = 0 / 0 }, { from = pad + V.new(9000, 0, 0), strike = -1 }, { strike = 1.5 }, { strike = math.huge } } do
+	attack("hammer", false, 0, bad)
+	check(seen() and seen().from == nil and seen().strike == nil, "a strike that makes no sense is left out")
+	Mock.step(1)
+end
 
 attack("dynamite", false, 0)
 Mock.step(AttackPose.get("dynamite").hit + 0.05, 1 / 240)

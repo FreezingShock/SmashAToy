@@ -21,6 +21,26 @@ handlers.buyRobux = function(session, id)
 	end
 end
 
+-- everything in the cart, one of Roblox's windows after another
+handlers.buyCart = function(session, ids)
+	if not session.game then
+		Checkout.cart(session, ids)
+	else
+		send(session.player, "cart", { at = "over" })
+	end
+end
+
+-- who in this server an item can be given to
+handlers.friends = function(session, id)
+	Checkout.friends(session, id)
+end
+
+handlers.buyGift = function(session, wanted)
+	if not session.game then
+		Checkout.gift(session, wanted)
+	end
+end
+
 function Robux.init()
 	Checkout.init({
 		sessions = sessions,

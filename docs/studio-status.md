@@ -41,11 +41,13 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | More pieces and piles | smashing | Break a Colossal toy with a level 1 Mini Nuke: up to 240 pieces cover the pad, same total value and bag space. Leave them 10 s: they join into piles tagged "x8". Client fps and the server's worst frame against 87 fps and 56 ms (build 03418d5), desktop and phone |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
 | Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
+| Combos: hammer, bat, nunchucks, drill, saw | smashing | Hold left click with no toy, then on the pad: strikes change each time, the body jumps round the toy, flips and leaves a ghost, the finisher comes over the top. Let go: it lands standing where you were, every time, also while walking, switching weapon, and when the toy breaks. The camera and the character stay put. Reduce Motion: no jumps. A second player sees the same combo |
 | Smash meter, redrawn | hud | Hangs under the health bar, over the labels, all on one middle; fills with each hit; ALMOST FRENZY! from 75%; at full: sparks, FRENZY!, the seconds count down; "Reduce flashing" stops the blinking; phone too |
 | Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
 | Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
 | Backpack, TOOLS page with weapons still locked | ui | Open the backpack (B), then TOOLS, on a save that does not own every weapon: locked ones show a lock, and IN SHOP opens that weapon in UPGRADES. It used to crash there |
 | Goal trail | hud | Solid voxel arrows lead to the claw, pad, counter, Rusty (parts in the bag, in the hall) and (new save, in the hall) your Arcade door; each has its colors; brightness of the neon; no hitch when the goal changes; frame rate on a phone |
+| Goal lit in the trail's colors | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, counter with Penny, Rusty, Arcade doorway on a new save; goes out in a conversation and a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
 | Goal trail hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
@@ -59,6 +61,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Workers and stations | characters | They act within seconds; walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
+| SHOP, one long page | shop | Scroll it on a phone: frame rate with the glints and lights, drawers following, jumps landing on their section; a card's page, the cart, BACK. Then Reduce flashing on: nothing glints |
+| Cart and gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it. CHECK OUT with three things |
 | Buy buttons while a worker earns | shop | Presses never lost |
 | The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags clear once seen; nothing from one tab stays on the next; item panels and benefit rows read well; long coin counts clear the tabs; CLAIM ALL pays both and coins fly; a full set wears the see-through COMPLETE stamp; gamepad reaches the arrows and shelves; frame rate with the book open |
 | Settings window | ui | Layout on a computer and a phone |
