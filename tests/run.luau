@@ -942,6 +942,17 @@ do
 	Mock.step(0.5)
 	check(not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "walking away ends it")
 	check(platesOn(), "name tags come back afterwards")
+	do
+		local head = hall.Character_gus.Head
+		local tag, before = head.NamePlate, camera.CFrame
+		camera.CFrame = roblox.CFrame.new(head.Position + roblox.Vector3.new(0, 0, 3.5))
+		Mock.step(0.05)
+		check(tag.Size.X.Scale < 2, "a talker's tag shrinks up close, got " .. tag.Size.X.Scale)
+		camera.CFrame = roblox.CFrame.new(head.Position + roblox.Vector3.new(0, 0, 40))
+		Mock.step(0.05)
+		check(math.abs(tag.Size.X.Scale - 6) < 0.01, "and is full size from afar")
+		camera.CFrame = before
+	end
 	talkTo(penny)
 	Mock.bound.Talk("Talk", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.Q })
 	Mock.step(0.3)
