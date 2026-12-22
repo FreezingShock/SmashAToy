@@ -22,6 +22,7 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, time the s
 
 ## Smashing and selling
 
+- Every toy has a **breaking power** (`src/shared/Breaking.luau`): rarity's base health x what it is built from (`Economy.Materials`) x trait x size. A hit takes hammer damage x tool power off it, so weak tools are slow, never useless.
 - Toys break where hit. Anything cut off from the ground falls.
 - A hidden Core holds 20% of the toy's value, so finishing pays.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. Selling happens at the counter in your own plot.
@@ -32,7 +33,7 @@ Seven tiers, one per rarity from Common to Divine. The sign beside the claw mach
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, traits, sizes and play costs on): an average player buys every upgrade and claw stage in 182 minutes and reaches tier 7 in 114 (178 and 115 without the arrow drift, `--still`). How well people play the circles and the path is a guess until it is playtested. The script leaves out toy bonuses and codex rewards, which the design thread's model put at about 60 minutes less. Prices of 500 or more were doubled that day.
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in 7, Divine in 70, and buys every upgrade, tool and claw stage in about 110. Before Divine the longest wait between purchases is about 7 minutes; only the last two hammer levels take longer (up to 14). The script now counts walking, tool prices and the first-win bonus, but not codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test. Prices of 500 or more were doubled that day; later, payouts were tripled, trait and size values raised, and prices from 10,000 climbed too (x3, or x2 from 100,000).
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 
