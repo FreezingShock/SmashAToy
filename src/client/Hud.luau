@@ -15,6 +15,7 @@ local Workers = require(Shared:WaitForChild("Workers"))
 
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
+local ClawMenu = require(script.Parent.ClawMenu)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
@@ -158,8 +159,9 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "items", "book" or "settings"
-function Hud.open(name: string)
+-- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "items", "book" or "settings".
+-- `focus` opens the shop on a section and one item in it: the walk-in shop's stands use it
+function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	if name == "bags" then
 		Inventory.show("bags")
 		name = "items"
@@ -167,12 +169,12 @@ function Hud.open(name: string)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
-		then Shop.panel(windows, compact, actions())
+		then Shop.panel(windows, compact, actions(), focus and focus.tab, focus and focus.item)
 		elseif name == "tools" then Shop.panel(windows, compact, actions(), "tools")
 		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
-		else Panels.prizes(windows, compact, actions())
+		else ClawMenu.panel(windows, compact, actions())
 	openPanel = panel
 	showHud()
 	panel.draw(state)
@@ -666,7 +668,6 @@ local function build()
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Anim.slide(bottom, Vector2.new(0, 110))
 	end
-
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	toasts = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 98 else 148),
 		Size = UDim2.fromOffset(460, 220), ZIndex = 30, Parent = page })

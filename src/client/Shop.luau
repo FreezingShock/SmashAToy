@@ -177,8 +177,11 @@ local function selling(view: DealCard.View): boolean
 	return false
 end
 
--- `start` is the section to open on
-function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
+-- `start` is the section to open on, and `item` the card to describe in it
+function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, item: string?): Panels.Panel
+	if start and item then
+		CoinShop.pick(start, item)
+	end
 	local window, header = Panels.frame(parent, compact, C.pink, "SHOP")
 	local coins = Panels.closeAndCoins(header, compact, actions.close)
 	local pad = if compact then 14 else 28

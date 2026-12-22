@@ -74,7 +74,7 @@ function layout(node, pw, ph, given) {
   }
   if (node.Text !== undefined && /^Text/.test(node.class)) {
     let size = node.TextSize || 14;
-    if (node.TextScaled) { size = Math.min(100, h); while (size > 6 && (lines(node, size, w).length * size > h || textWidth(node, size, lines(node, size, w)) > w)) size -= 1; }
+    if (node.TextScaled) { size = Math.min(find(node, 'UITextSizeConstraint')?.MaxTextSize || 100, 100, h); while (size > 6 && (lines(node, size, w).length * size > h || textWidth(node, size, lines(node, size, w)) > w)) size -= 1; }
     node.size = size;
     if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size); }
   }
@@ -211,12 +211,21 @@ function draw(node, parent, images, dpr) {
   parent.append(el);
 }
 
+// draws a written screen into an element, with pictures loaded by loadImages
+window.paint = (screen, into, loaded, width, height, dpr) => {
+  layout(screen, width, height, [width, height]);
+  draw(screen, into, loaded, dpr);
+};
+window.loadImages = async (urls) => {
+  const loaded = {};
+  await Promise.all(Object.entries(urls).map(async ([id, url]) => { const im = new Image(); im.src = url; try { await im.decode(); loaded[id] = im; } catch { console.log('no picture ' + url); } }));
+  return loaded;
+};
 window.show = async ({ screen, images, width, height, back, dpr }) => {
   document.body.innerHTML = '';
   document.body.style.cssText = `margin:0;width:${width}px;height:${height}px;position:relative;overflow:hidden;background:${back ? `url(${back}) center/cover` : '#3b3f66'}`;
-  const loaded = {}, used = new Set(), walk = (n) => { if (n.Image) used.add(n.Image); n.children.forEach(walk); };
+  const used = new Set(), walk = (n) => { if (n.Image) used.add(n.Image); n.children.forEach(walk); };
   walk(screen);
-  await Promise.all([...used].map(async (id) => { if (!images[id]) return; const im = new Image(); im.src = images[id]; try { await im.decode(); loaded[id] = im; } catch { console.log('no picture ' + images[id]); } }));
-  layout(screen, width, height, [width, height]);
-  draw(screen, document.body, loaded, dpr);
+  const loaded = await window.loadImages(Object.fromEntries(Object.entries(images).filter(([id]) => used.has(id))));
+  window.paint(screen, document.body, loaded, width, height, dpr);
 };

@@ -60,6 +60,22 @@ Config.Claw = {
 	SqueezeGap = 0.8,
 	RingLead = 0.8, -- how long a ring takes to close
 	EarlyPress = 0.4, -- presses further ahead of the target than this do not count
+	-- the board the other two timing games are played on, in units from its middle (shared/Grip)
+	Board = { x = 1.45, y = 0.92 },
+	BoardUnit = { wide = 225, compact = 160 }, -- pixels in a unit
+	DotSize = 0.18, -- radius of a circle to click
+	DotSlack = 1.35, -- a click this many radii out still counts
+	DotLag = 0.05, -- the two sides may disagree this much about when a circle ran out
+	DotGap = 0.5, -- least distance between circles
+	DotReach = 1.5, -- furthest the next circle likes to be
+	PathPoints = 56,
+	PathWide = 1.3,
+	PathStep = 0.4, -- furthest the handle can jump ahead in one frame
+	PathBack = 0.2,
+	PathHold = 0.42, -- further off the line than this and the handle lets go
+	PathEnd = 0.04, -- close enough to the end of a stretch
+	StickSpeed = 2.3, -- units a second the drag moves with a gamepad stick or keys
+	MaxSamples = 700, -- most places one drag may send
 	LiftTime = 0.95,
 	CarrySpeed = 6.5, -- studs per second
 	Retry = 7, -- least time left after an empty grab

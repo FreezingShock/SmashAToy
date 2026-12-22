@@ -177,7 +177,7 @@ local function snapshot(session: Session)
 	for i, info in Economy.ToyTiers do
 		local names = {}
 		for _, toy in toysByTier[i] do
-			table.insert(names, { name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
+			table.insert(names, { id = toy.id, name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
 		end
 		tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost,
 			playCost = Rules.playCost(data.coins, Economy, i), toys = names }
@@ -1070,8 +1070,8 @@ local function addPlayer(player: Player)
 		session.data.pad = nil
 	end
 	giveStarter(session)
+	refreshPlot(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
-	refreshPlot(session)
 	refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)
@@ -1214,12 +1214,16 @@ for _, plot in plots do
 	end)
 end
 
-hall.toolShop.Triggered:Connect(function(player)
-	local session = sessions[player]
-	if session and not session.game then
-		send(player, "openTools")
-	end
-end)
+-- the walk-in shops: the counter opens the buy screen, a stand opens it on that item
+for _, offer in hall.shopOffers do
+	local message = if offer.kind == "bag" then "openBags" else "openTools"
+	offer.prompt.Triggered:Connect(function(player)
+		local session = sessions[player]
+		if session and not session.game then
+			send(player, message, { item = offer.item })
+		end
+	end)
+end
 
 -- the rarest toy in the game stands at the far end of the hall
 do

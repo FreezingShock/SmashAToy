@@ -609,7 +609,7 @@ check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
 buttonNamed("^ X$").Activated:Fire()
 goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
-check(findButton("UNLOCK"), "PRIZES lists the shelves")
+check(string.find(texts(), "Unlock for", 1, true), "PRIZES lists the shelves")
 last = {}
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
@@ -834,6 +834,33 @@ do
 	end
 	check(#plot.Covers:GetChildren() == 2 * (7 - save.tier), "locked rarities are covered")
 	check(save.starter, "the starter toy is only given once")
+
+	-- the walk-in shops
+	local Tools = load("Tools")
+	local tools, bags = root.Hall["shop-tools"], root.Hall["shop-bags"]
+	for _, tool in Tools.List do
+		local stand = tools:FindFirstChild("Stand_" .. tool.id)
+		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), tool.id .. " is on a stand")
+		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")
+	end
+	for _, bag in load("Bags").List do
+		local stand = bags:FindFirstChild("Stand_" .. bag.id)
+		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), bag.id .. " is on a stand")
+	end
+	for _, shop in { tools, bags } do
+		check(shop:FindFirstChild("KeeperSpot") and shop.KeeperSpot:GetAttribute("Shop"), shop.Name .. " has a keeper spot")
+	end
+	local sent = {}
+	Mock.game:GetService("ReplicatedStorage").ToClient.OnClientEvent:Connect(function(kind, payload)
+		table.insert(sent, { kind = kind, item = payload and payload.item })
+	end)
+	tools.Stand_bat.ShopItemPoint.ShopItem.Triggered:Fire(player)
+	Mock.step(0.1)
+	local asked = false
+	for _, message in sent do
+		asked = asked or (message.kind == "openTools" and message.item == "bat")
+	end
+	check(asked, "a stand opens the tool screen on its item")
 	toServer:FireServer("goRoom")
 	Mock.step(0.3)
 	local door = plot.Shell.Floor.Position
