@@ -61,6 +61,7 @@
 | `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |
 | `src/client/Shop.luau`, `Upgrades.luau`, `SectionWindow.luau`, `DealCard.luau`, `Prices.luau`, `Rich.luau` | SHOP (Robux only); UPGRADES (coins only); the window both are built on; one deal's card; live Robux prices; colored words |
 | `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau` | Custom proximity prompts, their motion and per-object styles |
+| `src/client/Pixel.luau` | Stepped (pixel) boxes built from frames |
 | `src/client/KeyCap.luau` | The key on screen that clicks down with its real key |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Sounds, shake, thrown tools |

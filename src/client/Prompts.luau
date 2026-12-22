@@ -9,11 +9,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rarity"))
 local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptStyles"))
 local Anim = require(script.Parent.PromptAnim)
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
+local Pixel = require(script.Parent.Pixel)
 local Ui = require(script.Parent.Ui)
 local UiAnim = require(script.Parent.Anim)
 local C = Theme.Colors
@@ -22,7 +25,8 @@ local Prompts = {}
 
 local MAX_BEACONS = 4 -- the nearest ones only, so a wall of machines stays readable
 local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
-local CARD_W, CARD_H = 270, 86
+local CARD_W, CARD_H = 330, 94
+local FACE_W = CARD_W - 52 - 80
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 local SPARKS = 10
 
@@ -35,10 +39,12 @@ type View = {
 	hit: TextButton,
 	title: TextLabel,
 	action: TextLabel,
-	face: Frame,
+	face: GuiObject,
 	faceGradient: UIGradient,
-	lip: Frame,
-	rim: UIStroke,
+	lip: GuiObject,
+	paintRim: (Color3) -> (),
+	setRarity: (rarity: string, color: Color3) -> Frame,
+	rarity: Frame,
 	iconTile: Frame,
 	icon: GuiObject?,
 	iconName: string,
@@ -96,6 +102,15 @@ local function positionOf(prompt: ProximityPrompt): Vector3?
 	return nil
 end
 
+-- the neon color: the rarity's own when the object has one (PromptRarity), else the style's
+local function rimOf(prompt: ProximityPrompt, style: any, faceName: string): Color3
+	local info = Rarity.Info[prompt:GetAttribute("PromptRarity") or ""]
+	if info then
+		return Color3.fromRGB(info.trim[1], info.trim[2], info.trim[3])
+	end
+	return style.rim or Theme.Faces[faceName][1]
+end
+
 -- what to show right now: a locked machine turns grey until its rarity is unlocked
 local function looks(prompt: ProximityPrompt, style: any): (string, string, string)
 	local tier = prompt:GetAttribute("Tier")
@@ -125,7 +140,7 @@ end
 local function build(prompt: ProximityPrompt): View
 	local style = Styles.resolve(prompt)
 	local faceName, iconName = looks(prompt, style)
-	local rimColor = style.rim or Theme.Faces[faceName][1]
+	local rimColor = rimOf(prompt, style, faceName)
 
 	-- it lives in PlayerGui: buttons take input there and icons draw reliably
 	local gui: BillboardGui = Ui.make("BillboardGui", {
@@ -150,19 +165,34 @@ local function build(prompt: ProximityPrompt): View
 	})
 	local cardScale: UIScale = Ui.make("UIScale", { Parent = card })
 
-	-- the little pointer under the card
-	local tail = Ui.box({
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 1, 2),
-		Size = UDim2.fromOffset(18, 18),
-		Rotation = 45,
-		BackgroundColor3 = rimColor,
-		Parent = card,
-	}, 3)
-	Ui.border(tail, 3)
+	-- the little pointer under the card, three blocks getting narrower
+	local tail = {}
+	for i, width in { 28, 18, 8 } do
+		local y = (i - 1) * 5
+		Ui.box({
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 1, y),
+			Size = UDim2.fromOffset(width + 8, 8),
+			BackgroundColor3 = C.ink,
+			Parent = card,
+		})
+		tail[i] = Ui.box({
+			Name = "Tail",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 1, y),
+			Size = UDim2.fromOffset(width, 5),
+			BackgroundColor3 = rimColor,
+			ZIndex = 2,
+			Parent = card,
+		})
+	end
 
-	local window = Ui.box({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ZIndex = 2, Parent = card }, 18)
-	local rim = Ui.border(window, 4, rimColor)
+	-- the pixel border every card in the game wears
+	local window = Ui.box(
+		{ Name = "Window", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ZIndex = 2, Parent = card },
+		9
+	)
+	local paintWindow = Ui.rim(window, rimColor)
 	Theme.glow(window, rimColor, 24, 0.35)
 
 	-- the whole card is the tap target on phones and can be clicked with a mouse
@@ -184,48 +214,67 @@ local function build(prompt: ProximityPrompt): View
 		Rotation = -6,
 		ZIndex = 3,
 		Parent = card,
-	}, 16)
-	Ui.border(iconTile, 4, rimColor)
+	}, 9)
+	local paintTile = Ui.rim(iconTile, rimColor)
 	Theme.glow(iconTile, rimColor, 16, 0.4)
 
-	local title = Ui.text({
-		Name = "Title",
-		Position = UDim2.fromOffset(52, 7),
-		Size = UDim2.fromOffset(CARD_W - 62, 28),
-		TextSize = 22,
-		TextScaled = false,
-		TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextXAlignment = Enum.TextXAlignment.Left,
+	-- the rarity on its own pixel plate, then the name
+	local heading = Ui.clear({
+		Name = "Heading",
+		Position = UDim2.fromOffset(52, 8),
+		Size = UDim2.fromOffset(CARD_W - 60, 28),
 		ZIndex = 4,
 		Parent = card,
+	})
+	Ui.make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 7),
+		Parent = heading,
+	})
+	local setRarity = Ui.plate(heading, 15)
+	local rarityPlate = heading:FindFirstChild("Plate") :: Frame
+	rarityPlate.LayoutOrder = 1
+	rarityPlate.Visible = false
+	local title = Ui.text({
+		Name = "Title",
+		Size = UDim2.fromOffset(0, 28),
+		AutomaticSize = Enum.AutomaticSize.X,
+		TextSize = 21,
+		TextWrapped = false,
+		LayoutOrder = 2,
+		ZIndex = 4,
+		Parent = heading,
 	})
 	Theme.outline(title, nil, 0.11)
 
 	-- the action button stands on a lip, so it can sink when its key does
-	local lip = Ui.box({
-		Name = "Lip",
-		Position = UDim2.fromOffset(52, 42 + BUTTON_TRAVEL),
-		Size = UDim2.fromOffset(152, 30),
-		BackgroundColor3 = C.edge,
-		ZIndex = 3,
-		Parent = card,
-	}, 10)
-	Ui.border(lip, 3)
-	local face = Ui.box({
-		Name = "Face",
-		Position = UDim2.fromOffset(52, 42),
-		Size = UDim2.fromOffset(152, 30),
-		BackgroundColor3 = C.text,
-		ZIndex = 3,
-		Parent = card,
-	}, 10)
-	Ui.border(face, 3)
+	local function slab(name: string, y: number): GuiObject
+		local props = {
+			Name = name,
+			Position = UDim2.fromOffset(52, y),
+			Size = UDim2.fromOffset(FACE_W, 30),
+			ZIndex = 3,
+			Parent = card,
+		}
+		if Art.ready("button") then
+			local art = Art.new("button", props, 0.5)
+			art.Name = name
+			return art
+		end
+		props.BackgroundColor3 = C.text
+		local box = Ui.box(props, 4)
+		Ui.border(box, 3)
+		return box
+	end
+	local lip = slab("Lip", 48 + BUTTON_TRAVEL)
+	local face = slab("Face", 48)
 	local faceGradient = Theme.gradient(face, { C.text, C.text })
 	local action = Ui.text({
 		Name = "Action",
-		Position = UDim2.fromOffset(52, 44),
-		Size = UDim2.fromOffset(152, 30),
+		Position = UDim2.fromOffset(52, 50),
+		Size = UDim2.fromOffset(FACE_W, 30),
 		FontFace = Theme.Fonts.button,
 		TextSize = 21,
 		TextWrapped = false,
@@ -236,7 +285,7 @@ local function build(prompt: ProximityPrompt): View
 
 	local function sink(down: boolean)
 		local travel = if down then BUTTON_TRAVEL else 0
-		for label, y in { [face] = 42, [action] = 44 } do
+		for label, y in { [face] = 48, [action] = 50 } do
 			local goal = { Position = UDim2.fromOffset(52, y + travel) }
 			if UiAnim.reduced() then
 				(label :: GuiObject).Position = goal.Position
@@ -249,8 +298,8 @@ local function build(prompt: ProximityPrompt): View
 	local key = KeyCap.new({
 		parent = card,
 		text = "E",
-		size = 48,
-		position = UDim2.fromOffset(236, 58),
+		size = 56,
+		position = UDim2.fromOffset(CARD_W - 40, 62),
 		anchor = Vector2.new(0.5, 0.5),
 		zIndex = 4,
 		onDown = sink,
@@ -289,10 +338,19 @@ local function build(prompt: ProximityPrompt): View
 		BackgroundColor3 = C.window,
 		Visible = false,
 		Parent = gui,
-	}, 23)
-	Ui.border(beacon, 4, rimColor)
+	}, 9)
+	local paintBeacon = Ui.rim(beacon, rimColor)
 	Theme.glow(beacon, rimColor, 16, 0.35)
 	local beaconScale: UIScale = Ui.make("UIScale", { Parent = beacon })
+
+	local function paintRim(color: Color3)
+		paintWindow(color)
+		paintTile(color)
+		paintBeacon(color)
+		for _, part in tail do
+			part.BackgroundColor3 = color
+		end
+	end
 
 	gui.Parent = container
 
@@ -308,7 +366,9 @@ local function build(prompt: ProximityPrompt): View
 		face = face,
 		faceGradient = faceGradient,
 		lip = lip,
-		rim = rim,
+		paintRim = paintRim,
+		setRarity = setRarity,
+		rarity = rarityPlate,
 		iconTile = iconTile,
 		icon = newIcon(iconName, 62, iconTile),
 		iconName = iconName,
@@ -373,6 +433,9 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
 
 	view.card.Visible = view.open > 0
+	-- a rarity machine can be reskinned while its prompt is on screen
+	local faceNow = looks(prompt, style)
+	view.paintRim(rimOf(prompt, style, faceNow))
 	if view.open > 0 then
 		local faceName, iconName, actionText = looks(prompt, style)
 		if iconName ~= view.iconName then
@@ -387,12 +450,25 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		end
 		local faces = Theme.Faces[faceName]
 		view.faceGradient.Color = ColorSequence.new(faces[2], faces[1])
-		view.lip.BackgroundColor3 = faces[3]
+		if view.lip:IsA("ImageLabel") then
+			view.lip.ImageColor3 = faces[3]
+		else
+			view.lip.BackgroundColor3 = faces[3]
+		end
+		local rarity = prompt:GetAttribute("PromptRarity")
+		if rarity then
+			view.setRarity(rarity, rimOf(prompt, style, faceName))
+		end
+		view.rarity.Visible = rarity ~= nil
 		view.title.Text = prompt.ObjectText
 		view.action.Text = actionText
 		local key = keyName(prompt, shown[prompt] or "Keyboard")
 		local input = shown[prompt] or "Keyboard"
-		view.key.set(key, if input == "Gamepad" then "pad" elseif input == "Touch" then "touch" else "key", faces[3])
+		view.key.set(
+			key,
+			if input == "Gamepad" then "pad" elseif input == "Touch" then "touch" else "key",
+			rimOf(prompt, style, faceName)
+		)
 
 		local target
 		if wantOpen then
@@ -436,7 +512,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		local held = if view.holding and prompt.HoldDuration > 0
 			then math.clamp((os.clock() - view.holding) / prompt.HoldDuration, 0, 1)
 			else 0
-		view.holdFill.Size = UDim2.fromOffset(152 * held, 4)
+		view.holdFill.Size = UDim2.fromOffset(FACE_W * held, 4)
 	end
 
 	-- the beacon can sit lower than the card, clear of what the object shows off

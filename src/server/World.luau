@@ -322,7 +322,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	machine:SetAttribute("Origin", clawAt)
 	machine.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
-	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw machine", "claw")
+	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw Machine", "claw")
 	local signAt = itemFrame(origin, item(Layout.items, "claw-sign"))
 	local clawSign = spawnModel(model, "claw_sign", signAt)
 	clawSign.Name = "ClawSign"
@@ -394,6 +394,7 @@ end
 
 -- builds the claw machine as one rarity's machine at one stage
 function World.skinClaw(plot: Plot, rarity: string, stage: number)
+	plot.prompts.claw:SetAttribute("PromptRarity", rarity) -- the prompt wears the machine's rarity
 	local id = ClawMachines.id(rarity, stage)
 	if plot.machine:GetAttribute("Look") == id then
 		return
