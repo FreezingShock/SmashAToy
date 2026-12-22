@@ -8,6 +8,7 @@ local Dialogue = require(Shared.Dialogue)
 local Layout = require(Shared.MapLayout)
 
 local Build = require(script.Parent.Build)
+local SellStand = require(script.Parent.SellStand)
 
 local Npcs = {}
 
@@ -242,10 +243,11 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 
 	-- one buyer behind every room's counter; E sells at once (World's prompt), F chats
 	for _, plot in plots do
-		local counter = itemFrame(plot.origin, "sell")
-		-- the counter's front faces its local +Z, and a character faces its CFrame's -Z
-		local floor = counter * CFrame.new(0, 0, -3.4) * CFrame.Angles(0, math.pi, 0)
-		place(plot.model, "penny", floor, Enum.KeyCode.F, 1.2)
+		local stand = plot.model:FindFirstChild("Sell")
+		-- the stand's front faces its local +Z, and a character faces its CFrame's -Z
+		local floor = itemFrame(plot.origin, "sell") * CFrame.new(SellStand.BuyerSpot) * CFrame.Angles(0, math.pi, 0)
+		-- inside the stand's model, so they move with it when the room grows
+		place(stand, "penny", floor, Enum.KeyCode.F, SellStand.BuyerStep)
 	end
 
 	-- shopkeepers stand wherever the walk-in shops leave a KeeperSpot (server/Shops)

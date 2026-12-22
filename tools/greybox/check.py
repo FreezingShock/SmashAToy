@@ -6,7 +6,9 @@ L = json.loads((pathlib.Path(__file__).resolve().parent / "../../src/shared/MapL
 half = L["roomSize"] / 2
 
 def box(i):
-    w, d = (i["d"], i["w"]) if i["yaw"] % 180 == 90 else (i["w"], i["d"])
+    turn = math.radians(i["yaw"])
+    c, s = abs(math.cos(turn)), abs(math.sin(turn))
+    w, d = round(i["w"] * c + i["d"] * s, 3), round(i["w"] * s + i["d"] * c, 3)
     return (i["x"] - w / 2, i["x"] + w / 2, i["z"] - d / 2, i["z"] + d / 2)
 
 def sized(i, level):
@@ -18,6 +20,8 @@ def sized(i, level):
         i["z"] -= size["d"] - base
     elif wall == "left":
         i["x"] -= (size["w"] - base) / 2
+    elif wall == "front-right":
+        i["x"] += (size["w"] - base) / 2
     elif wall == "right":
         i["x"] += (size["w"] - base) / 2
         i["w"] += level * L["shelfGrowth"]

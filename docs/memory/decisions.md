@@ -2,6 +2,7 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | The sell spot is a corner bank: teller counter, vault door, lit marquee, turning gold coin and piles of money, angled into the room's front-right corner | Nate asked for a grander, money-themed stand | Nate; the bank design, the "SMASH BANK" name and sizes are Claude's, open to change |
 | 2026-12-22 | Two pop-up designs: a prize ticket for small news, a marquee for big moments, with icons and count-up numbers | Nate asked for both to be reworked separately | Nate; the ticket and marquee looks, sizes and timings are Claude's, open to change |
 | 2026-12-22 | Every weapon has a real attack: moving parts, body poses seen by others, and a break timed to the contact | Nate's request: nunchucks should act like nunchucks | Nate; the body darting to the toy on screen is Claude's, open to change |
 | 2026-12-22 | Toys pay 3x, traits and sizes pay more, prices from 10,000 climb (x3, x2 from 100,000); everything takes about 110 simulated minutes | Toys sold for too little and progress took too much work | Nate asked for higher payouts and less work; the numbers are Claude's, the two-hour length the coordinator's suggestion |

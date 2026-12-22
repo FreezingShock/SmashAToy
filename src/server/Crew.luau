@@ -18,6 +18,7 @@ local Layout = require(Shared.MapLayout)
 local Workers = require(Shared.Workers)
 
 local Loose = require(script.Parent.Loose)
+local SellStand = require(script.Parent.SellStand)
 local Stations = require(script.Parent.Stations)
 local StationWork = require(script.Parent.StationWork)
 local World = require(script.Parent.World)
@@ -93,7 +94,7 @@ local HOMES = {
 		return bay(plot, -(KEEP + 3), KEEP + 3)
 	end,
 	cashier = function(plot)
-		return spot(plot, "sell", -7, 0)
+		return spot(plot, "sell", SellStand.CashierWait.X, SellStand.CashierWait.Z)
 	end,
 	basher = function(plot)
 		return bay(plot, KEEP + 1.7, 2)
@@ -406,7 +407,7 @@ JOBS.cashier = function(session, bot, info, level, now)
 		return
 	end
 	bot.wait = nil
-	work(bot, 1.2, spot(plot, "sell", 0, 0), now, function()
+	work(bot, 1.2, spot(plot, "sell", SellStand.CashierWork.X, SellStand.CashierWork.Z), now, function()
 		-- the player may have sold it themselves while the cashier counted
 		if hooks.bagFull(session) then
 			hooks.sell(session, (info.rate :: { number })[level])
