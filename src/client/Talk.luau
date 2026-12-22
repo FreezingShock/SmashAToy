@@ -82,7 +82,19 @@ local function body(): BasePart?
 	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
--- beside and a little above the player's shoulder, looking at the character's face. The look
+-- the player's own avatar steps out of the shot while they talk
+local function fadeSelf(amount: number)
+	local character = Players.LocalPlayer.Character
+	if character then
+		for _, d in character:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = amount
+			end
+		end
+	end
+end
+
+-- a little to one side of where the player stands, looking at the character's face. The look
 -- point sits below the head so the face clears the box at the bottom of the screen.
 local function frameShot(model: Model)
 	local camera = Workspace.CurrentCamera
@@ -94,7 +106,7 @@ local function frameShot(model: Model)
 	local toMe = (me.Position - head.Position) * Vector3.new(1, 0, 1)
 	local forward = if toMe.Magnitude > 0.5 then toMe.Unit else Vector3.zAxis
 	local side = forward:Cross(Vector3.yAxis)
-	local eye = head.Position + forward * 8.5 + side * 4 + Vector3.new(0, 1.3, 0)
+	local eye = head.Position + forward * 8 + side * 2.5 + Vector3.new(0, 1.5, 0)
 	local view = CFrame.lookAt(eye, head.Position - Vector3.new(0, 1.7, 0))
 	if camera.CameraType ~= Enum.CameraType.Scriptable then
 		savedView = camera.FieldOfView or 70
@@ -123,6 +135,7 @@ local function close()
 	ContextActionService:UnbindAction("Talk")
 	Prompts.setHidden("dialogue", false)
 	releaseShot()
+	fadeSelf(0)
 	local going = panel
 	panel = nil
 	if going then
@@ -341,6 +354,7 @@ function Talk.show(data: any)
 	}
 	if not same then
 		frameShot(data.model)
+		fadeSelf(1)
 	end
 	rim.Color = data.color
 	plate.BackgroundColor3 = data.color

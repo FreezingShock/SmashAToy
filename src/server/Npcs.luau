@@ -135,8 +135,14 @@ end
 -- placing ---------------------------------------------------------------------
 
 -- a character with a name over its head and a Talk prompt
-local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyCode): Model
+local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyCode, step: number?): Model
 	local info = Cast.List[id]
+	-- a counter would hide most of whoever stands behind it, so they get a step
+	if step then
+		Build.part(parent, { Name = "Step", Size = Vector3.new(3.4, step, 2.2), CFrame = floor * CFrame.new(0, step / 2, 0),
+			Color = Color3.fromRGB(34, 36, 52) })
+		floor *= CFrame.new(0, step, 0)
+	end
 	local model = Cast.build(id, parent, floor, { solid = true })
 	local head = model:FindFirstChild("Head") :: BasePart
 
@@ -230,7 +236,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 		local counter = itemFrame(plot.origin, "sell")
 		-- the counter's front faces its local +Z, and a character faces its CFrame's -Z
 		local floor = counter * CFrame.new(0, 0, -3.4) * CFrame.Angles(0, math.pi, 0)
-		place(plot.model, "penny", floor, Enum.KeyCode.F)
+		place(plot.model, "penny", floor, Enum.KeyCode.F, 1.2)
 	end
 
 	-- shopkeepers stand wherever the shops leave a KeeperSpot; the tool shop has one regardless
@@ -243,7 +249,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 		local id = `keeper_{shop}`
 		if Cast.List[id] and not staffed[id] then
 			staffed[id] = true
-			place(hall.model, id, spot.CFrame, Enum.KeyCode.F)
+			place(hall.model, id, spot.CFrame, Enum.KeyCode.F, 1)
 		end
 	end
 	for _, d in hall.model:GetDescendants() do
@@ -255,7 +261,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 			if spec.id == "shop-tools" then
 				staffed.keeper_tools = true
 				local frame = CFrame.new(spec.x, 0, spec.z) * CFrame.Angles(0, math.rad(spec.yaw), 0)
-				place(hall.model, "keeper_tools", frame * CFrame.new(0, 0, 1) * CFrame.Angles(0, math.pi, 0), Enum.KeyCode.F)
+				place(hall.model, "keeper_tools", frame * CFrame.new(0, 0, 1) * CFrame.Angles(0, math.pi, 0), Enum.KeyCode.F, 1)
 			end
 		end
 	end
@@ -263,7 +269,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	-- the hall's cast: beside the spawn, by the statue and by the benches
 	local cartAt = facing(14, 15, 0, 4)
 	cart(hall.model, cartAt)
-	place(hall.model, "rusty", cartAt, Enum.KeyCode.F)
+	place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
 	sellPrompts(hall.model, cartAt * CFrame.new(0, 3.3, -3.8), function(player)
 		if host.context(player) then
 			host.sell(player)
