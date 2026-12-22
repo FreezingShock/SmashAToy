@@ -271,7 +271,7 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 	local view = shown or Workspace.CurrentCamera.CFrame
 	local seat = old and old.seat or view.Position - pad
 	local function good(at: Vector3): boolean
-		local top = math.max(CombatShot.ceiling(floorAt:PointToObjectSpace(pad + at)), view.Position.Y - pad.Y)
+		local top = math.max(CombatShot.ceiling(floorAt:PointToObjectSpace(pad + at)), if old then 0 else view.Position.Y - pad.Y)
 		return at.Y <= top and shows(at, here, all) and not inside(pad + at, BODY, ignored())
 	end
 	local lost = (not old or now - cut > HOLD) and not shows(seat, here, all)
