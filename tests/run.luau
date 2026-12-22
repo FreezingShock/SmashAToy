@@ -890,6 +890,7 @@ end
 do
 	local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
 	local hall = Mock.workspace.Factories.Hall
+	local Cast = load("Cast")
 	local penny = plot.Sell:FindFirstChild("Character_penny")
 	check(penny, "a buyer stands behind the counter")
 	for _, id in { "keeper_tools", "rusty", "pip", "nova", "gus" } do
@@ -971,6 +972,26 @@ do
 	Mock.bound.Talk("Talk", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.Q })
 	Mock.step(0.3)
 	check(not Mock.bound.Talk, "Q ends it")
+
+	-- a name tag never covers the sign behind it, wherever the player stands in front
+	local function tagClear(name: string, sign, head, lift: number, height: number)
+		local front = (head - sign.Position) * V.new(1, 0, 1)
+		local back = math.abs(front:Dot(sign.CFrame.LookVector)) -- studs from the sign to the tag
+		local top, bottom = head.Y + lift + height / 2, sign.Position.Y - sign.Size.Y / 2
+		for _, eye in { 4.5, 7, 10, 16, 22 } do
+			for _, away in { 14, 20, 30, 45 } do -- nearer, the tag shrinks
+				-- where the line over the tag's top meets the sign
+				local seen = top + (top - eye) * back / away
+				check(seen < bottom, `{name}: the tag reaches {seen} on a sign that starts at {bottom}, from {away} studs`)
+			end
+		end
+	end
+	local rusty = hall:FindFirstChild("Character_rusty")
+	tagClear("Rusty", hall:FindFirstChild("CartSign"), rusty.Head.Position, rusty.Head.NamePlate.StudsOffsetWorldSpace.Y, rusty.Head.NamePlate.Size.Y.Scale)
+	for i, station in Mock.require(server:FindFirstChild("Stations")).get({ model = plot }) do
+		-- 1.65 is the head over the root; 2.4 and 1.6 are WorkerView's tag
+		tagClear("worker " .. i, station.model:FindFirstChild("Sign"), station.standPosition + V.new(0, Cast.RootHeight + 1.65, 0), 2.4, 1.6)
+	end
 
 	-- the guide beam stays out of the shot
 	do
