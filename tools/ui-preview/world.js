@@ -15,10 +15,13 @@ window.setup = (data, width, height) => {
   const sun = new THREE.DirectionalLight('#fff3e0', 1.5); sun.position.set(40, 100, 60); scene.add(sun);
   const wedge = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); // Roblox's: the top slopes down to -Z
   { const at = wedge.attributes.position; for (let i = 0; i < at.count; i++) if (at.getY(i) > 0 && at.getZ(i) < 0) at.setY(i, -0.5); wedge.computeVertexNormals(); }
-  const groups = new Map(), shapes = { Wedge: wedge, Ball: new THREE.SphereGeometry(0.5, 20, 14), Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2) };
+  const groups = new Map(), shapes = { Wedge: wedge, Ball: new THREE.SphereGeometry(0.5, 20, 14), Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2),
+    Sphere: new THREE.SphereGeometry(0.5, 20, 14),
+    // Roblox's head: a round drum with soft edges, 1.25 times the part's 1 stud height
+    Head: new THREE.LatheGeometry([[0, -0.5], [0.34, -0.5], [0.44, -0.46], [0.5, -0.34], [0.5, 0.34], [0.44, 0.46], [0.34, 0.5], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 28) };
   const box = new THREE.BoxGeometry(1, 1, 1);
   for (const p of data.parts) {
-    const key = `${p.s === 'Ball' || p.s === 'Cylinder' || p.s === 'Wedge' ? p.s : 'Block'}|${p.m === 'Neon'}|${p.t || 0}`;
+    const key = `${shapes[p.s] ? p.s : 'Block'}|${p.m === 'Neon'}|${p.t || 0}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(p);
   }
@@ -27,7 +30,7 @@ window.setup = (data, width, height) => {
     const mat = neon === 'true' ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.6 });
     if (+t) Object.assign(mat, { transparent: true, opacity: 1 - t, depthWrite: false });
     const mesh = new THREE.InstancedMesh(shapes[shape] || box, mat, list.length);
-    list.forEach((p, i) => { mesh.setMatrixAt(i, matrix(p.cf, p.size)); const c = new THREE.Color(`rgb(${p.color.map(Math.round)})`); if (neon === 'true') c.multiplyScalar(1.25); mesh.setColorAt(i, c); });
+    list.forEach((p, i) => { mesh.setMatrixAt(i, matrix(p.cf, shape === 'Head' ? [1.25, 1.25, 1.25] : p.size)); const c = new THREE.Color(`rgb(${p.color.map(Math.round)})`); if (neon === 'true') c.multiplyScalar(1.25); mesh.setColorAt(i, c); });
     mesh.frustumCulled = false;
     scene.add(mesh);
   }
