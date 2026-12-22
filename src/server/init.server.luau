@@ -130,6 +130,7 @@ type Session = {
 	stations: { [number]: any }, -- the toys on the worker stations (see StationWork)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
+	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,
 	dirty: boolean,
@@ -260,8 +261,23 @@ local function snapshot(session: Session)
 	})
 end
 
+-- a grown room's pad moves to the new middle, with the toy on it, once no swing is in the air
+local function settlePad(session: Session)
+	local now = os.clock()
+	if not World.padDue(session.plot) or now < session.busyUntil or now < session.landsAt then
+		return
+	end
+	local delta = World.movePad(session.plot)
+	if session.pad then
+		session.pad:shift(delta)
+	end
+	Loose.shift(session.player, delta)
+	session.dirty = true
+end
+
 local function refreshPlot(session: Session)
 	World.setSize(session.plot, session.data.expansion)
+	settlePad(session)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
 end
 
@@ -674,6 +690,8 @@ local function swing(session: Session, payload: any)
 	-- the player's own screen started the swing one trip ago, so the wait is that much shorter
 	local pace = if frenzied then Config.Frenzy.Interval else 1
 	local windUp = AttackPose.get(tool.id).hit * pace
+	-- the pad stays put until the last bite has landed
+	session.landsAt = os.clock() + windUp + tool.delay + ((tool.bites or 1) - 1) * (tool.biteGap or 0)
 	tellNearby(session, "attack", { tool = tool.id, to = hit.Position, speed = 1 / pace })
 	task.delay(math.max(0, windUp - session.player:GetNetworkPing()), function()
 		if tool.delay == 0 then
@@ -1124,6 +1142,7 @@ local function removePlayer(player: Player)
 	end)
 	leaveStep("room size", function()
 		World.setSize(plot, 0)
+		World.movePad(plot)
 	end)
 	leaveStep("room stage", function()
 		World.setStage(plot, 0)
@@ -1213,6 +1232,7 @@ local function addPlayer(player: Player)
 		mood = nil,
 		frenzy = Frenzy.new(),
 		busyUntil = 0,
+		landsAt = 0,
 		crew = {},
 		stations = {},
 		readyAt = {},
@@ -1286,6 +1306,7 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 		end
+		settlePad(session)
 		Checkout.tick(session, step)
 		local full = false
 		local picked = Loose.step(player, step, root and root.Position, function(voxels, value)

@@ -76,7 +76,7 @@ local function itemCFrame(plot: any, id: string): CFrame
 end
 
 local function bay(plot: any, x: number, z: number): Vector3
-	return (plot.origin * CFrame.new(Layout.smashBay.x + x, 0, Layout.smashBay.z + z)).Position
+	return (plot.bayCFrame * CFrame.new(x, 0, z)).Position
 end
 
 local function spot(plot: any, id: string, x: number, z: number): Vector3
@@ -123,7 +123,7 @@ end
 
 -- waypoints from `from` to `to` that go round the pad, ending at `to`
 function Crew.route(plot: any, from: Vector3, to: Vector3): { Vector3 }
-	local frame = plot.origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z)
+	local frame = plot.bayCFrame
 	local a, b = frame:PointToObjectSpace(from), frame:PointToObjectSpace(to)
 	if not crossesPad(a, b) then
 		return { to }
@@ -359,7 +359,7 @@ JOBS.sweeper = function(session, bot, info, level, now)
 	end
 	say(bot, "Sweeping up your parts")
 	-- stand at the piece, or at the pad's edge and reach in with the broom
-	local frame = plot.origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z)
+	local frame = plot.bayCFrame
 	local target = frame:PointToObjectSpace(piece.part.Position)
 	local x, z = target.X, target.Z
 	if session.pad and math.abs(x) < KEEP and math.abs(z) < KEEP then

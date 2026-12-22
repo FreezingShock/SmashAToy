@@ -163,9 +163,9 @@ function Showcase.room(parent: Instance, origin: CFrame, level: number, accent: 
 	end
 
 	-- the pad, lit from the raised skylight above it
-	local bay = Layout.smashBay
+	local bayX, bayZ = Rooms.padPosition(level)
 	for _, side in { -1, 1 } do
-		local light = spot(lit, origin * CFrame.new(bay.x + side * 9, 0, bay.z), HEIGHT + 9, accent:Lerp(WHITE, 0.65), 60, 2.2, 14)
+		local light = spot(lit, origin * CFrame.new(bayX + side * 9, 0, bayZ), HEIGHT + 9, accent:Lerp(WHITE, 0.65), 60, 2.2, 14)
 		light.Shadows = true
 		light:AddTag("ShadowLight")
 	end

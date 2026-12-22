@@ -33,6 +33,8 @@ export type Plot = {
 	owner: Player?,
 	padCFrame: CFrame,
 	padPosition: Vector3,
+	bayCFrame: CFrame, -- floor centre of the smash bay; moves with World.movePad
+	padLevel: number, -- the room level the pad is centred for
 	spawnCFrame: CFrame, -- first visit: inside the room, facing the claw
 	padSpawnCFrame: CFrame, -- first visit with a starter toy: facing the smash pad
 	hallCFrame: CFrame, -- later visits: in the hall, facing your own door
@@ -333,6 +335,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		return CFrame.lookAt(position, Vector3.new(lookAt.X, position.Y, lookAt.Z))
 	end
 	local start = Layout.firstSpawn
+	local bayCFrame = origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z)
 	local zSide = if room.z < 0 then -1 else 1
 	local hallAt = Vector3.new(room.x / 8, 3.5, zSide * 8)
 	local doorAt = (origin * CFrame.new(0, 3.5, HALF)).Position
@@ -345,6 +348,8 @@ local function buildPlot(root: Folder, index: number): Plot
 		owner = nil,
 		padCFrame = padCFrame,
 		padPosition = padPosition,
+		bayCFrame = bayCFrame,
+		padLevel = 0,
 		spawnCFrame = standing(start.x, start.z, clawAt.Position),
 		padSpawnCFrame = standing(start.x, start.z, padPosition),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
@@ -420,6 +425,27 @@ function World.setSize(plot: Plot, level: number)
 	plot.decor:SetAttribute("Stage", nil)
 	plot.decor:ClearAllChildren()
 	plot.model:SetAttribute("Expansion", level)
+end
+
+-- true while a room that has grown or shrunk still has its pad in the old middle
+function World.padDue(plot: Plot): boolean
+	return plot.padLevel ~= plot.level
+end
+
+-- Moves the smash pad to the middle of the room and returns how far it went, so the caller can
+-- bring the toy and loose parts along. Call it when nobody is mid-swing.
+function World.movePad(plot: Plot): Vector3
+	local x, z = Rooms.padPosition(plot.level)
+	local delta = (plot.origin * CFrame.new(x, 0, z)).Position - plot.bayCFrame.Position
+	local bay = plot.model:FindFirstChild("Bay") :: Model
+	bay:PivotTo(bay:GetPivot() + delta)
+	plot.padLevel = plot.level
+	plot.bayCFrame += delta
+	plot.padCFrame += delta
+	plot.padPosition += delta
+	local at = plot.padSpawnCFrame.Position
+	plot.padSpawnCFrame = CFrame.lookAt(at, Vector3.new(plot.padPosition.X, at.Y, plot.padPosition.Z))
+	return delta
 end
 
 -- decorations added as the factory grows (stage 0 to 4)

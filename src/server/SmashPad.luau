@@ -22,7 +22,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	local bay = Layout.smashBay
 	local top, size = bay.padTop, bay.padSize
 	local frame = origin * CFrame.new(bay.x, 0, bay.z)
-	local pad = Instance.new("Folder")
+	local pad = Instance.new("Model") -- a model, so it can move as one
 	pad.Name = "Bay"
 	pad.Parent = model
 
