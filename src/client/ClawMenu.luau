@@ -53,6 +53,16 @@ local function won(tier: any): number
 	return count
 end
 
+-- what the next new toy of a rarity adds to every sale, 0 when all are won
+local function bonusLeft(tier: any): number
+	for _, toy in tier.toys do
+		if toy.won == 0 then
+			return toy.bonus
+		end
+	end
+	return 0
+end
+
 -- one shelf: its toys on lit boards -------------------------------------------------------------
 
 local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolean): { GuiObject }
@@ -194,7 +204,10 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 	local base = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, foot), Parent = right })
 
 	local last: any = nil
-	local showing, odds = "", false
+	local odds = false
+	local changed = Panels.changes()
+	local play: Ui.Button
+	local affordable = true
 	local draw: (any) -> ()
 
 	local function drawList(state: any)
@@ -231,15 +244,12 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		end
 	end
 
-	local function drawFoot(state: any, tier: any, color: Color3)
+	local function drawFoot(state: any, tier: any)
 		kit.clear(base)
 		local index = chosen :: number
 		local open, nextUp = index <= state.tier, index == state.tier + 1
 		-- what is in it, on the left
-		local newBonus = 0
-		for _, toy in tier.toys do
-			newBonus = if toy.won == 0 then toy.bonus else newBonus
-		end
+		local newBonus = bonusLeft(tier)
 		local facts = {
 			{ "worth", "coins", `Toys worth about {Ui.number(math.floor(tier.value * Economy.StageValue[tier.stage or 1] + 0.5))}` },
 			if newBonus > 0 then { "bonus", "deal", `Each new toy: +{math.round(newBonus * 1000) / 10}% on every sale` } else { "grade_mint", "trophy", "Every toy won!" },
@@ -259,26 +269,24 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			odds = not odds
 			draw(last)
 		end)
-		local label, face, icon = "LOCKED", "grey", "lock" :: string?
+		local label, icon = "LOCKED", "lock" :: string?
 		if open then
 			label = if tier.playCost == 0 then "PLAY FREE" else `PLAY {Ui.number(tier.playCost)}`
-			face = if state.coins >= tier.playCost then "lime" else "grey"
 			icon = if tier.playCost == 0 then "play" else "coin"
 		elseif nextUp then
 			label, icon = "UPGRADE AT SIGN", nil -- the sign beside the machine sells the way there
 		end
-		local button: Ui.Button
-		button = Ui.button({ parent = base, face = face, text = label, icon = icon,
+		play = Ui.button({ parent = base, face = "grey", text = label, icon = icon,
 			size = UDim2.fromOffset(wide, if compact then 52 else 82), anchor = Vector2.new(1, 0.5), position = UDim2.fromScale(1, 0.5),
 			textSize = if compact then 21 else 32 }, function()
 			if open then
 				actions.play(index)
 			end
-			if face == "grey" then
-				Anim.shake(button.body)
+			if not affordable then
+				Anim.shake(play.body)
 			end
 		end)
-		button.root.Name = "Play"
+		play.root.Name = "Play"
 	end
 
 	draw = function(state: any)
@@ -294,9 +302,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		Ui.setCoins(coins, state.coins)
 		bonus.Text = `Toy bonus +{math.round(state.toyBonus * 1000) / 10}% on every sale`
 		-- the toy pictures are the slow part, so they are only drawn again when they change
-		local look = `{chosen} {odds} {state.tier} {state.clawStage} {won(tier)}`
-		if look ~= showing then
-			showing = look
+		if changed("stage", chosen, odds, state.tier, state.clawStage, won(tier)) then
 			local scroll = list.CanvasPosition
 			drawList(state)
 			list.CanvasPosition = scroll
@@ -309,7 +315,12 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			end
 			Ui.rim(stage, color)
 		end
-		drawFoot(state, tier, color)
+		if changed("foot", chosen, odds, state.tier, tier.stage, tier.playCost, bonusLeft(tier)) then
+			drawFoot(state, tier)
+		end
+		-- the coins only change the color of PLAY
+		affordable = chosen <= state.tier and state.coins >= tier.playCost
+		play.setFace(if affordable then "lime" else "grey")
 	end
 
 	return { name = "machine", root = window, draw = draw }

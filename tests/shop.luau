@@ -483,6 +483,37 @@ do
 		press("Section_" .. section)
 		survives("shop " .. section)
 	end
+
+	-- the same for every button of every window, also when the coins reach a price
+	local function allSurvive(where: string)
+		local before = {}
+		for _, d in gui:GetDescendants() do
+			if d.ClassName == "TextButton" then
+				before[d] = d.Name
+			end
+		end
+		for _, coins in { 0, 7, 14, 1e7, 1e7 + 7 } do
+			earn(1, coins)
+		end
+		for _, d in gui:GetDescendants() do
+			before[d] = nil
+		end
+		local _, lost = next(before)
+		check(not lost, `{where}: {lost} is replaced when coins come in`)
+	end
+	for _, name in { "shop", "upgrades", "machine", "items", "book", "settings" } do
+		Hud.open(name)
+		Mock.step(0.5)
+		allSurvive(name)
+		local tabs = if name == "book" then { "TOOLS", "MACHINES", "TRAITS" } elseif name == "machine" then { "ODDS" } else {}
+		for _, tab in tabs do
+			pressWords(tab)
+			Mock.step(0.5)
+			allSurvive(`{name}, {tab}`)
+		end
+	end
+	Hud.closePanel()
+	Mock.step(0.5)
 end
 
 -- time runs down (the server only sends the state when something changes, so buy something)

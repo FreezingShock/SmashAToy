@@ -219,6 +219,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local selected: { [string]: string } = {}
 	local last: any = nil
 	local draw: (any) -> ()
+	local changed = Panels.changes()
 	-- what was last on screen, so only new things animate
 	local shownSet, shownPick = "", ""
 
@@ -254,7 +255,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(cell.X, cell.Y),
 		CellPadding = UDim2.fromOffset(if compact then 10 else 14, if compact then 10 else 14),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	-- its contents are cleared on every draw, so the rim sits on a frame around it
+	-- its contents are cleared for each entry, so the rim sits on a frame around it
 	local detailBox, setDetailRim = Ui.card({ Name = "DetailBox", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = C.dark,
 		Parent = window }, C.blue)
 	local detail = Ui.clear({ Name = "Detail", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = detailBox })
@@ -264,11 +265,21 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		TextSize = if compact then 13 else 19, TextScaled = compact, TextColor3 = C.cream, Text = "", Parent = window })
 
 	local function drawChips(state: any, current: Codex.Set)
-		Panels.clear(chips)
 		chips.Visible = tab == "toys"
 		if tab ~= "toys" then
 			return
 		end
+		local progress = {}
+		for _, group in sets do
+			table.insert(progress, Codex.count(state, group))
+			for _, milestone in group.milestones do
+				table.insert(progress, if Codex.ready(state, group, milestone) then "!" else "")
+			end
+		end
+		if not changed("chips", current.id, table.concat(progress, ",")) then
+			return
+		end
+		Panels.clear(chips)
 		local order = 0
 		for _, group in sets do
 			if group.category ~= "toys" then
@@ -305,8 +316,15 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 
 	-- how full the set is, and its two rewards
 	local function drawRewards(state: any, group: Codex.Set)
-		Panels.clear(rewards)
 		local found = Codex.count(state, group)
+		local claimed = 0
+		for _, milestone in group.milestones do
+			claimed += if state.claimed[milestone.id] then 1 else 0
+		end
+		if not changed("rewards", group.id, found, claimed) then
+			return
+		end
+		Panels.clear(rewards)
 		local buttonWidth = if compact then 116 else 190
 		local barWidth = -(buttonWidth + 10) * #group.milestones - 10
 		Ui.text({ Size = UDim2.new(1, barWidth, 0, if compact then 18 else 28), TextSize = if compact then 13 else 21,
@@ -343,9 +361,12 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	end
 
 	local function drawDetail(state: any, group: Codex.Set, entry: Codex.Entry)
-		Panels.clear(detail)
 		local found = Codex.has(state, group.category, entry.id)
 		local line, rows, label, goes = about(state, group, entry, found)
+		if not changed("detail", group.id, entry.id, found, line, state.won[entry.id]) then
+			return
+		end
+		Panels.clear(detail)
 		local size = if compact then 62 else 108
 		setDetailRim(if entry.rarity then rarityColor(entry.rarity) else C.blue)
 		if found and Art.ready("burst") then
@@ -439,7 +460,9 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			chips.Visible = false
 			grid.Position = UDim2.fromOffset(pad - 8, chipsTop - 8)
 			grid.Size = UDim2.new(1, -pad * 2 + 16, 1, -chipsTop - pad + 16)
-			drawTraits()
+			if changed("grid", "traits") then
+				drawTraits()
+			end
 			return
 		end
 
@@ -488,35 +511,41 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		end
 		selected[group.id] = pick.id
 
-		local scroll = grid.CanvasPosition
-		Panels.clear(grid)
 		local arriving: { GuiObject } = {}
+		local flags = {}
 		for i, entry in group.entries do
-			local found = Codex.has(state, group.category, entry.id)
-			local on = entry.id == pick.id
-			local color = if entry.rarity then rarityColor(entry.rarity) else C.green
-			local button, card = Anim.tile({ Name = "Entry_" .. entry.id, LayoutOrder = i, Parent = grid },
-				{ hover = 1.05, press = 0.94 })
-			card.BackgroundColor3 = if found then C.card else C.well
-			card.BackgroundTransparency = 0
-			table.insert(arriving, card)
-			Ui.round(9, card)
-			Ui.rim(card, if on then C.text elseif found then color else C.edge)
-			if on then
-				Theme.glow(card, color, 16, 0.3)
-			end
-			local size = if compact then 70 else 108
-			local picture = art(card, group.category, entry.id, size, found)
-			picture.Position = UDim2.new(0.5, -size / 2, 0, 4)
-			Ui.text({ Position = UDim2.new(0, 4, 0, size + 4), Size = UDim2.new(1, -8, 1, -size - 8),
-				TextSize = if compact then 10 else 15, TextColor3 = if found then C.text else C.muted,
-				Text = entry.name, Parent = card })
-			button.Activated:Connect(function()
-				selected[group.id] = entry.id
-				draw(last)
-			end)
+			flags[i] = if Codex.has(state, group.category, entry.id) then "1" else "0"
 		end
-		grid.CanvasPosition = scroll
+		if changed("grid", group.id, pick.id, table.concat(flags)) then
+			local scroll = grid.CanvasPosition
+			Panels.clear(grid)
+			for i, entry in group.entries do
+				local found = Codex.has(state, group.category, entry.id)
+				local on = entry.id == pick.id
+				local color = if entry.rarity then rarityColor(entry.rarity) else C.green
+				local button, card = Anim.tile({ Name = "Entry_" .. entry.id, LayoutOrder = i, Parent = grid },
+					{ hover = 1.05, press = 0.94 })
+				card.BackgroundColor3 = if found then C.card else C.well
+				card.BackgroundTransparency = 0
+				table.insert(arriving, card)
+				Ui.round(9, card)
+				Ui.rim(card, if on then C.text elseif found then color else C.edge)
+				if on then
+					Theme.glow(card, color, 16, 0.3)
+				end
+				local size = if compact then 70 else 108
+				local picture = art(card, group.category, entry.id, size, found)
+				picture.Position = UDim2.new(0.5, -size / 2, 0, 4)
+				Ui.text({ Position = UDim2.new(0, 4, 0, size + 4), Size = UDim2.new(1, -8, 1, -size - 8),
+					TextSize = if compact then 10 else 15, TextColor3 = if found then C.text else C.muted,
+					Text = entry.name, Parent = card })
+				button.Activated:Connect(function()
+					selected[group.id] = entry.id
+					draw(last)
+				end)
+			end
+			grid.CanvasPosition = scroll
+		end
 		drawDetail(state, group, pick)
 		if shownSet ~= group.id then
 			shownSet = group.id
