@@ -1,0 +1,268 @@
+-- The start of a suite: the game's modules, `check`, and one player to play with.
+--   local Arcade = require("./arcade")
+--   local check, load = Arcade.check, Arcade.load     -- enough for rules and data
+--   local game = Arcade.start()                       -- server, client and a player on the title screen
+--   game.enter()                                      -- past the title screen
+--   Arcade.done("what this suite covers")
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local ClawPlayer = require("./claw_player")
+local Mock = require("./mock")
+local saves = require("./saves")
+
+local V, CF = roblox.Vector3, roblox.CFrame
+local root = if fs.isFile("default.project.json") then "." else ".."
+local passed = 0
+
+math.randomseed(7)
+local server, client, shared = Mock.loadProject(root)
+
+local Arcade = { root = root, server = server, client = client, shared = shared }
+
+function Arcade.check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+local check = Arcade.check
+
+-- a private copy of a shared module; Mock.require gives the copy the game reads
+function Arcade.load(name: string): any
+	return Mock.run(shared:FindFirstChild(name))
+end
+
+-- prints the result, says what the game warned about, and ends the suite
+function Arcade.done(what: string)
+	for _, warning in Mock.warnings do
+		print("warning: " .. warning)
+	end
+	print(`OK: {passed} {what} checks`)
+	process.exit(0)
+end
+
+-- the user id the player joins with, for `saves`
+Arcade.USER = 42
+
+function Arcade.start()
+	local Config = Arcade.load("Config")
+	-- prices are checked on plain toys unless a suite says otherwise; tests/traits.luau covers traits and sizes
+	Mock.require(shared:FindFirstChild("Traits")).roll = function()
+		return nil, nil
+	end
+	Mock.run(server)
+	local players = Mock.game:GetService("Players")
+	local player = Mock.Instance.new("Player")
+	player.Name = "Tester"
+	rawget(player, "_props").UserId = Arcade.USER
+	player.DisplayName = "Tester"
+	local gui = Mock.Instance.new("PlayerGui", player)
+	local backpack = Mock.Instance.new("Backpack", player)
+	Mock.localPlayer = player
+	rawget(players, "_props").LocalPlayer = player
+	Mock.mouse = { Hit = CF.new() }
+
+	local character = Mock.Instance.new("Model", Mock.workspace)
+	local rootPart = Mock.Instance.new("Part", character)
+	rootPart.Name = "HumanoidRootPart"
+	Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
+	local humanoid = Mock.Instance.new("Humanoid", character)
+	player.Character = character
+
+	player.Parent = players
+	players.PlayerAdded:Fire(player)
+	Mock.run(client)
+	Mock.step(1)
+
+	local plot
+	for _, model in Mock.workspace.Factories:GetChildren() do
+		if model:GetAttribute("Owner") == Arcade.USER then
+			plot = model
+		end
+	end
+	check(plot, "player was given a plot")
+	check(character:FindFirstChild("Hammer") or backpack:FindFirstChild("Hammer"), "player has a hammer")
+
+	local game = {
+		players = players,
+		player = player,
+		gui = gui,
+		backpack = backpack,
+		character = character,
+		rootPart = rootPart,
+		humanoid = humanoid,
+		plot = plot,
+		toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"),
+		last = {} :: { [string]: any }, -- the newest message of each kind from the server
+	}
+	local last = game.last
+
+	function game.find(name)
+		for _, d in plot:GetDescendants() do
+			if d.Name == name then
+				return d
+			end
+		end
+		error("no " .. name)
+	end
+
+	function game.goTo(position)
+		rootPart.CFrame = CF.new(position + V.new(0, 2, 0))
+	end
+
+	function game.texts(): string
+		local out = {}
+		for _, d in gui:GetDescendants() do
+			if d.ClassName == "TextLabel" or d.ClassName == "TextButton" then
+				table.insert(out, d.Text)
+			end
+		end
+		return table.concat(out, " | ")
+	end
+
+	-- arcade buttons keep their words in a label inside them
+	function game.words(button): string
+		local out = { button.Text }
+		for _, d in button:GetDescendants() do
+			if d.ClassName == "TextLabel" then
+				table.insert(out, d.Text)
+			end
+		end
+		return table.concat(out, " ")
+	end
+
+	function game.findButton(pattern)
+		for _, d in gui:GetDescendants() do
+			-- a screen that is animating shut has its buttons switched off
+			if d.ClassName == "TextButton" and d.Interactable ~= false and string.find(game.words(d), pattern) then
+				return d
+			end
+		end
+		return nil
+	end
+
+	function game.buttonNamed(pattern)
+		return game.findButton(pattern) or error("no button " .. pattern .. " in: " .. game.texts())
+	end
+
+	function game.click(name: string)
+		for _, d in gui:GetDescendants() do
+			if d.ClassName == "TextButton" and d.Name == name then
+				d.Activated:Fire()
+				return
+			end
+		end
+		error("no button named " .. name)
+	end
+
+	function game.shadowed(): boolean
+		for _, d in gui:GetDescendants() do
+			if d.ClassName == "UIShadow" then
+				return true
+			end
+		end
+		return false
+	end
+
+	function game.coins(): number
+		Mock.step(0.6) -- coins roll up to their new value
+		for _, d in gui:GetDescendants() do
+			if d.Name == "Coins" then
+				for _, label in d:GetDescendants() do
+					if label.ClassName == "TextLabel" then
+						return tonumber((label.Text:gsub("[^%d]", ""))) :: number
+					end
+				end
+			end
+		end
+		error("no coin label")
+	end
+
+	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
+		last[kind] = payload or true
+	end)
+
+	-- one turn at the claw; returns every message it caused
+	local clawPlayer = ClawPlayer.new(player, plot)
+	function game.play(tier: number, skill: boolean): { [string]: any }
+		table.clear(last)
+		last.result = clawPlayer:play(tier, skill)
+		return table.clone(last)
+	end
+
+	local toyFolder = game.find("Toy")
+	local padPosition = game.find("PadTop").Position
+	game.toyFolder, game.padPosition = toyFolder, padPosition
+
+	function game.smashAll()
+		game.goTo(padPosition + V.new(0, 0, 9))
+		for _ = 1, 400 do
+			if #toyFolder:GetChildren() == 0 then
+				return
+			end
+			Mock.mouse.Hit = CF.new(padPosition + V.new(math.random(-3, 3), math.random(1, 6), math.random(-3, 3)))
+			local tool = character:FindFirstChild("Hammer")
+			check(tool, "hammer is equipped")
+			tool.Activated:Fire()
+			tool.Deactivated:Fire()
+			game.goTo(padPosition + V.new(0, 0, 9))
+			Mock.step(0.6)
+			check(#game.find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, "loose pieces stay within budget")
+			if #toyFolder:GetChildren() > 0 then
+				local hits: string? = nil
+				for _, d in gui:GetDescendants() do
+					hits = if d.Name == "HitsLeft" then d.Text else hits
+				end
+				check(hits and string.match(hits, "^%d+%+?$"), `the health bar counts the hits left after one, got {hits}`)
+			end
+		end
+		error("toy never finished")
+	end
+
+	function game.collectAll()
+		local loose = plot:FindFirstChild("Loose")
+		for _ = 1, 30 do
+			for _, piece in loose:GetChildren() do
+				game.goTo(piece.Position - V.new(0, 2, 0))
+				Mock.step(0.15)
+			end
+			if #loose:GetChildren() == 0 then
+				break
+			end
+			local sellPoint = game.find("SellPoint")
+			game.goTo(sellPoint.Position)
+			sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
+			Mock.step(0.3)
+		end
+		check(#loose:GetChildren() == 0, "every piece could be collected")
+		local sellPoint = game.find("SellPoint")
+		game.goTo(sellPoint.Position)
+		sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
+		Mock.step(2) -- long enough for the coins to fly into the counter
+	end
+
+	-- past the title screen, with moving pictures off so counters settle at once
+	function game.enter()
+		game.buttonNamed("^ PLAY$").Activated:Fire()
+		Mock.step(0.4)
+		local settings = Mock.require(client:FindFirstChild("Settings"))
+		for id, value in { particles = 0, calm = 1, shake = 0, guide = 0 } do
+			settings.set(id, value)
+			Mock.step(0.1)
+		end
+	end
+
+	-- leaves and comes back; `change` edits the save in between
+	function game.rejoin(change: ((any) -> ())?)
+		players.PlayerRemoving:Fire(player)
+		Mock.step(0.5)
+		if change then
+			saves.edit(Arcade.USER, change)
+		end
+		players.PlayerAdded:Fire(player)
+		Mock.step(1)
+	end
+
+	return game
+end
+
+return Arcade

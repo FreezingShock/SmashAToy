@@ -4,7 +4,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `lune run tests/hud`, `tests/popups`, `tests/goals`, `tests/badges`, `tests/boosts`, `tests/coins`, `tests/sprint`, `tests/run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh hud popups goals badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
