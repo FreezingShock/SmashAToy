@@ -1,4 +1,5 @@
 // node tools/ui-preview/render.mjs <dump.json> <out folder> [screen,screen] [background picture, or a folder with <screen>.jpg] [scale]
+// A screen with a `view` of its own, such as a sign, is drawn at that size on nothing.
 // Needs playwright, and the @fontsource packages of docs/guides/previews.md in the folder named by UI_FONTS.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -25,13 +26,14 @@ fs.writeFileSync(page_, `<meta charset=utf8><style>${faces}</style><body></body>
 const browser = await chromium.launch();
 const names = Object.keys(screens).filter((n) => !only || only.split(',').includes(n));
 await Promise.all(names.map(async (name) => {
-  const [width, height] = name.endsWith('-phone') ? [844, 390] : name.endsWith('-tablet') ? [1024, 768] : [1280, 720];
+  const [width, height] = name.endsWith('-phone') ? [844, 390] : name.endsWith('-tablet') ? [1024, 768] : screens[name].view || [1280, 720];
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +dpr });
   page.on('pageerror', (e) => console.error(name, e.message)); page.on('console', (m) => console.log(name, m.text()));
   await page.goto(pathToFileURL(page_).href);
   await page.evaluate((list) => Promise.all(list.map(([f, , w]) => document.fonts.load(`${w} 20px "${f}"`))), fonts);
   await page.evaluate((o) => window.show(o), { screen: screens[name], images: Object.fromEntries(Object.entries(images).map(([k, v]) => [k, url(v)])), width, height, back: back && pathToFileURL(path.resolve(fs.statSync(back).isDirectory() ? path.join(back, name + '.jpg') : back)).href, dpr: +dpr });
-  await page.screenshot({ path: path.join(out, name + '.png') });
+  if (screens[name].view) await page.evaluate(() => { document.body.style.background = 'none'; });
+  await page.screenshot({ path: path.join(out, name + '.png'), omitBackground: !!screens[name].view });
 }));
 await browser.close();
 fs.unlinkSync(page_);

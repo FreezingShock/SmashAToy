@@ -641,11 +641,10 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 				stage.evolve(entry.parts(), tier, entry.arrive, math.max(1, Tiers.get(tier).grand - 1), entry.style)
 				detail.punch()
 			elseif entry.level > was.level then
-				local parts = entry.parts()
 				if tier > Tiers.of(was.level, entry.max) then
-					stage.evolve(parts, tier, Tiers.get(tier).name, Tiers.get(tier).grand, entry.style)
+					stage.evolve(entry.parts(), tier, Tiers.get(tier).name, Tiers.get(tier).grand, entry.style)
 				else
-					stage.level(parts, tier, entry.style)
+					stage.level(if entry.look == was.look then nil else entry.parts(), tier, entry.style)
 				end
 				detail.punch()
 			elseif was.look ~= entry.look then

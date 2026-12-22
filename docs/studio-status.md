@@ -82,6 +82,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Claw upgrade board (#225, not merged) | claw | 2026-12-22 | New board shows; buying Common II updates it. No coin by the price until #203 |
 | Tooltips (#226, not merged) | hud | 2026-12-22 | Open without jumping, stay on screen, close on pointing away and click, one at a time: title, menu buttons, coins, bag, tickets, weapons, guide, UPGRADES, ITEMS, PRIZES, BOOK, SHOP, claw steps. Phone sim: holding SHOP opens its card only. Unchecked: controller, a Core, a boost |
 | The combined build together | integration | 2026-12-22 | New save: free claw play, smash, grab, sell 250, gear stand buy and the toy wall's Book prompt work. Colossal Galaxy Kraken breaks and piles; four trait toys on the belt 87 fps desktop, 89 phone sim. Fails: the fight camera goes up behind the ceiling beams on the Colossal |
+| Podium models stay in detailed cubes | effects | 2026-12-22 | UPGRADES, ITEMS and the gear stands keep one model before, during and after a change; no visible jump past 45 studs and back. Desktop 76 fps in UPGRADES, 87 in ITEMS, 73 at the stands; phone emulator 90 and 91. Levels were set on the server: buying at a stand's own prompt is not tested |
 
 ## Still to check
 
@@ -97,15 +98,13 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
 | Gear upgrades standing in the Arcade | map | Claw beside the machine, bag by the door, buyer deal by the bank, workbench with three on the left wall. Each turns to you; E buys one level, F all you can pay for; voxels spell "LV 5" or the tier; prompts come back after. Then buy gear in UPGRADES and close it: the stand changes too. Card clear of the gear, desktop and phone; frame rate during a tier change |
 | Upgrade animation, rebuilt and shared | effects | The claw machine at its sign, and a level and a tier in UPGRADES: small voxels, big blocks in the model's colors, the word readable, big blocks stack, burst into the new look. Frame rate at a Divine step, phone too |
-| Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
 | BOOK footer small on a phone | ui | Open BOOK on the phone emulator |
 | ITEMS rebuilt like UPGRADES, 11 bag models | hud | Press B. TOYS: tap a waiting toy, its voxels turn into it; PUT ON PAD spells ON PAD and the two swap on the pad and the belt. BAGS and TOOLS the same. Desktop and phone, frame rate while the voxels fly, a locked tool opens UPGRADES. The list of stats on the right scrolls (finger, wheel, gamepad), and each icon sits beside its number. The bag on the bench in your Arcade has its own shape |
 | New claw upgrade board | claw | Stand by the claw in your Arcade: bulbs chase, the arrow bobs, header and price text are readable, the coin icon and price sit centred in the button, which is red when short and green once you can pay (sell a bag to watch it change), the back looks finished; buy a step and watch it rebuild |
 | Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
+| New claw upgrade board | claw | Stand by the claw in your Arcade: bulbs chase, the arrow bobs, header and price text are readable, the coin icon sits in the price button, the back looks finished; buy a step and watch it rebuild |
 | New save format and starting kit | economy | On your own save: you start fresh with 50 coins and a free Sir Quackers that takes at least 2 hits; a rejoin keeps progress; join fps and no errors |
-| Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
-| R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
 | R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
@@ -137,7 +136,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
-| Smash pad, queue belt and hatch, the rest | map | The belt in the way; a second player's screen |
+| Ceiling line: the arm dropping the next toy, the hatch, SEND NEXT spots, SMASH ZONE sign, TOY LINE sign with stepped border | map | Smash a toy with 3 waiting; win one with the pad full; stand on a yellow ring; a Colossal toy; a second player's screen; frame rate |
 | Workers and stations, the rest | characters | Walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
@@ -157,7 +156,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Q and E, the rest | hud | Beside a prompt E works the prompt; typing in chat and leaving a talk do not page |
 | Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |
 | Shots, the rest | smashing | Shift lock, first person, phone, gamepad; a second player sees shots and turning |
-| Seamless corners: wall layers, neon, ceiling beams, floor lines, shop walls, hall joints | map | Each Arcade's four corners (floor line, rails, cornice, ceiling cove), where two Arcades meet on the hall wall, the four hall ends, the smash pad's frame, the belt hatch, the neon word signs; brick and rail lines through a shop's back corners |
+| Seamless corners: wall layers, neon, ceiling beams, floor lines, shop walls, hall joints | map | Each Arcade's four corners (floor line, rails, cornice, ceiling cove), where two Arcades meet on the hall wall, the four hall ends, the smash pad's frame, the toy hatch, the neon word signs; brick and rail lines through a shop's back corners |
 | Nothing on a wall cut by a pillar | map | Hall end pictures (one centred per bay), the upgrade stations and trophy sign in your room, the claw machine against the left wall, walkway plants, shop stands |
-| Penny's one prompt card and PARTS BUYER label | characters | At the counter: one card, F talks on top, E sells under it, buttons and keys in columns, tap each row on a phone, Y and X on a controller. Gold coin label on the card, over her head (hidden while the card is open) and on the talk screen. The card does not cover her face |
+| One prompt card for Penny, Rusty, Max, Tilly and the gear stands | characters | One card at each: F talks and E sells or browses, E buys one and F buys all with a coin by each price; job labels fit; held buys fill under the right row; long prices stay inside the button; phone taps and controller Y and X |
 | Toy collection cabinet, new: stepped shelves, a place for every toy, prices, a Book prompt on each | map | Stand at the right wall of your room: which toy the prompt picks on each shelf (top one included), that E opens its BOOK page, no prompt at the claw or bank, frame rate walking in with most toys won, desktop and phone |
