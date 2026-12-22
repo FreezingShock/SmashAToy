@@ -9,6 +9,7 @@ local Bags = require(Shared.Bags)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
+local Frenzy = require(Shared.Frenzy)
 local Economy = require(Shared.Economy)
 local Catalog = require(Shared.Models.Catalog)
 local Rooms = require(Shared.Rooms)
@@ -27,6 +28,7 @@ local ClawGame = require(script.ClawGame)
 local ClawUpgrade = require(script.ClawUpgrade)
 local Crew = require(script.Crew)
 local Loose = require(script.Loose)
+local Mood = require(script.Mood)
 local Npcs = require(script.Npcs)
 local ProfileStore = require(script.Vendor.ProfileStore)
 local Save = require(script.Save)
@@ -118,6 +120,8 @@ type Session = {
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	mood: any, -- the face of the toy on the pad
+	frenzy: Frenzy.State,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
@@ -366,6 +370,8 @@ local function setPad(session: Session, toy: any, mult: number, removed: number,
 		-- the rebuilt cut is not exactly the old one: anything left in the air drops as parts
 		spill(session, view:remove(view.grid:floating()), session.plot.padPosition, 6, 1)
 	end
+	session.mood = Mood.new(view)
+	session.mood:rest()
 	savePad(session)
 end
 
@@ -456,6 +462,20 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 		count = #removed + #loose,
 	})
 
+	local started = Frenzy.add(session.frenzy, Config.Frenzy, (#removed + #loose) / view.grid.total, os.clock())
+	if started then
+		-- everything is ready at once, to open the frenzy with a bang
+		table.clear(session.readyAt)
+	end
+	send(session.player, "frenzy", {
+		meter = session.frenzy.meter,
+		full = Config.Frenzy.Full,
+		seconds = if started then Config.Frenzy.Seconds else 0,
+	})
+	if view.grid.count > view.grid.coreCount and session.mood then
+		session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
+	end
+
 	if view.grid.count - view.grid.coreCount <= 0 then
 		finishToy(session)
 	else
@@ -529,6 +549,10 @@ Crew.init({
 		if #loose > 0 then
 			spill(session, view:remove(loose), at, 3, 0.6, nil, rate)
 		end
+		-- the toy minds a worker too, but only the player's own hits fill the smash meter
+		if session.mood then
+			session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
+		end
 		savePad(session)
 		session.dirty = true
 		return true
@@ -589,11 +613,12 @@ local function swing(session: Session, payload: any)
 	if not held or held:GetAttribute("SmashTool") ~= tool.id then
 		return
 	end
-	session.busyUntil = now + tool.interval * 0.9
+	local frenzied = Frenzy.left(session.frenzy, now) > 0
+	session.busyUntil = now + tool.interval * 0.9 * (if frenzied then Config.Frenzy.Interval else 1)
 	if tool.cooldown > 0 then
-		local wait = tool.cooldown * Checkout.perk(session, "recharge")
-		session.readyAt[tool.id] = now + wait * 0.98
-		send(session.player, "cooldown", { tool = tool.id, seconds = wait })
+		local seconds = tool.cooldown * Checkout.perk(session, "recharge") * (if frenzied then Config.Frenzy.Cooldown else 1)
+		session.readyAt[tool.id] = now + seconds * 0.98
+		send(session.player, "cooldown", { tool = tool.id, seconds = seconds })
 	end
 
 	-- aim is only a hint: a point away from the toy falls back to the side facing the player
@@ -1104,6 +1129,8 @@ local function addPlayer(player: Player)
 		pits = {},
 		pad = nil,
 		padInfo = nil,
+		mood = nil,
+		frenzy = Frenzy.new(),
 		busyUntil = 0,
 		crew = {},
 		readyAt = {},

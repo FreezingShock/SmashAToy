@@ -8,6 +8,11 @@
 | `src/shared/Config.luau` | Sizes, debris caps, claw layout and timing |
 | `src/shared/Rules.luau` | Pure rules: saved data, buying, selling, grading |
 | `src/shared/VoxelGrid.luau` | Pure voxel carving, merging, falling parts |
+| `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its painted eyes are |
+| `src/shared/Frenzy.luau` | Pure: the smash meter and its 6 second frenzy |
+| `src/server/Mood.luau` | Draws the changed eyes, or a mood bubble, on the pad toy |
+| `src/client/React.luau` | Wobble, trembling and squeaks, on this player's screen only |
+| `src/client/Meter.luau` | Fills the smash meter row in the health bar, frenzy countdown |
 | `src/shared/Cuts.luau` | Pure: which voxels each tool takes (ball, tunnel, slice, scatter and so on) |
 | `src/server/init.server.luau` | Sessions, smashing, remote handlers |
 | `src/shared/Claw.luau` | Pure: what is in the claw machine, what the claw touches, aim |

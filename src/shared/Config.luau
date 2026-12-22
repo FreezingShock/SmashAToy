@@ -134,4 +134,21 @@ Config.Rarity = {
 	Divine = { tier = 7, color = Color3.fromRGB(90, 235, 255) },
 }
 
+-- the toy's reactions
+Config.WinceTime = 0.45 -- seconds the "ouch" face shows after a hit
+Config.WobbleTime = 0.4
+Config.WobbleDegrees = 4
+Config.ShiverDegrees = 1.6 -- constant trembling when nearly smashed
+Config.SqueakGap = 0.35 -- seconds between squeaks, so fast tools do not chatter
+
+-- the smash meter
+Config.Frenzy = {
+	Seconds = 6,
+	Full = 100,
+	PerToy = 70, -- meter filled by smashing one whole toy
+	MaxPerHit = 34, -- so one huge blast cannot fill it alone
+	Interval = 0.5, -- tools swing this much sooner during a frenzy
+	Cooldown = 0.35, -- and recharge in this share of the time
+}
+
 return Config
