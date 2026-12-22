@@ -91,7 +91,10 @@ check(string.find(run(client, "where", "GEAR"), "@", 1, true), "buttons can be f
 run(client, "close")
 Mock.step(0.5)
 check(not game.findButton("^ GEAR"), "and closes")
-check(string.find(run(client, "windows"), "upgrades:", 1, true), "every window can be timed")
+local timed = run(client, "windows")
+for _, name in { "upgrades", "settings", "bags" } do
+	check(string.find(timed, name .. ":", 1, true) and not string.find(timed, name .. ": ERROR", 1, true), name .. " can be timed")
+end
 run(client, "hud", false)
 run(client, "hud", true)
 run(client, "shot", { view = "pad", cut = 20 })
