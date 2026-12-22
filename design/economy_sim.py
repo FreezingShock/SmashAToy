@@ -75,7 +75,7 @@ def speed(n): # damage a second in hammer swings: the best tool to spam, plus th
 WALK=dict(claw=6,pad=4,parts=4)
 HUMAN=1.25 # assumption: reading, missed pickups. Correct it once real timings are recorded
 SWING=.55
-bag=lambda l:20+12*l
+bag=lambda l:[220,330,460,600,750,950,1200,1500,1900,2400,3000][l]/8 # Economy.luau capacities, in chunks of 8 voxels
 buyer=lambda l:1+.10*l
 perfect=lambda l:.060+.006*l
 good=lambda l:.150+.015*l

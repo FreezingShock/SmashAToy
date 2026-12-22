@@ -44,7 +44,7 @@ Economy.Traits = {
 	rainbow = { oneIn = 1500, value = 13, health = 2.25 },
 	galaxy = { oneIn = 3000, value = 22, health = 2.5 },
 }
--- health = multiplier on the toy's breaking power (shared/Breaking). Bag space does not change.
+-- health = multiplier on the toy's breaking power (shared/Breaking). Only a Colossal toy takes more bag space.
 Economy.Sizes = {
 	small = { oneIn = 15, value = 1.2, health = 0.65 },
 	large = { oneIn = 20, value = 1.5, health = 1.15 },
@@ -52,6 +52,7 @@ Economy.Sizes = {
 	huge = { oneIn = 80, value = 2.5, health = 1.3 },
 	colossal = { oneIn = 500, value = 5, health = 1.6 },
 }
+Economy.ColossalBulk = 2.5 -- times the bag space of a normal toy, so it takes more than one trip
 Economy.AnnounceOneIn = 400 -- a win at least this rare is told to the whole server
 
 -- one-time coins for filling the collection book: { half the set, the whole set }.
@@ -84,7 +85,8 @@ Economy.Upgrades = {
 	},
 	bag = {
 		cost = { 35, 65, 115, 205, 365, 1320, 2380, 4290, 7710, 41670 }, -- price of level 1, 2, ...
-		capacity = { 160, 256, 352, 448, 544, 640, 736, 832, 928, 1024, 1120 },
+		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels)
+		capacity = { 220, 330, 460, 600, 750, 950, 1200, 1500, 1900, 2400, 3000 },
 	},
 	buyer = {
 		cost = { 80, 170, 355, 1480, 3110, 6530, 41160, 86460, 181560, 254160 }, -- price of level 1, 2, ...

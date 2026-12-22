@@ -365,8 +365,8 @@ local function setPad(session: Session, toy: any, mult: number, removed: number,
 	local worth = mult * Traits.value(trait, size)
 	local perVoxel, core = Rules.toyValues(Economy, tier, worth, view.grid.total, view.grid.coreTotal)
 	session.pad = view
-	-- bag space per voxel: a whole toy always fills its tier's target, however detailed it is
-	local unit = Economy.ToyTiers[tier].voxels / view.grid.total
+	-- bag space per voxel: a whole toy fills its tier's target, however detailed it is; a Colossal one more
+	local unit = Economy.ToyTiers[tier].voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
 	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, stocked = stocked }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)
