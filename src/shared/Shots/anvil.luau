@@ -19,6 +19,16 @@ local function top(shot: Kit.Shot): Vector3
 	return Vector3.new(Kit.mix(shot.to.X, shot.center.X, 0.6), shot.center.Y + shot.half.Y, Kit.mix(shot.to.Z, shot.center.Z, 0.6))
 end
 
+-- the underside, going up and coming down
+function Anvil.at(shot: Kit.Shot, t: number): Vector3
+	local d, land = shot.delay, top(shot)
+	if t < d * UP then
+		return shot.from:Lerp(land + Vector3.new(0, HIGH, 0), (t / (d * UP)) ^ 2)
+	end
+	local x = math.min(1, (t - d * UP) / (d * (1 - UP)))
+	return land + Vector3.new(0, HIGH * (1 - x * x), 0)
+end
+
 function Anvil.length(shot: Kit.Shot): number
 	return shot.delay + GONE
 end
@@ -31,11 +41,11 @@ function Anvil.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	if t < d * UP then
 		local x = t / (d * UP)
 		Kit.model(put, "anvil", Parts, "anvil", MIDDLE,
-			CFrame.new(shot.from:Lerp(land + Vector3.new(0, HIGH, 0), x * x)) * face * CFrame.Angles(x * 5, 0, 0), 1 + (big - 1) * x)
+			CFrame.new(Anvil.at(shot, t)) * face * CFrame.Angles(x * 5, 0, 0), 1 + (big - 1) * x)
 	elseif t < d then
 		local x = (t - d * UP) / (d * (1 - UP))
 		Kit.model(put, "anvil", Parts, "anvil", MIDDLE,
-			CFrame.new(land + Vector3.new(0, HIGH * (1 - x * x), 0)) * face * CFrame.Angles(0, 0, 0.14 * math.sin(x * 9) * (1 - x)), big)
+			CFrame.new(Anvil.at(shot, t)) * face * CFrame.Angles(0, 0, 0.14 * math.sin(x * 9) * (1 - x)), big)
 	else
 		local since = t - d
 		-- it bites in, rocks once, then pops away

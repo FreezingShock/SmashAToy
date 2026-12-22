@@ -6,6 +6,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 
+local CombatCam = require(script.Parent.CombatCam)
+
 local FreeAim = {}
 
 local C = Config.Attack
@@ -28,9 +30,14 @@ local function under(at: Vector3, fallback: number, skip: RaycastParams): Vector
 	return Vector3.new(at.X, if hit then hit.Position.Y else fallback, at.Z)
 end
 
--- what the pointer is on, and where; the point is far away when it is on nothing
-function FreeAim.pointed(): (Instance?, Vector3)
+-- what the pointer is on, and where; the point is far away when it is on nothing.
+-- `steady` is as the player's own view has it, so a held button stays on the toy while the fight
+-- camera moves
+function FreeAim.pointed(steady: boolean?): (Instance?, Vector3)
 	local ray = Players.LocalPlayer:GetMouse().UnitRay
+	if steady then
+		ray = CombatCam.steady(ray)
+	end
 	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 500, params())
 	if hit then
 		return hit.Instance, hit.Position

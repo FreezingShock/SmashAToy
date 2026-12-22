@@ -9,6 +9,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Client = script.Parent.Parent
 local Attack = require(Client.Attack)
 local AutoAim = require(Client.AutoAim)
+local CombatCam = require(Client.CombatCam)
 local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
 local Meter = require(Client.Meter)
@@ -41,6 +42,7 @@ return {
 		end
 		Hud.struck()
 		Fx.shake(info.shake)
+		CombatCam.hit(info)
 		React.hit(info.shake, Weapons.shoveOf(info, data.position))
 		Fx.play(if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy", 0.92 + math.random() * 0.16)
 	end,

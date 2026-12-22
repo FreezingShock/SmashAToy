@@ -77,6 +77,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
+| Fight camera | smashing | Hold the button with each combo weapon, then fire the rocket, anvil, nuke and the rest at the toy: the view goes round, follows and comes back with no jump. Turn and zoom during it, walk off, switch to the hammer while the nuke falls. Not through walls or the ceiling, in the smallest room and by a Colossal toy. No fight with sprint's wider view. Conversation or claw right after a swing starts and ends normally. Settings: ACTION CAMERA OFF, LOW, FULL. Phone and gamepad; frame rate |
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |

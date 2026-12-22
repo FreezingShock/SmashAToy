@@ -6,6 +6,7 @@
 -- A shot module has:
 --   length(shot)          seconds until everything is gone
 --   frame(shot, t, put)   draws one moment; a piece not put this frame is hidden
+--   at(shot, t)           optional: where the flying thing is, for the camera (CombatShot)
 --   follows(shot, t)     optional: true while `from` should keep up with the hand
 --   cues(shot)            particles, sounds, lights and shakes, each at a time (see Cue)
 

@@ -12,6 +12,7 @@ local ClawMachines = require(Shared:WaitForChild("Models"):WaitForChild("ClawMac
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local ClawGame = require(script.Parent.ClawGame)
+local CombatCam = require(script.Parent.CombatCam)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Machine = require(script.Parent.Machine)
@@ -155,6 +156,7 @@ local function endWatch()
 end
 
 local function beginWatch(show: Show)
+	CombatCam.stop()
 	local camera = Workspace.CurrentCamera
 	setFrozen(true)
 	Hud.setBusy(true)
