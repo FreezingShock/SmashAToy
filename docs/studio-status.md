@@ -31,12 +31,13 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Saving, API access on | economy | 2026-12-22 | Coins, claw level, bag and pad toy survive a rejoin |
 | Studio test kit: both bridges, arm and disarm, skipped title screen, preset | studio | 2026-12-22 | Work |
 | Voxel highlights in rarity colors | effects | 2026-12-22 | Work, about 120 fps: loose parts stay lit from the floor into the bag, Penny's counter and Rusty's cart are clean, the toy under the claw is readable |
+| Gold Core highlight | effects | 2026-12-22 | Works: the beam stands out among about 240 big parts and is gone 0.15 s after pickup |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
-| Gold Core highlight | effects | Break a toy fully with big parts lying about: the Core has a bold gold outline, a gold ring that spreads over the floor and a stepped gold beam that shows over the big parts. The beam goes out as it flies to you. Its price tag is still readable |
+| Core price tag on top | effects | Break a toy fully with big parts lying about and walk round the Core: no other price tag covers its tag, and tags that would are gone until you move. Always-on-top drawing on, as in real play |
 | Solid floor arrows (hall, Arcade doors, belt) and the live wall clock | map | Arrows are one shape with no seams or flicker, belt and door arrows point the way of travel and inward; the two hall clocks show UTC and the second hand steps |
 | Claw tickets and Cores | claw | Counter under the bag count with its countdown; a new or old save has 3; PRIZES shows TICKET on the newest machine and uses it; smash a toy, walk over the Core: a chip with its rarity appears, sometimes a ticket flies into the counter; selling clears the chips. Desktop and phone |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |

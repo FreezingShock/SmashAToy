@@ -379,4 +379,34 @@ do
 	PileGlow.forget(core)
 	check(PileGlow.stats().beacons == before and GlowBars.stats().used <= used, "and nothing of it is left behind")
 end
+
+-- and its price tag is never covered
+do
+	local PriceTag, Voxels = get(Arcade.client, "PriceTag"), get(Arcade.client, "Voxels")
+	local view = CF.lookAt(V.new(0, 5, 14), V.new(0, 1, 0))
+	Mock.workspace.CurrentCamera.CFrame = view
+	local function line(id: number, at: any, core: boolean): { any }
+		return { id, at, V.one, roblox.Color3.new(1, 1, 1), roblox.Enum.Material.SmoothPlastic, 0, 3, 10, core, 1, "Common", nil }
+	end
+	-- in front of the Core, behind it, and well to the side
+	local at = { V.new(0, 0.5, 0), V.new(0.4, 0.5, 2.6), V.new(-0.4, 0.5, -3), V.new(7, 0.5, 0) }
+	check(PriceTag.touches(view, { size = V.one }, at[2], { size = V.one, core = true }, at[1]), "a part in front would cover it")
+	Voxels.clear({ who = 1 })
+	local lines = {}
+	for i, spot in at do
+		lines[i] = line(9000 + i, spot, i == 1)
+	end
+	Voxels.loose({ who = 1, add = lines, grow = {}, blast = 0, at = V.zero })
+	Mock.step(0.5)
+	Voxels.update(1 / 60)
+	local ahead, tags = 0, 0
+	for _, d in Mock.workspace:FindFirstChild("LooseVoxels"):GetDescendants() do
+		if d.ClassName == "BillboardGui" and d.Enabled then
+			tags += 1
+			ahead += if d.StudsOffset.Z > 0 then 1 else 0
+		end
+	end
+	check(ahead == 1 and tags == 2, `the Core's tag is in front and the two over it give way, got {ahead} and {tags}`)
+	Voxels.clear({ who = 1 })
+end
 Arcade.done("loose voxel")
