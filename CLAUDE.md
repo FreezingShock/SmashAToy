@@ -37,7 +37,7 @@ Full index: `docs/README.md`.
 | Hand off your branch, or merge others | `handoff`, `merge-branches` |
 | Finish a task, or prune the docs | `retro`, `doc-audit` |
 
-Each skill ends by improving itself. Keep that step.
+If the Skill tool does not list one (common when a session starts outside the repo), read `.claude/skills/<name>/SKILL.md` and follow it. Each skill ends by improving itself. Keep that step.
 
 ## Commands
 
@@ -63,5 +63,7 @@ Each skill ends by improving itself. Keep that step.
 1. Run the tests and the docs check.
 2. Run `/retro`: it files what you learned in your area card.
 3. In a multi-thread job, run `/handoff` to pass your branch to the integrator.
+
+When you report a feature, say whether it is merged into `integration`, whether anyone has seen it in Studio, and what to do there to see it.
 
 The docs are part of the code: a change that makes a doc wrong fixes it in the same pull request.
