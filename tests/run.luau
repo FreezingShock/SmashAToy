@@ -1309,11 +1309,22 @@ do
 	Mock.step(0.8)
 	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
 	check(card().Card.Title.Text == "Claw machine" and card().Card.Action.Text == "PLAY", "card says what it does")
+	check(card().StudsOffsetWorldSpace.Y > 1, "the card floats over its part")
+	local input = Mock.game:GetService("UserInputService")
+	local top, face = card().Card.KeyCap.Top, card().Card.Face
+	local rest = face.Position.Y.Offset
+	input.InputBegan:Fire({ KeyCode = prompt.KeyboardKeyCode })
+	Mock.step(0.3)
+	check(top.Position.Y.Offset > 0 and face.Position.Y.Offset > rest, "the key and its button click down")
+	input.InputEnded:Fire({ KeyCode = prompt.KeyboardKeyCode })
+	Mock.step(0.3)
+	check(top.Position.Y.Offset == 0 and face.Position.Y.Offset == rest, "and spring back")
 	service.PromptTriggered:Fire(prompt, player)
 	Mock.step(0.5)
 	service.PromptHidden:Fire(prompt)
 	Mock.step(0.6)
 	check(card().Beacon.Visible and not card().Card.Visible, "stepping back folds it into the beacon")
+	check(card().StudsOffsetWorldSpace.Y == 0, "the claw beacon stays under the prizes")
 	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
 	Mock.step(0.6)
 	check(not card(), "walking away removes it")
@@ -1323,6 +1334,32 @@ do
 	check(Styles.resolve(prompt).enter == "spin" and Styles.resolve(prompt).icon == "claw", "attributes override the preset")
 	prompt:SetAttribute("PromptEnter", nil)
 
+	do
+		local input = Mock.game:GetService("UserInputService")
+		local KeyCap = Mock.run(client:FindFirstChild("KeyCap"))
+		local downs = {}
+		local cap = KeyCap.new({
+			text = "1",
+			size = 30,
+			onDown = function(down)
+				table.insert(downs, down)
+			end,
+		})
+		cap.bind({ roblox.Enum.KeyCode.One })
+		input.InputBegan:Fire({ KeyCode = roblox.Enum.KeyCode.One })
+		Mock.step(0.5)
+		check(cap.isDown(), "a bound key holds the cap down")
+		input.InputEnded:Fire({ KeyCode = roblox.Enum.KeyCode.One })
+		Mock.step(0.3)
+		check(not cap.isDown() and downs[1] == true and downs[2] == false, "letting go springs it back")
+		cap.tap()
+		check(cap.isDown(), "a tap clicks")
+		Mock.step(0.3)
+		check(not cap.isDown(), "and comes back up")
+		cap.set("SPACE")
+		check(cap.root.Size.X.Offset > 40, "a long name widens the cap")
+		cap.root:Destroy()
+	end
 	-- locked machines say so
 	local vend = plot.VendingPoints:GetChildren()[7]:FindFirstChild("Vending")
 	service.PromptShown:Fire(vend, roblox.Enum.ProximityPromptInputType.Touch)

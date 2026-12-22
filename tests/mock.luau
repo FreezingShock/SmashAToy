@@ -567,6 +567,9 @@ service("UserInputService", {
 	GetLastInputType = function()
 		return Mock.lastInput
 	end,
+	GetFocusedTextBox = function()
+		return nil
+	end,
 	IsKeyDown = function(_, key)
 		return Mock.keys[key.Name] == true
 	end,
