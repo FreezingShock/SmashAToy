@@ -15,7 +15,8 @@ local SLAT_SPACING = 2.5
 
 type Glide = { born: Vector3, shown: Vector3, from: Vector3, to: Vector3, start: number }
 type Fall = { shown: CFrame, parts: { [BasePart]: { size: Vector3, offset: Vector3, rotation: CFrame } } }
-type Rise = { lift: number }
+-- where each part really stands (the server's place for it), and where this screen last put it
+type Rise = { parts: { [BasePart]: { home: CFrame, shown: CFrame } } }
 type Belt = { slats: { BasePart }, travelled: number, frame: CFrame? }
 
 local glides: { [Instance]: Glide } = {}
@@ -98,24 +99,41 @@ local function fall(model: Instance, now: number)
 	end
 end
 
--- the new toy starts under the pad and comes up into place
+-- The new toy starts under the pad and comes up into place. Every part is set from its own true
+-- place, never nudged by a difference: a part that turns up or is rebuilt half way through was
+-- never lowered, and nudging it up with the rest would leave it hanging over the pad for good.
 local function rise(model: Instance, now: number)
 	local start, height = model:GetAttribute("Rise"), model:GetAttribute("Height")
 	if not start then
 		return
 	end
+	local t = math.clamp((now - start) / Config.Conveyor.Rise, 0, 1)
 	local state = rises[model]
 	if not state then
-		if now >= start + Config.Conveyor.Rise then
+		if t >= 1 then
 			return -- old news: the toy is already up
 		end
-		state = { lift = 0 }
+		state = { parts = {} }
 		rises[model] = state
 	end
-	local t = math.clamp((now - start) / Config.Conveyor.Rise, 0, 1)
-	local lift = if t >= 1 then 0 else -(height + 2) * (1 - overshoot(t))
-	shift(model, Vector3.new(0, lift - state.lift, 0))
-	state.lift = lift
+	local lift = Vector3.new(0, if t >= 1 then 0 else -(height + 2) * (1 - overshoot(t)), 0)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local at = state.parts[part]
+			if not at then
+				at = { home = part.CFrame, shown = part.CFrame }
+				state.parts[part] = at
+			elseif (part.CFrame.Position - at.shown.Position).Magnitude > 0.01 then
+				at.home = part.CFrame -- the server has moved it since
+			end
+			at.shown = at.home + lift
+			part.CFrame = at.shown
+		end
+	end
+	if t >= 1 then
+		rises[model] = nil
+		model:SetAttribute("Rise", nil) -- on this screen only: it is up
+	end
 end
 
 local function run(conveyor: Instance, moving: boolean, dt: number)

@@ -4,7 +4,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `bash tools/test.sh map conveyor sell_stand`.
+**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `bash tools/test.sh map conveyor rise sell_stand`.
 
 ## Rooms
 
@@ -41,6 +41,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
 - Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
 - A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/characters.luau` checks it; add new ones there.
+- Move a whole model on screen by setting each part from its true place, never by nudging with `PivotTo` deltas: a part that arrives or is rebuilt half way gets only the upward half and hangs in the air (the new toy did, `tests/rise`).
 - The mock must not walk the whole map every frame: one run took many minutes.
 
 ## Gaps
