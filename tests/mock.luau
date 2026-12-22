@@ -92,7 +92,7 @@ end
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true,
+	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, InputEnded = true,
 }
 
 local Instance_ = {}
@@ -111,6 +111,7 @@ local DEFAULTS: { [string]: any } = {
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
 	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
+	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
 }
 
@@ -373,6 +374,10 @@ function methods.Kick(_, reason)
 	table.insert(Mock.errors, "kicked: " .. reason)
 end
 function methods.Emit() end
+function methods.InputHoldBegin(self)
+	self.Triggered:Fire(Mock.localPlayer)
+end
+function methods.InputHoldEnd() end
 
 -- world ----------------------------------------------------------------------
 local game = Instance_.new("DataModel")
@@ -438,6 +443,30 @@ service("ContextActionService", {
 	end,
 })
 service("ProximityPromptService")
+do
+	local tagged: { [string]: { any } } = {}
+	local added: { [string]: any } = {}
+	local function addedSignal(tag)
+		added[tag] = added[tag] or signal()
+		return added[tag]
+	end
+	service("CollectionService", {
+		AddTag = function(_, object, tag)
+			tagged[tag] = tagged[tag] or {}
+			table.insert(tagged[tag], object)
+			addedSignal(tag):Fire(object)
+		end,
+		GetTagged = function(_, tag)
+			return table.clone(tagged[tag] or {})
+		end,
+		GetInstanceAddedSignal = function(_, tag)
+			return addedSignal(tag)
+		end,
+		GetInstanceRemovedSignal = function()
+			return signal()
+		end,
+	})
+end
 service("UserInputService")
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {

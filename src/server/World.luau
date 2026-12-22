@@ -36,12 +36,14 @@ export type Plot = {
 	decor: Folder,
 	sign: TextLabel,
 	prompts: { claw: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
+	vendingPrompts: { ProximityPrompt },
 }
 
 export type Hall = {
 	model: Model,
 	spawn: CFrame,
 	toolShop: ProximityPrompt,
+	soon: { ProximityPrompt }, -- things that are not open yet
 	leaderboard: TextLabel,
 	statue: CFrame,
 }
@@ -152,6 +154,20 @@ local function spawnModel(parent: Instance, id: string, at: CFrame): Model
 	return model
 end
 
+-- an invisible part to hang a prompt on, `offset` from `frame`
+local function point(parent: Instance, frame: CFrame, name: string, offset: Vector3): Part
+	return block(parent, frame, name, Vector3.new(1, 1, 1), offset, DARK, {
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+	})
+end
+
+local function rarityColor(rarity: string): Color3
+	local c = Rarity.Info[rarity].trim
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
 -- rooms ---------------------------------------------------------------------
 
 local function buildShell(model: Model, origin: CFrame, accent: Color3): TextLabel
@@ -251,7 +267,7 @@ local function buildCounter(model: Model, origin: CFrame, accent: Color3): Proxi
 	local board = part("SellSign", Vector3.new(9.4, 2.2, 0.4), Vector3.new(0, 10.5, -3.9), DARK)
 	Build.label(board, "SELL PARTS", Color3.fromRGB(120, 230, 140))
 	local point = part("SellPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 2.6), DARK, { Transparency = 1, CanCollide = false })
-	return Build.prompt(point, "Sell", "Sell bag", "Parts buyer")
+	return Build.prompt(point, "Sell", "Sell bag", "Parts buyer", "sell")
 end
 
 local function buildBoard(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
@@ -266,7 +282,7 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 		part("BoardLeg", Vector3.new(0.6, 2, 0.6), Vector3.new(sx, 1, 0), DARK)
 	end
 	local point = part("ShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 1.6), DARK, { Transparency = 1, CanCollide = false })
-	return Build.prompt(point, "Shop", "Browse", "Upgrades")
+	return Build.prompt(point, "Shop", "Browse", "Upgrades", "upgrades")
 end
 
 local function buildShelves(model: Model, origin: CFrame)
@@ -313,15 +329,25 @@ local function buildPlot(root: Folder, index: number): Plot
 	machine.Name = "ClawMachine"
 	machine:SetAttribute("Origin", clawAt)
 	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
-	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw machine")
+	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw machine", "claw")
 
 	-- the seven rarity machines stand along the back and left walls
 	local vending = {}
 	local row = folder(model, "Vending")
+	local points = folder(model, "VendingPoints")
+	local vendingPrompts = {}
 	for i, rarity in Rarity.Order do
 		local first = Catalog.vending(rarity)[1]
 		if first then
-			vending[i] = spawnModel(row, first.id, itemFrame(origin, item(Layout.items, string.lower(rarity))))
+			local spec = item(Layout.items, string.lower(rarity))
+			local frame = itemFrame(origin, spec)
+			vending[i] = spawnModel(row, first.id, frame)
+			local at = point(points, frame, "VendingPoint", Vector3.new(0, 3, spec.d / 2 + 1))
+			local prompt = Build.prompt(at, "Vending", "View prizes", `{rarity} machine`, "vending", {
+				PromptRim = rarityColor(rarity),
+			})
+			prompt:SetAttribute("Tier", i)
+			table.insert(vendingPrompts, prompt)
 		end
 	end
 
@@ -360,6 +386,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		decor = folder(model, "Decor"),
 		sign = sign,
 		prompts = { claw = clawPrompt, sell = sellPrompt, shop = shopPrompt },
+		vendingPrompts = vendingPrompts,
 	}
 end
 
@@ -476,7 +503,7 @@ local function buildShop(hall: Model, spec: any): Folder
 	return shop
 end
 
-local function buildDrum(hall: Model, spec: any)
+local function buildDrum(hall: Model, spec: any): ProximityPrompt
 	local frame = itemFrame(CFrame.identity, spec)
 	local drum = folder(hall, "PrizeDrum")
 	block(drum, frame, "Base", Vector3.new(spec.w, 2, spec.d), Vector3.new(0, 1, 0), DARK)
@@ -492,6 +519,8 @@ local function buildDrum(hall: Model, spec: any)
 	-- readable from the spawn side (-X)
 	local sign = block(drum, CFrame.new(spec.x - 6, 0, spec.z) * CFrame.Angles(0, -math.pi / 2, 0), "DrumSign", Vector3.new(12, 3, 0.4), Vector3.new(0, 15, 0), DARK)
 	Build.label(sign, "PRIZE DRUM\nSOON", COLORS.gold)
+	local at = point(drum, frame, "DrumPoint", Vector3.new(-spec.w / 2 - 1, 3, 0))
+	return Build.prompt(at, "Soon", "Coming soon", "Prize drum", "drum")
 end
 
 local function buildBelt(hall: Model, belt: any)
@@ -572,6 +601,7 @@ local function buildHall(root: Folder): Hall
 
 	-- the hall's own machines, not open yet: each one shows off a rarity cabinet
 	local machines = folder(hall, "Machines")
+	local soon: { ProximityPrompt } = {}
 	local n = 0
 	for _, spec in Layout.hallItems do
 		if spec.kind == "machine" then
@@ -584,6 +614,10 @@ local function buildHall(root: Folder): Hall
 			end
 			local plate = block(machines, frame, "MachineName", Vector3.new(8, 2, 0.3), Vector3.new(0, spec.h + 1, 2), DARK)
 			Build.label(plate, `{string.upper(spec.label)} - SOON`, COLORS.yellow)
+			local front = point(machines, frame, "SoonPoint", Vector3.new(0, 3, spec.d / 2 + 1))
+			table.insert(soon, Build.prompt(front, "Soon", "Coming soon", `{spec.label} machine`, "soon", {
+				PromptRim = rarityColor(rarity),
+			}))
 		end
 	end
 
@@ -596,13 +630,17 @@ local function buildHall(root: Folder): Hall
 					Transparency = 1,
 					CanCollide = false,
 				})
-				toolShop = Build.prompt(point, "ToolShop", "Browse", "Tool shop")
+				toolShop = Build.prompt(point, "ToolShop", "Browse", "Tool shop", "toolShop")
 			else
-				local soon = block(shop, itemFrame(at, spec), "Soon", Vector3.new(7, 1.6, 0.2), Vector3.new(0, 1.8, spec.d / 2 + 0.1), DARK)
-				Build.label(soon, "OPENING SOON", COLORS.white)
+				local sign = block(shop, itemFrame(at, spec), "Soon", Vector3.new(7, 1.6, 0.2), Vector3.new(0, 1.8, spec.d / 2 + 0.1), DARK)
+				Build.label(sign, "OPENING SOON", COLORS.white)
+				local front = point(shop, itemFrame(at, spec), "SoonPoint", Vector3.new(0, 3, spec.d / 2 + 1))
+				table.insert(soon, Build.prompt(front, "Soon", "Coming soon", spec.label, "soon", {
+					PromptRim = COLORS[spec.color],
+				}))
 			end
 		elseif spec.kind == "drum" then
-			buildDrum(hall, spec)
+			table.insert(soon, buildDrum(hall, spec))
 		elseif spec.kind == "bench" then
 			local frame = itemFrame(at, spec)
 			block(hall, frame, "Bench", Vector3.new(spec.w, 0.5, spec.d), Vector3.new(0, spec.h - 0.25, 0), WOOD, { Material = Enum.Material.WoodPlanks })
@@ -637,6 +675,7 @@ local function buildHall(root: Folder): Hall
 		model = hall,
 		spawn = spawn.CFrame + Vector3.new(0, 3.5, 0),
 		toolShop = assert(toolShop, "MapLayout.json has no shop-tools"),
+		soon = soon,
 		leaderboard = leaderboard,
 		-- toys face -Z in their data; the statue looks back toward spawn (-X)
 		statue = statueFrame * CFrame.new(0, 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0),

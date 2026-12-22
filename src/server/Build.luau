@@ -1,4 +1,9 @@
 -- Small helpers for building the world from plain parts.
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PromptStyles = require(ReplicatedStorage.Shared.PromptStyles)
+
 local Build = {}
 
 function Build.part(parent: Instance, props: { [string]: any }): Part
@@ -41,7 +46,15 @@ function Build.label(part: BasePart, text: string, color: Color3?): TextLabel
 	return label
 end
 
-function Build.prompt(part: BasePart, name: string, action: string, object: string): ProximityPrompt
+-- `style` names a preset in Shared/PromptStyles; `attributes` override it for this one object
+function Build.prompt(
+	part: BasePart,
+	name: string,
+	action: string,
+	object: string,
+	style: string,
+	attributes: { [string]: any }?
+): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = name
 	prompt.ActionText = action
@@ -49,7 +62,13 @@ function Build.prompt(part: BasePart, name: string, action: string, object: stri
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom
+	prompt:SetAttribute("PromptStyle", style)
+	for key, value in attributes or {} do
+		prompt:SetAttribute(key, value)
+	end
 	prompt.Parent = part
+	CollectionService:AddTag(prompt, PromptStyles.Tag)
 	return prompt
 end
 
