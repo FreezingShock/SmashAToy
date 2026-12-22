@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Bags = require(Shared.Bags)
+local AttackPose = require(Shared.AttackPose)
 local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
@@ -451,6 +452,20 @@ local function pullSpot(session: Session): Vector3?
 	return pad + offset
 end
 
+-- shows an attack to everyone close enough to see it, except whoever made it
+local function tellNearby(session: Session, kind: string, payload: { [string]: any })
+	local _, root = character(session.player)
+	if not root then
+		return
+	end
+	payload.who = session.player
+	for player in sessions do
+		if player ~= session.player and near(player, root.Position, Config.Attack.Tell) then
+			send(player, kind, payload)
+		end
+	end
+end
+
 -- the part of a hit that changes the toy
 local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
 	local view, info = session.pad, session.padInfo
@@ -474,14 +489,16 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	local first = removed[1]
 	-- teeth wander, so their dust comes from where they bit
 	local shown = if first and tool.bites then view:position(first.x, first.y, first.z, 1, 1, 1).Position else at
-	send(session.player, "hit", {
+	local shows: { [string]: any } = {
 		tool = tool.id,
 		position = shown,
 		color = if first
 			then view:style({ x = first.x, y = first.y, z = first.z, w = 2, h = 2, d = 1, p = first.p }).color
 			else Color3.new(1, 1, 1),
 		count = #removed + #loose,
-	})
+	}
+	send(session.player, "hit", shows)
+	tellNearby(session, "hit", table.clone(shows))
 
 	local started = Frenzy.add(session.frenzy, Config.Frenzy, (#removed + #loose) / view.grid.total, os.clock())
 	if started then
@@ -664,20 +681,33 @@ local function swing(session: Session, payload: any)
 
 	local fromX, _, fromZ = view:toVoxel(root.Position)
 	local where: Cuts.Aim = { x = px, y = py, z = pz, fromX = fromX, fromZ = fromZ }
-	session.landsAt = os.clock() + tool.delay
-	if tool.delay == 0 then
-		strike(session, tool, where, hit.Position)
-		return
+	local function land()
+		-- only the toy that was aimed at can be hit
+		if sessions[session.player] == session and session.pad == view then
+			strike(session, tool, where, hit.Position)
+		end
 	end
-	send(session.player, "launch", { tool = tool.id, from = root.Position, to = hit.Position, delay = tool.delay })
-	for bite = 1, tool.bites or 1 do
-		task.delay(tool.delay + (bite - 1) * (tool.biteGap or 0), function()
-			-- only the toy that was aimed at can be hit
-			if sessions[session.player] == session and session.pad == view then
-				strike(session, tool, where, hit.Position)
-			end
-		end)
-	end
+	-- the player's own screen started the swing one trip ago, so the wait is that much shorter
+	local pace = if frenzied then Config.Frenzy.Interval else 1
+	local windUp = AttackPose.get(tool.id).hit * pace
+	-- the pad stays put until the last bite has landed
+	session.landsAt = os.clock() + windUp + tool.delay + ((tool.bites or 1) - 1) * (tool.biteGap or 0)
+	tellNearby(session, "attack", { tool = tool.id, to = hit.Position, speed = 1 / pace })
+	task.delay(math.max(0, windUp - session.player:GetNetworkPing()), function()
+		if tool.delay == 0 then
+			land()
+			return
+		end
+		if sessions[session.player] ~= session then
+			return
+		end
+		local shot = { tool = tool.id, from = root.Position, to = hit.Position, delay = tool.delay }
+		send(session.player, "launch", shot)
+		tellNearby(session, "launch", table.clone(shot))
+		for bite = 1, tool.bites or 1 do
+			task.delay(tool.delay + (bite - 1) * (tool.biteGap or 0), land)
+		end
+	end)
 end
 
 -- claw machine ------------------------------------------------------------

@@ -803,7 +803,7 @@ for _, tool in Tools.List do
 		Mock.step(0.1)
 		check(voxelsShown() == before, tool.id .. " waits for its delay")
 	end
-	Mock.step(tool.delay + 0.3)
+	Mock.step(tool.delay + load("AttackPose").get(tool.id).hit + 0.3)
 	check(voxelsShown() < before, tool.id .. " breaks the toy")
 	if tool.bites and #toyFolder:GetChildren() > 0 then
 		local first = voxelsShown()
@@ -863,7 +863,7 @@ do
 	Mock.step(1)
 	last = {}
 	toServer:FireServer("swing", { tool = "hammer", aim = padPosition + V.new(0, 3, 0) })
-	Mock.step(0.1)
+	Mock.step(0.3)
 	check(last.frenzy and last.frenzy.full == Config.Frenzy.Full, "the meter is sent after a hit")
 	local onPad = toyFolder:GetChildren()[1]
 	if onPad then
