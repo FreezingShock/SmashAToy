@@ -199,7 +199,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 	if found then
 		return "You have seen this one up close.", rows, nil, nil
 	end
-	return "Walk up to one in your room or out in the arcade hall.", rows, nil, nil
+	return "Walk up to it out in the arcade hall.", rows, nil, nil
 end
 
 -- panel -------------------------------------------------------------------------

@@ -262,7 +262,6 @@ end
 local function refreshPlot(session: Session)
 	World.setSize(session.plot, session.data.expansion)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
-	World.setUnlocked(session.plot, session.data.tier)
 end
 
 -- mini copies of the toys the player has won, each in its best trait and size, rarest first, on the room's shelves
@@ -1092,9 +1091,6 @@ local function removePlayer(player: Player)
 	leaveStep("room stage", function()
 		World.setStage(plot, 0)
 	end)
-	leaveStep("vending", function()
-		World.setUnlocked(plot, nil)
-	end)
 	leaveStep("claw machine", function()
 		ClawUpgrade.reset(plot)
 	end)
@@ -1244,7 +1240,6 @@ RunService.Heartbeat:Connect(function(dt)
 				local away = root.Position - machine.model:GetPivot().Position
 				if
 					not session.data.seen[machine.id]
-					and not machine.model:GetAttribute("Covered")
 					and Vector3.new(away.X, 0, away.Z).Magnitude <= Config.Codex.SeeRange
 				then
 					session.data.seen[machine.id] = true
@@ -1387,15 +1382,6 @@ for _, plot in plots do
 			send(player, "openUpgrades")
 		end
 	end)
-	-- every rarity machine opens the prize window, where rarities are unlocked and played
-	for _, prompt in plot.vendingPrompts do
-		prompt.Triggered:Connect(function(player)
-			local session = owner(player)
-			if session and not session.game then
-				send(player, "openMachine")
-			end
-		end)
-	end
 end
 
 -- the walk-in shops: the counter opens the buy screen, a stand opens it on that item

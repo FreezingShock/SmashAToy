@@ -39,15 +39,12 @@ export type Plot = {
 	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
 	clawSign: Model,
-	vending: { Model },
-	covers: Folder,
 	toy: Folder,
 	loose: Folder,
 	trophies: Folder,
 	decor: Folder,
 	sign: TextLabel,
 	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
-	vendingPrompts: { ProximityPrompt },
 }
 
 export type Hall = {
@@ -183,11 +180,6 @@ local function point(parent: Instance, frame: CFrame, name: string, offset: Vect
 		CanCollide = false,
 		CanQuery = false,
 	})
-end
-
-local function rarityColor(rarity: string): Color3
-	local c = Rarity.Info[rarity].trim
-	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
 -- rooms ---------------------------------------------------------------------
@@ -329,23 +321,6 @@ local function buildPlot(root: Folder, index: number): Plot
 	local upPrompt = Build.prompt(clawSign:FindFirstChild("PromptPoint", true) :: BasePart, "ClawUpgrade", "Upgrade", "Claw Machine", "upgrades")
 	upPrompt.HoldDuration = 0.5 -- it spends coins, so a stray tap does nothing
 
-	-- each rarity's claw machine (stage 1) stands along the back and left walls
-	local vending = {}
-	local row = folder(model, "Vending")
-	local points = folder(model, "VendingPoints")
-	local vendingPrompts = {}
-	for i, rarity in Rarity.Order do
-		local spec = item(Layout.items, string.lower(rarity))
-		local frame = itemFrame(origin, spec)
-		vending[i] = spawnModel(row, ClawMachines.id(rarity, 1), frame * CFrame.new(0, 0, ClawMachines.BayShift))
-		local at = point(points, frame, "VendingPoint", Vector3.new(0, 3, spec.d / 2 + 1))
-		local prompt = Build.prompt(at, "Vending", "View prizes", `{rarity} machine`, "vending", {
-			PromptRim = rarityColor(rarity),
-		})
-		prompt:SetAttribute("Tier", i)
-		table.insert(vendingPrompts, prompt)
-	end
-
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
 	Stations.build(model, origin, accent)
 	local sellPrompt = buildCounter(model, origin, accent)
@@ -376,15 +351,12 @@ local function buildPlot(root: Folder, index: number): Plot
 		doorCFrame = standing(0, HALF - 8, (origin * CFrame.new(0, 0, 0)).Position),
 		machine = machine,
 		clawSign = clawSign,
-		vending = vending,
-		covers = folder(model, "Covers"),
 		toy = folder(model, "Toy"),
 		loose = folder(model, "Loose"),
 		trophies = folder(model, "Trophies"),
 		decor = folder(model, "Decor"),
 		sign = sign,
 		prompts = { claw = clawPrompt, clawUp = upPrompt, sell = sellPrompt, shop = shopPrompt },
-		vendingPrompts = vendingPrompts,
 	}
 end
 
@@ -443,45 +415,10 @@ function World.setSize(plot: Plot, level: number)
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
 	move(plot.clawSign, item(Layout.items, "claw-sign"))
 	plot.clawSign:SetAttribute("Origin", World.itemCFrame(plot, "claw-sign"))
-	for i, rarity in Rarity.Order do
-		if plot.vending[i] then
-			move(plot.vending[i], item(Layout.items, string.lower(rarity)))
-		end
-	end
-	-- covers and decorations are placed from the walls, so the next refresh rebuilds them
-	plot.covers:SetAttribute("Tier", nil)
-	plot.covers:ClearAllChildren()
+	-- decorations are placed from the walls, so the next refresh rebuilds them
 	plot.decor:SetAttribute("Stage", nil)
 	plot.decor:ClearAllChildren()
 	plot.model:SetAttribute("Expansion", level)
-end
-
--- rarities above `tier` stand under dark covers; pass nil to uncover everything
-function World.setUnlocked(plot: Plot, tier: number?)
-	if plot.covers:GetAttribute("Tier") == tier then
-		return
-	end
-	plot.covers:SetAttribute("Tier", tier)
-	plot.covers:ClearAllChildren()
-	-- a covered machine cannot be looked at, so the codex does not count it
-	for i, model in plot.vending do
-		model:SetAttribute("Covered", tier ~= nil and i > tier)
-	end
-	if not tier then
-		return
-	end
-	for i, rarity in Rarity.Order do
-		if i > tier and plot.vending[i] then
-			local spec = item(Layout.items, string.lower(rarity))
-			local frame = fixtureFrame(plot.origin, spec, plot.level)
-			local cover = block(plot.covers, frame, "Cover", Vector3.new(spec.w + 0.4, spec.h + 0.4, spec.d + 0.8), Vector3.new(0, (spec.h + 0.4) / 2, 0), Color3.fromRGB(24, 22, 38), {
-				Material = Enum.Material.Fabric,
-			})
-			local c = Rarity.Info[rarity].color
-			local plate = block(plot.covers, frame, "CoverSign", Vector3.new(spec.w - 1, 3, 0.2), Vector3.new(0, 8, cover.Size.Z / 2 + 0.1), DARK)
-			Build.icon(plate, Build.label(plate, `{string.upper(rarity)}\nLOCKED`, Color3.fromRGB(c[1], c[2], c[3])), "lock")
-		end
-	end
 end
 
 -- decorations added as the factory grows (stage 0 to 4)

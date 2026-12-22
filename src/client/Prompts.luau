@@ -66,7 +66,6 @@ local tracked: { [ProximityPrompt]: boolean } = {}
 local views: { [ProximityPrompt]: View } = {}
 local hidden: { [string]: boolean } = {} -- reasons other screens gave for no prompts
 local shown: { [ProximityPrompt]: string } = {} -- in reach, with the input type
-local unlockedTier = 7
 local container: Instance
 local calm: () -> boolean = function()
 	return false
@@ -111,12 +110,8 @@ local function rimOf(prompt: ProximityPrompt, style: any, faceName: string): Col
 	return style.rim or Theme.Faces[faceName][1]
 end
 
--- what to show right now: a locked machine turns grey until its rarity is unlocked
+-- what to show right now
 local function looks(prompt: ProximityPrompt, style: any): (string, string, string)
-	local tier = prompt:GetAttribute("Tier")
-	if tier and tier > unlockedTier then
-		return "grey", "lock", "UNLOCK"
-	end
 	return style.face, style.icon, string.upper(prompt.ActionText)
 end
 
@@ -585,11 +580,6 @@ function Prompts.update(dt: number, quiet: boolean)
 			drop(prompt)
 		end
 	end
-end
-
--- locked machines read this; `tier` is the highest rarity the player has unlocked
-function Prompts.setUnlocked(tier: number)
-	unlockedTier = tier
 end
 
 function Prompts.init(triggered: (() -> ())?)

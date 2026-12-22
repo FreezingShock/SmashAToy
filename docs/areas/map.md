@@ -48,4 +48,4 @@ The indoor arcade hall (spawn) and each player's own room.
 - Not run in Studio: camera inside rooms, streaming, frame rate on a phone (about 11,000 map parts).
 - Walk-in shops: camera under the roof, prompt spacing and sign text are only seen in a mock render.
 - The hall gallery and landmarks are display only; making any of them usable would be a new system.
-- Each room shows every rarity's stage 1 claw machine along the walls (still `plot.vending` in code). They only open the prize window. The book counts one when the player walks up to it; `World.setUnlocked` marks covered ones so they do not count.
+- A room has one claw machine, upgraded at the sign. No rarity machines stand along its walls (Nate 2026-12-22); that wall space is free. The book's rarity machines are found at the hall gallery.

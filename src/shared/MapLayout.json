@@ -20,13 +20,6 @@
     { "n": 6, "x": 132, "z": 100, "yaw": 180, "color": "aqua" }
   ],
   "items": [
-    { "id": "common", "label": "Common", "kind": "machine", "rarity": "white", "x": -30, "z": -42, "w": 12.4, "d": 10.8, "h": 19.8, "yaw": 0, "wall": "back" },
-    { "id": "uncommon", "label": "Uncommon", "kind": "machine", "rarity": "green", "x": -10, "z": -42, "w": 12.4, "d": 10.8, "h": 19.8, "yaw": 0, "wall": "back" },
-    { "id": "rare", "label": "Rare", "kind": "machine", "rarity": "blue", "x": 10, "z": -42, "w": 12.4, "d": 10.8, "h": 19.8, "yaw": 0, "wall": "back" },
-    { "id": "epic", "label": "Epic", "kind": "machine", "rarity": "dark-purple", "x": 30, "z": -42, "w": 12.4, "d": 10.8, "h": 19.8, "yaw": 0, "wall": "back" },
-    { "id": "legendary", "label": "Legendary", "kind": "machine", "rarity": "gold", "x": -42, "z": -30, "w": 12.4, "d": 10.8, "h": 19.8, "yaw": 90, "wall": "left" },
-    { "id": "mythic", "label": "Mythic", "kind": "machine", "rarity": "light-purple", "x": -42, "z": -12, "w": 12.4, "d": 10.8, "h": 19.8, "yaw": 90, "wall": "left" },
-    { "id": "divine", "label": "Divine", "kind": "machine", "rarity": "aqua", "x": -42, "z": 6, "w": 12.4, "d": 10.8, "h": 19.8, "yaw": 90, "wall": "left" },
     { "id": "claw", "label": "Claw", "kind": "claw", "x": -44, "z": 27, "w": 12, "d": 8, "h": 17, "yaw": 90, "wall": "left" },
     { "id": "claw-sign", "label": "Claw upgrades", "kind": "sign", "x": -44, "z": 41, "w": 8, "d": 3, "h": 14, "yaw": 90, "wall": "left" },
     { "id": "sell", "label": "Sell", "kind": "counter", "x": 34, "z": 38, "w": 10, "d": 4, "h": 4, "yaw": 180 },
