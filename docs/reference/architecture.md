@@ -81,6 +81,8 @@
 | `src/shared/Shots/` | What weapons shoot, throw and drop: one file of pure math per weapon, and `Kit.luau` |
 | `src/client/Shots.luau` | Plays those with real parts; `Shots.launch` |
 | `src/client/Anim.luau` | All UI animation and reduced motion |
+| `src/shared/Tiers.luau`, `Models/TierLook.luau`, `Outfit.luau` | The six tiers; how weapons and gear look at each; what workers wear at each |
+| `src/client/UpgradeStage.luau`, `src/shared/UpgradeShow.luau`, `Models/GearModels.luau` | The podium in UPGRADES and its animations; their math; what gear looks like there |
 | `src/shared/Workers.luau` | Hired workers: levels, prices and hiring rules |
 | `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
 | `src/client/NameTags.luau` | Stops overhead name tags growing when the camera is close |
@@ -96,7 +98,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules, saves (`tests/saves.luau`) and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, `tests/claw.luau` for the claw machine, playing it through its real keys, and `tests/shop.luau` for the Robux shop. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
+`tests/run.luau` checks rules, saves (`tests/saves.luau`) and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, `tests/claw.luau` for the claw machine, playing it through its real keys, `tests/shop.luau` for the Robux shop, and `tests/upgrades.luau` for tiers, levels and UPGRADES. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
 
 ## Interface
 

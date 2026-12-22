@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AttackPose = require(ReplicatedStorage.Shared.AttackPose)
+local TierLook = require(ReplicatedStorage.Shared.Models.TierLook)
 local ToolModels = require(ReplicatedStorage.Shared.Models.ToolModels)
 local Build = require(script.Parent.Build)
 
@@ -18,7 +19,8 @@ local function join(name: string, from: BasePart, to: BasePart, pivot: CFrame)
 	motor.Parent = to
 end
 
-function ToolView.new(info: any): Tool
+-- `tier` is how far the weapon has climbed (Shared/Tiers), 0 when left out
+function ToolView.new(info: any, tier: number?): Tool
 	local attack = AttackPose.get(info.id)
 	local tool = Instance.new("Tool")
 	tool.Name = info.name
@@ -26,6 +28,7 @@ function ToolView.new(info: any): Tool
 	tool.CanBeDropped = false
 	tool.Grip = CFrame.new(0, attack.grip, 0)
 	tool:SetAttribute("SmashTool", info.id)
+	tool:SetAttribute("Tier", tier or 0)
 	local handle = Build.part(tool, {
 		Name = "Handle",
 		Size = Vector3.one * 0.4,
@@ -41,7 +44,7 @@ function ToolView.new(info: any): Tool
 	core.Parent = tool
 	-- the first piece of each group; the rest are welded to it
 	local roots: { [string]: BasePart } = { Body = core }
-	for _, spec in ToolModels[info.id] do
+	for _, spec in TierLook.dress(ToolModels[info.id], tier or 0) do
 		local group = spec.group or "Body"
 		local part = Build.piece(tool, spec, CFrame.identity, 1)
 		part.Anchored = false

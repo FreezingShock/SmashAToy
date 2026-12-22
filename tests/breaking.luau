@@ -63,7 +63,7 @@ end
 -- The server's hit, without the scenery: cut, drop what floats, until only the Core is left.
 local function smash(toy, tier: number, tool, data, power: number): number?
 	local grid = VoxelGrid.new(toy)
-	local n = Rules.voxelsPerSwing(data, Economy, power, grid.total, tool.power)
+	local n = Rules.voxelsPerSwing(Rules.toolDamage(Economy, tool, Rules.toolLevel(data, tool.id)), power, grid.total)
 	local hits = 0
 	while grid.count - grid.coreCount > 0 do
 		-- a player walks round the toy and aims where voxels are left
@@ -82,7 +82,10 @@ end
 
 -- the toughest version of each toy, with the biggest hammer, with every tool
 local best = Rules.newData()
-best.upgrades.hammer = #Economy.Upgrades.hammer.cost
+best.toolLevels = {}
+for _, tool in Tools.List do
+	best.toolLevels[tool.id] = #Economy.Weapon.cost
+end
 for _, toy in toys do
 	local tier = Config.Rarity[toy.rarity].tier
 	local power = Breaking.power(toy, tier, "galaxy", "colossal")

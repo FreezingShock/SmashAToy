@@ -157,28 +157,63 @@ function viewport(node, w, h, dpr) {
   const light = [0.26, 0.86, -0.43], faces = [];
   for (const q of node.parts) {
     if (q.t > 0.95) continue;
+    const shade = (normal) => rgb(q.color.map((x, i) => Math.min(255, (x * (q.lit ? 1.05 : 0.68 + 0.36 * Math.max(-0.2, normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2])) * tint[i]) / 255)), q.t);
+    if (q.s === 'Cylinder' || q.s === 'Ball') {
+      // slices along X: a cylinder has two rings, a ball has nine that close at the ends
+      const N = 20, rings = q.s === 'Ball' ? 9 : 2, ring = (i) => { const u = i / (rings - 1), a = Math.PI * u; return q.s === 'Ball' ? [-Math.cos(a) / 2, Math.sin(a) / 2] : [u - 0.5, 0.5]; };
+      const point = (i, j) => { const [x, r] = ring(i), a = (j / N) * 2 * Math.PI; return at(q.cf, x * q.size[0], r * Math.cos(a) * q.size[1], r * Math.sin(a) * q.size[2]); };
+      const add = (pts) => {
+        const d = (a, b) => [0, 1, 2].map((i) => a[i] - b[i]), e = d(pts[2], pts[0]), f = d(pts[3 % pts.length], pts[1]);
+        let n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const len = Math.hypot(...n) || 1;
+        const mid = [0, 1, 2].map((i) => pts.reduce((a, b) => a + b[i], 0) / pts.length), out = d(mid, q.cf);
+        n = n.map((x) => x / len); if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map((x) => -x);
+        if (n[0] * (m[0] - mid[0]) + n[1] * (m[1] - mid[1]) + n[2] * (m[2] - mid[2]) <= 0) return;
+        const seen = pts.map(view); faces.push([(seen.reduce((x, y) => x + y[2], 0) / seen.length) * 4, seen, shade(n)]);
+      };
+      for (let i = 0; i + 1 < rings; i++) for (let j = 0; j < N; j++) add([point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)]);
+      if (q.s === 'Cylinder') for (const i of [0, 1]) for (let j = 0; j < N; j++) { const c = at(q.cf, (i - 0.5) * q.size[0], 0, 0); add([c, point(i, j), point(i, j + 1)]); }
+      continue;
+    }
     for (const axis of [0, 1, 2]) for (const s of [-1, 1]) {
       const n = [0, 0, 0]; n[axis] = s;
       const normal = [0, 1, 2].map((i) => q.cf[3 + i * 3] * n[0] + q.cf[4 + i * 3] * n[1] + q.cf[5 + i * 3] * n[2]);
       const centre = at(q.cf, (n[0] * q.size[0]) / 2, (n[1] * q.size[1]) / 2, (n[2] * q.size[2]) / 2);
       if (normal[0] * (m[0] - centre[0]) + normal[1] * (m[1] - centre[1]) + normal[2] * (m[2] - centre[2]) <= 0) continue;
       const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
-      // long faces are cut into squares so the painter's order works out
-      const nu = Math.min(16, Math.max(1, Math.round(q.size[u]))), nv = Math.min(16, Math.max(1, Math.round(q.size[v])));
-      const lit = 0.68 + 0.36 * Math.max(-0.2, normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2]);
-      const col = rgb(q.color.map((x, i) => Math.min(255, (x * lit * tint[i]) / 255)), q.t);
+      const nu = 1, nv = 1;
+      const col = shade(normal);
       for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) {
         const pts = [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]].map(([x, y]) => { const o = n.map((e, i) => (e * q.size[i]) / 2); o[u] = q.size[u] * (x / nu - 0.5); o[v] = q.size[v] * (y / nv - 0.5); return view(at(q.cf, ...o)); });
         faces.push([pts.reduce((x, y) => x + y[2], 0), pts, col]);
       }
     }
   }
-  faces.sort((a, b) => b[0] - a[0]);
-  g.lineWidth = 0.6;
-  for (const [, pts, col] of faces) {
-    g.beginPath(); pts.forEach((o, i) => g[i ? 'lineTo' : 'moveTo'](c.width / 2 + (o[0] / o[2]) * k, c.height / 2 - (o[1] / o[2]) * k)); g.closePath();
-    g.fillStyle = g.strokeStyle = col; g.fill(); g.stroke();
-  }
+  // drawn at twice the size with a depth for every pixel, then shrunk
+  const W = c.width * 2, H = c.height * 2, buffer = document.createElement('canvas'); buffer.width = W; buffer.height = H;
+  const b2 = buffer.getContext('2d'), image = b2.createImageData(W, H), out = image.data, deep = new Float32Array(W * H).fill(Infinity);
+  const clear = [], fill = (p, q, r, col, solid) => {
+    const area = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); if (!area) return;
+    const x0 = Math.max(0, Math.floor(Math.min(p[0], q[0], r[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(p[0], q[0], r[0])));
+    const y0 = Math.max(0, Math.floor(Math.min(p[1], q[1], r[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(p[1], q[1], r[1])));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const u = ((q[0] - x) * (r[1] - y) - (q[1] - y) * (r[0] - x)) / area, v = ((r[0] - x) * (p[1] - y) - (r[1] - y) * (p[0] - x)) / area, w1 = 1 - u - v;
+      if (u < -0.001 || v < -0.001 || w1 < -0.001) continue;
+      const z = 1 / (u / p[2] + v / q[2] + w1 / r[2]), i = y * W + x; if (z >= deep[i]) continue;
+      if (solid) deep[i] = z;
+      const o = i * 4, k2 = col[3], under = out[o + 3] / 255;
+      for (let e = 0; e < 3; e++) out[o + e] = col[e] * k2 + out[o + e] * under * (1 - k2) + (under ? 0 : col[e] * (1 - k2));
+      out[o + 3] = 255 * (k2 + under * (1 - k2));
+    }
+  };
+  const paint = ([, pts, text]) => {
+    if (pts.some((o) => o[2] < 0.05)) return;
+    const col = (text.match(/[\d.]+/g) || []).map(Number); if (col.length < 4) col[3] = 1;
+    const flat = pts.map((o) => [W / 2 + (o[0] / o[2]) * k * 2, H / 2 - (o[1] / o[2]) * k * 2, o[2]]);
+    for (let i = 1; i + 1 < flat.length; i++) fill(flat[0], flat[i], flat[i + 1], col, col[3] > 0.98);
+  };
+  for (const f of faces) if (/,\s*0?\.\d+\)$/.test(f[2])) clear.push(f); else paint(f);
+  clear.sort((a, b) => b[0] - a[0]).forEach(paint);
+  b2.putImageData(image, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(buffer, 0, 0, c.width, c.height);
   return c;
 }
 

@@ -20,8 +20,8 @@ local Goals, Economy, Tools, HudLayout = load("Goals"), load("Economy"), load("T
 local function state(over: { [string]: any }?): any
 	local s: any = {
 		coins = 0, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
-		tiers = { { playCost = 20 } }, tools = { hammer = true }, workers = {},
-		upgrades = { hammer = { level = 0, cost = 30 }, claw = { level = 0, cost = 45 }, bag = { level = 0, cost = 35 },
+		tiers = { { playCost = 20 } }, tools = { hammer = true }, toolLevels = {}, workers = {},
+		upgrades = { claw = { level = 0, cost = 45 }, bag = { level = 0, cost = 35 },
 			buyer = { level = 0, cost = 80 }, room = { level = 0, cost = 600 } },
 	}
 	for key, value in over or {} do
@@ -51,15 +51,15 @@ check(Goals.now(state({ playing = true })) == nil, "shows during the claw game")
 
 -- what to save for: the cheapest thing left, wherever it is sold
 local unlock = Goals.unlock(state({ coins = 15 }))
-check(unlock.name == "Hammer power" and unlock.focus.tab == "gear" and unlock.progress == 0.5 and not unlock.ready, "cheapest: " .. unlock.name)
-local all = {}
+check(unlock.name == "Hammer level 1" and unlock.focus.tab == "tools" and unlock.focus.item == "hammer" and unlock.progress == 15 / Economy.Weapon.cost[1] and not unlock.ready, "cheapest: " .. unlock.name)
+local all, maxed = {}, {}
 for _, tool in Tools.List do
-	all[tool.id] = true
+	all[tool.id], maxed[tool.id] = true, #Economy.Weapon.cost
 end
 unlock = Goals.unlock(state({ coins = 1e9, tools = all, upgrades = {} }))
 check(unlock ~= nil and unlock.ready, "nothing left though the claw machine can grow")
-unlock = Goals.unlock(state({ tools = all, upgrades = {}, tier = #Economy.ToyTiers,
-	clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1, workers = { sweeper = 5, basher = 5, stocker = 5, seller = 5 } }))
+unlock = Goals.unlock(state({ tools = all, toolLevels = maxed, upgrades = {}, tier = #Economy.ToyTiers,
+	clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1, workers = { sweeper = 10, basher = 10, stocker = 10, cashier = 10 } }))
 check(unlock == nil or unlock.focus.tab == "workers", "offers something already maxed")
 
 -- the card ---------------------------------------------------------------------------
@@ -104,7 +104,7 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	find("Card").Activated:Fire()
 	Mock.step(1)
 	check(find("Drawer").Visible, "tapping does not open the drawer")
-	check(string.find(find("UnlockName").Text, "Hammer power", 1, true), "no next unlock")
+	check(string.find(find("UnlockName").Text, "Hammer level 1", 1, true), "no next unlock")
 	quest.draw(state({ coins = 50 }))
 	check(find("UnlockPrice").Text == "READY!" and find("Badge").Visible, "an affordable unlock is not flagged")
 	find("UnlockButton").Activated:Fire()
