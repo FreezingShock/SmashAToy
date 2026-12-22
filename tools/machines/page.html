@@ -6,7 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-await document.fonts.load('40px "Fredoka One"')
+await Promise.all(['40px "Fredoka One"', '40px "Bungee Inline"', '700 40px "Teko"'].map(f => document.fonts.load(f)))
 const query = new URLSearchParams(location.search), W = +query.get('w'), H = +query.get('h'), ratio = +query.get('ratio') || 1
 const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true })
 renderer.setPixelRatio(ratio); renderer.setSize(W, H); renderer.shadowMap.enabled = true
@@ -34,7 +34,9 @@ function text(p) {
   const w = Math.round(p.size[0] * 80), h = Math.round(p.size[1] * 80), c = document.createElement('canvas'); c.width = w; c.height = h
   const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = `rgb(${p.textColor || [255, 255, 255]})`
   const lines = p.text.split('\n'); let size = h / lines.length * .95
-  do g.font = `${--size}px "Fredoka One"`; while (Math.max(...lines.map(l => g.measureText(l).width)) > w * .98 && size > 6)
+  const face = { heading: 'Bungee Inline', value: 'Teko' }[p.font] || 'Fredoka One', weight = p.font === 'value' ? 700 : 400
+  do g.font = `${weight} ${--size}px "${face}"`; while (Math.max(...lines.map(l => g.measureText(l).width)) > w * .98 && size > 6)
+  if (p.font) { g.strokeStyle = '#0a0618'; g.lineWidth = 8; g.lineJoin = 'round'; lines.forEach((l, i) => g.strokeText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.05)) }
   lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.05))
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
   const m = new THREE.Mesh(new THREE.PlaneGeometry(p.size[0], p.size[1]), new THREE.MeshBasicMaterial({ map, transparent: true }))

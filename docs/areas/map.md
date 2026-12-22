@@ -1,6 +1,6 @@
 # Map
 
-The indoor arcade hall (spawn), each player's room (players read "Arcade", code says room/plot), and what is built in them.
+The indoor arcade hall (spawn), each player's room (players read "Arcade", code says room/plot), and what is built there.
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
@@ -10,12 +10,12 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 - One server, 6 rooms, 3 a side, every one 96×96. Bigger rooms are switched off (Nate, "for now"): `Economy.RoomExpansions.open = true` brings them back. Keep the code, JSON `roomLevels` and saved `data.expansion`. Read a size through `Rules.roomLevel`, never the save.
 - Each lot is reserved at full size. The door wall never moves; items marked `"wall"` or `"front-right"` in the JSON move with their wall.
-- Ask `World.itemCFrame(plot, id)` where something is now. Never cache it.
+- Ask `World.itemCFrame(plot, id)` where something is now.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
-- Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
+- Everyone spawns in their own room (Nate); only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
 
 ## Entrances
 
@@ -51,10 +51,10 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 - A thing on the door wall at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Re-pressable animations run on one reversible number (`Warp`).
-- Turn cameras: `Map.face`.
+- Cameras: `Map.face`.
 - Keep folder names unique: tests find them by name.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
-- Keep the mock from walking the whole map each frame.
+- Never walk the whole map each frame.
 - Animate each part from its true place, not `PivotTo` nudges.
 - A swinging model needs a `PrimaryPart` at its hinge.
 

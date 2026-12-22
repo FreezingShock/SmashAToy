@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Flush = require(ReplicatedStorage.Shared.Flush)
 local Catalog = require(ReplicatedStorage.Shared.Models.Catalog)
 local PartAnim = require(ReplicatedStorage.Shared.Models.PartAnim)
+local Fonts = require(ReplicatedStorage.Shared.Fonts)
 local Build = require(script.Parent.Build)
 
 local ModelLoader = {}
@@ -91,7 +92,14 @@ local function fromParts(parts: { any }, at: CFrame): Model
 			part:SetAttribute("Role", spec.role)
 		end
 		if spec.text then
-			Build.label(part, spec.text, color(spec.textColor or { 255, 255, 255 }))
+			local label = Build.label(part, spec.text, color(spec.textColor or { 255, 255, 255 }))
+			if spec.font then
+				label.FontFace = (Fonts :: any)[spec.font]
+				local outline = Instance.new("UIStroke")
+				outline.Color = Color3.fromRGB(10, 6, 24)
+				outline.Thickness = 2
+				outline.Parent = label
+			end
 		end
 		if spec.light then
 			local light = Instance.new("PointLight")

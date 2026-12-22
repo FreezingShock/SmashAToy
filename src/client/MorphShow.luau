@@ -34,6 +34,7 @@ export type Change = {
 	from: { any }, to: { any }, -- parts in machine space (see Morph)
 	word: string, grand: number, glow: Color3, limit: number,
 	style: string?, quick: boolean?,
+	pace: number?, -- how many times faster than usual
 	sound: ((name: string, pitch: number) -> ())?,
 	sparks: ((name: string, at: Vector3, scale: number) -> ())?, -- `at` in machine space
 	built: (() -> ())?, -- the new thing stands
@@ -213,7 +214,7 @@ function MorphShow.new(props: { name: string, mover: any, origin: CFrame, scale:
 	local function addCues(new: Change)
 		local times, grand = plan.times, new.grand
 		local function cue(t: number, run: () -> ())
-			table.insert(cues, { at = Morph.when(times, grand, new.quick == true, t), run = run })
+			table.insert(cues, { at = Morph.when(times, grand, new.quick == true, t) / (new.pace or 1), run = run })
 		end
 		local function sound(name: string, pitch: number)
 			if new.sound then
@@ -315,7 +316,7 @@ function MorphShow.new(props: { name: string, mover: any, origin: CFrame, scale:
 	end
 
 	function show.time(): number
-		return if plan then Morph.warp(plan.times, change.grand, change.quick == true, os.clock() - started) else 0
+		return if plan then Morph.warp(plan.times, change.grand, change.quick == true, (os.clock() - started) * (change.pace or 1)) else 0
 	end
 
 	function show.playing(): string?

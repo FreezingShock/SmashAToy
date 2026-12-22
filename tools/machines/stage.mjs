@@ -7,7 +7,9 @@ import path from 'node:path'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const here = path.dirname(new URL(import.meta.url).pathname), modules = process.env.NODE_MODULES
 const head = '<script type="importmap">{"imports":{"three":"/m/three/build/three.module.js","three/addons/":"/m/three/examples/jsm/"}}</script>' +
-  '<style>@font-face{font-family:"Fredoka One";src:url(/m/@fontsource/fredoka-one/files/fredoka-one-latin-400-normal.woff2)}</style>'
+  '<style>@font-face{font-family:"Fredoka One";src:url(/m/@fontsource/fredoka-one/files/fredoka-one-latin-400-normal.woff2)}' +
+  '@font-face{font-family:"Bungee Inline";src:url(/m/@fontsource/bungee-inline/files/bungee-inline-latin-400-normal.woff2)}' +
+  '@font-face{font-family:"Teko";font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}</style>'
 export async function open(w, h, ratio = 1) {
   const server = createServer((req, res) => {
     const url = req.url.split('?')[0]

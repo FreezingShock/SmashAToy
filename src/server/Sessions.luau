@@ -33,7 +33,7 @@ export type Session = {
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, stocked: boolean?, softened: boolean?, misses: number? }?,
 	firstVisit: boolean, -- a new player who has not arrived yet: they start in the hall
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
@@ -44,7 +44,6 @@ export type Session = {
 	freeAt: number, -- no tool can be used away from the toy before this
 	risingUntil: number, -- the toy on its way to the pad cannot be hit yet
 	feedAt: number?, -- when the next queued toy is brought to the pad
-	held: boolean, -- the only queued toy was just put away, so leave it there
 	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,

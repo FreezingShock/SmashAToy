@@ -27,6 +27,8 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 - After the reveal a claw takes the toy to its place (`Delivery`). `BeltQueue.hold(true)` keeps the toy hidden in the room from the first aim on; every way out of the game must call `Delivery.stop`, or it stays hidden.
 - The camera cuts once, behind the shaft's wall, then stands still (Nate: moving cameras are sickening).
 
+- The upgrade board stands among hall columns: a plinth wider than 8 studs was cut through (`tests/flicker`).
+
 ## Gaps
 
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat and brace every arrow.
