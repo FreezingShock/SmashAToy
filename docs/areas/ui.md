@@ -49,7 +49,7 @@ HUD, menus, shop, popups.
 - The sale's flying coins have only run on the mock and the previewer: check the pace, the sounds and a phone in Studio.
 - The preloader has not been seen in Studio: whether pictures really stay loaded, how long each window waits on a fresh join, and memory on a phone.
 - The play-screen layout and its `wallet`, `dock`, `coinpile` and `chevron` pictures have not been seen in Studio.
-- The reworked conversations (camera angles, ticket, answers, Leave) have not been seen in Studio; the old box was, with Penny. Check a phone, a controller and the two stacked prompts at a counter.
+- The reworked conversations were seen in Studio with Rusty, Pip and Gus. Still to check: Penny, Max, Tilly and Nova, a phone, a controller and the two stacked prompts at a counter.
 - The two menus (SHOP, UPGRADES), the six-button tray and the title's UPGRADES picture have not been seen in Studio.
 - The frame art and logo are uploaded (`src/shared/ArtIds.luau`). The title was seen in Studio at its first three stops; the other stops, Reduce Motion, the return from PLAY and the drawn HUD have not been.
 - All eight icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.

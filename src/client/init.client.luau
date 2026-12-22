@@ -424,7 +424,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Auras.update()
 	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show = Settings.on("guide") and not ClawGame.playing() and not ClawUpgrade.watching() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
+	local show = Settings.on("guide") and not Talk.isOpen() and not ClawGame.playing() and not ClawUpgrade.watching() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
 	stepShow()
 	if show then

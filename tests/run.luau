@@ -972,6 +972,22 @@ do
 	Mock.step(0.3)
 	check(not Mock.bound.Talk, "Q ends it")
 
+	-- the guide beam stays out of the shot
+	do
+		local gus, beam = hall:FindFirstChild("Character_gus"), Mock.workspace.Terrain:FindFirstChildOfClass("Beam")
+		local Settings = Mock.require(client:FindFirstChild("Settings"))
+		Settings.set("guide", 1) -- switched off by the settings check above
+		goTo(gus.PrimaryPart.Position + V.new(0, -3, 5))
+		Mock.step(0.1)
+		check(beam.Enabled, "the guide beam shows in the hall")
+		talkTo(gus)
+		check(Mock.bound.Talk and not beam.Enabled, "and hides during a conversation")
+		goTo(rootPart.Position + V.new(7, -2, 0))
+		Mock.step(0.5)
+		check(not Mock.bound.Talk and beam.Enabled, "and comes back after walking away")
+		Settings.set("guide", 0)
+	end
+
 	-- out of reach
 	goTo(penny.PrimaryPart.Position + V.new(100, 0, 0))
 	last.talk = nil
