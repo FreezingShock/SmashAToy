@@ -2,10 +2,9 @@
 
 HUD, menus, shop, popups.
 
-**Owns:** `src/client/Hud.luau`, `src/client/TestLabel.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/Ring.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`
-
-**Owns, badges:** `src/shared/Badges.luau`
-
+**Owns:** `src/client/Hud.luau`, `src/client/TestLabel.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/Ring.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`  
+**Owns, teleport:** `src/client/Teleport.luau`, `src/client/VoxelScreen.luau`, `src/shared/Warp.luau`, `src/server/Teleport.luau`  
+**Owns, badges:** `src/shared/Badges.luau`  
 **Owns, sound:** `src/client/SoundLab.luau`, `src/shared/Sounds.luau`, `src/shared/SoundIds.luau`, `art/sounds/`, `tools/sounds/`
 
 **Read:** [ui](../reference/ui.md), [particles](../reference/particles.md) before adding an effect, [sounds](../reference/sounds.md) before adding or changing a sound, [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
@@ -21,11 +20,11 @@ HUD, menus, shop, popups.
 
 ## Lessons
 
+- An animation that can be pressed again halfway is driven by one number that can turn round (`Warp`: `gone`, `share`), never by a chain of timers: every interruption then continues from where it is.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through (the health bar in Studio). The mock cannot show this.
 - Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
 - Prompts move in `PromptAnim.luau` (plain math, tested), not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - A new conversation is data only: add a tree in `src/shared/Dialogue.luau` under the character's `Cast` id, at most three answers a node. After a change, look at `tools/ui-preview/talk.sh`: it films every conversation in the real map.
-- Screenshot anything visual before calling it done; passing tests say nothing about looks.
 - A screen that is animating shut is still in the tree: tests skip buttons with `Interactable` off.
 - Check icons at 28 px and on colored buttons, not only large on dark.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does.
@@ -44,6 +43,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
+- The voxel teleport and respawn have only run on the mock engine and in a film: check the hidden body, tools in hand, real avatars, and phone frame rate in Studio. Clothing and textured accessories have no readable color, so their cubes use skin or neon colors.
 - The badge shapes and the pop-ups have not been seen in Studio with their uploaded pictures.
 - The guide card (`Quest.luau`) has not been seen in Studio: SHOW ME turning the camera, the stamp, the drawer and a phone.
 - The ticket health bar (hits left, toys waiting) has not been seen in Studio, nor has the see-through fix in `Anim.fade`.

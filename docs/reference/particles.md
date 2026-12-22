@@ -16,7 +16,7 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 | Claw | push, push_gold, brace, grab, carry*, drop, land, beat_perfect, beat_good, beat_miss, charge*, rung, rush*, reveal, confetti, shine* |
 | Rest of the game | chips, explosion, poof, coins, collect, unlock, levelup, zap, frenzy* |
 | Weapons | muzzle, marble_hit, fuse*, rocket_fire*, backblast, zap_charge*, zap_hit, slam, saw_sparks, void_open, void_pull*, void_snap |
-| Screen | tap, perfect, good, miss, trail, fuse, coins, confetti |
+| Screen | warp, tap, perfect, good, miss, trail, fuse, coins, confetti |
 
 `*` loops: use `attach`.
 

@@ -96,6 +96,14 @@ A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by 
 
 `Hud.sale(earned, total)` throws coins from the middle of the screen into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and counts (40 at most, 22 on phones, half that on slow frames), `src/client/CoinFly.luau` draws them with reused icons under the counter. With Reduce Motion or particles off the counter only rolls up. Opening a window drops the coins and shows the real total.
 
+## Voxel teleport
+
+`Teleport.go(player, cframe)` in `src/server/Teleport.luau` is the only way to move a player who can see it: MY ROOM, the guide card and characters all use it. The client breaks the body into cubes and closes a voxel cover above every menu (`src/client/Teleport.luau`), the server moves the player behind it once the place has loaded, and both run backwards. Dying and coming back uses the same cover; the respawn takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Times and paths are in `src/shared/Warp.luau`, checks in `tests/teleport.luau`. Reduced motion, or Particles off, gives a plain fade.
+
+`src/client/VoxelScreen.luau` is the cover on its own, for any frame (its header shows how).
+
+Film it: `lune run tools/ui-preview/teleport /tmp/tp [phone]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
+
 ## Conversations
 
 `src/client/Talk.luau` draws a ticket (`Ticket.luau`) along the bottom with the speaker's seal and name, the answers as `Ui.button`s above its right end, and a small Leave button that fills up as the player walks off. The character stands left of the middle, clear of all of it.

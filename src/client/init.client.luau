@@ -32,6 +32,7 @@ local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
 local Talk = require(script.Talk)
+local Teleport = require(script.Teleport)
 local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
@@ -42,6 +43,9 @@ local toClient = ReplicatedStorage:WaitForChild("ToClient") :: RemoteEvent
 local toServer = ReplicatedStorage:WaitForChild("ToServer") :: RemoteEvent
 
 local function send(kind: string, payload: any?)
+	if kind == "goRoom" then
+		Teleport.nudge()
+	end
 	toServer:FireServer(kind, payload)
 end
 
@@ -322,6 +326,8 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("upgrades", { tab = "gear" })
 	end,
 	face = Map.face,
+	warp = Teleport.leave,
+	warped = Teleport.arrive,
 	openBook = function()
 		Hud.open("book")
 	end,
@@ -427,6 +433,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local show = Settings.on("guide") and not Talk.isOpen() and not ClawGame.playing() and not ClawUpgrade.watching() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
 	stepShow()
+	Teleport.update(dt) -- after everything that moves the camera
 	if show then
 		local attachment = root:FindFirstChild("RootAttachment")
 		beam.Attachment0 = attachment
