@@ -42,6 +42,7 @@ type Toy = any -- a ToyModel
 local pit: any = nil -- what the server says is in the machine
 local shown: { [number]: { prize: Claw.Prize, toy: Toy } } = {}
 local shownFor: any = nil -- the machine `shown` stands in
+local shownAt: CFrame? = nil -- and where that was: a bigger room moves it
 local folder: Folder? = nil
 local game_: any = nil -- while playing
 
@@ -80,9 +81,9 @@ local function fillPit(limit: number)
 	if not pit then
 		return
 	end
-	if shownFor ~= pit.machine then
+	if shownFor ~= pit.machine or shownAt ~= pit.origin then
 		clearPit()
-		shownFor = pit.machine
+		shownFor, shownAt = pit.machine, pit.origin
 	end
 	if not folder then
 		local made = Instance.new("Folder")

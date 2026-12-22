@@ -1,0 +1,47 @@
+-- How big a room is at each expansion level, and where its fixtures stand. Pure numbers in the
+-- room's own frame (origin = centre of the starting room, door toward +Z), from MapLayout.json.
+-- The door wall never moves: the side walls move out and the back wall moves back.
+local Layout = require(script.Parent.MapLayout)
+
+local Rooms = {}
+
+local BASE = Layout.roomSize
+
+Rooms.MAX = #Layout.roomLevels - 1 -- expansion levels run 0..MAX
+
+function Rooms.clamp(level: number): number
+	return math.clamp(math.floor(level), 0, Rooms.MAX)
+end
+
+function Rooms.size(level: number): (number, number)
+	local size = Layout.roomLevels[Rooms.clamp(level) + 1]
+	return size.w, size.d
+end
+
+-- x of the side walls, and z of the back and door walls
+function Rooms.bounds(level: number): (number, number, number)
+	local w, d = Rooms.size(level)
+	return w / 2, BASE / 2 - d, BASE / 2
+end
+
+function Rooms.shelfWidth(spec: any, level: number): number
+	return spec.w + Rooms.clamp(level) * Layout.shelfGrowth
+end
+
+-- where an item of MapLayout.items stands: those on a wall move with it
+function Rooms.position(spec: any, level: number): (number, number)
+	local w, d = Rooms.size(level)
+	local x, z = spec.x, spec.z
+	if spec.wall == "back" then
+		z -= d - BASE
+	elseif spec.wall == "left" then
+		x -= (w - BASE) / 2
+	elseif spec.wall == "right" then
+		x += (w - BASE) / 2
+		-- the shelves keep their front end and grow toward the back
+		z -= (Rooms.shelfWidth(spec, level) - spec.w) / 2
+	end
+	return x, z
+end
+
+return Rooms

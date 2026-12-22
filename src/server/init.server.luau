@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
 local Catalog = require(Shared.Models.Catalog)
+local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Settings = require(Shared.Settings)
 local Tools = require(Shared.Tools)
@@ -85,11 +86,11 @@ end
 local plots, hall = World.build()
 
 -- every machine standing in the world, for the collection book
-local machines: { { id: string, model: Model, position: Vector3 } } = {}
+local machines: { { id: string, model: Model } } = {} -- rooms can grow, so positions are read live
 for _, object in Workspace:GetDescendants() do
 	local id = object:GetAttribute("ModelId")
 	if id then
-		table.insert(machines, { id = id, model = object :: Model, position = (object :: Model):GetPivot().Position })
+		table.insert(machines, { id = id, model = object :: Model })
 	end
 end
 
@@ -153,6 +154,8 @@ local function snapshot(session: Session)
 		stats[key] = Rules.stat(data, Economy, key)
 		costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
 	end
+	-- the room is bought beside the upgrades, but saved on its own
+	costs.room = { level = data.expansion, max = #Economy.RoomExpansions.cost, cost = Rules.expansionCost(data, Economy) }
 	local tiers = {}
 	for i, info in Economy.ToyTiers do
 		local names = {}
@@ -221,6 +224,7 @@ local function snapshot(session: Session)
 end
 
 local function refreshPlot(session: Session)
+	World.setSize(session.plot, session.data.expansion)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
 	World.setUnlocked(session.plot, session.data.tier)
 end
@@ -575,6 +579,23 @@ handlers.buy = function(session, key)
 	end
 end
 
+handlers.expand = function(session)
+	if session.game then
+		return
+	end
+	if Rules.expand(session.data, Economy) then
+		refreshPlot(session)
+		refreshTrophies(session)
+		ClawGame.stock(session, session.pitTier) -- the machine moved with the wall
+		send(session.player, "bought", { key = "room" })
+		local width, depth = Rooms.size(session.data.expansion)
+		toast(session.player, `Room expanded to {width} x {depth}!`, "good")
+		session.dirty = true
+	else
+		toast(session.player, "Not enough coins yet.", "warn")
+	end
+end
+
 handlers.buyTool = function(session, id)
 	local tool = Tools.get(id)
 	if not tool or session.game or Rules.ownsTool(session.data, tool) then
@@ -850,6 +871,7 @@ local function removePlayer(player: Player)
 	end
 	plot.trophies:ClearAllChildren()
 	plot.loose:ClearAllChildren()
+	World.setSize(plot, 0)
 	World.setStage(plot, 0)
 	World.setUnlocked(plot, nil)
 	World.skinClaw(plot, "Common")
@@ -878,7 +900,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local before = Loose.count(player)
 		if root then
 			for _, machine in machines do
-				local away = root.Position - machine.position
+				local away = root.Position - machine.model:GetPivot().Position
 				if
 					not session.data.seen[machine.id]
 					and not machine.model:GetAttribute("Covered")

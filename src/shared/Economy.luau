@@ -84,6 +84,9 @@ Economy.Upgrades = {
 	},
 }
 
+-- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3
+Economy.RoomExpansions = { cost = { 600, 6000, 45000 } }
+
 Economy.Qte = {
 	-- scored once for how centred the claw is on the toy, then once per squeeze
 	points = { Perfect = 2, Good = 1, Miss = 0 },

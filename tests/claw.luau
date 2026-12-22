@@ -212,6 +212,24 @@ for _, found in Mock.saved.player_9.finds do
 end
 check(finds >= 1 and Mock.saved.player_9.pad.trait == "golden", "the find is saved with the toy")
 
+-- a bigger room moves the machine, and the toys and the game move with it
+do
+	rejoin(function(save)
+		save.coins = 1e6
+	end)
+	local before = claw.pit.origin
+	toServer:FireServer("expand")
+	Mock.step(0.5)
+	check((claw.pit.origin.Position - before.Position).Magnitude > 1, "expanding moves the machine")
+	check(claw:play(1, true).grade == "Mint", "and it still plays")
+	local pitToys = Mock.workspace:FindFirstChild("ClawToys"):GetChildren()
+	for _, toy in pitToys do
+		if toy.ClassName == "Model" then
+			check((toy:GetPivot().Position - claw.pit.origin.Position).Magnitude < 14, "its toys moved with it")
+		end
+	end
+end
+
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)
 end
