@@ -13,6 +13,7 @@ local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
+local Rooms = require(Shared:WaitForChild("Rooms"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
@@ -261,14 +262,15 @@ function Hud.setCooldown(id: string, seconds: number)
 end
 
 -- the guide card above the tools (Quest.luau); shared/Goals decides what it says
+local away = false -- outside their own room
 local function drawHint(s: any)
-	quest.draw(s)
+	quest.draw(s, away)
 	quest.setVisible(Settings.on("guide"))
 end
 
 -- where the trail leads, a point from the server's state
 local function goalTarget(s: any): Vector3?
-	local goal = Goals.now(s)
+	local goal = Goals.now(s, away)
 	return goal and goal.target and s[goal.target]
 end
 
@@ -288,7 +290,7 @@ local function paint(s: any)
 	drawHint(s)
 end
 
-function Hud.setState(s: any): Vector3?
+function Hud.setState(s: any)
 	state = s
 	for _, toy in s.stash or {} do
 		ToyPreview.warm(toy.id, toy.trait)
@@ -308,7 +310,11 @@ function Hud.setState(s: any): Vector3?
 			openPanel.draw(s)
 		end
 	end
-	return goalTarget(s)
+end
+
+-- where the trail leads now, which changes as the player walks in and out of their room
+function Hud.target(): Vector3?
+	return state and goalTarget(state)
 end
 
 -- pop-ups ----------------------------------------------------------------------
@@ -381,9 +387,16 @@ function Hud.update()
 	Hotbar.update()
 	Gains.update()
 	boostRow.update()
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	if body and state then
+		local outside = not Rooms.contains(state.plot, state.expansion, (body :: BasePart).Position)
+		if outside ~= away then
+			away = outside
+			drawHint(state)
+		end
+	end
 	if quest and hud.Visible and quest.root.Visible then
-		local character = Players.LocalPlayer.Character
-		local body = character and character:FindFirstChild("HumanoidRootPart")
 		local target = state and goalTarget(state)
 		quest.near(if body and target then ((body :: BasePart).Position - target).Magnitude else nil)
 	end

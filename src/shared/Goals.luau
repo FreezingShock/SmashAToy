@@ -2,6 +2,7 @@
 -- What to do next, and what to save for. Every word and number of the guide card
 -- (client/Quest.luau) is decided here, from the server's "state" message. Pure, so the tests cover it.
 
+local ArcadeColors = require(script.Parent.ArcadeColors)
 local Bags = require(script.Parent.Bags)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
@@ -22,21 +23,18 @@ export type Goal = {
 	step: number, -- which of Goals.Steps
 	words: string,
 	short: string, -- for phones
-	target: string?, -- "claw", "pad" or "sell": where the trail leads
+	target: string?, -- "claw", "pad", "sell" or "door": where the trail leads
 	progress: number?, -- 0 to 1, when there is something to fill
 	count: string?, -- beside the progress bar
-	action: string?, -- a window the card's button opens wherever the player stands
+	action: string?, -- what the card's button does wherever the player stands: opens "items", or goes "home"
 }
 
 local function percent(share: number): string
 	return `{math.floor(share * 100 + 1e-6)}%`
 end
 
--- nil while the claw game is running
-function Goals.now(s: any): Goal?
-	if s.playing then
-		return nil
-	end
+-- What the loop asks for, wherever the player is.
+local function loop(s: any): Goal
 	local bag = math.clamp(s.bagVoxels / math.max(1, s.capacity), 0, 1)
 	if s.bagVoxels >= s.capacity then
 		return { step = 4, words = "Your bag is full. Sell at your counter.", short = "Bag full. Go sell!",
@@ -65,6 +63,21 @@ function Goals.now(s: any): Goal?
 	return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 		progress = if cost > 0 then math.clamp(s.coins / cost, 0, 1) else 1,
 		count = if cost > 0 then `PLAY {cost}` else "FREE PLAY" }
+end
+
+-- `away`: outside their own room. nil while the claw game is running.
+function Goals.now(s: any, away: boolean?): Goal?
+	if s.playing then
+		return nil
+	end
+	local goal = loop(s)
+	-- until their first win a player may not know which Arcade is theirs, so finding it comes first
+	if away and next(s.won) == nil then
+		local color = ArcadeColors.List[s.plot].name
+		return { step = goal.step, words = if s.toy then `Go to your {color} Arcade! A toy is waiting.` else `Go to your {color} Arcade!`,
+			short = `Go to your {color} Arcade!`, target = "door", count = `THE {string.upper(color)} DOOR`, action = "home" }
+	end
+	return goal
 end
 
 export type Unlock = {
