@@ -23,6 +23,7 @@ local Drift = require(script.Parent.Drift)
 local Fx = require(script.Parent.Fx)
 local Grips = require(script.Parent.Grips)
 local Hud = require(script.Parent.Hud)
+local Highlighter = require(script.Parent.Highlighter)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
@@ -317,7 +318,9 @@ local function stepGuides(g: any)
 	g.ringStroke.Color = if not aim then Theme.Colors.text elseif aim == "Perfect" then Theme.Colors.gold else Theme.Colors.green
 	if index ~= g.over then
 		g.over = index
-		g.glow.Adornee = if index and shown[index] then shown[index].toy.body else nil
+		Highlighter.set("claw", if index and shown[index]
+			then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6 }
+			else nil)
 		if index then
 			Fx.play("claw_over")
 		end
@@ -601,7 +604,7 @@ end
 local function plunge(g: any, x: number, z: number, index: number?, at: number)
 	g.index = index
 	phase(g, "drop")
-	g.glow.Adornee = nil
+	Highlighter.set("claw", nil)
 	g.ring.Parent = nil
 	labels(false)
 	ClawHud.setAiming(false)
@@ -844,11 +847,7 @@ local function open(data: any, machine: Model)
 	}
 	game_ = g
 	g.ring, g.ringStroke = reticle()
-	g.glow = Instance.new("Highlight")
-	g.glow.FillTransparency = 0.75
-	g.glow.FillColor = g.color
-	g.glow.OutlineColor = Theme.Colors.text
-	g.glow.Parent = folder
+	g.glow = { g.color, Theme.Colors.text, g.color:Lerp(Theme.Colors.text, 0.45) } -- the toy under the claw
 	hide(hidden, true)
 	setFrozen(true)
 	ProximityPromptService.Enabled = false
@@ -915,7 +914,7 @@ function ClawGame.leave()
 	ClawHud.close()
 	Hud.setBusy(false)
 	g.ring:Destroy()
-	g.glow:Destroy()
+	Highlighter.set("claw", nil)
 	for part, cframe in g.rig.rest do
 		part.CFrame = cframe
 	end

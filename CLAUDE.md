@@ -21,7 +21,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Characters, conversations, workers | `docs/areas/characters.md` |
 | Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
 | Design system, title, book, settings, icons | `docs/areas/ui.md` |
-| Sounds and particles | `docs/areas/effects.md` |
+| Sounds, particles and highlights | `docs/areas/effects.md` |
 | Robux shop, UPGRADES window, deals | `docs/areas/shop.md` |
 | Running and testing in Roblox Studio | `docs/areas/studio.md` |
 | Merging branches, docs, repo tooling | `docs/areas/integration.md` |

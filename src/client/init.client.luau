@@ -17,6 +17,7 @@ local ClawUpgrade = require(script.ClawUpgrade)
 local DevClient = require(script.DevClient)
 local Fx = require(script.Fx)
 local Guide = require(script.Guide)
+local Highlighter = require(script.Highlighter)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
 local Meter = require(script.Meter)
@@ -170,6 +171,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	Guide.update(dt)
 	Teleport.update(dt) -- after everything that moves the camera
+	Highlighter.update(dt) -- last, so outlines sit on where things are now
 end)
 
 DevClient.start(send) -- Studio only

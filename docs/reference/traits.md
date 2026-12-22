@@ -20,7 +20,7 @@ The claw reveal, the claw odds list, the inventory and a TRAITS page in the book
 
 Roblox has no custom shaders for parts, so a look is a recipe run on each part's color: a gradient map or a sweep of colors, a material, a reflectance, and neon on some of the smallest parts. It adds no parts, needs no artwork, and works on any toy, including new ones. The toy's light and dark areas are kept so faces still read.
 
-The overlay is one [Highlight](https://create.roblox.com/docs/reference/engine/classes/Highlight) (255 at most on screen), one particle emitter and one light, on the pad, in the claw machine and in the reveal only. Trophy shelves get the paint without the overlay, to spare phones.
+The overlay is one voxel outline in the trait's colors ([highlights](highlights.md)), one particle emitter and one light, on the pad, in the claw machine and in the reveal only. Trophy shelves get the paint without the overlay, to spare phones.
 
 Icons are `trait_<id>` and `size_<id>`; they appear in the odds table and the toy tag once their sheet is uploaded.
 
