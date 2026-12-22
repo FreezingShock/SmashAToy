@@ -58,7 +58,8 @@ local function signal()
 		end
 	end
 	function s.Wait()
-		return taskLib.wait(0.016)
+		taskLib.wait(0.016)
+		return 0.016 -- what Heartbeat:Wait hands back
 	end
 	return s
 end
@@ -417,6 +418,7 @@ end
 service("ReplicatedStorage")
 service("ServerScriptService")
 service("RunService")
+service("LogService", { GetLogHistory = function() return {} end })
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)

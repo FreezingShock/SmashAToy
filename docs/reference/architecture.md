@@ -36,6 +36,8 @@ Flow: the client sends requests on the `ToServer` remote, the server checks them
 
 Past the per-player debris cap, new voxels and their value are folded into an existing piece, so nothing is lost.
 
+`src/shared/StudioCheck.luau` runs the checks in `src/shared/StudioChecks/` during a Studio playtest.
+
 ## Testing
 
 `tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes. Neither one can simulate physics, rendering or real input.
