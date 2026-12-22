@@ -33,7 +33,7 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 | `art/source/voxlib.py` | Drawing helpers, palette, size limits |
 | `src/shared/Traits.luau` | Traits and sizes: names, looks, rolls |
 | `src/shared/ToyStyle.luau` | How a voxel box looks, with its trait |
-| `src/shared/Aura.luau` | Glow, particles and light of a trait |
+| `src/shared/Aura.luau` | Particles and light of a trait, and the tag that asks for its outline |
 | `src/shared/CardPicture.luau` | Draws a trait's or size's card |
 | `src/shared/CardIds.luau` | Uploaded card sheets |
 | `src/client/Auras.luau` | Animates the glow |

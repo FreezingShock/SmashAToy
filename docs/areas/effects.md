@@ -1,14 +1,15 @@
-# Sound and particles
+# Sound, particles and highlights
 
-Every sound, particle and camera shake. Other areas call these by name.
+Every sound, particle, highlight and camera shake. Other areas call these by name.
 
-**Read:** [sounds](../reference/sounds.md), [particles](../reference/particles.md), targets in [game-feel](../reference/game-feel.md).
+**Read:** [sounds](../reference/sounds.md), [particles](../reference/particles.md), [highlights](../reference/highlights.md), targets in [game-feel](../reference/game-feel.md).
 
-**Check:** `bash tools/test.sh sounds run`
+**Check:** `bash tools/test.sh sounds highlights run`
 
 ## Rules
 
 - Call by name: `Fx.play("hit_hammer")`, `Particles.play("grab", ...)`. Never make a `Sound` or `ParticleEmitter` elsewhere.
+- To light something up, call `Highlighter.set`. Never make a Roblox `Highlight`.
 - Everything here reads the player's settings (sound, shake, particles, reduce flashing). Callers do not check them.
 - Nate's taste in sounds: punchy and wooden, few chip or silly ones.
 - Uploading audio puts it on Nate's Roblox account: it waits for Nate's yes.
@@ -16,6 +17,7 @@ Every sound, particle and camera shake. Other areas call these by name.
 ## Lessons
 
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
+- Lay an outline's grid on the model's own faces. An even grid puts the outline up to a block away from the thing.
 
 ## Gaps
 
@@ -34,6 +36,11 @@ Every sound, particle and camera shake. Other areas call these by name.
 | `src/client/Particles.luau` | The one place particles are made |
 | `src/shared/Effects.luau` | Every particle effect, as data |
 | `src/shared/ParticleIds.luau` | Uploaded particle pictures |
+| `src/client/Highlighter.luau` | What is lit, by whom and in which colors |
+| `src/client/GlowBars.luau` | Draws outlines from one pool of neon blocks |
+| `src/client/PileGlow.luau` | The glow on loose parts |
+| `src/shared/VoxelShell.luau` | Pure: a model's parts into the bars of its outline |
+| `tools/highlights/` | Films highlights |
 | `art/sounds/` | Four versions of each sound |
 | `art/particles/` | Draws the particle pictures |
 | `tools/sounds/` | Makes the sounds and a listening page |

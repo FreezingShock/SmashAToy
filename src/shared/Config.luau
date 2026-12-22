@@ -25,7 +25,8 @@ Config.Debris = {
 	CollectRadius = 6,
 	See = 110, -- studs from the pad within which other players see the pieces
 
-	Outlines = 4, -- Highlights shared by all pieces; neighbours get different ones, so none run together
+	Outlines = 64, -- pieces that wear a voxel outline, the nearest ones; every piece has a glowing slab
+	PhoneOutlines = 16,
 	Labels = 44, -- price tags at once, for the nearest pieces
 	PhoneLabels = 20,
 	LabelRange = 46, -- studs from the camera

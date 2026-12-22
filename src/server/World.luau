@@ -483,13 +483,15 @@ local function buildHall(root: Folder): Hall
 		-- close the hall where it runs past the end rooms
 		local len = maxX - roomEdge
 		for _, sz in { -1, 1 } do
-			part("Wall", Vector3.new(len + THICK, HEIGHT, THICK), Vector3.new(s * (roomEdge + len / 2), HEIGHT / 2, sz * (HALL_HALF + THICK / 2)), WALL_COLOR)
+			-- flush with the Arcade fronts, and stopping at the end wall's face
+			part("Wall", Vector3.new(len, HEIGHT, THICK), Vector3.new(s * (roomEdge + len / 2), HEIGHT / 2, sz * (HALL_HALF - THICK / 2)), WALL_COLOR)
 		end
 		-- and the slivers between neighbouring rooms
 		for i = 1, 2 do
 			local x = (rooms[i].x + rooms[i + 1].x) / 2
 			local gap = math.abs(rooms[i + 1].x - rooms[i].x) - LOT_W - 2 * THICK
-			part("Filler", Vector3.new(gap, HEIGHT, zEdge - HALL_HALF), Vector3.new(x, HEIGHT / 2, s * (HALL_HALF + zEdge) / 2), WALL_TRIM)
+			local front = HALL_HALF - THICK -- flush with the Arcade fronts either side
+			part("Filler", Vector3.new(gap, HEIGHT, zEdge - front), Vector3.new(x, HEIGHT / 2, s * (front + zEdge) / 2), WALL_TRIM)
 		end
 	end
 	for _, child in hall:GetChildren() do

@@ -140,24 +140,36 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 	-- stops at the opening rather than crossing it.
 	local columns = math.max(2, math.floor(width / 40 + 0.5))
 	local rows = math.max(2, math.floor(depth / 40 + 0.5))
+	local crossings = {}
 	for i = 1, columns - 1 do
 		local x = -width / 2 + i * width / columns
+		table.insert(crossings, x)
 		local runs = if x > west - 1.6 and x < east + 1.6 then { { back, north - 1 }, { south + 1, front } } else { { back, front } }
 		for _, run in runs do
 			flat("Beam", x - 0.6, x + 0.6, run[1], run[2], height - 0.6, 1.2, BEAM, METAL)
 		end
 	end
+	-- the beams the other way are the same depth and stop at the sides of those, so each
+	-- crossing is one flat joint
 	for j = 1, rows - 1 do
 		local z = back + j * depth / rows
 		local runs = if z > north - 1.6 and z < south + 1.6 then { { -width / 2, west - 1 }, { east + 1, width / 2 } } else { { -width / 2, width / 2 } }
 		for _, run in runs do
-			flat("Beam", run[1], run[2], z - 0.6, z + 0.6, height - 0.5, 1, BEAM, METAL)
+			local from = run[1]
+			for _, x in crossings do
+				if x > run[1] and x < run[2] then
+					flat("Beam", from, x - 0.6, z - 0.6, z + 0.6, height - 0.6, 1.2, BEAM, METAL)
+					from = x + 0.6
+				end
+			end
+			flat("Beam", from, run[2], z - 0.6, z + 0.6, height - 0.6, 1.2, BEAM, METAL)
 		end
 	end
 	-- a cove of the room's colour round the edge
 	for _, s in { -1, 1 } do
-		accentLight(glow(folder, origin, "Cove", Vector3.new(0.6, 0.4, depth - 2), Vector3.new(s * (width / 2 - 0.8), height - 0.2, middle), accent), 34, 1.1)
-		accentLight(glow(folder, origin, "Cove", Vector3.new(width - 2, 0.4, 0.6), Vector3.new(0, height - 0.2, middle + s * (depth / 2 - 0.8)), accent), 34, 1.1)
+		-- the side runs reach the outer corners, and the end runs fit between them
+		accentLight(glow(folder, origin, "Cove", Vector3.new(0.6, 0.4, depth - 1), Vector3.new(s * (width / 2 - 0.8), height - 0.2, middle), accent), 34, 1.1)
+		accentLight(glow(folder, origin, "Cove", Vector3.new(width - 2.2, 0.4, 0.6), Vector3.new(0, height - 0.2, middle + s * (depth / 2 - 0.8)), accent), 34, 1.1)
 	end
 	for i = 1, columns do
 		for j = 1, rows do
