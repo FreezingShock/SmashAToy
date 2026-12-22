@@ -15,6 +15,7 @@ local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Settings = require(Shared.Settings)
 local Tools = require(Shared.Tools)
+local Tour = require(Shared.Tour)
 local Traits = require(Shared.Traits)
 local VoxelGrid = require(Shared.VoxelGrid)
 local Workers = require(Shared.Workers)
@@ -233,6 +234,7 @@ local function snapshot(session: Session)
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
 		plot = session.plot.index,
+		expansion = session.data.expansion,
 		playing = session.game ~= nil,
 		store = Checkout.state(session),
 	})
@@ -854,6 +856,16 @@ handlers.claim = function(session, id)
 end
 
 -- the "My room" button
+-- the title screen's camera is about to fly past a spot: send that part of the map
+handlers.tour = function(session, index)
+	local spot = type(index) == "number" and Tour.spots(session.plot.index, session.data.expansion)[index]
+	if spot then
+		pcall(function()
+			session.player:RequestStreamAroundAsync(spot.focus, 5)
+		end)
+	end
+end
+
 handlers.goRoom = function(session)
 	local model = character(session.player)
 	if model and not session.game then

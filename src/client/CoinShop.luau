@@ -279,9 +279,8 @@ function CoinShop.draw(section: Section, body: Frame, state: any, compact: boole
 	Ui.make("UIGridLayout", { CellSize = if compact then UDim2.fromOffset(124, 125) else UDim2.fromOffset(172, 230),
 		CellPadding = UDim2.fromOffset(if compact then 12 else 17, if compact then 12 else 18),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	local detail = Ui.box({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
-		Size = UDim2.new(0, side, 1, -16), BackgroundColor3 = C.dark, Parent = body }, if compact then 14 else 20)
-	Ui.border(detail, 3, C.blue)
+	local detail = Ui.card({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
+		Size = UDim2.new(0, side, 1, -16), BackgroundColor3 = C.dark, Parent = body }, C.blue)
 	local entries = section.list(state, actions, redraw)
 	local pick = chosen[section.id] or entries[1].id
 	for i, entry in entries do

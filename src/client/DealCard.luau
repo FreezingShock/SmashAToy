@@ -121,9 +121,9 @@ end
 
 local function frame(item: any, view: View, width: number, height: number, order: number, parent: Instance): Frame
 	local dim = statusOf(item, view) == "soon"
-	local holder = Ui.box({ Name = "Deal_" .. item.id, Size = UDim2.fromOffset(width, height), LayoutOrder = order,
-		BackgroundColor3 = if dim then C.dark else C.card, Parent = parent }, if view.compact then 12 else 18)
-	Ui.border(holder, 3, if item.section == "hot" then C.gold elseif item.section == "first" then C.pink else RIM)
+	local holder = Ui.card({ Name = "Deal_" .. item.id, Size = UDim2.fromOffset(width, height), LayoutOrder = order,
+		BackgroundColor3 = if dim then C.dark else C.card, Parent = parent },
+		if item.section == "hot" then C.gold elseif item.section == "first" then C.pink else RIM)
 	return holder
 end
 
