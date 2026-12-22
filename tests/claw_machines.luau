@@ -125,6 +125,25 @@ do
 	check(price == "MAX!", "and stops at the top")
 end
 
+-- skipping and buying all at once --------------------------------------------------------------
+do
+	local data = Rules.newData()
+	local path = Rules.clawPath(data, Economy)
+	check(#path == 20 and path[1].index == 2 and path[20].index == 21, "the whole path ahead")
+	local sum = path[1].cost + path[2].cost + path[3].cost
+	check(path[3].total == sum, "a skip costs the steps in between, no discount")
+	data.coins = sum - 1
+	check(not Rules.upgradeClawTo(data, Economy, path[3].index) and data.coins == sum - 1 and data.tier == 1, "one coin short buys nothing")
+	check(Rules.clawReach(data, Economy).index == path[2].index, "all stops where the coins do")
+	for _, bad in { 1, 0, 22, 2.5 } do
+		check(not Rules.upgradeClawTo(data, Economy, bad), "only a step ahead can be bought")
+	end
+	data.coins = sum + 5
+	check(Rules.upgradeClawTo(data, Economy, path[3].index) and data.coins == 5 and data.tier == 2 and data.clawStage == 1, "the skip is made")
+	data.coins = 0
+	check(not Rules.clawReach(data, Economy), "no coins reach nothing")
+end
+
 -- the cubes --------------------------------------------------------------------------------------
 do
 	local glow = roblox.Color3.new(1, 1, 0)

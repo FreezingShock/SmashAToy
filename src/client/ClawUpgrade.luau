@@ -262,8 +262,8 @@ local function cues(show: Show): { { at: number, run: () -> () } }
 		sound("up_built", 1)
 		sparks("levelup", origin * Vector3.new(0, 1, 5), 1 + 0.4 * grand)
 		if mine then
-			Hud.banner({ kind = "upgraded", machine = `claw_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.to.stage == 1 then 3 else 2,
-				text = if data.to.stage == 1 then `{string.upper(rarity)} TOYS!` else `TOYS PAY +{data.bonus}%`, sub = "Claw machine upgraded" })
+			Hud.banner({ kind = "upgraded", machine = `claw_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.newRarity then 3 else 2,
+				text = if data.newRarity then `{string.upper(rarity)} TOYS!` else `TOYS PAY +{data.bonus}%`, sub = "Claw machine upgraded" })
 		end
 	end)
 	for i = 2, grand do
@@ -302,7 +302,7 @@ function ClawUpgrade.start(data: any)
 	local folder = Instance.new("Folder")
 	folder.Name = "ClawMorph"
 	folder.Parent = Workspace
-	local text = if data.to.stage == 1 then data.to.rarity else `Stage {data.to.stage}`
+	local text = if data.newRarity then data.to.rarity else `Stage {data.to.stage}`
 	local show: Show = {
 		data = data,
 		machine = machine,

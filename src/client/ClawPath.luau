@@ -1,0 +1,160 @@
+-- The upgrade sign's window: the whole path as seven columns of three stages. Tap any step ahead to
+-- skip to it, or buy as far as the coins reach. The price of a skip is the sum of its steps.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Economy = require(Shared:WaitForChild("Economy"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
+local Rules = require(Shared:WaitForChild("Rules"))
+
+local Anim = require(script.Parent.Anim)
+local Panels = require(script.Parent.Panels)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local C = Theme.Colors
+
+local ClawPath = {}
+
+local ROMAN = { "I", "II", "III" }
+
+local function colorOf(rarity: string): Color3
+	local trim = Rarity.Info[rarity].trim
+	return Color3.fromRGB(trim[1], trim[2], trim[3])
+end
+
+local function nameOf(tier: number, stage: number): string
+	return `{string.upper(Rarity.Order[tier])} {ROMAN[stage]}`
+end
+
+function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	local kit = Panels.kit
+	local window, header = kit.frame(parent, compact, C.blue, "CLAW", if compact then 130 else 230)
+	local coins = kit.closeAndCoins(header, compact, actions.close)
+
+	local wide, pad, top = if compact then 804 else 1120, if compact then 16 else 28, if compact then 64 else 108
+	local gap = if compact then 6 else 10
+	local column = (wide - pad * 2 - gap * 6) / 7
+	local block = if compact then 48 else 92
+	local grid = Ui.clear({ Name = "Path", Position = UDim2.fromOffset(pad, top),
+		Size = UDim2.fromOffset(wide - pad * 2, block * 3 + gap * 2 + (if compact then 24 else 40)), Parent = window })
+	local foot = Ui.clear({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -pad),
+		Size = UDim2.fromOffset(wide - pad * 2, if compact then 62 else 106), Parent = window })
+
+	local chosen: number? = nil -- a step's index on the path
+	local changed = Panels.changes()
+	local last: any = nil
+	local draw: (any) -> ()
+
+	local function drawGrid(state: any, path: { any })
+		kit.clear(grid)
+		local here = Rules.clawIndex(Economy, state.tier, state.clawStage)
+		local stops = {}
+		for _, stop in path do
+			stops[stop.index] = stop
+		end
+		local head = if compact then 20 else 34
+		for tier, rarity in Rarity.Order do
+			local color = colorOf(rarity)
+			local x = (tier - 1) * (column + gap)
+			Ui.text({ Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(column, head), TextSize = if compact then 13 else 21,
+				TextColor3 = color, Text = rarity, TextWrapped = false, Parent = grid })
+			for stage = 1, #Economy.StageValue do
+				local index = Rules.clawIndex(Economy, tier, stage)
+				local stop = stops[index]
+				local owned = index <= here
+				local inSkip = stop and chosen and index <= chosen
+				local y = head + 4 + (#Economy.StageValue - stage) * (block + gap) -- stage III on top, like the sign
+				local button, body = Anim.tile({ Name = "Step" .. index, Position = UDim2.fromOffset(x, y),
+					Size = UDim2.fromOffset(column, block), Parent = grid }, { hover = if stop then 1.05 else 1 })
+				body.BackgroundColor3 = if owned then color:Lerp(C.window, 0.35) elseif inSkip then C.green:Lerp(C.window, 0.55) else C.card
+				Ui.round(9, body)
+				Ui.rim(body, if index == chosen then C.text elseif inSkip then C.green elseif owned then color else color:Lerp(C.window, 0.6))
+				Ui.text({ Size = UDim2.new(1, 0, 0.5, 0), Position = UDim2.fromScale(0, 0.06), TextSize = if compact then 18 else 32,
+					TextColor3 = if owned or stop == path[1] or inSkip then C.text else C.muted, Text = ROMAN[stage], Parent = body })
+				Ui.text({ Size = UDim2.new(1, -6, 0.4, 0), Position = UDim2.new(0, 3, 0.55, 0), FontFace = Theme.Fonts.body,
+					TextSize = if compact then 12 else 17, TextColor3 = if stop and stop.total <= state.coins then C.cream else C.soft,
+					Text = if index == here then "YOU" elseif owned then "OWNED" else Ui.number(stop.total), TextWrapped = false, Parent = body })
+				button.Activated:Connect(function()
+					if stop then
+						chosen = index
+						draw(last)
+					end
+				end)
+			end
+		end
+	end
+
+	local function drawFoot(state: any, path: { any }, reach: any)
+		kit.clear(foot)
+		local pick, steps, count = nil, 0, 0
+		for i, stop in path do
+			if stop.index == chosen then
+				pick, steps = stop, i
+			end
+			if reach and stop.index <= reach.index then
+				count = i
+			end
+		end
+		local text = if compact then 13 else 19
+		local function line(y: number, said: string, tint: Color3)
+			Ui.text({ Position = UDim2.fromScale(0, y), Size = UDim2.new(0.44, 0, 0.45, 0), FontFace = Theme.Fonts.body,
+				TextSize = text, TextColor3 = tint, TextXAlignment = Enum.TextXAlignment.Left, Text = said, Parent = foot })
+		end
+		if not pick then
+			line(0.25, "Every claw is yours. This is the top!", C.green)
+			return
+		end
+		local bonus = math.round((Economy.StageValue[pick.stage] - 1) * 100)
+		line(0.05, if steps == 1 then `Next: {nameOf(pick.tier, pick.stage)}` else `Skip to {nameOf(pick.tier, pick.stage)}: {steps} upgrades`, C.text)
+		line(0.5, if reach then `All you can pay for: {count} to {nameOf(reach.tier, reach.stage)}` elseif bonus > 0 then `Toys pay +{bonus}%`
+			else `New toys: {Rarity.Order[pick.tier]}`, C.soft)
+		local function buy(index: number)
+			actions.close() -- the camera shows the machine
+			actions.send("clawUp", index)
+		end
+		local function button(name: string, x: number, face: string, label: string, icon: string?, ready: boolean, index: number, short: number)
+			local made: Ui.Button
+			made = Ui.button({ parent = foot, face = if ready then face else "grey", text = label, icon = icon,
+				size = if compact then UDim2.fromOffset(204, 52) else UDim2.fromOffset(282, 84), anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(x, 0.5),
+				textSize = if compact then 18 else 27 }, function()
+				if ready then
+					buy(index)
+				else
+					Anim.shake(made.body)
+					actions.warn("This upgrade still needs", { kind = "broke", amount = math.ceil(short) })
+				end
+			end)
+			made.root.Name = name
+		end
+		button("Buy", 0.455, "lime", `{if steps == 1 then "BUY" else "SKIP"} {Ui.number(pick.total)}`, "coin",
+			state.coins >= pick.total, pick.index, pick.total - state.coins)
+		button("All", 0.735, "violet", if reach then `ALL {Ui.number(reach.total)}` else "UPGRADE ALL", if reach then "coin" else nil,
+			reach ~= nil, if reach then reach.index else 0, path[1].total - state.coins)
+	end
+
+	draw = function(state: any)
+		if not state then
+			return
+		end
+		last = state
+		local path = Rules.clawPath(state, Economy)
+		local reach = Rules.clawReach(state, Economy)
+		if not chosen or not path[1] or chosen < path[1].index then
+			chosen = if path[1] then path[1].index else nil
+		end
+		Ui.setCoins(coins, state.coins)
+		-- redrawn only when a price label or a button would read differently
+		local paid = 0
+		for _, stop in path do
+			paid += if stop.total <= state.coins then 1 else 0
+		end
+		if changed("path", state.tier, state.clawStage, chosen, paid) then
+			drawGrid(state, path)
+			drawFoot(state, path, reach)
+		end
+	end
+
+	return { name = "clawpath", root = window, draw = draw }
+end
+
+return ClawPath

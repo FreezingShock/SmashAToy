@@ -371,6 +371,56 @@ function Rules.upgradeClaw(data: Data, economy: any): ClawStep?
 	return step
 end
 
+-- The path counted as one row of steps: Common I is 1, Common II is 2, and so on.
+function Rules.clawIndex(economy: any, tier: number, stage: number): number
+	return (tier - 1) * #economy.StageValue + stage
+end
+
+-- every step still to buy, in order; `total` is what it costs to jump straight there
+export type ClawStop = { tier: number, stage: number, cost: number, total: number, index: number }
+
+function Rules.clawPath(data: any, economy: any): { ClawStop }
+	local at = { tier = data.tier, clawStage = data.clawStage }
+	local path, total = {}, 0
+	while true do
+		local step = Rules.nextClawStep(at :: any, economy)
+		if not step then
+			return path
+		end
+		total += step.cost
+		table.insert(path, { tier = step.tier, stage = step.stage, cost = step.cost, total = total,
+			index = Rules.clawIndex(economy, step.tier, step.stage) })
+		at.tier, at.clawStage = step.tier, step.stage
+	end
+end
+
+-- the furthest step the coins reach, if any
+function Rules.clawReach(data: any, economy: any): ClawStop?
+	local reach = nil
+	for _, stop in Rules.clawPath(data, economy) do
+		if stop.total > data.coins then
+			break
+		end
+		reach = stop
+	end
+	return reach
+end
+
+-- Buys every step up to `index` at once, at the sum of their prices, or nothing at all.
+function Rules.upgradeClawTo(data: Data, economy: any, index: number): ClawStop?
+	for _, stop in Rules.clawPath(data, economy) do
+		if stop.index == index then
+			if data.coins < stop.total then
+				return nil
+			end
+			data.coins -= stop.total
+			data.tier, data.clawStage = stop.tier, stop.stage
+			return stop
+		end
+	end
+	return nil
+end
+
 -- Adds as much of a piece as the bag holds. Returns the voxels and value taken.
 function Rules.collect(data: Data, economy: any, voxels: number, value: number): (number, number)
 	local space = Rules.stat(data, economy, "bag") - data.bagVoxels
