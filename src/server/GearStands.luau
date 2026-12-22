@@ -126,7 +126,7 @@ furniture["gear-bench"] = function(block, spec, accent)
 		block("BoardEdge", v(spec.w + 0.3, 0.3, 0.45), v(0, TOP + y, back), STEEL, "Metal")
 	end
 	for _, x in { -1, 1 } do
-		block("BoardEdge", v(0.3, 6.5, 0.45), v(x * spec.w / 2, TOP + 3.3, back), STEEL, "Metal")
+		block("BoardEdge", v(0.3, 5.9, 0.45), v(x * spec.w / 2, TOP + 3.3, back), STEEL, "Metal")
 	end
 	block("BoardGlow", v(spec.w - 1, 0.14, 0.12), v(0, TOP + 5.9, back + 0.2), accent, "Neon", { CanCollide = false })
 	local face = back + 0.3
