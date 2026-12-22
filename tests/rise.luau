@@ -68,4 +68,39 @@ part.CFrame = CF.new(0, 2, 30)
 play(Config.Conveyor.Rise)
 check((part.CFrame.Position - V.new(0, 2, 30)).Magnitude < 1e-3, "a server move is kept")
 
+-- still swinging as the next toy arrives: the wobble runs before the rise, as in init.client
+local player = Mock.Instance.new("Player")
+rawget(player, "_props").UserId = 42
+rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
+plot:SetAttribute("Owner", 42)
+local React = Mock.require(client:FindFirstChild("React", true))
+pad:ClearAllChildren()
+local struck = newToy(20)
+struck:SetAttribute("Floor", CF.new(0, 0, 0))
+local body = block(struck, 3)
+local function frames(seconds: number, hitting: boolean)
+	for i = 1, math.ceil(seconds * 30) do
+		Mock.step(1 / 30)
+		if hitting and i % 3 == 1 then
+			React.hit(1, V.new(0, -0.5, 1))
+		end
+		React.update()
+		BeltQueue.update()
+	end
+end
+frames(Config.Conveyor.Rise * 2, true)
+frames(2, false) -- the last wobble dies away
+check((body.CFrame.Position - V.new(0, 3, 0)).Magnitude < 1e-3, `a toy hit while rising lands in place (at {body.CFrame.Position})`)
+check(struck:GetAttribute("Rise") == nil, "the rise is over")
+
+-- and a swing that only starts to wobble it half way up
+pad:ClearAllChildren()
+struck = newToy(20)
+struck:SetAttribute("Floor", CF.new(0, 0, 0))
+body = block(struck, 3)
+frames(Config.Conveyor.Rise / 2, false)
+frames(Config.Conveyor.Rise * 2, true)
+frames(2, false)
+check((body.CFrame.Position - V.new(0, 3, 0)).Magnitude < 1e-3, `a wobble starting mid rise leaves it in place (at {body.CFrame.Position})`)
+
 print(`rise: {passed} checks passed`)
