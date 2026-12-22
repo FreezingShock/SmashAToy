@@ -10,6 +10,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
+local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
@@ -125,10 +126,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local track = Ui.clear({ Name = "Track", Position = UDim2.fromOffset(left, barTop),
 		Size = UDim2.fromOffset(textWidth - countWidth - 8, if compact then 7 else 10), ZIndex = 3, Parent = body })
 	local _, setBar = Ui.bar(track, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
-	local count = plain(Ui.text({ Name = "Count", AnchorPoint = Vector2.new(0, 0.5),
-		Size = UDim2.fromOffset(countWidth, 16), FontFace = Theme.Fonts.value, TextSize = if compact then 11 else 14,
-		TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = body }))
-
+	local countRow, setCount, count = Amount.new(body, { size = if compact then 11 else 14, outline = 0.14,
+		props = { Name = "Tally", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(countWidth, 16), ZIndex = 3 } })
+	count.Name = "Count"
 	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal, Badges.of({ step = Goals.Steps[1].id }))
 	seal.Position = UDim2.new(0, medal / 2, 0.5, 0)
 	local picture = iconHolder(seal, math.floor(medal * 0.62), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
@@ -173,10 +173,10 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local unlockTrack = Ui.clear({ Position = UDim2.fromOffset(rowHeight + 8, rowHeight / 2 + 4),
 		Size = UDim2.fromOffset(unlockWidth - 90, if compact then 8 else 10), Parent = row })
 	local _, setUnlockBar = Ui.bar(unlockTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
-	local unlockPrice = plain(Ui.text({ Name = "UnlockPrice", AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromOffset(rowHeight + unlockWidth - 74, rowHeight / 2 + (if compact then 8 else 9)),
-		Size = UDim2.fromOffset(84, 16), FontFace = Theme.Fonts.value, TextSize = if compact then 11 else 14, TextWrapped = false,
-		TextXAlignment = Enum.TextXAlignment.Left, Parent = row }))
+	local _, setUnlockPrice, unlockPrice = Amount.new(row, { size = if compact then 11 else 14,
+		props = { Name = "Price", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(84, 16),
+			Position = UDim2.fromOffset(rowHeight + unlockWidth - 74, rowHeight / 2 + (if compact then 8 else 9)) } })
+	unlockPrice.Name = "UnlockPrice"
 
 	local unlock: Goals.Unlock? = nil
 	local goal: Goals.Goal? = nil
@@ -295,8 +295,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		if new.progress then
 			setBar(new.progress)
 		end
-		count.Text = new.count or ""
-		count.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
+		local said = new.count or ""
+		setCount(said, if string.match(said, "^PLAY %d") then "coins" elseif string.match(said, "^BAG %d") then "bag" else "")
+		countRow.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
 		for i, pip in pips do
 			local kind = if i == new.step then "now" elseif i < new.step then "done" else "later"
 			pip.face(Theme.Faces[PIP_FACES[kind]])
@@ -324,7 +325,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setIcon(unlockIcon, unlock.icon)
 			unlockName.Text = `NEXT UNLOCK: {unlock.name}`
 			setUnlockBar(unlock.progress, if unlock.ready then "lime" else "yellow")
-			unlockPrice.Text = if unlock.ready then "READY!" else `{Ui.number(s.coins)} / {Ui.number(unlock.cost)}`
+			setUnlockPrice(if unlock.ready then "READY!" else `{Ui.number(s.coins)} / {Ui.number(unlock.cost)}`, if unlock.ready then "" else "coins")
 			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
 			unlockButton.setFace(if unlock.ready then "lime" else "grey")
 		end

@@ -41,7 +41,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Claw tickets, Cores and claw sign | claw | 2026-12-22 | Work on a computer: PRIZES uses a ticket, a Core shows its chip, SKIP and ALL charge the shown price |
 | Goal trail's still end arrow | hud | 2026-12-22 | Works: the prompt opens at the arrow for Penny, Rusty and the claw |
 | Spawning, respawn and rejoin | map | 2026-12-22 | A new save starts in the hall and MY ARCADE takes you in; death and rejoin put you in your room |
-| Weapons still locked in ITEMS | ui | 2026-12-22 | Lock shown, IN SHOP opens it in UPGRADES, no crash |
 | Combos, shooting weapons, smash meter | smashing | 2026-12-22 | Work with a mouse: the five combo weapons land where you stood, shooting works away from the toy, the meter reaches ALMOST FRENZY |
 | Toy queue, workers, quick buying | characters | 2026-12-22 | Six toys wait on the belt and sit on the pad as they rise, workers act within seconds, seven fast presses all counted |
 | Sprint and hotbar pages | hud | 2026-12-22 | Work on a computer: faster with a draining bar, Shift does not lock the camera, Q and E page |
@@ -63,11 +62,17 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Feature | Area | Look for |
 |---|---|---|
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
+| R6 characters: walking through workers, Max's shot, the rest | characters | Walk into the cashier and other workers: you pass through; NPCs still stop you. Max's talk (all three lines): no rocket in front, and it is back on its stand after. Also six full crews, phone, sitting |
 | Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
+| Coin, bag and damage pictures beside numbers, shop price tags, claw sign | ui | UPGRADES, BOOK, guide card, hotbar tag, CLAW window, shop stands and the claw sign; phone too |
 | Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
 | Gear upgrades standing in the Arcade | map | Claw beside the machine, bag by the door, buyer deal by the bank, workbench with three on the left wall. Each turns to you; E buys one level, F all you can pay for; voxels spell "LV 5" or the tier; prompts come back after. Then buy gear in UPGRADES and close it: the stand changes too. Card clear of the gear, desktop and phone; frame rate during a tier change |
 | Upgrade animation, rebuilt and shared | effects | The claw machine at its sign, and a level and a tier in UPGRADES: small voxels, big blocks in the model's colors, the word readable, big blocks stack, burst into the new look. Frame rate at a Divine step, phone too |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
+| BOOK footer small on a phone | ui | Open BOOK on the phone emulator |
+| ITEMS rebuilt like UPGRADES, 11 bag models | hud | Press B. TOYS: tap a waiting toy, its voxels turn into it; PUT ON PAD spells ON PAD and the two swap on the pad and the belt. BAGS and TOOLS the same. Desktop and phone, frame rate while the voxels fly, a locked tool opens UPGRADES. The list of stats on the right scrolls (finger, wheel, gamepad), and each icon sits beside its number. The bag on the bench in your Arcade has its own shape |
+| New claw upgrade board | claw | Stand by the claw in your Arcade: bulbs chase, the arrow bobs, header and price text are readable, the coin icon sits in the price button, the back looks finished; buy a step and watch it rebuild |
+| New save format and starting kit | economy | On your own save: you start fresh with 50 coins and a free Sir Quackers that takes at least 2 hits; a rejoin keeps progress; join fps and no errors |
 | R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
@@ -87,6 +92,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Outlines that hug the model, round 3 | effects | No gaps, no lines on the front, still a dark to light gradient. Photos: a Poisonous and a Fiery toy in the claw machine; a Galaxy or Rainbow dragon in the reveal; a Colossal toy with a trait on the pad, whole and half smashed; Common, Epic, Legendary and Divine III claw machines as the goal; Penny's stand; Rusty and their cart; a shop counter; loose parts and a Core. Walk round one machine: the line keeps up. Frame rate, desktop and phone, with four trait toys in view |
 | Goal lit in the trail's colors | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, counter with Penny, Rusty, Arcade doorway on a new save; goes out in a conversation and a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
 | Goal lit in the trail's colors, the rest | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, Rusty; goes out in a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
+| Labels behind the arrow | hud | A trait or size label in the claw machine shows through the pane, and the big arrow, walls and machine posts cover it; price tags over parts stay readable, and hide behind the toy, walls and arrow; prompt icons vanish behind the arrow and behind room walls |
 | Goal trail hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |

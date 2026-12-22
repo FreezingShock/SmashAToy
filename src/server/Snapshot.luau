@@ -18,6 +18,7 @@ local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
 local Tickets = require(Server.Tickets)
 local ToyList = require(Server.ToyList)
+local ToyPad = require(Server.ToyPad)
 
 type Session = Sessions.Session
 
@@ -61,6 +62,7 @@ function Snapshot.send(session: Session)
 		if toy then
 			table.insert(stash, {
 				slot = i,
+				number = ToyPad.number(record),
 				id = toy.id,
 				name = toy.name,
 				rarity = toy.rarity,
@@ -68,6 +70,7 @@ function Snapshot.send(session: Session)
 				mult = record.mult,
 				trait = record.trait,
 				size = record.size,
+				total = toyVoxels[toy.id],
 				left = math.clamp(1 - record.removed / toyVoxels[toy.id], 0, 1),
 			})
 		end
@@ -109,6 +112,9 @@ function Snapshot.send(session: Session)
 				name = pad.toy.name,
 				rarity = pad.toy.rarity,
 				power = padInfo.power,
+				number = padInfo.number,
+				mult = padInfo.mult,
+				stocked = padInfo.stocked,
 				left = pad.grid.count,
 				total = pad.grid.total,
 				core = pad.grid.coreCount, -- the toy is smashed when only these are left

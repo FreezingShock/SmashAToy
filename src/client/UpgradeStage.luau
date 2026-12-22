@@ -1,7 +1,8 @@
--- The podium in the middle of UPGRADES: the chosen thing in 3D, and what happens to it when it is
+-- The podium in the middle of UPGRADES and ITEMS: the chosen thing in 3D, and what happens to it when it is
 -- upgraded. A new level sends voxels jumping up it. A new tier takes it apart, spells the tier and
 -- builds it again in its new look. Both are Shared/Morph, drawn by MorphShow, the same as the claw
 -- machine's and the gear's in an Arcade. A click ends either one early: the server is done already.
+-- `turn` is the quick change from one thing to the next while a player looks through them.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -22,15 +23,20 @@ local Ui = require(script.Parent.Ui)
 local UpgradeStage = {}
 
 local HERE = CFrame.identity
+local TURN, CELEBRATE = 3.2, 1.2 -- how many times faster than a new tier
 -- the names of the show's sparks on a flat screen; the others stay in the world
 local SPARKS = { reveal = "upgrade", levelup = "tierup", confetti = "confetti" }
 
 type Parts = { UpgradeShow.Part }
+-- the color of the podium's light: a tier's, or any other, such as a toy's rarity
+export type Light = number | Color3
 export type Stage = {
 	root: GuiObject,
-	show: (parts: Parts, tier: number) -> (), -- swaps what stands there, at once
+	show: (parts: Parts, tier: Light) -> (), -- swaps what stands there, at once
 	level: (parts: Parts, tier: number, style: string) -> (),
 	evolve: (parts: Parts, tier: number, word: string, grand: number, style: string) -> (),
+	turn: (parts: Parts, tier: Light, style: string) -> (),
+	celebrate: (parts: Parts, tier: Light, word: string, style: string) -> (), -- takes it apart to spell the word, and builds it again
 	playing: () -> boolean,
 	skip: () -> (),
 }
@@ -64,8 +70,11 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 	-- the big change's camera move: the plan, how big it is, when it began and how long it takes
 	local shot: { plan: any, grand: number, started: number, seconds: number }? = nil
 
-	local function light(tier: number)
-		local glow = Podium.glow(tier)
+	local function glowOf(tier: Light): Color3
+		return if type(tier) == "number" then Podium.glow(tier) else tier
+	end
+	local function light(tier: Light)
+		local glow = glowOf(tier)
 		ring.Color = glow
 		washColor.Color = ColorSequence.new(glow)
 	end
@@ -83,11 +92,11 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 		end
 	end
 
-	local function sparks(name: string, x: number, y: number, tier: number, scale: number)
-		local look = Tiers.get(tier)
-		Particles.screen(name, root, UDim2.fromScale(x, y), { color = Podium.rgb(look.glow), accent = Podium.rgb(look.trim), scale = scale } :: any)
+	local function sparks(name: string, x: number, y: number, tier: Light, scale: number)
+		local trim = if type(tier) == "number" then Podium.rgb(Tiers.get(tier).trim) else tier:Lerp(Color3.new(1, 1, 1), 0.5)
+		Particles.screen(name, root, UDim2.fromScale(x, y), { color = glowOf(tier), accent = trim, scale = scale } :: any)
 	end
-	local function sparksOf(tier: number): (string, Vector3, number) -> ()
+	local function sparksOf(tier: Light): (string, Vector3, number) -> ()
 		return function(name, at, scale)
 			local flat = (SPARKS :: any)[name]
 			if flat then
@@ -121,7 +130,7 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 		show.destroy()
 	end)
 
-	local function swap(parts: Parts, tier: number)
+	local function swap(parts: Parts, tier: Light)
 		show.finish()
 		light(tier)
 		discard(stand(parts))
@@ -135,14 +144,17 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 		end
 	end
 
-	local function evolve(parts: Parts, tier: number, word: string, grand: number, style: string)
+	-- the old thing comes apart and the new one is built from its voxels; `word` is spelled between
+	local function change(parts: Parts, tier: Light, word: string, grand: number, style: string, pace: number)
 		local from = current
 		show.finish()
 		light(tier)
 		if Anim.reduced() or #from == 0 then
 			discard(stand(parts))
-			Fx.play("up_built", 1)
-			sparks("tierup", 0.5, 0.45, tier, 0.8 + 0.25 * grand)
+			if word ~= "" then
+				Fx.play("up_built", 1)
+				sparks("tierup", 0.5, 0.45, tier, 0.8 + 0.25 * grand)
+			end
 			return
 		end
 		local old = stand(parts)
@@ -152,12 +164,14 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 		for _, piece in pieces do
 			show.track(piece.part, piece.y, true, true)
 		end
-		local plan = show.change({ from = from, to = parts, word = word, grand = grand, glow = Podium.glow(tier), limit = MorphShow.budget("podium"),
-			style = style, quick = true, sound = Fx.play, sparks = sparksOf(tier), ended = function()
+		local plan = show.change({ from = from, to = parts, word = word, grand = grand, glow = glowOf(tier), limit = MorphShow.budget("podium"),
+			style = style, quick = true, pace = pace, sound = if word ~= "" then Fx.play else nil, sparks = if word ~= "" then sparksOf(tier) else nil, ended = function()
 				shot = nil
 				discard(old)
 			end })
-		shot = { plan = plan, grand = grand, started = os.clock(), seconds = Morph.when(plan.times, grand, true, plan.times.total) }
+		if word ~= "" then -- the camera leans in to read it
+			shot = { plan = plan, grand = grand, started = os.clock(), seconds = Morph.when(plan.times, grand, true, plan.times.total) / pace }
+		end
 	end
 
 	root.Activated:Connect(show.finish)
@@ -166,7 +180,16 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 		root = root,
 		show = swap,
 		level = level,
-		evolve = evolve,
+		evolve = function(parts, tier, word, grand, style)
+			change(parts, tier, word, grand, style, 1)
+		end,
+		turn = function(parts, tier, style)
+			change(parts, tier, "", 1, style, TURN)
+			Fx.play("up_cubes", 1.2)
+		end,
+		celebrate = function(parts, tier, word, style)
+			change(parts, tier, word, 1, style, CELEBRATE)
+		end,
 		playing = function()
 			return show.playing() ~= nil
 		end,

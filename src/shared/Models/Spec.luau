@@ -18,6 +18,7 @@ export type Part = {
 	shape: string?, -- "Ball", "Cylinder" (length along its own X) or "Wedge" (slopes down to -Z)
 	text: string?, -- painted on the +Z face
 	textColor: { number }?,
+	font: string?, -- a key of Shared/Fonts for the text, which then gets a dark outline
 	light: number?, -- PointLight range
 	collide: boolean?, -- false for trim that players should pass through
 	group: string?, -- child Model to put the part in

@@ -19,14 +19,16 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 ## Saves
 
-- A field with an empty default: add it to `Rules.newData` and `Rules.sanitize`. A changed meaning or shape: also bump `Rules.VERSION` and add a step to `MIGRATIONS`.
+- A new ProfileStore profile is `{}`, not nil. Test a new player through a join with `Economy.Start` intact.
+- How to add a field or a version: [saves](../guides/saves.md). A plain new field needs only `Rules.newData`.
 - `session.data` is the stored table. Change it and the next autosave has it; never replace it.
 - Refer to things by string id and keep ids you do not know. A new store name in `Config.Save.Store` starts every player over.
 
 ## Bags and stored toys
 
 - Bag n is level n-1 of the `bag` upgrade. Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest).
-- `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. A toy put away while nothing else waits stays put (`session.held`).
+- `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. Picking one in ITEMS (`placeToy`) swaps it with the toy on the pad; there is no putting a toy away.
+- Every toy has a number while its player is on (`ToyPad.number`), the same on the pad and in the queue. Clients ask by it, never by position: the queue moves by itself, and a late press moved the wrong toy.
 - Move whole records, and change record and pad in one step, never across a wait, or a rejoin loses or doubles a toy.
 
 ## Gaps
@@ -52,7 +54,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/server/Sales.luau` | What a sale pays: use `Sales.saleBonus` |
 | `src/server/Buying.luau` | Shared by everything that costs coins |
 | `src/server/Gear.luau` | Weapons in the backpack, the bag worn |
-| `src/server/Features/Inventory.luau` | Messages: bag, placing and storing toys |
+| `src/server/Features/Inventory.luau` | Messages: the bag worn, which toy is on the pad |
 | `src/server/Features/Book.luau` | Messages: set rewards; machines found |
 | `src/server/Save.luau` | Opens and closes a save: load, refuse, release |
 | `src/server/Vendor/` | ProfileStore, unmodified. Replace whole, never edit |

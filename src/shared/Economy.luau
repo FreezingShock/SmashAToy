@@ -10,7 +10,8 @@ local Economy = {}
 -- (Rules.sanitize). Coins are for new saves only.
 Economy.Start = {
 	coins = 50,
-	weapons = { hammer = 4 }, -- Steel: a plain Common breaks in two hits
+	toy = "sir_quackers", -- the free first toy: the starting hammer can never break it in one hit
+	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
 }
 
@@ -19,7 +20,7 @@ Economy.ToyTiers = {
 	-- the claw machine goes stage 1, 2, 3, then the next rarity: stageCost = price of stages 2 and 3,
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
-	{ value = 120, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
+	{ value = 120, health = 75, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
 	{ value = 330, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 250, 400 }, playCost = 25 },
 	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
 	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
