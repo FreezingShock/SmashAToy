@@ -57,6 +57,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 | `src/shared/MapLayout.json` | Every position and size, in studs |
 | `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |
 | `src/shared/BeltPath.luau` | Pure: the hall belt's path |
+| `src/shared/ArcadeColors.luau` | Each Arcade's colour |
 | `src/server/World.luau` | Builds the hall and the six rooms |
 | `src/server/Build.luau` | Part, sign and prompt helpers |
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
