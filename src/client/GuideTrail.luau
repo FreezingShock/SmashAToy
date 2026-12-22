@@ -24,6 +24,7 @@ local FAR = CFrame.new(0, 3000, 0) -- where unused cubes wait, each in a place o
 local WHITE = Color3.new(1, 1, 1)
 local FEET = 3.2 -- studs left free in front of the player
 local RING, RING_CUBES = 3.2, 12
+local LAST = 1.3 -- studs before the end where one arrowhead stays put, so there is always one to walk up to
 local ARROW_Y = 7.5
 local HIGHEST = 15 -- anything taller keeps its arrow in front of it, clear of the ceiling
 local SIZES = 5 -- the big arrow grows in steps of 1/5, since its outline is worked out again at each
@@ -36,6 +37,7 @@ type Group = { id: number, at: Vector3, yaw: number, cubes: { Voxel } }
 
 local folder: Folder? = nil
 local groups: { Group } = {}
+local last: Group
 local ring: { Voxel } = {}
 local arrow: { { voxel: Voxel, x: number, y: number, row: number } } = {}
 local arrowModel: Model
@@ -76,13 +78,17 @@ local function build()
 	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		length = T.phoneLength
 	end
-	for i = 1, math.ceil(length / T.gap) + 1 do
+	local function arrowhead(): Group
 		local group: Group = { id = -1, at = Vector3.zero, yaw = 0, cubes = {} }
 		for k = 1, #Looks.Chevron do
 			group.cubes[k] = voxel(made)
 		end
-		groups[i] = group
+		return group
 	end
+	for i = 1, math.ceil(length / T.gap) + 1 do
+		groups[i] = arrowhead()
+	end
+	last = arrowhead()
 	for i = 1, RING_CUBES do
 		ring[i] = voxel(made)
 	end
@@ -149,6 +155,9 @@ local function dress(new: Looks.Look)
 			v.shade = -1
 		end
 	end
+	for _, v in last.cubes do
+		v.shade = -1
+	end
 	for _, v in ring do
 		v.shade = -1
 	end
@@ -161,6 +170,9 @@ end
 
 local function putAway()
 	hung = nil
+	if last then
+		last.id = -1
+	end
 	Highlighter.set("goalArrow", nil)
 	for _, group in groups do
 		group.id = -1
@@ -186,19 +198,24 @@ local function stepTrail(way: Walkways.Route, dt: number, now: number, still: bo
 	local first = math.max(2.2, way.length - length)
 	local id = math.ceil((first + march) / T.gap)
 	local hint: number? = nil
-	for _ = 1, #groups do
-		local group = groups[id % #groups + 1]
-		local left = id * T.gap - march
+	for n = 0, #groups do
+		-- the planted one first, since places are looked up from the goal outward
+		local planted = n == 0
+		local group = if planted then last else groups[id % #groups + 1]
+		local left = if planted then LAST else id * T.gap - march
+		local number = if planted then 0 else id
 		local walked = way.length - left -- from the player's feet
 		local place, dir, seg = Walkways.at(way, math.max(0, left), hint)
 		hint = seg
-		-- small at the feet and at both ends of what is shown, and only as far as it has grown
-		local size = math.min((walked - FEET) / 3, (left - 1) / 2.5, (length - walked) / 14, 1)
+		-- small at the feet and at both ends of what is shown, and only as far as it has grown.
+		-- The marching ones shrink away behind the planted one.
+		local size = if planted then math.min(walked, (length - walked) / 14, 1)
+			else math.min((walked - FEET) / 3, (left - 4) / 2, (length - walked) / 14, 1)
 		size = if size <= 0 then 0 else size * pop((grown - walked) / 12) * scale
 		local yaw = math.atan2(dir.X, dir.Z)
 		place += Vector3.new(0, Walkways.floor(place.X, place.Z), 0)
-		if group.id ~= id then
-			group.id, group.at, group.yaw = id, place, yaw
+		if group.id ~= number then
+			group.id, group.at, group.yaw = number, place, yaw
 		else
 			group.at = group.at:Lerp(place, glide)
 			group.yaw += ((yaw - group.yaw + math.pi) % (2 * math.pi) - math.pi) * glide
@@ -221,7 +238,9 @@ local function stepTrail(way: Walkways.Route, dt: number, now: number, still: bo
 			-- the gradient runs from its tail to its nose
 			paint(v, (shade - spot[2] * 2) % Looks.SHADES + 1 + lit)
 		end
-		id += 1
+		if not planted then
+			id += 1
+		end
 	end
 end
 

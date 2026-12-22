@@ -84,9 +84,6 @@ local function works(prompt: any, field: any, goal: any, route: any, what: strin
 	local last = route.points[#route.points]
 	local far = (V.new(last.X, 3, last.Z) - point).Magnitude
 	check(far <= range - 5, `{what}: ends {far} studs from a prompt that reaches {range}`)
-	-- the arrowheads shrink over the last studs, so a player may stop at the last big one
-	local early = Walkways.at(route, math.min(route.length, 3.5))
-	check((V.new(early.X, 3, early.Z) - point).Magnitude <= range - 1.5, `{what}: the last big arrow is {(V.new(early.X, 3, early.Z) - point).Magnitude} studs from a prompt that reaches {range}`)
 	for turn = 0, 350, 10 do
 		for away = 1, 20 do
 			local at = V.new(goal.X + math.cos(math.rad(turn)) * away, 3, goal.Z + math.sin(math.rad(turn)) * away)
@@ -316,6 +313,37 @@ check(not trail() and not asked, "it hides during a conversation, and the light 
 Talk.isOpen = isOpen
 Mock.step(0.6)
 check(trail(), "and returns after it")
+-- A player walks from one full-size arrow to the next, so what counts is where the last of them is
+-- drawn, at any moment of the march and from any distance: its prompt has to work from there.
+do
+	local Guide = module(Arcade.client, "Guide")
+	local root = game.character.HumanoidRootPart
+	local set = Guide.setGoal
+	Guide.setGoal = function() end -- the walk below says where to
+	for name, way in { cart = V.new(0, 0, -1), claw = V.new(1, 0, 0), sell = V.new(-0.7, 0, -0.7) } do
+		local spot = state[name]
+		local range = promptUnder(Mock.workspace.Factories, spot).MaxActivationDistance
+		set({ spot = spot, kind = if name == "claw" then "win" else "sell", target = name, room = state.plot, level = 0 })
+		for _, away in { 24, 18, 14, 12, 11, 10, 9, 8, 7, 6 } do
+			root.CFrame = roblox.CFrame.new(V.new(spot.X, 3, spot.Z) + way * away)
+			Mock.step(0.8)
+			local farthest = 0
+			for _ = 1, 14 do -- longer than one arrow takes to reach the next one's place
+				Mock.step(0.05)
+				local nearest = math.huge
+				for _, d in trail():GetChildren() do
+					if d.Name == "TrailVoxel" and d.Size.X > Looks.CUBE * 0.97 and d.Position.Y < 100 then
+						nearest = math.min(nearest, (V.new(d.Position.X, 3, d.Position.Z) - spot).Magnitude)
+					end
+				end
+				farthest = math.max(farthest, nearest)
+			end
+			check(farthest <= range - 3, `{name}, from {away} studs: the last full arrow is {farthest} studs from a prompt that reaches {range}`)
+		end
+	end
+	Guide.setGoal = set
+end
+
 module(Arcade.client, "Settings").set("guide", 0)
 Mock.step(0.6)
 check(not trail(), "the guide switch turns it off")
