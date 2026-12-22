@@ -49,6 +49,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 | `src/client/Panorama.luau` | The camera tour behind it |
 | `src/shared/Tour.luau` | Pure: the tour's stops |
 | `src/client/Book.luau` | The collection book |
+| `src/client/BookParts.luau` | The book's pixel panels and benefit rows |
 | `src/client/BookStage.luau` | The book's turning showcase |
 | `src/client/Settings.luau` | The player's choices, for any client script |
 | `src/shared/Settings.luau` | What the settings menu offers |

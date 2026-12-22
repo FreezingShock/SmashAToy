@@ -123,7 +123,6 @@ for _, toy in common do
 end
 draw()
 check(shows("NEW"), "a toy won since the last look is marked new")
-check(shows("COMPLETE"), "a full shelf is stamped")
 check(find("ClaimAll").Visible, "two rewards can be claimed together")
 press("ClaimAll")
 Mock.step(1)
@@ -141,7 +140,7 @@ press("TRY TRAITS")
 check(shows("1 in 60"), "trait odds are shown")
 press("Entry_trait_galaxy")
 check(shows(`1 in 3,000`) and shows("x22"), "the picked trait's chance and worth")
-press("SIZES 5")
+press("Page_SIZES")
 check(shows("1 in 500"), "size odds are shown")
 press("Entry_size_colossal")
 check(shows("x" .. Economy.Sizes.colossal.value), "the picked size's worth")
@@ -152,8 +151,36 @@ press("Entry_nuke")
 check(find("UPGRADES") or shows("UPGRADES"), "a locked tool points to UPGRADES")
 press("MACHINES")
 check(shows("0 of 8 machines found"), "machines are counted")
-press("Jump_tools")
-check(shows("1 of 14 tools found"), "the rail jumps between pages")
+-- the drawers beside the tools: what you own, and what you do not
+press("TOOLS")
+press("Filter_owned")
+check(find("Entry_hammer") and not find("Entry_nuke"), "OWNED shows only your tools")
+press("Filter_missing")
+check(find("Entry_nuke") and not find("Entry_hammer"), "MISSING shows the rest")
+press("Filter_all")
+
+-- what one page wrote under the showcase never stays on the next
+press("TRAITS")
+check(find("Benefit_Chance"), "a trait says its chance")
+press("TOYS")
+check(not find("Benefit_Chance") and find("Benefit_Sell bonus"), "back on TOYS the toy's own benefits show")
+press("TRAITS")
+press("TOOLS")
+check(not find("Benefit_Chance") and find("Benefit_Damage") and count("Benefit_Damage") == 1, "and on TOOLS the tool's")
+press("MACHINES")
+check(find("Benefit_Toys inside") and not find("Benefit_Damage"), "and on MACHINES the machine's")
+
+-- once a shelf's rewards are claimed there is one plate, not two dead buttons
+press("TOYS")
+press("Set_toys:Common")
+state.claimed["toys:Common:full"] = true
+draw()
+check(find("Finished") and not find("Reward_toys:Common:full") and not shows("CLAIMED"), "a finished shelf says so once")
+
+-- NEW goes once you have turned away from the page
+press("Set_toys:Divine")
+press("Set_toys:Common")
+check(not shows("NEW"), "seen things stop being new")
 
 -- a phone's book builds too, and closing it stops the turning
 local small = Mock.Instance.new("Frame")
