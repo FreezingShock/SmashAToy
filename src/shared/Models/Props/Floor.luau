@@ -24,7 +24,7 @@ return function(add: (string, string, { any }) -> ())
 		add(rug[1] :: string, "Round rug", s.parts)
 	end
 
-	for _, rug in { { "rug_long", 22, 9, Kit.PINK }, { "rug_runner", 26, 5, Kit.AQUA } } do
+	for _, rug in { { "rug_long", 22, 9, Kit.PINK } } do
 		local s = Kit.new()
 		local w, d, trim = rug[2] :: number, rug[3] :: number, rug[4] :: { number }
 		s.box("Rug", 0, 0.06, 0, w, 0.05, d, { 70, 50, 122 }, Kit.CLOTH)
