@@ -96,7 +96,7 @@ local function fire(play: Playing, cue: any)
 	elseif cue.kind == "light" then
 		flare(cue, play.shot.calm)
 	elseif cue.kind == "sound" and play.own then
-		Fx.play(cue.name, cue.pitch)
+		Fx.play(cue.name, cue.pitch, cue.step)
 	elseif cue.kind == "shake" and play.own then
 		Fx.shake(cue.amount)
 	end

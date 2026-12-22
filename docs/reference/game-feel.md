@@ -5,7 +5,7 @@ Targets for smashing and feedback. The numbers come from the [Orvale handoff](..
 | Area | Target | Today |
 |---|---|---|
 | Hit freeze | 30 ms, +30 critical, +40 last hit, 90 cap | None |
-| Sound variety | Pitch ±4%, volume down to 92%, never the same clip twice running | Two built-in clips, random pitch |
+| Sound variety | Pitch ±4%, volume down to 92%, never the same clip twice running | Each moment has its own [sound](sounds.md); random pitch on hits |
 | Sound limits | 32 at once, 2 of one sound, 0.03 s between breaks, drop if 0.15 s late | No limits |
 | Pickup chime | Steps up (3 times at most) while pickups are within 0.9 s | Random pitch |
 | Pickup streak | One icon counts up and grows; after 1 s quiet, waits 0.28 s, bursts up to 64 icons that fly 0.5 to 0.7 s to the bag; 4 lines at most | None |

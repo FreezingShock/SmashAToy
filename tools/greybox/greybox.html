@@ -110,8 +110,8 @@ const toWorld = (room, x, z) => room.yaw === 180 ? { x: room.x - x, z: room.z - 
 const LOT = L.roomLevels[L.roomLevels.length - 1];
 const zEdge = Math.abs(L.rooms[0].z) - R + LOT.d + T;
 const roomEdge = Math.max(...L.rooms.map(r => Math.abs(r.x))) + LOT.w / 2 + T;
-// the walkthrough shows a different expansion level in each room (room n -> level)
-const SHOWN = [1, 0, 3, 2, 3, 0];
+// room n -> expansion level. All 0 while expansions are off (Economy.RoomExpansions.open)
+const SHOWN = [0, 0, 0, 0, 0, 0];
 const levelOf = room => SHOWN[room.n - 1] ?? 0;
 // the same rules as src/shared/Rooms.luau: fixtures on a wall move with it
 function sized(item, level) {

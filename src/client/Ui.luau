@@ -8,6 +8,8 @@ local C = Theme.Colors
 local Ui = {}
 -- kept for the game scripts that color banners and beams
 Ui.Colors = C
+-- runs on every button press, for its sound (init.client.luau sets it)
+Ui.onPress = function() end
 
 function Ui.make(class: string, props: { [string]: any }, children: { Instance }?): any
 	local object = Instance.new(class)
@@ -215,7 +217,10 @@ function Ui.button(props: {
 	end
 	setFace(props.face)
 	Anim.button(root, body, { lift = 3, sink = 4 })
-	root.Activated:Connect(onClick)
+	root.Activated:Connect(function()
+		Ui.onPress()
+		onClick()
+	end)
 	return { root = root, body = body, label = label, setFace = setFace, setIcon = setIcon }
 end
 

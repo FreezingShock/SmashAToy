@@ -69,7 +69,9 @@ local function record(slot: number, id: string, left: number, trait: string?, si
 	end
 	error("no toy " .. id)
 end
-costs.room = { level = 1, max = #Economy.RoomExpansions.cost, cost = Economy.RoomExpansions.cost[2] }
+if Economy.RoomExpansions.open then
+	costs.room = { level = 1, max = #Economy.RoomExpansions.cost, cost = Economy.RoomExpansions.cost[2] }
+end
 local byRarity = {}
 for _, toy in toys do
 	byRarity[toy.rarity] = byRarity[toy.rarity] or {}
@@ -175,6 +177,21 @@ shoot("menu", function(root, compact)
 		view.stop(5, 6, "SMASH PAD")
 	end
 end)
+-- the sound picker (Studio only), with a few sounds picked
+do
+	local SoundLab, camera = screen("SoundLab"), Mock.workspace.CurrentCamera
+	local full = camera.ViewportSize
+	SoundLab.init(nothing)
+	SoundLab.load({ snd_hit_hammer = 3, snd_swing = 1, snd_pickup = 0, snd_core = 2 })
+	for name, size in { sounds = { 1280, 720 }, ["sounds-phone"] = { 844, 390 } } do
+		camera.ViewportSize = require("@lune/roblox").Vector2.new(size[1], size[2])
+		SoundLab.toggle()
+		Mock.step(0.8)
+		screens[name] = write.gui(playerGui:FindFirstChild("SoundLab"):FindFirstChild("Page"))
+		SoundLab.toggle()
+	end
+	camera.ViewportSize = full
+end
 -- the HUD is one screen that builds itself, so it is made twice at the two sizes
 do
 	local Hud = screen("Hud")
@@ -186,6 +203,10 @@ do
 	Hud.init(nothing, nothing)
 	Hud.setTool(Tools.List[1])
 	local gui = playerGui:FindFirstChild("FactoryHud")
+	-- one long boost and two short ones, part way down their rings
+	state.store = table.clone(state.store)
+	state.store.boosts = { double = 14 * 3600 + 13 * 60, power = 23 * 60, quick = 41 }
+	state.store.full = { double = 16 * 3600, power = 30 * 60, quick = 30 * 60 }
 	Hud.setState(state)
 	Mock.step(0.5)
 	Hud.toast("Your progress is saved.", "good")
@@ -199,6 +220,15 @@ do
 	Hud.toast("Sell your parts at the counter.", "warn", { kind = "bagFull", bag = 3 })
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
+	-- a boost's details
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Boost_power" then
+			d.MouseEnter:Fire()
+			Mock.step(0.3)
+			screens.boosts = write.gui(gui:FindFirstChild("Root"))
+			d.MouseLeave:Fire()
+		end
+	end
 	-- the guide card with its drawer open
 	local function openGuide(name: string)
 		for _, d in gui:GetDescendants() do
@@ -269,6 +299,16 @@ do
 		Mock.step(4)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 	end
+	-- the hotbar's second page, with a tool from it in hand
+	rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = false
+	camera.ViewportSize = Vector2.new(844, 390)
+	Hud.resize()
+	camera.ViewportSize = Vector2.new(1280, 720)
+	Hud.resize()
+	Hud.setState(state)
+	Hud.setTool(Tools.List[12])
+	Mock.step(2)
+	screens["hud-page2"] = write.gui(gui:FindFirstChild("Root"))
 end
 assert(Theme)
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))

@@ -371,6 +371,7 @@ do
 		save.coins = 1e6
 	end)
 	local before = claw.pit.origin
+	Economy.RoomExpansions.open = true -- switched off in play for now
 	toServer:FireServer("expand")
 	Mock.step(0.5)
 	check((claw.pit.origin.Position - before.Position).Magnitude > 1, "expanding moves the machine")

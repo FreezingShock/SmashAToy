@@ -161,7 +161,7 @@ local function lock(i: number)
 	slot.icon = picture(iconOf(card), live.size * 0.9, slot.plate)
 	slot.rim(colorOf(card))
 	Anim.punch(slot.holder, if card.gold then 1.4 else 1.2)
-	Fx.play("ping", if card.way == "none" then 0.7 elseif card.gold then 1.9 else 1.1 + i * 0.08)
+	Fx.play(if card.way == "none" then "arrow_none" elseif card.gold then "arrow_gold" else "arrow_stop", 1 + (i - 1) * 0.07)
 	if card.way ~= "none" then
 		Particles.screen(if card.gold then "perfect" else "tap", live.layer, slot.holder.Position, { color = colorOf(card), scale = if live.compact then 0.6 else 1 })
 	end
@@ -187,7 +187,7 @@ local function hit(i: number)
 	if card.way == "none" then
 		Anim.shake(slot.holder)
 		Particles.screen("miss", live.layer, slot.holder.Position)
-		Fx.play("pickup", 0.6)
+		Fx.play("arrow_fizzle")
 		leave(slot)
 		return
 	end
@@ -211,7 +211,7 @@ local function fly(i: number, left: number)
 		slot.icon:Destroy()
 		picture(iconOf(card), live.size, slot.flying)
 		leave(slot)
-		Fx.play("pickup", 1.5)
+		Fx.play("arrow_fly")
 	end
 	local t = 1 - math.clamp(left / PACE.Fly, 0, 1)
 	-- a small wind-up away from the claw, then in
@@ -283,14 +283,14 @@ function Drift.press()
 	local at = clawAt() + Vector2.new(0, if s.compact then -44 else -84)
 	if result then
 		floater(if result == "Perfect" then "ROCK SOLID!" else "BRACED!", if result == "Perfect" then C.gold else C.green, at)
-		Fx.play("ping", if result == "Perfect" then 1.5 else 1.2)
+		Fx.play(if result == "Perfect" then "brace_perfect" else "brace_good")
 		Particles.play("brace", s.claw(), { color = if result == "Perfect" then C.gold else C.green })
 		if best <= s.landed then
 			push(false) -- a little late: the claw is pulled back some of the way
 		end
 	else
 		floater("TOO SOON!", C.red, at)
-		Fx.play("smash", 0.5)
+		Fx.play("brace_early")
 	end
 end
 

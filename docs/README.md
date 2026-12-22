@@ -42,6 +42,7 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 | [particles](reference/particles.md) | The one particle system: effect names and how to call them |
 | [shop](reference/shop.md) | What the Robux shop sells, Roblox's rules, going on sale |
 | [shop-art](reference/shop-art.md) | Pictures for passes and deals |
+| [sounds](reference/sounds.md) | Every sound, its versions, the Studio picker, adding one |
 | [store-page](reference/store-page.md) | Roblox page: icon, thumbnail, genre, description |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |

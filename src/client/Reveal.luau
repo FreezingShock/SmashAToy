@@ -359,14 +359,14 @@ function Reveal.fall(color: Color3, theme: any, tier: number, prize: any)
 		ClawHud.cover(color, 1 - t * 5)
 		if math.floor(fallen * 9) ~= rung then
 			rung = math.floor(fallen * 9)
-			Fx.play("pickup", 0.6 + rung * 0.12)
+			Fx.play("reveal_fall", 1 + rung * 0.2)
 		end
 	end)
 	-- touchdown
 	attach(s, nil)
 	room.heart.CFrame = HOME * CFrame.new(0, MIDDLE, 0)
 	Particles.play("land", (HOME * CFrame.new(0, STAND, 0)).Position, { color = color, accent = s.accent, tier = tier })
-	Fx.play("smash", 0.35)
+	Fx.play("reveal_land")
 	wave(color, 34, 0.6)
 	s.shake = 0.7
 	s.tumble = 0
@@ -412,7 +412,7 @@ function Reveal.fall(color: Color3, theme: any, tier: number, prize: any)
 		local ring, lift = s.ring, s.lift
 		s.tremble = 0.03 + step * 0.012
 		s.shake = 0.1 + step * 0.03
-		Fx.play("ping", 0.6 * 1.13 ^ (step - 1))
+		Fx.play("reveal_step", 1.13 ^ (step - 1))
 		local from = s.eye.Z
 		Motion.over(if last then 0.42 else 0.25, function(t)
 			room.halo.Transparency = 0.15 + 0.7 * t
@@ -438,7 +438,7 @@ function Reveal.hush()
 	show(room.cubes, 0.75)
 	s.toy:paint(Theme.hex("04030A"))
 	lights(0, 0.08, 0.35, s.color)
-	Fx.play("smash", 0.22)
+	Fx.play("reveal_dark")
 	local from = s.eye
 	Motion.over(0.26, function(t)
 		s.eye = from:Lerp(from - Vector3.new(0, 0, 0.7), Motion.out(t))
@@ -481,10 +481,7 @@ function Reveal.show(result: any, quick: boolean)
 	for i, tick in room.ticks do
 		tick.Color = if i % 4 == 0 then C.text else s.accent
 	end
-	for i, pitch in { 1, 1.26, 1.5, 2 } do
-		task.delay((i - 1) * 0.07, Fx.play, "ping", pitch * (1 + s.tier * 0.02))
-	end
-	Fx.play("smash", 0.3)
+	Fx.play("reveal_show", 1 + s.tier * 0.02)
 	task.spawn(function()
 		local from = s.eye
 		Motion.over(0.75, function(t)

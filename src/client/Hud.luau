@@ -17,6 +17,7 @@ local Workers = require(Shared:WaitForChild("Workers"))
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Book = require(script.Parent.Book)
+local Boosts = require(script.Parent.Boosts)
 local ClawMenu = require(script.Parent.ClawMenu)
 local CoinFly = require(script.Parent.CoinFly)
 local Hotbar = require(script.Parent.Hotbar)
@@ -77,7 +78,7 @@ local lastTick = 0
 local menuRoot: Frame?
 local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
-local setBoosts: (any?) -> ()
+local boostRow: Boosts.Boosts
 local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
 local quest: Quest.Quest
@@ -324,7 +325,7 @@ local function paint(s: any)
 	toyHud.draw(s.toy, #s.stash)
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
-	setBoosts(s)
+	boostRow.sync(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
 	Hotbar.setState(s)
@@ -393,12 +394,12 @@ local function onCoins(worth: number, last: boolean)
 		if pile then
 			Anim.wiggle(pile)
 		end
-		Fx.play("ping", 1.9)
+		Fx.play("coin_total")
 		showHud()
 	elseif now - lastTick >= 0.06 then
 		lastTick = now
 		Anim.punch(wallet, 1.07)
-		Fx.play("pickup", 1.5 + 0.7 * (1 - pending / math.max(1, known)))
+		Fx.play("coin_tick", 1 + 0.47 * (1 - pending / math.max(1, known)))
 	end
 end
 
@@ -455,6 +456,7 @@ end
 
 function Hud.update()
 	Hotbar.update()
+	boostRow.update()
 	if quest and hud.Visible and quest.root.Visible then
 		local character = Players.LocalPlayer.Character
 		local body = character and character:FindFirstChild("HumanoidRootPart")
@@ -492,11 +494,9 @@ local function build()
 	wallet.AnchorPoint = Vector2.new(1, 0)
 	wallet.Position = UDim2.fromScale(1, 0)
 
-	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + corner.bag + 16), Size = UDim2.fromOffset(300, 30), Parent = hud })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), Parent = boosts })
-	setBoosts = Shop.boostPills(boosts, compact)
+	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0), ZIndex = 3,
+		Position = UDim2.new(1, -corner.right, 0, layout.boost.top), Size = UDim2.fromOffset(300, layout.boost.size), Parent = hud })
+	boostRow = Boosts.new(boosts, layout.boost.size, compact)
 
 	local gearSize = corner.gear
 	local gearButton = Ui.button({ parent = purse, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
@@ -675,7 +675,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	Hud.resize = resize -- for the previewer (tools/ui-preview)
 	resize()
 
-	-- B or Y opens and shuts the backpack; numbers and L1/R1 pick tools
+	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not state or state.playing then
 			return

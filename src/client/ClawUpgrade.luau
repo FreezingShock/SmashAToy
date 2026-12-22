@@ -236,19 +236,19 @@ local function cues(show: Show): { { at: number, run: () -> () } }
 	end
 	for i = 0, 3 do
 		cue(times.crumble * (0.1 + 0.2 * i), function()
-			sound("smash", 0.4 + 0.08 * i)
+			sound("up_crumble", 1 + 0.2 * i)
 			Particles.play("chips", origin * Vector3.new(0, 2 + 5 * i, 4), { rarity = data.from.rarity, scale = 1.4 })
 		end)
 	end
 	-- a rising run of notes while the cubes swirl
 	for i = 1, 3 + 2 * grand do
 		cue(times.crumble + times.swirl * i / (4 + 2 * grand), function()
-			sound("ping", 0.6 + 0.12 * i)
+			sound("up_swirl", 1 + 0.2 * i)
 		end)
 	end
 	local word = times.crumble + times.swirl
 	cue(word, function()
-		sound("ping", 1.8)
+		sound("up_word", 1)
 		sparks("reveal", origin * Vector3.new(0, 10.4, 12), 0.8 + 0.3 * grand)
 	end)
 	if grand == 3 then
@@ -259,7 +259,7 @@ local function cues(show: Show): { { at: number, run: () -> () } }
 	end
 	local built = word + times.hold + times.build
 	cue(built, function()
-		sound("ping", 1.2)
+		sound("up_built", 1)
 		sparks("levelup", origin * Vector3.new(0, 1, 5), 1 + 0.4 * grand)
 		if mine then
 			Hud.banner({ kind = "upgraded", machine = `claw_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.to.stage == 1 then 3 else 2,
@@ -268,7 +268,7 @@ local function cues(show: Show): { { at: number, run: () -> () } }
 	end)
 	for i = 2, grand do
 		cue(built + 0.24 * (i - 1), function()
-			sound("ping", 1.2 + 0.3 * (i - 1))
+			sound("up_cheer", 1 + 0.25 * (i - 1))
 			sparks("confetti", origin * Vector3.new(if i % 2 == 0 then -6 else 6, 20, 4), 1 + 0.2 * grand)
 		end)
 	end
@@ -354,7 +354,7 @@ function ClawUpgrade.update()
 		-- landing cubes click, a little higher as the machine grows
 		if show.data.mine and show.landed > 0 and now - show.lastTick > TICK_GAP then
 			show.lastTick, show.landed = now, 0
-			Fx.play("pickup", 0.9 + 0.9 * t / show.plan.times.total)
+			Fx.play("up_cubes", 1 + t / show.plan.times.total)
 		end
 		if t >= show.plan.times.total then
 			finish(show)
