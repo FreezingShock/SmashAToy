@@ -280,6 +280,7 @@ do
 	end
 	get(Arcade.client, "GlowBars").flush()
 	check(glow(false) >= D.MaxPerPlayer, "every piece has its glowing slab")
+	check(glow(false) >= D.MaxPerPlayer + D.Outlines * 4, `and the outlines are really there, {glow(false)} blocks`)
 	check(stats.tags == D.Labels, "the nearest pieces have a price tag")
 	local folderParts = 0
 	for _, d in folder:GetDescendants() do
