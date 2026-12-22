@@ -6,7 +6,7 @@ Every tool here runs the game's own code on the mock engine and draws the result
 
 ```
 mkdir -p /tmp/npm && cd /tmp/npm
-npm i three esbuild @fontsource/{monoton,bungee-inline,luckiest-guy,bangers,fredoka-one,press-start-2p,nunito}
+npm i three esbuild @fontsource/{monoton,bungee-inline,londrina-solid,rubik,bangers,silkscreen,nunito,lora,fredoka-one}
 export NODE_MODULES=/tmp/npm/node_modules UI_FONTS=/tmp/npm/node_modules
 ```
 

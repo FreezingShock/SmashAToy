@@ -257,7 +257,7 @@ local function newCard(entry: Entry, order: number, compact: boolean, parent: In
 	local coin = Icons.new("coin", if compact then 16 else 24, line)
 	coin.LayoutOrder = 1
 	local tag = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 21, Text = "", LayoutOrder = 2, Parent = line })
+		FontFace = Theme.Fonts.value, TextSize = if compact then 14 else 21, Text = "", LayoutOrder = 2, Parent = line })
 	holder.Activated:Connect(pick)
 	return function(now, on)
 		rim(if on then C.text else face[1]:Lerp(C.card, 0.35))
@@ -299,7 +299,7 @@ local function newDetail(entry: Entry, compact: boolean, detail: Frame): Update
 		local line = Ui.box({ Position = UDim2.fromOffset(10, rowY + (i - 1) * (rowHeight + 4)),
 			Size = UDim2.new(1, -20, 0, rowHeight), Parent = detail }, 9)
 		for column = 1, 2 do
-			values[i] = Ui.text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), FontFace = Theme.Fonts.body,
+			values[i] = Ui.text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), FontFace = if column == 1 then Theme.Fonts.body else Theme.Fonts.value,
 				TextSize = if compact then 12 else 16, TextColor3 = if column == 1 then C.muted else VALUE[row[1]] or C.gold, Text = row[column],
 				TextXAlignment = if column == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Parent = line })
 		end

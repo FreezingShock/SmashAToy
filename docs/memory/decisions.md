@@ -67,6 +67,8 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Small news and big moments are two different pop-ups | Nate's request | Nate; ticket and marquee looks are Claude's |
 | Badges have different shapes for each character and rarity | Nate's request | Nate |
 | Boost time shows as a ring out of the whole | Nate's request | Nate |
+| One font for each use, listed in `src/shared/Fonts.luau` | Picked from mock-ups | Nate |
+| Hold Shift, L3 or tap the bar to sprint | Nate asked for sprinting and a bar | Nate; 26 speed, 6 s bar, 4 s refill and no shift lock are Claude's |
 | Menus never wait on pictures | Nate's request | Nate |
 | One icon set: voxel body, ink outline, neon rim | Playful, neon, saturated | Nate approved; look by Claude |
 | Sounds: a picked version of all 86, punchy and wooden | Nate chose each one | Nate |

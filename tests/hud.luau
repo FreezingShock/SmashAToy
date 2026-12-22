@@ -40,6 +40,18 @@ for _, view in {
 	check(l.toy.top >= (l.toy.medal - l.toy.height) / 2, `{at}: the seal leaves the screen`)
 	local lowest = l.toy.top + l.toy.height + l.toy.meter + l.toy.tag
 	check(lowest < h - (l.hint.bottom + l.hint.height) - h * 0.3, `{at}: no room left to see the toy`)
+	local s = l.sprint
+	local from, top = w - s.right - s.width, h - s.bottom - s.height
+	check(from >= 0 and top >= l.boost.top + l.boost.size, `{at}: sprint bar off screen or over the boosts`)
+	-- beside the hotbar, or above it, the tool name and the guide card
+	check(from >= (w + l.bar.maxWidth) / 2 or s.bottom >= l.bar.bottom + l.bar.height, `{at}: sprint bar over the hotbar`)
+	check(from >= (w + l.hint.width) / 2 or s.bottom >= l.hint.bottom + l.hint.height, `{at}: sprint bar over the guide card`)
+	check(from >= right or top >= l.toy.top + l.toy.height + l.toy.meter + l.toy.tag, `{at}: sprint bar over the health bar`)
+	if view[3] then
+		-- clear of Roblox's jump button, in real pixels
+		local clear = if math.min(view[1], view[2]) <= 500 then 92 else 212
+		check(s.bottom * l.factor >= clear, `{at}: sprint bar on the jump button`)
+	end
 	check(l.toolName.bottom >= l.bar.bottom + l.bar.height, `{at}: tool name over the hotbar`)
 	check(l.hint.bottom >= l.toolName.bottom + l.toolName.height, `{at}: hint over the tool name`)
 	check(l.bar.maxWidth >= 8 * l.bar.slot, `{at}: hotbar too narrow`)

@@ -1,10 +1,10 @@
 # Play screen
 
-Everything on screen while playing: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, pop-ups, badges and proximity prompts.
+Everything on screen while playing: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and proximity prompts.
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `lune run tests/hud`, `tests/popups`, `tests/goals`, `tests/badges`, `tests/boosts`, `tests/coins`, `tests/run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `lune run tests/hud`, `tests/popups`, `tests/goals`, `tests/badges`, `tests/boosts`, `tests/coins`, `tests/sprint`, `tests/run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -49,5 +49,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/PromptAnim.luau` | Pure: their motion |
 | `src/shared/PromptStyles.luau` | Their look per object |
 | `src/client/KeyCap.luau` | The key that clicks down |
+| `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
+| `src/client/Sprint.luau` | Sprinting and its bar |
 | `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
 | `src/client/init.client.luau` | Weapons, guide beam, messages from the server. Shared by every area |
