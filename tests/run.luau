@@ -602,7 +602,7 @@ check(#toyFolder:GetChildren() == 1, "a starter toy is waiting on the pad")
 smashAll()
 collectAll()
 local starter = coins()
-check(starter >= 39 and starter <= 41, "starter toy pays about 40 coins, got " .. starter)
+check(starter >= Economy.ToyTiers[1].value - 1 and starter <= Economy.ToyTiers[1].value + 1, "starter toy pays its value, got " .. starter)
 
 local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
@@ -615,9 +615,9 @@ check(first.result.won == 1 and first.result.bonus > 0, "first win announces the
 smashAll()
 collectAll()
 local earned = coins()
--- a first Common toy is worth 40 coins at x1.0, plus the bonus of the toy just won
+-- a first Common toy is worth its tier value at x1.0, plus the bonus of the toy just won
 local paid = earned - starter + fee
-check(paid >= 39 and paid <= 42, "first win pays about 40 coins, got " .. paid)
+check(paid >= Economy.ToyTiers[1].value - 1 and paid <= Economy.ToyTiers[1].value * 1.05, "first win pays its value, got " .. paid)
 check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
 -- buy an upgrade through the shop menu
@@ -755,15 +755,15 @@ local whole = voxelsShown()
 use("nuke")
 Mock.step(4)
 check(voxelsShown() == whole, "a locked tool does nothing")
-toServer:FireServer("buyTool", "nunchucks")
+toServer:FireServer("buyTool", "nuke")
 Mock.step(0.3)
-check(not backpack:FindFirstChild("Noodle Nunchucks") and not character:FindFirstChild("Noodle Nunchucks"), "cannot buy a tool without coins")
+check(not backpack:FindFirstChild("Mini Nuke") and not character:FindFirstChild("Mini Nuke"), "cannot buy a tool without coins")
 
 -- rejoin with a rich save that owns nothing yet, then buy every tool
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
 saves.edit(42, function(data)
-	data.coins = 100000
+	data.coins = 1000000
 end)
 players.PlayerAdded:Fire(player)
 Mock.step(1)
