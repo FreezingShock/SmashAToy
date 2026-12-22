@@ -263,7 +263,8 @@ function Kit.cabinet(k: any, look: { [string]: any }?)
 
 	-- glass box; the posts get heavier with each stage
 	local thick = 0.4 + s * 0.12
-	local pane = { material = "Glass", transparency = 0.86 }
+	-- not the Glass material: Roblox leaves out labels and particles seen through that
+	local pane = { material = "SmoothPlastic", transparency = 0.86 }
 	k.sides(function(side)
 		box("Post", side * 5.85, 8.6, -3.85, thick, 9, thick, t.trim)
 		neon("PostGlow", side * 5.56, 8.6, -3.6, 0.14, 8.8, 0.14, t.glow)
