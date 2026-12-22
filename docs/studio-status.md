@@ -56,6 +56,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Coin, bag and damage pictures beside numbers, shop price tags, claw sign | ui | UPGRADES, BOOK, guide card, hotbar tag, CLAW window, shop stands and the claw sign; phone too |
 | Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |

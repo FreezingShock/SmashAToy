@@ -353,6 +353,14 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	end
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
 	plot.clawSign:SetAttribute("Look", key)
+	-- the price on the sign and on its prompt both wear the coin
+	local tag = plot.clawSign:FindFirstChild("Price", true)
+	for _, label in if tag and progress.cost then tag:GetDescendants() else {} do
+		if label:IsA("TextLabel") then
+			Build.icon(tag :: BasePart, label, "coin")
+		end
+	end
+	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
 	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
 	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
 end
