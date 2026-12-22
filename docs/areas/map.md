@@ -39,7 +39,6 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
 - Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
 - A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/run.luau` checks it; add new ones there.
-- The smash pad (28 studs) is sized for a Colossal toy, about 27 wide and 30 tall: keep decor out of that box. Stations are 10×10, listed in `MapLayout.stations`; station 1 opens first. The pad is in the middle of the room and moves to the new middle when the room grows (`Rooms.padPosition`, `World.movePad`), with its skylight and toy, once no swing is in the air; the stations stand along the back wall and move out with it (`Stations.setLevel`). Nate 2026-12-22: leave the side walls open.
 - Name new folders carefully: the tests find fixtures by name anywhere under the workspace (a second "Toy" folder broke the run).
 - Keep a tall walk-in building open-fronted with low side walls, or the third-person camera has no room.
 - The mock must not walk the whole map every frame: one run took many minutes.
