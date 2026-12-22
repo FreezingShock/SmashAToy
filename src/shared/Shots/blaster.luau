@@ -74,7 +74,6 @@ function Blaster.cues(shot: Kit.Shot): { Kit.Cue }
 		{ at = 0, kind = "effect", name = "muzzle", position = shot.from + Kit.toward(shot.from, shot.to) * 0.8 },
 		{ at = 0, kind = "sound", name = "smash", pitch = 1.3 },
 		{ at = 0.02, kind = "sound", name = "smash", pitch = 0.45 },
-		{ at = shot.delay, kind = "shake", amount = 0.7 },
 	}
 	for i = 1, MARBLES do
 		local at = shot.delay + i * STAGGER

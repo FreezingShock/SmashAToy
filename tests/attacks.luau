@@ -1,0 +1,142 @@
+-- lune run tests/attacks
+-- Every weapon's attack: the data is sound, the weapon really meets the toy at the moment of the
+-- hit on both kinds of body, and the pose is given back afterwards.
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local Mock = require("./mock")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local V, CF = roblox.Vector3, roblox.CFrame
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+local server, client, shared = Mock.loadProject(root)
+client.Parent = Mock.game:GetService("ReplicatedStorage")
+local function get(parent: any, name: string): any
+	return Mock.require(parent:FindFirstChild(name))
+end
+local AttackPose, Tools, Config = get(shared, "AttackPose"), get(shared, "Tools"), get(shared, "Config")
+local ToolModels = get(shared:FindFirstChild("Models"), "ToolModels")
+
+-- the data ----------------------------------------------------------------------
+for _, tool in Tools.List do
+	local attack, id = AttackPose.get(tool.id), tool.id
+	check(attack.hit >= 0.05 and attack.hit <= 0.6, id .. " hits soon after the press")
+	if tool.cooldown == 0 and tool.delay == 0 then
+		check(attack.hit < tool.interval, id .. " hits before it can be swung again")
+	end
+	local groups = { Body = true }
+	for _, spec in ToolModels[id] do
+		groups[spec.group or "Body"] = true
+	end
+	local known = {}
+	for _, channel in AttackPose.Channels do
+		known[channel] = true
+	end
+	for name, joint in attack.joints do
+		check(groups[name], `{id} has pieces for the joint {name}`)
+		check(not joint.parent or attack.joints[joint.parent], `{id} joint {name} hangs from a real joint`)
+		known[name] = true
+	end
+	for name in attack.spins or {} do
+		check(attack.joints[name], `{id} spins a real joint, {name}`)
+	end
+	for name in attack.hide or {} do
+		check(groups[name], `{id} hides a real group, {name}`)
+	end
+	check(#ToolModels[id] <= 60, id .. " is light enough for a phone")
+	for _, move in attack.moves do
+		local last = 0
+		for _, key in move do
+			check(key[1] > last, id .. " keys are in order")
+			last = key[1]
+			for channel in key[2] do
+				check(known[channel], `{id} poses something that exists: {channel}`)
+			end
+		end
+		check(last >= attack.hit, id .. " keeps moving until the hit")
+	end
+end
+
+-- on a body -----------------------------------------------------------------------
+local player = Mock.Instance.new("Player")
+rawget(player, "_props").UserId = 9
+player.Parent = Mock.game:GetService("Players")
+rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
+
+local function body(kind: string): any
+	local character = Mock.Instance.new("Model", Mock.workspace)
+	local function part(name: string)
+		local p = Mock.Instance.new("Part", character)
+		p.Name = name
+		return p
+	end
+	local function joint(name: string, a, b, c0, c1)
+		local m = Mock.Instance.new("Motor6D", b)
+		m.Name, m.Part0, m.Part1, m.C0, m.C1, m.Transform = name, a, b, c0, c1, CF.identity
+	end
+	local base = part("HumanoidRootPart")
+	local hand
+	if kind == "r6" then
+		local flat, r = CF.Angles(-math.pi / 2, 0, math.pi), CF.Angles(0, math.pi / 2, 0)
+		local torso = part("Torso")
+		hand = part("Right Arm")
+		joint("RootJoint", base, torso, flat, flat)
+		joint("Right Shoulder", torso, hand, CF.new(1, 0.5, 0) * r, CF.new(-0.5, 0.5, 0) * r)
+		joint("Left Shoulder", torso, part("Left Arm"), CF.new(-1, 0.5, 0) * r:Inverse(), CF.new(0.5, 0.5, 0) * r:Inverse())
+	else
+		local low, high, upper, lower = part("LowerTorso"), part("UpperTorso"), part("RightUpperArm"), part("RightLowerArm")
+		hand = part("RightHand")
+		joint("Root", base, low, CF.new(0, -0.8, 0), CF.identity)
+		joint("Waist", low, high, CF.new(0, 0.2, 0), CF.new(0, -0.78, 0))
+		joint("RightShoulder", high, upper, CF.new(1, 0.55, 0), CF.new(-0.47, 0.4, 0))
+		joint("RightElbow", upper, lower, CF.new(0, -0.42, 0), CF.new(0, 0.36, 0))
+		joint("RightWrist", lower, hand, CF.new(0, -0.42, 0), CF.new(0, 0.15, 0))
+	end
+	return character, hand
+end
+
+local Attack = get(client, "Attack")
+Attack.init()
+for _, kind in { "r6", "r15" } do
+	for _, tool in Tools.List do
+		local character, hand = body(kind)
+		player.Character = character
+		local held = get(server, "ToolView").new(tool)
+		held.Parent = character
+		local grip = Mock.Instance.new("Weld", hand)
+		grip.Name = "RightGrip"
+		grip.C0, grip.C1 = CF.new(0, -0.5, 0) * CF.Angles(-math.pi / 2, 0, 0), held.Grip
+		character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(0, 3, 0)
+		Mock.workspace.CurrentCamera.CFrame = CF.new(0, 5, 10)
+		Mock.step(0.3)
+		local attack = AttackPose.get(tool.id)
+		local target = V.new(1, 4, -9)
+		for swing = 1, #attack.moves do
+			Attack.play(character, tool, target, 1)
+			Mock.step(attack.hit - 1e-3, 1 / 240)
+			local miss = (Attack.point(character, "tip").Position - target).Magnitude
+			check(attack.far or miss < 0.75, `{tool.id} swing {swing} meets the toy on {kind}, off by {miss}`)
+			Mock.step(math.max(0, tool.interval - attack.hit))
+		end
+		local longest = 0
+		for _, move in attack.moves do
+			longest = math.max(longest, AttackPose.length(move))
+		end
+		Mock.step(longest + 1)
+		for _, d in character:GetDescendants() do
+			if d.Name == "RootJoint" or d.Name == "Root" then
+				check((d.Transform.Position).Magnitude < 1e-3, `{tool.id} gives the body back on {kind}`)
+			end
+		end
+		character:Destroy()
+		Mock.step(0.1)
+	end
+end
+
+print(`OK: {passed} attack checks passed`)
+process.exit(0)

@@ -18,6 +18,18 @@ Config.Debris = {
 	LobSpeed = 26, -- upward speed of a piece tossed to a spot
 }
 
+-- how attacks look (shared/AttackPose, client/Attack)
+Config.Attack = {
+	See = 110, -- studs from the camera within which weapons and arms are animated
+	Tell = 130, -- studs within which other players are told about an attack
+	Step = 9, -- studs the body may dart toward the toy; the character itself stays where it is
+	Leap = 8, -- studs it may jump to reach a high spot
+	Crouch = 0.6,
+	BlendIn = 0.07, -- seconds from walking into an attack, and back out
+	BlendOut = 0.28,
+	Jolt = 0.3, -- seconds a hit knocks the toy off its spot
+}
+
 Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land
 
 -- The claw machine. Positions are studs from the machine's floor centre, front toward +Z.

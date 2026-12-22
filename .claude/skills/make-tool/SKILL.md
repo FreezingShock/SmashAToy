@@ -4,12 +4,13 @@ description: Add or change a smashing tool or weapon. Use when the task mentions
 ---
 # Make a tool
 
-1. Add the entry to `src/shared/Tools.luau` (price, power, timing, `kind`, `cut`) and its held model to `src/shared/Models/ToolModels.luau`.
+1. Add the entry to `src/shared/Tools.luau` (price, power, timing, `kind`, `cut`) and its held model to `src/shared/Models/Tools/<id>.luau`.
+   Its attack goes in `src/shared/Attacks/<id>.luau`, special effects in `src/client/Attacks/<id>.luau`: read `docs/reference/attacks.md`, then film it.
 2. Give it its own break pattern in `src/shared/Cuts.luau` if no existing one feels like it.
 3. Give it an icon (skill `make-icon`) and check the collection book shows it.
 4. Prices and unlock pace belong to the game design thread: ask for numbers, then apply them.
-5. A tool that shoots, throws or drops something gets a file in `src/shared/Shots/`; film it with `tools/weapons/`, look, then `lune run tests/shots`.
-6. `lune run tests/run`; check the hotbar still fits a phone screen.
+5. A tool that shoots, throws or drops something gets a file in `src/shared/Shots/`. Film any tool with `tools/weapons/` and look at it.
+6. `lune run tests/run`, `tests/attacks` and `tests/shots`; check the hotbar still fits a phone screen.
 
 ## Lessons
 

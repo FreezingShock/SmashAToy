@@ -18,10 +18,14 @@ local rest: { [BasePart]: CFrame } = {}
 local hitAt, strength = -10, 0
 local nextSqueak = 0
 
-local function padToy(): Instance?
+local push, pushAt = Vector3.zero, -10
+
+-- the toy on that player's smash pad; this player's own if none is given
+function React.toy(owner: Player?): Instance?
+	local id = (owner or Players.LocalPlayer).UserId
 	local factories = Workspace:FindFirstChild("Factories")
 	for _, plot in if factories then factories:GetChildren() else {} do
-		if plot:GetAttribute("Owner") == Players.LocalPlayer.UserId then
+		if plot:GetAttribute("Owner") == id then
 			local folder = plot:FindFirstChild("Toy")
 			return folder and folder:FindFirstChildOfClass("Model")
 		end
@@ -38,11 +42,15 @@ local function settle()
 	table.clear(rest)
 end
 
--- `power` is the tool's screen shake, so bigger tools throw the toy around more
-function React.hit(power: number)
+-- `power` is the tool's screen shake, so bigger tools throw the toy around more; `shove` is how
+-- far, in studs, and which way the blow knocks it
+function React.hit(power: number, shove: Vector3?)
 	local now = os.clock()
 	hitAt, strength = now, math.clamp(0.5 + power * 0.5, 0.5, 2)
-	local current = padToy()
+	if shove then
+		push, pushAt = shove, now
+	end
+	local current = React.toy()
 	if current and now >= nextSqueak then
 		nextSqueak = now + Config.SqueakGap
 		local left = current:GetAttribute("Left") or 1
@@ -52,7 +60,7 @@ function React.hit(power: number)
 end
 
 function React.update()
-	local current = padToy()
+	local current = React.toy()
 	if current ~= toy then
 		toy = current
 		table.clear(rest)
@@ -74,11 +82,14 @@ function React.update()
 		shiver = math.sin(os.clock() * 46) * Config.ShiverDegrees
 	end
 	tilt, shiver = tilt * scale, shiver * scale
-	if tilt == 0 and shiver == 0 then
+	-- knocked away at once, then springs back
+	local knock = math.clamp(1 - (os.clock() - pushAt) / Config.Attack.Jolt, 0, 1)
+	local shift = push * (knock * knock * scale)
+	if tilt == 0 and shiver == 0 and shift.Magnitude < 1e-3 then
 		settle()
 		return
 	end
-	local turn = floor * CFrame.Angles(math.rad(tilt * 0.4), math.rad(shiver), math.rad(tilt)) * floor:Inverse()
+	local turn = CFrame.new(shift) * floor * CFrame.Angles(math.rad(tilt * 0.4), math.rad(shiver), math.rad(tilt)) * floor:Inverse()
 	for _, part in toy:GetDescendants() do
 		if part:IsA("BasePart") then
 			local home = rest[part]

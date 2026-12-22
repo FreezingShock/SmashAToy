@@ -80,7 +80,7 @@ function Dynamite.cues(shot: Kit.Shot): { Kit.Cue }
 	for i = 1, 5 do
 		table.insert(cues, { at = Kit.mix(knock, shot.delay, 1 - (1 - i / 6) ^ 1.6), kind = "sound", name = "pickup", pitch = 1.4 + i * 0.15 })
 	end
-	Kit.blastCues(cues, shot.delay, boom(shot), 1, 1.4)
+	Kit.blastCues(cues, shot.delay, boom(shot), 1)
 	return cues
 end
 

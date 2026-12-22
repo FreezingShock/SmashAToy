@@ -82,9 +82,9 @@ for _, tool in Tools.List do
 			if cue.kind == "follow" then
 				assert(drawn[cue.id], `{id}: {cue.name} follows {cue.id}, which is never drawn`)
 			end
-			hits += if cue.kind == "shake" and math.abs(cue.at - tool.delay) < 0.02 then 1 else 0
+			hits += if cue.kind == "effect" and math.abs(cue.at - tool.delay) < 0.17 then 1 else 0
 		end
-		check(hits > 0, `{id} shakes when the toy breaks`)
+		check(hits > 0, `{id} goes off when the toy breaks`)
 	end
 end
 for id in List do

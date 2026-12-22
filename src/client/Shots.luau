@@ -1,6 +1,8 @@
 -- Plays what weapons shoot, throw and drop (shared/Shots) with real parts, for anyone's attack.
 --   Shots.launch("rocket", muzzle, target, seconds, toy)   returns a function that ends it early
+--   Shots.effect("rocket")   the same, as a `launch` function for client/Attacks
 -- Looks only: the server decides what breaks and when.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -14,6 +16,7 @@ local List = require(Folder:WaitForChild("List"))
 
 local Fx = require(script.Parent.Fx)
 local Particles = require(script.Parent.Particles)
+local React = require(script.Parent.React)
 local Settings = require(script.Parent.Settings)
 
 local Shots = {}
@@ -24,6 +27,7 @@ type Piece = { part: Part, look: string, seen: number }
 type Playing = {
 	shot: any, module: any, began: number, length: number, cues: { any }, next: number,
 	pieces: { [string]: Piece }, handles: { any }, mark: number, own: boolean,
+	hand: (() -> CFrame?)?,
 }
 
 local playing: { Playing } = {}
@@ -59,8 +63,8 @@ local function dress(piece: Piece, look: string)
 end
 
 -- a light that flares and dies away; skipped when flashing is reduced
-local function flare(cue: any)
-	if Settings.on("calm") then
+local function flare(cue: any, calm: boolean)
+	if calm then
 		return
 	end
 	local holder = takePart()
@@ -90,7 +94,7 @@ local function fire(play: Playing, cue: any)
 			table.insert(play.handles, { handle = handle, ends = cue.at + cue.life })
 		end
 	elseif cue.kind == "light" then
-		flare(cue)
+		flare(cue, play.shot.calm)
 	elseif cue.kind == "sound" and play.own then
 		Fx.play(cue.name, cue.pitch)
 	elseif cue.kind == "shake" and play.own then
@@ -111,6 +115,10 @@ end
 
 local function advance(play: Playing, t: number)
 	play.mark += 1
+	local hand = play.hand and play.module.follows and play.module.follows(play.shot, t) and play.hand()
+	if hand then
+		play.shot.from = hand.Position
+	end
 	play.module.frame(play.shot, t, function(id: string, look: string, cframe: CFrame, size: Vector3, color: Color3, clear: number?)
 		local piece = play.pieces[id]
 		if not piece then
@@ -167,7 +175,8 @@ end
 local function survey(toy: Model?, from: Vector3, to: Vector3): (Vector3, Vector3, number, { any })
 	local found = {}
 	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
-	for _, part in if toy then toy:GetDescendants() else {} do
+	local body = toy and (toy:FindFirstChild("Body") or toy)
+	for _, part in if body then body:GetDescendants() else {} do
 		if part:IsA("BasePart") and part.Transparency < 1 then
 			local half = part.Size / 2
 			local at = part.Position
@@ -204,8 +213,8 @@ local function survey(toy: Model?, from: Vector3, to: Vector3): (Vector3, Vector
 	return (low + high) / 2, (high - low) / 2, low.Y, bits
 end
 
--- `own` is false for someone else's shot: no sound or shake
-function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy: Model?, own: boolean?): () -> ()
+-- `own` is false for someone else's shot: no sound or shake. `hand` says where the muzzle is now
+function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy: Model?, own: boolean?, calm: boolean?, hand: (() -> CFrame?)?): () -> ()
 	local module = List[id]
 	assert(module, "no shot for the tool " .. tostring(id))
 	-- a crowded room shows the newest shots
@@ -217,7 +226,7 @@ function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy
 	local detail = (if phone then C.PhoneDetail else 1) * (if own == false then C.OthersDetail else 1)
 	local shot = {
 		from = from, to = to, delay = delay, center = center, half = half, floor = floor, bits = bits,
-		seed = math.random(1, 1000), detail = detail, calm = Settings.on("calm"),
+		seed = math.random(1, 1000), detail = detail, calm = calm or Settings.on("calm"),
 	}
 	local cues = module.cues(shot)
 	table.sort(cues, function(a, b)
@@ -225,7 +234,7 @@ function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy
 	end)
 	local play: Playing = {
 		shot = shot, module = module, began = os.clock(), length = module.length(shot), cues = cues, next = 1,
-		pieces = {}, handles = {}, mark = 0, own = own ~= false,
+		pieces = {}, handles = {}, mark = 0, own = own ~= false, hand = hand,
 	}
 	table.insert(playing, play)
 	if not loop then
@@ -236,6 +245,19 @@ function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy
 		if i then
 			table.remove(playing, i)
 			finish(play)
+		end
+	end
+end
+
+function Shots.effect(id: string): (any) -> ()
+	return function(ctx: any)
+		local muzzle = ctx.point("muzzle")
+		if muzzle then
+			-- not kept with the weapon: a rocket flies on when its launcher is put away
+			local toy = React.toy(Players:GetPlayerFromCharacter(ctx.character)) :: Model?
+			Shots.launch(id, muzzle.Position, ctx.target, ctx.delay, toy, ctx.own, ctx.calm, function()
+				return if ctx.tool and ctx.tool.Parent == ctx.character then ctx.point("muzzle") else nil
+			end)
 		end
 	end
 end

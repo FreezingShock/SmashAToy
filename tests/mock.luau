@@ -111,7 +111,7 @@ local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
-	SelectionGained = true, SelectionLost = true, Destroying = true,
+	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
 local Instance_ = {}
@@ -468,6 +468,9 @@ end
 function methods.GetMouse(_)
 	return Mock.mouse
 end
+function methods.GetNetworkPing()
+	return Mock.ping or 0
+end
 function methods.Kick(self, reason)
 	if Mock.onKick then
 		Mock.onKick(self, reason)
@@ -536,6 +539,14 @@ rawget(players, "_props").GetPlayerByUserId = function(_, id)
 end
 rawget(players, "_props").GetPlayers = function()
 	return players:GetChildren()
+end
+rawget(players, "_props").GetPlayerFromCharacter = function(_, character)
+	for _, player in players:GetChildren() do
+		if player.Character == character then
+			return player
+		end
+	end
+	return nil
 end
 service("ReplicatedStorage")
 service("ServerScriptService")
@@ -862,6 +873,7 @@ function Mock.step(seconds: number, frame: number?)
 			resume(t.thread, table.unpack(t.args))
 		end
 		services.RunService.Heartbeat:Fire(dt)
+		services.RunService.PreSimulation:Fire(dt)
 		services.RunService.RenderStepped:Fire(dt)
 		-- there is no physics here: loose parts simply stop after being thrown
 		for _, d in Mock.loosePieces() do

@@ -5,6 +5,7 @@ local Kit = require(script.Parent.Kit)
 export type Module = {
 	length: (Kit.Shot) -> number,
 	frame: (Kit.Shot, number, Kit.Put) -> (),
+	follows: ((Kit.Shot, number) -> boolean)?,
 	cues: (Kit.Shot) -> { Kit.Cue },
 }
 
