@@ -49,6 +49,7 @@ Nate liked the first shell pass ("using the materials, and making beams", 12-22)
 - Look from a player's eye height (y 6 to 9), not only from above.
 - Drive a re-pressable animation by one number that can turn round (`Warp`), not timers.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
+- Animate a model on screen from each part's true place, not `PivotTo` nudges (`tests/rise`).
 - Tests find fixtures by name: do not reuse a folder name such as "Toy".
 - Signs behind a character hang 10 studs up or more, clear of name tags; add new ones to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map every frame: one run took many minutes.
