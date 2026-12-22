@@ -205,14 +205,16 @@ local function gallery(parent: Instance)
 			local c = Rarity.Info[rarity].color
 			local color = Color3.fromRGB(c[1], c[2], c[3])
 			local frame = frameOf(spec)
-			block(parent, frame, "Plinth", Vector3.new(spec.w + 1, PLINTH_HEIGHT, spec.d + 2), Vector3.new(0, PLINTH_HEIGHT / 2, 0), DARK)
+			-- the rarest stand taller, in the middle of the row
+			local height = spec.plinth or PLINTH_HEIGHT
+			block(parent, frame, "Plinth", Vector3.new(spec.w + 1, height, spec.d + 2), Vector3.new(0, height / 2, 0), DARK)
 			block(parent, frame, "PlinthGlow", Vector3.new(spec.w + 1.4, 0.15, spec.d + 2.4), Vector3.new(0, 0.1, 0), color, NEON)
 			local first = Catalog.vending(rarity)[1]
 			if first then
-				local model = ModelLoader.spawn(parent, first.id, frame * CFrame.new(0, PLINTH_HEIGHT, 0))
+				local model = ModelLoader.spawn(parent, first.id, frame * CFrame.new(0, height, 0))
 				model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 			end
-			local plate = block(parent, frame, "MachineName", Vector3.new(8, 1.8, 0.3), Vector3.new(0, PLINTH_HEIGHT + spec.h + 1, 2), DARK)
+			local plate = block(parent, frame, "MachineName", Vector3.new(8, 1.8, 0.3), Vector3.new(0, height + spec.h + 1, 2), DARK)
 			Build.label(plate, string.upper(rarity), color)
 		end
 	end
