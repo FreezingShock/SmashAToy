@@ -237,6 +237,54 @@ check(session.data.capsules == had - 1 and session.game, "playing")
 player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
 Mock.step(0.3)
 check(session.data.capsules == had and not session.game and restored(), "a drop called off gives the capsule back")
+-- once the cards are known there is no way back: leaving or dying lands the capsule as it was
+for _, way in { "die", "leave" } do
+	session.data.pad, session.data.stash = nil, {}
+	if session.pad then
+		ToyPad.finish(session)
+	end
+	open()
+	had = session.data.capsules
+	press()
+	Mock.step(0.1)
+	local rolled = last.dropRolls
+	local cups, lean = Drop.deal(Economy, last.dropAim.cups, last.dropAim.lit, rolled.rolls.cards)
+	local path = Drop.path(Economy, rolled.column, lean, rolled.rolls, table.create(Drop.Rows, 0))
+	local due = cups[Drop.cupAt(path[#path])].id
+	local drops = session.data.drops
+	if way == "die" then
+		player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
+		Mock.step(0.3)
+	else
+		game.rejoin()
+		session = Mock.require(Arcade.server:FindFirstChild("Sessions")).all[player]
+		game.toServer:FireServer("ready")
+		DropGame.leave()
+		Mock.step(0.3)
+	end
+	check(session.data.capsules == had and session.data.drops == drops + 1 and not session.game, way .. ": the capsule is spent")
+	check(session.data.pad and session.data.pad.id == due, way .. ": and its own toy is on the pad")
+end
+-- the hint names the buttons that are being pressed
+do
+	local input = Mock.game:GetService("UserInputService")
+	session.data.capsules = 5
+	session.dirty = true
+	Mock.step(0.3)
+	input.InputBegan:Fire({ UserInputType = Enum.UserInputType.Gamepad1, KeyCode = Enum.KeyCode.ButtonA })
+	open()
+	check(string.find(game.texts(), "Press A to let go", 1, true), "a gamepad gets its own hint")
+	press("ButtonA")
+	Mock.step(0.2)
+	press("ButtonA")
+	Mock.step(0.1)
+	check(string.find(game.texts(), "LB and RB nudge", 1, true) and not string.find(game.texts(), "A and D", 1, true), "through the fall")
+	input.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode.D })
+	check(string.find(game.texts(), "A and D nudge", 1, true), "and a key press brings the keys back")
+	player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
+	Mock.step(0.3)
+	had = session.data.capsules
+end
 -- nonsense from a client changes nothing
 for _, message in { { "dropStop", "x" }, { "dropStop", { time = 1e9 } }, { "dropLand", { nudges = 4 } }, { "dropUp", "x" }, { "dropUp", 99 } } do
 	game.toServer:FireServer(message[1], message[2])
