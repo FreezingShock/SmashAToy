@@ -6,16 +6,25 @@ Config.MaxToyWidth = 27 -- studs; the room the smash pad has, enough for every C
 Config.MaxToyHeight = 30 -- the skylight over the pad is what makes room for this
 Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
 
+-- loose pieces: the server's numbers (Loose.luau), then how they look (client/Voxels.luau)
 Config.Debris = {
-	MaxPerPlayer = 60, -- loose pieces; past this, new voxels are folded into existing pieces
-	MaxPerSwing = 10, -- pieces one swing may create
+	MaxPerPlayer = 72, -- loose pieces; past this, new voxels go into existing pieces
 	MaxEdge = 2.8, -- studs, so a Colossal toy does not drop boulders
+	Gap = 0.55, -- studs kept clear between pieces lying on the pad, so each label can be read
 	CollectRadius = 6,
-	PickupDelay = 0.6, -- seconds a new piece flies before it can be collected
-	SettleSpeed = 1.5,
-	SettleTime = 0.8,
-	Gravity = 196.2, -- studs/s^2, Roblox's default
-	LobSpeed = 26, -- upward speed of a piece tossed to a spot
+	See = 110, -- studs from the pad within which other players see the pieces
+
+	Outlines = 4, -- Highlights shared by all pieces; neighbours get different ones, so none run together
+	Labels = 44, -- price tags at once, for the nearest pieces
+	PhoneLabels = 20,
+	LabelRange = 46, -- studs from the camera
+	FullLabel = 22, -- nearer than this a tag also shows the bag space
+	Crumbs = 90, -- little blocks in the air at once, for looks only
+	PhoneCrumbs = 32,
+	Trails = 14, -- ribbons at once: hot chunks from a blast, and pieces flying to the bag
+	Stream = 0.035, -- seconds between pieces leaving for the bag
+	StreamMost = 0.45, -- a big pile still leaves within this
+	Streak = 0.9, -- seconds without a pickup before the "+10" goes into the bag and starts over
 }
 
 -- how attacks look (shared/AttackPose, client/Attack)

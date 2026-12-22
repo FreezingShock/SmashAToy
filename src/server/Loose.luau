@@ -1,208 +1,350 @@
--- Loose pieces knocked off toys. Each player has their own budget, and nothing is ever
--- thrown away: past the budget, voxels and value are folded into an existing piece.
+-- Loose pieces knocked off toys. The server only keeps the list: what each piece holds, where it
+-- lies and when it lands. Nothing here is a part and nothing is simulated; every player close
+-- enough is told about new pieces once and draws them (client/Voxels.luau).
+-- Nothing is ever thrown away: past a player's budget, voxels and value go into a piece already there.
+--
+-- Messages, all with `who`, the UserId the pieces belong to:
+--   loose  add = pieces (see `pack`), grow = { id, voxels, value }, at = the hit, blast = its size or 0
+--   taken  list = { id, voxels, value, voxels left, value left }, to = who took them, if not the owner
+--   toss   list = { id, path }          shift  by = Vector3          clear
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Build = require(script.Parent.Build)
+local VoxelFlight = require(ReplicatedStorage.Shared.VoxelFlight)
 
 local D = Config.Debris
 
 local Loose = {}
 
 export type Piece = {
-	part: Part,
+	id: number,
 	voxels: number,
 	value: number,
 	core: boolean,
-	born: number,
-	rest: number,
-	home: Vector3,
-}
-
-local pieces: { [Player]: { Piece } } = {}
-local rng = Random.new()
-
-function Loose.count(player: Player): number
-	return pieces[player] and #pieces[player] or 0
-end
-
-function Loose.add(player: Player, folder: Instance, spec: {
-	cframe: CFrame,
+	position: Vector3, -- where it lies, or will once it lands
 	size: Vector3,
 	color: Color3,
 	material: Enum.Material,
-	reflectance: number?,
-	velocity: Vector3,
-	voxels: number,
-	value: number,
-	core: boolean,
-	home: Vector3,
-})
-	local list = pieces[player]
-	if not list then
-		list = {}
-		pieces[player] = list
-	end
-	if #list >= D.MaxPerPlayer and not spec.core then
-		for i = #list, 1, -1 do
-			local piece = list[i]
-			if not piece.core then
-				piece.voxels += spec.voxels
-				piece.value += spec.value
-				local s = piece.part.Size
-				local grow = 1.04
-				piece.part.Size = Vector3.new(math.min(s.X * grow, 2.6), math.min(s.Y * grow, 2.6), math.min(s.Z * grow, 2.6))
-				return
-			end
-		end
-	end
-	local part = Build.part(folder, {
-		Name = if spec.core then "Core" else "Loose",
-		Size = spec.size,
-		CFrame = spec.cframe,
-		Color = spec.color,
-		Material = spec.material,
-		Reflectance = spec.reflectance or 0,
-		CollisionGroup = "Debris",
-		CastShadow = false,
-		CanQuery = false,
-		Anchored = false,
-	})
-	if spec.core then
-		local light = Instance.new("PointLight")
-		light.Color = spec.color
-		light.Range = 12
-		light.Brightness = 3
-		light.Parent = part
-	end
-	part.AssemblyLinearVelocity = spec.velocity
-	part.AssemblyAngularVelocity = rng:NextUnitVector() * 6
-	part:SetNetworkOwner(nil)
-	table.insert(list, {
-		part = part,
-		voxels = spec.voxels,
-		value = spec.value,
-		core = spec.core,
-		born = os.clock(),
-		rest = 0,
-		home = spec.home,
-	})
+	reflectance: number,
+	lands: number, -- os.clock() when it touches the ground
+}
+export type Spec = {
+	cframe: CFrame, size: Vector3, color: Color3, material: Enum.Material, reflectance: number?,
+	voxels: number, value: number, core: boolean?,
+	from: Vector3, -- the hit it flies away from
+	fling: number, -- how hard
+	falls: boolean?, -- it lost its support, so it drops instead of flying
+	toward: Vector3?, -- tossed to this spot instead
+	blast: number?, -- the hit was an explosion this big
+	area: VoxelFlight.Area,
+}
+type Pile = {
+	list: { Piece },
+	area: VoxelFlight.Area?,
+	viewers: { [Player]: boolean },
+	box: { add: { any }, grow: { any }, at: Vector3, blast: number }?, -- waiting to be sent
+	looked: number,
+}
+
+local piles: { [Player]: Pile } = {}
+local rng = Random.new()
+local nextId = 0
+local send: (Player, string, any) -> () = function() end
+
+function Loose.init(sender: (Player, string, any) -> ())
+	send = sender
 end
 
--- the velocity that lobs a piece from `from` so it lands on `to`
-function Loose.lob(from: Vector3, to: Vector3): Vector3
-	local up, gravity = D.LobSpeed, D.Gravity
-	local height = math.max(0, from.Y - to.Y)
-	local seconds = (up + math.sqrt(up * up + 2 * gravity * height)) / gravity
-	return Vector3.new((to.X - from.X) / seconds, up, (to.Z - from.Z) / seconds)
+local function pileOf(player: Player): Pile
+	local pile = piles[player]
+	if not pile then
+		pile = { list = {}, viewers = { [player] = true }, looked = 0 } :: Pile
+		piles[player] = pile
+	end
+	return pile
+end
+
+local function tell(player: Player, pile: Pile, kind: string, payload: { [string]: any })
+	payload.who = player.UserId
+	for viewer in pile.viewers do
+		if viewer.Parent then
+			send(viewer, kind, payload)
+		else
+			pile.viewers[viewer] = nil
+		end
+	end
+end
+
+-- a piece as it is sent, in the order client/Voxels.luau reads it
+local function pack(piece: Piece, path: VoxelFlight.Path?): { any }
+	return { piece.id, piece.position, piece.size, piece.color, piece.material, piece.reflectance,
+		piece.voxels, piece.value, piece.core, path }
+end
+
+-- sends everything one hit broke off in one message
+local function flush(player: Player)
+	local pile = piles[player]
+	local box = pile and pile.box
+	if pile and box then
+		pile.box = nil
+		tell(player, pile, "loose", box)
+	end
+end
+
+local function boxOf(player: Player, pile: Pile, at: Vector3): any
+	if not pile.box then
+		pile.box = { add = {}, grow = {}, at = at, blast = 0 }
+		task.defer(flush, player)
+	end
+	return pile.box
+end
+
+function Loose.count(player: Player): number
+	return piles[player] and #piles[player].list or 0
+end
+
+local function places(pile: Pile, except: Piece?): { Vector3 }
+	local taken = {}
+	for _, piece in pile.list do
+		if piece ~= except then
+			table.insert(taken, piece.position)
+		end
+	end
+	return taken
+end
+
+local function gapFor(size: Vector3): number
+	return math.max(size.X, size.Z) + D.Gap
+end
+
+-- picks where a piece lands and how it gets there
+local function throw(pile: Pile, piece: Piece, from: CFrame, want: Vector3, up: number, delay: number, turns: number): VoxelFlight.Path
+	piece.position = VoxelFlight.spot(pile.area :: VoxelFlight.Area, want, piece.size, places(pile, piece), gapFor(piece.size))
+	local way = (piece.position - from.Position) * Vector3.new(1, 0, 1)
+	local path: VoxelFlight.Path = {
+		from = from, to = piece.position,
+		up = VoxelFlight.lift(from.Position, piece.position, up), delay = delay, turns = turns,
+		-- tumbles the way it flies
+		axis = if way.Magnitude > 0.1 then Vector3.yAxis:Cross(way.Unit) else Vector3.xAxis,
+		yaw = rng:NextNumber(-0.7, 0.7),
+	}
+	piece.lands = os.clock() + (VoxelFlight.times(path))
+	return path
+end
+
+function Loose.add(player: Player, spec: Spec)
+	local pile = pileOf(player)
+	pile.area = spec.area
+	local box = boxOf(player, pile, spec.from)
+	box.blast = math.max(box.blast, spec.blast or 0)
+	if #pile.list >= D.MaxPerPlayer and not spec.core then
+		-- the smallest one grows, so no piece ends up holding everything
+		local least: Piece? = nil
+		for _, piece in pile.list do
+			if not piece.core and (not least or piece.voxels < least.voxels) then
+				least = piece
+			end
+		end
+		if least then
+			least.voxels += spec.voxels
+			least.value += spec.value
+			table.insert(box.grow, { least.id, least.voxels, least.value })
+			return
+		end
+	end
+	nextId += 1
+	local piece: Piece = {
+		id = nextId, voxels = spec.voxels, value = spec.value, core = spec.core == true,
+		position = spec.cframe.Position, size = spec.size, color = spec.color, material = spec.material,
+		reflectance = spec.reflectance or 0, lands = 0,
+	}
+	local at = spec.cframe.Position
+	local away = (at - spec.from) * Vector3.new(1, 0, 1)
+	-- a crack runs outward from the hit, faster in an explosion
+	local delay = math.min((at - spec.from).Magnitude * (if spec.blast then 0.008 else 0.014), 0.22)
+	local want, up, turns
+	if spec.toward then
+		want, up, turns = spec.toward, rng:NextNumber(30, 38), rng:NextInteger(1, 2)
+	elseif spec.falls then
+		-- the bottom goes first and the rest comes down after it
+		delay = 0.05 + math.max(0, at.Y - spec.area.middle.Y) * 0.018
+		want, up, turns = at + rng:NextUnitVector() * 1.5, rng:NextNumber(2, 7), 1
+	else
+		local heading = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
+		heading = CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0) * heading
+		want = at + heading * rng:NextNumber(2, 5.5) * spec.fling
+		up, turns = rng:NextNumber(17, 32) * math.sqrt(spec.fling), rng:NextInteger(1, 2)
+	end
+	if spec.core then
+		up, delay, turns = 46, 0.1, 2
+	end
+	local path = throw(pile, piece, spec.cframe, want, up, delay, turns)
+	table.insert(pile.list, piece)
+	table.insert(box.add, pack(piece, path))
 end
 
 -- tosses every ordinary piece on the floor to one spot
 function Loose.gather(player: Player, to: Vector3)
-	for _, piece in pieces[player] or {} do
-		local part = piece.part
-		if not piece.core and part.Parent then
-			part.Anchored = false
-			part:SetNetworkOwner(nil)
-			part.AssemblyLinearVelocity = Loose.lob(part.Position, to)
-			piece.rest = 0
+	local pile = piles[player]
+	if not pile or not pile.area then
+		return
+	end
+	local moved = {}
+	for _, piece in pile.list do
+		if not piece.core and piece.lands <= os.clock() then
+			local path = throw(pile, piece, CFrame.new(piece.position), to, rng:NextNumber(26, 34), rng:NextNumber(0, 0.15), 1)
+			table.insert(moved, { piece.id, path })
 		end
+	end
+	if #moved > 0 then
+		tell(player, pile, "toss", { list = moved })
 	end
 end
 
--- Settles resting pieces and offers pieces near the character to `take`,
--- which returns how many voxels and how much value the bag accepted.
-function Loose.step(player: Player, dt: number, position: Vector3?, take: (number, number) -> (number, number), reach: number?): { Vector3 }
-	local list = pieces[player]
-	local picked = {}
-	if not list then
-		return picked
+-- who can see a player's pieces: anyone who comes close is sent the lot, once
+local function look(player: Player, pile: Pile)
+	local area = pile.area
+	if not area then
+		return
 	end
-	local now = os.clock()
-	for i = #list, 1, -1 do
-		local piece = list[i]
-		local part = piece.part
-		if not part.Parent or part.Position.Y < -20 then
-			-- never lose money to a physics glitch: put it back by the pad
-			if part.Parent then
-				part.CFrame = CFrame.new(piece.home + Vector3.new(0, 6, 5))
-				part.AssemblyLinearVelocity = Vector3.zero
-				part.Anchored = false
-				piece.rest = 0
-			else
-				table.remove(list, i)
-			end
+	for _, other in Players:GetPlayers() do
+		local root = other ~= player and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		local far = if root then ((root :: BasePart).Position - area.middle).Magnitude else math.huge
+		if other == player then
 			continue
-		end
-		if position and now - piece.born > D.PickupDelay and (part.Position - position).Magnitude < (reach or D.CollectRadius) then
-			local voxels, value = take(piece.voxels, piece.value)
-			if voxels > 0 then
-				table.insert(picked, part.Position)
-				piece.voxels -= voxels
-				piece.value -= value
-				if piece.voxels <= 1e-6 then
-					part:Destroy()
-					table.remove(list, i)
-					continue
-				end
+		elseif not pile.viewers[other] and far < D.See then
+			pile.viewers[other] = true
+			local all = {}
+			for _, piece in pile.list do
+				table.insert(all, pack(piece))
 			end
-		end
-		if not part.Anchored then
-			if part.AssemblyLinearVelocity.Magnitude < D.SettleSpeed then
-				piece.rest += dt
-				if piece.rest > D.SettleTime then
-					part.Anchored = true
-				end
-			else
-				piece.rest = 0
-			end
+			send(other, "loose", { who = player.UserId, add = all, grow = {}, at = area.middle, blast = 0 })
+		elseif pile.viewers[other] and far > D.See * 1.3 then
+			pile.viewers[other] = nil
+			send(other, "clear", { who = player.UserId })
 		end
 	end
-	return picked
 end
 
--- moves a player's pieces along with their smash pad
-function Loose.shift(player: Player, delta: Vector3)
-	for _, piece in pieces[player] or {} do
-		piece.part.CFrame += delta
-		piece.home += delta
+local function remove(pile: Pile, piece: Piece)
+	local index = table.find(pile.list, piece)
+	if index then
+		table.remove(pile.list, index)
 	end
 end
 
--- a player's pieces, for the Sweeper to choose from. Do not change the list.
-function Loose.list(player: Player): { Piece }
-	return pieces[player] or {}
-end
+type Take = (number, number) -> (number, number)
 
--- Offers one piece to `take` and removes it once it is empty. Returns true if any was taken.
-function Loose.take(player: Player, piece: Piece, take: (number, number) -> (number, number)): boolean
-	local list = pieces[player]
-	local index = list and table.find(list, piece)
-	if not list or not index or not piece.part.Parent then
-		return false
-	end
+-- moves what `take` accepts out of a piece; returns the line to send, or nil if it took nothing
+local function takeFrom(pile: Pile, piece: Piece, take: Take): { any }?
 	local voxels, value = take(piece.voxels, piece.value)
 	if voxels <= 0 then
-		return false
+		return nil
 	end
 	piece.voxels -= voxels
 	piece.value -= value
 	if piece.voxels <= 1e-6 then
-		piece.part:Destroy()
-		table.remove(list, index)
+		piece.voxels, piece.value = 0, 0
+		remove(pile, piece)
 	end
-	return true
+	return { piece.id, voxels, value, piece.voxels, piece.value }
+end
+
+-- Offers landed pieces near the character to `take`, which returns how many voxels and how much
+-- value the bag accepted. Returns how many pieces gave something.
+function Loose.step(player: Player, position: Vector3?, take: Take, reach: number?): number
+	local pile = piles[player]
+	if not pile then
+		return 0
+	end
+	local now = os.clock()
+	if now - pile.looked > 0.5 then
+		pile.looked = now
+		look(player, pile)
+	end
+	if not position then
+		return 0
+	end
+	local near = {}
+	local far = reach or D.CollectRadius
+	for _, piece in pile.list do
+		local distance = (piece.position - position).Magnitude
+		if distance < far and now >= piece.lands then
+			table.insert(near, { piece = piece, distance = distance })
+		end
+	end
+	if #near == 0 then
+		return 0
+	end
+	-- nearest first, so they stream in and the last of the bag's space goes to what is at your feet
+	table.sort(near, function(a, b)
+		return a.distance < b.distance
+	end)
+	local taken = {}
+	for _, one in near do
+		local line = takeFrom(pile, one.piece, take)
+		if line then
+			table.insert(taken, line)
+		end
+	end
+	if #taken > 0 then
+		tell(player, pile, "taken", { list = taken })
+	end
+	return #taken
+end
+
+-- moves a player's pieces along with their smash pad
+function Loose.shift(player: Player, delta: Vector3)
+	local pile = piles[player]
+	if not pile then
+		return
+	end
+	for _, piece in pile.list do
+		piece.position += delta
+	end
+	if pile.area then
+		pile.area = table.clone(pile.area)
+		pile.area.middle += delta
+	end
+	flush(player) -- what is still waiting was thrown at the old place
+	tell(player, pile, "shift", { by = delta })
+end
+
+-- a player's pieces, for the Sweeper to choose from. Do not change the list.
+function Loose.list(player: Player): { Piece }
+	return piles[player] and piles[player].list or {}
+end
+
+-- Offers one piece to `take`. It flies to `to`, a worker, if given. Returns true if any was taken.
+function Loose.take(player: Player, piece: Piece, take: Take, to: Vector3?): boolean
+	local pile = piles[player]
+	if not pile or not table.find(pile.list, piece) then
+		return false
+	end
+	local line = takeFrom(pile, piece, take)
+	if line then
+		tell(player, pile, "taken", { list = { line }, to = to })
+	end
+	return line ~= nil
 end
 
 -- Removes all of a player's pieces and returns their total voxels and value.
 function Loose.drain(player: Player): (number, number)
 	local voxels, value = 0, 0
-	for _, piece in pieces[player] or {} do
-		voxels += piece.voxels
-		value += piece.value
-		piece.part:Destroy()
+	local pile = piles[player]
+	if pile then
+		for _, piece in pile.list do
+			voxels += piece.voxels
+			value += piece.value
+		end
+		pile.box = nil
+		tell(player, pile, "clear", {})
 	end
-	pieces[player] = nil
+	piles[player] = nil
+	for _, other in piles do
+		other.viewers[player] = nil
+	end
 	return voxels, value
 end
 
