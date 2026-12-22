@@ -33,6 +33,7 @@ local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
+local Sprint = require(script.Parent.Sprint)
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -561,6 +562,8 @@ local function build()
 		end
 	end)
 
+	Sprint.make(hud, layout)
+
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
 	Hotbar.setTool(equipped)
@@ -588,6 +591,7 @@ local function build()
 		Anim.stagger(sideBodies, { from = 0.4 })
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Hotbar.arrive()
+		Sprint.arrive()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	Popups.mount(page, layout)
@@ -617,7 +621,9 @@ resize = function()
 		compact = small
 		build()
 	elseif not busy then
-		Hotbar.fit(HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled))
+		local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
+		Hotbar.fit(fitted)
+		Sprint.fit(fitted)
 	end
 end
 
