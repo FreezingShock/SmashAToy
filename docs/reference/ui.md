@@ -54,7 +54,13 @@ See the stand-ins with `lune run tools/ui-preview/dump /tmp/ui.json loading`. In
 
 ## HUD layout
 
-`src/shared/HudLayout.luau` says where the toy health bar, hotbar and bag sit on desktop, tablet and phone; change positions there, and `tests/hud.luau` checks that nothing overlaps. The health bar is `src/client/ToyHud.luau`: `Hud.meter(share, text, color)` fills its smash meter row, and it shows `toy.power` when the server sends one. `tools/ui-preview` draws it as `hud-busy` and `hud-tablet`.
+`src/shared/HudLayout.luau` says where the toy health bar, hotbar and bag sit on desktop, tablet and phone; change positions there, and `tests/hud.luau` checks that nothing overlaps. `tools/ui-preview` draws the health bar as `hud-busy` and `hud-tablet`.
+
+**The toy's health bar** (`src/client/ToyHud.luau`) is a ticket like the pop-ups, in the toy's rarity color (Common uses slate). `src/client/Ticket.luau` draws the shared pieces: body, seal, tear line, loud numbers; change the look there and both follow.
+
+- Ten blocks, each a tenth. It empties when only the Core is left (`toy.core`), because that is when the toy counts as smashed.
+- HITS LEFT is the voxels left divided by what the player's last hit took off (`toy.lastHit`, hanging pieces included; workers' hits don't count). It reads `?` until the first hit on a toy.
+- Under it: `Hud.meter(share, text, color)` for the smash meter, the toys waiting (`#state.stash`), then trait and size.
 
 ## Pop-ups
 

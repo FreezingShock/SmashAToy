@@ -566,6 +566,13 @@ local function smashAll()
 		goTo(padPosition + V.new(0, 0, 9))
 		Mock.step(0.6)
 		check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, "loose pieces stay within budget")
+		if #toyFolder:GetChildren() > 0 then
+			local hits: string? = nil
+			for _, d in gui:GetDescendants() do
+				hits = if d.Name == "HitsLeft" then d.Text else hits
+			end
+			check(hits and string.match(hits, "^%d+%+?$"), `the health bar counts the hits left after one, got {hits}`)
+		end
 	end
 	error("toy never finished")
 end
