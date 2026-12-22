@@ -46,6 +46,8 @@ local function fromAsset(entry: Catalog.Entry, at: CFrame): Model?
 	return model
 end
 
+local DETAIL = 0.8 -- cubic studs; smaller parts are decoration that nothing needs to touch
+
 local function fromParts(parts: { any }, at: CFrame): Model
 	local model = Instance.new("Model")
 	local groups: { [string]: Model } = {}
@@ -77,6 +79,10 @@ local function fromParts(parts: { any }, at: CFrame): Model
 		local rest = props.CFrame
 		props.CFrame = at * rest
 		local part = Build.part(parent, props)
+		if spec.size[1] * spec.size[2] * spec.size[3] < DETAIL and not spec.text then
+			part.CastShadow, part.CanCollide, part.CanTouch, part.CanQuery = false, false, false, false
+			part:SetAttribute("Detail", true)
+		end
 		if spec.anim then
 			PartAnim.write(part, spec.anim, rest)
 		end

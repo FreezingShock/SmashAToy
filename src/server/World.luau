@@ -448,14 +448,15 @@ end
 
 -- shows how far the claw machine is on the sign beside it
 function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
-	local here, _, price = ClawSign.words(progress)
+	local here, _, _, price = ClawSign.words(progress)
 	local key = `{here} {price}`
 	if plot.clawSign:GetAttribute("Look") == key then
 		return
 	end
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
 	plot.clawSign:SetAttribute("Look", key)
-	plot.prompts.clawUp.ObjectText = if progress.cost then `Claw machine: {price:lower()}` else "Claw machine: top stage"
+	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
+	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw machine"
 end
 
 -- moves the walls out to an expansion level, and everything standing against them

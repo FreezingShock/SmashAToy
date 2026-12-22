@@ -16,14 +16,18 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Motion = require(script.Parent.Motion)
 local Panorama = require(script.Parent.Panorama)
+local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Prompts = require(script.Parent.Prompts)
-local Settings = require(script.Parent.Settings)
 
 local ClawUpgrade = {}
 
 local FAR = 170 -- a morph further away than this is not drawn
 local CUBES, PHONE_CUBES, OTHERS_CUBES = 420, 220, 160
+local LIGHT_CUBES = 170 -- on a slow device: the word and a thin frame around it
+local MOST_SHOWS = 3 -- drawn at once; further ones just change with sparks
+local LIGHT_STEP = 1 / 30 -- seconds between drawings on a slow device
+local INK = Color3.fromRGB(14, 10, 34)
 local MIDDLE = Vector3.new(0, 9.5, 1.6)
 local TICK_GAP = 0.07 -- seconds between the clicks of cubes landing
 local CAMERA_IN, CAMERA_OUT = 0.6, 0.5
@@ -32,7 +36,7 @@ type Real = { object: any, y: number, fresh: boolean, hidden: boolean }
 type Show = {
 	data: any, plan: any, started: number, origin: CFrame, color: Color3,
 	folder: Folder, cubes: { Part }, extras: { Part }, real: { Real },
-	listener: RBXScriptConnection, cues: { { at: number, run: () -> () } }, landed: number, lastTick: number,
+	listener: RBXScriptConnection, cues: { { at: number, run: () -> () } }, landed: number, lastTick: number, lastDraw: number,
 }
 type Watch = { show: Show, from: CFrame, fov: number, ending: number?, input: RBXScriptConnection }
 
@@ -89,9 +93,13 @@ end
 
 local function draw(show: Show, t: number)
 	local parts, frames = {}, {}
+	local light = Pace.light()
 	for i, cube in show.plan.cubes do
 		local part = show.cubes[i]
-		local cf, size, color = ClawMorph.pose(show.plan, cube, t)
+		local cf, size, color
+		if not (light and i > LIGHT_CUBES and not cube.letter) then
+			cf, size, color = ClawMorph.pose(show.plan, cube, t)
+		end
 		if cf and size and color then
 			part.Transparency = 0
 			if part.Size ~= size then
@@ -108,8 +116,8 @@ local function draw(show: Show, t: number)
 	for i, extra in ClawMorph.extras(show.plan, show.data.grand, t) do
 		local part = show.extras[i]
 		if not part then
-			part = piece(show, true)
-			part.Color = show.color
+			part = piece(show, not extra.dark)
+			part.Color = if extra.dark then INK else show.color
 			show.extras[i] = part
 		end
 		part.Transparency, part.Size = extra.transparency, extra.size
@@ -174,7 +182,7 @@ local function stepWatch(now: number)
 	end
 	local show, camera = w.show, Workspace.CurrentCamera
 	local t, total = now - show.started, show.plan.times.total
-	local eye, look = ClawMorph.view(show.plan, show.data.grand, t)
+	local eye, look = ClawMorph.view(show.plan, show.data.grand, t, camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1))
 	local shot = CFrame.lookAt(show.origin * eye, show.origin * look)
 	local f = Motion.smooth(math.clamp(t / CAMERA_IN, 0, 1))
 	if not w.ending and t >= total then
@@ -189,7 +197,7 @@ local function stepWatch(now: number)
 		f *= 1 - Motion.smooth(back)
 	end
 	camera.CFrame = w.from:Lerp(shot, f)
-	camera.FieldOfView = w.fov + (58 - w.fov) * f
+	camera.FieldOfView = w.fov + (ClawMorph.Fov - w.fov) * f
 end
 
 -- the show ------------------------------------------------------------------------------------------
@@ -277,8 +285,15 @@ function ClawUpgrade.start(data: any)
 	if not data.mine and (origin.Position - Workspace.CurrentCamera.CFrame.Position).Magnitude > FAR then
 		return
 	end
-	local limit = if not data.mine then OTHERS_CUBES elseif UserInputService.TouchEnabled then PHONE_CUBES else CUBES
-	limit = math.floor(limit * math.max(0.5, math.min(1, Settings.get("particles"))))
+	local drawn = 0
+	for _ in shows do
+		drawn += 1
+	end
+	if not data.mine and (Pace.light() or drawn >= MOST_SHOWS) then
+		Particles.play("levelup", (origin * CFrame.new(0, 1, 5)).Position, { rarity = data.to.rarity, tier = data.tier })
+		return
+	end
+	local limit = if not data.mine then OTHERS_CUBES elseif Pace.light() then LIGHT_CUBES elseif UserInputService.TouchEnabled then PHONE_CUBES else CUBES
 	local trim = Rarity.Info[data.to.rarity].trim
 	local color = Color3.fromRGB(trim[1], trim[2], trim[3])
 	local folder = Instance.new("Folder")
@@ -300,6 +315,7 @@ function ClawUpgrade.start(data: any)
 		cues = {},
 		landed = 0,
 		lastTick = 0,
+		lastDraw = 0,
 	}
 	for i, cube in show.plan.cubes do
 		show.cubes[i] = piece(show, cube.letter ~= nil or cube.from.neon)
@@ -327,7 +343,10 @@ function ClawUpgrade.update()
 		while show.cues[1] and t >= show.cues[1].at do
 			table.remove(show.cues, 1).run()
 		end
-		draw(show, t)
+		if not Pace.light() or now - show.lastDraw >= LIGHT_STEP then
+			show.lastDraw = now
+			draw(show, t)
+		end
 		-- landing cubes click, a little higher as the machine grows
 		if show.data.mine and show.landed > 0 and now - show.lastTick > TICK_GAP then
 			show.lastTick, show.landed = now, 0

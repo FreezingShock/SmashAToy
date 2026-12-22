@@ -5,3 +5,4 @@
 - **Not verified:** anything in Studio: frame rate with 420 cubes, sign legibility, camera move, streaming during the swap.
 - **Surprised or went wrong:** the claws had no prongs in the first pictures; the first cube word could not be read until the other cubes opened into a frame around it.
 - **Docs updated:** models, architecture, design, decisions, models card.
+- **Second pass:** a bigger sign with four facts, a board behind the cube word, a camera that fits the screen shape, a lighter mode for slow devices, PRIZES icons drawn from the real machines.

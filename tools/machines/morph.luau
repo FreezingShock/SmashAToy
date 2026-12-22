@@ -70,8 +70,7 @@ local function stand(out: { any }, parts: { any }, t: number, at: any, shows: (n
 end
 local function signOf(tier: number, stage: number): { any }
 	local step = Rules.nextClawStep({ tier = tier, clawStage = stage }, Economy)
-	return Sign.parts({ tier = tier, stage = stage, cost = step and step.cost,
-		bonus = if not step then nil elseif step.stage > 1 then `NEXT: TOYS PAY +{(step.stage - 1) * 5}%` else `NEXT: {string.upper(Economy.ToyTiers[step.tier].rarity)} TOYS` })
+	return Sign.parts({ tier = tier, stage = stage, cost = step and step.cost })
 end
 
 local grand = ClawMorph.grand(toStage)
@@ -104,11 +103,11 @@ for frame = 0, math.floor((before + total + 1.2) * perSecond) do
 	end
 	for _, extra in ClawMorph.extras(plan, grand, t) do
 		if extra.transparency < 0.98 then
-			put(out, { material = "Neon" }, extra.cf, list(extra.size), trim, extra.transparency)
+			put(out, { material = if extra.dark then nil else "Neon" }, extra.cf, list(extra.size), if extra.dark then { 14, 10, 34 } else trim, extra.transparency)
 		end
 	end
-	local eye, look = ClawMorph.view(plan, grand, t)
-	lines[frame + 1] = serde.encode("json", { parts = out, cam = { at = list(eye), look = list(look + V.new(-1.5, 0, 0)), fov = 46 } })
+	local eye, look = ClawMorph.view(plan, grand, t, 16 / 9)
+	lines[frame + 1] = serde.encode("json", { parts = out, cam = { at = list(eye), look = list(look), fov = ClawMorph.Fov } })
 end
 fs.writeFile(file, table.concat(lines, "\n"))
 print(#lines, "frames")

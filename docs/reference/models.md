@@ -24,8 +24,10 @@ Rarity names, order and SkyBlock colours are in `src/shared/Rarity.luau`.
 `ClawMachines.parts(rarity, stage, custom?)` gives one machine. Its cabinet is in `Claws/Bodies/` and is drawn with `Claws/Kit.luau`. Four things are separate modules in `Claws/Slots/` and fit every cabinet: `Sticks`, `Grabbers` (the claw), `Lights`, `Titles`.
 
 - **Add a custom one:** add a function to that slot's module under a new id, letters only. Show it with `parts("Rare", 2, { stick = "mythic" })`, or `"mythic3"` for its stage 3 look. Players cannot choose them yet: that needs a save field, a screen, and passing the choice in `World.skinClaw`.
+- **Icons:** after changing a machine run `art/icons/voxelize.py`, then `art/icons/build.py`; the PRIZES icons are drawn from the stage 3 models. Sheet 7 then needs a new upload.
 - **Groups:** the game hides `Top` and `Front` while playing, and moves `Claw`, `Stick` and `Button`. `Kit` sorts parts into the first two by position.
 - **Movement:** a part's `anim` (format in `Models/Spec.luau`, math in `Models/PartAnim.luau`) is played by `src/client/ClawIdle.luau` near the player.
+- **Load:** stage 1 has 183 to 241 parts, stage 2 up to about 320, stage 3 304 to 442, and the sign about 80 to 100. Six stage 3 rooms are about 3,200 parts. An upgrade moves at most 506 more for its owner (306 on touch screens) and 246 for each neighbour's, three shows at once. `src/client/Pace.luau` turns on a lighter version below about 38 frames a second or with Particles at LOW or OFF: at most 256 moving parts at 30 steps a second, no neighbours' shows, slower idle movement, and other players' machines without small decorations.
 - **Limit:** 480 parts a machine. `lune run tests/claw_machines` checks every machine with every slot.
 
 Pictures and the upgrade film (needs three, `@fontsource/fredoka-one` and playwright; see `tools/machines/stage.mjs`):

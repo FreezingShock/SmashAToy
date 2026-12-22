@@ -38,8 +38,8 @@ function ClawUpgrade.sign(session: any)
 		cost = step and step.cost,
 		bonus = if not step
 			then nil
-			elseif step.stage > 1 then `NEXT: TOYS PAY +{percent(step.stage)}%`
-			else `NEXT: {string.upper(Economy.ToyTiers[step.tier].rarity)} TOYS`,
+			elseif step.stage > 1 then `Stage {step.stage}: toys +{percent(step.stage)}%`
+			else `{Economy.ToyTiers[step.tier].rarity} claw`,
 	})
 end
 
@@ -99,7 +99,7 @@ end
 function ClawUpgrade.reset(plot: any)
 	plot.prompts.claw.Enabled, plot.prompts.clawUp.Enabled = true, true
 	World.skinClaw(plot, "Common", 1)
-	World.setClawSign(plot, { tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1], bonus = `NEXT: TOYS PAY +{percent(2)}%` })
+	World.setClawSign(plot, { tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1], bonus = `Stage 2: toys +{percent(2)}%` })
 end
 
 return ClawUpgrade

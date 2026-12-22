@@ -35,7 +35,7 @@ table.insert(list, {
 	id = "claw_sign",
 	kind = "clawsign",
 	name = "Claw upgrade sign",
-	parts = Sign.parts({ tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1], bonus = "NEXT: TOYS PAY +5%" }),
+	parts = Sign.parts({ tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1] }),
 	required = { "PromptPoint" },
 })
 

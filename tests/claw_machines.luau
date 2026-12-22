@@ -114,11 +114,13 @@ do
 	end
 	check(Rules.sanitize({ version = Rules.VERSION, tier = 4 }, Economy).tier == 4, "older saves keep their rarity")
 	-- the sign says how many upgrades are left
-	local _, goal, price = Sign.words({ tier = 2, stage = 1, cost = 360 })
-	check(goal == "3 UPGRADES TO RARE" and price == "360 COINS", "the sign counts down: " .. goal)
-	_, goal = Sign.words({ tier = 2, stage = 3, cost = 900 })
-	check(goal == "1 UPGRADE TO RARE", "one left")
-	_, goal, price = Sign.words({ tier = 7, stage = 3 })
+	local _, left, goal, price = Sign.words({ tier = 2, stage = 1, cost = 3600 })
+	check(left == "3 MORE" and goal == "TO RARE" and price == "3,600", "the sign counts down")
+	_, left = Sign.words({ tier = 2, stage = 3, cost = 900 })
+	check(left == "1 MORE", "one left")
+	_, left, goal = Sign.words({ tier = 7, stage = 2, cost = 5 })
+	check(left == "1 MORE" and goal == "TO THE TOP", "the last machine counts to its own top")
+	_, _, _, price = Sign.words({ tier = 7, stage = 3 })
 	check(price == "MAX!", "and stops at the top")
 end
 
@@ -299,6 +301,32 @@ local result = claw:play(1, true)
 check(look() == "claw_common_3", "a rarity already passed is at stage 3")
 check(math.abs(result.mult - result.gradeMult * Economy.StageValue[3]) < 1e-9 or result.trait or result.size, "its toys are worth more")
 Mock.step(1)
+
+-- a slow device gets fewer cubes and the same ending
+do
+	local Settings, Pace = load("Settings", client), load("Pace", client)
+	check(not Pace.light(), "60 frames a second is not slow")
+	for _ = 1, 120 do
+		Pace.update(1 / 25)
+	end
+	check(Pace.light(), "25 frames a second is")
+	for _ = 1, 200 do
+		Pace.update(1 / 60)
+	end
+	check(not Pace.light(), "and it recovers")
+	Settings.set("particles", 0.4)
+	Mock.saved.player_9.coins = 1e6
+	rejoin(function(save)
+		save.tier, save.clawStage, save.coins, save.pad = 3, 2, 1e6, nil
+	end)
+	prompt.Triggered:Fire(player)
+	Mock.step(2.5)
+	local parts = #cubes():GetChildren()
+	check(parts > 60 and parts <= 260, `a light show stays small: {parts} parts`)
+	Mock.step(6)
+	check(look() == "claw_rare_3" and hidden() == 0 and not cubes(), "and ends with the whole machine standing")
+	Settings.set("particles", 1)
+end
 
 -- leaving in the middle
 prompt.Triggered:Fire(player)

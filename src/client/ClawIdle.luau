@@ -1,18 +1,20 @@
 -- Keeps the claw machines and their signs moving: turning crowns, swaying tentacles, chasing
 -- lights. What moves and how is in the model specs (Models/PartAnim); this plays it nearby only.
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Models = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models")
 local PartAnim = require(Models:WaitForChild("PartAnim"))
 
+local Pace = require(script.Parent.Pace)
 local Settings = require(script.Parent.Settings)
 
 local ClawIdle = {}
 
-local NEAR = 110 -- studs from the camera
-local TICK, SCAN = 1 / 30, 0.5
+local NEAR, LIGHT_NEAR = 110, 45 -- studs from the camera; the second on a slow device
+local TICK, LIGHT_TICK, SCAN = 1 / 30, 1 / 12, 0.5
 local CALM_SPEED = 0.15 -- most blinks per second when the player turns flashing down
 local DARK = 0.3 -- how much of its color a light keeps when it is off
 
@@ -21,6 +23,7 @@ type Moving = { part: BasePart, anim: any, rest: CFrame, model: Instance, color:
 local known: { [Instance]: Moving } = setmetatable({}, { __mode = "k" }) :: any
 local moving: { Moving } = {}
 local nextTick, nextScan = 0, 0
+local thinned: { [Instance]: string } = setmetatable({}, { __mode = "k" }) :: any
 
 -- the model a part belongs to is the one that knows where it stands
 local function owner(part: Instance): Instance?
@@ -49,16 +52,39 @@ local function scan()
 	end
 end
 
+-- on a slow device, other players' machines lose their small decorations
+local function thin(light: boolean)
+	local factories = Workspace:FindFirstChild("Factories")
+	for _, plot in if factories then factories:GetChildren() else {} do
+		local machine = plot:FindFirstChild("ClawMachine")
+		local look = machine and `{machine:GetAttribute("Look")} {light and plot:GetAttribute("Owner") ~= Players.LocalPlayer.UserId}`
+		if machine and thinned[machine] ~= look then
+			local hide = light and plot:GetAttribute("Owner") ~= Players.LocalPlayer.UserId
+			if hide or thinned[machine] then
+				for _, part in machine:GetDescendants() do
+					if part:IsA("BasePart") and part:GetAttribute("Detail") then
+						part.LocalTransparencyModifier = if hide then 1 else 0
+					end
+				end
+			end
+			thinned[machine] = look
+		end
+	end
+end
+
 function ClawIdle.update()
 	local now = os.clock()
 	if now < nextTick then
 		return
 	end
-	nextTick = now + TICK
+	local light = Pace.light()
+	nextTick = now + (if light then LIGHT_TICK else TICK)
 	if now >= nextScan then
 		nextScan = now + SCAN
 		scan()
+		thin(light)
 	end
+	local near = if light then LIGHT_NEAR else NEAR
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	local calm = Settings.on("calm")
 	local time = Workspace:GetServerTimeNow() % 3600
@@ -68,7 +94,7 @@ function ClawIdle.update()
 		local origin = origins[m.model]
 		if origin == nil then
 			local at = m.model:GetAttribute("Origin")
-			origin = if at and (at.Position - eye).Magnitude < NEAR then at else false
+			origin = if at and (at.Position - eye).Magnitude < near then at else false
 			origins[m.model] = origin
 		end
 		if origin and m.part.Parent then

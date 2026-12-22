@@ -12,10 +12,12 @@ export type Cube = {
 	appears: number, leaves: number, lands: number,
 	spin: Vector3,
 }
-export type Plan = { cubes: { Cube }, times: Times, high: number, glow: Color3, cell: number }
+export type Plan = { cubes: { Cube }, times: Times, high: number, glow: Color3, cell: number, word: Vector3 }
 
 local WORD_AT = Vector3.new(0, 10.4, 11) -- in front of the machine
 local MIDDLE = Vector3.new(0, 9.5, 1.6)
+ClawMorph.Fov = 58 -- of the camera that shows it
+
 local FLIGHT = 0.55 -- seconds a cube takes to reach its place in the new machine
 
 -- 1 = stage 2, 2 = stage 3, 3 = a new rarity: each one longer than the last
@@ -136,7 +138,10 @@ function ClawMorph.plan(from: { any }, to: { any }, grand: number, text: string,
 	local times = ClawMorph.times(grand)
 	local a, b = chunks(from, limit), chunks(to, limit)
 	local letters, cell = ClawMorph.word(text)
-	local plan: Plan = { cubes = {}, times = times, high = 22, glow = glow, cell = cell }
+	local plan: Plan = { cubes = {}, times = times, high = 22, glow = glow, cell = cell, word = Vector3.zero }
+	for _, at in letters do
+		plan.word = plan.word:Max(Vector3.new(math.abs(at.X), math.abs(at.Y), 0) * 2 + Vector3.new(cell, cell, 0))
+	end
 	local count = math.max(#a, #b)
 	-- letters go to cubes spread over the whole machine
 	local order = table.create(count)
@@ -213,7 +218,7 @@ function ClawMorph.pose(plan: Plan, cube: Cube, t: number): (CFrame?, Vector3?, 
 		at = at:Lerp(WORD_AT + cube.letter + Vector3.new(0, wave, 0), join)
 		rot = rot:Lerp(CFrame.identity, join)
 		size = size:Lerp(Vector3.new(plan.cell, plan.cell, plan.cell), join)
-		color = color:Lerp(plan.glow:Lerp(Color3.new(1, 1, 1), 0.45 + 0.3 * math.sin(t * 6 - cube.letter.X * 0.45)), join)
+		color = color:Lerp(plan.glow:Lerp(Color3.new(1, 1, 1), 0.3 + 0.2 * math.sin(t * 6 - cube.letter.X * 0.45)), join)
 	else
 		-- the rest open up into a turning frame around the word, so it can be read
 		local open = ease(t, spun - 0.6, spun)
@@ -241,16 +246,24 @@ function ClawMorph.pose(plan: Plan, cube: Cube, t: number): (CFrame?, Vector3?, 
 	return CFrame.new(at) * rot, size, color
 end
 
-export type Extra = { cf: CFrame, size: Vector3, transparency: number }
+export type Extra = { cf: CFrame, size: Vector3, transparency: number, dark: boolean? }
 
-local RING_SECONDS, RING_CUBES, BEAMS = 0.9, 28, 5
+local RING_SECONDS, RING_CUBES, BEAMS = 0.9, 20, 5
 
 -- rings of cubes racing over the floor and, for a new rarity, beams of light around the machine.
 -- The list always has the same length, so the client can keep one part for each; 1 is unseen.
 function ClawMorph.extras(plan: Plan, grand: number, t: number): { Extra }
 	local times = plan.times
 	local built = times.crumble + times.swirl + times.hold + times.build
-	local out: { Extra } = {}
+	local spun = times.crumble + times.swirl
+	-- a dark board behind the word, so it reads against any room
+	local board = ease(t, spun - 0.35, spun) * (1 - ease(t, spun + times.hold, spun + times.hold + 0.4))
+	local out: { Extra } = { {
+		cf = CFrame.new(WORD_AT + Vector3.new(0, 0, -0.9)),
+		size = Vector3.new(plan.word.X + 1.8, (plan.word.Y + 1.6) * math.max(board, 0.05), 0.3),
+		transparency = 1 - 0.85 * board,
+		dark = true,
+	} }
 	-- one ring as the word forms, then one, two or three as the machine is done
 	for i = 0, grand do
 		local start = if i == 0 then times.crumble + times.swirl - 0.1 else built - 0.1 + (i - 1) * 0.24
@@ -281,14 +294,18 @@ function ClawMorph.extras(plan: Plan, grand: number, t: number): { Extra }
 end
 
 -- where the camera is and looks: a slow arc across the front, wider for a bigger step, that leans
--- in to read the word and ends close to the new machine
-function ClawMorph.view(plan: Plan, grand: number, t: number): (Vector3, Vector3)
+-- in to read the word and ends close to the new machine. `aspect` is the screen's width over its
+-- height: a narrow screen stands further back so nothing is cut off.
+function ClawMorph.view(plan: Plan, grand: number, t: number, aspect: number): (Vector3, Vector3)
 	local times = plan.times
 	local u = math.clamp(t / times.total, 0, 1)
 	local word = times.crumble + times.swirl
 	local lean = ease(t, word - 0.8, word) * (1 - ease(t, word + times.hold, word + times.hold + 1))
 	local arc = math.rad(((-16 - 6 * grand) * (1 - u) + 10 * u) * (1 - 0.8 * lean))
-	local reach = 38 + 2 * grand - 7 * u * u - 5 * lean
+	local across = 2 * math.tan(math.rad(ClawMorph.Fov / 2)) * aspect -- studs seen per stud of distance
+	local reach = math.max(36 + 2 * grand - 8 * u * u, 22 / across + 6)
+	local reading = WORD_AT.Z + math.max(17, (plan.word.X + 3.5) / across)
+	reach += (reading - reach) * lean
 	return Vector3.new(math.sin(arc) * reach, 8 + 5 * u, math.cos(arc) * reach), Vector3.new(0, 10.6, 2)
 end
 
