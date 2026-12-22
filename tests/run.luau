@@ -758,6 +758,9 @@ do
 	SmashPad.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
 	Stations.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
 
+	local fence = Layout.smashBay
+	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "the debris fence stands clear of the biggest toy")
+
 	local biggest = V.zero
 	local shelf = {}
 	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
