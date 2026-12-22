@@ -4,7 +4,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
-**Check:** `lune run tests/claw`, `tests/claw_machines`, `tests/traits`, `tests/run`. Then film it and look: [previews](../guides/previews.md#claw).
+**Check:** `bash tools/test.sh claw claw_machines traits run`. Then film it and look: [previews](../guides/previews.md#claw).
 
 ## Rules
 
