@@ -1,47 +1,47 @@
--- The conversation screen: a box that slides up with the character's line typing itself out,
--- answers on the keys 1, 2 and 3 (or tap them), each with an icon for the kind of answer, and a
--- camera that swings round to frame who you are talking to. Walk away, or press Q, to leave.
+-- The conversation screen: a slim ticket along the bottom with the character's line, the answers as
+-- arcade buttons stacked above its right end, and a camera that frames whoever is talking on the left.
+-- Keys 1, 2 and 3 answer (A, X and Y on a controller, or tap). Q, B, the Leave button or simply
+-- walking off ends it. The lines are in shared/Dialogue.luau, the camera angles in shared/TalkShot.luau.
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Dialogue = require(Shared:WaitForChild("Dialogue"))
+local TalkShot = require(Shared:WaitForChild("TalkShot"))
+
 local Actors = require(script.Parent.Actors)
+local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Prompts = require(script.Parent.Prompts)
+local Rich = require(script.Parent.Rich)
 local Theme = require(script.Parent.Theme)
+local Ticket = require(script.Parent.Ticket)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local Talk = {}
 
-local WALK_AWAY = 4 -- studs walked from where the conversation began
-local TYPE_SPEED = 55 -- letters a second
+local WALK_AWAY = 5 -- studs walked from where the conversation began
+local TYPE_SPEED = 60 -- letters a second
+local PAUSE = { [","] = 0.1, ["."] = 0.22, ["!"] = 0.22, ["?"] = 0.22 } -- seconds more, before the next word
 local KEYS = {
-	{ Enum.KeyCode.One, Enum.KeyCode.KeypadOne, Enum.KeyCode.DPadLeft },
-	{ Enum.KeyCode.Two, Enum.KeyCode.KeypadTwo, Enum.KeyCode.DPadUp },
-	{ Enum.KeyCode.Three, Enum.KeyCode.KeypadThree, Enum.KeyCode.DPadRight },
+	{ Enum.KeyCode.One, Enum.KeyCode.KeypadOne, Enum.KeyCode.ButtonA },
+	{ Enum.KeyCode.Two, Enum.KeyCode.KeypadTwo, Enum.KeyCode.ButtonX },
+	{ Enum.KeyCode.Three, Enum.KeyCode.KeypadThree, Enum.KeyCode.ButtonY },
 }
+local PAD = { "A", "X", "Y" }
+local LEAVE = { Enum.KeyCode.Q, Enum.KeyCode.ButtonB }
 
--- each kind of answer: its color, its picture in the icon set and, for pictures that are only in
--- the uploaded sheets, a small pixel drawing that stands in until those are uploaded
-local KINDS: { [string]: { face: string, icon: string, art: { string }? } } = {
-	sell = { face = "yellow", icon = "coin" },
-	upgrades = { face = "lime", icon = "up" },
-	tools = { face = "orange", icon = "hammer" },
-	bags = { face = "cyan", icon = "bag" },
-	claw = { face = "cyan", icon = "claw" },
-	book = { face = "violet", icon = "book" },
-	room = { face = "violet", icon = "machine" },
-	ask = { face = "cyan", icon = "help", art = { ".###.", "#...#", "...#.", "..#..", ".....", "..#.." } },
-	tip = { face = "yellow", icon = "info", art = { "..#..", "#.#.#", ".###.", "#.#.#", "..#.." } },
-	story = { face = "pink", icon = "heart", art = { ".#.#.", "#####", "#####", ".###.", "..#.." } },
-	back = { face = "grey", icon = "back", art = { "..#..", ".#...", "#####", ".#...", "..#.." } },
-	bye = { face = "red", icon = "close", art = { "#...#", ".#.#.", "..#..", ".#.#.", "#...#" } },
-}
-Talk.KINDS = KINDS
+-- sizes in design pixels; everything is scaled together to fit the screen
+local BIG = { width = 780, height = 96, seal = 128, bottom = 20, text = 22, name = 20, title = 14, answer = 52,
+	answerWidth = 334, leave = 40, leaveWidth = 136, gap = 10, label = 21 }
+local SMALL = { width = 480, height = 62, seal = 82, bottom = 8, text = 14, name = 13, title = 10, answer = 38,
+	answerWidth = 214, leave = 32, leaveWidth = 84, gap = 7, label = 14 }
 
 type Open = {
 	id: string,
@@ -49,30 +49,22 @@ type Open = {
 	serial: number,
 	count: number,
 	from: Vector3?,
-	text: string,
+	times: { number }, -- when each letter shows, in seconds from shownAt
 	shownAt: number,
 	typed: boolean,
 	answered: boolean,
 }
+type Bar = { root: Frame, line: TextLabel, seal: Frame, answers: Frame, walked: (number) -> () }
 
 local send: (string, any?) -> () = function() end
 local setBusy: (boolean) -> () = function() end
 
 local open: Open? = nil
+local bar: Bar? = nil
+local size = BIG
 local gui: ScreenGui
 local scale: UIScale
 local root: Frame
-local panel: Frame? = nil
-local bars: { Frame } = {}
-local nameLabel: TextLabel, titleLabel: TextLabel, plate: Frame, line: TextLabel
-local answers: Frame
-local rim: UIStroke
-local compact = false
-local savedView: number? = nil
-
-local function tween(object: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
-	TweenService:Create(object, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
-end
 
 function Talk.isOpen(): boolean
 	return open ~= nil
@@ -88,47 +80,138 @@ local function fadeSelf(amount: number)
 	local character = Players.LocalPlayer.Character
 	if character then
 		for _, d in character:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.LocalTransparencyModifier = amount
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				(d :: any).LocalTransparencyModifier = amount
 			end
 		end
 	end
 end
 
--- a little to one side of where the player stands, looking at the character's face. The look
--- point sits below the head so the face clears the box at the bottom of the screen.
-local function frameShot(model: Model)
-	local camera = Workspace.CurrentCamera
-	local head = model:FindFirstChild("Head") :: BasePart?
-	local me = body()
-	if not head or not me then
-		return
-	end
-	local toMe = (me.Position - head.Position) * Vector3.new(1, 0, 1)
-	local forward = if toMe.Magnitude > 0.5 then toMe.Unit else Vector3.zAxis
-	local side = forward:Cross(Vector3.yAxis)
-	local eye = head.Position + forward * 8 + side * 2.5 + Vector3.new(0, 1.5, 0)
-	local view = CFrame.lookAt(eye, head.Position - Vector3.new(0, 1.7, 0))
-	if camera.CameraType ~= Enum.CameraType.Scriptable then
-		savedView = camera.FieldOfView or 70
-		camera.CameraType = Enum.CameraType.Scriptable
-	end
-	tween(camera, 0.55, { CFrame = view, FieldOfView = 52 }, Enum.EasingStyle.Sine)
+-- the camera -------------------------------------------------------------------
+
+type Rig = {
+	eyes: Vector3,
+	shot: TalkShot.Shot,
+	front: Vector3,
+	side: number,
+	distance: number,
+	from: CFrame,
+	fromFov: number,
+	at: number,
+}
+type Home = { offset: CFrame, fov: number }
+type Return = { from: CFrame, fromFov: number, home: Home, at: number, last: CFrame }
+
+local rig: Rig? = nil
+local home: Home? = nil -- the player's own view, measured from their body
+local returning: Return? = nil
+local RETURN = 0.3 -- seconds
+
+local function ease(t: number): number
+	local x = math.clamp(t, 0, 1)
+	return x * x * (3 - 2 * x)
 end
 
-local function releaseShot()
+-- how many studs from `from` toward `to` the camera can see through
+local function clear(from: Vector3, to: Vector3, skip: { Instance }): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	for _ = 1, 8 do
+		params.FilterDescendantsInstances = skip
+		local hit = Workspace:Raycast(from, to - from, params)
+		if not hit then
+			break
+		elseif (hit.Instance :: BasePart).Transparency < 0.8 then
+			return (hit.Position - from).Magnitude
+		end
+		-- glass and invisible helpers do not count
+		table.insert(skip, hit.Instance)
+	end
+	return (to - from).Magnitude
+end
+
+local function frameShot(model: Model, name: string)
+	local shot = TalkShot.List[name] or TalkShot.List.hello
+	local stand, me = model.PrimaryPart, body()
+	if not stand or not me then
+		return
+	end
 	local camera = Workspace.CurrentCamera
-	if savedView then
-		tween(camera, 0.3, { FieldOfView = savedView })
-		savedView = nil
+	if returning then
+		home = returning.home
+		returning = nil
+	elseif not home then
+		home = { offset = CFrame.new(me.Position):ToObjectSpace(camera.CFrame), fov = camera.FieldOfView or 70 }
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	-- from where they stand, not from the head: it bobs
+	local eyes = (stand.CFrame * CFrame.new(0, 1.75, 0)).Position
+	local front = TalkShot.front(stand.CFrame.LookVector, me.Position - eyes)
+	local side, distance = TalkShot.place(eyes, front, shot, function(from, to)
+		return clear(from, to, { model, me.Parent :: Instance })
+	end)
+	rig = { eyes = eyes, shot = shot, front = front, side = side, distance = distance, from = camera.CFrame,
+		fromFov = camera.FieldOfView or 70, at = os.clock() }
+	Actors.watch(model, TalkShot.eye(eyes, front, shot, side, distance))
+end
+
+local function moveCamera()
+	local camera = Workspace.CurrentCamera
+	local now = os.clock()
+	if rig then
+		local r = rig :: Rig
+		local still = Anim.reduced()
+		local creep = if still then 0 else TalkShot.Push * ease((now - r.at) / TalkShot.PushSeconds)
+		local eye = TalkShot.eye(r.eyes, r.front, r.shot, r.side, r.distance)
+		local view, fov = TalkShot.view(r.eyes, eye, r.shot, camera.ViewportSize.X / camera.ViewportSize.Y)
+		view += (r.eyes - eye) * creep
+		local t = if still then 1 else ease((now - r.at) / TalkShot.Seconds)
+		camera.CFrame = r.from:Lerp(view, t)
+		camera.FieldOfView = r.fromFov + (fov - r.fromFov) * t
+	elseif returning then
+		local r = returning :: Return
+		-- the claw machine or another scene took the camera meanwhile: it is theirs
+		if camera.CameraType ~= Enum.CameraType.Scriptable or (camera.CFrame.Position - r.last.Position).Magnitude > 0.05 then
+			returning = nil
+			return
+		end
+		local me = body()
+		local t = ease((now - r.at) / RETURN)
+		if t < 1 and me then
+			local goal = CFrame.new(me.Position) * r.home.offset
+			camera.CFrame = r.from:Lerp(goal, t)
+			camera.FieldOfView = r.fromFov + (r.home.fov - r.fromFov) * t
+			r.last = camera.CFrame
+			return
+		end
+		returning = nil
+		camera.FieldOfView = r.home.fov
 		camera.CameraType = Enum.CameraType.Custom
 	end
 end
 
+-- back to the player's own view, gliding if they are still nearby
+local function releaseShot()
+	local camera, back = Workspace.CurrentCamera, home
+	rig, home = nil, nil
+	Actors.watch(nil)
+	if not back then
+		return
+	end
+	local me = body()
+	if me and not Anim.reduced() and (camera.CFrame.Position - me.Position).Magnitude < 40 then
+		returning = { from = camera.CFrame, fromFov = camera.FieldOfView, home = back, at = os.clock(), last = camera.CFrame }
+	else
+		camera.FieldOfView = back.fov
+		camera.CameraType = Enum.CameraType.Custom
+	end
+end
+
+-- opening and closing ------------------------------------------------------------
+
 -- closes this side only
 local function close()
-	local current = open
-	if not current then
+	if not open then
 		return
 	end
 	open = nil
@@ -138,16 +221,9 @@ local function close()
 	Prompts.setHidden("dialogue", false)
 	releaseShot()
 	fadeSelf(0)
-	local going = panel
-	panel = nil
-	if going then
-		tween(going, 0.2, { Position = UDim2.new(0.5, 0, 1, 420) })
-		task.delay(0.25, function()
-			going:Destroy()
-		end)
-	end
-	for i, bar in bars do
-		tween(bar, 0.25, { Position = if i == 1 then UDim2.new(0, 0, 0, -70) else UDim2.new(0, 0, 1, 70) })
+	if bar then
+		Anim.close(bar.root)
+		bar = nil
 	end
 	setBusy(false)
 end
@@ -160,9 +236,9 @@ function Talk.leave()
 end
 
 local function finishTyping()
-	if open and not open.typed then
+	if open and bar and not open.typed then
 		open.typed = true
-		line.MaxVisibleGraphemes = -1
+		bar.line.MaxVisibleGraphemes = -1
 		Actors.hush()
 	end
 end
@@ -181,149 +257,190 @@ local function choose(index: number)
 	end)
 end
 
-local function picture(kind: any, size: number, parent: Instance)
-	if not kind.art or Icons.ready(kind.icon) then
-		local icon = Icons.new(kind.icon, size, parent)
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.5)
-		return
+-- drawing ------------------------------------------------------------------------
+
+-- "key", "pad" or "touch": what the player is using now
+local function device(): KeyCap.Kind
+	local last = UserInputService:GetLastInputType()
+	if last and string.find(last.Name, "Gamepad") then
+		return "pad"
 	end
-	local rows = kind.art
-	local cell = math.floor(size * 0.8 / #rows)
-	local art = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(cell * #rows[1], cell * #rows), Parent = parent })
-	for y, row in rows do
-		for x = 1, #row do
-			if string.sub(row, x, x) == "#" then
-				Ui.box({ Position = UDim2.fromOffset((x - 1) * cell, (y - 1) * cell), Size = UDim2.fromOffset(cell, cell),
-					BackgroundColor3 = C.text, Parent = art })
-			end
-		end
-	end
+	return if last == Enum.UserInputType.Touch or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) then "touch" else "key"
 end
 
-local function drawChoices(choices: { any })
-	for _, child in answers:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
-	end
-	local height = if compact then 40 else 52
-	for i, choice in choices do
-		local kind = KINDS[choice.icon] or KINDS.ask
-		local face = Theme.Faces[kind.face]
-		local holder = Ui.clear({ Size = UDim2.new(1, 0, 0, height), LayoutOrder = i, Parent = answers })
-		local button = Ui.make("TextButton", { Name = "Choice" .. i, Size = UDim2.fromScale(1, 1),
-			Position = UDim2.fromOffset(60, 0), BackgroundColor3 = C.card, AutoButtonColor = false, Text = "", Parent = holder })
-		Ui.round(14, button)
-		local border = Ui.border(button, 3, face[3])
-		-- the key to press: it clicks down with the real key, or with the mouse
-		local cap = KeyCap.new({ parent = button, text = tostring(i), size = height - 14, accent = face[3],
-			anchor = Vector2.new(0, 0.5), position = UDim2.new(0, 8, 0.5, 0) })
-		cap.bind(KEYS[i])
-		button.MouseButton1Down:Connect(function()
+-- An arcade button that reads from the left: its key, its picture, the words, and an amount on the right.
+local function wideButton(props: { name: string, position: UDim2, size: Vector2, face: string, text: string, textSize: number, icon: string?,
+	hint: string?, key: string, pad: string, codes: { Enum.KeyCode } }, onClick: () -> ()): Ui.Button
+	local width, height = props.size.X, props.size.Y
+	local button = Ui.button({ parent = (bar :: Bar).answers, face = props.face, size = UDim2.fromOffset(width, height),
+		position = props.position, anchor = Vector2.new(0.5, 0.5) }, onClick)
+	button.root.Name = props.name
+	local face = height - math.max(4, math.floor(height / 10)) -- without the dark lip
+	local x = math.floor(height * 0.2)
+	local using = device()
+	if using ~= "touch" then
+		local cap = KeyCap.new({ parent = button.body, text = if using == "pad" then props.pad else props.key, kind = using,
+			size = math.floor(height * 0.66), accent = Theme.Faces[props.face][3], anchor = Vector2.new(0, 0.5),
+			position = UDim2.fromOffset(x, face / 2), zIndex = 3 })
+		cap.bind(props.codes)
+		button.root.MouseButton1Down:Connect(function()
 			cap.press("mouse")
 		end)
-		button.MouseButton1Up:Connect(function()
+		button.root.MouseButton1Up:Connect(function()
 			cap.release("mouse")
 		end)
-		local well = Ui.box({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, height, 0.5, 0),
-			Size = UDim2.fromOffset(height - 10, height - 10), BackgroundColor3 = face[1], Parent = button }, 10)
-		Ui.border(well, 2)
-		picture(kind, height - 16, well)
-		Ui.text({ Position = UDim2.fromOffset(height * 2, 0), Size = UDim2.new(1, -height * 2 - 150, 1, 0),
-			FontFace = Theme.Fonts.button, TextSize = if compact then 17 else 23, TextXAlignment = Enum.TextXAlignment.Left,
-			TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Text = choice.label, Parent = button })
-		if choice.hint then
-			Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0, 140, 1, 0),
-				FontFace = Theme.Fonts.button, TextSize = if compact then 17 else 23, TextColor3 = C.gold,
-				TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = choice.hint, Parent = button })
-		end
-		button.MouseEnter:Connect(function()
-			border.Color = face[1]
-			tween(button, 0.1, { Position = UDim2.fromOffset(8, 0) })
-		end)
-		button.MouseLeave:Connect(function()
-			border.Color = face[3]
+		button.root.MouseLeave:Connect(function()
 			cap.release("mouse")
-			tween(button, 0.1, { Position = UDim2.fromOffset(0, 0) })
 		end)
-		button.Activated:Connect(function()
-			choose(i)
-		end)
-		-- the answers fly in one after another
-		task.delay(0.07 * i, function()
-			tween(button, 0.25, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
-		end)
+		x += math.floor(height * 0.8)
 	end
+	if props.icon then
+		local art = math.floor(height * 0.8)
+		local icon = Icons.new(props.icon, art, button.body)
+		icon.Position = UDim2.fromOffset(x, math.floor((face - art) / 2))
+		icon.ZIndex = 3
+		x += art + math.floor(height * 0.14)
+	end
+	local label = button.label
+	label.Text, label.TextSize = props.text, props.textSize
+	local alone = using == "touch" and not props.icon
+	x = if alone then 4 else x
+	label.TextXAlignment = if alone then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+	label.Position = UDim2.fromOffset(x, math.floor(props.textSize / 10))
+	label.Size = UDim2.new(1, -x - 4, 0, face)
+	if props.hint then
+		local hint = Ui.text({ Name = "Hint", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -math.floor(height * 0.26), 0, label.Position.Y.Offset),
+			Size = UDim2.fromOffset(110, face), FontFace = Theme.Fonts.button, TextSize = props.textSize, TextColor3 = C.cream,
+			TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = props.hint, ZIndex = 2, Parent = button.body })
+		Theme.outline(hint, nil, 0.14)
+	end
+	return button
 end
 
-local function buildPanel()
-	local width = if compact then 620 else 780
-	-- a plain box, not Ui.window: the rim takes each character's color and the box slides itself in
-	local frame = Ui.box({ Name = "Talk", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 420),
-		Size = UDim2.fromOffset(width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.window,
-		Active = true, Parent = root }, 20)
-	panel = frame
-	rim = Ui.border(frame, 4, C.pink)
-	Theme.glow(frame, C.pink, 40, 0.4)
-	Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = frame })
-	Ui.make("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 16),
-		PaddingRight = UDim.new(0, 16), Parent = frame })
+-- the answers, bottom up from the bar, with Leave last and smaller
+local function drawAnswers(choices: { any })
+	local now = bar :: Bar
+	now.answers:ClearAllChildren()
+	local buttons = {}
+	local y = 0
+	-- positions are the buttons' middles, counted up from the bottom of the stack
+	local function place(width: number, height: number): UDim2
+		local at = UDim2.new(1, -width / 2, 1, -y - height / 2)
+		y += height + size.gap
+		return at
+	end
+	local leave = wideButton({ name = "Leave", position = place(size.leaveWidth, size.leave), size = Vector2.new(size.leaveWidth, size.leave),
+		face = "grey", text = "Leave", textSize = math.floor(size.label * 0.9), key = "Q", pad = "B", codes = LEAVE }, Talk.leave)
+	-- fills up as the player walks off
+	local fill = Ui.box({ Name = "Walked", Size = UDim2.fromScale(0, 0.86), BackgroundColor3 = C.text, BackgroundTransparency = 0.6,
+		Visible = false, ZIndex = 2, Parent = leave.body }, 6)
+	now.walked = function(share)
+		fill.Visible = share > 0.12
+		fill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 0.86)
+	end
+	for i = #choices, 1, -1 do
+		local choice = choices[i]
+		local button = wideButton({ name = "Choice" .. i, position = place(size.answerWidth, size.answer),
+			size = Vector2.new(size.answerWidth, size.answer), face = choice.face or "violet", text = choice.label, textSize = size.label,
+			icon = choice.icon, hint = choice.hint, key = tostring(i), pad = PAD[i], codes = KEYS[i] }, function()
+			choose(i)
+		end)
+		table.insert(buttons, 1, button.root)
+	end
+	table.insert(buttons, leave.root)
+	Anim.stagger(buttons, { delay = 0.12 })
+end
 
-	local header = Ui.clear({ Size = UDim2.new(1, 0, 0, if compact then 30 else 40), LayoutOrder = 1, Parent = frame })
-	plate = Ui.box({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Parent = header }, 12)
-	Ui.border(plate, 3)
-	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), Parent = plate })
+local function drawBar(data: any)
+	local width, height, seal = size.width, size.height, size.seal
+	local face = Ticket.face(data.color)
+	-- in the middle, so it grows from its middle
+	local holder = Ui.clear({ Name = "Talk", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -size.bottom),
+		Size = UDim2.fromOffset(width, height), Parent = root })
+	local body_ = Ui.clear({ Name = "Ticket", Size = UDim2.fromScale(1, 1), Active = true, Parent = holder })
+	Ticket.body(body_, width, height, face)
+	-- a dark pane behind the words: they are for reading, so they get the calmest part
+	local rim = math.floor(height * 0.14)
+	Ui.box({ Name = "Pane", Position = UDim2.fromOffset(rim, rim), Size = UDim2.new(1, -rim * 2, 1, -rim * 2), BackgroundColor3 = C.window,
+		BackgroundTransparency = 0.18, Parent = body_ })
+
+	local medal = Ticket.seal(holder, face, seal)
+	medal.Position = UDim2.new(0, math.floor(seal * 0.36), 0.5, 0)
+	local picture = Icons.new(data.icon or "heart", math.floor(seal * 0.6), medal)
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.ZIndex = 3
+
+	-- who is talking, stamped across the top edge
+	local left = math.floor(seal * 0.88)
+	local names = Ui.clear({ Name = "Names", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(left, 2),
+		Size = UDim2.fromOffset(0, size.name + 12), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 5, Parent = holder })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), Parent = plate })
-	nameLabel = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		FontFace = Theme.Fonts.button, TextSize = if compact then 20 else 27, TextColor3 = C.ink, LayoutOrder = 1,
-		Text = "", Parent = plate })
-	titleLabel = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		TextSize = if compact then 12 else 16, TextColor3 = C.ink, LayoutOrder = 2, Text = "", Parent = plate })
-	local leave = Ui.make("TextButton", { Name = "WalkAway", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0, if compact then 120 else 160, 1, 0), BackgroundColor3 = C.well, FontFace = Theme.Fonts.hint,
-		TextSize = if compact then 9 else 11, TextColor3 = C.muted, Text = if compact then "LEAVE ✕" else "WALK AWAY [Q]",
-		Parent = header })
-	Ui.round(10, leave)
-	leave.Activated:Connect(Talk.leave)
+		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), Parent = names })
+	Ui.plate(names, size.name)(data.name, data.color).LayoutOrder = 1
+	Ui.plate(names, size.title)(data.title, C.window).LayoutOrder = 2
 
-	local speech = Ui.make("TextButton", { Name = "Speech", Size = UDim2.new(1, 0, 0, if compact then 46 else 62),
-		BackgroundTransparency = 1, Text = "", LayoutOrder = 2, Parent = frame })
-	line = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 22,
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, Text = "", Parent = speech })
+	-- a press on the bar shows the whole line at once
+	local speech = Ui.make("TextButton", { Name = "Speech", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - rim * 2, 1, 0),
+		BackgroundTransparency = 1, Text = "", ZIndex = 4, Parent = holder })
+	local line = Ui.text({ Name = "Line", Position = UDim2.fromOffset(0, math.floor(height * 0.23)), Size = UDim2.new(1, 0, 1, -math.floor(height * 0.35)),
+		FontFace = Theme.Fonts.body, TextSize = size.text, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center, Text = "", ZIndex = 4, Parent = speech })
 	speech.Activated:Connect(finishTyping)
 
-	answers = Ui.clear({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, Parent = frame })
-	Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = answers })
+	local answers = Ui.clear({ Name = "Answers", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 0, -size.gap - 4),
+		Size = UDim2.fromOffset(size.answerWidth, size.answer * 3 + size.leave + size.gap * 3), Parent = holder })
+	bar = { root = holder, line = line, seal = medal, answers = answers, walked = function() end }
+	Anim.open(holder, { from = 0.94, rise = 40 })
+	Anim.stamp(medal, 1.5, -25, 0.08)
 end
 
 local function resize()
-	local size = Workspace.CurrentCamera.ViewportSize
-	compact = size.Y < 500
-	local factor = if compact then math.min(size.X / 844, size.Y / 390) else math.min(size.X / 1280, size.Y / 720)
+	local view = Workspace.CurrentCamera.ViewportSize
+	local small = view.Y < 500
+	size = if small then SMALL else BIG
+	local factor = if small then math.min(view.X / 844, view.Y / 390) else math.min(view.X / 1280, view.Y / 720)
 	factor = math.clamp(factor, 0.5, 1.6)
 	scale.Scale = factor
 	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
 end
 
+-- *stars* become colored words; everything else, a player's name too, is shown as typed
+local function colored(text: string): string
+	local safe = string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
+	return (string.gsub(safe, "%*(.-)%*", function(word)
+		return Rich.paint(word, C.gold)
+	end))
+end
+
+-- when each letter appears: steady, with a breath after commas and sentences
+local function timing(text: string): { number }
+	local times, at, held = {}, 0, 0
+	for _, code in utf8.codes(text) do
+		local letter = utf8.char(code)
+		if letter == " " then
+			at += held
+			held = 0
+		else
+			held = PAUSE[letter] or 0
+		end
+		at += 1 / TYPE_SPEED
+		table.insert(times, at)
+	end
+	return times
+end
+
 local function begin(data: any)
 	setBusy(true)
 	resize()
-	buildPanel()
+	drawBar(data)
 	Prompts.setHidden("dialogue", true)
 	Actors.setPlates(false)
-	for i, bar in bars do
-		tween(bar, 0.35, { Position = if i == 1 then UDim2.new(0, 0, 0, 0) else UDim2.new(0, 0, 1, 0) })
-	end
-	tween(panel :: Frame, 0.35, { Position = UDim2.new(0.5, 0, 1, if compact then -8 else -22) }, Enum.EasingStyle.Back)
-	-- swallow the number keys, so they answer instead of switching tools
-	local bound = { Enum.KeyCode.Q, Enum.KeyCode.ButtonB }
+	fadeSelf(1)
+	-- swallow the keys, so they answer instead of switching tools or jumping
+	local bound = table.clone(LEAVE)
 	for _, keys in KEYS do
-		for _, key in keys do
-			table.insert(bound, key)
-		end
+		table.move(keys, 1, #keys, #bound + 1, bound)
 	end
 	ContextActionService:BindActionAtPriority("Talk", function(_, state, input)
 		if state ~= Enum.UserInputState.Begin then
@@ -331,7 +448,6 @@ local function begin(data: any)
 		end
 		for index, keys in KEYS do
 			if table.find(keys, input.KeyCode) then
-				finishTyping()
 				choose(index)
 				return Enum.ContextActionResult.Sink
 			end
@@ -347,34 +463,37 @@ function Talk.show(data: any)
 		send("leaveTalk")
 		return
 	end
-	local same = open ~= nil and open.model == data.model
-	if not open then
+	local last = open
+	if last and last.model ~= data.model then
+		close()
+		last = nil
+	end
+	if not last then
 		begin(data)
 	end
 	local me = body()
+	local plain = Dialogue.plain(data.text)
+	local times = timing(plain)
 	open = {
 		id = data.id,
 		model = data.model,
 		serial = data.serial,
 		count = #data.choices,
-		from = if same then (open :: Open).from else me and me.Position,
-		text = data.text,
+		from = if last then last.from else me and me.Position,
+		times = times,
 		shownAt = os.clock(),
 		typed = false,
 		answered = false,
 	}
-	if not same then
-		frameShot(data.model)
-		fadeSelf(1)
+	frameShot(data.model, data.shot)
+	local now = bar :: Bar
+	now.line.Text = colored(data.text)
+	now.line.MaxVisibleGraphemes = 0
+	drawAnswers(data.choices)
+	if last then
+		Anim.punch(now.seal)
 	end
-	rim.Color = data.color
-	plate.BackgroundColor3 = data.color
-	nameLabel.Text = data.name
-	titleLabel.Text = string.upper(data.title)
-	line.Text = data.text
-	line.MaxVisibleGraphemes = 0
-	drawChoices(data.choices)
-	Actors.speak(data.model, #data.text / TYPE_SPEED + 0.2)
+	Actors.speak(data.model, (times[#times] or 0) + 0.2)
 end
 
 -- the server ended it
@@ -383,16 +502,19 @@ function Talk.finish()
 end
 
 function Talk.update()
+	moveCamera()
 	local current = open
-	if not current then
+	if not current or not bar then
 		return
 	end
 	if not current.typed then
-		local letters = math.floor((os.clock() - current.shownAt) * TYPE_SPEED)
-		if letters >= (utf8.len(current.text) or #current.text) then
+		local since, shown = os.clock() - current.shownAt, math.max(0, bar.line.MaxVisibleGraphemes)
+		while current.times[shown + 1] and current.times[shown + 1] <= since do
+			shown += 1
+		end
+		bar.line.MaxVisibleGraphemes = shown
+		if shown >= #current.times then
 			finishTyping()
-		else
-			line.MaxVisibleGraphemes = letters
 		end
 	end
 	local me = body()
@@ -400,8 +522,12 @@ function Talk.update()
 		Talk.leave()
 		return
 	end
-	if current.from and ((me.Position - current.from) * Vector3.new(1, 0, 1)).Magnitude > WALK_AWAY then
-		Talk.leave()
+	if current.from then
+		local walked = ((me.Position - current.from) * Vector3.new(1, 0, 1)).Magnitude
+		bar.walked(walked / WALK_AWAY)
+		if walked > WALK_AWAY then
+			Talk.leave()
+		end
 	end
 end
 
@@ -411,16 +537,16 @@ function Talk.init(sender: (string, any?) -> (), busy: (boolean) -> ())
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 	gui = Ui.make("ScreenGui", { Name = "Dialogue", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 5,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui })
-	-- cinema bars, outside the scaled root so they always reach both edges
-	for i = 1, 2 do
-		bars[i] = Ui.box({ Name = "Bar", AnchorPoint = Vector2.new(0, i - 1), Size = UDim2.new(1, 0, 0, 56),
-			Position = if i == 1 then UDim2.new(0, 0, 0, -70) else UDim2.new(0, 0, 1, 70), BackgroundColor3 = C.ink,
-			BackgroundTransparency = 0.15, Parent = gui })
-	end
 	root = Ui.clear({ Name = "Root", Size = UDim2.fromScale(1, 1), Parent = gui })
 	scale = Ui.make("UIScale", { Parent = root })
 	resize()
-	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		-- a conversation keeps the sizes it was drawn with until it ends
+		if not open then
+			resize()
+		end
+	end)
+	-- after the character animation, so the shot never trails a frame
 	RunService.RenderStepped:Connect(Talk.update)
 end
 

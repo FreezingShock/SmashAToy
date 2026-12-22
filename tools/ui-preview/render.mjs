@@ -1,4 +1,4 @@
-// node tools/ui-preview/render.mjs <dump.json> <out folder> [screen,screen] [background picture] [scale]
+// node tools/ui-preview/render.mjs <dump.json> <out folder> [screen,screen] [background picture, or a folder with <screen>.jpg] [scale]
 // Needs playwright, and the seven @fontsource packages of docs/reference/ui.md in the folder named by UI_FONTS.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -27,7 +27,7 @@ await Promise.all(names.map(async (name) => {
   page.on('pageerror', (e) => console.error(name, e.message)); page.on('console', (m) => console.log(name, m.text()));
   await page.goto(pathToFileURL(page_).href);
   await page.evaluate((list) => Promise.all(list.map(([f, , w]) => document.fonts.load(`${w} 20px "${f}"`))), fonts);
-  await page.evaluate((o) => window.show(o), { screen: screens[name], images: Object.fromEntries(Object.entries(images).map(([k, v]) => [k, url(v)])), width, height, back: back && pathToFileURL(path.resolve(back)).href, dpr: +dpr });
+  await page.evaluate((o) => window.show(o), { screen: screens[name], images: Object.fromEntries(Object.entries(images).map(([k, v]) => [k, url(v)])), width, height, back: back && pathToFileURL(path.resolve(fs.statSync(back).isDirectory() ? path.join(back, name + '.jpg') : back)).href, dpr: +dpr });
   await page.screenshot({ path: path.join(out, name + '.png') });
 }));
 await browser.close();
