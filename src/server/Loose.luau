@@ -49,6 +49,9 @@ type Pile = {
 	box: { add: { any }, grow: { any }, at: Vector3, blast: number }?, -- waiting to be sent
 	looked: number,
 	grouped: number,
+	waiting: { () -> () }, -- pieces of a big break not yet given a place to land
+	placed: number, -- since the last frame
+	pumping: boolean,
 }
 
 local piles: { [Player]: Pile } = {}
@@ -63,7 +66,7 @@ end
 local function pileOf(player: Player): Pile
 	local pile = piles[player]
 	if not pile then
-		pile = { list = {}, viewers = { [player] = true }, looked = 0, grouped = 0 } :: Pile
+		pile = { list = {}, viewers = { [player] = true }, looked = 0, grouped = 0, waiting = {}, placed = 0, pumping = false } :: Pile
 		piles[player] = pile
 	end
 	return pile
@@ -111,7 +114,7 @@ end
 local function places(pile: Pile, except: Piece?): { Vector3 }
 	local taken = {}
 	for _, piece in pile.list do
-		if piece ~= except then
+		if piece ~= except and piece.lands < math.huge then
 			table.insert(taken, piece.position)
 		end
 	end
@@ -139,11 +142,39 @@ local function throw(pile: Pile, piece: Piece, from: CFrame, want: Vector3, up: 
 	return path
 end
 
+-- A piece counts from the moment it is added, but finding it a place to lie is the costly part, so a
+-- big break is spread over a few frames. Until then it cannot be picked up.
+local function pump(player: Player, pile: Pile)
+	pile.pumping, pile.placed = false, 0
+	if piles[player] ~= pile then
+		return -- gone, and what was waiting went with the rest
+	end
+	while #pile.waiting > 0 and pile.placed < D.PerFrame do
+		pile.placed += 1
+		table.remove(pile.waiting, 1)()
+	end
+	if pile.placed > 0 then
+		pile.pumping = true
+		task.delay(0, pump, player, pile)
+	end
+end
+
+local function queue(player: Player, pile: Pile, place: () -> (), now: boolean)
+	if now or (#pile.waiting == 0 and pile.placed < D.PerFrame) then
+		pile.placed += 1
+		place()
+	else
+		table.insert(pile.waiting, place)
+	end
+	if not pile.pumping then
+		pile.pumping = true
+		task.delay(0, pump, player, pile)
+	end
+end
+
 function Loose.add(player: Player, spec: Spec)
 	local pile = pileOf(player)
 	pile.area = spec.area
-	local box = boxOf(player, pile, spec.from)
-	box.blast = math.max(box.blast, spec.blast or 0)
 	if #pile.list >= D.MaxPerPlayer and not spec.core then
 		-- the smallest one grows, so no piece ends up holding everything
 		local least: Piece? = nil
@@ -155,7 +186,7 @@ function Loose.add(player: Player, spec: Spec)
 		if least then
 			least.voxels += spec.voxels
 			least.value += spec.value
-			table.insert(box.grow, { least.id, least.voxels, least.value })
+			table.insert(boxOf(player, pile, spec.from).grow, { least.id, least.voxels, least.value })
 			return
 		end
 	end
@@ -163,7 +194,7 @@ function Loose.add(player: Player, spec: Spec)
 	local piece: Piece = {
 		id = nextId, voxels = spec.voxels, value = spec.value, core = spec.core == true, rarity = spec.rarity,
 		position = spec.cframe.Position, size = spec.size, color = spec.color, material = spec.material,
-		reflectance = spec.reflectance or 0, lands = 0, count = 1,
+		reflectance = spec.reflectance or 0, lands = math.huge, count = 1,
 	}
 	local at = spec.cframe.Position
 	local away = (at - spec.from) * Vector3.new(1, 0, 1)
@@ -196,9 +227,12 @@ function Loose.add(player: Player, spec: Spec)
 	if spec.core then
 		up, delay, turns = 46, 0.1, 2
 	end
-	local path = throw(pile, piece, spec.cframe, want, up, delay, turns)
 	table.insert(pile.list, piece)
-	table.insert(box.add, pack(piece, path))
+	queue(player, pile, function()
+		local box = boxOf(player, pile, spec.from)
+		box.blast = math.max(box.blast, spec.blast or 0)
+		table.insert(box.add, pack(piece, throw(pile, piece, spec.cframe, want, up, delay, turns)))
+	end, spec.core == true)
 end
 
 -- tosses every ordinary piece on the floor to one spot
@@ -234,7 +268,9 @@ local function look(player: Player, pile: Pile)
 			pile.viewers[other] = true
 			local all = {}
 			for _, piece in pile.list do
-				table.insert(all, pack(piece))
+				if piece.lands < math.huge then -- the rest are still to be sent to everyone
+					table.insert(all, pack(piece))
+				end
 			end
 			send(other, "loose", { who = player.UserId, add = all, grow = {}, at = area.middle, blast = 0 })
 		elseif pile.viewers[other] and far > D.See * 1.3 then
@@ -393,6 +429,10 @@ function Loose.shift(player: Player, delta: Vector3)
 	if not pile then
 		return
 	end
+	for _, place in pile.waiting do
+		place() -- thrown at the old place, like the rest
+	end
+	table.clear(pile.waiting)
 	for _, piece in pile.list do
 		piece.position += delta
 	end
