@@ -50,6 +50,8 @@ return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", 
 return Kit.run({ { "phone" }, { "windows" }, { "phone", false } })
 ```
 
+The `screen_capture` tool can leave the camera on `Scriptable`, which looks like a frozen camera in the game. After a capture in Play, run `workspace.CurrentCamera.CameraType = Enum.CameraType.Custom` on the client, and do not report a frozen camera until it happens without a capture before it.
+
 Performance runs need weak weapons, or the toy is gone before there is anything to measure (a top rocket ends a Colossal Divine toy in under a second). After a preset, lower the weapon first: `{ "set", { tools = { rocket = 1 } } }`, then `autosmash`.
 
 In Edit, `Kit.render({ kind = "toy", id = "...", trait = "golden", turn = 30 })` stands one toy, tool or model on its own and frames it; `Kit.render()` removes it.
