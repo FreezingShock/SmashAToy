@@ -50,7 +50,6 @@ Every sound, particle, highlight, camera shake, and the upgrade animation. Other
 | `src/client/GlowBars.luau` | Draws outlines from one pool of neon blocks |
 | `src/client/PileGlow.luau` | The glow on loose parts, on the floor and in the air |
 | `src/shared/GlowLooks.luau` | Dark to light colors of a rarity |
-| `src/shared/VoxelShell.luau` | Pure: a model's parts into the bars of its outline |
 | `src/shared/Morph.luau` | Pure: the upgrade animation, a new tier or one level |
 | `src/shared/MorphLod.luau` | Pure: a model as small voxels and big blocks, in its own colors |
 | `src/shared/MorphStyles.luau` | Pure: how each thing's blocks fly and hop |
