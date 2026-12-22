@@ -84,8 +84,8 @@ local WALL_COLOR = Color3.fromRGB(46, 40, 88)
 local WALL_TRIM = Color3.fromRGB(92, 66, 150)
 local HALL_FLOOR = Color3.fromRGB(52, 54, 82)
 local HALL_TILE = Color3.fromRGB(66, 62, 104)
-local ROOM_FLOOR = Color3.fromRGB(206, 200, 220)
-local ROOM_TILE = Color3.fromRGB(178, 170, 200)
+local ROOM_FLOOR = Color3.fromRGB(138, 130, 160)
+local ROOM_TILE = Color3.fromRGB(112, 104, 138)
 local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 
 local function folder(parent: Instance, name: string): Folder
@@ -135,7 +135,7 @@ local function checker(parent: Instance, frame: CFrame, width: number, depth: nu
 					Vector3.new(tile, 0.04, tile),
 					Vector3.new((i - (columns - 1) / 2) * tile, 0.02, (j - (rows - 1) / 2) * tile),
 					color,
-					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.06 } -- polished
+					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.02 } -- a little polish
 				)
 			end
 		end
