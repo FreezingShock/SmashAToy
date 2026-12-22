@@ -21,7 +21,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- Icon sheets are not uploaded, so only the 17 pixel art icons show in the game and the other spots stay without one.
+- The four icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio.
 - Toasts have no cap and repeats stack.
 - No tutorial.
 - The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.
