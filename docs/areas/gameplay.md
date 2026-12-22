@@ -22,10 +22,9 @@ Claw, smashing, tools, economy and saving.
 - Keep claw overlays out of the top middle, where the claw hangs: a card row there hid it. Nate wants the arrow cards in a centred row along the bottom.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
 - Judge a drag by where the finger went, sent as timed points the server replays, not by "done" from the client. Give fingers slack (`Config.Claw.DotSlack`) or the same game is harder on a phone.
-- Moving things round a prize must stay behind it or below its base: blocks that rose in front hid the toy on film.
+- Film a screen before judging it: the claw covered the top bar and the cards covered the prize. Keep moving things behind a prize or below its base, or they hide it.
 - When a player can choose among random rolls, balance for the best of the shelf, not the average: four visible rolls doubled the effect of traits.
 - A machine that keeps its toys between plays shows few new rolls, which made the game about 20% longer; swapping two plain toys after each win (`Economy.Qte.freshToys`) put the pacing back.
-- Film a screen before judging it: the claw covered the top bar and the cards covered the prize until rendered frames showed it.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy. The mock's claw picks its timing game at random, so never assume which one comes up.
 - A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
 - After adding a toy, price, tool or unlock, check the player can get it, nothing advertises what does not exist, and the code matches the design (Orvale shipped both; per-material breaking sat unbuilt).
