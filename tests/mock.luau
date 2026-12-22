@@ -58,7 +58,8 @@ local function signal()
 		end
 	end
 	function s.Wait()
-		return taskLib.wait(0.016)
+		taskLib.wait(0.016)
+		return 0.016 -- what Heartbeat:Wait hands back
 	end
 	return s
 end
@@ -278,24 +279,27 @@ function methods.ClearAllChildren(self)
 		methods.Destroy(child)
 	end
 end
+local tagged: { [string]: { any } } = {}
+local tagSignals: { [string]: any } = {}
+-- both instance:AddTag(tag) and CollectionService:AddTag(object, tag), which finds this first
+function methods.AddTag(self, a, b)
+	local object, tag = if b then a else self, if b then b else a
+	tagged[tag] = tagged[tag] or {}
+	if not table.find(tagged[tag], object) then
+		table.insert(tagged[tag], object)
+		if tagSignals[tag] then
+			tagSignals[tag]:Fire(object)
+		end
+	end
+end
+function methods.HasTag(self, tag)
+	return table.find(tagged[tag] or {}, self) ~= nil
+end
 function methods.SetAttribute(self, name, value)
 	rawget(self, "_attributes")[name] = value
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
-end
-local tagged: { [string]: { any } } = {}
-local addedSignals: { [string]: any } = {}
-local function addedSignal(tag)
-	addedSignals[tag] = addedSignals[tag] or signal()
-	return addedSignals[tag]
-end
--- both instance:AddTag(tag) and CollectionService:AddTag(object, tag), which finds this first
-function methods.AddTag(self, a, b)
-	local object, tag = if b then a else self, if b then b else a
-	tagged[tag] = tagged[tag] or {}
-	table.insert(tagged[tag], object)
-	addedSignal(tag):Fire(object)
 end
 function methods.GetPropertyChangedSignal(_, _name)
 	return signal()
@@ -430,6 +434,7 @@ end
 service("ReplicatedStorage")
 service("ServerScriptService")
 service("RunService")
+service("LogService", { GetLogHistory = function() return {} end })
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -456,25 +461,24 @@ service("ContextActionService", {
 	end,
 })
 service("ProximityPromptService")
-do
-	service("CollectionService", {
-		GetTagged = function(_, tag)
-			local out = {}
-			for _, object in tagged[tag] or {} do
-				if not rawget(object, "_destroyed") then
-					table.insert(out, object)
-				end
+service("CollectionService", {
+	GetTagged = function(_, tag)
+		local out = {}
+		for _, object in tagged[tag] or {} do
+			if not rawget(object, "_destroyed") then
+				table.insert(out, object)
 			end
-			return out
-		end,
-		GetInstanceAddedSignal = function(_, tag)
-			return addedSignal(tag)
-		end,
-		GetInstanceRemovedSignal = function()
-			return signal()
-		end,
-	})
-end
+		end
+		return out
+	end,
+	GetInstanceAddedSignal = function(_, tag)
+		tagSignals[tag] = tagSignals[tag] or signal()
+		return tagSignals[tag]
+	end,
+	GetInstanceRemovedSignal = function()
+		return signal()
+	end,
+})
 service("UserInputService")
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {
@@ -541,6 +545,7 @@ local function run(script: any)
 		warn = function(...)
 			table.insert(Mock.warnings, table.concat({ ... }, " "))
 		end,
+		setmetatable = setmetatable,
 		os = { clock = function() return Mock.now end, time = os.time },
 		require = function(module)
 			if loaded[module] == nil then
@@ -549,7 +554,7 @@ local function run(script: any)
 			return loaded[module]
 		end,
 	}
-	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
+	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
 	local source = sources[script]

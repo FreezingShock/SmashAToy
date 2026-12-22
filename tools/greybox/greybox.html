@@ -156,7 +156,7 @@ function build() {
   box(east - 0.6, 6, 0, 1, 16, 40, G.dark);
   label('LEADERBOARD', east - 2, 20, 0, { color: '#FFAA00' });
   for (const item of L.hallItems) buildItem(HALL, item);
-  for (const belt of L.belts) buildBelt(belt);
+  for (const belt of belts) buildBelt(belt);
   // open roof beams, no collisions
   for (let x = L.hall.minX + 4; x <= L.hall.maxX - 4; x += 36) box(x, WH + 2, 0, 1.5, 1.5, 2 * zEdge, G.dark, { parent: layers.beams });
   // 4-stud floor grid
@@ -168,6 +168,14 @@ function build() {
 }
 
 const beltTextures = [];
+// the four straight runs of the loop: `along` is the axis they travel, `dir` the way along it
+const LOOP = L.beltLoop;
+const belts = [
+  { along: 'x', from: LOOP.x0, to: LOOP.x1, at: LOOP.z0, dir: 1 },
+  { along: 'z', from: LOOP.z0, to: LOOP.z1, at: LOOP.x1, dir: 1 },
+  { along: 'x', from: LOOP.x0, to: LOOP.x1, at: LOOP.z1, dir: -1 },
+  { along: 'z', from: LOOP.z0, to: LOOP.z1, at: LOOP.x0, dir: -1 },
+].map(b => ({ ...b, width: LOOP.width, speed: LOOP.speed }));
 function buildBelt(b) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d');
@@ -176,14 +184,22 @@ function buildBelt(b) {
   const tip = b.dir > 0 ? 44 : 20, tail = b.dir > 0 ? 24 : 40;
   g.moveTo(tail, 8); g.lineTo(tip, 32); g.lineTo(tail, 56); g.stroke();
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping; tex.repeat.set((b.x1 - b.x0) / b.width, 1);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0, b.width), new THREE.MeshBasicMaterial({ map: tex }));
-  m.rotation.x = -Math.PI / 2; m.position.set((b.x0 + b.x1) / 2, 0.12, b.z); scene.add(m);
-  for (const s of [-1, 1]) box((b.x0 + b.x1) / 2, 0, b.z + s * (b.width / 2 + 0.3), b.x1 - b.x0, 0.4, 0.6, G.dark);
+  const length = b.to - b.from, mid = (b.from + b.to) / 2, x = b.along === 'x';
+  tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(length / b.width, 1);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(length, b.width), new THREE.MeshBasicMaterial({ map: tex }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = x ? 0 : -Math.PI / 2;
+  m.position.set(x ? mid : b.at, x ? 0.12 : 0.13, x ? b.at : mid); scene.add(m);
+  for (const s of [-1, 1]) {
+    const off = b.at + s * (b.width / 2 + 0.3);
+    box(x ? mid : off, 0, x ? off : mid, x ? length : 0.6, 0.4, x ? 0.6 : length, G.dark);
+  }
   beltTextures.push({ tex, b });
 }
-// studs per second the belt under this spot carries you along X
-const beltAt = (x, z) => L.belts.find(b => x >= b.x0 && x <= b.x1 && Math.abs(z - b.z) <= b.width / 2);
+// the belt under this spot, if any
+const beltAt = (x, z) => belts.find(b => {
+  const [u, v] = b.along === 'x' ? [x, z] : [z, x];
+  return u >= b.from && u <= b.to && Math.abs(v - b.at) <= b.width / 2;
+});
 
 function buildRoom(room) {
   const color = PAL[room.color], f = room.yaw === 180 ? -1 : 1;
@@ -481,7 +497,7 @@ view.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY
 function area() {
   for (const { room } of rooms) if (Math.abs(state.x - room.x) <= LOT.w / 2 && Math.abs(state.z) > HW && Math.sign(state.z) === Math.sign(room.z)) return 'Room ' + room.n;
   const belt = beltAt(state.x, state.z);
-  if (belt) return belt.dir > 0 ? 'Belt going east' : 'Belt going west';
+  if (belt) return `Belt going ${belt.along === 'x' ? (belt.dir > 0 ? 'east' : 'west') : (belt.dir > 0 ? 'south' : 'north')}`;
   if (state.x > L.hall.maxX - 30) return 'Showcase';
   if (state.x < L.hall.minX + 24) return 'Entry';
   return Math.abs(state.x) < 20 ? 'Spawn plaza' : 'Center hall';
@@ -504,7 +520,7 @@ function frame(now) {
     moved = Math.hypot(state.x - ox, state.z - oz);
   } else if (m > 0.05) panMap(right * dt * state.mapH * 0.6, -fwd * dt * state.mapH * 0.6);
   const belt = state.map ? null : beltAt(state.x, state.z);
-  if (belt) { const ox = state.x; state.x += belt.dir * belt.speed * dt; collide(); moved += Math.abs(state.x - ox); }
+  if (belt) { const k = belt.along, old = state[k]; state[k] += belt.dir * belt.speed * dt; collide(); moved += Math.abs(state[k] - old); }
   for (const { tex, b } of beltTextures) tex.offset.x -= b.dir * b.speed * dt / b.width;
   me.position.set(state.x, 0, state.z); me.rotation.y = state.face;
   me.scale.setScalar(state.map ? 2.2 : 1);

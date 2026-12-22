@@ -190,6 +190,15 @@ local function itemFrame(origin: CFrame, id: string): CFrame
 	error(`MapLayout.json has no item {id}`)
 end
 
+local function hallItem(id: string): any
+	for _, spec in Layout.hallItems do
+		if spec.id == id then
+			return spec
+		end
+	end
+	error(`MapLayout.json has no hall item {id}`)
+end
+
 -- the hall's own parts cart, so parts can be sold without walking home
 local function cart(hall: Instance, at: CFrame)
 	local function block(name: string, size: Vector3, offset: Vector3, color: Color3, extra: any?)
@@ -276,8 +285,10 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 		end
 	end)
 	place(hall.model, "pip", facing(-12, 12, 0, 0), Enum.KeyCode.E)
-	place(hall.model, "nova", facing(108, 9, 96, 4), Enum.KeyCode.E)
-	place(hall.model, "gus", facing(-88, 5, -80, 0), Enum.KeyCode.E)
+	-- these two follow what they stand beside: the statue and the seating
+	local statue, bench = hallItem("statue"), hallItem("bench3")
+	place(hall.model, "nova", facing(statue.x - 22, 9, statue.x - 34, 4), Enum.KeyCode.E)
+	place(hall.model, "gus", facing(bench.x - 6, 3, bench.x + 2, 0), Enum.KeyCode.E)
 end
 
 return Npcs
