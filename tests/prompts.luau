@@ -104,4 +104,54 @@ do
 	end
 end
 
+-- Q and E turn the hotbar's pages, but a prompt in reach keeps its key -----------
+do
+	local Tools = load("Tools")
+	local service = Mock.game:GetService("ProximityPromptService")
+	local input = Mock.game:GetService("UserInputService")
+	game.rejoin(function(data)
+		for _, tool in Tools.List do
+			data.tools[tool.id] = true
+		end
+	end)
+	local function page2(): boolean
+		for _, object in gui:GetDescendants() do
+			if object.Name == "Page2" then
+				return object.Visible
+			end
+		end
+		error("the hotbar has no second page")
+	end
+	local function press(name: string, processed: boolean?)
+		input.InputBegan:Fire({ KeyCode = (roblox.Enum.KeyCode :: any)[name] }, processed or false)
+		input.InputEnded:Fire({ KeyCode = (roblox.Enum.KeyCode :: any)[name] }, false)
+		Mock.step(0.5)
+	end
+	check(not page2(), "starts on the first page")
+	press("E", true)
+	check(not page2(), "a press typed into chat turned the page")
+	press("E")
+	check(page2(), "E turns the page")
+	press("Q")
+	check(not page2(), "Q turns back")
+	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	check(prompt.KeyboardKeyCode == roblox.Enum.KeyCode.E, "the claw prompt is on E")
+	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
+	press("E")
+	check(not page2(), "E turned the page while a prompt was offering it")
+	press("Q")
+	check(page2(), "Q still turns while an E prompt shows")
+	press("Q")
+	service.PromptHidden:Fire(prompt)
+	press("E")
+	check(page2(), "E turns again once the prompt is gone")
+	press("Q")
+	game.click("Side_items")
+	Mock.step(0.5)
+	press("E")
+	game.buttonNamed("^ X$").Activated:Fire()
+	Mock.step(0.5)
+	check(not page2(), "E turned the page behind an open window")
+end
+
 Arcade.done("prompt")
