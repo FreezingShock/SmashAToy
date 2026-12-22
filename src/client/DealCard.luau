@@ -44,7 +44,7 @@ function DealCard.art(id: string, hue: string, icon: string, width: number, heig
 		return picture
 	end
 	local face = Theme.Faces[hue]
-	local well = Ui.box({ Name = "Art", Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, Parent = parent }, 4)
+	local well = Ui.box({ Name = "Art", Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, Parent = parent }, 12)
 	Theme.gradient(well, { face[1], face[3] })
 	local size = math.floor(math.min(width, height) * 0.86)
 	local drawing = Icons.new(icon, size, well)
