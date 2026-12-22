@@ -4,11 +4,11 @@ import sys
 TOYS=[
  dict(tier=1,value=120,hp=60,chunks=25,squeezes=1,play=10),
  dict(tier=2,value=330,hp=190,chunks=37,squeezes=1,play=25),
- dict(tier=3,value=900,hp=600,chunks=53,squeezes=2,play=65),
- dict(tier=4,value=2400,hp=1800,chunks=80,squeezes=2,play=170),
- dict(tier=5,value=6300,hp=5400,chunks=106,squeezes=3,play=450),
- dict(tier=6,value=16500,hp=16000,chunks=137,squeezes=3,play=1150),
- dict(tier=7,value=42000,hp=48000,chunks=175,squeezes=4,play=2900),
+ dict(tier=3,value=1100,hp=600,chunks=53,squeezes=2,play=65),
+ dict(tier=4,value=3100,hp=1800,chunks=80,squeezes=2,play=170),
+ dict(tier=5,value=8400,hp=5400,chunks=106,squeezes=3,play=450),
+ dict(tier=6,value=22000,hp=16000,chunks=137,squeezes=3,play=1150),
+ dict(tier=7,value=60000,hp=48000,chunks=175,squeezes=4,play=2900),
 ]
 # upgrade prices and weapon damage are read from the game, so there is no second copy to keep
 LUAU=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Economy.luau').read_text()
@@ -32,8 +32,8 @@ TICKETS=re.search(r'Economy\.Tickets = \{(.*?)\n\}',LUAU,re.S).group(1)
 def ticket(name): return float(re.search(r'\b%s = (\d+)'%name,TICKETS).group(1))
 CHANCE=[float(x) for x in re.search(r'chance = \{([^}]*)\}',TICKETS).group(1).split(',')]
 START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'every')
-UNLOCK=[0,75,650,4000,42000,150000,320000] # next rarity, once the claw machine is at stage 3
-STAGE=[[30,45],[250,400],[1600,2400],[5600,8400],[60000,90000],[192000,288000],[240000,360000]] # stages 2 and 3
+UNLOCK=[0,75,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
+STAGE=[[30,45],[250,400],[1300,2000],[4800,7200],[75000,110000],[280000,420000],[450000,670000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
 BONUS=[[.005],[.005],[.01],[.01],[.02],[.025],[.04]] # first win per shelf; the sim does not count it
 # traits and sizes: (one in, value, health on the breaking power). Same numbers as Economy.luau
@@ -82,8 +82,8 @@ MEAN=(sum(v for v,_ in _all)/len(_all),sum(h for _,h in _all)/len(_all)) # for j
 _any=[roll(VR) for _ in range(100000)]
 ANY=(sum(v for v,_ in _any)/1e5,sum(h for _,h in _any)/1e5) # a toy nobody chose
 # smash tools a player also buys, same numbers as Tools.luau: (cost, power, interval, cooldown), cheapest first
-TOOLS=[(0,1,.55,0),(120,.55,.25,0),(350,2.4,.9,0),(600,.8,.25,0),(900,.6,.15,0),(1300,4.5,1,0),(1800,9,.5,6),(2500,12,.5,6),
- (3500,8,.5,5),(4500,1.6,.5,10),(6000,6,1.2,0),(7000,16,.5,10),(36000,30,.5,25),(60000,80,1,45)]
+TOOLS=[(0,1,.55,0),(120,.55,.25,0),(300,2.4,.9,0),(500,.8,.25,0),(700,.6,.15,0),(1000,4.5,1,0),(1400,9,.5,6),(1900,12,.5,6),
+ (2600,8,.5,5),(3400,1.6,.5,10),(4500,6,1.2,0),(5500,16,.5,10),(24000,30,.5,25),(42000,80,1,45)]
 def hit(i,l): # what weapon i does a second at level l; the big ones are only out of recharge now and then
   _,p,every,cool=TOOLS[i]; tier=l//4
   if cool: return .6*p*DAMAGE[l]/(cool*(1-RECHARGE*tier))

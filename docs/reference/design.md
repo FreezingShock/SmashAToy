@@ -28,9 +28,8 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 
 - Every toy has a **breaking power** (`src/shared/Breaking.luau`): rarity's base health x what it is built from (`Economy.Materials`) x trait x size. A hit takes the weapon's own damage (its level, x the tool's power) off it, so weak tools are slow, never useless.
 - Toys break where hit. Anything cut off from the ground falls.
-- A hidden Core holds 20% of the toy's value and pays 1.75 times that (`Economy.CoreBonus`), so finishing pays. A bagged Core can drop a claw ticket: 25% Common, then 30, 36, 43, 50, 60 and 75% Divine.
+- A hidden Core holds 20% of the toy's value and pays 2.5 times that (`Economy.CoreBonus`), so finishing pays. A bagged Core can drop a claw ticket: 35% Common, then 40, 46, 54, 62, 72 and 85% Divine.
 - Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Premium. Never sold.
-- Pacing with both (simulation, average player): Divine in about 63 minutes and everything in about 170, against 77 and 201 without.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. Selling happens at the counter in your own plot.
 
 ## Progression
@@ -42,11 +41,11 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 - **Weapons**, 20 levels each, on their own (`Economy.Weapon`). Each tier adds 5% chance of a double hit, or takes 6% off the recharge of weapons that have one. A new weapon arrives at the start of your best one's tier, and levels your best weapon already has cost a quarter on the others, so switching is never a setback.
 - **Gear**: claw, bag, buyer deal, parts magnet, Core cracker, frenzy battery (`Economy.Upgrades`).
 - **Workers**, 10 levels (`src/shared/Workers.luau`). Each tier adds 3% chance of double pay at a station.
-- **Prices** are written as minutes of play at a rarity, `{ 5, 0.7 }` = 0.7 minutes at Legendary, times what an average player earns there (`Economy.Income`). The table is fixed: a price never follows the player's own income, so idling or hoarding cannot change it. After a payout change, run the sim and update `Economy.Income` from what it prints.
+- **Prices** are written as minutes of play at a rarity, `{ 5, 0.7 }` = 0.7 minutes at Legendary, times a yardstick for what a player earns there (`Economy.Income`, set below real earnings since the 2026-12-22 payout raise). The table is fixed: a price never follows the player's own income, so idling or hoarding cannot change it. After a payout change, run the sim; raising `Economy.Income` to match would raise every price with it.
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in about 4, Divine in about 61, a weapon at the top level in about 180 and everything in about 200 (110 before weapons had their own levels). The longest wait between purchases is about 7 minutes, before and after Divine. The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in about 4, Divine in about 54 (a casual player 61), a weapon at the top level in about 115 and everything in about 124. The longest wait between purchases is about 5 minutes. The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

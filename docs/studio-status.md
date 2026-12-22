@@ -9,7 +9,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Win, smash, collect, sell, upgrade | economy | 2026-12-22 | Works. Uncommon in about 1.5 minutes, Rare in about 6 |
 | Claw game, arrows, reveal, odds page | claw | 2026-12-22 | Works; Nate: "absolutely amazing" |
 | Claw machine stages to Divine, upgrade animation | models | 2026-12-22 | Works, about 107 fps or better on the desktop |
-| Sun rays, lit air, atmosphere off | map | 2026-12-22 | Works, about 120 fps, worst frame 13 ms: 153 beams at the spawn, 38 at a pad; phone preview 148 and 14. Seen at Brightness 0.25, set by hand |
+| Sun rays, lit air, atmosphere off, lighting numbers | map | 2026-12-22 | Works: 118 fps on desktop at the spawn (worst 14 ms), 120 in the phone preview; the hall does not wash out. `Lighting` reads `Lights`' own numbers. Nate chose `bright` |
 | All 14 weapons | smashing | 2026-12-22 | Work, about 120 fps, nuke and black hole included |
 | Mythic and Divine toys | toys | 2026-12-22 | Break in about 15 s with a level 12 hammer |
 | Traits (Galaxy), trait cards in the reveal | toys | 2026-12-22 | Work on a computer |
@@ -55,10 +55,12 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
+| Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
 | Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, a glowing slab and outline (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | More pieces and piles | smashing | Break a Colossal toy with a level 1 Mini Nuke: up to 240 pieces cover the pad, same total value and bag space. Leave them 10 s: they join into piles tagged "x8". Client fps and the server's worst frame against 87 fps and 56 ms (build 03418d5), desktop and phone |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
+| Swinging from the pad's edge | smashing | Stand in the middle of the pad and hold left click with the hammer: you slide off the pad facing the toy, hits land, and you see them. Same with a Colossal toy, at a corner, and as a new toy comes up under you |
 | Combos, the rest | smashing | With Reduce Motion no jumps; a second player sees the same combo |
 | Smash meter, the rest | hud | Sparks and FRENZY! at full, on a phone |
 | Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
@@ -90,7 +92,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
 | Flicker pass: faces in one plane are pushed apart at build (`Flush`); claw sign back, Arcade door frame and marquee underside redone, cactus moved off the gold arch | map | Look behind a claw sign, at both sides of every Arcade door and up under each marquee; walk the hall and a full-grown room looking for shimmer. Time the server's start: the pass looks at about 21,000 parts and its cost in Studio is unmeasured |
-| Leaf shadows, stronger lit air, lighting numbers | map | The lit air in the hall was faint in the 2026-12-22 photos and is now about half again as strong: shafts look solid from the side, and the view down the hall is not white. The redrawn leaf shadow (needs its upload). After a fresh Play with nothing set by hand, `Lighting` reads Brightness 2 and ClockTime 14, from `Lights`. |
+| Leaf shadows | map | The floor light under the skylights reads as leaf sprigs, not round dots: at the spawn, beside The Big Smash and on a smash pad |
 | Q and E, the rest | hud | Beside a prompt E works the prompt; typing in chat and leaving a talk do not page |
 | Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |
 | Shots, the rest | smashing | Shift lock, first person, phone, gamepad; a second player sees shots and turning |

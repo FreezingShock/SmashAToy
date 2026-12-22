@@ -21,15 +21,15 @@ Economy.ToyTiers = {
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
 	{ value = 120, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
 	{ value = 330, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 250, 400 }, playCost = 25 },
-	{ value = 900, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 650, stageCost = { 1600, 2400 }, playCost = 65 },
-	{ value = 2400, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 4000, stageCost = { 5600, 8400 }, playCost = 170 },
-	{ value = 6300, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 42000, stageCost = { 60000, 90000 }, playCost = 450 },
-	{ value = 16500, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 150000, stageCost = { 192000, 288000 }, playCost = 1150 },
-	{ value = 42000, health = 48000, voxels = 1400, rarity = "Divine", squeezes = 4, unlockCost = 320000, stageCost = { 240000, 360000 }, playCost = 2900 },
+	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
+	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
+	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 52000, stageCost = { 75000, 110000 }, playCost = 450 },
+	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
+	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", squeezes = 4, unlockCost = 600000, stageCost = { 450000, 670000 }, playCost = 2900 },
 }
 Economy.StageValue = { 1, 1.05, 1.1 } -- multiplier on toys won from a machine at stage 1, 2, 3
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
-Economy.CoreBonus = 1.75 -- and pays this much extra on it, so a Core is 35% of the toy and worth the walk
+Economy.CoreBonus = 2.5 -- and pays this much extra on it, so a Core is 50% of the toy and worth the walk
 Economy.Worth = 1 + Economy.CoreShare * (Economy.CoreBonus - 1) -- what a whole toy pays, x its value
 
 -- Claw tickets: one is one free play on the highest rarity unlocked. A new save starts with `start`,
@@ -40,7 +40,7 @@ Economy.Tickets = {
 	every = 180,
 	premium = 60,
 	max = 999,
-	chance = { 0.25, 0.3, 0.36, 0.43, 0.5, 0.6, 0.75 },
+	chance = { 0.35, 0.4, 0.46, 0.54, 0.62, 0.72, 0.85 },
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
@@ -83,11 +83,11 @@ Economy.CodexRewards = {
 	toys = {
 		Common = { 30, 120 },
 		Uncommon = { 90, 330 },
-		Rare = { 270, 900 },
-		Epic = { 700, 2400 },
-		Legendary = { 1900, 6300 },
-		Mythic = { 5000, 16500 },
-		Divine = { 12500, 42000 },
+		Rare = { 400, 1400 },
+		Epic = { 1100, 3800 },
+		Legendary = { 3000, 10000 },
+		Mythic = { 8000, 27000 },
+		Divine = { 20000, 70000 },
 	},
 	tools = { 500, 5000 },
 	machines = { 100, 500 },
@@ -95,7 +95,8 @@ Economy.CodexRewards = {
 
 -- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
 -- toys, without traits, boosts or workers (design/economy_sim.py prints it). Upgrade prices are
--- written as { rarity, minutes } of this, so a price always means a known stretch of play. It is a
+-- written as { rarity, minutes } of this. It is a price yardstick, set below what players now earn
+-- (payouts were raised on 2026-12-22 and this was left alone, so those raises buy more). It is a
 -- fixed table and not the player's own income, so idling or hoarding never changes a price.
 Economy.Income = { 140, 400, 1450, 5500, 16000, 44000, 170000 }
 
@@ -111,10 +112,10 @@ end
 Economy.Weapon = {
 	price = {
 		{ 1, 0.2 }, { 1, 0.35 }, { 2, 0.18 }, { 2, 0.3 },
-		{ 3, 0.15 }, { 3, 0.25 }, { 3, 0.5 }, { 4, 0.25 },
-		{ 5, 0.25 }, { 5, 0.4 }, { 6, 0.3 }, { 6, 0.45 },
-		{ 7, 0.8 }, { 7, 1.4 }, { 7, 2.2 }, { 7, 3.5 },
-		{ 7, 5 }, { 7, 6 }, { 7, 7.5 }, { 7, 10 },
+		{ 2, 0.35 }, { 3, 0.18 }, { 3, 0.35 }, { 4, 0.18 },
+		{ 5, 0.18 }, { 5, 0.3 }, { 6, 0.22 }, { 6, 0.32 },
+		{ 7, 1 }, { 7, 1.7 }, { 7, 2.6 }, { 7, 3.8 },
+		{ 7, 5 }, { 7, 6 }, { 7, 7.5 }, { 7, 9.5 },
 	},
 	damage = { 10, 14, 21, 30, 44, 64, 93, 135, 195, 283, 411, 596, 864, 1253, 1816, 2633, 3818, 4770, 5960, 7450, 9310 },
 	-- levels your best weapon already has cost this share on the others, so trying a new one is cheap
@@ -128,7 +129,7 @@ Economy.Weapon = {
 Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
 	claw = {
-		price = { { 1, 0.18 }, { 1, 0.34 }, { 2, 0.29 }, { 2, 0.56 }, { 3, 0.5 }, { 3, 0.8 }, { 5, 0.7 }, { 6, 0.8 }, { 7, 1 }, { 7, 2.5 } },
+		price = { { 1, 0.18 }, { 1, 0.34 }, { 2, 0.29 }, { 2, 0.56 }, { 3, 0.5 }, { 3, 0.8 }, { 5, 0.7 }, { 6, 0.8 }, { 7, 1.2 }, { 7, 3 } },
 		perfectWindow = { 0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.096, 0.1, 0.104, 0.108, 0.112 }, -- +/- seconds
 		goodWindow = { 0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24, 0.25, 0.26, 0.27, 0.28 },
 	},
@@ -139,7 +140,7 @@ Economy.Upgrades = {
 	},
 	buyer = {
 		price = { { 1, 0.32 }, { 2, 0.25 }, { 2, 0.5 }, { 3, 0.7 }, { 4, 0.4 }, { 4, 0.8 }, { 5, 1.1 }, { 6, 1.2 },
-			{ 7, 0.9 }, { 7, 1.4 }, { 7, 2.2 }, { 7, 3.5 }, { 7, 5 }, { 7, 7 }, { 7, 10 } },
+			{ 7, 1.2 }, { 7, 1.8 }, { 7, 2.7 }, { 7, 4 }, { 7, 5.5 }, { 7, 7.5 }, { 7, 10 } },
 		sellMultiplier = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 },
 	},
 	magnet = {
@@ -147,11 +148,11 @@ Economy.Upgrades = {
 		pull = { 1, 1.2, 1.35, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2 }, -- times how far the bag reaches for loose parts
 	},
 	core = {
-		price = { { 2, 0.4 }, { 3, 0.3 }, { 3, 0.5 }, { 3, 0.8 }, { 4, 0.5 }, { 5, 0.4 }, { 5, 0.7 }, { 6, 0.6 }, { 7, 1 }, { 7, 2.5 } },
+		price = { { 2, 0.4 }, { 3, 0.3 }, { 3, 0.5 }, { 3, 0.8 }, { 4, 0.5 }, { 5, 0.4 }, { 5, 0.7 }, { 6, 0.6 }, { 7, 1.2 }, { 7, 3 } },
 		coreValue = { 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5 }, -- times what a Core sells for
 	},
 	frenzy = {
-		price = { { 2, 0.4 }, { 3, 0.25 }, { 3, 0.4 }, { 4, 0.3 }, { 4, 0.5 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1 }, { 7, 2.5 } },
+		price = { { 2, 0.4 }, { 3, 0.25 }, { 3, 0.4 }, { 4, 0.3 }, { 4, 0.5 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1.2 }, { 7, 3 } },
 		seconds = { 6, 6.4, 6.8, 7.2, 7.6, 8, 8.4, 8.8, 9.2, 9.6, 10 }, -- how long a frenzy lasts
 	},
 }
@@ -168,7 +169,7 @@ end
 (Economy.Weapon :: any).cost = costs(Economy.Weapon.price)
 
 -- what levels 2 to 10 of a worker cost, for a worker of weight 1 (Workers.luau has the weights)
-Economy.WorkerPrice = { { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }, { 5, 1 }, { 6, 1 }, { 7, 0.9 }, { 7, 2 } }
+Economy.WorkerPrice = { { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }, { 5, 1 }, { 6, 1 }, { 7, 0.7 }, { 7, 1.5 } }
 
 -- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3.
 -- Switched off for now (Nate 2026-12-22): every room is the level 0 size and nothing offers a
