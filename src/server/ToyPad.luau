@@ -56,7 +56,19 @@ local function area(session: Session): VoxelFlight.Area
 	-- the toy's own floor may be turned, but only by quarter turns
 	local turned = math.abs(view.cframe.RightVector.X) < 0.5
 	local x, z = view.grid.gx * view.scale / 2, view.grid.gz * view.scale / 2
-	return { middle = session.plot.padPosition, plate = bay.padSize / 2 - 0.8, floor = bay.size / 2 - 0.8, step = bay.padTop,
+	-- loose pieces bounce off what is still standing; the Core alone is about to pop
+	local function solid(position: Vector3): boolean
+		local grid = view.grid
+		if session.pad ~= view or grid.count <= grid.coreCount then
+			return false
+		end
+		local x, y, z = view:toVoxel(position)
+		if x < 0 or y < 0 or z < 0 or x >= grid.gx or y >= grid.gy or z >= grid.gz then
+			return false
+		end
+		return grid.cells[grid:key(math.floor(x), math.floor(y), math.floor(z))] ~= nil
+	end
+	return { solid = solid, middle = session.plot.padPosition, plate = bay.padSize / 2 - 0.8, floor = bay.size / 2 - 0.8, step = bay.padTop,
 		toyX = if turned then z else x, toyZ = if turned then x else z }
 end
 
@@ -67,6 +79,7 @@ function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vecto
 		return
 	end
 	local round = area(session)
+	Loose.settle(session.player, round) -- what this hit left unsupported
 	-- the weapon's own count for a light hit; a big break makes as many as what came off calls for
 	local grown = math.max(1, view.scale / Config.VoxelSize)
 	local many = math.max(how.pieces, math.ceil(#voxels * grown / Config.Debris.VoxelsPerPiece))
@@ -176,6 +189,7 @@ function ToyPad.clear(session: Session)
 	end
 	session.pad, session.padInfo = nil, nil
 	session.data.pad = nil
+	Loose.settle(session.player)
 end
 
 -- every ordinary voxel is gone: pop the core and clear the pad
@@ -210,6 +224,7 @@ function ToyPad.finish(session: Session)
 	view:destroy()
 	session.pad, session.padInfo = nil, nil
 	session.data.pad = nil
+	Loose.settle(session.player)
 end
 
 return ToyPad

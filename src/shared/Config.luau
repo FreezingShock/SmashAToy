@@ -10,7 +10,7 @@ Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
 Config.Debris = {
 	MaxPerPlayer = 240, -- loose pieces; past this, new voxels go into existing pieces
 	VoxelsPerPiece = 8, -- a big break makes a piece for about this many voxels, more on a bigger toy
-	PerFrame = 48, -- pieces the server places in one frame; a bigger break carries on in the next ones
+	PerFrame = 36, -- pieces the server places in one frame; a bigger break carries on in the next ones
 	Crowded = 60, -- past this many on the floor they may lie closer together
 	GroupAfter = 10, -- seconds a piece lies uncollected before it joins its neighbours
 	GroupRadius = 5, -- studs round a pile that it draws pieces in from
@@ -162,8 +162,6 @@ Config.StoreStages = { 3, 7, 12, 18 }
 
 -- the arcade map (positions are in MapLayout.json)
 Config.StarterToy = true -- a new player finds one free toy on their pad
-Config.TrophySize = 2.8 -- studs, the longest side of a toy on the shelves
-Config.TrophyMax = 3.4 -- the most a big size can stretch that
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
 -- the queue belt (server/Conveyor, client/BeltQueue); where it stands is MapLayout.queueBelt
