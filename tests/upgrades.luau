@@ -1,5 +1,5 @@
 -- lune run tests/upgrades     (from the game folder)
--- Tiers, levels and prices, what old saves turn into, the tier looks, the stage's math, then the
+-- Tiers, levels and prices, what saved levels load as, the tier looks, the stage's math, then the
 -- UPGRADES window with its voxel shift, and buying on the server through the mock engine.
 local Mock = require("./mock")
 local saves = require("./saves")
@@ -65,18 +65,9 @@ do
 	check(double == 0 and math.abs(left - 0.7) < 1e-9, "a big one recharges sooner")
 end
 
--- old saves ------------------------------------------------------------------------------------
+-- saved weapon levels -------------------------------------------------------------------------
 do
-	local old = { version = 1, coins = 77, upgrades = { hammer = 14, claw = 3 }, tools = { bat = true, gone = true }, workers = { sweeper = 5, basher = 1 } }
-	local new = Rules.load(old, Economy)
-	check(new.version == 2 and new.coins == 77 and new.upgrades.claw == 3 and new.upgrades.hammer == nil, "an old save loads")
-	check(new.toolLevels.hammer == 14 and new.toolLevels.bat == 14 and new.toolLevels.gone == 14, "every weapon keeps the hammer's level")
-	for level = 0, 16 do -- damage was 10 x 1.45 ^ level
-		check(math.abs(Economy.Weapon.damage[level + 1] / (10 * 1.45 ^ level) - 1) < 0.06, `level {level} hits as hard as before`)
-	end
-	check(new.workers.sweeper == 9 and new.workers.basher == 1, "workers keep their strength on the longer scale")
-	check(Rules.load(new, Economy).workers.sweeper == 9, "and it happens only once")
-	check(Rules.load({ version = 2, toolLevels = { hammer = 99, bat = "x" } }, Economy).toolLevels.hammer == WEAPON, "levels are kept in range")
+	check(Rules.load({ version = Rules.VERSION, toolLevels = { hammer = 99, bat = "x" } }, Economy).toolLevels.hammer == WEAPON, "levels are kept in range")
 end
 
 -- looks ------------------------------------------------------------------------------------------

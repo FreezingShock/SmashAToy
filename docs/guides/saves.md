@@ -1,0 +1,28 @@
+# The save format
+
+Everything saved with a player is `Rules.Data` in `src/shared/Rules.luau`, stored by ProfileStore under `Config.Save.Store`. `data.version` says which format a save is in.
+
+On 2026-12-22 the store name changed to `SmashAToy_Progress` and the format restarted at version 1, to drop all progress from before (Nate). Never change the store name again to get past a format change: it wipes every player.
+
+## Add a field
+
+1. Add it to the `Data` type and to `Rules.newData()` with its default.
+
+That is all for a plain field. A save without it gets the default, a saved value is kept when its type matches, and fields this build does not know are carried along.
+
+A field that needs more than a type check (a range, a list of records, a default of `nil`): handle it in `Rules.sanitize` and add its name to `CHECKED` above that function.
+
+## Change a field
+
+For a rename, a new shape or a new meaning:
+
+1. Raise `Rules.VERSION` by one.
+2. Add `MIGRATIONS[old]`, which turns a save at version `old` into `old + 1`, in place. Change only the saved table it is given.
+3. Never edit or delete a step that has shipped: a player can be any number of versions behind.
+4. Add a case to `tests/saves.luau` with a save as it looked before.
+
+## What `Rules.load` does
+
+- An empty table (a new profile) is a new player.
+- A newer version than this build returns nil: the player is turned away and the data is not touched.
+- Otherwise each step runs in order, then `sanitize`.

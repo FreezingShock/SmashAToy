@@ -53,7 +53,13 @@ end
 local function giveStarter(session: Session)
 	if Config.StarterToy and Rules.neverPlayed(session.data) then
 		session.data.starter = true
-		ToyPad.set(session, toysByTier[1][1], 1, 0)
+		local first = toysByTier[1][1]
+		for _, toy in toysByTier[1] do
+			if toy.id == Economy.Start.toy then
+				first = toy
+			end
+		end
+		ToyPad.set(session, first, 1, 0)
 	end
 end
 

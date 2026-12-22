@@ -151,7 +151,10 @@ Config.Claw = {
 
 -- player saves
 Config.Save = {
-	Store = "SmashAToy_Players", -- changing this name starts everyone over
+	-- changing this name starts everyone over. Changed 2026-12-22 to drop all progress from before
+	-- (it was "SmashAToy_Players"). Do not change it again for a format change: add a version
+	-- (docs/guides/saves.md).
+	Store = "SmashAToy_Progress",
 	AutoSavePeriod = 120, -- seconds; leaving and shutdown save as well
 	LoadTimeout = 90, -- seconds; long enough to take over from a server that still holds the save
 	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry
