@@ -213,7 +213,7 @@ local function writePrompts(at: Instance, view: View)
 	local name = `{GearInfo.name(view.id, step.level)} LV {step.level}`
 	one.ObjectText, all.ObjectText = name, name
 	one.ActionText = `Buy {Ui.number(price)}`
-	all.ActionText = `Buy all +{count} {Ui.number(total)}`
+	all.ActionText = `Buy all +{count} · {Ui.number(total)}`
 	local face = if state.coins >= price then nil else "grey"
 	one:SetAttribute("PromptFace", face)
 	all:SetAttribute("PromptFace", face)

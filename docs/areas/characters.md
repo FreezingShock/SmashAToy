@@ -10,7 +10,7 @@ The people of the arcade: buyers, shopkeepers, talkers, their conversations, and
 
 - One rig and one cast. Never make a second character builder.
 - Standard Roblox R6 rig. Clothes and hair are original parts from `CastWear`, named in a `look`; no catalog items or uploads.
-- Penny has one prompt card, F talk over E sell, wearing her PARTS BUYER label (Nate). Her Talk prompt sits on the counter's `SellPoint`, not on her.
+- Penny, Rusty, Max and Tilly each have one prompt card, F talk over E sell or browse, wearing a job label (Nate). Their Talk prompt sits on the other prompt's point, not on them.
 - A new conversation is data only: a tree in `Dialogue.luau` under the character's `Cast` id, at most three answers a node.
 - A hired worker visibly acts within seconds (Nate: "the workers do nothing").
 - Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline.

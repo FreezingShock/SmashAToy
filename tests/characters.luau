@@ -14,7 +14,18 @@ local goTo, findButton, buttonNamed, coins, rejoin = game.goTo, game.findButton,
 
 -- a buyer behind a counter has their Talk prompt on the counter, sharing a card with Sell
 local function talkPrompt(model)
-	return model.PrimaryPart:FindFirstChild("Talk") or model.Parent.SellPoint.Talk
+	local own = model.PrimaryPart:FindFirstChild("Talk")
+	if own then
+		return own
+	end
+	-- it shares a card with what they sell, on that prompt's point
+	local room = if model.Parent.Name == "Sell" then model.Parent else Mock.workspace
+	for _, d in room:GetDescendants() do
+		if d.Name == "Talk" and d:IsA("ProximityPrompt") and d:GetAttribute("PromptGroup") == model.Name then
+			return d
+		end
+	end
+	error(model.Name .. " has no Talk prompt")
 end
 
 -- characters and conversations ---------------------------------------------

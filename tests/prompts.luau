@@ -150,6 +150,47 @@ do
 	check(#cards() == 0 and penny.Head.NamePlate.MaxDistance > 1, "walking away brings her name back")
 end
 
+-- every other pair is one card too --------------------------------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local function partner(name: string, other: string)
+		for _, d in Mock.workspace:GetDescendants() do
+			if d:IsA("ProximityPrompt") and d.Name == other and d.Parent:FindFirstChild(name) then
+				return d.Parent:FindFirstChild(name), d
+			end
+		end
+		return nil, nil
+	end
+	local pairs_ = {}
+	for _, d in Mock.workspace:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d:GetAttribute("PromptCard") then
+			table.insert(pairs_, d)
+		end
+	end
+	local seen = {}
+	for _, lead in pairs_ do
+		local key = lead:GetAttribute("PromptGroup")
+		if seen[key] then
+			continue
+		end
+		seen[key] = true
+		local members = {}
+		for _, other in lead.Parent:GetChildren() do
+			if other:IsA("ProximityPrompt") then
+				table.insert(members, other)
+			end
+		end
+		check(#members == 2, key .. " has its two prompts on one point")
+		check(members[1].KeyboardKeyCode ~= members[2].KeyboardKeyCode and members[1].GamepadKeyCode ~= members[2].GamepadKeyCode, key .. " rows have their own keys")
+		check(members[1].MaxActivationDistance == members[2].MaxActivationDistance, key .. " rows come into reach together")
+	end
+	for _, id in { "Character_rusty", "Character_keeper_tools", "Character_keeper_bags", "gear_claw", "gear_bag" } do
+		check(seen[id], id .. " has one card")
+	end
+	local talk = partner("Talk", "ShopItem")
+	check(talk == nil, "the shop stands keep their single prompt")
+end
+
 -- Q and E turn the hotbar's pages, but a prompt in reach keeps its key -----------
 do
 	local Tools = load("Tools")

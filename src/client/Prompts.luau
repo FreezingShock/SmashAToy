@@ -359,10 +359,18 @@ local function build(prompt: ProximityPrompt): View
 			Parent = card,
 		})
 		Theme.outline(action, nil, 0.12)
+		local actionX = 52
+		if grouped and member:GetAttribute("PromptRowIcon") then
+			actionX = 86
+			action.Position = UDim2.fromOffset(actionX, y + 2)
+			action.Size = UDim2.fromOffset(width - 40, 30)
+			action.TextScaled = true
+			Ui.make("UITextSizeConstraint", { MaxTextSize = 21, Parent = action })
+		end
 		local parts: { [GuiObject]: number } = { [face] = y, [action] = y + 2 }
 		-- rows that share a card each wear a small picture, all on one line down the left
 		local rowIcon = grouped and member:GetAttribute("PromptRowIcon")
-		local home: { [GuiObject]: number } = { [face] = 52, [action] = 52 }
+		local home: { [GuiObject]: number } = { [face] = 52, [action] = actionX }
 		if rowIcon then
 			local picture = Icons.new(rowIcon, 28, card)
 			picture.Name = "RowIcon" .. suffix
@@ -860,6 +868,9 @@ function Prompts.init(triggered: (() -> ())?)
 		local view, row = viewOf(prompt)
 		if view and row then
 			view.holding = os.clock()
+			if #view.rows > 1 then
+				view.holdFill.Position = UDim2.fromOffset(52, row.y + 31)
+			end
 			row.key.press("hold")
 		end
 	end)
