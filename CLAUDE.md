@@ -2,7 +2,7 @@
 
 Roblox voxel destruction game: win a toy from a claw machine with timing beats, smash it, sell the parts, upgrade. Luau in `src/`, synced into Studio by Rojo.
 
-State: mock tests and the Rojo build are the only proof so far. Do not call anything working in Studio until it has been played there. Update this line when that changes.
+State: the core loop, arcade map and menus have been played in real Studio (2026-12-22). Much newer work has only passed the mock tests. Call something working in Studio only if it was seen there; each area card says what was.
 
 ## Start here
 
@@ -22,11 +22,27 @@ State: mock tests and the Rojo build are the only proof so far. Do not call anyt
 
 Full index: `docs/README.md`.
 
+## Skills: use them without being asked
+
+| When you are about to | Skill |
+|---|---|
+| Make or change a toy, tool, trait | `make-toy`, `make-tool`, `make-trait` |
+| Draw or upload an icon or image | `make-icon` |
+| Add a machine, prop or character model | `add-model` |
+| Touch a screen, button or popup | `build-screen` |
+| Change the hall, rooms or world | `map-work` |
+| Save a new thing with the player | `change-save` |
+| Test in Roblox Studio | `studio-check` |
+| Hand off your branch, or merge others | `handoff`, `merge-branches` |
+| Finish a task, or prune the docs | `retro`, `doc-audit` |
+
+Each skill ends by improving itself. Keep that step.
+
 ## Commands
 
 - `lune run tests/run`: rules, toys, and a full loop on a mock engine
-- `lune run tests/traits`: toy traits and sizes
-- `lune run tests/claw`: the claw machine, played through its real keys
+- `lune run tests/traits`, `tests/claw`, `tests/studiocheck` and any other `tests/*.luau`: CI runs them all, each under a minute
+- `bash tools/studio/sync.sh integration`: pull and serve before a Studio test
 - `python3 tools/check_docs.py`: broken paths, missing index entries, oversized files, economy drift
 - `rojo build -o SmashAToy.rbxlx` / `rojo serve`
 - `python art/source/toys.py src/shared/Toys`: regenerate toys (needs NumPy)

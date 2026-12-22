@@ -5,20 +5,29 @@ on:
     branches: [main, integration]
 permissions:
   contents: read
+# a new push to a pull request cancels the run for the old one
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # the branch rulesets require a check with exactly this name
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/check_docs.py
-      - name: Install Lune
+      - name: Install Lune and Rojo
         run: |
           curl -sSfLo lune.zip https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip
-          unzip -q lune.zip -d "$RUNNER_TEMP/lune"
-          echo "$RUNNER_TEMP/lune" >> "$GITHUB_PATH"
+          curl -sSfLo rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
+          unzip -q lune.zip -d "$RUNNER_TEMP/tools"
+          unzip -q rojo.zip -d "$RUNNER_TEMP/tools"
+          chmod +x "$RUNNER_TEMP/tools/lune" "$RUNNER_TEMP/tools/rojo"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       # every tests/*.luau is a suite; a new feature adds its own file
       - run: |
           for test in tests/*.luau; do
             [ "$test" = tests/mock.luau ] || lune run "${test%.luau}"
           done
+      - run: rojo build -o "$RUNNER_TEMP/check.rbxlx"
