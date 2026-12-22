@@ -20,6 +20,38 @@ Output says `[Save] using the throwaway test save` the game shows a notice, and 
 
 A new feature that can be checked by code adds a file to `src/shared/StudioChecks/`.
 
+## The test kit
+
+`StudioKit` sets up, drives and measures a playtest from Studio's Luau, so a check takes a few `execute_luau` calls instead of a walk. Each call asks permission, so put every step in one.
+
+Before Play, in Edit: `TestSave`, the title screen and cutscenes skipped, and ready-made progress (`fresh`, `early`, `mid`, `late`, `max`, `tier1` to `tier7`):
+
+```lua
+local Kit = require(game.ReplicatedStorage.Shared.StudioKit)
+return Kit.arm({ save = "kit1", skip = "menu cutscenes", preset = "mid" })
+```
+
+Press Play, then call `Kit.disarm()` in Edit. The running session keeps both. `cutscenes` covers the claw reveal, the claw upgrade animation and the teleport cover; leave it out when one of those is what you are testing.
+
+In Play, `Kit.run` takes a list of `{ command, argument }`, plus `{ "wait", seconds }`. `{ "help" }` lists each side's commands.
+
+```lua
+-- Server: a state, then look at it
+return Kit.run({ { "preset", "late" }, { "toy", { trait = "galaxy", size = "colossal" } }, { "pad" }, { "goto", "pad" }, { "state" } })
+-- Server: a weapon for real, timed. Then, in a Client call while it runs: Kit.run({ { "perf", { seconds = 10 } } })
+return Kit.run({ { "autosmash", { tool = "nuke", seconds = 20 } }, { "wait", 20 }, { "report" } })
+-- Server: the money loop, played through
+return Kit.run({ { "preset", "fresh" }, { "advance", { toys = 20 } } })
+-- Client: every window timed; or hold a camera, hide the HUD, then screen_capture
+return Kit.run({ { "windows" } })
+return Kit.run({ { "hud", false }, { "shot", { view = "claw", cut = 20 } } })
+return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", "upgrade" } })
+```
+
+In Edit, `Kit.render({ kind = "toy", id = "...", trait = "golden", turn = 30 })` stands one toy, tool or model on its own and frames it; `Kit.render()` removes it.
+
+It is all dead outside Studio, and on the real save only looking works. Each line is printed as it runs, so a script cut off by Stop still left its results in Output. New command: a function in `commands` in `src/server/Dev.luau` or `src/client/DevClient.luau`.
+
 ## Map preview
 
 The map is built by code, so the edit view is empty without the preview plugin. Install it once: copy `tools/studio-preview/MapPreview.lua` into `%LOCALAPPDATA%\Roblox\Plugins` and restart Studio. Copy it again when it changes. It rebuilds two seconds after a synced change, is never saved or copied into Play, and the "Map preview" toolbar button hides it.
