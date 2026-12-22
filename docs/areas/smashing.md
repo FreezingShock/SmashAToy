@@ -5,6 +5,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
 **Check:** `bash tools/test.sh attacks attacks_seen combos free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen shots free_shots aim breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
@@ -17,7 +18,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 - Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
 - Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time: all at once cost a 70 ms client frame. Cores never do.
 - A big break is placed `PerFrame` pieces a frame (server/Loose `queue`); a piece counts at once but cannot be picked up until it is placed.
-- Never give a piece its own Highlight, light, script or loop. Outlines are 5 shared Highlights, price tags go to the nearest pieces only, and a piece lying still costs nothing each frame.
+- Never give a piece its own Highlight, light, script or loop. The glow is `PileGlow` (effects), price tags go to the nearest pieces only, and a piece lying still costs nothing each frame.
 - Picking up fills the bag; coins are paid at the sale. The coin number on tags and beside the bag is what the parts will sell for.
 
 ## Lessons
@@ -65,7 +66,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and keeps them in step |
 | `src/server/Loose.luau` | The list of loose pieces: cap, landing spots, pickup, who is told |
 | `src/shared/VoxelFlight.luau` | Pure: how a piece cracks off, flies, bounces, lies and is pulled in |
-| `src/client/Voxels.luau` | Draws loose pieces: flights, blasts, crumbs, outlines, the pull into the bag |
+| `src/client/Voxels.luau` | Draws loose pieces: flights, blasts, crumbs, the pull into the bag |
 | `src/client/PriceTag.luau` | The value and bag space over a piece |
 | `src/server/Mood.luau` | The toy's changed eyes or mood bubble |
 | `src/client/FreeAim.luau` | Where a shot goes with no toy near: the spot clicked |

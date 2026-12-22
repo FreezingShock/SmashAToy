@@ -270,7 +270,16 @@ do
 	local stats = Voxels.stats()
 	check(crumbs > 0, "breaking off throws crumbs")
 	check(stats.pieces == D.MaxPerPlayer and stats.moving == 0 and stats.crumbs == 0, `pieces that lie still cost nothing, got {stats.moving} moving`)
-	check(count("Highlight") == D.Outlines + 1 and count("Highlight", true) <= D.Outlines, "all pieces share a handful of outlines")
+	check(count("Highlight") == 0 and stats.outlines >= D.Outlines and stats.outlines <= D.Outlines + 6, `the nearest pieces wear an outline, got {stats.outlines}`)
+	local function glow(red: boolean): number
+		local n = 0
+		for _, p in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
+			n += if p.Position.Y < 1000 and (not red or p.Color.R > p.Color.B + 0.2) then 1 else 0
+		end
+		return n
+	end
+	get(Arcade.client, "GlowBars").flush()
+	check(glow(false) >= D.MaxPerPlayer, "every piece has its glowing slab")
 	check(stats.tags == D.Labels, "the nearest pieces have a price tag")
 	local folderParts = 0
 	for _, d in folder:GetDescendants() do
@@ -289,11 +298,8 @@ do
 		end
 	end
 	Voxels.setState({ bagVoxels = 3 * MANY, capacity = 3 * MANY, sellRate = 2 })
-	local red = 0
-	for _, d in folder:GetDescendants() do
-		red += if d.ClassName == "Highlight" and d.OutlineColor.G < 0.5 then 1 else 0
-	end
-	check(red == D.Outlines, "outlines turn red when the bag is full")
+	Mock.step(0.2, 1 / 60)
+	check(glow(true) == glow(false), "the glow turns red when the bag is full")
 
 	-- into the bag
 	Loose.step(me, V.new(0, 1, 0), function(a, b)

@@ -33,6 +33,10 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 
 `bash tools/ui-preview/talk.sh /tmp/talk [penny,gus]` draws every conversation over the real map, desktop and phone.
 
+## Highlights
+
+`lune run tools/highlights/film /tmp/h.jsonl <new|old> [seconds] [claw model] [all|toy|npc|machine|pile]`, then the weapons `render.mjs`.
+
 ## Claw
 
 ```

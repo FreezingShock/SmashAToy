@@ -1,5 +1,5 @@
--- The overlay a trait puts around a toy: a tinted glow, particles and a light. It follows the toy's
--- outline by itself, so it works on any toy at any size. Client Auras.luau animates the colors.
+-- What a trait puts around a toy: particles, a light and a voxel outline in its colors. The outline is
+-- drawn on each screen (client/Auras asks client/Highlighter), round the model named Body beside it.
 local Fonts = require(script.Parent.Fonts)
 local Traits = require(script.Parent.Traits)
 
@@ -45,7 +45,8 @@ function Aura.sign(anchor: BasePart, traitId: string?, sizeId: string?, distance
 	gui.Parent = anchor
 end
 
--- Returns an invisible part the caller keeps sized to the toy. `body` holds only the toy's voxels.
+-- Returns an invisible part the caller keeps sized to the toy. `body` holds only the toy's voxels
+-- and is what gets the outline.
 function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: string?, label: boolean): Part
 	local anchor = Instance.new("Part")
 	anchor.Name = "Aura"
@@ -58,17 +59,8 @@ function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: strin
 		local spec = trait.look.aura
 		local color = rgb(trait.color)
 
-		local glow = Instance.new("Highlight")
-		glow.Name = "Glow"
-		glow.Adornee = body
-		glow.DepthMode = Enum.HighlightDepthMode.Occluded
-		glow.FillColor = color
-		glow.FillTransparency = spec.fill
-		glow.OutlineColor = color
-		glow.OutlineTransparency = 0.25
-		glow:SetAttribute("Trait", trait.id)
-		glow:AddTag(Aura.TAG)
-		glow.Parent = anchor
+		anchor:SetAttribute("Trait", trait.id)
+		anchor:AddTag(Aura.TAG)
 
 		local emitter = Instance.new("ParticleEmitter")
 		if spec.texture then
