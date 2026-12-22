@@ -81,12 +81,15 @@ if fly then
 	local root = Mock.Instance.new("Part", character)
 	root.Name, root.Position, root.Transparency = "HumanoidRootPart", V.new(0, 3, 0.5), 1
 	player.Character = character
-	for i = 1, 56 do
+	for i = 1, 42 do
 		local which = (i - 1) % 7
 		local size = V.new(0.8 + math.random() * 0.6, 0.7 + math.random() * 0.4, 0.8 + math.random() * 0.6)
-		local to = V.new((which - 3) * 3.1 + math.random() * 1.2 - 0.6, size.Y / 2, -4 - (i - 1) // 7 * 1.15 + math.random() * 0.4)
+		local to = V.new((which - 3) * 3.1 + math.random() * 1.2 - 0.6, size.Y / 2, -4 - (i - 1) // 7 * 1.6 + math.random() * 0.4)
 		local c = colors[i % 5 + 1]
-		table.insert(lines, { i, to, size, roblox.Color3.fromRGB(c[1], c[2], c[3]), roblox.Enum.Material.SmoothPlastic, 0, 3, 10, false, 1, Rarity.Order[which + 1],
+		local core = i == 25 -- small, among big ones, as in the game
+		size = if core then V.one else size * 1.7
+		to = V.new(to.X * 1.35, size.Y / 2, to.Z * 1.35)
+		table.insert(lines, { i, to, size, if core then roblox.Color3.fromRGB(255, 220, 255) else roblox.Color3.fromRGB(c[1], c[2], c[3]), roblox.Enum.Material.SmoothPlastic, 0, 3, 10, core, 1, Rarity.Order[which + 1],
 			{ from = CF.new(to.X * 0.4, 4 + math.random() * 3, -4), to = to, up = 26 + math.random() * 8, delay = math.random() * 0.25, turns = 1, axis = V.new(0, 0, 1), yaw = math.random() * 6 } })
 	end
 elseif show == "rarity" then

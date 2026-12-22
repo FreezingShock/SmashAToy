@@ -362,4 +362,21 @@ do
 	Hotbar.hold = hold
 end
 
+-- a Core shows past everything round it
+do
+	local PileGlow, GlowBars = get(Arcade.client, "PileGlow"), get(Arcade.client, "GlowBars")
+	local part = Mock.Instance.new("Part")
+	part.Size, part.CFrame = V.one, CF.new(3, 0.5, 3)
+	local core: any = { id = 1, part = part, core = true, rarity = "Common", size = V.one, at = part.Position }
+	local before, used = PileGlow.stats().beacons, GlowBars.stats().used
+	PileGlow.update({ core }, {}, V.new(0, 5, 20), 1e6)
+	check(PileGlow.stats().beacons == before + 1, "a Core at rest has a beam")
+	core.path = {}
+	PileGlow.update({ core }, {}, V.new(0, 5, 20), 1e6 + 1)
+	check(PileGlow.stats().beacons == before, "which goes when it flies off")
+	core.path = nil
+	PileGlow.update({ core }, {}, V.new(0, 5, 20), 1e6 + 2)
+	PileGlow.forget(core)
+	check(PileGlow.stats().beacons == before and GlowBars.stats().used <= used, "and nothing of it is left behind")
+end
 Arcade.done("loose voxel")
