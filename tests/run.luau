@@ -606,6 +606,7 @@ check(starter >= 39 and starter <= 41, "starter toy pays about 40 coins, got " .
 
 local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
+check(first.state.toy.power > 0, "the toy on the pad carries its breaking power")
 check(first.result.grade == "Win", "a grab wins even with no presses, got " .. first.result.grade)
 check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")

@@ -22,6 +22,7 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, time the s
 
 ## Smashing and selling
 
+- Every toy has a **breaking power** (`src/shared/Breaking.luau`): rarity's base health x what it is built from (`Economy.Materials`) x trait x size. A hit takes hammer damage x tool power off it, so weak tools are slow, never useless.
 - Toys break where hit. Anything cut off from the ground falls.
 - A hidden Core holds 20% of the toy's value, so finishing pays.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. Selling happens at the counter in your own plot.
