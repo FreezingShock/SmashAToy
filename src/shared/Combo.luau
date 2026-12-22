@@ -5,6 +5,7 @@
 -- The weapon's part of it is `combo` in Shared/Attacks/<tool>:
 --   length  strikes in a combo; the last one is the finisher
 --   per     strikes from one place before the player jumps to another part of the toy
+--   stay    places on one side of the toy before going on to the next side
 --   touch   the arms and weapon at the moment of the hit
 --   lift, side, coil   degrees the arm draws back up, sideways, and the weapon draws back
 --   twist, lean        degrees the waist turns and bends into it
@@ -70,15 +71,15 @@ end
 
 -- Where the body really goes. It stays on one side of the toy for a few stops, starting with the
 -- side the player is on, then blinks to another: the camera only has to move when the side changes.
-local STAY = 3 -- stops on each side
-local SPREAD, ONWARD = 0.2, 100 -- how much of the way round one side takes; degrees to the next side
+local STAY = 3 -- stops on each side, unless the weapon says otherwise (`stay`)
+local SPREAD, ONWARD = 0.2, 80 -- how much of the way round one side takes; degrees to the next side
 local function stopsTo(spec: any, n: number): number
 	return n // spec.length * math.ceil(spec.length / spec.per) + n % spec.length // spec.per
 end
 
 -- which side strike `n` is on, from 0, when the player began with strike `first`
 function Combo.side(spec: any, n: number, first: number): number
-	return math.max(0, stopsTo(spec, n) - stopsTo(spec, first)) // STAY
+	return math.max(0, stopsTo(spec, n) - stopsTo(spec, first)) // (spec.stay or STAY)
 end
 
 -- degrees round the toy from the player: the strike, and the middle of its side
@@ -86,6 +87,21 @@ function Combo.route(spec: any, n: number, first: number): (number, number)
 	local _, angle = placeOf(spec, n)
 	local middle = Combo.side(spec, n, first) * ONWARD
 	return middle + angle * SPREAD, middle
+end
+
+-- degrees from strike `n` to each stop still to come on its side, its own (0) first
+function Combo.coming(spec: any, n: number, first: number): { number }
+	local here, middle = Combo.route(spec, n, first)
+	local list = { 0 }
+	for next = n + 1, n + 60 do
+		local angle, side = Combo.route(spec, next, first)
+		if side ~= middle then
+			break
+		elseif next % spec.length % spec.per == 0 then
+			table.insert(list, angle - here)
+		end
+	end
+	return list
 end
 
 -- each kind: the way the weapon travels (degrees: 0 from the right, 90 from above, 180 from the

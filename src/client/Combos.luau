@@ -10,7 +10,7 @@ local Config = require(Shared:WaitForChild("Config"))
 
 local Combos = {}
 
-local struck, middle, side = 0, 0, 0 -- the last strike: degrees round the toy, the same for its side, and which side
+local side, coming = 0, { 0 } -- the last strike: which side it is on, and the stops from it on (Combo.coming)
 
 local nextStrike = math.random(0, 5000) -- a different run of combos every time the game starts
 local first = 0 -- the strike the player began with
@@ -40,7 +40,7 @@ function Combos.take(info: any): number?
 	local n = Combos.upcoming(info)
 	if n then
 		nextStrike = n + 1
-		struck, middle = Combo.route(specOf(info), n, first)
+		coming = Combo.coming(specOf(info), n, first)
 		side = Combo.side(specOf(info), n, first)
 		lapses = os.clock() + info.interval * 1.15 + 0.07 + Combo.Home
 	end
@@ -53,9 +53,9 @@ function Combos.angle(info: any): number?
 	return n and (Combo.route(specOf(info), n, first))
 end
 
--- the last strike: which side of the toy it is on, from 0, and the degrees from it to the middle of that side
-function Combos.side(): (number, number)
-	return side, middle - struck
+-- the last strike: which side of the toy it is on, from 0, and the degrees to each stop left on that side
+function Combos.side(): (number, { number })
+	return side, coming
 end
 
 -- A point beside the toy, level with the player, that the next strike comes from, and whether it

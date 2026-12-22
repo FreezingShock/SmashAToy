@@ -35,8 +35,11 @@ local CombatCam = {}
 
 local HOME = 14 -- how quickly the camera goes back
 local HEAT = { 0.55 } -- how far it goes with the first strike; all the way after it
-local NEAR, DISTANT = 7, 32 -- studs from the player that still show them well
-local HOLD = 1.4 -- seconds a combo's view stays at least while the player stays on that side
+local NEAR, DISTANT = 7, 42 -- studs from the player that still show them well
+local HOLD = 2.2 -- seconds a combo's view stays at least, if it still shows the player
+-- radians round and studs up from a seat that has lost the player, all under SNAP
+local STEPS = { Vector2.new(0.12, 0), Vector2.new(-0.12, 0), Vector2.new(0, 4), Vector2.new(0, -4), Vector2.new(0.24, 0), Vector2.new(-0.24, 0), Vector2.new(0.2, 4),
+	Vector2.new(-0.2, 4), Vector2.new(0.2, -4), Vector2.new(-0.2, -4), Vector2.new(0, 7), Vector2.new(0, -7) }
 local RISE = { 1.5, 6, 12 } -- studs up from the player's own view to try
 local WALK = 0.35 -- how far it still goes while the player walks
 local SNAP = 8 -- studs: further than this it does not travel, it is just there
@@ -267,28 +270,64 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 	-- The first blows come from the player's side, and the camera stays about where they have it. It moves
 	-- when they blink to another side, once, and otherwise only if it has lost sight of them.
 	local old = playing and playing.name == "swing" and playing
-	local face, inward = Combos.side()
+	local face, stops = Combos.side()
 	local view = shown or Workspace.CurrentCamera.CFrame
 	local seat = old and old.seat or view.Position - pad
-	local function good(at: Vector3): boolean
-		local top = math.max(CombatShot.ceiling(floorAt:PointToObjectSpace(pad + at)), if old then 0 else view.Position.Y - pad.Y)
-		return at.Y <= top and shows(at, here, all) and not inside(pad + at, BODY, ignored())
-	end
-	local lost = (not old or now - cut > HOLD) and not shows(seat, here, all)
-	if not old or lost or face ~= faced then
-		local tries = CombatShot.seats(here, CFrame.Angles(0, math.rad(inward), 0) * here, seat, view.LookVector)
-		if face == 0 or face == faced then -- the same place but higher, first
-			for i, up in RISE do
-				table.insert(tries, i, Vector3.new(seat.X, math.max(seat.Y, math.min(math.max(seat.Y, CombatShot.Low) + up, CombatShot.Highest)), seat.Z))
+	local held = if old then now - cut else math.huge
+	local seen = shows(seat, here, all)
+	if face ~= faced and held < HOLD and seen then
+		faced = face -- it moved a moment ago, and sees this side too
+	elseif not old or face ~= faced or (held > HOLD and not seen) then
+		-- where the blows on this side come from, low and high: nobody knows yet which
+		local blows = {}
+		-- the side itself: one blow can land well off it, so where the body is now does not say
+		local source = (from or pad + here) - pad
+		local toward = 0
+		for _, degrees in stops do
+			toward += math.rad(degrees) / #stops
+			local a = math.atan2(source.X, source.Z) + math.rad(degrees)
+			local out = CombatShot.clear(a, box, half, 2)
+			for _, high in { 3, half.Y * 1.5 } do
+				table.insert(blows, Vector3.new(math.sin(a) * out, high, math.cos(a) * out))
 			end
 		end
-		for _, one in tries do
-			if good(one) then
-				seat = one
-				break
+		local seats = CombatShot.seats(CFrame.Angles(0, toward, 0) * source, here.Y, half, view.LookVector)
+		if face == 0 or face == faced then -- the same place, only higher, is worth a lot
+			for _, up in RISE do
+				local high = math.max(seat.Y, math.min(math.max(seat.Y, CombatShot.Low) + math.max(up, half.Y * 0.4), CombatShot.Highest))
+				table.insert(seats, { at = Vector3.new(seat.X, high, seat.Z), cost = up * 0.3 - 12 })
+			end
+		end
+		local skip, best = ignored(), math.huge
+		for _, one in seats do
+			local at, cost = one.at, one.cost
+			local top = math.max(CombatShot.ceiling(floorAt:PointToObjectSpace(pad + at)), if old then 0 else view.Position.Y - pad.Y)
+			if at.Y > top or cost >= best or inside(pad + at, BODY, skip) then
+				continue
+			end
+			cost += if shows(at, here, all) then 0 else 40
+			for _, blow in blows do
+				if cost >= best then
+					break
+				end
+				cost += if shows(at, blow, all) then 0 else 30 / #blows
+			end
+			if cost < best then
+				seat, best = at, cost
 			end
 		end
 		cut, faced = now, face
+	elseif not seen then
+		-- too soon for a jump: a short step to the side or up may be enough, and it glides there
+		local skip = ignored()
+		for _, step in STEPS do
+			local at = CFrame.Angles(0, step.X, 0) * seat + Vector3.yAxis * step.Y
+			at = Vector3.new(at.X, math.max(at.Y, CombatShot.Low), at.Z)
+			if at.Y <= CombatShot.ceiling(floorAt:PointToObjectSpace(pad + at)) and shows(at, here, all) and not inside(pad + at, BODY, skip) then
+				seat = at
+				break
+			end
+		end
 	end
 	take({ name = "swing", plan = CombatShot.Plans.swing, began = now, delay = data.hit, ends = ends, side = side,
 		to = target - pad, seat = seat, body = here })

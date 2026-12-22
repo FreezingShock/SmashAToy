@@ -271,12 +271,15 @@ end
 
 Mock.workspace.CurrentCamera.CFrame = CF.new(start)
 
+-- which run of combos to film: FROM=3 starts at the third; each run is different
+local BASE = (tonumber(process.env.FROM) or 0) * (if AttackPose.get(id).combo then AttackPose.get(id).combo.length else 0)
+
 -- the spot the game would pick for a strike of a combo, and the side it comes from
 local Aim, Combo = get(shared, "Aim"), get(shared, "Combo")
 local function comboSpot(n: number)
 	local grid = toyView.grid
 	local spec = AttackPose.get(id).combo
-	local angle = math.rad((Combo.route(spec, n, 0)))
+	local angle = math.rad((Combo.route(spec, n, BASE)))
 	local from = CF.Angles(0, angle, 0) * V.new(start.X, 0, start.Z).Unit * Config.Attack.Ring + V.new(0, 3, 0)
 	local fx, _, fz = toyView:toVoxel(from)
 	local best, top = nil, -math.huge
@@ -294,7 +297,8 @@ local function strike(target, from)
 	local x, y, z = toyView:toVoxel(target)
 	local fx, _, fz = toyView:toVoxel(from or start)
 	-- a combo is filmed on a toy that lasts, so the pieces do not hide it
-	local n = if combo and view ~= "loose" then math.ceil(3 + info.interval * 6) else math.max(6, math.floor(toyView.grid.total * (if view == "loose" then 0.09 else 0.02) * math.min(info.power, if view == "loose" then 5 else 8)))
+	-- seen through the player's eyes it breaks as slowly as in the game: a toy that wears away hides nothing
+	local n = if combo and seen then 4 elseif combo and view ~= "loose" then math.ceil(3 + info.interval * 6) else math.max(6, math.floor(toyView.grid.total * (if view == "loose" then 0.09 else 0.02) * math.min(info.power, if view == "loose" then 5 else 8)))
 	local removed, fallen = toyView:carve(Cuts.pick(toyView.grid, info.cut, { x = x, y = y, z = z, fromX = fx, fromZ = fz }, n, info.shape, math.random))
 	ToyPad.spill(session, removed, target, { pieces = info.pieces, fling = info.fling, blast = info.blast })
 	ToyPad.spill(session, fallen, target, { pieces = info.pieces, fling = info.fling, falls = true })
@@ -434,7 +438,7 @@ for frame = 1, math.floor(seconds * FPS) do
 				Attack.play(character, info, nil, 1, nil, hits - 1)
 				continue
 			elseif combo then
-				target, from = comboSpot(hits - 1)
+				target, from = comboSpot(BASE + hits - 1)
 				if inside or seen then
 					get(client, "PadEdge").keep(toyView.folder, info.interval + 0.3)
 				end
@@ -447,16 +451,15 @@ for frame = 1, math.floor(seconds * FPS) do
 			if far and seen then
 				get(client, "Facing").look(target, AttackPose.get(id).hit + Config.Attack.Face)
 			end
-			Attack.play(character, info, target, 1, from, if combo then hits - 1 else nil)
+			Attack.play(character, info, target, 1, from, if combo then BASE + hits - 1 else nil)
 			if seen then
 				if combo then
-					local spec, n = AttackPose.get(id).combo, hits - 1
+					local spec, n = AttackPose.get(id).combo, BASE + hits - 1
 					get(client, "Combos").side = function()
-						local at, middle = Combo.route(spec, n, 0)
-						return Combo.side(spec, n, 0), middle - at
+						return Combo.side(spec, n, BASE), Combo.coming(spec, n, BASE)
 					end
 				end
-				CombatCam.strike(info, target, from, if combo then hits - 1 else nil, 1)
+				CombatCam.strike(info, target, from, if combo then BASE + hits - 1 else nil, 1)
 			end
 			Mock.task.delay(AttackPose.get(id).hit, function()
 				if info.delay > 0 then

@@ -199,36 +199,31 @@ function CombatShot.clear(angle: number, box: Vector3, half: Vector3, room: numb
 	return math.max(0, math.min(wayX, wayZ))
 end
 
--- Places to watch a combo from, best first; client/CombatCam takes the first with nothing in the way.
--- `body` is where the player hits from, `next` the middle of the side the combo is on, and `eye` the camera now.
--- A good one is near the player and level with them, turns the view little, and shows that side.
-function CombatShot.seats(body: Vector3, next: Vector3, eye: Vector3, before: Vector3): { Vector3 }
+export type Seat = { at: Vector3, cost: number }
+
+-- Places to watch one side of a combo from. `side` is out from the middle of that side of the toy, and
+-- `level` how high the player hits; client/CombatCam adds
+-- to the cost of one for every blow it would miss and takes the cheapest. They stand back from the toy
+-- by its size, above it when there is room, and a good one turns the view little from `before`.
+function CombatShot.seats(side: Vector3, level: number, half: Vector3, before: Vector3): { Seat }
 	local flat = Vector3.new(1, 0, 1)
-	local face = if out(body) < 0.5 then eye * flat else body * flat
-	local list: { { at: Vector3, cost: number } } = {}
-	for _, aside in { -1.35, -0.95, -0.5, 0.5, 0.95, 1.35 } do
+	local face = if out(side) < 0.5 then -before else side
+	local size = math.max(half.X, half.Z)
+	local list: { Seat } = {}
+	for _, aside in { -0.8, -0.55, -0.3, 0.3, 0.55, 0.8 } do
 		local a = round(face) + aside
-		for _, far in { 14, 19, 24 } do
-			for _, up in { 5, 10 } do
-				local at = body + Vector3.new(math.sin(a) * far, up, math.cos(a) * far)
-				at = Vector3.new(at.X, math.clamp(at.Y, CombatShot.Low, CombatShot.Highest), at.Z)
-				local turn = math.acos(math.clamp(((body - at) * flat).Unit:Dot((before * flat + Vector3.new(0, 0, 1e-4)).Unit), -1, 1))
-				local cost = turn * 5 + math.max(0, turn - 1.4) * 25 + (far - 14) * 0.6 + (up - 5) * 0.5
-				if ((at - next) * flat).Unit:Dot((next * flat + Vector3.new(0, 0, 1e-4)).Unit) < 0.5 then
-					cost += 12
-				end
-				table.insert(list, { at = at, cost = cost })
+		for _, more in { 15, 19 } do
+			local far = math.clamp(size + more, 16, CombatShot.Furthest)
+			for _, up in { 0, 6, -5 } do
+				local high = math.clamp(math.max(level + 4, half.Y) + up, CombatShot.Low, CombatShot.Highest)
+				local at = Vector3.new(math.sin(a) * far, high, math.cos(a) * far)
+				local way = (face.Unit * (size + 2) - at) * flat
+				local turn = math.acos(math.clamp(way.Unit:Dot((before * flat + Vector3.new(0, 0, 1e-4)).Unit), -1, 1))
+				table.insert(list, { at = at, cost = turn * 5 + math.max(0, turn - 1.4) * 15 + math.abs(up) * 0.3 + math.abs(way.Magnitude - 18) * 0.2 })
 			end
 		end
 	end
-	table.sort(list, function(x, y)
-		return x.cost < y.cost
-	end)
-	local seats = {}
-	for i, one in list do
-		seats[i] = one.at
-	end
-	return seats
+	return list
 end
 
 CombatShot.Bounce = 0.5 -- 1 would settle without going past; lower bounces more
