@@ -169,12 +169,6 @@ function Showcase.room(parent: Instance, origin: CFrame, level: number, accent: 
 		light.Shadows = true
 		light:AddTag("ShadowLight")
 	end
-
-	-- the door: a wash under the lintel and a pool in the hall that says "come in"
-	local door = Layout.door
-	local front = Layout.roomSize / 2 + Layout.wall.thickness / 2
-	wash(lit, origin * CFrame.new(0, door.height - 0.4, front), door.width - 1, accent, 18, 2.5)
-	spot(lit, origin * CFrame.new(0, 0, front + 3.5), CAN, accent, 65, 2, 14)
 end
 
 -- The hall's attractions, found by kind so they follow the layout.

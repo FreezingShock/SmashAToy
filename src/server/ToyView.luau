@@ -108,8 +108,8 @@ function ToyView.addBoxes(self, keys: { number })
 	end
 end
 
--- Removes voxels, re-merging whatever is left of the parts they were in.
-function ToyView.remove(self, keys: { number })
+-- rebuilds the parts that voxels were just taken out of
+function ToyView.rebuild(self, keys: { number })
 	local touched = {}
 	for _, key in keys do
 		local record = self.partOf[key]
@@ -117,7 +117,6 @@ function ToyView.remove(self, keys: { number })
 			touched[record] = true
 		end
 	end
-	local removed = self.grid:remove(keys)
 	local rest = {}
 	for record in touched do
 		record.part:Destroy()
@@ -130,7 +129,25 @@ function ToyView.remove(self, keys: { number })
 	end
 	self:addBoxes(rest)
 	self:fitAura()
+end
+
+-- Removes voxels, re-merging whatever is left of the parts they were in.
+function ToyView.remove(self, keys: { number })
+	local removed = self.grid:remove(keys)
+	self:rebuild(keys)
 	return removed
+end
+
+-- Removes voxels and everything that leaves hanging, and returns both. The parts are rebuilt once
+-- for the two together, so a big blast makes and sends half as many.
+function ToyView.carve(self, keys: { number })
+	local removed = self.grid:remove(keys)
+	local hanging = self.grid:floating()
+	local fallen = self.grid:remove(hanging)
+	local all = table.clone(keys)
+	table.move(hanging, 1, #hanging, #all + 1, all)
+	self:rebuild(all)
+	return removed, fallen
 end
 
 -- a world point in voxel coordinates

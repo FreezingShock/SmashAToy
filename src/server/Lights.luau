@@ -28,13 +28,15 @@ function Lights.apply(lighting: any)
 		return
 	end
 	local l = lighting :: Lighting
-	l.Ambient = Color3.fromRGB(78, 70, 108)
-	l.OutdoorAmbient = Color3.fromRGB(86, 80, 118)
+	-- low, cool fill: the lamps and neon do the lighting, so surfaces keep their shape
+	l.Ambient = Color3.fromRGB(70, 60, 104)
+	l.OutdoorAmbient = Color3.fromRGB(80, 72, 116)
 	l.ClockTime = 18.2
 	-- the roof casts no shadow, so sunlight lands on every floor: keep it faint
 	l.Brightness = 0.8
 	l.ExposureCompensation = -0.15
-	l.EnvironmentSpecularScale = 0.2
+	-- enough reflection for the metal trim and tiles to catch the light
+	l.EnvironmentSpecularScale = 0.45
 	l.EnvironmentDiffuseScale = 0.2
 
 	clearOthers(l)

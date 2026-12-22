@@ -12,7 +12,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | All 14 weapons | smashing | 2026-12-22 | Work, about 120 fps, nuke and black hole included |
 | Mythic and Divine toys | toys | 2026-12-22 | Break in about 15 s with a level 12 hammer |
 | Traits (Galaxy), trait cards in the reveal | toys | 2026-12-22 | Work on a computer |
-| Six 418-part toys and 360 loose parts | smashing | 2026-12-22 | 120 fps on the desktop client |
+| Six 418-part toys and 360 loose parts | smashing | 2026-12-22 | 120 fps on the desktop client, with the old physics parts |
 | Sale coins | hud | 2026-12-22 | Burst, fly to the counter, total counts up |
 | Hotbar pages and keys, boost rings, TEST SAVE label | hud | 2026-12-22 | Work |
 | Toy health bar | hud | 2026-12-22 | Reaches 0 as the toy breaks |
@@ -32,6 +32,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, white outlines (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
 | Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
 | Pixel labels | ui | Rarity, trait, size and bonus tags in the claw reveal, health bar, book, shop and prompts; tags hug their words |
@@ -53,6 +54,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Buy buttons while a worker earns | shop | Presses never lost |
 | The collection book, settings | ui | Layout on a computer and a phone |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
+| New walls, floors and neon | map | Brightness in the hall and a room, brick and tile scale, flicker where layers overlap, the neon wave, frame rate on a phone, Lighting.Technology |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |

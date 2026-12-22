@@ -10,7 +10,7 @@ A polished core loop with saving, the arcade map, the menus and the codex, teste
 2. Clear "Still to check" in `docs/studio-status.md`, most of all two players at once, phones and a controller.
 3. Split the shared files (`docs/guides/hub-files.md`), so the next features stop colliding.
 4. Time a fresh save, correct the simulation, then tune prices and claw timing with real players.
-5. Feel (`docs/reference/game-feel.md`): pickup streak and rising chime, sound limits.
+5. Feel (`docs/reference/game-feel.md`): sound limits, a longer freeze on the last hit.
 6. Onboarding: a short skippable tutorial on top of the guide card.
 
 ## Before publishing

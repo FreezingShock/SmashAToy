@@ -13,23 +13,21 @@ local Sessions = require(Server.Sessions)
 
 type Session = Sessions.Session
 
-local send, toast = Sessions.send, Sessions.toast
+local toast = Sessions.toast
 
 local Pickup = {}
 
 -- true if a part was left lying because the bag is full
-function Pickup.step(session: Session, root: BasePart?, step: number): boolean
-	local player = session.player
+function Pickup.step(session: Session, root: BasePart?): boolean
 	local full = false
-	local picked = Loose.step(player, step, root and root.Position, function(voxels, value)
+	local picked = Loose.step(session.player, root and root.Position, function(voxels, value)
 		local taken, takenValue = Rules.collect(session.data, Economy, voxels, value)
 		if taken == 0 then
 			full = true
 		end
 		return taken, takenValue
 	end, Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"))
-	if #picked > 0 then
-		send(player, "pickup", { count = #picked })
+	if picked > 0 then
 		session.dirty = true
 	end
 	return full

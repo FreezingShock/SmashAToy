@@ -339,8 +339,8 @@ local function nextPiece(session: any, from: Vector3): any
 	local best, bestDistance = nil, math.huge
 	local now = os.clock()
 	for _, piece in Loose.list(session.player) do
-		if not piece.core and now - piece.born > Config.Debris.PickupDelay + 0.6 then
-			local distance = (piece.part.Position - from).Magnitude
+		if not piece.core and now > piece.lands + 0.6 then
+			local distance = (piece.position - from).Magnitude
 			if distance < bestDistance then
 				best, bestDistance = piece, distance
 			end
@@ -361,7 +361,7 @@ JOBS.sweeper = function(session, bot, info, level, now)
 	say(bot, "Sweeping up your parts")
 	-- stand at the piece, or at the pad's edge and reach in with the broom
 	local frame = plot.bayCFrame
-	local target = frame:PointToObjectSpace(piece.part.Position)
+	local target = frame:PointToObjectSpace(piece.position)
 	local x, z = target.X, target.Z
 	if session.pad and math.abs(x) < KEEP and math.abs(z) < KEEP then
 		if math.abs(x) > math.abs(z) then
@@ -373,16 +373,16 @@ JOBS.sweeper = function(session, bot, info, level, now)
 	if not at(bot, plot, frame:PointToWorldSpace(Vector3.new(x, 0, z)), speed, now) then
 		return
 	end
-	local centre = piece.part.Position
+	local centre = piece.position
 	work(bot, info.work[level], centre, now, function()
 		local reach = (info.reach :: { number })[level]
 		local list = table.clone(Loose.list(session.player))
 		for _, other in list do
 			local near = other == piece
-				or (not other.core and ((other.part.Position - centre) * Vector3.new(1, 0, 1)).Magnitude <= reach)
+				or (not other.core and ((other.position - centre) * Vector3.new(1, 0, 1)).Magnitude <= reach)
 			if near and Loose.take(session.player, other, function(voxels, value)
 				return hooks.collect(session, voxels, value)
-			end) then
+			end, bot.position) then
 				session.dirty = true
 			end
 		end
