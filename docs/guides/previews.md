@@ -85,3 +85,4 @@ Toys: `art/source/sheet.py`, or `sheet_high.py` for Legendary and up. Traits: `l
 - `render.mjs` opens every screen at once and can run out of memory: pass names.
 - A tablet preview needs `TouchEnabled` set on the mock and a resize through the phone size.
 - Judge brightness only from a Studio photo.
+- `claw/render.mjs` lacks the newer fonts and stops with "Cannot read properties of undefined"; until it is fixed, check the claw's screens by drawing each film frame's `gui` with `ui-preview/render.mjs`.
