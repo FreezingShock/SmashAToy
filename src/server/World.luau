@@ -320,6 +320,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local machine = spawnModel(model, "claw_machine", clawAt)
 	machine.Name = "ClawMachine"
 	machine:SetAttribute("Origin", clawAt)
+	machine.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
 	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw machine", "claw")
 	local signAt = itemFrame(origin, item(Layout.items, "claw-sign"))
@@ -398,6 +399,11 @@ function World.skinClaw(plot: Plot, rarity: string, stage: number)
 		return
 	end
 	ModelLoader.dress(plot.machine, ClawMachines.parts(rarity, stage), plot.machine:GetAttribute("Origin"), id)
+	local clawParts = 0
+	for _, part in (plot.machine:FindFirstChild("Claw") :: Instance):GetDescendants() do
+		clawParts += if part:IsA("BasePart") then 1 else 0
+	end
+	plot.machine:SetAttribute("ClawParts", clawParts) -- a client can tell when the claw has fully loaded
 	plot.machine:SetAttribute("Rarity", rarity)
 	plot.machine:SetAttribute("Stage", stage)
 	plot.machine:SetAttribute("Look", id) -- last: clients look at the new parts when it changes

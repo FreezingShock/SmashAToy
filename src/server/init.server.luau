@@ -708,6 +708,10 @@ handlers.play = function(session, tier)
 	end
 end
 
+handlers.noshow = function(session)
+	ClawGame.refuse(session)
+end
+
 handlers.drop = function(session, payload)
 	if type(payload) == "table" and pressTime(payload.time) then
 		ClawGame.drop(session, payload)
@@ -914,7 +918,7 @@ toServer.OnServerEvent:Connect(function(player, kind, payload)
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
 	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and now - session.lastAction < 0.08 then
+	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and kind ~= "noshow" and now - session.lastAction < 0.08 then
 		return
 	end
 	session.lastAction = now
@@ -1035,6 +1039,7 @@ local function removePlayer(player: Player)
 	plot.sign.Text = "OPEN FACTORY"
 	plot.sign.TextColor3 = signColors[plot]
 	plot.model:SetAttribute("Owner", nil)
+	plot.machine:RemovePersistentPlayer(player)
 	plot.owner = nil
 end
 
@@ -1085,6 +1090,7 @@ local function addPlayer(player: Player)
 	end
 	plot.owner = player
 	plot.model:SetAttribute("Owner", player.UserId)
+	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
 	local session: Session = {
 		player = player,
 		plot = plot,

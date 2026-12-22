@@ -227,6 +227,55 @@ rejoin()
 check(saves.record(9).Data.coins == 100, "leaving mid-game gives the fee back")
 check(not claw:playing() and humanoid.WalkSpeed == 16, "the client puts everything back")
 
+-- the room loads in after the server has said what is in the machine (seen in Studio: the game never opened)
+do
+	local machine = plot:FindFirstChild("ClawMachine")
+	check(machine.ModelStreamingMode == roblox.Enum.ModelStreamingMode.PersistentPerPlayer
+		and table.find(machine:GetPersistentPlayers(), player) and #machine:GetPersistentPlayers() == 1,
+		"the machine stays loaded for its owner, and only its owner")
+	local point = machine:FindFirstChild("PromptPoint", true)
+	local function toys(): number
+		local pitToys = Mock.workspace:FindFirstChild("ClawToys")
+		return if pitToys then #pitToys:GetChildren() else 0
+	end
+	machine.Parent = nil
+	rejoin()
+	rootPart.CFrame = roblox.CFrame.new(point.Position)
+	Mock.step(1)
+	check(toys() == 0, "no toys float where the machine is not loaded")
+	-- a play that reaches the server anyway is called off, and the fee comes back
+	claw.last = {}
+	toServer:FireServer("play", 1)
+	Mock.step(1)
+	check(claw.last.aim and not claw:playing(), "the game waits for the machine")
+	Mock.step(2)
+	check(coins() == 100 and claw.last.toast and not claw:playing(), "a game that cannot be shown costs nothing")
+	-- the machine turns up while the paid game waits
+	toServer:FireServer("play", 1)
+	Mock.step(1)
+	machine.Parent = plot
+	Mock.step(0.3)
+	check(claw:playing() and toys() > 5, "it opens as soon as the machine is there")
+	rejoin()
+	-- some of the claw is still on its way, as after an upgrade
+	local cable = claw:find("Cable")
+	local group = cable.Parent
+	cable.Parent = nil
+	rootPart.CFrame = roblox.CFrame.new(point.Position)
+	claw.last.aim = nil
+	point:FindFirstChild("Claw").Triggered:Fire(player)
+	Mock.step(0.3)
+	claw:gui("Shelf1").Activated:Fire()
+	Mock.step(0.1)
+	claw:gui("Play").Activated:Fire()
+	Mock.step(0.5)
+	check(not claw.last.aim and coins() == 100 and string.find(claw:texts(), "still loading", 1, true), "the menu does not send a play that cannot be shown")
+	cable.Parent = group
+	claw:start()
+	check(claw:playing(), "and plays once it is whole")
+	rejoin()
+end
+
 -- switching rarity never rerolls a machine
 do
 	local before = claw.pit

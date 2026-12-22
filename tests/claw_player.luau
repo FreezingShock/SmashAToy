@@ -94,7 +94,7 @@ end
 -- walks up, opens the menu and pays for a game
 function ClawPlayer.start(self, tier: number?)
 	self.last = {}
-	local point = self:find("PromptPoint")
+	local point = self:find("ClawMachine"):FindFirstChild("PromptPoint", true)
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Claw").Triggered:Fire(self.player)
 	Mock.step(0.3)
