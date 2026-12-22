@@ -6,6 +6,7 @@
 - `previews/` toy sheet, before/after remake sheet, claw machine, store and smash concepts, 1024 icon, 1920x1080 thumbnail
 - `previews/vending-*.png`, `previews/claw-machine-ingame.png` renders of the models the game builds (see `../docs/reference/models.md`); the FBX is not used by the game
 - `icons/` the game's icon set: `icons.py` (one function per icon), `build.py`, upload sheets and preview (see `../docs/reference/icons.md`)
+- `store/` the Roblox page icon, thumbnail and description, from `source/store.py` (see `../docs/reference/store-page.md`)
 - `source/` scripts that generate everything. `pip install bpy pillow numpy`, then:
   - `python toys.py ../../src/shared/Toys` (checks size limits and that each toy is one connected body)
   - `python scenes.py claw|store|smash|icon|thumb|export <toys dir> <out dir>`
