@@ -27,7 +27,7 @@ Vending machines must fit 12 wide, 8 deep, 18 tall; `lune run tests/run` checks 
 
 ## Swap in a mesh or Studio build
 
-Save the model in Studio as `assets/models/<id>.rbxm`. Rojo syncs it to `ReplicatedStorage.Assets`, and it replaces the parts version wherever that id is spawned. A claw machine asset must keep the parts named `Claw`, `Hub`, `Cable` and `PromptPoint`, or the built-in one is used.
+Save the model in Studio as `assets/models/<id>.rbxm`. Rojo syncs it to `ReplicatedStorage.Assets`, and it replaces the parts version wherever that id is spawned. A claw machine asset must keep the groups and parts the game moves (`Claw` with `Bridge`, `Trolley`, `Cable`, `Hub` and `Prong1` to `Prong3`, plus `Stick`, `Button`, `Top`, `Front` and `PromptPoint`; the full list is in `Catalog.luau`), or the built-in one is used. Its layout must match `Config.Claw`, and parts are recolored per rarity by their `Role` attribute (`src/shared/Models/ClawThemes.luau`).
 
 ## Previews
 
