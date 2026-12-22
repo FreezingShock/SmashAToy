@@ -130,6 +130,24 @@ do
 	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
 end
 
+-- icon sheets ---------------------------------------------------------------
+do
+	local sheet, ids = load("IconSheet"), load("IconIds")
+	local used = {}
+	for name, cell in sheet.Icons do
+		local key = table.concat(cell, ",")
+		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
+		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
+		used[key] = true
+	end
+	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
+		check(sheet.Icons[name], name .. " icon exists")
+	end
+	for _, tool in load("Tools").List do
+		check(sheet.Icons[tool.id], tool.id .. " has an icon")
+	end
+end
+
 -- voxel grid on every shipped toy ------------------------------------------
 local toyCount = 0
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
