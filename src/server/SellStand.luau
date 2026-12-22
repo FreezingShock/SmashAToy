@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PartAnim = require(ReplicatedStorage.Shared.Models.PartAnim)
 local Build = require(script.Parent.Build)
 local Lights = require(script.Parent.Lights)
+local PixelSign = require(script.Parent.PixelSign)
 
 local SellStand = {}
 
@@ -260,8 +261,7 @@ local function marquee(k: Kit)
 		move(k, lamp, motion("blink", { speed = 0.6, phase = if sx > 0 then 0.5 else 0 }))
 	end
 
-	local board = k.box("SellSign", Vector3.new(15.6, 3, 0.5), Vector3.new(0, 13.6, -2.8), DARK)
-	Build.icon(board, Build.label(board, "SELL PARTS", GOLD), "coin")
+	PixelSign.new(k.model, { name = "SellSign", at = k.frame * CFrame.new(0, 13.6, -2.8), size = Vector3.new(15.6, 3, 0.5), title = "SELL PARTS", icon = "coin", rim = GOLD })
 	k.box("SignBack", Vector3.new(16.6, 4, 0.4), Vector3.new(0, 13.6, -3.2), DEEP, { CastShadow = true })
 	-- chasing bulbs all round the sign
 	local bulbs = {}
@@ -280,8 +280,8 @@ local function marquee(k: Kit)
 		move(k, bulb, motion("blink", { speed = 1.2, phase = (i % 4) / 4 }))
 	end
 
-	local ribbon = k.box("BankSign", Vector3.new(10, 1.5, 0.6), Vector3.new(0, 16.1, -3), GREEN)
-	Build.label(ribbon, "SMASH BANK", PAPER)
+	PixelSign.new(k.model, { name = "BankSign", at = k.frame * CFrame.new(0, 16.1, -3), size = Vector3.new(10, 1.5, 0.6), title = "SMASH BANK", rim = GOLD,
+		panel = { GREEN, DEEP }, step = 0.12, back = "panel" })
 	k.box("Beam", Vector3.new(18, 0.4, 0.8), Vector3.new(0, 15.6, -3.2), GOLD, FOIL)
 
 	-- striped awning over the counter

@@ -104,6 +104,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
 | Ceiling line: the arm dropping the next toy, the hatch, SEND NEXT spots, SMASH ZONE sign, TOY LINE sign with stepped border | map | Smash a toy with 3 waiting; win one with the pad full; stand on a yellow ring; a Colossal toy; a second player's screen; frame rate |
+| Signs with stepped borders everywhere | map | SMASH ZONE from both sides, SELL PARTS and SMASH BANK, TOY COLLECTION, WORKER and LOCKED, gear plates, both shops with name and price tags, PARTS BOUGHT, the hall entrance, RICHEST SMASHERS: titles centered beside their icons, sharp, no flicker, edges and backs in color |
 | Workers and stations, the rest | characters | Walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |

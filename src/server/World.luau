@@ -25,6 +25,7 @@ local Entrance = require(script.Parent.Entrance)
 local GearStands = require(script.Parent.GearStands)
 local Lights = require(script.Parent.Lights)
 local Flush = require(Shared.Flush)
+local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
@@ -504,18 +505,15 @@ local function buildHall(root: Folder): Hall
 		block(hall, west, "EntryPillar", Vector3.new(3, 18, 3), Vector3.new(x, 9, 1.5), WALL_TRIM)
 		block(hall, west, "PillarGlow", Vector3.new(0.6, 18, 0.2), Vector3.new(x, 9, 3.1), COLORS.aqua, NEON)
 	end
-	local name = block(hall, west, "Welcome", Vector3.new(35, 7, 1), Vector3.new(0, 20, 2), DARK)
-	Build.label(name, "SMASH A TOY", COLORS.yellow)
-	local doors = block(hall, west, "EntryDoors", Vector3.new(29, 17, 0.4), Vector3.new(0, 8.5, 0.3), Color3.fromRGB(90, 170, 220), {
+	PixelSign.new(hall, { name = "Welcome", at = west * CFrame.new(0, 20, 2), size = Vector3.new(35, 7, 1), title = "SMASH A TOY", color = COLORS.yellow, rim = COLORS.aqua, step = 0.5 })
+	block(hall, west, "EntryDoors", Vector3.new(29, 17, 0.4), Vector3.new(0, 8.5, 0.3), Color3.fromRGB(90, 170, 220), {
 		Material = Enum.Material.Glass,
 	})
-	Build.label(doors, "ARCADE", COLORS.white)
+	PixelSign.new(hall, { name = "DoorSign", at = west * CFrame.new(0, 13.6, 0.75), size = Vector3.new(15, 3.4, 0.4), title = "ARCADE", rim = COLORS["light-purple"], step = 0.25 })
 
 	local east = CFrame.new(maxX, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
-	block(hall, east, "BoardFrame", Vector3.new(42, 18, 0.6), Vector3.new(0, 13, 0.4), COLORS.gold)
-	local board = block(hall, east, "Leaderboard", Vector3.new(40, 16, 0.4), Vector3.new(0, 13, 0.9), DARK)
-	local leaderboard = Build.label(board, "RICHEST SMASHERS", COLORS.gold)
-	Build.icon(board, leaderboard, "trophy")
+	local leaderboard = PixelSign.new(hall, { name = "Leaderboard", at = east * CFrame.new(0, 13, 0.6), size = Vector3.new(42, 18, 1), title = "RICHEST SMASHERS", icon = "trophy",
+		color = COLORS.yellow, rim = COLORS.gold, step = 0.5, list = true }).says :: TextLabel
 
 	Landmarks.build(hall)
 
