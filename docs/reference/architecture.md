@@ -71,6 +71,7 @@
 | `src/client/Anim.luau` | All UI animation and reduced motion |
 | `src/shared/Workers.luau` | Hired workers: levels, prices and hiring rules |
 | `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
+| `src/client/NameTags.luau` | Stops overhead name tags growing when the camera is close |
 | `src/client/WorkerView.luau` | Builds the workers from `Cast`, walks them and gives them tools |
 | `src/server/StationWork.luau` | What a worker breaks at its station |
 | `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |

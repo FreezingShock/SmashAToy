@@ -5,11 +5,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Cast = require(ReplicatedStorage.Shared.Cast)
+local NameTags = require(script.Parent.NameTags)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 
 local FAR = 170 -- studs from the camera past which a worker is not moved
-local CLOSE = 14 -- studs from the camera: tags stop growing on screen nearer than this
 
 local WorkerView = {}
 
@@ -26,10 +26,6 @@ type View = {
 -- coin amounts and toy chips that fly off a station; gone within a second
 type Bit = { part: BasePart, from: Vector3, velocity: Vector3, gravity: number, born: number, life: number }
 local bits: { Bit } = {}
-
--- every tag, with its full size in studs
-type Tag = { gui: BillboardGui, on: BasePart, width: number, height: number, scale: number }
-local tags: { [BillboardGui]: Tag } = {}
 
 local views: { [Instance]: View } = {}
 local folder: Folder
@@ -108,25 +104,8 @@ local function billboard(parent: BasePart, width: number, height: number, lift: 
 	gui.MaxDistance = distance
 	gui.LightInfluence = 0
 	gui.Parent = parent
-	tags[gui] = { gui = gui, on = parent, width = width, height = height, scale = 1 }
+	NameTags.add(gui, parent)
 	return gui
-end
-
--- A tag is sized in studs, so it fills the screen when the camera comes close. Shrinking the studs
--- with the distance keeps it the size it has at CLOSE. (BillboardGui.DistanceLowerLimit is
--- deprecated and did not hold it in Studio.)
-local function capTags(eye: Vector3)
-	for gui, tag in tags do
-		if not tag.on:IsDescendantOf(Workspace) then
-			tags[gui] = nil
-			continue
-		end
-		local scale = math.clamp((tag.on.Position - eye).Magnitude / CLOSE, 0.05, 1)
-		if math.abs(scale - tag.scale) > 0.01 or (scale == 1 and tag.scale ~= 1) then
-			tag.scale = scale
-			gui.Size = UDim2.fromScale(tag.width * scale, tag.height * scale)
-		end
-	end
 end
 
 local function loosePart(size: number, at: Vector3, color: Color3): Part
@@ -272,7 +251,6 @@ function WorkerView.update()
 		end
 	end
 	fly(now)
-	capTags(eye)
 	if #moveParts > 0 then
 		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end

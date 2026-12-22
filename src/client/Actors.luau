@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local NameTags = require(script.Parent.NameTags)
+
 local Actors = {}
 
 local NEAR = 110 -- studs from the camera; farther characters hold still
@@ -62,6 +64,10 @@ local function add(model: Instance)
 		local mouth = head:FindFirstChild("MouthJoint") :: Motor6D?
 		count += 1
 		showPlate(head)
+		local plate = head:FindFirstChild("NamePlate") :: BillboardGui?
+		if plate then
+			NameTags.add(plate, head)
+		end
 		actors[model] = {
 			model = model,
 			root = root,
