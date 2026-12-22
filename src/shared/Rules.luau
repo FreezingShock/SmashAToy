@@ -14,6 +14,7 @@ export type Data = {
 	won: { [string]: number },
 	pad: Pad?,
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
+	starter: boolean, -- the free first toy has been given
 }
 
 function Rules.newData(): Data
@@ -27,6 +28,7 @@ function Rules.newData(): Data
 		won = {},
 		pad = nil,
 		tools = {},
+		starter = false,
 	}
 end
 
@@ -67,6 +69,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 			end
 		end
 	end
+	data.starter = saved.starter == true
 	local pad = saved.pad
 	if type(pad) == "table" and type(pad.id) == "string" then
 		data.pad = { id = pad.id, mult = number(pad.mult, 1), removed = math.floor(number(pad.removed, 0)) }

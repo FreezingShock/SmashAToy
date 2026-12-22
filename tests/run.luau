@@ -246,12 +246,7 @@ local function play(tier: number, skill: boolean)
 	return last
 end
 
-local first = play(1, false)
-check(first.result.grade == "Win", "first grab wins even with no presses, got " .. first.result.grade)
 local toyFolder = find("Toy")
-check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
-check(string.find(texts(), "New toy!", 1, true), "first win announces the bonus")
-
 local padPosition = find("PadTop").Position
 local function smashAll()
 	goTo(padPosition + V.new(0, 0, 9))
@@ -300,11 +295,23 @@ local function coins(): number
 	error("no coin label")
 end
 
+-- a new player has one free toy to smash before ever using the claw
+check(#toyFolder:GetChildren() == 1, "a starter toy is waiting on the pad")
+smashAll()
+collectAll()
+local starter = coins()
+check(starter >= 39 and starter <= 41, "starter toy pays about 40 coins, got " .. starter)
+
+local first = play(1, false)
+check(first.result.grade == "Win", "first grab wins even with no presses, got " .. first.result.grade)
+check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
+check(string.find(texts(), "New toy!", 1, true), "first win announces the bonus")
+
 smashAll()
 collectAll()
 local earned = coins()
--- a first Common toy is worth 40 coins at x1.0
-check(earned >= 39 and earned <= 41, "first toy pays about 40 coins, got " .. earned)
+-- a first Common toy is worth 40 coins at x1.0, plus the 2% bonus of the toy just won
+check(earned - starter >= 39 and earned - starter <= 42, "first win pays about 40 coins, got " .. earned - starter)
 
 -- buy an upgrade through the shop menu
 local shop = find("ShopPoint")
@@ -423,6 +430,22 @@ check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 check(#toyFolder:GetChildren() == 1, "toy is restored on rejoin")
+
+-- the map
+do
+	local root = Mock.workspace.Factories
+	check(root:FindFirstChild("Hall") and root.Hall:FindFirstChild("Belts"), "the hall and its belts are built")
+	for i = 1, 6 do
+		local room = root:FindFirstChild("Plot" .. i)
+		check(room and #room.Vending:GetChildren() == 7 and room:FindFirstChild("ClawMachine"), "room " .. i .. " has its machines")
+	end
+	check(#plot.Covers:GetChildren() == 2 * (7 - save.tier), "locked rarities are covered")
+	check(save.starter, "the starter toy is only given once")
+	toServer:FireServer("goRoom")
+	Mock.step(0.3)
+	local door = plot.Shell.Floor.Position
+	check((rootPart.Position - door).Magnitude < 40, "My room brings the player home")
+end
 
 -- a saved asset replaces the parts version
 do
