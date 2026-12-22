@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Badges = require(Shared:WaitForChild("Badges"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -76,7 +77,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local content = Ui.clear({ Name = "Content", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = ticket })
 
 	-- the toy, in the seal
-	local medal, setSeal = Ticket.seal(root, face, size.medal)
+	local medal, setSeal = Ticket.seal(root, face, size.medal, Badges.of({ rarity = "Common" }))
 	medal.Position = UDim2.fromOffset(tall / 2, tall / 2)
 	local picture = Ui.clear({ Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.72, 0.72), ZIndex = 3, Parent = medal })
@@ -95,7 +96,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		Icons.new("power", small + (if phone then 4 else 6), power).LayoutOrder = 1
 	end
 	local powerText = Ui.text({ Name = "Value", Size = UDim2.fromOffset(0, small + 2), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2,
-		FontFace = Theme.Fonts.button, TextSize = small, TextColor3 = C.cream, TextWrapped = false, Text = "", Parent = power })
+		FontFace = Theme.Fonts.value, TextSize = small, TextColor3 = C.cream, TextWrapped = false, Text = "", Parent = power })
 	Theme.outline(powerText, nil, 0.16)
 
 	local nameTop = top + small + 1
@@ -126,7 +127,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	end
 	frame(back)
 	local percent = Ui.text({ Name = "Percent", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = if phone then 15 else 23, TextWrapped = false, Text = "",
+		Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value, TextSize = if phone then 15 else 23, TextWrapped = false, Text = "",
 		ZIndex = 4, Parent = back })
 	Theme.outline(percent, nil, 0.16)
 
@@ -141,7 +142,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local hitsValue = Ui.text({ Name = "HitsLeft", AnchorPoint = Vector2.new(0.5, 0.5),
 		-- Luckiest Guy sits high in its box
 		Position = UDim2.new(0.5, 2, 0, (hitsTop + tall - edge) / 2 + (if phone then 2 else 3)), Size = UDim2.new(1, -14, 0, hitsSize + 4),
-		FontFace = Theme.Fonts.button, TextScaled = true, TextWrapped = false, Text = "?", Parent = hits })
+		FontFace = Theme.Fonts.value, TextScaled = true, TextWrapped = false, Text = "?", Parent = hits })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = hitsSize, Parent = hitsValue })
 	Ticket.loud(hitsValue, Theme.Faces.yellow, if phone then 2 else 4)
 
@@ -249,7 +250,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		end
 		local word = Ui.text({ Name = "Damage", AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -(if phone then 14 else 24), 0.5, 0),
-			Size = UDim2.fromOffset(if phone then 50 else 76, barHeight), FontFace = Theme.Fonts.button,
+			Size = UDim2.fromOffset(if phone then 50 else 76, barHeight), FontFace = Theme.Fonts.value,
 			TextSize = if phone then 14 else 22, TextColor3 = C.cream, TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Right, Text = `-{number}%`, ZIndex = 6, Parent = back })
 		Theme.outline(word, nil, 0.16)
@@ -290,7 +291,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		-- Common's light grey would swallow the white words, so its ticket is the darker slate
 		face = Ticket.face(if info and toy.rarity ~= "Common" then rgb(info.trim) else C.edge)
 		setBody(face)
-		setSeal(face)
+		setSeal(face, Badges.of({ rarity = toy.rarity }))
 		name.Text = toy.name
 		rarity.Text = string.upper(toy.rarity)
 		rarity.TextColor3 = face[2]

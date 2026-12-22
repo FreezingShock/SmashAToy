@@ -17,6 +17,7 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](#pop-ups) |
 | Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
 | Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](#pop-ups) |
+| Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](#badges) |
 | Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |
 | Picture | `Art.new(name, props)`, `Art.tile(name, props)` | check `Art.ready(name)` and draw something plain when it says no |
 
@@ -29,7 +30,7 @@ Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit boar
 **Previewing without Studio.** Real screens, drawn from the game's own code on the test engine:
 
 ```
-npm i @fontsource/{monoton,bungee-inline,luckiest-guy,bangers,fredoka-one,press-start-2p,nunito} three esbuild   # once, outside the repo
+npm i @fontsource/{monoton,bungee-inline,luckiest-guy,londrina-solid,rubik,bangers,silkscreen,nunito,lora,fredoka-one} three esbuild   # once, outside the repo
 export UI_FONTS=<that folder>/node_modules
 lune run tools/ui-preview/dump /tmp/ui.json            # add "plain" for the look before the upload
 node tools/ui-preview/render.mjs /tmp/ui.json /tmp/ui [screen,screen]
@@ -73,6 +74,12 @@ Both are drawn by `src/client/Popups.luau`. Every kind (color, icon, heading, so
 
 Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
 
+## Badges
+
+The shape behind an icon is decided in `src/shared/Badges.luau` and nowhere else: each rarity has its own, plainer to grander, each character has its own, and every kind of notice and step of the guide card has one that fits. A screen says what the badge is about (`rarity`, `character`, `worker`, `step` or `kind`) and `Badges.of` answers. The setter that `Ticket.seal` returns takes a color and, if it changes, a shape.
+
+A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by its outline because the icon hides the middle. Keep its window centered on the drawing (`WELLS`), or the icon sits outside it. Run `python3 art/ui/build.py badges badges_face`; both sheets are then uploaded again (they hold 36, and have 26). While either has no id every badge is the star. `tests/badges.luau` checks that nothing is missing or shared. To see them all: `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
+
 ## The play screen
 
 `src/shared/HudLayout.luau` holds every position: coin counter, gear and bag count top right, the boost rings under them, the toy's health bar top centre, the menu tray left, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter and tray. Roblox's player list is off so it does not cover the coins.
@@ -89,6 +96,14 @@ Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone
 
 `Hud.sale(earned, total)` throws coins from the middle of the screen into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and counts (40 at most, 22 on phones, half that on slow frames), `src/client/CoinFly.luau` draws them with reused icons under the counter. With Reduce Motion or particles off the counter only rolls up. Opening a window drops the coins and shows the real total.
 
+## Voxel teleport
+
+`Teleport.go(player, cframe)` in `src/server/Teleport.luau` is the only way to move a player who can see it: MY ROOM, the guide card and characters all use it. The client breaks the body into cubes and closes a voxel cover above every menu (`src/client/Teleport.luau`), the server moves the player behind it once the place has loaded, and both run backwards. Dying and coming back uses the same cover; the respawn takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Times and paths are in `src/shared/Warp.luau`, checks in `tests/teleport.luau`. Reduced motion, or Particles off, gives a plain fade.
+
+`src/client/VoxelScreen.luau` is the cover on its own, for any frame (its header shows how).
+
+Film it: `lune run tools/ui-preview/teleport /tmp/tp [phone]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
+
 ## Conversations
 
 `src/client/Talk.luau` draws a ticket (`Ticket.luau`) along the bottom with the speaker's seal and name, the answers as `Ui.button`s above its right end, and a small Leave button that fills up as the player walks off. The character stands left of the middle, clear of all of it.
@@ -104,17 +119,23 @@ See every conversation over the real map, desktop and phone: `bash tools/ui-prev
 
 `Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
 
-## Fonts (at most 4 on one screen)
+## Fonts
 
-| Use | Font | Asset id |
-|---|---|---|
-| Signs | Monoton | 12187374098 |
-| Headings | Bungee Inline | 12187370000 |
-| Buttons, prices | Luckiest Guy | |
-| Hit words | Bangers | |
-| Names | Fredoka One | |
-| Hints, timers | Press Start 2P | |
-| Sentences | Nunito | |
+Nate chose the font for each use on 2026-12-22, after seeing mock-ups. It lives in `src/shared/Fonts.luau` only; screens read it as `Theme.Fonts`, signs in the world directly. Never name a font anywhere else.
+
+| Use | Role | Font | Asset id |
+|---|---|---|---|
+| Window titles | `sign` | Monoton | 12187374098 |
+| Headers | `heading` | Bungee Inline | 12187370000 |
+| Coins, prices, counts, percentages, timers | `value` | Rubik Heavy | 12187365977 |
+| Buttons, side labels | `button` | Londrina Solid Heavy | 113086061264643 |
+| Hit words | `hit` | Bangers | |
+| Item names, world signs | `name` | Fredoka One | |
+| Small hints | `hint` | Silkscreen | 12187371840 |
+| Sentences | `body` | Nunito Bold | |
+| Character talk | `talk` | Lora SemiBold | 12187366657 |
+
+`Ui.button` switches to `value` by itself when its text is only a number or price. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.
 
 ## Color meaning
 

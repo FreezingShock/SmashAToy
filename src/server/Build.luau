@@ -1,6 +1,7 @@
 -- Small helpers for building the world from plain parts.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Fonts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fonts"))
 local IconPicture = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IconPicture"))
 local PromptStyles = require(ReplicatedStorage.Shared.PromptStyles)
 
@@ -55,7 +56,7 @@ function Build.label(part: BasePart, text: string, color: Color3?): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Fonts.name
 	label.TextScaled = true
 	label.TextColor3 = color or Color3.new(1, 1, 1)
 	label.Text = text

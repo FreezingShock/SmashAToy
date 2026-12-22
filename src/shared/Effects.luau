@@ -293,6 +293,10 @@ Effects.Colors = {
 
 -- flat screen effects, in pixels: for timing games, buttons and popups
 Effects.Screen = {
+	warp = { -- loose voxels off a teleporting player
+		{ sprite = "cube", n = 9, life = 0.5, speed = { 500, 1500 }, size = { 18, 44 }, tint = "main", spin = 320 },
+		{ sprite = "cube", n = 7, life = 0.55, speed = { 300, 1100 }, size = { 14, 30 }, tint = "accent", spin = 420 },
+	},
 	tap = {
 		{ sprite = "ring", n = 1, life = 0.3, speed = { 0, 0 }, size = { 30, 110 }, tint = "main" },
 		{ sprite = "star", n = 6, life = 0.45, speed = { 90, 220 }, size = { 22, 0 }, tint = "accent", spin = 200 },

@@ -1,14 +1,14 @@
 // Draws a screen written by dump.luau the way Roblox lays it out: scale plus offset, anchors, lists,
 // grids, padding, automatic sizes, nine-slices, gradients, outlines and glows. Close, not exact.
-const FONTS = { 'rbxassetid://12187374098': ['Monoton', 1], 'rbxassetid://12187370000': ['Bungee Inline', 1] };
-const FAMILY = { LuckiestGuy: 'Luckiest Guy', Bangers: 'Bangers', FredokaOne: 'Fredoka One', PressStart2P: 'Press Start 2P', Nunito: 'Nunito' };
-const font = (f) => (FONTS[f] || [FAMILY[(f || '').split('/').pop().replace('.json', '')] || 'Fredoka One'])[0];
+// window.FONTS comes from fonts.json: family = [CSS name, package, weights to draw with, size, drop]
+const face = (n) => { const [family, weight = 400] = (n.FontFace || '').split('|'); return [window.FONTS[family] || window.FONTS.default, +weight]; };
+const nearest = (list, w) => list.reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a));
 const rgb = (c, t = 0) => `rgba(${c[0]},${c[1]},${c[2]},${1 - t})`;
 const ruler = document.createElement('canvas').getContext('2d');
 const find = (n, c) => n.children.find((k) => k.class === c);
 const all = (n, c) => n.children.filter((k) => k.class === c);
 const visible = (n) => n.children.filter((k) => /^(Frame|TextLabel|TextButton|ImageLabel|ImageButton|ScrollingFrame|ViewportFrame|CanvasGroup)$/.test(k.class) && k.Visible !== false);
-const cssFont = (n, size) => `${font(n.FontFace) === 'Nunito' ? 800 : 400} ${size}px "${font(n.FontFace)}"`;
+const cssFont = (n, size) => { const [f, w] = face(n); return `${nearest(f[2], w)} ${size * (f[3] || 1)}px "${f[0]}"`; };
 
 // what a row measures: without rich text tags, and with a wide letter for the private one Roblox draws as its Robux sign
 const ROBUX = '\uE002';
@@ -43,7 +43,9 @@ function layout(node, pw, ph, given) {
   const pad = find(node, 'UIPadding');
   const p = (k) => (pad && pad[k] ? pad[k][1] : 0);
   const [pl, pr, pt, pb] = [p('PaddingLeft'), p('PaddingRight'), p('PaddingTop'), p('PaddingBottom')];
-  const auto = node.AutomaticSize || 'None';
+  // Ui.luau's plates take their width from a child named Hug
+  const hug = node.children.find((k) => k.Name === 'Hug' && k.AutomaticSize);
+  const auto = hug ? 'X' : node.AutomaticSize || 'None';
   const list = find(node, 'UIListLayout'), grid = find(node, 'UIGridLayout');
   let kids = visible(node);
   if (list || grid) kids = kids.map((k, i) => [k, i]).sort((a, b) => (a[0].LayoutOrder || 0) - (b[0].LayoutOrder || 0) || a[1] - b[1]).map((k) => k[0]);
@@ -89,6 +91,9 @@ function layout(node, pw, ph, given) {
     if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size); }
   }
   if (auto.includes('X')) w = Math.max(w, cw + pl + pr);
+  if (hug) { w = hug.box[2]; for (const k of kids) { if (k === hug) continue;
+    const [x, y] = k.box, q = k.Position || [0, 0, 0, 0], a = k.AnchorPoint || [0, 0];
+    layout(k, w, h); k.box[0] = q[0] * w + q[1] - a[0] * k.box[2]; k.box[1] = y; } }
   if (auto.includes('Y')) h = Math.max(h, ch + pt + pb);
   node.box = [0, 0, w, h];
 }

@@ -1,6 +1,8 @@
 -- The UI design system's colors, fonts and text effects. Every effect lives here so one that
 -- misbehaves in Studio can be fixed or switched off in one place.
 -- Design: https://claude.ai/artifact/8snJYksyhZADdL6WU3opUi
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Theme = {}
 
 local function hex(value: string): Color3
@@ -45,23 +47,7 @@ Theme.Faces = {
 	grey = { hex("68638F"), hex("8A85B0"), hex("37325C") },
 }
 
-local function asset(id: number): Font
-	return Font.new("rbxassetid://" .. id)
-end
-local function family(name: string, weight: Enum.FontWeight?): Font
-	return Font.new("rbxasset://fonts/families/" .. name .. ".json", weight or Enum.FontWeight.Regular)
-end
-
--- at most four of these on one screen
-Theme.Fonts = {
-	sign = asset(12187374098), -- Monoton: neon signs, one or two words, 34 px and up
-	heading = asset(12187370000), -- Bungee Inline
-	button = family("LuckiestGuy"), -- buttons, prices, side labels
-	hit = family("Bangers"), -- hits and damage pop-ups
-	name = family("FredokaOne"), -- toy and tool names, plates
-	hint = family("PressStart2P"), -- key hints, timers
-	body = family("Nunito", Enum.FontWeight.Bold), -- full sentences
-}
+Theme.Fonts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fonts")) -- which font is for what
 
 Theme.Shadows = true
 

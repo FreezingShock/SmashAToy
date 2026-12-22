@@ -103,7 +103,7 @@ local function buildBag(parent: Frame)
 		Position = UDim2.fromOffset(art / 2 + 6, (inner - (if phone then 8 else 10)) / 2), Parent = body })
 	local left = art + 10
 	local count = Ui.text({ Position = UDim2.fromOffset(left, if phone then 5 else 8),
-		Size = UDim2.new(1, -left - 4, 0, if phone then 14 else 18), FontFace = Theme.Fonts.button,
+		Size = UDim2.new(1, -left - 4, 0, if phone then 14 else 18), FontFace = Theme.Fonts.value,
 		TextSize = if phone then 12 else 17, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "", Parent = body })
 	Theme.outline(count, nil, 0.12)
@@ -111,7 +111,7 @@ local function buildBag(parent: Frame)
 	local worthTop = if phone then 20 else 28
 	Icons.new("coin", coin, body).Position = UDim2.fromOffset(left, worthTop)
 	local worth = Ui.text({ Position = UDim2.fromOffset(left + coin + 3, worthTop),
-		Size = UDim2.new(1, -left - coin - 7, 0, coin), FontFace = Theme.Fonts.button,
+		Size = UDim2.new(1, -left - coin - 7, 0, coin), FontFace = Theme.Fonts.value,
 		TextSize = if phone then 13 else 18, TextColor3 = C.gold, TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = body })
 	Theme.outline(worth, nil, 0.12)
@@ -454,7 +454,7 @@ local function addSlot(tool: any, order: number, at: number, parent: Frame, on: 
 	local cool = Ui.clear({ Name = "Cooldown", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 3, Parent = face })
 	local shade = Ui.box({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = C.dark, BackgroundTransparency = 0.3, Parent = cool }, 9)
-	local seconds = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
+	local seconds = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value,
 		TextSize = math.floor(size * 0.42), ZIndex = 4, Text = "", Parent = cool })
 	Theme.outline(seconds, nil, 0.12)
 

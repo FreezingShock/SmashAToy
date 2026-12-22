@@ -1,4 +1,4 @@
--- lune run tools/ui-preview/popups <out.json> [phone] [plain]     (from the game folder)
+-- lune run tools/ui-preview/popups <out.json> [phone] [plain] [font set]     (from the game folder)
 -- "plain" leaves the pop-ups' own pictures out, as before their upload.
 -- Films the pop-ups over the HUD, from the game's own code, for popups.mjs. A preview, not Roblox.
 local fs = require("@lune/fs")
@@ -21,7 +21,7 @@ Mock.localPlayer = player
 rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
 local images = write.images(load, true)
 if plain then
-	for _, name in { "notice", "stripes", "seal", "marquee", "marquee_a", "marquee_b" } do
+	for _, name in { "notice", "stripes", "seal", "badges", "badges_face", "marquee", "marquee_a", "marquee_b" } do
 		load("ArtIds")[name] = 0
 	end
 end
@@ -29,6 +29,8 @@ for name, entry in load("ParticleIds") do
 	entry.id = "rbxassetid://picture_" .. name
 	images[entry.id] = `art/particles/png/{name}.png`
 end
+
+write.fonts(Mock.require(client:FindFirstChild("Theme")), if table.find({ "phone", "plain" }, process.args[#process.args]) or #process.args < 2 then nil else process.args[#process.args])
 
 -- tweens that really move, unlike the test engine's
 local tweens: { [any]: any } = {}

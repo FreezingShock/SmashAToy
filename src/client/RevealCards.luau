@@ -57,7 +57,7 @@ local function card(layer: Instance, L: any, spec: any): (Frame, GuiObject, Text
 		Icons.new("coin", L.coin, line).LayoutOrder = 1
 	end
 	local value = Ui.text({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		FontFace = Theme.Fonts.button, TextSize = L.value, TextColor3 = spec.tint or C.cream, Text = spec.text, LayoutOrder = 2, Parent = line })
+		FontFace = Theme.Fonts.value, TextSize = L.value, TextColor3 = spec.tint or C.cream, Text = spec.text, LayoutOrder = 2, Parent = line })
 	Theme.outline(value, nil, 0.08)
 	local badge = Icons.new(spec.icon, L.badge, root)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)

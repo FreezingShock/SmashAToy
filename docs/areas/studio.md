@@ -12,7 +12,7 @@ Running and testing the game in real Roblox Studio. One thread at a time, the on
 
 - Group commands. Each permission prompt stops the work until Nate answers it.
 - The coin emoji (U+1FA99) draws as blank space in Roblox fonts. Write "coins" or use the voxel coin from `Ui.coins`.
-- Fonts loaded by asset id (Monoton, Bungee Inline) show a plain fallback for about a second.
+- Fonts loaded by asset id (see `src/shared/Fonts.luau`) show a plain fallback for about a second.
 - Nate can play the running test while you drive it. If coins or the character change on their own, stop sending input and ask.
 - On Nate's Windows PC an npm `rojo` 7.7.1 comes before Rokit's on PATH. Run `~/.rokit/bin/rojo.exe serve`. Studio's Creator Store Rojo plugin 7.7.1 syncs with it, so don't also run `rojo plugin install`.
 - Saving fails in Studio until API access is on in Game Settings. The game says so and keeps running.

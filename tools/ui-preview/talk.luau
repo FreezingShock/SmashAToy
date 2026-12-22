@@ -1,4 +1,4 @@
--- lune run tools/ui-preview/talk <out folder> [character,character]     (from the game folder)
+-- lune run tools/ui-preview/talk <out folder> [character,character] [font set]     (from the game folder)
 -- Holds real conversations in the real arcade and writes down each camera shot (world.json, for
 -- world.mjs) and the screen over it (ui.json, for render.mjs). talk.sh turns both into pictures.
 local fs = require("@lune/fs")
@@ -14,6 +14,7 @@ local server, client, shared = Mock.loadProject(".")
 local images = write.images(function(name)
 	return Mock.require(shared:FindFirstChild(name))
 end, true)
+write.fonts(Mock.require(client:FindFirstChild("Theme")), process.args[3])
 Mock.run(server)
 local players = Mock.game:GetService("Players")
 local player = Mock.Instance.new("Player")

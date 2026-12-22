@@ -1,4 +1,4 @@
--- lune run tools/ui-preview/dump <out.json> [plain|loading]     (from the game folder)
+-- lune run tools/ui-preview/dump <out.json> [plain|loading|x] [font set]     (from the game folder)
 -- Builds the real client screens on the test engine and writes them down for render.mjs.
 -- "plain" leaves the frame art out, as before its images are uploaded. "loading" shows what stands in
 -- for each picture while it is on its way.
@@ -94,6 +94,7 @@ local actions = { send = nothing, equip = nothing, held = function()
 	return "hammer"
 end, play = nothing, close = nothing, menu = nothing, open = nothing }
 local Panels, Theme = screen("Panels"), screen("Theme")
+write.fonts(Theme, process.args[3])
 local screens = {}
 local function shoot(name: string, build: (any, boolean) -> any)
 	for _, compact in { false, true } do
