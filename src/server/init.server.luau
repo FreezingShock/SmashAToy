@@ -1185,6 +1185,15 @@ for _, plot in plots do
 			send(player, "openShop")
 		end
 	end)
+	-- every vending machine opens the prize window, where rarities are unlocked and played
+	for _, prompt in plot.vendingPrompts do
+		prompt.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openMachine")
+			end
+		end)
+	end
 end
 
 -- the walk-in shops: the counter opens the buy screen, a stand opens it on that item

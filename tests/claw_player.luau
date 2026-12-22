@@ -75,7 +75,7 @@ function ClawPlayer.start(self, tier: number?)
 	end
 	button("ODDS").Activated:Fire()
 	Mock.step(0.1)
-	assert(string.find(self:texts(), "1 in 3,000", 1, true) and string.find(self:texts(), "0.033%", 1, true), "trait odds are one press away")
+	assert(string.find(self:texts(), "1 in 3,000", 1, true) and string.find(self:texts(), "0.033333%", 1, true) and string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
 	button("TOYS").Activated:Fire()
 	Mock.step(0.1)
 	self:gui("Play").Activated:Fire()
