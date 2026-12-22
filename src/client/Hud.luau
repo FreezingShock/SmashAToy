@@ -29,6 +29,7 @@ local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
 local Popups = require(script.Parent.Popups)
+local Prompts = require(script.Parent.Prompts)
 local Purse = require(script.Parent.Purse)
 local Tickets = require(script.Parent.Tickets)
 local Quest = require(script.Parent.Quest)
@@ -83,6 +84,7 @@ local layout: HudLayout.Layout
 local resize: () -> ()
 
 local busy = false -- the claw machine has the screen
+local talkEnded = -math.huge -- Q leaves a conversation, and that press is spent
 local scaler: UIScale
 
 -- windows ---------------------------------------------------------------------
@@ -118,6 +120,9 @@ end
 
 -- the HUD steps aside for a conversation
 function Hud.setTalking(on: boolean)
+	if talking and not on then
+		talkEnded = os.clock()
+	end
 	talking = on
 	if on then
 		Hud.closePanel()
@@ -589,7 +594,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 
 	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or not state or state.playing then
+		if processed or not state or state.playing or busy then
 			return
 		end
 		local key = input.KeyCode.Name
@@ -600,6 +605,8 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			return
 		elseif key == "B" or key == "ButtonY" then
 			toggle("items")
+		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
+			return -- the prompt in reach, or the conversation just left, has this press
 		else
 			Hotbar.key(input.KeyCode)
 		end

@@ -350,6 +350,21 @@ do
 		check(picked == Tools.List[10].id, `{at}: 0 is not the tenth slot`)
 		local plate = find("Selector")
 		check(plate.Visible and plate.Parent == find("Page1"), `{at}: the plate did not walk to slot 10`)
+		press("E")
+		check(find("Page2").Visible, `{at}: E does not turn to the next page`)
+		press("Q")
+		check(find("Page1").Visible, `{at}: Q does not turn back`)
+		if view[2] >= 500 then
+			local caps = 0
+			for _, arrow in { find("Back"), find("More") } do
+				for _, label in arrow:GetDescendants() do
+					if label.ClassName == "TextLabel" and (label.Text == "Q" or label.Text == "E") then
+						caps += 1
+					end
+				end
+			end
+			check(caps == 2, `{at}: Q and E are not on the arrows`)
+		end
 		press("Equals")
 		check(find("Page2").Visible and not find("Page1").Visible and picked == Tools.List[10].id, `{at}: = turns the page only`)
 		press("One")

@@ -67,6 +67,8 @@ local tracked: { [ProximityPrompt]: boolean } = {}
 local views: { [ProximityPrompt]: View } = {}
 local hidden: { [string]: boolean } = {} -- reasons other screens gave for no prompts
 local shown: { [ProximityPrompt]: string } = {} -- in reach, with the input type
+-- every prompt Roblox is offering, styled or not, so no other control takes its key
+local offered: { [ProximityPrompt]: boolean } = {}
 local container: Instance
 local calm: () -> boolean = function()
 	return false
@@ -526,6 +528,16 @@ end
 
 -- Lets another screen (a conversation, a cutscene) put every prompt away. Each caller uses its
 -- own key, so closing one screen does not bring prompts back under another.
+-- true while a prompt in reach answers to `key`
+function Prompts.holds(key: Enum.KeyCode): boolean
+	for prompt in offered do
+		if prompt.KeyboardKeyCode == key then
+			return true
+		end
+	end
+	return false
+end
+
 function Prompts.setHidden(key: string, hide: boolean)
 	hidden[key] = hide or nil
 end
@@ -604,7 +616,7 @@ function Prompts.init(triggered: (() -> ())?)
 	end
 	local function remove(prompt: any)
 		tracked[prompt] = nil
-		shown[prompt] = nil
+		shown[prompt], offered[prompt] = nil, nil
 		drop(prompt)
 	end
 	CollectionService:GetInstanceAddedSignal(Styles.Tag):Connect(add)
@@ -643,6 +655,7 @@ function Prompts.init(triggered: (() -> ())?)
 		if whose ~= "mine" then
 			return
 		end
+		offered[prompt] = true
 		if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
 			return
 		end
@@ -653,7 +666,7 @@ function Prompts.init(triggered: (() -> ())?)
 		end
 	end)
 	ProximityPromptService.PromptHidden:Connect(function(prompt)
-		shown[prompt] = nil
+		shown[prompt], offered[prompt] = nil, nil
 		local view = views[prompt]
 		if view then
 			view.holding = nil
