@@ -17,6 +17,7 @@ local Traits = require(Shared.Traits)
 local VoxelGrid = require(Shared.VoxelGrid)
 
 local Build = require(script.Build)
+local Checkout = require(script.Checkout)
 local Loose = require(script.Loose)
 local Save = require(script.Save)
 local ToolView = require(script.ToolView)
@@ -116,6 +117,8 @@ type Session = {
 	dirty: boolean,
 	hinted: number,
 	waiting: number, -- codex rewards ready, to announce new ones
+	passes: { [string]: boolean }, -- owned game passes, by Store id
+	restricted: boolean, -- Roblox does not allow this player paid random items
 }
 local sessions: { [Player]: Session } = {}
 local rng = Random.new()
@@ -146,6 +149,11 @@ local function toyBonus(session: Session): number
 	return Rules.toyBonus(session.data, Economy, toys)
 end
 
+-- the toy bonus with passes and boosts on top: what every sale is paid with
+local function saleBonus(session: Session): number
+	return (1 + toyBonus(session)) * Checkout.perk(session, "sell") - 1
+end
+
 local function snapshot(session: Session)
 	local data = session.data
 	local waiting = Codex.waiting(data, book)
@@ -169,7 +177,7 @@ local function snapshot(session: Session)
 	local pad, padInfo = session.pad, session.padInfo
 	send(session.player, "state", {
 		coins = data.coins,
-		bagValue = data.bagValue * Rules.sellMultiplier(data, Economy, toyBonus(session)),
+		bagValue = data.bagValue * Rules.sellMultiplier(data, Economy, saleBonus(session)),
 		toyBonus = toyBonus(session),
 		bagVoxels = data.bagVoxels,
 		capacity = stats.bag,
@@ -199,6 +207,7 @@ local function snapshot(session: Session)
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
 		plot = session.plot.index,
 		playing = session.game ~= nil,
+		store = Checkout.state(session),
 	})
 end
 
@@ -369,7 +378,8 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	if toward then
 		Loose.gather(session.player, toward)
 	end
-	local n = Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total, tool.power / Traits.health(info.size))
+	local n = Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total,
+		tool.power * Checkout.perk(session, "power") / Traits.health(info.size))
 	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	spill(session, removed, at, tool.pieces, tool.fling, toward)
 
@@ -423,8 +433,9 @@ local function swing(session: Session, payload: any)
 	end
 	session.busyUntil = now + tool.interval * 0.9
 	if tool.cooldown > 0 then
-		session.readyAt[tool.id] = now + tool.cooldown * 0.98
-		send(session.player, "cooldown", { tool = tool.id, seconds = tool.cooldown })
+		local wait = tool.cooldown * Checkout.perk(session, "recharge")
+		session.readyAt[tool.id] = now + wait * 0.98
+		send(session.player, "cooldown", { tool = tool.id, seconds = wait })
 	end
 
 	-- aim is only a hint: a point away from the toy falls back to the side facing the player
@@ -524,7 +535,7 @@ local function finishGame(session: Session, game_: Game)
 		size = size,
 		rarity = toy.rarity,
 		won = won,
-		scrap = math.floor(scrap * Rules.sellMultiplier(data, Economy, toyBonus(session))),
+		scrap = math.floor(scrap * Rules.sellMultiplier(data, Economy, saleBonus(session))),
 	})
 	-- let the claw animation land before the toy appears on the pad
 	task.delay(1.6, function()
@@ -780,6 +791,13 @@ handlers.setting = function(session, payload)
 	end
 end
 
+-- a price in the Robux shop
+handlers.buyRobux = function(session, id)
+	if not session.game then
+		Checkout.request(session, id)
+	end
+end
+
 handlers.ready = function(session)
 	session.dirty = true
 end
@@ -855,6 +873,30 @@ local function onCharacter(session: Session, model: Model)
 	end
 end
 
+local VIP_COLOR = Color3.fromRGB(255, 217, 46)
+local signColors: { [any]: Color3 } = {} -- every room's own sign color
+for _, plot in plots do
+	signColors[plot] = plot.sign.TextColor3
+end
+local function paintSign(session: Session)
+	local vip = Checkout.perk(session, "sign") > 1
+	session.plot.sign.Text = (if vip then "★ " else "") .. `{string.upper(session.player.DisplayName)}'S FACTORY` .. (if vip then " ★" else "")
+	session.plot.sign.TextColor3 = if vip then VIP_COLOR else signColors[session.plot]
+end
+
+Checkout.init({
+	sessions = sessions,
+	send = send,
+	toast = toast,
+	save = function(session)
+		return Save.store(session.player.UserId, session.data)
+	end,
+	refresh = function(session)
+		giveTools(session)
+		paintSign(session)
+	end,
+})
+
 local joining: { [Player]: boolean } = {}
 
 local function addPlayer(player: Player)
@@ -880,7 +922,6 @@ local function addPlayer(player: Player)
 	end
 	plot.owner = player
 	plot.model:SetAttribute("Owner", player.UserId)
-	plot.sign.Text = `{string.upper(player.DisplayName)}'S FACTORY`
 	local session: Session = {
 		player = player,
 		plot = plot,
@@ -895,8 +936,12 @@ local function addPlayer(player: Player)
 		dirty = true,
 		hinted = 0,
 		waiting = 0,
+		passes = {},
+		restricted = true,
 	}
 	sessions[player] = session
+	paintSign(session)
+	task.spawn(Checkout.join, session)
 	local pad = session.data.pad
 	if pad and toys[pad.id] then
 		setPad(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size)
@@ -945,6 +990,7 @@ local function removePlayer(player: Player)
 	World.setStage(plot, 0)
 	World.setUnlocked(plot, nil)
 	plot.sign.Text = "OPEN FACTORY"
+	plot.sign.TextColor3 = signColors[plot]
 	plot.model:SetAttribute("Owner", nil)
 	plot.owner = nil
 end
@@ -982,6 +1028,7 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 		end
+		Checkout.tick(session, step)
 		local full = false
 		local picked = Loose.step(player, step, root and root.Position, function(voxels, value)
 			local taken, takenValue = Rules.collect(session.data, Economy, voxels, value)
@@ -989,7 +1036,7 @@ RunService.Heartbeat:Connect(function(dt)
 				full = true
 			end
 			return taken, takenValue
-		end)
+		end, Config.Debris.CollectRadius * Checkout.perk(session, "reach"))
 		if #picked > 0 then
 			send(player, "pickup", { count = #picked })
 			session.dirty = true
@@ -1019,7 +1066,7 @@ for _, plot in plots do
 		if not session then
 			return
 		end
-		local earned = Rules.sell(session.data, Economy, toyBonus(session))
+		local earned = Rules.sell(session.data, Economy, saleBonus(session))
 		if earned > 0 then
 			send(player, "sold", { coins = earned })
 		else

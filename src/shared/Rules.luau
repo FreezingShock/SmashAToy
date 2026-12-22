@@ -33,6 +33,9 @@ export type Data = {
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
+	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
+	boosts: { [string]: number }, -- seconds left of each boost, by boost id
+	receipts: { string }, -- Roblox purchase ids already paid out, oldest first
 }
 
 function Rules.newData(): Data
@@ -53,6 +56,9 @@ function Rules.newData(): Data
 		seen = {},
 		claimed = {},
 		settings = {},
+		purchases = {},
+		boosts = {},
+		receipts = {},
 	}
 end
 
@@ -84,6 +90,19 @@ local function flags(saved: any): { [string]: boolean }
 		for id, on in saved do
 			if type(id) == "string" and on == true then
 				out[id] = true
+			end
+		end
+	end
+	return out
+end
+
+-- positive numbers by id
+local function amounts(saved: any): { [string]: number }
+	local out = {}
+	if type(saved) == "table" then
+		for id, value in saved do
+			if type(id) == "string" and number(value, 0) > 0 then
+				out[id] = number(value, 0)
 			end
 		end
 	end
@@ -158,6 +177,15 @@ function Rules.sanitize(saved: any, economy: any): Data
 	end
 	data.starter = saved.starter == true
 	data.settings = Settings.sanitize(saved.settings)
+	data.purchases = amounts(saved.purchases)
+	data.boosts = amounts(saved.boosts)
+	if type(saved.receipts) == "table" then
+		for _, id in saved.receipts do
+			if type(id) == "string" then
+				table.insert(data.receipts, id)
+			end
+		end
+	end
 	return data
 end
 
@@ -308,6 +336,30 @@ function Rules.buyTool(data: Data, tool: any): boolean
 	data.coins -= tool.cost
 	data.tools[tool.id] = true
 	return true
+end
+
+-- shop purchases: one thing out of Store.contents. A party is the server's job, it reaches everyone.
+function Rules.give(data: Data, content: any)
+	if content.coins then
+		data.coins += content.coins
+	elseif content.tool then
+		data.tools[content.tool] = true
+	elseif content.boost then
+		Rules.addBoost(data, content.boost, content.minutes * 60)
+	end
+end
+
+function Rules.addBoost(data: Data, id: string, seconds: number)
+	data.boosts[id] = (data.boosts[id] or 0) + seconds
+end
+
+-- Roblox repeats a receipt within days at most, so the last few hundred are plenty
+local RECEIPTS_KEPT = 300
+function Rules.recordReceipt(data: Data, id: string)
+	table.insert(data.receipts, id)
+	while #data.receipts > RECEIPTS_KEPT do
+		table.remove(data.receipts, 1)
+	end
 end
 
 -- voxels one hit removes; `power` is the tool's multiple of a hammer swing

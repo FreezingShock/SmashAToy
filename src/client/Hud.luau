@@ -17,6 +17,7 @@ local Icons = require(script.Parent.Icons)
 local Menu = require(script.Parent.Menu)
 local Panels = require(script.Parent.Panels)
 local Settings = require(script.Parent.Settings)
+local Shop = require(script.Parent.Shop)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -45,6 +46,7 @@ local coins: TextLabel, menuCoins: TextLabel?
 local menuRoot: Frame?
 local shopBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
+local setBoosts: (any?) -> ()
 local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
@@ -127,12 +129,13 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "book" or "settings"
+-- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "book" or "settings"
 function Hud.open(name: string)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
-		then Panels.shop(windows, compact, actions())
+		then Shop.panel(windows, compact, actions())
+		elseif name == "tools" then Shop.panel(windows, compact, actions(), "tools")
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
 		else Panels.prizes(windows, compact, actions())
@@ -280,7 +283,7 @@ end
 
 -- what a window shows; it is only redrawn when this changes
 local function shownBy(s: any): string
-	local parts = { s.coins, s.tier, s.toyBonus }
+	local parts = { s.coins, s.tier, s.toyBonus, Shop.shownBy(s) }
 	for _, found in { s.seen, s.claimed } do
 		local count = 0
 		for _ in found do
@@ -330,6 +333,7 @@ local function paint(s: any)
 	end
 	local can = Panels.affordable(s)
 	shopBadge(if can > 0 then tostring(can) else nil)
+	setBoosts(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
 	drawSlots()
@@ -508,6 +512,13 @@ local function build()
 		Size = UDim2.fromOffset(220, 60), Parent = hud })
 	local _
 	_, coins = Ui.coins(wallet, if compact then 18 else 30)
+
+	-- running boosts, beside the coins on a phone and under them on a computer
+	local boosts = Ui.clear({ Name = "Boosts", Position = if compact then UDim2.fromOffset(edge + 130, 60) else UDim2.fromOffset(edge, 134),
+		Size = UDim2.fromOffset(300, 30), Parent = hud })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 8), Parent = boosts })
+	setBoosts = Shop.boostPills(boosts, compact)
 
 	local size = if compact then 60 else 92
 	local gap = if compact then 20 else 28
