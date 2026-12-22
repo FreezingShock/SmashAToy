@@ -22,7 +22,7 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 - A new effect is a new entry in `Effects.luau`, built from the layers at its top. Do not create a `ParticleEmitter` elsewhere.
 - The Particles and Reduce flashing settings are applied inside. Callers do not check them.
 - `Fx.burst` is the "chips" effect.
-- Trait auras (`Aura.luau`), the reveal's confetti (`Reveal.luau`) and dust motes (`Atmosphere.luau`) still make their own emitters.
+- Trait auras (`src/shared/Aura.luau`) and dust motes (`Atmosphere.luau`) still make their own emitters.
 
 ## Pictures
 
