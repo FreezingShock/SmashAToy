@@ -45,4 +45,4 @@ Until a sheet has an id, `Icons.luau` draws the first 17 icons from pixel art wi
 
 ## Adding or changing one
 
-Add a function to `art/icons/icons.py`, run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell, so untouched sheets keep their ids. Single 512 px pictures land in `art/icons/png/` (not in Git).
+Add a function to `art/icons/icons.py`, run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell, so untouched sheets keep their ids. Single 512 px pictures land in a `png` folder beside it, which Git ignores.
