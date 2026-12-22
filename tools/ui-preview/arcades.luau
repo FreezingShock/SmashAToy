@@ -1,5 +1,6 @@
 -- lune run tools/ui-preview/arcades <out.json>     (from the game folder)
--- Every Arcade's entrance from the hall, with a name on each sign. Draw it with world.mjs.
+-- Every Arcade's entrance from the hall, with a name on each sign. Draw it with:
+--   node tools/ui-preview/world.mjs <out.json> <out folder>
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")

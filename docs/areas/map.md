@@ -10,7 +10,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 
 - One server, 6 rooms, 3 a side, all 96×96. Bigger rooms are off (Nate, "for now"; `Economy.RoomExpansions.open`): keep their code and data, and read a size through `Rules.roomLevel`, never the save.
 - Each lot is reserved at full size. The door wall never moves; items marked `"wall"` or `"front-right"` in the JSON move with their wall.
-- Ask `World.itemCFrame(plot, id)` where something is now. Do not cache positions.
+- Ask `World.itemCFrame(plot, id)` for positions; do not cache them.
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room.
@@ -20,20 +20,15 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 
 - `Entrance` owns the door wall within 22 studs of each door: nothing else goes there, or within 8 studs out into the hall. Trusses and door spots stay clear too.
 - Arcade colours come from `ArcadeColors.of(room)`, not `rooms[].color` (greybox only).
-- Preview: `lune run tools/ui-preview/arcades /tmp/a.json && node tools/ui-preview/world.mjs /tmp/a.json /tmp/arc`.
+- Preview: see the header of `tools/ui-preview/arcades.luau`.
 
 ## Hall
 
-- Ceilings are non-colliding and tagged `Roof`. Fittings stay above y 22. Hung decoration comes down to y 13, never over a shop (they reach the truss at x -66).
+- Ceilings are non-colliding and tagged `Roof`. Fittings stay above y 22. Hung decoration comes down to y 13, never over a shop.
 - Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
 - Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Hall pilasters stand 23, 44 and 64 studs from each door's centre, room pilasters every 24; art goes between them from y 3.5 to 12.
-- The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
+- The shops west of spawn sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
 - The server only sets `At` on a waiting toy; `BeltQueue` walks it there.
-
-## Teleport
-
-`Teleport.go(player, cframe)` is the only way to move a player who can see it: MY ARCADE, the guide card and characters use it. The client breaks the body into cubes and closes a voxel cover above every menu, the server moves the player behind it once the place has loaded, and both run backwards. Respawning uses the same cover and takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Reduced motion, or Particles off, gives a plain fade. Cover pictures: see the header of `WarpArt.luau`. Checks: `tests/teleport.luau`.
-- The server never moves a waiting toy: it sets `At` and `BeltQueue` walks it there.
 
 ## Teleport
 
@@ -44,7 +39,6 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
 - Judge brightness only from a Studio photo. A render does not show blowout.
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`, so the settings work.
-- Previews draw no materials or lights.
 
 ## Approved style
 
@@ -57,18 +51,12 @@ Nate liked the first shell pass ("using the materials, and making beams", 12-22)
 
 ## Lessons
 
-- Look from eye height (y 6 to 9): planter crowns once filled the screen.
+- Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`), never chained timers.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
-- Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
+- Tests find fixtures by name: never reuse a folder name.
 - A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/characters.luau` checks it; add new ones there.
 - The mock must not walk the whole map every frame.
-- Look from a player's eye height (y 6 to 9), not only from above.
-- Drive a re-pressable animation by one number that can turn round (`Warp`), not timers.
-- Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
-- Tests find fixtures by name: do not reuse a folder name such as "Toy".
-- Signs behind a character hang 10 studs up or more, clear of name tags; add new ones to `tagClear` in `tests/characters.luau`.
-- The mock must not walk the whole map every frame: one run took many minutes.
 
 ## Gaps
 
