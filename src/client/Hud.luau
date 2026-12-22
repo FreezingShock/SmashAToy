@@ -14,6 +14,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 
 local Book = require(script.Parent.Book)
 local Icons = require(script.Parent.Icons)
+local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
 local Panels = require(script.Parent.Panels)
 local Settings = require(script.Parent.Settings)
@@ -127,12 +128,17 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "book" or "settings"
+-- "shop" or "machine", the names the server uses, or "items", "book" or "settings"
 function Hud.open(name: string)
+	if name == "bags" then
+		Inventory.show("bags")
+		name = "items"
+	end
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
 		then Panels.shop(windows, compact, actions())
+		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
 		else Panels.prizes(windows, compact, actions())
@@ -190,6 +196,12 @@ local function drawSlots()
 	end
 	local signature = table.concat(ids, ",")
 	if signature ~= slotOwned then
+		-- many tools share the bar, so the slots shrink to keep it on screen
+		local full = if compact then 42 else 74
+		local room = if compact then 600 else 900
+		local gap = if #mine > 8 then (if compact then 4 else 6) else (if compact then 10 else 18)
+		local layout = slots:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+		layout.Padding = UDim.new(0, gap)
 		slotOwned = signature
 		for _, child in slots:GetChildren() do
 			if child:IsA("GuiObject") then
@@ -197,7 +209,7 @@ local function drawSlots()
 			end
 		end
 		table.clear(slotButtons)
-		local size = if compact then 42 else 74
+		local size = math.min(full, math.floor((room - gap * (#mine - 1)) / #mine))
 		for i, tool in mine do
 			local slot = Ui.make("TextButton", { Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
 				BackgroundColor3 = C.window, Text = "", LayoutOrder = i, Parent = slots })
@@ -208,7 +220,7 @@ local function drawSlots()
 			icon.Position = UDim2.fromScale(0.5, 0.52)
 			if not compact then
 				local key = Ui.text({ Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(14, 14),
-					FontFace = Theme.Fonts.hint, TextSize = 11, Text = tostring(i), Parent = slot })
+					FontFace = Theme.Fonts.hint, TextSize = 11, Text = if i <= 10 then tostring(i % 10) else "", Parent = slot })
 				Theme.outline(key, nil, 0.25)
 			end
 			local cool = Ui.text({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, BackgroundTransparency = 0.35,
@@ -274,7 +286,7 @@ end
 
 -- what a window shows; it is only redrawn when this changes
 local function shownBy(s: any): string
-	local parts = { s.coins, s.tier, s.toyBonus }
+	local parts = { s.coins, s.tier, s.toyBonus, s.bag }
 	for _, found in { s.seen, s.claimed } do
 		local count = 0
 		for _ in found do
@@ -297,6 +309,7 @@ local function shownBy(s: any): string
 end
 
 local shown = ""
+local shownItems = ""
 
 local function paint(s: any)
 	coins.Text = Ui.number(s.coins)
@@ -339,7 +352,11 @@ function Hud.setState(s: any): Vector3?
 		closeMenu()
 	end
 	local now = shownBy(s)
-	if now ~= shown then
+	-- the inventory also follows toys and parts; the others are left alone while you smash
+	local items = Inventory.shownBy(s)
+	local itemsChanged = items ~= shownItems
+	shownItems = items
+	if now ~= shown or (itemsChanged and openPanel ~= nil and openPanel.name == "items") then
 		shown = now
 		if openPanel then
 			openPanel.draw(s)
@@ -506,8 +523,7 @@ local function build()
 	local size = if compact then 60 else 92
 	local gap = if compact then 20 else 28
 	local nav = Ui.clear({ Name = "Side", Position = UDim2.fromOffset(edge, if compact then 112 else 190),
-		Size = if compact then UDim2.fromOffset(size * 2 + gap, size * 2 + gap) else UDim2.fromOffset(size, size * 4 + gap * 3),
-		Parent = hud })
+		Size = UDim2.fromOffset(size * 2 + gap, size * 3 + gap * 2), Parent = hud })
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
 	local _shop
@@ -523,8 +539,11 @@ local function build()
 		function()
 			toggle("book")
 		end)
-	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "room", text = "MY ROOM", order = 4 }, function()
+	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "room", text = "MY ROOM", order = 5 }, function()
 		send("goRoom")
+	end)
+	Ui.sideButton({ parent = nav, face = "orange", size = size, icon = "bag", text = "ITEMS", order = 4 }, function()
+		toggle("items")
 	end)
 
 	local gearSize = if compact then 44 else 60
@@ -668,7 +687,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		if processed or Hud.isPanelOpen() or not state or state.playing then
 			return
 		end
-		local number = table.find({ "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight" }, input.KeyCode.Name)
+		local number = table.find({ "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero" }, input.KeyCode.Name)
 		if not number then
 			return
 		end

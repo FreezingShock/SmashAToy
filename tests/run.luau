@@ -197,6 +197,57 @@ do
 	end
 end
 
+-- every tool's cut, on every shipped toy ------------------------------------
+do
+	local Cuts, Tools = load("Cuts"), load("Tools")
+	local function random(n: number): number
+		return math.random(n)
+	end
+	for _, tool in Tools.List do
+		check(Cuts.Patterns[tool.cut or "ball"], tool.id .. " names a cut that exists")
+	end
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local grid = VoxelGrid.new(toy)
+		local aim = { x = grid.gx / 2, y = grid.gy / 2, z = 0, fromX = grid.gx / 2, fromZ = -20 }
+		for cut in Cuts.Patterns do
+			local keys = Cuts.pick(grid, cut, aim, 40, { 1, 1, 1 }, random)
+			local seen, distinct = {}, true
+			for _, key in keys do
+				distinct = distinct and not seen[key] and grid.cells[key] ~= nil and not grid.cells[key].core
+				seen[key] = true
+			end
+			check(distinct and #keys == math.min(40, grid.count - grid.coreCount), `{toy.id} {cut} takes what it should`)
+		end
+	end
+	-- on a solid block, each cut leaves its own shape
+	local block = VoxelGrid.new({
+		id = "block", name = "Block", rarity = "Common", grid = { 9, 9, 9 },
+		palette = { { color = { 1, 1, 1 }, kind = "Plastic" } }, blocks = { { 0, 0, 0, 9, 9, 9, 1 } },
+	})
+	local aim = { x = 4.5, y = 4.5, z = 0, fromX = 4.5, fromZ = -20 }
+	local function spread(cut: string, n: number)
+		local low, high = { 9, 9, 9 }, { 0, 0, 0 }
+		for _, key in Cuts.pick(block, cut, aim, n, { 1, 1, 1 }, random) do
+			local v = block.cells[key]
+			for i, value in { v.x, v.y, v.z } do
+				low[i], high[i] = math.min(low[i], value), math.max(high[i], value)
+			end
+		end
+		return low, high
+	end
+	local low, high = spread("tunnel", 9)
+	check(high[1] - low[1] <= 1 and high[2] - low[2] <= 1 and high[3] == 8, "tunnel goes right through")
+	low, high = spread("layer", 81)
+	check(low[2] == 4 and high[2] == 4, "layer is one level slice")
+	low, high = spread("crush", 40)
+	check(low[2] >= 6 and high[2] == 8, "crush flattens from the top")
+	low, high = spread("pair", 20)
+	check(low[3] == 0 and high[3] == 8, "pair bites both sides")
+	low, high = spread("scatter", 35)
+	check(high[1] - low[1] >= 4, "scatter is spread out")
+end
+
 -- every catalogued model ---------------------------------------------------
 local models = shared:FindFirstChild("Models")
 local Catalog = Mock.run(models:FindFirstChild("Catalog"))
@@ -609,7 +660,7 @@ for _, tool in Tools.List do
 	end
 end
 
--- all eight tools owned: both tool rewards are waiting, and each pays once
+-- every tool owned: both tool rewards are waiting, and each pays once
 do
 	local before = coins()
 	for _ = 1, 2 do
@@ -648,6 +699,11 @@ for _, tool in Tools.List do
 	end
 	Mock.step(tool.delay + 0.3)
 	check(voxelsShown() < before, tool.id .. " breaks the toy")
+	if tool.bites and #toyFolder:GetChildren() > 0 then
+		local first = voxelsShown()
+		Mock.step(tool.bites * tool.biteGap)
+		check(voxelsShown() < first, tool.id .. " keeps biting on its own")
+	end
 	check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
 	if tool.cooldown > 0 and #toyFolder:GetChildren() > 0 then
 		local after = voxelsShown()
@@ -999,6 +1055,71 @@ do
 	Lineup.build()
 	Lineup.clear()
 	check(not Mock.workspace:FindFirstChild("LineUp"), "line-up clears")
+end
+
+-- bags and the inventory
+do
+	local Bags = load("Bags")
+	local Rules = load("Rules")
+	local Economy = load("Economy")
+	local data = Rules.newData()
+	check(Rules.equippedBag(data) == 1 and Rules.stat(data, Economy, "bag") == Bags.List[1].capacity, "starts with the sack")
+	check(not Rules.equipBag(data, Economy, 2), "cannot wear a bag that is not bought")
+	data.coins = 100000
+	for _ = 1, 3 do
+		check(Rules.buy(data, Economy, "bag"), "buys bags in order")
+	end
+	check(Rules.equippedBag(data) == 4 and Bags.List[4].reach > Bags.List[5].reach, "a new bag is put on; magnet reaches far")
+	data.bagVoxels = 300
+	check(not Rules.equipBag(data, Economy, 2), "a bag too small for the load is refused")
+	check(Rules.equipBag(data, Economy, 3) and Rules.stat(data, Economy, "bag") == Bags.List[3].capacity, "swaps back")
+	local back = Rules.sanitize({ upgrades = { bag = 1 }, bag = 9, stash = { { id = "biscuit_bot", mult = 1.1, removed = 4 }, "junk", { mult = 1 } } }, Economy)
+	check(back.bag == 0 and #back.stash == 1 and back.stash[1].removed == 4, "bad saved bags and toys are dropped")
+	local kept = Rules.sanitize({ stash = { { id = "biscuit_bot", mult = 1, removed = 0, trait = "golden", size = "huge" } } }, Economy)
+	check(kept.stash[1].trait == "golden" and kept.stash[1].size == "huge", "a stored toy keeps its trait and size")
+	local full = {}
+	for i = 1, 30 do
+		full[i] = { id = "biscuit_bot", mult = 1, removed = 0 }
+	end
+	check(#Rules.sanitize({ stash = full }, Economy).stash == Rules.StashMax, "the shelf of stored toys is capped")
+end
+
+-- the inventory on screen: put the toy away, win another, swap, and wear an old bag
+do
+	collectAll()
+	goTo(padPosition + V.new(0, 0, 9))
+	if #toyFolder:GetChildren() == 0 then
+		play(1, true)
+	end
+	local first = toyFolder:GetChildren()[1].Name
+	click("Side_items")
+	check(findButton("PUT AWAY"), "the inventory shows the toy on the pad")
+	buttonNamed("PUT AWAY").Activated:Fire()
+	Mock.step(0.3)
+	check(#toyFolder:GetChildren() == 0 and findButton("^ SMASH$"), "the toy moves to the inventory")
+	buttonNamed("^ X$").Activated:Fire()
+	play(1, true)
+	check(#toyFolder:GetChildren() == 1, "an empty pad takes the next win")
+	play(1, true) -- with the pad busy, this win goes to the inventory
+	toServer:FireServer("placeToy", 1)
+	Mock.step(0.3)
+	check(toyFolder:GetChildren()[1].Name == first, "a stored toy goes back on the pad")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(#Mock.saved.player_42.stash == 2 and Mock.saved.player_42.pad.id == first, "stored toys are saved")
+	Mock.saved.player_42.upgrades.bag = 4
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	click("Side_items")
+	buttonNamed("BAGS").Activated:Fire()
+	check(findButton("WEAR"), "owned bags can be worn")
+	toServer:FireServer("equipBag", 2)
+	Mock.step(0.3)
+	check(character:FindFirstChild("BagOnBack"), "the bag shows on the back")
+	for _, name in { "TOOLS", "PARTS", "TOYS" } do
+		buttonNamed(name).Activated:Fire()
+	end
+	buttonNamed("^ X$").Activated:Fire()
 end
 
 for _, warning in Mock.warnings do
