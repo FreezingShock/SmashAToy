@@ -148,38 +148,44 @@ def coin():
 
 
 def dapple():
-    """One pool of sunlight through a tree, for the floor (client/GodRays). Clear where leaves shade."""
+    """One pool of sunlight through a tree, for the floor (client/GodRays). Clear where leaves shade.
+    Mostly light, cut by whole sprigs with pointed leaves: round dots read as lamps, not as a tree."""
     big = 1024
-    random.seed(23)
-    # the pool: bright in the middle, breaking up toward an uneven edge
+    random.seed(41)
     pool = Image.new("L", (big, big), 0)
     d = ImageDraw.Draw(pool)
-    for i in range(26):
-        turn, out, r = i * 2.4, 330 * math.sqrt(i / 26), random.randint(70, 130)
+    for i in range(30):
+        turn, out, r = i * 2.4, 350 * math.sqrt(i / 30), random.randint(90, 140)
         x, y = 512 + math.cos(turn) * out, 512 + math.sin(turn) * out
         d.ellipse((x - r, y - r, x + r, y + r), fill=255)
-    light = pool.filter(ImageFilter.GaussianBlur(46))
-    # far leaves are blurred most, near ones keep their pointed shape; they hang in sprays of a few
-    for sprays, long, blur in ((40, 190, 20), (46, 150, 10), (20, 118, 4)):
+    light = pool.filter(ImageFilter.GaussianBlur(30))
+
+    def leaf(d, x, y, way, long):
+        """pointed at both ends, widest a third of the way along"""
+        side = [(t / 14, math.sin(math.pi * (t / 14) ** .75) * .23) for t in range(15)]
+        edge = side + [(a, -b) for a, b in reversed(side)]
+        d.polygon([(x + long * (a * math.cos(way) - b * math.sin(way)), y + long * (a * math.sin(way) + b * math.cos(way)))
+                   for a, b in edge], fill=0)
+
+    # sprigs: a bending twig with leaves in pairs. High ones are bigger, softer and paler, low ones sharp
+    for sprigs, long, blur, dark in ((6, 165, 14, .6), (8, 122, 6, .9), (8, 98, 3, 1)):
         shade = Image.new("L", (big, big), 255)
         d = ImageDraw.Draw(shade)
-        for _ in range(sprays):
-            x, y, way = random.random() * big, random.random() * big, random.random() * math.tau
-            for k in (-1, 0, 1):
-                turn, half = way + k * .85, long * random.uniform(.36, .52)
-                cx, cy = x + math.cos(turn) * half, y + math.sin(turn) * half
-                edge = [(half * math.cos(t), half * .4 * math.sin(t) * (1 - .35 * math.cos(t)) * abs(math.sin(t)) ** .35)
-                        for t in (i * math.tau / 36 for i in range(36))]
-                d.polygon([(cx + a * math.cos(turn) - b * math.sin(turn), cy + a * math.sin(turn) + b * math.cos(turn))
-                           for a, b in edge], fill=0)
-        light = ImageChops.multiply(light, shade.filter(ImageFilter.GaussianBlur(blur)))
-    # small round images of the sun, from pinholes between the leaves
-    for _ in range(34):
-        turn, out, r = random.random() * math.tau, 430 * math.sqrt(random.random()), random.randint(12, 30)
-        x, y = 512 + math.cos(turn) * out, 512 + math.sin(turn) * out
-        dot = Image.new("L", (big, big), 0)
-        ImageDraw.Draw(dot).ellipse((x - r, y - r, x + r, y + r), fill=random.randint(110, 215))
-        light = ImageChops.lighter(light, dot.filter(ImageFilter.GaussianBlur(5)))
+        for n in range(sprigs):
+            # spread evenly round the pool, each crossing it at a slant, so no part goes all dark
+            turn, out = n * 2.4 + long, 430 * math.sqrt((n + .6) / sprigs)
+            x, y, way = 512 + math.cos(turn) * out, 512 + math.sin(turn) * out, turn + random.uniform(1.9, 2.9)
+            bend = random.uniform(-.16, .16)
+            for k in range(5):
+                nx, ny = x + math.cos(way) * long * .5, y + math.sin(way) * long * .5
+                d.line((x, y, nx, ny), fill=0, width=max(5, long // 22))
+                size = long * (1 - k * .1)
+                leaf(d, nx, ny, way + .95, size)
+                leaf(d, nx, ny, way - .95, size)
+                x, y, way = nx, ny, way + bend
+            leaf(d, x, y, way, long * .7)
+        shade = shade.filter(ImageFilter.GaussianBlur(blur)).point(lambda v, dark=dark: int(255 - (255 - v) * dark))
+        light = ImageChops.multiply(light, shade)
     img = Image.new("RGBA", (big, big), (255, 255, 255, 0))
     img.putalpha(light)
     return img

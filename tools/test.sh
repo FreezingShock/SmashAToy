@@ -6,7 +6,7 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 if [ $# -eq 0 ]; then
 	# helpers the suites share are not suites themselves
-	set -- $(ls tests/*.luau | xargs -n1 basename | sed 's/\.luau$//' | grep -vxE 'mock|arcade|saves|claw_player')
+	set -- $(ls tests/*.luau | xargs -n1 basename | sed 's/\.luau$//' | grep -vxE 'mock|still|arcade|saves|claw_player')
 fi
 export out
 printf '%s\n' "$@" | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c \

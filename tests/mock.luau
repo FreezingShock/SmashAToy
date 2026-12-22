@@ -1,5 +1,6 @@
 -- A small stand-in for the Roblox engine, enough to boot the real server and client scripts
 -- under Lune. Property names are checked against Roblox's reflection database.
+local Still = require("./still")
 local roblox = require("@lune/roblox")
 local luau = require("@lune/luau")
 local fs = require("@lune/fs")
@@ -558,9 +559,17 @@ rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 		part.CFrame = frames[i]
 	end
 end
+-- the sun rays cast constantly, so theirs look at a copy of the map up to a minute old
+local sunCast: any, sunCastUntil = nil, 0
 -- hits the boxes of parts, whatever their shape; honours CanQuery and an exclude list
 rawget(workspace, "_props").Raycast = function(self, from, along, params)
 	local skip = params and params.FilterDescendantsInstances or {}
+	if skip[1] and skip[1].Name == "SunAir" then
+		if not sunCast or Mock.now > sunCastUntil then
+			sunCast, sunCastUntil = Still(self, skip[1]), Mock.now + 60
+		end
+		return sunCast(from, along)
+	end
 	local best, found = 1, nil
 	local function look(object)
 		for _, child in object:GetChildren() do

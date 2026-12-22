@@ -1,7 +1,9 @@
 -- Sun rays through the skylights, and the dappled light under the leaves (komorebi), on this
 -- player's screen only. One unseen part, "SunAir", encloses the whole building and holds every ray.
--- Roblox lights cannot light the air, so each ray is a soft additive Beam from a gap in the leaves to the
--- floor. The floor light is a picture of sun through leaves, laid twice and drifting against itself.
+-- Roblox lights cannot light the air, so the shaft under a skylight is drawn: columns of soft additive
+-- Beams for the lit air, with thin bright rays from the gaps in the leaves. Each is cast into the world
+-- a few at a time, and stops at the first thing it meets, so benches, trees and players cut the light.
+-- The floor light is a picture of sun through leaves, laid twice and drifting against itself.
 -- Both follow Lighting:GetSunDirection(), so they stay right when the time of day changes. Only the skylights near the camera are drawn.
 --
 -- To tune it in a running game, select Workspace.SunAir and change its attributes: Look (soft,
@@ -24,6 +26,9 @@ local GodRays = {}
 local STEP = 1 / 15 -- often enough for slow leaves
 local NEAR = 72 -- how far from a skylight's middle its light is drawn
 local CLOSE = 46 -- past this, only every other ray is drawn
+local CASTS = 40 -- rays checked each step for something standing in them
+local AIR = 0.75 -- how strongly one column of lit air shows
+local FADED = 0.012 -- a smaller change in a beam's strength is not sent on
 local PIXELS = 24 -- per stud
 local TURNED = math.cos(math.rad(1)) -- the sun moves this far before the light is laid out again
 local NUMBERS = { "strength", "patches", "wide", "sway" }
@@ -34,7 +39,7 @@ local LAYERS = { { alpha = 1, turn = 0, drift = 1 }, { alpha = 0.45, turn = 180,
 local SPREAD = 1.25 -- a pool of light is this much wider than its share of the window, so pools run together
 
 type Layer = { image: ImageLabel, alpha: number, drift: number, phase: number, x: number, y: number }
-type Shaft = { beam: Beam, ray: Sunlight.Ray }
+type Shaft = { beam: Beam, ray: Sunlight.Ray, finish: Attachment, full: number, reach: number, goal: number, alpha: number }
 type Spot = { image: ImageLabel, patch: Sunlight.Patch, x: number, y: number }
 type Unit = { opening: Sunlight.Opening, middle: Vector3, folder: Folder, shafts: { Shaft }, spots: { Spot }, layers: { Layer }, floor: Part, motes: any }
 
@@ -86,10 +91,9 @@ local function tune()
 	if name ~= filled then
 		fill(name)
 	end
-	local was = look
 	look = readLook()
 	local toSun = Lighting:GetSunDirection()
-	if measured:Dot(toSun) < TURNED or look.strength ~= was.strength or look.wide ~= was.wide then
+	if measured:Dot(toSun) < TURNED then
 		measured = toSun
 		direction, daylight = Sunlight.direction(toSun)
 		clear()
@@ -105,15 +109,17 @@ local function shaft(folder: Folder, ray: Sunlight.Ray): Shaft
 		return attachment
 	end
 	local beam = Instance.new("Beam")
-	beam.Name = if ray.wide then "WideRay" else "Ray"
+	beam.Name = if ray.haze then "Air" else "Ray"
+	local finish1 = finish(beam.Name .. "End", ray.to)
 	beam.Attachment0 = finish(beam.Name .. "Top", ray.from)
-	beam.Attachment1 = finish(beam.Name .. "End", ray.to)
+	beam.Attachment1 = finish1
 	beam.Width0 = ray.width
-	beam.Width1 = ray.width * 1.4
+	beam.Width1 = ray.width * (if ray.haze then 1.15 else 1.4)
 	beam.FaceCamera = true
 	beam.Segments = 1
 	beam.LightEmission = 1
 	beam.LightInfluence = 0
+	beam.Brightness = 1.2
 	beam.Color = ColorSequence.new(Sunlight.Color)
 	-- the round glow picture from its middle outward: soft sides, fading as it falls
 	beam.Texture = GLOW
@@ -121,15 +127,41 @@ local function shaft(folder: Folder, ray: Sunlight.Ray): Shaft
 	beam.TextureLength = 0.34
 	beam.TextureSpeed = 0
 	beam:SetTextureOffset(0.5)
-	-- strength is set here: in Studio, Brightness alone barely changed how a ray looks
-	local clear = 1 - math.clamp(if ray.wide then 0.22 * look.strength * look.wide else 0.85 * look.strength, 0, 1)
-	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, clear),
-		NumberSequenceKeypoint.new(0.85, clear),
-		NumberSequenceKeypoint.new(1, 1),
-	})
+	beam.Enabled = false
 	beam.Parent = folder
-	return { beam = beam, ray = ray }
+	local full = (ray.to - ray.from).Magnitude
+	return { beam = beam, ray = ray, finish = finish1, full = full, reach = full, goal = full, alpha = 0 }
+end
+
+-- Strength is set through transparency: in Studio, Brightness alone barely changed how a ray looks.
+local function glow(one: Shaft, alpha: number)
+	local shown = alpha > FADED
+	if one.beam.Enabled ~= shown then
+		one.beam.Enabled = shown
+	end
+	if shown and math.abs(alpha - one.alpha) > FADED * math.min(1, alpha * 4) then
+		one.alpha = alpha
+		one.beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1 - alpha),
+			NumberSequenceKeypoint.new(0.8, 1 - alpha * 0.8),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+	end
+end
+
+-- Looks a few rays at a time for whatever stands in the light, and pulls their ends to it.
+local blockers = RaycastParams.new()
+local casting: { Shaft }, cast = {}, 0
+local function cut()
+	for _ = 1, math.min(CASTS, #casting) do
+		cast = cast % #casting + 1
+		local one = casting[cast]
+		local along = one.ray.to - one.ray.from
+		-- starts clear of the glass and its frame
+		local from = one.ray.from + along.Unit * 1.5
+		local hit = Workspace:Raycast(from, one.ray.to - from, blockers)
+		one.goal = if hit then (hit.Position - one.ray.from).Magnitude else one.full
+	end
 end
 
 -- an unseen sheet over the floor (or the pad) that the spots are drawn on
@@ -159,12 +191,15 @@ local function build(opening: Sunlight.Opening): Unit
 	folder.Name = opening.name
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local leafy = ParticleIds.dapple.id ~= ""
-	local rays, patches = Sunlight.light(opening, direction, if phone then 9 else 18, if leafy then 0 elseif phone then 14 else 30)
+	local rays, patches = Sunlight.light(opening, direction, if phone then 6 else 14, if leafy then 0 elseif phone then 14 else 30)
 	local unit: Unit = {
 		opening = opening,
 		middle = Vector3.new((opening.x0 + opening.x1) / 2, 0, (opening.z0 + opening.z1) / 2),
 		folder = folder, shafts = {}, spots = {}, layers = {}, floor = nil :: any, motes = nil,
 	}
+	for _, ray in Sunlight.haze(opening, direction, if phone then 7 else 4.6) do
+		table.insert(unit.shafts, shaft(folder, ray))
+	end
 	for _, ray in rays do
 		table.insert(unit.shafts, shaft(folder, ray))
 	end
@@ -262,6 +297,10 @@ local function refresh(eye: Vector3)
 			units[opening.name] = build(opening)
 		end
 	end
+	casting = {}
+	for _, unit in units do
+		table.move(unit.shafts, 1, #unit.shafts, #casting + 1, casting)
+	end
 end
 
 function GodRays.init()
@@ -277,6 +316,8 @@ function GodRays.init()
 	fill(Sunlight.Default)
 	look = readLook()
 	air.Parent = Workspace
+	blockers.FilterType = Enum.RaycastFilterType.Exclude
+	blockers.FilterDescendantsInstances = { air }
 end
 
 -- how far the camera is from a ray, so one it stands in does not fill the screen
@@ -312,24 +353,33 @@ function GodRays.update(dt: number)
 
 	-- real haze glows most when you look toward the sun
 	local facing = 0.8 + 0.5 * math.max(0, camera.LookVector:Dot(-direction.Unit))
+	cut()
 	for _, unit in units do
 		if not unit.motes and unit.floor then
 			unit.motes = Particles.attach("sunmotes", unit.floor, { color = Sunlight.Color })
 		end
-		local far = (Vector3.new(eye.X, 0, eye.Z) - unit.middle).Magnitude > CLOSE
+		local across = unit.middle - Vector3.new(eye.X, 0, eye.Z)
+		local far = across.Magnitude > CLOSE
+		-- Seen end on, a long shaft stacks column behind column and turns white. So the air dims by how
+		-- much of it you look through, and with distance, where the shafts of the whole hall line up.
+		local opening, way = unit.opening, if across.Magnitude > 1 then across.Unit else Vector3.zAxis
+		local through = math.abs(way.X) * (opening.x1 - opening.x0) + math.abs(way.Z) * (opening.z1 - opening.z0)
+		local thin = (if opening.room then 1.7 else 1) * math.min(1, 16 / through) * math.clamp(1.15 - across.Magnitude / NEAR, 0.08, 1)
 		for i, one in unit.shafts do
-			local ray, beam = one.ray, one.beam
-			local near = math.clamp((away(eye, ray) - ray.width * 0.4) / 5, 0, 1)
-			local shown = near > 0.1 and not (far and i % 2 == 0)
-			if beam.Enabled ~= shown then
-				beam.Enabled = shown
+			local ray = one.ray
+			local open = Sunlight.open(clock, ray.from.X, ray.phase, look.sway)
+			local distance = away(eye, ray) - ray.width * 0.3
+			if ray.haze then
+				-- the air clears round you, so you see through the light you stand in
+				local near = math.clamp((distance - 1) / 16, 0, 1)
+				glow(one, math.min(1, AIR * thin * ray.haze * look.wide * open * near * facing * daylight))
+			else
+				local near = if far and i % 2 == 0 then 0 else math.clamp(distance / 6, 0, 1)
+				glow(one, math.min(1, 0.6 * look.strength * open * near * facing * daylight))
 			end
-			if shown then
-				local open = Sunlight.open(clock, ray.from.X, ray.phase, look.sway)
-				beam.Brightness = 1.6 * open * near * facing * daylight
-				-- the gap itself narrows and widens
-				beam.Width0 = ray.width * (0.5 + open * 0.55)
-				beam.Width1 = beam.Width0 * 1.4
+			if math.abs(one.goal - one.reach) > 0.05 then
+				one.reach += (one.goal - one.reach) * 0.5
+				one.finish.Position = ray.from + (ray.to - ray.from).Unit * one.reach - air.Position
 			end
 		end
 		for _, layer in unit.layers do

@@ -1,12 +1,15 @@
 # Sun rays and komorebi
 
-- Roblox lights cannot light the air. The forum trick (a volume packed with lit beams or particles) needs a high graphics level and is heavy, so our volume (`Workspace.SunAir`, one unseen part round the building) holds a few drawn rays instead.
+- Roblox lights cannot light the air. The forum trick (a volume packed with lit beams or particles) needs a high graphics level and is heavy, so our volume (`Workspace.SunAir`, one unseen part round the building) holds drawn beams instead: wide faint columns that together fill the shaft under a skylight with lit air (`Sunlight.haze`), and thin bright rays from the gaps.
+- Every beam is cast into the world, 40 a step, and ends at the first thing it meets. So benches, trees, the mallet and players cut the light, and the air below them is dark.
+- Columns seen end on stack up and turn white (the hall is one long line of skylights). `thin` in `GodRays` dims them by how much of the shaft you look through and by distance. Check the "spawn" and "sunward" previews after changing `AIR`.
+- Compared with (Nate's references): [beams that fade as you come near](https://devforum.roblox.com/t/fake-volumetric-lighting-w-beams-proximity-transparency/2845337), [one-segment beams cut by raycasts](https://devforum.roblox.com/t/fake-raytraced-sun-volumetric-lighting/4710201) (its author measured 12 ms at 12,000 beams), [Voxel](https://devforum.roblox.com/t/voxel-free-volumetric-lighting-v081-late-beta-rewrite/3259368) (screen billboards, breaks facing a light), [why Roblox has no real ones](https://devforum.roblox.com/t/volumetric-light-beam-instances-for-realistic-environments/2402754). Only the ideas are used, none of the code.
 - `Sunlight` splits each skylight into leaves and gaps. `Canopy` builds the leaves, `GodRays` draws a beam per gap. Change the numbers there and both follow.
 - Everything follows `Lighting:GetSunDirection()`: change `ClockTime` (set in `Lights`) and the rays, the lit floor and the shade of the shop roofs move with it. Below 30 degrees up, and at night, there are none.
-- The floor light is one picture, `dapple` (`art/particles/build.py`), laid twice over the shape the skylight throws, so it costs a few images instead of thirty spots. While `ParticleIds.dapple.id` is empty, round spots show instead.
+- The floor light is one picture, `dapple` (`art/particles/build.py`), mostly light cut by whole sprigs (round dots read as lamps, not leaves), laid twice over the shape the skylight throws, so it costs a few images instead of thirty spots. While `ParticleIds.dapple.id` is empty, round spots show instead.
 - Tune in a running game: `SunAir` attribute `Look` = soft, golden or bold, or any single number. Save the winner in `Sunlight.Looks`.
-- Strength goes into a beam's transparency. In Studio, `Brightness` alone barely changed it (first version, soft to bold looked the same).
-- Rays are drawn within 72 studs, every other one past 46, none you stand in, half on touch devices. Off with "Arcade atmosphere", still with "Reduce flashing".
+- Strength, sway and the fade near you all go into a beam's transparency. In Studio, `Brightness` alone barely changed it (first version, soft to bold looked the same).
+- Light is drawn within 72 studs, thin rays every other one past 46; it clears round you; touch devices get about half the beams. Off with "Arcade atmosphere", still with "Reduce flashing".
 - Keep rays below the glass: Roblox hides see-through things behind Glass.
 - The sunlight lands on every floor, because roofs cast no shadow: keep `Lights` Brightness low.
 - Preview: `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold] [seconds] [hour]`, then `node tools/ui-preview/world.mjs /tmp/r.json /tmp/rays`. It shows rays stronger than Studio does. Test: `lune run tests/sunlight`.

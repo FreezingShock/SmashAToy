@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Layout = require(Shared.MapLayout)
+local ParticleIds = require(Shared.ParticleIds)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
 local Build = require(script.Parent.Build)
@@ -82,10 +83,16 @@ local function shaft(part: BasePart, color: Color3, length: number, top: number,
 	beam.FaceCamera = true
 	beam.LightEmission = 1
 	beam.LightInfluence = 0
+	-- the glow picture from its middle outward gives the cone soft sides, like the sun rays
+	beam.Texture = if ParticleIds.glow.id ~= "" then ParticleIds.glow.id else ParticleIds.glow.fallback
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.TextureLength = 0.34
+	beam.TextureSpeed = 0
+	beam:SetTextureOffset(0.5)
 	beam.Color = ColorSequence.new(color)
 	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.86),
-		NumberSequenceKeypoint.new(0.7, 0.95),
+		NumberSequenceKeypoint.new(0, 0.6),
+		NumberSequenceKeypoint.new(0.6, 0.82),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	beam:AddTag("MoodLight")
@@ -111,7 +118,7 @@ local function spot(parent: Instance, at: CFrame, height: number, color: Color3,
 	local light = add(can, "SpotLight", color, math.min(60, height + 8), brightness)
 	light.Face = Enum.NormalId.Bottom
 	light.Angle = angle
-	shaft(can, color, height - 0.8, 1, width)
+	shaft(can, color, height - 0.8, 2.4, width * 1.7)
 	return light
 end
 

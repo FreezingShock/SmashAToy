@@ -24,7 +24,7 @@ local views = {
 	{ "spawn", V.new(-14, 8, 9), V.new(30, 11, -2) },
 	{ "centre", V.new(20, 8, 8), V.new(46, 13, -3) },
 	{ "garden", V.new(126, 7, 9), V.new(152, 12, -3) },
-	{ "sunward", V.new(160, 7, 9), V.new(120, 17, -3) },
+	{ "sunward", V.new(4, 8, -24), V.new(30, 13, 6) },
 	{ "room", V.new(-24, 9, -64), V.new(3, 12, -106) },
 	{ "room-pad", V.new(26, 13, -74), V.new(0, 9, -102) },
 	{ "overhead", V.new(118, 6, 6), V.new(119, 24, 0) },
