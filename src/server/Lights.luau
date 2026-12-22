@@ -7,7 +7,7 @@ local Lights = {}
 Lights.LAMPS = 0.4
 
 -- The sun, in two moods. Change Lights.Look to switch.
--- bright: the arcade as Nate has seen it in Studio. moody: darker and bluer, so the sun rays stand out more.
+-- bright: Nate's choice. moody: darker and bluer, so the sun rays stand out more.
 Lights.Looks = {
 	bright = { Brightness = 2, ClockTime = 14 },
 	moody = { Brightness = 0.25, ClockTime = 13.6 },
