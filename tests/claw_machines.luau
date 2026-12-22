@@ -259,8 +259,15 @@ local function cubes(): any
 	return Mock.workspace:FindFirstChild("ClawMorph")
 end
 
+-- what the sign's window sends for its BUY button
+local function buyNext()
+	local state = claw.last.state
+	local path = Rules.clawPath(state, Economy)
+	toServer:FireServer("clawUp", path[1].index)
+end
+
 check(look() == "claw_common_1", "a new player starts at Common stage 1")
-prompt.Triggered:Fire(player)
+buyNext()
 Mock.step(0.5)
 check(look() == "claw_common_1" and not cubes() and claw.last.state.coins == 20, "too few coins buy nothing")
 local stranger = Mock.Instance.new("Player")
@@ -271,13 +278,13 @@ rejoin(function(save)
 	save.coins = 1e6
 end)
 local signBefore = sign:GetAttribute("Look")
-prompt.Triggered:Fire(player)
+buyNext()
 Mock.step(0.3)
 check(claw.last.state.coins == 1e6 - 30 and claw.last.state.clawStage == 2, "the coins go and the stage is saved at once")
 check(cubes() and look() == "claw_common_1", "the old machine crumbles first")
 check(tostring(camera.CameraType):find("Scriptable") and humanoid.WalkSpeed == 0, "the camera shows it")
 check(not prompt.Enabled, "nothing can be bought meanwhile")
-prompt.Triggered:Fire(player)
+buyNext()
 toServer:FireServer("play", 1)
 Mock.step(1)
 check(claw.last.state.clawStage == 2 and not claw.last.aim, "nor played")
@@ -288,7 +295,7 @@ check(tostring(camera.CameraType):find("Custom") and humanoid.WalkSpeed == 16 an
 check(sign:GetAttribute("Look") ~= signBefore, "the sign shows the next step")
 
 -- a click gives the camera back early, and the machine still finishes
-prompt.Triggered:Fire(player)
+buyNext()
 Mock.step(1.5)
 Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A })
 Mock.step(0.8)
@@ -297,9 +304,23 @@ Mock.step(6)
 check(look() == "claw_common_3" and hidden() == 0, "stage 3 stands")
 
 -- the last step is the next rarity
-prompt.Triggered:Fire(player)
+buyNext()
 Mock.step(ClawMorph.times(3).total + 1)
 check(look() == "claw_uncommon_1" and claw.pit.tier == 2 and claw.last.state.tier == 2, "the next rarity, filled with its toys")
+
+-- a skip across two rarities: one charge for the sum, one show, the far machine
+rejoin(function(save)
+	save.tier, save.clawStage, save.coins = 1, 1, 1e6
+end)
+prompt.Triggered:Fire(player)
+Mock.step(0.3)
+check(claw.last.openClawPath and claw.last.state.tier == 1, "the sign opens its window and buys nothing")
+local far = Rules.clawPath(claw.last.state, Economy)[7]
+toServer:FireServer("clawUp", far.index)
+Mock.step(0.3)
+check(claw.last.state.coins == 1e6 - far.total and claw.last.state.tier == far.tier and claw.last.state.clawStage == far.stage, "a skip charges the sum once")
+Mock.step(ClawMorph.times(3).total + 1)
+check(look() == `claw_rare_{far.stage}` and not cubes() and hidden() == 0, "and ends on the far machine")
 
 -- idle: something moves, and a rarity already passed is shown at stage 3
 local mover
@@ -338,7 +359,7 @@ do
 	rejoin(function(save)
 		save.tier, save.clawStage, save.coins, save.pad = 3, 2, 1e6, nil
 	end)
-	prompt.Triggered:Fire(player)
+	buyNext()
 	Mock.step(2.5)
 	local parts = #cubes():GetChildren()
 	check(parts > 60 and parts <= 260, `a light show stays small: {parts} parts`)
@@ -348,7 +369,7 @@ do
 end
 
 -- leaving in the middle
-prompt.Triggered:Fire(player)
+buyNext()
 Mock.step(0.4)
 players.PlayerRemoving:Fire(player)
 Mock.step(10)
