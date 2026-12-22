@@ -1,6 +1,6 @@
 -- The shelves and toys of the collection cabinets (server/Cabinet). This client puts them up itself and
 -- only in a room near it: a won toy as a small copy in its best trait and size with its price under it,
--- the rest as a question mark. The arrows on the plinth turn the page, which only you see. In your own
+-- the rest as a question mark. The arrows in front (client/CollectionArrows) turn the page, which only you see. In your own
 -- room each toy has a prompt that opens its page in the BOOK.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,9 @@ local PromptStyles = require(Shared:WaitForChild("PromptStyles"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
+local Anim = require(script.Parent.Anim)
+local CollectionArrows = require(script.Parent.CollectionArrows)
+local Particles = require(script.Parent.Particles)
 local ToyModel = require(script.Parent.ToyModel)
 local Ui = require(script.Parent.Ui)
 
@@ -23,16 +26,27 @@ local SHOW_AT, HIDE_AT = 70, 90 -- studs from a cabinet's middle: neighbours' st
 local PER_FRAME = 2 -- toys built in one frame, so walking in never stutters
 local FRONT = 7 -- how far in front of the shelves their prompts are offered
 local REACH = 21 -- enough for the top shelf from the floor
-local CLICK = 60 -- the page arrows answer a click or a tap from this far
-local NEXT_KEY, NEXT_PAD = Enum.KeyCode.R, Enum.KeyCode.ButtonY -- the toys' own prompts keep E
+local WIPE = 0.36 -- seconds a bar of light takes across the shelves as the page turns
+local WIPE_EACH = 5 -- toys it can put up in one frame; on a slow device the bar waits for them
+local HOP = 0.18 -- seconds a toy takes to jump up into place behind the bar
+local GOLD = Color3.fromRGB(255, 196, 61)
 
-type Stand = { model: Model, find: string?, prompt: ProximityPrompt? }
+type Stand = {
+	model: Model,
+	find: string?,
+	prompt: ProximityPrompt?,
+	age: number?, -- while it is still hopping into place
+	parts: { BasePart }?,
+	rest: { CFrame }?,
+}
 type Room = {
 	page: number,
 	drawn: string?, -- page and owner the furniture was built for
 	furniture: Model?,
 	stands: { [string]: Stand },
-	turn: ProximityPrompt?,
+	controls: CollectionArrows.Controls?,
+	label: TextLabel?,
+	wipe: { way: number, time: number, bar: BasePart }?,
 }
 
 local rooms: { [Instance]: Room } = {}
@@ -73,7 +87,7 @@ local function block(parent: Instance, size: Vector3, cframe: CFrame, color: Col
 	return part
 end
 
-local function words(part: BasePart, text: string, color: Color3, face: Enum.NormalId)
+local function words(part: BasePart, text: string, color: Color3, face: Enum.NormalId): TextLabel
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -88,6 +102,7 @@ local function words(part: BasePart, text: string, color: Color3, face: Enum.Nor
 	label.Text = text
 	label.Parent = gui
 	gui.Parent = part
+	return label
 end
 
 -- "COMMON – EPIC": the rarities on a page
@@ -109,7 +124,7 @@ local function prompt(parent: BasePart, name: string, action: string, object: st
 	return made
 end
 
-local function clear(room: Room)
+local function clearPage(room: Room)
 	for _, stand in room.stands do
 		stand.model:Destroy()
 	end
@@ -118,11 +133,23 @@ local function clear(room: Room)
 		room.furniture:Destroy()
 		room.furniture = nil
 	end
-	room.drawn, room.turn = nil, nil
+	if room.wipe then
+		room.wipe.bar:Destroy()
+		room.wipe = nil
+	end
+	room.drawn = nil
 end
 
--- the shelves of one page and the arrows that turn it
-local function furnish(room: Room, middle: CFrame, width: number, mine: boolean)
+local function clear(room: Room)
+	clearPage(room)
+	if room.controls then
+		room.controls.model:Destroy()
+		room.controls, room.label = nil, nil
+	end
+end
+
+-- the shelves of one page, and its name on the plinth
+local function furnish(room: Room, middle: CFrame, width: number)
 	local page = pages[room.page]
 	local rows = #page
 	local model = Instance.new("Model")
@@ -135,40 +162,41 @@ local function furnish(room: Room, middle: CFrame, width: number, mine: boolean)
 		block(model, Vector3.new(width - 0.2, 0.12, 0.1), middle * CFrame.new(0, y - 0.06, z + Cabinet.DEPTH / 2 + 0.05),
 			rgb(Rarity.Info[Rarity.Order[shelf.tier]].trim)).Material = Enum.Material.Neon
 	end
-
-	if #pages > 1 then
-		local bar = middle * CFrame.new(0, 1, 2.55)
-		local sign = block(model, Vector3.new(17, 1.3, 0.2), bar, Color3.fromRGB(20, 16, 40))
-		words(sign, `{range(page)}   {room.page}/{#pages}`, Color3.fromRGB(255, 196, 61), Enum.NormalId.Back)
-		local function turn(by: number)
-			room.page = (room.page - 1 + by) % #pages + 1
-		end
-		for _, side in { -1, 1 } do
-			local arrow = block(model, Vector3.new(3, 1.3, 0.3), bar * CFrame.new(side * 10.3, 0, 0), Color3.fromRGB(255, 196, 61))
-			arrow.Name = if side < 0 then "Back" else "Next"
-			arrow.CanQuery = true
-			words(arrow, if side < 0 then "◀" else "▶", Color3.fromRGB(34, 22, 60), Enum.NormalId.Back)
-			local click = Instance.new("ClickDetector")
-			click.MaxActivationDistance = CLICK
-			click.MouseClick:Connect(function()
-				turn(side)
-			end)
-			click.Parent = arrow
-		end
-		if mine then -- keys and gamepads turn pages too
-			local nextPage = room.page % #pages + 1
-			local made = prompt(sign, "CollectionPage", "Next page", range(pages[nextPage]))
-			made.KeyboardKeyCode, made.GamepadKeyCode = NEXT_KEY, NEXT_PAD
-			made.MaxActivationDistance = 10
-			made.Triggered:Connect(function()
-				turn(1)
-			end)
-			made:AddTag(PromptStyles.Tag)
-			room.turn = made
-		end
-	end
 	model.Parent = holder
 	room.furniture = model
+	if room.label then
+		room.label.Text = `{range(page)}   {room.page}/{#pages}`
+	end
+end
+
+-- the arrows and the page's name between them; only when there is more than one page
+local function controls(room: Room, middle: CFrame, mine: boolean)
+	if #pages < 2 then
+		return
+	end
+	local made: CollectionArrows.Controls
+	made = CollectionArrows.new(holder, middle, mine, function(way: number)
+		room.page = (room.page - 1 + way) % #pages + 1
+		CollectionArrows.press(made, way)
+		-- the old page goes at once, however fast the presses come; the new one follows the bar
+		local bars = {}
+		for _, stand in room.stands do
+			table.insert(bars, stand.model:GetPivot().Position)
+		end
+		clearPage(room)
+		if not Anim.reduced() then
+			local bar = block(holder, Vector3.new(0.35, Cabinet.HEIGHT, 0.2),
+				middle * CFrame.new(-way * Cabinet.WIDTH / 2, Cabinet.BASE + Cabinet.HEIGHT / 2, 2.7), GOLD)
+			bar.Name, bar.Material, bar.Transparency = "Wipe", Enum.Material.Neon, 0.25
+			room.wipe = { way = way, time = 0, bar = bar }
+			for i = 1, #bars, 6 do
+				Particles.play("grab", bars[i], { color = GOLD, scale = 0.7, amount = 0.4 })
+			end
+		end
+	end)
+	local sign = block(made.model, Vector3.new(14, 1.3, 0.2), middle * CFrame.new(0, 1.2, 2.55), Color3.fromRGB(20, 16, 40))
+	room.label = words(sign, "", GOLD, Enum.NormalId.Back)
+	room.controls = made
 end
 
 -- one toy, or its question mark, with its price; `shelf` is the shelf's top at its place
@@ -201,6 +229,7 @@ local function build(id: string, tier: number, find: string?, shelf: CFrame, sid
 	-- the price, on the shelf's front lip
 	local plate = block(model, Vector3.new(3.5, 0.62, 0.12),
 		shelf * CFrame.new(0, -0.5, Cabinet.DEPTH / 2 + 0.08), Color3.fromRGB(20, 16, 40))
+	plate.Name = "Price"
 	words(plate, if find then `◆ {Ui.number(value)}` else "???", if find then tint else Color3.fromRGB(150, 142, 190), Enum.NormalId.Back)
 
 	local made: ProximityPrompt? = nil
@@ -221,7 +250,104 @@ local function build(id: string, tier: number, find: string?, shelf: CFrame, sid
 	return { model = model, find = find, prompt = made }
 end
 
-function Collection.update()
+-- the toy (not its price) starts just under its place and jumps up into it
+local function hop(stand: Stand, dt: number)
+	if not stand.age then
+		return
+	end
+	if not stand.parts then
+		local parts, rest = {}, {}
+		for _, d in stand.model:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "Price" and d.Name ~= "PromptPoint" then
+				table.insert(parts, d)
+				table.insert(rest, d.CFrame)
+			end
+		end
+		stand.parts, stand.rest = parts, rest
+	end
+	stand.age += dt
+	local t = math.min(stand.age / HOP, 1)
+	local u = t - 1
+	local lift = -0.9 * (1 - (1 + u * u * (2.7 * u + 1.7))) -- overshoots a little, then settles
+	local frames = {}
+	for i, at in stand.rest :: { CFrame } do
+		frames[i] = at + Vector3.new(0, lift, 0)
+	end
+	Workspace:BulkMoveTo(stand.parts :: { BasePart }, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	if t >= 1 then
+		stand.age, stand.parts, stand.rest = nil, nil, nil
+	end
+end
+
+-- one room's page: the bar of light, then whatever still has to be put up behind it
+local function fill(room: Room, cabinet: Instance, middle: CFrame, mine: boolean, at: Vector3?, budget: number, dt: number): number
+	local page = pages[room.page]
+	local rows = #page
+	local wipe = room.wipe
+	local reach, built = math.huge, 0
+	if wipe then
+		wipe.time += dt
+		reach = -Cabinet.WIDTH / 2 + Cabinet.WIDTH * math.min(wipe.time / WIPE, 1) -- measured the way it travels
+	end
+	local waiting = math.huge -- the first place the bar has passed that has no toy yet
+	local wanted = {}
+	for row, shelf in page do
+		for i = 1, shelf.count do
+			local id = byTier[shelf.tier][shelf.first + i - 1]
+			local x, y, z = Cabinet.slot(row, rows, i, shelf.count)
+			local find = cabinet:GetAttribute("Find_" .. id) :: string?
+			local stand = room.stands[id]
+			if stand and stand.find ~= find then
+				stand.model:Destroy()
+				room.stands[id], stand = nil, nil
+			end
+			local order = if wipe then x * wipe.way else 0
+			if not stand and (not wipe or order <= reach) then
+				table.insert(wanted, { id = id, tier = shelf.tier, find = find, order = order, count = shelf.count,
+					at = middle * CFrame.new(x, y, z) })
+			end
+			if stand then
+				hop(stand, dt)
+				if stand.prompt then
+					stand.prompt.Enabled = at ~= nil and math.abs(at.X - x) < math.max(6.5, Cabinet.pitch(shelf.count) * 1.5)
+				end
+			end
+		end
+	end
+	if wipe then
+		table.sort(wanted, function(a, b)
+			return a.order < b.order
+		end)
+	end
+	for _, slot in wanted do
+		if if wipe then built >= WIPE_EACH else budget <= 0 then
+			waiting = slot.order
+			break
+		end
+		if wipe then
+			built += 1
+		else
+			budget -= 1
+		end
+		local stand = build(slot.id, slot.tier, slot.find, slot.at, Cabinet.side(rows, slot.count), mine)
+		if wipe then
+			stand.age = 0
+			hop(stand, 0)
+		end
+		room.stands[slot.id] = stand
+	end
+	if wipe then
+		local shown = math.min(reach, waiting)
+		wipe.bar.CFrame = middle * CFrame.new(shown * wipe.way, Cabinet.BASE + Cabinet.HEIGHT / 2, 2.7)
+		if wipe.time >= WIPE and waiting == math.huge then
+			wipe.bar:Destroy()
+			room.wipe = nil
+		end
+	end
+	return budget
+end
+
+function Collection.update(dt: number)
 	local factories = Workspace:FindFirstChild("Factories")
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -261,42 +387,35 @@ function Collection.update()
 		end
 		local mine = plot:GetAttribute("Owner") == Players.LocalPlayer.UserId
 		local middle = anchor.CFrame
-		local drawn = `{room.page}:{mine}:{middle.Position}`
-		if room.drawn ~= drawn then
+		local key = `{mine}:{middle.Position}`
+		if room.controls and room.controls.model:GetAttribute("For") ~= key then
 			clear(room)
-			furnish(room, middle, anchor:GetAttribute("Width") :: number, mine)
+		end
+		if not room.controls then
+			controls(room, middle, mine)
+			if room.controls then
+				room.controls.model:SetAttribute("For", key)
+			end
+		end
+		local drawn = `{room.page}:{key}`
+		if room.drawn ~= drawn then
+			local wipe = room.wipe
+			room.wipe = nil -- it carries on over the new shelves
+			clearPage(room)
+			room.wipe = wipe
+			furnish(room, middle, anchor:GetAttribute("Width") :: number)
 			room.drawn = drawn
 		end
 
 		-- only from in front, so the top shelf's reach never takes the key at the claw or the bank
 		local at = root and middle:PointToObjectSpace(root.Position)
-		local before = at ~= nil and at.Z > 0 and at.Z < FRONT + Cabinet.FRONT + Cabinet.DEPTH / 2
-		if room.turn then
-			room.turn.Enabled = before and math.abs((at :: Vector3).X) < 13
+		if at and not (at.Z > 0 and at.Z < FRONT + Cabinet.FRONT + Cabinet.DEPTH / 2) then
+			at = nil
 		end
-
-		local page = pages[room.page]
-		local rows = #page
-		for row, shelf in page do
-			for i = 1, shelf.count do
-				local id = byTier[shelf.tier][shelf.first + i - 1]
-				local x, y, z = Cabinet.slot(row, rows, i, shelf.count)
-				local find = cabinet:GetAttribute("Find_" .. id) :: string?
-				local stand = room.stands[id]
-				if stand and stand.find ~= find then
-					stand.model:Destroy()
-					room.stands[id], stand = nil, nil
-				end
-				if not stand and budget > 0 then
-					budget -= 1
-					stand = build(id, shelf.tier, find, middle * CFrame.new(x, y, z), Cabinet.side(rows, shelf.count), mine)
-					room.stands[id] = stand
-				end
-				if stand and stand.prompt then
-					stand.prompt.Enabled = before and math.abs((at :: Vector3).X - x) < math.max(6.5, Cabinet.pitch(shelf.count) * 1.5)
-				end
-			end
+		if room.controls then
+			CollectionArrows.update(room.controls, dt, at)
 		end
+		budget = fill(room, cabinet, middle, mine, at, budget, dt)
 	end
 	for plot, room in rooms do
 		if plot.Parent ~= factories then
