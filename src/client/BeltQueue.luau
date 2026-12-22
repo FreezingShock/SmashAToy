@@ -60,19 +60,19 @@ function BeltQueue.hold(on: boolean, how: string?)
 end
 
 -- where the toy being held will come out: "line" or "pad", or nil when it will not be seen (the
--- line is full, or it has moved on by itself)
-function BeltQueue.held(): string?
+-- line is full, or it has moved on by itself), and how tall it is there
+function BeltQueue.held(): (string?, number)
 	for _, state in flights do
 		if state.mode == "held" then
-			return "pad"
+			return "pad", state.tall
 		end
 	end
 	for _, state in glides do
 		if state.waiting and not state.opened then
-			return "line"
+			return "line", state.tall
 		end
 	end
-	return nil
+	return nil, 0
 end
 
 function BeltQueue.init()

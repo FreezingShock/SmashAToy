@@ -20,8 +20,9 @@ Every sound, particle, highlight, camera shake, and the upgrade animation. Other
 
 - **Upgrading** is `Morph*`: a thing turns to voxels, spells what it reached and becomes its new self. One system for the claw machine, UPGRADES and the gear in an Arcade (Nate). It decides nothing and keeps nothing.
 - **Smashing** is `Voxel*` ([smashing](smashing.md)): a toy breaks into parts with worth, physics and a bag to go in.
-- To give something new an upgrade animation, hand its parts to a `MorphShow`. Voxel sizes, big blocks and colors come from the model (`MorphLod`); how its blocks fly is a style in `MorphStyles`, `swirl` when it has none.
-- Voxels on screen are capped per place in `MorphShow.Budget`: computer, phone, slow device.
+- What stands on a podium (UPGRADES, ITEMS, gear in an Arcade) stands in the cubes of its animation, so it never changes model at the end (Nate). Use a `MorphModel`; it owns its `MorphShow`. Never stand plain parts there. The claw machine is real parts, so it hands them to a `MorphShow` itself.
+- Voxel sizes, big blocks and colors come from the model (`MorphLod`); how its blocks fly is a style in `MorphStyles`, `swirl` when it has none.
+- Voxels on screen are capped per place in `MorphShow.Budget`: computer, phone, slow device. Change a limit or `MorphLod`, then look at every gear at each limit: thin arms and handles are the first to break. Faces are too fine for cubes and stay parts (`MorphLod.drawn`).
 
 ## Lessons
 
@@ -53,6 +54,7 @@ Every sound, particle, highlight, camera shake, and the upgrade animation. Other
 | `src/shared/Morph.luau` | Pure: the upgrade animation, a new tier or one level |
 | `src/shared/MorphLod.luau` | Pure: a model as small voxels and big blocks, in its own colors |
 | `src/shared/MorphStyles.luau` | Pure: how each thing's blocks fly and hop |
+| `src/client/MorphModel.luau` | An upgradeable thing standing in the cubes of its animation |
 | `src/client/MorphShow.luau` | Draws it anywhere: cubes, sounds, sparks, hiding the real thing |
 | `src/shared/Outline.luau` | Pure: where the outline of a model's parts runs, seen from the camera |
 | `tools/highlights/` | Films highlights |

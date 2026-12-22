@@ -34,7 +34,7 @@ Highlighter.pile(true)            -- loose parts are the goal: they glow stronge
 
 ## Loose parts
 
-`PileGlow` gives each piece one glowing block for its whole life. In the air it is a clear shell round the piece; on landing it drops to a slab that splashes out and draws in; picked up, `PileGlow.pass` hands it to the flight and it stays on, shrinking with the piece, until it is in the bag. The nearest `Config.Debris.Outlines` also wear a voxel outline and keep it as they fly; `FlyOutlines` limits how many more can put one on in the air.
+`PileGlow` gives each piece one glowing block for its whole life. In the air it is a clear shell round the piece; on landing it drops to a slab that splashes out and draws in; picked up, `PileGlow.pass` hands it to the flight and it stays on, shrinking with the piece, until it is in the bag. The nearest `Config.Debris.Outlines` also wear a voxel outline and keep it as they fly; `FlyOutlines` limits how many more can put one on in the air. Pieces breaking off a toy get few, thin ones until they land (`THROWN`, `FAINT`), so a big break does not look busy.
 
 A Core is small and worth the most, so it gets more: a bold gold outline with a soft block, a wider slab, a ring that spreads over the floor, and a stepped beam that climbs past the parts round it. The beam goes out when the Core flies off. Reduce flashing keeps the beam and stops the ring and the swell.
 

@@ -170,7 +170,7 @@ if Hud.closeMenu then
 end
 Hud.open("shop")
 Mock.step(1.5)
-press("Buy_boost_power")
+press("Deal_boost_power")
 press("ForFriend")
 check(named("Friend_43") and not named("Friend_42"), "the page shows who else is here")
 press("PageBuy")
@@ -246,11 +246,16 @@ check(latest(ana, "state").store.boosts.power > 1700, "to the buyer")
 if named("PageBack") then
 	press("PageBack")
 end
-press("Cart_boost_power")
-press("Cart_boost_quick")
-press("Cart_boost_buffet")
-press("Cart_boost_buffet")
-press("Cart_boost_double")
+local function cart(id: string)
+	press("Cart_" .. id)
+	press("PageCart")
+	press("PageBack")
+end
+cart("boost_power")
+cart("boost_quick")
+cart("boost_buffet")
+cart("boost_buffet")
+cart("boost_double")
 press("CartButton")
 check(named("CartRow_boost_power") and named("CartRow_boost_double") and not named("CartRow_boost_buffet"), "a second press takes a thing out")
 local total = named("Total").Text

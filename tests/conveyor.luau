@@ -72,7 +72,7 @@ local function named(parent, name)
 	return parent:FindFirstChild(name, true)
 end
 local function screen(): string
-	return named(conveyor(), "Screen"):FindFirstChildOfClass("SurfaceGui"):FindFirstChildOfClass("TextLabel").Text
+	return named(conveyor(), "Says").Text
 end
 local function placed(place: number)
 	for _, model in onBelt() do
@@ -181,7 +181,7 @@ check(after.pad and #after.stash == 7, "leaving during the drop keeps one on the
 rejoin(function(save)
 	save.stash = line(3)
 end)
-check(#onBelt() == 3 and screen() == "TOY LINE", "a short line has no number")
+check(#onBelt() == 3 and screen() == "3 WAITING", "a short line is just counted")
 check(placed(3):GetAttribute("Enters") == nil, "toys kept from last time are already hanging")
 
 -- standing under a waiting toy sends it next; the others keep their order

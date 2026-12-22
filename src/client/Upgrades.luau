@@ -26,6 +26,8 @@ local Particles = require(script.Parent.Particles)
 local Rich = require(script.Parent.Rich)
 local SectionWindow = require(script.Parent.SectionWindow)
 local Theme = require(script.Parent.Theme)
+local Tooltip = require(script.Parent.Tooltip)
+local TooltipCard = require(script.Parent.TooltipCard)
 local Ui = require(script.Parent.Ui)
 local UpgradeStage = require(script.Parent.UpgradeStage)
 local C = Theme.Colors
@@ -361,6 +363,24 @@ local function iconSlot(parent: Instance, size: number): (string) -> ()
 	end
 end
 
+-- what a tile says before it is picked: its level, what the next one changes, and what it costs
+local ROW_ICONS = { Damage = "power", ["Per second"] = "speed", ["Double hits"] = "double", Recharge = "timer", Speed = "speed", Holds = "bag" }
+
+local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
+	local tier = Tiers.of(entry.level, entry.max)
+	local rows: { TooltipCard.Row } = {}
+	for _, info in entry.rows do
+		table.insert(rows, { icon = ROW_ICONS[info.name] or "level", name = info.name, value = info.now, gain = if info.next then "to " .. info.next else nil })
+	end
+	if entry.price then
+		table.insert(rows, { icon = "coin", name = if entry.owned then "Next level" else "Price", value = Ui.number(entry.price),
+			color = if entry.locked then C.muted elseif coins >= entry.price then C.green else C.red })
+	end
+	return { title = entry.name, kicker = if entry.owned then Tiers.get(tier).name elseif entry.locked then "Locked" else "Not yours yet", icon = entry.icon,
+		color = tierColor(tier), glow = tier + 1, count = if not entry.owned then nil elseif entry.level >= entry.max then "MAX" else `LV{entry.level}`,
+		text = entry.about, bar = if entry.owned then { share = entry.level / entry.max, face = Tiers.get(tier).face } else nil, rows = rows }
+end
+
 local function newTile(entry: Entry, order: number, compact: boolean, parent: Instance, pick: () -> ()): (Entry, boolean, number) -> ()
 	local holder = Ui.make("TextButton", { Name = "Card_" .. entry.id, BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
 		LayoutOrder = order, Parent = parent })
@@ -382,7 +402,12 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 		pick()
 	end)
 	local shown = ""
+	local latest, purse = entry, 0
+	Tooltip.attach(holder, function()
+		return tipOf(latest, purse)
+	end)
 	return function(now, on, coins)
+		latest, purse = now, coins
 		setIcon(now.icon)
 		local tier = Tiers.of(now.level, now.max)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
@@ -616,11 +641,10 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 				stage.evolve(entry.parts(), tier, entry.arrive, math.max(1, Tiers.get(tier).grand - 1), entry.style)
 				detail.punch()
 			elseif entry.level > was.level then
-				local parts = entry.parts()
 				if tier > Tiers.of(was.level, entry.max) then
-					stage.evolve(parts, tier, Tiers.get(tier).name, Tiers.get(tier).grand, entry.style)
+					stage.evolve(entry.parts(), tier, Tiers.get(tier).name, Tiers.get(tier).grand, entry.style)
 				else
-					stage.level(parts, tier, entry.style)
+					stage.level(if entry.look == was.look then nil else entry.parts(), tier, entry.style)
 				end
 				detail.punch()
 			elseif was.look ~= entry.look then

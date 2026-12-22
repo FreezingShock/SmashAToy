@@ -1,6 +1,8 @@
 -- lune run tools/ui-preview/line <out folder>     (from the game folder)
 -- Films the ceiling line of waiting toys: a toy breaks, the arm brings the next, a new one comes out
--- of the hatch, and one is sent to the front. Draw it with trail.mjs.
+-- of the hatch, and one is sent to the front. Draw the sign with
+--   node tools/ui-preview/render.mjs <out>/sign.json <out>/signs
+-- and then the film with trail.mjs.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -64,12 +66,37 @@ for d, was in skip do
 	d.Transparency = was
 end
 
+-- the sign over the hatch, drawn by render.mjs first and then put on its board
+do
+	local face = plot.Conveyor.Screen
+	local gui = face:FindFirstChildOfClass("SurfaceGui")
+	local sharp = gui.PixelsPerStud
+	local screen = write.gui(gui)
+	screen.BackgroundTransparency = 1
+	screen.view = { math.round(face.Size.X * sharp), math.round(face.Size.Y * sharp) }
+	fs.writeDir(out)
+	fs.writeFile(out .. "/sign.json", serde.encode("json", { images = {}, screens = { toy_line = screen } }))
+	for i = #world, 1, -1 do
+		if world[i].sign and #world[i].sign.text > 0 and math.abs(world[i].cf[1] - face.Position.X) + math.abs(world[i].cf[3] - face.Position.Z) < 0.1 then
+			table.remove(world, i)
+		end
+	end
+	table.insert(world, { cf = write.round({ face.CFrame:GetComponents() }), size = { face.Size.X, face.Size.Y, face.Size.Z }, color = { 34, 36, 52 }, t = face.Transparency,
+		sign = { text = "TOY LINE", color = { 255, 196, 61 }, face = "Back", picture = "toy_line" } })
+end
+
+local Sessions, ToyPad = Mock.require(Arcade.server.Sessions), Mock.require(Arcade.server.ToyPad)
+local function emptyPad()
+	ToyPad.clear(Sessions.all[game.player])
+end
+
 local FPS = 24
 local shots = {
 	play = { V.new(3, 11, 29.5), V.new(-10, 9, -4) },
 	hatch = { V.new(-23, 8.5, -8), V.new(-29.5, 6, -25) },
 	line = { V.new(-2, 14, 17), V.new(-18, 15, -7) },
 	side = { V.new(26, 14, 16), V.new(-6, 9, -2) },
+	sign = { V.new(-28.4, 6.9, -23.4), V.new(-33.7, 6.1, -28.7) },
 }
 local frames = {}
 local function film(shot: string, seconds: number)
@@ -88,11 +115,12 @@ local function film(shot: string, seconds: number)
 		table.insert(frames, { camera = write.round({ camera:GetComponents() }), parts = parts })
 	end
 end
+film("sign", 1 / FPS)
 film("play", 0.6)
-Mock.game:GetService("ReplicatedStorage").ToServer:FireServer("storeToy") -- an empty pad calls the next one
+emptyPad() -- an empty pad calls the next one
 film("play", 5)
 film("hatch", 0.2)
-Mock.game:GetService("ReplicatedStorage").ToServer:FireServer("storeToy")
+emptyPad()
 film("hatch", 5)
 film("line", 0.4)
 for _, d in plot.Conveyor:GetDescendants() do
@@ -102,7 +130,7 @@ for _, d in plot.Conveyor:GetDescendants() do
 end
 film("line", 2)
 film("side", 0.2)
-Mock.game:GetService("ReplicatedStorage").ToServer:FireServer("storeToy")
+emptyPad()
 film("side", 4)
 fs.writeDir(out)
 fs.writeFile(out .. "/world.json", serde.encode("json", { parts = world, spots = {} }))

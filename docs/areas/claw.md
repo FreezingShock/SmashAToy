@@ -25,6 +25,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 - The mock picks a timing game at random. A test never assumes which one comes up.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 - After the reveal a claw takes the toy to its place (`Delivery`). `BeltQueue.hold(true)` keeps the toy hidden in the room from the first aim on; every way out of the game must call `Delivery.stop`, or it stays hidden.
+- The server ends a claw game at the grade, long before the reveal closes. Whatever may touch the won toy waits for the client's `seen` (`session.unseen`), with a time limit.
 - The camera cuts once, behind the shaft's wall, then stands still (Nate: moving cameras are sickening).
 
 - The upgrade board stands among hall columns: a plinth wider than 8 studs was cut through (`tests/flicker`).

@@ -4,7 +4,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 
 **Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using one. The play screen is the [hud](hud.md) card; SHOP and UPGRADES are [shop](shop.md).
 
-**Check:** `bash tools/test.sh run art animations bags book preload shop` (`shop` opens every window). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh run art animations bags book preload shop tooltips` (`shop` opens every window; `tooltips` draws every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -12,6 +12,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 - Every screen works with mouse, touch and gamepad, at desktop and phone size.
 - A window wears its dock button's color: SHOP pink, UPGRADES gold, PRIZES cyan, BOOK and SETTINGS violet, ITEMS orange.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does, in its own file.
+- Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
 - Update widgets in place. The state changes many times a second while a worker earns, and a button replaced between press and release never fires.
 - Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`, which have stand-ins.
 
@@ -41,6 +42,9 @@ The shared look, and every window that is not the play screen: title, settings, 
 | `src/client/Theme.luau` | Colors and text effects: the only place for them |
 | `src/client/Ui.luau` | Labels, buttons, windows, bars, plates |
 | `src/client/Amount.luau` | A number with its icon: coins, bag space, damage |
+| `src/client/Tooltip.luau` | The one tooltip: hover, hold, tap, selection, and where the card goes |
+| `src/client/TooltipCard.luau` | How a tooltip looks and moves |
+| `src/client/Tips.luau` | What the shared tooltips say |
 | `src/client/Tag.luau` | Every label: rarity, trait, size, bonus, name, badge |
 | `src/client/Anim.luau` | All UI motion, and reduced motion |
 | `src/client/Art.luau` | The drawn pictures |

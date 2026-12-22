@@ -84,7 +84,8 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		Motion.over(Plan.Cover, cover)
 	end
 	cover(1)
-	local place, frame = BeltQueue.held(), roomFrame()
+	local place, tall = BeltQueue.held()
+	local frame = roomFrame()
 	Reveal.close()
 	leaving()
 	if not place or not frame then
@@ -97,7 +98,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		end)
 		return
 	end
-	local view = Plan.Views[place]
+	local view = Plan.view(place, tall)
 	shot = { eye = view.eye, look = view.look, fov = view.fov, frame = frame }
 	Delivery.update()
 	BeltQueue.hold(false, if full then "carried" else nil)
