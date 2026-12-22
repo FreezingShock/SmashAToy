@@ -56,6 +56,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Buy buttons while a worker earns | shop | Presses never lost |
 | The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags and COMPLETE after a win; CLAIM ALL pays both and coins fly; gamepad reaches the arrows and shelves; frame rate with the book open |
 | Settings window | ui | Layout on a computer and a phone |
+| The collection book, settings | ui | Layout on a computer and a phone |
+| Spawning | map | With a new `TestSave` name you start by the hall's spawn, the card says "Go to your ... Arcade!" and MY ARCADE takes you; die, and rejoin: both in your own room |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
 | Walls, floors and neon, second pass | map | Walk-in shops inside and behind, corner columns, ceiling coffers and girders; frame rate on a real phone |
 | Shops back to back | map | Walk in from the conveyor on both sides (6 studs), buy from a stand, talk to each keeper, follow the guide card to a shop |
@@ -63,4 +65,4 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Gamepad | ui | Every window |
 | Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
-| New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
+| New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button and swinging as each one arrives: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |

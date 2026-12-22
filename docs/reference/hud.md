@@ -21,7 +21,7 @@ Coin counter, gear and bag count top right, with "+12" bag space and "+340" wort
 
 ## The guide card
 
-`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells the trail, PLAY opens PRIZES at the machine, MY ARCADE when far, ITEMS when a toy waits). Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
+`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells the trail, PLAY opens PRIZES at the machine, MY ARCADE when far, ITEMS when a toy waits). Until the first win, being outside your own room makes the card and trail say "Go to your Red Arcade!" with MY ARCADE. Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
 
 ## Pop-ups
 

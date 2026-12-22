@@ -115,6 +115,11 @@ function Rules.newData(): Data
 	}
 end
 
+-- a save nobody has played on yet: this is the player's first visit
+function Rules.neverPlayed(data: Data): boolean
+	return not data.starter and data.pad == nil and data.grabs == 0 and data.coins == 0 and data.bagVoxels == 0 and next(data.won) == nil
+end
+
 local function copy(value: any): any
 	if type(value) ~= "table" then
 		return value

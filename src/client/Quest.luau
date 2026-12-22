@@ -32,7 +32,7 @@ export type Actions = {
 
 export type Quest = {
 	root: Frame,
-	draw: (state: any) -> (),
+	draw: (state: any, away: boolean?) -> (), -- away: outside their own room
 	near: (distance: number?) -> (), -- studs to the target, every frame
 	setVisible: (on: boolean) -> (),
 	close: () -> (),
@@ -230,7 +230,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end
 		local d = distance
 		local new = if goal.action == "items" then "ITEMS"
-			elseif d and d > FAR then "MY ARCADE"
+			elseif goal.action == "home" or d and d > FAR then "MY ARCADE"
 			elseif goal.target == "claw" and d and d <= Config.Claw.PlayRange then "PLAY"
 			elseif d and d <= 9 then "HERE!"
 			else "SHOW ME"
@@ -264,8 +264,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		setOpen(not open)
 	end)
 
-	local function draw(s: any)
-		local new = Goals.now(s)
+	local function draw(s: any, away: boolean?)
+		local new = Goals.now(s, away)
 		if not new then
 			goal = nil
 			setOpen(false)
