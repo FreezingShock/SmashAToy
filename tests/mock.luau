@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any }
+local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -132,6 +132,7 @@ local DEFAULTS: { [string]: any } = {
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
 	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
+	AbsolutePosition = roblox.Vector2.zero,
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
 }
 
@@ -490,6 +491,9 @@ service("CollectionService", {
 Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
 service("UserInputService", {
 	TouchEnabled = false,
+	GetLastInputType = function()
+		return Mock.lastInput
+	end,
 	IsKeyDown = function(_, key)
 		return Mock.keys[key.Name] == true
 	end,
@@ -572,7 +576,7 @@ local function run(script: any)
 			return loaded[module]
 		end,
 	}
-	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
+	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
 	local source = sources[script]

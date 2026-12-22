@@ -13,6 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
 
 import traits  # noqa: F401  (adds its icons to ICONS)
+import claw  # noqa: F401
 from icons import ICONS
 from voxicon import render
 
@@ -20,6 +21,7 @@ HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent.parent
 CELL, PER_ROW = 204, 5
 SHEET = 1024
+OWN_SHEET = {'Claw': 6}  # groups kept off the shared sheets, so a change re-uploads only their own
 TABLE = ROOT / 'src/shared/IconSheet.luau'
 BG = (24, 17, 50)
 
@@ -68,7 +70,16 @@ def sheet_order():
     gone = [n for n in cells if n not in ICONS]
     if gone:
         sys.exit(f'removing an icon would shift the sheets: {gone}. Keep it, or delete IconSheet.luau and upload every sheet again.')
-    return sorted(cells, key=cells.get) + [n for n in ICONS if n not in cells]
+    per = PER_ROW * PER_ROW
+    order = {(s - 1) * per + row * PER_ROW + col: n for n, (s, row, col) in cells.items()}
+    for n in ICONS:
+        if n not in cells:
+            own = OWN_SHEET.get(ICONS[n][0])
+            at = (own - 1) * per if own else 0
+            while at in order or (not own and at // per + 1 in OWN_SHEET.values()):
+                at += 1
+            order[at] = n
+    return order
 
 
 def main():
@@ -76,15 +87,19 @@ def main():
         (HERE / sub).mkdir(exist_ok=True)
         for old in (HERE / sub).glob('*.png'):
             old.unlink()
-    names = sheet_order()
+    order = sheet_order()
+    names = list(order.values())
     with ProcessPoolExecutor() as pool:
         images = dict(zip(names, pool.map(draw, names)))
 
     per = PER_ROW * PER_ROW
     lines = []
-    for s in range(-(-len(names) // per)):
+    for s in range(max(order) // per + 1):
         sheet = Image.new('RGBA', (SHEET, SHEET))
-        for k, n in enumerate(names[s * per:(s + 1) * per]):
+        for k in range(per):
+            n = order.get(s * per + k)
+            if not n:
+                continue
             sheet.paste(images[n].resize((CELL, CELL), Image.LANCZOS), (k % PER_ROW * CELL, k // PER_ROW * CELL))
             lines.append(f'\t{n} = {{ {s + 1}, {k % PER_ROW}, {k // PER_ROW} }},')
         sheet.save(HERE / 'sheets' / f'icons_{s + 1}.png', optimize=True)

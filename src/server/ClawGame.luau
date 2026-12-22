@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.Shared
 local Claw = require(Shared.Claw)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Grip = require(Shared.Grip)
 local Rules = require(Shared.Rules)
 local Traits = require(Shared.Traits)
 local World = require(script.Parent.World)
@@ -22,7 +23,12 @@ export type Round = {
 	fee: number,
 	index: number?, -- the toy that was touched
 	aim: string?,
+	kind: string?, -- which timing game: "rings", "dots" or "path"
+	count: number, -- how many results it gives
+	begins: number, -- when it starts, and for dots when the open circle opened
 	targets: { number },
+	dots: { Grip.Point },
+	path: Grip.Path?,
 	results: { string? },
 }
 
@@ -117,7 +123,10 @@ function ClawGame.play(session: any, tier: any)
 		deadline = now + Economy.Qte.aimTime,
 		freeAt = now,
 		fee = fee,
+		count = 0,
+		begins = 0,
 		targets = {},
+		dots = {},
 		results = {},
 	}
 	session.game = round
@@ -152,7 +161,7 @@ local function finish(session: any, round: Round)
 	local prize: Claw.Prize = session.pit[index]
 	local toy, trait, size = host.toys[prize.id], prize.trait, prize.size
 	local results = { round.aim :: string }
-	for i = 1, #round.targets do
+	for i = 1, round.count do
 		table.insert(results, round.results[i] or "Miss")
 	end
 	local grade, gradeMult = Rules.grade(Economy, results)
@@ -185,6 +194,26 @@ local function finish(session: any, round: Round)
 	sendPit(session)
 end
 
+-- picks and lays out the timing game; returns when its last chance has passed
+local function begin(session: any, round: Round, dropped: number): number
+	local squeezes, level = Economy.ToyTiers[round.tier].squeezes, session.data.upgrades.claw
+	local kind = Grip.pick(session.lastGrip, math.random)
+	session.lastGrip = kind
+	round.kind = kind
+	round.count = Grip.count(Economy, kind, squeezes)
+	round.begins = dropped + K.DropTime + K.FirstSqueeze
+	if kind == "dots" then
+		round.dots = Grip.dots(K, round.count, math.random)
+		return round.begins + round.count * Grip.dotLimit(Economy, level)
+	elseif kind == "path" then
+		local path = Grip.measure(Grip.path(K, Grip.Shapes[math.random(#Grip.Shapes)], math.random(2) == 1))
+		round.path = path
+		return Grip.pathEnd(Economy, path, round.begins)
+	end
+	round.targets = Claw.targets(K, dropped, round.count)
+	return round.targets[#round.targets] + Rules.goodWindow(session.data, Economy)
+end
+
 function ClawGame.drop(session: any, payload: any)
 	local round: Round? = session.game
 	if not round or round.phase ~= "aim" or type(payload) ~= "table" then
@@ -211,29 +240,83 @@ function ClawGame.drop(session: any, payload: any)
 	round.phase = "squeeze"
 	round.index = index
 	round.aim = Claw.aim(Economy, distance, session.data.upgrades.claw)
-	round.targets = Claw.targets(K, at, Economy.ToyTiers[round.tier].squeezes)
-	host.send(session.player, "grab", { index = index, x = x, z = z, aim = round.aim, targets = round.targets })
-	local last = round.targets[#round.targets] + K.Latency + Rules.goodWindow(session.data, Economy)
-	task.delay(last - Workspace:GetServerTimeNow(), function()
+	local last = begin(session, round, at)
+	host.send(session.player, "grab", {
+		index = index, x = x, z = z, aim = round.aim,
+		kind = round.kind, count = round.count, begins = round.begins,
+		targets = round.targets, dots = round.dots, path = round.path and round.path.points,
+	})
+	task.delay(last + K.Latency - Workspace:GetServerTimeNow(), function()
 		if host.alive(session) then
 			finish(session, round)
 		end
 	end)
 end
 
-function ClawGame.press(session: any, payload: any)
-	local round: Round? = session.game
-	if not round or round.phase ~= "squeeze" or type(payload) ~= "table" then
-		return
-	end
+local Press: { [string]: (any, Round, any) -> () } = {}
+
+function Press.rings(session, round, payload)
 	local i, at = payload.index, payload.time
 	local target = type(i) == "number" and round.targets[i]
 	if not target or round.results[i] or at < target - K.EarlyPress then
 		return
 	end
 	round.results[i] = Rules.judge(at - target, Rules.stat(session.data, Economy, "claw"), Rules.goodWindow(session.data, Economy))
-	if i == #round.targets then
+	if i == round.count then
 		finish(session, round)
+	end
+end
+
+function Press.dots(session, round, payload)
+	local i, at, x, y = payload.index, payload.time, payload.x, payload.y
+	if type(i) ~= "number" or type(x) ~= "number" or type(y) ~= "number" then
+		return
+	end
+	local level = session.data.upgrades.claw
+	local limit = Grip.dotLimit(Economy, level)
+	-- circles that ran out before this click
+	while #round.results + 1 < i and #round.results < round.count and at >= round.begins + limit - K.DotLag do
+		table.insert(round.results, "Miss")
+		round.begins += limit
+	end
+	local dot = round.dots[i]
+	if not dot or i ~= #round.results + 1 or at < round.begins then
+		return
+	end
+	if (dot[1] - x) ^ 2 + (dot[2] - y) ^ 2 > (K.DotSize * K.DotSlack + 0.01) ^ 2 then
+		return
+	end
+	round.results[i] = Grip.judgeDot(Economy, at - round.begins, level, payload.slip == true)
+	round.begins = at
+	if i == round.count then
+		finish(session, round)
+	end
+end
+
+-- the whole drag arrives at once, as x, y and time for every place it went
+function Press.path(session, round, payload)
+	local points = payload.points
+	if type(points) ~= "table" or #points % 3 ~= 0 or #points > K.MaxSamples * 3 then
+		return
+	end
+	local trace = Grip.trace(round.path :: Grip.Path, round.count, round.begins)
+	local last = round.begins
+	for i = 1, #points, 3 do
+		local x, y, at = points[i], points[i + 1], points[i + 2]
+		if type(x) ~= "number" or type(y) ~= "number" or type(at) ~= "number" or not (at >= last and at <= payload.time) then
+			break
+		end
+		last = at
+		Grip.follow(K, Economy, trace, session.data.upgrades.claw, x, y, at)
+	end
+	round.results = trace.results :: { string? }
+	finish(session, round)
+end
+
+function ClawGame.press(session: any, payload: any)
+	local round: Round? = session.game
+	if round and round.phase == "squeeze" and type(payload) == "table" then
+		Press[round.kind :: string](session, round, payload)
 	end
 end
 

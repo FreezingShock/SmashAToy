@@ -1,10 +1,10 @@
 -- The claw machine's screen: the clock, what the claw is over, the drop button and touch stick,
--- the closing ring for each squeeze, and full-screen flashes. The joystick itself is on the
--- machine. Layout keeps the middle of the screen clear.
+-- the timing game's title (the game itself is in Grips), and full-screen flashes. The joystick
+-- itself is on the machine. Layout keeps the middle of the screen clear.
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 
+local Art = require(script.Parent.ClawArt)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -12,21 +12,19 @@ local C = Theme.Colors
 
 local ClawHud = {}
 
-local RING = 118 -- width of the ring to hit
-local GROW = 2.3 -- how much wider a ring starts, in ring widths
-
 local COLORS = { Perfect = C.gold, Good = C.green, Miss = C.red }
-local WORDS = { Perfect = "PERFECT!", Good = "GOOD!", Miss = "WEAK..." }
 
 local page: Frame? = nil
 local compact = false
 local aimLayer: Frame, clock: TextLabel, prize: Frame, prizeName: TextLabel, prizeWorth: TextLabel
-local squeeze: Frame, ring: Frame, ringStroke: UIStroke, goodBand: UIStroke, perfectBand: UIStroke, pips: Frame
+local pips: Frame
 local word: TextLabel, tip: TextLabel, flash: Frame
 local stickBase: Frame, stickKnob: Frame
 local drag: InputObject? = nil
 local dragFrom = Vector2.zero
 local pull = Vector2.zero
+local finger: InputObject? = nil -- held down during a timing game
+local pointed: Vector2? = nil -- where on the page that is
 local links: { RBXScriptConnection } = {}
 local wordToken = 0
 local scaler: UIScale
@@ -35,8 +33,9 @@ local function circle(props: { [string]: any }): Frame
 	return Ui.box(props, 999)
 end
 
--- `rarity` and `color` name the shelf; onDrop is the button, onTap any press outside the controls
-function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: string, color: Color3, onDrop: () -> (), onTap: () -> ())
+-- `rarity` and `color` name the shelf; onDrop is the button, onTap any press outside the controls and where
+function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: string, color: Color3, onDrop: () -> (),
+	onTap: (Vector2) -> ())
 	ClawHud.close()
 	compact, scaler = small, scale
 	local root = Ui.clear({ Name = "ClawHud", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = parent })
@@ -45,6 +44,10 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	-- catches presses anywhere; while aiming, dragging on it is the joystick
 	local zone = Ui.make("TextButton", { Name = "Zone", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 		AutoButtonColor = false, Text = "", Parent = root })
+	local function where(input: InputObject): Vector2
+		-- input places leave out Roblox's top bar, as AbsolutePosition does
+		return (Vector2.new(input.Position.X, input.Position.Y) - root.AbsolutePosition) / scaler.Scale
+	end
 	zone.InputBegan:Connect(function(input: InputObject)
 		local kind = input.UserInputType
 		if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
@@ -54,7 +57,8 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 			drag, pull = input, Vector2.zero
 			dragFrom = Vector2.new(input.Position.X, input.Position.Y)
 		else
-			onTap()
+			finger, pointed = input, where(input)
+			onTap(pointed :: Vector2)
 		end
 	end)
 	table.insert(links, UserInputService.InputChanged:Connect(function(input)
@@ -62,11 +66,16 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 			local reach = if compact then 44 else 70
 			local moved = Vector2.new(input.Position.X, input.Position.Y) - dragFrom
 			pull = moved / math.max(reach, moved.Magnitude)
+		elseif finger and (input == finger or input.UserInputType == Enum.UserInputType.MouseMovement) then
+			pointed = where(input)
 		end
 	end))
 	table.insert(links, UserInputService.InputEnded:Connect(function(input)
 		if drag and (input == drag or input.UserInputType == Enum.UserInputType.MouseButton1) then
 			drag, pull = nil, Vector2.zero
+		end
+		if finger and (input == finger or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			finger, pointed = nil, nil
 		end
 	end))
 
@@ -115,28 +124,11 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		end
 	end
 
-	-- the ring sits on the toy; Position is set every frame
-	local width = if compact then RING * 0.72 else RING
-	squeeze = Ui.clear({ Name = "Squeeze", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(width, width),
-		Visible = false, Parent = root })
-	local function band(name: string, tint: Color3, clear: number): UIStroke
-		local frame = Ui.clear({ Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1), Parent = squeeze })
-		Ui.round(999, frame)
-		local stroke = Ui.border(frame, 10, tint)
-		stroke.Transparency = clear
-		return stroke
-	end
-	goodBand = band("Good", C.green, 0.55)
-	perfectBand = band("Perfect", C.gold, 0.1)
-	ring = Ui.clear({ Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Parent = squeeze })
-	Ui.round(999, ring)
-	ringStroke = Ui.border(ring, if compact then 5 else 7, C.text)
-
 	pips = Ui.clear({ Name = "Pips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 14 else 30),
-		Size = UDim2.fromOffset(300, 34), Visible = false, Parent = root })
+		Size = UDim2.fromOffset(700, if compact then 34 else 56), Visible = false, Parent = root })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 12), Parent = pips })
+		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, if compact then 7 else 12), Parent = pips })
 
 	word = Ui.text({ Name = "Word", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2),
 		Size = UDim2.fromOffset(700, 110), FontFace = Theme.Fonts.hit, TextSize = if compact then 44 else 76, Text = "",
@@ -156,15 +148,21 @@ function ClawHud.close()
 	end
 	table.clear(links)
 	drag, pull = nil, Vector2.zero
+	finger, pointed = nil, nil
 	if page then
 		page:Destroy()
 		page = nil
 	end
 end
 
--- the page other claw scenes may draw on, and whether it is the phone layout
-function ClawHud.page(): (Frame?, boolean)
-	return page, compact
+-- the page other claw scenes may draw on, whether it is the phone layout, and its scale
+function ClawHud.page(): (Frame?, boolean, number)
+	return page, compact, if page then scaler.Scale else 1
+end
+
+-- where on the page the finger or mouse button is held, during a timing game
+function ClawHud.pointer(): Vector2?
+	return pointed
 end
 
 function ClawHud.setAiming(on: boolean)
@@ -196,43 +194,26 @@ function ClawHud.tip(text: string)
 	tip.Text = text
 end
 
-function ClawHud.beginSqueeze(count: number)
+-- the timing game's name, picture and a pip for each result, across the top
+function ClawHud.beginGrip(title: string, icon: string, count: number)
 	for _, child in pips:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
+	local high = if compact then 34 else 56
+	Art.picture(icon, high, pips).LayoutOrder = 1
+	local label = Ui.text({ Size = UDim2.fromOffset(0, high), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
+		FontFace = Theme.Fonts.button, TextSize = if compact then 22 else 36, TextColor3 = C.cream, Text = title, LayoutOrder = 2, Parent = pips })
+	Theme.outline(label, nil, 0.1)
 	for i = 1, count do
-		local pip = circle({ Name = "Pip" .. i, Size = UDim2.fromOffset(if compact then 20 else 30, if compact then 20 else 30),
-			BackgroundColor3 = C.well, LayoutOrder = i, Parent = pips })
-		Ui.border(pip, 3, C.text)
+		local wide = if compact then 15 else 24
+		local pip = circle({ Name = "Pip" .. i, Size = UDim2.fromOffset(wide, wide), BackgroundColor3 = C.well, LayoutOrder = i + 2, Parent = pips })
+		Ui.border(pip, 3, C.edge)
 	end
 	pips.Visible = true
-	tip.Text = if UserInputService.TouchEnabled then "Tap when the ring closes" else "Click or press SPACE when the ring closes"
-end
-
--- draws the ring `untilHit` seconds before its target, around the toy at `at`
-function ClawHud.ring(at: Vector3, untilHit: number, lead: number, perfect: number, good: number)
-	local camera = Workspace.CurrentCamera
-	local point, seen = camera:WorldToViewportPoint(at)
-	squeeze.Visible = seen and untilHit < lead
-	if not squeeze.Visible or not page then
-		return
-	end
-	local factor = scaler.Scale
-	squeeze.Position = UDim2.fromOffset(point.X / factor, point.Y / factor)
-	local width = squeeze.Size.X.Offset
-	-- one second of ring travel, in pixels of radius
-	local speed = width / 2 * GROW / lead
-	goodBand.Thickness = good * speed
-	perfectBand.Thickness = math.max(4, perfect * speed)
-	local size = math.max(0.15, 1 + GROW * untilHit / lead)
-	ring.Size = UDim2.fromScale(size, size)
-	ringStroke.Color = if math.abs(untilHit) <= perfect then C.gold elseif math.abs(untilHit) <= good then C.green else C.text
-end
-
-function ClawHud.hideRing()
-	squeeze.Visible = false
+	pips.Position = UDim2.new(0.5, 0, 0, -high - 20)
+	TweenService:Create(pips, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, if compact then 8 else 20) }):Play()
 end
 
 -- a hit word that pops and fades
@@ -253,12 +234,11 @@ function ClawHud.judge(index: number, result: string)
 	local pip = pips:FindFirstChild("Pip" .. index)
 	if pip then
 		pip.BackgroundColor3 = COLORS[result]
+		pip.UIStroke.Color = C.text
 	end
-	ClawHud.pop(WORDS[result], COLORS[result], 0.55)
 end
 
-function ClawHud.endSqueeze()
-	squeeze.Visible = false
+function ClawHud.endGrip()
 	pips.Visible = false
 	tip.Text = ""
 end

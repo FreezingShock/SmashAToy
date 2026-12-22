@@ -84,35 +84,118 @@ end
 -- holds the keys until the claw hangs over a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
 	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")
-	for _ = 1, 600 do
+	for _ = 1, 900 do
 		local at = origin:PointToObjectSpace(trolley.Position)
 		local dx, dz = x - at.X, z - at.Z
-		if math.abs(dx) < 0.2 and math.abs(dz) < 0.2 then
+		local near = math.abs(dx) <= 0.5 and math.abs(dz) <= 0.5
+		if math.abs(dx) < 0.1 and math.abs(dz) < 0.1 then
 			break
 		end
 		-- let go a little early, as the claw glides to a stop, then tap for the last bit
-		local near = math.abs(dx) <= 0.5 and math.abs(dz) <= 0.5
-		local slack = if near then 0.1 else 0.5
+		local slack = if near then 0.08 else 0.5
 		Mock.keys = { D = dx > slack, A = dx < -slack, S = dz > slack, W = dz < -slack }
 		Mock.step(1 / 60)
 		if near then
 			Mock.keys = {}
-			Mock.step(1 / 60)
+			Mock.step(0.25)
 		end
 	end
 	Mock.keys = {}
 	Mock.step(0.3)
 end
 
--- presses on every target (`skill`) or never, until the server has graded the grab
-function ClawPlayer.squeeze(self, skill: boolean)
-	for _, target in self.last.grab.targets do
-		while Mock.now < target - 0.005 do
+-- where the board's first circle or knob is on the page, and how many pixels a board unit is
+local function spot(): (any, number)
+	local K, screen = Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Config")).Claw, nil
+	for _, d in Mock.localPlayer:FindFirstChild("PlayerGui"):GetDescendants() do
+		screen = if d.Name == "Grip" then d else screen
+	end
+	assert(screen, "the board is up")
+	local first = assert(screen:FindFirstChild("Dot1") or screen:FindFirstChild("Knob"), "something to press")
+	local view = Mock.workspace.CurrentCamera.ViewportSize
+	local unit = if view.Y < 500 then K.BoardUnit.compact else K.BoardUnit.wide
+	return first.Position, unit
+end
+
+function ClawPlayer.touch(self, kind: string, at: any)
+	local Enum = roblox.Enum
+	self.finger = if kind == "Began" then { UserInputType = Enum.UserInputType.MouseButton1 } else self.finger
+	local scale = 1
+	for _, d in self.player:FindFirstChild("PlayerGui"):GetDescendants() do
+		scale = if d.ClassName == "UIScale" and d.Name ~= "AnimScale" and d.Parent.ClassName ~= "TextButton" then d.Scale else scale
+	end
+	self.finger.Position = V.new(at.X * scale, at.Y * scale, 0)
+	if kind == "Began" then
+		self:gui("Zone").InputBegan:Fire(self.finger)
+	else
+		Mock.game:GetService("UserInputService")["Input" .. kind]:Fire(self.finger)
+	end
+end
+
+function ClawPlayer.gui(self, name: string): any
+	for _, d in self.player:FindFirstChild("PlayerGui"):GetDescendants() do
+		if d.Name == name then
+			return d
+		end
+	end
+	error("no " .. name .. " on screen")
+end
+
+local function waitUntil(time: number)
+	while Mock.now < time do
+		Mock.step(1 / 60)
+	end
+end
+
+local Play = {}
+-- `pace` is how long each circle takes, or how fast the drag goes in board units a second
+function Play.rings(self, grab)
+	for _, target in grab.targets do
+		waitUntil(target - 0.005)
+		self:press()
+	end
+end
+function Play.dots(self, grab, pace: number?)
+	waitUntil(grab.begins + 0.02)
+	local home, unit = spot()
+	for _, dot in grab.dots do
+		waitUntil(Mock.now + (pace or 0.5))
+		local x = home.X.Offset + (dot[1] - grab.dots[1][1]) * unit
+		local y = home.Y.Offset + (dot[2] - grab.dots[1][2]) * unit
+		self:touch("Began", roblox.Vector2.new(x, y))
+		Mock.step(1 / 60)
+		self:touch("Ended", roblox.Vector2.new(x, y))
+	end
+end
+function Play.path(self, grab, pace: number?)
+	waitUntil(grab.begins + 0.3)
+	local home, unit = spot()
+	local first = grab.path[1]
+	local function at(point)
+		return roblox.Vector2.new(home.X.Offset + (point[1] - first[1]) * unit, home.Y.Offset + (point[2] - first[2]) * unit)
+	end
+	self:touch("Began", at(first))
+	Mock.step(1 / 60)
+	for i = 2, #grab.path do
+		local a, b = grab.path[i - 1], grab.path[i]
+		local length = math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2)
+		local steps = math.max(1, math.round(length / (pace or 2) * 60))
+		for n = 1, steps do
+			self:touch("Changed", at({ a[1] + (b[1] - a[1]) * n / steps, a[2] + (b[2] - a[2]) * n / steps }))
 			Mock.step(1 / 60)
 		end
-		if skill then
-			self:press()
-		end
+	end
+	self:touch("Ended", at(grab.path[#grab.path]))
+end
+
+-- plays the timing game well (`skill`) or not at all, until the server has graded the grab
+function ClawPlayer.squeeze(self, skill: boolean, pace: number?)
+	local grab = self.last.grab
+	if skill then
+		Play[grab.kind](self, grab, pace)
+	else
+		local ends = { rings = 1.2, dots = grab.count * 1.6 + 0.5, path = 9 }
+		waitUntil((grab.targets[#grab.targets] or grab.begins) + ends[grab.kind])
 	end
 	Mock.step(1.6)
 	assert(self.last.result, "round ends with a result")

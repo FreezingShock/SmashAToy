@@ -77,6 +77,65 @@ do
 	check(Claw.aim(Economy, 0, 0) == "Perfect" and Claw.aim(Economy, 0.5, 0) == "Good" and Claw.aim(Economy, 1.1, 0) == "Miss", "aim quality")
 end
 
+-- the timing games' rules ------------------------------------------------------
+do
+	local Grip = load("Grip")
+	local K, Qte = Config.Claw, Economy.Qte
+	local seen, last = {}, nil
+	for _ = 1, 200 do
+		local kind = Grip.pick(last, math.random)
+		check(kind ~= last, "never the same game twice in a row")
+		seen[kind], last = true, kind
+	end
+	check(seen.rings and seen.dots and seen.path, "all three games come up")
+	for _, tier in Economy.ToyTiers do
+		local count = Grip.count(Economy, "dots", tier.squeezes)
+		for _ = 1, 30 do
+			local dots = Grip.dots(K, count, math.random)
+			for i, dot in dots do
+				check(math.abs(dot[1]) <= K.Board.x and math.abs(dot[2]) <= K.Board.y, "circles stay on the board")
+				for j = 1, i - 1 do
+					local gap = math.sqrt((dot[1] - dots[j][1]) ^ 2 + (dot[2] - dots[j][2]) ^ 2)
+					check(gap >= K.DotSize * 2, "circles never touch")
+				end
+			end
+		end
+	end
+	check(Grip.judgeDot(Economy, Qte.dots.perfect, 0, false) == "Perfect", "a quick circle is perfect")
+	check(Grip.judgeDot(Economy, Qte.dots.perfect, 0, true) == "Good", "but not after a wrong one")
+	check(Grip.judgeDot(Economy, Qte.dots.good + 0.01, 0, false) == "Miss" and Grip.judgeDot(Economy, Qte.dots.good + 0.01, 6, false) == "Good",
+		"claw upgrades give more time")
+	for _, name in Grip.Shapes do
+		for _, flip in { true, false } do
+			local path = Grip.measure(Grip.path(K, name, flip))
+			for _, point in path.points do
+				check(math.abs(point[1]) <= K.Board.x and math.abs(point[2]) <= K.Board.y + 0.08, name .. " fits the board")
+			end
+			check(path.length > 2.5 and path.length < 8, `{name} is a fair length ({path.length})`)
+			-- a drag along it, `off` units beside the line
+			local function drag(off: number, speed: number)
+				local trace = Grip.trace(path, 5, 0)
+				local t, along = 0.3, 0
+				while not Grip.traced(trace) and t < 20 do
+					local x, y, turn = Grip.along(path, along)
+					Grip.follow(K, Economy, trace, 0, x - math.sin(turn) * off, y + math.cos(turn) * off, t)
+					along += speed / 60
+					t += 1 / 60
+				end
+				return trace
+			end
+			local clean = drag(0, 2.2)
+			check(#clean.results == 5 and not table.find(clean.results, "Good") and not table.find(clean.results, "Miss"), name .. " can be done perfectly")
+			check(not table.find(drag(0.3, 2.2).results, "Perfect"), name .. " off the line is not perfect")
+			check(drag(0, 0.5).burned, name .. " burns when too slow")
+			local jump = Grip.trace(path, 5, 0)
+			local x, y = Grip.along(path, path.length)
+			Grip.follow(K, Economy, jump, 0, x, y, 0.5)
+			check(#jump.results == 0, name .. " cannot be skipped to the end")
+		end
+	end
+end
+
 -- whole games -----------------------------------------------------------------
 local roll: { string? } = {}
 Traits.roll = function()
@@ -116,10 +175,10 @@ local function coins(): number
 	return claw.last.state.coins
 end
 local function rejoin(change: ((any) -> ())?)
+	-- a person who rejoins gets a fresh client; this one is told to put the game away first
+	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Fire("cancel")
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	-- a person who rejoins gets a fresh client; this one is told to put the game away
-	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Fire("cancel")
 	if change then
 		change(Mock.saved.player_9)
 	end
@@ -229,6 +288,104 @@ do
 		end
 	end
 end
+
+-- each timing game, played well, slowly, not at all, and by a liar
+do
+	local Grip = load("Grip")
+	local kind = "rings"
+	Grip.pick = function()
+		return kind
+	end
+	local function round(skill: boolean, pace: number?, before: ((any) -> ())?)
+		rejoin(function(save)
+			save.coins, save.pad, save.stash = 1e6, nil, {}
+		end)
+		claw:start(1)
+		claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
+		claw:press()
+		Mock.step(0.2)
+		check(claw.last.grab.kind == kind, kind .. " was picked")
+		if before then
+			before(claw.last.grab)
+		end
+		claw:squeeze(skill, pace)
+		return claw.last.result
+	end
+	for _, name in Grip.Kinds do
+		kind = name
+		check(round(true).grade == "Mint", name .. " played well is Mint")
+		check(round(false).grade == "Win", name .. " left alone still wins")
+	end
+	kind = "dots"
+	check(round(true, 0.9).grade == "Clean", "slow circles are Clean")
+	kind = "path"
+	check(round(true, 0.5).grade == "Win", "the fuse catches a slow drag")
+	check(round(false, nil, function(grab)
+		local points = {}
+		for i, point in grab.path do
+			table.insert(points, point[1])
+			table.insert(points, point[2])
+			table.insert(points, Mock.now + i)
+		end
+		toServer:FireServer("press", { index = 1, time = Mock.now, points = points })
+		toServer:FireServer("press", { index = 1, time = Mock.now, points = { "x", 1, {} } })
+	end).grade == "Win", "a drag from the future counts for nothing")
+	-- a gamepad has a button for each circle
+	kind = "dots"
+	Mock.lastInput = roblox.Enum.UserInputType.Gamepad1
+	rejoin()
+	claw:start(1)
+	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
+	claw:press()
+	while Mock.now < claw.last.aim.deadline and not (claw.last.grab and Mock.now > claw.last.grab.begins + 0.1) do
+		Mock.step(1 / 60)
+	end
+	local LETTERS = { X = "ButtonX", Y = "ButtonY", B = "ButtonB", A = "ButtonA" }
+	for i = 1, claw.last.grab.count do
+		Mock.step(0.4)
+		for _, d in claw:gui("Dot" .. i):GetDescendants() do
+			if d.ClassName == "TextLabel" and LETTERS[d.Text] then
+				Mock.bound.Claw("Claw", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode[LETTERS[d.Text]] })
+			end
+		end
+	end
+	Mock.step(1.6)
+	check(claw.last.result and claw.last.result.grade == "Mint", "circles work on a gamepad")
+	Mock.lastInput = nil
+	-- and a stick can steer the knob
+	kind = "path"
+	rejoin()
+	claw:start(1)
+	claw:steer(claw.pit.toys[8].x, claw.pit.toys[8].z)
+	claw:press()
+	Mock.step(0.2)
+	local grab = claw.last.grab
+	while Mock.now < grab.begins + 0.1 do
+		Mock.step(1 / 60)
+	end
+	local path = Grip.measure(grab.path)
+	local home, unit = claw:gui("Knob").Position, Config.Claw.BoardUnit.wide
+	local along = 0
+	for _ = 1, 400 do
+		if claw.last.result or not claw.player.PlayerGui then
+			break
+		end
+		local ok, knob = pcall(claw.gui, claw, "Knob")
+		if not ok then
+			break
+		end
+		local x = grab.path[1][1] + (knob.Position.X.Offset - home.X.Offset) / unit
+		local y = grab.path[1][2] + (knob.Position.Y.Offset - home.Y.Offset) / unit
+		along += 1.9 / 60
+		local tx, ty = Grip.along(path, along + 0.1)
+		Mock.keys = { D = tx - x > 0.03, A = tx - x < -0.03, S = ty - y > 0.03, W = ty - y < -0.03 }
+		Mock.step(1 / 60)
+	end
+	Mock.keys = {}
+	Mock.step(1.6)
+	check(claw.last.result and claw.last.result.grade ~= "Win", "the drag works with keys or a stick")
+end
+check(#Mock.errors == 0, "no script errors: " .. (Mock.errors[1] or ""))
 
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)

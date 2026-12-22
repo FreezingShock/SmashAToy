@@ -832,8 +832,8 @@ local function addPlayer(player: Player)
 		session.data.pad = nil
 	end
 	giveStarter(session)
+	refreshPlot(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
-	refreshPlot(session)
 	refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)

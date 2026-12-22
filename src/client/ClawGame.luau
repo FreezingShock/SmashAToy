@@ -1,4 +1,4 @@
--- The claw machine as the player sees it: toys in the pit, steering, the drop, the squeeze, the
+-- The claw machine as the player sees it: toys in the pit, steering, the drop, the timing game, the
 -- lift, the fall down the shaft, then the reveal. It reacts at once by applying the shared rules
 -- (Shared/Claw) to the same numbers it sends; the server's answer is what counts.
 local ContextActionService = game:GetService("ContextActionService")
@@ -14,14 +14,15 @@ local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
-local Rules = require(Shared:WaitForChild("Rules"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
 local ClawHud = require(script.Parent.ClawHud)
 local Fx = require(script.Parent.Fx)
+local Grips = require(script.Parent.Grips)
 local Hud = require(script.Parent.Hud)
 local Motion = require(script.Parent.Motion)
+local Particles = require(script.Parent.Particles)
 local Reveal = require(script.Parent.Reveal)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
@@ -29,6 +30,7 @@ local ToyModel = require(script.Parent.ToyModel)
 
 local K = Config.Claw
 local OPEN, LOOSE, SHUT = 0.36, 0.2, 0.05 -- prong angles, in radians
+local BEATS = { Perfect = "beat_perfect", Good = "beat_good", Miss = "beat_miss" }
 local OVER_PIT = 1.4 -- studs of trolley travel per tick of the motor sound
 
 local ClawGame = {}
@@ -375,15 +377,22 @@ end
 
 local startReveal: (any) -> ()
 
+local function stopTrail(g: any)
+	if g.trail then
+		g.trail:stop()
+		g.trail = nil
+	end
+end
+
 local function carry(g: any)
 	phase(g, "carry")
-	ClawHud.endSqueeze()
+	ClawHud.endGrip()
 	local slot = shown[g.index]
 	local prize = slot.prize
 	g.held = { toy = slot.toy, offset = hubFrame(g):ToObjectSpace(slot.toy.cframe) }
 	-- off-centre grabs hang crooked, weak squeezes a little more
 	local dx, dz = prize.x - g.x, prize.z - g.z
-	local loose = 0.18 + 0.05 * g.weak
+	local loose = 0.18 + 0.14 * g.weak
 	g.tipX, g.tipZ, g.sag = dz * loose, -dx * loose, 0
 	-- the prongs take the strain
 	Motion.over(0.16, function(t)
@@ -391,7 +400,8 @@ local function carry(g: any)
 		g.shake = math.max(g.shake, 0.05)
 	end)
 	rock(g, g.x, g.z, 0.22, g.index)
-	Fx.burst(slot.toy.cframe.Position, g.color, 12)
+	Particles.play("grab", slot.toy.cframe.Position, { color = g.color, tier = g.tier })
+	g.trail = Particles.attach("carry", slot.toy.parts[1], { color = g.color, trait = slot.prize.trait })
 	Fx.play("smash", 0.5)
 	local from = g.lower
 	Motion.over(K.LiftTime, function(t)
@@ -420,6 +430,7 @@ local function carry(g: any)
 	Motion.over(0.32, function() end)
 
 	-- let go
+	stopTrail(g)
 	Fx.play("smash", 1.1)
 	local toy = g.held.toy
 	local start = toy.cframe
@@ -445,7 +456,7 @@ local function carry(g: any)
 		if y < K.Floor and not landed then
 			landed = true
 			g.shake = 0.35
-			Fx.burst(g.origin * Vector3.new(x1, K.Floor + 0.4, z1), g.color, 30)
+			Particles.play("drop", g.origin * Vector3.new(x1, K.Floor + 0.4, z1), { color = g.color, tier = g.tier })
 			Fx.play("ping", 0.6)
 			-- the camera goes in after it
 			view(g, Vector3.new(x1, 1.6, z1 + 0.12), Vector3.new(x1, -8, z1), 82, 11)
@@ -459,7 +470,7 @@ end
 startReveal = function(g: any)
 	phase(g, "reveal")
 	g.held = nil
-	ClawHud.endSqueeze()
+	ClawHud.endGrip()
 	Reveal.fall(g.color, g.theme, g.tier, shown[g.index].prize)
 	-- the server's word on the win normally arrives during the lift
 	local waited = os.clock()
@@ -482,8 +493,9 @@ local function skipToReveal(g: any)
 		return
 	end
 	phase(g, "done")
+	stopTrail(g)
 	scene(g, function()
-		ClawHud.endSqueeze()
+		ClawHud.endGrip()
 		g.held = nil
 		if shown[g.index] then
 			shown[g.index].toy.model.Parent = nil
@@ -495,66 +507,60 @@ local function skipToReveal(g: any)
 	end)
 end
 
-local function squeeze(g: any)
-	phase(g, "squeeze")
-	g.beat = 1
-	g.weak = 0
-	ClawHud.beginSqueeze(#g.answer.targets)
-	-- stepSqueeze plays the beats; this waits for the last
-	while g.beat <= #g.answer.targets do
-		RunService.RenderStepped:Wait()
-	end
-	Motion.over(0.3, function() end)
-	carry(g)
-end
-
-local function landBeat(g: any, result: string)
-	local i, count = g.beat, #g.answer.targets
-	ClawHud.judge(i, result)
-	ClawHud.hideRing()
-	g.beat += 1
+-- one result of the timing game: the claw bites harder with each good one
+local function landBeat(g: any, i: number, count: number, result: string)
 	if result == "Miss" then
-		g.weak += 1
+		g.weak += 1 / count
 		Fx.play("smash", 0.4)
 	else
 		Fx.play("ping", (if result == "Perfect" then 1 else 0.85) * 1.12 ^ (i - 1))
-		Fx.play("smash", 0.8 + i * 0.12)
-		Fx.burst(shown[g.index].toy.cframe.Position + Vector3.new(0, 1, 0), if result == "Perfect" then Theme.Colors.gold else Theme.Colors.green,
-			if result == "Perfect" then 26 else 12)
+		Fx.play("smash", 0.8 + i * 0.1)
 	end
-	g.shake = if result == "Perfect" then 0.28 else 0.12
+	Particles.play(BEATS[result], shown[g.index].toy.cframe.Position + Vector3.new(0, 1, 0), { color = Grips.Colors[result], accent = g.color })
+	g.shake = if result == "Perfect" then 0.22 else 0.1
 	g.grip = Motion.lerp(LOOSE, SHUT, i / count)
 	g.punch = 1
-	if i == count then
-		ClawHud.tip("")
+end
+
+local steer: () -> Vector2
+
+local function squeeze(g: any)
+	phase(g, "squeeze")
+	g.weak = 0
+	local answer = g.answer
+	Grips.announce(answer.kind, answer.count)
+	while now() < Grips.shows(answer) do
+		RunService.RenderStepped:Wait()
 	end
+	local toy = shown[g.index].toy
+	Grips.start({
+		answer = answer,
+		at = toy.cframe.Position + Vector3.new(0, toy.height / 2, 0),
+		color = g.color, level = g.level, perfect = g.perfect, good = g.good,
+		send = function(payload)
+			send("press", payload)
+		end,
+		steer = function()
+			return steer()
+		end,
+		onBeat = function(i, count, result)
+			landBeat(g, i, count, result)
+		end,
+	})
+	while not Grips.done() do
+		RunService.RenderStepped:Wait()
+	end
+	ClawHud.tip("")
+	Motion.over(0.3, function() end)
+	Grips.close()
+	carry(g)
 end
 
 local function stepSqueeze(g: any, dt: number)
 	-- each squeeze clamps past its mark, then eases back
 	g.punch *= math.exp(-10 * dt)
 	g.prong = g.grip - 0.09 * g.punch
-	local target = g.answer.targets[g.beat]
-	if not target then
-		return
-	end
-	local left = target - now()
-	if left < -g.good then
-		landBeat(g, "Miss")
-		return
-	end
-	local toy = shown[g.index].toy
-	ClawHud.ring(toy.cframe.Position + Vector3.new(0, toy.height / 2, 0), left, K.RingLead, g.perfect, g.good)
-end
-
-local function tapSqueeze(g: any)
-	local target = g.answer and g.answer.targets[g.beat]
-	local at = now()
-	if not target or at < target - K.EarlyPress then
-		return
-	end
-	send("press", { index = g.beat, time = at })
-	landBeat(g, Rules.judge(at - target, g.perfect, g.good))
+	Grips.step(dt)
 end
 
 -- comes up with nothing and hands control back
@@ -645,7 +651,7 @@ end
 
 local thumb = Vector2.zero
 
-local function steer(): Vector2
+steer = function(): Vector2
 	local move = ClawHud.pull()
 	local function held(a: Enum.KeyCode, b: Enum.KeyCode): number
 		return if UserInputService:IsKeyDown(a) or UserInputService:IsKeyDown(b) then 1 else 0
@@ -660,8 +666,8 @@ local function steer(): Vector2
 	return if move.Magnitude > 1 then move.Unit else move
 end
 
--- any press that is not steering
-local function press()
+-- any press that is not steering; `at` is where on the page, for a click or tap
+local function press(at: Vector2?)
 	local g = game_
 	if not g then
 		return
@@ -670,7 +676,7 @@ local function press()
 	if g.phase == "aim" then
 		drop(g)
 	elseif g.phase == "squeeze" then
-		tapSqueeze(g)
+		Grips.press(at)
 	elseif (g.phase == "carry" or g.phase == "reveal") and settled then
 		skipToReveal(g)
 	elseif g.phase == "done" and settled then
@@ -761,12 +767,17 @@ function ClawGame.start(data: any)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local page, compact, scale = Hud.stage()
 	ClawHud.open(page, compact, scale, Economy.ToyTiers[data.tier].rarity, g.color, press, press)
-	ContextActionService:BindActionAtPriority("Claw", function(_, inputState)
+	ContextActionService:BindActionAtPriority("Claw", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
-			press()
+			local key = if input then input.KeyCode else Enum.KeyCode.Space
+			Grips.button(key)
+			-- the other pad buttons only answer the circles
+			if key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
+				press()
+			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY)
 	Fx.play("ping", 1.5)
 	startAiming(g)
 end
@@ -781,6 +792,8 @@ function ClawGame.leave()
 		task.cancel(g.thread)
 	end
 	ContextActionService:UnbindAction("Claw")
+	stopTrail(g)
+	Grips.close()
 	Reveal.close()
 	ClawHud.close()
 	Hud.setBusy(false)

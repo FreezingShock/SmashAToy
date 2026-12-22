@@ -95,6 +95,12 @@ Economy.Qte = {
 	-- studs from the toy's centre, before claw upgrades (they grow with the timing windows)
 	aimPerfect = 0.32,
 	aimGood = 0.7,
+	-- One of three games tightens the claw, picked for each grab (shared/Grip). The rings use the claw
+	-- upgrade's own windows; these two grow by the same share. Sized so an average player gets
+	-- about the same grades from each (design/economy_sim.py).
+	dots = { perSqueeze = 2, extra = 1, perfect = 0.72, good = 1.15, limit = 1.5 }, -- circles, and seconds per circle
+	-- stretches graded, board units off the line, seconds before the fuse is lit, and its speed in units a second
+	path = { perSqueeze = 2, extra = 1, perfect = 0.1, good = 0.2, head = 1.2, fuse = 1.35 },
 	-- share of the maximum score needed, and the multiplier on part value.
 	-- The claw always keeps what it touches, so the lowest grade is still a win.
 	grades = {
