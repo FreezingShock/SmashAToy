@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("MapLayout"))
 local BeltPath = require(Shared:WaitForChild("BeltPath"))
+local FloorArrow = require(Shared:WaitForChild("FloorArrow"))
 local Ui = require(script.Parent.Ui)
 
 local Belts = {}
@@ -43,16 +44,20 @@ function Belts.init()
 		table.insert(items, { start = i * BeltPath.length / slats, parts = { slat }, offsets = { CFrame.new(0, 0.22, 0) } })
 	end
 
-	-- two bars make a chevron; its tip is at -Z, which is the way of travel
-	local reach, depth = width * 0.3, width * 0.3
-	local arm = math.sqrt(reach * reach + depth * depth)
-	local turn = math.atan2(depth, reach)
+	-- one solid arrow, turned so its tip is at -Z, which is the way of travel
+	local shape = FloorArrow.pieces(width * 0.14, width * 0.3, width * 0.24, width * 0.3, 0.06)
 	local arrows = math.floor(BeltPath.length / ARROW_SPACING)
 	for i = 0, arrows - 1 do
 		local item: Item = { start = i * BeltPath.length / arrows + 2, parts = {}, offsets = {} }
-		for _, side in { -1, 1 } do
-			table.insert(item.parts, piece(folder, "BeltArrow", Vector3.new(arm, 0.06, 0.7), Ui.Colors.gold, Enum.Material.Neon))
-			table.insert(item.offsets, CFrame.new(side * reach / 2, 0.27, 0) * CFrame.Angles(0, -side * turn, 0))
+		for _, spec in shape do
+			local size = Vector3.new(spec.size[1], spec.size[2], spec.size[3])
+			local part = piece(folder, "BeltArrow", size, Ui.Colors.gold, Enum.Material.Neon)
+			if spec.shape then
+				part.Shape = Enum.PartType.Wedge
+			end
+			table.insert(item.parts, part)
+			table.insert(item.offsets, CFrame.Angles(0, math.pi, 0) * CFrame.new(spec.pos[1], 0.27, spec.pos[3])
+				* CFrame.Angles(math.rad(spec.rot[1]), math.rad(spec.rot[2]), math.rad(spec.rot[3])))
 		end
 		table.insert(items, item)
 	end
