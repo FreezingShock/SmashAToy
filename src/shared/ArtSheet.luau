@@ -17,6 +17,7 @@ return {
 	crest_prizes = { size = { 384, 384 }, density = 2 },
 	crest_settings = { size = { 384, 384 }, density = 2 },
 	crest_shop = { size = { 384, 384 }, density = 2 },
+	crest_upgrades = { size = { 384, 384 }, density = 2 },
 	dock = { size = { 128, 128 }, density = 2, slice = { 32, 32, 96, 96 } },
 	logo = { size = { 947, 622 }, density = 2 },
 	notch = { size = { 32, 32 }, density = 2 },

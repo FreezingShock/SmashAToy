@@ -277,7 +277,19 @@ for _, d in gui:GetDescendants() do
 	end
 end
 
-press("Side_shop")
+-- two menus: SHOP is paid with Robux and UPGRADES with coins, and neither holds a part of the other
+local ROBUX, COINS = { "deals", "passes", "bundles", "boosts", "coins" }, { "tools", "gear", "workers" }
+local function menu(name: string)
+	press("Side_" .. name)
+	for _, section in ROBUX do
+		check((named("Section_" .. section) ~= nil) == (name == "shop"), `{section} belongs in the shop, not in {name}`)
+	end
+	for _, section in COINS do
+		check((named("Section_" .. section) ~= nil) == (name == "upgrades"), `{section} belongs in upgrades, not in {name}`)
+	end
+end
+
+menu("shop")
 check(named("Section_deals") and shows("HOT DEALS") and shows("FIRST TIME DEALS"), "the shop opens on the deals")
 for _, item in Store.hotDeals(Mock.now) do
 	check(named("Deal_" .. item.id), item.id .. " is on show this week")
@@ -356,8 +368,9 @@ toServer:FireServer("buyRobux", { "coins_6" })
 toServer:FireServer("buyRobux", "nonsense")
 check(state().coins == before + 1000, "made-up and used-up requests do nothing")
 
--- the coin sections: every card can be described
-for _, section in { "tools", "upgrades", "workers" } do
+-- the coin menu: every card can be described
+menu("upgrades")
+for _, section in COINS do
 	press("Section_" .. section)
 	local cards = {}
 	for _, d in gui:GetDescendants() do
@@ -379,8 +392,10 @@ do
 	press("Card_sweeper")
 	if not shows("HIRE") then
 		-- test purchases bring in enough coins to hire
+		menu("shop")
 		press("Section_coins")
 		press("Buy_coins_1")
+		menu("upgrades")
 		press("Section_workers")
 	end
 	press("Card_sweeper")
@@ -404,12 +419,16 @@ end
 
 -- time runs down (the server only sends the state when something changes, so buy something)
 Mock.step(3)
+menu("shop")
 press("Section_boosts")
 press("Buy_boost_quick")
 check(state().store.boosts.double < topped, "boost time runs down while playing")
 
 -- drawing limits
-for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades", "workers" } do
+for i, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "gear", "workers" } do
+	if i == 1 or i == #ROBUX + 1 then
+		menu(if i == 1 then "shop" else "upgrades")
+	end
 	press("Section_" .. section)
 	local count = { UIShadow = 0, UIStroke = 0 }
 	for _, d in gui:GetDescendants() do
@@ -427,10 +446,32 @@ Mock.step(0.5)
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 check(state().store.restricted and state().store.purchases.first_smash == 1 and state().store.passes.titan_arms, "a rejoin keeps purchases")
+menu("shop")
 press("Section_coins")
 check(not named("Deal_coins_1"), "coins are not offered to them")
 press("Section_bundles")
 check(named("Deal_boost_buffet") and not named("Deal_boom_box"), "bundles without coins still are")
+
+-- while nothing is on sale the shop says so once, and no card has a dead button
+do
+	local closed = table.clone(state())
+	closed.store = table.clone(closed.store)
+	closed.store.testing, closed.store.restricted, closed.store.passes = false, false, {}
+	Store.Open = false
+	local nothing = function() end
+	local page = Mock.Instance.new("Frame")
+	for _, section in ROBUX do
+		local panel = Mock.require(client:FindFirstChild("Shop")).panel(page, false, { close = nothing, send = nothing }, section)
+		panel.draw(closed)
+		local cards, sign = 0, nil
+		for _, d in panel.root:GetDescendants() do
+			check(string.sub(d.Name, 1, 4) ~= "Buy_", "nothing can be pressed in a closed shop: " .. d.Name)
+			cards += if string.sub(d.Name, 1, 5) == "Soon_" then 1 else 0
+			sign = if d.Name == "OpeningSoon" then d else sign
+		end
+		check(sign.Visible and cards >= 2, section .. " looks finished while the shop is closed")
+	end
+end
 
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)

@@ -27,6 +27,7 @@ local Shop = require(script.Parent.Shop)
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local Ui = require(script.Parent.Ui)
+local Upgrades = require(script.Parent.Upgrades)
 local C = Theme.Colors
 
 local Hud = {}
@@ -56,7 +57,7 @@ local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
 local coins: TextLabel
 local menuRoot: Frame?
-local shopBadge: (string?) -> ()
+local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
 local bagIcon: Frame, shownBag = nil, 0
 local setBoosts: (any?) -> ()
@@ -183,8 +184,8 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "items", "book" or "settings".
--- `focus` opens the shop on a section and one item in it: the walk-in shop's stands use it
+-- "shop" (Robux), "upgrades" (coins), "machine", "items", "bags" (a page of items), "book" or "settings".
+-- `focus` opens UPGRADES on a section and one item in it: the walk-in shop's stands use it
 function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	if name == "bags" then
 		Inventory.show("bags")
@@ -193,8 +194,8 @@ function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
-		then Shop.panel(windows, compact, actions(), focus and focus.tab, focus and focus.item)
-		elseif name == "tools" then Shop.panel(windows, compact, actions(), "tools")
+		then Shop.panel(windows, compact, actions())
+		elseif name == "upgrades" then Upgrades.panel(windows, compact, actions(), focus and focus.tab, focus and focus.item)
 		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
@@ -220,16 +221,8 @@ function Hud.openMenu()
 	local screen: Panorama.Screen
 	menuRoot, screen = Menu.build(windows, compact, function(choice: string)
 		closeMenu()
-		if choice == "shop" then
-			Hud.open("shop")
-		elseif choice == "prizes" then
-			Hud.open("machine")
-		elseif choice == "settings" then
-			Hud.open("settings")
-		elseif choice == "book" then
-			Hud.open("book")
-		elseif choice == "items" then
-			Hud.open("items")
+		if choice ~= "play" then
+			Hud.open(if choice == "prizes" then "machine" else choice)
 		end
 	end)
 	Hud.onTitle(true)
@@ -430,7 +423,7 @@ local function paint(s: any)
 	setBag(s.bagVoxels / s.capacity, if full then "red" else "cyan")
 	toyHud.draw(s.toy)
 	local can = Panels.affordable(s)
-	shopBadge(if can > 0 then tostring(can) else nil)
+	upgradesBadge(if can > 0 then tostring(can) else nil)
 	setBoosts(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
@@ -612,38 +605,36 @@ local function build()
 	gear.Position = UDim2.fromOffset(7, 4)
 	gear.ZIndex = 3
 
-	-- left: the menu tray, four buttons and the way home under them
+	-- left: the menu tray, a button for each window and the way home
 	local dock = layout.dock
 	local tray = HudParts.tray(hud, { Name = "Side", Size = UDim2.fromOffset(dock.width, dock.height),
 		AnchorPoint = Vector2.new(0, if compact then 0 else 0.5),
 		Position = if compact then UDim2.fromOffset(dock.left, dock.top) else UDim2.new(0, dock.left, 0.5, 0) })
 	local size, gap, pad = dock.button, dock.gap, dock.pad
 	local nav = Ui.clear({ Name = "Grid", Position = UDim2.fromOffset(pad, pad),
-		Size = UDim2.fromOffset(size * 2 + gap, size * 2 + gap), Parent = tray })
+		Size = UDim2.new(1, -pad * 2, 1, -pad * 2), Parent = tray })
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
-	local _shop
-	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "shop", text = "SHOP", order = 1 },
-		function()
-			toggle("shop")
+	local badges: { [string]: (string?) -> () } = {}
+	for i, info in {
+		{ text = "SHOP", face = "pink", icon = "shop", opens = "shop" },
+		{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
+		{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
+		{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
+		{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
+		{ text = "MY ROOM", face = "lime", icon = "room" },
+	} do
+		local _button
+		_button, badges[info.text] = Ui.sideButton({ parent = nav, face = info.face, size = size, icon = info.icon, text = info.text,
+			order = i }, function()
+			if info.opens then
+				toggle(info.opens)
+			else
+				send("goRoom")
+			end
 		end)
-	Ui.sideButton({ parent = nav, face = "cyan", size = size, icon = "claw", text = "PRIZES", order = 2 }, function()
-		toggle("machine")
-	end)
-	local _book
-	_book, bookBadge = Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "book", text = "BOOK", order = 3 },
-		function()
-			toggle("book")
-		end)
-	Ui.sideButton({ parent = nav, face = "orange", size = size, icon = "bag", text = "ITEMS", order = 4 }, function()
-		toggle("items")
-	end)
-	local home = Ui.button({ parent = tray, face = "lime", size = UDim2.fromOffset(size * 2 + gap, dock.room),
-		position = UDim2.fromOffset(pad, pad + size * 2 + gap * 2), icon = "room", text = "MY ROOM",
-		textSize = if compact then 15 else 24, glow = false }, function()
-		send("goRoom")
-	end)
-	home.root.Name = "Side_my room"
+	end
+	upgradesBadge, bookBadge = badges.UPGRADES, badges.BOOK
 
 	local sideBodies: { GuiObject } = {}
 	for _, child in nav:GetChildren() do
@@ -652,7 +643,6 @@ local function build()
 			table.insert(sideBodies, body :: GuiObject)
 		end
 	end
-	table.insert(sideBodies, home.body)
 
 	-- the bag count, right under the coins
 	local bag = Ui.card({ Name = "Bag", AnchorPoint = Vector2.new(1, 0),

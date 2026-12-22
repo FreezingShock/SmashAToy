@@ -1250,7 +1250,7 @@ Npcs.init(plots, hall, {
 		end
 	end,
 	actions = {
-		openShop = screen("openShop"),
+		openUpgrades = screen("openUpgrades"),
 		openTools = screen("openTools"),
 		openBags = screen("openBags"),
 		openBook = screen("openBook"),
@@ -1299,7 +1299,7 @@ for _, plot in plots do
 	plot.prompts.shop.Triggered:Connect(function(player)
 		local session = owner(player)
 		if session and not session.game then
-			send(player, "openShop")
+			send(player, "openUpgrades")
 		end
 	end)
 	-- every vending machine opens the prize window, where rarities are unlocked and played

@@ -254,7 +254,7 @@ do
 	local Cast, Dialogue = load("Cast"), load("Dialogue")
 	local rich = { name = "T", coins = 0, bag = 50, voxels = 9, won = 3, toys = 50, bonus = 1 }
 	local poor = { name = "T", coins = 0, bag = 0, voxels = 0, won = 0, toys = 50, bonus = 0 }
-	local kinds = { sell = true, shop = true, tools = true, bags = true, claw = true, book = true, room = true,
+	local kinds = { sell = true, upgrades = true, tools = true, bags = true, claw = true, book = true, room = true,
 		ask = true, story = true, tip = true, back = true, bye = true }
 	for id, info in Cast.List do
 		local floor = CF.new(10, 0, 4)
@@ -596,18 +596,17 @@ local shop = find("ShopPoint")
 goTo(shop.Position)
 shop:FindFirstChild("Shop").Triggered:Fire(player)
 Mock.step(0.3)
-check(findButton("UPGRADES"), "shop opens")
-buttonNamed("UPGRADES").Activated:Fire()
+check(findButton("^ GEAR"), "the upgrades sign opens UPGRADES on the gear")
 buttonNamed("^ UPGRADE$").Activated:Fire()
 Mock.step(0.3)
 check(coins() == earned - 30, "hammer upgrade charged")
-check(string.find(texts(), "1 of 16", 1, true), "the open shop redraws after buying")
+check(string.find(texts(), "1 of 16", 1, true), "the open window redraws after buying")
 buttonNamed("TOOLS").Activated:Fire()
 click("Card_nuke")
 check(findButton("NEED "), "a tool you cannot afford says how much more you need")
 buttonNamed("^ X$").Activated:Fire()
 Mock.step(0.4)
-check(not findButton("UPGRADES"), "the shop closes")
+check(not findButton("^ GEAR"), "UPGRADES closes")
 
 -- the side buttons and the menu button open and close their screens
 click("SettingsButton")
@@ -627,7 +626,12 @@ check(not shadowed(), "no glow is left on the rebuilt screen")
 buttonNamed("TITLE SCREEN").Activated:Fire()
 check(findButton("^ PLAY$") and findButton("^ SETTINGS$"), "settings leads back to the title screen")
 buttonNamed("SHOP").Activated:Fire()
-check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
+check(findButton("BUNDLES") and not findButton("^ GEAR"), "SHOP on the title screen opens the Robux shop alone")
+buttonNamed("^ X$").Activated:Fire()
+click("SettingsButton")
+buttonNamed("TITLE SCREEN").Activated:Fire()
+buttonNamed("^ UPGRADES$").Activated:Fire()
+check(findButton("^ GEAR") and not findButton("BUNDLES"), "UPGRADES on the title screen opens the coin menu alone")
 buttonNamed("^ X$").Activated:Fire()
 goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
@@ -685,7 +689,7 @@ do
 	check(string.find(texts(), "0 of 3 Divine toys found", 1, true), "a set chip switches sets")
 	buttonNamed("TOOLS").Activated:Fire()
 	click("Entry_nuke")
-	check(findButton("^ SHOP$"), "a locked tool points to the shop")
+	check(findButton("^ UPGRADES$"), "a locked tool points to UPGRADES")
 	buttonNamed("MACHINES").Activated:Fire()
 	check(string.find(texts(), "2 of 8 machines found", 1, true), "found machines are counted")
 	buttonNamed("^ X$").Activated:Fire()
@@ -916,7 +920,7 @@ do
 	-- an answer that opens a screen
 	talkTo(hall:FindFirstChild("Character_keeper_tools"))
 	answer("Show me the tools")
-	check(last.openTools and findButton("UPGRADES"), "the shopkeeper opens the shop")
+	check(last.openTools and findButton("^ GEAR"), "the shopkeeper opens UPGRADES")
 	buttonNamed("^ X$").Activated:Fire()
 	talkTo(hall:FindFirstChild("Character_nova"))
 	answer("Open my book")

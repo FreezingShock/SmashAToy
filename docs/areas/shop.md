@@ -1,8 +1,8 @@
 # Shop
 
-Robux passes, products, bundles, deals and boosts, and the shop window.
+Robux passes, products, bundles, deals and boosts, the SHOP window (Robux only) and the UPGRADES window (coins only).
 
-**Owns:** `src/shared/Store.luau`, `src/shared/StoreIds.luau`, `src/shared/DealSheet.luau`, `src/server/Checkout.luau`, `src/client/Shop.luau`, `src/client/CoinShop.luau`, `src/client/DealCard.luau`, `src/client/Prices.luau`, `src/client/Rich.luau`, `art/shop/`, `tests/shop.luau`
+**Owns:** `src/shared/Store.luau`, `src/shared/StoreIds.luau`, `src/shared/DealSheet.luau`, `src/server/Checkout.luau`, `src/client/Shop.luau`, `src/client/Upgrades.luau`, `src/client/SectionWindow.luau`, `src/client/DealCard.luau`, `src/client/Prices.luau`, `src/client/Rich.luau`, `art/shop/`, `tests/shop.luau`
 
 **Read:** [shop](../reference/shop.md); [shop-art](../reference/shop-art.md) for pictures; [ui](../reference/ui.md) for screens
 
@@ -23,7 +23,7 @@ Robux passes, products, bundles, deals and boosts, and the shop window.
 
 ## Gaps
 
-- Seen in Studio (2026-12-22): Deals and Passes on a computer, their pictures, and one free test purchase. Not seen: the other sections, phone size, the colored text. No real purchase has been made.
+- Seen in Studio (2026-12-22): Deals and Passes on a computer, their pictures, and one free test purchase. Not seen: the other sections, phone size, the colored text, SHOP and UPGRADES as two windows. No real purchase has been made.
 - The whole shop waits (`Store.Open`) for the list under "Before it opens" in the reference.
 - Eleven passes and Lucky Fizz wait for their features.
 - Prices are first guesses.

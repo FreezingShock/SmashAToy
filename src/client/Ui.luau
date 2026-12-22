@@ -205,6 +205,37 @@ function Ui.button(props: {
 	return { root = root, body = body, label = label, setFace = setFace }
 end
 
+-- the red number on a button's top right corner; returns what sets it, nil hides it
+function Ui.badge(parent: Instance, dot: number, position: UDim2?): (string?) -> ()
+	local badge = Ui.box({
+		Name = "Badge",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = position or UDim2.fromScale(0.96, 0.04),
+		Size = UDim2.fromOffset(dot, dot),
+		BackgroundColor3 = C.red,
+		Visible = false,
+		ZIndex = 4,
+		Parent = parent,
+	}, dot)
+	if Art.ready("badge") then
+		badge.BackgroundTransparency = 1
+		Art.new("badge", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), ImageColor3 = C.red, Parent = badge })
+	else
+		Ui.border(badge, 3)
+	end
+	local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
+		TextSize = math.floor(dot * 0.65), ZIndex = 5, Parent = badge })
+	return function(value: string?)
+		badge.Visible = value ~= nil
+		count.Text = value or ""
+		if value then
+			Anim.breathe(badge, 1.15)
+		else
+			Anim.stop(badge)
+		end
+	end
+end
+
 -- the square side button: icon poking out of the top, label over the bottom
 function Ui.sideButton(props: {
 	parent: Instance,
@@ -227,7 +258,8 @@ function Ui.sideButton(props: {
 	icon.Position = UDim2.fromOffset(math.floor(size * 0.1), -math.floor(size * 0.06))
 	icon.ZIndex = 2
 	button.label.Text = props.text
-	button.label.TextSize = math.max(14, math.floor(size * 0.23))
+	-- a long name gets smaller, so it stays between its neighbours
+	button.label.TextSize = math.min(math.max(14, math.floor(size * 0.23)), math.floor((size + 8) / (#props.text * 0.6)))
 	button.label.Size = UDim2.new(1, 20, 0, math.floor(size * 0.28))
 	button.label.Position = UDim2.new(0, -10, 1, -math.floor(size * 0.22))
 	button.label.ZIndex = 3
@@ -235,34 +267,7 @@ function Ui.sideButton(props: {
 		Anim.wiggle(icon)
 	end)
 
-	local dot = math.floor(size / 3)
-	local badge = Ui.box({
-		Name = "Badge",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.96, 0.04),
-		Size = UDim2.fromOffset(dot, dot),
-		BackgroundColor3 = C.red,
-		Visible = false,
-		ZIndex = 4,
-		Parent = button.body,
-	}, dot)
-	if Art.ready("badge") then
-		badge.BackgroundTransparency = 1
-		Art.new("badge", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), ImageColor3 = C.red, Parent = badge })
-	else
-		Ui.border(badge, 3)
-	end
-	local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
-		TextSize = math.floor(dot * 0.65), ZIndex = 5, Parent = badge })
-	return button, function(value: string?)
-		badge.Visible = value ~= nil
-		count.Text = value or ""
-		if value then
-			Anim.breathe(badge, 1.15)
-		else
-			Anim.stop(badge)
-		end
-	end
+	return button, Ui.badge(button.body, math.floor(size / 3))
 end
 
 -- panels ----------------------------------------------------------------------

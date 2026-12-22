@@ -235,8 +235,8 @@ local handlers: { [string]: (any) -> () } = {
 	openMachine = function()
 		Hud.open("machine")
 	end,
-	openShop = function()
-		Hud.open("shop")
+	openUpgrades = function()
+		Hud.open("upgrades", { tab = "gear" })
 	end,
 	face = Map.face,
 	openBook = function()
@@ -248,7 +248,7 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("bags")
 	end,
 	openTools = function(data)
-		Hud.open("shop", { tab = "tools", item = data and data.item })
+		Hud.open("upgrades", { tab = "tools", item = data and data.item })
 	end,
 	pit = ClawGame.setPit,
 	aim = ClawGame.start,
