@@ -19,7 +19,7 @@ local C = Theme.Colors
 local Hotbar = {}
 
 local KEYS = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero" }
-local SMALLEST = { desktop = 44, tablet = 52, phone = 44 } -- a slot never shrinks past this; the row scrolls
+local SMALLEST = { desktop = 44, tablet = 60, phone = 44 } -- a slot never shrinks past this; the row scrolls
 local BAG_WIDTH = { desktop = 170, tablet = 184, phone = 118 }
 
 export type Actions = {
@@ -362,7 +362,7 @@ function Hotbar.make(parent: Frame, given: any)
 	local phone = layout.kind == "phone"
 	local made = holder :: Frame
 	nameChip = Ui.box({ Name = "ToolName", AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -layout.toolName.bottom - 3),
+		Position = UDim2.new(0.5, 0, 1, -layout.toolName.bottom),
 		Size = UDim2.fromOffset(0, layout.toolName.height), AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = C.window, Visible = false, Parent = made }, 7)
 	Ui.border(nameChip, 2, C.gold)

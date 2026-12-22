@@ -44,7 +44,7 @@ Store.BoostOrder = { "double", "power", "quick", "luck" }
 Store.Passes = {
 	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 399, hue = "orange", icon = "double",
 		perk = { sell = 1 } },
-	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale and a golden sign over your room", price = 249, hue = "violet",
+	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale and a golden room sign", price = 249, hue = "violet",
 		icon = "trophy", perk = { sell = 0.25, sign = 1 } },
 	{ id = "titan_arms", name = "Titan Arms", about = "Every hit breaks 50% more", price = 299, hue = "red", icon = "power",
 		perk = { power = 0.5 } },
@@ -90,7 +90,7 @@ Store.Products = {
 			icon = "potion_speed", contents = { { boost = "quick", minutes = 30 } } },
 		{ id = "boost_party", name = "Block Party", about = "Double sales for everyone on this server", price = 149, hue = "pink", icon = "music",
 			contents = { { party = "double", minutes = 20 } } },
-		{ id = "boost_luck", name = "Lucky Fizz", about = "Traits show up twice as often, with the odds shown", price = 49, member = 39,
+		{ id = "boost_luck", name = "Lucky Fizz", about = "Traits show up twice as often", price = 49, member = 39,
 			hue = "lime", icon = "potion_luck", soon = true, contents = { { boost = "luck", minutes = 30 } } },
 	},
 	bundles = {

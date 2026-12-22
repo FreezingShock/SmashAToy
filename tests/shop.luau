@@ -284,12 +284,25 @@ for _, item in Store.hotDeals(Mock.now) do
 end
 check(shows("ONE PER PLAYER") and shows("SAVE "), "deals say what is special about them")
 
+-- colored words: tags are closed, and never shown as they are written
+local function tagsAreFine(where: string)
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "TextLabel" and d.Text and string.find(d.Text, "<", 1, true) then
+			local _, opened = string.gsub(d.Text, "<%a", "")
+			local _, closed = string.gsub(d.Text, "</%a", "")
+			check(d.RichText and opened == closed, `{where} writes its colors well: {d.Text}`)
+		end
+	end
+end
+tagsAreFine("deals")
+
 -- every section draws, with every item that belongs in it
 for section, list in { passes = Store.Passes, coins = Store.Products.coins, boosts = Store.Products.boosts, bundles = Store.Products.bundles } do
 	press("Section_" .. section)
 	for _, item in list do
 		check(named("Deal_" .. item.id), item.id .. " is in its section")
 	end
+	tagsAreFine(section)
 end
 press("Section_passes")
 check(shows("COMING SOON"), "unfinished passes are marked")
@@ -355,6 +368,7 @@ for _, section in { "tools", "upgrades", "workers" } do
 	check(#cards >= 4, section .. " has cards")
 	for _, name in cards do
 		press(name)
+		tagsAreFine(name)
 	end
 end
 
