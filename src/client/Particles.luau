@@ -367,9 +367,13 @@ local function step(dt: number)
 		bit.age += dt
 		local t = bit.age / bit.life
 		if t >= 1 or not bit.parent.Parent then
-			bit.object.Parent = nil
-			spare[bit.sprite] = spare[bit.sprite] or {}
-			table.insert(spare[bit.sprite], bit.object)
+			if bit.parent.Parent then
+				bit.object.Parent = nil
+				spare[bit.sprite] = spare[bit.sprite] or {}
+				table.insert(spare[bit.sprite], bit.object)
+			else -- destroyed with its screen, so it cannot be used again
+				bit.object:Destroy()
+			end
 			table.remove(bits, i)
 			continue
 		end
