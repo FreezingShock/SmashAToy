@@ -42,6 +42,8 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
 export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
+-- who a gift is for: Roblox's receipt does not say, so it is written down before paying
+export type Gifting = { to: number, name: string, paid: boolean }
 -- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
 Rules.StashMax = 12
 
@@ -77,6 +79,9 @@ export type Data = {
 	boosts: { [string]: number }, -- seconds left of each boost, by boost id
 	boostFull: { [string]: number }, -- what a full ring is for each: the time there was after the last top-up
 	receipts: { string }, -- Roblox purchase ids already paid out, oldest first
+	earned: number, -- coins ever earned by playing, never bought ones; the shop's deals grow with it
+	gifted: { [string]: boolean }, -- passes other players gave them, by Store id
+	gifting: { [string]: Gifting }, -- gifts being paid for right now, by item id
 }
 
 function Rules.newData(): Data
@@ -112,6 +117,9 @@ function Rules.newData(): Data
 		boosts = {},
 		boostFull = {},
 		receipts = {},
+		earned = 0,
+		gifted = {},
+		gifting = {},
 	}
 end
 
@@ -279,7 +287,41 @@ function Rules.sanitize(saved: any, economy: any): Data
 			end
 		end
 	end
+	data.gifted = flags(saved.gifted)
+	if type(saved.gifting) == "table" then
+		for id, gift in saved.gifting do
+			if type(id) == "string" and type(gift) == "table" and type(gift.to) == "number" then
+				data.gifting[id] = { to = gift.to, name = if type(gift.name) == "string" then gift.name else "your friend", paid = gift.paid == true }
+			end
+		end
+	end
+	-- a save from before this was counted has earned at least what it holds and has spent
+	data.earned = whole(saved.earned, data.coins + Rules.spent(data, economy))
 	return data
+end
+
+-- coins that went into the claw machine and gear so far
+function Rules.spent(data: Data, economy: any): number
+	local total = 0
+	for tier = 1, data.tier do
+		local info = economy.ToyTiers[tier]
+		total += info.unlockCost
+		for stage = 2, if tier < data.tier then #economy.StageValue else data.clawStage do
+			total += info.stageCost[stage - 1]
+		end
+	end
+	for key, upgrade in economy.Upgrades do
+		for level = 1, (data.upgrades :: any)[key] or 0 do
+			total += upgrade.cost[level] or 0
+		end
+	end
+	return total
+end
+
+-- coins from playing: a sale, a worker, a book reward
+function Rules.earn(data: Data, coins: number)
+	data.coins += coins
+	data.earned += coins
 end
 
 -- Turns whatever was stored into current data. A save written by a newer version returns nil:
@@ -493,7 +535,7 @@ end
 function Rules.sell(data: Data, economy: any, bonus: number?, share: number?): number
 	local multiplier = Rules.sellMultiplier(data, economy, bonus) * (share or 1)
 	local earned = math.floor(data.bagValue * multiplier + 1e-6)
-	data.coins += earned
+	Rules.earn(data, earned)
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)
 	data.bagVoxels = 0
 	table.clear(data.bagCores)

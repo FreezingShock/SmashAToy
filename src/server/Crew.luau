@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Layout = require(Shared.MapLayout)
+local Rules = require(Shared.Rules)
 local Workers = require(Shared.Workers)
 
 local Loose = require(script.Parent.Loose)
@@ -247,7 +248,7 @@ local function earn(session: any, bot: Bot, pay: any)
 	if not pay or pay.coins < 1 then
 		return
 	end
-	session.data.coins += pay.coins
+	Rules.earn(session.data, pay.coins)
 	session.dirty = true
 	local state = bot.state
 	state:SetAttribute("Pay", pay.coins)
