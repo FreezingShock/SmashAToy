@@ -153,6 +153,15 @@ Config.WobbleDegrees = 4
 Config.ShiverDegrees = 1.6 -- constant trembling when nearly smashed
 Config.SqueakGap = 0.35 -- seconds between squeaks, so fast tools do not chatter
 
+-- what weapons shoot, throw and drop (client/Shots)
+Config.Shots = {
+	Most = 5, -- shots drawn at once, everyone's together
+	Spare = 120, -- parts kept for the next shot
+	Bits = 28, -- blocks of the toy an effect may touch
+	PhoneDetail = 0.55, -- share of the pieces drawn on a phone
+	OthersDetail = 0.7, -- and for other players' shots
+}
+
 -- the smash meter
 Config.Frenzy = {
 	Seconds = 6,

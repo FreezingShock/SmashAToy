@@ -9,7 +9,8 @@ description: Add or change a smashing tool or weapon. Use when the task mentions
 2. Give it its own break pattern in `src/shared/Cuts.luau` if no existing one feels like it.
 3. Give it an icon (skill `make-icon`) and check the collection book shows it.
 4. Prices and unlock pace belong to the game design thread: ask for numbers, then apply them.
-5. `lune run tests/run` and `lune run tests/attacks`; check the hotbar still fits a phone screen.
+5. A tool that shoots, throws or drops something gets a file in `src/shared/Shots/`; film it with `tools/weapons/`, look, then `lune run tests/shots`.
+6. `lune run tests/run` and `lune run tests/attacks`; check the hotbar still fits a phone screen.
 
 ## Lessons
 

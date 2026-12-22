@@ -9,6 +9,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
+local Preload = require(script.Parent.Preload)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -31,6 +32,11 @@ function HudParts.wallet(parent: Instance, layout: HudLayout.Layout): (Frame, Te
 	local art = math.floor(height * 1.12)
 	local pile = if Art.ready("coinpile") then Art.new("coinpile", { Size = UDim2.fromOffset(art, art), Parent = row })
 		else Icons.new("coin", art, row)
+	if Art.ready("coinpile") then
+		Preload.cover(pile :: ImageLabel, function(label)
+			return Icons.new("coin", art, label)
+		end)
+	end
 	pile.Position = UDim2.fromOffset(-math.floor(art * 0.08), math.floor((height - art) / 2) - 1)
 	local left = math.floor(art * 0.94)
 	local size = math.floor(height * 0.56)
