@@ -2,6 +2,7 @@
 -- upgraded. A new level sends voxels jumping up it. A new tier takes it apart, spells the tier and
 -- builds it again in its new look. Both are Shared/Morph, drawn by MorphShow, the same as the claw
 -- machine's and the gear's in an Arcade. A click ends either one early: the server is done already.
+-- What stands there is always in the detailed cubes of the animation (MorphModel).
 -- `turn` is the quick change from one thing to the next while a player looks through them.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,6 +15,7 @@ local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Fx = require(script.Parent.Fx)
+local MorphModel = require(script.Parent.MorphModel)
 local MorphShow = require(script.Parent.MorphShow)
 local Particles = require(script.Parent.Particles)
 local Podium = require(script.Parent.Podium)
@@ -33,7 +35,7 @@ export type Light = number | Color3
 export type Stage = {
 	root: GuiObject,
 	show: (parts: Parts, tier: Light) -> (), -- swaps what stands there, at once
-	level: (parts: Parts, tier: number, style: string) -> (),
+	level: (parts: Parts?, tier: number, style: string) -> (), -- without parts it looks the same as before
 	evolve: (parts: Parts, tier: number, word: string, grand: number, style: string) -> (),
 	turn: (parts: Parts, tier: Light, style: string) -> (),
 	celebrate: (parts: Parts, tier: Light, word: string, style: string) -> (), -- takes it apart to spell the word, and builds it again
@@ -63,9 +65,7 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 
 	local ring = Podium.build(world, HERE, 1)
 	local thing = Ui.make("Model", { Name = "Thing", Parent = world })
-	local pieces: { Podium.Piece } = {}
-	local show = MorphShow.new({ name = "Cubes", mover = world, origin = HERE })
-	local current: Parts = {}
+	local standing = MorphModel.new({ name = "Cubes", parent = thing, mover = world, origin = HERE, scale = 1 })
 	local began = os.clock()
 	-- the big change's camera move: the plan, how big it is, when it began and how long it takes
 	local shot: { plan: any, grand: number, started: number, seconds: number }? = nil
@@ -77,19 +77,6 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 		local glow = glowOf(tier)
 		ring.Color = glow
 		washColor.Color = ColorSequence.new(glow)
-	end
-
-	-- puts the new parts there and returns the old ones, still standing
-	local function stand(parts: Parts): { Podium.Piece }
-		local old = pieces
-		current = parts
-		pieces = Podium.stand(thing, parts, HERE, 1)
-		return old
-	end
-	local function discard(old: { Podium.Piece })
-		for _, piece in old do
-			piece.part:Destroy()
-		end
 	end
 
 	local function sparks(name: string, x: number, y: number, tier: Light, scale: number)
@@ -112,7 +99,7 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 		local at, fov = CFrame.lookAt(eye, look), UpgradeShow.Fov
 		if shot and not Anim.reduced() then
 			local seconds = now - shot.started
-			local far, middle = Morph.view(shot.plan, shot.grand, show.time(), aspect)
+			local far, middle = Morph.view(shot.plan, shot.grand, standing.time(), aspect)
 			local f = math.clamp(math.min(seconds, shot.seconds - seconds) / 0.45, 0, 1)
 			f = f * f * (3 - 2 * f)
 			at = at:Lerp(CFrame.lookAt(far, middle), f)
@@ -122,59 +109,50 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 	end
 
 	local stepping = RunService.RenderStepped:Connect(function()
-		show.update()
+		standing.update()
 		aim(os.clock())
 	end)
 	root.Destroying:Connect(function()
 		stepping:Disconnect()
-		show.destroy()
+		standing.destroy()
 	end)
 
 	local function swap(parts: Parts, tier: Light)
-		show.finish()
 		light(tier)
-		discard(stand(parts))
+		standing.show(parts, MorphShow.budget("podium"))
 	end
 
-	local function level(parts: Parts, tier: number, style: string)
-		swap(parts, tier)
+	local function level(parts: Parts?, tier: number, style: string)
+		if parts then
+			swap(parts, tier)
+		end
 		sparks("upgrade", 0.5, 0.5, tier, 1)
 		if not Anim.reduced() then
-			show.level({ parts = parts, word = "", glow = Podium.glow(tier), limit = MorphShow.budget("podium"), style = style })
+			standing.level({ word = "", glow = Podium.glow(tier), style = style })
 		end
 	end
 
 	-- the old thing comes apart and the new one is built from its voxels; `word` is spelled between
 	local function change(parts: Parts, tier: Light, word: string, grand: number, style: string, pace: number)
-		local from = current
-		show.finish()
-		light(tier)
-		if Anim.reduced() or #from == 0 then
-			discard(stand(parts))
+		if Anim.reduced() or #standing.parts() == 0 then
+			swap(parts, tier)
 			if word ~= "" then
 				Fx.play("up_built", 1)
 				sparks("tierup", 0.5, 0.45, tier, 0.8 + 0.25 * grand)
 			end
 			return
 		end
-		local old = stand(parts)
-		for _, piece in old do
-			show.track(piece.part, piece.y, false, true)
-		end
-		for _, piece in pieces do
-			show.track(piece.part, piece.y, true, true)
-		end
-		local plan = show.change({ from = from, to = parts, word = word, grand = grand, glow = glowOf(tier), limit = MorphShow.budget("podium"),
-			style = style, quick = true, pace = pace, sound = if word ~= "" then Fx.play else nil, sparks = if word ~= "" then sparksOf(tier) else nil, ended = function()
+		light(tier)
+		local plan = standing.change(parts, MorphShow.budget("podium"), { word = word, grand = grand, glow = glowOf(tier), style = style, quick = true, pace = pace,
+			sound = if word ~= "" then Fx.play else nil, sparks = if word ~= "" then sparksOf(tier) else nil, ended = function()
 				shot = nil
-				discard(old)
 			end })
 		if word ~= "" then -- the camera leans in to read it
 			shot = { plan = plan, grand = grand, started = os.clock(), seconds = Morph.when(plan.times, grand, true, plan.times.total) / pace }
 		end
 	end
 
-	root.Activated:Connect(show.finish)
+	root.Activated:Connect(standing.finish)
 	aim(began)
 	return {
 		root = root,
@@ -191,9 +169,9 @@ function UpgradeStage.new(parent: Instance, props: { position: UDim2, size: UDim
 			change(parts, tier, word, 1, style, CELEBRATE)
 		end,
 		playing = function()
-			return show.playing() ~= nil
+			return standing.playing() ~= nil
 		end,
-		skip = show.finish,
+		skip = standing.finish,
 	}
 end
 

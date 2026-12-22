@@ -401,6 +401,10 @@ function methods.GetPivot(self)
 	if primary then
 		return primary.CFrame
 	end
+	local set = rawget(self, "_props").WorldPivot
+	if set then
+		return set
+	end
 	for _, d in methods.GetDescendants(self) do
 		if isA(d, "BasePart") then
 			return d.CFrame
@@ -430,6 +434,8 @@ function methods.PivotTo(self, target)
 	local delta = target * methods.GetPivot(self):Inverse()
 	if isA(self, "BasePart") then
 		self.CFrame = target
+	elseif rawget(self, "_props").WorldPivot then
+		self.WorldPivot = target
 	end
 	for _, d in methods.GetDescendants(self) do
 		if isA(d, "BasePart") then
