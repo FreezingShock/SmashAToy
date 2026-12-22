@@ -27,6 +27,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | SHOP and UPGRADES open from tray, title and counters | shop | 2026-12-22 | Work; one free test purchase |
 | Sounds and the picker | effects | 2026-12-22 | All 344 files load. Nobody has judged loudness |
 | Saving, API access on | economy | 2026-12-22 | Coins, claw level, bag and pad toy survive a rejoin |
+| Studio test kit: both bridges, arm and disarm, skipped title screen, preset | studio | 2026-12-22 | Work |
 
 ## Still to check
 
@@ -68,5 +69,5 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
 | New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
-| Studio test kit (StudioKit) | studio | That `execute_luau` on Server and Client reaches the running game through the bridges; arm and disarm; preset, toy, pad, autosmash, advance; open, windows, shot and cut, where (do its coordinates hit with mouse input?), render in Edit; that the skips work |
 | New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button and swinging as each one arrives: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
+| Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |
