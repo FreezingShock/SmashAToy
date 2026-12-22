@@ -1,5 +1,5 @@
 -- lune run tests/combat_cam
--- The fight camera, through the real client and server: every weapon moves it smoothly, attacks land
+-- The fight camera, through the real client and server: every weapon moves it in quick moves and snaps, never into anything, attacks land
 -- as they do without it, and it always ends exactly on the player's own view.
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
@@ -10,13 +10,12 @@ local V, CF = roblox.Vector3, roblox.CFrame
 local check, load = Arcade.check, Arcade.load
 local Tools, Rules, Shot, AttackPose = load("Tools"), load("Rules"), load("CombatShot"), load("AttackPose")
 
--- every shot, for the smallest and biggest toys: a real view, inside the room, that never jumps
+-- every shot, for the smallest and biggest toys: a real view, inside the room
 for name, view in Shot.Views do
 	local plan = Shot.Plans[name]
 	check(plan, `{name} has a plan`)
 	for _, half in { V.new(1, 1, 1), V.new(4, 6, 4), V.new(13.5, 15, 13.5) } do
 		for _, side in { -1, 1 } do
-			local last = nil
 			local from, to, delay = V.new(3, 3, 17), V.new(0.5, half.Y, half.Z), 1
 			for t = 0, delay + plan.stay, 1 / 60 do
 				local seen = Shot.fit(view({ t = t, delay = delay, side = side, me = V.new(2, 4, half.Z + 3), stand = from, from = from, to = to,
@@ -24,8 +23,6 @@ for name, view in Shot.Views do
 				local eye = V.new(math.sin(seen.angle) * seen.far, seen.height, math.cos(seen.angle) * seen.far)
 				check(eye == eye and seen.look == seen.look and seen.fov > 40 and seen.fov < 95, `{name} is a real view at {t}`)
 				check((eye - seen.look).Magnitude > 3, `{name} is not inside what it looks at, {t}`)
-				check(not last or (eye - last).Magnitude < 2.5, `{name} does not jump at {t}`)
-				last = eye
 			end
 		end
 	end
@@ -76,12 +73,29 @@ Mock.game:GetService("RunService"):BindToRenderStep("Roblox", 200, function()
 		lens.CFrame = ownView()
 	end
 end)
-local furthest, fastest, was = 0, 0, nil
-local home = nil
+local furthest, busy, was, inside = 0, 0, nil, nil -- busy: the longest run of frames it was on the move
+local home, run = nil, 0
 Mock.game:GetService("RunService"):BindToRenderStep("Watch", 5000, function(dt)
 	local at = lens.CFrame.Position
 	furthest = math.max(furthest, if home then (at - home).Magnitude else 0)
-	fastest = math.max(fastest, if was then (at - was).Magnitude / dt else 0)
+	local pace = if was then (at - was).Magnitude / dt else 0
+	run = if pace > 12 then run + dt else 0
+	busy = math.max(busy, run)
+	if Cam.active() then
+		local toy = game.toyFolder:GetChildren()[1]
+		if toy then
+			local middle, size = toy:GetBoundingBox()
+			local p, h = middle:PointToObjectSpace(at), size / 2
+			if math.abs(p.X) < h.X and math.abs(p.Y) < h.Y and math.abs(p.Z) < h.Z then
+				inside = "the toy"
+			end
+		end
+		if at.Y < pad.Y + 1 then
+			inside = "the ground"
+		elseif (at - root.Position).Magnitude < 3 then
+			inside = "the player"
+		end
+	end
 	was = at
 end)
 
@@ -109,7 +123,7 @@ local function stand()
 	lens.CFrame = CF.lookAt(root.Position + V.new(3, 7, 11), root.Position + V.new(0, 1.5, 0))
 	Mock.step(1, 1 / 60)
 	check(not Cam.active(), "the player's own view before a fight")
-	furthest, fastest, was, hits, home = 0, 0, nil, 0, lens.CFrame.Position
+	furthest, busy, was, hits, inside, run, home = 0, 0, nil, 0, nil, 0, lens.CFrame.Position
 end
 local function same(a, b): boolean
 	return (a.Position - b.Position).Magnitude < 0.05 and a.LookVector:Dot(b.LookVector) > 0.99999
@@ -129,16 +143,36 @@ for _, tool in Tools.List do
 	Mock.step(3 + (if Shot.Plans[tool.id] then Shot.Plans[tool.id].stay else 0), 1 / 60)
 	check(hits > 0, `{tool.id} hits, {hits}`)
 	check(furthest > 3, `{tool.id} moves the camera, {furthest}`)
-	check(fastest < 110, `{tool.id} moves it smoothly, {fastest} studs a second`)
+	check(busy < 0.75, `{tool.id} has no long sweeps, {busy} seconds on the move`)
+	check(not inside, `{tool.id} keeps the camera out of {inside}`)
 	check(not Cam.active(), `{tool.id} gives the camera back`)
 	check(same(before, lens.CFrame) and math.abs(lens.FieldOfView - 70) < 1e-3, `{tool.id} ends on the player's own view`)
 	check(lens.CameraType == Type.Custom, `{tool.id} never takes Roblox's camera away`)
 end
 
+local function recharge()
+	Mock.step(46, 0.1) -- as long as the nuke takes
+end
+
+-- the widest toy, from right beside the pad: this is where Studio saw the camera inside the toy
+worldTree = Mock.require(Arcade.shared:FindFirstChild("Toys"):FindFirstChild("kraken_galleon"))
+for _, id in { "anvil", "hammer", "nuke", "rocket" } do
+	if id == "nuke" then
+		recharge()
+	end
+	local item = hold(id)
+	stand()
+	press(item, Tools.get(id).delay + 1.3)
+	Mock.step(4.5, 1 / 60)
+	check(hits > 0 and not inside and not Cam.active(), `{id} on a Colossal ship keeps the camera out of {inside}`)
+end
+
 -- another weapon works at once while the nuke is falling
 local nuke = hold("nuke")
+recharge()
 stand()
 press(nuke, 0.5)
+check(Cam.active(), "the nuke's scene starts")
 local hammer = hold("hammer")
 hits = 0
 press(hammer, 1.5)
@@ -194,6 +228,26 @@ press(hammer, 1.5)
 Mock.step(4, 1 / 60)
 check(not Cam.active(), "it still gets home past a wall")
 wall = nil
+
+-- a model standing where the camera wants to be: it stops short of it
+stand()
+hammer.Activated:Fire()
+Mock.step(1.4, 1 / 60)
+local block, looks, within = lens.CFrame.Position, 0, 0
+rawget(Mock.workspace, "_props").GetPartBoundsInRadius = function(_, at, radius)
+	looks += 1
+	return if (at - block).Magnitude < 3 + radius then { { Transparency = 0 } } else {}
+end
+for _ = 1, 150 do
+	Mock.step(1 / 60, 1 / 60)
+	within += if Cam.active() and (lens.CFrame.Position - block).Magnitude < 3 then 1 else 0
+end
+hammer.Deactivated:Fire()
+check(looks > 5 and within <= 6, `it stays out of a model in its way, {within} frames inside`)
+rawget(Mock.workspace, "_props").GetPartBoundsInRadius = function()
+	return {}
+end
+Mock.step(2, 1 / 60)
 
 -- far away, off, first person and Reduce Motion: the camera stays put
 stand()
