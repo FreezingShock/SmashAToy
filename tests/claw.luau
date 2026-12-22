@@ -326,6 +326,12 @@ local stored = claw:play(1, true)
 check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1].id == stored.id,
 	"with the pad taken, the next toy goes to the inventory")
 
+-- the reveal is told when a win is a first, for its label
+rejoin(function(save)
+	save.won, save.pad, save.coins, save.stash = {}, nil, 100, {}
+end)
+check(claw:play(1, true).first == "ever", "a player's first toy ever is a first")
+
 -- a rare roll shows on the toy in the machine and in the reveal
 roll = { "golden", "huge" }
 rejoin(function(save)
@@ -346,7 +352,7 @@ check(not label.Enabled, "the labels get out of the claw's way")
 claw:squeeze(true)
 check(claw.last.result.grade == "Mint", "pressing on every target is Mint")
 Mock.step(12)
-check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN 1 IN 300", 1, true), "the reveal names it with its odds")
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN", 1, true) and string.find(claw:texts(), "1 IN 300", 1, true), "the reveal names it with its odds")
 local worth = Economy.ToyTiers[1].value * 1.25 * Traits.value("golden", "huge")
 check(math.abs(claw.last.result.value - worth) <= worth * 0.02 + 1, "the reveal's worth counts the roll")
 local finds = 0

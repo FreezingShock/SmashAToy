@@ -287,15 +287,6 @@ def notch():
     return p.image()
 
 
-def tag():
-    """The plate behind a rarity or trait name, tinted with its color."""
-    w, h, b, p = 96, 64, 4, Plate(96, 64)
-    p.fill(stepped(w, h, b, (3, 2, 1)), INK)
-    m = stepped(w, h, b, (3, 2, 1), inset=5)
-    p.fill(m, 236).bevel(m, 4, 255, 176)
-    return p.image()
-
-
 def badge():
     """The round counter on a button, cut from blocks; tinted."""
     s, b, p = 64, 4, Plate(64, 64)
@@ -526,7 +517,7 @@ KIT = {
     'rays': (rays, None, 2), 'carpet': (carpet, None, 2),
     'card': (card, (40, 40, 88, 88), 2), 'button': (button, (60, 40, 100, 88), 2),
     'ticket': (ticket, (48, 40, 144, 88), 2), 'shelf': (shelf, (28, 30, 68, 40), 2),
-    'bar': (bar, (14, 14, 50, 26), 2), 'notch': (notch, None, 2), 'tag': (tag, (22, 22, 74, 42), 2),
+    'bar': (bar, (14, 14, 50, 26), 2), 'notch': (notch, None, 2),
     'badge': (badge, None, 2), 'ribbon': (ribbon, None, 2),
     'stage': (stage, None, 2), 'burst': (burst, None, 1),
     'wallet': (wallet, (48, 40, 112, 72), 2), 'dock': (dock, (32, 32, 96, 96), 2),

@@ -11,7 +11,7 @@ local Pictures = {}
 Pictures.Groups = {
 	{ id = "title", art = { "button", "logo", "crest_shop", "crest_upgrades", "crest_prizes", "crest_book", "crest_items",
 		"crest_settings", "burst" }, icons = { "play" } },
-	{ id = "play", art = { "card", "wallet", "coinpile", "dock", "bar", "notch", "tag", "badge", "chevron", "notice", "seal", "stripes", "marquee",
+	{ id = "play", art = { "card", "wallet", "coinpile", "dock", "bar", "notch", "badge", "chevron", "notice", "seal", "stripes", "marquee",
 		"marquee_a", "marquee_b" },
 		icons = { "coin", "hammer", "gear", "check", "anvil", "bag_1" } },
 	-- the frame every window shares

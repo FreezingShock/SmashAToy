@@ -65,6 +65,26 @@ function ClawGame.init(given: Host)
 	end
 end
 
+-- "ever" for a player's first toy, "rarity" for their first of its rarity, else nil
+local function firstOf(data: any, pool: any, toy: any): string?
+	if data.won[toy.id] ~= 1 then
+		return nil
+	end
+	local others = 0
+	for id, count in data.won do
+		others += if id ~= toy.id and count > 0 then 1 else 0
+	end
+	if others == 0 then
+		return "ever"
+	end
+	for _, other in pool do
+		if other.id ~= toy.id and (data.won[other.id] or 0) > 0 then
+			return nil
+		end
+	end
+	return "rarity"
+end
+
 local function shapesOf(pit: { Claw.Prize }): { Claw.Shape }
 	local out = {}
 	for i, prize in pit do
@@ -210,6 +230,7 @@ local function finish(session: any, round: Round)
 		value = math.floor(value + 1e-6),
 		core = math.floor(value * Economy.CoreShare + 1e-6),
 		won = data.won[toy.id],
+		first = firstOf(data, pools[round.tier], toy),
 		bonus = Economy.ToyBonus[toy.rarity],
 		stageBonus = bonus - 1,
 	})

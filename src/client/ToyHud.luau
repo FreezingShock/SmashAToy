@@ -12,6 +12,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -162,18 +163,16 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, left, 1, 7), Size = UDim2.new(1, -left, 0, size.tag - 8), Parent = root })
 	Ui.make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
 		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 6 else 10), Parent = tags })
-	-- a tag is its icons, then its plate
-	local function newTag(tagName: string, order: number): (Frame, (string, Color3) -> Frame)
-		local tag = Ui.clear({ Name = tagName, Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = tags })
+	local function group(groupName: string, order: number): Frame
+		local frame = Ui.clear({ Name = groupName, Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = tags })
 		Ui.make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
-			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = tag })
-		return tag, Ui.plate(tag, if phone then 10 else 14)
+			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 4 else 6), Parent = frame })
+		return frame
 	end
-	local queue, setQueue = newTag("Waiting", 1)
-	if Icons.ready("toys") then
-		Icons.new("toys", size.tag - 8, queue).LayoutOrder = -1
-	end
-	local variant, setVariant = newTag("Variant", 2)
+	local tagSize, tagTall = if phone then 10 else 14, size.tag - 6
+	local queue = group("Waiting", 1)
+	local _, setQueue = Tag.new(queue, nil, tagSize, tagTall)
+	local variant = group("Variant", 2)
 
 	local shown: string? = nil -- which toy is drawn
 	local share = 1
@@ -199,8 +198,8 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		local before = waitingShown
 		waitingShown = count
 		-- a phone has no room for "toys" beside a long trait; the icon says it
-		setQueue(if phone then `{count} waiting` elseif count == 0 then "No toys waiting" elseif count == 1 then "1 toy waiting" else `{count} toys waiting`,
-			Theme.Faces[if count == 0 then "grey" else "cyan"][1])
+		setQueue({ tag = "waiting", upper = false, color = Theme.Faces[if count == 0 then "grey" else "cyan"][1],
+			text = string.upper(if phone then `{count} waiting` elseif count == 0 then "No toys waiting" elseif count == 1 then "1 toy waiting" else `{count} toys waiting`) })
 		if before and root.Visible then
 			Anim.punch(queue, 1.12)
 		end
@@ -305,23 +304,32 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		ToyPreview.new(toy.id, picture, toy.trait).Size = UDim2.fromScale(1, 1)
 
 		for _, child in variant:GetChildren() do
-			if child:GetAttribute("VariantIcon") then
+			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
-		local special = Traits.color(toy.trait, toy.size)
-		variant.Visible = special ~= nil
-		if special then
-			for i, icon in { `size_{toy.size or ""}`, `trait_{toy.trait or ""}` } do
-				if Icons.ready(icon) then
-					local art = Icons.new(icon, size.tag - 8, variant)
-					art.LayoutOrder = i - 3 -- before the words
-					art:SetAttribute("VariantIcon", true)
+		local trait, grown = Tag.trait(toy.trait), Tag.size(toy.size)
+		variant.Visible = trait ~= nil or grown ~= nil
+		if variant.Visible then
+			local worth = Traits.value(toy.trait, toy.size)
+			local bonus = if worth ~= 1 then `x{math.round(worth * 100) / 100}` else nil
+			if phone then
+				-- no room for three: one tag, its name and what it is worth
+				local spec = (trait or grown) :: any
+				spec.text, spec.value = Traits.prefix(toy.trait, toy.size), bonus
+				Tag.new(variant, spec, tagSize, tagTall)
+			else
+				-- the odds were shown at the win; here the value matters
+				for i, spec in { grown or false, trait or false } :: { any } do
+					if spec then
+						spec.value = nil
+						Tag.new(variant, spec, tagSize, tagTall).LayoutOrder = i
+					end
+				end
+				if bonus then
+					Tag.new(variant, { tag = "worth", text = bonus }, tagSize, tagTall).LayoutOrder = 3
 				end
 			end
-			local worth = Traits.value(toy.trait, toy.size)
-			local bonus = if worth ~= 1 then `  x{math.round(worth * 100) / 100}` else ""
-			setVariant(Traits.prefix(toy.trait, toy.size) .. bonus, rgb(special))
 		end
 	end
 

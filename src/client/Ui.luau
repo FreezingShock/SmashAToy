@@ -396,33 +396,4 @@ function Ui.bar(parent: Instance, position: UDim2, size: UDim2, face: string): (
 	end
 end
 
--- the rarity plate: the name always sits on a solid color
-function Ui.plate(parent: Instance, textSize: number): (string, Color3) -> Frame
-	local plate = Ui.box({ Name = "Plate", Size = UDim2.fromOffset(0, textSize + 12), AutomaticSize = Enum.AutomaticSize.X,
-		Parent = parent }, math.floor(textSize / 2))
-	local art: ImageLabel? = nil
-	if Art.ready("tag") then
-		plate.BackgroundTransparency = 1
-		art = Art.new("tag", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), Parent = plate }, 0.8)
-	else
-		Ui.border(plate, 3)
-	end
-	-- the padding is in here, so it does not squeeze the drawn plate
-	local inner = Ui.clear({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = plate })
-	make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = inner })
-	local label = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		TextSize = textSize, Parent = inner })
-	return function(rarity: string, color: Color3)
-		label.Text = string.upper(rarity)
-		plate.BackgroundColor3 = color
-		if art then
-			art.ImageColor3 = color
-		end
-		-- white letters on the dark colors, ink on the light ones
-		local light = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 0.45
-		label.TextColor3 = if light then C.ink else C.text
-		return plate
-	end
-end
-
 return Ui

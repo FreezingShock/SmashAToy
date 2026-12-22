@@ -13,7 +13,7 @@ local Art = {}
 -- Frames whose words or buttons would float on nothing while the picture loads: a flat plate stands
 -- in, in the given color or the picture's own tint. The others have a solid box behind them already.
 local FLAT: { [string]: Color3 | string } = {
-	tag = "tint", shelf = "tint", ribbon = Color3.fromRGB(27, 18, 56), dock = Color3.fromRGB(36, 27, 74),
+	shelf = "tint", ribbon = Color3.fromRGB(27, 18, 56), dock = Color3.fromRGB(36, 27, 74),
 }
 
 local function plate(name: string, label: ImageLabel)

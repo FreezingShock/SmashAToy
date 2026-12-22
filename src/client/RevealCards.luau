@@ -13,6 +13,7 @@ local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
 local Ui = require(script.Parent.Ui)
@@ -31,10 +32,6 @@ local WIDE = { card = Vector2.new(262, 100), badge = 92, lean = 30, title = 16, 
 	chip = 24, name = 66, ribbon = 88, top = 20, art = 150 }
 local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, value = 24, coin = 21, edge = 26, gap = 14,
 	chip = 14, name = 36, ribbon = 46, top = 8, art = 88 }
-
-local function rgb(value: { number }): Color3
-	return Color3.fromRGB(value[1], value[2], value[3])
-end
 
 -- A card with its picture leaning out over the screen's side of it.
 -- Returns its frame, the picture and the value's label.
@@ -100,29 +97,49 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	s.layer = layer
 	local isNew = result.won == 1
 
+	-- what the toy is, then what winning it added; only things that really happened. With the size or trait
+	-- picture in a corner there is only room between them for half, so the second half gets its own row.
+	local split = Traits.get(result.trait) ~= nil or Traits.size(result.size) ~= nil
+	local bonus = result.first ~= nil or isNew or (result.stageBonus or 0) > 0
+		or (Traits.get(result.trait) ~= nil and Traits.size(result.size) ~= nil)
+	local tall = L.chip + 12
+	local below = if split and bonus then tall + 8 else 0
 	local chips = Ui.clear({ Name = "Chips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, L.top),
-		Size = UDim2.fromOffset(760, L.chip + 12), Visible = false, Parent = layer })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 10), Parent = chips })
-	local order = 0
-	local function chip(text: string, color: Color3)
-		order += 1
-		Ui.plate(chips, L.chip)(text, color).LayoutOrder = order
+		Size = UDim2.fromOffset(760, tall + below), Visible = false, Parent = layer })
+	local function row(y: number): Frame
+		local frame = Ui.clear({ Name = "Row", Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall), Parent = chips })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, if compact then 6 else 10), Parent = frame })
+		return frame
 	end
-	chip(toy.rarity, s.color)
-	for _, special in { Traits.get(result.trait) or false, Traits.size(result.size) or false } :: { any } do
-		if special then
-			chip(`{special.name} 1 in {Ui.number(special.oneIn)}`, rgb(special.color))
+	local first = row(0)
+	local second = if split and bonus then row(below) else first
+	local order = 0
+	local function chip(spec: any?, into: Frame?)
+		if spec then
+			order += 1
+			Tag.new(into or second, spec, L.chip, tall).LayoutOrder = order
 		end
 	end
-	if (result.stageBonus or 0) > 0 then
-		chip(`Machine +{math.round(result.stageBonus * 100)}%`, C.gold)
+	chip(Tag.rarity(toy.rarity), first)
+	chip(Tag.trait(result.trait), first)
+	chip(Tag.size(result.size), first)
+	if Traits.get(result.trait) and Traits.size(result.size) then
+		chip({ tag = "double", text = "Double roll" })
 	end
-	if isNew then
-		chip("NEW!", C.green)
+	if (result.stageBonus or 0) > 0 then
+		chip({ tag = "machine", text = "Machine", value = `+{math.round(result.stageBonus * 100)}%` })
+	end
+	if result.first == "rarity" then
+		chip({ tag = "first", text = `First {toy.rarity}!` })
+	elseif result.first == "ever" then
+		chip({ tag = "first", text = "First win!" })
+	elseif isNew then
+		chip({ tag = "new", text = "New!" })
 	end
 	local name = ribbon(layer, L, Traits.title(toy.name, result.trait, result.size), s.color,
 		if result.trait or result.size then s.accent else s.color)
+	name.Position += UDim2.fromOffset(0, below)
 
 	-- what it is worth on the left, what the grab added on the right
 	local grade = GRADES[result.grade] or GRADES.Win

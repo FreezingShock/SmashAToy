@@ -31,7 +31,6 @@ return {
 	shelf = { size = { 96, 72 }, density = 2, slice = { 28, 30, 68, 40 } },
 	stage = { size = { 1024, 512 }, density = 2 },
 	stripes = { size = { 64, 64 }, density = 2 },
-	tag = { size = { 96, 64 }, density = 2, slice = { 22, 22, 74, 42 } },
 	ticket = { size = { 192, 128 }, density = 2, slice = { 48, 40, 144, 88 } },
 	tube = { size = { 256, 256 }, density = 2, slice = { 100, 100, 156, 156 } },
 	tube_core = { size = { 256, 256 }, density = 2, slice = { 100, 100, 156, 156 } },

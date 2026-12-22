@@ -19,6 +19,7 @@ local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Prompts = require(script.Parent.Prompts)
 local Rich = require(script.Parent.Rich)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
 local Ui = require(script.Parent.Ui)
@@ -377,8 +378,8 @@ local function drawBar(data: any)
 		Size = UDim2.fromOffset(0, size.name + 12), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 5, Parent = holder })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), Parent = names })
-	Ui.plate(names, size.name)(data.name, data.color).LayoutOrder = 1
-	Ui.plate(names, size.title)(data.title, C.window).LayoutOrder = 2
+	Tag.new(names, { text = data.name, color = data.color }, size.name, size.name + 12).LayoutOrder = 1
+	Tag.new(names, { text = data.title }, size.title, size.title + 12).LayoutOrder = 2
 
 	-- a press on the bar shows the whole line at once
 	local speech = Ui.make("TextButton", { Name = "Speech", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - rim * 2, 1, 0),

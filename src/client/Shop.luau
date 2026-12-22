@@ -13,6 +13,7 @@ local Panels = require(script.Parent.Panels)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
 local SectionWindow = require(script.Parent.SectionWindow)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -221,7 +222,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			draw(last)
 		end })
 	-- until sales start, one sign says so for the whole shop
-	local sign = Ui.plate(window.header, if compact then 13 else 20)("OPENING SOON", C.gold)
+	local sign = Tag.new(window.header, { tag = "soon", text = "Opening soon" }, if compact then 13 else 20)
 	sign.Name, sign.AnchorPoint = "OpeningSoon", Vector2.new(0, 0.5)
 	sign.Position = UDim2.new(0, if compact then 146 else 262, 0.5, 0)
 	sign.Visible = false

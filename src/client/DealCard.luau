@@ -10,6 +10,7 @@ local Icons = require(script.Parent.Icons)
 local Preload = require(script.Parent.Preload)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -62,8 +63,8 @@ function DealCard.art(id: string, hue: string, icon: string, width: number, heig
 	return plainArt(hue, icon, width, height, parent)
 end
 
-local function badge(parent: Instance, text: string, face: string, compact: boolean)
-	local tag = Ui.plate(parent, if compact then 11 else 14)(text, Theme.Faces[face][3])
+local function badge(parent: Instance, text: string, kind: string, compact: boolean)
+	local tag = Tag.new(parent, { tag = kind, text = text }, if compact then 11 else 14)
 	tag.Name, tag.Position, tag.ZIndex = "Badge", UDim2.fromOffset(8, 8), 3
 end
 
@@ -284,7 +285,7 @@ function DealCard.square(item: any, view: View, width: number, order: number, pa
 		Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 7), Size = UDim2.fromOffset(70, 18), TextSize = 12,
 			TextColor3 = Rich.tone(tagHue), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = tag, Parent = holder })
 	elseif tag then
-		badge(art, tag, tagHue, compact)
+		badge(art, tag, if tagHue == "pink" then "deal" else "boost", compact)
 	end
 	local note, noteColor = priceNote(item, view)
 	local left = if compact then side + 16 else 10
