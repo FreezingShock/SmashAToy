@@ -49,6 +49,35 @@ do
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end
 
+-- icon sheets ---------------------------------------------------------------
+do
+	local sheet, ids = load("IconSheet"), load("IconIds")
+	local used = {}
+	for name, cell in sheet.Icons do
+		local key = table.concat(cell, ",")
+		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
+		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
+		used[key] = true
+	end
+	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
+		check(sheet.Icons[name], name .. " icon exists")
+	end
+	for _, tool in load("Tools").List do
+		check(sheet.Icons[tool.id], tool.id .. " has an icon")
+	end
+	-- every name the code asks for by hand
+	for _, folder in { client, server } do
+		for _, script in folder:GetDescendants() do
+			local source = Mock.source(script)
+			for _, pattern in { 'icon = "(%l[%w_]*)"', 'Icons%.new%("([%w_]+)"', 'Icons%.ready%("([%w_]+)"', 'Build%.icon%([^\n]-"([%w_]+)"%)' } do
+				for name in string.gmatch(source or "", pattern) do
+					check(sheet.Icons[name], `{script.Name} uses the icon {name}`)
+				end
+			end
+		end
+	end
+end
+
 -- the collection book -------------------------------------------------------
 do
 	local Codex = load("Codex")
@@ -102,24 +131,6 @@ do
 		end
 	end
 	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
-end
-
--- icon sheets ---------------------------------------------------------------
-do
-	local sheet, ids = load("IconSheet"), load("IconIds")
-	local used = {}
-	for name, cell in sheet.Icons do
-		local key = table.concat(cell, ",")
-		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
-		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
-		used[key] = true
-	end
-	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
-		check(sheet.Icons[name], name .. " icon exists")
-	end
-	for _, tool in load("Tools").List do
-		check(sheet.Icons[tool.id], tool.id .. " has an icon")
-	end
 end
 
 -- voxel grid on every shipped toy ------------------------------------------

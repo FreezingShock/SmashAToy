@@ -350,7 +350,14 @@ function Hud.toast(message: string, tone: string?)
 		BackgroundColor3 = C.window, Parent = toasts }, if compact then 12 else 18)
 	Ui.border(card, 3, rim)
 	Theme.glow(card, rim, 14, 0.5)
-	Ui.text({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = message,
+	local sign = if tone == "warn" then "bell" elseif tone == "good" then "check" else "info"
+	local left = 8
+	if Icons.ready(sign) then
+		local art = if compact then 26 else 38
+		Icons.new(sign, art, card).Position = UDim2.new(0, 8, 0.5, -art / 2)
+		left += art + 4
+	end
+	Ui.text({ Size = UDim2.new(1, -left - 8, 1, 0), Position = UDim2.fromOffset(left, 0), Text = message,
 		TextSize = if compact then 14 else 20, Parent = card })
 	task.delay(3, function()
 		card:Destroy()
@@ -496,7 +503,7 @@ local function build()
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
 	local _shop
-	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "deal", text = "SHOP", order = 1 },
+	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "shop", text = "SHOP", order = 1 },
 		function()
 			toggle("shop")
 		end)
@@ -508,7 +515,7 @@ local function build()
 		function()
 			toggle("book")
 		end)
-	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "machine", text = "MY ROOM", order = 4 }, function()
+	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "room", text = "MY ROOM", order = 4 }, function()
 		send("goRoom")
 	end)
 
