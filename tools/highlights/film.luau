@@ -75,7 +75,7 @@ local cam = if show == "toy" then { at = { 0, 9, -15 }, look = { 6.5, 4.2, -1 },
 	elseif show == "npc" then { at = { -6, 5, -8 }, look = { -3.5, 2.8, 4.5 }, fov = 36 }
 	elseif show == "machine" then { at = { -10, 8, -20 }, look = { -13, 5.5, 3 }, fov = 40 }
 	elseif show == "pile" then { at = { 6, 8, -21 }, look = { 9, 0, -10 }, fov = 40 }
-	else { at = { 0, 13, -33 }, look = { -1, 3.2, 0 }, fov = 48 }
+	else { at = { 0, 13, -33 }, look = { -3, 5, 0 }, fov = 52 }
 
 local function round(n: number): number
 	return math.round(n * 1000) / 1000
