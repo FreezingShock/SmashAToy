@@ -1010,6 +1010,43 @@ do
 	end
 end
 
+-- the hall is finished: a gallery of all seven rarities, four landmarks, nothing "soon"
+do
+	local Layout = load("MapLayout")
+	local hall = Mock.workspace.Factories.Hall
+	local unfinished = 0
+	for _, d in hall:GetDescendants() do
+		if d:IsA("TextLabel") and string.find(d.Text, "SOON", 1, true) then
+			unfinished += 1
+		end
+	end
+	check(unfinished == 0, "nothing in the hall says soon")
+	local machines = 0
+	for _, d in hall.Gallery:GetChildren() do
+		if d:IsA("Model") then
+			machines += 1
+		end
+	end
+	check(machines == 7, "the gallery has one machine of each rarity")
+	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
+		local piece = hall:FindFirstChild(id)
+		check(piece and #piece:GetChildren() > 10, id .. " is built")
+	end
+	-- the line from spawn to each shop front is clear of set pieces
+	for _, shop in Layout.hallItems do
+		if shop.kind == "shop" then
+			for _, other in Layout.hallItems do
+				if other ~= shop and other.kind ~= "shop" then
+					for t = 0.1, 0.95, 0.05 do
+						local x, z = shop.x * t, shop.z * t
+						check(not (math.abs(x - other.x) < other.w / 2 and math.abs(z - other.z) < other.d / 2), other.id .. " stands between spawn and " .. shop.id)
+					end
+				end
+			end
+		end
+	end
+end
+
 -- expanding the room: walls move out, wall fixtures move with them, and it is saved
 do
 	local Rooms = load("Rooms")

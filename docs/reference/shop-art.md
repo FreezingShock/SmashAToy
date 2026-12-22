@@ -27,4 +27,4 @@ Model offsets must be whole numbers; half a voxel draws nothing.
 
 ## Seeing the screens
 
-`lune run tools/ui_preview/dump /tmp/shot` then `node tools/ui_preview/render.mjs /tmp/shot <fonts>` draws the shop in a browser from the game's own code, and lists words that do not fit. Pass 844 390 to the first for a phone. It is close, not exact: Studio still decides.
+`tools/ui-preview` draws every shop section from the game's own code, on a computer and a phone, as `shop-deals`, `shop-passes` and so on ([how](ui.md)). It is close, not exact: Studio still decides.
