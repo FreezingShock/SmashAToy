@@ -130,12 +130,15 @@ local function buildBag(parent: Frame)
 		fill = fill, ghost = ghost, share = nil, icon = "", full = false, punched = 0 }
 end
 
+local heldVoxels, heldValue = 0, 0 -- parts already the bag's but still flying to it
+
 local function drawBag()
 	if not state or not bag.count then
 		return
 	end
-	local share = math.clamp(state.bagVoxels / state.capacity, 0, 1)
-	local full = state.bagVoxels >= state.capacity
+	local voxels = math.max(0, state.bagVoxels - heldVoxels)
+	local share = math.clamp(voxels / state.capacity, 0, 1)
+	local full = voxels >= state.capacity
 	local name = Icons.bag(state.bag)
 	if name ~= bag.icon then
 		bag.icon = name
@@ -146,9 +149,9 @@ local function drawBag()
 		end
 		Icons.new(name, bag.art, bag.picture)
 	end
-	bag.count.Text = `{math.floor(state.bagVoxels + 1e-6)}/{state.capacity}`
+	bag.count.Text = `{math.floor(voxels + 1e-6)}/{state.capacity}`
 	bag.count.TextColor3 = if full then C.red else C.text
-	bag.worth.Text = Ui.number(math.floor(state.bagValue))
+	bag.worth.Text = Ui.number(math.floor(math.max(0, state.bagValue - heldValue * (state.sellRate or 1)) + 1e-6))
 	local color = if full then C.red elseif share >= 0.8 then C.gold else C.blue
 	bag.fill.BackgroundColor3 = color
 	bag.fill.Visible = share > 0
@@ -178,6 +181,22 @@ local function drawBag()
 		else
 			Anim.stop(bag.picture)
 		end
+	end
+end
+
+-- Holds back parts that are still in the air, so the meter ticks up as they land. `now` redraws at
+-- once; without it the server's next state does, which already counts them.
+function Hotbar.hold(voxels: number, value: number, now: boolean?)
+	heldVoxels, heldValue = voxels, value
+	if now then
+		drawBag()
+	end
+end
+
+-- the meter takes a hit from something that slid into it
+function Hotbar.bump()
+	if bag.body then
+		Anim.punch(bag.body, 1.07)
 	end
 end
 

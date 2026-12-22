@@ -1,0 +1,243 @@
+-- What the arcade's walls and floors are made of: brick, panels, skirting, neon rails and
+-- pilasters on the walls; carpet, tiles and inlays underfoot. Everything is a thin layer laid on
+-- top of a plain wall or floor, built from Roblox's own materials, and none of it collides.
+--
+-- Wall art goes between pilasters, from y 3.5 to y 12, at least 0.5 proud of the wall.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local ArcadeColors = require(Shared.ArcadeColors)
+local Layout = require(Shared.MapLayout)
+local Build = require(script.Parent.Build)
+
+local Surfaces = {}
+
+local HEIGHT = Layout.wall.height
+local THICK = Layout.wall.thickness
+local BLACK, WHITE = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
+local BRICK = Color3.fromRGB(72, 50, 112)
+local PANEL = Color3.fromRGB(94, 66, 146)
+local METAL = Color3.fromRGB(40, 35, 64)
+local CAP = Color3.fromRGB(128, 118, 170)
+local BRASS = Color3.fromRGB(190, 156, 96)
+local CARPET = Color3.fromRGB(46, 34, 92)
+local TILES = Color3.fromRGB(96, 86, 138)
+local ROOM_TILES = Color3.fromRGB(104, 94, 136)
+local CYAN = Color3.fromRGB(75, 225, 225)
+local PINK = Color3.fromRGB(255, 100, 235)
+local VIOLET = Color3.fromRGB(150, 100, 255)
+local INLAYS = { Color3.fromRGB(40, 130, 140), Color3.fromRGB(160, 56, 136), Color3.fromRGB(170, 130, 50) }
+
+Surfaces.HallColor = VIOLET
+
+local function lay(parent: Instance, frame: CFrame, name: string, size: Vector3, offset: Vector3, color: Color3, material: Enum.Material, turn: number?): Part
+	local at = frame * CFrame.new(offset)
+	if turn then
+		at *= CFrame.Angles(0, math.rad(turn), 0)
+	end
+	return Build.part(parent, {
+		Name = name,
+		Size = size,
+		CFrame = at,
+		Color = color,
+		Material = material,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+	})
+end
+
+-- a neon part that the client runs a slow wave of light along (client/NeonFlow)
+function Surfaces.chase(part: BasePart, phase: number)
+	part:SetAttribute("Phase", phase)
+	part:AddTag("NeonChase")
+end
+
+-- a soft pool of the neon's colour, so the wall's texture catches the light
+local function graze(part: BasePart, color: Color3)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 14
+	light.Brightness = 0.45
+	light.Shadows = false
+	light:AddTag("MoodLight")
+	light.Parent = part
+end
+
+local function pilaster(parent: Instance, face: CFrame, x: number, accent: Color3, phase: number, lit: boolean)
+	lay(parent, face, "Pilaster", Vector3.new(1.6, HEIGHT - 2, 0.7), Vector3.new(x, (HEIGHT - 2) / 2, 0.35), METAL, Enum.Material.Metal)
+	lay(parent, face, "PilasterFoot", Vector3.new(2.4, 3.3, 0.9), Vector3.new(x, 1.65, 0.45), METAL, Enum.Material.DiamondPlate)
+	lay(parent, face, "PilasterCap", Vector3.new(2.4, 0.6, 0.9), Vector3.new(x, 19.8, 0.45), CAP, Enum.Material.Metal)
+	local tube = lay(parent, face, "PilasterTube", Vector3.new(0.35, 15.6, 0.2), Vector3.new(x, 11.5, 0.8), accent, Enum.Material.Neon)
+	Surfaces.chase(tube, phase)
+	if lit then
+		graze(tube, accent)
+	end
+end
+
+-- Dresses a run of wall `width` studs long. `face` sits on the floor in the middle of the run, on
+-- the wall's surface, with +Z pointing out into the room. `posts` are pilaster positions along it.
+function Surfaces.wall(parent: Instance, face: CFrame, width: number, accent: Color3, posts: { number })
+	local function band(name: string, height: number, depth: number, y: number, color: Color3, material: Enum.Material)
+		return lay(parent, face, name, Vector3.new(width, height, depth), Vector3.new(0, y, depth / 2), color, material)
+	end
+	band("Brickwork", 9.4, 0.12, 7.9, BRICK, Enum.Material.Brick)
+	band("Skirting", 3.2, 0.25, 1.6, METAL, Enum.Material.DiamondPlate)
+	band("SkirtingCap", 0.25, 0.32, 3.32, CAP, Enum.Material.Metal)
+	band("ToeGlow", 0.2, 0.32, 0.45, accent, Enum.Material.Neon)
+	band("RailBack", 1.6, 0.25, 13.3, METAL, Enum.Material.Metal)
+	band("Rail", 0.35, 0.4, 13.55, accent, Enum.Material.Neon)
+	band("RailThin", 0.12, 0.4, 12.9, accent:Lerp(WHITE, 0.45), Enum.Material.Neon)
+	band("UpperField", 7.9, 0.12, 18.05, METAL:Lerp(BRICK, 0.5), Enum.Material.Plaster)
+	band("TopRail", 0.3, 0.35, 21.3, accent, Enum.Material.Neon)
+	band("Cornice", 2, 0.8, HEIGHT - 1, METAL, Enum.Material.Metal)
+
+	-- a padded panel in each bay between pilasters
+	local edges = { -width / 2 }
+	for _, x in posts do
+		table.insert(edges, x)
+	end
+	table.insert(edges, width / 2)
+	table.sort(edges)
+	for i = 1, #edges - 1 do
+		local bay = edges[i + 1] - edges[i]
+		if bay >= 8 then
+			local x = (edges[i] + edges[i + 1]) / 2
+			lay(parent, face, "Panel", Vector3.new(bay - 4, 5, 0.3), Vector3.new(x, 17.5, 0.15), PANEL, Enum.Material.Fabric)
+		end
+	end
+	for i, x in posts do
+		pilaster(parent, face, x, accent, i + (face.Position.X + face.Position.Z) / 24, i % 2 == 1)
+	end
+end
+
+local function face(x: number, z: number, yaw: number): CFrame
+	return CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(yaw), 0)
+end
+
+-- floors ---------------------------------------------------------------------
+
+local function inlay(parent: Instance, frame: CFrame, x: number, z: number, size: number, color: Color3)
+	lay(parent, frame, "Inlay", Vector3.new(size, 0.04, size), Vector3.new(x, 0.03, z), color, Enum.Material.Fabric, 45)
+	lay(parent, frame, "InlayHeart", Vector3.new(size * 0.45, 0.04, size * 0.45), Vector3.new(x, 0.05, z), CARPET, Enum.Material.Carpet, 45)
+end
+
+-- the hall: a tiled concourse between the belts, carpet outside them, a runner at every door
+function Surfaces.hallFloor(parent: Instance, maxX: number, half: number)
+	local at = CFrame.identity
+	local length = maxX * 2
+	lay(parent, at, "Concourse", Vector3.new(length, 0.05, 50), Vector3.new(0, 0.005, 0), TILES, Enum.Material.CeramicTiles)
+	for _, s in { -1, 1 } do
+		lay(parent, at, "BrassLine", Vector3.new(length, 0.04, 0.6), Vector3.new(0, 0.04, s * 25.3), BRASS, Enum.Material.Metal)
+		lay(parent, at, "FloorNeon", Vector3.new(length, 0.04, 0.25), Vector3.new(0, 0.045, s * 24.4), CYAN, Enum.Material.Neon)
+		lay(parent, at, "FloorNeon", Vector3.new(length, 0.04, 0.25), Vector3.new(0, 0.045, s * (half - 2.4)), VIOLET, Enum.Material.Neon)
+		local n = 0
+		for x = -198, 198, 22 do
+			n += 1
+			local door = false
+			for _, room in Layout.rooms do
+				door = door or math.abs(x - room.x) < 15
+			end
+			if not door and math.abs(x) <= maxX - 6 then
+				inlay(parent, at, x, s * 42.5, 6, INLAYS[n % #INLAYS + 1])
+			end
+		end
+	end
+	-- each Arcade's colour runs from its door to the belt
+	for i, room in Layout.rooms do
+		local s = if room.z < 0 then -1 else 1
+		local color = ArcadeColors.of(i)
+		local from, to = 35.5, half - 0.5
+		local z = s * (from + to) / 2
+		lay(parent, at, "Runner", Vector3.new(15, 0.04, to - from), Vector3.new(room.x, 0.03, z), color:Lerp(BLACK, 0.45), Enum.Material.Fabric)
+		for _, side in { -1, 1 } do
+			lay(parent, at, "RunnerEdge", Vector3.new(0.5, 0.04, to - from), Vector3.new(room.x + side * 7.75, 0.05, z), color, Enum.Material.Neon)
+		end
+	end
+end
+
+-- A room's floor over the area `width` by `depth` centred on `frame`, its door toward +Z.
+function Surfaces.roomFloor(parent: Instance, frame: CFrame, width: number, depth: number, accent: Color3)
+	local rim = 11
+	for _, s in { -1, 1 } do
+		lay(parent, frame, "Border", Vector3.new(rim, 0.05, depth), Vector3.new(s * (width - rim) / 2, 0.005, 0), CARPET, Enum.Material.Carpet)
+		lay(parent, frame, "Border", Vector3.new(width - 2 * rim, 0.05, rim), Vector3.new(0, 0.005, s * (depth - rim) / 2), CARPET, Enum.Material.Carpet)
+		lay(parent, frame, "FloorNeon", Vector3.new(0.35, 0.04, depth - 2 * rim), Vector3.new(s * (width / 2 - rim), 0.045, 0), accent, Enum.Material.Neon)
+		lay(parent, frame, "FloorNeon", Vector3.new(width - 2 * rim + 0.35, 0.04, 0.35), Vector3.new(0, 0.045, s * (depth / 2 - rim)), accent, Enum.Material.Neon)
+		for _, t in { -1, 0, 1 } do
+			inlay(parent, frame, s * (width - rim) / 2, t * (depth - rim) / 2, 5, accent:Lerp(BLACK, 0.3))
+		end
+		inlay(parent, frame, 0, s * (depth - rim) / 2, 5, accent:Lerp(BLACK, 0.3))
+	end
+end
+
+function Surfaces.roomTiles(): (Color3, Enum.Material)
+	return ROOM_TILES, Enum.Material.CeramicTiles
+end
+
+-- walls ----------------------------------------------------------------------
+
+-- back, side and door walls of a room, seen from inside
+function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: number, accent: Color3)
+	local front = Layout.roomSize / 2
+	local back = front - depth
+	local middle = (front + back) / 2
+	local function every(length: number): { number }
+		local posts = {}
+		for x = -length / 2 + 24, length / 2 - 12, 24 do
+			table.insert(posts, x)
+		end
+		return posts
+	end
+	Surfaces.wall(parent, origin * face(0, back, 0), width, accent, every(width))
+	Surfaces.wall(parent, origin * face(-width / 2, middle, 90), depth, accent, every(depth))
+	Surfaces.wall(parent, origin * face(width / 2, middle, -90), depth, accent, every(depth))
+	-- either side of the door
+	local run = width / 2 - Layout.door.width / 2 - 1
+	for _, s in { -1, 1 } do
+		Surfaces.wall(parent, origin * face(s * (width / 2 - run / 2), front, 180), run, accent, { 0 })
+	end
+end
+
+-- The hall's walls. The middle 22 studs either side of each door belong to the Arcade's entrance.
+function Surfaces.hall(parent: Instance, maxX: number, roomEdge: number, half: number)
+	for _, s in { -1, 1 } do
+		local yaw = if s > 0 then 180 else 0
+		local z = s * (half - THICK)
+		for _, room in Layout.rooms do
+			if (room.z < 0) == (s < 0) then
+				for _, side in { -1, 1 } do
+					local x = room.x + side * 43.5
+					-- pilasters stand 23, 44 and 64 studs from the door, whichever way the face turns
+					local turn = if s > 0 then -1 else 1
+					local posts = {}
+					for _, from in { 23, 44, 64 } do
+						table.insert(posts, turn * (room.x + side * from - x))
+					end
+					Surfaces.wall(parent, face(x, z, yaw), 43, ArcadeColors.of(table.find(Layout.rooms, room) :: number), posts)
+				end
+			end
+		end
+		-- past the end rooms
+		for _, sx in { -1, 1 } do
+			local len = maxX - roomEdge
+			Surfaces.wall(parent, face(sx * (roomEdge + len / 2), s * half, yaw), len, VIOLET, {})
+		end
+	end
+	-- the two ends, broken around the entry doors (west) and the leaderboard (east)
+	for _, sx in { -1, 1 } do
+		local inner = if sx < 0 then 19 else 22
+		local run = half - inner
+		for _, sz in { -1, 1 } do
+			local z = sz * (inner + run / 2)
+			local turn = sx -- local +X runs toward +Z on the east wall and -Z on the west
+			local posts = {}
+			for _, at in { 27, 45 } do
+				table.insert(posts, turn * (sz * at - z))
+			end
+			Surfaces.wall(parent, face(sx * maxX, z, -sx * 90), run, if sx < 0 then CYAN else PINK, posts)
+		end
+	end
+end
+
+return Surfaces

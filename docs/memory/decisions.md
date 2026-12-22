@@ -34,6 +34,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 |---|---|---|
 | Unlockable weapons in the style of Kick the Buddy, each with a real attack | Nate's request: nunchucks should act like nunchucks | Nate; the body darting to the toy is Claude's |
 | Toys react, and a smash meter starts a frenzy. Weapon combos wait | "First two for now" | Nate |
+| Loose voxels are drawn by each client from a list the server keeps; outlines, value and space tags, pieces fly to the player and "+N" shows by the bag | Nate's request: one optimized system for any voxel. Physics parts sent every position to everyone, and one Highlight each would be over 70 draw passes | Nate; no physics, caps, the gold Core outline, red when full, and showing worth instead of paying at pickup are Claude's |
 | Every toy has one breaking power from type, rarity, trait and size; every toy can be broken | Nate's request | Nate; numbers are Claude's |
 | At most one trait and one size per toy | Nate's request | Nate; the list, odds and values are Claude's |
 | Toys pay 3x | Toys sold for too little and it took too much work | Nate asked for more pay and less work; the number is Claude's |

@@ -233,16 +233,12 @@ function Entrance.build(front: Instance, origin: CFrame, accent: Color3): TextLa
 	end
 	cab("LogoCap", 5.4, 0.3, 2.2, 0, 6.45, 1.1, BLACK)
 
-	-- a runner on the hall floor that points in
+	-- arrows pointing in, on the runner that Surfaces lays from the door to the belt
 	local function mat(name: string, w: number, d: number, x: number, z: number, y: number, color: Color3, material: Enum.Material?): Part
 		local p = part(name, w, 0.04, d, x, y, z, color, material)
 		p.CanCollide = false
 		p.CanQuery = false
 		return p
-	end
-	mat("Runner", DOOR.width, 7, 0, 3.5, 0.06, deep)
-	for _, x in { -DOOR.width / 2, DOOR.width / 2 } do
-		mat("RunnerEdge", 0.4, 7, x, 3.5, 0.08, accent, neon)
 	end
 	for i = 0, 2 do
 		for _, sx in { -1, 1 } do

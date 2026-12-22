@@ -27,6 +27,7 @@ if lineup then
 	lineup:Destroy()
 end
 
+Loose.init(Sessions.send)
 local plots, hall = World.build()
 Room.init(plots)
 
@@ -79,7 +80,7 @@ RunService.Heartbeat:Connect(function(dt)
 		Room.settlePad(session)
 		ToyPad.feed(session)
 		Checkout.tick(session, step)
-		local full = Pickup.step(session, root, step)
+		local full = Pickup.step(session, root)
 		Crew.step(session)
 		if Loose.count(player) ~= before then
 			session.dirty = true

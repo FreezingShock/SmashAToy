@@ -14,7 +14,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room, upgraded at the sign.
-- A new player gets one free toy on their pad and spawns facing it (`Config.StarterToy`). Later visits arrive in the hall facing their own door.
+- A new player spawns facing one free toy on their pad (`Config.StarterToy`); later visits arrive in the hall facing their door.
 
 ## Entrances
 
@@ -24,6 +24,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 
 ## Hall
 
+- Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Hall pilasters stand 23, 44 and 64 studs from each door's centre, room pilasters every 24; art goes between them from y 3.5 to 12. The 22 studs each side of a door belong to the entrance.
 - Ceilings are non-colliding and tagged `Roof`. Hall fittings stay above y 22, shops fit under them.
 - `Landmarks` is scenery: nothing there sells or opens. Divine stands at the back centre. Keep the lines from spawn to the shops clear (`tests/map` checks).
 - The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
@@ -38,6 +39,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
 - Judge brightness only from a Studio photo. A render does not show blowout.
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`, so the settings work.
+- The title-screen renderer draws no materials or lights, so textures are only visible in Studio.
 
 ## Lessons
 
@@ -49,7 +51,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 
 ## Gaps
 
-- Max players is 30 in the place but there are 6 rooms: set it to 6 in Game Settings before publishing.
+- Max players is 30 but there are 6 rooms: set 6 in Game Settings before publishing.
 - Clothing and textured accessories have no readable color, so their teleport cubes use skin or neon colors.
 
 ## Files
@@ -76,6 +78,8 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 | `src/server/Belts.luau` | The hall's conveyor loop |
 | `src/server/Ceiling.luau` | Roofs and ceiling lights |
 | `src/server/Lights.luau` | Base lighting, bloom, lamp strength |
+| `src/server/Surfaces.luau` | What walls and floors are made of: layers, pilasters, carpet, inlays |
+| `src/client/NeonFlow.luau` | The slow wave of light along the neon |
 | `src/server/Showcase.luau` | Lamps and shafts on attractions |
 | `src/server/Landmarks.luau` | The rarity gallery and four set pieces |
 | `src/server/Teleport.luau` | The only way to move a player who can see it |

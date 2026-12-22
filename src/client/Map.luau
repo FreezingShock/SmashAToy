@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Atmosphere = require(script.Parent.Atmosphere)
 local Belts = require(script.Parent.Belts)
 local Marquee = require(script.Parent.Marquee)
+local NeonFlow = require(script.Parent.NeonFlow)
 local Roofs = require(script.Parent.Roofs)
 
 local Map = {}
@@ -13,6 +14,7 @@ local Map = {}
 function Map.init()
 	Belts.init()
 	Roofs.init()
+	NeonFlow.init()
 	Atmosphere.init()
 end
 
