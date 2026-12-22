@@ -22,4 +22,4 @@ When toys, tools or bags are added, update the counts in `description.txt`.
 
 ## The studio's Roblox community
 
-`python art/source/community.py <out dir>` draws the emblem (1024 and 512 square) and the 1440x456 cover for NexusWorks, the name Nate picked. Roblox takes a cover only at 1440x456 or 720x228, the name up to 50 characters and the description up to 1,000. Creating a community costs 100 Robux ([help page](https://en.help.roblox.com/hc/en-us/articles/203313730-How-to-create-a-Community)); Nate does that by hand. The final renders and the description are in the project folder shared between threads.
+`python art/source/community.py <out dir>` draws the emblem (1024 and 512 square) and the 1440x456 cover for NexusBuilds, the name Nate picked. Roblox takes a cover only at 1440x456 or 720x228, the name up to 50 characters and the description up to 1,000. Creating a community costs 100 Robux ([help page](https://en.help.roblox.com/hc/en-us/articles/203313730-How-to-create-a-Community)); Nate does that by hand. The final renders and the description are in the project folder shared between threads.

@@ -1,4 +1,4 @@
-"""Roblox community art for NexusWorks, the studio behind the games: the emblem and the cover photo.
+"""Roblox community art for NexusBuilds, the studio behind the games: the emblem and the cover photo.
   python art/source/community.py <out dir> [scale] [samples]
 Needs bpy, numpy and Pillow. Scale and samples are for quick drafts."""
 import math, os, random, sys
@@ -179,16 +179,16 @@ def make(out, scale, samples):
     em.alpha_composite(cut_out(hero, n * .01, n * .018, GLOW))
     em.alpha_composite(flare((n, n), n * .5, n * .5, n * .2, (255, 255, 255)))
     em = bloom(em, n * .025, .55).convert("RGB")
-    em.save(f"{out}/nexusworks-emblem-1024.png")
-    em.resize((512, 512), Image.LANCZOS).save(f"{out}/nexusworks-emblem-512.png")
+    em.save(f"{out}/nexusbuilds-emblem-1024.png")
+    em.resize((512, 512), Image.LANCZOS).save(f"{out}/nexusbuilds-emblem-512.png")
 
     # cover: the name in real voxels on one line, the emblem's subject on the right
     w, h = int(1440 * scale), int(456 * scale)
     studio(samples)
     gap = 2
-    total = width("NEXUS") + gap + width("WORKS")
+    total = width("NEXUS") + gap + width("BUILDS")
     word("NEXUS", (-total / 2, 0, 0), 1.0, ICE, 2.6)
-    word("WORKS", (-total / 2 + width("NEXUS") + gap, 0, 0), 1.0, SUN, 2.6)
+    word("BUILDS", (-total / 2 + width("NEXUS") + gap, 0, 0), 1.0, SUN, 2.6)
     flat_camera((0, 0, 3.6), -7, 15, total * 1.07)
     name = shot(f"{out}/.name.png", int(w * .71), int(h * .5))
 
@@ -218,7 +218,7 @@ def make(out, scale, samples):
     d = ImageDraw.Draw(cov)
     d.rounded_rectangle((tx - 7 * s, ty - 4 * s, tx + tw + 7 * s, ty + 11 * s), 6 * s, fill=INK, outline=(255, 196, 40), width=s)
     pixels(d, TAGLINE, tx, ty, s, (255, 236, 150))
-    bloom(cov, w * .008, .3).convert("RGB").save(f"{out}/nexusworks-cover-1440x456.png")
+    bloom(cov, w * .008, .3).convert("RGB").save(f"{out}/nexusbuilds-cover-1440x456.png")
 
 
 if __name__ == "__main__":
