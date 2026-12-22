@@ -2,7 +2,7 @@
 -- How to make them, and what must be true first: docs/reference/shop.md.
 return {
 	-- image id of each sheet in art/shop/sheets, in order (the Image id, not the Decal id)
-	sheets = { 0, 0, 0, 0, 0, 0 },
+	sheets = { 113962380096903, 116040955557705, 129848277396757, 94286177658138, 93778210806504, 72226303467770 },
 
 	passes = {
 		double_coins = 0,
