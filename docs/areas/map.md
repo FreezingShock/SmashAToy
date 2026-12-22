@@ -35,6 +35,15 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`, so the settings work.
 - The title-screen renderer draws no materials or lights, so textures are only visible in Studio.
 
+## Approved style
+
+Nate liked the first shell pass ("using the materials, and making beams", 12-22). Match it in new map work:
+
+- Built-in materials in layers: Brick field, DiamondPlate skirting, Metal rails, pilasters and beams, Fabric panels, CeramicTiles and Carpet floors.
+- Beams that show structure: trusses, coffers, girders, corner columns.
+- Thin neon in the Arcade's or area's colour, doubled with a paler line, with a slow wave on upright tubes.
+- Use `Surfaces.wall` for full-height walls and `Surfaces.lining` for shorter ones.
+
 ## Lessons
 
 - An animation that can be pressed again halfway is driven by one number that can turn round (`Warp`), never by a chain of timers.
