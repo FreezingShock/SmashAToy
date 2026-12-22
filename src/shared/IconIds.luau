@@ -11,5 +11,5 @@ return {
 	90204067610336, -- icons_8.png: the arrow cards
 	96302368679794, -- icons_9.png: the changelog's major updates
 	0, -- icons_10.png: the Fists (not uploaded yet)
-	0, -- icons_11.png: the 8 traits of 2026-12-22
+	137403635417791, -- icons_11.png: the 8 traits of 2026-12-22
 }
