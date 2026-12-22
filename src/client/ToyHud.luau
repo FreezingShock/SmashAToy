@@ -75,7 +75,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	-- how hard the toy is to break (`toy.power`): a badge along the foot of the picture, which
 	-- leaves the top row to the name. Hidden until a toy has one.
 	local powerSize = if phone then 13 else 19
-	local power = Ui.box({ Name = "Power", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(pad + tile / 2, pad + tile + 3),
+	local power = Ui.box({ Name = "Power", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(pad + tile / 2, pad + tile),
 		Size = UDim2.fromOffset(tile + 4, powerSize + 5), BackgroundColor3 = C.dark, ZIndex = 5, Visible = false,
 		Parent = card }, 3)
 	local powerArt = 0
@@ -141,6 +141,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local share = 1
 	local closing = 0
 	local meterOn = false
+	local leaving = false -- the card is fading out
 
 	local function height(): number
 		return size.height + (if meterOn then size.meter else 0)
@@ -255,7 +256,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			closing += 1
 			local key = `{toy.id}:{toy.trait or ""}:{toy.size or ""}`
 			local to = math.clamp(toy.left / toy.total, 0, 1)
-			local arriving = not root.Visible
+			-- a toy put down while the last card is still fading out brings the card back
+			local arriving = not root.Visible or leaving
+			leaving = false
 			-- a different toy, or a fresh one of the same kind: nothing was lost
 			if arriving or key ~= shown or to > share + 1e-6 then
 				shown = key
@@ -282,6 +285,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			end
 			task.delay(if smashed then 0.6 else 0, function()
 				if closing == token then
+					leaving = true
 					Anim.hide(root)
 					changed()
 				end
