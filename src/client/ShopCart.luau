@@ -218,7 +218,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 			Ui.text({ Position = UDim2.new(0, 0, 0.5, if compact then 24 else 44), Size = UDim2.new(1, 0, 0, if compact then 24 else 36), TextSize = if compact then 18 else 28,
 				Text = "Your cart is empty", Parent = empty })
 			Ui.text({ Position = UDim2.new(0, 0, 0.5, if compact then 48 else 82), Size = UDim2.new(1, 0, 0, if compact then 18 else 26), FontFace = Theme.Fonts.body,
-				TextSize = if compact then 12 else 17, TextColor3 = C.soft, Text = "Press the little cart on anything you like.", Parent = empty })
+				TextSize = if compact then 12 else 17, TextColor3 = C.soft, Text = "Open anything you like and press ADD TO CART.", Parent = empty })
 		end
 		for i, item in items do
 			row(i, item, inside[i].contents, inside[i].swapped)

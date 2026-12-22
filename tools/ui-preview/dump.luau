@@ -248,7 +248,8 @@ shoot("live-bought", function(root, compact)
 end)
 state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
-shop("live-cart", nil, { "Cart_boom_box", "Cart_double_coins", "Cart_boost_power", "Cart_coins_3", "CartButton" })
+shop("live-cart", nil, { "Cart_boom_box", "PageCart", "PageBack", "Cart_double_coins", "PageCart", "PageBack", "Cart_boost_power", "PageCart", "PageBack",
+	"Cart_coins_3", "PageCart", "PageBack", "CartButton" })
 state.store.member, state.store.passes, state.store.purchases = true, { vip = true, titan_arms = true }, { first_warmup = 1, coins_1 = 1 }
 shop("mine", nil)
 shop("mine-passes", "passes")
