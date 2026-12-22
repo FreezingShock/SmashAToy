@@ -32,6 +32,10 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Goal trail:** `lune run tools/ui-preview/trail /tmp/trail [still]`, then `node tools/ui-preview/trail.mjs /tmp/trail [20,60]` (no list makes `trail.mp4`).
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 
+## Characters
+
+`lune run tools/ui-preview/cast /tmp/cast.json [tier]`, then `node tools/ui-preview/world.mjs /tmp/cast.json /tmp/cast`: everyone from the front and back.
+
 ## Conversations
 
 `bash tools/ui-preview/talk.sh /tmp/talk [penny,gus]` draws every conversation over the real map, desktop and phone.
