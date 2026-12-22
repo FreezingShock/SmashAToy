@@ -1,6 +1,6 @@
 """The players. Given a song's chords and tunes they decide who plays what and when, then record it.
 
-Time is counted in beats, four to a bar. Everything random comes from the song's name, so a song is the
+Time is counted in beats, four to a bar or three in a waltz. Everything random comes from the song's name, so a song is the
 same every time it is made.
 """
 import re, zlib
@@ -30,10 +30,10 @@ def pitch(name):
 
 
 class Chord:
-    def __init__(self, name):
+    def __init__(self, name, up=0):
         letter, sign, kind = re.fullmatch(r"([A-G])([#b]?)(.+)", name).groups()
         self.name = name
-        self.root = (NOTES[letter] + {"#": 1, "b": -1, "": 0}[sign]) % 12
+        self.root = (NOTES[letter] + {"#": 1, "b": -1, "": 0}[sign] + up) % 12
         self.tones, self.scale = CHORDS[kind]
         self.scale = {(self.root + s) % 12 for s in self.scale}
         self.chord = {(self.root + s) % 12 for s in self.tones}
@@ -57,16 +57,16 @@ class Chord:
         return best[1]
 
 
-def chart(text):
+def chart(text, up=0):
     """"Dm9 | G13 Cmaj9" to one list of (beat in the bar, Chord) for each bar."""
     bars = []
     for bar in text.split("|"):
         names = bar.split()
-        bars.append([(i * 4 / len(names), Chord(n)) for i, n in enumerate(names)])
+        bars.append([(i * 4 / len(names), Chord(n, up)) for i, n in enumerate(names)])
     return bars
 
 
-def tune(text):
+def tune(text, meter=4):
     """"E5/3 -/1 D5/4 | ..." (lengths in eighths) to (beat, note, beats) from the start of the tune."""
     out = []
     for i, bar in enumerate(text.split("|")):
@@ -74,40 +74,54 @@ def tune(text):
         for word in bar.split():
             name, length = word.split("/")
             if name != "-":
-                out.append((i * 4 + at / 2, pitch(name), int(length) / 2))
+                out.append((i * meter + at / 2, pitch(name), int(length) / 2))
             at += int(length)
-        assert at == 8, f"bar {i + 1} is {at} eighths long: {bar}"
+        assert at == meter * 2, f"bar {i + 1} is {at} eighths long: {bar}"
     return out
 
 
-# how each feel is played: (beat, loudness) for drums, (beat, beats held, loudness) for the piano
+# how each feel is played: the chords as (beat, beats held, loudness)
 COMPS = {
     "hop": [[(0, 2.4, 0.8), (2.5, 1.2, 0.6)], [(0, 1.4, 0.8), (1.5, 2.2, 0.65)], [(0.5, 3, 0.7)], [(0, 3.6, 0.75)]],
-    "swing": [[(0, 1.3, 0.7), (1.5, 0.4, 0.6)], [(1.5, 0.5, 0.7), (3.5, 0.4, 0.55)], [(0, 0.5, 0.65), (2.5, 1.2, 0.7)], [(1, 0.4, 0.55), (2.5, 0.5, 0.65)]],
     "ballad": [[(0, 3.7, 0.7)], [(0, 1.9, 0.7), (2, 1.8, 0.5)], [(0, 2.9, 0.7), (3, 0.9, 0.45)]],
-    "bossa": [[(0, 0.9, 0.7), (1.5, 0.9, 0.6), (3, 0.8, 0.6)], [(0.5, 0.9, 0.65), (2, 0.9, 0.65), (3.5, 0.4, 0.5)], [(0, 1.4, 0.7), (1.5, 1.4, 0.6)]],
+    "dusty": [[(0, 3.8, 0.7)]],  # only for its length: the guitar picks (see `pick`)
+    "waltz": [[(1, 0.7, 0.5), (2, 0.7, 0.42)], [(1, 1.6, 0.5)], [(0.5, 0.4, 0.4), (1, 0.7, 0.5), (2, 0.7, 0.4)]],
+    "shuffle": [[(1.5, 0.25, 0.8), (3.5, 0.25, 0.65)], [(0, 0.3, 0.7), (1.5, 0.9, 0.7)], [(2.5, 0.25, 0.75), (3.5, 0.25, 0.7)], [(0, 3.4, 0.5)]],
+    "skip": [[(b + 0.5, 0.22, 0.75) for b in range(4)], [(0.5, 0.22, 0.75), (1.5, 0.22, 0.7), (2.5, 0.22, 0.75), (3, 0.22, 0.6), (3.5, 0.22, 0.7)]],
+    "latin": [[(0, 0.2, 0.8), (0.5, 0.2, 0.45), (1.5, 0.2, 0.7), (2.5, 0.2, 0.75), (3, 0.2, 0.45)], [(0.5, 0.2, 0.7), (1, 0.2, 0.45), (2, 0.2, 0.75), (3, 0.2, 0.7), (3.5, 0.2, 0.45)]],
 }
-# rhythms a solo is made of: two bars each, as (beat, beats held)
-LICKS = [
-    [(0.5, 0.5), (1, 0.5), (1.5, 1), (3, 0.5), (3.5, 1.5), (5.5, 0.5), (6, 1.5)],
-    [(0, 1.5), (1.5, 0.5), (2, 1), (3.5, 0.5), (4, 2.5)],
-    [(1, 0.5), (1.5, 0.5), (2, 0.5), (2.5, 0.5), (3, 0.5), (3.5, 2)],
-    [(0, 0.5), (0.5, 1), (2, 0.5), (2.5, 1), (4, 0.5), (4.5, 0.5), (5, 2)],
-    [(1.5, 0.5), (2, 1.5), (3.5, 0.5), (4, 1), (5, 0.5), (5.5, 1.5)],
-    [(0.5, 1), (1.5, 0.5), (2, 0.5), (2.5, 1.5), (4.5, 0.5), (5, 0.5), (5.5, 0.5), (6, 1.5)],
-]
+# rhythms a solo is made of, as (beat, beats held), two bars each
+LICKS = {
+    "easy": [
+        [(0.5, 0.5), (1, 0.5), (1.5, 1), (3, 0.5), (3.5, 1.5), (5.5, 0.5), (6, 1.5)],
+        [(0, 1.5), (1.5, 0.5), (2, 1), (3.5, 0.5), (4, 2.5)],
+        [(1.5, 0.5), (2, 1.5), (3.5, 0.5), (4, 1), (5, 0.5), (5.5, 1.5)]],
+    "sparse": [[(1, 1), (2, 2.5)], [(0.5, 0.5), (1, 2.5), (5, 1), (6, 1.5)], [(2, 0.5), (2.5, 0.5), (3, 3)]],
+    "busy": [
+        [(i / 2, 0.5) for i in range(1, 9)] + [(4.5, 1.5)],
+        [(0, 0.5), (0.5, 0.5), (1, 0.5), (2, 0.5), (2.5, 0.5), (3, 0.5), (4, 0.5), (4.5, 0.5), (5, 0.5), (5.5, 1.5)],
+        [(0.5, 0.5), (1.5, 0.5), (2.5, 0.5), (3.5, 1.5), (5, 0.5), (5.5, 0.5), (6, 0.5), (6.5, 1)]],
+    "riff": [[(0, 0.4), (0.5, 0.4), (1.5, 0.4), (3.5, 0.9), (5.5, 0.4), (6, 0.9)], [(1.5, 0.4), (2, 0.4), (2.5, 0.9), (5.5, 0.4), (6, 0.4), (6.5, 0.9)], [(0, 2.5), (3, 0.4), (3.5, 0.4), (4, 2.5)]],
+    "waltz": [[(0, 1), (1, 0.5), (1.5, 0.5), (2, 1), (3, 2.5)], [(0.5, 0.5), (1, 0.5), (1.5, 0.5), (2, 0.5), (2.5, 0.5), (3, 1.5), (4.5, 1)], [(0, 2), (2, 1), (3, 1), (4, 1.5)]],
+}
 # loudness, place left (-1) to right (1), and how much of the room each has
 MIX = {
-    "keys": (0.12, -0.12, 0.22), "pad": (0.09, 0, 0.4), "bass": (0.34, 0, 0.03), "vibes": (0.2, 0.25, 0.4),
+    "keys": (0.12, -0.12, 0.22), "pad": (0.09, 0, 0.4), "bass": (0.34, 0, 0.03), "vibes": (0.24, 0.2, 0.4),
     "horn": (0.165, 0.08, 0.38), "glass": (0.19, 0.1, 0.42), "chip": (0.14, -0.35, 0.5), "drums": (0.6, 0, 0.12),
+    "piano": (0.14, -0.15, 0.35), "reed": (0.165, 0.1, 0.45), "guitar": (0.21, -0.1, 0.25), "whistle": (0.12, 0.2, 0.5),
+    "flute": (0.17, 0.12, 0.45), "celesta": (0.13, -0.25, 0.45), "organ": (0.13, -0.05, 0.15), "marimba": (0.3, 0.2, 0.2), "mute": (0.15, -0.3, 0.2),
 }
+# one hand alone is lost under a whole chord, so these play their tunes this much louder
+SOLO = {"piano": 2.4, "keys": 2.1, "celesta": 1.8, "organ": 1.9, "chip": 2, "guitar": 1.15}
 
 
 class Band:
     def __init__(self, song):
         self.song = song
+        self.meter = song.get("meter", 4)
         self.rng = np.random.default_rng(zlib.crc32(song["id"].encode()))
         self.events = []  # (instrument, beat, midi or drum, beats held, loudness)
+        self.tune = []  # the notes of tunes and solos only, which make.py checks against the chords
         self.bars = []  # the chords of the whole song, bar by bar
         self.hand = [53, 57, 60, 64]
         self.low = 38
@@ -123,33 +137,39 @@ class Band:
     # arranging ------------------------------------------------------------------------
     def write(self):
         song, at = self.song, 0
-        parts = {name: (chart(c), tune(m)) for name, (c, m) in song["parts"].items()}
-        for i, section in enumerate(song["form"]):
-            bars, melody = parts[section["part"]]
-            bars = bars[:section.get("bars", len(bars))]
-            after = song["form"][i + 1] if i + 1 < len(song["form"]) else None
-            following = parts[after["part"]][0][0][0][1] if after else bars[-1][-1][1]
-            self.section(section, bars, [n for n in melody if n[0] < len(bars) * 4], at, following)
+        form = song["form"]
+        def part_of(s): return chart(song["parts"][s["part"]][0], s.get("up", 0))
+        for i, s in enumerate(form):
+            start = s.get("start", 0)
+            bars = part_of(s)[start:start + s.get("bars", 99)]
+            melody = [(b - start * self.meter, n + s.get("up", 0), h) for b, n, h in tune(song["parts"][s["part"]][1], self.meter)]
+            after = part_of(form[i + 1])[form[i + 1].get("start", 0)][0][1] if i + 1 < len(form) else Chord(song["last"])
+            self.section(s, bars, [n for n in melody if 0 <= n[0] < len(bars) * self.meter], at, after)
             self.bars += bars
-            at += len(bars) * 4
+            at += len(bars) * self.meter
         self.ending(at, Chord(song["last"]))
         self.beats = at + 8
 
+    def add(self, *event): self.events.append(event)
+
     def section(self, s, bars, melody, at, following):
-        rng, full = self.rng, s.get("level", 1)
+        full, meter = s.get("level", 1), self.meter
+        feel = COMPS[self.song["feel"]]
+        comp = s.get("comp", self.song["comp"])
         for i, bar in enumerate(bars):
-            start = at + i * 4
-            last = i == len(bars) - 1
-            feel = COMPS[self.song["feel"]]
-            pattern = feel[rng.integers(len(feel))]
+            start, last = at + i * meter, i == len(bars) - 1
+            pattern = feel[self.rng.integers(len(feel))]
             for j, (beat, chord) in enumerate(bar):
-                end = bar[j + 1][0] if j + 1 < len(bar) else 4
+                beat = beat * meter / 4
+                end = bar[j + 1][0] * meter / 4 if j + 1 < len(bar) else meter
                 self.hand = chord.voicing(self.hand)
-                if s.get("keys", True):
-                    self.comp(chord, pattern, start, beat, end, full)
+                if comp and s.get("pick", self.song.get("pick")):
+                    self.pick(comp, start + beat, end - beat, i, full)
+                elif comp:
+                    self.comp(comp, pattern, start, beat, end, full)
                 if s.get("pad"):
                     for note in self.hand[:3]:
-                        self.events.append(("pad", start + beat, note, end - beat, s["pad"]))
+                        self.add("pad", start + beat, note, end - beat, s["pad"])
                 if s.get("chip"):
                     self.sparkle(start + beat, end - beat, i, s["chip"])
                 if s.get("bass", True):
@@ -157,124 +177,141 @@ class Band:
                     self.walk(chord, after, start + beat, end - beat, s.get("bass", True), full)
             if s.get("drums", True):
                 self.beat(start, i, last, s.get("drums", True))
-        if s.get("lead"):
-            soloing = s.get("solo")
-            if soloing:
-                melody = self.solo(bars, soloing)
-            for beat, note, held in melody:
-                stress = 1 if beat % 2 == 0 else 0.86
-                self.events.append((s["lead"], at + beat, note, held * 0.94, 0.85 * stress * full))
-                if s.get("double"):  # a second voice underneath, on the long notes
-                    chord = next(c for b, c in reversed(bars[int(beat // 4)]) if b <= beat % 4)
-                    if held >= 1.5:
-                        under = next(n for n in range(note - 3, note - 13, -1) if n % 12 in chord.chord)
-                        self.events.append((s["double"], at + beat, under, held * 0.94, 0.45 * full))
+        leads = s.get("lead")
+        if not leads:
+            return
+        leads = [leads] if isinstance(leads, str) else leads  # several take turns, two bars each
+        if s.get("solo"):
+            melody = self.solo(bars, s["solo"], s.get("licks", self.song["licks"]))
+        for beat, note, held in melody:
+            lead = leads[int(beat // (2 * meter)) % len(leads)]
+            note += s.get("octave", 0) * 12
+            event = (lead, at + beat, note, held * 0.94, (0.85 if beat % 2 == 0 else 0.73) * full * SOLO.get(lead, 1))
+            self.add(*event)
+            self.tune.append(event)
+            if s.get("double") and held >= 1.5:  # a second voice underneath, on the long notes
+                chord = self.chord_at(bars, beat)
+                under = next(n for n in range(note - 3, note - 13, -1) if n % 12 in chord.chord)
+                self.add(s["double"], at + beat, under, held * 0.94, 0.45 * full)
 
-    def comp(self, chord, pattern, start, beat, end, full):
+    def chord_at(self, bars, beat):
+        return next(c for b, c in reversed(bars[int(beat // self.meter)]) if b * self.meter / 4 <= beat % self.meter)
+
+    def comp(self, name, pattern, start, beat, end, full):
         placed = [(b, h, v) for b, h, v in pattern if beat <= b < end] or [(beat, end - beat, 0.65)]
+        notes = self.hand if name != "mute" else self.hand[1:]
         for b, held, vel in placed:
-            held = min(held, end - b)
-            for k, note in enumerate(self.hand):
+            for k, note in enumerate(notes):
                 # the hand rolls very slightly from the bottom up
-                self.events.append(("keys", start + b + k * 0.012, note, held, vel * full * (0.9 + 0.2 * self.rng.random())))
+                self.add(name, start + b + k * 0.012, note, min(held, end - b), vel * full * (0.9 + 0.2 * self.rng.random()))
+
+    def pick(self, name, start, length, bar, full):
+        """The chord one note at a time, in eighths."""
+        up = 12 if name == "celesta" else 0
+        shapes = ((0, 2, 1, 3, 2, 1), (0, 1, 2, 3, 2, 1)) if self.meter == 3 else ((0, 2, 3, 1, 2, 3, 1, 2), (0, 2, 1, 3, 2, 1, 3, 1))
+        shape = shapes[bar % 2]
+        for i in range(int(length * 2)):
+            if i and self.rng.random() < 0.14:
+                continue
+            self.add(name, start + i / 2, self.hand[shape[i % len(shape)]] + up, 0.9, full * (0.62 if i == 0 else 0.42) * (0.85 + 0.3 * self.rng.random()))
 
     def sparkle(self, start, length, bar, vel):
         """High beeps climbing through the chord, with gaps, as from a machine across the room."""
         shape = [(0, 0), (0.5, 1), (1, 2), (1.5, 3), (2.5, 2), (3, 1)] if bar % 2 == 0 else [(0.5, 3), (1.5, 2), (2, 1)]
         for beat, k in shape:
             if beat < length:
-                self.events.append(("chip", start + beat, self.hand[k] + 12, 0.25, vel * (0.75 + 0.25 * self.rng.random())))
+                self.add("chip", start + beat, self.hand[k] + 12, 0.25, vel * (0.75 + 0.25 * self.rng.random()))
 
     def near(self, pitch_class, to):
-        note = min((n for n in range(29, 51) if n % 12 == pitch_class), key=lambda n: abs(n - to))
-        return note
+        return min((n for n in range(29, 51) if n % 12 == pitch_class % 12), key=lambda n: abs(n - to))
 
     def walk(self, chord, after, start, length, kind, full):
         root = self.near(chord.root, self.low)
-        fifth = self.near((chord.root + (6 if 6 + chord.root in chord.scale and (chord.root + 7) % 12 not in chord.scale else 7)) % 12, root + 4)
+        flat = (chord.root + 7) % 12 not in chord.scale and (chord.root + 6) % 12 in chord.scale
+        fifth = self.near(chord.root + (6 if flat else 7), root + 4)
         target = self.near(after.root, root)
         feel = self.song["feel"] if kind is True else kind
-        if feel == "swing" and length >= 2:
+        side = 1 if self.rng.random() < 0.5 else -1
+        if feel == "long":
+            notes = [(0, root, length * 0.95, 0.75)]
+        elif feel == "shuffle" and length >= 2:  # walks: chord and scale steps on the way to the next root
             step = 1 if target >= root else -1
             line = [root]
-            tones = sorted(chord.scale)
-            while len(line) < int(length) - 1:  # chord and scale steps on the way there
-                wish = line[-1] + step * int(self.rng.integers(2, 5))
-                wish = int(np.clip(wish, 30, 49))
-                choices = [n for n in range(29, 51) if n % 12 in tones and n != line[-1]]
+            while len(line) < int(length) - 1:
+                wish = int(np.clip(line[-1] + step * int(self.rng.integers(2, 5)), 30, 49))
+                choices = [n for n in range(29, 51) if n % 12 in chord.scale and n != line[-1]]
                 line.append(min(choices, key=lambda n: abs(n - wish)))
             side = -1 if line[-1] < target else 1
             line.append(target + side if target + side != line[-1] else target - side)  # a half step from the next root
             notes = [(i, n, 0.92, 0.85 if i % 2 == 0 else 0.78) for i, n in enumerate(line)]
-        elif feel == "bossa":
-            notes = [(0, root, 1.4, 0.9), (1.5, fifth, 0.45, 0.65), (2, fifth, 1.4, 0.8), (3.5, root, 0.45, 0.6)]
         elif feel == "hop":
-            notes = [(0, root, 1.4, 0.95), (1.5, root, 0.4, 0.55), (2.5, fifth, 1, 0.75)]
-            notes.append((3.5, target + (1 if self.rng.random() < 0.5 else -1), 0.45, 0.6))
-        else:  # ballad, or held under a quiet part
-            notes = [(0, root, 1.9, 0.85), (2, fifth, 1.8, 0.65)] if kind != "long" else [(0, root, length * 0.95, 0.75)]
+            notes = [(0, root, 1.4, 0.95), (1.5, root, 0.4, 0.55), (2.5, fifth, 1, 0.75), (3.5, target + side, 0.45, 0.6)]
+        elif feel == "dusty":
+            notes = [(0, root, 2.3, 0.95), (2.5, root, 1.3, 0.7)]
+        elif feel == "waltz":
+            notes = [(0, root, 1.9, 0.85)] + ([(2, fifth, 0.9, 0.55)] if self.rng.random() < 0.5 else [])
+        elif feel == "skip":  # two to the bar, short
+            notes = [(0, root, 0.6, 0.9), (2, fifth, 0.6, 0.8), (3.5, target + side, 0.35, 0.5)]
+        elif feel == "latin":  # the same riff all through, ahead of the beat
+            notes = [(0, root, 0.9, 0.9), (1.5, fifth, 0.45, 0.7), (2, self.near(chord.root + 10 if (chord.root + 10) % 12 in chord.scale else chord.root + 9, fifth), 0.9, 0.7), (3, root, 0.9, 0.85)]
+        else:  # ballad
+            notes = [(0, root, 1.9, 0.85), (2, fifth, 1.8, 0.65)]
         for beat, note, held, vel in notes:
             if beat < length:
-                self.events.append(("bass", start + beat, int(note), min(held, length - beat), vel * (0.6 + 0.4 * full)))
+                self.add("bass", start + beat, int(note), min(held, length - beat), vel * (0.6 + 0.4 * full))
         self.low = root * 0.6 + 38 * 0.4
 
     def beat(self, start, bar, last, level):
         level = 1 if level is True else level
         feel, r = self.song["feel"], self.rng
-        def hit(kind, beat, vel):
-            self.events.append(("drums", start + beat, kind, 0, vel * level * (0.88 + 0.24 * r.random())))
-        if feel == "hop":
-            for b in (0, 2.5) if bar % 2 == 0 else (0, 1.5, 2.5):
-                hit("kick", b, 0.65 if b == 0 else 0.45)
-            hit("snare", 1, 0.5), hit("snare", 3, 0.52)
-            for b in np.arange(0, 4, 0.5):
-                hit("hat", b, 0.17 if b % 1 == 0 else 0.1)
+        def hit(kind, vel, *beats):
+            for b in beats:
+                self.add("drums", start + b, kind, 0, vel * level * (0.88 + 0.24 * r.random()))
+        if feel == "hop":  # a jazz-hop kit
+            hit("kick", 0.65, 0), hit("kick", 0.45, *((2.5,) if bar % 2 == 0 else (1.5, 2.5)))
+            hit("snare", 0.5, 1, 3), hit("hat", 0.17, 0, 1, 2, 3), hit("hat", 0.1, 0.5, 1.5, 2.5, 3.5)
+            if last:
+                hit("snare", 0.2, 2.5), hit("snare", 0.3, 3.5)
+        elif feel == "dusty":  # fingers and a heartbeat
+            hit("kick", 0.6, 0, 2.5), hit("snap", 0.3, 1, 3), hit("shaker", 0.1, 0.5, 1.5, 2.5, 3.5)
+        elif feel == "ballad":  # brushes only
+            hit("swirl", 0.22, 0, 1, 2, 3), hit("brush", 0.32, 1, 3), hit("kick", 0.25, 0)
             if r.random() < 0.4:
-                hit("snare", 3.5, 0.13)
-        elif feel == "swing":
-            for b, v in ((0, 0.3), (1, 0.4), (1.5, 0.2), (2, 0.3), (3, 0.4), (3.5, 0.2)):
-                hit("ride", b, v)
-            hit("foot", 1, 0.34), hit("foot", 3, 0.34)
-            for b in range(4):
-                hit("kick", b, 0.2)
-            for b in (1.5, 2.5, 3.5):
-                if r.random() < 0.28:
-                    hit("brush", b, 0.3)
-        elif feel == "ballad":
-            for b in range(4):
-                hit("swirl", b, 0.2)
-            hit("brush", 1, 0.32), hit("brush", 3, 0.34), hit("kick", 0, 0.4)
-            hit("foot", 1, 0.14), hit("foot", 3, 0.14)
-            if r.random() < 0.5:
-                hit("brush", 3.5, 0.16)
-        elif feel == "bossa":
-            for b in np.arange(0, 4, 0.5):
-                hit("shaker", b, 0.26 if b % 1 == 0 else 0.15)
-            for b in (0, 1.5, 2, 3.5):
-                hit("kick", b, 0.5 if b in (0, 2) else 0.28)
-            for b in (0, 1.5, 3) if bar % 2 == 0 else (1, 2.5):
-                hit("rim", b, 0.33)
-        if last:  # a small fill into the next part
-            for b, v in ((2.5, 0.2), (3, 0.26), (3.5, 0.33)):
-                hit("brush" if feel != "hop" else "snare", b, v)
+                hit("brush", 0.15, 3.5)
+        elif feel == "waltz":  # hardly there
+            hit("kick", 0.3, 0), hit("tick", 0.12, 1, 2), hit("brush", 0.16, 1, 2)
+            if bar % 2:
+                hit("tick", 0.08, 2.5)
+        elif feel == "shuffle":  # ride cymbal and a snare that answers
+            hit("ride", 0.32, 0, 2), hit("ride", 0.44, 1, 3), hit("ride", 0.22, 1.5, 3.5)
+            hit("foot", 0.36, 1, 3), hit("kick", 0.24, 0, 1, 2, 3)
+            hit("snare", 0.2, *[b for b in (0.5, 1.5, 2.5, 3.5) if r.random() < 0.3])
+            if last:
+                hit("snare", 0.3, 2.5, 3, 3.5)
+        elif feel == "skip":  # claps and wood blocks
+            hit("kick", 0.55, 0, 2), hit("clap", 0.32, 1, 3), hit("hat", 0.18, 0.5, 1.5, 2.5, 3.5)
+            hit("rim", 0.22, *((0, 0.5, 1.5) if bar % 2 == 0 else (1.5, 2.5, 3)))
+        elif feel == "latin":  # hands on drums, no kit
+            hit("slap", 0.4, 1), hit("conga", 0.42, 3, 3.5), hit("tumba", 0.36, *((2.5,) if bar % 2 == 0 else (0, 2.5)))
+            hit("conga", 0.14, 0, 0.5, 1.5, 2), hit("shaker", 0.17, 0, 1, 2, 3), hit("shaker", 0.1, 0.5, 1.5, 2.5, 3.5)
+            hit("clave", 0.2, *((0, 1.5, 3) if bar % 2 == 0 else (1, 2)))
 
-    def solo(self, bars, where):
+    def solo(self, bars, where, licks):
         """Phrases of two bars. A rhythm comes back before a new one starts, so it sounds meant."""
         rng, (low, high) = self.rng, where
         out, note, lick = [], (low + high) // 2, None
         for i in range(0, len(bars), 2):
             if i % 4 == 0 or lick is None:
-                lick = LICKS[rng.integers(len(LICKS))]
+                lick = LICKS[licks][rng.integers(len(LICKS[licks]))]
                 rise = 1 if note < (low + high) / 2 else -1
             else:
                 rise = -rise  # the answer goes the other way
             for j, (beat, held) in enumerate(lick):
-                bar = i + int(beat // 4)
-                if bar >= len(bars):
+                if i + int(beat // self.meter) >= len(bars):
                     break
-                chord = next(c for b, c in reversed(bars[bar]) if b <= beat % 4)
+                chord = self.chord_at(bars, i * self.meter + beat)
                 final = j == len(lick) - 1
-                strong = beat % 1 == 0 or held >= 1 or final
+                strong = beat % 1 == 0 or held >= 0.9 or final
                 allowed = chord.chord if strong else chord.scale
                 turn = rise if j < len(lick) * 0.6 else -rise
                 wish = note + turn * (int(rng.integers(1, 4)) if rng.random() < 0.8 else 5)
@@ -282,18 +319,18 @@ class Band:
                     wish = note - turn * 3
                 choices = [n for n in range(low, high + 1) if n % 12 in allowed and n != note]
                 note = min(choices, key=lambda n: (abs(n - wish), n))
-                out.append((i * 4 + beat, note, held))
+                out.append((i * self.meter + beat, note, held))
         return out
 
     def ending(self, at, chord):
         """The last chord, left to ring until it is gone."""
+        comp, top = self.song["comp"], self.song["top"]
         self.hand = chord.voicing(self.hand)
-        self.events.append(("bass", at, self.near(chord.root, self.low), 5, 0.8))
+        self.add("bass", at, self.near(chord.root, self.low), 5, 0.8)
         for k, note in enumerate(self.hand):
-            self.events.append(("keys", at + k * 0.14, note, 6, 0.62))
-            self.events.append(("pad", at, note, 4, 0.7))
-            self.events.append(("vibes", at + 1 + k * 0.5, note + 12, 1.5, 0.34))
-        self.events.append(("drums", at, "ride", 0, 0.2))
+            self.add(comp if comp != "mute" else "keys", at + k * 0.14, note, 5, 0.6)
+            self.add("pad", at, note, 3.5, 0.55)
+            self.add(top, at + 1 + k * 0.5, note + 12, 1.2, 0.4)
 
     # recording ------------------------------------------------------------------------
     def record(self):
@@ -303,14 +340,14 @@ class Band:
         taps = {}
         for name, beat, what, held, vel in self.events:
             start = self.seconds(beat) + rng.normal(0, 0.004)
-            if name in ("horn", "glass", "vibes"):
+            if name in ("horn", "reed", "whistle"):
                 start += 0.012  # the lead leans back
             if name == "drums":
                 taps[what] = taps.get(what, 0) + 1
                 sound = drum(what, taps[what] % 4) * vel
             else:
                 hold = max(0.08, self.seconds(beat + held) - self.seconds(beat))
-                sound = PITCHED[name](what, hold, min(1, vel))
+                sound = PITCHED[name](what, hold, min(1, vel)) * max(1, vel)
             i = max(0, int(start * SR))
             sound = sound[:length - i]
             buses[name][i:i + len(sound)] += sound
@@ -323,9 +360,14 @@ class Band:
             x = x * gain * np.array([np.sqrt(1 - side), np.sqrt(1 + side)])
             dry += x
             wet += x * send
-        out = dry + self.club(wet)
+        out = dry + self.room(wet)
         middle = out.mean(1, keepdims=True)
-        out = band(middle + 0.7 * (out - middle), 32, 12500)  # not too wide, so a phone's one speaker loses nothing
+        out = band(middle + 0.7 * (out - middle), 32, song.get("bright", 12500))  # not too wide, so a phone's one speaker loses nothing
+        if song.get("dust"):  # an old record: soft pops
+            pops = np.zeros(length)
+            at = rng.integers(0, length, length // SR * 7)
+            pops[at] = rng.uniform(-1, 1, len(at)) ** 3
+            out += band(pops, 700, 5000)[:, None] * song["dust"]
         rms = np.sqrt(np.mean(out ** 2))
         return np.tanh(out / rms * 0.16)  # rounds off the few loudest moments
 
@@ -338,10 +380,11 @@ class Band:
             out += tap
         return out
 
-    def club(self, x):
-        """A small dark room with soft walls."""
-        t, rng = secs(1.7), np.random.default_rng(7)
-        tail = rng.standard_normal((len(t), 2)) * (np.exp(-t * 4.2) * np.clip(t / 0.012, 0, 1))[:, None]
+    def room(self, x):
+        """The place they play in. `room` in the song is how long it rings and how much of it there is."""
+        ring, amount = self.song["room"]
+        t, rng = secs(ring), np.random.default_rng(7)
+        tail = rng.standard_normal((len(t), 2)) * (np.exp(-t * 7 / ring) * np.clip(t / 0.012, 0, 1))[:, None]
         tail = band(tail, 220, 4200)
         tail /= np.sqrt(np.sum(tail ** 2, axis=0))
-        return np.stack([fftconvolve(x[:, s], tail[:, s])[:len(x)] for s in (0, 1)], 1)
+        return amount * np.stack([fftconvolve(x[:, s], tail[:, s])[:len(x)] for s in (0, 1)], 1)

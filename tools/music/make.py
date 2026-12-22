@@ -15,7 +15,6 @@ from synth import SR
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "art", "music")
 LOUDNESS, PEAK = -18.0, -1.5  # every song equally loud (LUFS), so one volume fits them all
-LEADS = {"horn", "vibes", "glass"}
 
 
 def problems(song):
@@ -24,11 +23,11 @@ def problems(song):
     length = b.seconds(b.beats)  # about where the last chord has died away
     if not 182 <= length <= 238:
         out.append(f"{length:.0f} seconds long, not 3 to 4 minutes")
-    for name, beat, note, held, _ in b.events:
-        bar = int(beat // 4)
-        if name not in LEADS or bar >= len(b.bars) or held < 0.9:
+    for name, beat, note, held, _ in b.tune:
+        bar = int(beat // b.meter)
+        if held < 0.9:
             continue  # short notes may pass through anything
-        chord = next(c for at, c in reversed(b.bars[bar]) if at <= beat % 4)
+        chord = b.chord_at(b.bars, beat)
         if note % 12 not in chord.scale:
             out.append(f"bar {bar + 1}: {name} holds {note} over {chord.name}")
     return length, out

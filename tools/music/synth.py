@@ -105,7 +105,98 @@ def chip(midi, hold, vel):
     return stereo(out * np.exp(-t * 11) * envelope(t, 0.4, 0.003, 0.1) * vel)
 
 
-PITCHED = {"keys": keys, "pad": pad, "bass": bass, "vibes": vibes, "horn": horn, "glass": glass, "chip": chip}
+def piano(midi, hold, vel):
+    """A soft upright piano: strings a little sharp in their overtones, felt on the hammers."""
+    t, f = secs(hold + 0.4), hz(midi)
+    out = np.zeros((len(t), 2))
+    for k in range(1, 13):
+        fk = f * k * np.sqrt(1 + 0.0004 * k * k)
+        if fk > 7000:
+            break
+        gain = np.exp(-(k - 1) * (0.75 - 0.3 * vel)) * np.exp(-t * (0.7 + 0.45 * k + f / 700))
+        out[:, 0] += gain * np.sin(TAU * fk * t)
+        out[:, 1] += gain * np.sin(TAU * fk * 1.0007 * t + 0.4)
+    knock = band(np.random.default_rng(int(midi)).standard_normal(len(t)), 200, 1400) * np.exp(-t * 90) * 0.08
+    return (out + knock[:, None]) * (envelope(t, hold, 0.003, 0.4) * vel)[:, None]
+
+
+def reed(midi, hold, vel):
+    """A breathy tenor: hollow, with air round the note and a slow wide vibrato at its end."""
+    t, f = secs(hold + 0.22), hz(midi)
+    wobble = 0.009 * np.clip((t - 0.35) / 0.6, 0, 1) * np.sin(TAU * 4.7 * t) - 0.02 * np.exp(-t * 16)
+    phase = TAU * np.cumsum(f * (1 + wobble)) / SR
+    weights = (1, 0.55, 0.62, 0.3, 0.26, 0.12, 0.1, 0.05)
+    out = sum(w * np.sin(k * phase + k) / (1 + (f * k / 1900) ** 2) for k, w in enumerate(weights, 1))
+    air = band(np.random.default_rng(int(midi)).standard_normal(len(t)), 700, 4500) * (0.05 + 0.12 * np.exp(-t * 9))
+    return stereo((out * 0.75 + air) * envelope(t, hold, 0.06, 0.22) * vel)
+
+
+def guitar(midi, hold, vel):
+    """Nylon strings, plucked with the thumb: each overtone dies in its own time."""
+    hold += 0.35
+    t, f = secs(hold + 0.25), hz(midi)
+    out = np.zeros(len(t))
+    for k in range(1, 15):
+        if f * k > 6000:
+            break
+        out += np.sin(np.pi * k * 0.22) / k * np.sin(TAU * f * k * t) * np.exp(-t * (1.6 + 0.9 * k + f / 500))
+    thumb = band(np.random.default_rng(int(midi)).standard_normal(len(t)), 300, 2500) * np.exp(-t * 140) * 0.12
+    return stereo((out * 1.7 + thumb) * envelope(t, hold, 0.002, 0.25) * vel)
+
+
+def whistle(midi, hold, vel):
+    """Somebody whistling to themselves."""
+    t, f = secs(hold + 0.14), hz(midi)
+    wobble = 0.007 * np.clip((t - 0.15) / 0.3, 0, 1) * np.sin(TAU * 5.6 * t) - 0.03 * np.exp(-t * 30)
+    phase = TAU * np.cumsum(f * (1 + wobble)) / SR
+    air = band(np.random.default_rng(int(midi)).standard_normal(len(t)), f * 0.8, min(f * 1.25, 9000)) * 0.12
+    return stereo((np.sin(phase) + 0.05 * np.sin(2 * phase) + air) * envelope(t, hold, 0.05, 0.14) * vel * 0.8)
+
+
+def flute(midi, hold, vel):
+    """A wooden flute, more breath at the start of each note."""
+    t, f = secs(hold + 0.18), hz(midi)
+    shake = np.clip((t - 0.25) / 0.5, 0, 1) * np.sin(TAU * 5 * t)
+    phase = TAU * np.cumsum(f * (1 + 0.003 * shake)) / SR
+    air = band(np.random.default_rng(int(midi)).standard_normal(len(t)), 1200, 6000) * (0.05 + 0.2 * np.exp(-t * 18))
+    tone = np.sin(phase) + 0.38 * np.sin(2 * phase) + 0.14 * np.sin(3 * phase) + 0.04 * np.sin(4 * phase)
+    return stereo((tone * (1 + 0.1 * shake) + air) * envelope(t, hold, 0.045, 0.18) * vel * 0.8)
+
+
+def celesta(midi, hold, vel):
+    """A music box: small bright bars that ring on."""
+    t, f = secs(1.6), hz(midi)
+    out = sum(g * np.sin(TAU * f * r * t) * np.exp(-t * d) for r, g, d in ((1, 1, 2.6), (2, 0.35, 4), (4.1, 0.28, 9), (6.7, 0.08, 20)) if f * r < 14000)
+    return stereo(out * envelope(t, 1.2, 0.002, 0.4) * vel)
+
+
+def organ(midi, hold, vel):
+    """Drawbars through a turning speaker, with a click as the key goes down."""
+    t, f = secs(hold + 0.06), hz(midi)
+    turn = np.sin(TAU * 6.1 * t + midi)
+    w = TAU * f * t + 0.12 * turn
+    bars = ((0.5, 0.7), (1, 1), (1.5, 0.55), (2, 0.35), (3, 0.14), (4, 0.1))
+    out = sum(g * np.sin(r * w) for r, g in bars) * 0.5
+    click = np.sin(TAU * f * 6 * t) * np.exp(-t * 170) * 0.22 * vel + 0.13 * np.sin(3 * w) * np.exp(-t * 9)
+    return stereo((out + click) * (1 + 0.16 * turn), (out + click) * (1 - 0.16 * turn)) * (envelope(t, hold, 0.004, 0.06) * vel)[:, None]
+
+
+def marimba(midi, hold, vel):
+    """Wooden bars and a soft mallet. Short and round."""
+    t, f = secs(0.75), hz(midi)
+    out = np.sin(TAU * f * t) * np.exp(-t * (4.5 + f / 260)) + 0.3 * vel * np.sin(TAU * 3.93 * f * t) * np.exp(-t * 20) * (f * 3.93 < 14000)
+    tap = band(np.random.default_rng(int(midi)).standard_normal(len(t)), 500, 3000) * np.exp(-t * 160) * 0.15
+    return stereo((out + tap) * envelope(t, 0.5, 0.002, 0.25) * vel)
+
+
+def mute(midi, hold, vel):
+    """Guitar strings damped with the side of the hand."""
+    t, f = secs(0.3), hz(midi)
+    out = sum(np.sin(np.pi * k * 0.3) / k * np.sin(TAU * f * k * t) * np.exp(-t * (13 + 5 * k)) for k in range(1, 10))
+    return stereo(out * 1.6 * envelope(t, 0.2, 0.002, 0.1) * vel)
+
+
+PITCHED = {f.__name__: f for f in (keys, pad, bass, vibes, horn, glass, chip, piano, reed, guitar, whistle, flute, celesta, organ, marimba, mute)}
 
 
 # drums ------------------------------------------------------------------------------
@@ -147,4 +238,22 @@ def drum(kind, take=0):
         wash = band(noise(t), 5000, 11000) * np.exp(-t * 5) * 0.22
         ping = np.sin(TAU * 3120 * t) * np.exp(-t * 26) * 0.35
         return stereo((metal + wash + ping) * envelope(t, 0.7, 0.001, 0.4) * 0.6)
+    if kind == "snap":  # fingers
+        t = secs(0.16)
+        return stereo((band(noise(t), 1500, 4200) * np.exp(-t * 55) + 0.35 * np.sin(TAU * 2100 * t) * np.exp(-t * 90)) * envelope(t, 0.1, 0.001, 0.06))
+    if kind == "clap":  # a few hands, not quite together
+        t = secs(0.24)
+        hands = sum(np.where(t > at, np.exp(-(t - at) * 60), 0) for at in (0, 0.009, 0.021))
+        return stereo(band(noise(t), 900, 3800) * hands * envelope(t, 0.15, 0.001, 0.09) * 0.5)
+    if kind in ("conga", "tumba", "slap"):
+        t = secs(0.36)
+        f, d = {"conga": (262, 15), "tumba": (176, 11), "slap": (330, 34)}[kind]
+        skin = np.sin(TAU * np.cumsum(f * (1 + 0.14 * np.exp(-t * 50))) / SR) * np.exp(-t * d)
+        return stereo((skin + band(noise(t), 500, 3500) * np.exp(-t * 110) * (1.1 if kind == "slap" else 0.3)) * envelope(t, 0.25, 0.001, 0.1) * 0.7)
+    if kind == "clave":
+        t = secs(0.12)
+        return stereo(np.sin(TAU * 1180 * t) * np.exp(-t * 48) * envelope(t, 0.08, 0.0006, 0.04) * 0.6)
+    if kind == "tick":  # a cymbal's edge, tiny
+        t = secs(0.4)
+        return stereo((band(noise(t), 7000, 12000) * 0.5 + np.sin(TAU * 5230 * t) * 0.3) * np.exp(-t * 13) * envelope(t, 0.3, 0.001, 0.1))
     raise ValueError(kind)
