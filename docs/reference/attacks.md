@@ -40,7 +40,7 @@ Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.lua
 
 ## Reaching the toy
 
-The character of a close-up weapon never moves: only its body does, on screen, through the root joint. So the server's reach check, the camera and picking up parts are untouched. Further than `Config.Attack.Near` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn, and their character turns for real. With Reduce Motion on, nothing blinks, flips, rattles or freezes.
+A close-up weapon's body jumps round the toy on screen only, through the root joint. The character itself stands at the edge of the pad: as it swings, `client/PadEdge` slides it straight out over the nearest side, to `Edge` studs from the pad and never further than `Stand` from the middle, so even a Colossal toy neither hides it nor is out of reach. A character already off the pad is not moved. With Reduce Motion on the body cannot jump, so it stands `Room` studs from the toy instead. Further than `Config.Attack.Dash` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn, and their character turns for real. With Reduce Motion on, nothing blinks, flips, rattles or freezes.
 
 ## Shots
 

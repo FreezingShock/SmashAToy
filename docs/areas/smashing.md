@@ -4,7 +4,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
-**Check:** `bash tools/test.sh attacks attacks_seen combos free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen combos pad_edge free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 **Check:** `bash tools/test.sh attacks attacks_seen shots free_shots aim breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
@@ -32,6 +32,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 - Draw a shot as a function of time, then film it: flat orange fireballs and a hovering anvil showed up at once.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
 - Film the pickup with the play screen on top too (previews guide): boulder-sized pieces, tags over each other and values like 0.1 only showed there.
+- A key written twice in one Config table keeps only the last value, with no warning: a second `Near` had doubled how far a body must be before it blinks.
 
 ## Gaps
 
@@ -71,6 +72,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/server/Mood.luau` | The toy's changed eyes or mood bubble |
 | `src/client/FreeAim.luau` | Where a shot goes with no toy near: the spot clicked |
 | `src/client/Facing.luau` | Turns the character to what it shoots at |
+| `src/client/PadEdge.luau` | Slides a player who swings out of the toy, to the edge of the pad |
 | `src/client/Attack.luau` | Plays an attack on every character nearby |
 | `src/client/Attacks/` | Each weapon's own effects |
 | `src/client/Shots.luau` | Plays shots with real parts |
