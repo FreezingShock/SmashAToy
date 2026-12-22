@@ -38,6 +38,9 @@ Config.PrizeMaxWidth = 2.75 -- just under Qte.SlotSpacing
 Config.PrizeMaxHeight = 2.9 -- the lowered claw hangs right above
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
+-- how close (studs) a player walks to a machine to add it to the collection book
+Config.Codex = { SeeRange = 12 }
+
 Config.Rarity = {
 	Common = { tier = 1, color = Color3.fromRGB(190, 196, 204) },
 	Uncommon = { tier = 2, color = Color3.fromRGB(96, 200, 120) },

@@ -26,10 +26,10 @@ export type Data = {
 	finds: { [string]: { [string]: number } }, -- toy id -> "trait:size" -> wins; plain wins are only in `won`
 	pad: Pad?,
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
-	starter: boolean, -- the free first toy has been given
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
+	starter: boolean, -- the free first toy has been given
 }
 
 function Rules.newData(): Data
@@ -45,10 +45,10 @@ function Rules.newData(): Data
 		finds = {},
 		pad = nil,
 		tools = {},
-		starter = false,
 		shelved = {},
 		seen = {},
 		claimed = {},
+		starter = false,
 	}
 end
 

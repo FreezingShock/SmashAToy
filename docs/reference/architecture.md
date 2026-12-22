@@ -21,6 +21,8 @@
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
+| `src/shared/Codex.luau` | Collection book: sets, set rewards, what to aim for next |
+| `src/client/Book.luau` | The book screen (toys, tools, machines) |
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Input, camera, claw animation |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |

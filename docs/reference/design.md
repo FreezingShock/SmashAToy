@@ -28,6 +28,10 @@ Pacing (`design/economy_sim.py`, 2026-12-22, traits and sizes on): an average pl
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 
+## Collection book
+
+Sets are the toys of one rarity, the tools, and the machines (claw and vending). Each set pays coins once at half and once when complete (`Economy.CodexRewards`), claimed in the book. Coins only, so sets never stack onto the sell bonus.
+
 ## Why it is different
 
 The claw grade follows the toy to the sale, every toy hides a Core, and the store is the progress bar.

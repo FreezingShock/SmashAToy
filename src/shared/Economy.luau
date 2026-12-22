@@ -46,6 +46,22 @@ Economy.Sizes = {
 }
 Economy.AnnounceOneIn = 400 -- a win at least this rare is told to the whole server
 
+-- one-time coins for filling the collection book: { half the set, the whole set }.
+-- Coins only, so sets never stack onto the sell bonus above.
+Economy.CodexRewards = {
+	toys = {
+		Common = { 30, 120 },
+		Uncommon = { 90, 330 },
+		Rare = { 270, 900 },
+		Epic = { 700, 2400 },
+		Legendary = { 1900, 6300 },
+		Mythic = { 5000, 16500 },
+		Divine = { 12500, 42000 },
+	},
+	tools = { 500, 5000 },
+	machines = { 100, 500 },
+}
+
 -- prices of 500 or more were doubled on 2026-12-22 to pay for toy bonuses, traits and sizes
 Economy.Upgrades = {
 	hammer = {
