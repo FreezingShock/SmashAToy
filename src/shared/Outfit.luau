@@ -37,12 +37,12 @@ local function pieces(id: string, tier: number): { Piece }
 		local arm = if side < 0 then "Left Arm" else "Right Arm"
 		local leg = if side < 0 then "Left Leg" else "Right Leg"
 		if tier >= 1 then -- shoulder plates
-			add(arm, Vector3.new(1.14, 0.42, 1.2), CFrame.new(0.08 * side, 1.02, 0), look.main)
-			add(arm, Vector3.new(1.18, 0.12, 1.24), CFrame.new(0.08 * side, 0.8, 0), look.trim)
+			add(arm, Vector3.new(1.2, 0.42, 1.2), CFrame.new(0.08 * side, 1.02, 0), look.main)
+			add(arm, Vector3.new(1.24, 0.12, 1.24), CFrame.new(0.08 * side, 0.8, 0), look.trim)
 		end
 		if tier >= 2 then -- lit wrists and boots
-			add(arm, Vector3.new(1, 0.16, 1), CFrame.new(0, -0.45, 0), look.glow, true)
-			add(leg, Vector3.new(1.06, 0.14, 1.28), CFrame.new(0, -0.6, -0.12), look.glow, true)
+			add(arm, Vector3.new(1.18, 0.16, 1.18), CFrame.new(0, -0.3, 0), look.glow, true)
+			add(leg, Vector3.new(1.2, 0.14, 1.34), CFrame.new(0, -0.48, -0.06), look.glow, true)
 		end
 		if tier >= 3 then -- a spike on each shoulder
 			add(arm, Vector3.new(0.34, 0.5, 0.34), CFrame.new(0.16 * side, 1.4, 0) * CFrame.Angles(0, math.rad(45), math.rad(-14 * side)), look.trim)
