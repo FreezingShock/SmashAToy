@@ -40,7 +40,7 @@ Each skill ends by improving itself. Keep that step.
 
 ## Commands
 
-- `lune run tests/run`: rules, toys, and a full loop on a mock engine (about 3 minutes: allow 10)
+- `lune run tests/run`: rules, toys, and a full loop on a mock engine (under a minute)
 - `lune run tests/traits`, `lune run tests/studiocheck`, and any other `tests/*.luau`: CI runs them all
 - `bash tools/studio/sync.sh`: pull and serve before a Studio test
 - `python3 tools/check_docs.py`: broken paths, missing index entries, oversized files, economy drift

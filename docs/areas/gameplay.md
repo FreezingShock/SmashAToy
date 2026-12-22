@@ -6,7 +6,7 @@ Claw, smashing, tools, economy and saving.
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
-**Check:** `lune run tests/run` and `lune run tests/traits` (side by side, the first takes over two minutes). A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
+**Check:** `lune run tests/run` and `lune run tests/traits` (under a minute each). A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
 
 ## Workers
 

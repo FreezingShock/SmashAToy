@@ -17,7 +17,7 @@ Read `docs/guides/threads.md`.
 
 - A conflict once left two copies of `setPad` in the server.
 - A doc that names a Git-ignored folder passes locally and fails in CI.
-- The full test takes about three minutes: give the command a 10 minute timeout.
+- The full test takes under a minute; if it takes minutes, the mock has a slow path: find it.
 
 ## Improve this skill
 

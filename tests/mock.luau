@@ -66,28 +66,37 @@ end
 Mock.signal = signal
 
 -- instances ------------------------------------------------------------------
-local function classChain(name: string)
-	local chain = {}
-	local current: string? = name
-	while current do
-		local class = db:GetClass(current)
-		if not class then
-			break
+-- The reflection database builds a fresh table every time it is asked, and the game asks
+-- on nearly every property access, so each class is looked up once and remembered.
+local chains: { [string]: { string } } = {}
+local properties: { [string]: { [string]: any } } = {}
+local function classChain(name: string): { string }
+	local chain = chains[name]
+	if not chain then
+		chain = {}
+		local merged = {}
+		local current: string? = name
+		while current do
+			local class = db:GetClass(current)
+			if not class then
+				break
+			end
+			table.insert(chain, class.Name)
+			for key, property in class.Properties do
+				if merged[key] == nil then
+					merged[key] = property
+				end
+			end
+			current = class.Superclass
 		end
-		table.insert(chain, class)
-		current = class.Superclass
+		chains[name], properties[name] = chain, merged
 	end
 	return chain
 end
 
 local function findProperty(className: string, key: string)
-	for _, class in classChain(className) do
-		local property = class.Properties[key]
-		if property then
-			return property
-		end
-	end
-	return nil
+	classChain(className)
+	return properties[className][key]
 end
 
 local EVENTS = {
@@ -100,12 +109,7 @@ local Instance_ = {}
 local methods = {}
 
 local function isA(self, name: string): boolean
-	for _, class in classChain(self.ClassName) do
-		if class.Name == name then
-			return true
-		end
-	end
-	return false
+	return table.find(classChain(self.ClassName), name) ~= nil
 end
 
 local DEFAULTS: { [string]: any } = {
