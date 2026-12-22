@@ -26,9 +26,8 @@ Claw, smashing, tools, economy and saving.
 - A machine that keeps its toys between plays shows few new rolls, which made the game about 20% longer; swapping two plain toys after each win (`Economy.Qte.freshToys`) put the pacing back.
 - Film a screen before judging it: the claw covered the top bar and the cards covered the prize until rendered frames showed it.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy. The mock's claw picks its timing game at random, so never assume which one comes up.
-- A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
 - After adding a toy, price, tool or unlock, check the player can get it, nothing advertises what does not exist, and the code matches the design (Orvale shipped both; per-material breaking sat unbuilt).
-- Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `client/Rig.luau` already converts. Film both bodies.
+- A new tool needs its own `cut` and its own attack, or it feels like the same hit with other numbers. Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `client/Rig.luau` already converts. Film both bodies.
 - Merge small voxels into blocks and keep debris caps per player, or one player's smash deletes another's parts.
 - Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.
 
