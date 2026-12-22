@@ -83,6 +83,14 @@ const drawRays = () => {
     sunbeams.add(new THREE.Mesh(shape(points, uv, r.color, alpha), mat));
   }
   for (const s of world.spotlights) {
+    if (s.leaves) { // a pool of leaf light, cut off at its sheet
+      const c = document.createElement('canvas'), k = 20, g = c.getContext('2d'); c.width = s.w * k; c.height = s.h * k;
+      g.translate(s.x * k, s.y * k); g.rotate((s.turn * Math.PI) / 180); g.drawImage(world.leaves, (-s.iw * k) / 2, (-s.ih * k) / 2, s.iw * k, s.ih * k); g.resetTransform();
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = `rgb(${s.color})`; g.fillRect(0, 0, c.width, c.height);
+      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: s.alpha, depthWrite: false }));
+      sheet.rotation.x = -Math.PI / 2; sheet.position.set(...s.at); sunbeams.add(sheet); continue;
+    }
     const mat = new THREE.MeshBasicMaterial({ map: world.map, transparent: true, opacity: s.alpha, depthWrite: false, color: `rgb(${s.color})` });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), mat);
     m.rotation.set(-Math.PI / 2, 0, (-s.turn * Math.PI) / 180, 'XYZ'); m.position.set(...s.at); sunbeams.add(m);
@@ -90,7 +98,7 @@ const drawRays = () => {
 };
 
 const pose = (c) => { const m = matrix(c), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(p, q, s); return [p, q]; };
-window.glow = async (url) => { world.map = await new THREE.TextureLoader().loadAsync(url); };
+window.glow = async (url, leaves) => { world.map = await new THREE.TextureLoader().loadAsync(url); world.leaves = new Image(); world.leaves.src = leaves; await world.leaves.decode(); };
 window.light = (rays, spotlights) => { world.rays = rays; world.spotlights = spotlights; };
 window.look = (spot, alpha) => {
   const [a, b] = [pose(world.spots[spot].from), pose(world.spots[spot].to)];

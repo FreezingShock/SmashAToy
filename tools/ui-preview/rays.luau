@@ -1,4 +1,4 @@
--- lune run tools/ui-preview/rays <out.json> [soft|golden|bold] [seconds]     (from the game folder)
+-- lune run tools/ui-preview/rays <out.json> [soft|golden|bold] [seconds] [hour]     (from the game folder)
 -- The sun rays (client/GodRays) seen from a few places, for world.mjs. A film steps `seconds` on.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -14,6 +14,10 @@ Mock.step(0.5)
 local GodRays = Mock.require(client:FindFirstChild("GodRays"))
 local Sunlight = Mock.require(shared:FindFirstChild("Sunlight"))
 Sunlight.Default = process.args[2] or Sunlight.Default
+Mock.require(shared:FindFirstChild("ParticleIds")).dapple.id = "preview"
+if process.args[4] then
+	Mock.game:GetService("Lighting").ClockTime = tonumber(process.args[4])
+end
 GodRays.init()
 
 local views = {
@@ -40,7 +44,7 @@ for i, view in views do
 	end
 	local rays, floor = {}, {}
 	for _, d in air:GetDescendants() do
-		if d:IsA("Beam") then
+		if d:IsA("Beam") and d.Enabled then
 			local fade = {}
 			for _, key in d.Transparency.Keypoints do
 				table.insert(fade, { key.Time, key.Value })
@@ -53,6 +57,12 @@ for i, view in views do
 			local sheet, k = gui.Parent, gui.PixelsPerStud
 			-- through the sheet's own turned face, so a wrong turn shows
 			local at = sheet.CFrame * V.new(d.Position.X.Offset / k - sheet.Size.X / 2, sheet.Size.Y / 2 - d.Position.Y.Offset / k, sheet.Size.Z / 2)
+			if d.Name == "Leaves" then
+				table.insert(floor, { leaves = true, at = { sheet.Position.X, sheet.Position.Y + 0.025, sheet.Position.Z }, w = sheet.Size.X, h = sheet.Size.Y,
+					x = d.Position.X.Offset / k, y = d.Position.Y.Offset / k, iw = d.Size.X.Offset / k, ih = d.Size.Y.Offset / k,
+					alpha = 1 - d.ImageTransparency, color = rgb(d.ImageColor3), turn = d.Rotation })
+				continue
+			end
 			table.insert(floor, { at = { at.X, at.Y, at.Z }, w = d.Size.X.Offset / k, h = d.Size.Y.Offset / k,
 				alpha = 1 - d.ImageTransparency, color = rgb(d.ImageColor3), turn = d.Rotation })
 		end

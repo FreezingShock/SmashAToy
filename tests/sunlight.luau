@@ -18,6 +18,8 @@ end
 
 local Sunlight, Layout, Rooms = load("Sunlight"), load("MapLayout"), load("Rooms")
 
+local SUNS = { overhead = V.new(0, 1, 0.1), afternoon = V.new(-0.55, 0.82, -0.25), morning = V.new(0.5, 0.85, 0.3) }
+
 -- the numbers, for every opening, room size and look
 local openings = Sunlight.hall()
 for i in Layout.rooms do
@@ -30,13 +32,26 @@ for _, opening in openings do
 	local again = Sunlight.canopy(opening)
 	check(#leaves == #again and leaves[1].x == again[1].x, "leaves are the same everywhere")
 	check(#leaves > 15 and #gaps > 8, `{opening.name} has leaves and gaps`)
-	for name, look in Sunlight.Looks do
-		local rays, spots = Sunlight.light(opening, look, 11, 30)
-		check(#rays >= 4 and #rays <= 11 and #spots >= 3 and #spots <= 30, `{opening.name} {name} has light: {#rays} rays, {#spots} spots`)
+	for name, toSun in SUNS do
+		local direction, strength = Sunlight.direction(toSun)
+		check(strength > 0.9, name .. " sun shines in")
+		local along = Sunlight.window(opening, direction, Sunlight.Floor)
+		if along then
+			for _, spec in Layout.hallItems do
+				if spec.kind == "shop" or spec.kind == "display" then
+					check(along.x0 >= spec.x + spec.w / 2 or along.x1 <= spec.x - spec.w / 2 or along.z0 >= spec.z + spec.d / 2 or along.z1 <= spec.z - spec.d / 2, "no leaf light under a shop's roof")
+				end
+			end
+		else
+			check(not opening.room, `{opening.name} {name} has light on its floor`)
+		end
+		local rays, spots = Sunlight.light(opening, direction, 18, 30)
+		check(#rays >= 3 and #rays <= 18 and #spots >= 1 and #spots <= 30, `{opening.name} {name} has light: {#rays} rays, {#spots} spots`)
 		for _, ray in rays do
 			local a, b = ray.from, ray.to
 			check(a.X >= opening.x0 and a.X <= opening.x1 and a.Z >= opening.z0 and a.Z <= opening.z1, "a ray starts at the glass")
 			check(b.Y > 0 and a.Y - b.Y >= 8, "a ray comes down")
+			check((a - b).Unit:Dot(toSun.Unit) > 0.9999, "a ray points at the sun")
 			if opening.lip then
 				local at = a:Lerp(b, (a.Y - opening.lip) / (a.Y - b.Y))
 				check(at.X <= opening.x1 and at.X >= opening.x0 and at.Z <= opening.z1 and at.Z >= opening.z0, "no ray cuts through the skylight's wall")
@@ -81,7 +96,7 @@ local function count(class: string): number
 end
 camera.CFrame = CF.lookAt(V.new(0, 8, 10), V.new(20, 10, 0))
 step(1)
-check(count("Beam") > 10 and count("Beam") <= 44, `{count("Beam")} rays near the spawn`)
+check(count("Beam") > 10 and count("Beam") <= 60, `{count("Beam")} rays near the spawn`)
 check(count("Attachment") == count("Beam") * 2, "two ends a ray")
 for _, d in { air, table.unpack(air:GetDescendants()) } do
 	if d:IsA("BasePart") then
@@ -119,7 +134,26 @@ check(same(before, sample()), "reduce flashing holds the light still")
 Settings.set("calm", 0)
 air:SetAttribute("Look", "bold")
 step(0.6)
-check(air:GetAttribute("strength") == Sunlight.Looks.bold.strength and air:GetAttribute("tilt") == Sunlight.Looks.bold.tilt and count("Beam") > 0, "a look fills in its numbers")
+check(air:GetAttribute("strength") == Sunlight.Looks.bold.strength and air:GetAttribute("patches") == Sunlight.Looks.bold.patches and count("Beam") > 0, "a look fills in its numbers")
+local Lighting = Mock.game:GetService("Lighting")
+local function slant()
+	for _, d in air:GetDescendants() do
+		if d:IsA("Beam") then
+			return (d.Attachment0.Position - d.Attachment1.Position).Unit
+		end
+	end
+	return nil
+end
+for _, hour in { 14.3, 10, 15.2 } do
+	Lighting.ClockTime = hour
+	step(1)
+	check(slant() and slant():Dot(Lighting:GetSunDirection()) > 0.999, `the rays follow the sun at {hour}`)
+end
+Lighting.ClockTime = 22
+step(1)
+check(count("Beam") == 0, "no sun rays at night")
+Lighting.ClockTime = 14.3
+step(1)
 Settings.set("mood", 0)
 step(0.2)
 check(count("Beam") == 0 and count("Attachment") == 0 and count("ImageLabel") == 0, "atmosphere off removes it all")
@@ -129,6 +163,13 @@ camera.CFrame = CF.new(room.x, 8, room.z)
 step(1)
 check(air:FindFirstChild("Room2") and not air:FindFirstChild("Hall1"), "a room has its own rays and far ones are gone")
 check(air.Room2:FindFirstChild("PadLight"), "light falls on the smash pad")
+-- with the leaf picture uploaded: a few big pictures instead of thirty spots
+Settings.set("mood", 0)
+step(0.2)
+load("ParticleIds").dapple.id = "rbxassetid://1"
+Settings.set("mood", 1)
+step(1)
+check(count("ImageLabel") >= 4 and count("ImageLabel") <= 16, `leaf light is a few pictures: {count("ImageLabel")}`)
 
 for _, what in failures do
 	print("FAILED", what)
