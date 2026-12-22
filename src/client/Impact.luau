@@ -29,12 +29,13 @@ local LIT, PHONE_LIT = 12, 6 -- struck blocks that light up in one hit
 local RING, PHONE_RING = 14, 8 -- blocks in the ring
 local BLOCKS = 80 -- of both together
 local BOX = 420 -- pixels of the board a number is drawn on, with room for it to jump
+local REACH = 14 -- studs a number hangs in front of its hit at most
 local EDGE = 12 -- pixels a number keeps from the top of the screen
 local JOIN, NEAR = 0.45, 7 -- a held weapon adds to its number within this many seconds and studs
 local FAR = CFrame.new(0, 3000, 0)
 
 type Number = {
-	gui: BillboardGui, at: Attachment, body: Frame, scale: UIScale, percent: TextLabel, heat: UIGradient,
+	gui: BillboardGui, at: Attachment, spot: Vector3, body: Frame, scale: UIScale, percent: TextLabel, heat: UIGradient,
 	extra: TextLabel, worth: Frame, coins: TextLabel, icon: GuiObject, strokes: { UIStroke }, pictures: { ImageLabel },
 	busy: boolean, tool: string, began: number, hit: number, hold: number, force: number, side: number, share: number, coinsWorth: number,
 	lift: number, rise: number, dodge: number, tall: number, small: number,
@@ -72,6 +73,13 @@ local function home(): Part
 	return part :: Part
 end
 
+-- Where a number hangs: nearer the camera on the line to the hit, so it looks the same but the toy and its
+-- pieces are behind it. It is not drawn over everything: a wall nearer than this still covers it.
+local function inFront(spot: Vector3): Vector3
+	local way = Workspace.CurrentCamera.CFrame.Position - spot
+	return spot + way * math.min(0.45, REACH / math.max(way.Magnitude, 1))
+end
+
 -- the number ------------------------------------------------------------------------------------
 
 local function label(name: string, font: Font, parent: Instance): TextLabel
@@ -84,7 +92,7 @@ local function build(): Number
 	local part = home()
 	local at = Instance.new("Attachment")
 	at.Parent = part
-	local gui = Ui.make("BillboardGui", { Name = "HitNumber", AlwaysOnTop = true, LightInfluence = 0, Active = false, ClipsDescendants = false,
+	local gui = Ui.make("BillboardGui", { Name = "HitNumber", LightInfluence = 0, Active = false, ClipsDescendants = false,
 		Size = UDim2.fromOffset(BOX, BOX), Adornee = at, Enabled = false, ResetOnSpawn = false, Parent = part }) :: BillboardGui
 	local body = Ui.clear({ Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = gui })
 	local scale = Ui.make("UIScale", { Parent = body })
@@ -106,7 +114,7 @@ local function build(): Number
 			table.insert(pictures, d)
 		end
 	end
-	return { gui = gui, at = at, body = body, scale = scale, percent = percent, heat = heat, extra = extra, worth = worth, coins = coins, icon = icon,
+	return { gui = gui, at = at, spot = Vector3.zero, body = body, scale = scale, percent = percent, heat = heat, extra = extra, worth = worth, coins = coins, icon = icon,
 		strokes = strokes, pictures = pictures, busy = false, tool = "", began = 0, hit = 0, hold = 0, force = 0, side = 1, share = 0, coinsWorth = 0,
 		lift = 0, rise = 0, dodge = 0, tall = 0, small = 1 }
 end
@@ -147,7 +155,7 @@ local function show(tool: string, look: Impacts.Look, position: Vector3, share: 
 	local number: Number? = nil
 	if look.joins then
 		for _, one in numbers do
-			if one.busy and one.tool == tool and now - one.hit < JOIN and (one.at.WorldPosition - position).Magnitude < NEAR then
+			if one.busy and one.tool == tool and now - one.hit < JOIN and (one.spot - position).Magnitude < NEAR then
 				number = one
 			end
 		end
@@ -190,7 +198,7 @@ local function show(tool: string, look: Impacts.Look, position: Vector3, share: 
 	end
 	local new = number :: Number
 	new.busy, new.tool, new.hit, new.hold = true, tool, now, look.hold
-	new.at.WorldPosition = position
+	new.spot, new.at.WorldPosition = position, inFront(position)
 	new.gui.Enabled = true
 	write(new, big)
 end
@@ -210,7 +218,8 @@ local function stepNumber(number: Number, now: number, dt: number)
 	-- sits just over the spot, so the burst shows under it
 	local up = number.tall * (1.4 + risen)
 	-- a hit near the top of the view keeps its number on the screen
-	local seen = Workspace.CurrentCamera:WorldToViewportPoint(number.at.WorldPosition)
+	number.at.WorldPosition = inFront(number.spot)
+	local seen = Workspace.CurrentCamera:WorldToViewportPoint(number.spot)
 	if seen.Z > 0 then
 		up = math.min(up, math.max(-number.tall * 1.4, seen.Y - number.tall * 1.1 - EDGE))
 		-- and out from under the SMASHED banner, which comes up with a toy's last hit

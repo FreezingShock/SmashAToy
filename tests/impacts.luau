@@ -81,7 +81,10 @@ Mock.step(1 / 60, 1 / 60)
 local shown = Impact.shown()
 check(#shown == 1 and shown[1].percent.Text == "-12%", "a hit says what it took off the toy")
 check(shown[1].coins.Text == "40", "and what the voxels sell for now, bonuses in")
-check(shown[1].at.WorldPosition == V.new(0, 3, 0.5), "right where the weapon hit")
+local camera = Mock.workspace.CurrentCamera
+local struck, hung = camera:WorldToViewportPoint(V.new(0, 3, 0.5)), camera:WorldToViewportPoint(shown[1].at.WorldPosition)
+check(math.abs(struck.X - hung.X) < 0.5 and math.abs(struck.Y - hung.Y) < 0.5, "right where the weapon hit, as the camera sees it")
+check(hung.Z < struck.Z - 5, "and in front of the toy")
 check(Impact.stats().blocks > 10, "blocks light up and burst round it")
 check(not shown[1].extra.Visible, "an ordinary hit is not a double one")
 settle(2)
@@ -133,7 +136,7 @@ Popups.bannerSpot = function()
 end
 settle(0.5)
 local number = Impact.shown()[1]
-local at = Mock.workspace.CurrentCamera:WorldToViewportPoint(number.at.WorldPosition)
+local at = Mock.workspace.CurrentCamera:WorldToViewportPoint(number.spot)
 check(number.body.Position.Y.Offset > before, "it moves down for the banner")
 check(at.Y + number.body.Position.Y.Offset - number.tall / 2 >= 330, "until all of it is clear")
 Popups.bannerSpot = spotted
