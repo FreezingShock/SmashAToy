@@ -46,6 +46,8 @@ return Kit.run({ { "preset", "fresh" }, { "advance", { toys = 20 } } })
 return Kit.run({ { "windows" } })
 return Kit.run({ { "hud", false }, { "shot", { view = "claw", cut = 20 } } })
 return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", "upgrade" } })
+-- Client: phone size, check the windows, back to the desktop
+return Kit.run({ { "phone" }, { "windows" }, { "phone", false } })
 ```
 
 In Edit, `Kit.render({ kind = "toy", id = "...", trait = "golden", turn = 30 })` stands one toy, tool or model on its own and frames it; `Kit.render()` removes it.

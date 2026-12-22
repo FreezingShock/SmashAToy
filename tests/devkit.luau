@@ -97,6 +97,18 @@ run(client, "hud", true)
 run(client, "shot", { view = "pad", cut = 20 })
 run(client, "free")
 run(client, "input", true)
+local devices = {}
+Mock.service("StudioDeviceSimulatorService", {
+	SetDeviceAsync = function(_, id)
+		table.insert(devices, id)
+	end,
+	StopSimulationAsync = function()
+		table.insert(devices, "off")
+	end,
+})
+run(client, "phone")
+run(client, "phone", false)
+check(table.concat(devices, " ") == "iphone_14 off", "the phone preview goes on and off")
 
 -- StudioKit: the one entry point Studio's Luau calls
 local Kit = Mock.require(Arcade.shared:FindFirstChild("StudioKit"))
