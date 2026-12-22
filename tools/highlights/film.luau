@@ -1,6 +1,6 @@
--- lune run tools/highlights/film <out.jsonl> <new|old|none> [seconds] [claw model] [show=all|toy|npc|machine|pile|fly|rarity|stands]
+-- lune run tools/highlights/film <out.jsonl> <new|old|none> [seconds] [claw model] [show=all|toy|npc|machine|pile|fly|rarity|stands|traits]
 -- `fly` is parts of every rarity bursting out, landing and flying to a player; `rarity` is a row of machines, `stands` Penny's and Rusty's counters
--- and small toys lit as they are under the claw.
+-- and small toys lit as they are under the claw, `traits` toys of three sizes in the colors of every trait.
 -- A claw machine, a character, a toy being smashed and loose parts, lit by client/Highlighter ("new"), or
 -- by a stand-in for Roblox's Highlight ("old"). Then: node tools/weapons/render.mjs <out.jsonl> <out.mp4>
 local fs = require("@lune/fs")
@@ -110,6 +110,18 @@ elseif show == "stands" then
 		local view = get(server, "ToyView").new(world, small, CF.new(-4 - i * 3, 0, -9) * CF.Angles(0, -0.25, 0), 0.16, true)
 		row[i + 1] = { model = view.body, colors = glow }
 	end
+elseif show == "traits" then
+	-- small, on the pad and colossal, each in the colors of a trait
+	table.clear(lines)
+	world:ClearAllChildren()
+	local Traits, GlowLooks = get(shared, "Traits").List, get(shared, "GlowLooks")
+	local toys = { "orrery_dragon", "stormforge_titan", "crab_fort", "geode_dragon", "solar_lion", "moon_whale" }
+	for i, trait in Traits do
+		local column, back = (i - 1) % 6, (i - 1) // 6
+		local size = if back == 0 then 0.35 elseif i % 6 == 0 then 1 else 0.62
+		local view = get(server, "ToyView").new(world, get(shared:FindFirstChild("Toys"), toys[column + 1]), CF.new((2.5 - column) * (if back == 0 then 9 else 17), 0, back * 20 - 8) * CF.Angles(0, -0.3, 0), size, true)
+		row[i] = { model = view.body, colors = GlowLooks.cycle(trait.look.aura.cycle), strength = 0.6 }
+	end
 end
 Voxels.init()
 Voxels.setState({ bagVoxels = 0, capacity = 100, sellRate = 1 })
@@ -121,6 +133,7 @@ local cam = if show == "toy" then { at = { 0, 9, -15 }, look = { 6.5, 4.2, -1 },
 	elseif fly then { at = { 0, 11, -23 }, look = { 0, 1.6, -4 }, fov = 46 }
 	elseif show == "rarity" then { at = { 0, 12, -56 }, look = { 0, 5.5, 3 }, fov = 44 }
 	elseif show == "stands" then { at = { -4, 11, -27 }, look = { 3, 6, 2 }, fov = 56 }
+	elseif show == "traits" then { at = { 0, 22, -58 }, look = { 0, 7, 4 }, fov = 58 }
 	elseif show == "pile" then { at = { 6, 8, -21 }, look = { 9, 0, -10 }, fov = 40 }
 	else { at = { 0, 13, -33 }, look = { -3, 5, 0 }, fov = 52 }
 
@@ -156,7 +169,7 @@ for frame = 0, seconds * FPS - 1 do
 	end
 	if #row > 0 then
 		for i, model: any in row do
-			Highlighter.set("row" .. i, if i > 1 and show == "stands" then { model = model.model, colors = model.colors, strength = 0.3 }
+			Highlighter.set("row" .. i, if show == "traits" or show == "stands" and i > 1 then { model = model.model, colors = model.colors, strength = model.strength or 0.3, priority = if show == "traits" then 4 else 2 }
 				else { model = model, colors = Highlighter.rarity(model) or get(shared, "GlowLooks").of(roblox.Color3.fromRGB(255, 196, 50)) })
 		end
 	elseif mode == "new" and not fly then
@@ -197,7 +210,8 @@ for frame = 0, seconds * FPS - 1 do
 		end
 	end
 	if mode == "new" then
-		for _, d in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
+		local glowing = Mock.workspace:FindFirstChild("VoxelGlow")
+		for _, d in if glowing then glowing:GetChildren() else {} do
 			put(d)
 		end
 	end

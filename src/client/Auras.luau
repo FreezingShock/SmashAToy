@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Traits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Traits"))
+local GlowLooks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GlowLooks"))
 local Highlighter = require(script.Parent.Highlighter)
 local Settings = require(script.Parent.Settings)
 local Tag = require(script.Parent.Tag)
@@ -20,10 +21,7 @@ local colorsOf: { [string]: { Color3 } } = {}
 local function colors(trait: Traits.Trait): { Color3 }
 	local known = colorsOf[trait.id]
 	if not known then
-		known = {}
-		for _, c in trait.look.aura.cycle do
-			table.insert(known, Color3.fromRGB(c[1], c[2], c[3]))
-		end
+		known = GlowLooks.cycle(trait.look.aura.cycle)
 		colorsOf[trait.id] = known
 	end
 	return known

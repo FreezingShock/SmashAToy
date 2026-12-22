@@ -13,6 +13,19 @@ local NameTags = {}
 type Tag = { on: BasePart, width: number, height: number, scale: number }
 local tags: { [BillboardGui]: Tag } = {}
 
+local reach: { [BillboardGui]: number } = {}
+
+-- puts a name away while something else is naming the character, and brings it back
+function NameTags.cover(gui: BillboardGui, covered: boolean)
+	if covered and not reach[gui] then
+		reach[gui] = gui.MaxDistance
+		gui.MaxDistance = 0.01 -- 0 would mean no limit
+	elseif not covered and reach[gui] then
+		gui.MaxDistance = reach[gui]
+		reach[gui] = nil
+	end
+end
+
 -- `gui` must be at its full size, in studs (UDim2.fromScale)
 function NameTags.add(gui: BillboardGui, on: BasePart)
 	if not tags[gui] then

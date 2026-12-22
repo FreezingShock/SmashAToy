@@ -18,7 +18,7 @@ function GlowLooks.of(color: Color3): { Color3 }
 	local gray = s < 0.12
 	local deep = Color3.fromHSV(h, if gray then s else math.min(1, s * 1.15), v * 0.38)
 	local plain = Color3.fromHSV(h, if gray then s else math.min(1, s * 1.1), v)
-	local light = color:Lerp(Color3.new(1, 1, 1), if gray then 0.75 else 0.5)
+	local light = color:Lerp(Color3.new(1, 1, 1), if gray then 0.6 else 0.35)
 	local out = { deep, deep, plain, light, light, plain }
 	made[key] = out
 	return out
@@ -34,6 +34,23 @@ function GlowLooks.dim(color: Color3): { Color3 }
 		local full = GlowLooks.of(color)
 		out = { full[1], full[1]:Lerp(full[3], 0.7) }
 		dims[key] = out
+	end
+	return out
+end
+
+-- A trait's own colors, with a dark end so the gradient always shows, and no white: neon white is only glare.
+-- `list` is RGB triples. The caller keeps the table.
+function GlowLooks.cycle(list: { { number } }): { Color3 }
+	local first = Color3.fromRGB(list[1][1], list[1][2], list[1][3])
+	local h, s, v = first:ToHSV()
+	local out = { Color3.fromHSV(h, math.min(1, s * 1.3), v * 0.4) }
+	for _, c in list do
+		local color = Color3.fromRGB(c[1], c[2], c[3])
+		local hue, full, bright = color:ToHSV()
+		if full < 0.35 and bright > 0.6 then
+			color = Color3.fromHSV(if full < 0.05 then h else hue, 0.35, bright)
+		end
+		table.insert(out, color)
 	end
 	return out
 end

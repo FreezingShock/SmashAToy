@@ -35,6 +35,7 @@ See any screen without Studio: [previews](../guides/previews.md#screens).
 `src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Every trait and size has its own face colors and pixel trim (`THEMES`, keyed `trait_<id>` or `size_<id>`), stamped along the edges so it never covers the words. Rarity tags stay plain: Nate wants no squares on them.
 
 - Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
+- A job label is `Tag.job(id)` (skill `make-label`).
 - A new trait or size needs a `THEMES` entry. The trim hangs below the tag, so leave about half the tag's height under it.
 - Show a toy's trait or size as a tag wherever it appears. Over a toy in the world, `Aura.sign` makes the billboard and `Tag.sign` dresses it (`src/client/Auras.luau` calls it).
 - Center a row of tags under what it belongs to.
@@ -95,7 +96,7 @@ Rarity colors come from `src/shared/Rarity.luau`. Put a rarity name on a solid p
 - Stay under 100 shadows and 300 strokes on screen.
 - There is no letter spacing.
 
-Sources: Roblox DevForum threads 4934553 and 4846594 (gradients).
+Sources: DevForum 4934553, 4846594.
 
 ## Shine
 

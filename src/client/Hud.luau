@@ -233,6 +233,13 @@ local function toggle(name: string)
 	Hud.open(name)
 end
 
+-- the BOOK on one toy's page: the collection shelves' prompts
+function Hud.openToy(id: string)
+	if not (state and state.playing) then
+		Hud.open("book", { tab = "toys", item = id })
+	end
+end
+
 function Hud.openMenu()
 	if menuOpen or (state and state.playing) then
 		return

@@ -5,6 +5,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
 **Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor gear_stands conveyor rise sell_stand sunlight`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map collection decor conveyor rise sell_stand sunlight`.
 
 ## Rooms
 
@@ -14,17 +15,18 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open to walk along (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
+- Toy collection (right wall): [the cabinet](../reference/collection.md).
 - Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
 
 ## Entrances
 
 - `Entrance` owns the door wall within 22 studs of each door: nothing else goes there, or within 8 studs out into the hall. Trusses and door spots stay clear too.
 - Arcade colours come from `ArcadeColors.of(room)`, not `rooms[].color` (greybox only).
-- Preview: `lune run tools/ui-preview/arcades /tmp/a.json && node tools/ui-preview/world.mjs /tmp/a.json /tmp/arc`.
+- Preview: `tools/ui-preview/arcades`, then `world.mjs` ([previews](../guides/previews.md)).
 
 ## Hall
 
-- Ceilings are non-colliding and tagged `Roof`. Fittings stay above y 22, shops fit under them. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
+- Ceilings are non-colliding, tagged `Roof`. Fittings stay above y 22. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
 - Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
 - Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Art goes between pilasters, y 3.5 to 12.
 - The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
@@ -43,19 +45,14 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 
 ## Approved style
 
-Nate liked it; match it:
-
-- Layered built-in materials: Brick, DiamondPlate skirting, Metal rails and beams, Fabric panels, tile and carpet floors.
-- Visible structure: trusses, coffers, girders, columns.
-- Thin neon in the area's colour, doubled paler, slow wave on uprights.
-- Use `Surfaces.wall` for full-height walls and `Surfaces.lining` for shorter ones.
+Nate liked it; match it: [map style](../reference/map-style.md).
 
 ## Lessons
 
 - A thing on the door wall at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Re-pressable animations run on one reversible number (`Warp`).
-- Turn the camera with `Map.face`.
+- Turn cameras: `Map.face`.
 - Keep folder names unique: tests find them by name.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
 - Animate each part from its true place.
@@ -63,7 +60,7 @@ Nate liked it; match it:
 ## Gaps
 
 - Before publishing set max players to 6, not 30.
-- Teleport ignores clothes.
+- Teleport skips clothes.
 
 ## Files
 
@@ -71,7 +68,10 @@ Nate liked it; match it:
 |---|---|
 | `src/server/Entrance.luau` | Each Arcade's front: wall, marquee, logo |
 | `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
-| `src/server/Room.luau` | A room as it changes: size, stage, trophies, sign |
+| `src/server/Room.luau` | A room as it changes: size, stage, collection, sign |
+| `src/server/Cabinet.luau` | Collection shelves |
+| `src/client/Collection.luau` | Their toys and prompts |
+| `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/Doors.luau` | What the rooms' and shops' prompts open |
 | `src/server/HallShow.luau` | Statue and leaderboard |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
