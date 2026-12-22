@@ -22,7 +22,7 @@ A folder that the hub file loops over, one file per feature. This already works 
 
 | Order | Hub | Becomes |
 |---|---|---|
-| 1 (done) | `tests/run.luau` | New features add `tests/<feature>.luau` |
+| 1 (done) | `tests/run.luau` | One `tests/<feature>.luau` each, started from `tests/arcade.luau` |
 | 2 (done) | Remote handlers in `init.server.luau` | `src/server/Features/<name>.luau` returns `handlers`, one per message, and `init`, run once. Join and leave steps stay together in `src/server/Join.luau`, because their order matters |
 | 3 | Messages in `init.client.luau` | The screen that draws a message registers for it |
 | 4 | Windows and tray buttons in `Hud.luau` | `src/client/Screens/<name>.luau` returns its button (icon, label, order) and builder |

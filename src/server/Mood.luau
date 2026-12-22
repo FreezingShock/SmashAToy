@@ -26,6 +26,7 @@ function Mood.new(view: any)
 		left = 1,
 	}, Mood)
 	view.folder:SetAttribute("Floor", view.cframe)
+	view.folder:SetAttribute("Scale", view.scale) -- studs per voxel, for the client's auto-aim
 	local grid = view.grid
 	self.left = (grid.count - grid.coreCount) / math.max(1, grid.total - grid.coreTotal)
 	view.folder:SetAttribute("Left", self.left)

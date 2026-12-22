@@ -4,7 +4,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `lune run tests/run`, `tests/conveyor`, `tests/sell_stand`.
+**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `bash tools/test.sh map conveyor sell_stand`.
 
 ## Rooms
 
@@ -25,7 +25,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 ## Hall
 
 - Ceilings are non-colliding and tagged `Roof`. Hall fittings stay above y 22, shops fit under them.
-- `Landmarks` is scenery: nothing there sells or opens. Divine stands at the back centre. Keep the lines from spawn to the shops clear (`tests/run` checks).
+- `Landmarks` is scenery: nothing there sells or opens. Divine stands at the back centre. Keep the lines from spawn to the shops clear (`tests/map` checks).
 - The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
 - The server never moves a waiting toy it built: it sets `At`, and `BeltQueue` walks it there, so animation never fights replication.
 
@@ -44,7 +44,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade"; code 
 - An animation that can be pressed again halfway is driven by one number that can turn round (`Warp`), never by a chain of timers.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
 - Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
-- A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/run.luau` checks it; add new ones there.
+- A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/characters.luau` checks it; add new ones there.
 - The mock must not walk the whole map every frame: one run took many minutes.
 
 ## Gaps

@@ -10,7 +10,7 @@ description: Add or change a smashing tool or weapon. Use when the task mentions
 3. Give it an icon (skill `make-icon`) and check the collection book shows it.
 4. Prices and unlock pace belong to the game design thread: ask for numbers, then apply them.
 5. A tool that shoots, throws or drops something gets a file in `src/shared/Shots/`. Film any tool (`docs/guides/previews.md`) and look at it.
-6. `lune run tests/run`, `tests/attacks` and `tests/shots`; check the hotbar still fits a phone screen.
+6. `bash tools/test.sh run toys attacks shots`; check the hotbar still fits a phone screen.
 
 ## Lessons
 

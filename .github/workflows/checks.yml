@@ -26,8 +26,5 @@ jobs:
           chmod +x "$RUNNER_TEMP/tools/lune" "$RUNNER_TEMP/tools/rojo"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       # every tests/*.luau is a suite; a new feature adds its own file
-      - run: |
-          for test in tests/*.luau; do
-            [ "$test" = tests/mock.luau ] || lune run "${test%.luau}"
-          done
+      - run: bash tools/test.sh
       - run: rojo build -o "$RUNNER_TEMP/check.rbxlx"
