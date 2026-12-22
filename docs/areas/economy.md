@@ -4,7 +4,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 **Read:** [design](../reference/design.md); skill `change-save` before touching saved data.
 
-**Check:** `bash tools/test.sh rules bags upgrades run` (saves are checked in `rules` and `run`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
+**Check:** `bash tools/test.sh rules bags upgrades run tickets` (saves are checked in `rules` and `run`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
 
 ## Money
 
@@ -54,4 +54,5 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/server/Save.luau` | Opens and closes a save: load, refuse, release |
 | `src/server/Vendor/` | ProfileStore, unmodified. Replace whole, never edit |
 | `src/server/BagView.luau` | The bag on a player's back |
+| `src/server/Tickets.luau` | The ticket timer, and a Core going into the bag |
 | `design/` | The pacing simulation, with its own copy of the numbers |
