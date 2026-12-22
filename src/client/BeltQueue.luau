@@ -111,6 +111,7 @@ local function rise(model: Instance, now: number)
 	local state = rises[model]
 	if not state then
 		if t >= 1 then
+			model:SetAttribute("Rise", nil)
 			return -- old news: the toy is already up
 		end
 		state = { parts = {} }

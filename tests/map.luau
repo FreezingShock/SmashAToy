@@ -69,6 +69,16 @@ do
 	for _, shop in { tools, bags } do
 		check(shop:FindFirstChild("KeeperSpot") and shop.KeeperSpot:GetAttribute("Shop"), shop.Name .. " has a keeper spot")
 	end
+	-- the two stand back to back, each open toward its own side of the conveyor
+	for _, spec in Layout0.hallItems do
+		if spec.kind == "shop" then
+			local front = CF.new(spec.x, 0, spec.z) * CF.Angles(0, math.rad(spec.yaw), 0) * V.new(0, 0, spec.d / 2)
+			local back = CF.new(spec.x, 0, spec.z) * CF.Angles(0, math.rad(spec.yaw), 0) * V.new(0, 0, -spec.d / 2)
+			local belt = Layout0.beltLoop
+			check(math.abs(back.Z) < 0.01 and math.abs(front.Z) > spec.d - 0.01, spec.id .. " backs onto the other shop")
+			check(belt.z1 - belt.width / 2 - math.abs(front.Z) >= 6, spec.id .. " leaves a path to the conveyor")
+		end
+	end
 	local sent = {}
 	Mock.game:GetService("ReplicatedStorage").ToClient.OnClientEvent:Connect(function(kind, payload)
 		table.insert(sent, { kind = kind, item = payload and payload.item })

@@ -15,6 +15,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 
 ## Lessons
 
+- A ticket is just a fee of 0 (`Rules.playFee`), so every screen that shows a price follows. Suites on `tests/arcade` turn tickets off; `tests/tickets` turns them on.
 - The server judges a drag from timed points it replays, never from "done" sent by the client. Give fingers slack (`Config.Claw.DotSlack`), or the game is harder on a phone.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the previews.
 - Moving things stay behind a prize or below its base, or they hide it.
@@ -35,6 +36,8 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 |---|---|
 | `src/client/Messages/Claw.luau` | Server messages: the claw game and its upgrade |
 | `src/server/Features/Claw.luau` | Messages: play, drop, press; joins the claw to pad and queue |
+| `src/client/Tickets.luau` | The claw ticket counter and the Core chips under the bag count |
+| `src/client/Messages/Tickets.luau` | The server message for a ticket a Core dropped |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
 | `src/server/ClawUpgrade.luau` | Buying at the sign: one step, a skip, or all you can pay for |
 | `src/shared/Claw.luau` | Pure: what is in the pit, what the claw touches, aim |

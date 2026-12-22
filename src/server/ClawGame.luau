@@ -22,6 +22,7 @@ export type Round = {
 	deadline: number,
 	freeAt: number, -- no drop before this (an empty grab is still coming up)
 	fee: number,
+	ticket: boolean, -- a claw ticket paid for this go
 	x: number, -- where the claw was let go
 	z: number,
 	cards: { Drift.Card },
@@ -138,12 +139,15 @@ function ClawGame.play(session: any, tier: any)
 	if not host.near(session.player, prompt.Position, K.PlayRange) then
 		return
 	end
-	local fee = Rules.playCost(session.data.coins, Economy, tier)
+	local fee, ticket = Rules.playFee(session.data, Economy, tier)
 	if session.data.coins < fee then
 		host.toast(session.player, "To play, you still need", "warn", { kind = "broke", amount = math.ceil(fee - session.data.coins) })
 		return
 	end
 	session.data.coins -= fee
+	if ticket then
+		session.data.tickets -= 1
+	end
 	if session.pitTier ~= tier then
 		ClawGame.stock(session, tier)
 	end
@@ -155,6 +159,7 @@ function ClawGame.play(session: any, tier: any)
 		deadline = now + Economy.Qte.aimTime,
 		freeAt = now,
 		fee = fee,
+		ticket = ticket,
 		x = 0,
 		z = 0,
 		cards = {},
@@ -216,7 +221,7 @@ local function finish(session: any, round: Round)
 	local before = #data.stash
 	local rate = host.win(session, toy, gradeMult * gold * bonus, trait, size)
 	local stored = #data.stash > before -- the pad is taken or has a line, so it waits its turn
-	local value = Economy.ToyTiers[round.tier].value * mult * rate
+	local value = Economy.ToyTiers[round.tier].value * Economy.Worth * mult * rate
 	host.send(session.player, "result", {
 		id = toy.id,
 		stored = stored,
@@ -419,6 +424,9 @@ function ClawGame.cancel(session: any)
 	if round then
 		session.game = nil
 		session.data.coins += round.fee
+		if round.ticket then
+			Rules.refundTicket(session.data, Economy)
+		end
 		session.dirty = true
 	end
 end

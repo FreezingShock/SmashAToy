@@ -28,6 +28,7 @@ local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
 local Popups = require(script.Parent.Popups)
 local Purse = require(script.Parent.Purse)
+local Tickets = require(script.Parent.Tickets)
 local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
@@ -283,6 +284,7 @@ local function paint(s: any)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
 	Hotbar.setState(s)
+	Tickets.setState(s)
 	drawHint(s)
 end
 
@@ -452,9 +454,11 @@ local function build()
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
 	Gains.make(hud, layout)
+	Tickets.make(hud, layout, page)
 	Hotbar.setTool(equipped)
 	if state then
 		Hotbar.setState(state)
+		Tickets.setState(state)
 	end
 	quest = Quest.new(hud, layout, {
 		show = function()

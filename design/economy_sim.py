@@ -24,6 +24,13 @@ def one(name): return float(re.search(r'\b%s = ([\d.]+)'%name,LUAU).group(1))
 UP={k:prices(k) for k in ('claw','bag','buyer','magnet','core','frenzy')}
 WEAPON,DAMAGE=prices(r'Economy\.Weapon'),values('damage')
 CATCH,BIG,RECHARGE=one('catchUp'),one('bigHit'),one('recharge')
+# the Core's share and bonus, and claw tickets. --before leaves out the bonus and every ticket
+BEFORE='--before' in sys.argv
+SHARE,CORE_BONUS=one('CoreShare'),1 if BEFORE else one('CoreBonus')
+TICKETS=re.search(r'Economy\.Tickets = \{(.*?)\n\}',LUAU,re.S).group(1)
+def ticket(name): return float(re.search(r'\b%s = (\d+)'%name,TICKETS).group(1))
+CHANCE=[float(x) for x in re.search(r'chance = \{([^}]*)\}',TICKETS).group(1).split(',')]
+START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'every')
 UNLOCK=[0,75,900,4000,42000,150000,320000] # next rarity, once the claw machine is at stage 3
 STAGE=[[30,45],[360,540],[1600,2400],[5600,8400],[60000,90000],[192000,288000],[240000,360000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
@@ -141,13 +148,13 @@ def cycle(t,u,sd,r,pit=None,stage=1):
   hits=-(-t['hp']*HARD[t['tier']-1]*h//(u['dps']*SWING)); T+=WALK['pad']+hits*SWING*1.25
   trips=-(-t['chunks']//bag(u['bag'])); T+=WALK['parts']+trips*10+t['chunks']*.15/PULL[u['magnet']]**.5
   T*=HUMAN
-  return T,t['value']*v*STAGE_VALUE[stage-1]*MULT[q]*gold*buyer(u['buyer'])*(.8+.2*CORE[u['core']])-t['play'],q
+  return T,t['value']*v*STAGE_VALUE[stage-1]*MULT[q]*gold*buyer(u['buyer'])*(1-SHARE+SHARE*CORE_BONUS*CORE[u['core']])-t['play'],q
 def ev(ti,u,sd,stage=1,seed=1):
   r=random.Random(seed);A=[cycle(TOYS[ti],u,sd,r,stage=stage) for _ in range(150)]
   return sum(a[1] for a in A)/sum(a[0] for a in A)
 SHELF=[10,10,10,9,4,4,3]
 def play(sd,seed,log=False,maxT=12*3600):
-  r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=0,core=0,frenzy=0);w=[0];u['dps']=dps(w);first=None;tier=0;stage=1;c=0;T=0;ev_=[];n=0;bonus=0;got=[0]*7;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
+  r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=0,core=0,frenzy=0);w=[0];u['dps']=dps(w);first=None;tier=0;stage=1;c=0;T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
   def E(ti,u):
     s=3 if ti<tier else stage
     k=(ti,s,tuple(v if k!='dps' else float('%.2g'%v) for k,v in u.items() if k!='frenzy'))
@@ -157,7 +164,11 @@ def play(sd,seed,log=False,maxT=12*3600):
     best=max((i for i in range(tier+1) if i==0 or c>=TOYS[i]['play']),key=lambda i:E(i,u))
     dt,g,q=cycle(TOYS[best],u,sd,r,pits[best],3 if best<tier else stage);T+=dt;n+=1
     # first win of each toy adds its sell bonus (ten a shelf at first, fewer higher up)
-    paid=(g+TOYS[best]['play'])*(1+bonus)-TOYS[best]['play'];c+=paid;earned[tier][0]+=dt/60;earned[tier][1]+=paid
+    fee=TOYS[best]['play']
+    # a ticket is a free play, on the newest rarity only; more arrive with time and drop from Cores
+    if best==tier and tickets>=1: tickets-=1; fee=0
+    if not BEFORE: tickets+=dt/EVERY+(r.random()<CHANCE[best])
+    paid=(g+TOYS[best]['play'])*(1+bonus)-fee;c+=paid;earned[tier][0]+=dt/60;earned[tier][1]+=paid
     if got[best]<SHELF[best] and r.random()<.7: got[best]+=1;bonus+=BONUS[best][0]
     if best==0 and c-paid<TOYS[0]['play']: c+=TOYS[0]['play'] # broke players play Common for free
     while True:
