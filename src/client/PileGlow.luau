@@ -16,6 +16,7 @@ local PileGlow = {}
 local hex = Color3.fromHex
 local PLAIN = GlowLooks.of(hex("#BEC4CC")) -- a piece nobody named a rarity for
 local GOLD = { hex("#A85F00"), hex("#FFC21A"), hex("#FFF3B0"), hex("#FFC21A") }
+local BRIGHT = { hex("#FFB800"), hex("#FFD84A") } -- the beam over a Core
 local RED = { hex("#8A0F1E"), hex("#FF2B3B"), hex("#FF9A80"), hex("#FF2B3B") }
 
 type Lit = {
@@ -23,6 +24,7 @@ type Lit = {
 	lying: boolean,
 	landed: number, -- when it last came to rest, for the slab's splash
 	place: number, -- where it is in the gradient
+	beacon: { Part }?, -- a Core at rest: a ring that spreads on the floor, then the blocks of its beam
 }
 
 local lit: { [any]: Lit } = {}
@@ -30,6 +32,10 @@ local wanted, full = false, false
 local ticked = 0
 local SLAB, LIP = 0.16, 0.36 -- studs: how thick the slab is, and how far it shows round the piece
 local SHELL, CLEAR = 0.24, 0.8 -- how far the shell reaches past a flying piece, and how see-through it is
+-- a Core is small and worth the most, so it has to show past the big parts round it
+local CORE_LIP, CORE_BOLD = 0.8, 3.4 -- its slab, and how much thicker its outline is
+local BEAM, STEP = 8, 1.05 -- blocks in the beam over it, and studs between them
+local RING, RING_TIME = 4.2, 1.5 -- studs the ring reaches, and seconds it takes
 local SPLASH = 0.32 -- seconds the slab takes to draw in after a landing
 
 -- while picking parts up is the goal they glow stronger
@@ -59,10 +65,18 @@ local function strip(one: Lit)
 	end
 end
 
+local function douse(one: Lit)
+	for _, part in one.beacon or {} do
+		GlowBars.give(part)
+	end
+	one.beacon = nil
+end
+
 function PileGlow.forget(thing: any)
 	local one = lit[thing]
 	if one then
 		strip(one)
+		douse(one)
 		GlowBars.give(one.skin)
 		lit[thing] = nil
 	end
@@ -106,6 +120,7 @@ local function ride(thing: any, eye: Vector3, now: number, recolor: boolean, spa
 	local one = lit[thing] or lightUp(thing, part.Position)
 	if one.lying then
 		one.lying = false
+		douse(one)
 		one.skin.Transparency = CLEAR
 	end
 	if one.size ~= thing.size then
@@ -126,9 +141,43 @@ local function ride(thing: any, eye: Vector3, now: number, recolor: boolean, spa
 	if one.cage then
 		-- in steps, so its blocks are not all resized every frame
 		local scale = math.max(0.25, math.round(size.Magnitude / one.size.Magnitude * 8) / 8)
-		GlowBars.draw(one.cage, frame, eye, 1, strength, colors, 0.4, now, recolor, false, scale)
+		GlowBars.draw(one.cage, frame, eye, 1, if thing.core then CORE_BOLD else strength, colors, 0.4, now, recolor, thing.core and not GlowBars.phone(), scale)
 	end
 	return spare
+end
+
+-- the light over a Core at rest: a stepped beam that climbs past the parts round it, and a ring that
+-- spreads over the floor
+local function beacon(one: Lit, now: number)
+	local fresh = not one.beacon
+	local parts = one.beacon or {}
+	if fresh then
+		for i = 0, if GlowBars.phone() then BEAM // 2 else BEAM do
+			parts[i + 1] = GlowBars.take(if i == 0 then 0.5 else 0.1 + 0.6 * (i - 1) / BEAM)
+		end
+		one.beacon = parts
+	end
+	local still = GlowBars.still()
+	local ring = if still then 0.35 else (now / RING_TIME + one.place) % 1
+	local reach = one.size.X + CORE_LIP + RING * (1 - (1 - ring) ^ 2)
+	parts[1].Size = Vector3.new(reach, 0.08, reach)
+	parts[1].Transparency = 0.3 + 0.65 * ring
+	parts[1].Color = GOLD[2]
+	GlowBars.move(parts[1], CFrame.new(one.at - Vector3.new(0, one.size.Y / 2 - 0.05, 0)))
+	for i = 2, #parts do
+		local high = i - 2
+		-- a swell climbs it, in steps
+		local swell = if still then 0 else math.max(0, 1 - math.abs(high - now * 7 % (#parts + 3)) / 1.6)
+		local wide = math.round((0.62 - 0.05 * high + 0.3 * swell) * 10) / 10
+		if parts[i].Size.X ~= wide then
+			parts[i].Size = Vector3.new(wide, STEP - 0.15, wide)
+		end
+		local _, color = GlowBars.shade(BRIGHT, one.place + high * 0.08, 0.4, now)
+		parts[i].Color = color
+		if fresh then
+			GlowBars.move(parts[i], CFrame.new(one.at + Vector3.new(0, one.size.Y / 2 + 0.75 + high * STEP, 0)))
+		end
+	end
 end
 
 local near: { any } = {}
@@ -145,6 +194,7 @@ local function rest(piece: any, eye: Vector3, now: number)
 			if one.size ~= piece.size then
 				strip(one)
 			end
+			douse(one)
 		end
 		local ready: Lit = one or lightUp(piece, piece.at)
 		ready.lying, ready.size, ready.at = true, piece.size, piece.at
@@ -156,14 +206,17 @@ local function rest(piece: any, eye: Vector3, now: number)
 	end
 	local known = one :: Lit
 	local since = (now - known.landed) / SPLASH
-	local lip = LIP * (if since < 1 and not still then 1 + 2.4 * (1 - since) ^ 2 else 1)
+	local lip = (if piece.core then CORE_LIP else LIP) * (if since < 1 and not still then 1 + 2.4 * (1 - since) ^ 2 else 1)
 	local wide = Vector3.new(known.size.X + lip, SLAB, known.size.Z + lip)
 	if known.skin.Size ~= wide then
 		known.skin.Size = wide
 	end
 	local colors = if full and not piece.core then RED else PileGlow.colorsOf(piece)
 	paint(known, colors, 0, now)
-	table.insert(near, { one = known, colors = colors, far = if piece.core then 0 else (piece.at - eye).Magnitude })
+	if piece.core then
+		beacon(known, now)
+	end
+	table.insert(near, { one = known, colors = colors, core = piece.core, far = if piece.core then 0 else (piece.at - eye).Magnitude })
 end
 
 -- `pile` is this player's pieces by id, `pulls` what is on its way to a bag. Every frame for what flies; a
@@ -209,7 +262,7 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 		if i <= most or one.cage and i <= most + 6 then
 			dress(one)
 			if one.cage then
-				GlowBars.draw(one.cage, one.frame, eye, 1, if wanted then 1.6 else 0.9, entry.colors, 0.4, now, true, false)
+				GlowBars.draw(one.cage, one.frame, eye, 1, if entry.core then CORE_BOLD elseif wanted then 1.6 else 0.9, entry.colors, 0.4, now, true, entry.core and not GlowBars.phone())
 			end
 		else
 			strip(one)
@@ -219,13 +272,14 @@ end
 
 -- `riding` is how many are lit in the air
 function PileGlow.stats(): { [string]: number }
-	local slabs, cages, riding = 0, 0, 0
+	local slabs, cages, riding, beacons = 0, 0, 0, 0
 	for _, one in lit do
 		slabs += if one.lying then 1 else 0
 		riding += if one.lying then 0 else 1
 		cages += if one.cage then 1 else 0
+		beacons += if one.beacon then 1 else 0
 	end
-	return { slabs = slabs, cages = cages, riding = riding }
+	return { slabs = slabs, cages = cages, riding = riding, beacons = beacons }
 end
 
 return PileGlow

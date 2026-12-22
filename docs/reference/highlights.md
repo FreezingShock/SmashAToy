@@ -36,6 +36,8 @@ Highlighter.pile(true)            -- loose parts are the goal: they glow stronge
 
 `PileGlow` gives each piece one glowing block for its whole life. In the air it is a clear shell round the piece; on landing it drops to a slab that splashes out and draws in; picked up, `PileGlow.pass` hands it to the flight and it stays on, shrinking with the piece, until it is in the bag. The nearest `Config.Debris.Outlines` also wear a voxel outline and keep it as they fly; `FlyOutlines` limits how many more can put one on in the air.
 
+A Core is small and worth the most, so it gets more: a bold gold outline with a soft block, a wider slab, a ring that spreads over the floor, and a stepped beam that climbs past the parts round it. The beam goes out when the Core flies off. Reduce flashing keeps the beam and stops the ring and the swell.
+
 ## How it stays cheap
 
 - An outline is worked out once, on a grid laid on the model's own faces, in slices of 1.5 ms a frame. It is done again only when a part moved against the others, came or went, and takes at most 3% of the time.

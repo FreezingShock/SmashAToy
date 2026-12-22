@@ -30,12 +30,13 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Sounds and the picker | effects | 2026-12-22 | All 344 files load. Nobody has judged loudness |
 | Saving, API access on | economy | 2026-12-22 | Coins, claw level, bag and pad toy survive a rejoin |
 | Studio test kit: both bridges, arm and disarm, skipped title screen, preset | studio | 2026-12-22 | Work |
+| Voxel highlights in rarity colors | effects | 2026-12-22 | Work, about 120 fps: loose parts stay lit from the floor into the bag, Penny's counter and Rusty's cart are clean, the toy under the claw is readable |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
-| Voxel highlights, round 2 | effects | Seen working before this round, at 120 fps in a big break: claw machine, shop stands, Rusty, trait toys, loose parts. Now check: machines glow dark to light in their rarity; loose parts wear their toy's rarity, and stay lit from the crack to the bag; Cores gold. Penny's counter has one simple outline; Rusty's cart has one; the toy under the claw stays readable. Fps while 240 parts fly in, desktop and phone |
+| Gold Core highlight | effects | Break a toy fully with big parts lying about: the Core has a bold gold outline, a gold ring that spreads over the floor and a stepped gold beam that shows over the big parts. The beam goes out as it flies to you. Its price tag is still readable |
 | Solid floor arrows (hall, Arcade doors, belt) and the live wall clock | map | Arrows are one shape with no seams or flicker, belt and door arrows point the way of travel and inward; the two hall clocks show UTC and the second hand steps |
 | Claw tickets and Cores | claw | Counter under the bag count with its countdown; a new or old save has 3; PRIZES shows TICKET on the newest machine and uses it; smash a toy, walk over the Core: a chip with its rarity appears, sometimes a ticket flies into the counter; selling clears the chips. Desktop and phone |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
