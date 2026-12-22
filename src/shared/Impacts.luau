@@ -94,10 +94,18 @@ function Impacts.pose(t: number, hold: number, force: number, side: number, stil
 	return scale * (1 - 0.35 * gone * gone), lean, 0.7 * gone * gone, gone
 end
 
+-- How strongly a hit may glow, 1 to about a quarter: neon and glowing particles add up to plain white
+-- when the camera is close or a lot breaks off at once. `far` is studs to the camera, `count` voxels.
+function Impacts.glare(far: number, count: number): number
+	local near = 0.45 + 0.55 * math.clamp((far - 8) / 20, 0, 1)
+	return near * (1 - 0.45 * math.clamp((count - 20) / 130, 0, 1))
+end
+
 -- how struck blocks glow: see-through, `t` seconds after the hit
 Impacts.Glow = 0.2
-function Impacts.glow(t: number): number
-	return math.clamp(0.3 + 0.7 * (t / Impacts.Glow) ^ 1.5, 0, 1)
+function Impacts.glow(t: number, glare: number): number
+	local start = 1 - 0.7 * glare
+	return math.clamp(start + (1 - start) * (t / Impacts.Glow) ^ 1.5, 0, 1)
 end
 
 -- the ring of blocks that bursts out round the hit: how far along it is (0 to 1) and how big its blocks are

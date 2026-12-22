@@ -38,7 +38,7 @@ type Number = {
 	busy: boolean, tool: string, began: number, hit: number, hold: number, force: number, side: number, share: number, coinsWorth: number,
 	lift: number, rise: number, tall: number, small: number,
 }
-type Block = { part: Part, began: number, on: BasePart?, from: Vector3, way: Vector3, reach: number, size: number, turn: CFrame }
+type Block = { part: Part, began: number, on: BasePart?, from: Vector3, way: Vector3, reach: number, size: number, turn: CFrame, glare: number }
 
 local holder: Part? = nil
 local numbers: { Number } = {}
@@ -259,7 +259,7 @@ local function gapTo(part: BasePart, position: Vector3): number
 end
 
 -- lights up what is left of the toy round the hit
-local function light(toy: Instance?, position: Vector3, color: Color3, radius: number, most: number)
+local function light(toy: Instance?, position: Vector3, color: Color3, radius: number, most: number, glare: number)
 	local body = toy and toy:FindFirstChild("Body")
 	if not body then
 		return
@@ -283,12 +283,12 @@ local function light(toy: Instance?, position: Vector3, color: Color3, radius: n
 		end
 		local on = near[i].part
 		part.Size = on.Size + Vector3.one * 0.08
-		table.insert(blocks, { part = part, began = os.clock(), on = on, from = on.Position, way = Vector3.zero, reach = 0, size = 0, turn = CFrame.identity })
+		table.insert(blocks, { part = part, began = os.clock(), on = on, from = on.Position, way = Vector3.zero, reach = 0, size = 0, turn = CFrame.identity, glare = glare })
 	end
 end
 
 -- a ring of blocks bursting out round the hit, facing the camera
-local function ring(position: Vector3, color: Color3, reach: number, count: number)
+local function ring(position: Vector3, color: Color3, reach: number, count: number, glare: number)
 	local view = Workspace.CurrentCamera.CFrame.Rotation
 	for i = 1, count do
 		local part = takeBlock(color)
@@ -298,7 +298,7 @@ local function ring(position: Vector3, color: Color3, reach: number, count: numb
 		local angle = i / count * math.pi * 2
 		local way = view * Vector3.new(math.cos(angle), math.sin(angle), 0)
 		table.insert(blocks, { part = part, began = os.clock(), on = nil, from = position, way = way,
-			reach = reach * (if i % 2 == 0 then 1 else 0.78), size = 0.28 + reach * 0.06, turn = view * CFrame.Angles(0, 0, angle) })
+			reach = reach * (if i % 2 == 0 then 1 else 0.78), size = 0.28 + reach * 0.06, turn = view * CFrame.Angles(0, 0, angle), glare = glare })
 	end
 end
 
@@ -317,11 +317,11 @@ local function stepBlocks(now: number)
 		end
 		table.insert(parts, block.part)
 		if on then
-			block.part.Transparency = Impacts.glow(t)
+			block.part.Transparency = Impacts.glow(t, block.glare)
 			table.insert(frames, on.CFrame) -- the toy wobbles, and the glow with it
 		else
 			local along, size = Impacts.ring(t)
-			block.part.Transparency = 0.1
+			block.part.Transparency = 1 - 0.9 * math.sqrt(block.glare)
 			-- long way out, so each block reads as a spike
 			block.part.Size = Vector3.new(block.size * 2.4, block.size, block.size) * math.max(0.05, size)
 			table.insert(frames, block.turn + block.from + block.way * (block.reach * (0.25 + 0.75 * along)))
@@ -369,7 +369,8 @@ function Impact.hit(info: any, hit: Hit)
 	local spot = if toEye.Magnitude > 4 then hit.position + toEye.Unit * 0.9 else hit.position
 	local size = look.size * (0.75 + 0.5 * force)
 
-	Particles.play(look.effect, spot, { color = hit.color, accent = color, scale = size, amount = (0.7 + 0.5 * force) * (if own then 1 else 0.5) })
+	local glare = Impacts.glare(toEye.Magnitude, hit.count)
+	Particles.play(look.effect, spot, { glow = glare, color = hit.color, accent = color, scale = size, amount = (0.7 + 0.5 * force) * (if own then 1 else 0.5) })
 
 	local detail = Settings.get("particles")
 	if detail > 0 and hit.count > 0 then
@@ -378,11 +379,11 @@ function Impact.hit(info: any, hit: Hit)
 		local push = if toEye.Magnitude > 0.1 then toEye.Unit * (5 + 7 * force) else Vector3.zero
 		Voxels.shards(hit.position, hit.color, math.ceil(look.shards * (0.7 + 0.6 * force) * (if own then 1 else 0.4)), push, 0.5 + 0.5 * look.size)
 		if own and not calm then
-			light(React.toy(), hit.position, color, 0.9 + 1.6 * size, if small then PHONE_LIT else LIT)
+			light(React.toy(), hit.position, color, 0.9 + 1.6 * size, if small then PHONE_LIT else LIT, glare)
 		end
 		if own and not still then
 			local count = if small then PHONE_RING else RING
-			ring(spot, color, 1.5 + 2 * size, if look.joins then math.ceil(count / 2) else count)
+			ring(spot, color, 1.5 + 2 * size, if look.joins then math.ceil(count / 2) else count, glare)
 		end
 	end
 	if own and hit.count > 0 then

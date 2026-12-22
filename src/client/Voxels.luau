@@ -26,6 +26,7 @@ local Settings = require(script.Parent.Settings)
 local D = Config.Debris
 local HOT = Color3.fromRGB(255, 246, 214)
 local EMBER = Color3.fromRGB(255, 122, 32)
+local EMBERS = 24 -- pieces out of a blast that glow at once: a floor full of neon is only a white blur
 local FAR = CFrame.new(0, 3000, 0) -- where spare parts wait; Roblox deletes what goes too far down
 
 local Voxels = {}
@@ -35,7 +36,7 @@ type Piece = {
 	size: Vector3, color: Color3, material: Enum.Material,
 	voxels: number, value: number, count: number,
 	path: any, began: number, touch: number, rests: number, -- while it flies
-	touched: boolean, hot: boolean, ember: boolean,
+	touched: boolean, hot: boolean, ember: boolean, neon: boolean?,
 	at: Vector3, -- where it lies
 	tag: PriceTag.Tag?,
 	light: PointLight?,
@@ -60,6 +61,7 @@ local spareRibbons: { any } = {}
 local ribbons = 0
 local lastClick, streak, lastPickup, sparked = 0, 0, -10, 0
 local sorted = 0 -- when the price tags were last handed out
+local embers = 0
 local wave: { part: Part, began: number, size: number }? = nil
 
 local function phone(): boolean
@@ -146,8 +148,17 @@ local function wake(piece: Piece)
 	end
 end
 
+local function cool(piece: Piece)
+	if piece.neon then
+		piece.neon = false
+		embers -= 1
+		piece.part.Material = piece.material
+	end
+end
+
 local function forget(piles_: { [number]: Piece }, piece: Piece)
 	piles_[piece.id] = nil
+	cool(piece)
 	PileGlow.forget(piece)
 	dropRibbon(piece.ribbon)
 	piece.ribbon = nil
@@ -488,18 +499,21 @@ local function stepPiece(piece: Piece, now: number): boolean
 	if heat > 0 or cooling > 0 and t > path.delay then
 		if not piece.hot then
 			piece.hot = true
-			if piece.ember then
+			if piece.ember and embers < EMBERS then
+				embers += 1
+				piece.neon = true
 				piece.part.Material = Enum.Material.Neon
 				piece.ribbon = ribbonOn(piece.part, EMBER, 0.7, 0.35)
 			end
 		end
 		local base = piece.color:Lerp(EMBER, cooling * 0.85)
 		piece.part.Color = if Settings.on("calm") then base else base:Lerp(HOT, heat * 0.8)
-		if cooling <= 0.35 and piece.part.Material ~= piece.material then
-			piece.part.Material = piece.material
+		if cooling <= 0.35 and piece.neon then
+			cool(piece)
 		end
 	elseif piece.hot then
 		piece.hot = false
+		cool(piece)
 		piece.part.Color, piece.part.Material = piece.color, piece.material
 		dropRibbon(piece.ribbon)
 		piece.ribbon = nil
@@ -691,7 +705,7 @@ function Voxels.stats(): { [string]: number }
 			tags += if piece.tag then 1 else 0
 		end
 	end
-	return { pieces = lying, tags = tags, moving = #moving, pulls = #pulls, crumbs = #crumbs, ribbons = ribbons, spare = #spareParts, outlines = PileGlow.stats().cages }
+	return { pieces = lying, tags = tags, moving = #moving, pulls = #pulls, crumbs = #crumbs, ribbons = ribbons, embers = embers, spare = #spareParts, outlines = PileGlow.stats().cages }
 end
 
 function Voxels.init()

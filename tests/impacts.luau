@@ -34,6 +34,10 @@ for t = 0, 1.2, 1 / 120 do
 	check((Impacts.pose(t, 0.7, 1, 1, true)) == 1, "and does not jump with Reduce Motion")
 end
 
+check(Impacts.glare(40, 10) == 1, "an ordinary hit from the normal view glows in full")
+check(Impacts.glare(9, 10) < 0.5 and Impacts.glare(9, 240) < Impacts.glare(9, 10), "less close up, and less again when a lot breaks off")
+check(Impacts.glow(0, Impacts.glare(9, 240)) > 0.75 and Impacts.glow(Impacts.Glow, 0.3) == 1, "the toy shows through")
+
 -- on screen ------------------------------------------------------------------------------------
 local players = Mock.game:GetService("Players")
 local me = Mock.Instance.new("Player")

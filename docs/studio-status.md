@@ -62,7 +62,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
-| Hit numbers and bigger impacts | smashing | Each weapon on the pad toy: "-N%" and coins jump out where it lands, struck blocks glow, a ring and bits fly. Is the glow too bright close up? Does the number clear the health bar? Hold the saw (one number counts up), nunchucks in a frenzy, nuke on a Colossal toy; frame rate; phone; Reduce Motion |
+| Hit numbers and bigger impacts | smashing | Each weapon on the pad toy: "-N%" and coins jump out where it lands, struck blocks glow, a ring and bits fly. Seen once and passed, but too bright close up when much breaks off: toned down since, look again at the nuke and a big bat hit. Does the number clear the health bar? Hold the saw (one number counts up), nunchucks in a frenzy, nuke on a Colossal toy; frame rate; phone; Reduce Motion |
 | Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
