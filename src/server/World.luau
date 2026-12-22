@@ -5,7 +5,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Catalog = require(ReplicatedStorage.Shared.Models.Catalog)
+local Rarity = require(ReplicatedStorage.Shared.Rarity)
 local Build = require(script.Parent.Build)
+local ModelLoader = require(script.Parent.ModelLoader)
 
 local World = {}
 
@@ -46,65 +49,12 @@ local function folder(parent: Instance, name: string): Folder
 	return f
 end
 
-local function buildMachine(parent: Model, at: CFrame, accent: Color3): (Model, ProximityPrompt)
-	local machine = Build.model(parent, "ClawMachine")
-	local function part(name: string, size: Vector3, offset: Vector3, color: Color3, extra: { [string]: any }?): Part
-		local props: { [string]: any } = { Name = name, Size = size, CFrame = at * CFrame.new(offset), Color = color }
-		for key, value in extra or {} do
-			props[key] = value
-		end
-		return Build.part(machine, props)
-	end
-	local base = part("Base", Vector3.new(12, 4, 8), Vector3.new(0, 2, 0), accent)
-	part("Chute", Vector3.new(3, 2, 0.4), Vector3.new(-3.5, 1.6, 4.1), DARK)
-	part("Panel", Vector3.new(5, 0.6, 1.4), Vector3.new(2, 4.1, 4.6), DARK)
-	part("Button", Vector3.new(0.9, 0.5, 0.9), Vector3.new(3, 4.6, 4.7), Color3.fromRGB(255, 70, 70))
-	part("Stick", Vector3.new(0.3, 1.4, 0.3), Vector3.new(1, 5, 4.7), Color3.fromRGB(230, 230, 230))
-	part("Knob", Vector3.new(0.8, 0.8, 0.8), Vector3.new(1, 5.9, 4.7), accent, { Shape = Enum.PartType.Ball })
-	for _, x in { -5.8, 5.8 } do
-		for _, z in { -3.8, 3.8 } do
-			part("Post", Vector3.new(0.4, 9, 0.4), Vector3.new(x, 8.5, z), DARK)
-		end
-	end
-	local glass = { Transparency = 0.82, Material = Enum.Material.Glass, CanQuery = false, CastShadow = false }
-	part("GlassFront", Vector3.new(11.2, 9, 0.1), Vector3.new(0, 8.5, 3.8), Color3.fromRGB(190, 230, 255), glass)
-	part("GlassLeft", Vector3.new(0.1, 9, 7.2), Vector3.new(-5.8, 8.5, 0), Color3.fromRGB(190, 230, 255), glass)
-	part("GlassRight", Vector3.new(0.1, 9, 7.2), Vector3.new(5.8, 8.5, 0), Color3.fromRGB(190, 230, 255), glass)
-	part("Back", Vector3.new(11.2, 9, 0.2), Vector3.new(0, 8.5, -3.9), Color3.fromRGB(60, 52, 96))
-	part("Roof", Vector3.new(12.4, 1, 8.4), Vector3.new(0, 13.5, 0), accent)
-	part("Rail", Vector3.new(11.2, 0.3, 0.3), Vector3.new(0, 12.8, 0), Color3.fromRGB(200, 204, 214))
-	local marquee = part("Marquee", Vector3.new(12, 2.2, 0.5), Vector3.new(0, 15.1, 3.9), DARK)
-	Build.label(marquee, "TOY CLAW", accent)
-	for i = -5, 5, 2 do
-		part("Bulb", Vector3.new(0.5, 0.5, 0.5), Vector3.new(i, 16.45, 3.9), Color3.fromRGB(255, 240, 170), {
-			Shape = Enum.PartType.Ball,
-			Material = Enum.Material.Neon,
-		})
-	end
-	-- the claw itself; the owner's client animates these three kinds of part
-	local claw = Build.model(machine, "Claw")
-	local function clawPart(name: string, size: Vector3, offset: Vector3): Part
-		return Build.part(claw, {
-			Name = name,
-			Size = size,
-			CFrame = at * CFrame.new(offset),
-			Color = Color3.fromRGB(215, 220, 232),
-			Material = Enum.Material.Metal,
-			CanCollide = false,
-			CanQuery = false,
-		})
-	end
-	claw.PrimaryPart = clawPart("Hub", Vector3.new(1.4, 0.8, 1.4), Vector3.new(0, 11.8, 0))
-	clawPart("Cable", Vector3.new(0.2, 1, 0.2), Vector3.new(0, 12.5, 0))
-	clawPart("FingerL", Vector3.new(0.3, 1.6, 0.6), Vector3.new(-0.7, 10.8, 0))
-	clawPart("FingerR", Vector3.new(0.3, 1.6, 0.6), Vector3.new(0.7, 10.8, 0))
-	machine.PrimaryPart = base
+local function buildMachine(parent: Model, at: CFrame): (Model, ProximityPrompt)
+	local machine = ModelLoader.spawn(parent, "claw_machine", at)
+	machine.Name = "ClawMachine"
 	machine:SetAttribute("Origin", at)
-	local prompt = Build.prompt(part("PromptPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 4.8), DARK, {
-		Transparency = 1,
-		CanCollide = false,
-	}), "Claw", "Play", "Claw machine")
-	return machine, prompt
+	local point = machine:FindFirstChild("PromptPoint", true) :: BasePart
+	return machine, Build.prompt(point, "Claw", "Play", "Claw machine")
 end
 
 local function buildPlot(root: Folder, index: number): Plot
@@ -136,7 +86,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local signBoard = block("Sign", Vector3.new(30, 4, 0.4), at(0, 18.2, -size / 2 + 0.7), DARK)
 	local sign = Build.label(signBoard, "OPEN FACTORY", accent)
 
-	local machine, clawPrompt = buildMachine(model, at(-21, 0, -10), accent)
+	local machine, clawPrompt = buildMachine(model, at(-21, 0, -10))
 
 	-- smash pad
 	block("PadBase", Vector3.new(14, 1, 14), at(0, 0.5, -10), DARK)
@@ -277,6 +227,29 @@ function World.setStage(plot: Plot, stage: number)
 	end
 end
 
+-- the vending row across the street: one column per rarity, more types stack up behind
+local function buildVendingRow(root: Folder)
+	local row = folder(root, "VendingRow")
+	local z = Config.PlotSize / 2 + Config.Vending.RowOffset
+	for i, rarity in Rarity.Order do
+		local x = (i - (#Rarity.Order + 1) / 2) * Config.Vending.Spacing
+		for depth, entry in Catalog.vending(rarity) do
+			-- turned round to face the street and the factories
+			local at = CFrame.new(x, -0.9, z + (depth - 1) * Config.Vending.Spacing) * CFrame.Angles(0, math.pi, 0)
+			ModelLoader.spawn(row, entry.id, at)
+			local plaque = Build.part(row, {
+				Name = "Plaque",
+				Size = Vector3.new(7, 1.2, 0.3),
+				CFrame = at * CFrame.new(0, 0.7, 5.4),
+				Color = DARK,
+				CanCollide = false,
+			})
+			local c = Rarity.Info[rarity].color
+			Build.label(plaque, string.upper(rarity), Color3.fromRGB(c[1], c[2], c[3]))
+		end
+	end
+end
+
 function World.build(): { Plot }
 	PhysicsService:RegisterCollisionGroup("Debris")
 	PhysicsService:RegisterCollisionGroup("Players")
@@ -310,7 +283,7 @@ function World.build(): { Plot }
 	local welcome = Build.part(root, {
 		Name = "Welcome",
 		Size = Vector3.new(34, 6, 0.6),
-		CFrame = CFrame.new(0, 7, Config.PlotSize / 2 + 23),
+		CFrame = CFrame.new(0, 24, Config.PlotSize / 2 + 23),
 		Color = DARK,
 	})
 	welcome.CFrame *= CFrame.Angles(0, math.pi, 0)
@@ -318,8 +291,8 @@ function World.build(): { Plot }
 	for _, x in { -16, 16 } do
 		Build.part(root, {
 			Name = "WelcomePost",
-			Size = Vector3.new(1, 4, 1),
-			CFrame = CFrame.new(x, 2, Config.PlotSize / 2 + 23),
+			Size = Vector3.new(1, 21, 1),
+			CFrame = CFrame.new(x, 10.5, Config.PlotSize / 2 + 23),
 			Color = DARK,
 		})
 	end
@@ -337,6 +310,8 @@ function World.build(): { Plot }
 	spawn.Color = Color3.fromRGB(255, 255, 255)
 	spawn.Neutral = true
 	spawn.Parent = root
+
+	buildVendingRow(root)
 
 	local plots = {}
 	for i = 1, Config.Plots do

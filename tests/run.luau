@@ -66,6 +66,46 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
 end
 
+-- every catalogued model ---------------------------------------------------
+local models = shared:FindFirstChild("Models")
+local Catalog = Mock.run(models:FindFirstChild("Catalog"))
+local Rarity = load("Rarity")
+do
+	local ids = {}
+	for _, entry in Catalog.List do
+		check(not ids[entry.id], entry.id .. " is listed once")
+		ids[entry.id] = true
+		check(#entry.parts > 0 and #entry.parts <= 400, entry.id .. " part count")
+		for _, part in entry.parts do
+			check(part.size[1] > 0 and part.size[2] > 0 and part.size[3] > 0, entry.id .. " has a flat part")
+		end
+	end
+	for _, rarity in Rarity.Order do
+		check(#Catalog.vending(rarity) >= 1, rarity .. " has a vending machine")
+		for _, entry in Catalog.vending(rarity) do
+			-- fits the 12 x 8 x 18 stud bay the rooms reserve for it
+			for _, part in entry.parts do
+				local rot = part.rot or { 0, 0, 0 }
+				local turn = CF.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
+				local r, u, l = turn.RightVector, turn.UpVector, turn.LookVector
+				local s = part.size
+				local half = {
+					(math.abs(r.X) * s[1] + math.abs(u.X) * s[2] + math.abs(l.X) * s[3]) / 2,
+					(math.abs(r.Y) * s[1] + math.abs(u.Y) * s[2] + math.abs(l.Y) * s[3]) / 2,
+					(math.abs(r.Z) * s[1] + math.abs(u.Z) * s[2] + math.abs(l.Z) * s[3]) / 2,
+				}
+				-- cylinders and balls are round, so their box corners stick out less
+				local p = part.pos
+				check(
+					math.abs(p[1]) + half[1] <= 6.3 and p[2] - half[2] >= -0.35 and p[2] + half[2] <= 18
+						and math.abs(p[3]) + half[3] <= 4.2,
+					`{entry.id}: {part.name} at {p[1]}, {p[2]}, {p[3]} leaves the bay`
+				)
+			end
+		end
+	end
+end
+
 -- end to end ------------------------------------------------------------------
 Mock.run(server)
 local players = Mock.game:GetService("Players")
@@ -271,6 +311,26 @@ check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 check(#toyFolder:GetChildren() == 1, "toy is restored on rejoin")
+
+-- a saved asset replaces the parts version
+do
+	local ModelLoader = Mock.run(server:FindFirstChild("ModelLoader"))
+	local assets = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+		or Mock.Instance.new("Folder", Mock.game:GetService("ReplicatedStorage"))
+	assets.Name = "Assets"
+	local mesh = Mock.Instance.new("Model", assets)
+	mesh.Name = "vend_common_drop"
+	local body = Mock.Instance.new("Part", mesh)
+	body.Name = "Swapped"
+	body.Size = V.new(2, 6, 2)
+	body.CFrame = CF.new(100, 50, 100)
+	local placed = ModelLoader.spawn(Mock.workspace, "vend_common_drop", CF.new(0, 0, 0))
+	check(placed:FindFirstChild("Swapped"), "asset is swapped in")
+	check((placed:FindFirstChild("Swapped").Position - V.new(0, 3, 0)).Magnitude < 0.01, "asset stands on the floor")
+	mesh.Name = "claw_machine"
+	local claw_ = ModelLoader.spawn(Mock.workspace, "claw_machine", CF.new())
+	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
+end
 
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)

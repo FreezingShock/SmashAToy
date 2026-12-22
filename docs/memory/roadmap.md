@@ -13,8 +13,11 @@
 
 ## Known gaps
 
+- Vending machines are models only: no buying, stock or odds yet. They stand in a row across the street.
+- Stack and Vault vending types are not built. Mythic and Divine have no toys.
+
 - Uncommon toys are 580 and 692 voxels against a 300 target in `src/shared/Economy.luau`, so there are more bag trips than designed.
-- The claw machine mesh (`art/meshes/claw_machine.fbx`) is not wired into the game or tried in Studio.
+- The claw machine is built from parts; `art/meshes/claw_machine.fbx` is unused and untried in Studio.
 
 - No session locking on saves. Needed before money or trading.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.
