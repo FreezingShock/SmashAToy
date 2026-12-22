@@ -46,7 +46,8 @@ return Kit.run({ { "preset", "fresh" }, { "advance", { toys = 20 } } })
 return Kit.run({ { "windows" } })
 return Kit.run({ { "hud", false }, { "shot", { view = "claw", cut = 20 } } })
 return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", "upgrade" } })
--- Client: phone size, check the windows, back to the desktop
+-- Client: phone size, check the windows, back to the desktop. Kit.run makes the switch itself,
+-- because the game's scripts cannot reach Studio's device simulator
 return Kit.run({ { "phone" }, { "windows" }, { "phone", false } })
 ```
 

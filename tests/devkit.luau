@@ -126,18 +126,6 @@ run(client, "hud", true)
 run(client, "shot", { view = "pad", cut = 20 })
 run(client, "free")
 run(client, "input", true)
-local devices = {}
-Mock.service("StudioDeviceSimulatorService", {
-	SetDeviceAsync = function(_, id)
-		table.insert(devices, id)
-	end,
-	StopSimulationAsync = function()
-		table.insert(devices, "off")
-	end,
-})
-run(client, "phone")
-run(client, "phone", false)
-check(table.concat(devices, " ") == "iphone_14 off", "the phone preview goes on and off")
 
 -- StudioKit: the one entry point Studio's Luau calls
 local Kit = Mock.require(Arcade.shared:FindFirstChild("StudioKit"))
@@ -146,7 +134,7 @@ local function kit(steps: any): string
 	Mock.task.spawn(function()
 		out = Kit.run(steps)
 	end)
-	for _ = 1, 100 do
+	for _ = 1, 200 do
 		if out then
 			break
 		end
@@ -158,6 +146,19 @@ check(string.find(kit({ { "give", 5 }, { "wait", 0.2 }, { "state" } }), "state:"
 Mock.serverSide = false
 check(string.find(kit({ { "help" } }), "shot", 1, true), "and talks to the screen from the client")
 Mock.serverSide = true
+local devices = {}
+Mock.service("StudioDeviceSimulatorService", {
+	SetDeviceAsync = function(_, id)
+		table.insert(devices, id)
+	end,
+	StopSimulationAsync = function()
+		table.insert(devices, "off")
+	end,
+})
+Mock.serverSide = false
+check(string.find(kit({ { "phone" }, { "wait", 0.1 }, { "phone", false } }), "phone: desktop", 1, true), "Kit.run switches the phone preview itself")
+Mock.serverSide = true
+check(table.concat(devices, " ") == "iphone_14 off", "the phone preview goes on and off")
 Kit.arm({ save = "again", skip = "cutscenes", preset = "late" })
 check(storage:GetAttribute("TestSave") == "again" and storage:GetAttribute("Dev") == "cutscenes preset=late", "arm sets both")
 Kit.disarm()
