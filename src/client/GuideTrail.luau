@@ -246,7 +246,7 @@ local function stepTrail(way: Walkways.Route, dt: number, now: number, still: bo
 end
 
 -- `over`: the top of what is lit up, when the arrow can hang above it
-local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boolean, scale: number, over: Vector3?)
+local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boolean, scale: number, over: Vector3?, room: number?)
 	local size = pop((grown - math.min(way.length, length)) / 25) * scale
 	local spot = way.points[#way.points]
 	local floor = spot + Vector3.new(0, Walkways.floor(spot.X, spot.Z), 0)
@@ -261,6 +261,15 @@ local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boo
 	local aim = floor + Vector3.new(0, ARROW_Y, 0)
 	if over and over.Y < HIGHEST then
 		aim = over + Vector3.new(0, 1.8 + 3 * big, 0)
+	end
+	if room and size > 0 then
+		local least = if over and over.Y < HIGHEST then over.Y else floor.Y + 1
+		local y = Walkways.offSign(room, eye, aim, 3.1 * big, 1.5, least)
+		if y then
+			aim = Vector3.new(aim.X, y, aim.Z)
+		else
+			big = 0 -- the ring and the light on the goal still say where
+		end
 	end
 	local hang = if hung and not still then hung:Lerp(aim, 1 - math.exp(-10 * dt)) else aim
 	hung, hungSize = hang, big
@@ -281,9 +290,9 @@ local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boo
 	lamp.Brightness = 1.6 * math.clamp(size, 0, 1)
 end
 
--- `to` nil hides it. `from` is where the player stands. A new field or look: the old trail leaves,
+-- `room` is the one whose smash pad sign the big arrow keeps off. `to` nil hides it. `from` is where the player stands. A new field or look: the old trail leaves,
 -- then the new one shoots out from the player's feet.
-function GuideTrail.update(dt: number, from: Vector3?, to: Walkways.Field?, dressed: Looks.Look?, over: Vector3?)
+function GuideTrail.update(dt: number, from: Vector3?, to: Walkways.Field?, dressed: Looks.Look?, over: Vector3?, room: number?)
 	if to and not folder then
 		build()
 	end
@@ -330,7 +339,7 @@ function GuideTrail.update(dt: number, from: Vector3?, to: Walkways.Field?, dres
 	local scale = fade * (1 + boost * (if still then 0.3 else 0.3 + 0.12 * math.sin(now * 10)))
 	stepTrail(route, dt, now, still, scale)
 	-- the arrow swells but does not throb, or its outline would be worked out over and over
-	stepGoal(route, dt, now, still, fade * (1 + boost * 0.3), over)
+	stepGoal(route, dt, now, still, fade * (1 + boost * 0.3), over, room)
 	Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	table.clear(parts)
 	table.clear(frames)

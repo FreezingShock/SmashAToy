@@ -29,6 +29,7 @@ Solid neon voxel arrowheads that march from the player's feet to the next goal, 
 - **Selling away from home:** Rusty's cart in the hall when it is at least 20 studs closer than the counter.
 - **The way:** `src/shared/Walkways.luau` floods a 3-stud grid outward from the goal once and keeps it (about 15 ms on the test engine), so a route from anywhere takes about 1 ms. It knows the map from `MapLayout` and `DecorLayout`, not from Roblox's pathfinding.
 - **What it leads to** is lit in its rarity, or else in the same colors, through [Highlighter](highlights.md) until the step is done, and the big arrow hangs over it when it is under 15 studs tall. The arrow has the same outline, which stops at walls.
+- **The SMASH ZONE sign** stays readable: the big arrow hangs lower or higher when the camera sees the sign behind it (`Walkways.offSign`). Move the sign and its numbers there move too; `tests/guide_trail` measures the real one.
 - **Labels stand in the world**, so the arrow and walls cover them: no `AlwaysOnTop` on a billboard (`tests/prompts` checks). Prompt cards are the exception, and their beacons hide themselves behind a wall or the big arrow (`GuideTrail.covers`).
 - **The last arrowhead stays put**, full size, 1.3 studs before the end; the marching ones shrink away behind it. They are 5.5 studs apart, so without it the last full arrow was up to 10.7 studs from the prompt, and none was left within 10. Players stop at the last arrow they see.
 - **Where it ends:** right in front of the prompt, at least 5 studs inside its range, when the goal is at the edge of a fixture (claw, counter, cart); at any side of the pad. `tests/guide_trail` checks both, and that a whole arrow's width stays clear of walls and door frames.
@@ -37,7 +38,7 @@ Solid neon voxel arrowheads that march from the player's feet to the next goal, 
 
 ## The guide card
 
-`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells and speeds up the trail, PLAY opens PRIZES at the machine, MY ARCADE when far, ITEMS when a toy waits). Until the first win, being outside your own room makes the card and trail say "Go to your Red Arcade!" with MY ARCADE. Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
+`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells and speeds up the trail, PLAY opens PRIZES at the machine, MY ARCADE when far, ITEMS when a toy waits). Five or fewer parts worth under a quarter of the bag do not hold it on GRAB once the next toy can be had; a Core always does (`Goals.luau`). Until the first win, being outside your own room makes the card and trail say "Go to your Red Arcade!" with MY ARCADE. Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
 
 ## Pop-ups
 
