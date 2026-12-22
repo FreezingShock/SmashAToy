@@ -5,4 +5,5 @@ return {
 	0, -- icons_2.png
 	0, -- icons_3.png
 	0, -- icons_4.png
+	0, -- icons_5.png
 }
