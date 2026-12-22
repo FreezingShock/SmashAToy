@@ -29,6 +29,16 @@ local function find(list: { any }, id: string): any
 	return nil
 end
 
+-- true inside, or right up against, something that stands in the hall
+local function blocked(at: Vector3): boolean
+	for _, thing in Layout.hallItems do
+		if math.abs(at.X - thing.x) < thing.w / 2 + 2 and math.abs(at.Z - thing.z) < thing.d / 2 + 2 then
+			return true
+		end
+	end
+	return false
+end
+
 -- moves around a thing, from `a` to `b` degrees off its front
 local function around(name: string, frame: CFrame, distance: number, a: number, b: number, eye: number, look: number): Spot
 	local target = (frame * CFrame.new(0, look, 0)).Position
@@ -60,9 +70,9 @@ function Tour.spots(room: number, level: number): { Spot }
 	local spots: { Spot } = {}
 
 	-- down the aisle between the hall machines and the belt
-	local belt = Layout.beltLoop
-	local aisle = belt.z1 - belt.width / 2 - 2
-	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-64, 12, aisle), Vector3.new(-30, 10, aisle),
+	local loop = Layout.beltLoop
+	local aisle = loop.z1 - loop.width / 2 - 2
+	table.insert(spots, slide("ARCADE HALL", CFrame.new(), Vector3.new(-50, 12, aisle), Vector3.new(-16, 10, aisle),
 		Vector3.new(40, -2, -5)))
 	table.insert(spots, around("CLAW MACHINE", fixture("claw"), 24, -34, 22, 9, 8))
 	local vending = find(Layout.hallItems, "hall-featured")
@@ -72,10 +82,16 @@ function Tour.spots(room: number, level: number): { Spot }
 	end
 	local shop = find(Layout.hallItems, "shop-tools")
 	if shop then
-		table.insert(spots, around("TOOL SHOP", CFrame.new(shop.x, 0, shop.z) * CFrame.Angles(0, math.rad(shop.yaw), 0), 25, -30, 16, 9, 6.5))
+		local front = CFrame.new(shop.x, 0, shop.z) * CFrame.Angles(0, math.rad(shop.yaw), 0)
+		local spot = around("TOOL SHOP", front, 25, -30, 16, 9, 6.5)
+		if blocked(spot.from.Position) or blocked(spot.to.Position) then
+			-- something stands across the aisle, so look along it instead
+			spot = around("TOOL SHOP", front, 34, -66, -58, 9, 6.5)
+		end
+		table.insert(spots, spot)
 	end
 	local bay = Layout.smashBay
-	table.insert(spots, around("SMASH PAD", origin * CFrame.new(bay.x, bay.padTop, bay.z), 26, 38, -14, 13, 5))
+	table.insert(spots, around("SMASH PAD", origin * CFrame.new(bay.x, bay.padTop, bay.z), 18 + bay.padSize / 2, 38, -14, 13, 5))
 	-- the whole room from a front corner, under the roof
 	local corner = Vector3.new(halfWidth - 7, 19, front - 8)
 	table.insert(spots, slide("YOUR ROOM", origin, corner, corner - Vector3.new(16, 2, 3), Vector3.new(-halfWidth, -13, -front)))

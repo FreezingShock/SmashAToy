@@ -28,7 +28,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- The frame art and logo wait for their upload (`src/shared/ArtIds.luau`); until then screens draw plain shapes. The drawn look and the title tour have not been seen in Studio.
+- The frame art and logo are uploaded (`src/shared/ArtIds.luau`). The drawn look and the title tour have not been seen in Studio.
 - All seven icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
 - Give things that sit side by side in a list one icon each. Bags sharing one picture could only be told apart by reading. New icons never go on an uploaded sheet: they would count as ready and draw blank.
 - Toasts have no cap and repeats stack.

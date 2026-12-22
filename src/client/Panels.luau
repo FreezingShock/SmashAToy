@@ -280,16 +280,16 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Pane
 			end
 			act()
 		end)
+		if fresh then
+			table.insert(lines, button.body)
+			Anim.stagger(lines, { from = 0.8 })
+			Anim.punch(icon, 0.7)
+		end
 		if extra then
 			local small = if compact then 30 else 48
 			Ui.button({ parent = detail, face = extra.face, text = extra.label, glow = false,
 				size = UDim2.new(1, -24, 0, small), anchor = Vector2.new(0, 1),
 				position = UDim2.new(0, 12, 1, -height - 18), textSize = if compact then 15 else 22 }, extra.act)
-		end
-		if fresh then
-			table.insert(lines, button.body)
-			Anim.stagger(lines, { from = 0.8 })
-			Anim.punch(icon, 0.7)
 		end
 	end
 
