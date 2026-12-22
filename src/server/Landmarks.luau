@@ -1,16 +1,11 @@
--- The hall's finished set pieces: the rarity gallery (the stage 3 claw machine of each rarity on
--- its own plinth) and four landmarks, the Fizz Bar, Toy Showcase, Decor Lab and Gumball Tower. They
--- are scenery: nothing here sells or opens. Positions come from MapLayout.hallItems; the lamps
--- on them are in Showcase.
+-- The hall's two stalls, the Fizz Bar and the Toy Showcase. They are scenery: nothing here
+-- sells or opens. Positions come from MapLayout.hallItems; the lamps on them are in Showcase,
+-- and everything else that decorates the hall is in Decor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
-local ClawMachines = require(Shared.Models.ClawMachines)
-local Config = require(Shared.Config)
 local Layout = require(Shared.MapLayout)
-local Rarity = require(Shared.Rarity)
 local Build = require(script.Parent.Build)
-local ModelLoader = require(script.Parent.ModelLoader)
 local ToyView = require(script.Parent.ToyView)
 
 local Landmarks = {}
@@ -28,13 +23,12 @@ local CANDY = {
 	Color3.fromRGB(75, 225, 225),
 	Color3.fromRGB(255, 232, 90),
 }
-local PINK, AQUA, GREEN, GOLD = CANDY[4], CANDY[5], CANDY[3], Color3.fromRGB(255, 180, 40)
+local PINK, AQUA, GREEN = CANDY[4], CANDY[5], CANDY[3]
 local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 local GLASS = { Material = Enum.Material.Glass, Transparency = 0.5, CastShadow = false }
 local BALL = { Shape = Enum.PartType.Ball, CastShadow = false }
 
 local SHOWN_TOYS = { "cupcake_pug", "boba_axolotl", "geode_dragon" }
-local PLINTH_HEIGHT = 0.6
 
 type Spec = any
 
@@ -126,98 +120,12 @@ local function toyShowcase(parent: Instance, spec: Spec)
 	marquee(parent, frame, "TOY SHOWCASE", GREEN, spec.w - 4, 10, -4.6)
 end
 
-local function decorLab(parent: Instance, spec: Spec)
-	local frame = frameOf(spec)
-	local w, d = spec.w, spec.d
-	base(parent, frame, w, d, PINK)
-	block(parent, frame, "Rug", Vector3.new(9, 0.15, 6), Vector3.new(0, 0.38, 1), Color3.fromRGB(70, 50, 120), { Material = Enum.Material.Fabric })
-	block(parent, frame, "RugStripe", Vector3.new(9, 0.16, 0.8), Vector3.new(0, 0.39, 1), PINK, { Material = Enum.Material.Fabric })
-	-- a sample neon arch
-	for _, s in { -1, 1 } do
-		block(parent, frame, "Arch", Vector3.new(0.8, 7, 0.8), Vector3.new(s * 4.4, 3.8, -2.5), PINK, NEON)
-		-- potted voxel plants
-		local x = s * (w / 2 - 2.2)
-		block(parent, frame, "Pot", Vector3.new(2.2, 1.6, 2.2), Vector3.new(x, 1.1, 2.5), Color3.fromRGB(190, 100, 70))
-		for k, size in { 2.8, 2.2, 1.4 } do
-			block(parent, frame, "Leaves", Vector3.new(size, 0.9, size), Vector3.new(x, 1.5 + k * 0.85, 2.5), GREEN:Lerp(DARK, 0.35 - k * 0.08))
-		end
-		-- floor lamps
-		block(parent, frame, "LampPost", Vector3.new(0.3, 5, 0.3), Vector3.new(x, 2.8, -3), DARK)
-		block(parent, frame, "LampBulb", Vector3.one * 1.6, Vector3.new(x, 5.8, -3), Color3.fromRGB(255, 232, 170), {
-			Shape = Enum.PartType.Ball,
-			Material = Enum.Material.Neon,
-			CastShadow = false,
-		})
-	end
-	block(parent, frame, "Arch", Vector3.new(9.6, 0.8, 0.8), Vector3.new(0, 7.7, -2.5), PINK, NEON)
-	block(parent, frame, "SofaSeat", Vector3.new(6, 1.2, 2.2), Vector3.new(0, 1, -1.6), AQUA, { Material = Enum.Material.Fabric })
-	block(parent, frame, "SofaBack", Vector3.new(6, 1.8, 0.7), Vector3.new(0, 2.4, -2.4), AQUA, { Material = Enum.Material.Fabric })
-	for _, s in { -1, 1 } do
-		block(parent, frame, "SofaArm", Vector3.new(0.8, 1.9, 2.4), Vector3.new(s * 3.4, 1.35, -1.6), AQUA:Lerp(DARK, 0.3))
-	end
-	marquee(parent, frame, "DECOR LAB", PINK, w - 6, 9, -5)
-end
-
-local function gumballTower(parent: Instance, spec: Spec)
-	local frame = frameOf(spec)
-	local w = math.min(spec.w, spec.d)
-	drum(parent, frame, "Base", w, 1, Vector3.new(0, 0.5, 0), DARK)
-	drum(parent, frame, "BaseGlow", w + 0.4, 0.25, Vector3.new(0, 1, 0), GOLD, NEON)
-	drum(parent, frame, "Stand", w * 0.55, 3.4, Vector3.new(0, 2.7, 0), CANDY[1])
-	drum(parent, frame, "Collar", w * 0.7, 0.6, Vector3.new(0, 4.7, 0), GOLD, { Material = Enum.Material.Metal })
-	-- rings of gumballs inside a glass globe
-	local centre = 9.4
-	for layer, ring in { { -2.8, 2.2, 7 }, { -1.2, 3.1, 10 }, { 0.4, 3.2, 10 }, { 2, 2.6, 8 }, { 3.2, 1.3, 4 } } do
-		local y, radius, count = ring[1], ring[2], ring[3]
-		for i = 1, count do
-			local angle = (i + layer * 0.5) / count * math.pi * 2
-			block(parent, frame, "Gumball", Vector3.one * 1.7, Vector3.new(math.cos(angle) * radius, centre + y, math.sin(angle) * radius), CANDY[(i + layer) % #CANDY + 1], BALL)
-		end
-	end
-	block(parent, frame, "Globe", Vector3.one * 9.4, Vector3.new(0, centre, 0), WHITE, {
-		Shape = Enum.PartType.Ball,
-		Material = Enum.Material.Glass,
-		Transparency = 0.75,
-		CastShadow = false,
-	})
-	drum(parent, frame, "Lid", w * 0.4, 0.8, Vector3.new(0, 14.2, 0), CANDY[1])
-	block(parent, frame, "Knob", Vector3.one * 1.2, Vector3.new(0, 15.1, 0), GOLD, NEON)
-	-- the sign faces the spawn side (-X)
-	local west = CFrame.new(spec.x - w / 2 - 0.4, 0, spec.z) * CFrame.Angles(0, -math.pi / 2, 0)
-	local board = block(parent, west, "Marquee", Vector3.new(9, 2, 0.4), Vector3.new(0, 2.6, 0), DARK)
-	Build.label(board, "GUMBALL TOWER", GOLD)
-end
-
 local SHOWS: { [string]: (Instance, Spec) -> () } = {
 	fizz = fizzBar,
 	toys = toyShowcase,
-	decor = decorLab,
-	gumball = gumballTower,
 }
 
--- one claw machine of each rarity on a plinth, with a placard in its colour at its foot
-local function gallery(parent: Instance)
-	local n = 0
-	for _, spec: any in Layout.hallItems do
-		if spec.kind == "machine" then
-			n += 1
-			local rarity = Rarity.Order[(n - 1) % #Rarity.Order + 1]
-			local c = Rarity.Info[rarity].color
-			local color = Color3.fromRGB(c[1], c[2], c[3])
-			local frame = frameOf(spec)
-			local height = spec.plinth or PLINTH_HEIGHT
-			block(parent, frame, "Plinth", Vector3.new(spec.w, height, spec.d + 2), Vector3.new(0, height / 2, 0), DARK)
-			block(parent, frame, "PlinthGlow", Vector3.new(spec.w + 0.2, 0.15, spec.d + 2.4), Vector3.new(0, 0.1, 0), color, NEON)
-			local model = ModelLoader.spawn(parent, ClawMachines.id(rarity, ClawMachines.MaxStage), frame * CFrame.new(0, height, ClawMachines.BayShift))
-			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-			local plate = block(parent, frame, "MachineName", Vector3.new(8, 1.6, 0.3), Vector3.new(0, height + 0.8, spec.d / 2 + 1.1), DARK)
-			Build.label(plate, string.upper(rarity), color)
-		end
-	end
-end
-
 function Landmarks.build(hall: Instance)
-	gallery(folder(hall, "Gallery"))
 	for _, spec: any in Layout.hallItems do
 		local show = SHOWS[spec.show or ""]
 		if show then

@@ -116,13 +116,9 @@ do
 	goTo(find("PromptPoint").Position)
 	Mock.step(0.5)
 	check(last.state.seen.claw_machine, "standing at the claw machine adds it to the book")
-	-- the rarity machines stand only in the hall gallery, at their top stage
-	local gallery = Mock.workspace.Factories.Hall.Gallery:FindFirstChild("claw_common_3")
-	check(gallery, "the gallery row is standing")
-	check(not last.state.seen.claw_common_1, "a far machine is not in the book yet")
-	goTo(gallery:GetPivot().Position)
-	Mock.step(0.5)
-	check(last.state.seen.claw_common_1, "walking up to a gallery claw machine adds it")
+	-- the rarity machines are found on the claw itself, as it is upgraded
+	check(last.state.seen.claw_common_1, "standing at a Common claw finds the Common machine")
+	check(not last.state.seen.claw_rare_1, "a rarity not reached yet is not in the book")
 
 	local before = coins()
 	toServer:FireServer("claim", "tools:half")

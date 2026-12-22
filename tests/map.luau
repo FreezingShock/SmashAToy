@@ -267,7 +267,7 @@ do
 	end
 end
 
--- the hall is finished: a gallery of all seven rarities, four landmarks, nothing "soon"
+-- the hall is finished: two stalls and its decoration, no machine on show, nothing "soon"
 do
 	local Layout = load("MapLayout")
 	local hall = Mock.workspace.Factories.Hall
@@ -278,33 +278,17 @@ do
 		end
 	end
 	check(unfinished == 0, "nothing in the hall says soon")
-	local machines = 0
-	for _, d in hall.Gallery:GetChildren() do
-		if d:IsA("Model") then
-			machines += 1
-		end
-	end
-	check(machines == 7, "the gallery has one machine of each rarity")
-	local old, top = 0, 0
+	local old, shown = 0, 0
 	for _, d in Mock.workspace:GetDescendants() do
 		local id = d:GetAttribute("ModelId")
 		if id then
 			old += if string.match(id, "^vend_") then 1 else 0
-			top += if string.match(id, "^claw_%a+_3$") and d:IsDescendantOf(hall.Gallery) then 1 else 0
+			shown += if string.match(id, "^claw") and d:IsDescendantOf(hall) then 1 else 0
 		end
 	end
 	check(old == 0, "no old vending machine stands anywhere")
-	check(top == 7, "the gallery shows each rarity's top claw machine")
-	-- seen from the spawn, the parts cart covers none of the gallery
-	local cart = hall:FindFirstChild("CartSign").Position
-	for _, spec in Layout.hallItems do
-		if spec.kind == "machine" and spec.x > 0 then
-			for t = 0.1, 0.9, 0.02 do
-				check(V.new(spec.x * t - cart.X, 0, spec.z * t - cart.Z).Magnitude > 6, `the cart is clear of {spec.id}`)
-			end
-		end
-	end
-	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
+	check(shown == 0 and not hall:FindFirstChild("Gallery"), "no machine is on display in the hall")
+	for _, id in { "fizz-bar", "toy-showcase", "Decor" } do
 		local piece = hall:FindFirstChild(id)
 		check(piece and #piece:GetChildren() > 10, id .. " is built")
 	end

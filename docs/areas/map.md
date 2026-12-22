@@ -5,6 +5,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
 **Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `bash tools/test.sh map conveyor rise sell_stand`.
+**Check:** `python3 tools/greybox/check.py` (overlaps, gaps under 6 studs), `bash tools/test.sh map decor conveyor sell_stand`.
 
 ## Rooms
 
@@ -18,9 +19,9 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 ## Hall
 
+- Ceilings are non-colliding and tagged `Roof`. Fittings stay above y 22, shops fit under them. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
+- Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
 - Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Hall pilasters stand 23, 44 and 64 studs from each door's centre, room pilasters every 24; art goes between them from y 3.5 to 12. The 22 studs each side of a door belong to the entrance.
-- Ceilings are non-colliding and tagged `Roof`. Hall fittings stay above y 22, shops fit under them.
-- `Landmarks` is scenery: nothing there sells or opens. Divine stands at the back centre. Keep the lines from spawn to the shops clear (`tests/map` checks).
 - The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
 - The server never moves a waiting toy it built: it sets `At`, and `BeltQueue` walks it there, so animation never fights replication.
 
@@ -37,6 +38,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 ## Lessons
 
+- Look from a player's eye height (y 6 to 9), not only from above: planter trees filled the whole screen until their crowns were raised.
 - An animation that can be pressed again halfway is driven by one number that can turn round (`Warp`), never by a chain of timers.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
 - Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
@@ -74,7 +76,9 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 | `src/server/Surfaces.luau` | What walls and floors are made of: layers, pilasters, carpet, inlays |
 | `src/client/NeonFlow.luau` | The slow wave of light along the neon |
 | `src/server/Showcase.luau` | Lamps and shafts on attractions |
-| `src/server/Landmarks.luau` | The rarity gallery and four set pieces |
+| `src/server/Landmarks.luau` | The Fizz Bar and Toy Showcase |
+| `src/server/Decor.luau` | Stands the props and the centrepiece in the hall and rooms |
+| `src/shared/DecorLayout.luau` | Where every prop goes |
 | `src/server/Teleport.luau` | The only way to move a player who can see it |
 | `src/shared/Warp.luau` | Pure: the teleport's times and paths |
 | `src/shared/WarpArt.luau` | The pictures its voxels make |
