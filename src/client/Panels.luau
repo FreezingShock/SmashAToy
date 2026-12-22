@@ -1,4 +1,4 @@
--- The two big windows: the shop (tools and upgrades) and the prize shelves.
+-- The big windows: the shop (tools and upgrades), the prize shelves and the settings.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -7,7 +7,9 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Icons = require(script.Parent.Icons)
+local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
+local TraitOdds = require(script.Parent.TraitOdds)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -27,6 +29,7 @@ local UPGRADES = {
 local TOOL_HUES = {
 	hammer = "red", nunchucks = "orange", bat = "cyan", saw = "violet",
 	dynamite = "red", zapper = "yellow", rocket = "pink", nuke = "lime",
+	drill = "lime", blaster = "cyan", anvil = "grey", chompers = "pink", disc = "yellow", blackhole = "violet",
 }
 
 export type Actions = {
@@ -35,6 +38,7 @@ export type Actions = {
 	held: () -> string,
 	play: (number) -> (),
 	close: () -> (),
+	menu: () -> (), -- the title screen
 	open: (string) -> (), -- switch to "shop" or "machine"
 }
 
@@ -68,7 +72,7 @@ function Panels.affordable(state: any): number
 	return count
 end
 
-local function frame(parent: Instance, compact: boolean, rim: Color3, title: string): (Frame, Frame)
+local function frame(parent: Instance, compact: boolean, rim: Color3, title: string, signWidth: number?): (Frame, Frame)
 	local window = Ui.window({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -80,7 +84,7 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 	local pad = if compact then 16 else 28
 	local header = Ui.clear({ Name = "Header", Position = UDim2.fromOffset(pad, if compact then 12 else 22),
 		Size = UDim2.new(1, -pad * 2, 0, if compact then 44 else 60), Parent = window })
-	local sign = Ui.text({ Size = UDim2.new(0, if compact then 130 else 230, 1, 0), FontFace = Theme.Fonts.sign,
+	local sign = Ui.text({ Size = UDim2.new(0, signWidth or (if compact then 130 else 230), 1, 0), FontFace = Theme.Fonts.sign,
 		TextSize = if compact then 34 else 58, Text = title, TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
 	Theme.neon(sign, rim)
@@ -142,9 +146,10 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 	end
 
 	local tabs = {}
-	for i, entry in { { "tools", "TOOLS", "orange" }, { "upgrades", "UPGRADES", "lime" } } do
+	for i, entry in { { "tools", "TOOLS", "orange", "hammer" }, { "upgrades", "UPGRADES", "lime", "up" } } do
 		local width = if compact then 110 else 190
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
+			icon = if compact then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
 			position = UDim2.fromOffset((if compact then 140 else 250) + (i - 1) * (width + 14), 2),
 			textSize = if compact then 17 else 27 }, function()
@@ -203,7 +208,7 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 		end)
 	end
 
-	local function describe(info: any, rows: { { string } }, label: string, face: string, act: () -> ())
+	local function describe(info: any, rows: { { string } }, label: string, face: string, sign: string?, act: () -> ())
 		clear(detail)
 		local art = if compact then 54 else 112
 		local icon = Icons.new(info.icon, art, detail)
@@ -230,7 +235,7 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 				Parent = line })
 		end
 		local height = if compact then 42 else 70
-		Ui.button({ parent = detail, face = face, text = label, size = UDim2.new(1, -24, 0, height),
+		Ui.button({ parent = detail, face = face, text = label, icon = sign, size = UDim2.new(1, -24, 0, height),
 			anchor = Vector2.new(0, 1), position = UDim2.new(0, 12, 1, -10),
 			textSize = if compact then 20 else 32 }, act)
 	end
@@ -254,28 +259,28 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 				card(i, info, tag, if mine then C.green elseif state.coins >= tool.cost then C.cream else C.red,
 					not mine, selected.tools == tool.id)
 				if selected.tools == tool.id then
-					local label, face, act = "", "grey", function() end
+					local label, face, icon, act = "", "grey", nil :: string?, function() end
 					if mine then
 						if actions.held() == tool.id then
-							label = "IN HAND"
+							label, icon = "IN HAND", "check"
 						else
-							label, face, act = "EQUIP", "cyan", function()
+							label, face, icon, act = "EQUIP", "cyan", tool.id, function()
 								actions.equip(tool.id)
 								draw(last)
 							end
 						end
 					elseif state.coins >= tool.cost then
-						label, face, act = "BUY", "lime", function()
+						label, face, icon, act = "BUY", "lime", "coin", function()
 							actions.send("buyTool", tool.id)
 						end
 					else
-						label = "NEED " .. Ui.number(tool.cost - state.coins)
+						label, icon = "NEED " .. Ui.number(tool.cost - state.coins), "lock"
 					end
 					describe(info, {
 						{ "Power", "x" .. tool.power },
 						{ "Speed", tool.interval .. "s a hit" },
 						{ "Recharge", if tool.cooldown > 0 then tool.cooldown .. "s" else "None" },
-					}, label, face, act)
+					}, label, face, icon, act)
 				end
 			end
 		else
@@ -288,19 +293,19 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 				if selected.upgrades == info.id then
 					local values = (Economy.Upgrades :: any)[info.id][info.field]
 					local nextValue = values[upgrade.level + 2]
-					local label, face, act = "MAXED", "grey", function() end
+					local label, face, icon, act = "MAXED", "grey", "trophy" :: string?, function() end
 					if cost and state.coins >= cost then
-						label, face, act = "UPGRADE", "lime", function()
+						label, face, icon, act = "UPGRADE", "lime", "up", function()
 							actions.send("buy", info.id)
 						end
 					elseif cost then
-						label = "NEED " .. Ui.number(cost - state.coins)
+						label, icon = "NEED " .. Ui.number(cost - state.coins), "lock"
 					end
 					describe(info, {
 						{ "Level", `{upgrade.level} of {upgrade.max}` },
 						{ "Now", string.format(info.show, state.stats[info.id]) },
 						{ "Next", if nextValue then string.format(info.show, nextValue) else "Maxed" },
-					}, label, face, act)
+					}, label, face, icon, act)
 				end
 			end
 		end
@@ -366,14 +371,14 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				Text = `Parts worth about {Ui.number(tier.value)} coins  •  {collected}`, Parent = row })
 
 			local nextUp = i == state.tier + 1
-			local label, face = "LOCKED", "grey"
+			local label, face, icon = "LOCKED", "grey", "lock" :: string?
 			if unlocked then
-				label, face = "PLAY", "lime"
+				label, face, icon = "PLAY", "lime", "play"
 			elseif nextUp then
-				label = `UNLOCK {Ui.number(tier.unlockCost)}`
+				label, icon = `UNLOCK {Ui.number(tier.unlockCost)}`, nil -- a long price needs the whole button
 				face = if state.coins >= tier.unlockCost then "yellow" else "grey"
 			end
-			Ui.button({ parent = row, face = face, text = label, glow = false,
+			Ui.button({ parent = row, face = face, text = label, icon = icon, glow = false,
 				size = UDim2.fromOffset(side - 20, if compact then 44 else 62), anchor = Vector2.new(1, 0.5),
 				position = UDim2.new(1, -14, 0.5, 0), textSize = if compact then 17 else 26 }, function()
 				if unlocked then
@@ -383,10 +388,69 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				end
 			end)
 		end
+		TraitOdds.row(list, compact, #state.tiers + 1)
 		list.CanvasPosition = scroll
 	end
 
 	return { name = "machine", root = window, draw = draw }
+end
+
+-- settings ----------------------------------------------------------------------
+
+function Panels.settings(parent: Instance, compact: boolean, actions: Actions): Panel
+	local violet = Theme.Faces.violet[1]
+	local window, header = frame(parent, compact, violet, "SETTINGS", if compact then 200 else 350)
+	local close = if compact then 44 else 58
+	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
+		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
+	Ui.button({ parent = header, face = "violet", text = "TITLE SCREEN", glow = false,
+		size = UDim2.fromOffset(if compact then 150 else 220, if compact then 40 else 54), anchor = Vector2.new(1, 0),
+		position = UDim2.new(1, -close - 18, 0, 2), textSize = if compact then 17 else 26 }, actions.menu)
+
+	local pad = if compact then 16 else 28
+	local top = if compact then 66 else 100
+	local list = scroller({ Position = UDim2.fromOffset(pad - 8, top - 8),
+		Size = UDim2.new(1, -pad * 2 + 16, 1, -top - pad + 16), Parent = window })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = list })
+
+	local width, height, gap = if compact then 64 else 92, if compact then 40 else 46, if compact then 6 else 10
+	local buttons: { [string]: { [number]: Ui.Button } } = {}
+	local function draw()
+		for _, setting in Settings.List do
+			for value, button in buttons[setting.id] do
+				button.setFace(if Settings.get(setting.id) == value then "lime" else "grey")
+			end
+		end
+	end
+
+	for i, setting in Settings.List do
+		local row = Ui.box({ Name = "Setting_" .. setting.id, Size = UDim2.new(1, -4, 0, height + 14),
+			LayoutOrder = i, Parent = list }, 14)
+		-- room on the right for this setting's buttons
+		local used = #setting.choices * (width + gap)
+		Ui.text({ Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -used - 24, 0, if compact then 22 else 28),
+			TextSize = if compact then 16 else 24, TextColor3 = C.cream, Text = setting.name,
+			TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Parent = row })
+		Ui.text({ Position = UDim2.fromOffset(14, if compact then 29 else 34), Size = UDim2.new(1, -used - 24, 0, if compact then 18 else 22),
+			FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 16, TextColor3 = C.soft, Text = setting.about,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
+			Parent = row })
+		buttons[setting.id] = {}
+		for j, choice in setting.choices do
+			local button = Ui.button({ parent = row, face = "grey", text = choice.label, glow = false,
+				size = UDim2.fromOffset(width, height), anchor = Vector2.new(0, 0.5),
+				position = UDim2.new(1, -used + (j - 1) * (width + gap) - 4, 0.5, 0),
+				textSize = if compact then 17 else 22 }, function()
+				Settings.set(setting.id, choice.value)
+				draw()
+			end)
+			button.root.Name = `Choice_{setting.id}_{choice.label}`
+			buttons[setting.id][choice.value] = button
+		end
+	end
+
+	return { name = "settings", root = window, draw = draw }
 end
 
 -- the window pieces other screens are built from

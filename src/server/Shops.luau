@@ -28,6 +28,7 @@ local STYLES = {
 	tools = {
 		kind = "tool",
 		title = "TOOL SHOP",
+		icon = "hammer",
 		accent = Color3.fromRGB(255, 122, 61),
 		floor = Color3.fromRGB(96, 62, 62),
 		tile = Color3.fromRGB(122, 78, 66),
@@ -36,6 +37,7 @@ local STYLES = {
 	bags = {
 		kind = "bag",
 		title = "BAG SHOP",
+		icon = "bag",
 		accent = Color3.fromRGB(75, 225, 225),
 		floor = Color3.fromRGB(46, 78, 98),
 		tile = Color3.fromRGB(56, 98, 118),
@@ -224,7 +226,7 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 		})
 	end
 	local board = part("ShopSign", Vector3.new(20, 3.2, 0.5), Vector3.new(0, h - 3, d / 2 - 0.3), DARK, { CanCollide = false })
-	Build.label(board, style.title, style.accent)
+	Build.icon(board, Build.label(board, style.title, style.accent), style.icon)
 
 	for _, x in { -w / 4, w / 4 } do
 		local lamp = part("ShopLamp", Vector3.new(5, 0.3, 3), Vector3.new(x, h - 0.15, 0), Color3.fromRGB(255, 244, 220), {
@@ -252,7 +254,7 @@ local function buildSideSign(shop: Instance, frame: CFrame, style: any, spec: an
 		Color = DARK,
 		CanCollide = false,
 	})
-	Build.label(board, style.title, style.accent)
+	Build.icon(board, Build.label(board, style.title, style.accent), style.icon)
 end
 
 local function buildCounter(shop: Instance, frame: CFrame, style: any, stock: string): Offer

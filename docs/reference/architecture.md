@@ -8,10 +8,14 @@
 | `src/shared/Config.luau` | Sizes, debris caps, QTE feel |
 | `src/shared/Rules.luau` | Pure rules: saved data, buying, selling, grading |
 | `src/shared/VoxelGrid.luau` | Pure voxel carving, merging, falling parts |
+| `src/shared/Cuts.luau` | Pure: which voxels each tool takes (ball, tunnel, slice, scatter and so on) |
 | `src/server/init.server.luau` | Sessions, claw machine, smashing, remote handlers |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
 | `src/server/Shops.luau` | The walk-in tool and bag shops: a stand and prompt for every item in `Tools` and `Bags` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
+| `src/shared/Traits.luau` | Pure: random toy traits and sizes, see `docs/reference/traits.md` |
+| `src/server/Aura.luau`, `src/client/Auras.luau` | Glow, particles and shelf label of a trait; its animation |
+| `src/client/TraitOdds.luau` | Odds table in the prize window |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |
 | `src/server/Build.luau` | Part helper |
@@ -27,6 +31,7 @@
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
+| `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |
 
 Flow: the client sends requests on the `ToServer` remote, the server checks them and changes state, and replies on `ToClient`. The client only draws.
 
@@ -34,7 +39,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. It does not simulate physics, rendering or real input.
+`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes. Neither one can simulate physics, rendering or real input.
 
 ## Interface
 
