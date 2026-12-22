@@ -1,0 +1,101 @@
+<!doctype html><meta charset="utf-8"><title>Weapons</title><style>*{margin:0}body{background:#0b0718;overflow:hidden}</style>
+<script type="module">
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+const query = new URLSearchParams(location.search), W = +query.get('w'), H = +query.get('h')
+const film = await (await fetch('/film')).json()
+const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true })
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement)
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#1a1238'); scene.fog = new THREE.Fog('#1a1238', 60, 140)
+const camera = new THREE.PerspectiveCamera(50, W / H, .5, 300)
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType }))
+composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), .4, .5, .95)); composer.addPass(new OutputPass())
+const sun = new THREE.DirectionalLight('#fff6e6', 1.9); sun.position.set(-24, 40, -20); sun.castShadow = true
+sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = .05
+Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -24, near: 1, far: 120 })
+scene.add(new THREE.HemisphereLight('#e2dcff', '#8f80c0', 1.9), sun)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: '#2b2350', roughness: .7 }))
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground)
+const grid = new THREE.GridHelper(120, 30, '#4a3a8a', '#3a2d70'); grid.position.y = .02; scene.add(grid)
+const box = new THREE.BoxGeometry(1, 1, 1), ball = new THREE.SphereGeometry(.5, 24, 16), tube = new THREE.CylinderGeometry(.5, .5, 1, 28).rotateZ(Math.PI / 2)
+const m4 = new THREE.Matrix4(), sc = new THREE.Matrix4(), srgb = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace)
+// a list of pieces as instanced meshes, one per look and see-through step
+function build(rows) {
+  const group = new THREE.Group(), kinds = new Map()
+  for (const r of rows) { const clear = Math.round(r[19] * 20) / 20; if (clear >= .99) continue; const key = r[0] + clear; kinds.has(key) || kinds.set(key, []); kinds.get(key).push(r) }
+  for (const list of kinds.values()) {
+    const look = list[0][0], clear = Math.round(list[0][19] * 20) / 20, neon = look.startsWith('Neon'), metal = look.startsWith('Metal')
+    const props = { transparent: clear > 0, opacity: 1 - clear, depthWrite: !clear }
+    const mesh = new THREE.InstancedMesh(look.endsWith('Ball') ? ball : look.endsWith('Tube') ? tube : box, neon ? new THREE.MeshBasicMaterial(props) : new THREE.MeshStandardMaterial({ ...props, roughness: metal ? .35 : .6, metalness: metal ? .1 : 0 }), list.length)
+    list.forEach((r, i) => { m4.set(r[4], r[5], r[6], r[1], r[7], r[8], r[9], r[2], r[10], r[11], r[12], r[3], 0, 0, 0, 1).multiply(sc.makeScale(r[13], r[14], r[15])); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, srgb(r[16], r[17], r[18]).multiplyScalar(neon ? 1.15 : 1)) })
+    mesh.castShadow = !neon && clear < .5; mesh.receiveShadow = !neon; mesh.frustumCulled = false; group.add(mesh)
+  }
+  return group
+}
+const before = build(film.before), after = build(film.after), hand = build(film.hand); scene.add(before, after, hand)
+// a plain stand-in for the player
+const [fx, , fz] = film.feet, skin = '#ffcf9e', body = new THREE.Group()
+for (const [w, h, d, x, y, z, c] of [[2, 2, 1, 0, 3, 0, '#5ac8ff'], [.95, 2, .95, -.5, 1, 0, '#3b3f78'], [.95, 2, .95, .5, 1, 0, '#3b3f78'], [1.2, 1.2, 1.2, 0, 4.7, 0, skin], [.9, .9, 2, 1.5, 3.4, .7, skin], [.9, 2, .9, -1.5, 3, 0, skin]]) {
+  const m = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: c, roughness: .7 })); m.scale.set(w, h, d); m.position.set(x + fx, y, z + fz); m.castShadow = true; body.add(m)
+}
+scene.add(body)
+// particles: position worked out from birth, so any frame can be drawn
+const loader = new THREE.TextureLoader(), textures = {}, live = []
+for (const name of ['coin', 'confetti', 'cube', 'glow', 'puff', 'ring', 'star', 'streak']) { textures[name] = await loader.loadAsync(`/s/${name}.png`); textures[name].colorSpace = THREE.SRGBColorSpace }
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, between = ([a, b]) => a + (b - a) * rnd()
+const curve = (v, x) => x < .3 ? v[0] + (v[1] - v[0]) * x / .3 : v[1] + (v[2] - v[1]) * (x - .3) / .7
+function born(l, name, at, t, color, scale) {
+  if (l.flash && film.calm) return
+  const main = color || film.colors[name] || film.colors.default, tint = l.tint === 'main' ? main : l.tint === 'white' ? [255, 255, 255] : l.tint === 'accent' ? main.map(c => c + (255 - c) * .55) : l.tint
+  const spread = l.spread * Math.PI / 180, th = Math.acos(1 - rnd() * (1 - Math.cos(Math.min(spread, Math.PI)))), ph = rnd() * 7
+  let dir = new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)); const pos = new THREE.Vector3(...at)
+  if (l.radius) { pos.addScaledVector(dir, l.radius * scale); dir.negate() }
+  const flat = l.flat, mat = flat ? new THREE.MeshBasicMaterial({ map: textures[l.sprite], transparent: true, depthWrite: false, side: 2 }) : new THREE.SpriteMaterial({ map: textures[l.sprite], transparent: true, depthWrite: false })
+  mat.color = srgb(tint[0] / 255, tint[1] / 255, tint[2] / 255); if (l.light > .5) mat.blending = THREE.AdditiveBlending
+  const s = flat ? new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat) : new THREE.Sprite(mat); scene.add(s)
+  live.push({ s, l, t, life: between(l.life), pos, vel: dir.multiplyScalar(between(l.speed) * scale), scale, spin: (rnd() * 2 - 1) * l.spin * Math.PI / 180, turn: l.sprite === 'ring' ? 0 : rnd() * 6 })
+}
+const lamp = new THREE.PointLight('#fff', 0, 40, 1.4); scene.add(lamp); let lit = null, shake = 0, done = 0, last = -9, shown = null
+const flying = film.cues.filter(c => c.kind === 'follow').map(c => ({ ...c, owed: {} }))
+const a = new THREE.Vector3(), b = new THREE.Vector3()
+const cues = film.cues.filter(c => c.kind !== 'follow' && c.kind !== 'sound')
+function step(i) {
+  const f = film.frames[i], t = f.t, dt = 1 / film.fps
+  for (const c of cues) if (c.at <= t && c.at > last) {
+    if (c.kind === 'effect') for (const l of film.effects[c.name]) if (l.n) for (let k = 0; k < Math.max(1, Math.round(l.n * (c.amount || 1))); k++) born(l, c.name, c.position, t + (l.delay || 0), c.color, c.scale || 1)
+    if (c.kind === 'light' && !film.calm) lit = { ...c, t0: t }
+    if (c.kind === 'shake') shake = Math.max(shake, c.amount)
+  }
+  for (const c of flying) if (t >= c.at && t < c.at + c.life && f.where[c.id]) film.effects[c.name].forEach((l, k) => { c.owed[k] = (c.owed[k] || 0) + l.rate * dt; while (c.owed[k] > 1) { c.owed[k]--; born(l, c.name, f.where[c.id], t, null, c.scale || 1) } })
+  last = t; shake *= .72
+}
+window.fps = film.fps; window.count = film.frames.length
+window.frameAt = t => Math.min(film.frames.length - 1, Math.max(0, film.frames.findIndex(f => f.t >= t)))
+window.skip = i => { step(i) }
+const big = film.id === 'nuke' || film.id === 'anvil', wide = Math.max(film.tall, 9), mid = fz * .42
+window.draw = i => {
+  step(i); const t = film.frames[i].t
+  before.visible = t < film.delay; after.visible = !before.visible
+  if (shown) { scene.remove(shown); shown.children.forEach(m => { m.material.dispose(); m.dispose() }) } scene.add(shown = build(film.frames[i].parts))
+  for (let k = live.length - 1; k >= 0; k--) {
+    const p = live[k], age = t - p.t, x = age / p.life
+    if (x >= 1) { scene.remove(p.s); p.s.material.dispose(); live.splice(k, 1); continue }
+    p.s.visible = age >= 0; if (age < 0) continue
+    const slow = p.l.drag ? (1 - Math.exp(-p.l.drag * age)) / p.l.drag : age, size = Math.max(.01, curve(p.l.size, x) * p.scale)
+    p.s.position.copy(p.pos).addScaledVector(p.vel, slow); p.s.position.y += p.l.pull * p.scale * age * age / 2
+    p.s.scale.set(size, size, size); p.s.material.opacity = 1 - curve(p.l.fade, x)
+    if (p.l.along) { a.copy(p.s.position).project(camera); b.copy(p.s.position).addScaledVector(p.vel, .02).project(camera); p.s.material.rotation = Math.atan2(b.y - a.y, (b.x - a.x) * W / H) }
+    else if (!p.l.flat) p.s.material.rotation = p.turn + p.spin * age
+  }
+  const glow = lit ? Math.max(0, 1 - (t - lit.t0) / lit.life) : 0
+  lamp.intensity = glow * 110; if (lit) { lamp.color.setRGB(lit.color[0] / 255, lit.color[1] / 255, lit.color[2] / 255); lamp.position.set(...lit.position); lamp.position.y += 3 }
+  const back = film.id === 'nuke' ? 1.55 : big ? 1.2 : 1
+  camera.position.set(-(17 + wide * .9) * back + shake * (rnd() - .5) * .5, wide * .75 + 5 * back + shake * (rnd() - .5) * .5, mid - 7 * back)
+  camera.lookAt(0, wide * (big ? .75 : .42), mid * .85); camera.updateMatrixWorld()
+  composer.render(); return renderer.domElement.toDataURL('image/jpeg', .92)
+}
+window.ready = true
+</script>

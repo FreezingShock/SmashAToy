@@ -1,13 +1,14 @@
--- lune run tools/ui-preview/dump <out.json> [plain]     (from the game folder)
+-- lune run tools/ui-preview/dump <out.json> [plain|loading]     (from the game folder)
 -- Builds the real client screens on the test engine and writes them down for render.mjs.
--- "plain" leaves the frame art out, as before its images are uploaded.
+-- "plain" leaves the frame art out, as before its images are uploaded. "loading" shows what stands in
+-- for each picture while it is on its way.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 local Mock = require("../../tests/mock")
 local write = require("./write")
 
-local out, plain = process.args[1], process.args[2] == "plain"
+local out, plain, loading = process.args[1], process.args[2] == "plain", process.args[2] == "loading"
 local _, client, shared = Mock.loadProject(".")
 local player = Mock.Instance.new("Player")
 rawget(player, "_props").UserId = 1
@@ -21,6 +22,12 @@ local function screen(name: string)
 end
 
 local images = write.images(load, not plain)
+local playerGui = Mock.Instance.new("PlayerGui", player)
+if loading then
+	images = {}
+	Mock.pictures.seconds = 1e6
+	screen("Preload").start({})
+end
 
 -- a player some way into the game
 local Economy, Rules, Tools = load("Economy"), load("Rules"), load("Tools")
@@ -171,7 +178,6 @@ end)
 -- the HUD is one screen that builds itself, so it is made twice at the two sizes
 do
 	local Hud = screen("Hud")
-	Mock.Instance.new("PlayerGui", player)
 	data.tools = {}
 	for _, tool in Tools.List do
 		data.tools[tool.id] = true
@@ -179,7 +185,7 @@ do
 	state.tools = data.tools
 	Hud.init(nothing, nothing)
 	Hud.setTool(Tools.List[1])
-	local gui = player:FindFirstChildOfClass("PlayerGui"):FindFirstChildOfClass("ScreenGui")
+	local gui = playerGui:FindFirstChild("FactoryHud")
 	Hud.setState(state)
 	Mock.step(0.5)
 	Hud.toast("Your progress is saved.", "good")

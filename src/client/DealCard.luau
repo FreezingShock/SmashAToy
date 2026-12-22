@@ -7,6 +7,7 @@ local Store = require(Shared:WaitForChild("Store"))
 local StoreIds = require(Shared:WaitForChild("StoreIds"))
 
 local Icons = require(script.Parent.Icons)
+local Preload = require(script.Parent.Preload)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
 local Theme = require(script.Parent.Theme)
@@ -23,6 +24,18 @@ export type View = {
 	closed: boolean?, -- nothing is on sale yet, so no card is dimmed for it
 	buy: (string) -> (),
 }
+
+-- the item's icon on its color, for a picture that is not uploaded or still loading
+local function plainArt(hue: string, icon: string, width: number, height: number, parent: Instance): GuiObject
+	local face = Theme.Faces[hue]
+	local well = Ui.box({ Name = "Art", Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, Parent = parent }, 5)
+	Theme.gradient(well, { face[1], face[3] })
+	local size = math.floor(math.min(width, height) * 0.86)
+	local drawing = Icons.new(icon, size, well)
+	drawing.AnchorPoint = Vector2.new(0.5, 0.5)
+	drawing.Position = UDim2.fromScale(0.5, 0.5)
+	return well
+end
 
 -- The item's picture filling width x height. A wide shape shows the middle band of the picture.
 function DealCard.art(id: string, hue: string, icon: string, width: number, height: number, parent: Instance): GuiObject
@@ -41,16 +54,12 @@ function DealCard.art(id: string, hue: string, icon: string, width: number, heig
 			ImageRectOffset = Vector2.new(cell[2] + math.floor((w - showW) / 2), cell[3] + math.floor((h - showH) / 2)),
 			Parent = parent })
 		Ui.round(12, picture)
+		Preload.cover(picture, function(label)
+			return plainArt(hue, icon, width, height, label)
+		end)
 		return picture
 	end
-	local face = Theme.Faces[hue]
-	local well = Ui.box({ Name = "Art", Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, Parent = parent }, 5)
-	Theme.gradient(well, { face[1], face[3] })
-	local size = math.floor(math.min(width, height) * 0.86)
-	local drawing = Icons.new(icon, size, well)
-	drawing.AnchorPoint = Vector2.new(0.5, 0.5)
-	drawing.Position = UDim2.fromScale(0.5, 0.5)
-	return well
+	return plainArt(hue, icon, width, height, parent)
 end
 
 local function badge(parent: Instance, text: string, face: string, compact: boolean)

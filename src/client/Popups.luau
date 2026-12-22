@@ -499,11 +499,15 @@ end
 local function burst(one: Banner, kind: Notices.Kind, face: { Color3 })
 	local compact = layout.compact
 	local scale = (if compact then 0.65 else 1) * SCALES[one.level]
+	-- from the seal and the sign's two ends, so nothing hides the number
 	if kind.effect then
-		Particles.screen(kind.effect, one.root, UDim2.fromScale(0.5, 0.5), { color = face[1], accent = face[2], scale = scale * 1.2, amount = 0.6 + one.level * 0.5 })
+		Particles.screen(kind.effect, one.root, one.medal.Position, { color = face[1], accent = face[2], scale = scale * 1.2, amount = 0.6 + one.level * 0.5 })
 	end
 	if one.level >= 2 then
-		Particles.screen("confetti", one.root, UDim2.fromScale(0.5, 0.5), { color = face[1], accent = C.pink, scale = scale, amount = if one.level == 3 then 1.1 else 0.6 })
+		for _, x in { 0.04, 0.96 } do
+			Particles.screen("confetti", one.root, UDim2.fromScale(x, 0.5), { color = face[1], accent = C.pink, scale = scale,
+				amount = if one.level == 3 then 0.6 else 0.35 })
+		end
 	end
 end
 
@@ -600,6 +604,7 @@ function Popups.banner(data: Message)
 		Anim.open(sign, { from = 0.35, rise = -height, seconds = Anim.Time.popup })
 		Anim.stamp(medal, 1.6, 60, 0.1)
 		Anim.stamp(main, 1.9, -5, 0.16)
+		Anim.stamp(sub, 0.5, 0, 0.22)
 	end
 	if data.amount then
 		Anim.count(main, 0, format)
