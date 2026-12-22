@@ -34,6 +34,7 @@ export type Session = {
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	firstVisit: boolean, -- a new player who has not arrived yet: they start in the hall
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)

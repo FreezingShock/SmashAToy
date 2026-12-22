@@ -24,6 +24,14 @@ function Rooms.bounds(level: number): (number, number, number)
 	return w / 2, BASE / 2 - d, BASE / 2
 end
 
+-- whether a point of the world is inside room number `index`
+function Rooms.contains(index: number, level: number, point: Vector3): boolean
+	local room = Layout.rooms[index]
+	local side, back, door = Rooms.bounds(level)
+	local at = (CFrame.new(room.x, 0, room.z) * CFrame.Angles(0, math.rad(room.yaw), 0)):PointToObjectSpace(point)
+	return math.abs(at.X) <= side and at.Z >= back and at.Z <= door
+end
+
 function Rooms.shelfWidth(spec: any, level: number): number
 	return spec.w + Rooms.clamp(level) * Layout.shelfGrowth
 end

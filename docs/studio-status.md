@@ -54,6 +54,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
 | Buy buttons while a worker earns | shop | Presses never lost |
 | The collection book, settings | ui | Layout on a computer and a phone |
+| Spawning | map | With a new `TestSave` name you start by the hall's spawn, the card says "Go to your ... Arcade!" and MY ROOM takes you; die, and rejoin: both in your own room |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
 | Walls, floors and neon, second pass | map | Walk-in shops inside and behind, corner columns, ceiling coffers and girders; frame rate on a real phone |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |

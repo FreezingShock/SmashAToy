@@ -6,6 +6,7 @@ local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
@@ -112,6 +113,7 @@ function Snapshot.send(session: Session)
 		pad = session.plot.padPosition,
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
+		door = (session.plot.origin * CFrame.new(0, 3, Layout.roomSize / 2)).Position, -- the room's doorway
 		plot = session.plot.index,
 		expansion = Rules.roomLevel(session.data, Economy),
 		playing = session.game ~= nil,

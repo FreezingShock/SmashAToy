@@ -14,7 +14,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room, upgraded at the sign.
-- A new player gets one free toy on their pad and spawns facing it (`Config.StarterToy`). Later visits arrive in the hall facing their own door.
+- Everyone starts in their own room, and every respawn returns there (Nate). Only the very first arrival is by the hall's spawn, facing their own door; `Rules.neverPlayed` decides, before the free toy (`Config.StarterToy`) marks the save. The guide card then sends them home. Check: `tests/spawn.luau`.
 
 ## Hall
 

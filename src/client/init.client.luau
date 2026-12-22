@@ -322,11 +322,8 @@ local handlers: { [string]: (any) -> () } = {
 	state = function(data)
 		Settings.load(data.settings)
 		SoundLab.load(data.settings)
-		target = Hud.setState(data)
+		Hud.setState(data)
 		Voxels.setState(data)
-		if target then
-			goal.WorldPosition = target
-		end
 	end,
 	openMachine = function()
 		Hud.open("machine")
@@ -441,6 +438,10 @@ RunService.RenderStepped:Connect(function(dt)
 	ClawIdle.update()
 	ClawUpgrade.update()
 	Hud.update()
+	target = Hud.target()
+	if target and goal.WorldPosition ~= target then
+		goal.WorldPosition = target
+	end
 	React.update()
 	Meter.update()
 	Map.update()
