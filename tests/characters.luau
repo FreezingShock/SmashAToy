@@ -237,6 +237,23 @@ do
 		end
 		return out, all
 	end
+	-- the mock finds nothing near a point unless asked: here, parts whose box comes within `radius`
+	rawget(Mock.workspace, "_props").GetPartBoundsInRadius = function(_, at, radius, params)
+		local found = {}
+		for _, d in Mock.workspace:GetDescendants() do
+			local skipped = false
+			for _, skip in params.FilterDescendantsInstances do
+				skipped = skipped or d == skip or d:IsDescendantOf(skip)
+			end
+			if d:IsA("BasePart") and d.Size and not skipped then
+				local seen, half = d.CFrame:PointToObjectSpace(at), d.Size / 2
+				if (seen:Max(-half):Min(half) - seen).Magnitude <= radius then
+					table.insert(found, d)
+				end
+			end
+		end
+		return found
+	end
 	talkTo(max)
 	Mock.step(1)
 	local out, all = faded()
