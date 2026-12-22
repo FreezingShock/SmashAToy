@@ -99,10 +99,12 @@ local function start(toy: Instance, tool: any): any
 	local floor, scale = toy:GetAttribute("Floor"), toy:GetAttribute("Scale") * block
 	local from = floor:PointToObjectSpace(source or root.Position) / scale
 	local fromX, fromZ = from.X + grid.gx / 2, from.Z + grid.gz / 2
+	-- whoever jumps higher than this in a combo is above the room's ceiling, where nobody sees them
+	local top = if source then math.min(grid.gy, Aim.Reach / scale) else grid.gy
 	return {
 		bite = math.max(2, math.floor(bite * grid.count / full.count + 0.5)),
 		toy = toy, tool = tool, grid = grid, floor = floor, scale = scale, fromX = fromX, fromZ = fromZ,
-		source = source, high = high, spots = Aim.candidates(grid, fromX, fromZ, grid.gy, SPOTS), next = 1, score = -math.huge,
+		source = source, high = high, top = top, spots = Aim.candidates(grid, fromX, fromZ, top, SPOTS), next = 1, score = -math.huge,
 	}
 end
 
@@ -142,7 +144,7 @@ local function update()
 			score -= round.bite * Aim.blocked(round.grid, spot, round.fromX, round.fromZ, 1.5 / round.scale, 4.5 / round.scale)
 		end
 		-- a finisher comes down on top, unless somewhere lower breaks off much more
-		if round.high and spot.y > round.grid.gy * 0.55 then
+		if round.high and spot.y > round.top * 0.55 then
 			score += round.bite * 0.5
 		end
 		if score > round.score then

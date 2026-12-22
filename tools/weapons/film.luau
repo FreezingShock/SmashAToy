@@ -283,7 +283,7 @@ local function comboSpot(n: number)
 	local from = CF.Angles(0, angle, 0) * V.new(start.X, 0, start.Z).Unit * Config.Attack.Ring + V.new(0, 3, 0)
 	local fx, _, fz = toyView:toVoxel(from)
 	local best, top = nil, -math.huge
-	for _, spot in Aim.candidates(grid, fx, fz, grid.gy, 14) do
+	for _, spot in Aim.candidates(grid, fx, fz, math.min(grid.gy, Aim.Reach / SCALE), 14) do
 		local score = Aim.score(grid, info.cut, info.shape, 20, spot, fx, fz)
 			- 20 * Aim.blocked(grid, spot, fx, fz, 1.5 / SCALE, 4.5 / SCALE)
 		if score > top then

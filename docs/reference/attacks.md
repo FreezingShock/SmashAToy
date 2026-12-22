@@ -33,7 +33,7 @@ The press goes out as `free = true`. The weapon fires at whatever was clicked (`
 
 Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.luau` makes up every strike from its number and the weapon's `combo` style (in its `Shared/Attacks` file), so the same number looks the same on every screen.
 
-- **Near a toy:** three or four stops on the side the player stands on, then a blink to the side next to it for as many more, and so on round it (`Combo.route`). A few quick strikes share one stop (`per`). `client/Combos` says which side is next, and `client/AutoAim` finds the best spot on that side with room to stand.
+- **Near a toy:** three or four stops on the side the player stands on, then a blink to the side next to it for as many more, and so on round it (`Combo.route`). A few quick strikes share one stop (`per`). `client/Combos` says which side is next, and `client/AutoAim` finds the best spot on that side with room to stand: not near or past the middle of the toy, and not above `Aim.Reach` while anything lower is left, or the player ends up over the room's ceiling.
 - **No toy:** the same strikes land on points in the air by the player; the finisher hits the floor.
 - **The body:** each kind of strike (`Kinds`) has a path for the weapon, a lean for the body and a flip for the way in. `Attack` works out where the body must be for the weapon's `tip` to be on the spot at the hit.
 - **The end:** when no press follows, `Combo.home` brings the body back with a flip, onto both feet, and gives the character back to its walking animation.

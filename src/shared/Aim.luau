@@ -45,6 +45,8 @@ local function steady(n: number): number
 	return (n + 1) // 2
 end
 
+Aim.Reach = 17 -- studs over the pad: the highest spot a combo goes for while anything lower is left
+
 -- up to `count` spots spread over the outside the player can see, none higher than `maxY`
 function Aim.candidates(grid: any, fromX: number, fromZ: number, maxY: number, count: number): { Spot }
 	local from = { x = 0, y = 0, z = 0, fromX = fromX, fromZ = fromZ }
@@ -96,8 +98,8 @@ function Aim.blocked(grid: any, spot: Spot, fromX: number, fromZ: number, near: 
 			end
 		end
 	end
-	-- past the middle of the toy the player would be on its other side, behind it for the fight camera
-	local past = -((spot.x - grid.gx / 2) * dx + (spot.z - grid.gz / 2) * dz) / (math.min(grid.gx, grid.gz) / 4)
+	-- near the middle of the toy or past it, the player would be behind part of it for the fight camera
+	local past = -((spot.x - grid.gx / 2) * dx + (spot.z - grid.gz / 2) * dz) / (math.min(grid.gx, grid.gz) / 4) + 0.55
 	return math.min(1, solid / looked * 3 + math.max(0, past))
 end
 
