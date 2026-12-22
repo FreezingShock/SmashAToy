@@ -74,7 +74,7 @@ local TRAITS: { any } = {
 	{ id = "electric", name = "Electric", color = { 255, 240, 70 }, look = {
 		ramp = { { 14, 22, 60 }, { 24, 70, 190 }, { 40, 170, 255 }, { 255, 244, 90 } }, keep = 0.05,
 		material = "Metal", reflect = 0.1, spark = { color = { 255, 250, 120 }, share = 0.35 }, core = { 255, 250, 120 },
-		aura = { cycle = { { 255, 240, 70 }, { 60, 190, 255 } }, speed = 3, fill = 0.93, rise = 0, rate = 12, size = 0.6 } } },
+		aura = { cycle = { { 255, 240, 70 }, { 60, 190, 255 } }, speed = 1.5, fill = 0.93, rise = 0, rate = 12, size = 0.6 } } },
 	{ id = "shadow", name = "Shadow", color = { 150, 90, 255 }, look = {
 		ramp = { { 6, 4, 12 }, { 20, 14, 36 }, { 44, 30, 76 }, { 128, 84, 226 } }, keep = 0,
 		material = "Slate", spark = { color = { 170, 80, 255 }, share = 0.3 }, core = { 170, 80, 255 },

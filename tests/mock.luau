@@ -520,6 +520,7 @@ local function run(script: any)
 		warn = function(...)
 			table.insert(Mock.warnings, table.concat({ ... }, " "))
 		end,
+		setmetatable = setmetatable,
 		os = { clock = function() return Mock.now end, time = os.time },
 		require = function(module)
 			if loaded[module] == nil then
