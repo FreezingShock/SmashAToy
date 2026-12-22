@@ -22,6 +22,8 @@ Spare workers break their own toys at the three stations (`Workers.Station`), pa
 ## Lessons
 
 - R6 joints have turned frames: write a pose along the parent's axes and apply it as `Actors` does, never `C0 * turn`.
+- A `Humanoid` makes Torso and Head solid again in Studio whatever `CanCollide` says: walk-through characters need the `Extras` collision group. The mock does not do this.
+- The camera ray misses props beside it, so `Talk` hides what stands by the lens.
 - Flat face pieces sit on the round head through `onFace`; `Flush` skips mesh parts.
 - Picture a conversation over the real map: the old camera cut Penny at the waist, and nobody had looked.
 - `BillboardGui.DistanceLowerLimit` is deprecated and did not cap worker tags in Studio; `WorkerView` shrinks them by camera distance instead.

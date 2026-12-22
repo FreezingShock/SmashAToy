@@ -573,6 +573,10 @@ end
 function World.build(): ({ Plot }, Hall)
 	PhysicsService:RegisterCollisionGroup("Players")
 	PhysicsService:RegisterCollisionGroup("Toy")
+	-- characters nobody has to walk round (workers): a Humanoid makes a torso solid again, so
+	-- players pass through them by group
+	PhysicsService:RegisterCollisionGroup("Extras")
+	PhysicsService:CollisionGroupSetCollidable("Extras", "Players", false)
 
 	-- the Studio baseplate would z-fight with the floors
 	local baseplate = Workspace:FindFirstChild("Baseplate")

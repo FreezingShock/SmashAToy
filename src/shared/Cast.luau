@@ -179,6 +179,13 @@ function Cast.build(id: string, parent: Instance?, floor: CFrame, options: { sol
 	end
 	humanoid(model)
 	CastWear.dress(model, limbs, look)
+	if not solid then
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CollisionGroup = "Extras"
+			end
+		end
+	end
 
 	model.PrimaryPart = root
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic

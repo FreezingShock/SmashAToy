@@ -622,6 +622,27 @@ rawget(workspace, "_props").Raycast = function(self, from, along, params)
 	look(self)
 	return if found then { Instance = found, Position = from + along * best, Normal = normal, Distance = along.Magnitude * best } else nil
 end
+-- every part whose box comes within `radius` of `at`, less an exclude list
+rawget(workspace, "_props").GetPartBoundsInRadius = function(self, at, radius, params)
+	local skip = params and params.FilterDescendantsInstances or {}
+	local found = {}
+	local function look(object)
+		for _, child in object:GetChildren() do
+			if not table.find(skip, child) then
+				if child:IsA("BasePart") and child.Size then
+					local a, half = child.CFrame:PointToObjectSpace(at), child.Size / 2
+					local past = a:Max(-half):Min(half) - a
+					if past.Magnitude <= radius then
+						table.insert(found, child)
+					end
+				end
+				look(child)
+			end
+		end
+	end
+	look(self)
+	return found
+end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
@@ -895,6 +916,11 @@ local function run(script: any)
 		Instance = Instance_,
 		Random = random,
 		RaycastParams = {
+			new = function()
+				return { FilterDescendantsInstances = {} }
+			end,
+		},
+		OverlapParams = {
 			new = function()
 				return { FilterDescendantsInstances = {} }
 			end,

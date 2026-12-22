@@ -34,6 +34,7 @@ do
 		end
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
+				check(d.CollisionGroup == "Extras", id .. " is walked through when not solid: " .. d.Name)
 				check(not d.CanQuery and not d.CanCollide, id .. " never blocks aim or movement")
 				check(d == model.PrimaryPart or not d.Anchored, id .. " moves as one with its root")
 				check(d.Position.Y - d.Size.Y / 2 > -0.1, id .. " keeps above the floor: " .. d.Name)
@@ -223,7 +224,26 @@ do
 		Mock.step(0.2)
 	end
 
-	-- an answer that opens a screen
+	-- an answer that opens a screen; the display by the camera steps out of the shot meanwhile
+	local max = hall:FindFirstChild("Character_keeper_tools")
+	local rocket = Mock.workspace:FindFirstChild("Stand_rocket", true)
+	local function faded(): (number, number)
+		local out, all = 0, 0
+		for _, d in rocket:GetDescendants() do
+			if d:IsA("BasePart") then
+				all += 1
+				out += if d.LocalTransparencyModifier == 1 then 1 else 0
+			end
+		end
+		return out, all
+	end
+	talkTo(max)
+	Mock.step(1)
+	local out, all = faded()
+	check(out == all, `the rocket stand is out of Max's shot, hid {out} of {all}`)
+	buttonNamed("Leave").Activated:Fire()
+	Mock.step(0.5)
+	check(faded() == 0, "and is back afterwards")
 	talkTo(hall:FindFirstChild("Character_keeper_tools"))
 	answer("Show me the tools")
 	check(last.openTools and findButton("^ GEAR"), "the shopkeeper opens UPGRADES")
