@@ -1364,6 +1364,18 @@ do
 		check(drawn:FindFirstChild(name):FindFirstChild("Held"), name .. " carries a tool")
 	end
 
+	-- a worker's tag stays the same size on screen when the camera is right beside it
+	local head = drawn:FindFirstChild("sweeper"):FindFirstChild("Head")
+	local tag, camera = head:FindFirstChildOfClass("BillboardGui"), Mock.workspace.CurrentCamera
+	local before = camera.CFrame
+	camera.CFrame = CF.new(head.Position + V.new(0, 0, 3.5))
+	Mock.step(0.05)
+	check(tag.Size.X.Scale < 2.5, "a tag shrinks in studs up close, got " .. tag.Size.X.Scale)
+	camera.CFrame = CF.new(head.Position + V.new(0, 0, 40))
+	Mock.step(0.05)
+	check(math.abs(tag.Size.X.Scale - 7) < 0.01, "and is full size from afar")
+	camera.CFrame = before
+
 	-- the player stands far from the pad and does nothing
 	goTo(padPosition + V.new(200, 0, 0))
 	local coinsBefore, loads, sawWork = coins(), 0, {}
