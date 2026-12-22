@@ -12,7 +12,10 @@ export type Path = {
 	turns: number, -- whole tumbles on the way
 	axis: Vector3, -- what it tumbles about
 	yaw: number, -- how far round it ends up lying, in radians
+	via: { Corner }?, -- it bounced off the toy: where it turned, ending where it lies (VoxelBounce)
 }
+-- a place a flight turns, `t` seconds after leaving; `roll` is a slide, with no arc up to it
+export type Corner = { at: Vector3, t: number, roll: boolean } -- in a Path, `at` is counted from `to`
 
 VoxelFlight.Gravity = 105 -- lighter than Roblox's, so pieces hang long enough to be seen
 VoxelFlight.Crack = 0.09 -- seconds it swells in place before it flies
@@ -30,6 +33,11 @@ end
 
 -- seconds from the hit until it touches the ground, and until it lies still
 function VoxelFlight.times(path: Path): (number, number)
+	local via = path.via
+	if via then
+		local down = path.delay + VoxelFlight.Crack + via[#via].t
+		return down, down + 0.22
+	end
 	local touch = path.delay + VoxelFlight.Crack + VoxelFlight.air(path)
 	return touch, touch + BOUNCES[1].seconds + BOUNCES[2].seconds
 end
@@ -48,6 +56,30 @@ local function squash(since: number, depth: number): number
 	return depth * math.cos(t * math.pi * 1.5) * (1 - t)
 end
 
+-- along a flight that bounced: the arcs between its corners, `t` seconds after leaving
+local function bounced(path: Path, t: number): (CFrame, number, number, number)
+	local via = path.via :: { Corner }
+	local total = via[#via].t
+	local from, since, i = path.from.Position, 0, 1
+	while i < #via and t > via[i].t do
+		from, since = path.to + via[i].at, via[i].t
+		i += 1
+	end
+	local to, long = path.to + via[i].at, math.max(1e-3, via[i].t - since)
+	local s = math.clamp((t - since) / long, 0, 1)
+	local y = from.Y + (to.Y - from.Y) * s
+	if not via[i].roll then
+		y += VoxelFlight.Gravity / 2 * (s * long) * ((1 - s) * long)
+	end
+	local along = math.clamp(t / total, 0, 1)
+	local turned = CFrame.Angles(0, path.yaw * along, 0)
+		* CFrame.fromAxisAngle(path.axis, path.turns * math.pi * 2 * (1 - along))
+		* path.from.Rotation
+	local press = squash(t - total, 0.3)
+	return CFrame.new(from.X + (to.X - from.X) * s, y, from.Z + (to.Z - from.Z) * s) * turned,
+		1 + press * 0.5, 1 - press, math.max(0, 1 - t / 0.18)
+end
+
 -- Where a piece is `t` seconds after the hit: its frame, how wide and how tall it is (1 is its own
 -- size), and how hot it is (1 at the crack, 0 once it has flown).
 function VoxelFlight.at(path: Path, t: number): (CFrame, number, number, number)
@@ -61,6 +93,9 @@ function VoxelFlight.at(path: Path, t: number): (CFrame, number, number, number)
 		return path.from, swell, swell, p
 	end
 	t -= VoxelFlight.Crack
+	if path.via then
+		return bounced(path, t)
+	end
 	local air = VoxelFlight.air(path)
 	local start = path.from.Position
 	local along, y
@@ -126,7 +161,8 @@ end
 
 -- a pad, seen from its middle: the plate reaches `plate` studs out, then a step of `step` down to a
 -- floor that reaches `floor`. The toy standing on it covers `toyX` by `toyZ` studs each way.
-export type Area = { middle: Vector3, plate: number, floor: number, step: number, toyX: number, toyZ: number }
+export type Area = { middle: Vector3, plate: number, floor: number, step: number, toyX: number, toyZ: number,
+	solid: ((Vector3) -> boolean)? } -- whether the standing toy fills a point; nil with no toy there
 
 -- the point of the area nearest to x, z where a piece `half` wide lies flat, clear of the toy
 local function allowed(area: Area, x: number, z: number, half: number): (number, number, number)
