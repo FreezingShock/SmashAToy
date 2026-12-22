@@ -93,6 +93,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Workers and stations, the rest | characters | Walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
+| SHOP, buying from a card | shop | Set `TestSave`. The green price on any card opens Roblox's window at once, with no page before it; the little cart and the rest of the card open the page. ADD TO CART there puts a check on the card. Mouse, touch and controller |
 | SHOP, small fixes | shop | With Reduce flashing on, the labels on a prize's card and the rays behind the title's logo and pop-ups hold still. Scrolling on a real phone |
 | Gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it |
 | The collection book, the rest | ui | Phone, gamepad, CLAIM ALL, NEW tags clearing |
