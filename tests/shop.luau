@@ -1,0 +1,379 @@
+-- lune run tests/shop           (from the game folder)
+-- The Robux shop: the catalog, prices and deals, who may buy what, and real purchases on the mock engine.
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local Mock = require("./mock")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local V, CF, Enum = roblox.Vector3, roblox.CFrame, roblox.Enum
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+math.randomseed(5)
+local server, client, shared = Mock.loadProject(root)
+local function load(name)
+	return Mock.require(shared:FindFirstChild(name))
+end
+local Store, StoreIds, DealSheet, Tools, Rules, Economy, IconSheet =
+	load("Store"), load("StoreIds"), load("DealSheet"), load("Tools"), load("Rules"), load("Economy"), load("IconSheet")
+local Theme = Mock.require(client:FindFirstChild("Theme"))
+
+local function plain(item)
+	return item.price
+end
+local function memberPrice(item)
+	return item.member or item.price
+end
+
+-- the catalog -------------------------------------------------------------------
+do
+	local seen, listed = {}, 0
+	for _, item in Store.All do
+		local id = item.id
+		check(not seen[id], id .. " is listed once")
+		seen[id] = true
+		listed += 1
+		check(item.name ~= "" and Theme.Faces[item.hue], id .. " has a name and a color")
+		check(IconSheet.Icons[item.icon], id .. " has an icon to fall back on")
+		check(DealSheet[id] and StoreIds.sheets[DealSheet[id][1]], id .. " has its own picture on a listed sheet")
+		check(fs.isFile(`{root}/art/shop/products/{id}.png`), id .. " has a picture to upload with it")
+		check(item.price % 1 == 0 and item.price > 0, id .. " costs whole Robux")
+		if item.kind == "pass" then
+			check(StoreIds.passes[id], id .. " has a place in StoreIds")
+			check(item.soon ~= (item.perk ~= nil), id .. " either does something or is marked soon")
+			check(not item.member, id .. " has no member price: a pass can only have one price")
+		else
+			check(StoreIds.products[id], id .. " has a place in StoreIds")
+			check((item.member ~= nil) == (StoreIds.members[id] ~= nil), id .. " has a member product exactly when it has a member price")
+			check(not item.member or item.member < item.price, id .. " costs members less")
+			check(item.contents or item.of, id .. " holds something")
+		end
+		for _, content in item.contents or {} do
+			check(not content.tool or (Tools.get(content.tool) and Tools.get(content.tool).cost > 0), id .. " holds a real tool")
+			local boost = content.boost or content.party
+			check(not boost or (Store.Boosts[boost] and content.minutes > 0), id .. " holds a real boost")
+		end
+		for _, part in item.of or {} do
+			check(Store.get(part.id) and part.count >= 1, id .. " is made of real items")
+		end
+	end
+	for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members } do
+		for id in group do
+			check(seen[id], "StoreIds lists a real item: " .. id)
+		end
+	end
+	check(DealSheet.member, "the member banner has a picture")
+	for i = 1, #StoreIds.sheets do
+		check(fs.isFile(`{root}/art/shop/sheets/shop_{i}.png`), "sheet " .. i .. " exists")
+	end
+end
+
+-- savings are real, for everyone -------------------------------------------------
+for _, item in Store.Products.hot do
+	check(Store.saving(item, item.price, plain) >= 10, item.id .. " is a real saving")
+	check(Store.saving(item, memberPrice(item), memberPrice) >= 10, item.id .. " is a real saving for members too")
+end
+do
+	local buffet = Store.get("boost_buffet")
+	check(Store.separately(buffet, plain) == 2 * (39 + 39 + 29), "a bundle is compared with buying its boosts one by one")
+	check(not Store.separately(Store.get("boom_box"), plain), "no made-up saving for things not sold by themselves")
+	local big, small = Store.get("coins_6"), Store.get("coins_1")
+	check(big.contents[1].coins / big.price > small.contents[1].coins / small.price, "bigger coin packs are better value")
+	for i, item in Store.Products.coins do
+		local before = Store.Products.coins[i - 1]
+		check(not before or item.contents[1].coins / item.price > before.contents[1].coins / before.price, item.id .. " beats the pack below it")
+	end
+end
+
+-- hot deals change on Mondays and all get a turn -------------------------------
+do
+	local monday = os.time({ year = 2026, month = 12, day = 21, hour = 15, min = 0, sec = 0 } :: any)
+	local offset = monday % 86400 - 15 * 3600 -- os.time may read the date in local time
+	monday -= offset
+	local list, ends = Store.hotDeals(monday)
+	check(#list == 2 and ends == monday + 7 * 86400, "two deals run from Monday to Monday")
+	local same = Store.hotDeals(ends - 1)
+	check(same[1] == list[1] and same[2] == list[2], "they stay the same all week")
+	local count, seen = 0, {}
+	for week = 0, 3 do
+		for _, item in Store.hotDeals(monday + week * 7 * 86400) do
+			check(not seen[item.id], "no deal returns before the others had a turn")
+			seen[item.id] = true
+			count += 1
+		end
+	end
+	check(count == #Store.Products.hot, "every deal gets a week")
+	check(Store.timeLeft(6 * 86400 + 60) == "6 days" and Store.timeLeft(3600 * 20) == "20 hours" and Store.timeLeft(5) == "1 hour",
+		"time left reads in plain words")
+end
+
+-- what a buyer gets --------------------------------------------------------------
+do
+	local pack = Store.get("coins_1")
+	local contents = Store.contents(pack, {}, {})
+	check(contents[1].coins == 3000, "the first coin pack is doubled")
+	check(Store.contents(pack, {}, { coins_1 = 1 })[1].coins == 1500, "only the first one")
+	local gadget, swapped = Store.contents(Store.get("gadget_crate"), { saw = true }, {})
+	check(#swapped == 1 and swapped[1] == Tools.get("saw").name, "an owned tool is swapped and named")
+	local fizz = false
+	for _, content in gadget do
+		check(content.tool ~= "saw", "the owned tool is not given again")
+		fizz = fizz or content.boost == "double"
+	end
+	check(fizz, "it becomes Double Fizz")
+	local double = Store.contents(Store.get("hot_double"), {}, {})
+	check(#double == 1 and double[1].minutes == 120, "four Double Fizz add up to two hours")
+	for _, item in Store.All do
+		for _, content in (Store.contents(item, {}, {})) do
+			check(Store.describe(content) ~= "" and IconSheet.Icons[Store.contentIcon(content)], item.id .. " can be described and drawn")
+		end
+	end
+end
+
+-- who can buy what ---------------------------------------------------------------
+do
+	local now = 1.8e9
+	local function status(id: string, change: { [string]: any }?, ids: any?): string
+		local buyer = { passes = {}, purchases = {}, restricted = false, testing = false }
+		for key, value in change or {} do
+			buyer[key] = value
+		end
+		return Store.status(Store.get(id), buyer, ids or StoreIds, now)
+	end
+	local live = { passes = { vip = 1, lucky_star = 2 }, products = { boost_power = 3, coins_1 = 4, first_warmup = 5, first_smash = 6 } }
+	check(status("vip") == "soon" and status("vip", nil, live) == "ok", "nothing is sold before it has an id")
+	check(status("vip", { passes = { vip = true } }, live) == "owned", "an owned pass says so")
+	check(status("lucky_star", nil, live) == "soon" and status("lucky_star", { testing = true }) == "soon", "an unfinished pass is never for sale")
+	check(status("coins_1", nil, live) == "soon", "coins wait until the claw machine shows its odds")
+	check(status("coins_1", { testing = true }) == "ok", "a Studio test can try coins")
+	check(status("coins_1", { restricted = true, testing = true }) == "hidden", "coins are hidden where random items are not allowed")
+	check(status("first_smash", { restricted = true, testing = true }) == "hidden", "and so are bundles with coins")
+	check(status("boost_power", { restricted = true }, live) == "ok", "plain boosts are not")
+	check(status("first_warmup", { purchases = { first_warmup = 1 } }, live) == "gone", "a first-time deal is one per player")
+	local on = Store.hotDeals(now)
+	for _, item in Store.Products.hot do
+		check((status(item.id, { testing = true }) == "gone") == (table.find(on, item) == nil), item.id .. " sells only in its week")
+	end
+end
+
+-- perks and saving ----------------------------------------------------------------
+do
+	check(Store.perk("sell", {}, {}) == 1, "nothing changes without passes")
+	check(Store.perk("sell", { double_coins = true }, { double = 5 }) == 3, "two doubles make triple")
+	check(math.abs(Store.perk("recharge", { quick_fuse = true }, { quick = 5 }) - 0.3) < 1e-9, "recharge shares multiply")
+	check(Store.perk("reach", { mega_magnet = true }, {}) == 3, "the magnet reaches three times as far")
+	local data = Rules.newData()
+	Rules.give(data, { coins = 500 })
+	Rules.give(data, { tool = "bat" })
+	Rules.give(data, { boost = "power", minutes = 2 })
+	for i = 1, 400 do
+		Rules.recordReceipt(data, "r" .. i)
+	end
+	data.purchases.coins_1 = 2
+	local back = Rules.sanitize(data, Economy)
+	check(back.coins == 500 and back.tools.bat and back.boosts.power == 120 and back.purchases.coins_1 == 2, "purchases survive a save")
+	check(#back.receipts == 300 and back.receipts[300] == "r400", "the newest receipts are kept")
+	local bad = Rules.sanitize({ purchases = { x = -1, y = "z" }, boosts = 4, receipts = { 7, "ok" } }, Economy)
+	check(next(bad.purchases) == nil and next(bad.boosts) == nil and #bad.receipts == 1, "broken purchase data is dropped")
+end
+
+-- real purchases ----------------------------------------------------------------------
+-- a few items have ids, as they will once they exist on Roblox; the rest are Studio tests
+StoreIds.passes.titan_arms = 501
+StoreIds.passes.vip = 502
+StoreIds.products.boost_power = 601
+StoreIds.members.boost_power = 602
+StoreIds.products.first_warmup = 603
+Mock.account.passes[502] = true -- bought on an earlier visit
+
+Mock.run(server)
+local last: { [string]: any } = {}
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
+	last[kind] = payload or true
+end)
+local players = Mock.game:GetService("Players")
+local market = Mock.game:GetService("MarketplaceService")
+local player = Mock.Instance.new("Player")
+player.Name = "Tester"
+player.DisplayName = "Tester"
+rawget(player, "_props").UserId = 42
+local gui = Mock.Instance.new("PlayerGui", player)
+Mock.Instance.new("Backpack", player)
+Mock.localPlayer = player
+rawget(players, "_props").LocalPlayer = player
+Mock.mouse = { Hit = CF.new() }
+local character = Mock.Instance.new("Model", Mock.workspace)
+local rootPart = Mock.Instance.new("Part", character)
+rootPart.Name = "HumanoidRootPart"
+Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
+Mock.Instance.new("Humanoid", character)
+player.Character = character
+player.Parent = players
+players.PlayerAdded:Fire(player)
+Mock.run(client)
+Mock.step(1)
+
+local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
+
+local function named(name: string)
+	for _, d in gui:GetDescendants() do
+		if d.Name == name then
+			return d
+		end
+	end
+	return nil
+end
+local function press(name: string)
+	local button = named(name)
+	check(button, "there is a " .. name)
+	button.Activated:Fire()
+	Mock.step(0.3)
+end
+local function texts(under: any): string
+	local out = {}
+	for _, d in under:GetDescendants() do
+		if d.ClassName == "TextLabel" then
+			table.insert(out, d.Text)
+		end
+	end
+	return table.concat(out, " | ")
+end
+local function shows(text: string): boolean
+	return string.find(texts(gui), text, 1, true) ~= nil
+end
+local function state(): any
+	Mock.step(0.3)
+	return last.state
+end
+local function receipt(id: string, product: number): any
+	return rawget(market, "_props").ProcessReceipt({ PlayerId = 42, PurchaseId = id, ProductId = product })
+end
+local Granted, Later = Enum.ProductPurchaseDecision.PurchaseGranted, Enum.ProductPurchaseDecision.NotProcessedYet
+
+for _, d in gui:GetDescendants() do
+	if d.ClassName == "TextButton" and string.find(texts(d), "^ | PLAY$") or d.Name == "Play" then
+		d.Activated:Fire()
+		break
+	end
+end
+
+press("Side_shop")
+check(named("Section_deals") and shows("HOT DEALS") and shows("FIRST TIME DEALS"), "the shop opens on the deals")
+for _, item in Store.hotDeals(Mock.now) do
+	check(named("Deal_" .. item.id), item.id .. " is on show this week")
+end
+check(shows("ONE PER PLAYER") and shows("SAVE "), "deals say what is special about them")
+
+-- every section draws, with every item that belongs in it
+for section, list in { passes = Store.Passes, coins = Store.Products.coins, boosts = Store.Products.boosts, bundles = Store.Products.bundles } do
+	press("Section_" .. section)
+	for _, item in list do
+		check(named("Deal_" .. item.id), item.id .. " is in its section")
+	end
+end
+press("Section_passes")
+check(shows("COMING SOON"), "unfinished passes are marked")
+check(string.find(texts(named("Deal_vip")), "YOURS"), "a pass from an earlier visit is recognized")
+check(state().store.passes.vip, "the server knows it too")
+
+-- a pass: only Roblox's own answer counts, not the event a cheater can fake
+press("Buy_titan_arms")
+check(#Mock.account.prompts == 1 and Mock.account.prompts[1].id == 501, "Roblox's own window opens for a pass")
+market.PromptGamePassPurchaseFinished:Fire(player, 501, true)
+Mock.step(1)
+check(not state().store.passes.titan_arms, "a faked purchase gives nothing")
+Mock.account.passes[501] = true
+Mock.step(3)
+check(state().store.passes.titan_arms and shows("Titan Arms is yours!"), "the pass works as soon as Roblox confirms it")
+
+-- a product: given once per receipt, and only when it was saved
+press("Section_boosts")
+press("Buy_boost_power")
+check(Mock.account.prompts[2].id == 601, "Roblox's own window opens for a product")
+check(not state().store.boosts.power, "nothing is given before Roblox says so")
+check(receipt("A", 601) == Granted, "a paid receipt is granted")
+local power = state().store.boosts.power
+check(power > 1790 and power <= 1800, "half an hour of Power Pepper")
+check(receipt("A", 601) == Granted and state().store.boosts.power < 1800, "the same receipt never pays twice")
+check(receipt("B", 602) == Granted and state().store.boosts.power > 3500, "the member product gives the same thing")
+check(receipt("C", 999) == Later, "an unknown product is not swallowed")
+check(named("Boost_power").Visible and not named("Boost_double").Visible, "running boosts show on the main screen")
+check(table.find(Mock.saved.player_42.receipts, "A"), "receipts are saved with the goods")
+
+Mock.saveFails = true
+check(receipt("D", 603) == Later, "an unsaved purchase is not confirmed to Roblox")
+Mock.saveFails = false
+check(receipt("D", 603) == Granted, "it is confirmed when saving works again")
+local double = state().store.boosts.double
+check(double > 3590 and double <= 3600, "and was still given only once")
+check(state().store.purchases.first_warmup == 1, "the first-time deal is used up")
+press("Section_deals")
+check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal leaves the shop")
+
+-- items without an id are free in a Studio test
+local before = state().coins
+press("Buy_first_smash")
+local after = state()
+check(after.coins == before + 1000 and after.tools.nunchucks, "a test purchase gives coins and the tool")
+local topped = after.store.boosts.double -- a number, since the mock hands over the server's own table
+check(topped > double, "boost time adds up")
+toServer:FireServer("buyRobux", "first_smash")
+toServer:FireServer("buyRobux", "unlimited_bag")
+toServer:FireServer("buyRobux", { "coins_6" })
+toServer:FireServer("buyRobux", "nonsense")
+check(state().coins == before + 1000, "made-up and used-up requests do nothing")
+
+-- the coin sections: every card can be described
+for _, section in { "tools", "upgrades" } do
+	press("Section_" .. section)
+	local cards = {}
+	for _, d in gui:GetDescendants() do
+		if string.sub(d.Name, 1, 5) == "Card_" then
+			table.insert(cards, d.Name)
+		end
+	end
+	check(#cards >= 4, section .. " has cards")
+	for _, name in cards do
+		press(name)
+	end
+end
+
+-- time runs down (the server only sends the state when something changes, so buy something)
+Mock.step(3)
+press("Section_boosts")
+press("Buy_boost_quick")
+check(state().store.boosts.double < topped, "boost time runs down while playing")
+
+-- drawing limits
+for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades" } do
+	press("Section_" .. section)
+	local count = { UIShadow = 0, UIStroke = 0 }
+	for _, d in gui:GetDescendants() do
+		if count[d.ClassName] then
+			count[d.ClassName] += 1
+		end
+	end
+	check(count.UIShadow < 100 and count.UIStroke < 300, `{section} draws {count.UIShadow} shadows and {count.UIStroke} strokes`)
+end
+
+-- a player Roblox does not allow paid random items
+Mock.account.restricted = true
+players.PlayerRemoving:Fire(player)
+Mock.step(0.5)
+players.PlayerAdded:Fire(player)
+Mock.step(1)
+check(state().store.restricted and state().store.purchases.first_smash == 1 and state().store.passes.titan_arms, "a rejoin keeps purchases")
+press("Section_coins")
+check(not named("Deal_coins_1"), "coins are not offered to them")
+press("Section_bundles")
+check(named("Deal_boost_buffet") and not named("Deal_boom_box"), "bundles without coins still are")
+
+for _, warning in Mock.warnings do
+	print("warning: " .. warning)
+end
+print(`OK: {passed} shop checks passed`)
+process.exit(0)

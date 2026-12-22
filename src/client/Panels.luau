@@ -110,6 +110,9 @@ local function clear(parent: Instance)
 	end
 end
 
+-- for other windows, so they look like these
+Panels.kit = { frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
+
 -- prize shelves ---------------------------------------------------------------
 
 function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Panel

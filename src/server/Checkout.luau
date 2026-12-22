@@ -38,12 +38,15 @@ for _, group in { StoreIds.products, StoreIds.members } do
 	end
 end
 
--- Roblox Plus, or the older Premium
+-- Roblox Plus, or the older Premium. Asked separately, so one failing does not hide the other.
 local function isMember(player: Player): boolean
-	local ok, member = pcall(function()
-		return (player :: any).HasRobloxSubscription or player.MembershipType == Enum.MembershipType.Premium
+	local okPlus, plus = pcall(function()
+		return (player :: any).HasRobloxSubscription
 	end)
-	return ok and member == true
+	local okPremium, membership = pcall(function()
+		return player.MembershipType
+	end)
+	return (okPlus and plus == true) or (okPremium and membership == Enum.MembershipType.Premium)
 end
 
 function Checkout.buyer(session: any): Store.Buyer

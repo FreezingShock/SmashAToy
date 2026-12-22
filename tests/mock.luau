@@ -175,7 +175,8 @@ meta.__newindex = function(self, key, value)
 		props.CFrame = cf - cf.Position + value
 		return
 	end
-	if not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
+	-- a property already there was put in by the mock itself (callbacks are not in the class list)
+	if props[key] == nil and not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
 		error(`cannot set unknown property {key} on {self.ClassName}`, 2)
 	end
 	props[key] = value
@@ -411,12 +412,43 @@ end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
+rawget(players, "_props").GetPlayerByUserId = function(_, id)
+	for _, player in players:GetChildren() do
+		if player.UserId == id then
+			return player
+		end
+	end
+	return nil
+end
 rawget(players, "_props").GetPlayers = function()
 	return players:GetChildren()
 end
 service("ReplicatedStorage")
 service("ServerScriptService")
-service("RunService")
+service("RunService", { IsStudio = function() return true end })
+-- what this pretend Roblox account owns and was asked to buy
+Mock.account = { passes = {}, prompts = {}, restricted = false }
+service("MarketplaceService", {
+	PromptGamePassPurchase = function(_, _player, id)
+		table.insert(Mock.account.prompts, { kind = "pass", id = id })
+	end,
+	PromptProductPurchase = function(_, _player, id)
+		table.insert(Mock.account.prompts, { kind = "product", id = id })
+	end,
+	UserOwnsGamePassAsync = function(_, _user, id)
+		return Mock.account.passes[id] == true
+	end,
+	GetProductInfoAsync = function(_, id)
+		return { PriceInRobux = id }
+	end,
+	PromptGamePassPurchaseFinished = signal(),
+	ProcessReceipt = false,
+})
+service("PolicyService", {
+	GetPolicyInfoForPlayerAsync = function()
+		return { ArePaidRandomItemsRestricted = Mock.account.restricted }
+	end,
+})
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -468,6 +500,7 @@ service("DataStoreService", {
 				return Mock.saved[key]
 			end,
 			SetAsync = function(_, key, value)
+				assert(not Mock.saveFails, "the store is down")
 				-- a real store rejects anything JSON cannot hold
 				Mock.saved[key] = serde.decode("json", serde.encode("json", value))
 			end,

@@ -14,6 +14,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 
 local Book = require(script.Parent.Book)
 local Icons = require(script.Parent.Icons)
+local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
 local Panels = require(script.Parent.Panels)
 local Settings = require(script.Parent.Settings)
@@ -129,13 +130,18 @@ local function actions(): Panels.Actions
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "book" or "settings"
+-- "shop" or "machine", the names the server uses, or "tools" (that part of the shop), "items", "book" or "settings"
 function Hud.open(name: string)
+	if name == "bags" then
+		Inventory.show("bags")
+		name = "items"
+	end
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
 		then Shop.panel(windows, compact, actions())
 		elseif name == "tools" then Shop.panel(windows, compact, actions(), "tools")
+		elseif name == "items" then Inventory.new(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		elseif name == "settings" then Panels.settings(windows, compact, actions())
 		else Panels.prizes(windows, compact, actions())
@@ -283,7 +289,7 @@ end
 
 -- what a window shows; it is only redrawn when this changes
 local function shownBy(s: any): string
-	local parts = { s.coins, s.tier, s.toyBonus, Shop.shownBy(s) }
+	local parts = { s.coins, s.tier, s.toyBonus, s.bag, Shop.shownBy(s) }
 	for _, found in { s.seen, s.claimed } do
 		local count = 0
 		for _ in found do
@@ -306,6 +312,7 @@ local function shownBy(s: any): string
 end
 
 local shown = ""
+local shownItems = ""
 
 local function paint(s: any)
 	coins.Text = Ui.number(s.coins)
@@ -349,7 +356,11 @@ function Hud.setState(s: any): Vector3?
 		closeMenu()
 	end
 	local now = shownBy(s)
-	if now ~= shown then
+	-- the inventory also follows toys and parts; the others are left alone while you smash
+	local items = Inventory.shownBy(s)
+	local itemsChanged = items ~= shownItems
+	shownItems = items
+	if now ~= shown or (itemsChanged and openPanel ~= nil and openPanel.name == "items") then
 		shown = now
 		if openPanel then
 			openPanel.draw(s)
@@ -523,8 +534,7 @@ local function build()
 	local size = if compact then 60 else 92
 	local gap = if compact then 20 else 28
 	local nav = Ui.clear({ Name = "Side", Position = UDim2.fromOffset(edge, if compact then 112 else 190),
-		Size = if compact then UDim2.fromOffset(size * 2 + gap, size * 2 + gap) else UDim2.fromOffset(size, size * 4 + gap * 3),
-		Parent = hud })
+		Size = UDim2.fromOffset(size * 2 + gap, size * 3 + gap * 2), Parent = hud })
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
 	local _shop
@@ -540,8 +550,11 @@ local function build()
 		function()
 			toggle("book")
 		end)
-	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "room", text = "MY ROOM", order = 4 }, function()
+	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "room", text = "MY ROOM", order = 5 }, function()
 		send("goRoom")
+	end)
+	Ui.sideButton({ parent = nav, face = "orange", size = size, icon = "bag", text = "ITEMS", order = 4 }, function()
+		toggle("items")
 	end)
 
 	local gearSize = if compact then 44 else 60

@@ -825,6 +825,71 @@ do
 	check(not Mock.workspace:FindFirstChild("LineUp"), "line-up clears")
 end
 
+-- bags and the inventory
+do
+	local Bags = load("Bags")
+	local Rules = load("Rules")
+	local Economy = load("Economy")
+	local data = Rules.newData()
+	check(Rules.equippedBag(data) == 1 and Rules.stat(data, Economy, "bag") == Bags.List[1].capacity, "starts with the sack")
+	check(not Rules.equipBag(data, Economy, 2), "cannot wear a bag that is not bought")
+	data.coins = 100000
+	for _ = 1, 3 do
+		check(Rules.buy(data, Economy, "bag"), "buys bags in order")
+	end
+	check(Rules.equippedBag(data) == 4 and Bags.List[4].reach > Bags.List[5].reach, "a new bag is put on; magnet reaches far")
+	data.bagVoxels = 300
+	check(not Rules.equipBag(data, Economy, 2), "a bag too small for the load is refused")
+	check(Rules.equipBag(data, Economy, 3) and Rules.stat(data, Economy, "bag") == Bags.List[3].capacity, "swaps back")
+	local back = Rules.sanitize({ upgrades = { bag = 1 }, bag = 9, stash = { { id = "biscuit_bot", mult = 1.1, removed = 4 }, "junk", { mult = 1 } } }, Economy)
+	check(back.bag == 0 and #back.stash == 1 and back.stash[1].removed == 4, "bad saved bags and toys are dropped")
+	local kept = Rules.sanitize({ stash = { { id = "biscuit_bot", mult = 1, removed = 0, trait = "golden", size = "huge" } } }, Economy)
+	check(kept.stash[1].trait == "golden" and kept.stash[1].size == "huge", "a stored toy keeps its trait and size")
+	local full = {}
+	for i = 1, 30 do
+		full[i] = { id = "biscuit_bot", mult = 1, removed = 0 }
+	end
+	check(#Rules.sanitize({ stash = full }, Economy).stash == Rules.StashMax, "the shelf of stored toys is capped")
+end
+
+-- the inventory on screen: put the toy away, win another, swap, and wear an old bag
+do
+	collectAll()
+	goTo(padPosition + V.new(0, 0, 9))
+	if #toyFolder:GetChildren() == 0 then
+		play(1, true)
+	end
+	local first = toyFolder:GetChildren()[1].Name
+	click("Side_items")
+	check(findButton("PUT AWAY"), "the inventory shows the toy on the pad")
+	buttonNamed("PUT AWAY").Activated:Fire()
+	Mock.step(0.3)
+	check(#toyFolder:GetChildren() == 0 and findButton("^ SMASH$"), "the toy moves to the inventory")
+	buttonNamed("^ X$").Activated:Fire()
+	play(1, true)
+	check(#toyFolder:GetChildren() == 1, "an empty pad takes the next win")
+	play(1, true) -- with the pad busy, this win goes to the inventory
+	toServer:FireServer("placeToy", 1)
+	Mock.step(0.3)
+	check(toyFolder:GetChildren()[1].Name == first, "a stored toy goes back on the pad")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(#Mock.saved.player_42.stash == 2 and Mock.saved.player_42.pad.id == first, "stored toys are saved")
+	Mock.saved.player_42.upgrades.bag = 4
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	click("Side_items")
+	buttonNamed("BAGS").Activated:Fire()
+	check(findButton("WEAR"), "owned bags can be worn")
+	toServer:FireServer("equipBag", 2)
+	Mock.step(0.3)
+	check(character:FindFirstChild("BagOnBack"), "the bag shows on the back")
+	for _, name in { "TOOLS", "PARTS", "TOYS" } do
+		buttonNamed(name).Activated:Fire()
+	end
+	buttonNamed("^ X$").Activated:Fire()
+end
+
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)
 end

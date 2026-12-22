@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
@@ -43,10 +44,10 @@ local UPGRADES = {
 		field = "damage", show = "%d power" },
 	{ id = "claw", name = "Claw", about = "Wider timing windows", icon = "claw", hue = "pink",
 		field = "perfectWindow", show = "%.3fs perfect" },
-	{ id = "bag", name = "Parts bag", about = "Carry more before selling", icon = "bag", hue = "orange",
+	{ id = "bag", name = "Next bag", about = "Carry more before selling", icon = "bag", hue = "orange",
 		field = "capacity", show = "%d parts" },
 	{ id = "buyer", name = "Buyer deal", about = "Every sale pays more", icon = "deal", hue = "violet",
-		field = "multiplier", show = "x%.1f price" },
+		field = "sellMultiplier", show = "x%.1f price" },
 }
 
 local TOOL_HUES = {
@@ -107,8 +108,10 @@ local function upgradeEntries(state: any, actions: Panels.Actions): { Entry }
 		elseif cost then
 			label, sign = "NEED " .. Ui.number(cost - state.coins), "lock"
 		end
+		-- the bag upgrade is really the next bag, so it goes by that bag's name
+		local bag = if info.id == "bag" then Bags.List[upgrade.level + 2] else nil
 		table.insert(out, {
-			id = info.id, name = info.name, about = info.about, icon = info.icon, hue = info.hue,
+			id = info.id, name = if bag then bag.name else info.name, about = if bag then bag.about else info.about, icon = info.icon, hue = info.hue,
 			tag = if cost then Ui.number(cost) else "MAX",
 			tagColor = if not cost then C.green elseif can then C.cream else C.red,
 			coin = cost ~= nil,
