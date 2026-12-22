@@ -22,8 +22,7 @@
       "$properties": { "Brightness": 2, "ClockTime": 14 }
     },
     "Workspace": {
-      "$ignoreUnknownInstances": true,
-      "$properties": { "FilteringEnabled": true }
+      "$ignoreUnknownInstances": true
     }
   }
 }

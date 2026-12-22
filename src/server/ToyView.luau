@@ -59,6 +59,7 @@ function ToyView.addBoxes(self, keys: { number })
 			CanCollide = self.interactive,
 			CanQuery = self.interactive,
 			CastShadow = self.interactive,
+			CollisionGroup = if self.interactive then "Toy" else "Default",
 		})
 		local record = { part = part, keys = box.keys }
 		for _, key in box.keys do

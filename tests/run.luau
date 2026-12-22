@@ -1,0 +1,279 @@
+-- lune run tests/run            (from the game folder)
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local Mock = require("./mock")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local V, CF = roblox.Vector3, roblox.CFrame
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+math.randomseed(7)
+local server, client, shared = Mock.loadProject(root)
+local function load(name)
+	return Mock.run(shared:FindFirstChild(name))
+end
+local Economy, Rules, VoxelGrid, Config = load("Economy"), load("Rules"), load("VoxelGrid"), load("Config")
+
+-- pure rules ----------------------------------------------------------------
+do
+	local data = Rules.newData()
+	check(Rules.judge(0.02, 0.06, 0.15) == "Perfect", "perfect window")
+	check(Rules.judge(-0.1, 0.06, 0.15) == "Good", "good window")
+	check(Rules.judge(0.3, 0.06, 0.15) == "Miss" and Rules.judge(nil, 0.06, 0.15) == "Miss", "miss")
+	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }, 3, false) == "Mint", "mint")
+	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }, 3, false) == "Clean", "clean")
+	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, false) == "Slip", "slip")
+	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, true) == "Win", "first grab always wins")
+	check(not Rules.buy(data, Economy, "hammer"), "cannot buy without coins")
+	data.coins = 1e6
+	while Rules.buy(data, Economy, "hammer") do
+	end
+	check(data.upgrades.hammer == #Economy.Upgrades.hammer.cost, "hammer caps at max level")
+	check(not Rules.unlockTier(data, Economy, 3), "tiers unlock in order")
+	check(Rules.unlockTier(data, Economy, 2), "tier 2 unlocks")
+	data.bagValue, data.bagVoxels = 10.7, 5
+	check(Rules.sell(data, Economy) == 10 and data.bagVoxels == 0, "sell floors and empties")
+	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
+	check(bad.coins == 0 and bad.tier == 4 and bad.upgrades.claw == 0 and bad.upgrades.bag == 6 and bad.pad == nil, "sanitize")
+end
+
+-- voxel grid on every shipped toy ------------------------------------------
+local toyCount = 0
+for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+	local toy = Mock.run(module)
+	toyCount += 1
+	local grid = VoxelGrid.new(toy)
+	check(#grid:floating() == 0, toy.id .. " is one connected body")
+	local seen, total = {}, 0
+	for _, box in grid:merge(grid:allKeys(), Config.MaxMergeEdge) do
+		for _, key in box.keys do
+			check(not seen[key], toy.id .. " merge overlaps")
+			seen[key] = true
+			total += 1
+		end
+	end
+	check(total == grid.total, toy.id .. " merge covers every voxel")
+	local removed = grid:remove(grid:nearest(0, 0, 0, 60))
+	local pieces, voxels = VoxelGrid.chunk(removed, 10), 0
+	for _, piece in pieces do
+		voxels += piece.voxels
+	end
+	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
+end
+
+-- end to end ------------------------------------------------------------------
+Mock.run(server)
+local players = Mock.game:GetService("Players")
+local player = Mock.Instance.new("Player")
+player.Name = "Tester"
+rawget(player, "_props").UserId = 42
+player.DisplayName = "Tester"
+local gui = Mock.Instance.new("PlayerGui", player)
+local backpack = Mock.Instance.new("Backpack", player)
+Mock.localPlayer = player
+rawget(players, "_props").LocalPlayer = player
+Mock.mouse = { Hit = CF.new() }
+
+local character = Mock.Instance.new("Model", Mock.workspace)
+local rootPart = Mock.Instance.new("Part", character)
+rootPart.Name = "HumanoidRootPart"
+Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
+local humanoid = Mock.Instance.new("Humanoid", character)
+player.Character = character
+
+player.Parent = players
+players.PlayerAdded:Fire(player)
+Mock.run(client)
+Mock.step(1)
+
+local plot
+for _, model in Mock.workspace.Factories:GetChildren() do
+	if model:GetAttribute("Owner") == 42 then
+		plot = model
+	end
+end
+check(plot, "player was given a plot")
+check(character:FindFirstChild("Hammer") or backpack:FindFirstChild("Hammer"), "player has a hammer")
+
+local function find(name)
+	for _, d in plot:GetDescendants() do
+		if d.Name == name then
+			return d
+		end
+	end
+	error("no " .. name)
+end
+local function goTo(position)
+	rootPart.CFrame = CF.new(position + V.new(0, 2, 0))
+end
+local function texts(): string
+	local out = {}
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "TextLabel" or d.ClassName == "TextButton" then
+			table.insert(out, d.Text)
+		end
+	end
+	return table.concat(out, " | ")
+end
+local function buttonNamed(pattern)
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "TextButton" and string.find(d.Text, pattern) then
+			return d
+		end
+	end
+	error("no button " .. pattern .. " in: " .. texts())
+end
+local remote = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient")
+local last = {}
+remote.OnClientEvent:Connect(function(kind, payload)
+	last[kind] = payload or true
+end)
+
+local claw = find("ClawMachine")
+local origin = claw:GetAttribute("Origin")
+
+-- plays one round; `skill` = press on the target, otherwise never press
+local function play(tier: number, skill: boolean)
+	last = {}
+	goTo(find("PromptPoint").Position)
+	find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw").Triggered:Fire(player)
+	Mock.step(0.3)
+	check(last.openMachine, "machine menu opens")
+	buttonNamed("PLAY").Activated:Fire()
+	Mock.step(0.6)
+	check(last.aim, "aim phase starts")
+	check(humanoid.WalkSpeed == 0, "character is held still while playing")
+	Mock.bound.Qte("Qte", roblox.Enum.UserInputState.Begin)
+	Mock.step(0.2)
+	check(last.dropped, "claw drops")
+	local index = 0
+	for _ = 1, 900 do
+		if last.result then
+			break
+		end
+		local beat = last.beat
+		if skill and beat and beat.index > index and Mock.now >= beat.target - 0.03 then
+			index = beat.index
+			Mock.bound.Qte("Qte", roblox.Enum.UserInputState.Begin)
+		end
+		Mock.step(1 / 60)
+	end
+	check(last.result, "round ends with a result")
+	Mock.step(2)
+	check(humanoid.WalkSpeed == 16 and not Mock.bound.Qte, "controls are restored")
+	return last
+end
+
+local first = play(1, false)
+check(first.result.grade == "Win", "first grab wins even with no presses, got " .. first.result.grade)
+local toyFolder = find("Toy")
+check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
+
+local padPosition = find("PadTop").Position
+local function smashAll()
+	goTo(padPosition + V.new(0, 0, 9))
+	for _ = 1, 400 do
+		if #toyFolder:GetChildren() == 0 then
+			return
+		end
+		Mock.mouse.Hit = CF.new(padPosition + V.new(math.random(-3, 3), math.random(1, 6), math.random(-3, 3)))
+		local tool = character:FindFirstChild("Hammer")
+		check(tool, "hammer is equipped")
+		tool.Activated:Fire()
+		tool.Deactivated:Fire()
+		goTo(padPosition + V.new(0, 0, 9))
+		Mock.step(0.6)
+		check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, "loose pieces stay within budget")
+	end
+	error("toy never finished")
+end
+local function collectAll()
+	local loose = plot:FindFirstChild("Loose")
+	for _ = 1, 30 do
+		for _, piece in loose:GetChildren() do
+			goTo(piece.Position - V.new(0, 2, 0))
+			Mock.step(0.15)
+		end
+		if #loose:GetChildren() == 0 then
+			break
+		end
+		local sellPoint = find("SellPoint")
+		goTo(sellPoint.Position)
+		sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
+		Mock.step(0.3)
+	end
+	check(#loose:GetChildren() == 0, "every piece could be collected")
+	local sellPoint = find("SellPoint")
+	goTo(sellPoint.Position)
+	sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
+	Mock.step(0.3)
+end
+local function coins(): number
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "TextLabel" and d.Text:match("^🪙 [%d,]+$") then
+			return tonumber((d.Text:gsub("[^%d]", ""))) :: number
+		end
+	end
+	error("no coin label")
+end
+
+smashAll()
+collectAll()
+local earned = coins()
+-- a first Common toy is worth 40 coins at x1.0
+check(earned >= 39 and earned <= 41, "first toy pays about 40 coins, got " .. earned)
+
+-- buy an upgrade through the shop menu
+local shop = find("ShopPoint")
+goTo(shop.Position)
+shop:FindFirstChild("Shop").Triggered:Fire(player)
+Mock.step(0.3)
+check(string.find(texts(), "Factory upgrades"), "shop opens")
+buttonNamed("🪙 30").Activated:Fire()
+Mock.step(0.3)
+check(coins() == earned - 30, "hammer upgrade charged")
+
+-- a skilled round grades higher
+local second = play(1, true)
+check(second.result.grade == "Mint", "on-target presses give Mint, got " .. second.result.grade)
+smashAll()
+collectAll()
+
+-- a missed round after the first slips and pays scrap
+local third = play(1, false)
+check(third.result.grade == "Slip" and not third.result.won and third.result.scrap == 6, "slip pays 15% scrap")
+
+-- swinging from across the map does nothing
+play(1, true)
+goTo(padPosition + V.new(200, 0, 0))
+local before = #toyFolder:GetDescendants()
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("swing", padPosition)
+Mock.step(1)
+check(#toyFolder:GetDescendants() == before, "server rejects out-of-reach swings")
+
+-- leave half way through a toy, then rejoin
+goTo(padPosition + V.new(0, 0, 9))
+for _ = 1, 1 do
+	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("swing", padPosition)
+	Mock.step(0.6)
+end
+players.PlayerRemoving:Fire(player)
+Mock.step(0.5)
+local save = Mock.saved.player_42
+check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
+check(save.bagVoxels > 0, "loose parts are banked on leaving")
+check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
+players.PlayerAdded:Fire(player)
+Mock.step(1)
+check(#toyFolder:GetChildren() == 1, "toy is restored on rejoin")
+
+for _, warning in Mock.warnings do
+	print("warning: " .. warning)
+end
+print(`OK: {passed} checks passed, {toyCount} toys, coins {save.coins}`)
+process.exit(0)

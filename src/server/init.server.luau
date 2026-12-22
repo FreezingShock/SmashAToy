@@ -613,7 +613,8 @@ local function onCharacter(session: Session, model: Model)
 		group(part)
 	end
 	model.DescendantAdded:Connect(group)
-	task.defer(function()
+	-- a short delay, so the engine's own spawn placement does not override ours
+	task.delay(0.1, function()
 		if model.Parent then
 			model:PivotTo(session.plot.spawnCFrame)
 			giveHammer(session.player)

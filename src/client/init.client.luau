@@ -249,29 +249,36 @@ local function hookHammer(tool: Instance)
 	end)
 end
 
-local function onCharacter(character: Model)
-	leaveMachine()
-	local backpack = player:WaitForChild("Backpack")
-	backpack.ChildAdded:Connect(function(tool)
-		hookHammer(tool)
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if humanoid and tool.Name == "Hammer" and not machine then
-			task.defer(function()
-				if tool.Parent == backpack then
-					humanoid:EquipTool(tool :: Tool)
-				end
-			end)
+local function watchBackpack(backpack: Instance)
+	local function added(tool: Instance)
+		if not tool:IsA("Tool") or tool:GetAttribute("Hooked") then
+			return -- only auto-equip a new hammer, so putting it away stays put away
 		end
-	end)
-	for _, tool in backpack:GetChildren() do
 		hookHammer(tool)
+		task.defer(function()
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid and tool.Parent == backpack and not machine then
+				humanoid:EquipTool(tool :: Tool)
+			end
+		end)
+	end
+	backpack.ChildAdded:Connect(added)
+	for _, tool in backpack:GetChildren() do
+		added(tool)
 	end
 end
 
-player.CharacterAdded:Connect(onCharacter)
-if player.Character then
-	task.spawn(onCharacter, player.Character)
+-- every respawn brings a new Backpack
+player.ChildAdded:Connect(function(child)
+	if child:IsA("Backpack") then
+		watchBackpack(child)
+	end
+end)
+local existing = player:FindFirstChildOfClass("Backpack")
+if existing then
+	watchBackpack(existing)
 end
+player.CharacterAdded:Connect(leaveMachine)
 
 -- guidance beam to the next thing to do -----------------------------------
 

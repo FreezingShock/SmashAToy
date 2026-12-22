@@ -281,6 +281,9 @@ function World.build(): { Plot }
 	PhysicsService:RegisterCollisionGroup("Debris")
 	PhysicsService:RegisterCollisionGroup("Players")
 	PhysicsService:RegisterCollisionGroup("Fence")
+	PhysicsService:RegisterCollisionGroup("Toy")
+	-- loose parts fall through the toy, so none can come to rest out of reach on top of it
+	PhysicsService:CollisionGroupSetCollidable("Debris", "Toy", false)
 	PhysicsService:CollisionGroupSetCollidable("Debris", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Fence", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Fence", "Default", false)
