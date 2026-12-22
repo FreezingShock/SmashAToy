@@ -110,7 +110,7 @@ end
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true,
+	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
@@ -136,6 +136,7 @@ local DEFAULTS: { [string]: any } = {
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
 	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
 	AbsolutePosition = roblox.Vector2.zero,
+	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
 }
 
@@ -435,6 +436,10 @@ function methods.Emit(self, count)
 		Mock.onEmit(self, count)
 	end
 end
+function methods.InputHoldBegin(self)
+	self.Triggered:Fire(Mock.localPlayer)
+end
+function methods.InputHoldEnd() end
 
 -- world ----------------------------------------------------------------------
 local game = Instance_.new("DataModel")
@@ -556,6 +561,9 @@ service("CollectionService", {
 	GetInstanceAddedSignal = function(_, tag)
 		tagSignals[tag] = tagSignals[tag] or signal()
 		return tagSignals[tag]
+	end,
+	GetInstanceRemovedSignal = function()
+		return signal()
 	end,
 })
 Mock.keys = {} :: { [string]: boolean } -- names of the keys held down

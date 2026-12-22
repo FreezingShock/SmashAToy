@@ -41,6 +41,7 @@
 | `src/shared/Store.luau`, `StoreIds.luau`, `DealSheet.luau` | Robux catalog and rules; Roblox ids; where each picture is |
 | `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |
 | `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau` | Shop window; its coin sections; one deal's card; live Robux prices |
+| `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau` | Custom proximity prompts, their motion and per-object styles |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Sounds, shake, thrown tools |
 | `src/client/Particles.luau` | Every particle, see [particles](particles.md) |
