@@ -106,6 +106,7 @@ for call_key, call in zip(values["UP"].keys, values["UP"].values):
     spec = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
     costs = [round(spec["base"] * spec["g"] ** l / 5) * 5 for l in range(spec["max"])]
     costs = [c * 2 if c >= 500 else c for c in costs]
+    costs = [c if c < 10000 else c * 3 if c < 100000 else c * 2 for c in costs]
     check(f"{name} cost", numbers("cost", upgrade(name)), costs)
 
 def rolls(name):
