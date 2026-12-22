@@ -97,6 +97,24 @@ check(prompt.ObjectText == won.name, "the prompt names the toy")
 check(string.find(prompt.ActionText, "worth", 1, true), "and says what it is worth")
 
 local arrows = view().Arrows
+local UIS = Mock.game:GetService("UserInputService")
+local camera = Mock.workspace.CurrentCamera
+local aim = middle.Position
+local function ray()
+	local from = (middle * roblox.CFrame.new(0, 8, 20)).Position
+	return { Origin = from, Direction = (aim - from).Unit }
+end
+rawget(camera, "_props").ScreenPointToRay = ray
+rawget(camera, "_props").ViewportPointToRay = ray
+local function pointer(kind: any, part: any)
+	aim = part.Position
+	return { UserInputType = kind, KeyCode = { Name = "Unknown" }, Position = V.new(100, 100, 0) }
+end
+local function click(part: any)
+	local input = pointer(roblox.Enum.UserInputType.MouseButton1, part)
+	UIS.InputBegan:Fire(input, false)
+	UIS.InputEnded:Fire(input, false)
+end
 local nextPrompt = arrows.Next.CollectionPage
 check(nextPrompt.Enabled and arrows.Back.CollectionPage.Enabled, "both buttons answer from the middle")
 check(nextPrompt.GamepadKeyCode ~= arrows.Back.CollectionPage.GamepadKeyCode, "each with a button of its own")
@@ -110,13 +128,51 @@ check((cap.Position - rest).Magnitude < 0.01, "and comes back out")
 check(not view():FindFirstChild("Wipe"), "the bar of light has left")
 check(stand(divine.id) and stand(divine.id):FindFirstChild(divine.id), "the next page shows the rare ones")
 check(not stand(won.id), "and takes the first page down")
-arrows.Back.ClickDetector.MouseClick:Fire(game.player)
+click(arrows.Back)
 Mock.step(4)
 check(stand(won.id), "a click turns back")
 
+-- a tap turns the page on release; a finger that slides is the camera, not a tap
+local tap = pointer(roblox.Enum.UserInputType.Touch, arrows.Next)
+UIS.InputBegan:Fire(tap, false)
+tap.Position = V.new(240, 100, 0)
+UIS.InputEnded:Fire(tap, false)
+Mock.step(4)
+check(stand(won.id), "a drag across a button leaves the page")
+tap.Position = V.new(100, 100, 0)
+UIS.InputBegan:Fire(tap, false)
+UIS.InputEnded:Fire(tap, false)
+Mock.step(4)
+check(stand(divine.id), "a tap turns it")
+click(arrows.Back)
+Mock.step(4)
+
+-- a smashing tool is in hand almost all the time: a press on a button must not swing it
+local swings = 0
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer").OnServerEvent:Connect(function(_, name)
+	swings += if name == "swing" then 1 else 0
+end)
+local character = game.player.Character
+local tool = character:FindFirstChildOfClass("Tool") or game.player:FindFirstChildOfClass("Backpack"):FindFirstChildOfClass("Tool")
+tool.Parent = character
+local function use(part: any)
+	click(part)
+	Mock.lastInput = roblox.Enum.UserInputType.MouseButton1
+	tool.Activated:Fire()
+	tool.Deactivated:Fire()
+	Mock.step(4)
+end
+use(arrows.Next)
+check(stand(divine.id), "it turns the page with a tool in hand")
+check(swings == 0, "without swinging")
+use(arrows.Back)
+use(cabinet.Middle) -- anywhere else
+check(swings > 0, "the tool still swings off the buttons")
+Mock.lastInput = nil
+
 -- hammering the buttons leaves one page, whole, with nothing behind
 for i = 1, 9 do
-	(if i % 3 == 0 then arrows.Back else arrows.Next).ClickDetector.MouseClick:Fire(game.player)
+	click(if i % 3 == 0 then arrows.Back else arrows.Next)
 	Mock.step(0.05)
 end
 Mock.step(4)
@@ -149,7 +205,7 @@ for page = 1, #pages do
 			seen[toy.id] = found.PromptPoint.Collection ~= nil
 		end
 	end
-	view().Arrows.Next.ClickDetector.MouseClick:Fire(game.player)
+	click(view().Arrows.Next)
 	Mock.step(4)
 end
 for _, toy in toys do
@@ -157,7 +213,7 @@ for _, toy in toys do
 end
 
 while not stand(won.id) do
-	view().Arrows.Next.ClickDetector.MouseClick:Fire(game.player)
+	click(view().Arrows.Next)
 	Mock.step(4)
 end
 stand(won.id).PromptPoint.Collection.Triggered:Fire(game.player)
