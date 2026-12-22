@@ -9,6 +9,7 @@ local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 
 local FAR = 170 -- studs from the camera past which a worker is not moved
+local CLOSE = 14 -- studs from the camera: tags stop growing on screen nearer than this
 
 local WorkerView = {}
 
@@ -25,6 +26,10 @@ type View = {
 -- coin amounts and toy chips that fly off a station; gone within a second
 type Bit = { part: BasePart, from: Vector3, velocity: Vector3, gravity: number, born: number, life: number }
 local bits: { Bit } = {}
+
+-- every tag, with its full size in studs
+type Tag = { gui: BillboardGui, on: BasePart, width: number, height: number, scale: number }
+local tags: { [BillboardGui]: Tag } = {}
 
 local views: { [Instance]: View } = {}
 local folder: Folder
@@ -96,15 +101,32 @@ local function label(parent: Instance, text: string, color: Color3, top: number,
 	return out
 end
 
-local function billboard(parent: Instance, width: number, height: number, lift: number, distance: number): BillboardGui
+local function billboard(parent: BasePart, width: number, height: number, lift: number, distance: number): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(width, height)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, lift, 0)
 	gui.MaxDistance = distance
-	gui.DistanceLowerLimit = 14
 	gui.LightInfluence = 0
 	gui.Parent = parent
+	tags[gui] = { gui = gui, on = parent, width = width, height = height, scale = 1 }
 	return gui
+end
+
+-- A tag is sized in studs, so it fills the screen when the camera comes close. Shrinking the studs
+-- with the distance keeps it the size it has at CLOSE. (BillboardGui.DistanceLowerLimit is
+-- deprecated and did not hold it in Studio.)
+local function capTags(eye: Vector3)
+	for gui, tag in tags do
+		if not tag.on:IsDescendantOf(Workspace) then
+			tags[gui] = nil
+			continue
+		end
+		local scale = math.clamp((tag.on.Position - eye).Magnitude / CLOSE, 0.05, 1)
+		if math.abs(scale - tag.scale) > 0.01 or (scale == 1 and tag.scale ~= 1) then
+			tag.scale = scale
+			gui.Size = UDim2.fromScale(tag.width * scale, tag.height * scale)
+		end
+	end
 end
 
 local function loosePart(size: number, at: Vector3, color: Color3): Part
@@ -161,7 +183,7 @@ local function build(state: Instance): View?
 	local model = Cast.build(id, nil, CFrame.new(state:GetAttribute("To")))
 	model.Name = state.Name
 	equip(model, id)
-	local plate = billboard(model:FindFirstChild("Head") :: Instance, 7, 1.6, 2.4, 55)
+	local plate = billboard(model:FindFirstChild("Head") :: BasePart, 7, 1.6, 2.4, 55)
 	label(plate, Cast.List[id].name, Cast.List[id].color, 0, 0.55)
 	local status = label(plate, "", Color3.new(1, 1, 1), 0.55, 0.45)
 	model.Parent = folder
@@ -250,6 +272,7 @@ function WorkerView.update()
 		end
 	end
 	fly(now)
+	capTags(eye)
 	if #moveParts > 0 then
 		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
