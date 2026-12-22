@@ -42,6 +42,8 @@ local ToyView = require(script.ToyView)
 local World = require(script.World)
 
 local saves = Save.new(ProfileStore)
+-- tells the client to label the screen; always nil outside Studio
+ReplicatedStorage:SetAttribute("TestSave", saves.test)
 
 -- toys ------------------------------------------------------------------
 
