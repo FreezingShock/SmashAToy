@@ -8,6 +8,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
+local TraitOdds = require(script.Parent.TraitOdds)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -377,6 +378,7 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				end
 			end)
 		end
+		TraitOdds.row(list, compact, #state.tiers + 1)
 		list.CanvasPosition = scroll
 	end
 
