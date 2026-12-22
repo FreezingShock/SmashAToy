@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local ToolModels = require(Shared.Models.ToolModels)
 local Tools = require(Shared.Tools)
 local Build = require(script.Parent.Build)
+local Surfaces = require(script.Parent.Surfaces)
 
 local Shops = {}
 
@@ -30,7 +31,6 @@ local STYLES = {
 		title = "TOOL SHOP",
 		icon = "hammer",
 		accent = Color3.fromRGB(255, 122, 61),
-		floor = Color3.fromRGB(96, 62, 62),
 		tile = Color3.fromRGB(122, 78, 66),
 		wall = Color3.fromRGB(70, 44, 66),
 	},
@@ -39,7 +39,6 @@ local STYLES = {
 		title = "BAG SHOP",
 		icon = "bag",
 		accent = Color3.fromRGB(75, 225, 225),
-		floor = Color3.fromRGB(46, 78, 98),
 		tile = Color3.fromRGB(56, 98, 118),
 		wall = Color3.fromRGB(36, 58, 86),
 	},
@@ -178,20 +177,9 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 		return block(shop, frame, name, size, offset, color, extra)
 	end
 
-	part("ShopFloor", Vector3.new(w, 0.12, d), Vector3.new(0, 0.06, 0), style.floor)
-	for i = 0, 7 do
-		for j = 0, 3 do
-			if (i + j) % 2 == 0 then
-				part("ShopTile", Vector3.new(w / 8, 0.02, d / 4), Vector3.new((i - 3.5) * w / 8, 0.13, (j - 1.5) * d / 4), style.tile, {
-					CanCollide = false,
-					CanQuery = false,
-					CastShadow = false,
-				})
-			end
-		end
-	end
+	part("ShopFloor", Vector3.new(w, 0.12, d), Vector3.new(0, 0.06, 0), style.tile, { Material = Enum.Material.CeramicTiles })
 	-- a runner from the entrance up to the counter
-	part("Runner", Vector3.new(5, 0.03, 13), Vector3.new(0, 0.15, 3.4), style.accent, { CanCollide = false, CanQuery = false, CastShadow = false })
+	part("Runner", Vector3.new(5, 0.03, 13), Vector3.new(0, 0.15, 3.4), style.accent, { Material = Enum.Material.Carpet, CanCollide = false, CanQuery = false, CastShadow = false })
 
 	part("BackWall", Vector3.new(w, h, 0.8), Vector3.new(0, h / 2, -d / 2 + 0.4), style.wall)
 	part("BackGlow", Vector3.new(w - 2, 0.4, 0.2), Vector3.new(0, h - 1.2, -d / 2 + 0.9), style.accent, NEON)
@@ -201,6 +189,24 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 		for _, z in { d / 2 - 0.5, 0 } do
 			part("Post", Vector3.new(1, h, 1), Vector3.new(sx * (w / 2 - 0.5), h / 2, z), DARK)
 		end
+	end
+
+	-- brick, rails and pilasters inside and behind, and brick on the low walls
+	Surfaces.lining(shop, frame * CFrame.new(0, 0, -d / 2 + 0.8), w - 1.6, h - 1.5, style.wall, style.accent, { -12, -6, 6, 12 })
+	Surfaces.lining(shop, frame * CFrame.new(0, 0, -d / 2) * CFrame.Angles(0, math.pi, 0), w, h, style.wall, style.accent, { -12, -4, 4, 12 })
+	for _, sx in { -1, 1 } do
+		local inside = frame * CFrame.new(sx * (w / 2 - 0.8), 0, 0.4) * CFrame.Angles(0, -sx * math.pi / 2, 0)
+		local outside = frame * CFrame.new(sx * w / 2, 0, 0.4) * CFrame.Angles(0, sx * math.pi / 2, 0)
+		for _, face in { inside, outside } do
+			Surfaces.lining(shop, face, d - 0.8, WALL_HEIGHT, style.wall, style.accent, {})
+		end
+	end
+	-- beams under the roof
+	for _, z in { -d / 4, d / 4 } do
+		part("ShopBeam", Vector3.new(w - 1, 0.7, 0.9), Vector3.new(0, h - 0.35, z), DARK, { Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false })
+	end
+	for _, x in { -w / 2 + 1.5, 0, w / 2 - 1.5 } do
+		part("ShopBeam", Vector3.new(0.9, 0.6, d - 1), Vector3.new(x, h - 0.3, 0), DARK, { Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false })
 	end
 
 	part("Roof", Vector3.new(w + 1, 0.8, d + 1), Vector3.new(0, h + 0.4, 0), style.accent)
