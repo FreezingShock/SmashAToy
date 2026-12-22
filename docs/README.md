@@ -35,6 +35,7 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 | [icons](reference/icons.md) | Icon look, names, how to upload |
 | [modelling](reference/modelling.md) | Making a toy that smashes well |
 | [models](reference/models.md) | Model catalog and swap-in |
+| [particles](reference/particles.md) | The one particle system: effect names and how to call them |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
 | [traits](reference/traits.md) | Random toy traits and sizes |

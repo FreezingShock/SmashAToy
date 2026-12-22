@@ -37,7 +37,8 @@
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
-| `src/client/Fx.luau` | Effects |
+| `src/client/Fx.luau` | Sounds, shake, thrown tools |
+| `src/client/Particles.luau` | Every particle, see [particles](particles.md) |
 | `src/client/Anim.luau` | All UI animation and reduced motion |
 | `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |
 

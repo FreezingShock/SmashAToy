@@ -74,19 +74,59 @@ local function stepTweens()
 end
 
 local events = {}
+-- the particle pictures, as if uploaded
+local sprites: { [string]: string } = {}
+for name, entry in Mock.require(shared:FindFirstChild("ParticleIds")) do
+	entry.id = "rbxassetid://picture_" .. name
+	sprites[entry.id] = name
+	images[entry.id] = `art/particles/png/{name}.png`
+end
 local function rgb(c): { number }
 	return { math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255) }
 end
+local function keys(sequence): { any }
+	local list = {}
+	for _, key in sequence.Keypoints do
+		table.insert(list, { key.Time, key.Value })
+	end
+	return list
+end
 local function burst(emitter, count)
 	local at = emitter.Parent
-	local where = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition else at.Position
-	local size = emitter.Size and emitter.Size.Keypoints[1].Value or 0.5
+	local where = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
+	local box = if at.ClassName == "Attachment" then nil else at.Size
+	local one = roblox.NumberSequence.new(1, 0)
 	table.insert(events, {
 		n = count, at = { where.X, where.Y, where.Z }, color = rgb(emitter.Color.Keypoints[1].Value),
+		color2 = rgb(emitter.Color.Keypoints[#emitter.Color.Keypoints].Value),
 		speed = { emitter.Speed.Min, emitter.Speed.Max }, life = { emitter.Lifetime.Min, emitter.Lifetime.Max },
-		pull = emitter.Acceleration and emitter.Acceleration.Y or 0, drag = emitter.Drag or 0, size = size,
-		spread = emitter.SpreadAngle.X,
+		pull = emitter.Acceleration and emitter.Acceleration.Y or 0, drag = emitter.Drag or 0, size = keys(emitter.Size or one),
+		fade = keys(emitter.Transparency or roblox.NumberSequence.new(0)), spread = emitter.SpreadAngle and emitter.SpreadAngle.X or 0,
+		sprite = sprites[emitter.Texture or ""] or "star", light = emitter.LightEmission or 0, z = emitter.ZOffset or 0,
+		spin = emitter.RotSpeed and emitter.RotSpeed.Max or 0, along = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityParallel,
+		flat = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityPerpendicular,
+		box = box and { box.X, box.Y, box.Z }, inward = emitter.ShapeInOut == roblox.Enum.ParticleEmitterShapeInOut.Inward,
 	})
+end
+-- looping emitters, as a burst each frame
+local owed: { [any]: number } = {}
+local function loops(seconds: number)
+	local function take(root)
+		for _, e in root:GetDescendants() do
+			if e.ClassName == "ParticleEmitter" and e.Enabled ~= false and (e.Rate or 20) > 0 then
+				owed[e] = (owed[e] or math.random()) + (e.Rate or 20) * seconds
+				if owed[e] >= 1 then
+					burst(e, math.floor(owed[e]))
+					owed[e] %= 1
+				end
+			end
+		end
+	end
+	for _, child in Mock.workspace:GetChildren() do
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "PrizeChamber" then
+			take(child)
+		end
+	end
 end
 Mock.onEmit = burst
 
@@ -192,18 +232,11 @@ local function describe(part): string?
 			if d.ClassName == "BillboardGui" and d.Enabled then
 				extra.label = d.TextLabel.Text
 				extra.color = rgb(d.TextLabel.TextColor3)
-			elseif d.ClassName == "Highlight" and d.Enabled then
-				extra.glow = rgb(d.FillColor)
 			end
 		end
 	elseif part.Name == "Lamp" and part:FindFirstChildOfClass("PointLight") then
 		local light = part:FindFirstChildOfClass("PointLight")
 		extra = { light = { light.Brightness, light.Range }, color = rgb(light.Color or roblox.Color3.new(1, 1, 1)) }
-	elseif part.Name == "Emitter" and part:FindFirstChildOfClass("ParticleEmitter") then
-		local e = part:FindFirstChildOfClass("ParticleEmitter")
-		if (e.Rate or 0) > 0 and e.Enabled then
-			extra = { rate = e.Rate, color = rgb(e.Color.Keypoints[1].Value), color2 = rgb(e.Color.Keypoints[#e.Color.Keypoints].Value) }
-		end
 	end
 	local c = { cf:GetComponents() }
 	for i, v in c do
@@ -276,6 +309,7 @@ Mock.step = function(seconds: number)
 		step(1 / 60)
 		tick += 1
 		if tick % 2 == 0 then
+			loops(1 / 30)
 			record()
 		end
 	end
