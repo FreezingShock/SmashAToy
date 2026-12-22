@@ -41,11 +41,11 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
 - Sun rays: [sunlight](../reference/sunlight.md).
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`.
-- Previews draw no light but sun rays: judge brightness in Studio photos.
+- Previews draw no light but sun rays: judge brightness in Studio.
 
 ## Approved style
 
-Nate liked it; match it: [map style](../reference/map-style.md).
+Match it: [map style](../reference/map-style.md).
 
 ## Lessons
 
@@ -69,8 +69,9 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 | `src/server/Entrance.luau` | Each Arcade's front: wall, marquee, logo |
 | `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
 | `src/server/Room.luau` | A room as it changes: size, stage, collection, sign |
-| `src/server/Cabinet.luau` | Collection shelves |
-| `src/client/Collection.luau` | Their toys and prompts |
+| `src/server/Cabinet.luau` | Shelves |
+| `src/client/Collection.luau` | Their toys |
+| `src/client/CollectionArrows.luau` | Arrows |
 | `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/Doors.luau` | What the rooms' and shops' prompts open |
 | `src/server/HallShow.luau` | Statue and leaderboard |

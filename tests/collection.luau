@@ -96,20 +96,50 @@ local prompt = mine.PromptPoint.Collection
 check(prompt.ObjectText == won.name, "the prompt names the toy")
 check(string.find(prompt.ActionText, "worth", 1, true), "and says what it is worth")
 
-local turn: any = nil
-for _, d in view().Page:GetDescendants() do
-	if d.Name == "CollectionPage" then
-		turn = d
-	end
-end
-check(turn and turn.Enabled, "a prompt turns the page")
-turn.Triggered:Fire(game.player)
+local arrows = view().Arrows
+local nextPrompt = arrows.Next.CollectionPage
+check(nextPrompt.Enabled and arrows.Back.CollectionPage.Enabled, "both buttons answer from the middle")
+check(nextPrompt.GamepadKeyCode ~= arrows.Back.CollectionPage.GamepadKeyCode, "each with a button of its own")
+local cap = arrows.NextCap
+local rest = cap.Position
+nextPrompt.Triggered:Fire(game.player)
+Mock.step(0.08)
+check((cap.Position - rest).Magnitude > 0.15, "the pressed button goes in")
 Mock.step(4)
+check((cap.Position - rest).Magnitude < 0.01, "and comes back out")
+check(not view():FindFirstChild("Wipe"), "the bar of light has left")
 check(stand(divine.id) and stand(divine.id):FindFirstChild(divine.id), "the next page shows the rare ones")
 check(not stand(won.id), "and takes the first page down")
-view().Page.Back.ClickDetector.MouseClick:Fire(game.player)
+arrows.Back.ClickDetector.MouseClick:Fire(game.player)
 Mock.step(4)
-check(stand(won.id), "an arrow turns back")
+check(stand(won.id), "a click turns back")
+
+-- hammering the buttons leaves one page, whole, with nothing behind
+for i = 1, 9 do
+	(if i % 3 == 0 then arrows.Back else arrows.Next).ClickDetector.MouseClick:Fire(game.player)
+	Mock.step(0.05)
+end
+Mock.step(4)
+local stands, pagesUp = 0, 0
+local names = {}
+for _, child in view():GetChildren() do
+	if string.match(child.Name, "^Stand_") then
+		stands += 1
+		check(not names[child.Name], "no toy is stood twice")
+		names[child.Name] = true
+	elseif child.Name == "Page" then
+		pagesUp += 1
+	end
+end
+local sizes = {}
+for _, page in pages do
+	local n = 0
+	for _, shelf in page do
+		n += shelf.count
+	end
+	sizes[n] = true
+end
+check(pagesUp == 1 and sizes[stands] and not view():FindFirstChild("Wipe"), "spamming ends on one whole page")
 
 local seen = {}
 for page = 1, #pages do
@@ -119,13 +149,17 @@ for page = 1, #pages do
 			seen[toy.id] = found.PromptPoint.Collection ~= nil
 		end
 	end
-	view().Page.Next.ClickDetector.MouseClick:Fire(game.player)
+	view().Arrows.Next.ClickDetector.MouseClick:Fire(game.player)
 	Mock.step(4)
 end
 for _, toy in toys do
 	check(seen[toy.id], `{toy.id} is on a page, with a prompt`)
 end
 
+while not stand(won.id) do
+	view().Arrows.Next.ClickDetector.MouseClick:Fire(game.player)
+	Mock.step(4)
+end
 stand(won.id).PromptPoint.Collection.Triggered:Fire(game.player)
 Mock.step(1)
 check(string.find(game.texts(), won.name, 1, true), "the prompt opens the BOOK on that toy")
