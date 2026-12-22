@@ -10,6 +10,7 @@ Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
 Config.Debris = {
 	MaxPerPlayer = 240, -- loose pieces; past this, new voxels go into existing pieces
 	VoxelsPerPiece = 8, -- a big break makes a piece for about this many voxels, more on a bigger toy
+	PerFrame = 48, -- pieces the server places in one frame; a bigger break carries on in the next ones
 	Crowded = 60, -- past this many on the floor they may lie closer together
 	GroupAfter = 10, -- seconds a piece lies uncollected before it joins its neighbours
 	GroupRadius = 5, -- studs round a pile that it draws pieces in from
