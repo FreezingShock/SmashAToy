@@ -9,7 +9,8 @@ const here = path.dirname(new URL(import.meta.url).pathname), modules = process.
 const head = '<script type="importmap">{"imports":{"three":"/m/three/build/three.module.js","three/addons/":"/m/three/examples/jsm/"}}</script>' +
   '<style>@font-face{font-family:"Fredoka One";src:url(/m/@fontsource/fredoka-one/files/fredoka-one-latin-400-normal.woff2)}' +
   '@font-face{font-family:"Bungee Inline";src:url(/m/@fontsource/bungee-inline/files/bungee-inline-latin-400-normal.woff2)}' +
-  '@font-face{font-family:"Teko";font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}</style>'
+  '@font-face{font-family:"Teko";font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}' +
+  '@font-face{font-family:"Londrina Solid";font-weight:900;src:url(/m/@fontsource/londrina-solid/files/londrina-solid-latin-900-normal.woff2)}</style>'
 export async function open(w, h, ratio = 1) {
   const server = createServer((req, res) => {
     const url = req.url.split('?')[0]
