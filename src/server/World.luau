@@ -327,7 +327,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local clawSign = spawnModel(model, "claw_sign", signAt)
 	clawSign.Name = "ClawSign"
 	clawSign:SetAttribute("Origin", signAt)
-	local upPrompt = Build.prompt(clawSign:FindFirstChild("PromptPoint", true) :: BasePart, "ClawUpgrade", "Upgrade", "Claw machine", "upgrades")
+	local upPrompt = Build.prompt(clawSign:FindFirstChild("PromptPoint", true) :: BasePart, "ClawUpgrade", "Upgrade", "Claw Machine", "upgrades")
 	upPrompt.HoldDuration = 0.5 -- it spends coins, so a stray tap does nothing
 
 	-- the seven rarity machines stand along the back and left walls
@@ -420,7 +420,7 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
 	plot.clawSign:SetAttribute("Look", key)
 	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
-	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw machine"
+	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
 end
 
 -- moves the walls out to an expansion level, and everything standing against them
