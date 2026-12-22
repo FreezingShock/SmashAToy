@@ -225,7 +225,7 @@ function buildRoom(room) {
   rooms.push(info);
   for (const item of L.items) info.items[item.id] = buildItem(room, sized(item, level));
   buildBay(info);
-  for (const s of L.stations) { const p = toWorld(room, s.x, s.z); box(p.x, 0, p.z, 10, 0.4, 10, color, { opacity: 0.35 }); }
+  for (const s of L.stations) { const at = sized({ ...s, w: 10, d: 10 }, level); const p = toWorld(room, at.x, at.z); box(p.x, 0, p.z, 10, 0.4, 10, color, { opacity: 0.35 }); }
 }
 
 // local helper: a box in an item's own frame (front is +Z), rotated by the item and room yaw

@@ -48,6 +48,7 @@ function StationWork.ready(session: any, index: number, level: number, pick: (nu
 	local work = job(session, index)
 	work.level = level
 	if work.view then
+		work.view.cframe = station.toyCFrame -- the station moves when the room grows
 		return true
 	end
 	if Workspace:GetServerTimeNow() < work.nextAt then
