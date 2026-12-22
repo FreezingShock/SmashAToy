@@ -13,13 +13,13 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 - A new weapon needs its own `cut` and attack.
 - The server decides the break; the client's jumps round the toy are only on screen.
 - Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
-- Pieces bounce off and rest on the toy (`shared/VoxelBounce`): only low and near its sides, so all can be collected, and they drop when their support breaks. Clients only draw.
+- Pieces bounce off and rest on the toy (`shared/VoxelBounce`): low and near the sides only; they drop when support breaks.
 - The fight camera (`client/CombatCam`) only looks: it never aims, delays or blocks an attack. It never sets `CameraType`. A scene that takes the camera calls `CombatCam.stop()` first.
 - Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece, so nothing is lost.
 - Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
 - Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time: one go cost a 70 ms frame. Cores never do.
 - A big break is placed `PerFrame` pieces a frame (server/Loose `queue`); a piece counts at once but cannot be picked up until it is placed.
-- No piece gets its own Highlight, light, script or loop. The glow is `PileGlow` (effects), price tags go to the nearest pieces only, and a piece lying still costs nothing each frame.
+- No piece gets its own Highlight, light, script or loop. Glow is `PileGlow`; tags go to the nearest only.
 - Picking up fills the bag; coins are paid at the sale. The coin number on tags and beside the bag is what the parts will sell for.
 
 ## Lessons
@@ -29,9 +29,7 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from voxels, not hits; a far fling lines them up at the edge.
-- Ease a camera in angle, height and distance round the toy, as an offset from the player's own view: a straight glide goes through the toy. Cap the turning speed: a quick combo spun it over 300 degrees a second.
 - Count pieces from the voxels, not per hit, then look at the floor: a far fling lines them all up at the edge.
-- Ease a camera in angle, height and distance round the toy, as an offset from the player's own view: a straight glide goes through the toy. Move far by a cut with a bounce: Nate got motion sick from sweeps.
 - A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
 - Film pickup with the play screen on top: tag overlaps only show there.
