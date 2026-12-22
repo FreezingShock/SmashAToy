@@ -191,9 +191,8 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 		end
 	end
 
-	-- brick, rails and pilasters inside and behind, and brick on the low walls
+	-- brick, rails and pilasters on the back wall, and brick both sides of the low walls
 	Surfaces.lining(shop, frame * CFrame.new(0, 0, -d / 2 + 0.8), w - 1.6, h - 1.5, style.wall, style.accent, { -12, -6, 6, 12 })
-	Surfaces.lining(shop, frame * CFrame.new(0, 0, -d / 2) * CFrame.Angles(0, math.pi, 0), w, h, style.wall, style.accent, { -12, -4, 4, 12 })
 	for _, sx in { -1, 1 } do
 		local inside = frame * CFrame.new(sx * (w / 2 - 0.8), 0, 0.4) * CFrame.Angles(0, -sx * math.pi / 2, 0)
 		local outside = frame * CFrame.new(sx * w / 2, 0, 0.4) * CFrame.Angles(0, sx * math.pi / 2, 0)
@@ -209,8 +208,9 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 		part("ShopBeam", Vector3.new(0.9, 0.6, d - 1), Vector3.new(x, h - 0.3, 0), DARK, { Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CastShadow = false })
 	end
 
-	part("Roof", Vector3.new(w + 1, 0.8, d + 1), Vector3.new(0, h + 0.4, 0), style.accent)
-	part("RoofTrim", Vector3.new(w + 1.4, 0.4, d + 1.4), Vector3.new(0, h + 1, 0), DARK)
+	-- the roof stops at the back wall, where the other shop's begins
+	part("Roof", Vector3.new(w + 1, 0.8, d + 0.5), Vector3.new(0, h + 0.4, 0.25), style.accent)
+	part("RoofTrim", Vector3.new(w + 1.4, 0.4, d + 0.7), Vector3.new(0, h + 1, 0.35), DARK)
 	-- striped valance across the open front, above head and camera height
 	for i = 0, 15 do
 		part("Awning", Vector3.new(w / 16, 1.1, 0.3), Vector3.new((i - 7.5) * w / 16, h - 0.55, d / 2 + 0.45), if i % 2 == 0 then style.accent else WHITE, {

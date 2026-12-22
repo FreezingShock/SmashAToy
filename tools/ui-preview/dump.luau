@@ -80,7 +80,8 @@ for _, toy in toys do
 end
 local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
-	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410, capacity = stats.bag, tier = data.tier,
+	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
+	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = stats.bag, tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
@@ -88,6 +89,8 @@ local state = {
 	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false },
 }
+
+state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
 
 local nothing = function() end
 local actions = { send = nothing, equip = nothing, held = function()

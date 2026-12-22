@@ -4,9 +4,9 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
-**Check:** `bash tools/test.sh attacks attacks_seen shots breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 **Check:** `lune run tests/attacks`, `tests/attacks_seen`, `tests/shots`, `tests/breaking`, `tests/aim`, `tests/run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 **Check:** `bash tools/test.sh attacks attacks_seen shots breaking toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen shots breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 

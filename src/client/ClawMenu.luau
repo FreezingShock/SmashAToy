@@ -181,6 +181,15 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	chips(Odds.arrows(), nil, C.edge)
 	line(`Arrows push the claw before it goes down, each way as often as the others. Every gold arrow adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth.`,
 		C.soft, note)
+	line("Claw tickets from Cores", C.cream, heading)
+	local cores = {}
+	for i, info in Economy.ToyTiers do
+		local look = Rarity.Info[info.rarity]
+		table.insert(cores, { name = `{info.rarity} Core`, percent = Economy.Tickets.chance[i] * 100, color = look.trim })
+	end
+	chips(cores, nil, C.edge)
+	line(`Bag a toy's Core for this chance of a claw ticket. A ticket is a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Premium).`,
+		C.soft, note)
 	local stageBonus = math.round((Economy.StageValue[tier.stage or 1] - 1) * 100)
 	if stageBonus > 0 then
 		line(`Your {tier.rarity} machine is at stage {tier.stage}, so its toys are worth {stageBonus}% more.`, C.cream, note)
@@ -259,7 +268,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		-- what is in it, on the left
 		local newBonus = bonusLeft(tier)
 		local facts = {
-			{ "worth", "coins", `Toys worth about {Ui.number(math.floor(tier.value * Economy.StageValue[tier.stage or 1] + 0.5))}` },
+			{ "worth", "coins", `Toys worth about {Ui.number(math.floor(tier.value * Economy.Worth * Economy.StageValue[tier.stage or 1] + 0.5))}` },
 			if newBonus > 0 then { "bonus", "deal", `Each new toy: +{math.round(newBonus * 1000) / 10}% on every sale` } else { "grade_mint", "trophy", "Every toy won!" },
 		}
 		local size = if compact then 24 else 38
@@ -278,7 +287,9 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			draw(last)
 		end)
 		local label, icon = "LOCKED", "lock" :: string?
-		if open then
+		if open and tier.ticket then
+			label, icon = `TICKET x{state.tickets}`, "ticket"
+		elseif open then
 			label = if tier.playCost == 0 then "PLAY FREE" else `PLAY {Ui.number(tier.playCost)}`
 			icon = if tier.playCost == 0 then "play" else "coin"
 		elseif nextUp then
@@ -323,7 +334,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			end
 			Ui.rim(stage, color)
 		end
-		if changed("foot", chosen, odds, state.tier, tier.stage, tier.playCost, bonusLeft(tier)) then
+		if changed("foot", chosen, odds, state.tier, tier.stage, tier.playCost, state.tickets, bonusLeft(tier)) then
 			drawFoot(state, tier)
 		end
 		-- the coins only change the color of PLAY

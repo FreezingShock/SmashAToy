@@ -31,6 +31,11 @@ for _, view in {
 	local badges = #{ 1, 2, 3, 4 } * (l.boost.size + 10)
 	check(badges <= corner.width + corner.gap + corner.gear, `{at}: boost rings wider than the coins`)
 	check(l.boost.top >= corner.top + corner.height + corner.bag, `{at}: boost rings over the bag count`)
+	-- under the bag: the "+N" gains, the Core chips, the ticket counter, the boosts, then the sprint bar
+	check(l.ticket.top >= corner.top + corner.height + corner.bag, `{at}: tickets over the bag count`)
+	check(not l.compact or l.cores.top >= l.gain.top + l.gain.height, `{at}: Core chips over the +N`)
+	check(l.boost.top >= l.ticket.top + l.cores.height + l.ticket.height, `{at}: boosts over the tickets`)
+	check(not view[3] or h - l.sprint.bottom - l.sprint.height >= l.boost.top + l.boost.size + 14, `{at}: boost times under the sprint bar`)
 	check(l.boost.top + l.boost.size + 18 <= h - l.bar.bottom - l.bar.height - 40, `{at}: boost rings reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
 	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)

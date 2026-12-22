@@ -48,6 +48,7 @@ export type Session = {
 	lastAction: number,
 	dirty: boolean,
 	hinted: number,
+	premium: boolean, -- Roblox Premium when last looked, for the ticket timer
 	waiting: number, -- codex rewards ready, to announce new ones
 	passes: { [string]: boolean }, -- owned game passes, by Store id
 	restricted: boolean, -- Roblox does not allow this player paid random items
