@@ -46,7 +46,7 @@ Store.BoostOrder = { "double", "power", "quick", "luck" }
 Store.Passes = {
 	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 399, hue = "orange", icon = "double",
 		perk = { sell = 1 } },
-	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale and a golden room sign", price = 249, hue = "violet",
+	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale and a golden Arcade sign", price = 249, hue = "violet",
 		icon = "trophy", perk = { sell = 0.25, sign = 1 } },
 	{ id = "titan_arms", name = "Titan Arms", about = "Every hit breaks 50% more", price = 299, hue = "red", icon = "power",
 		perk = { power = 0.5 } },
@@ -63,9 +63,9 @@ Store.Passes = {
 	{ id = "lucky_star", name = "Lucky Star", about = "Better odds for traits and sizes, always shown", price = 299, hue = "lime",
 		icon = "luck", soon = true },
 	{ id = "crew_boss", name = "Crew Boss", about = "Room for one more worker", price = 249, hue = "cyan", icon = "friends", soon = true },
-	{ id = "penthouse", name = "Penthouse", about = "An extra floor for your room", price = 349, hue = "violet", icon = "expand", soon = true,
+	{ id = "penthouse", name = "Penthouse", about = "An extra floor for your Arcade", price = 349, hue = "violet", icon = "expand", soon = true,
 		hidden = not Economy.RoomExpansions.open }, -- a bigger room, so it follows that switch
-	{ id = "jukebox", name = "Jukebox", about = "Pick the music in your room", price = 99, hue = "orange", icon = "music", soon = true },
+	{ id = "jukebox", name = "Jukebox", about = "Pick the music in your Arcade", price = 99, hue = "orange", icon = "music", soon = true },
 	{ id = "golden_tools", name = "Golden Tools", about = "All your tools, in gold", price = 149, hue = "yellow", icon = "hammer", soon = true },
 	{ id = "pet_pal", name = "Pet Pal", about = "Two more pets can follow you", price = 249, hue = "lime", icon = "pet", soon = true },
 	{ id = "toy_lab", name = "Toy Lab Pro", about = "More blocks and colors in the toy maker", price = 299, hue = "cyan", icon = "maker", soon = true },

@@ -31,6 +31,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 | File | Job |
 |---|---|
+| `src/client/Walk.luau` | Stops and frees the player's feet |
 | `src/client/Windows.luau` | Every window: its builder and its side button. A new window is a row here |
 | `src/client/Dock.luau` | The menu tray on the left |
 | `src/client/Purse.luau` | The coin counter, and coins landing on it |

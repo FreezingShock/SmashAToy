@@ -40,7 +40,7 @@ Windows.Buttons = {
 	{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
 	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
 	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
-	{ text = "MY ROOM", face = "lime", icon = "room" },
+	{ text = "MY ARCADE", face = "lime", icon = "room" },
 }
 
 function Windows.build(name: string, parent: Frame, compact: boolean, actions: Panels.Actions, focus: Focus?): Panels.Panel
