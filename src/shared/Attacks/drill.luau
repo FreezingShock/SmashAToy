@@ -9,14 +9,9 @@ return {
 	carry = { right = { 0, 0, 0 }, rightElbow = { 70 }, tool = { 15, 0, 0 } },
 	buzz = 0.07,
 	jolt = { 0.16, 0 },
-	moves = {
-		{
-			{ 0.12, {
-				right = { 24, 0, -8 }, rightElbow = { 58 }, tool = { 8, 0, 0 }, waist = { -20, 12, 0 }, head = { 12, -10, 0 },
-				rightLeg = { -30, 0, 0 }, leftLeg = { 32, 0, 0 }, leftKnee = { -38 }, rightKnee = { -10 }, hop = { 0, -0.28, 0 },
-			} },
-			{ 0.2, { right = { 36, 0, -8 }, rightElbow = { 44 }, tool = { 10, 0, 0 }, hop = { 0, -0.28, -0.25 } } },
-			{ 0.3, { right = { 24, 0, -8 }, rightElbow = { 58 }, tool = { 8, 0, 0 }, hop = { 0, -0.28, 0 } } },
-		},
+	combo = {
+		length = 16, per = 4, hold = true, twist = 12, lean = 20,
+		kinds = { "smash", "chop", "rise", "slash", "wheel", "kick" },
+		touch = { right = { 24, 0, -8 }, rightElbow = { 58 }, tool = { 8, 0, 0 } },
 	},
 }

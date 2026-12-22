@@ -40,6 +40,11 @@ for _, s in Aim.candidates(tree, 3.5, -20, 4, 14) do
 	check(s.y <= 4, "a height limit keeps spots within a swing's reach")
 end
 
+-- a body needs room to swing from
+local under, open = { x = 3.5, y = 2.5, z = 2.5 }, { x = 3.5, y = 6.5, z = 0.5 }
+check(Aim.blocked(tree, under, 3.5, -20, 1, 3) == 0 and Aim.blocked(tree, open, 3.5, -20, 1, 3) == 0, "nothing is in the way in front of the toy")
+check(Aim.blocked(tree, { x = 3.5, y = 6.5, z = 6.5 }, 3.5, -20, 1, 3) > 0.5, "a spot behind the toy is blocked from the front")
+
 local slowest = 0
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 	local grid = VoxelGrid.new(Mock.run(module))

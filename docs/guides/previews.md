@@ -47,7 +47,7 @@ lune run tools/weapons/film hammer /tmp/hammer.jsonl r15 3
 node tools/weapons/render.mjs /tmp/hammer.jsonl /tmp/hammer.mp4
 ```
 
-Film both bodies (`r6`, `r15`).
+Film both bodies (`r6`, `r15`). For a swung weapon also film `... r15 5 burger_frog air`, its combo with no toy.
 
 Smashing, then picking the pieces up from second 3.5, with the play screen laid over it (add `phone` at the end for a phone):
 

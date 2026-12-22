@@ -22,7 +22,7 @@ return {
 	end,
 	-- somebody else's swing; your own starts the moment you press
 	attack = function(data)
-		Attack.play(data.who and data.who.Character, Tools.get(data.tool), data.to, data.speed)
+		Attack.play(data.who and data.who.Character, Tools.get(data.tool), data.to, data.speed, data.from, data.strike)
 	end,
 	launch = function(data)
 		local info = Tools.get(data.tool)

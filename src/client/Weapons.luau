@@ -79,11 +79,11 @@ end
 -- how far a blow knocks the toy: away from whoever swung, and down
 function Weapons.shoveOf(info: any, position: Vector3): Vector3?
 	local jolt = AttackPose.get(info.id).jolt
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not jolt or not root then
+	local from = Attack.from(player.Character) -- a combo comes from any side
+	if not jolt or not from then
 		return nil
 	end
-	local away = (position - root.Position) * Vector3.new(1, 0, 1)
+	local away = (position - from) * Vector3.new(1, 0, 1)
 	return (if away.Magnitude > 0.1 then away.Unit * jolt[1] else Vector3.zero) - Vector3.yAxis * jolt[2]
 end
 

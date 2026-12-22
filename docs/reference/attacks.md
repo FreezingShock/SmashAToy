@@ -15,15 +15,26 @@ How a weapon swings, meets the toy and shows on every screen. The format of the 
 2. The server checks it, tells players within `Config.Attack.Tell` studs (`attack`), and waits `hit` seconds less the player's ping, so the break lands with the weapon.
 3. It strikes and sends `hit`. A weapon with a `delay` sends `launch` first and strikes `delay` later. Copies for other players carry `who`.
 
+Close-up weapons also send `from` (which side of the toy) and `strike` (its number in the combo). The server passes them on to nearby players; they never change what a hit is worth.
+
 A frenzy plays everything faster by the same factor. Damage and cooldowns do not depend on any of this.
 
 ## Aiming
 
 The player only holds the button. `client/AutoAim` reads the toy's voxels back from its parts, tries a spread of spots on the near side with the weapon's own cut (`shared/Aim`), and keeps the one where the most comes off, falling pieces included. The press sends that spot as `aim`; the server checks it as before.
 
+## Combos
+
+Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.luau` makes up every strike from its number and the weapon's `combo` style (in its `Shared/Attacks` file), so the same number looks the same on every screen.
+
+- **Near a toy:** strikes go round it: in front, one side, behind, the other side, then a finisher over the top. A few quick strikes share one place (`per`). `client/Combos` says which side is next, and `client/AutoAim` finds the best spot on that side with room to stand.
+- **No toy:** the same strikes land on points in the air by the player; the finisher hits the floor.
+- **The body:** each kind of strike (`Kinds`) has a path for the weapon, a lean for the body and a flip for the way in. `Attack` works out where the body must be for the weapon's `tip` to be on the spot at the hit.
+- **The end:** when no press follows, `Combo.home` brings the body back with a flip, onto both feet, and gives the character back to its walking animation.
+
 ## Reaching the toy
 
-The server lets a player hit from up to 18 studs, so the body darts to the toy on screen: `Attack` works out where the weapon's `tip` will be at the hit and shifts the body so it lands on the target, up to `Config.Attack.Step` along and `Leap` up. The character itself does not move. Weapons marked `far` only turn. With Reduce Motion on nothing darts, rattles or freezes.
+The character never moves: only its body does, on screen, through the root joint. So the server's reach check, the camera and picking up parts are untouched. Further than `Config.Attack.Near` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn. With Reduce Motion on, nothing blinks, flips, rattles or freezes.
 
 ## Shots
 

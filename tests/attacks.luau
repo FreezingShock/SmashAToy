@@ -22,6 +22,20 @@ end
 local AttackPose, Tools, Config = get(shared, "AttackPose"), get(shared, "Tools"), get(shared, "Config")
 local ToolModels = get(shared:FindFirstChild("Models"), "ToolModels")
 
+local Combo = get(shared, "Combo")
+
+-- the moves of a weapon: a good stretch of its combos, or the few it has
+local function movesOf(attack: any): { any }
+	if not attack.combo then
+		return attack.moves
+	end
+	local out = {}
+	for n = 0, attack.combo.length * 6 - 1 do
+		out[n + 1] = Combo.strike(attack, n).move
+	end
+	return out
+end
+
 -- the data ----------------------------------------------------------------------
 for _, tool in Tools.List do
 	local attack, id = AttackPose.get(tool.id), tool.id
@@ -49,7 +63,8 @@ for _, tool in Tools.List do
 		check(groups[name], `{id} hides a real group, {name}`)
 	end
 	check(#ToolModels[id] <= 60, id .. " is light enough for a phone")
-	for _, move in attack.moves do
+	check((attack.combo ~= nil) == (tool.kind == "swing"), id .. " fights in combos if it is swung")
+	for _, move in movesOf(attack) do
 		local last = 0
 		for _, key in move do
 			check(key[1] > last, id .. " keys are in order")
@@ -116,18 +131,60 @@ for _, kind in { "r6", "r15" } do
 		Mock.step(0.3)
 		local attack = AttackPose.get(tool.id)
 		local target = V.new(1, 4, -9)
-		for swing = 1, #attack.moves do
-			Attack.play(character, tool, target, 1)
-			Mock.step(attack.hit - 1e-3, 1 / 240)
-			local miss = (Attack.point(character, "tip").Position - target).Magnitude
-			check(attack.far or miss < 0.75, `{tool.id} swing {swing} meets the toy on {kind}, off by {miss}`)
+		local body = if kind == "r6" then character.Torso.RootJoint else character.LowerTorso.Root
+		-- how far the body is from standing in its own place
+		local function away(): number
+			local x, y, z = body.Transform:ToOrientation()
+			return body.Transform.Position.Magnitude + math.abs(x) + math.abs(y) + math.abs(z)
+		end
+		local combo = attack.combo
+		for swing = 1, if combo then combo.length * 4 else #attack.moves do
+			local from, strike, at = nil, nil, target
+			if combo then
+				strike = swing - 1
+				local way = CF.Angles(0, math.rad((Combo.place(combo, strike))), 0) * V.new(0, 0, 1)
+				from = V.new(1, 3, -12) + way * 18
+				at = V.new(1, 1 + strike % 5 * 2.2, -12) + way * 3 -- low, high, and on that side of the toy
+			end
+			Attack.play(character, tool, at, 1, from, strike)
+			Mock.step(attack.hit - 0.01, (attack.hit - 0.01) / 24)
+			Mock.step(0.0099, 0.0099) -- to the very moment of the hit
+			local miss = (Attack.point(character, "tip").Position - at).Magnitude
+			check(attack.far or miss < 0.5, `{tool.id} swing {swing} meets the toy on {kind}, off by {miss}, {combo and Combo.strike(attack, strike).kind} at {at}`)
+			if combo then
+				local where = Attack.from(character)
+				check(where.Y > 2.2, `{tool.id} swing {swing} stays above the floor on {kind}`)
+				check((where - V.new(1, where.Y, -12)).Magnitude > 2, `{tool.id} swing {swing} stays out of the middle of the toy on {kind}`)
+			end
 			Mock.step(math.max(0, tool.interval - attack.hit))
 		end
 		local longest = 0
-		for _, move in attack.moves do
+		for _, move in movesOf(attack) do
 			longest = math.max(longest, AttackPose.length(move))
 		end
-		Mock.step(longest + 1)
+		Mock.step(math.max(longest, tool.interval * 1.15) + 1.1)
+		check(away() < 1e-3, `{tool.id} stands still again after its combo on {kind}`)
+		if combo then
+			-- the same with no toy anywhere: every strike moves the body, stays close, and ends standing
+			local seen, kinds = 0, {}
+			for strike = 0, combo.length * 2 - 1 do
+				Attack.play(character, tool, nil, 1, nil, strike)
+				Mock.step(attack.hit, 1 / 240)
+				local where = Attack.from(character)
+				check((where - V.new(0, 3, 0)).Magnitude < 9, `{tool.id} strike {strike} in the air stays by the player on {kind}`)
+				seen += if away() > 0.2 then 1 else 0
+				kinds[Combo.strike(attack, strike).kind] = true
+				Mock.step(tool.interval - attack.hit)
+			end
+			local different = 0
+			for _ in kinds do
+				different += 1
+			end
+			check(seen == combo.length * 2, `{tool.id} moves the whole body in the air on {kind}`)
+			check(different >= 4, `{tool.id} mixes its strikes, {different} kinds`)
+			Mock.step(tool.interval * 1.15 + 1.1)
+			check(away() < 1e-3, `{tool.id} stands still again after an air combo on {kind}`)
+		end
 		for _, d in character:GetDescendants() do
 			if d.Name == "RootJoint" or d.Name == "Root" then
 				check((d.Transform.Position).Magnitude < 1e-3, `{tool.id} gives the body back on {kind}`)
