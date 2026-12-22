@@ -75,7 +75,7 @@ GOLD = (255, 196, 40)
 
 
 def heart(c):
-    """The forge's core: a tall cut crystal with gold ridges, two orbit rings and a crown of light."""
+    """The centrepiece: a tall cut crystal with gold ridges, two orbit rings and a crown of light."""
     r, tall = 8, 1.3
     height = int(r * tall)
     shades = ((214, 252, 255), (96, 230, 255), (40, 170, 255), (112, 92, 240))
