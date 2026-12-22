@@ -2,6 +2,7 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | The teleport's voxels form a picture: random toys with a speech bubble on a trip, joke death screens on a respawn | Nate's request | Nate; which jokes, how often toys show and the 0.45 s hold are Claude's, open to change |
 | 2026-12-22 | Every weapon has its own 20 levels; weapons, gear and workers climb six named tiers that change their looks; UPGRADES shows the thing on a podium and rebuilds it from cubes | Nate's request: individual weapon upgrades, tiers, an immersive shop that shows upgrades happening | Nate; tier names, perks, the three new gear upgrades and the layout are Claude's, open to change |
 | 2026-12-22 | Upgrade prices are minutes of typical play at a rarity, from a fixed table, not the player's live income | Nate asked for costs based on how much you make; live prices could be cheated by idling or hoarding | Nate asked; the fixed table is Claude's reading, open to change |
 | 2026-12-22 | Going to your room and respawning break the player into voxels that cover the screen and rebuild them there; respawning takes 1.5 s instead of Roblox's 5 | Nate's request | Nate; the cover as a big blocky picture of the player, the times and the shorter respawn are Claude's, open to change |
