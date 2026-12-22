@@ -21,7 +21,7 @@ Mock.localPlayer = player
 rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
 local images = write.images(load, true)
 if plain then
-	for _, name in { "notice", "stripes", "seal", "marquee", "marquee_a", "marquee_b" } do
+	for _, name in { "notice", "stripes", "seal", "badges", "badges_face", "marquee", "marquee_a", "marquee_b" } do
 		load("ArtIds")[name] = 0
 	end
 end
