@@ -1,7 +1,8 @@
--- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose] [pick] [hud.json] [phone]
+-- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free] [pick] [hud.json] [phone]
 -- `pick` is when, in seconds, the character stops hitting and walks round picking the pieces up; the
 -- play screen's side of it is then written to hud.json. Lay it over the film with
 --   node tools/ui-preview/popups.mjs <hud.json> <out folder> "" <film.mp4>
+-- `free` is a click with no toy near: the character starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
 -- The walking animation and Roblox's particles are only roughly stood in for.
@@ -143,7 +144,11 @@ toyView.folder:SetAttribute("Floor", toyView.cframe)
 local deep = toy.grid[3] * Config.VoxelSize / 2
 local far = AttackPose.get(id).far -- shooters stand back
 local start = V.new(0.8, 3, -(deep + if far then 14 else 6.5))
-made.HumanoidRootPart.CFrame = CF.lookAt(start, V.new(0, 3, 0))
+made.HumanoidRootPart.CFrame = CF.lookAt(start, if view == "free" then start + V.new(1, 0, -0.3) else V.new(0, 3, 0))
+if view == "free" then
+	Mock.Instance.new("Humanoid", character)
+	toyView.folder.Parent = nil
+end
 settle()
 
 -- particles, very simply -----------------------------------------------------------------
@@ -196,6 +201,7 @@ local stepTweens = require("../ui-preview/tweens")(Mock)
 local Voxels, Loose, ToyPad, Rules = get(client, "Voxels"), get(server, "Loose"), get(server, "ToyPad"), get(shared, "Rules")
 Fx.init()
 Attack.init()
+get(client, "Facing").init()
 Voxels.init()
 
 -- the play screen, for the counters at the top right
@@ -355,7 +361,7 @@ local SUB = 4
 for frame = 1, math.floor(seconds * FPS) do
 	for _ = 1, SUB do
 		if Mock.now >= ready and Mock.now - began < (pick or seconds) - 0.5 then
-			ready = Mock.now + math.max(info.interval, info.cooldown)
+			ready = Mock.now + (if view == "free" then Tools.freeGap(info) + 0.5 else math.max(info.interval, info.cooldown))
 			hits += 1
 			-- where a player would point: the near side, moving about a little
 			local spots = { { 0, 3.4 }, { 0.8, 2.6 }, { -0.9, 4.2 }, { 0.3, 5.2 } }
@@ -368,12 +374,17 @@ for frame = 1, math.floor(seconds * FPS) do
 				end
 			end
 			local target = V.new(spot[1], spot[2], near)
+			if view == "free" then
+				local spot_ = ({ { 0, 6 }, { -5, 4 }, { 4, 8 } })[(hits - 1) % 3 + 1]
+				target = V.new(spot_[1], if info.kind == "void" then 3 else 0, spot_[2])
+				get(client, "Facing").look(target, AttackPose.get(id).hit + Config.Attack.Face)
+			end
 			Attack.play(character, info, target, 1)
 			Mock.task.delay(AttackPose.get(id).hit, function()
 				if info.delay > 0 then
-					Attack.launch(character, info, target, info.delay)
+					Attack.launch(character, info, target, info.delay, view == "free")
 				end
-				for bite = 1, info.bites or 1 do
+				for bite = 1, if view == "free" then 0 else info.bites or 1 do
 					Mock.task.delay(info.delay + (bite - 1) * (info.biteGap or 0), strike, target)
 				end
 			end)

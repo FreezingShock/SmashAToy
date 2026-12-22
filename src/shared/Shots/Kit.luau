@@ -23,6 +23,7 @@ export type Shot = {
 	bits: { Bit }, -- some of the toy's blocks, nearest the hit first
 	seed: number,
 	detail: number, -- 0 to 1: how many pieces, fewer on phones
+	free: boolean?, -- there is no toy: it lands on the floor or a wall
 	calm: boolean, -- Reduce flashing is on: no flicker and nothing bright and big
 }
 

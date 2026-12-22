@@ -22,6 +22,7 @@ local Settings = require(script.Parent.Settings)
 local Shots = {}
 
 local C = Config.Shots
+local FREE = Vector3.new(3, 0, 3) -- how much room a shot with no toy takes up where it lands
 
 type Piece = { part: Part, look: string, seen: number }
 type Playing = {
@@ -213,8 +214,24 @@ local function survey(toy: Model?, from: Vector3, to: Vector3): (Vector3, Vector
 	return (low + high) / 2, (high - low) / 2, low.Y, bits
 end
 
--- `own` is false for someone else's shot: no sound or shake. `hand` says where the muzzle is now
-function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy: Model?, own: boolean?, calm: boolean?, hand: (() -> CFrame?)?): () -> ()
+-- a shot with no toy lands on whatever was clicked; this finds the floor under that
+local function ground(from: Vector3, to: Vector3): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local bodies = {}
+	for _, someone in Players:GetPlayers() do
+		table.insert(bodies, someone.Character)
+	end
+	params.FilterDescendantsInstances = bodies
+	local back = from - to
+	local start = to + (if back.Magnitude > 0.5 then back.Unit * 0.5 else Vector3.zero) + Vector3.yAxis * 0.5
+	local hit = Workspace:Raycast(start, Vector3.yAxis * -80, params)
+	return if hit then hit.Position.Y else to.Y
+end
+
+-- `own` is false for someone else's shot: no sound or shake. `hand` says where the muzzle is now.
+-- `free` is a shot with no toy to hit
+function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy: Model?, own: boolean?, calm: boolean?, hand: (() -> CFrame?)?, free: boolean?): () -> ()
 	local module = List[id]
 	assert(module, "no shot for the tool " .. tostring(id))
 	-- a crowded room shows the newest shots
@@ -222,11 +239,16 @@ function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy
 		finish(table.remove(playing, 1) :: Playing)
 	end
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	local center, half, floor, bits = survey(toy, from, to)
+	local center, half, floor, bits
+	if free then
+		center, half, floor, bits = to, FREE, ground(from, to), {}
+	else
+		center, half, floor, bits = survey(toy, from, to)
+	end
 	local detail = (if phone then C.PhoneDetail else 1) * (if own == false then C.OthersDetail else 1)
 	local shot = {
 		from = from, to = to, delay = delay, center = center, half = half, floor = floor, bits = bits,
-		seed = math.random(1, 1000), detail = detail, calm = calm or Settings.on("calm"),
+		seed = math.random(1, 1000), detail = detail, calm = calm or Settings.on("calm"), free = free == true,
 	}
 	local cues = module.cues(shot)
 	table.sort(cues, function(a, b)
@@ -254,10 +276,10 @@ function Shots.effect(id: string): (any) -> ()
 		local muzzle = ctx.point("muzzle")
 		if muzzle then
 			-- not kept with the weapon: a rocket flies on when its launcher is put away
-			local toy = React.toy(Players:GetPlayerFromCharacter(ctx.character)) :: Model?
+			local toy = if ctx.free then nil else React.toy(Players:GetPlayerFromCharacter(ctx.character)) :: Model?
 			Shots.launch(id, muzzle.Position, ctx.target, ctx.delay, toy, ctx.own, ctx.calm, function()
 				return if ctx.tool and ctx.tool.Parent == ctx.character then ctx.point("muzzle") else nil
-			end)
+			end, ctx.free)
 		end
 	end
 end

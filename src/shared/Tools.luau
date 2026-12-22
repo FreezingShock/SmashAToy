@@ -10,6 +10,8 @@
 --   pull      pieces are tossed toward the player, along with those already on the floor
 --   blast     it explodes, this big: a shockwave, and the pieces come off glowing
 
+local Config = require(script.Parent.Config)
+
 local Tools = {}
 
 export type Tool = {
@@ -83,6 +85,21 @@ Tools.List = {
 local byId: { [string]: Tool } = {}
 for _, tool in Tools.List do
 	byId[tool.id] = tool
+end
+
+-- true for weapons that fire, throw or drop something
+function Tools.shoots(tool: Tool): boolean
+	return tool.delay > 0
+end
+
+-- how close the toy has to be; `pointed` is when the player points right at it
+function Tools.reach(tool: Tool, pointed: boolean?): number
+	return if pointed and Tools.shoots(tool) then math.max(tool.reach, Config.Attack.Point) else tool.reach
+end
+
+-- seconds between uses with no toy to hit: each shot is nearly over before the next one starts
+function Tools.freeGap(tool: Tool): number
+	return if Tools.shoots(tool) then math.max(tool.interval, tool.delay + 0.6) else tool.interval
 end
 
 function Tools.get(id: any): Tool?
