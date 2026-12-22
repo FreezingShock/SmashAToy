@@ -198,12 +198,12 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	if compact then
 		rail.ScrollBarThickness = 3
 	end
-	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 7 else 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
 	local tabs = {}
 	local order = 0
 	local function addTab(section: any)
 		order += 1
-		local height = if compact then 34 else 52
+		local height = if compact then 34 else 48
 		local button = Ui.button({ parent = rail, face = section.face, text = section.label, glow = false, icon = section.icon,
 			size = UDim2.new(1, 0, 0, height), order = order, textSize = if compact then 14 else 21 }, function()
 			tab = section.id
@@ -284,15 +284,10 @@ function Shop.boostPills(parent: Instance, compact: boolean): (any?) -> ()
 	for i, id in Store.BoostOrder do
 		local item = Store.get(Store.Boosts[id].item) :: any
 		local height = if compact then 22 else 30
-		local pill = Ui.box({ Name = "Boost_" .. id, Size = UDim2.fromOffset(0, height), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i,
-			BackgroundColor3 = C.well, Visible = false, Parent = parent }, height)
-		Ui.border(pill, 2, Theme.Faces[item.hue][1])
-		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = pill })
-		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 9), Parent = pill })
-		Icons.new(item.icon, height - 4, pill).LayoutOrder = 1
+		local pill, row = Ui.pill({ Name = "Boost_" .. id, LayoutOrder = i, Visible = false, Parent = parent }, height, Theme.Faces[item.hue][1])
+		Icons.new(item.icon, height - 4, row).LayoutOrder = 1
 		local time = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = if compact then 12 else 16,
-			TextWrapped = false, LayoutOrder = 2, Text = "", Parent = pill })
+			TextWrapped = false, LayoutOrder = 2, Text = "", Parent = row })
 		pills[id] = { pill = pill, time = time }
 	end
 	local boosts, since = {}, 0

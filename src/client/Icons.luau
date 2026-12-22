@@ -339,6 +339,20 @@ local ART: { [string]: { string } } = {
 		"..yyyyyyyy..",
 		"..YYYYYYYY..",
 	},
+	-- a speech bubble, for talk prompts
+	chat = {
+		"..wwwwwwww..",
+		".wwwwwwwwww.",
+		"wwwwwwwwwwww",
+		"wwkkwkkwkkww",
+		"wwkkwkkwkkww",
+		"wwwwwwwwwwww",
+		".wwwwwwwwww.",
+		"..wwwwwwww..",
+		"...www......",
+		"..ww........",
+		".w..........",
+	},
 }
 
 Icons.Art = ART
@@ -349,6 +363,12 @@ local STAND_IN = { shop = "deal", room = "machine", expand = "machine" }
 -- whether anything can be drawn for this name yet
 function Icons.ready(name: string): boolean
 	return IconPicture.ready(name) or ART[STAND_IN[name] or name] ~= nil
+end
+
+-- the picture of bag number `index` in Bags.List; the plain bag until it has its own
+function Icons.bag(index: number): string
+	local own = `bag_{index}`
+	return if IconPicture.ready(own) then own else "bag"
 end
 
 -- a square picture of the named icon; names with no picture yet give an empty square

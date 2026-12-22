@@ -467,7 +467,7 @@ local function shownCoins(): number
 	Mock.step(0.6) -- coins roll up to their new value
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
-			for _, label in d:GetChildren() do
+			for _, label in d:GetDescendants() do
 				if label.ClassName == "TextLabel" then
 					return tonumber((label.Text:gsub("[^%d]", ""))) :: number
 				end
@@ -1048,6 +1048,43 @@ do
 	end
 end
 
+-- the hall is finished: a gallery of all seven rarities, four landmarks, nothing "soon"
+do
+	local Layout = load("MapLayout")
+	local hall = Mock.workspace.Factories.Hall
+	local unfinished = 0
+	for _, d in hall:GetDescendants() do
+		if d:IsA("TextLabel") and string.find(d.Text, "SOON", 1, true) then
+			unfinished += 1
+		end
+	end
+	check(unfinished == 0, "nothing in the hall says soon")
+	local machines = 0
+	for _, d in hall.Gallery:GetChildren() do
+		if d:IsA("Model") then
+			machines += 1
+		end
+	end
+	check(machines == 7, "the gallery has one machine of each rarity")
+	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
+		local piece = hall:FindFirstChild(id)
+		check(piece and #piece:GetChildren() > 10, id .. " is built")
+	end
+	-- the line from spawn to each shop front is clear of set pieces
+	for _, shop in Layout.hallItems do
+		if shop.kind == "shop" then
+			for _, other in Layout.hallItems do
+				if other ~= shop and other.kind ~= "shop" then
+					for t = 0.1, 0.95, 0.05 do
+						local x, z = shop.x * t, shop.z * t
+						check(not (math.abs(x - other.x) < other.w / 2 and math.abs(z - other.z) < other.d / 2), other.id .. " stands between spawn and " .. shop.id)
+					end
+				end
+			end
+		end
+	end
+end
+
 -- expanding the room: walls move out, wall fixtures move with them, and it is saved
 do
 	local Rooms = load("Rooms")
@@ -1279,6 +1316,143 @@ do
 	mesh.Name = "claw_machine"
 	local claw_ = ModelLoader.spawn(Mock.workspace, "claw_machine", CF.new())
 	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
+end
+
+-- the smash pad leaves room for the biggest toy, and worker stations are ready to use ------
+do
+	local SmashPad = Mock.run(server:FindFirstChild("SmashPad"))
+	local Stations = Mock.run(server:FindFirstChild("Stations"))
+	local ToyView = Mock.run(server:FindFirstChild("ToyView"))
+	local Layout = load("MapLayout")
+	local room = Mock.Instance.new("Model", Mock.workspace)
+	SmashPad.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
+	Stations.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
+
+	local fence = Layout.smashBay
+	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "the debris fence stands clear of the biggest toy")
+
+	local biggest = V.zero
+	local shelf = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local g = toy.grid
+		biggest = V.new(math.max(biggest.X, g[1]), math.max(biggest.Y, g[2]), math.max(biggest.Z, g[3]))
+		table.insert(shelf, toy)
+	end
+	biggest *= Config.VoxelSize * 1.75 -- a Colossal toy
+
+	local bay = room:FindFirstChild("Bay")
+	local deck = bay:FindFirstChild("PadTop")
+	local top = deck.Position.Y + deck.Size.Y / 2
+	check(math.abs(top - Layout.smashBay.padTop) < 0.01, "toys stand on the deck")
+	for _, part in bay:GetChildren() do
+		if part.Name ~= "DebrisFence" and part.Name ~= "Target" and part.Name ~= "Tick" then
+			local p = deck.CFrame:PointToObjectSpace(part.Position)
+			local half = part.Size / 2
+			local inside = math.abs(p.X) - half.X < biggest.X / 2 - 0.01
+				and math.abs(p.Z) - half.Z < biggest.Z / 2 - 0.01
+				and part.Position.Y + half.Y > top + 0.01
+				and part.Position.Y - half.Y < top + biggest.Y
+			check(not inside, `{part.Name} stays out of the space a toy needs`)
+		end
+	end
+
+	local plotStub = { model = room }
+	local list = Stations.get(plotStub)
+	check(#list == #Layout.stations, "every station in the layout is built")
+	for i, station in list do
+		for _, toy in shelf do
+			local view = ToyView.new(station.toy, toy, station.toyCFrame, Stations.scaleFor(toy), false)
+			view:destroy()
+		end
+		local standing = station.standPosition
+		for _, part in station.model:GetDescendants() do
+			if part:IsA("BasePart") and part.CanCollide and part.Name ~= "DebrisFence" then
+				local p = part.CFrame:PointToObjectSpace(V.new(standing.X, part.Position.Y, standing.Z))
+				local blocks = math.abs(p.X) < part.Size.X / 2 + 1
+					and math.abs(p.Z) < part.Size.Z / 2 + 1
+					and part.Position.Y + part.Size.Y / 2 > 0.5
+				check(not blocks, `{part.Name} leaves station {i}'s worker room to stand`)
+			end
+		end
+		Stations.setState(plotStub, i, "locked")
+		Stations.setActive(plotStub, i, true)
+		check(station.state == "locked", "a locked station stays dark")
+		Stations.setState(plotStub, i, "idle")
+		Stations.setActive(plotStub, i, true)
+		check(station.state == "working", "an open station lights up")
+	end
+	Stations.reset(plotStub)
+	for _, station in list do
+		check(station.state == "idle" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
+	end
+end
+
+-- proximity prompts ----------------------------------------------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local Styles = load("PromptStyles")
+	local Anim = Mock.run(client:FindFirstChild("PromptAnim"))
+	for name, preset in Styles.Presets do
+		check(table.find(Anim.Names, preset.enter), name .. " uses a known animation")
+	end
+	for _, name in Anim.Names do
+		local inside, gone = Anim.enter(name, 1), Anim.exit(name, 0)
+		check(inside.scale == 1 and inside.x == 0 and inside.y == 0 and inside.rot == 0, name .. " settles")
+		check(gone.scale == 0 and Anim.exit(name, 0.001).scale < 0.05 and Anim.enter(name, 0).scale < 0.05, name .. " starts and ends hidden")
+	end
+	for _, prompt in Mock.game:GetService("CollectionService"):GetTagged(Styles.Tag) do
+		check(prompt.Style == roblox.Enum.ProximityPromptStyle.Custom, "prompt is custom")
+		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
+	end
+
+	local prompt = find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local function card()
+		for _, view in gui:GetChildren() do
+			if view.Name == "Prompt" and view.Adornee == prompt.Parent then
+				return view
+			end
+		end
+		return nil
+	end
+	-- out of the way, then close enough for the beacon but not the card
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
+	Mock.step(1)
+	check(not card(), "nothing shows from far away")
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 0, 18))
+	Mock.step(0.6)
+	check(card() and card().Beacon.Visible and not card().Card.Visible, "coming closer shows the beacon")
+	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.8)
+	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
+	check(card().Card.Title.Text == "Claw machine" and card().Card.Action.Text == "PLAY", "card says what it does")
+	service.PromptTriggered:Fire(prompt, player)
+	Mock.step(0.5)
+	service.PromptHidden:Fire(prompt)
+	Mock.step(0.6)
+	check(card().Beacon.Visible and not card().Card.Visible, "stepping back folds it into the beacon")
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
+	Mock.step(0.6)
+	check(not card(), "walking away removes it")
+
+	-- an attribute restyles one object
+	prompt:SetAttribute("PromptEnter", "spin")
+	check(Styles.resolve(prompt).enter == "spin" and Styles.resolve(prompt).icon == "claw", "attributes override the preset")
+	prompt:SetAttribute("PromptEnter", nil)
+
+	-- locked machines say so
+	local vend = plot.VendingPoints:GetChildren()[7]:FindFirstChild("Vending")
+	service.PromptShown:Fire(vend, roblox.Enum.ProximityPromptInputType.Touch)
+	rootPart.CFrame = CF.new(vend.Parent.Position)
+	Mock.step(0.6)
+	local found
+	for _, view in gui:GetChildren() do
+		if view.Name == "Prompt" and view.Adornee == vend.Parent then
+			found = view
+		end
+	end
+	check(save.tier < 7 and found.Card.Action.Text == "UNLOCK", "a locked machine offers to be unlocked")
+	service.PromptHidden:Fire(vend)
 end
 
 -- the model line-up built for looking over in Studio -------------------------
