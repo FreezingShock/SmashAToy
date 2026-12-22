@@ -295,7 +295,7 @@ local function workerEntries(state: any, actions: Panels.Actions): { Entry }
 			table.insert(rows, row((PACE :: any)[worker.id], worker.work[now] .. "s", worker.work[after] .. "s"))
 			table.insert(rows, row((PAYS :: any)[worker.id], percent(rate[now]), percent(rate[after])))
 		end
-		table.insert(rows, row("Station pay", Ui.number(Workers.perMinute(now, state.tier)) .. "/min", Ui.number(Workers.perMinute(after, state.tier)) .. "/min"))
+		table.insert(rows, row("Earns", Ui.number(Workers.perMinute(now, state.tier)) .. "/min", Ui.number(Workers.perMinute(after, state.tier)) .. "/min"))
 		table.insert(rows, row("Double pay", percent(Workers.lucky(now)), percent(Workers.lucky(after))))
 
 		local main, bulk, price
