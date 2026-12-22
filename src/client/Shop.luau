@@ -198,12 +198,12 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	if compact then
 		rail.ScrollBarThickness = 3
 	end
-	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 7 else 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder, Parent = rail })
 	local tabs = {}
 	local order = 0
 	local function addTab(section: any)
 		order += 1
-		local height = if compact then 34 else 52
+		local height = if compact then 34 else 48
 		local button = Ui.button({ parent = rail, face = section.face, text = section.label, glow = false, icon = section.icon,
 			size = UDim2.new(1, 0, 0, height), order = order, textSize = if compact then 14 else 21 }, function()
 			tab = section.id
