@@ -32,25 +32,35 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Studio test kit: both bridges, arm and disarm, skipped title screen, preset | studio | 2026-12-22 | Work |
 | Voxel highlights in rarity colors | effects | 2026-12-22 | Work, about 120 fps: loose parts stay lit from the floor into the bag, Penny's counter and Rusty's cart are clean, the toy under the claw is readable |
 | Gold Core highlight | effects | 2026-12-22 | Works: the beam stands out among about 240 big parts and is gone 0.15 s after pickup |
+| Solid teller's booth, upgrades board on the door wall | map | 2026-12-22 | Work: walking and jumping from five sides never got behind the counter, F talks and E sells; the board is flat on the wall |
+| Sound picks by L only, guide PLAY, odds, BACK | ui | 2026-12-22 | Work: no SOUNDS button, L opens the picker, PLAY with a free play starts the claw, odds read 1.6667%, settings from the title say BACK. The test save's first warning was not seen |
+| Core price tag on top | effects | 2026-12-22 | Works by the numbers in six views, one slight overlap at the screen edge. Studio captures cannot draw always-on-top tags, so no photo with it on |
+| SAVE badges with Reduce flashing | shop | 2026-12-22 | Work: all three rock with it off and hold still with it on |
+| Final build from a new save | economy | 2026-12-22 | Win, smash, grab, sell and first upgrade work; no game errors in the output; 120 fps at the spawn and the pad on this PC |
+| Floor arrows and wall clock | map | 2026-12-22 | Work: one shape, belt arrows match travel, the clock shows UTC and steps |
+| Claw tickets, Cores and claw sign | claw | 2026-12-22 | Work on a computer: PRIZES uses a ticket, a Core shows its chip, SKIP and ALL charge the shown price |
+| Goal trail's still end arrow | hud | 2026-12-22 | Works: the prompt opens at the arrow for Penny, Rusty and the claw |
+| Spawning, respawn and rejoin | map | 2026-12-22 | A new save starts in the hall and MY ARCADE takes you in; death and rejoin put you in your room |
+| Weapons still locked in ITEMS | ui | 2026-12-22 | Lock shown, IN SHOP opens it in UPGRADES, no crash |
+| Combos, shooting weapons, smash meter | smashing | 2026-12-22 | Work with a mouse: the five combo weapons land where you stood, shooting works away from the toy, the meter reaches ALMOST FRENZY |
+| Toy queue, workers, quick buying | characters | 2026-12-22 | Six toys wait on the belt and sit on the pad as they rise, workers act within seconds, seven fast presses all counted |
+| Sprint and hotbar pages | hud | 2026-12-22 | Work on a computer: faster with a draining bar, Shift does not lock the camera, Q and E page |
+| Collection book and settings | ui | 2026-12-22 | Lay out well on a computer, 120 fps with the book open |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
-| Core price tag on top | effects | Break a toy fully with big parts lying about and walk round the Core: no other price tag covers its tag, and tags that would are gone until you move. Always-on-top drawing on, as in real play |
-| Solid floor arrows (hall, Arcade doors, belt) and the live wall clock | map | Arrows are one shape with no seams or flicker, belt and door arrows point the way of travel and inward; the two hall clocks show UTC and the second hand steps |
-| Claw tickets and Cores | claw | Counter under the bag count with its countdown; a new or old save has 3; PRIZES shows TICKET on the newest machine and uses it; smash a toy, walk over the Core: a chip with its rarity appears, sometimes a ticket flies into the counter; selling clears the chips. Desktop and phone |
+| Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
 | Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, a glowing slab and outline (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | More pieces and piles | smashing | Break a Colossal toy with a level 1 Mini Nuke: up to 240 pieces cover the pad, same total value and bag space. Leave them 10 s: they join into piles tagged "x8". Client fps and the server's worst frame against 87 fps and 56 ms (build 03418d5), desktop and phone |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
-| Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
-| Combos: hammer, bat, nunchucks, drill, saw | smashing | Hold left click with no toy, then on the pad: strikes change each time, the body jumps round the toy, flips and leaves a ghost, the finisher comes over the top. Let go: it lands standing where you were, every time, also while walking, switching weapon, and when the toy breaks. The camera and the character stay put. Reduce Motion: no jumps. A second player sees the same combo |
-| Smash meter, redrawn | hud | Hangs under the health bar, over the labels, all on one middle; fills with each hit; ALMOST FRENZY! from 75%; at full: sparks, FRENZY!, the seconds count down; "Reduce flashing" stops the blinking; phone too |
+| Combos, the rest | smashing | With Reduce Motion no jumps; a second player sees the same combo |
+| Smash meter, the rest | hud | Sparks and FRENZY! at full, on a phone |
 | Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
 | Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
-| Backpack, TOOLS page with weapons still locked | ui | Open the backpack (B), then TOOLS, on a save that does not own every weapon: locked ones show a lock, and IN SHOP opens that weapon in UPGRADES. It used to crash there |
-| Goal trail | hud | The last arrow stays put in front of the claw, Penny and Rusty, and stopping at it lets you sell to Rusty and Penny and play the claw. Solid voxel arrows lead to the claw, pad, counter, Rusty (parts in the bag, in the hall) and (new save, in the hall) your Arcade door; each has its colors; brightness of the neon; no hitch when the goal changes; frame rate on a phone |
+| Goal trail, the rest | hud | Frame rate on a phone, no hitch when the goal changes |
 | Goal lit in the trail's colors | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, counter with Penny, Rusty, Arcade doorway on a new save; goes out in a conversation and a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
 | Goal trail hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
@@ -58,20 +68,17 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
-| Sprinting and its bar | hud | The speed, the bar by the jump button on a phone, L3, Shift no longer toggling shift lock |
+| Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
-| Smash pad, queue belt and hatch | map | Six toys and "+N WAITING", a Colossal toy, rejoining mid-drop, the belt in the way |
-| Workers and stations | characters | They act within seconds; walking, lamps, toy size |
+| Smash pad, queue belt and hatch, the rest | map | The belt in the way; a second player's screen |
+| Workers and stations, the rest | characters | Walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
-| SHOP, small fixes | shop | With the shop open, Reduce flashing on: the starred SAVE badges stop rocking at once, off: they rock again. The same for the labels on a prize's card and the rays behind the title's logo and pop-ups. Scrolling on a real phone |
+| SHOP, small fixes | shop | With Reduce flashing on, the labels on a prize's card and the rays behind the title's logo and pop-ups hold still. Scrolling on a real phone |
 | Gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it |
-| Buy buttons while a worker earns | shop | Presses never lost |
-| The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags clear once seen; nothing from one tab stays on the next; item panels and benefit rows read well; long coin counts clear the tabs; CLAIM ALL pays both and coins fly; a full set wears the see-through COMPLETE stamp; gamepad reaches the arrows and shelves; frame rate with the book open |
-| Settings window | ui | Layout on a computer and a phone |
-| The collection book, settings | ui | Layout on a computer and a phone |
-| Spawning | map | With a new `TestSave` name you start by the hall's spawn, the card says "Go to your ... Arcade!" and MY ARCADE takes you; die, and rejoin: both in your own room |
+| The collection book, the rest | ui | Phone, gamepad, CLAIM ALL, NEW tags clearing |
+| The collection book and settings on a phone | ui | Layout |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
 | Walls, floors and neon, second pass | map | Walk-in shops inside and behind, corner columns, ceiling coffers and girders; frame rate on a real phone |
 | Shops back to back | map | Walk in from the conveyor on both sides (6 studs), buy from a stand, talk to each keeper, follow the guide card to a shop |
@@ -79,15 +86,11 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Gamepad | ui | Every window |
 | Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
-| New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
 | Flicker pass: faces in one plane are pushed apart at build (`Flush`); claw sign back, Arcade door frame and marquee underside redone, cactus moved off the gold arch | map | Look behind a claw sign, at both sides of every Arcade door and up under each marquee; walk the hall and a full-grown room looking for shimmer. Time the server's start: the pass looks at about 21,000 parts and its cost in Studio is unmeasured |
-| New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button and swinging as each one arrives: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
 | Leaf shadows, stronger lit air, lighting numbers | map | The lit air in the hall was faint in the 2026-12-22 photos and is now about half again as strong: shafts look solid from the side, and the view down the hall is not white. The redrawn leaf shadow (needs its upload). After a fresh Play with nothing set by hand, `Lighting` reads Brightness 2 and ClockTime 14, from `Lights`. |
-| Q and E turn the hotbar pages | hud | With more than ten weapons: Q and E page, the keycaps show on the arrows; beside a prompt, E works the prompt and does not page; typing in chat does nothing; Q to leave a talk does not page |
+| Q and E, the rest | hud | Beside a prompt E works the prompt; typing in chat and leaving a talk do not page |
 | Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |
-| Shots with no toy, auto-target, facing | smashing | Away from the toy (hall too), click floor, wall and sky with all eight shooting weapons: each fires there and the character turns. Walk backward from the toy while firing: it keeps facing the toy without jitter. Point at the toy from across the room: it is hit. Shift lock, first person, phone, gamepad; a second player sees shots and turning |
+| Shots, the rest | smashing | Shift lock, first person, phone, gamepad; a second player sees shots and turning |
 | Seamless corners: wall layers, neon, ceiling beams, floor lines, shop walls, hall joints | map | Each Arcade's four corners (floor line, rails, cornice, ceiling cove), where two Arcades meet on the hall wall, the four hall ends, the smash pad's frame, the belt hatch, the neon word signs; brick and rail lines through a shop's back corners |
 | Nothing on a wall cut by a pillar | map | Hall end pictures (one centred per bay), the upgrade stations and trophy sign in your room, the claw machine against the left wall, walkway plants, shop stands |
-| Toy health bar only by the pad | hud | It and the smash meter go away in the hall and across the room (claw, counter) and come back near the pad, without replaying the damage |
-| Solid teller's booth, upgrades board on the door wall | map | Walk and jump at Penny's counter from the front and sides: you cannot get behind it, and E still sells and F still talks. The UPGRADES board hangs framed on the door wall, no pillar through it, and the camera never gets behind it |
-| Sound picks button moved, clearer words, guide PLAY, BACK | ui | No SOUNDS button on the play screen; L or OPEN under the settings opens the picker. With a free play or ticket the guide's PLAY starts the claw at once, otherwise PRIZES. Odds read like 1.6667%. Settings from the title say BACK. A test save's first warning shows an "i", not a blank badge |
+| Toy health bar only by the pad | hud | **Partly fails (2026-12-22):** it hides in the hall but still shows at the claw and Penny's counter. Both are about 46 studs from the pad and it hides only past 50 (`PAD_HIDE` in `src/client/Hud.luau`) |
