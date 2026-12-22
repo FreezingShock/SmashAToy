@@ -8,6 +8,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -87,19 +88,26 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	setRarity("Common", C.edge).LayoutOrder = 2
 
 	-- health: a well, a white chip that trails behind a hit, then the colored fill
-	local back = Ui.box({ Name = "Health", Position = UDim2.fromOffset(left, barTop),
-		Size = UDim2.fromOffset(column, barHeight), BackgroundColor3 = C.well, Parent = card }, 6)
-	Ui.border(back, 3)
-	local ghost = Ui.box({ Name = "Ghost", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = back }, 6)
-	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, ZIndex = 2,
-		Parent = back }, 6)
-	local gradient = Theme.gradient(fill, { C.text, C.text })
-	-- ten blocks, like everything else in the arcade
-	for i = 1, 9 do
-		Ui.box({ Name = "Notch", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(i / 10, 0),
-			Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = C.ink, BackgroundTransparency = 0.45, ZIndex = 3,
-			Parent = back })
+	local drawn = Art.ready("bar")
+	local corner = if drawn then 2 else 6
+	-- the drawn frame and blocks every bar in the game wears (see Ui.bar), or a plain border
+	local function frame(bar: GuiObject, notched: boolean)
+		if drawn then
+			if notched then
+				Art.tile("notch", { Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = bar })
+			end
+			Art.new("bar", { Position = UDim2.fromOffset(-5, -5), Size = UDim2.new(1, 10, 1, 10), ZIndex = 3, Parent = bar })
+		else
+			Ui.border(bar, 3)
+		end
 	end
+	local back = Ui.box({ Name = "Health", Position = UDim2.fromOffset(left, barTop),
+		Size = UDim2.fromOffset(column, barHeight), BackgroundColor3 = C.well, Parent = card }, corner)
+	local ghost = Ui.box({ Name = "Ghost", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = back }, corner)
+	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, ZIndex = 2,
+		Parent = back }, corner)
+	local gradient = Theme.gradient(fill, { C.text, C.text })
+	frame(back, true)
 	local percent = Ui.text({ Name = "Percent", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(column, barHeight), FontFace = Theme.Fonts.button, TextSize = percentSize, Text = "",
 		ZIndex = 4, Parent = back })
@@ -115,10 +123,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	Theme.outline(meterText, nil, 0.14)
 	local meterLeft = math.max(left - pad, tile + (if phone then 34 else 46))
 	local meterBack = Ui.box({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, meterLeft, 0.5, 0),
-		Size = UDim2.new(1, -meterLeft, 0, meterHeight), BackgroundColor3 = C.well, Parent = meterRow }, 5)
-	Ui.border(meterBack, 2)
+		Size = UDim2.new(1, -meterLeft, 0, meterHeight), BackgroundColor3 = C.well, Parent = meterRow }, corner)
+	frame(meterBack, false)
 	local meterFill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold,
-		Parent = meterBack }, 5)
+		Parent = meterBack }, corner)
 
 	-- trait and size, hanging under the card
 	local tag = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 7),
