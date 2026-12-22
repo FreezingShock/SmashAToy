@@ -59,6 +59,11 @@ function React.hit(power: number, shove: Vector3?)
 	end
 end
 
+-- where a part of the pad toy sits when it is not wobbling
+function React.home(part: BasePart): CFrame
+	return rest[part] or part.CFrame
+end
+
 function React.update()
 	local current = React.toy()
 	if current ~= toy then

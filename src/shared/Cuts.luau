@@ -168,6 +168,7 @@ Patterns.burrow = function(grid, aim, n)
 end
 
 Cuts.Patterns = Patterns
+Cuts.surface = surface -- outside voxels, for choosing where to aim (Aim.luau)
 
 function Cuts.pick(
 	grid: any,
