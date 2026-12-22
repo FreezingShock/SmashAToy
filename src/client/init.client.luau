@@ -23,6 +23,7 @@ local Meter = require(script.Meter)
 local React = require(script.React)
 local Settings = require(script.Settings)
 local Ui = require(script.Ui)
+local WorkerView = require(script.WorkerView)
 
 local player = Players.LocalPlayer
 local camera = Workspace.CurrentCamera
@@ -72,6 +73,7 @@ Fx.init()
 Hud.init(send, useTool)
 Map.init()
 Meter.init()
+WorkerView.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -451,6 +453,7 @@ RunService.RenderStepped:Connect(function()
 	React.update()
 	Meter.update(machine ~= nil or Hud.isPanelOpen())
 	Map.update()
+	WorkerView.update()
 	Auras.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local show = Settings.on("guide") and not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
