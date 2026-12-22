@@ -339,6 +339,20 @@ local ART: { [string]: { string } } = {
 		"..yyyyyyyy..",
 		"..YYYYYYYY..",
 	},
+	-- a speech bubble, for talk prompts
+	chat = {
+		"..wwwwwwww..",
+		".wwwwwwwwww.",
+		"wwwwwwwwwwww",
+		"wwkkwkkwkkww",
+		"wwkkwkkwkkww",
+		"wwwwwwwwwwww",
+		".wwwwwwwwww.",
+		"..wwwwwwww..",
+		"...www......",
+		"..ww........",
+		".w..........",
+	},
 }
 
 Icons.Art = ART

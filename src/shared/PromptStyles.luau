@@ -1,0 +1,66 @@
+-- How each interactable's proximity prompt looks and moves. To restyle one kind of object, edit
+-- its entry here. To restyle a single object, set an attribute on its ProximityPrompt:
+--   PromptStyle  a preset name from PromptStyles.Presets
+--   PromptFace   button color (a Theme.Faces name: lime, cyan, yellow, pink, orange, violet, red, grey)
+--   PromptRim    Color3 for the neon rim (defaults to the face color)
+--   PromptIcon   an Icons name
+--   PromptEnter  pop, drop, toss, rise, spin, slide or bounce (walking away plays the matching exit)
+--   PromptIdle   bob, swing, pulse, wiggle or none
+--   PromptNotice studs at which the small beacon appears
+--   PromptLift   studs the prompt floats above its part
+local PromptStyles = {}
+
+PromptStyles.Tag = "SmashPrompt"
+
+export type Style = {
+	face: string,
+	rim: Color3?,
+	icon: string,
+	enter: string,
+	idle: string,
+	notice: number,
+	lift: number,
+}
+
+PromptStyles.Default = { face = "violet", icon = "gear", enter = "pop", idle = "bob", notice = 22, lift = 2.2 }
+
+PromptStyles.Presets = {
+	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26 },
+	sell = { face = "yellow", icon = "bag", enter = "toss", idle = "wiggle" },
+	upgrades = { face = "lime", icon = "up", enter = "rise", idle = "pulse" },
+	toolShop = { face = "orange", icon = "hammer", enter = "spin", idle = "bob", notice = 26 },
+	vending = { face = "cyan", icon = "machine", enter = "bounce", idle = "bob", notice = 15 },
+	talk = { face = "pink", icon = "chat", enter = "pop", idle = "bob" },
+	quickSell = { face = "yellow", icon = "coin", enter = "toss", idle = "wiggle" },
+	shopItem = { face = "orange", icon = "deal", enter = "pop", idle = "bob", notice = 14 },
+	-- not open yet: grey means unavailable; give each one its own rim color
+	soon = { face = "grey", icon = "lock", enter = "slide", idle = "none", notice = 18 },
+}
+
+local ATTRIBUTES = {
+	face = "PromptFace",
+	rim = "PromptRim",
+	icon = "PromptIcon",
+	enter = "PromptEnter",
+	idle = "PromptIdle",
+	notice = "PromptNotice",
+	lift = "PromptLift",
+}
+
+-- the default, then the preset, then the object's own attributes
+function PromptStyles.resolve(prompt: Instance): Style
+	local style: any = table.clone(PromptStyles.Default)
+	local preset = (PromptStyles.Presets :: any)[prompt:GetAttribute("PromptStyle") or ""]
+	for key, value in preset or {} do
+		style[key] = value
+	end
+	for key, attribute in ATTRIBUTES do
+		local value = prompt:GetAttribute(attribute)
+		if value ~= nil then
+			style[key] = value
+		end
+	end
+	return style
+end
+
+return PromptStyles

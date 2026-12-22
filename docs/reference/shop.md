@@ -26,7 +26,7 @@ Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`
 
 ## Roblox rules (checked 2026-12-22, check again before selling)
 
-- **Coins count as a paid random item**, because claw plays cost coins and give a random toy ([rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items)). Before a play costs coins, every outcome must be shown with its percentage, adding up to 100%. Players with `ArePaidRandomItemsRestricted` must not get them; the shop hides everything with coins for them. `Store.Open` stays false until the claw screen shows full odds, and nothing sells while it is false: Nate chose to open the whole shop at once. The same goes for luck boosts.
+- **Coins count as a paid random item**, because claw plays cost coins and give a random toy ([rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items)). Before a play costs coins, every outcome must be shown with its percentage, adding up to 100%. Players with `ArePaidRandomItemsRestricted` must not get them; the shop hides everything with coins for them. Nothing sells while `Store.Open` is false: Nate chose to open the whole shop at once.
 - Double Coins and Double Fizz raise coins earned by playing. The rules do not name that case. Showing the full odds first settles it either way.
 - **Deals must be real** ([rules](https://en.help.roblox.com/hc/en-us/articles/47965051378324-Presenting-Experience-Items-and-Subscriptions)): no timer that restarts for the same offer, no made-up "before" price, and say how long it lasts. Every hot deal's items sell at their normal price all year.
 - **Member price.** [Roblox Plus](https://create.roblox.com/docs/en-us/production/monetization/roblox-plus) replaced new Premium sign-ups in 2026. Roblox itself takes 10 to 20% off passes and products for Plus members. Our member price on cheap items comes on top: a product has one price, so each needs a second, cheaper product, listed under `members`. Passes cannot have one.
@@ -41,6 +41,19 @@ Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`
 
 To finish a coming soon pass: build the feature, give it a `perk` (or read `session.passes`), remove `soon`.
 
+## Before it opens
+
+Checked against [Roblox's odds rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items) on 2026-12-22.
+
+| Must be true | State |
+|---|---|
+| Every toy, trait and size has its percentage on show before a play is paid for | Built: PRIZES, ODDS button (`src/shared/Odds.luau`). Not seen in Studio |
+| Every way to pay for a play goes through that screen | Yes |
+| Rounded chances keep four more decimals than their first digit that is not zero (1.66667%, not 1.667%), and a line says they are rounded | Built: use `Odds.text()` and `Odds.Note` for any other chance shown |
+| Anything else random that changes a toy's worth, such as gold cards, has its own chances listed | Waits for that feature |
+| Lucky Fizz and Lucky Star: the odds list shows the raised chances while they are active | Both stay `soon` until `Odds.traits()` and `Odds.sizes()` do |
+| A test purchase works in Studio | Not done |
+
 ## Going on sale
 
 Nate decides this step; prices and sales are on Nate's account.
@@ -48,7 +61,7 @@ Nate decides this step; prices and sales are on Nate's account.
 1. Upload `art/shop/sheets/shop_1.png` to `shop_6.png` and put the Image ids in `StoreIds.sheets`.
 2. Make each pass and product from the tables below, with the picture `art/shop/products/<id>.png`, and put its id in `StoreIds.luau`.
 3. Members: a second product with the member price, id under `members`.
-4. When the claw screen shows full odds, checked against the rules above, and Nate says go, set `Store.Open` to true. "odds first" marks the items that make this necessary; "wait" items need their feature.
+4. When everything under "Before it opens" is done and Nate says go, set `Store.Open` to true. "odds first" marks the items that make this necessary; "wait" items need their feature.
 5. In a private test server, buy one pass and one product, rejoin, and check both are still there.
 
 ### Passes
