@@ -7,11 +7,13 @@
 --   Stations.setState(plot, i, state)   "locked", "idle" or "working"
 --   Stations.scaleFor(toy)              ToyView scale that fits a toy on a station
 --   Stations.reset(plot)                empties every station when the room is freed
+--   Stations.setLevel(plot, level)      keeps them on the back wall of a room that has grown
 --
 -- A station is 10 x 10 studs, origin at the floor centre, front toward +Z.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
+local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Build = require(script.Parent.Build)
 
 local Stations = {}
@@ -208,7 +210,13 @@ local function paint(station: Station, accent: Color3, number: number)
 	end
 end
 
-local rooms: { [Model]: { list: { Station }, accent: Color3 } } = {}
+-- the floor centre and facing of station `spot` in a room expanded `level` times
+local function frameOf(origin: CFrame, spot: any, level: number): CFrame
+	local x, z = Rooms.position(spot, level)
+	return origin * CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(spot.yaw), 0)
+end
+
+local rooms: { [Model]: { list: { Station }, accent: Color3, origin: CFrame, level: number } } = {}
 
 function Stations.build(model: Model, origin: CFrame, accent: Color3)
 	local folder = Instance.new("Folder")
@@ -216,11 +224,27 @@ function Stations.build(model: Model, origin: CFrame, accent: Color3)
 	folder.Parent = model
 	local list = {}
 	for i, spot in Layout.stations do
-		local frame = origin * CFrame.new(spot.x, 0, spot.z) * CFrame.Angles(0, math.rad(spot.yaw), 0)
-		list[i] = buildOne(folder, frame, accent, i)
+		list[i] = buildOne(folder, frameOf(origin, spot, 0), accent, i)
 		paint(list[i], accent, i)
 	end
-	rooms[model] = { list = list, accent = accent }
+	rooms[model] = { list = list, accent = accent, origin = origin, level = 0 }
+end
+
+-- moves the stations, and anything standing on them, with the back wall
+function Stations.setLevel(plot: { model: Model }, level: number)
+	local room = rooms[plot.model]
+	if not room or room.level == level then
+		return
+	end
+	for i, station in room.list do
+		local spot = Layout.stations[i]
+		local shift = frameOf(room.origin, spot, level) * frameOf(room.origin, spot, room.level):Inverse()
+		station.model:PivotTo(shift * station.model:GetPivot())
+		station.toyCFrame = shift * station.toyCFrame
+		station.standPosition = shift * station.standPosition
+		station.lookAt = shift * station.lookAt
+	end
+	room.level = level
 end
 
 function Stations.get(plot: { model: Model }): { Station }
