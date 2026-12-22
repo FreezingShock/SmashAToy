@@ -44,7 +44,7 @@ function SectionWindow.new(parent: Instance, compact: boolean, props: {
 			props.pick(section.id)
 		end)
 		button.root.Name = "Section_" .. section.id
-		buttons[section.id] = { button = button, face = section.face, badge = Ui.badge(button.body, if compact then 20 else 28) }
+		buttons[section.id] = { button = button, face = section.face, badge = Ui.badge(button.body, if compact then 20 else 28, UDim2.new(1, -4, 0, if compact then 4 else 8)) }
 	end
 
 	local x = pad + railWidth + (if compact then 6 else 12)

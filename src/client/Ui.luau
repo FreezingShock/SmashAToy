@@ -206,11 +206,11 @@ function Ui.button(props: {
 end
 
 -- the red number on a button's top right corner; returns what sets it, nil hides it
-function Ui.badge(parent: Instance, dot: number): (string?) -> ()
+function Ui.badge(parent: Instance, dot: number, position: UDim2?): (string?) -> ()
 	local badge = Ui.box({
 		Name = "Badge",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.96, 0.04),
+		Position = position or UDim2.fromScale(0.96, 0.04),
 		Size = UDim2.fromOffset(dot, dot),
 		BackgroundColor3 = C.red,
 		Visible = false,
@@ -258,7 +258,8 @@ function Ui.sideButton(props: {
 	icon.Position = UDim2.fromOffset(math.floor(size * 0.1), -math.floor(size * 0.06))
 	icon.ZIndex = 2
 	button.label.Text = props.text
-	button.label.TextSize = math.max(14, math.floor(size * 0.23))
+	-- a long name gets smaller, so it stays between its neighbours
+	button.label.TextSize = math.min(math.max(14, math.floor(size * 0.23)), math.floor((size + 8) / (#props.text * 0.6)))
 	button.label.Size = UDim2.new(1, 20, 0, math.floor(size * 0.28))
 	button.label.Position = UDim2.new(0, -10, 1, -math.floor(size * 0.22))
 	button.label.ZIndex = 3

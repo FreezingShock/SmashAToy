@@ -50,10 +50,12 @@ local function useTool(id: string)
 	end
 end
 
--- our tool slots replace Roblox's backpack bar
-pcall(function()
-	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
-end)
+-- our tool slots replace Roblox's backpack bar, and its player list would cover the coin counter
+for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList } do
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(part, false)
+	end)
+end
 
 Settings.init(function(id, value)
 	send("setting", { id = id, value = value })

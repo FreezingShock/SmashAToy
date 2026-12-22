@@ -326,6 +326,97 @@ def ribbon():
 
 
 # name: (draw, slice margins in picture pixels or None, picture pixels per screen pixel)
+# the play screen -----------------------------------------------------------------
+
+GOLD, GOLD_HI, GOLD_LO, GOLD_FACE = (255, 190, 36), (255, 240, 130), (184, 98, 8), (255, 217, 62)
+
+
+def wallet():
+    """The gold frame of the coin counter. Hollow, so the counter's gradient shows through."""
+    w, h, b = 160, 112, 8
+    p = Plate(w, h)
+    y, x = grid((h, w))
+    p.fill(stepped(w, h, b, (3, 1, 1)), INK)
+    m = stepped(w, h, b, (3, 1, 1), inset=5)
+    p.fill(m, GOLD).bevel(m, 5, GOLD_HI, GOLD_LO)
+    p.fill(stepped(w, h, b, (2, 1), inset=15), INK)
+    p.fill(stepped(w, h, b, (2, 1), inset=19), GOLD_LO)
+    p.fill(stepped(w, h, b, (2, 1), inset=22), INK, 0)
+    for cx in (26, w - 26):  # a rivet near each corner
+        for cy in (10, h - 10):
+            p.fill((abs(x - cx + .5) < 4) & (abs(y - cy + .5) < 4), INK)
+            p.fill((abs(x - cx + .5) < 2) & (abs(y - cy + .5) < 2), GOLD_HI)
+    return p.image()
+
+
+def dock():
+    """The tray that holds the menu buttons; tinted. Dark and a little see-through inside."""
+    s, b = 128, 8
+    p = Plate(s, s)
+    y, x = grid((s, s))
+    p.fill(stepped(s, s, b), INK)
+    m = stepped(s, s, b, inset=4)
+    p.fill(m, 208).bevel(m, 3, 255, 120)
+    p.fill(stepped(s, s, b, (2, 1), inset=10), INK)
+    p.fill(stepped(s, s, b, (2, 1), inset=14), (52, 42, 96), 222)
+    for cx in (20, s - 20):  # block studs in the corners
+        for cy in (20, s - 20):
+            p.fill((abs(x - cx + .5) < 4) & (abs(y - cy + .5) < 4), 160)
+            p.fill((abs(x - cx + .5) < 4) & (abs(y - cy + .5) < 4) & (y < cy - 1), 255)
+    return p.image()
+
+
+def coinpile():
+    """Two stacks of block coins with one standing in front: the coin counter's picture."""
+    im = np.zeros((32, 32, 4), np.uint8)
+    y, x = grid((32, 32))
+
+    def put(mask, color):
+        im[mask] = (*color, 255)
+
+    def outlined(mask):
+        pad = np.pad(mask, 1)
+        put(pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:], INK)
+
+    def stack(left, top, count):
+        for i in range(count - 1, -1, -1):
+            t = top + i * 4
+            body = (x >= left) & (x < left + 13) & (y >= t) & (y < t + 5) & ~(((x == left) | (x == left + 12)) & ((y == t) | (y == t + 4)))
+            outlined(body)
+            put(body, GOLD)
+            put(body & (y < t + 2), GOLD_HI)
+            put(body & (y >= t + 3), GOLD_LO)
+            put(body & (x % 3 == 0) & (y >= t + 2) & (y < t + 4), GOLD_LO)
+
+    stack(2, 12, 4)
+    stack(17, 4, 6)
+    dx, dy = abs(x - 14.5), abs(y - 21.5)
+    face = (dx < 8) & (dy < 8) & (dx + dy < 12)
+    outlined(face)
+    put(face, GOLD_LO)
+    inner = (dx < 7) & (dy < 7) & (dx + dy < 10) & (y < 27)
+    put(inner, GOLD_FACE)
+    put(inner & (x + y < 32), GOLD_HI)
+    star = np.zeros((32, 32), bool)
+    star[18:25, 11:19] = [[c == '#' for c in row] for row in
+                          ('...##...', '...##...', '########', '.######.', '..####..', '.######.', '.##..##.')]
+    put(star, (255, 255, 255))
+    put((x == 27) & (y >= 1) & (y < 4) | (y == 2) & (x >= 26) & (x < 29), (255, 255, 255))
+    return Image.fromarray(im).resize((128, 128), Image.NEAREST)
+
+
+def chevron():
+    """A blocky arrow that points at the next step; tinted."""
+    rows = ['##......', '####....', '######..', '########', '########', '######..', '####....', '##......']
+    m = np.array([[c == '#' for c in row] for row in rows])
+    m = np.pad(np.kron(m, np.ones((6, 6), bool)), 8)
+    p = Plate(64, 64)
+    pad = np.pad(m, 4)
+    ink = np.logical_or.reduce([pad[4 + i:68 + i, 4 + j:68 + j] for i in (-4, 0, 4) for j in (-4, 0, 4)])
+    p.fill(ink, INK).fill(m, 230).bevel(m, 3, 255, 160)
+    return p.image()
+
+
 KIT = {
     'cabinet': (cabinet, (100, 100, 156, 156), 2), 'tube': (tube, (100, 100, 156, 156), 2),
     'tube_core': (tube_core, (100, 100, 156, 156), 2), 'cap': (cap, None, 2), 'bulbs': (bulbs, None, 4),
@@ -335,4 +426,6 @@ KIT = {
     'bar': (bar, (14, 14, 50, 26), 2), 'notch': (notch, None, 2), 'tag': (tag, (22, 22, 74, 42), 2),
     'badge': (badge, None, 2), 'ribbon': (ribbon, None, 2),
     'stage': (stage, None, 2), 'burst': (burst, None, 1),
+    'wallet': (wallet, (48, 40, 112, 72), 2), 'dock': (dock, (32, 32, 96, 96), 2),
+    'coinpile': (coinpile, None, 2), 'chevron': (chevron, None, 2),
 }

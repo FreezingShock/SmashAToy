@@ -42,6 +42,10 @@ It is close to Roblox, not exact: check text fit and glow in Studio.
 
 `src/shared/HudLayout.luau` says where the toy health bar, hotbar and bag sit on desktop, tablet and phone; change positions there, and `tests/hud.luau` checks that nothing overlaps. The health bar is `src/client/ToyHud.luau`: `Hud.meter(share, text, color)` fills its smash meter row, and it shows `toy.power` when the server sends one. `tools/ui-preview` draws it as `hud-busy` and `hud-tablet`.
 
+## The play screen
+
+`src/shared/HudLayout.luau` holds every position: coin counter and gear top right, boost timers under them, the toy's health bar top centre, the menu tray left, then the next step, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter, tray and next-step card. Roblox's player list is off so it does not cover the coins.
+
 ## Title screen
 
 `Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
@@ -60,7 +64,7 @@ It is close to Roblox, not exact: check text fit and glow in Studio.
 
 ## Color meaning
 
-lime play and buy · cyan equip and prizes · yellow coins and titles · pink brand and shop · orange tools · violet toy book and settings · red close and danger · grey unavailable
+lime play and buy · cyan equip and prizes · yellow coins, titles and upgrades · pink brand and shop · orange tools · violet toy book and settings · red close and danger · grey unavailable
 
 Colored words in a sentence: `src/client/Rich.luau`, with RichText on. `Rich.tone(hue)` is a name in its item's color, `Rich.marks(text, color)` picks out the numbers and words like "double", `Rich.paint` does one word. In the shop: coins gold, time blue, gains green, tools orange, old prices red.
 

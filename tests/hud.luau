@@ -24,9 +24,11 @@ for _, view in {
 	local l = HudLayout.get(view[1], view[2], view[3])
 	local w, h = l.screen.w, l.screen.h
 	local left, right = (w - l.toy.width) / 2, (w + l.toy.width) / 2
-	-- the side buttons end at 166 (phone) or 242; the gear starts 68 or 96 from the right
-	check(left >= (if l.compact then 175 else 250), `{at}: health bar over the side buttons`)
-	check(right <= w - (if l.compact then 76 else 104), `{at}: health bar over the gear`)
+	local corner, dock = l.corner, l.dock
+	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
+	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
+	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
+	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)
 	local lowest = l.toy.top + l.toy.height + l.toy.meter + l.toy.tag
 	check(lowest < h - (l.hint.bottom + l.hint.height) - h * 0.3, `{at}: no room left to see the toy`)
 	check(l.toolName.bottom >= l.bar.bottom + l.bar.height, `{at}: tool name over the hotbar`)

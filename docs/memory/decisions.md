@@ -38,3 +38,4 @@
 | 2026-12-22 | Items, names, prices, deal rotation | First proposal | Claude, open to change |
 | 2026-12-22 | Unfinished passes show COMING SOON and cannot be bought | Selling what does not exist breaks trust and Roblox's rules | Claude |
 | 2026-12-22 | The Robux shop opens all at once, coin packs included, after the claw screen shows full odds | Roblox counts coins as a paid random item; offered to launch without them first | Nate |
+| 2026-12-22 | SHOP sells for Robux only; what coins buy is its own menu, UPGRADES | Nate's request: two different menus | Nate |

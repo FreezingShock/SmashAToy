@@ -117,14 +117,14 @@ shoot("odds", function(root, compact)
 	end
 	return { draw = function() end }
 end)
--- the shop as it is now, then as if it were open: "live" for anyone, "mine" for a member who owns a few things.
+-- the shop as it is now, UPGRADES, then the shop as if it were open: "live" for anyone, "mine" for a member who owns a few things.
 -- A number at the end is how many windows further down the page it is.
 local Store, StoreIds = load("Store"), load("StoreIds")
-local function shop(name: string, sections: { [string]: number })
+local function shop(name: string, sections: { [string]: number }, window: string?)
 	for section, pages in sections do
 		for page = 0, pages do
 			shoot(`{name}-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
-				local panel = screen("Shop").panel(root, compact, actions, section)
+				local panel = screen(window or "Shop").panel(root, compact, actions, section)
 				panel.draw(state)
 				for _, d in root:GetDescendants() do
 					if d.Name == "Page" or d.Name == "Cards" then
@@ -136,7 +136,8 @@ local function shop(name: string, sections: { [string]: number })
 		end
 	end
 end
-shop("shop", { deals = 0, passes = 0, bundles = 0, boosts = 0, coins = 0, tools = 1, upgrades = 0, workers = 0 })
+shop("shop", { deals = 0, passes = 0, bundles = 0, boosts = 0, coins = 0 })
+shop("upgrades", { tools = 1, gear = 0, workers = 0 }, "Upgrades")
 Store.Open = true
 for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members } do
 	for id in group do
@@ -196,12 +197,33 @@ do
 	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
+	Hud.open("shop")
+	Hud.toast("Your bag is full.", "warn")
+	Mock.step(0.8)
+	screens["hud-window"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	Mock.step(4)
+	-- a tablet: the same pixels, but touch
+	local input = Mock.game:GetService("UserInputService")
+	rawget(input, "_props").TouchEnabled = true
+	local camera = Mock.workspace.CurrentCamera
+	camera.ViewportSize = require("@lune/roblox").Vector2.new(1024, 768)
+	-- the layout is only rebuilt by a settings change or a change of kind
+	camera.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)
+	Hud.resize()
+	camera.ViewportSize = require("@lune/roblox").Vector2.new(1024, 768)
+	Hud.resize()
+	Hud.setState(state)
+	Hud.setTool(Tools.List[1])
+	Mock.step(0.8)
+	screens["hud-tablet"] = write.gui(gui:FindFirstChild("Root"))
+	rawget(input, "_props").TouchEnabled = false
 	Hud.banner("MINT!  You won Cauldron Cat  (x3.5)", require("@lune/roblox").Color3.fromRGB(255, 217, 46), 2)
 	Mock.step(0.8)
 	screens.banner = write.gui(gui:FindFirstChild("Root"))
 	Mock.step(4)
 	-- the camera is a phone from here on
-	local camera = Mock.workspace.CurrentCamera
+	rawget(input, "_props").TouchEnabled = true
 	camera.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)
 	Hud.resize()
 	Hud.setState(state)
