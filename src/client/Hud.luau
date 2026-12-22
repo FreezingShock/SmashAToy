@@ -191,6 +191,12 @@ local function drawSlots()
 	end
 	local signature = table.concat(ids, ",")
 	if signature ~= slotOwned then
+		-- many tools share the bar, so the slots shrink to keep it on screen
+		local full = if compact then 42 else 74
+		local room = if compact then 600 else 900
+		local gap = if #mine > 8 then (if compact then 4 else 6) else (if compact then 10 else 18)
+		local layout = slots:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+		layout.Padding = UDim.new(0, gap)
 		slotOwned = signature
 		for _, child in slots:GetChildren() do
 			if child:IsA("GuiObject") then
@@ -198,7 +204,7 @@ local function drawSlots()
 			end
 		end
 		table.clear(slotButtons)
-		local size = if compact then 42 else 74
+		local size = math.min(full, math.floor((room - gap * (#mine - 1)) / #mine))
 		for i, tool in mine do
 			local slot = Ui.make("TextButton", { Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
 				BackgroundColor3 = C.window, Text = "", LayoutOrder = i, Parent = slots })
@@ -209,7 +215,7 @@ local function drawSlots()
 			icon.Position = UDim2.fromScale(0.5, 0.52)
 			if not compact then
 				local key = Ui.text({ Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(14, 14),
-					FontFace = Theme.Fonts.hint, TextSize = 11, Text = tostring(i), Parent = slot })
+					FontFace = Theme.Fonts.hint, TextSize = 11, Text = if i <= 10 then tostring(i % 10) else "", Parent = slot })
 				Theme.outline(key, nil, 0.25)
 			end
 			local cool = Ui.text({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, BackgroundTransparency = 0.35,
@@ -687,7 +693,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		if processed or Hud.isPanelOpen() or not state or state.playing then
 			return
 		end
-		local number = table.find({ "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight" }, input.KeyCode.Name)
+		local number = table.find({ "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero" }, input.KeyCode.Name)
 		if not number then
 			return
 		end

@@ -2,7 +2,7 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
@@ -13,6 +13,7 @@ Claw, smashing, tools, economy and saving.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
 - When a player can choose among random rolls, balance for the best of the shelf, not the average: four visible rolls doubled the effect of traits.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
+- A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
 - After adding a toy, price, tool or unlock, check the player can actually get it and nothing advertises what does not exist (Orvale shipped both).
 - Check the design against the code before calling a feature done: per-material breaking was designed and never built.
 - Merge small voxels into blocks and keep debris caps per player, or one player's smash deletes another's parts.
@@ -22,6 +23,7 @@ Claw, smashing, tools, economy and saving.
 
 - `design/economy_sim.py` does not count toy bonuses or codex rewards, and prices have not been playtested since they were doubled.
 - Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
+- The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
 - `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
 - Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.
 - Prize Drum spin with earned tokens only: designed, not built.

@@ -212,7 +212,7 @@ local toyFolder = plot:FindFirstChild("Toy")
 local aura = find(toyFolder, "Aura")
 check(aura and find(aura, "ParticleEmitter") and aura.Transparency == 1, "the toy on the pad has its aura")
 local gold = find(toyFolder, "Plastic") or find(toyFolder, "Trim")
-check(gold.Material == Enum.Material.Metal and math.abs(gold.Reflectance - 0.3) < 1e-6, "the body is gold")
+check(gold.Material == Enum.Material.Metal and math.abs(gold.Reflectance - (Traits.get("golden") :: any).look.reflect) < 1e-6, "the body is gold")
 check(last.state.toy.trait == "golden" and last.state.toy.size == "huge", "the client is told")
 
 -- the client animates the glow, and follows the player's effect settings when the build has them
