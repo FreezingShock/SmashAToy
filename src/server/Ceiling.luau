@@ -53,6 +53,19 @@ local function downlight(part: BasePart, range: number, brightness: number)
 	light.Parent = part
 end
 
+-- a soft pool of colour from a neon strip; the "mood" setting can switch these off
+local function accentLight(part: BasePart, range: number, brightness: number)
+	local light = Instance.new("SurfaceLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Angle = 120
+	light.Range = range
+	light.Brightness = brightness
+	light.Color = part.Color
+	light.Shadows = false
+	light:AddTag("MoodLight")
+	light.Parent = part
+end
+
 local function replace(parent: Instance): Folder
 	local old = parent:FindFirstChild("Roof")
 	if old then
@@ -111,7 +124,7 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 	-- a pool of light on the pad
 	for _, x in { west + 0.6, east - 0.6 } do
 		local lamp = flat("Lamp", x - 0.6, x + 0.6, bay.z - 4, bay.z + 4, LANTERN - 1, 0.4, WARM, { Material = Enum.Material.Neon })
-		downlight(lamp, 55, 1.1)
+		downlight(lamp, 55, 0.7)
 	end
 
 	-- beams split the ceiling into bays of about 40 studs, one light panel in each. A beam
@@ -134,8 +147,8 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 	end
 	-- a cove of the room's colour round the edge
 	for _, s in { -1, 1 } do
-		glow(folder, origin, "Cove", Vector3.new(0.6, 0.4, depth - 2), Vector3.new(s * (width / 2 - 0.8), height - 0.2, middle), accent)
-		glow(folder, origin, "Cove", Vector3.new(width - 2, 0.4, 0.6), Vector3.new(0, height - 0.2, middle + s * (depth / 2 - 0.8)), accent)
+		accentLight(glow(folder, origin, "Cove", Vector3.new(0.6, 0.4, depth - 2), Vector3.new(s * (width / 2 - 0.8), height - 0.2, middle), accent), 34, 1.1)
+		accentLight(glow(folder, origin, "Cove", Vector3.new(width - 2, 0.4, 0.6), Vector3.new(0, height - 0.2, middle + s * (depth / 2 - 0.8)), accent), 34, 1.1)
 	end
 	for i = 1, columns do
 		for j = 1, rows do
@@ -143,7 +156,7 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 			local z = back + (j - 0.5) * depth / rows
 			if x + 5.5 < west - 1 or x - 5.5 > east + 1 or z + 5.5 < north - 1 or z - 5.5 > south + 1 then
 				roof(folder, origin, "PanelFrame", Vector3.new(11, 0.3, 11), Vector3.new(x, height - 0.15, z), FRAME)
-				downlight(glow(folder, origin, "Lamp", Vector3.new(9, 0.2, 9), Vector3.new(x, height - 0.35, z), WARM), 48, 0.9)
+				downlight(glow(folder, origin, "Lamp", Vector3.new(9, 0.2, 9), Vector3.new(x, height - 0.35, z), WARM), 48, 0.6)
 			end
 		end
 	end
@@ -191,14 +204,15 @@ function Ceiling.hall(parent: Instance, maxX: number, roomEdge: number, half: nu
 		local x = -maxX + 4 + (i + 0.5) * step
 		for _, s in { -1, 1 } do
 			-- neon along the eaves, changing colour bay by bay
-			glow(folder, at, "Eave", Vector3.new(step - 2, 0.4, 0.4), Vector3.new(x, height - 0.3, s * (edge - 0.6)), if i % 2 == 0 then CYAN else PINK)
+			local eave = glow(folder, at, "Eave", Vector3.new(step - 2, 0.4, 0.4), Vector3.new(x, height - 0.3, s * (edge - 0.6)), if i % 2 == 0 then CYAN else PINK)
+			accentLight(eave, 30, 1.2)
 			-- recessed panels near the middle, where the shops stand underneath
 			roof(folder, at, "PanelFrame", Vector3.new(8, 0.3, 8), Vector3.new(x, height - 0.15, s * 19), FRAME)
-			downlight(glow(folder, at, "Lamp", Vector3.new(6.5, 0.2, 6.5), Vector3.new(x, height - 0.35, s * 19), COOL), 44, 0.8)
+			downlight(glow(folder, at, "Lamp", Vector3.new(6.5, 0.2, 6.5), Vector3.new(x, height - 0.35, s * 19), COOL), 44, 0.45)
 			-- hanging lamps on the walkways outside the belts
 			roof(folder, at, "Stem", Vector3.new(0.3, 2.4, 0.3), Vector3.new(x, height - 1.2, s * 41), FRAME)
 			roof(folder, at, "Shade", Vector3.new(6, 0.8, 6), Vector3.new(x, height - 2.6, s * 41), FRAME)
-			downlight(glow(folder, at, "Lamp", Vector3.new(4.8, 0.3, 4.8), Vector3.new(x, height - 3.1, s * 41), WARM), 48, 1)
+			downlight(glow(folder, at, "Lamp", Vector3.new(4.8, 0.3, 4.8), Vector3.new(x, height - 3.1, s * 41), WARM), 48, 0.65)
 		end
 	end
 end

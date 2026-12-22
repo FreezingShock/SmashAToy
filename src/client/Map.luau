@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Atmosphere = require(script.Parent.Atmosphere)
 local Belts = require(script.Parent.Belts)
 local Roofs = require(script.Parent.Roofs)
 
@@ -11,6 +12,7 @@ local Map = {}
 function Map.init()
 	Belts.init()
 	Roofs.init()
+	Atmosphere.init()
 end
 
 local turn = 0
@@ -38,6 +40,7 @@ end
 function Map.update()
 	Belts.update(Workspace:GetServerTimeNow())
 	Roofs.update()
+	Atmosphere.update()
 end
 
 return Map

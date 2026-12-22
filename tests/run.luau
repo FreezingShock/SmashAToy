@@ -829,6 +829,51 @@ do
 	camera.CFrame = was
 end
 
+-- the atmosphere: it shifts by area and the setting turns it off
+do
+	local Lighting = Mock.game:GetService("Lighting")
+	local Collection = Mock.game:GetService("CollectionService")
+	local grade = Lighting:FindFirstChild("MoodColor")
+	check(grade and Lighting:FindFirstChild("ArcadeHaze"), "the mood effects are made")
+	local function tintAt(position)
+		rootPart.CFrame = CF.new(position)
+		Mock.step(3)
+		return grade.TintColor
+	end
+	local hall = tintAt(V.new(0, 3, 0))
+	local room = tintAt(V.new(load("MapLayout").rooms[1].x, 3, load("MapLayout").rooms[1].z))
+	check(math.abs(hall.R - room.R) + math.abs(hall.G - room.G) + math.abs(hall.B - room.B) > 0.05, "a room has its own mood")
+	local accents = Collection:GetTagged("MoodLight")
+	check(#accents > 0, "there are accent lights")
+	local choices = Mock.require(client:FindFirstChild("Settings"))
+	for _, value in { 0, 1 } do
+		choices.set("mood", value)
+		Mock.step(0.3)
+		local follows = grade.Enabled == (value == 1)
+		for _, light in accents do
+			follows = follows and light.Enabled == (value == 1)
+		end
+		check(follows, "the atmosphere setting turns the mood " .. (if value == 1 then "on" else "off"))
+	end
+
+	-- all three light types are used, and the costly shadows follow their setting
+	local kinds, shafts = {}, 0
+	for _, d in Mock.workspace.Factories:GetDescendants() do
+		if d:IsA("Light") then
+			kinds[d.ClassName] = true
+		elseif d:IsA("Beam") then
+			shafts += 1
+		end
+	end
+	check(kinds.PointLight and kinds.SpotLight and kinds.SurfaceLight and shafts > 0, "point, spot, surface lights and shafts")
+	local casting = Collection:GetTagged("ShadowLight")
+	check(#casting > 0 and #casting <= 14, "only a few lamps cast shadows")
+	for _, value in { 0, 1 } do
+		choices.set("shadows", value)
+		check(casting[1].Shadows == (value == 1), "shadow lamps follow the setting")
+	end
+end
+
 -- expanding the room: walls move out, wall fixtures move with them, and it is saved
 do
 	local Rooms = load("Rooms")

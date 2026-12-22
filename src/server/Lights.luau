@@ -22,6 +22,9 @@ function Lights.apply(lighting: any)
 	l.OutdoorAmbient = Color3.fromRGB(122, 116, 158)
 	l.ClockTime = 18.2
 	l.Brightness = 2
+	-- enough of the sky in shiny surfaces to read as reflections
+	l.EnvironmentSpecularScale = 0.6
+	l.EnvironmentDiffuseScale = 0.3
 	l.ColorShift_Top = Color3.fromRGB(255, 196, 232)
 	effect(l, "BloomEffect", "ArcadeBloom", { Intensity = 0.45, Size = 22, Threshold = 1.3 })
 	effect(l, "ColorCorrectionEffect", "ArcadeColor", { Saturation = 0.12, Contrast = 0.06, Brightness = 0.01 })

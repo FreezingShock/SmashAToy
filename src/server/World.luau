@@ -16,6 +16,7 @@ local Build = require(script.Parent.Build)
 local Ceiling = require(script.Parent.Ceiling)
 local Lights = require(script.Parent.Lights)
 local ModelLoader = require(script.Parent.ModelLoader)
+local Showcase = require(script.Parent.Showcase)
 
 local World = {}
 
@@ -134,7 +135,7 @@ local function checker(parent: Instance, frame: CFrame, width: number, depth: nu
 					Vector3.new(tile, 0.04, tile),
 					Vector3.new((i - (columns - 1) / 2) * tile, 0.02, (j - (rows - 1) / 2) * tile),
 					color,
-					{ CanCollide = false, CanQuery = false, CastShadow = false }
+					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.06 } -- polished
 				)
 			end
 		end
@@ -225,6 +226,7 @@ local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: 
 	part("Glow", Vector3.new(width, 0.6, 0.2), Vector3.new(0, 20, back + 0.1), accent, NEON)
 
 	Ceiling.room(shell, origin, width, depth, HEIGHT, accent)
+	Showcase.room(shell, origin, level, accent)
 end
 
 local function buildBay(model: Model, origin: CFrame, accent: Color3): (CFrame, Vector3)
@@ -679,6 +681,7 @@ local function buildHall(root: Folder): Hall
 	block(hall, statueFrame, "PlinthGlow", Vector3.new(statueSpec.w + 0.4, 0.4, statueSpec.d + 0.4), Vector3.new(0, 3, 0), COLORS.gold, NEON)
 
 	Belts.build(hall)
+	Showcase.hall(hall)
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Anchored = true
