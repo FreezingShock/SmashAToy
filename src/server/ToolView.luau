@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AttackPose = require(ReplicatedStorage.Shared.AttackPose)
+local Flush = require(ReplicatedStorage.Shared.Flush)
 local TierLook = require(ReplicatedStorage.Shared.Models.TierLook)
 local ToolModels = require(ReplicatedStorage.Shared.Models.ToolModels)
 local Build = require(script.Parent.Build)
@@ -44,6 +45,7 @@ function ToolView.new(info: any, tier: number?): Tool
 	core.Parent = tool
 	-- the first piece of each group; the rest are welded to it
 	local roots: { [string]: BasePart } = { Body = core }
+	local welds: { { BasePart } } = {}
 	for _, spec in TierLook.dress(ToolModels[info.id], tier or 0) do
 		local group = spec.group or "Body"
 		local part = Build.piece(tool, spec, CFrame.identity, 1)
@@ -51,13 +53,17 @@ function ToolView.new(info: any, tier: number?): Tool
 		part.Massless = true
 		local root = roots[group]
 		if root then
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = root
-			weld.Part1 = part
-			weld.Parent = part
+			table.insert(welds, { root, part })
 		else
 			roots[group] = part
 		end
+	end
+	-- before anything is joined, so that only the piece itself moves
+	Flush.separate(tool:GetDescendants(), nil, true)
+	for _, pair in welds do
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = pair[1], pair[2]
+		weld.Parent = pair[2]
 	end
 	join("Body", handle, roots.Body, CFrame.new(0, attack.grip, 0))
 	for name, root in roots do

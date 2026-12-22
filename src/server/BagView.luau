@@ -1,4 +1,7 @@
 -- The bag on a player's back: a few parts welded to the torso. Looks only, no physics.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Flush = require(ReplicatedStorage.Shared.Flush)
 local Build = require(script.Parent.Build)
 
 local BagView = {}
@@ -37,15 +40,19 @@ function BagView.wear(character: Model?, bag: any)
 			CanQuery = false,
 			Massless = true,
 		})
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = torso
-		weld.Part1 = part
-		weld.Parent = part
 	end
 	piece(Vector3.new(1.4, 1.5, 0.7), Vector3.new(0, 0, 0.35), color) -- body
 	piece(Vector3.new(1.5, 0.45, 0.8), Vector3.new(0, 0.65, 0.4), trim) -- flap
 	piece(Vector3.new(1, 0.6, 0.25), Vector3.new(0, -0.35, 0.8), trim) -- pocket
 	piece(Vector3.new(0.3, 0.3, 0.1), Vector3.new(0, 0.45, 0.83), color) -- button
+	-- before the welds, so that only the piece itself moves
+	Flush.separate(model:GetDescendants(), nil, true)
+	for _, part in model:GetChildren() do
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = torso
+		weld.Part1 = part :: BasePart
+		weld.Parent = part
+	end
 end
 
 return BagView
