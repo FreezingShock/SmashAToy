@@ -6,7 +6,7 @@ Upload the files in png/ to Roblox and put the ids in src/shared/ParticleIds.lua
 import math
 import random
 from pathlib import Path
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 S = 256   # size of each picture
 K = 4     # drawn this much bigger, then shrunk, for smooth edges
@@ -147,54 +147,8 @@ def coin():
     return done(shade, a)
 
 
-def dapple():
-    """One pool of sunlight through a tree, for the floor (client/GodRays). Clear where leaves shade.
-    Mostly light, cut by whole sprigs with pointed leaves: round dots read as lamps, not as a tree."""
-    big = 1024
-    random.seed(41)
-    pool = Image.new("L", (big, big), 0)
-    d = ImageDraw.Draw(pool)
-    for i in range(30):
-        turn, out, r = i * 2.4, 350 * math.sqrt(i / 30), random.randint(90, 140)
-        x, y = 512 + math.cos(turn) * out, 512 + math.sin(turn) * out
-        d.ellipse((x - r, y - r, x + r, y + r), fill=255)
-    light = pool.filter(ImageFilter.GaussianBlur(30))
-
-    def leaf(d, x, y, way, long):
-        """pointed at both ends, widest a third of the way along"""
-        side = [(t / 14, math.sin(math.pi * (t / 14) ** .75) * .23) for t in range(15)]
-        edge = side + [(a, -b) for a, b in reversed(side)]
-        d.polygon([(x + long * (a * math.cos(way) - b * math.sin(way)), y + long * (a * math.sin(way) + b * math.cos(way)))
-                   for a, b in edge], fill=0)
-
-    # sprigs: a bending twig with leaves in pairs. High ones are bigger, softer and paler, low ones sharp
-    for sprigs, long, blur, dark in ((6, 165, 14, .6), (8, 122, 6, .9), (8, 98, 3, 1)):
-        shade = Image.new("L", (big, big), 255)
-        d = ImageDraw.Draw(shade)
-        for n in range(sprigs):
-            # spread evenly round the pool, each crossing it at a slant, so no part goes all dark
-            turn, out = n * 2.4 + long, 430 * math.sqrt((n + .6) / sprigs)
-            x, y, way = 512 + math.cos(turn) * out, 512 + math.sin(turn) * out, turn + random.uniform(1.9, 2.9)
-            bend = random.uniform(-.16, .16)
-            for k in range(5):
-                nx, ny = x + math.cos(way) * long * .5, y + math.sin(way) * long * .5
-                d.line((x, y, nx, ny), fill=0, width=max(5, long // 22))
-                size = long * (1 - k * .1)
-                leaf(d, nx, ny, way + .95, size)
-                leaf(d, nx, ny, way - .95, size)
-                x, y, way = nx, ny, way + bend
-            leaf(d, x, y, way, long * .7)
-        shade = shade.filter(ImageFilter.GaussianBlur(blur)).point(lambda v, dark=dark: int(255 - (255 - v) * dark))
-        light = ImageChops.multiply(light, shade)
-    img = Image.new("RGBA", (big, big), (255, 255, 255, 0))
-    img.putalpha(light)
-    return img
-
-
 SPRITES = {"glow": glow, "star": star, "ring": ring, "cube": cube, "confetti": confetti,
            "streak": streak, "puff": puff, "coin": coin}
-# too big for the sprite sheet, and not a particle
-PICTURES = {"dapple": dapple}
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
@@ -203,8 +157,5 @@ if __name__ == "__main__":
         img = draw()
         img.save(OUT / f"{name}.png")
         sheet.alpha_composite(img, ((i % 4) * S, (i // 4) * S))
-        print(name)
-    for name, draw in PICTURES.items():
-        draw().save(OUT / f"{name}.png")
         print(name)
     sheet.convert("RGB").save(OUT.parent / "sprites.png")
