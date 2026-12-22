@@ -134,7 +134,7 @@ local DEFAULTS: { [string]: any } = {
 	Position = roblox.UDim2.new(), Rotation = 0, Interactable = true, AnchorPoint = roblox.Vector2.zero,
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
-	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
+	Health = 100, MoveDirection = roblox.Vector3.zero, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
 	AbsolutePosition = roblox.Vector2.zero, AbsoluteSize = roblox.Vector2.zero,
 	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,

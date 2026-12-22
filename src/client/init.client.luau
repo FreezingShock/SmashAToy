@@ -31,6 +31,7 @@ local Preload = require(script.Preload)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
+local Sprint = require(script.Sprint)
 local Talk = require(script.Talk)
 local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
@@ -123,6 +124,7 @@ Prompts.init(function()
 end)
 WorkerView.init()
 Attack.init()
+Sprint.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -411,6 +413,7 @@ end)
 
 RunService.RenderStepped:Connect(function(dt)
 	ClawGame.update(dt)
+	Sprint.update(dt)
 	Pace.update(dt)
 	ClawIdle.update()
 	ClawUpgrade.update()
