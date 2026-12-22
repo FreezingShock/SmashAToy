@@ -11,6 +11,7 @@
 | `src/shared/Cuts.luau` | Pure: which voxels each tool takes (ball, tunnel, slice, scatter and so on) |
 | `src/server/init.server.luau` | Sessions, smashing, remote handlers |
 | `src/shared/Claw.luau` | Pure: what is in the claw machine, what the claw touches, aim |
+| `src/shared/Drift.luau`, `src/client/Drift.luau` | The arrow cards that push the claw before it drops: pure rules; the cards, flights and brace on screen |
 | `src/server/ClawGame.luau` | Claw machine: stock, fee, grab, grade, win |
 | `src/shared/Grip.luau` | Pure: the three timing games (rings, circles in order, trace a path): what is laid out, and how a hit is judged |
 | `src/client/ClawGame.luau`, `ClawHud.luau`, `Motion.luau` | The claw as played: toys, steering, camera, lift and fall; its screen; easing |
@@ -31,6 +32,11 @@
 | `src/server/Vendor/ProfileStore.luau` | Third-party save library, unmodified ([ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), Apache-2.0, fetched 2026-12-22): session lock, autosave, shutdown write |
 | `src/server/Build.luau` | Part helper |
 | `src/client/Map.luau` | Moving arrows on the hall belts |
+| `src/server/Npcs.luau` | Places the characters, runs conversations and the hall parts cart |
+| `src/shared/Cast.luau` | Every character and the avatar builder, workers included |
+| `src/shared/Dialogue.luau` | Every conversation as data |
+| `src/client/Talk.luau` | Dialogue box, 1/2/3 keys, camera |
+| `src/client/Actors.luau` | Character animation from the `CastAct` attribute |
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |

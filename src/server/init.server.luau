@@ -26,6 +26,7 @@ local Checkout = require(script.Checkout)
 local ClawGame = require(script.ClawGame)
 local Crew = require(script.Crew)
 local Loose = require(script.Loose)
+local Npcs = require(script.Npcs)
 local ProfileStore = require(script.Vendor.ProfileStore)
 local Save = require(script.Save)
 local ToolView = require(script.ToolView)
@@ -697,6 +698,12 @@ handlers.drop = function(session, payload)
 	end
 end
 
+handlers.settle = function(session, payload)
+	if type(payload) == "table" and pressTime(payload.time) then
+		ClawGame.settle(session, payload)
+	end
+end
+
 handlers.press = function(session, payload)
 	if type(payload) == "table" and pressTime(payload.time) then
 		ClawGame.press(session, payload)
@@ -906,7 +913,7 @@ toServer.OnServerEvent:Connect(function(player, kind, payload)
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
 	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and kind ~= "swing" and now - session.lastAction < 0.08 then
+	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and now - session.lastAction < 0.08 then
 		return
 	end
 	session.lastAction = now
@@ -1009,6 +1016,7 @@ local function removePlayer(player: Player)
 		return
 	end
 	sessions[player] = nil
+	Npcs.forget(player)
 	ClawGame.cancel(session)
 	Crew.clear(session)
 	bankLoose(player, session.data)
@@ -1139,6 +1147,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	local step = elapsed
 	elapsed = 0
+	Npcs.step()
 	for player, session in sessions do
 		local _, root = character(player)
 		local before = Loose.count(player)
@@ -1185,7 +1194,80 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
--- selling
+-- selling, at the counter, the hall cart or in a conversation
+local function sell(session: Session)
+	local earned = Rules.sell(session.data, Economy, saleBonus(session))
+	if earned > 0 then
+		send(session.player, "sold", { coins = earned })
+	else
+		toast(session.player, "Your bag is empty. Smash a toy and collect the parts.", "warn")
+	end
+	session.dirty = true
+end
+
+-- characters and their conversations (Npcs.luau); not while the claw game is running
+local function screen(kind: string): (Player) -> ()
+	return function(player)
+		send(player, kind)
+	end
+end
+Npcs.init(plots, hall, {
+	context = function(player)
+		local session = sessions[player]
+		if not session or session.game or not character(player) then
+			return nil
+		end
+		local data = session.data
+		local won = 0
+		for id, count in data.won do
+			if count > 0 and toys[id] then
+				won += 1
+			end
+		end
+		local bonus = toyBonus(session)
+		return {
+			name = player.DisplayName,
+			coins = data.coins,
+			bag = math.floor(data.bagValue * Rules.sellMultiplier(data, Economy, saleBonus(session)) + 1e-6),
+			voxels = data.bagVoxels,
+			won = won,
+			toys = #allToys,
+			bonus = math.round(bonus * 1000) / 10,
+		}
+	end,
+	position = function(player)
+		local _, root = character(player)
+		return root and root.Position
+	end,
+	send = send,
+	sell = function(player)
+		local session = sessions[player]
+		if session then
+			sell(session)
+		end
+	end,
+	actions = {
+		openShop = screen("openShop"),
+		openTools = screen("openTools"),
+		openBags = screen("openBags"),
+		openBook = screen("openBook"),
+		goRoom = function(player)
+			local session = sessions[player]
+			if session then
+				handlers.goRoom(session, nil)
+			end
+		end,
+	},
+})
+
+handlers.choose = function(session, payload)
+	Npcs.choose(session.player, payload)
+end
+
+handlers.leaveTalk = function(session)
+	Npcs.stop(session.player)
+end
+
 for _, plot in plots do
 	local function owner(player: Player): Session?
 		local session = sessions[player]
@@ -1193,16 +1275,9 @@ for _, plot in plots do
 	end
 	plot.prompts.sell.Triggered:Connect(function(player)
 		local session = owner(player)
-		if not session then
-			return
+		if session then
+			sell(session)
 		end
-		local earned = Rules.sell(session.data, Economy, saleBonus(session))
-		if earned > 0 then
-			send(player, "sold", { coins = earned })
-		else
-			toast(player, "Your bag is empty. Smash a toy and collect the parts.", "warn")
-		end
-		session.dirty = true
 	end)
 	plot.prompts.claw.Triggered:Connect(function(player)
 		local session = owner(player)

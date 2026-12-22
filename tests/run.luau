@@ -247,6 +247,51 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
 end
 
+-- characters and conversations ---------------------------------------------
+do
+	local Cast, Dialogue = load("Cast"), load("Dialogue")
+	local rich = { name = "T", coins = 0, bag = 50, voxels = 9, won = 3, toys = 50, bonus = 1 }
+	local poor = { name = "T", coins = 0, bag = 0, voxels = 0, won = 0, toys = 50, bonus = 0 }
+	local kinds = { sell = true, shop = true, tools = true, bags = true, claw = true, book = true, room = true,
+		ask = true, story = true, tip = true, back = true, bye = true }
+	for id, info in Cast.List do
+		local floor = CF.new(10, 0, 4)
+		local model = Cast.build(id, nil, floor)
+		check(model.PrimaryPart and model.PrimaryPart.Anchored and model.PrimaryPart.Position.Y == 3, id .. " stands on the floor")
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				check(not d.CanQuery and not d.CanCollide, id .. " never blocks aim or movement")
+				check(d == model.PrimaryPart or not d.Anchored, id .. " moves as one with its root")
+				check(d.Position.Y - d.Size.Y / 2 > -0.1, id .. " keeps above the floor: " .. d.Name)
+			end
+		end
+		if info.role ~= "worker" then
+			check(Dialogue.Trees[id], id .. " has something to say")
+		end
+	end
+	for id, tree in Dialogue.Trees do
+		check(Cast.List[id] and tree.hello, id .. " is a character with a greeting")
+		local reached = { hello = true }
+		for nodeId in tree do
+			for _, context in { rich, poor } do
+				local text, choices = Dialogue.view(id, nodeId, context)
+				check(text and #text > 0, `{id}.{nodeId} says something`)
+				check(#choices >= 1 and #choices <= 3, `{id}.{nodeId} offers 1 to 3 answers, not {#choices}`)
+				for _, choice in choices do
+					check(kinds[choice.icon], `{id}.{nodeId} has an icon for "{choice.label}"`)
+					check(not choice.to or tree[choice.to], `{id}.{nodeId} leads somewhere real`)
+					if choice.to then
+						reached[choice.to] = true
+					end
+				end
+			end
+		end
+		for nodeId in tree do
+			check(reached[nodeId], `{id}.{nodeId} can be reached`)
+		end
+	end
+end
+
 -- every tool's cut, on every shipped toy ------------------------------------
 do
 	local Cuts, Tools = load("Cuts"), load("Tools")
@@ -784,6 +829,106 @@ Mock.step(0.5)
 check(saves.record(42).Data.settings.sound == 0.5, "a value the menu never offers is refused")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
+
+-- talking to the characters -------------------------------------------------
+do
+	local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
+	local hall = Mock.workspace.Factories.Hall
+	local penny = plot:FindFirstChild("Character_penny")
+	check(penny, "a buyer stands behind the counter")
+	for _, id in { "keeper_tools", "rusty", "pip", "nova", "gus" } do
+		check(hall:FindFirstChild("Character_" .. id), id .. " is in the hall")
+	end
+	local function talkTo(model)
+		goTo(model.PrimaryPart.Position + V.new(0, -3, 5))
+		last.talk, last.talkEnd = nil, nil
+		model.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
+		Mock.step(0.3)
+	end
+	local function answer(label: string)
+		for i, choice in last.talk.choices do
+			if choice.label == label then
+				local serial = last.talk.serial
+				toServer:FireServer("choose", { index = i, serial = serial })
+				Mock.step(0.3)
+				return
+			end
+		end
+		error("no answer " .. label)
+	end
+
+	-- put something in the bag first
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	saves.edit(42, function(data)
+		data.bagValue, data.bagVoxels = 100, 20
+	end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+
+	local camera = Mock.workspace.CurrentCamera
+	talkTo(penny)
+	check(last.talk and last.talk.name == "Penny", "Talk opens a conversation")
+	check(camera.CameraType == roblox.Enum.CameraType.Scriptable and camera.FieldOfView == 52, "the camera moves in")
+	check(Mock.bound.Talk, "the number keys answer")
+	check(last.talk.choices[1].label == "Sell everything" and last.talk.choices[1].hint, "selling is answer 1, with its worth")
+	local before = coins()
+	local stale = last.talk.serial
+	-- press 1
+	Mock.bound.Talk("Talk", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.One })
+	Mock.step(0.3)
+	check(coins() > before and last.sold.coins == coins() - before, "key 1 sells the bag")
+	local after = coins()
+	toServer:FireServer("choose", { index = 1, serial = stale })
+	Mock.step(0.3)
+	check(coins() == after and last.talk.text:find("Pleasure"), "an old answer does nothing")
+	answer("Something else")
+	check(last.talk.choices[1].label == "How do I get parts?", "an empty bag is not offered for sale")
+	answer("See you!")
+	check(last.talkEnd and not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "saying bye closes it")
+
+	-- walking away
+	talkTo(penny)
+	goTo(rootPart.Position + V.new(7, -2, 0))
+	Mock.step(0.5)
+	check(not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "walking away ends it")
+	talkTo(penny)
+	Mock.bound.Talk("Talk", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.Q })
+	Mock.step(0.3)
+	check(not Mock.bound.Talk, "Q ends it")
+
+	-- out of reach
+	goTo(penny.PrimaryPart.Position + V.new(100, 0, 0))
+	last.talk = nil
+	penny.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
+	Mock.step(0.3)
+	check(not last.talk, "cannot talk from across the map")
+
+	-- an answer that opens a screen
+	talkTo(hall:FindFirstChild("Character_keeper_tools"))
+	answer("Show me the tools")
+	check(last.openTools and findButton("UPGRADES"), "the shopkeeper opens the shop")
+	buttonNamed("^ X$").Activated:Fire()
+	talkTo(hall:FindFirstChild("Character_nova"))
+	answer("Open my book")
+	check(findButton("MACHINES"), "the collector opens the book")
+	buttonNamed("^ X$").Activated:Fire()
+
+	-- the cart sells in the hall
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	saves.edit(42, function(data)
+		data.bagValue, data.bagVoxels = 100, 20
+	end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	local point = hall:FindFirstChild("CartPoint")
+	goTo(point.Position)
+	before = coins()
+	point:FindFirstChild("Sell").Triggered:Fire(player)
+	Mock.step(0.3)
+	check(coins() > before, "the hall cart buys parts")
+end
 
 -- the map
 do
