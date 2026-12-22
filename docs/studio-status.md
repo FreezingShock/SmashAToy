@@ -55,3 +55,4 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
+| Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |

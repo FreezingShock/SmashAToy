@@ -8,6 +8,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 
 local Client = script.Parent.Parent
 local Attack = require(Client.Attack)
+local AutoAim = require(Client.AutoAim)
 local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
 local Meter = require(Client.Meter)
@@ -30,6 +31,9 @@ return {
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
 		Fx.burst(data.position, data.color, data.count)
+		if not data.who then
+			AutoAim.hit(data.count)
+		end
 		Attack.hit((data.who or Players.LocalPlayer).Character, info, data.position)
 		if data.who then
 			return -- no shaking for somebody else's hits

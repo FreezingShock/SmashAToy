@@ -9,6 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Attack = require(script.Parent.Attack)
+local AutoAim = require(script.Parent.AutoAim)
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
 local Fx = require(script.Parent.Fx)
@@ -54,17 +55,18 @@ end
 local swinging: Instance? = nil -- the tool whose button is held down
 local busyUntil = 0
 
--- the spot on the toy a swing is meant for: under the pointer, or the side facing the player
-local function targetOf(info: any, mouse: any): Vector3?
+-- every attack aims itself: the best spot for this weapon (AutoAim), or until that is worked out
+-- the side of the toy facing the player
+local function targetOf(info: any): Vector3?
 	local toy = React.toy()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local floor = toy and toy:GetAttribute("Floor")
 	if not toy or not root or not floor or (root.Position - floor.Position).Magnitude > info.reach then
 		return nil
 	end
-	local under = mouse.Target
-	if under and under:IsDescendantOf(toy) then
-		return mouse.Hit.Position
+	local spot = AutoAim.spot(toy)
+	if spot then
+		return spot
 	end
 	local middle, size = (toy :: Model):GetBoundingBox()
 	local at = middle:PointToObjectSpace(root.Position)
@@ -99,11 +101,12 @@ local function hookTool(tool: Instance)
 		end
 		local pace = if Meter.frenzied() then Config.Frenzy.Interval else 1
 		busyUntil = now + info.interval * pace
-		Attack.play(player.Character, info, targetOf(info, mouse), 1 / pace)
+		local target = targetOf(info)
+		Attack.play(player.Character, info, target, 1 / pace)
 		if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
 			Fx.play("swing", 0.92 + math.random() * 0.16)
 		end
-		send("swing", { tool = info.id, aim = mouse.Hit.Position })
+		send("swing", { tool = info.id, aim = target or mouse.Hit.Position })
 	end
 	tool.Activated:Connect(function()
 		swinging = tool

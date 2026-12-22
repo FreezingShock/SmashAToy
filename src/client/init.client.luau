@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Actors = require(script.Actors)
 local Attack = require(script.Attack)
+local AutoAim = require(script.AutoAim)
 local Auras = require(script.Auras)
 local BeltQueue = require(script.BeltQueue)
 local Book = require(script.Book)
@@ -98,6 +99,7 @@ Prompts.init(function()
 end)
 WorkerView.init()
 Attack.init()
+AutoAim.init()
 Sprint.init()
 
 -- claw machine --------------------------------------------------------------
