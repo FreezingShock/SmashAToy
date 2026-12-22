@@ -6,7 +6,36 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtIds = require(Shared:WaitForChild("ArtIds"))
 local ArtSheet = require(Shared:WaitForChild("ArtSheet"))
 
+local Preload = require(script.Parent.Preload)
+
 local Art = {}
+
+-- Frames whose words or buttons would float on nothing while the picture loads: a flat plate stands
+-- in, in the given color or the picture's own tint. The others have a solid box behind them already.
+local FLAT: { [string]: Color3 | string } = {
+	tag = "tint", shelf = "tint", ribbon = Color3.fromRGB(27, 18, 56), dock = Color3.fromRGB(36, 27, 74),
+}
+
+local function plate(name: string, label: ImageLabel)
+	local flat = FLAT[name]
+	Preload.cover(label, function()
+		local box = Instance.new("Frame")
+		box.Name = "Plate"
+		box.BorderSizePixel = 0
+		box.Position = UDim2.fromOffset(4, 4)
+		box.Size = UDim2.new(1, -8, 1, -8)
+		if flat == "tint" then
+			box.BackgroundColor3 = label.ImageColor3 or Color3.new(1, 1, 1)
+			label:GetPropertyChangedSignal("ImageColor3"):Connect(function()
+				box.BackgroundColor3 = label.ImageColor3
+			end)
+		else
+			box.BackgroundColor3 = flat :: Color3
+		end
+		box.Parent = label
+		return box
+	end)
+end
 
 function Art.ready(name: string): boolean
 	return (ArtIds[name] or 0) ~= 0
@@ -38,6 +67,9 @@ function Art.new(name: string, props: { [string]: any }, scale: number?): ImageL
 		end
 	end
 	label.Parent = props.Parent
+	if FLAT[name] then
+		plate(name, label)
+	end
 	return label
 end
 

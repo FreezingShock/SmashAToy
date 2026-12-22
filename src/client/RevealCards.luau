@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
@@ -156,7 +155,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		table.insert(won, "trait_" .. result.trait)
 	end
 	for i, key in won do
-		local picture = CardPicture.new(key, L.art, layer)
+		local picture = Icons.card(key, L.art, layer)
 		if picture then
 			picture.AnchorPoint = Vector2.new(if i == 1 then 0 else 1, 0)
 			picture.Position = UDim2.new(if i == 1 then 0 else 1, if i == 1 then L.edge else -L.edge, 0, L.top)

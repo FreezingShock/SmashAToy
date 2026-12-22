@@ -2,7 +2,10 @@
 -- Until a sheet has an id in IconIds, the names in ART below are drawn in a ViewportFrame.
 -- ART is pixel art from art/ui/vox.py; each letter is a color, '.' is empty.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CardPicture = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CardPicture"))
 local IconPicture = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IconPicture"))
+
+local Preload = require(script.Parent.Preload)
 
 local Icons = {}
 
@@ -410,14 +413,8 @@ function Icons.bag(index: number): string
 	return if IconPicture.ready(own) then own else "bag"
 end
 
--- a square picture of the named icon; names with no picture yet give an empty square
-function Icons.new(name: string, size: number, parent: Instance?): GuiObject
-	local picture = IconPicture.new(name)
-	if picture then
-		picture.Size = UDim2.fromOffset(size, size)
-		picture.Parent = parent
-		return picture
-	end
+-- the icon in pixel art, which needs no upload; empty for a name that has none
+local function pixelArt(name: string, size: number, parent: Instance?, drawn: { string }?): ViewportFrame
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Icon_" .. name
 	view.BackgroundTransparency = 1
@@ -426,7 +423,7 @@ function Icons.new(name: string, size: number, parent: Instance?): GuiObject
 	view.LightColor = Color3.fromRGB(255, 250, 240)
 	view.LightDirection = Vector3.new(-0.3, -1, 0.6)
 
-	local rows = ART[STAND_IN[name] or name]
+	local rows = drawn or ART[STAND_IN[name] or name]
 	if rows then
 		local width, height = #rows[1], #rows
 		for y, row in rows do
@@ -463,6 +460,54 @@ function Icons.new(name: string, size: number, parent: Instance?): GuiObject
 	view.CurrentCamera = camera
 	view.Parent = parent
 	return view
+end
+
+-- what shows while an icon's sheet is loading: its pixel art, its family's, or a simple shape
+local FAMILY = { bag = "bag", claw = "claw", coins = "coin" }
+local SIMPLE: { [string]: { string } } = {
+	star = { ".....yy.....", ".....yy.....", "....yyyy....", "yyyyyyyyyyyy", ".yyyyyyyyyy.", "..yyyyyyyy..", "...YYYYYY...",
+		"..YYYYYYYY..", "..YYY..YYY..", ".YY......YY." },
+	play = { "..ww........", "..wwww......", "..wwwwww....", "..wwwwwwww..", "..wwwwwwwww.", "..gggggggg..", "..gggggg....",
+		"..gggg......", "..gg........" },
+	check = { "..........l.", ".........lll", "........lll.", ".l.....lll..", "lll...lll...", ".lll.lll....", "..LLLLL.....",
+		"...LLL......", "....L......." },
+	plus = { "....wwww....", "....wwww....", "....wwww....", "wwwwwwwwwwww", "wwwwwwwwwwww", "gggggggggggg", "....wwww....",
+		"....wwww....", "....gggg...." },
+}
+SIMPLE.unlock = ART.lock
+local function standIn(name: string): (Instance) -> GuiObject
+	return function(parent)
+		local family = FAMILY[string.match(name, "^%a+") or ""]
+		local known = if ART[STAND_IN[name] or name] then name else family
+		local view = pixelArt(known or name, 0, parent, if known then nil else SIMPLE[name] or SIMPLE.star)
+		view.Size = UDim2.fromScale(1, 1)
+		return view
+	end
+end
+
+-- a square picture of the named icon; names with no picture yet give an empty square
+function Icons.new(name: string, size: number, parent: Instance?): GuiObject
+	local picture = IconPicture.new(name)
+	if not picture then
+		return pixelArt(name, size, parent)
+	end
+	picture.Size = UDim2.fromOffset(size, size)
+	picture.Parent = parent
+	Preload.cover(picture, standIn(name))
+	return picture
+end
+
+-- the card art of a trait or size ("trait_golden"), its small icon until that is loaded; nil when not uploaded
+function Icons.card(name: string, size: number, parent: Instance?): ImageLabel?
+	local picture = CardPicture.new(name, size, parent)
+	if picture then
+		Preload.cover(picture, function(label)
+			local icon = Icons.new(name, size, label) :: any
+			icon.Size = UDim2.fromScale(1, 1)
+			return icon
+		end)
+	end
+	return picture
 end
 
 return Icons

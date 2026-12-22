@@ -4,6 +4,7 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Panorama = require(script.Parent.Panorama)
+local Preload = require(script.Parent.Preload)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -51,6 +52,11 @@ local function logo(parent: Instance, compact: boolean)
 	Anim.sway(back, 15, 24)
 	local picture = Art.new("logo", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(width / 2, height / 2),
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = holder })
+	Preload.cover(picture, function(label)
+		local words = Ui.clear({ Name = "Words", Size = UDim2.fromScale(1, 1), Parent = label })
+		plainLogo(words, compact)
+		return words
+	end)
 	Anim.open(picture, { from = 0.55, seconds = 0.5 })
 	Anim.sway(picture, 1.2, 4.5)
 end
@@ -70,6 +76,11 @@ local function pictureButton(parent: Instance, compact: boolean, order: number, 
 	local art: GuiObject
 	if Art.ready("crest_" .. info.id) then
 		art = Art.new("crest_" .. info.id, { Size = UDim2.fromOffset(size, size), Parent = button.body })
+		Preload.cover(art :: ImageLabel, function(label)
+			local icon = Icons.new(info.icon, math.floor(size * 0.7), label)
+			icon.AnchorPoint, icon.Position = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1)
+			return icon
+		end)
 	else
 		size = math.floor(size * 0.7)
 		art = Icons.new(info.icon, size, button.body)

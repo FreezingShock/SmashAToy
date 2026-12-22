@@ -5,6 +5,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Traits = require(Shared:WaitForChild("Traits"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 
+local Preload = require(script.Parent.Preload)
+
 local ToyPreview = {}
 
 local templates: { [string]: Model } = {}
@@ -36,6 +38,26 @@ local function build(toy: any, traitId: string?): Model
 	return model
 end
 
+-- the toy's blocks, made once and kept; nil for an id there is no toy for
+function ToyPreview.template(toyId: string, traitId: string?): Model?
+	local key = `{toyId}:{traitId or ""}`
+	if not templates[key] then
+		local module = Shared:WaitForChild("Toys"):FindFirstChild(toyId)
+		if not module then
+			return nil
+		end
+		templates[key] = build(require(module) :: any, traitId)
+	end
+	return templates[key]
+end
+
+-- makes the toy's blocks ahead of time, in the background
+function ToyPreview.warm(toyId: string, traitId: string?)
+	Preload.model(`toy {toyId}:{traitId or ""}`, function()
+		ToyPreview.template(toyId, traitId)
+	end)
+end
+
 -- `traitId` recolors the toy the way the smash pad does (see Traits.luau)
 function ToyPreview.new(toyId: string, parent: Instance, traitId: string?): ViewportFrame
 	local frame = Instance.new("ViewportFrame")
@@ -45,16 +67,10 @@ function ToyPreview.new(toyId: string, parent: Instance, traitId: string?): View
 	frame.LightColor = Color3.fromRGB(255, 250, 240)
 	frame.LightDirection = Vector3.new(-0.3, -1, 0.6)
 
-	local key = `{toyId}:{traitId or ""}`
-	local template = templates[key]
+	local template = ToyPreview.template(toyId, traitId)
 	if not template then
-		local module = Shared:WaitForChild("Toys"):FindFirstChild(toyId)
-		if not module then
-			frame.Parent = parent
-			return frame
-		end
-		template = build(require(module) :: any, traitId)
-		templates[key] = template
+		frame.Parent = parent
+		return frame
 	end
 	local model = template:Clone()
 	model.Parent = frame
