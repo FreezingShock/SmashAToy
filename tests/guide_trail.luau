@@ -131,7 +131,7 @@ for index, room in Layout.rooms do
 		for _, from in starts do
 			walk(goal, field, from, what)
 		end
-		for _, from in { here(0, 40), here(-40, -30), here(40, -30), here(0, -30), here(30, 20), here(-40, 5) } do
+		for _, from in { here(0, 40), here(-40, -30), here(40, -30), here(0, -30), here(30, 20), here(-36, 5) } do
 			walk(goal, field, from, what)
 		end
 		-- from a friend's room
