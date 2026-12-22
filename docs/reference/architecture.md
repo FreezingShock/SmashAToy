@@ -57,6 +57,7 @@
 | `src/client/init.client.luau` | Tools, guidance beam, messages from the server |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
 | `src/client/ToyHud.luau`, `HudParts.luau`, `src/shared/HudLayout.luau` | The health bar of the toy on the pad; the coin counter, menu tray and next-step card; where everything on the play screen sits |
+| `src/client/Hotbar.luau`, `Inventory.luau` | The bag meter and tool slots along the bottom; the backpack window with the bag summary, toys, bags and tools |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; prize shelf and settings windows |
 | `src/shared/Store.luau`, `StoreIds.luau`, `DealSheet.luau` | Robux catalog and rules; Roblox ids; where each picture is |
 | `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |

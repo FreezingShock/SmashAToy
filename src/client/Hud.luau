@@ -16,6 +16,7 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Book = require(script.Parent.Book)
 local ClawMenu = require(script.Parent.ClawMenu)
+local Hotbar = require(script.Parent.Hotbar)
 local HudParts = require(script.Parent.HudParts)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
@@ -49,7 +50,6 @@ local state: any = nil
 local compact = false
 local held = "hammer"
 local equipped: any = nil
-local coolUntil: { [string]: number } = {}
 local openPanel: Panels.Panel? = nil
 local menuOpen = false
 local talking = false -- a conversation is on screen (Talk.luau)
@@ -62,17 +62,9 @@ local coins: TextLabel
 local menuRoot: Frame?
 local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
-local bagIcon: Frame, shownBag = nil, 0
 local setBoosts: (any?) -> ()
-local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyHud: ToyHud.ToyHud
-local slots: ScrollingFrame
-local slotButtons: { [string]: { body: Frame, setRim: (Color3) -> (), cool: TextLabel, order: number } } = {}
 local arriveHud: () -> () = function() end
-local drawnTool = ""
-local slotOwned = ""
-local slotStep = 0
-local toolLabel: TextLabel
 local hint: Frame, setHint: (string, string?) -> ()
 local layout: HudLayout.Layout
 local shownNext = ""
@@ -241,112 +233,16 @@ end
 
 -- HUD --------------------------------------------------------------------------
 
-local function drawSlots()
-	if not state then
-		return
-	end
-	local mine = {}
-	for _, tool in Tools.List do
-		if tool.cost == 0 or state.tools[tool.id] then
-			table.insert(mine, tool)
-		end
-	end
-	local ids = {}
-	for _, tool in mine do
-		table.insert(ids, tool.id)
-	end
-	local signature = table.concat(ids, ",")
-	if signature ~= slotOwned then
-		-- many tools share the bar: on computers the slots shrink to fit, on phones they keep a
-		-- size a thumb can hit and the bar scrolls
-		local full = if compact then 42 else 74
-		-- on a tablet the bar stays between the thumbstick and the jump button, and scrolls
-		local tablet = layout.kind == "tablet"
-		local room = if compact then 284 elseif tablet then layout.bar.maxWidth - 12 else 900
-		local gap = if #mine > 8 then (if compact then 4 else 6) else (if compact then 10 else 18)
-		local layout = slots:FindFirstChildOfClass("UIListLayout") :: UIListLayout
-		layout.Padding = UDim.new(0, gap)
-		slotOwned = signature
-		for _, child in slots:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-		table.clear(slotButtons)
-		local size = if compact then full
-			else math.max(if tablet then 60 else 0, math.min(full, math.floor((room - gap * (#mine - 1)) / #mine)))
-		local width = #mine * (size + gap) - gap
-		slots.Size = UDim2.fromOffset(math.min(room, width) + 12, slots.Size.Y.Offset)
-		slotStep = size + gap
-		for i, tool in mine do
-			local button, slot = Anim.tile({ Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
-				LayoutOrder = i, Parent = slots }, { hover = 1.1, press = 0.9, lift = 4 })
-			slot.BackgroundColor3 = C.window
-			slot.BackgroundTransparency = 0
-			Ui.round(9, slot)
-			local setRim = Ui.rim(slot, C.edge)
-			local icon = Icons.new(tool.id, math.floor(size * 0.75), slot)
-			icon.AnchorPoint = Vector2.new(0.5, 0.5)
-			icon.Position = UDim2.fromScale(0.5, 0.52)
-			if not compact then
-				local key = Ui.text({ Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(14, 14),
-					FontFace = Theme.Fonts.hint, TextSize = 11, Text = if i <= 10 then tostring(i % 10) else "", Parent = slot })
-				Theme.outline(key, nil, 0.25)
-			end
-			local cool = Ui.text({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, BackgroundTransparency = 0.35,
-				FontFace = Theme.Fonts.button, TextSize = math.floor(size * 0.35), Visible = false, ZIndex = 3, Parent = slot })
-			Ui.round(9, cool)
-			slotButtons[tool.id] = { body = slot, setRim = setRim, cool = cool, order = i }
-			button.Activated:Connect(function()
-				held = tool.id
-				equip(tool.id)
-			end)
-		end
-	end
-end
-
-local function drawTool()
-	for id, slot in slotButtons do
-		local on = equipped ~= nil and equipped.id == id
-		slot.setRim(if on then C.gold else C.edge)
-		local left = (coolUntil[id] or 0) - os.clock()
-		-- a bump when a tool is picked, and when it has recharged
-		if (on and drawnTool ~= id) or (slot.cool.Visible and left <= 0) then
-			Anim.punch(slot.body, 1.2)
-		end
-		slot.cool.Visible = left > 0
-		slot.cool.Text = if left > 0 then tostring(math.ceil(left)) else ""
-	end
-	local now = if equipped then equipped.id else ""
-	if now ~= drawnTool then
-		drawnTool = now
-		local picked = slotButtons[now]
-		if picked then
-			-- keep the tool in hand in sight on a bar that scrolls
-			local wanted = (picked.order - 0.5) * slotStep - slots.Size.X.Offset / 2
-			slots.CanvasPosition = Vector2.new(math.max(0, wanted), 0)
-		end
-		Anim.punch(toolLabel)
-	end
-	toolLabel.Visible = equipped ~= nil
-	if equipped then
-		local left = (coolUntil[equipped.id] or 0) - os.clock()
-		toolLabel.Text = if left > 0 then `{equipped.name}  •  {math.ceil(left)}s` else equipped.name
-		toolLabel.TextColor3 = if left > 0 then C.muted else C.cream
-	end
-end
-
 function Hud.setTool(tool: any)
 	equipped = tool
 	if tool then
 		held = tool.id
 	end
-	drawTool()
+	Hotbar.setTool(tool)
 end
 
 function Hud.setCooldown(id: string, seconds: number)
-	coolUntil[id] = os.clock() + seconds
-	drawTool()
+	Hotbar.setCooldown(id, seconds)
 end
 
 -- what the player should do next
@@ -418,22 +314,13 @@ local shownItems = ""
 
 local function paint(s: any)
 	Ui.setCoins(coins, s.coins)
-	local full = s.bagVoxels >= s.capacity
-	if s.bag ~= shownBag then
-		shownBag = s.bag
-		bagIcon:ClearAllChildren()
-		Icons.new(Icons.bag(s.bag), bagIcon.Size.X.Offset, bagIcon)
-	end
-	bagText.Text = `{math.floor(s.bagVoxels + 1e-6)} / {s.capacity}  •  worth {Ui.number(math.floor(s.bagValue))}`
-	setBag(s.bagVoxels / s.capacity, if full then "red" else "cyan")
 	toyHud.draw(s.toy)
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
 	setBoosts(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
-	drawSlots()
-	drawTool()
+	Hotbar.setState(s)
 	drawHint(s)
 end
 
@@ -559,7 +446,7 @@ function Hud.stage(): (Frame, boolean, UIScale)
 end
 
 function Hud.update()
-	drawTool()
+	Hotbar.update()
 end
 
 -- build ------------------------------------------------------------------------
@@ -569,7 +456,7 @@ local function build()
 		layer:Destroy()
 	end
 	local reopenSettings = openPanel ~= nil and openPanel.name == "settings"
-	openPanel, menuRoot, slotOwned, shown = nil, nil, "", ""
+	openPanel, menuRoot, shown = nil, nil, ""
 	local reopenMenu = menuOpen
 	menuOpen = false
 	local page = Ui.clear({ Name = "Layer", Size = UDim2.fromScale(1, 1), Parent = root })
@@ -649,22 +536,6 @@ local function build()
 		end
 	end
 
-	-- the bag count, right under the coins
-	local bag = Ui.card({ Name = "Bag", AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + 8),
-		Size = UDim2.fromOffset(corner.width, corner.bag), BackgroundColor3 = C.window, Parent = hud }, C.edge)
-	local art = if compact then 30 else 44
-	bagIcon = Ui.clear({ Name = "BagIcon", Position = UDim2.new(0, 6, 0.5, -art / 2), Size = UDim2.fromOffset(art, art), Parent = bag })
-	shownBag = 0
-	bagText = Ui.text({ Position = UDim2.fromOffset(art + 14, if compact then 5 else 9), Size = UDim2.new(1, -art - 20, 0, if compact then 15 else 20),
-		TextSize = if compact then 11 else 17, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
-		TextScaled = true, Text = "", Parent = bag })
-	-- shrinks rather than cuts off when the numbers get long
-	Ui.make("UITextSizeConstraint", { MaxTextSize = bagText.TextSize, Parent = bagText })
-	Theme.outline(bagText, nil, 0.14)
-	local _back
-	_back, setBag = Ui.bar(bag, UDim2.fromOffset(art + 17, if compact then 25 else 34),
-		UDim2.new(1, -art - 32, 0, if compact then 8 else 13), "cyan")
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()
 		if toasts then
@@ -672,38 +543,27 @@ local function build()
 		end
 	end)
 
-	-- tools along the bottom
-	local bottom = Ui.clear({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.bar.bottom),
-		Size = UDim2.fromOffset(0, if compact then 42 else 74), AutomaticSize = Enum.AutomaticSize.X, Parent = hud })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, if compact then 16 else 34), Parent = bottom })
-	-- scrolls sideways when there are more tools than fit
-	slots = Ui.make("ScrollingFrame", { Name = "Slots", Size = UDim2.fromOffset(0, if compact then 54 else 86),
-		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollingDirection = Enum.ScrollingDirection.X, LayoutOrder = 2, Parent = bottom })
-	Ui.make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = slots })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, if compact then 10 else 18), Parent = slots })
-	table.clear(slotButtons)
-
-	toolLabel = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.toolName.bottom),
-		Size = UDim2.fromOffset(420, layout.toolName.height), TextSize = if compact then 14 else 19, Text = "", Visible = false, Parent = hud })
-	Theme.outline(toolLabel, nil, 0.14)
+	-- bag and tools along the bottom
+	Hotbar.make(hud, layout)
+	Hotbar.setTool(equipped)
+	if state then
+		Hotbar.setState(state)
+	end
 	hint, setHint = HudParts.nextStep(hud, layout)
 	shownNext = ""
 
 	-- what the HUD does each time it comes back into view
 	arriveHud = function()
 		Anim.slide(purse, Vector2.new(320, 0))
-		Anim.slide(bag, Vector2.new(320, 0))
 		Anim.stagger(sideBodies, { from = 0.4 })
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
-		Anim.slide(bottom, Vector2.new(0, 110))
+		Hotbar.arrive()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	toasts = Ui.clear({ Size = UDim2.fromOffset(520, 220), ZIndex = 30, Parent = page })
 	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = toasts })
+	placeToasts()
 	table.clear(live)
 	banner = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
 		Size = UDim2.fromOffset(if compact then 600 else 860, if compact then 84 else 132), Visible = false, ZIndex = 25, Parent = page })
@@ -736,6 +596,8 @@ resize = function()
 	if small ~= compact and not busy then
 		compact = small
 		build()
+	elseif not busy then
+		Hotbar.fit(HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled))
 	end
 end
 
@@ -747,6 +609,15 @@ end
 -- `useTool` puts a tool the player owns in their hand
 function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	send, equip = sender, useTool
+	Hotbar.init({
+		use = function(id: string)
+			held = id
+			equip(id)
+		end,
+		openBag = function()
+			toggle("items")
+		end,
+	})
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 	playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 	gui = Ui.make("ScreenGui", {
@@ -784,23 +655,21 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	Hud.resize = resize -- for the previewer (tools/ui-preview)
 	resize()
 
+	-- B or Y opens and shuts the backpack; numbers and L1/R1 pick tools
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or Hud.isPanelOpen() or not state or state.playing then
+		if processed or not state or state.playing then
 			return
 		end
-		local number = table.find({ "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero" }, input.KeyCode.Name)
-		if not number then
+		local key = input.KeyCode.Name
+		local inItems = openPanel ~= nil and openPanel.name == "items"
+		if inItems and (key == "B" or key == "ButtonY" or key == "ButtonB") then
+			Hud.closePanel()
+		elseif Hud.isPanelOpen() then
 			return
-		end
-		local index = 0
-		for _, tool in Tools.List do
-			if tool.cost == 0 or state.tools[tool.id] then
-				index += 1
-				if index == number then
-					held = tool.id
-					equip(tool.id)
-				end
-			end
+		elseif key == "B" or key == "ButtonY" then
+			toggle("items")
+		else
+			Hotbar.key(input.KeyCode)
 		end
 	end)
 

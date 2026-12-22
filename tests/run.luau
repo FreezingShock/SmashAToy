@@ -1761,10 +1761,29 @@ end)
 	toServer:FireServer("equipBag", 2)
 	Mock.step(0.3)
 	check(character:FindFirstChild("BagOnBack"), "the bag shows on the back")
-	for _, name in { "TOOLS", "PARTS", "TOYS" } do
+	for _, name in { "TOOLS", "TOYS" } do
 		buttonNamed(name).Activated:Fire()
 	end
 	buttonNamed("^ X$").Activated:Fire()
+	-- the backpack opens and shuts from the keyboard and from the bag meter
+	local input = Mock.game:GetService("UserInputService")
+	local function press(name: string)
+		input.InputBegan:Fire({ KeyCode = roblox.Enum.KeyCode[name] }, false)
+		Mock.step(0.5)
+	end
+	press("B")
+	check(findButton("BAGS"), "B opens the backpack")
+	press("B")
+	check(not findButton("BAGS"), "B shuts it again")
+	for _, object in gui:GetDescendants() do
+		if object.Name == "BagMeter" then
+			object.Activated:Fire()
+		end
+	end
+	Mock.step(0.5)
+	check(findButton("BAGS"), "the bag meter opens the backpack")
+	buttonNamed("^ X$").Activated:Fire()
+	Mock.step(0.5)
 end
 
 saves.servers(check, { player = player, server = server, shared = shared, character = character })
