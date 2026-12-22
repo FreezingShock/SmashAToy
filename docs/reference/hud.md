@@ -29,7 +29,7 @@ Solid neon voxel arrowheads that march from the player's feet to the next goal, 
 - **Selling away from home:** Rusty's cart in the hall when it is at least 20 studs closer than the counter.
 - **The way:** `src/shared/Walkways.luau` floods a 3-stud grid outward from the goal once and keeps it (about 15 ms on the test engine), so a route from anywhere takes about 1 ms. It knows the map from `MapLayout` and `DecorLayout`, not from Roblox's pathfinding.
 - **What it leads to** is lit in its rarity, or else in the same colors, through [Highlighter](highlights.md) until the step is done, and the big arrow hangs over it when it is under 15 studs tall. The arrow has the same outline, which stops at walls.
-- **Where it ends:** in front of the prompt, within its range, when the goal is at the edge of a fixture (claw, counter, cart); at any side of the pad. `tests/guide_trail` checks both, and that a whole arrow's width stays clear of walls and door frames.
+- **Where it ends:** right in front of the prompt, at least 5 studs inside its range, when the goal is at the edge of a fixture (claw, counter, cart); at any side of the pad. `tests/guide_trail` checks both, and that a whole arrow's width stays clear of walls and door frames.
 - **Cost:** at most 210 parts, about 130 on a phone, moved in one call; nothing on the server.
 - **Settings:** `guide` hides it, reduced motion holds it still, "Reduce flashing" removes the bright wave.
 

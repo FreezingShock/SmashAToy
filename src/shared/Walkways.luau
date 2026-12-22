@@ -27,7 +27,7 @@ local WIDE = math.ceil((MAX_X - MIN_X) / CELL)
 local TALL = math.ceil(2 * MAX_Z / CELL)
 
 type Box = { x: number, z: number, w: number, d: number, cos: number, sin: number }
-export type Field = { next: { number }, cost: { number }, open: { number }, box: Box?, goal: Vector3, reach: number? }
+export type Field = { next: { number }, cost: { number }, open: { number }, box: Box?, goal: Vector3, reach: number?, stop: Vector3? } -- `stop`: where the trail ends, right in front of a prompt
 export type Route = { points: { Vector3 }, left: { number }, length: number } -- `left`: studs to go at each point
 
 local function box(x: number, z: number, w: number, d: number, yaw: number?): Box
@@ -240,7 +240,7 @@ function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
 		carve(open, boxes)
 	end
 
-	local field: Field = { next = table.create(WIDE * TALL, 0), cost = table.create(WIDE * TALL, math.huge), open = open, box = nil, goal = goal, reach = nil }
+	local field: Field = { next = table.create(WIDE * TALL, 0), cost = table.create(WIDE * TALL, math.huge), open = open, box = nil, goal = goal, reach = nil, stop = nil }
 	-- a goal deep in a fixture is reached from any side of it, one at its edge only from in front
 	local closest = 1.5
 	for _, boxes in solids do
@@ -271,8 +271,27 @@ function Walkways.field(goal: Vector3, rooms: { [number]: number }): Field
 		local front = nearest(open, goal.X, goal.Z)
 		if front then
 			local x, z = middle(front)
-			-- being there means standing about where the trail ends, well inside a prompt's 9 studs
-			field.reach = math.clamp(math.sqrt((x - goal.X) ^ 2 + (z - goal.Z) ^ 2) + 1.5, REACH, 7.5)
+			-- from the last cell on, right up to the fixture: the last arrowheads are small, so whoever
+			-- stops at the last big one still has to be inside a prompt's 9 studs
+			local from, to = Vector3.new(x, 0, z), Vector3.new(goal.X, 0, goal.Z)
+			local far = (to - from).Magnitude
+			local stop = from
+			for step = 0.25, far, 0.25 do
+				local on = from:Lerp(to, step / far)
+				local free = true
+				for _, boxes in solids do
+					for _, other in boxes do
+						free = free and gap(other, on.X, on.Z) >= TIGHT
+					end
+				end
+				if not free then
+					break
+				end
+				stop = on
+			end
+			field.stop = stop
+			-- being there means standing about where the trail ends
+			field.reach = math.clamp((to - stop).Magnitude + 1.5, REACH, 6)
 		end
 	end
 	if b then
@@ -385,6 +404,9 @@ function Walkways.route(field: Field, from: Vector3): Route?
 		local x, z = middle(cell)
 		table.insert(cells, Vector3.new(x, 0, z))
 		cell = field.next[cell]
+	end
+	if field.stop then
+		table.insert(cells, field.stop)
 	end
 	-- from each corner, on to the last cell that can be seen
 	local corners = { start }

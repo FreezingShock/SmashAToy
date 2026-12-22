@@ -193,7 +193,7 @@ local function stepTrail(way: Walkways.Route, dt: number, now: number, still: bo
 		local place, dir, seg = Walkways.at(way, math.max(0, left), hint)
 		hint = seg
 		-- small at the feet and at both ends of what is shown, and only as far as it has grown
-		local size = math.min((walked - FEET) / 3, (left - 1.5) / 3, (length - walked) / 14, 1)
+		local size = math.min((walked - FEET) / 3, (left - 1) / 2.5, (length - walked) / 14, 1)
 		size = if size <= 0 then 0 else size * pop((grown - walked) / 12) * scale
 		local yaw = math.atan2(dir.X, dir.Z)
 		place += Vector3.new(0, Walkways.floor(place.X, place.Z), 0)
