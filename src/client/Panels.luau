@@ -12,6 +12,8 @@ local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -101,7 +103,8 @@ local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): 
 	local wallet = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -size - 18, 0, 4),
 		Size = UDim2.fromOffset(200, size), Parent = header })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = wallet })
-	local _, coins = Ui.coins(wallet, if compact then 18 else 28)
+	local pill, coins = Ui.coins(wallet, if compact then 18 else 28)
+	Tooltip.attach(pill, Tips.coins, { side = "bottom", tap = true })
 	return coins, wallet
 end
 

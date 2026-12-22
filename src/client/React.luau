@@ -64,9 +64,9 @@ function React.home(part: BasePart): CFrame
 	return rest[part] or part.CFrame
 end
 
--- true while client/BeltQueue is still bringing the toy up through the pad
+-- true while client/BeltQueue is still bringing the toy to the pad
 function React.rising(model: Instance?): boolean
-	return model ~= nil and model:GetAttribute("Rise") ~= nil
+	return model ~= nil and model:GetAttribute("Arrive") ~= nil
 end
 
 function React.update()
@@ -76,7 +76,7 @@ function React.update()
 		table.clear(rest)
 	end
 	if not toy or React.rising(toy) then
-		-- a place saved now would be under the pad, or in the air once the rise is added to it
+		-- a place saved now would be up in the air, on a toy not yet full size
 		table.clear(rest)
 		return
 	end

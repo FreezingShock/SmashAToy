@@ -52,7 +52,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/client/UpgradeStage.luau` | The podium in UPGRADES and ITEMS, and its animations |
 | `src/server/GearStands.luau` | The Arcade furniture gear stands on, its plates and prompts |
 | `src/client/GearStands.luau` | The gear on it: turns to you, upgrades, prices on the prompts |
-| `src/client/Podium.luau` | The podium and the thing on it, for UPGRADES and the Arcade |
+| `src/client/Podium.luau` | The podium, and a thing in its plain parts |
 | `src/shared/GearInfo.luau` | Each gear's name, icon and look at a level |
 | `src/shared/UpgradeShow.luau` | Pure: how a thing is fitted to the podium, and the camera |
 | `src/shared/Tiers.luau` | The six tiers |

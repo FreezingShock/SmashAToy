@@ -2,8 +2,10 @@
 
 local Server = script.Parent
 local ClawUpgrade = require(Server.ClawUpgrade)
+local Conveyor = require(Server.Conveyor)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local ToyPad = require(Server.ToyPad)
 local Upgrades = require(Server.Features.Upgrades)
 local World = require(Server.World)
 
@@ -21,6 +23,12 @@ function Doors.open(plots: { World.Plot }, hall: any)
 			local session = sessions[player]
 			return if session and session.plot == plot then session else nil
 		end
+		Conveyor.onPick(plot, function(player, record)
+			local session = owner(player)
+			if session then
+				ToyPad.sendNext(session, record)
+			end
+		end)
 		plot.prompts.sell.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session then

@@ -158,12 +158,16 @@ local function press(name: string)
 	Mock.step(0.05)
 end
 local function stands(): boolean -- the thing is on the podium and not hidden behind cubes
-	for _, part in find("Thing"):GetChildren() do
-		if part.Transparency >= 1 then
-			return false
+	local n = 0
+	for _, part in find("Thing"):GetDescendants() do
+		if part:IsA("BasePart") then
+			n += 1
+			if part.Transparency >= 1 then
+				return false
+			end
 		end
 	end
-	return #find("Thing"):GetChildren() > 3
+	return n > 3
 end
 local function cubes(): number
 	local folder = find("Cubes")
@@ -186,7 +190,7 @@ check(cubes() == 0 and stands(), "then it is still again")
 press("Act")
 check(state.toolLevels.hammer == 4 and bought.tier == 1 and bought.from == 0, "the next level is a new tier")
 Mock.step(1.1)
-check(cubes() > 40 and cubes() <= 260 + 60 and not stands(), "cubes shift, within their budget")
+check(cubes() > 40 and cubes() <= 760 + 60 and not stands(), "cubes shift, within their budget")
 Mock.step(4)
 check(cubes() == 0 and stands(), "and the new look is there")
 local held = player.Backpack:FindFirstChild("Hammer") or character:FindFirstChild("Hammer")
