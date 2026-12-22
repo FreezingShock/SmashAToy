@@ -33,5 +33,22 @@ end
 assert(string.find(report, "3 checks, 0 failed", 1, true), report)
 assert(string.find(report, "PASS models: built", 1, true), report)
 passed += 1
+-- the one expected data store line is ignored in Studio, and nothing else is
+local errors = Mock.require(folder:FindFirstChild("errors"))
+local function line(message: string)
+	return { message = message, messageType = require("@lune/roblox").Enum.MessageType.MessageError }
+end
+local offline = line(
+	"DataStoreService: StudioAccessToApisNotAllowed: Studio access to APIs is not allowed. API: GetAsync, Data Store: SmashAToy_v1"
+)
+Mock.log = { offline }
+assert(errors.run(), "the API access line is ignored in Studio")
+Mock.studio = false
+assert(not errors.run(), "the API access line fails outside Studio")
+Mock.studio = true
+Mock.log = { offline, line("DataStoreService: DataStoreRequestRejected") }
+local ok, detail = errors.run()
+assert(not ok and string.find(detail, "1 different errors", 1, true), "other errors still fail")
+passed += 1
 print(`OK: {passed} checks passed`)
 process.exit(0)
