@@ -57,7 +57,7 @@
     {"z": 30, "x0": -188, "x1": -8, "width": 8, "dir": -1, "speed": 10},
     {"z": 30, "x0": 8, "x1": 188, "width": 8, "dir": -1, "speed": 10}
   ],
-  "smashBay": { "x": 10, "z": -4, "size": 36, "padSize": 16.6, "padTop": 1.2, "fenceW": 27, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
+  "smashBay": { "x": 10, "z": -4, "size": 36, "padSize": 28, "padTop": 1.2, "fenceW": 32, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
   "stations": [
     { "x": 36, "z": -26, "yaw": 270 },
     { "x": 36, "z": -10, "yaw": 270 },

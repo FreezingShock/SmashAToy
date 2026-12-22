@@ -2,7 +2,7 @@
 
 The indoor arcade hall (spawn) and each player's own room.
 
-**Owns:** `src/server/World.luau`, `src/shared/Rooms.luau`, `src/client/Map.luau`, `src/shared/MapLayout.json`, `tools/greybox/`
+**Owns:** `src/server/World.luau`, `src/server/SmashPad.luau`, `src/server/Stations.luau`, `src/shared/Rooms.luau`, `src/client/Map.luau`, `src/shared/MapLayout.json`, `tools/greybox/`
 
 **Read:** `tools/greybox/README.md`, the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ), the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH)
 
@@ -20,6 +20,9 @@ The indoor arcade hall (spawn) and each player's own room.
 
 ## Lessons
 
+- The smash pad (28 studs) is sized for a Colossal toy, about 27 wide and 30 tall: keep decor out of that box. Stations are 10×10, listed in `MapLayout.stations`; station 1 opens first.
+- Name new folders carefully: the tests find fixtures by name anywhere under the workspace (a second "Toy" folder broke the run).
+
 - Greybox first and walk it, then build in Roblox.
 - A mock-engine dump of the world, drawn with three.js, shows layout mistakes without Studio.
 - The mock test must not walk the whole map every frame: it made one run take many minutes.
@@ -27,6 +30,8 @@ The indoor arcade hall (spawn) and each player's own room.
 - Turning the character does not turn Roblox's camera: after standing a player somewhere, send `face` (`Map.face`).
 
 ## Gaps
+
+- Smash pad and worker stations are not played in Studio. Stations stay empty until the workers code uses `Stations.get` and `setActive`. Toys over 23 studs tall need the skylight over the pad.
 
 - Room expansion has only run on the mock engine. Prices are placeholders until the design thread replies.
 - The walkthrough greybox shows rooms at mixed levels.
