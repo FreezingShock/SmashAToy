@@ -7,7 +7,7 @@ return {
 		if ctx.target then
 			Particles.play("crack", ctx.target)
 			if ctx.own then
-				Fx.play("smash", 1.5)
+				Fx.play("bat_crack")
 			end
 		end
 	end,

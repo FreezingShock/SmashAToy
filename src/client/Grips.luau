@@ -230,7 +230,7 @@ local function dots(): Game
 				if links[i] then
 					links[i].Visible = true
 				end
-				Fx.play("pickup", 1 + i * 0.08)
+				Fx.play("circle_in", 1 + i * 0.08)
 			end
 		end)
 	end
@@ -267,7 +267,7 @@ local function dots(): Game
 	end
 	local function wrong(i: number)
 		slipped = true
-		Fx.play("smash", 0.5)
+		Fx.play("beat_miss", 1.25)
 		local dot = out[i]
 		dot.rim.Color = C.red
 		task.delay(0.2, function()
@@ -330,7 +330,7 @@ local function dots(): Game
 				hit(s.beat + 1, now)
 			elseif dot.key then
 				slipped = true
-				Fx.play("smash", 0.5)
+				Fx.play("beat_miss", 1.25)
 			end
 		end,
 	}
@@ -448,7 +448,7 @@ local function path(): Game
 			-- let go, or too far off: back onto the line
 			if not moved or (ax - hx) ^ 2 + (ay - hy) ^ 2 > K.PathHold ^ 2 then
 				if moved then
-					Fx.play("smash", 0.5)
+					Fx.play("beat_miss", 1.25)
 				end
 				hx, hy, offset = ax, ay, nil
 			end

@@ -110,7 +110,7 @@ end
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
+	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
@@ -577,7 +577,13 @@ service("PolicyService", {
 		return { ArePaidRandomItemsRestricted = Mock.account.restricted }
 	end,
 })
-service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
+-- every sound played, and whether audio files fail to load
+Mock.heard = {} :: { { id: string, speed: number } }
+Mock.noSounds = false
+service("SoundService", { PlayLocalSound = function(_, played)
+	Mock.sounds += 1
+	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed })
+end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
 		return {
@@ -598,6 +604,10 @@ Mock.pictures = { seconds = 0.05, broken = {} :: { [string]: boolean }, order = 
 service("ContentProvider", {
 	PreloadAsync = function(_, list)
 		for _, object in list do
+			if object.ClassName == "Sound" then
+				object.IsLoaded = not Mock.noSounds
+				continue
+			end
 			local image = object.Image
 			table.insert(Mock.pictures.order, image)
 			taskLib.wait(Mock.pictures.seconds)

@@ -29,6 +29,9 @@ else
 	nohup "$rojo" serve >build/rojo-serve.log 2>&1 &
 	serving="started rojo serve, log in build/rojo-serve.log"
 fi
+sounds="$(bash tools/studio/sounds.sh)" || sounds="Copying the sounds failed; run tools/studio/sounds.sh to see why"
+
 echo "OK: $branch at $(git log -1 --format='%h %s')"
 echo "$serving"
+echo "$sounds"
 echo "Next: check the Rojo plugin says Connected, then follow .claude/skills/studio-check/SKILL.md"

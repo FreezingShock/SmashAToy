@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AttackPose = require(Shared:WaitForChild("AttackPose"))
 local Config = require(Shared:WaitForChild("Config"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Actors = require(script.Actors)
@@ -28,6 +29,7 @@ local Panorama = require(script.Panorama)
 local Preload = require(script.Preload)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
+local SoundLab = require(script.SoundLab)
 local Talk = require(script.Talk)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
@@ -98,16 +100,22 @@ local function onTitle(showing: boolean)
 	end
 end
 Hud.onTitle = onTitle
+Ui.onPress = function()
+	if not SoundLab.showing() then -- its buttons play the sound being picked
+		Fx.play("button")
+	end
+end
 Preload.start(Theme.Fonts)
 Hud.init(send, useTool)
 Map.init()
+SoundLab.init(send)
 Book.warm(game:GetService("UserInputService").TouchEnabled)
 Actors.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
 end)
 Prompts.init(function()
-	Fx.play("ping", 1.35)
+	Fx.play("prompt")
 end)
 WorkerView.init()
 Attack.init()
@@ -185,6 +193,9 @@ local function hookTool(tool: Instance)
 		local pace = if Meter.frenzied() then Config.Frenzy.Interval else 1
 		busyUntil = now + info.interval * pace
 		Attack.play(player.Character, info, targetOf(info, mouse), 1 / pace)
+		if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
+			Fx.play("swing", 0.92 + math.random() * 0.16)
+		end
 		send("swing", { tool = info.id, aim = mouse.Hit.Position })
 	end
 	tool.Activated:Connect(function()
@@ -266,6 +277,7 @@ local target: Vector3? = nil
 local handlers: { [string]: (any) -> () } = {
 	state = function(data)
 		Settings.load(data.settings)
+		SoundLab.load(data.settings)
 		target = Hud.setState(data)
 		if target then
 			goal.WorldPosition = target
@@ -322,7 +334,7 @@ local handlers: { [string]: (any) -> () } = {
 		end
 		Fx.shake(info.shake)
 		React.hit(info.shake, shoveOf(info, data.position))
-		Fx.play("smash", 0.55 + math.random() * 0.2)
+		Fx.play(if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy", 0.92 + math.random() * 0.16)
 	end,
 	frenzy = function(data)
 		Meter.set(data)
@@ -335,12 +347,12 @@ local handlers: { [string]: (any) -> () } = {
 		end
 	end,
 	pickup = function()
-		Fx.play("pickup", 1.6 + math.random() * 0.4)
+		Fx.play("pickup", 0.9 + math.random() * 0.2)
 	end,
 	core = function(data)
 		Fx.burst(data.position, data.color, 30)
 		Fx.shake(1.2)
-		Fx.play("ping", 0.7)
+		Fx.play("core")
 		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, rarity = data.rarity, sub = `{data.name}: grab the Core` })
 	end,
 	sold = function(data)
@@ -351,7 +363,7 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.toast(`{data.name} is yours!`, "good", { kind = "bought", item = data.id })
 	end,
 	bought = function(data)
-		Fx.play("ping", 1.1)
+		Fx.play("bought")
 		if data.key == "tool" then
 			task.defer(useTool, data.tool)
 		end

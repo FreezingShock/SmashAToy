@@ -379,8 +379,8 @@ local function open(data: Message)
 			end
 		end
 	end)
-	if kind.pitch then
-		Fx.play("ping", kind.pitch)
+	if kind.sound then
+		Fx.play(kind.sound)
 	end
 	endLater(notice)
 end
@@ -427,9 +427,9 @@ local function again(notice: Notice, data: Message)
 	Anim.punch((notice.value :: TextLabel).Parent :: GuiObject, 1.35)
 	sparkle(notice, 0.6)
 	sayNo(notice)
-	if notice.kind.pitch then
+	if notice.kind.sound then
 		-- each one a little higher
-		Fx.play("ping", notice.kind.pitch + math.min(notice.count - 1, 8) * 0.07)
+		Fx.play(notice.kind.sound, 1 + math.min(notice.count - 1, 8) * 0.05)
 	end
 	endLater(notice)
 end
@@ -524,7 +524,7 @@ function Popups.banner(data: Message)
 		Anim.count(current.main, current.amount :: number, plus(kind))
 		Anim.punch(current.main, 1.25)
 		Anim.punch(current.medal, 1.2)
-		Fx.play("ping", (kind.pitch or 1) + 0.15)
+		Fx.play(kind.sound or "news_coins", 1.1)
 		endBannerLater(current)
 		return
 	end
@@ -628,8 +628,8 @@ function Popups.banner(data: Message)
 			burst(one, kind, face)
 		end
 	end)
-	if kind.pitch then
-		Fx.play("ping", kind.pitch)
+	if kind.sound then
+		Fx.play(kind.sound)
 	end
 	arrange()
 	pump()

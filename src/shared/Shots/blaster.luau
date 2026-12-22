@@ -72,14 +72,13 @@ end
 function Blaster.cues(shot: Kit.Shot): { Kit.Cue }
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "effect", name = "muzzle", position = shot.from + Kit.toward(shot.from, shot.to) * 0.8 },
-		{ at = 0, kind = "sound", name = "smash", pitch = 1.3 },
-		{ at = 0.02, kind = "sound", name = "smash", pitch = 0.45 },
+		{ at = 0, kind = "sound", name = "blaster_fire" },
 	}
 	for i = 1, MARBLES do
 		local at = shot.delay + i * STAGGER
 		table.insert(cues, { at = at, kind = "effect", name = "marble_hit", position = spot(shot, i), color = COLORS[i % #COLORS + 1] })
 		if i % 2 == 1 then
-			table.insert(cues, { at = at, kind = "sound", name = "ping", pitch = 1.5 + i * 0.12 })
+			table.insert(cues, { at = at, kind = "sound", name = "blaster_marble", pitch = 1 + i * 0.08 })
 		end
 	end
 	return cues

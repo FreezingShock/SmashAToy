@@ -412,12 +412,12 @@ local function onCoins(worth: number, last: boolean)
 		if pile then
 			Anim.wiggle(pile)
 		end
-		Fx.play("ping", 1.9)
+		Fx.play("coin_total")
 		showHud()
 	elseif now - lastTick >= 0.06 then
 		lastTick = now
 		Anim.punch(wallet, 1.07)
-		Fx.play("pickup", 1.5 + 0.7 * (1 - pending / math.max(1, known)))
+		Fx.play("coin_tick", 1 + 0.47 * (1 - pending / math.max(1, known)))
 	end
 end
 
