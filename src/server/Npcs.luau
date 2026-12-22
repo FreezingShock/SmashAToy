@@ -268,7 +268,8 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	end
 	hall.model.DescendantAdded:Connect(staff)
 	-- the hall's cast: beside the spawn, by the statue and by the benches
-	local cartAt = facing(14, 15, 0, 4)
+	-- close beside the spawn, so it never stands in front of the claw machine gallery
+	local cartAt = facing(0, 21, 0, 0)
 	cart(hall.model, cartAt)
 	place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
 	sellPrompts(hall.model, cartAt * CFrame.new(0, 3.3, -3.8), function(player)

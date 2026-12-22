@@ -1232,6 +1232,15 @@ do
 	end
 	check(old == 0, "no old vending machine stands anywhere")
 	check(top == 7, "the gallery shows each rarity's top claw machine")
+	-- seen from the spawn, the parts cart covers none of the gallery
+	local cart = hall:FindFirstChild("CartSign").Position
+	for _, spec in Layout.hallItems do
+		if spec.kind == "machine" and spec.x > 0 then
+			for t = 0.1, 0.9, 0.02 do
+				check(V.new(spec.x * t - cart.X, 0, spec.z * t - cart.Z).Magnitude > 6, `the cart is clear of {spec.id}`)
+			end
+		end
+	end
 	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
 		local piece = hall:FindFirstChild(id)
 		check(piece and #piece:GetChildren() > 10, id .. " is built")
