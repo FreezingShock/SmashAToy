@@ -56,6 +56,7 @@ function Snapshot.send(session: Session)
 			playCost = fee, ticket = ticket, toys = names }
 	end
 	local pad, padInfo = session.pad, session.padInfo
+	local looseVoxels, looseCore = Loose.left(session.player)
 	local stash = {}
 	for i, record in data.stash do
 		local toy = toys[record.id]
@@ -126,6 +127,8 @@ function Snapshot.send(session: Session)
 			}
 			else nil,
 		loose = Loose.count(session.player),
+		looseVoxels = looseVoxels,
+		looseCore = looseCore,
 		pad = session.plot.padPosition,
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		cart = Npcs.CartSpot, -- where the hall's cart buys parts
