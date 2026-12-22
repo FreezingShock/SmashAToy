@@ -23,10 +23,12 @@ local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
+local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
+local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local Upgrades = require(script.Parent.Upgrades)
 local C = Theme.Colors
@@ -191,6 +193,7 @@ function Hud.open(name: string, focus: { tab: string, item: string? }?)
 		Inventory.show("bags")
 		name = "items"
 	end
+	Preload.first(name)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
@@ -329,6 +332,9 @@ end
 
 function Hud.setState(s: any): Vector3?
 	state = s
+	for _, toy in s.stash or {} do
+		ToyPreview.warm(toy.id, toy.trait)
+	end
 	paint(s)
 	if s.playing then
 		closeMenu()
