@@ -38,7 +38,7 @@ export type Scene = {
 -- rate: how quickly the camera follows.
 export type Plan = { rank: number, lock: number, stay: number, rate: number }
 CombatShot.Plans = {
-	swing = { rank = 1, lock = 0, stay = 0, rate = 9 },
+	swing = { rank = 1, lock = 0, stay = 0, rate = 13 },
 	ready = { rank = 1, lock = 0, stay = 0, rate = 13 },
 	blaster = { rank = 2, lock = 0, stay = 0.6, rate = 14 },
 	disc = { rank = 2, lock = 0.1, stay = 0.6, rate = 14 },
@@ -98,7 +98,7 @@ local Views: { [string]: (Scene) -> View } = {}
 -- the player, who stays near the middle of the screen: the still thing the eye can rest on.
 function Views.swing(s: Scene): View
 	local look = s.body:Lerp(s.to, 0.35)
-	look -= Vector3.yAxis * (look.Y - s.seat.Y) * 0.2 -- blows go high and low: the view tilts a little less than they do
+	look -= Vector3.yAxis * (look.Y - s.seat.Y) * 0.1 -- blows go high and low: the view tilts a little less than they do
 	return view(round(s.seat), s.seat.Y, out(s.seat), look, 70)
 end
 

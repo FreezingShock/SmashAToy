@@ -422,7 +422,7 @@ end
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
-local report = { jumps = 0, hidden = 0, off = 0, far = 0, last = nil :: any, way = nil :: any, cuts = {} }
+local report = { jumps = 0, hidden = 0, off = 0, edge = 0, far = 0, last = nil :: any, way = nil :: any, cuts = {} }
 for frame = 1, math.floor(seconds * FPS) do
 	for _ = 1, SUB do
 		if Mock.now >= ready and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
@@ -589,6 +589,8 @@ for frame = 1, math.floor(seconds * FPS) do
 		local p, way = lens.CFrame:PointToObjectSpace(head), lens.CFrame.Position - head
 		local block = Mock.workspace:Raycast(head, way * 0.98, { FilterDescendantsInstances = { character } })
 		report.off += if p.Z > 0 or math.abs(p.Y / p.Z) > 0.7 or math.abs(p.X / p.Z) > 1.24 then 1 else 0
+		-- clear of the health bar, the hotbar and the buttons at the side
+		report.edge += if p.Z > 0 or p.Y / -p.Z > 0.36 or p.Y / -p.Z < -0.38 or math.abs(p.X / p.Z) > 0.75 then 1 else 0
 		report.hidden += if (block and block.Instance:IsDescendantOf(toyView.folder)) or Shot.shaded(spot(head), spot(lens.CFrame.Position)) then 1 else 0
 		report.far = math.max(report.far, way.Magnitude)
 		local turned = if report.way then math.deg(math.acos(math.clamp(report.way:Dot((lens.CFrame.LookVector * V.new(1, 0, 1)).Unit), -1, 1))) else 0
@@ -611,6 +613,6 @@ if hudOut then
 end
 print(`{id}: {#lines} frames, {hits} swings, {#order} joints`)
 if seen then
-	print(`camera: {report.jumps} jumps, player hidden in {report.hidden} frames, off screen in {report.off}, at most {math.floor(report.far)} studs away; {table.concat(report.cuts, ", ")}`)
+	print(`camera: {report.jumps} jumps, player hidden in {report.hidden} frames, off screen in {report.off}, at the edge or under the HUD in {report.edge - report.off}, at most {math.floor(report.far)} studs away; {table.concat(report.cuts, ", ")}`)
 end
 process.exit(0)
