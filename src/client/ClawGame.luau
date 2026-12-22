@@ -401,7 +401,7 @@ local function carry(g: any)
 	end)
 	rock(g, g.x, g.z, 0.22, g.index)
 	Particles.play("grab", slot.toy.cframe.Position, { color = g.color, tier = g.tier })
-	g.trail = Particles.attach("carry", slot.toy.parts[1], { color = g.color, trait = slot.prize.trait })
+	g.trail = Particles.attach("carry", slot.toy.parts[1], { color = g.color, trait = slot.prize.trait, scale = 0.6 })
 	Fx.play("smash", 0.5)
 	local from = g.lower
 	Motion.over(K.LiftTime, function(t)
@@ -517,7 +517,10 @@ local function landBeat(g: any, i: number, count: number, result: string)
 		Fx.play("ping", (if result == "Perfect" then 1 else 0.85) * 1.12 ^ (i - 1))
 		Fx.play("smash", 0.8 + i * 0.1)
 	end
-	Particles.play(BEATS[result], shown[g.index].toy.cframe.Position + Vector3.new(0, 1, 0), { color = Grips.Colors[result], accent = g.color })
+	-- the other games light up where the finger is, so nothing goes off behind them
+	if g.answer.kind == "rings" then
+		Particles.play(BEATS[result], shown[g.index].toy.cframe.Position + Vector3.new(0, 1, 0), { color = Grips.Colors[result], accent = g.color, scale = 0.7 })
+	end
 	g.shake = if result == "Perfect" then 0.22 else 0.1
 	g.grip = Motion.lerp(LOOSE, SHUT, i / count)
 	g.punch = 1

@@ -62,12 +62,12 @@ local function tween(object: Instance, seconds: number, goal: { [string]: any },
 end
 
 -- a word that pops where the hit was, rises and goes
-local function floater(at: UDim2, result: string)
-	local label = Ui.text({ Name = "Hit", AnchorPoint = Vector2.new(0.5, 0.5), Position = at - UDim2.fromOffset(0, 34),
+local function floater(at: UDim2, result: string, clear: number)
+	local label = Ui.text({ Name = "Hit", AnchorPoint = Vector2.new(0.5, 0.5), Position = at - UDim2.fromOffset(0, clear - 28),
 		Size = UDim2.fromOffset(320, 60), FontFace = Theme.Fonts.hit, TextSize = if live.compact then 32 else 50, TextWrapped = false,
 		TextColor3 = Grips.Colors[result], Text = WORDS[result], Rotation = math.random(-7, 7), ZIndex = 9, Parent = live.layer })
 	Theme.outline(label, nil, 0.12)
-	tween(label, 0.24, { Position = at - UDim2.fromOffset(0, 62) }, Enum.EasingStyle.Back)
+	tween(label, 0.24, { Position = at - UDim2.fromOffset(0, clear) }, Enum.EasingStyle.Back)
 	task.delay(0.5, function()
 		label:Destroy()
 	end)
@@ -93,7 +93,7 @@ local function land(result: string, at: UDim2, size: number)
 	local s = live
 	s.beat += 1
 	ClawHud.judge(s.beat, result)
-	floater(at, result)
+	floater(at, result, math.max(62, size * 0.5 + 34)) -- over the target, never on it
 	if result ~= "Miss" then
 		ripple(at, size, Grips.Colors[result])
 	end
