@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>Weapons</title><style>*{margin:0}body{background:#0b0718;overflow:hidden}</style>
+<!doctype html><meta charset="utf-8"><title>Weapons</title><style>@font-face{font-family:Teko;font-weight:700;src:url(/m/@fontsource/teko/files/teko-latin-700-normal.woff2)}*{margin:0}body{background:#0b0718;overflow:hidden}</style>
 <script type="module">
 import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
@@ -24,15 +24,34 @@ const m4 = new THREE.Matrix4(), sc = new THREE.Matrix4(), srgb = (r, g, b) => ne
 // a list of parts as instanced meshes, one per look and see-through step
 function build(parts) {
   const group = new THREE.Group(), kinds = new Map()
-  for (const p of parts) { const key = [p.shape, p.material === 'Neon' || p.material === 'Metal' ? p.material : '', p.transparency || 0].join(); kinds.has(key) || kinds.set(key, []); kinds.get(key).push(p) }
+  for (const p of parts) { const key = [p.shape, ['Neon', 'Metal', 'ForceField'].includes(p.material) ? p.material : '', p.transparency || 0].join(); kinds.has(key) || kinds.set(key, []); kinds.get(key).push(p) }
   for (const list of kinds.values()) {
-    const { shape, material, transparency: clear = 0 } = list[0], neon = material === 'Neon', metal = material === 'Metal'
-    const props = { transparent: clear > 0, opacity: 1 - clear, depthWrite: !clear }
+    const { shape, material, transparency: clear = 0 } = list[0], field = material === 'ForceField', neon = material === 'Neon' || field, metal = material === 'Metal'
+    const props = { transparent: clear > 0, opacity: (1 - clear) * (field ? .3 : 1), depthWrite: !clear }
     const mesh = new THREE.InstancedMesh(shape === 'Ball' ? ball : shape === 'Cylinder' ? tube : box, neon ? new THREE.MeshBasicMaterial(props) : new THREE.MeshStandardMaterial({ ...props, roughness: metal ? .35 : .6, metalness: metal ? .1 : 0 }), list.length)
     list.forEach((p, i) => { const m = p.matrix, a = p.pos, c = p.color; m4.set(m[0], m[1], m[2], a[0], m[3], m[4], m[5], a[1], m[6], m[7], m[8], a[2], 0, 0, 0, 1).multiply(sc.makeScale(...p.size)); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, srgb(c[0] / 255, c[1] / 255, c[2] / 255).multiplyScalar(neon ? 1.15 : 1)) })
     mesh.castShadow = !neon && clear < .5; mesh.receiveShadow = !neon; mesh.frustumCulled = false; group.add(mesh)
   }
+  // outlines: the back of a slightly bigger box, like Roblox's Highlight
+  const lined = parts.filter(p => p.outline)
+  if (lined.length) {
+    const mesh = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ side: THREE.BackSide }), lined.length)
+    lined.forEach((p, i) => { const m = p.matrix, a = p.pos; m4.set(m[0], m[1], m[2], a[0], m[3], m[4], m[5], a[1], m[6], m[7], m[8], a[2], 0, 0, 0, 1).multiply(sc.makeScale(...p.size.map(s => s + .13))); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, srgb(...p.outline)) })
+    mesh.frustumCulled = false; group.add(mesh)
+  }
   return group
+}
+const image = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.src = src })
+const [icons1, icons2] = await Promise.all([image('/i/icons_1.png'), image('/i/icons_2.png')])
+await document.fonts.load('60px Teko').catch(() => {})
+// a price tag: the coin and value, and the bag and space when it is close
+function tag({ at, wide, tall, value, space }) {
+  const c = document.createElement('canvas'); c.width = 250; c.height = 135; const g = c.getContext('2d')
+  const row = (sheet, sx, sy, text, color, y, h) => { g.drawImage(sheet, sx * 204, sy * 204, 204, 204, 5, y, h, h); g.font = `700 ${h * 1.12}px Teko, sans-serif`; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = h * .3; g.strokeStyle = '#150b2e'; g.strokeText(text, h + 14, y + h * .58); g.fillStyle = color; g.fillText(text, h + 14, y + h * .58) }
+  if (space) { row(icons1, 0, 0, value, '#ffd64a', 0, 70); row(icons2, 1, 2, space, '#fff', 74, 58) } else row(icons1, 0, 0, value, '#ffd64a', 27, 100)
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false })); s.position.set(...at); s.scale.set(wide, tall, 1); s.renderOrder = 10
+  return s
 }
 const loader = new THREE.TextureLoader(), textures = {}
 for (const name of ['coin', 'confetti', 'cube', 'glow', 'puff', 'ring', 'star', 'streak']) { textures[name] = await loader.loadAsync(`/s/${name}.png`); textures[name].colorSpace = THREE.SRGBColorSpace }
@@ -46,10 +65,10 @@ function picture([name, x, y, z, size, clear, r, g, bl, glows, way, turn, vx, vy
   return s
 }
 const lamp = new THREE.PointLight('#fff', 0, 40, 1.4); scene.add(lamp); let shown = null
-window.draw = ({ parts, cam, sprites, lamp: lit }) => {
+window.draw = ({ parts, cam, sprites, lamp: lit, tags }) => {
   camera.fov = cam.fov || 40; camera.position.set(...cam.at); camera.lookAt(...cam.look); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
-  if (shown) { scene.remove(shown); shown.children.forEach(m => { m.material.dispose(); m.dispose?.() }) }
-  shown = build(parts); if (sprites?.length) sprites.forEach(p => shown.add(picture(p))); scene.add(shown)
+  if (shown) { scene.remove(shown); shown.children.forEach(m => { if (m.renderOrder === 10) m.material.map.dispose(); m.material.dispose(); m.dispose?.() }) }
+  shown = build(parts); if (sprites?.length) sprites.forEach(p => shown.add(picture(p))); if (tags?.length) tags.forEach(t => shown.add(tag(t))); scene.add(shown)
   lamp.intensity = lit ? lit.bright * 22 : 0; if (lit) { lamp.color.setRGB(...lit.color); lamp.position.set(lit.pos[0], lit.pos[1] + 3, lit.pos[2]) }
   composer.render(); return renderer.domElement.toDataURL('image/jpeg', .92)
 }

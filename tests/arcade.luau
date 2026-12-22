@@ -193,6 +193,7 @@ function Arcade.start()
 	local padPosition = game.find("PadTop").Position
 	game.toyFolder, game.padPosition = toyFolder, padPosition
 
+	local Loose = Mock.require(Arcade.server:FindFirstChild("Loose"))
 	function game.smashAll()
 		game.goTo(padPosition + V.new(0, 0, 9))
 		for _ = 1, 400 do
@@ -206,7 +207,7 @@ function Arcade.start()
 			tool.Deactivated:Fire()
 			game.goTo(padPosition + V.new(0, 0, 9))
 			Mock.step(0.6)
-			check(#game.find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, "loose pieces stay within budget")
+			check(Loose.count(player) <= Config.Debris.MaxPerPlayer + 1, "loose pieces stay within budget")
 			if #toyFolder:GetChildren() > 0 then
 				local hits: string? = nil
 				for _, d in gui:GetDescendants() do
@@ -219,13 +220,13 @@ function Arcade.start()
 	end
 
 	function game.collectAll()
-		local loose = plot:FindFirstChild("Loose")
 		for _ = 1, 30 do
-			for _, piece in loose:GetChildren() do
-				game.goTo(piece.Position - V.new(0, 2, 0))
+			Mock.step(1) -- the last ones land
+			for _, piece in table.clone(Loose.list(player)) do
+				game.goTo(piece.position + V.new(0, 1, 0))
 				Mock.step(0.15)
 			end
-			if #loose:GetChildren() == 0 then
+			if Loose.count(player) == 0 then
 				break
 			end
 			local sellPoint = game.find("SellPoint")
@@ -233,7 +234,7 @@ function Arcade.start()
 			sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
 			Mock.step(0.3)
 		end
-		check(#loose:GetChildren() == 0, "every piece could be collected")
+		check(Loose.count(player) == 0, "every piece could be collected")
 		local sellPoint = game.find("SellPoint")
 		game.goTo(sellPoint.Position)
 		sellPoint:FindFirstChild("Sell").Triggered:Fire(player)

@@ -239,6 +239,7 @@ function methods.BulkMoveTo(_, parts, frames)
 		part.CFrame = frames[i]
 	end
 end
+function methods.Clear() end -- a Trail or an emitter forgetting what it drew
 function methods.IsA(self, name)
 	return isA(self, name)
 end
@@ -815,6 +816,9 @@ local random = {
 			NextNumber = function(_, a, b)
 				return if a then a + math.random() * (b - a) else math.random()
 			end,
+			NextInteger = function(_, a, b)
+				return math.random(a, b)
+			end,
 			NextUnitVector = function()
 				return roblox.Vector3.new(math.random() - 0.5, 1, math.random() - 0.5).Unit
 			end,
@@ -916,19 +920,6 @@ function Mock.loadProject(root: string)
 	return server, client, shared
 end
 
--- only the folders that hold loose parts: walking the whole map every frame is too slow
-function Mock.loosePieces()
-	local out = {}
-	local factories = workspace:FindFirstChild("Factories")
-	for _, plot in if factories then factories:GetChildren() else {} do
-		local loose = plot:FindFirstChild("Loose")
-		for _, piece in if loose then loose:GetChildren() else {} do
-			table.insert(out, piece)
-		end
-	end
-	return out
-end
-
 -- time -----------------------------------------------------------------------
 -- `frame` above 1/60 skips time cheaply, for long waits where nothing moves
 function Mock.step(seconds: number, frame: number?)
@@ -948,12 +939,6 @@ function Mock.step(seconds: number, frame: number?)
 		services.RunService.Heartbeat:Fire(dt)
 		services.RunService.PreSimulation:Fire(dt)
 		services.RunService.RenderStepped:Fire(dt)
-		-- there is no physics here: loose parts simply stop after being thrown
-		for _, d in Mock.loosePieces() do
-			if d.Name == "Loose" and d:IsA("BasePart") or d.Name == "Core" then
-				d.AssemblyLinearVelocity = roblox.Vector3.zero
-			end
-		end
 		assert(#Mock.errors == 0, Mock.errors[1])
 	end
 end

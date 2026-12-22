@@ -9,13 +9,14 @@ import path from 'node:path'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const [json, out, only] = process.argv.slice(2), lines = readFileSync(json, 'utf8').split('\n')
 const here = path.dirname(new URL(import.meta.url).pathname), sprites = path.join(here, '../../art/particles/png')
-const [W, H] = only ? [480, 400] : [960, 540]
+const [W, H] = only ? [640, 480] : [960, 540]
 const map = '<script type="importmap">{"imports":{"three":"/m/three/build/three.module.js","three/addons/":"/m/three/examples/jsm/"}}</script>'
 const server = createServer((req, res) => {
   const url = req.url.split('?')[0]
   try {
     if (url === '/') return res.setHeader('content-type', 'text/html'), res.end(map + readFileSync(here + '/page.html', 'utf8'))
     if (url.startsWith('/s/')) return res.end(readFileSync(path.join(sprites, path.basename(url))))
+    if (url.startsWith('/i/')) return res.end(readFileSync(path.join(here, '../../art/icons/sheets', path.basename(url))))
     if (url.endsWith('.js')) res.setHeader('content-type', 'text/javascript')
     res.end(readFileSync(path.join(process.env.NODE_MODULES, url.replace('/m/', ''))))
   } catch { res.statusCode = 404; res.end() }

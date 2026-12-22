@@ -235,7 +235,7 @@ for _, tool in Tools.List do
 		Mock.step(tool.bites * tool.biteGap)
 		check(voxelsShown() < first, tool.id .. " keeps biting on its own")
 	end
-	check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
+	check(Mock.require(server:FindFirstChild("Loose")).count(player) <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
 	if tool.cooldown > 0 and #toyFolder:GetChildren() > 0 then
 		local after = voxelsShown()
 		use(tool.id)

@@ -47,6 +47,14 @@ node tools/weapons/render.mjs /tmp/hammer.jsonl /tmp/hammer.mp4
 
 Film both bodies (`r6`, `r15`).
 
+Smashing, then picking the pieces up from second 3.5, with the play screen laid over it (add `phone` at the end for a phone):
+
+```
+lune run tools/weapons/film rocket /tmp/r.jsonl r15 7 burger_frog loose 3.5 /tmp/r.hud.json
+node tools/weapons/render.mjs /tmp/r.jsonl /tmp/r.mp4
+node tools/ui-preview/popups.mjs /tmp/r.hud.json /tmp/r "" /tmp/r.mp4          # /tmp/r/popups.mp4
+```
+
 ## Models
 
 ```

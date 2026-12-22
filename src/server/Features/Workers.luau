@@ -86,11 +86,9 @@ function WorkerDesk.init()
 				keys = view.grid:nearest(px, py, pz, #keys // 2)
 			end
 			info.misses = 0
-			ToyPad.spill(session, view:remove(keys), at, 3, 0.6, nil, rate)
-			local loose = view.grid:floating()
-			if #loose > 0 then
-				ToyPad.spill(session, view:remove(loose), at, 3, 0.6, nil, rate)
-			end
+			local chipped, fallen = view:carve(keys)
+			ToyPad.spill(session, chipped, at, { pieces = 3, fling = 0.6, rate = rate })
+			ToyPad.spill(session, fallen, at, { pieces = 3, fling = 0.6, rate = rate, falls = true })
 			-- the toy minds a worker too, but only the player's own hits fill the smash meter
 			if session.mood then
 				session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))

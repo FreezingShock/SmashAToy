@@ -421,7 +421,7 @@ do
 	Stations.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
 
 	local fence = Layout.smashBay
-	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "the debris fence stands clear of the biggest toy")
+	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "loose parts have room round the biggest toy")
 
 	local biggest = V.zero
 	local shelf = {}
@@ -438,7 +438,7 @@ do
 	local top = deck.Position.Y + deck.Size.Y / 2
 	check(math.abs(top - Layout.smashBay.padTop) < 0.01, "toys stand on the deck")
 	for _, part in bay:GetChildren() do
-		if part.Name ~= "DebrisFence" and part.Name ~= "Target" and part.Name ~= "Tick" then
+		if part.Name ~= "Target" and part.Name ~= "Tick" then
 			local p = deck.CFrame:PointToObjectSpace(part.Position)
 			local half = part.Size / 2
 			local inside = math.abs(p.X) - half.X < biggest.X / 2 - 0.01
@@ -459,7 +459,7 @@ do
 		end
 		local standing = station.standPosition
 		for _, part in station.model:GetDescendants() do
-			if part:IsA("BasePart") and part.CanCollide and part.Name ~= "DebrisFence" then
+			if part:IsA("BasePart") and part.CanCollide then
 				local p = part.CFrame:PointToObjectSpace(V.new(standing.X, part.Position.Y, standing.Z))
 				local blocks = math.abs(p.X) < part.Size.X / 2 + 1
 					and math.abs(p.Z) < part.Size.Z / 2 + 1
