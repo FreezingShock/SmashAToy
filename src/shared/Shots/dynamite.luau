@@ -72,13 +72,13 @@ function Dynamite.cues(shot: Kit.Shot): { Kit.Cue }
 	local knock = shot.delay * FLIGHT
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "follow", name = "fuse", id = "spark", life = shot.delay },
-		{ at = 0, kind = "sound", name = "ping", pitch = 0.6 },
-		{ at = knock, kind = "sound", name = "smash", pitch = 0.9 },
+		{ at = 0, kind = "sound", name = "dynamite_throw" },
+		{ at = knock, kind = "sound", name = "dynamite_stick" },
 		{ at = knock, kind = "effect", name = "poof", position = shot.to, scale = 0.6, amount = 0.6 },
 	}
 	-- ticks that close up toward the bang
 	for i = 1, 5 do
-		table.insert(cues, { at = Kit.mix(knock, shot.delay, 1 - (1 - i / 6) ^ 1.6), kind = "sound", name = "pickup", pitch = 1.4 + i * 0.15 })
+		table.insert(cues, { at = Kit.mix(knock, shot.delay, 1 - (1 - i / 6) ^ 1.6), kind = "sound", name = "dynamite_fuse", pitch = 1 + i * 0.11, step = i })
 	end
 	Kit.blastCues(cues, shot.delay, boom(shot), 1)
 	return cues

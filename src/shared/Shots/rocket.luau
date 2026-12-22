@@ -59,8 +59,7 @@ function Rocket.cues(shot: Kit.Shot): { Kit.Cue }
 		{ at = 0, kind = "effect", name = "muzzle", position = shot.from, scale = 1.3 },
 		{ at = 0, kind = "effect", name = "backblast", position = back },
 		{ at = 0, kind = "follow", name = "rocket_fire", id = "flame", life = shot.delay },
-		{ at = 0, kind = "sound", name = "smash", pitch = 0.4 },
-		{ at = 0.08, kind = "sound", name = "ping", pitch = 0.5 },
+		{ at = 0, kind = "sound", name = "rocket_launch" },
 		{ at = 0, kind = "shake", amount = 0.5 },
 	}
 	Kit.blastCues(cues, shot.delay, shot.to, 1.25)

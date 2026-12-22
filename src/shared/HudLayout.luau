@@ -24,6 +24,8 @@ export type Layout = {
 	factor: number,
 	screen: { w: number, h: number },
 	corner: { top: number, right: number, width: number, height: number, gear: number, gap: number, bag: number },
+	-- the running boosts' badges, right-aligned under the coins and bag count; `size` is a badge's ring
+	boost: { top: number, size: number },
 	-- `top` is only where a phone's tray starts; taller screens centre it
 	dock: { left: number, top: number, button: number, gap: number, pad: number, width: number, height: number },
 	toy: { top: number, width: number, height: number, medal: number, meter: number, tag: number },
@@ -47,11 +49,11 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	end
 
 	-- kept clear at each side of the bottom group
-	local side = pick(190, 230, 180)
+	local side = pick(190, 230, 150)
 	local slot = pick(66, 72, 46)
 	local bar = {
 		bottom = pick(16, 20, 8),
-		maxWidth = math.min(pick(940, 860, 490), w - side * 2),
+		maxWidth = math.min(pick(940, 860, 540), w - side * 2),
 		slot = slot,
 		gap = pick(8, 10, 6),
 		height = slot + 12,
@@ -80,6 +82,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	}
 	return {
 		corner = corner,
+		boost = { top = corner.top + corner.height + corner.bag + 16, size = pick(56, 62, 42) },
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },
 		kind = kind,
@@ -101,7 +104,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		hint = {
 			bottom = toolName.bottom + toolName.height + 2,
 			width = math.min(pick(620, 620, 440), w - 24),
-			height = pick(72, 76, 38),
+			height = pick(80, 84, 38),
 		},
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up

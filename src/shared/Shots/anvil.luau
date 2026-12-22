@@ -69,16 +69,14 @@ end
 function Anvil.cues(shot: Kit.Shot): { Kit.Cue }
 	local d, land = shot.delay, top(shot)
 	local cues: { Kit.Cue } = {
-		{ at = 0, kind = "sound", name = "ping", pitch = 0.5 },
+		{ at = 0, kind = "sound", name = "anvil_call" },
 		{ at = d, kind = "effect", name = "slam", position = land, scale = scale(shot) / 3 },
-		{ at = d, kind = "sound", name = "smash", pitch = 0.2 },
-		{ at = d + 0.02, kind = "sound", name = "ping", pitch = 0.32 },
-		{ at = d + 0.09, kind = "sound", name = "ping", pitch = 0.45 },
+		{ at = d, kind = "sound", name = "anvil_land" },
 		{ at = d + REST + 0.1, kind = "effect", name = "poof", position = land },
 	}
 	-- a whistle that falls with it
 	for i = 1, 5 do
-		table.insert(cues, { at = d * Kit.mix(UP, 0.95, i / 5), kind = "sound", name = "ping", pitch = 2.2 - i * 0.22 })
+		table.insert(cues, { at = d * Kit.mix(UP, 0.95, i / 5), kind = "sound", name = "anvil_fall", pitch = 1.1 - i * 0.1, step = i })
 	end
 	return cues
 end

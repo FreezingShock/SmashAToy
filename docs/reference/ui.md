@@ -13,8 +13,9 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Rim only | `Ui.rim(frame, color)` returns the setter | for a frame you already have; the frame needs `Ui.round(9, frame)` |
 | Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces` |
 | Bar, plate, coins | `Ui.bar`, `Ui.plate`, `Ui.coins` | block-cut bar in a metal frame, stamped name tag, gold-rimmed wallet |
-| One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, boosts, the next step |
+| One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |
 | Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](#pop-ups) |
+| Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
 | Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](#pop-ups) |
 | Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |
 | Picture | `Art.new(name, props)`, `Art.tile(name, props)` | check `Art.ready(name)` and draw something plain when it says no |
@@ -74,7 +75,11 @@ Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone
 
 ## The play screen
 
-`src/shared/HudLayout.luau` holds every position: coin counter, gear and bag count top right, boost timers under them, the toy's health bar top centre, the menu tray left, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter and tray. Roblox's player list is off so it does not cover the coins.
+`src/shared/HudLayout.luau` holds every position: coin counter, gear and bag count top right, the boost rings under them, the toy's health bar top centre, the menu tray left, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open. `HudParts.luau` draws the counter and tray. Roblox's player list is off so it does not cover the coins.
+
+## The hotbar
+
+`src/client/Hotbar.luau`. Ten slots a page, keys 1 to 9 and 0; `-` and `=`, the arrows, a swipe or the D-pad turn the page, and L1 and R1 step through every tool with the page following. The gold plate walks through each slot on its way to the tool in hand. The name tag sits on the tray's edge, inside the band `HudLayout.toolName` keeps under the guide card. `tools/ui-preview` draws the second page as `hud-page2`.
 
 ## The guide card
 

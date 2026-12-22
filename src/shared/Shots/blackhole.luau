@@ -77,16 +77,16 @@ function Blackhole.cues(shot: Kit.Shot): { Kit.Cue }
 	local d = shot.delay
 	local opens = d * FLY
 	local cues: { Kit.Cue } = {
-		{ at = 0, kind = "sound", name = "ping", pitch = 0.9 },
+		{ at = 0, kind = "sound", name = "blackhole_throw" },
 		{ at = opens, kind = "effect", name = "void_open", position = shot.to },
 		{ at = opens, kind = "follow", name = "void_pull", id = "void", life = d - opens, scale = size(shot) / 3 },
 		{ at = d + 0.16, kind = "effect", name = "void_snap", position = shot.to, scale = size(shot) / 3 },
 		{ at = d + 0.16, kind = "light", position = shot.to, color = VIOLET, range = 26, bright = 4, life = 0.4 },
-		{ at = d + 0.16, kind = "sound", name = "smash", pitch = 0.18 },
+		{ at = d + 0.16, kind = "sound", name = "blackhole_snap" },
 	}
 	-- a drone that climbs until it shuts
 	for i = 0, 7 do
-		table.insert(cues, { at = Kit.mix(opens, d, i / 8), kind = "sound", name = "ping", pitch = 0.3 + i * 0.05 })
+		table.insert(cues, { at = Kit.mix(opens, d, i / 8), kind = "sound", name = "blackhole_hum", pitch = 1 + i * 0.17, step = i + 1 })
 	end
 	return cues
 end
