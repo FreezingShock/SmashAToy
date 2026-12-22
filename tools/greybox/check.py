@@ -31,7 +31,8 @@ for level, size in enumerate(L["roomLevels"]):
     things = [(i["label"], box(sized(i, level)), i["kind"]) for i in L["items"]]
     for n, st in enumerate(L.get("stations", [])):
         things.append((f"Station {n + 1}", box(sized({**st, "w": 10, "d": 10}, level)), "station"))
-    things.append(("Smash bay", (s["x"] - s["size"] / 2, s["x"] + s["size"] / 2, s["z"] - s["size"] / 2, s["z"] + s["size"] / 2), "bay"))
+    z = s["z"] - (size["d"] - L["roomSize"]) / 2  # the pad stays in the middle of a grown room
+    things.append(("Smash bay", (s["x"] - s["size"] / 2, s["x"] + s["size"] / 2, z - s["size"] / 2, z + s["size"] / 2), "bay"))
     for name, b, _ in things:
         if b[0] < -size["w"] / 2 or b[1] > size["w"] / 2 or b[2] < half - size["d"] or b[3] > half:
             print("OUTSIDE ROOM", name, b); bad += 1

@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
+local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Build = require(script.Parent.Build)
 local Lights = require(script.Parent.Lights)
 
@@ -87,7 +88,8 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 	local middle = (front + back) / 2
 
 	local bay, half = Layout.smashBay, OPENING / 2
-	local west, east, north, south = bay.x - half, bay.x + half, bay.z - half, bay.z + half
+	local bayZ = Rooms.padZ(depth)
+	local west, east, north, south = bay.x - half, bay.x + half, bayZ - half, bayZ + half
 
 	-- a flat piece spanning x0..x1 and z0..z1, `thick` studs, centred at height y
 	local function flat(name: string, x0: number, x1: number, z0: number, z1: number, y: number, thick: number, color: Color3, extra: { [string]: any }?): Part
@@ -124,7 +126,7 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 	end
 	-- a pool of light on the pad
 	for _, x in { west + 0.6, east - 0.6 } do
-		local lamp = flat("Lamp", x - 0.6, x + 0.6, bay.z - 4, bay.z + 4, LANTERN - 1, 0.4, WARM, { Material = Enum.Material.Neon })
+		local lamp = flat("Lamp", x - 0.6, x + 0.6, bayZ - 4, bayZ + 4, LANTERN - 1, 0.4, WARM, { Material = Enum.Material.Neon })
 		downlight(lamp, 55, 0.7)
 	end
 

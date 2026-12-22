@@ -124,6 +124,12 @@ function ToyView.toVoxel(self, position: Vector3): (number, number, number)
 	return p.X + self.grid.gx / 2, p.Y, p.Z + self.grid.gz / 2
 end
 
+-- moves the whole toy, however much of it is left
+function ToyView.shift(self, delta: Vector3)
+	self.folder:PivotTo(self.folder:GetPivot() + delta)
+	self.cframe += delta
+end
+
 function ToyView.destroy(self)
 	self.folder:Destroy()
 end

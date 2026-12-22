@@ -28,6 +28,17 @@ function Rooms.shelfWidth(spec: any, level: number): number
 	return spec.w + Rooms.clamp(level) * Layout.shelfGrowth
 end
 
+-- z of the smash pad in a room `depth` deep: it stays in the middle as the back wall moves away
+function Rooms.padZ(depth: number): number
+	return Layout.smashBay.z - (depth - BASE) / 2
+end
+
+-- where the smash pad belongs at a level
+function Rooms.padPosition(level: number): (number, number)
+	local _, d = Rooms.size(level)
+	return Layout.smashBay.x, Rooms.padZ(d)
+end
+
 -- where an item of MapLayout.items stands: those on a wall move with it
 function Rooms.position(spec: any, level: number): (number, number)
 	local w, d = Rooms.size(level)

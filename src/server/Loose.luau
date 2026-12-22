@@ -161,6 +161,14 @@ function Loose.step(player: Player, dt: number, position: Vector3?, take: (numbe
 	return picked
 end
 
+-- moves a player's pieces along with their smash pad
+function Loose.shift(player: Player, delta: Vector3)
+	for _, piece in pieces[player] or {} do
+		piece.part.CFrame += delta
+		piece.home += delta
+	end
+end
+
 -- a player's pieces, for the Sweeper to choose from. Do not change the list.
 function Loose.list(player: Player): { Piece }
 	return pieces[player] or {}

@@ -1288,16 +1288,38 @@ do
 end)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
+	local function toyOffset()
+		local toy = plot:FindFirstChild("Toy")
+		local at = toy and toy:GetPivot().Position - plot.Bay.PadTop.Position
+		return if at then V.new(at.X, 0, at.Z).Magnitude else nil
+	end
+	local offset = toyOffset()
 	for level = 1, Rooms.MAX do
 		local before = coins()
 		toServer:FireServer("expand")
 		Mock.step(0.3)
 		local width, depth = Rooms.size(level)
+		local _, _, front = Rooms.bounds(level)
 		floor = plot.Shell.Floor.Size
 		check(floor.X == width and floor.Z == depth, `level {level} floor is {width} x {depth}`)
 		check(plot:GetAttribute("Expansion") == level, "the plot says its level")
 		check(before > coins(), "the expansion was charged")
+		local x, z = Rooms.padPosition(level)
+		check(x == 0 and z == (front - depth / 2), `level {level} pad is in the middle`)
+		local middle = plot.Shell.Floor.Position
+		local at = plot.Bay.PadTop.Position
+		check(math.abs(at.X - middle.X) < 0.01 and math.abs(at.Z - middle.Z) < 0.01, "the pad moved to the new middle")
+		check(offset == nil or math.abs(toyOffset() - offset) < 0.01, "the toy moved with the pad")
+		local lips = 0
+		for _, part in plot.Shell.Roof:GetChildren() do
+			local d = part.Position - at
+			if part.Position.Y < 32 and math.abs(d.X) < 14.5 and math.abs(d.Z) < 14.5 and part.Name ~= "Lip" and part.Name ~= "LanternWall" then
+				lips += 1
+			end
+		end
+		check(lips == 0, "the skylight is over the pad")
 	end
+	check(offset ~= nil, "a toy was on the pad to move")
 	check(math.abs((plot.ClawMachine:GetPivot().Position - claw).Magnitude - (maxW - startW) / 2) < 0.01, "the claw moved out with the left wall")
 	check(math.abs((plot.ClawMachine:GetAttribute("Origin").Position - origin).Magnitude - (maxW - startW) / 2) < 0.01, "the claw origin follows")
 	local spent = coins()
@@ -1479,16 +1501,17 @@ end
 do
 	local Layout = load("MapLayout")
 	local Crew = Mock.run(server:FindFirstChild("Crew"))
-	local room = { origin = CF.new() }
 	local bay, half = Layout.smashBay, Layout.smashBay.padSize / 2
+	local room = { bayCFrame = CF.new(bay.x, 0, bay.z) }
 	local points = {}
-	for _, x in { -12, -10, 0, 10, 12 } do
-		for _, z in { -14, -10, 0, 10, 14 } do
+	for _, x in { -20, -16, 0, 16, 20 } do
+		for _, z in { -20, -16, 0, 16, 20 } do
 			if math.abs(x) > half + 1 or math.abs(z) > half + 1 then
 				table.insert(points, V.new(bay.x + x, 0, bay.z + z))
 			end
 		end
 	end
+	check(#points > 8, "there are walks to try")
 	for _, from in points do
 		for _, to in points do
 			local at = from

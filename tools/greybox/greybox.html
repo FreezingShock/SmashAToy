@@ -298,7 +298,7 @@ function buildItem(room, item) {
 }
 function buildBay(info) {
   const s = L.smashBay, room = info.room, color = PAL[room.color];
-  const c = toWorld(room, s.x, s.z);
+  const c = toWorld(room, s.x, s.z - (L.roomLevels[levelOf(room)].d - L.roomSize) / 2);
   box(c.x, 0.05, c.z, s.size, 0.05, s.size, color, { opacity: 0.18, edges: false });
   box(c.x, 0, c.z, s.padSize, s.padTop, s.padSize, G.block);
   box(c.x, s.padTop, c.z, 2.5, 3.5, 2.5, PAL.yellow);
