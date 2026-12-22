@@ -1,4 +1,4 @@
--- The play screen's own pieces: the coin counter, the tray of menu buttons and the next-step card.
+-- The play screen's own pieces: the coin counter and the tray of menu buttons (the guide card is Quest.luau).
 -- Hud.luau places them with the numbers in shared/HudLayout. Each falls back to plain shapes while
 -- its picture has no id (Art.ready).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
-local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Preload = require(script.Parent.Preload)
@@ -71,41 +70,6 @@ function HudParts.tray(parent: Instance, props: { [string]: any }): Frame
 		else { Theme.hex("3D2A6E"), Theme.hex("241B4A"), C.window }
 	Theme.gradient(back, colors)
 	return tray
-end
-
--- The card that says what to do next. Returns the card and a function that fills it: the words,
--- and the picture of the place they point to.
-function HudParts.nextStep(parent: Instance, layout: HudLayout.Layout): (Frame, (string, string?) -> ())
-	local height = layout.hint.height
-	local card, row = Ui.pill({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom), Visible = false, Parent = parent }, height, C.gold, C.window)
-	local plate = card:FindFirstChild("Plate") :: Frame
-	Theme.gradient(plate, { Theme.hex("FFFFFF"), Theme.hex("A99BE8") })
-	local rim = plate:FindFirstChild("Art_card")
-	if rim then
-		Theme.gradient(rim :: GuiObject, { Theme.hex("FFFFFF"), Theme.hex("FFB53D") })
-	end
-	local arrowSize = height - (if layout.compact then 10 else 16)
-	-- the slot is what the row lays out, so the arrow inside can pulse
-	local slot = Ui.clear({ Name = "Pointer", Size = UDim2.fromOffset(arrowSize, arrowSize), LayoutOrder = 1, Parent = row })
-	if Art.ready("chevron") then
-		local arrow = Art.new("chevron", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1), ImageColor3 = C.gold, Parent = slot })
-		Anim.breathe(arrow, 1.25, 0.8)
-	else
-		slot.Visible = false
-	end
-	local picture = Ui.clear({ Name = "Picture", Size = UDim2.fromOffset(height - 8, height - 8), LayoutOrder = 2, Parent = row })
-	local words = Ui.text({ Name = "Words", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X,
-		TextWrapped = false, TextSize = if layout.compact then 14 else 20, Text = "", LayoutOrder = 3, Parent = row })
-	Theme.outline(words, nil, 0.14)
-	return card, function(text: string, icon: string?)
-		words.Text = text
-		picture:ClearAllChildren()
-		if icon then
-			Icons.new(icon, picture.Size.X.Offset, picture)
-		end
-	end
 end
 
 return HudParts

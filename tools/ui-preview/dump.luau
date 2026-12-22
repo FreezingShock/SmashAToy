@@ -199,6 +199,19 @@ do
 	Hud.toast("Sell your parts at the counter.", "warn", { kind = "bagFull", bag = 3 })
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
+	-- the guide card with its drawer open
+	local function openGuide(name: string)
+		for _, d in gui:GetDescendants() do
+			if d.Name == "Card" and d.Parent.Name == "Next" then
+				d.Activated:Fire()
+				Mock.step(1)
+				screens[name] = write.gui(gui:FindFirstChild("Root"))
+				d.Activated:Fire()
+				Mock.step(1)
+			end
+		end
+	end
+	openGuide("guide")
 	Hud.open("shop")
 	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
@@ -232,6 +245,7 @@ do
 	Hud.setTool(Tools.List[9])
 	Mock.step(0.8)
 	screens["hud-phone"] = write.gui(gui:FindFirstChild("Root"))
+	openGuide("guide-phone")
 	-- the health bar with everything on it: a trait, the smash meter and low health
 	local Vector2 = require("@lune/roblox").Vector2
 	local busy = table.clone(state)
