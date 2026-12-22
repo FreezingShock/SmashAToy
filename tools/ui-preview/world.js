@@ -57,7 +57,41 @@ window.setup = (data, width, height) => {
   composer.addPass(new OutputPass());
 };
 
+// sun rays and floor spots (rays.luau), drawn as Roblox draws them: flat strips turned to the camera
+let sunbeams;
+const drawRays = () => {
+  if (sunbeams) stage.remove(sunbeams);
+  sunbeams = new THREE.Group(); stage.add(sunbeams);
+  if (!world.map) return;
+  const shape = (points, uv, color, alpha) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(points.flatMap((p) => p.toArray()), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(alpha.flatMap((a) => [...new THREE.Color(`rgb(${color})`).toArray(), a]), 4));
+    g.setIndex(points.slice(2).flatMap((_, i) => (i % 2 ? [] : [i, i + 1, i + 2, i + 1, i + 3, i + 2])));
+    return g;
+  };
+  const v = (a) => new THREE.Vector3(...a);
+  for (const r of world.rays) {
+    const a = v(r.from), b = v(r.to), points = [], uv = [], alpha = [];
+    for (const [t, clear] of r.fade) {
+      const p = a.clone().lerp(b, t), side = b.clone().sub(a).cross(camera.position.clone().sub(p)).normalize().multiplyScalar((r.w0 + (r.w1 - r.w0) * t) / 2);
+      points.push(p.clone().add(side), p.clone().sub(side)); uv.push(0.5 + t * r.part, 0, 0.5 + t * r.part, 1); alpha.push(1 - clear, 1 - clear);
+    }
+    const mat = new THREE.MeshBasicMaterial({ map: world.map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    mat.color.setScalar(r.bright);
+    sunbeams.add(new THREE.Mesh(shape(points, uv, r.color, alpha), mat));
+  }
+  for (const s of world.spotlights) {
+    const mat = new THREE.MeshBasicMaterial({ map: world.map, transparent: true, opacity: s.alpha, depthWrite: false, color: `rgb(${s.color})` });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), mat);
+    m.rotation.set(-Math.PI / 2, 0, (-s.turn * Math.PI) / 180, 'XYZ'); m.position.set(...s.at); sunbeams.add(m);
+  }
+};
+
 const pose = (c) => { const m = matrix(c), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(p, q, s); return [p, q]; };
+window.glow = async (url) => { world.map = await new THREE.TextureLoader().loadAsync(url); };
+window.light = (rays, spotlights) => { world.rays = rays; world.spotlights = spotlights; };
 window.look = (spot, alpha) => {
   const [a, b] = [pose(world.spots[spot].from), pose(world.spots[spot].to)];
   camera.position.lerpVectors(a[0], b[0], alpha); camera.quaternion.slerpQuaternions(a[1], b[1], alpha);
@@ -65,6 +99,7 @@ window.look = (spot, alpha) => {
   const { fov = 70, view = [innerWidth, innerHeight] } = world.spots[spot];
   camera.fov = fov; camera.aspect = view[0] / view[1]; camera.updateProjectionMatrix();
   renderer.setSize(...view); composer.setSize(...view);
+  drawRays();
   composer.render();
   return document.querySelector('canvas').toDataURL('image/jpeg', 0.9);
 };

@@ -5,9 +5,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Build = require(script.Parent.Build)
+local Canopy = require(script.Parent.Canopy)
 local Lights = require(script.Parent.Lights)
 local Surfaces = require(script.Parent.Surfaces)
 local ArcadeColors = require(ReplicatedStorage.Shared.ArcadeColors)
+local Sunlight = require(ReplicatedStorage.Shared.Sunlight)
 
 local Ceiling = {}
 
@@ -252,6 +254,9 @@ function Ceiling.hall(parent: Instance, maxX: number, roomEdge: number, half: nu
 				downlight(glow(folder, at, "Lamp", Vector3.new(4.8, 0.3, 4.8), Vector3.new(x, height - 3.1, s * 41), WARM), 48, 0.65)
 			end
 		end
+	end
+	for _, opening in Sunlight.hall() do
+		Canopy.build(folder, opening)
 	end
 end
 
