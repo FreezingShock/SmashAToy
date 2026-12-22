@@ -478,7 +478,7 @@ local function build()
 	wallet.Position = UDim2.fromScale(1, 0)
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + 8), Size = UDim2.fromOffset(300, 30), Parent = hud })
+		Position = UDim2.new(1, -corner.right, 0, corner.bag.top + corner.bag.height + 8), Size = UDim2.fromOffset(300, 30), Parent = hud })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), Parent = boosts })
 	setBoosts = Shop.boostPills(boosts, compact)

@@ -1,5 +1,5 @@
--- The bottom of the HUD: the bag meter and the tool slots in one tray and the tool's name over
--- it (Hud.luau puts its next-step line above that). Where it goes and how big it is comes from shared/HudLayout; the
+-- The bag meter under the coins, and the tool slots in a tray along the bottom with the tool's
+-- name over it (Hud.luau puts its next-step line above that). Where it goes and how big it is comes from shared/HudLayout; the
 -- window behind the bag meter is Inventory.luau. It only draws what Hud gives it.
 --   keys     1 to 9 and 0 pick the first ten tools
 --   gamepad  L1 and R1 step through every tool
@@ -21,7 +21,6 @@ local Hotbar = {}
 
 local KEYS = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero" }
 local SMALLEST = { desktop = 44, tablet = 60, phone = 44 } -- a slot never shrinks past this; the row scrolls
-local BAG_WIDTH = { desktop = 170, tablet = 184, phone = 118 }
 
 export type Actions = {
 	use: (string) -> (), -- put a tool in hand
@@ -72,11 +71,14 @@ end
 
 -- the bag meter --------------------------------------------------------------
 
-local function buildBag(parent: Frame, width: number, height: number)
+local function buildBag(parent: Frame)
 	local phone = layout.kind == "phone"
-	local button, body = Anim.tile({ Name = "BagMeter", Position = UDim2.fromOffset(6, 4),
-		Size = UDim2.fromOffset(width, height - 8), Parent = parent }, { hover = 1.04, press = 0.96 })
-	body.BackgroundColor3 = C.card
+	local corner = layout.corner
+	local width, height = corner.bag.width, corner.bag.height
+	local button, body = Anim.tile({ Name = "BagMeter", AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -corner.right, 0, corner.bag.top), Size = UDim2.fromOffset(width, height),
+		Parent = parent }, { hover = 1.04, press = 0.96 })
+	body.BackgroundColor3 = C.window
 	body.BackgroundTransparency = 0
 	Ui.round(9, body)
 	local setRim = Ui.rim(body, C.blue)
@@ -84,8 +86,8 @@ local function buildBag(parent: Frame, width: number, height: number)
 		actions.openBag()
 	end)
 
-	local inner = height - 8
-	local art = if phone then 26 else 38
+	local inner = height
+	local art = if phone then 28 else 42
 	local picture = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(art, art),
 		Position = UDim2.fromOffset(art / 2 + 6, (inner - 10) / 2), Parent = body })
 	local left = art + 10
@@ -235,7 +237,7 @@ end
 local function measure(count: number): (number, number, number, boolean)
 	local bar = layout.bar
 	local gap = if count > 8 then math.max(4, bar.gap - 2) else bar.gap
-	local room = bar.maxWidth - BAG_WIDTH[layout.kind] - 6 - 12 - 6
+	local room = bar.maxWidth - 12
 	local fit = math.floor((room - gap * (count - 1)) / count)
 	local size = math.min(bar.slot, math.max(SMALLEST[layout.kind], fit))
 	local width = count * (size + gap) - gap
@@ -266,18 +268,16 @@ local function build()
 
 	local bar = layout.bar
 	local size, gap, width, over = measure(math.max(1, #list))
-	local bagWidth = BAG_WIDTH[layout.kind]
 	local ends = if over then 20 else 0
 	step, viewWidth, overflow = size + gap, width, over
-	local total = 6 + bagWidth + 6 + ends * 2 + width + 6
+	local total = 6 + ends * 2 + width + 6
 
 	group = Ui.box({ Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -bar.bottom),
 		Size = UDim2.fromOffset(total, bar.height), BackgroundColor3 = C.window, BackgroundTransparency = 0.15,
 		Parent = holder }, 9)
 	Ui.rim(group, C.edge)
-	buildBag(group, bagWidth, bar.height)
 
-	local from = 6 + bagWidth + 6 + ends
+	local from = 6 + ends
 	-- taller than the tray, so a raised slot and its rim are not cut off
 	row = Ui.make("ScrollingFrame", { Name = "Slots", Position = UDim2.fromOffset(from - 4, -12),
 		Size = UDim2.fromOffset(width + 8, bar.height + 18), BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -359,9 +359,11 @@ function Hotbar.make(parent: Frame, given: any)
 	layout = given
 	holder = Ui.clear({ Name = "Bottom", Size = UDim2.fromScale(1, 1), Parent = parent })
 	group, nameChip = nil :: any, nil :: any
+	bag = {}
 
 	local phone = layout.kind == "phone"
 	local made = holder :: Frame
+	buildBag(made)
 	nameChip = Ui.box({ Name = "ToolName", AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -layout.toolName.bottom),
 		Size = UDim2.fromOffset(0, layout.toolName.height), AutomaticSize = Enum.AutomaticSize.X,
@@ -456,6 +458,9 @@ function Hotbar.key(key: Enum.KeyCode): boolean
 end
 
 function Hotbar.arrive()
+	if bag.body then
+		Anim.slide(bag.body.Parent, Vector2.new(320, 0))
+	end
 	if group then
 		Anim.slide(group, Vector2.new(0, 110))
 	end
