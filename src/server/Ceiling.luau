@@ -165,6 +165,16 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 				roof(folder, origin, "PanelRing", Vector3.new(12, 0.2, 12), Vector3.new(x, height - 0.1, z), accent, { Material = Enum.Material.Neon })
 				roof(folder, origin, "PanelFrame", Vector3.new(11, 0.3, 11), Vector3.new(x, height - 0.15, z), FRAME, METAL)
 				downlight(glow(folder, origin, "Lamp", Vector3.new(9, 0.2, 9), Vector3.new(x, height - 0.35, z), WARM), 48, 0.6)
+				-- a coffer of beams round the panel, pinned at each corner with the room's colour
+				if x + 8.5 < west - 1 or x - 8.5 > east + 1 or z + 8.5 < north - 1 or z - 8.5 > south + 1 then
+					for _, t in { -1, 1 } do
+						roof(folder, origin, "Coffer", Vector3.new(17, 0.7, 1), Vector3.new(x, height - 0.35, z + t * 8), BEAM, METAL)
+						roof(folder, origin, "Coffer", Vector3.new(1, 0.7, 15), Vector3.new(x + t * 8, height - 0.35, z), BEAM, METAL)
+						for _, u in { -1, 1 } do
+							glow(folder, origin, "Pip", Vector3.new(1.2, 0.2, 1.2), Vector3.new(x + t * 8, height - 0.8, z + u * 8), accent)
+						end
+					end
+				end
 			end
 		end
 	end
@@ -184,6 +194,10 @@ function Ceiling.hall(parent: Instance, maxX: number, roomEdge: number, half: nu
 		for _, sx in { -1, 1 } do
 			local past = maxX + THICK - roomEdge
 			roof(folder, at, "Slab", Vector3.new(past, 1, 2 * THICK), Vector3.new(sx * (roomEdge + past / 2), height + 0.5, s * half), SLAB)
+		end
+		-- a pair of girders framing the line over the conveyor
+		for _, off in { -2, 2 } do
+			roof(folder, at, "Girder", Vector3.new(length - 2, 0.8, 0.8), Vector3.new(0, height - 0.4, s * (math.abs(Layout.beltLoop.z0) + off)), BEAM, METAL)
 		end
 		roof(folder, at, "SkyFrame", Vector3.new(length, 1.4, 1), Vector3.new(0, height + 0.3, s * sky), BEAM)
 		glow(folder, at, "SkyGlow", Vector3.new(length - 2, 0.2, 0.4), Vector3.new(0, height - 0.5, s * sky), COOL)
