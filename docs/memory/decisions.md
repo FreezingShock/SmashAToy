@@ -55,7 +55,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | All rooms are one size; the size upgrade is off "for now", its code kept | Replaces the earlier ask for rooms that grow | Nate |
 | Smash pad in the middle of the room, workers along the back wall | Nate's request | Nate |
 | No old vending machines anywhere; models stay in the catalog | Replaced by the claw machines | Nate |
-| Waiting toys ride a belt, drop in a hatch and pop up on the pad; past about 5 to 7, only a label | Nate's request | Nate; showing 6 and the pad reloading itself are Claude's |
+| Waiting toys hang from a ceiling line: a hatch by the workers lifts them out, claws carry them, an arm level with the pad's middle drops the next; players may send one next | Nate picked it from three films | Nate; 5 shown, the spots on the floor and the times are Claude's |
 | The sell spot is a grander, money-themed stand | Nate's request | Nate; the "SMASH BANK" design is Claude's |
 | One set of characters and one dialogue system: answers on 1/2/3 with icons, camera moves, walking away ends it | Nate's request | Nate; cast, names and lines are Claude's |
 | Hand play pays best and workers earn nothing offline | Workers help, not replace | Claude |

@@ -6,6 +6,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 **Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor gear_stands conveyor rise sell_stand sunlight`.
 **Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map collection decor conveyor rise sell_stand sunlight`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map decor conveyor queue_line rise sell_stand sunlight`.
 
 ## Rooms
 
@@ -16,6 +17,9 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
+- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
+- The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
+- One claw machine per room, upgraded at the sign.
 - Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
 
 ## Entrances
@@ -30,7 +34,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
 - Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Art goes between pilasters, y 3.5 to 12.
 - The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
-- The server only sets `At` on a waiting toy; `BeltQueue` walks it there.
+- Waiting toys: [the ceiling line](../reference/ceiling-line.md).
 
 ## Teleport
 
@@ -56,6 +60,9 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 - Keep folder names unique: tests find them by name.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
 - Animate each part from its true place.
+- Keep the mock from walking the whole map each frame.
+- Animate each part from its true place, not `PivotTo` nudges.
+- A swinging model needs a `PrimaryPart` at its hinge.
 
 ## Gaps
 
@@ -73,6 +80,8 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 | `src/client/Collection.luau` | Their toys and prompts |
 | `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/Doors.luau` | What the rooms' and shops' prompts open |
+| `src/server/Room.luau` | A room as it changes |
+| `src/server/Doors.luau` | What prompts open |
 | `src/server/HallShow.luau` | Statue and leaderboard |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |
@@ -85,11 +94,12 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
 | `src/server/Stations.luau` | Worker smash stations |
-| `src/server/Conveyor.luau` | The belt of toys waiting for the pad |
+| `src/server/Conveyor.luau` | The waiting toys' ceiling line |
+| `src/shared/QueueLine.luau` | Pure: its path, places and times |
 | `src/server/Belts.luau` | The hall's conveyor loop |
 | `src/server/Ceiling.luau` | Roofs and ceiling lights |
 | `src/server/Lights.luau` | Base lighting, bloom, lamp strength |
-| `src/server/Surfaces.luau` | What walls and floors are made of: layers, pilasters, carpet, inlays |
+| `src/server/Surfaces.luau` | What walls and floors are made of |
 | `src/client/NeonFlow.luau` | The neon's slow wave |
 | `src/server/Showcase.luau` | Lamps and shafts on attractions |
 | `src/server/Landmarks.luau` | The Fizz Bar and Toy Showcase |
@@ -98,12 +108,13 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 | `src/server/Teleport.luau` | The only way to move a player who can see it |
 | `src/shared/Warp.luau` | Pure: the teleport's times and paths |
 | `src/shared/WarpArt.luau` | The pictures its voxels make |
-| `src/client/Teleport.luau` | The voxel break-up, cover and rebuild |
+| `src/client/Teleport.luau` | The voxel break-up and rebuild |
 | `src/client/VoxelScreen.luau` | The voxel cover, for any frame |
 | `src/client/Map.luau` | The map's client side |
 | `src/client/Belts.luau` | The hall belt's moving slats |
 | `src/shared/FloorArrow.luau` | Pure: the solid floor arrow |
-| `src/client/BeltQueue.luau` | Moves the waiting toys on screen |
+| `src/client/BeltQueue.luau` | Moves its toys, arm and hatch |
+| `src/client/LineClaw.luau` | Its claw |
 | `src/client/Roofs.luau` | Hides ceilings |
 | `src/shared/Sunlight.luau` | Pure: leaves, gaps, rays, looks |
 | `src/server/Canopy.luau` | The leaves on the skylights |

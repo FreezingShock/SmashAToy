@@ -97,7 +97,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
-| Smash pad, queue belt and hatch, the rest | map | The belt in the way; a second player's screen |
+| Ceiling line: the arm dropping the next toy, the hatch, SEND NEXT spots, SMASH ZONE sign | map | Put a toy away with 3 waiting; win one with the pad full; stand on a yellow ring; a Colossal toy; a second player's screen; frame rate |
 | Workers and stations, the rest | characters | Walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
@@ -116,7 +116,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Q and E, the rest | hud | Beside a prompt E works the prompt; typing in chat and leaving a talk do not page |
 | Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |
 | Shots, the rest | smashing | Shift lock, first person, phone, gamepad; a second player sees shots and turning |
-| Seamless corners: wall layers, neon, ceiling beams, floor lines, shop walls, hall joints | map | Each Arcade's four corners (floor line, rails, cornice, ceiling cove), where two Arcades meet on the hall wall, the four hall ends, the smash pad's frame, the belt hatch, the neon word signs; brick and rail lines through a shop's back corners |
+| Seamless corners: wall layers, neon, ceiling beams, floor lines, shop walls, hall joints | map | Each Arcade's four corners (floor line, rails, cornice, ceiling cove), where two Arcades meet on the hall wall, the four hall ends, the smash pad's frame, the toy hatch, the neon word signs; brick and rail lines through a shop's back corners |
 | Nothing on a wall cut by a pillar | map | Hall end pictures (one centred per bay), the upgrade stations and trophy sign in your room, the claw machine against the left wall, walkway plants, shop stands |
 | Penny's one prompt card and PARTS BUYER label | characters | At the counter: one card, F talks on top, E sells under it, buttons and keys in columns, tap each row on a phone, Y and X on a controller. Gold coin label on the card, over her head (hidden while the card is open) and on the talk screen. The card does not cover her face |
 | Toy collection cabinet, new: stepped shelves, a place for every toy, prices, a Book prompt on each | map | Stand at the right wall of your room: which toy the prompt picks on each shelf (top one included), that E opens its BOOK page, no prompt at the claw or bank, frame rate walking in with most toys won, desktop and phone |

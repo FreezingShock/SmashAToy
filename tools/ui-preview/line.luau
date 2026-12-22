@@ -67,8 +67,8 @@ end
 local FPS = 24
 local shots = {
 	play = { V.new(3, 11, 29.5), V.new(-10, 9, -4) },
-	hatch = { V.new(-14, 11, 2), V.new(-28, 7, -24) },
-	line = { V.new(8, 13, 14), V.new(-18, 15, -9) },
+	hatch = { V.new(-23, 8.5, -8), V.new(-29.5, 6, -25) },
+	line = { V.new(-2, 14, 17), V.new(-18, 15, -7) },
 	side = { V.new(26, 14, 16), V.new(-6, 9, -2) },
 }
 local frames = {}
