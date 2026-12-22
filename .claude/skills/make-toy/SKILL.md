@@ -9,7 +9,7 @@ Read `docs/reference/toy-style.md`, `docs/reference/modelling.md` and `docs/refe
 1. Write the toy in your batch's own `art/source/toys_<batch>.py` with an `ALL` list, so no two threads edit one file. Ids never change once shipped.
 2. Build: `python art/source/toys.py src/shared/Toys <id>`. Read `biggest drop` and the part count.
 3. Render with `art/source/sheet.py` (or `sheet_high.py`) and look at it.
-4. `lune run tests/run` and `lune run tests/traits`.
+4. `bash tools/test.sh toys models traits`.
 5. In the pull request's "Studio checks": name the toy and what should fall off it.
 
 ## Lessons

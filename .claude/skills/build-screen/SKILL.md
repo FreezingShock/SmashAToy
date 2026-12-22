@@ -9,7 +9,7 @@ Read `docs/reference/ui.md` and the card that owns it: `docs/areas/hud.md` for t
 1. Put a new screen in its own file in `src/client/`; keep the edit to `Hud.luau` or `Panels.luau` to a few lines.
 2. Reuse `Panels.frame`, `closeAndCoins`, `scroller`, `Ui.button`, `Icons.new` and `Anim`. Read settings from `src/client/Settings.luau`.
 3. Mouse, touch and gamepad; desktop and phone sizes.
-4. `lune run tests/run` and the suites your card names, then draw it and look: `docs/guides/previews.md`.
+4. `bash tools/test.sh run` and the suites your card names, then draw it and look: `docs/guides/previews.md`.
 5. Add its row to `docs/studio-status.md` and fill "Studio checks": how to open it, at both sizes. A browser or mock render is a preview, not proof: label it so.
 
 ## Lessons

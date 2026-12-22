@@ -4,7 +4,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 
 **Read:** [models](../reference/models.md); [blender](../guides/blender.md) only if a mesh is needed.
 
-**Check:** `lune run tests/run`, `lune run tests/claw_machines`, then render: [previews](../guides/previews.md#models).
+**Check:** `bash tools/test.sh models claw_machines`, then render: [previews](../guides/previews.md#models).
 
 ## Rules
 

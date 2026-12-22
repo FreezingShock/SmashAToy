@@ -4,7 +4,7 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 
 **Read:** [toy-style](../reference/toy-style.md), [modelling](../reference/modelling.md), [toy-format](../reference/toy-format.md); [traits](../reference/traits.md) for traits and sizes.
 
-**Check:** regenerate, then `lune run tests/run` and `tests/traits`. Render with `art/source/sheet.py` and look at it.
+**Check:** regenerate, then `bash tools/test.sh toys models traits`. Render with `art/source/sheet.py` and look at it.
 
 ## Rules
 
