@@ -62,7 +62,7 @@ function Capsules.make(_: Instance, newLayout: HudLayout.Layout, over: Instance)
 	local dot, every = if phone then 5 else 8, Economy.Drop.every
 	local gap = (high - 8 - every * dot) / every
 	for i = 1, every do
-		dots[i] = Ui.box({ Name = "Dot" .. i, AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(dot, dot),
+		dots[i] = Ui.box({ Name = "Smashed" .. i, AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(dot, dot),
 			Position = UDim2.new(1, if phone then -6 else -10, 1, -4 - gap / 2 - (i - 1) * (dot + gap)), Parent = frame }, 999)
 	end
 	Tooltip.attach(frame, Tips.capsule, { side = "left", tap = true })
