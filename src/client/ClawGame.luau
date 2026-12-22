@@ -69,44 +69,6 @@ local function shape(prize: Claw.Prize): Claw.Shape
 	return Claw.shape(K, ToyModel.data(prize.id), prize.size)
 end
 
--- A press belongs to the game if it began before the game ended. The weapon is back in the hand while
--- that finger is still down, and the won toy is right under it: see `spent`.
-local AFTER = 0.3 -- seconds after the game, or after the finger is lifted, before a press may swing
-local overAt = -math.huge
-local pressed: { [any]: boolean } = {} -- the game's presses that are still down
-
-local function pressOf(input: InputObject): any
-	local kind = input.UserInputType
-	return if kind == Enum.UserInputType.Touch then input elseif kind == Enum.UserInputType.MouseButton1 then kind else nil
-end
-
-local function watchPresses()
-	UserInputService.InputBegan:Connect(function(input)
-		local press = pressOf(input)
-		if not press then
-			return
-		end
-		-- the press that ends the game may be heard here just after it did
-		if game_ or os.clock() - overAt < 0.05 then
-			pressed[press] = true
-		else
-			table.clear(pressed) -- a new one: whatever was still held has been let go unheard
-		end
-	end)
-	UserInputService.InputEnded:Connect(function(input)
-		local press = pressOf(input)
-		if press and pressed[press] then
-			pressed[press] = nil
-			overAt = os.clock()
-		end
-	end)
-end
-
--- whether a press now still belongs to a claw game, so it must not swing a weapon
-function ClawGame.spent(): boolean
-	return game_ ~= nil or os.clock() - overAt < AFTER or next(pressed) ~= nil
-end
-
 function ClawGame.playing(): boolean
 	return game_ ~= nil
 end
@@ -970,7 +932,7 @@ function ClawGame.leave()
 	if not g then
 		return
 	end
-	game_, overAt = nil, os.clock()
+	game_ = nil
 	if g.thread then
 		task.cancel(g.thread)
 	end
@@ -979,7 +941,6 @@ function ClawGame.leave()
 	Drift.close()
 	Grips.close()
 	Delivery.stop()
-	send("seen")
 	Reveal.close()
 	ClawHud.close()
 	Hud.setBusy(false)
@@ -1091,7 +1052,7 @@ end
 
 function ClawGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	send, setFrozen = sender, freeze
-	watchPresses()
+	Delivery.init(sender)
 	Hud.setClawReady(function()
 		return whole() ~= nil
 	end)

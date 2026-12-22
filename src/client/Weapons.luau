@@ -16,6 +16,7 @@ local ClawUpgrade = require(script.Parent.ClawUpgrade)
 local CollectionArrows = require(script.Parent.CollectionArrows)
 local CombatCam = require(script.Parent.CombatCam)
 local Combos = require(script.Parent.Combos)
+local Delivery = require(script.Parent.Delivery)
 local Facing = require(script.Parent.Facing)
 local FreeAim = require(script.Parent.FreeAim)
 local Fx = require(script.Parent.Fx)
@@ -167,7 +168,7 @@ local function hookTool(tool: Instance)
 	end
 	tool:SetAttribute("Hooked", true)
 	tool.Activated:Connect(function()
-		if ClawGame.spent() then
+		if Delivery.spent() then
 			return -- the tap that ended a claw game would hit the toy just won
 		end
 		if CollectionArrows.taken() then
@@ -221,7 +222,7 @@ local function watchFists()
 		local kind = input.UserInputType
 		local touch = kind == Enum.UserInputType.Touch
 		local pressed = touch or kind == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2
-		if processed or not pressed or not emptyHanded() or ClawGame.spent() then
+		if processed or not pressed or not emptyHanded() or Delivery.spent() then
 			return
 		end
 		press, from = input, if touch then Vector2.new(input.Position.X, input.Position.Y) else Vector2.zero
