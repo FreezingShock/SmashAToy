@@ -34,6 +34,7 @@ export type Panel = {
 	name: string,
 	root: Frame,
 	draw: (state: any) -> (),
+	notices: Vector2?, -- where pop-ups go while it is open, from its middle; the bottom of the screen without it
 }
 
 local function owns(state: any, tool: any): boolean

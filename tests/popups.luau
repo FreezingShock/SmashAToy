@@ -1,6 +1,7 @@
 -- lune run tests/popups            (from the game folder)
 -- The two pop-ups: every kind has its art, repeats add up, and nothing piles up or overlaps.
 local process = require("@lune/process")
+local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local Mock = require("./mock")
 
@@ -130,6 +131,14 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	local low = named(page, "Notice")[1]
 	check(low.Position.Y.Scale == 1 and low.Position.Y.Offset + layout.pop.height <= 0, `{at}: off the bottom of the screen`)
 	Mock.step(10)
+
+	-- the shop keeps room for one in its header
+	Popups.place({ x = 0.5, inset = 0, top = top, low = true, slot = roblox.Vector2.new(-100, -200) })
+	Popups.notice({ text = "It is yours", tone = "good" })
+	Popups.notice({ text = "Another one", tone = "good" })
+	local up = named(page, "Notice")
+	check(#up == 1 and up[1].Position.Y.Scale == 0.5 and up[1].Position.Y.Offset < 0, `{at}: not in the window's header`)
+	Mock.step(20)
 
 	-- news that comes during the claw game waits for its end
 	Popups.place(where)

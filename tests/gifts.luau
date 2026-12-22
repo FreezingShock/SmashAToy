@@ -298,6 +298,30 @@ do
 	Settings.set("calm", 1)
 	check(not Shine.on() and shining() == 0, "Reduce flashing keeps them still")
 	Settings.set("calm", 0)
+	Mock.step(0.1)
+
+	-- and in a shop that is already open, both ways
+	local function lights(): number
+		local n = 0
+		for _, d in gui:GetDescendants() do
+			n += if d.Name == "Glint" or d.Name == "Light" or d.Name == "Mote" then 1 else 0
+		end
+		return n
+	end
+	Hud.open("shop")
+	Mock.step(1.5)
+	local before = lights()
+	check(before > 20, "the open shop shines")
+	for _ = 1, 3 do
+		Settings.set("calm", 1)
+		Mock.step(0.05)
+		check(lights() == 0, `Reduce flashing leaves {lights()} of {before} in an open shop`)
+		Settings.set("calm", 0)
+		Mock.step(0.05)
+		check(lights() == before, `turning it off brings back {lights()} of {before}`)
+	end
+	Hud.closePanel()
+	Mock.step(0.5)
 end
 
 check(table.find(saves.record(42).Data.receipts, "G1"), "receipts are saved")

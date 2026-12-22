@@ -131,7 +131,7 @@ function Hud.setTalking(on: boolean)
 end
 
 -- Pop-ups come down the middle, under the toy's health bar. While a window is open they go to the
--- bottom, clear of its header, and on the title screen to the right of the logo.
+-- bottom, clear of its header, or where the window keeps room for them, and on the title screen to the right of the logo.
 function placePopups()
 	Popups.place({
 		x = if menuOpen then 1 else 0.5,
@@ -140,6 +140,7 @@ function placePopups()
 			elseif talking or busy then layout.toy.top
 			else toyHud.bottom() + 8,
 		low = openPanel ~= nil and not menuOpen,
+		slot = if openPanel and not menuOpen then openPanel.notices else nil,
 		-- a conversation fills the lower half of a phone
 		max = if talking or openPanel ~= nil then 2 else nil,
 	})

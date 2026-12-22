@@ -535,7 +535,9 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			end
 		end,
 	}
-	return { name = "shop", root = window, draw = draw }
+	-- pop-ups fit in the header between the name and the coins, so they never cover a button to press
+	local slot = if compact then Vector2.new(-94, 34 - 175) else Vector2.new(-132, 52 - 310)
+	return { name = "shop", root = window, draw = draw, notices = slot }
 end
 
 return Shop
