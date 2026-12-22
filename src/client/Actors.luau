@@ -191,7 +191,9 @@ local function step(actor: Actor, now: number, dt: number, me: BasePart?)
 		["Right Hip"] = rightLeg,
 	}
 	for name, joint in actor.joints do
-		joint.C0 = actor.rest[name] * turns[name]
+		-- the turns are written along the parent's axes; R6 joints have frames of their own
+		local rest = actor.rest[name]
+		joint.C0 = CFrame.new(rest.Position) * turns[name] * rest.Rotation
 	end
 
 	local mouth, size = actor.mouth, actor.mouthSize
