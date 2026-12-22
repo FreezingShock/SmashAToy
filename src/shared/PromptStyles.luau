@@ -32,6 +32,7 @@ PromptStyles.Presets = {
 	vending = { face = "cyan", icon = "machine", enter = "bounce", idle = "bob", notice = 15 },
 	talk = { face = "pink", icon = "chat", enter = "pop", idle = "bob" },
 	quickSell = { face = "yellow", icon = "coin", enter = "toss", idle = "wiggle" },
+	shopItem = { face = "orange", icon = "deal", enter = "pop", idle = "bob", notice = 14 },
 	-- not open yet: grey means unavailable; give each one its own rim color
 	soon = { face = "grey", icon = "lock", enter = "slide", idle = "none", notice = 18 },
 	drum = {

@@ -24,6 +24,7 @@
 | `src/client/init.client.luau` | Input, camera, claw animation |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
+| `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau` | Custom proximity prompts, their motion and per-object styles |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
 

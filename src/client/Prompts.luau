@@ -35,13 +35,13 @@ type View = {
 	faceGradient: UIGradient,
 	rim: UIStroke,
 	iconTile: Frame,
-	icon: ViewportFrame?,
+	icon: GuiObject?,
 	iconName: string,
 	key: TextLabel,
 	holdFill: Frame,
 	beacon: Frame,
 	beaconScale: UIScale,
-	beaconIcon: ViewportFrame?,
+	beaconIcon: GuiObject?,
 	sparks: { { part: Frame, dx: number, dy: number } },
 	open: number, -- 0 to 1
 	near: number, -- the beacon, 0 to 1
@@ -107,7 +107,7 @@ local function keyName(prompt: ProximityPrompt, input: string): string
 	return prompt.KeyboardKeyCode.Name
 end
 
-local function newIcon(name: string, size: number, parent: Instance): ViewportFrame
+local function newIcon(name: string, size: number, parent: Instance): GuiObject
 	local icon = Icons.new(name, size, parent)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
@@ -330,6 +330,17 @@ local function drop(prompt: ProximityPrompt)
 	end
 end
 
+-- two prompts on one object (talk and quick sell) stack instead of covering each other
+local function stackIndex(prompt: ProximityPrompt): number
+	local index = 0
+	for other in shown do
+		if other ~= prompt and other.Parent == prompt.Parent and other.Name > prompt.Name then
+			index += 1
+		end
+	end
+	return index
+end
+
 local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean)
 	local prompt, style = view.prompt, view.style
 	view.age += dt
@@ -413,17 +424,6 @@ end
 -- own key, so closing one screen does not bring prompts back under another.
 function Prompts.setHidden(key: string, hide: boolean)
 	hidden[key] = hide or nil
-end
-
--- two prompts on one object (talk and quick sell) stack instead of covering each other
-local function stackIndex(prompt: ProximityPrompt): number
-	local index = 0
-	for other in shown do
-		if other ~= prompt and other.Parent == prompt.Parent and other.Name > prompt.Name then
-			index += 1
-		end
-	end
-	return index
 end
 
 -- called every frame. `quiet` is true while a window or the claw game has the screen

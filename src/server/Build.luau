@@ -52,7 +52,7 @@ function Build.prompt(
 	name: string,
 	action: string,
 	object: string,
-	style: string,
+	style: string?,
 	attributes: { [string]: any }?
 ): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
