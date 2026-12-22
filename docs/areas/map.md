@@ -63,7 +63,7 @@ Nate liked it; match it:
 ## Gaps
 
 - Before publishing set max players to 6, not 30.
-- Teleport cubes ignore clothes.
+- Teleport ignores clothes.
 
 ## Files
 
