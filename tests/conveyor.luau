@@ -1,6 +1,6 @@
 -- lune run tests/conveyor        (from the game folder)
--- The queue belt: what stands on it, what goes down the hatch, and that no waiting toy is ever
--- lost or doubled across a rejoin.
+-- The ceiling line: what hangs on it, what the arm drops on the pad, new toys from the hatch, sending
+-- one next, and that no waiting toy is ever lost or doubled across a rejoin.
 local process = require("@lune/process")
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -20,7 +20,8 @@ local function load(name)
 	return Mock.require(shared:FindFirstChild(name))
 end
 local Config, Rules, Layout = load("Config"), load("Rules"), load("MapLayout")
-local belt = Layout.queueBelt
+local spec, QueueLine = Layout.queueLine, load("QueueLine")
+local K = Config.Conveyor
 
 Mock.run(server)
 local players = Mock.game:GetService("Players")
@@ -68,16 +69,18 @@ local function onPad()
 	return plot:FindFirstChild("Toy"):GetChildren()
 end
 local function named(parent, name)
-	for _, d in parent:GetDescendants() do
-		if d.Name == name then
-			return d
+	return parent:FindFirstChild(name, true)
+end
+local function screen(): string
+	return named(conveyor(), "Says").Text
+end
+local function placed(place: number)
+	for _, model in onBelt() do
+		if model:GetAttribute("Place") == place then
+			return model
 		end
 	end
 	return nil
-end
-local function waiting(): (boolean, string)
-	local board = named(conveyor(), "Waiting")
-	return board.Enabled, board:FindFirstChildOfClass("TextLabel").Text
 end
 
 local function rejoin(change)
@@ -111,15 +114,14 @@ local function mults(list)
 	return table.concat(out, " ")
 end
 
--- nine waiting and nothing on the pad: six stand on the belt, three are a number
+-- nine waiting and nothing on the pad: five hang on the line, four are a number
 rejoin(function(data)
 	data.pad, data.starter, data.stash = nil, true, line(9)
 	data.stash[2].size = "colossal"
 	data.stash[3].size, data.stash[3].trait = "tiny", "golden"
 end)
-check(#onBelt() == belt.shown, "the belt shows " .. belt.shown .. " toys, got " .. #onBelt())
-local shown, text = waiting()
-check(shown and text == "+3 WAITING", "the rest are counted: " .. text)
+check(#onBelt() == spec.shown, "the line shows " .. spec.shown .. " toys, got " .. #onBelt())
+check(screen() == "+4 WAITING", "the rest are counted: " .. screen())
 check(#onPad() == 0, "the pad waits a moment before the first toy")
 
 -- every size fits the belt and the toys do not touch
@@ -134,7 +136,7 @@ for _, model in onBelt() do
 		end
 	end
 	local size = high - low
-	check(math.max(size.X, size.Y, size.Z) <= Config.Conveyor.ToyMax + 0.01, "a waiting toy fits the belt: " .. tostring(size))
+	check(math.max(size.X, size.Y, size.Z) <= K.ToyMax + 0.01, "a waiting toy fits the line: " .. tostring(size))
 	table.insert(places, { low.Z, high.Z })
 end
 table.sort(places, function(a, b)
@@ -144,22 +146,25 @@ for i = 2, #places do
 	check(places[i][1] >= places[i - 1][2] - 0.01, "waiting toys do not run into each other")
 end
 
--- the front toy goes down the hatch and comes up on the pad
-Mock.step(Config.Conveyor.Wait)
+-- the arm brings the front toy, and the one that steps on comes up out of the hatch
+Mock.step(K.Wait)
 check(#onPad() == 1 and onPad()[1].Name == "sir_quackers", "the front toy arrives on the pad")
-check(onPad()[1]:GetAttribute("Rise") and onPad()[1]:GetAttribute("Height") > 0, "it is told to rise")
-check(#onBelt() == belt.shown, "the line closes up and the next one steps on")
-check(select(2, waiting()) == "+2 WAITING", "one fewer waits")
-check(#conveyor():FindFirstChild("Falling"):GetChildren() == 1, "one toy is falling into the hatch")
+do
+	local toy = onPad()[1]
+	check(toy:GetAttribute("Arrive") and toy:GetAttribute("Carried"), "the arm is told to carry it")
+	check(toy:GetAttribute("Small") > 0 and toy:GetAttribute("Small") < 1, "from its size on the line")
+end
+check(#onBelt() == spec.shown, "the line closes up and the next one steps on")
+check(screen() == "+3 WAITING", "one fewer waits")
+check(placed(5):GetAttribute("Enters") and not placed(4):GetAttribute("Enters"), "only the new one comes from the hatch")
 Mock.step(2)
-check(#conveyor():FindFirstChild("Falling"):GetChildren() == 0, "and is gone afterwards")
 
 -- leaving mid-queue keeps every toy, once, in order
 rejoin()
 local data = saves.record(42).Data
 check(data.pad and string.format("%.2f", data.pad.mult) == "1.01", "the toy on the pad is saved")
 check(mults(data.stash) == "1.02 1.03 1.04 1.05 1.06 1.07 1.08 1.09", "the line is saved in order: " .. mults(data.stash))
-check(#onPad() == 1 and #onBelt() == belt.shown, "and comes back as it was")
+check(#onPad() == 1 and #onBelt() == spec.shown, "and comes back as it was")
 
 -- leaving in the second between two toys, and again during the drop, loses nothing
 rejoin(function(save)
@@ -172,11 +177,56 @@ rejoin()
 local after = saves.record(42).Data
 check(after.pad and #after.stash == 7, "leaving during the drop keeps one on the pad and the rest in line")
 
--- six or fewer need no label
+-- five or fewer need no number
 rejoin(function(save)
 	save.stash = line(3)
 end)
-check(#onBelt() == 3 and not (waiting()), "a short line has no label")
+check(#onBelt() == 3 and screen() == "3 WAITING", "a short line is just counted")
+check(placed(3):GetAttribute("Enters") == nil, "toys kept from last time are already hanging")
+
+-- standing under a waiting toy sends it next; the others keep their order
+do
+	local prompts = {}
+	for _, d in conveyor():GetDescendants() do
+		if d.ClassName == "ProximityPrompt" then
+			table.insert(prompts, d)
+		end
+	end
+	table.sort(prompts, function(a, b)
+		return math.abs(a.Parent.Position.Z - plot.Bay.PadTop.Position.Z) < math.abs(b.Parent.Position.Z - plot.Bay.PadTop.Position.Z)
+	end)
+	check(#prompts == spec.shown - 1, "one spot for each place but the first")
+	check(prompts[2].Enabled and not prompts[3].Enabled, "only under a toy")
+	check(prompts[2].ObjectText ~= "", "it names the toy")
+	local last = placed(3)
+	local other = Mock.Instance.new("Player")
+	rawget(other, "_props").UserId = 7
+	prompts[2].Triggered:Fire(other)
+	Mock.step(0.5)
+	check(last:GetAttribute("Place") == 3, "nobody else can choose")
+	local numbers = { latest.stash[1].number, latest.stash[2].number, latest.stash[3].number }
+	prompts[2].Triggered:Fire(player)
+	Mock.step(0.5)
+	check(last:GetAttribute("Place") == 1, "the chosen toy goes to the front")
+	local listed = latest.stash
+	check(listed[1].number == numbers[3] and listed[2].number == numbers[1] and listed[3].number == numbers[2],
+		"the ITEMS window lists the new order, each toy under its own number")
+	rejoin()
+	check(mults(saves.record(42).Data.stash) == "1.03 1.01 1.02", "and the order is saved: " .. mults(saves.record(42).Data.stash))
+	-- the ITEMS window still finds the toy after it was sent forward, and the line keeps the rest
+	local before = latest.stash
+	prompts = {}
+	for _, d in conveyor():GetDescendants() do
+		if d.ClassName == "ProximityPrompt" and d.Enabled then
+			table.insert(prompts, d)
+		end
+	end
+	check(#before == 3, "all three still wait")
+	prompts[1].Triggered:Fire(player)
+	toServer:FireServer("placeToy", before[2].number)
+	Mock.step(0.5)
+	check(latest.toy.number == before[2].number and #onBelt() == #latest.stash, "ITEMS puts the right toy on the pad right after")
+end
 
 -- choosing one from the queue swaps it with the toy on the pad, in the same place in line
 rejoin(function(save)
@@ -184,7 +234,7 @@ rejoin(function(save)
 end)
 toServer:FireServer("placeToy", latest.stash[2].number)
 Mock.step(Config.Conveyor.Wait + 0.5)
-check(#onPad() == 1 and #onBelt() == 3, "one toy on the pad and the rest on the belt")
+check(#onPad() == 1 and #onBelt() == 3, "one toy on the pad and the rest on the line")
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
 local swapped = saves.record(42).Data
@@ -202,7 +252,7 @@ for i = 1, 8 do
 end
 check(latest.loose == 0, `{latest.loose} parts from nothing`)
 
--- a grown room takes the belt back with the pad
+-- a grown room takes the line back with the pad
 local before = conveyor():GetAttribute("Frame")
 rejoin(function(save)
 	save.coins, save.stash = 1e9, line(4)
@@ -211,30 +261,55 @@ load("Economy").RoomExpansions.open = true -- switched off in play for now
 toServer:FireServer("expand")
 Mock.step(1)
 local moved = conveyor():GetAttribute("Frame")
-check((moved.Position - before.Position).Magnitude > 4, "the belt moves with the pad")
+check((moved.Position - before.Position).Magnitude > 4, "the line moves with the pad")
 local pad = named(plot, "PadTop")
-check(math.abs((moved:PointToObjectSpace(pad.Position)).Z) < 0.01, "and stays beside it")
+check(math.abs((moved:PointToObjectSpace(pad.Position)).Z) < 0.01, "and stays level with it")
 check(#onBelt() == 4, "with its toys")
 for _, model in onBelt() do
-	check(math.abs(moved:PointToObjectSpace(model:GetAttribute("At")).X) < 0.01, "standing on the belt")
+	check(math.abs(moved:PointToObjectSpace(model:GetAttribute("Stand").Position).X - spec.x) < 0.01, "hanging from the rail")
 end
 
--- the client walks them along without errors
+-- the client walks them along without errors, also when a toy streams in before its parts
+local late, lateParts = placed(4), {}
+local lateRoot = late.PrimaryPart
+check(lateRoot, "a waiting toy has a root to move it by")
+for _, part in late:GetDescendants() do
+	if part:IsA("BasePart") then
+		table.insert(lateParts, { part = part, parent = part.Parent, at = part.CFrame })
+	end
+end
+late.PrimaryPart = nil
+for _, one in lateParts do
+	one.part.Parent = nil
+end
 Mock.run(client)
-Mock.step(2)
+Mock.step(1)
+for _, one in lateParts do
+	one.part.Parent = one.parent
+end
+late.PrimaryPart = lateRoot
+Mock.step(1)
 toServer:FireServer("placeToy", latest.stash[1].number)
+Mock.step(0.3)
+for _, d in conveyor():GetDescendants() do
+	if d.ClassName == "ProximityPrompt" and d.Enabled and math.abs(moved:PointToObjectSpace(d.Parent.Position).Z - QueueLine.pose(4).Z) < 1 then
+		d.Triggered:Fire(player)
+	end
+end
 for _ = 1, 60 do
 	Mock.step(0.05)
 end
 local toy = onPad()[1]
 check(toy, "a toy is up")
+check(late:GetAttribute("Place") == 1, "the late toy was sent to the front")
 for _, model in onBelt() do
-	check((model:GetPivot().Position - model:GetAttribute("At")).Magnitude < 8, "the client put the line in place")
+	local at = moved * QueueLine.pose(model:GetAttribute("Place"))
+	check((model.PrimaryPart.Position - at.Position).Magnitude < 0.05, "every toy hangs in its place on the screen")
 end
 
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
-check(#onBelt() == 0, "the belt empties when the room is freed")
+check(#onBelt() == 0, "the line empties when the room is freed")
 check(#Mock.errors == 0, "no errors: " .. table.concat(Mock.errors, "; "))
 
 print(`OK: {passed} checks passed`)

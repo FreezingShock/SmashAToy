@@ -323,7 +323,11 @@ function methods.Clone(self)
 		rawget(copy, "_attributes")[name] = value
 	end
 	for _, child in rawget(self, "_children") do
-		methods.Clone(child).Parent = copy
+		local twin = methods.Clone(child)
+		twin.Parent = copy
+		if child == rawget(self, "_props").PrimaryPart then
+			copy.PrimaryPart = twin
+		end
 	end
 	return copy
 end
