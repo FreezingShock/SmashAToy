@@ -400,7 +400,7 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions): 
 	local top = if compact then 66 else 100
 	local list = scroller({ Position = UDim2.fromOffset(pad - 8, top - 8),
 		Size = UDim2.new(1, -pad * 2 + 16, 1, -top - pad + 16), Parent = window })
-	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 8 else 10), SortOrder = Enum.SortOrder.LayoutOrder,
+	Ui.make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = list })
 
 	local width, height, gap = if compact then 64 else 92, if compact then 40 else 46, if compact then 6 else 10
@@ -414,14 +414,14 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions): 
 	end
 
 	for i, setting in Settings.List do
-		local row = Ui.box({ Name = "Setting_" .. setting.id, Size = UDim2.new(1, -4, 0, height + (if compact then 14 else 20)),
+		local row = Ui.box({ Name = "Setting_" .. setting.id, Size = UDim2.new(1, -4, 0, height + 14),
 			LayoutOrder = i, Parent = list }, 14)
 		-- room on the right for this setting's buttons
 		local used = #setting.choices * (width + gap)
-		Ui.text({ Position = UDim2.fromOffset(14, if compact then 6 else 8), Size = UDim2.new(1, -used - 24, 0, if compact then 22 else 28),
+		Ui.text({ Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -used - 24, 0, if compact then 22 else 28),
 			TextSize = if compact then 16 else 24, TextColor3 = C.cream, Text = setting.name,
 			TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Parent = row })
-		Ui.text({ Position = UDim2.fromOffset(14, if compact then 29 else 38), Size = UDim2.new(1, -used - 24, 0, if compact then 18 else 22),
+		Ui.text({ Position = UDim2.fromOffset(14, if compact then 29 else 34), Size = UDim2.new(1, -used - 24, 0, if compact then 18 else 22),
 			FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 16, TextColor3 = C.soft, Text = setting.about,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
 			Parent = row })
