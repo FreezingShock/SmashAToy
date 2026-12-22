@@ -2,7 +2,7 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `src/shared/Reactions.luau`, `src/shared/Frenzy.luau`, `src/server/Mood.luau`, `src/client/React.luau`, `src/client/Meter.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
@@ -25,6 +25,8 @@ Claw, smashing, tools, economy and saving.
 
 ## Gaps
 
+- Reactions and the smash meter are untested in Studio. Squeaks use a pitched built-in ping until a real sound is uploaded. 20 of 50 toys change their eyes; the rest only get a mood bubble.
+- `design/economy_sim.py` does not count frenzies, which make smashing faster.
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
 - `design/economy_sim.py` does not count toy bonuses or codex rewards, and prices have not been playtested since they were doubled.
 - Trait looks, particles and big sizes have not been seen in Studio or on a phone.

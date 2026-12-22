@@ -19,6 +19,8 @@ local Auras = require(script.Auras)
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
+local Meter = require(script.Meter)
+local React = require(script.React)
 local Settings = require(script.Settings)
 local Ui = require(script.Ui)
 
@@ -69,6 +71,7 @@ end)
 Fx.init()
 Hud.init(send, useTool)
 Map.init()
+Meter.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -269,7 +272,7 @@ local function hookTool(tool: Instance)
 		if Hud.isPanelOpen() or machine or now < busyUntil or now < (readyAt[info.id] or 0) then
 			return
 		end
-		busyUntil = now + info.interval
+		busyUntil = now + info.interval * (if Meter.frenzied() then Config.Frenzy.Interval else 1)
 		-- the default Animate script plays the swing when it sees this value
 		local anim = Instance.new("StringValue")
 		anim.Name = "toolanim"
@@ -398,7 +401,19 @@ local handlers: { [string]: (any) -> () } = {
 		Fx.burst(data.position, data.color, data.count)
 		Fx.explode(info, data.position)
 		Fx.shake(info.shake)
+		React.hit(info.shake)
 		Fx.play("smash", 0.55 + math.random() * 0.2)
+	end,
+	frenzy = function(data)
+		Meter.set(data)
+		if data.seconds > 0 then
+			for _, tool in Tools.List do
+				readyAt[tool.id] = nil
+				Hud.setCooldown(tool.id, 0)
+			end
+			Hud.banner("FRENZY!  Smash faster!", Ui.Colors.gold, 1.6)
+			Fx.play("ping", 1.4)
+		end
 	end,
 	pickup = function()
 		Fx.play("pickup", 1.6 + math.random() * 0.4)
@@ -433,6 +448,8 @@ RunService.RenderStepped:Connect(function()
 		placeClaw(Rules.clawX(Workspace:GetServerTimeNow() - machine.start, Config.Qte.ClawRange, Config.Qte.ClawPeriod), 0)
 	end
 	Hud.update()
+	React.update()
+	Meter.update(machine ~= nil or Hud.isPanelOpen())
 	Map.update()
 	Auras.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

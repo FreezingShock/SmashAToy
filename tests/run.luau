@@ -248,6 +248,34 @@ do
 	check(high[1] - low[1] >= 4, "scatter is spread out")
 end
 
+-- reactions and the smash meter -----------------------------------------------
+do
+	local Reactions, Frenzy = load("Reactions"), load("Frenzy")
+	check(Reactions.mood(1) == "happy" and Reactions.mood(0.4) == "scared" and Reactions.mood(0.1) == "panic", "moods")
+	local withEyes = 0
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local grid = VoxelGrid.new(toy)
+		local eyes = Reactions.eyes(grid, toy.palette)
+		if eyes then
+			withEyes += 1
+			check(#eyes.keys == 12 and eyes.x < eyes.mirror, toy.id .. " has two whole eyes")
+			for _, key in eyes.keys do
+				check(grid.cells[key] ~= nil, toy.id .. " eyes are voxels of the toy")
+			end
+		end
+	end
+	check(withEyes >= 20, "the shared face is found on most toys that use it, got " .. withEyes)
+
+	local rules, state = Config.Frenzy, Frenzy.new()
+	check(not Frenzy.add(state, rules, 5, 10) and state.meter == rules.MaxPerHit, "one blast cannot fill the meter")
+	Frenzy.add(state, rules, 5, 10)
+	check(Frenzy.add(state, rules, 5, 10), "a full meter starts a frenzy")
+	check(state.meter == 0 and Frenzy.left(state, 10) == rules.Seconds, "the frenzy lasts its seconds")
+	check(not Frenzy.add(state, rules, 5, 12) and state.meter == 0, "nothing fills during a frenzy")
+	check(Frenzy.left(state, 30) == 0, "the frenzy ends")
+end
+
 -- every catalogued model ---------------------------------------------------
 local models = shared:FindFirstChild("Models")
 local Catalog = Mock.run(models:FindFirstChild("Catalog"))
@@ -626,7 +654,8 @@ local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToSer
 local function voxelsShown(): number
 	local n = 0
 	for _, d in toyFolder:GetDescendants() do
-		if d:IsA("BasePart") then
+		-- the toy's face and mood bubble are looks, not voxels
+		if d:IsA("BasePart") and d.Name ~= "Eye" and d.Name ~= "Bubble" then
 			n += d.Size.X * d.Size.Y * d.Size.Z
 		end
 	end
@@ -744,6 +773,24 @@ Mock.step(0.5)
 check(Mock.saved.player_42.settings.sound == 0.5, "a value the menu never offers is refused")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
+
+-- a hit makes the pad toy react and moves the smash meter
+do
+	humanoid:UnequipTools()
+	humanoid:EquipTool(backpack:FindFirstChild("Hammer") or character:FindFirstChild("Hammer"))
+	goTo(padPosition + V.new(0, 0, 9))
+	Mock.step(1)
+	last = {}
+	toServer:FireServer("swing", { tool = "hammer", aim = padPosition + V.new(0, 3, 0) })
+	Mock.step(0.1)
+	check(last.frenzy and last.frenzy.full == Config.Frenzy.Full, "the meter is sent after a hit")
+	local onPad = toyFolder:GetChildren()[1]
+	if onPad then
+		check(onPad:GetAttribute("Left") < 1, "the toy knows how much of it is left")
+		check(onPad:FindFirstChild("Face") or onPad:FindFirstChild("Bubble"), "the toy winces")
+	end
+	Mock.step(1)
+end
 
 -- the map
 do
