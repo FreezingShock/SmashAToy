@@ -2,6 +2,8 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Toys pay 3x, traits and sizes pay more, prices from 10,000 climb (x3, x2 from 100,000); everything takes about 110 simulated minutes | Toys sold for too little and progress took too much work | Nate asked for higher payouts and less work; the numbers are Claude's, the two-hour length the coordinator's suggestion |
+| 2026-12-22 | Every toy has a breaking power from its type, rarity, trait and size, worked out in one place; higher rarity and trait are harder | Nate's request | Nate; "type" read as what the toy is built from, the numbers are Claude's, open to change |
 | 2026-12-22 | Claw machines: 7 rarities x 3 stages; one path at the sign unlocks the next rarity, not PRIZES | Asked on a decision card | Nate |
 | 2026-12-22 | Stages 2 and 3 add 5% and 10% toy value | Asked on a decision card | Nate |
 | 2026-12-22 | The old unlock price is split over the three steps; machine names, looks and the word spelled in cubes | Keeps the pacing near what it was | Claude, open to change |

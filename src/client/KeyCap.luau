@@ -1,5 +1,5 @@
--- The one key on screen: a raised cap on a colored base that clicks down while its key is held
--- and springs back on release. Prompts, dialogue choices and the hotbar all use it.
+-- The one key on screen: a blocky keycap (dark dished top with a lit colored rim, standing on a colored skirt) that
+-- clicks down while its key is held and springs back on release. Prompts, dialogue choices and the hotbar all use it.
 --
 --   local cap = KeyCap.new({ parent = row, text = "1", size = 30, accent = Theme.Faces.pink[3] })
 --   cap.bind({ Enum.KeyCode.One })      -- follows the real key until the cap is destroyed
@@ -8,6 +8,7 @@
 local UserInputService = game:GetService("UserInputService")
 
 local Anim = require(script.Parent.Anim)
+local Pixel = require(script.Parent.Pixel)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -51,8 +52,8 @@ function KeyCap.new(
 	}
 ): KeyCap
 	local height = props.size or 40
-	local width = math.floor(height * 1.05)
-	local depth = math.max(3, math.floor(height * 0.2)) -- how far it travels
+	local width = height
+	local depth = math.max(3, math.floor(height * 0.18)) -- how far it travels
 	local z = props.zIndex or 1
 
 	local root = Ui.clear({
@@ -64,40 +65,85 @@ function KeyCap.new(
 		ZIndex = z,
 		Parent = props.parent,
 	})
-	-- the sides: a darker block the top sits on
-	local sides = Ui.box({
+	local block = math.max(2, math.floor(height / 16)) -- one "pixel" of the drawing
+
+	-- the sides: the skirt the top sits on, in the accent color with a darker foot
+	local sides = Ui.clear({
 		Name = "Sides",
 		Position = UDim2.fromOffset(0, depth),
 		Size = UDim2.new(1, 0, 1, -depth),
-		BackgroundColor3 = C.edge,
 		ZIndex = z,
 		Parent = root,
-	}, math.floor(height / 4))
-	Ui.border(sides, math.max(2, math.floor(height / 14)))
-	local sidesCorner = sides:FindFirstChildOfClass("UICorner") :: UICorner
+	})
+	Pixel.box({ Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = sides }, C.ink, block)
+	local _, footColor = Pixel.box({
+		Position = UDim2.fromOffset(block, block),
+		Size = UDim2.new(1, -2 * block, 1, -2 * block),
+		ZIndex = z,
+		Parent = sides,
+	}, C.edge, block)
+	local _, skirtColor = Pixel.box({
+		Position = UDim2.fromOffset(block, block),
+		Size = UDim2.new(1, -2 * block, 1, -3 * block),
+		ZIndex = z,
+		Parent = sides,
+	}, C.edge, block)
 
-	-- the top, narrower than the sides so they show all round
-	local top = Ui.box({
+	-- the top: outline, rim, a shine along the back edge and the dished middle
+	local top = Ui.clear({
 		Name = "Top",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 0),
-		Size = UDim2.new(1, -4, 1, -depth - 2),
-		BackgroundColor3 = C.text,
+		Size = UDim2.new(1, 0, 1, -depth),
 		ZIndex = z + 1,
 		Parent = root,
-	}, math.floor(height / 5))
-	local topCorner = top:FindFirstChildOfClass("UICorner") :: UICorner
-	local rim = Ui.border(top, 1, C.text) -- the lit edge of the cap
-	local gradient = Theme.gradient(top, { C.text, C.text })
+	})
+	Pixel.box({ Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = top }, C.ink, block)
+	local _, rimColor = Pixel.box({
+		Position = UDim2.fromOffset(block, block),
+		Size = UDim2.new(1, -2 * block, 1, -2 * block),
+		ZIndex = z + 1,
+		Parent = top,
+	}, C.edge, block)
+	local shine = Ui.box({
+		Position = UDim2.fromOffset(block * 3, block),
+		Size = UDim2.new(1, -6 * block, 0, block),
+		BackgroundColor3 = C.text,
+		BackgroundTransparency = 0.35,
+		ZIndex = z + 1,
+		Parent = top,
+	})
+	local _, dishColor = Pixel.box({
+		Position = UDim2.fromOffset(block * 3, block * 2),
+		Size = UDim2.new(1, -6 * block, 1, -5 * block),
+		ZIndex = z + 1,
+		Parent = top,
+	}, C.card, block)
+	local glint = Ui.box({
+		Position = UDim2.fromOffset(block * 4, block * 3),
+		Size = UDim2.fromOffset(block * 2, block),
+		BackgroundColor3 = C.text,
+		ZIndex = z + 2,
+		Parent = top,
+	})
 	local legend = Ui.text({
 		Name = "Key",
+		Position = UDim2.fromOffset(0, 1),
 		Size = UDim2.fromScale(1, 1),
 		FontFace = Theme.Fonts.button,
-		TextColor3 = C.ink,
+		TextColor3 = C.text,
 		TextWrapped = false,
 		ZIndex = z + 2,
 		Parent = top,
 	})
+	Theme.outline(legend, nil, 0.12)
+
+	local round = false -- a controller button keeps its own color
+	local function paint(color: Color3)
+		skirtColor(color:Lerp(C.ink, 0.3))
+		footColor(color:Lerp(C.ink, 0.6))
+		if not round then
+			rimColor(color:Lerp(C.text, 0.15))
+		end
+	end
 
 	local kind: Kind, text = "key", ""
 	local accent: Color3? = nil
@@ -113,7 +159,7 @@ function KeyCap.new(
 		if props.onDown then
 			props.onDown(down)
 		end
-		local goal = { Position = UDim2.new(0.5, 0, 0, if down then depth - 1 else 0) }
+		local goal = { Position = UDim2.fromOffset(0, if down then depth - 1 else 0) }
 		if Anim.reduced() then
 			-- still shows that the key is down, without the travel
 			top.Position = goal.Position
@@ -126,27 +172,30 @@ function KeyCap.new(
 
 	local function set(newText: string, newKind: Kind?, newAccent: Color3?)
 		local wanted: Kind = newKind or "key"
-		sides.BackgroundColor3 = newAccent or accent or C.edge
 		accent = newAccent or accent
+		paint(accent or C.edge)
 		if newText == text and wanted == kind then
 			return
 		end
 		text, kind = newText, wanted
 		legend.Text = newText
 		local long = #newText > 1
-		legend.TextSize = math.max(8, math.floor(height * (if long then 0.34 else 0.58)))
+		legend.TextSize = math.max(8, math.floor(height * (if long then 0.32 else 0.5)))
 		local wide = if wanted == "pad" then height else math.floor(height * 1.05)
 		if long then
-			wide = math.max(wide, math.floor(#newText * legend.TextSize * 0.6 + height * 0.45))
+			wide = math.max(wide, math.floor(#newText * legend.TextSize * 0.6 + height * 0.55))
 		end
 		root.Size = UDim2.fromOffset(wide, height)
-		local round = wanted == "pad"
-		sidesCorner.CornerRadius = if round then UDim.new(0.5, 0) else UDim.new(0, math.floor(height / 4))
-		topCorner.CornerRadius = if round then UDim.new(0.5, 0) else UDim.new(0, math.floor(height / 5))
+		-- controller buttons are round and colored like the pad's own
 		local color = if wanted == "pad" then PAD_COLORS[newText] else nil
-		legend.TextColor3 = if color then C.text else C.ink
-		gradient.Color = if color then ColorSequence.new(color, color) else ColorSequence.new(C.neon, C.soft)
-		rim.Color = if color then color else C.text
+		round = color ~= nil
+		if color then
+			rimColor(color:Lerp(C.text, 0.35))
+		else
+			paint(accent or C.edge)
+		end
+		dishColor(color or C.card)
+		glint.Visible = not color
 	end
 
 	local function press(source: string?)

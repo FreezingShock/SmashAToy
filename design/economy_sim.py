@@ -1,4 +1,4 @@
-import math,random,json,statistics as st
+import math,random,json,pathlib,statistics as st
 # --- economy under test ---
 import sys
 TOYS=[
@@ -19,10 +19,22 @@ UNLOCK=[0,75,900,4000,42000,150000,320000] # next rarity, once the claw machine 
 STAGE=[[30,45],[360,540],[1600,2400],[5600,8400],[60000,90000],[192000,288000],[240000,360000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
 BONUS=[[.005],[.005],[.01],[.01],[.02],[.025],[.04]] # first win per shelf; the sim does not count it
-# traits: (one in, value). sizes: (one in, value, health). Same numbers as Economy.luau
-TRAITS=dict(poisonous=(60,1.5),zombified=(70,1.6),frozen=(85,1.8),candied=(100,2),fiery=(120,2.3),electric=(160,2.75),
- shadow=(220,3.25),golden=(300,5),emerald=(450,6),diamond=(800,9),rainbow=(1500,13),galaxy=(3000,22))
+# traits and sizes: (one in, value, health on the breaking power). Same numbers as Economy.luau
+TRAITS=dict(poisonous=(60,1.5,1.1),zombified=(70,1.6,1.15),frozen=(85,1.8,1.2),candied=(100,2,1.2),fiery=(120,2.3,1.3),electric=(160,2.75,1.4),
+ shadow=(220,3.25,1.5),golden=(300,5,1.6),emerald=(450,6,1.8),diamond=(800,9,2),rainbow=(1500,13,2.25),galaxy=(3000,22,2.5))
 SIZES=dict(small=(15,1.2,.65),large=(20,1.5,1.15),tiny=(50,1.75,.4),huge=(80,2.5,1.3),colossal=(500,5,1.6))
+# hardness of each voxel kind, averaged over every toy of a shelf (shared/Breaking)
+MATERIALS=dict(Plastic=1,Trim=1,Metal=1.8,Rubber=1.4,Neon=.85,Glass=.6)
+def hardness():
+  by={}
+  for f in sorted(pathlib.Path(__file__).resolve().parent.parent.glob('src/shared/Toys/*.json')):
+    t=json.loads(f.read_text()); s=n=0
+    for b in t['blocks']:
+      kind=t['palette'][b[6]-1]['kind']
+      if kind!='Gem': v=b[3]*b[4]*b[5]; s+=v*MATERIALS.get(kind,1); n+=v
+    by.setdefault(t['rarity'],[]).append(s/n)
+  return [sum(by[r])/len(by[r]) for r in ('Common','Uncommon','Rare','Epic','Legendary','Mythic','Divine')]
+HARD=hardness()
 PIT=13       # toys in the machine, each with its own roll
 FRESH=2      # plain toys swapped for new ones after a win, besides the one won
 AIM=.75      # how often the player goes for the best toy in the machine instead of any
@@ -30,13 +42,13 @@ VARIANTS='--plain' not in sys.argv
 def roll(r):
   v=h=1
   x=r.random()
-  for n,a in TRAITS.values():
+  for n,a,b in TRAITS.values():
     x-=1/n
-    if x<0: v*=a; break
+    if x<0: v*=a; h*=b; break
   x=r.random()
   for n,a,b in SIZES.values():
     x-=1/n
-    if x<0: v*=a; h=b; break
+    if x<0: v*=a; h*=b; break
   return v,h
 def stock(r): return [roll(r) for _ in range(PIT)]
 def prize(r,pit,kept=True): # kept: the arrows left the claw over the toy it was aimed at
@@ -113,7 +125,7 @@ def cycle(t,u,sd,r,pit=None,stage=1):
   T=WALK['claw']+7+(3.6 if DRIFTS else 0)+1.5+.8*(t['squeezes']-1)+8 # walk, aim, arrows, drop and squeezes, reveal
   q,kept,gold=grab(t,u['claw'],sd,r)
   v,h=prize(r,pit,kept) if pit else MEAN if kept else ANY
-  hits=-(-t['hp']*h//(P(u['hammer'])*speed(u.get('tools',0)))); T+=WALK['pad']+hits*SWING*1.25
+  hits=-(-t['hp']*HARD[t['tier']-1]*h//(P(u['hammer'])*speed(u.get('tools',0)))); T+=WALK['pad']+hits*SWING*1.25
   trips=-(-t['chunks']//bag(u['bag'])); T+=WALK['parts']+trips*10+t['chunks']*.15
   T*=HUMAN
   return T,t['value']*v*STAGE_VALUE[stage-1]*MULT[q]*gold*buyer(u['buyer'])-t['play'],q

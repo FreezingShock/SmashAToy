@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Codex = require(Shared:WaitForChild("Codex"))
+local Breaking = require(Shared:WaitForChild("Breaking"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -174,6 +175,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		local rarity = entry.rarity :: string
 		local rows = {
 			{ "Sell bonus", `+{percent(rarity)}%` },
+			{ "Breaking power", Ui.number(Breaking.power(toys[entry.id], group.tier)) },
 			{ "Times won", tostring(state.won[entry.id] or 0) },
 		}
 		if found then

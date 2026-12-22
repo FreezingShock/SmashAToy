@@ -25,6 +25,13 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | shopItem | orange | deal | pop | bob |
 | soon | grey | lock | slide | still |
 
+## Rarity and pixel frames
+
+The card wears the game's drawn pixel border (the `card` picture). Set `PromptRarity` to a rarity
+name on a prompt and it shows that rarity on its own pixel plate, with the border, pointer and key
+skirt in the same color. The claw machine's prompt gets it from `World.skinClaw`, so it always
+matches the machine.
+
 ## Keycap
 
 `src/client/KeyCap.luau` is the one key drawn on screen. Use it wherever a key is shown.
