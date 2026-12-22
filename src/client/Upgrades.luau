@@ -260,7 +260,7 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 			return `{width} x {depth}`
 		end
 		table.insert(out, {
-			id = "room", name = "Bigger room", about = "Walls move out, more shelf space", icon = "expand", owned = true,
+			id = "room", name = "Bigger Arcade", about = "Walls move out, more shelf space", icon = "expand", owned = true,
 			level = room.level, max = room.max, price = room.cost, locked = false,
 			rows = { row("Studs", size(room.level), size(math.min(room.level + 1, room.max))) }, perk = "", arrive = "Yours", look = "room",
 			parts = function()

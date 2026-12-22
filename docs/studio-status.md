@@ -52,3 +52,4 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
 | Small screens and a real phone | hud | Every window, tapping, frame rate |
 | Gamepad | ui | Every window |
+| Arcade entrances, marquees and colours; faster hall belt | map | All six doors from the hall: name fits, logo clear of lamps and trusses, neon not blown out, bulbs run; belt at 18 is fun to ride and cross |

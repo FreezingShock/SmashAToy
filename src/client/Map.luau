@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Atmosphere = require(script.Parent.Atmosphere)
 local Belts = require(script.Parent.Belts)
+local Marquee = require(script.Parent.Marquee)
 local Roofs = require(script.Parent.Roofs)
 
 local Map = {}
@@ -39,6 +40,7 @@ end
 
 function Map.update()
 	Belts.update(Workspace:GetServerTimeNow())
+	Marquee.update(Workspace:GetServerTimeNow())
 	Roofs.update()
 	Atmosphere.update()
 end

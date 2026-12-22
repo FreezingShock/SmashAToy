@@ -1,6 +1,6 @@
 # Map
 
-The indoor arcade hall (spawn), each player's room, and what is built in them.
+The indoor arcade hall (spawn), each player's room (players read "Arcade"; code says room or plot), and what is built in them.
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
@@ -16,6 +16,12 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - One claw machine per room, upgraded at the sign.
 - A new player gets one free toy on their pad and spawns facing it (`Config.StarterToy`). Later visits arrive in the hall facing their own door.
 
+## Entrances
+
+- `Entrance` owns the door wall within 22 studs of each door: nothing else goes there, or within 8 studs out into the hall. Trusses and door spots stay clear too.
+- Arcade colours come from `ArcadeColors.of(room)`, not from `rooms[].color` in the JSON (only the greybox reads that).
+- Preview: `lune run tools/ui-preview/arcades /tmp/a.json && node tools/ui-preview/world.mjs /tmp/a.json /tmp/arc`.
+
 ## Hall
 
 - Ceilings are non-colliding and tagged `Roof`. Hall fittings stay above y 22, shops fit under them.
@@ -25,7 +31,7 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 ## Teleport
 
-`Teleport.go(player, cframe)` is the only way to move a player who can see it: MY ROOM, the guide card and characters use it. The client breaks the body into cubes and closes a voxel cover above every menu, the server moves the player behind it once the place has loaded, and both run backwards. Respawning uses the same cover and takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Reduced motion, or Particles off, gives a plain fade. The cover makes a picture from `WarpArt.List`: a random toy on a trip, a joke death screen on respawn; its header says how to add one. Checks: `tests/teleport.luau`.
+`Teleport.go(player, cframe)` is the only way to move a player who can see it: MY ARCADE, the guide card and characters use it. The client breaks the body into cubes and closes a voxel cover above every menu, the server moves the player behind it once the place has loaded, and both run backwards. Respawning uses the same cover and takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Reduced motion, or Particles off, gives a plain fade. The cover makes a picture from `WarpArt.List`: a random toy on a trip, a joke death screen on respawn; its header says how to add one. Checks: `tests/teleport.luau`.
 
 ## Light
 
@@ -50,6 +56,8 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 | File | Job |
 |---|---|
+| `src/server/Entrance.luau` | Each Arcade's front: wall, marquee, logo |
+| `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
 | `src/server/Room.luau` | A room as it changes: size, stage, trophies, sign |
 | `src/server/Doors.luau` | What the rooms' and shops' prompts open |
 | `src/server/HallShow.luau` | Statue and leaderboard |

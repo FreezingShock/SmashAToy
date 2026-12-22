@@ -7,7 +7,7 @@
 --
 --   top right      the coin counter with the settings gear beside it, the bag count under it, then boost timers
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
---   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ROOM), halfway down; under
+--   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
 --   bottom right   the sprint bar, above Roblox's jump button on touch screens

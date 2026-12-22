@@ -538,7 +538,7 @@ local function build()
 		{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
 		{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
 		{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
-		{ text = "MY ROOM", face = "lime", icon = "room" },
+		{ text = "MY ARCADE", face = "lime", icon = "room" },
 	} do
 		local _button
 		_button, badges[info.text] = Ui.sideButton({ parent = nav, face = info.face, size = size, icon = info.icon, text = info.text,

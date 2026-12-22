@@ -99,7 +99,7 @@ function Tour.spots(room: number, level: number): { Spot }
 	table.insert(spots, around("SMASH PAD", origin * CFrame.new(bayX, bay.padTop, bayZ), 18 + bay.padSize / 2, 38, -14, 13, 5))
 	-- the whole room from a front corner, under the roof
 	local corner = Vector3.new(halfWidth - 7, 19, front - 8)
-	table.insert(spots, slide("YOUR ROOM", origin, corner, corner - Vector3.new(16, 2, 3), Vector3.new(-halfWidth, -13, -front)))
+	table.insert(spots, slide("YOUR ARCADE", origin, corner, corner - Vector3.new(16, 2, 3), Vector3.new(-halfWidth, -13, -front)))
 	return spots
 end
 
