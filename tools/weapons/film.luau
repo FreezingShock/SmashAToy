@@ -1,8 +1,10 @@
--- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free] [pick] [hud.json] [phone]
+-- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free|inside|colossal] [pick] [hud.json] [phone]
 -- A swung weapon fights in combos round the toy.
 -- `pick` is when, in seconds, the character stops hitting and walks round picking the pieces up; the
 -- play screen's side of it is then written to hud.json. Lay it over the film with
 --   node tools/ui-preview/popups.mjs <hud.json> <out folder> "" <film.mp4>
+-- `inside` starts in the middle of the toy and slides to the edge of the pad; `colossal` is that with
+-- the biggest size of the toy.
 -- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
@@ -140,14 +142,18 @@ plot:SetAttribute("Owner", 9)
 local toyFolder = Mock.Instance.new("Folder", plot)
 toyFolder.Name = "Toy"
 local toy = get(shared:FindFirstChild("Toys"), toyId)
-local toyView = get(server, "ToyView").new(toyFolder, toy, CF.new(0, 0, 0), Config.VoxelSize, true)
+local inside = view == "inside" or view == "colossal" -- starts in the toy, and slides off the pad
+local SCALE = get(shared, "Traits").scale(toy.grid, Config.VoxelSize, if view == "colossal" then get(shared, "Traits").size("colossal").scale else 1, Config.MaxToyWidth, Config.MaxToyHeight)
+local toyView = get(server, "ToyView").new(toyFolder, toy, CF.new(0, 0, 0), SCALE, true)
 toyView.folder:SetAttribute("Floor", toyView.cframe)
-local deep = toy.grid[3] * Config.VoxelSize / 2
+local deep = toy.grid[3] * SCALE / 2
 local far = AttackPose.get(id).far -- shooters stand back
-local start = V.new(0.8, 3, -(deep + if far then 14 else 6.5))
+local start = if inside then V.new(0.8, 3, -2) else V.new(0.8, 3, -(deep + if far then 14 else 6.5))
 made.HumanoidRootPart.CFrame = CF.lookAt(start, if view == "free" then start + V.new(1, 0, -0.3) else V.new(0, 3, 0))
-if view == "free" then
+if view == "free" or inside then
 	Mock.Instance.new("Humanoid", character)
+end
+if view == "free" then
 	toyView.folder.Parent = nil
 end
 settle()
@@ -203,6 +209,7 @@ local Voxels, Loose, ToyPad, Rules = get(client, "Voxels"), get(server, "Loose")
 Fx.init()
 Attack.init()
 get(client, "Facing").init()
+get(client, "PadEdge").init()
 Voxels.init()
 
 -- the play screen, for the counters at the top right
@@ -271,12 +278,12 @@ local function comboSpot(n: number)
 	local best, top = nil, -math.huge
 	for _, spot in Aim.candidates(grid, fx, fz, grid.gy, 14) do
 		local score = Aim.score(grid, info.cut, info.shape, 20, spot, fx, fz)
-			- 20 * Aim.blocked(grid, spot, fx, fz, 1.5 / Config.VoxelSize, 4.5 / Config.VoxelSize)
+			- 20 * Aim.blocked(grid, spot, fx, fz, 1.5 / SCALE, 4.5 / SCALE)
 		if score > top then
 			best, top = spot, score
 		end
 	end
-	return toyView.cframe * (V.new(best.x - grid.gx / 2, best.y, best.z - grid.gz / 2) * Config.VoxelSize), from
+	return toyView.cframe * (V.new(best.x - grid.gx / 2, best.y, best.z - grid.gz / 2) * SCALE), from
 end
 
 local function strike(target, from)
@@ -367,7 +374,7 @@ local mid = V.new(0, 3.2, -(deep + 2.2))
 local cam = if view == "front" then { at = { 9, 7, -(deep + 17) }, look = { 0, 3.4, -(deep + 1) }, fov = 40 }
 	else { at = { 15.5, 6.5, mid.Z - 5 }, look = { mid.X, mid.Y + 0.6, mid.Z + 0.6 }, fov = 42 }
 if far then
-	local tall = math.max(toy.grid[2] * Config.VoxelSize, 9)
+	local tall = math.max(toy.grid[2] * SCALE, 9)
 	local back = if id == "nuke" then 1.7 elseif id == "anvil" then 1.25 else 1
 	cam = { at = { (16 + tall * 0.8) * back, tall * 0.55 + 4 * back, -(deep + 8) - 5 * back }, look = { 0, tall * (if back > 1 then 0.75 else 0.45), -(deep + 5) }, fov = 48 }
 end
@@ -376,9 +383,12 @@ if view == "loose" then
 end
 local combo = AttackPose.get(id).combo
 if combo and view ~= "loose" then -- wide enough for the whole way round
-	local tall = toy.grid[2] * Config.VoxelSize
+	local tall = toy.grid[2] * SCALE
 	cam = if view == "free" then { at = { start.X + 15, 7, start.Z - 5 }, look = { start.X, 3.6, start.Z + 0.5 }, fov = 46 }
 		else { at = { 21 + tall * 0.6, 9 + tall * 0.6, -(deep + 12) }, look = { 0, tall * 0.45, -1 }, fov = 34 }
+	if inside then
+		cam = { at = { 30 + tall * 0.5, 12 + tall * 0.6, -(deep + 26) }, look = { 0, tall * 0.4, -5 }, fov = 40 }
+	end
 end
 if view == "free" then
 	toyView.folder.Parent = nil
@@ -408,6 +418,9 @@ for frame = 1, math.floor(seconds * FPS) do
 				continue
 			elseif combo then
 				target, from = comboSpot(hits - 1)
+				if inside then
+					get(client, "PadEdge").keep(toyView.folder, info.interval + 0.3)
+				end
 			end
 			if view == "free" then
 				local spot_ = ({ { 0, 6 }, { -5, 4 }, { 4, 8 } })[(hits - 1) % 3 + 1]

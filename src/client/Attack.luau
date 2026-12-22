@@ -290,7 +290,7 @@ function Attack.play(character: Model?, tool: any, target: Vector3?, speed: numb
 		local dive = state.strike.kind == "dive"
 		state.coil = turn * Vector3.new(0, if dive then 3.5 else 0.9, if dive then 1.5 elseif data.combo.hold then 1.6 else 2.4)
 		if state.strike.fresh or state.strike.last then
-			if (goal.Position - state.step.Position).Magnitude > C.Near then
+			if (goal.Position - state.step.Position).Magnitude > C.Dash then
 				blink(state)
 				state.blinked = true
 			end
@@ -350,7 +350,7 @@ end
 
 -- The combo is over: back to the character and onto both feet, however far away the body got.
 local function goHome(state: any)
-	local far = state.step.Position.Magnitude > C.Near
+	local far = state.step.Position.Magnitude > C.Dash
 	if not state.strike or state.calm or (walking(state) and not far) then
 		return
 	end

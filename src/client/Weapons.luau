@@ -18,6 +18,7 @@ local FreeAim = require(script.Parent.FreeAim)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Meter = require(script.Parent.Meter)
+local PadEdge = require(script.Parent.PadEdge)
 local React = require(script.Parent.React)
 
 local player = Players.LocalPlayer
@@ -115,6 +116,9 @@ local function hookTool(tool: Instance)
 		end
 		local target, from = targetOf(info)
 		local far = AttackPose.get(info.id).far
+		if target and not far then
+			PadEdge.keep(React.toy() :: Instance, info.interval + 0.3) -- off the pad, also as a toy comes up
+		end
 		if target and not far and React.rising(React.toy()) then
 			target, from = nil, nil -- swing at the air until the toy is up
 		end
@@ -193,6 +197,7 @@ end
 function Weapons.init(sender: (string, any?) -> ())
 	send = sender
 	Facing.init()
+	PadEdge.init()
 	-- every respawn brings a new Backpack
 	player.ChildAdded:Connect(function(child)
 		if child:IsA("Backpack") then

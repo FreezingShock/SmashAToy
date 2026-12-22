@@ -437,6 +437,9 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		Position = UDim2.new(0, L.pad, 1, -(if compact then 4 else 10)),
 		Size = UDim2.new(1, -L.pad * 2 - claimAllWidth - 10, 0, L.footer), TextSize = if compact then 13 else 19,
 		TextScaled = compact, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = window })
+	if compact then -- shrinks a long line to fit, never grows past the size of the other small print
+		Ui.make("UITextSizeConstraint", { MaxTextSize = nextLine.TextSize, MinTextSize = 8, Parent = nextLine })
+	end
 	local claimAll = Ui.button({ parent = window, face = "yellow", text = "CLAIM ALL",
 		size = UDim2.fromOffset(claimAllWidth, L.footer), anchor = Vector2.new(1, 1),
 		position = UDim2.new(1, -L.pad, 1, -(if compact then 4 else 10)), textSize = if compact then 15 else 22 }, function()
