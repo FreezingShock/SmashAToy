@@ -17,6 +17,7 @@ State: the core loop, arcade map and menus have been played in real Studio (2026
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
 | Arcade map and player rooms | `docs/areas/map.md` |
 | Screens, HUD, menus | `docs/areas/ui.md` |
+| Robux shop, passes, products, deals | `docs/areas/shop.md` |
 | Running and testing in Roblox Studio | `docs/areas/studio.md` |
 | Merging branches, docs, repo tooling | `docs/areas/integration.md` |
 
@@ -41,7 +42,7 @@ Each skill ends by improving itself. Keep that step.
 ## Commands
 
 - `lune run tests/run`: rules, toys, and a full loop on a mock engine
-- `lune run tests/traits`, `tests/claw`, `tests/studiocheck` and any other `tests/*.luau`: CI runs them all, each under a minute
+- `lune run tests/traits`, `tests/claw`, `tests/shop`, `tests/studiocheck` and any other `tests/*.luau`: CI runs them all, each under a minute
 - `bash tools/studio/sync.sh integration`: pull and serve before a Studio test
 - `python3 tools/check_docs.py`: broken paths, missing index entries, oversized files, economy drift
 - `rojo build -o SmashAToy.rbxlx` / `rojo serve`
@@ -55,7 +56,7 @@ Each skill ends by improving itself. Keep that step.
 - Toys are original designs. No LEGO-style branding or other people's characters.
 - Never publish the game. Never insert Toolbox assets that contain scripts.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
-- Nothing is sold for Robux yet. Before adding monetization, recheck Roblox's paid random item rules.
+- Nothing is on sale for Robux yet. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.
 
 ## Finishing a task
 

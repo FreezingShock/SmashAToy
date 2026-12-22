@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any }
+local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -111,6 +111,7 @@ local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true,
+	SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
 local Instance_ = {}
@@ -130,9 +131,11 @@ local function isA(self, name: string): boolean
 end
 
 local DEFAULTS: { [string]: any } = {
+	Position = roblox.UDim2.new(), Rotation = 0, Interactable = true, AnchorPoint = roblox.Vector2.zero,
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
 	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
+	AbsolutePosition = roblox.Vector2.zero,
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
 }
 
@@ -192,12 +195,19 @@ meta.__newindex = function(self, key, value)
 		return
 	end
 	local props = rawget(self, "_props")
+	local watched = rawget(self, "_watched")
+	if watched and watched[key] and props[key] ~= value then
+		props[key] = value
+		watched[key]:Fire()
+		return
+	end
 	if key == "Position" and isA(self, "BasePart") then
 		local cf = props.CFrame or DEFAULTS.CFrame
 		props.CFrame = cf - cf.Position + value
 		return
 	end
-	if not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
+	-- a property already there was put in by the mock itself (callbacks are not in the class list)
+	if props[key] == nil and not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
 		error(`cannot set unknown property {key} on {self.ClassName}`, 2)
 	end
 	props[key] = value
@@ -261,6 +271,10 @@ function methods.WaitForChild(self, name, timeout)
 	return found
 end
 function methods.Destroy(self)
+	local destroying = rawget(self, "_props").Destroying
+	if destroying then
+		destroying:Fire()
+	end
 	self.Parent = nil
 	rawset(self, "_destroyed", true)
 	for _, child in methods.GetChildren(self) do
@@ -319,8 +333,11 @@ end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
 end
-function methods.GetPropertyChangedSignal(_, _name)
-	return signal()
+function methods.GetPropertyChangedSignal(self, name)
+	local watched = rawget(self, "_watched") or {}
+	rawset(self, "_watched", watched)
+	watched[name] = watched[name] or signal()
+	return watched[name]
 end
 function methods.SetNetworkOwner(self, _owner)
 	assert(isA(self, "BasePart") and not self.Anchored, "SetNetworkOwner needs an unanchored part in the world")
@@ -454,6 +471,14 @@ end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
+rawget(players, "_props").GetPlayerByUserId = function(_, id)
+	for _, player in players:GetChildren() do
+		if player.UserId == id then
+			return player
+		end
+	end
+	return nil
+end
 rawget(players, "_props").GetPlayers = function()
 	return players:GetChildren()
 end
@@ -463,6 +488,29 @@ Mock.studio = true
 Mock.log = {} :: { { message: string, messageType: any } }
 service("RunService", { IsStudio = function() return Mock.studio end })
 service("LogService", { GetLogHistory = function() return Mock.log end })
+-- what this pretend Roblox account owns and was asked to buy
+Mock.account = { passes = {}, prompts = {}, restricted = false }
+service("MarketplaceService", {
+	PromptGamePassPurchase = function(_, _player, id)
+		table.insert(Mock.account.prompts, { kind = "pass", id = id })
+	end,
+	PromptProductPurchase = function(_, _player, id)
+		table.insert(Mock.account.prompts, { kind = "product", id = id })
+	end,
+	UserOwnsGamePassAsync = function(_, _user, id)
+		return Mock.account.passes[id] == true
+	end,
+	GetProductInfoAsync = function(_, id)
+		return { PriceInRobux = id }
+	end,
+	PromptGamePassPurchaseFinished = signal(),
+	ProcessReceipt = false,
+})
+service("PolicyService", {
+	GetPolicyInfoForPlayerAsync = function()
+		return { ArePaidRandomItemsRestricted = Mock.account.restricted }
+	end,
+})
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -472,6 +520,7 @@ service("TweenService", {
 					object[k] = v
 				end
 			end,
+			Cancel = function() end,
 		}
 	end,
 	GetValue = function(_, alpha)
@@ -507,6 +556,9 @@ service("CollectionService", {
 Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
 service("UserInputService", {
 	TouchEnabled = false,
+	GetLastInputType = function()
+		return Mock.lastInput
+	end,
 	IsKeyDown = function(_, key)
 		return Mock.keys[key.Name] == true
 	end,
@@ -524,6 +576,7 @@ service("DataStoreService", {
 				return Mock.saved[key]
 			end,
 			SetAsync = function(_, key, value)
+				assert(not Mock.saveFails, "the store is down")
 				-- a real store rejects anything JSON cannot hold
 				Mock.saved[key] = serde.decode("json", serde.encode("json", value))
 			end,
@@ -589,7 +642,7 @@ local function run(script: any)
 			return loaded[module]
 		end,
 	}
-	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
+	for _, name in { "Vector3", "CFrame", "Color3", "UDim2", "UDim", "Vector2", "Rect", "Enum", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint", "Font" } do
 		env[name] = (roblox :: any)[name]
 	end
 	local source = sources[script]

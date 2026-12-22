@@ -1,5 +1,5 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
--- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N]
+-- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N] [kind=rings|dots|path]
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
 local fs = require("@lune/fs")
 local net = require("@lune/serde")
@@ -7,6 +7,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local ClawPlayer = require("../../tests/claw_player")
 local Mock = require("../../tests/mock")
+local write = require("../ui-preview/write")
 
 local out = process.args[1]
 local args: { [string]: string } = {}
@@ -20,6 +21,14 @@ local phone = args.phone ~= nil
 math.randomseed(tonumber(args.seed or "4") :: number)
 local server, client, shared = Mock.loadProject(".")
 local game_ = Mock.game
+local images = write.images(function(name)
+	return Mock.require(shared:FindFirstChild(name))
+end, true)
+if args.kind then
+	Mock.require(shared:FindFirstChild("Grip")).pick = function()
+		return args.kind
+	end
+end
 if phone then
 	Mock.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
 	rawget(game_:GetService("UserInputService"), "_props").TouchEnabled = true
@@ -56,26 +65,68 @@ local function stepTweens()
 				tween.object[key] = if type(goal) == "number" then from + (goal - from) * f else from:Lerp(goal, f)
 			end)
 		end
-		if t >= 1 then
+		if t >= 1 and tween.info.RepeatCount == -1 then
+			tween.start, tween.from, tween.goal = Mock.now, tween.goal, tween.from
+		elseif t >= 1 then
 			tweens[tween] = nil
 		end
 	end
 end
 
 local events = {}
+-- the particle pictures, as if uploaded
+local sprites: { [string]: string } = {}
+for name, entry in Mock.require(shared:FindFirstChild("ParticleIds")) do
+	entry.id = "rbxassetid://picture_" .. name
+	sprites[entry.id] = name
+	images[entry.id] = `art/particles/png/{name}.png`
+end
 local function rgb(c): { number }
 	return { math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255) }
 end
+local function keys(sequence): { any }
+	local list = {}
+	for _, key in sequence.Keypoints do
+		table.insert(list, { key.Time, key.Value })
+	end
+	return list
+end
 local function burst(emitter, count)
 	local at = emitter.Parent
-	local where = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition else at.Position
-	local size = emitter.Size and emitter.Size.Keypoints[1].Value or 0.5
+	local where = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
+	local box = if at.ClassName == "Attachment" then nil else at.Size
+	local one = roblox.NumberSequence.new(1, 0)
 	table.insert(events, {
 		n = count, at = { where.X, where.Y, where.Z }, color = rgb(emitter.Color.Keypoints[1].Value),
+		color2 = rgb(emitter.Color.Keypoints[#emitter.Color.Keypoints].Value),
 		speed = { emitter.Speed.Min, emitter.Speed.Max }, life = { emitter.Lifetime.Min, emitter.Lifetime.Max },
-		pull = emitter.Acceleration and emitter.Acceleration.Y or 0, drag = emitter.Drag or 0, size = size,
-		spread = emitter.SpreadAngle.X,
+		pull = emitter.Acceleration and emitter.Acceleration.Y or 0, drag = emitter.Drag or 0, size = keys(emitter.Size or one),
+		fade = keys(emitter.Transparency or roblox.NumberSequence.new(0)), spread = emitter.SpreadAngle and emitter.SpreadAngle.X or 0,
+		sprite = sprites[emitter.Texture or ""] or "star", light = emitter.LightEmission or 0, z = emitter.ZOffset or 0,
+		spin = emitter.RotSpeed and emitter.RotSpeed.Max or 0, along = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityParallel,
+		flat = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityPerpendicular,
+		box = box and { box.X, box.Y, box.Z }, inward = emitter.ShapeInOut == roblox.Enum.ParticleEmitterShapeInOut.Inward,
 	})
+end
+-- looping emitters, as a burst each frame
+local owed: { [any]: number } = {}
+local function loops(seconds: number)
+	local function take(root)
+		for _, e in root:GetDescendants() do
+			if e.ClassName == "ParticleEmitter" and e.Enabled ~= false and (e.Rate or 20) > 0 then
+				owed[e] = (owed[e] or math.random()) + (e.Rate or 20) * seconds
+				if owed[e] >= 1 then
+					burst(e, math.floor(owed[e]))
+					owed[e] %= 1
+				end
+			end
+		end
+	end
+	for _, child in Mock.workspace:GetChildren() do
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "PrizeChamber" then
+			take(child)
+		end
+	end
 end
 Mock.onEmit = burst
 
@@ -181,18 +232,11 @@ local function describe(part): string?
 			if d.ClassName == "BillboardGui" and d.Enabled then
 				extra.label = d.TextLabel.Text
 				extra.color = rgb(d.TextLabel.TextColor3)
-			elseif d.ClassName == "Highlight" and d.Enabled then
-				extra.glow = rgb(d.FillColor)
 			end
 		end
 	elseif part.Name == "Lamp" and part:FindFirstChildOfClass("PointLight") then
 		local light = part:FindFirstChildOfClass("PointLight")
 		extra = { light = { light.Brightness, light.Range }, color = rgb(light.Color or roblox.Color3.new(1, 1, 1)) }
-	elseif part.Name == "Emitter" and part:FindFirstChildOfClass("ParticleEmitter") then
-		local e = part:FindFirstChildOfClass("ParticleEmitter")
-		if (e.Rate or 0) > 0 and e.Enabled then
-			extra = { rate = e.Rate, color = rgb(e.Color.Keypoints[1].Value), color2 = rgb(e.Color.Keypoints[#e.Color.Keypoints].Value) }
-		end
 	end
 	local c = { cf:GetComponents() }
 	for i, v in c do
@@ -203,77 +247,6 @@ local function describe(part): string?
 		m = part.Material and part.Material.Name or "Plastic", h = part.Shape and part.Shape.Name or "Block",
 		r = part.Reflectance or 0, x = extra, wedge = if part.ClassName == "WedgePart" then true else nil,
 	})
-end
-
-local function udim2(v): { number }?
-	return if v then { v.X.Scale, v.X.Offset, v.Y.Scale, v.Y.Offset } else nil
-end
-local function name(enum): string?
-	return if enum then enum.Name else nil
-end
-local sheets = Mock.require(shared:FindFirstChild("IconIds"))
-local function gui(object): any
-	local node: any = { class = object.ClassName, name = object.Name, kids = {} }
-	node.pos, node.size = udim2(object.Position), udim2(object.Size)
-	node.anchor = object.AnchorPoint and { object.AnchorPoint.X, object.AnchorPoint.Y }
-	node.bg, node.bgT = object.BackgroundColor3 and rgb(object.BackgroundColor3), object.BackgroundTransparency
-	node.z, node.order, node.auto = object.ZIndex, object.LayoutOrder, name(object.AutomaticSize)
-	node.rot, node.clip = object.Rotation, object.ClipsDescendants
-	if object.ClassName == "TextLabel" or object.ClassName == "TextButton" then
-		node.text, node.color, node.textSize = object.Text, object.TextColor3 and rgb(object.TextColor3), object.TextSize
-		node.scaled, node.wrap, node.textT = object.TextScaled, object.TextWrapped, object.TextTransparency
-		node.xa, node.ya = name(object.TextXAlignment), name(object.TextYAlignment)
-		node.font, node.weight = object.FontFace and object.FontFace.Family, object.FontFace and name(object.FontFace.Weight)
-	end
-	local sheet = object.ClassName == "ImageLabel" and table.find(sheets, tonumber(string.match(object.Image or "", "%d+")) or -1)
-	if sheet then
-		node.image = { sheet, object.ImageRectOffset.X, object.ImageRectOffset.Y, object.ImageRectSize.X }
-	end
-	if object.ClassName == "ViewportFrame" then
-		node.pixels = {}
-		for _, d in object:GetDescendants() do
-			if d:IsA("BasePart") then
-				table.insert(node.pixels, { r3(d.Position.X), r3(d.Position.Y), r3(d.Size.X), r3(d.Size.Y), rgb(d.Color) })
-			end
-		end
-		return node
-	end
-	for _, child in object:GetChildren() do
-		local class = child.ClassName
-		if class == "UICorner" then
-			node.corner = { child.CornerRadius.Scale, child.CornerRadius.Offset }
-		elseif class == "UIStroke" then
-			local stroke = { w = child.Thickness, color = child.Color and rgb(child.Color), t = child.Transparency or 0,
-				text = name(child.ApplyStrokeMode) ~= "Border", scaled = name(child.StrokeSizingMode) == "ScaledSize" }
-			node.strokes = node.strokes or {}
-			table.insert(node.strokes, stroke)
-		elseif class == "UIShadow" then
-			node.shadows = node.shadows or {}
-			table.insert(node.shadows, { text = name(child.Mode) == "Text", color = rgb(child.Color), blur = child.BlurRadius.Offset,
-				y = child.Offset and child.Offset.Y.Offset or 0, t = child.Transparency or 0 })
-		elseif class == "UIGradient" then
-			local keys = {}
-			for _, key in child.Color.Keypoints do
-				table.insert(keys, { key.Time, rgb(key.Value) })
-			end
-			node.gradient = { keys = keys, rot = child.Rotation or 0 }
-		elseif class == "UIPadding" then
-			local function o(v)
-				return v and v.Offset or 0
-			end
-			node.pad = { o(child.PaddingTop), o(child.PaddingRight), o(child.PaddingBottom), o(child.PaddingLeft) }
-		elseif class == "UIListLayout" then
-			node.list = { dir = name(child.FillDirection), ha = name(child.HorizontalAlignment), va = name(child.VerticalAlignment),
-				gap = child.Padding and child.Padding.Offset or 0 }
-		elseif class == "UIScale" then
-			node.scale = child.Scale
-		elseif class == "UITextSizeConstraint" then
-			node.maxText = child.MaxTextSize
-		elseif child:IsA("GuiObject") and child.Visible ~= false then
-			table.insert(node.kids, gui(child))
-		end
-	end
-	return node
 end
 
 -- an empty table would be written as an object
@@ -311,13 +284,9 @@ local function record()
 	local screens = {}
 	for _, screen in player:FindFirstChild("PlayerGui"):GetChildren() do
 		if screen.ClassName == "ScreenGui" and screen.Enabled ~= false then
-			local kids = {}
-			for _, child in screen:GetChildren() do
-				if child:IsA("GuiObject") and child.Visible ~= false then
-					table.insert(kids, gui(child))
-				end
-			end
-			table.insert(screens, { class = "ScreenGui", name = screen.Name, kids = kids, z = screen.DisplayOrder or 0 })
+			local node = write.gui(screen)
+			node.BackgroundTransparency, node.ZIndex = 1, screen.DisplayOrder or 0
+			table.insert(screens, node)
 		end
 	end
 	local screenText = net.encode("json", screens)
@@ -340,6 +309,7 @@ Mock.step = function(seconds: number)
 		step(1 / 60)
 		tick += 1
 		if tick % 2 == 0 then
+			loops(1 / 30)
 			record()
 		end
 	end
@@ -365,6 +335,6 @@ local still = {}
 for _, part in room do
 	table.insert(still, describe(part))
 end
-fs.writeFile(out, `\{"size":[{if phone then "844,390" else "1280,720"}],"marks":{net.encode("json", marks)},"room":[{table.concat(still, ",")}],"frames":[{table.concat(frames, ",")}]}`)
+fs.writeFile(out, `\{"size":[{if phone then "844,390" else "1280,720"}],"images":{net.encode("json", images)},"marks":{net.encode("json", marks)},"room":[{table.concat(still, ",")}],"frames":[{table.concat(frames, ",")}]}`)
 print(`{#frames} frames, {count} parts`, net.encode("json", marks), net.encode("json", claw.last.result))
 process.exit(0)
