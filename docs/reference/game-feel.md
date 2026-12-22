@@ -1,0 +1,28 @@
+# Game feel
+
+Targets for smashing and feedback. The numbers come from the [Orvale handoff](../orvale-handoff.md): another game, not playtested by outsiders, so they are starting points. "Today" was read from the code on 2026-12-22 and not seen in Studio. Distances there are in blocks (knee to hip), so convert by eye.
+
+| Area | Target | Today |
+|---|---|---|
+| Hit freeze | 30 ms, +30 critical, +40 last hit, 90 cap | None |
+| Sound variety | Pitch ±4%, volume down to 92%, never the same clip twice running | Two built-in clips, random pitch |
+| Sound limits | 32 at once, 2 of one sound, 0.03 s between breaks, drop if 0.15 s late | No limits |
+| Pickup chime | Steps up (3 times at most) while pickups are within 0.9 s | Random pitch |
+| Pickup streak | One icon counts up and grows; after 1 s quiet, waits 0.28 s, bursts up to 64 icons that fly 0.5 to 0.7 s to the bag; 4 lines at most | None |
+| Popups | In 0.38 s, hold 3 s + 1.1 s per line (8 s cap), out 0.34 s; repeats become x2; 3 on screen; wait while a menu is open | Toasts last 3 s, no cap, repeats stack |
+| Big reward card | Wind-up 0.30 s, unfold 0.34 s, title 0.5 s, rows 0.22 s apart, holds 4.2 s + 0.7 s per row (8 s cap), no click | One-line banner |
+
+## Rules
+
+- Every outcome has a sound and a visual, failures included. "Too tough for this hammer" needs a dull knock and a reason.
+- Show damage before a break (cracks or lost parts).
+- Rarity reads the same everywhere: color, glow, name.
+- One particle system, one set of timings, one helper each for popups, buttons and number formatting.
+- A new effect must not slow loading or frames. Compare the slowest 1% of frames before and after (about 5% is noise). If it is slower, ship it switched off.
+
+## Priority
+
+1. Pickup streak and rising chime: the handoff rates it the piece most worth copying.
+2. Real hit sounds with variation and limits.
+3. Cap toasts at 3 and count repeats.
+4. Hit freeze, then the reward card.

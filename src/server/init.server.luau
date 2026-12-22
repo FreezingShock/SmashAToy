@@ -300,7 +300,7 @@ end
 -- claw machine ------------------------------------------------------------
 
 local function slotX(index: number, count: number): number
-	return (index - (count + 1) / 2) * 3.4
+	return Rules.slotX(index, count, Q.SlotSpacing)
 end
 
 local function showPrizes(session: Session, tier: number)
@@ -400,13 +400,7 @@ local function drop(session: Session, pressedAt: number)
 	game_.phase = "beats"
 	local list = toysByTier[game_.tier]
 	local x = Rules.clawX(pressedAt - game_.start, Q.ClawRange, Q.ClawPeriod)
-	local best, bestDistance = 1, math.huge
-	for i in list do
-		local distance = math.abs(slotX(i, #list) - x)
-		if distance < bestDistance then
-			best, bestDistance = i, distance
-		end
-	end
+	local best = Rules.nearestSlot(x, #list, Q.SlotSpacing)
 	game_.prize = list[best]
 	local beats = { { name = "DROP", start = 0, target = 0 }, { name = "GRIP", start = 0, target = 0 } }
 	for i = 1, Economy.ToyTiers[game_.tier].carryBeats do

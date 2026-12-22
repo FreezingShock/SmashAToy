@@ -31,3 +31,5 @@ The claw grade follows the toy to the sale, every toy hides a Core, and the stor
 ## Monetization and policy
 
 The MVP sells nothing for Robux. Buying spins, or coins that feed random features, would bring in Roblox's [paid random item rules](https://create.roblox.com/docs/production/monetization/paid-random-items); simulated gambling is [banned or age-limited](https://create.roblox.com/docs/production/promotion/content-ratings). Checked 2026-12-21; recheck before monetizing.
+
+If coins are ever sold for Robux, directly or through something bought with Robux, then each claw play can count as a paid random item: list every outcome with odds summing to 100% before the play, give some benefit on every outcome (today a Slip pays a scrap bag), and offer another path where [PolicyService](https://create.roblox.com/docs/production/monetization/paid-random-items) restricts it. Safest: never sell coins; sell cosmetics, storage or tools directly.

@@ -6,6 +6,15 @@
 2. Tune timing windows with real players (the model says a casual player slips on 27% of starter grabs).
 3. Search "Smash a Toy" on Roblox and in the USPTO database before publishing.
 
+## Suggested by the Orvale handoff, not decided
+
+- A job for toys you have won (coin bonus or smash power; only the best of each family counts). Today they are shelf trophies.
+- Something to smash at spawn: a new player gets a hammer and an empty pad.
+- Toy book with greyed-out unseen toys and milestone rewards.
+- Short skippable tutorial; a finished step never un-finishes.
+- The pickup streak and other targets in `docs/reference/game-feel.md`.
+- Extend the economy simulation to report hours to obtain each thing.
+
 ## Designed, not built
 
 - Glass shatters, rubber bounces, metal needs a stronger hammer (today only the look differs).
@@ -16,7 +25,9 @@
 - Uncommon toys are 580 and 692 voxels against a 300 target in `src/shared/Economy.luau`, so there are more bag trips than designed.
 - The claw machine mesh (`art/meshes/claw_machine.fbx`) is not wired into the game or tried in Studio.
 
-- No session locking on saves. Needed before money or trading.
+- No session locking on saves. Needed before money or trading ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library).
+- Saved data has no version number, so there is no way to migrate it.
+- A saved half-smashed toy with an unknown id is discarded on load.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.
 - Only the two built-in Roblox sounds. No imported meshes used yet.
 - `design/economy_sim.py` models the bag in chunks, the game in voxels, so bag pacing is approximate.

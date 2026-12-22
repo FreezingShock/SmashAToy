@@ -66,6 +66,27 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
 end
 
+-- every toy can actually be won ---------------------------------------------
+do
+	local perTier = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local tier = Config.Rarity[Mock.run(module).rarity].tier
+		perTier[tier] = (perTier[tier] or 0) + 1
+	end
+	local range = Config.Qte.ClawRange
+	for tier, count in perTier do
+		local reachable, found = {}, 0
+		for step = -100, 100 do
+			local slot = Rules.nearestSlot(range * step / 100, count, Config.Qte.SlotSpacing)
+			if not reachable[slot] then
+				reachable[slot] = true
+				found += 1
+			end
+		end
+		check(found == count, `tier {tier}: the claw reaches {found} of {count} toys`)
+	end
+end
+
 -- end to end ------------------------------------------------------------------
 Mock.run(server)
 local players = Mock.game:GetService("Players")

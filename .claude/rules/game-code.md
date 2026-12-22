@@ -10,4 +10,6 @@ paths:
 - Treat every client message as untrusted: check type, range, distance and cooldown on the server.
 - A new engine API also needs a stand-in in `tests/mock.luau`, or the test cannot boot.
 - A new or changed rule needs a check in `tests/run.luau`.
+- Saved data: version it and migrate on every format change; refer to items by string id, never list position; keep unknown ids; never save over data that failed to load.
+- Purchases (when added): return `PurchaseGranted` only after the grant is saved, with its `PurchaseId`.
 - If you add, move or remove a module, update `docs/reference/architecture.md`.

@@ -8,7 +8,7 @@ errors = []
 
 docs = [ROOT / "CLAUDE.md", ROOT / "README.md"]
 docs += sorted((ROOT / "docs").rglob("*.md")) + sorted((ROOT / ".claude").rglob("*.md"))
-docs = [d for d in docs if d.name not in ("destruction-guide.md", "TEMPLATE.md")]
+docs = [d for d in docs if d.name not in ("destruction-guide.md", "orvale-handoff.md", "TEMPLATE.md")]
 
 # 1. Paths in backticks and relative links must exist.
 TOPS = ("src/", "docs/", "art/", "design/", "tests/", "tools/", ".claude/", ".github/")

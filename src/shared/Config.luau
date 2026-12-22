@@ -26,6 +26,7 @@ Config.Qte = {
 	Intro = 1.0, -- pause before the first beat
 	Latency = 0.6, -- how late a press message may arrive
 	ClawRange = 4.5, -- studs either side of centre
+	SlotSpacing = 3.4, -- studs between prizes in the machine
 	ClawPeriod = 3.2, -- seconds for one full sweep
 }
 

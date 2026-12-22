@@ -170,6 +170,23 @@ function Rules.grade(economy: any, results: { string }, beats: number, firstGrab
 	return "Slip", 0.15
 end
 
+-- where prize `index` of `count` sits in the claw machine
+function Rules.slotX(index: number, count: number, spacing: number): number
+	return (index - (count + 1) / 2) * spacing
+end
+
+-- the prize the claw picks up when dropped at x
+function Rules.nearestSlot(x: number, count: number, spacing: number): number
+	local best, bestDistance = 1, math.huge
+	for i = 1, count do
+		local distance = math.abs(Rules.slotX(i, count, spacing) - x)
+		if distance < bestDistance then
+			best, bestDistance = i, distance
+		end
+	end
+	return best
+end
+
 function Rules.storeStage(data: Data, stages: { number }): number
 	local levels = data.tier - 1
 	for _, level in data.upgrades :: any do

@@ -9,6 +9,6 @@
 | `retros/` | One short record per finished task | End of each task |
 | `improvement.md` | The loop that keeps all of this current | The loop itself needs fixing |
 | `workflow-guide.md` | Tool setup | Tools or setup change |
-| `destruction-guide.md` | Source material, kept as received | Never |
+| `destruction-guide.md`, `orvale-handoff.md` | Source material, kept as received | Never |
 
 Instructions for Claude are in `../CLAUDE.md`, `../.claude/rules/` and `../.claude/skills/`.
