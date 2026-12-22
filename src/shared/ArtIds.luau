@@ -1,6 +1,8 @@
 -- Roblox image id of each picture in art/ui/out. 0 = not uploaded yet, and the screens draw
 -- plain shapes instead. Use the Image id, not the Decal id (docs/reference/ui.md says how).
 return {
+	badge = 87917003319886,
+	bar = 94885949035846,
 	burst = 77736983935136,
 	button = 87890683384538,
 	bulbs = 108128503373036,
@@ -14,9 +16,12 @@ return {
 	crest_settings = 113689803057303,
 	crest_shop = 88576047181190,
 	logo = 114325198330560,
+	notch = 71035073602900,
 	rays = 138080344449359,
+	ribbon = 119305574393496,
 	shelf = 92631413101606,
 	stage = 119721454772955,
+	tag = 97217646615938,
 	ticket = 111419430416264,
 	tube = 107782190863390,
 	tube_core = 80845410911370,

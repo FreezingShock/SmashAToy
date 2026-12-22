@@ -484,7 +484,7 @@ local function shownCoins(): number
 	Mock.step(0.6) -- coins roll up to their new value
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
-			for _, label in d:GetChildren() do
+			for _, label in d:GetDescendants() do
 				if label.ClassName == "TextLabel" then
 					return tonumber((label.Text:gsub("[^%d]", ""))) :: number
 				end
@@ -1410,6 +1410,76 @@ do
 	mesh.Name = "claw_machine"
 	local claw_ = ModelLoader.spawn(Mock.workspace, "claw_machine", CF.new())
 	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
+end
+
+-- the smash pad leaves room for the biggest toy, and worker stations are ready to use ------
+do
+	local SmashPad = Mock.run(server:FindFirstChild("SmashPad"))
+	local Stations = Mock.run(server:FindFirstChild("Stations"))
+	local ToyView = Mock.run(server:FindFirstChild("ToyView"))
+	local Layout = load("MapLayout")
+	local room = Mock.Instance.new("Model", Mock.workspace)
+	SmashPad.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
+	Stations.build(room, CF.new(), roblox.Color3.new(1, 0, 0))
+
+	local fence = Layout.smashBay
+	check(math.min(fence.fenceW, fence.fenceD) - 1 > Config.MaxToyWidth, "the debris fence stands clear of the biggest toy")
+
+	local biggest = V.zero
+	local shelf = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local g = toy.grid
+		biggest = V.new(math.max(biggest.X, g[1]), math.max(biggest.Y, g[2]), math.max(biggest.Z, g[3]))
+		table.insert(shelf, toy)
+	end
+	biggest *= Config.VoxelSize * 1.75 -- a Colossal toy
+
+	local bay = room:FindFirstChild("Bay")
+	local deck = bay:FindFirstChild("PadTop")
+	local top = deck.Position.Y + deck.Size.Y / 2
+	check(math.abs(top - Layout.smashBay.padTop) < 0.01, "toys stand on the deck")
+	for _, part in bay:GetChildren() do
+		if part.Name ~= "DebrisFence" and part.Name ~= "Target" and part.Name ~= "Tick" then
+			local p = deck.CFrame:PointToObjectSpace(part.Position)
+			local half = part.Size / 2
+			local inside = math.abs(p.X) - half.X < biggest.X / 2 - 0.01
+				and math.abs(p.Z) - half.Z < biggest.Z / 2 - 0.01
+				and part.Position.Y + half.Y > top + 0.01
+				and part.Position.Y - half.Y < top + biggest.Y
+			check(not inside, `{part.Name} stays out of the space a toy needs`)
+		end
+	end
+
+	local plotStub = { model = room }
+	local list = Stations.get(plotStub)
+	check(#list == #Layout.stations, "every station in the layout is built")
+	for i, station in list do
+		for _, toy in shelf do
+			local view = ToyView.new(station.toy, toy, station.toyCFrame, Stations.scaleFor(toy), false)
+			view:destroy()
+		end
+		local standing = station.standPosition
+		for _, part in station.model:GetDescendants() do
+			if part:IsA("BasePart") and part.CanCollide and part.Name ~= "DebrisFence" then
+				local p = part.CFrame:PointToObjectSpace(V.new(standing.X, part.Position.Y, standing.Z))
+				local blocks = math.abs(p.X) < part.Size.X / 2 + 1
+					and math.abs(p.Z) < part.Size.Z / 2 + 1
+					and part.Position.Y + part.Size.Y / 2 > 0.5
+				check(not blocks, `{part.Name} leaves station {i}'s worker room to stand`)
+			end
+		end
+		Stations.setState(plotStub, i, "locked")
+		Stations.setActive(plotStub, i, true)
+		check(station.state == "locked", "a locked station stays dark")
+		Stations.setState(plotStub, i, "idle")
+		Stations.setActive(plotStub, i, true)
+		check(station.state == "working", "an open station lights up")
+	end
+	Stations.reset(plotStub)
+	for _, station in list do
+		check(station.state == "idle" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
+	end
 end
 
 -- proximity prompts ----------------------------------------------------------

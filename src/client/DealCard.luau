@@ -44,7 +44,7 @@ function DealCard.art(id: string, hue: string, icon: string, width: number, heig
 		return picture
 	end
 	local face = Theme.Faces[hue]
-	local well = Ui.box({ Name = "Art", Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, Parent = parent }, 12)
+	local well = Ui.box({ Name = "Art", Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, Parent = parent }, 5)
 	Theme.gradient(well, { face[1], face[3] })
 	local size = math.floor(math.min(width, height) * 0.86)
 	local drawing = Icons.new(icon, size, well)
@@ -54,13 +54,8 @@ function DealCard.art(id: string, hue: string, icon: string, width: number, heig
 end
 
 local function badge(parent: Instance, text: string, face: string, compact: boolean)
-	local size = if compact then 11 else 15
-	local tag = Ui.box({ Name = "Badge", Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(0, size + 10),
-		AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Theme.Faces[face][3], ZIndex = 3, Parent = parent }, 8)
-	Ui.border(tag, 2)
-	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = tag })
-	Ui.text({ Size = UDim2.new(0, 0, 1, 2), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.button, TextSize = size,
-		TextWrapped = false, Text = text, ZIndex = 4, Parent = tag })
+	local tag = Ui.plate(parent, if compact then 11 else 14)(text, Theme.Faces[face][3])
+	tag.Name, tag.Position, tag.ZIndex = "Badge", UDim2.fromOffset(8, 8), 3
 end
 
 local function statusOf(item: any, view: View): string

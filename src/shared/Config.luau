@@ -2,8 +2,8 @@
 local Config = {}
 
 Config.VoxelSize = 0.7 -- studs per voxel of a toy on the smash pad
-Config.MaxToyWidth = 21 -- studs; the room the smash bay has for a Huge or Colossal toy
-Config.MaxToyHeight = 23
+Config.MaxToyWidth = 27 -- studs; the room the smash pad has, enough for every Colossal toy
+Config.MaxToyHeight = 30 -- the skylight over the pad is what makes room for this
 Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
 
 Config.Debris = {
