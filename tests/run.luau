@@ -456,7 +456,7 @@ local function shownCoins(): number
 	Mock.step(0.6) -- coins roll up to their new value
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
-			for _, label in d:GetChildren() do
+			for _, label in d:GetDescendants() do
 				if label.ClassName == "TextLabel" then
 					return tonumber((label.Text:gsub("[^%d]", ""))) :: number
 				end
