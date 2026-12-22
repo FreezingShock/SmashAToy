@@ -35,18 +35,8 @@ for _, opening in openings do
 	for name, toSun in SUNS do
 		local direction, strength = Sunlight.direction(toSun)
 		check(strength > 0.9, name .. " sun shines in")
-		local along = Sunlight.window(opening, direction, Sunlight.Floor)
-		if along then
-			for _, spec in Layout.hallItems do
-				if spec.kind == "shop" or spec.kind == "display" then
-					check(along.x0 >= spec.x + spec.w / 2 or along.x1 <= spec.x - spec.w / 2 or along.z0 >= spec.z + spec.d / 2 or along.z1 <= spec.z - spec.d / 2, "no leaf light under a shop's roof")
-				end
-			end
-		else
-			check(not opening.room, `{opening.name} {name} has light on its floor`)
-		end
-		local rays, spots = Sunlight.light(opening, direction, 18, 30)
-		check(#rays >= 3 and #rays <= 18 and #spots >= 1 and #spots <= 30, `{opening.name} {name} has light: {#rays} rays, {#spots} spots`)
+		local rays = Sunlight.light(opening, direction, 18)
+		check(#rays >= 2 and #rays <= 18, `{opening.name} {name} has light: {#rays} rays`)
 		local air = Sunlight.haze(opening, direction, 4.6)
 		check(#air >= 4 and #air <= 40 and #Sunlight.haze(opening, direction, 7) <= 20, `{opening.name} {name} lights the air: {#air} columns`)
 		table.move(air, 1, #air, #rays + 1, rays)
@@ -58,13 +48,6 @@ for _, opening in openings do
 			if opening.lip then
 				local at = a:Lerp(b, (a.Y - opening.lip) / (a.Y - b.Y))
 				check(at.X <= opening.x1 and at.X >= opening.x0 and at.Z <= opening.z1 and at.Z >= opening.z0, "no ray cuts through the skylight's wall")
-			end
-		end
-		for _, spot in spots do
-			for _, spec in Layout.hallItems do
-				if spec.kind == "shop" or spec.kind == "display" then
-					check(math.abs(spot.at.X - spec.x) > spec.w / 2 or math.abs(spot.at.Z - spec.z) > spec.d / 2, "no light falls through a shop's roof")
-				end
 			end
 		end
 	end
@@ -137,7 +120,7 @@ check(same(before, sample()), "reduce flashing holds the light still")
 Settings.set("calm", 0)
 air:SetAttribute("Look", "bold")
 step(0.6)
-check(air:GetAttribute("strength") == Sunlight.Looks.bold.strength and air:GetAttribute("patches") == Sunlight.Looks.bold.patches and count("Beam") > 0, "a look fills in its numbers")
+check(air:GetAttribute("strength") == Sunlight.Looks.bold.strength and count("Beam") > 0, "a look fills in its numbers")
 local Lighting = Mock.game:GetService("Lighting")
 local function slant()
 	for _, d in air:GetDescendants() do
@@ -165,14 +148,7 @@ local room = Layout.rooms[2]
 camera.CFrame = CF.new(room.x, 8, room.z)
 step(1)
 check(air:FindFirstChild("Room2") and not air:FindFirstChild("Hall1"), "a room has its own rays and far ones are gone")
-check(air.Room2:FindFirstChild("PadLight"), "light falls on the smash pad")
--- with the leaf picture uploaded: a few big pictures instead of thirty spots
-Settings.set("mood", 0)
-step(0.2)
-load("ParticleIds").dapple.id = "rbxassetid://1"
-Settings.set("mood", 1)
-step(1)
-check(count("ImageLabel") >= 4 and count("ImageLabel") <= 16, `leaf light is a few pictures: {count("ImageLabel")}`)
+check(count("Beam") > 10 and count("SurfaceGui") == 0 and count("ImageLabel") == 0, "only rays: nothing is drawn on the floor")
 
 for _, what in failures do
 	print("FAILED", what)

@@ -14,7 +14,6 @@ Mock.step(0.5)
 local GodRays = Mock.require(client:FindFirstChild("GodRays"))
 local Sunlight = Mock.require(shared:FindFirstChild("Sunlight"))
 Sunlight.Default = process.args[2] or Sunlight.Default
-Mock.require(shared:FindFirstChild("ParticleIds")).dapple.id = "preview"
 if process.args[4] then
 	Mock.game:GetService("Lighting").ClockTime = tonumber(process.args[4])
 end
@@ -42,7 +41,7 @@ for i, view in views do
 		Mock.now += 0.05
 		GodRays.update(0.05 + 0.02)
 	end
-	local rays, floor = {}, {}
+	local rays = {}
 	for _, d in air:GetDescendants() do
 		if d:IsA("Beam") and d.Enabled then
 			local fade = {}
@@ -52,24 +51,11 @@ for i, view in views do
 			local a, b = air.Position + d.Attachment0.Position, air.Position + d.Attachment1.Position
 			table.insert(rays, { from = { a.X, a.Y, a.Z }, to = { b.X, b.Y, b.Z }, w0 = d.Width0, w1 = d.Width1, part = d.TextureLength,
 				bright = d.Brightness, color = rgb(d.Color.Keypoints[1].Value), fade = fade })
-		elseif d:IsA("ImageLabel") then
-			local gui = d.Parent
-			local sheet, k = gui.Parent, gui.PixelsPerStud
-			-- through the sheet's own turned face, so a wrong turn shows
-			local at = sheet.CFrame * V.new(d.Position.X.Offset / k - sheet.Size.X / 2, sheet.Size.Y / 2 - d.Position.Y.Offset / k, sheet.Size.Z / 2)
-			if d.Name == "Leaves" then
-				table.insert(floor, { leaves = true, at = { sheet.Position.X, sheet.Position.Y + 0.025, sheet.Position.Z }, w = sheet.Size.X, h = sheet.Size.Y,
-					x = d.Position.X.Offset / k, y = d.Position.Y.Offset / k, iw = d.Size.X.Offset / k, ih = d.Size.Y.Offset / k,
-					alpha = 1 - d.ImageTransparency, color = rgb(d.ImageColor3), turn = d.Rotation })
-				continue
-			end
-			table.insert(floor, { at = { at.X, at.Y, at.Z }, w = d.Size.X.Offset / k, h = d.Size.Y.Offset / k,
-				alpha = 1 - d.ImageTransparency, color = rgb(d.ImageColor3), turn = d.Rotation })
 		end
 	end
 	local c = write.round({ from:GetComponents() })
 	spots[i] = { name = view[1], from = c, to = c, fov = 70 }
-	lights[i] = { rays = rays, spots = floor }
+	lights[i] = { rays = rays }
 end
 fs.writeFile(process.args[1], serde.encode("json", { parts = parts, spots = spots, lights = lights }))
-print(#parts, "parts", #lights[1].rays, "rays", #lights[1].spots, "spots")
+print(#parts, "parts", #lights[1].rays, "rays")
