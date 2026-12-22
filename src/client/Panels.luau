@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -20,7 +21,7 @@ local UPGRADES = {
 		field = "damage", show = "%d power" },
 	{ id = "claw", name = "Claw", about = "Wider timing windows", icon = "claw", hue = "pink",
 		field = "perfectWindow", show = "%.3fs perfect" },
-	{ id = "bag", name = "Parts bag", about = "Carry more before selling", icon = "bag", hue = "orange",
+	{ id = "bag", name = "Next bag", about = "Carry more before selling", icon = "bag", hue = "orange",
 		field = "capacity", show = "%d parts" },
 	{ id = "buyer", name = "Buyer deal", about = "Every sale pays more", icon = "deal", hue = "violet",
 		field = "multiplier", show = "x%.1f price" },
@@ -128,6 +129,9 @@ local function clear(parent: Instance)
 		end
 	end
 end
+
+-- for other windows, so they look like these
+Panels.kit = { frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
 
 -- shop ------------------------------------------------------------------------
 
@@ -301,7 +305,13 @@ function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus
 					elseif cost then
 						label, icon = "NEED " .. Ui.number(cost - state.coins), "lock"
 					end
-					describe(info, {
+					local shownInfo = info
+					local nextBag = if info.id == "bag" then Bags.List[upgrade.level + 2] else nil
+					if nextBag then
+						shownInfo = table.clone(info)
+						shownInfo.name, shownInfo.about = nextBag.name, nextBag.about
+					end
+					describe(shownInfo, {
 						{ "Level", `{upgrade.level} of {upgrade.max}` },
 						{ "Now", string.format(info.show, state.stats[info.id]) },
 						{ "Next", if nextValue then string.format(info.show, nextValue) else "Maxed" },

@@ -66,7 +66,7 @@ local function toolItems(): { Item }
 	return items
 end
 
--- the bag list belongs to the inventory code; until it is there the stands stay empty
+-- the bag list belongs to the inventory code; without it the stands stay empty
 local function bagItems(): { Item }
 	local module = Shared:FindFirstChild("Bags")
 	if not module then

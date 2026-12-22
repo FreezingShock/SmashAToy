@@ -371,6 +371,9 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("shop")
 	end,
 	face = Map.face,
+	openBags = function()
+		Hud.open("bags")
+	end,
 	openTools = function(data)
 		Hud.open("shop", { tab = "tools", item = data and data.item })
 	end,
