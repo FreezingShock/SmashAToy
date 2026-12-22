@@ -46,6 +46,11 @@ Config.Attack = {
 	BlendIn = 0.07, -- seconds from walking into an attack, and back out
 	BlendOut = 0.28,
 	Jolt = 0.3, -- seconds a hit knocks the toy off its spot
+	Point = 70, -- studs from which a shot still homes in on the toy, when the pointer is on it
+	Range = 60, -- studs a shot with no toy to hit flies at most
+	Near = 9, -- and at least, so a click at your own feet still shoots ahead
+	Turn = 20, -- how fast the character turns to what it shoots at
+	Face = 0.7, -- seconds it keeps facing that way after a shot
 }
 
 Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land

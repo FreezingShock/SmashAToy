@@ -27,7 +27,7 @@ return {
 	launch = function(data)
 		local info = Tools.get(data.tool)
 		local character = (data.who or Players.LocalPlayer).Character
-		Attack.launch(character, info, data.to, data.delay)
+		Attack.launch(character, info, data.to, data.delay, data.free)
 	end,
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any

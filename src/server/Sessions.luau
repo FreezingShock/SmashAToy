@@ -41,6 +41,7 @@ export type Session = {
 	stations: { [number]: any }, -- the toys on the worker stations (see StationWork)
 	lastToy: string?, -- what the Stocker fetches again
 	busyUntil: number, -- no tool can be used before this
+	freeAt: number, -- no tool can be used away from the toy before this
 	risingUntil: number, -- the toy coming up through the pad cannot be hit yet
 	feedAt: number?, -- when the next queued toy goes down the hatch
 	held: boolean, -- the only queued toy was just put away, so leave it there
