@@ -33,6 +33,17 @@ Settings.List = {
 		},
 	},
 	{
+		id = "cinema",
+		name = "Action camera",
+		about = "Swings round the toy and follows big shots",
+		default = 1,
+		choices = {
+			{ label = "OFF", value = 0 },
+			{ label = "LOW", value = 0.45 },
+			{ label = "FULL", value = 1 },
+		},
+	},
+	{
 		id = "particles",
 		name = "Particles",
 		about = "Bits that burst off toys. Lower is smoother.",
