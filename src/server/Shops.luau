@@ -192,7 +192,7 @@ local function buildShell(shop: Instance, frame: CFrame, style: any, spec: any)
 	end
 
 	-- brick, rails and pilasters on the back wall, and brick both sides of the low walls
-	Surfaces.lining(shop, frame * CFrame.new(0, 0, -d / 2 + 0.8), w - 1.6, h - 1.5, style.wall, style.accent, { -12, -6, 6, 12 })
+	Surfaces.lining(shop, frame * CFrame.new(0, 0, -d / 2 + 0.8), w - 1.6, h - 1.5, style.wall, style.accent, { -6, 6 })
 	for _, sx in { -1, 1 } do
 		local inside = frame * CFrame.new(sx * (w / 2 - 0.8), 0, 0.4) * CFrame.Angles(0, -sx * math.pi / 2, 0)
 		local outside = frame * CFrame.new(sx * w / 2, 0, 0.4) * CFrame.Angles(0, sx * math.pi / 2, 0)

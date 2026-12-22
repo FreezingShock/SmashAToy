@@ -187,7 +187,7 @@ local function buildShell(shell: Folder, index: number, origin: CFrame, accent: 
 	for _, sx in { -1, 1 } do
 		part("SideWall", Vector3.new(THICK, HEIGHT, depth), Vector3.new(sx * (edge + THICK / 2), HEIGHT / 2, middle), WALL_COLOR)
 	end
-	Surfaces.room(shell, origin, width, depth, accent)
+	Surfaces.room(shell, origin, width, depth, accent, level)
 
 	Ceiling.room(shell, origin, width, depth, HEIGHT, accent)
 	Canopy.build(shell:FindFirstChild("Roof") :: Folder, Sunlight.room(index, level))
@@ -424,8 +424,8 @@ function World.setStage(plot: Plot, stage: number)
 	local edge, back = Rooms.bounds(plot.level)
 	local width, depth = Rooms.size(plot.level)
 	if stage >= 1 then -- lamp posts in the corners
-		for _, x in { 3 - edge, edge - 3 } do
-			for _, z in { back + 3, HALF - 3 } do
+		for _, x in { 4.6 - edge, edge - 4.6 } do -- clear of the corner columns
+			for _, z in { back + 4.6, HALF - 4.6 } do
 				if x > 0 and z > 0 then
 					continue -- the sell stand has this corner
 				end
@@ -443,9 +443,9 @@ function World.setStage(plot: Plot, stage: number)
 	end
 	if stage >= 3 then -- neon trim
 		for _, x in { 0.2 - edge, edge - 0.2 } do
-			piece(Vector3.new(0.3, 0.5, depth - 2), x, 1, (back + HALF) / 2, accent, NEON)
+			piece(Vector3.new(0.3, 0.5, depth - 2), x, 1, (back + HALF) / 2, accent, NEON).Name = "WallTrim"
 		end
-		piece(Vector3.new(width - 2, 0.5, 0.3), 0, 1, back + 0.2, accent, NEON)
+		piece(Vector3.new(width - 2, 0.5, 0.3), 0, 1, back + 0.2, accent, NEON).Name = "WallTrim"
 		for _, x in { -7, 7 } do
 			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON)
 		end
