@@ -87,6 +87,12 @@ local function kit(model: Instance, frame: CFrame): Kit
 	return { frame = frame, model = model, box = box, disc = disc }
 end
 
+-- a model spec's `anim` table (format in Shared/Models/Spec)
+local function motion(kind: string, fields: { [string]: any }): { [string]: any }
+	fields.kind = kind
+	return fields
+end
+
 local function move(k: Kit, part: BasePart, anim: any)
 	PartAnim.write(part, anim, k.frame:ToObjectSpace(part.CFrame))
 end
@@ -220,7 +226,7 @@ local function vault(k: Kit)
 	end
 	-- the wheel, turning slowly
 	local pivot = { 0, y, 0 }
-	local turn = { kind = "roll", at = pivot, speed = 14 }
+	local turn = motion("roll", { at = pivot, speed = 14 })
 	for _, degrees in { 0, 60, 120 } do
 		local spoke = k.box("Wheel", Vector3.new(4.6, 0.32, 0.3), CFrame.new(0, y, z + 0.75) * CFrame.Angles(0, 0, math.rad(degrees)), GOLD, FOIL)
 		move(k, spoke, turn)
@@ -248,7 +254,7 @@ local function marquee(k: Kit)
 		end
 		k.box("ColumnCap", Vector3.new(2, 0.8, 2), Vector3.new(x, 16, -3.2), GOLD, FOIL)
 		local lamp = k.box("ColumnLamp", Vector3.new(1.3, 1.3, 1.3), Vector3.new(x, 17, -3.2), SHINE, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
-		move(k, lamp, { kind = "blink", speed = 0.6, phase = if sx > 0 then 0.5 else 0 })
+		move(k, lamp, motion("blink", { speed = 0.6, phase = if sx > 0 then 0.5 else 0 }))
 	end
 
 	local board = k.box("SellSign", Vector3.new(15.6, 3, 0.5), Vector3.new(0, 13.6, -2.8), DARK)
@@ -268,7 +274,7 @@ local function marquee(k: Kit)
 	table.insert(bulbs, Vector3.new(-8.1, 14.3, -2.9))
 	for i, at in bulbs do
 		local bulb = k.box("Bulb", Vector3.new(0.45, 0.45, 0.45), at, SHINE, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
-		move(k, bulb, { kind = "blink", speed = 1.2, phase = (i % 4) / 4 })
+		move(k, bulb, motion("blink", { speed = 1.2, phase = (i % 4) / 4 }))
 	end
 
 	local ribbon = k.box("BankSign", Vector3.new(10, 1.5, 0.6), Vector3.new(0, 16.1, -3), GREEN)
@@ -286,7 +292,7 @@ local function marquee(k: Kit)
 
 	-- the big coin, turning on top
 	local y, z = 19.3, -3.2
-	local spin = { kind = "spin", at = { 0, 0, z }, speed = 55 }
+	local spin = motion("spin", { at = { 0, 0, z }, speed = 55 })
 	k.box("CoinStand", Vector3.new(1.6, 0.6, 0.8), Vector3.new(0, 17, z), BRASS, METAL)
 	move(k, k.disc("BigCoinRim", 4.9, 0.5, Vector3.new(0, y, z), BRASS, true, METAL), spin)
 	move(k, k.disc("BigCoin", 4.3, 0.66, Vector3.new(0, y, z), GOLD, true, FOIL), spin)
@@ -329,7 +335,7 @@ local function riches(k: Kit)
 		Vector3.new(5.6, 12.6, -6),
 	} do
 		local frame = CFrame.new(at) * CFrame.Angles(math.rad(18), math.rad(i * 47), math.rad((i % 3 - 1) * 22))
-		local anim = { kind = "bob", speed = 1.5, lift = 0.45, phase = i / 6 }
+		local anim = motion("bob", { speed = 1.5, lift = 0.45, phase = i / 6 })
 		move(k, k.box("Note", Vector3.new(1.5, 0.08, 0.8), frame, BILL), anim)
 		move(k, k.box("NoteSeal", Vector3.new(0.45, 0.1, 0.45), frame, PAPER), anim)
 	end
