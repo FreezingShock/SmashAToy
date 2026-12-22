@@ -66,7 +66,36 @@ local function build(): Tag
 	return { gui = gui, value = value, space = space, valueRow = valueRow, spaceRow = spaceRow, full = nil }
 end
 
-type Priced = { voxels: number, value: number, size: Vector3, count: number? }
+type Priced = { voxels: number, value: number, size: Vector3, count: number?, core: boolean? }
+
+-- Roblox draws the nearer of two tags on top, so a Core's hangs this many studs closer to the camera
+local FRONT = 2.5
+local ROOM = 1.1 -- how much more than its own size a Core's tag keeps free
+
+local function lift(piece: Priced): Vector3
+	return Vector3.new(0, piece.size.Y / 2 + TALL / 2 + 0.05, 0)
+end
+
+-- where a tag is on the screen, as slopes from the middle of the view, and half its size; nil behind it
+local function onScreen(view: CFrame, piece: Priced, at: Vector3): (number?, number, number)
+	local seen = view:PointToObjectSpace(at + lift(piece))
+	local deep = -seen.Z - (if piece.core then FRONT else 0)
+	if deep < 0.5 then
+		return nil, 0, 0
+	end
+	return seen.X / deep, seen.Y / deep, 0.5 / deep
+end
+
+-- would the tag of `piece` touch the tag of `core`, as the camera sees them?
+function PriceTag.touches(view: CFrame, piece: Priced, at: Vector3, core: Priced, coreAt: Vector3): boolean
+	local x, y, half = onScreen(view, piece, at)
+	local cx, cy, coreHalf = onScreen(view, core, coreAt)
+	if not x or not cx then
+		return false
+	end
+	local reach = half + coreHalf * ROOM
+	return math.abs(x - cx) < WIDE * reach and math.abs(y - cy) < TALL * reach
+end
 
 function PriceTag.set(tag: Tag, piece: Priced)
 	local worth = PriceTag.short(piece.value * rate)
@@ -79,7 +108,8 @@ function PriceTag.take(parent: Instance, part: BasePart, piece: Priced): Tag
 	local tag = table.remove(spare) or build()
 	PriceTag.set(tag, piece)
 	tag.gui.Adornee = part
-	tag.gui.StudsOffsetWorldSpace = Vector3.new(0, piece.size.Y / 2 + TALL / 2 + 0.05, 0)
+	tag.gui.StudsOffsetWorldSpace = lift(piece)
+	tag.gui.StudsOffset = Vector3.new(0, 0, if piece.core then FRONT else 0)
 	tag.gui.Enabled = true
 	if tag.gui.Parent ~= parent then
 		tag.gui.Parent = parent

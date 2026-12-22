@@ -599,7 +599,8 @@ local function label(now: number)
 	if not pile then
 		return
 	end
-	local eye = Workspace.CurrentCamera.CFrame.Position
+	local view = Workspace.CurrentCamera.CFrame
+	local eye = view.Position
 	local near = {}
 	for _, piece in pile do
 		local far = (piece.at - eye).Magnitude
@@ -626,6 +627,17 @@ local function label(now: number)
 				break
 			end
 			clear = ((other.piece.at - piece.at) * Vector3.new(1, 0, 1)).Magnitude >= D.TagRoom * 0.8
+		end
+		-- Cores come first in the list: nothing ordinary may cover the tag of one
+		if clear and not piece.core then
+			for _, other in chosen do
+				if not other.piece.core then
+					break
+				elseif PriceTag.touches(view, piece, piece.at, other.piece, other.piece.at) then
+					clear = false
+					break
+				end
+			end
 		end
 		if clear then
 			table.insert(chosen, one)
