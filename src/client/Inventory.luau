@@ -100,7 +100,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 			TextSize = if compact then 13 else 17, Text = name, Parent = holder })
 		Ui.text({ Position = UDim2.fromOffset(4, artSize + (if compact then 40 else 56)),
 			Size = UDim2.new(1, -8, 0, if compact then 18 else 24), FontFace = Theme.Fonts.body,
-			TextSize = if compact then 11 else 14, TextColor3 = noteColor, Text = note, Parent = holder })
+			TextSize = if compact then 10 else 14, TextWrapped = not compact, TextColor3 = noteColor, Text = note, Parent = holder })
 		Ui.button({ parent = holder, face = face, text = label, glow = false,
 			size = UDim2.new(1, -16, 0, if compact then 34 else 46), anchor = Vector2.new(0, 1),
 			position = UDim2.new(0, 8, 1, -8), textSize = if compact then 15 else 21 }, act or function() end)
@@ -202,8 +202,6 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		for i, bag in Bags.List do
 			local owned = i <= state.bags
 			local label, face, act = "LOCKED", "grey", nil :: (() -> ())?
-			local own = `bag_{i}` -- each bag has its own picture once the icon sheet has it
-			local picture = if Icons.ready(own) then own else "bag"
 			local line = `{bag.capacity} parts • reach {bag.reach}`
 			if i == state.bag then
 				label = "WEARING"
@@ -226,7 +224,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 				end
 			end
 			card(i, bag.name, line, C.soft, if i == state.bag then C.gold else C.edge,
-				iconArt(if owned then picture else "lock", rgb(bag.color)), label, face, act)
+				iconArt(if owned then Icons.bag(i) else "lock", rgb(bag.color)), label, face, act)
 		end
 	end
 
@@ -250,7 +248,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		local bag = Bags.List[state.bag]
 		local row = Ui.card({ Size = UDim2.new(1, -8, 0, if compact then 150 else 220), Parent = body }, C.gold)
 		local art = if compact then 90 else 150
-		Icons.new("bag", art, row).Position = UDim2.new(0, 14, 0.5, -art / 2)
+		Icons.new(Icons.bag(state.bag), art, row).Position = UDim2.new(0, 14, 0.5, -art / 2)
 		local x = art + 36
 		local function text(y: number, size: number, color: Color3, value: string)
 			Ui.text({ Position = UDim2.fromOffset(x, y), Size = UDim2.new(1, -x - 14, 0, size + 10), TextSize = size,

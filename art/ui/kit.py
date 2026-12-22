@@ -268,6 +268,63 @@ def burst():
     return p.image()
 
 
+def bar():
+    """The metal frame around a progress bar; hollow, so the fill shows through."""
+    w, h, b, p = 64, 40, 4, Plate(64, 40)
+    p.fill(stepped(w, h, b, (2, 1)), INK)
+    m = stepped(w, h, b, (2, 1), inset=3)
+    p.fill(m, 150).bevel(m, 2, 235, 92)
+    p.fill(stepped(w, h, b, (1,), inset=7), INK)
+    p.fill(stepped(w, h, b, (1,), inset=10), INK, 0)
+    return p.image()
+
+
+def notch():
+    """The marks that cut a progress bar into blocks. Repeats sideways."""
+    p = Plate(32, 32)
+    y, x = grid((32, 32))
+    p.fill(x >= 28, INK, 150).fill(x < 3, (255, 255, 255), 60)
+    return p.image()
+
+
+def tag():
+    """The plate behind a rarity or trait name, tinted with its color."""
+    w, h, b, p = 96, 64, 4, Plate(96, 64)
+    p.fill(stepped(w, h, b, (3, 2, 1)), INK)
+    m = stepped(w, h, b, (3, 2, 1), inset=5)
+    p.fill(m, 236).bevel(m, 4, 255, 176)
+    return p.image()
+
+
+def badge():
+    """The round counter on a button, cut from blocks; tinted."""
+    s, b, p = 64, 4, Plate(64, 64)
+    steps = (5, 3, 2, 1, 1)
+    p.fill(stepped(s, s, b, steps), INK)
+    m = stepped(s, s, b, steps, inset=6)
+    y, x = grid((s, s))
+    p.fill(m, 232).bevel(m, 4, 255, 150)
+    p.fill((x >= 18) & (x < 26) & (y >= 14) & (y < 18), 255)
+    return p.image()
+
+
+def ribbon():
+    """The band behind big announcements: neon edges, and ends that break up into blocks; tinted."""
+    w, h, k = 1024, 176, 16
+    y, x = grid((h, w))
+    cx, cy = x // k, y // k
+    cols = w // k
+    far = np.minimum(cx, cols - 1 - cx)  # blocks from the nearest end
+    noise = np.random.default_rng(7).integers(0, 15, (h // k + 1, cols))[cy, cx]
+    solid = noise < far
+    edge = (y < 16) | (y >= h - 16)
+    core = (y >= 4) & (y < 12) | (y >= h - 12) & (y < h - 4)
+    p = Plate(w, h)
+    p.fill(solid, 26, 235).fill(solid & ((cx + cy) % 2 == 0), 36, 235)
+    p.fill(solid & edge, INK).fill(solid & core, 255)
+    return p.image()
+
+
 # name: (draw, slice margins in picture pixels or None, picture pixels per screen pixel)
 KIT = {
     'cabinet': (cabinet, (100, 100, 156, 156), 2), 'tube': (tube, (100, 100, 156, 156), 2),
@@ -275,5 +332,7 @@ KIT = {
     'rays': (rays, None, 2), 'carpet': (carpet, None, 2),
     'card': (card, (40, 40, 88, 88), 2), 'button': (button, (60, 40, 100, 88), 2),
     'ticket': (ticket, (48, 40, 144, 88), 2), 'shelf': (shelf, (28, 30, 68, 40), 2),
+    'bar': (bar, (14, 14, 50, 26), 2), 'notch': (notch, None, 2), 'tag': (tag, (22, 22, 74, 42), 2),
+    'badge': (badge, None, 2), 'ribbon': (ribbon, None, 2),
     'stage': (stage, None, 2), 'burst': (burst, None, 1),
 }
