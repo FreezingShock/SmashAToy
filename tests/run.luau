@@ -32,11 +32,11 @@ do
 	check(Rules.playCost(1000, Economy, 2) == Economy.ToyTiers[2].playCost, "a play costs coins")
 	check(Rules.playCost(Economy.ToyTiers[1].playCost - 1, Economy, 1) == 0, "a broke player's Common play is free")
 	check(Rules.playCost(0, Economy, 2) == Economy.ToyTiers[2].playCost, "only Common is ever free")
-	check(not Rules.buy(data, Economy, "hammer"), "cannot buy without coins")
+	check(not Rules.buy(data, Economy, "claw"), "cannot buy without coins")
 	data.coins = 1e7
-	while Rules.buy(data, Economy, "hammer") do
+	while Rules.buy(data, Economy, "claw") do
 	end
-	check(data.upgrades.hammer == #Economy.Upgrades.hammer.cost, "hammer caps at max level")
+	check(data.upgrades.claw == #Economy.Upgrades.claw.cost, "the claw caps at max level")
 	for _ = 1, 3 do
 		check(Rules.upgradeClaw(data, Economy), "the claw machine takes its next step")
 	end
@@ -76,7 +76,7 @@ do
 	data.bagValue, data.bagVoxels = 100, 5
 	check(Rules.sell(data, Economy, 0, 0.8) == 80 and data.bagValue < 1, "a cut is taken from the sale")
 	local kept = Rules.sanitize({ workers = { sweeper = 99, gone = 2 }, resting = { sweeper = true, basher = 1 } }, Economy)
-	check(kept.workers.sweeper == 5 and kept.workers.gone == 2, "saved workers are kept and clamped")
+	check(kept.workers.sweeper == Workers.MaxLevel and kept.workers.gone == 2, "saved workers are kept and clamped")
 	check(kept.resting.sweeper and not kept.resting.basher, "only real breaks are restored")
 end
 
@@ -641,9 +641,9 @@ Mock.step(0.3)
 check(findButton("^ GEAR"), "the upgrades sign opens UPGRADES on the gear")
 buttonNamed("^ UPGRADE$").Activated:Fire()
 Mock.step(0.3)
-check(coins() == earned - 30, "hammer upgrade charged")
-check(string.find(texts(), "1 of 16", 1, true), "the open window redraws after buying")
-buttonNamed("TOOLS").Activated:Fire()
+check(coins() == earned - Economy.Upgrades.claw.cost[1], "claw upgrade charged")
+check(string.find(texts(), "LV 1/10", 1, true), "the open window redraws after buying")
+buttonNamed("WEAPONS").Activated:Fire()
 click("Card_nuke")
 check(findButton("NEED "), "a tool you cannot afford says how much more you need")
 buttonNamed("^ X$").Activated:Fire()
@@ -1414,7 +1414,7 @@ do
 	Mock.step(0.5)
 	saves.edit(42, function(data)
 		data.coins, data.tier, data.pad, data.workers = 1e7, 3, nil, {}
-		data.upgrades.hammer, data.bagValue, data.bagVoxels = #Economy.Upgrades.hammer.cost, 0, 0
+		data.toolLevels.hammer = #Economy.Weapon.cost
 		-- a nearly full bag, so even a small toy is enough to fill it
 		data.bagValue, data.bagVoxels = 10, Rules.stat(data, Economy, "bag") - 20
 	end)

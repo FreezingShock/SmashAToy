@@ -1,10 +1,11 @@
 -- The upgrade animation as pure math: the old machine crumbles into cubes from the ground up, the
 -- cubes swirl around it, spell out what was reached, then stack up as the new machine.
 -- `plan` decides every cube once; `pose` says where it is at time t. The client only draws it.
+-- The upgrade workshop (client/UpgradeStage) runs weapons, gear and workers through it too.
 local ClawMorph = {}
 
 export type Times = { crumble: number, swirl: number, hold: number, build: number, finish: number, total: number }
-type Chunk = { cf: CFrame, size: Vector3, color: Color3, neon: boolean, y: number }
+export type Chunk = { cf: CFrame, size: Vector3, color: Color3, neon: boolean, y: number }
 export type Cube = {
 	from: Chunk, to: Chunk?,
 	letter: Vector3?, -- its place in the word; the others ring around it
@@ -75,13 +76,17 @@ function ClawMorph.word(text: string): ({ Vector3 }, number)
 	return cells, cell * 0.92
 end
 
+-- a part says where it is with pos and rot, or with a CFrame in cf
 local function frameOf(part: any): CFrame
+	if part.cf then
+		return part.cf
+	end
 	local rot = part.rot or { 0, 0, 0 }
 	return CFrame.new(part.pos[1], part.pos[2], part.pos[3]) * CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
 end
 
 -- cuts a machine's parts into at most `limit` pieces, the biggest first
-local function chunks(parts: { any }, limit: number): { Chunk }
+function ClawMorph.chunks(parts: { any }, limit: number): { Chunk }
 	local solid = {}
 	for _, part in parts do
 		if (part.transparency or 0) < 0.5 then
@@ -136,7 +141,7 @@ end
 
 function ClawMorph.plan(from: { any }, to: { any }, grand: number, text: string, glow: Color3, limit: number, random: () -> number): Plan
 	local times = ClawMorph.times(grand)
-	local a, b = chunks(from, limit), chunks(to, limit)
+	local a, b = ClawMorph.chunks(from, limit), ClawMorph.chunks(to, limit)
 	local letters, cell = ClawMorph.word(text)
 	local plan: Plan = { cubes = {}, times = times, high = 22, glow = glow, cell = cell, word = Vector3.zero }
 	for _, at in letters do

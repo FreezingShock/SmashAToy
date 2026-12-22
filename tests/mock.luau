@@ -229,6 +229,12 @@ function Instance_.new(className: string, parent: any?)
 	return object
 end
 
+-- of a WorldModel; the Workspace has its own below
+function methods.BulkMoveTo(_, parts, frames)
+	for i, part in parts do
+		part.CFrame = frames[i]
+	end
+end
 function methods.IsA(self, name)
 	return isA(self, name)
 end

@@ -102,7 +102,7 @@ function StationWork.hit(session: any, index: number): Pay?
 	if broken == 0 then
 		return nil
 	end
-	local result = pay(view, station, gone, cash(work, broken * work.perVoxel))
+	local result = pay(view, station, gone, cash(work, broken * work.perVoxel * (if math.random() < Workers.lucky(work.level) then 2 else 1)))
 	if done then
 		view:destroy()
 		work.view = nil

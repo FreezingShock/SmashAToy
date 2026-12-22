@@ -58,18 +58,3 @@ The shared look, and every window that is not the play screen: title, settings, 
 | `art/ui/` | Draws frames, figures and badges |
 | `art/icons/` | Draws the icon set |
 | `tools/ui-preview/` | Draws the game's real screens without Studio |
-- The fonts chosen on 2026-12-22 (`src/shared/Fonts.luau`) have only been drawn in the previewer. In Studio check how Londrina, Rubik and Silkscreen sit in buttons, odds chips and phone counters: Roblox sizes fonts its own way.
-- The voxel teleport and respawn have only run on the mock engine and in a film: check the hidden body, tools in hand, real avatars, and phone frame rate in Studio. Clothing and textured accessories have no readable color, so their cubes use skin or neon colors.
-- The badge shapes and the pop-ups have not been seen in Studio with their uploaded pictures.
-- The guide card (`Quest.luau`) has not been seen in Studio: SHOW ME turning the camera, the stamp, the drawer and a phone.
-- The ticket health bar (hits left, toys waiting) has not been seen in Studio, nor has the see-through fix in `Anim.fade`.
-- The sale's flying coins have only run on the mock and the previewer: check the pace, the sounds and a phone in Studio.
-- The preloader has not been seen in Studio: whether pictures really stay loaded, how long each window waits on a fresh join, and memory on a phone.
-- The play-screen layout and its `wallet`, `dock`, `coinpile` and `chevron` pictures have not been seen in Studio.
-- The reworked conversations were seen in Studio with Rusty, Pip and Gus. Still to check: Penny, Max, Tilly and Nova, a phone, a controller and the two stacked prompts at a counter.
-- The two menus (SHOP, UPGRADES), the six-button tray and the title's UPGRADES picture have not been seen in Studio.
-- The frame art and logo are uploaded (`src/shared/ArtIds.luau`). The title was seen in Studio at its first three stops; the other stops, Reduce Motion, the return from PLAY and the drawn HUD have not been.
-- All eight icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
-- Give things that sit side by side in a list one icon each. Bags sharing one picture could only be told apart by reading. New icons never go on an uploaded sheet: they would count as ready and draw blank.
-- The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.
-- No tutorial, and no music yet, so settings has no music volume.

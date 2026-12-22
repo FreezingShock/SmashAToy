@@ -36,7 +36,9 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Toys react, and a smash meter starts a frenzy. Weapon combos wait | "First two for now" | Nate |
 | Every toy has one breaking power from type, rarity, trait and size; every toy can be broken | Nate's request | Nate; numbers are Claude's |
 | At most one trait and one size per toy | Nate's request | Nate; the list, odds and values are Claude's |
-| Toys pay 3x, prices from 10,000 climb; about 110 simulated minutes for everything | Toys sold for too little and it took too much work | Nate asked for more pay and less work; numbers and length are Claude's |
+| Toys pay 3x | Toys sold for too little and it took too much work | Nate asked for more pay and less work; the number is Claude's |
+| Every weapon has its own 20 levels; weapons, gear and workers climb six tiers that change their looks, shown on a podium in UPGRADES | Nate's request: upgrades per weapon, tiers, an immersive shop | Nate; tier names, perks and three new gear upgrades are Claude's |
+| Prices are minutes of typical play at a rarity, from a fixed table; about 200 simulated minutes for everything | Nate asked for costs based on how much you make; live income could be cheated by idling | Nate asked; the table and length are Claude's |
 | Toy bonus 0.5/0.5/1/1/2/2.5/4% by rarity | The first numbers stacked to +344% | Claude |
 | 11 named bags you can swap; toys waiting go to a 12-slot stash | Grows the bag upgrade without moving prices | Claude |
 | Toys are voxel data, machines are parts in code, not meshes | They break apart, live in Git, need no upload | Claude |
@@ -85,3 +87,9 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | This repo is the only copy of the game | Two copies were drifting | Project |
 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude |
 | One area card per kind of work, each file in exactly one card; Studio results in one list; retros in the pull request | One card for all screens was edited 38 times and blocked merges | Nate asked for the audit; the layout is Claude's |
+| Date | Decision | Why | Who |
+|---|---|---|---|
+| 2026-12-21 | Claw machine is the main loop, spin comes later | Skill loop first | Claude, open to change |
+| 2026-12-21 | Earned currency only in the MVP | Keeps paid random item rules out of scope | Claude, open to change |
+| 2026-12-21 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude, open to change |
+| 2026-12-21 | Toys are voxel data, not meshes | They have to break apart, and live in Git | Claude, open to change |

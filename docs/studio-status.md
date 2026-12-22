@@ -36,6 +36,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Voxel teleport and respawn | map | Mash MY ROOM for 10 s, reset, real avatar's face, hair and tool, phone frame rate |
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
+| UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
 | Sprinting and its bar | hud | The speed, the bar by the jump button on a phone, L3, Shift no longer toggling shift lock |
 | The chosen fonts | ui | Text size in buttons, odds chips and phone counters |
 | Smash pad, queue belt and hatch | map | Six toys and "+N WAITING", a Colossal toy, rejoining mid-drop, the belt in the way |

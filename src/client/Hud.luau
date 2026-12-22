@@ -8,9 +8,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
+local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
@@ -295,11 +297,11 @@ local function shownBy(s: any): string
 		end
 		table.insert(parts, count)
 	end
-	for _, key in { "hammer", "claw", "bag", "buyer" } do
-		table.insert(parts, s.upgrades[key].level)
+	for _, key in Economy.GearOrder do
+		table.insert(parts, if s.upgrades[key] then s.upgrades[key].level else 0)
 	end
 	for _, tool in Tools.List do
-		table.insert(parts, if s.tools[tool.id] then 1 else 0)
+		table.insert(parts, if s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
 	end
 	for _, worker in Workers.List do
 		table.insert(parts, s.workers[worker.id] or 0)

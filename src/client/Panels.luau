@@ -2,6 +2,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Economy = require(Shared:WaitForChild("Economy"))
+local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
@@ -38,27 +40,32 @@ local function owns(state: any, tool: any): boolean
 	return tool.cost == 0 or state.tools[tool.id] == true
 end
 
--- how many things in UPGRADES can be bought right now, for the side button's badge
-function Panels.affordable(state: any): number
-	local count = 0
+-- How many things in UPGRADES can be bought right now, for the side button's badge, and how many in
+-- each section. Weapon levels count as one, for the best weapon: fourteen cheap levels are not news.
+function Panels.affordable(state: any): (number, { [string]: number })
+	local counts = { tools = 0, gear = 0, workers = 0 }
 	for _, tool in Tools.List do
 		if not owns(state, tool) and state.coins >= tool.cost then
-			count += 1
+			counts.tools += 1
 		end
+	end
+	local level = Economy.Weapon.cost[Rules.bestLevel(state) + 1]
+	if level and state.coins >= level then
+		counts.tools += 1
 	end
 	for _, upgrade in state.upgrades do
 		if upgrade.cost and state.coins >= upgrade.cost then
-			count += 1
+			counts.gear += 1
 		end
 	end
 	for _, info in Workers.List do
-		local level = state.workers[info.id] or 0
-		local cost = Workers.cost(info.id, level)
-		if cost and state.coins >= cost and (level > 0 or state.tier >= info.tier) then
-			count += 1
+		local at = state.workers[info.id] or 0
+		local cost = Workers.cost(info.id, at)
+		if cost and state.coins >= cost and (at > 0 or state.tier >= info.tier) then
+			counts.workers += 1
 		end
 	end
-	return count
+	return counts.tools + counts.gear + counts.workers, counts
 end
 
 local function frame(parent: Instance, compact: boolean, rim: Color3, title: string, signWidth: number?): (Frame, Frame)

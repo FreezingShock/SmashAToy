@@ -21,6 +21,7 @@ Spare workers break their own toys at the three stations (`Workers.Station`), pa
 ## Lessons
 
 - Picture a conversation over the real map: the old camera cut Penny at the waist, and nobody had looked.
+- `BillboardGui.DistanceLowerLimit` is deprecated and did not cap worker tags in Studio; `WorkerView` shrinks them by camera distance instead.
 
 ## Gaps
 
@@ -41,4 +42,5 @@ Spare workers break their own toys at the three stations (`Workers.Station`), pa
 | `src/shared/Workers.luau` | Hired workers: levels, prices, hiring rules |
 | `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
 | `src/server/StationWork.luau` | What a worker breaks at its station |
+| `src/shared/Outfit.luau` | What workers hold and wear at each tier |
 | `src/client/WorkerView.luau` | Builds workers, walks them, gives them tools |
