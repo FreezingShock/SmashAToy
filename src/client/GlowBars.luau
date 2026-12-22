@@ -13,7 +13,7 @@ local Anim = require(script.Parent.Anim)
 
 local FAR = CFrame.new(0, 3000, 0)
 local SHADES = 32 -- steps in one run of the colors
-local SHINE = { 0, 0.3, 0.58 } -- how far toward white the wave of light takes a block
+local SHINE = { 0, 0.2, 0.42 } -- how far toward white the wave of light takes a block
 local HALO = 2.6 -- the soft outer block, times the inner one
 -- each direction a little thinner, so faces never share a plane and flicker where bars cross
 local THIN = { 1, 0.93, 0.86 }
@@ -21,7 +21,7 @@ local THIN = { 1, 0.93, 0.86 }
 local GlowBars = {}
 
 export type Drawn = { bar: VoxelShell.Bar, part: Part?, halo: Part?, shade: number }
-export type Cage = { bars: { Drawn }, low: Vector3, high: Vector3, wide: number, frame: CFrame?, eye: Vector3, reveal: number }
+export type Cage = { bars: { Drawn }, low: Vector3, high: Vector3, wide: number, scale: number, frame: CFrame?, eye: Vector3, reveal: number }
 
 local spare: { Part } = {}
 local parked = 0 -- how many of the spare ones are already out of sight
@@ -128,12 +128,12 @@ local function rampOf(colors: { Color3 }): { { Color3 } }
 end
 
 -- The color at `place` along the gradient (0 to 1) right now. `speed` is runs of the colors a second.
--- The number changes only when the color does.
-function GlowBars.shade(colors: { Color3 }, place: number, speed: number, now: number): (number, Color3)
+-- The number changes only when the color does. `plain` leaves out the light that runs over them.
+function GlowBars.shade(colors: { Color3 }, place: number, speed: number, now: number, plain: boolean?): (number, Color3)
 	local still = GlowBars.still()
 	local i = math.floor((place * 0.8 - now * (if still then math.min(speed, 0.06) else speed)) * SHADES) % SHADES
 	local level = 1
-	if not still then
+	if not still and not plain then
 		local off = math.abs(place - (now * 0.6) % 1.7)
 		level = if off < 0.07 then 3 elseif off < 0.16 then 2 else 1
 	end
@@ -147,7 +147,7 @@ function GlowBars.cage(shell: VoxelShell.Shell): Cage
 	for i, bar in shell.bars do
 		bars[i] = { bar = bar, part = nil, halo = nil, shade = -1 }
 	end
-	return { bars = bars, low = shell.low, high = shell.high, wide = 0, frame = nil, eye = Vector3.zero, reveal = -1 }
+	return { bars = bars, low = shell.low, high = shell.high, wide = 0, scale = 1, frame = nil, eye = Vector3.zero, reveal = -1 }
 end
 
 local function hide(drawn: Drawn)
@@ -168,31 +168,33 @@ function GlowBars.clear(cage: Cage)
 	cage.frame = nil
 end
 
-local function put(drawn: Drawn, part: Part, frame: CFrame, wide: number, resize: boolean, core: number)
+local function put(drawn: Drawn, part: Part, frame: CFrame, wide: number, resize: boolean, core: number, scale: number)
 	local bar = drawn.bar
 	local thick = wide * THIN[bar.axis]
 	if resize then
-		local long = bar.length + (if bar.first then core * 0.5 else 0) + (if bar.last then core * 0.5 else 0)
+		local long = bar.length * scale + (if bar.first then core * 0.5 else 0) + (if bar.last then core * 0.5 else 0)
 		part.Size = if bar.axis == 1 then Vector3.new(long, thick, thick)
 			elseif bar.axis == 2 then Vector3.new(thick, long, thick)
 			else Vector3.new(thick, thick, long)
 	end
 	local slide = ((if bar.last then core else 0) - (if bar.first then core else 0)) * 0.25
 	local along = if bar.axis == 1 then Vector3.xAxis elseif bar.axis == 2 then Vector3.yAxis else Vector3.zAxis
-	GlowBars.move(part, frame * CFrame.new(bar.middle + along * slide + bar.out * (core * 0.3)))
+	GlowBars.move(part, frame * CFrame.new(bar.middle * scale + along * slide + bar.out * (core * 0.3)))
 end
 
 -- Shows the cage at `frame` as seen from `eye` (world). `reveal` from 0 to 1 sweeps it in from the
--- bottom, `strength` sets how thick it is, `recolor` is true on the ticks when colors may change.
-function GlowBars.draw(cage: Cage, frame: CFrame, eye: Vector3, reveal: number, strength: number, colors: { Color3 }, speed: number, now: number, recolor: boolean, halo: boolean)
-	local seen = frame:PointToObjectSpace(eye)
-	local far = (seen - (cage.low + cage.high) / 2).Magnitude
+-- bottom, `strength` sets how thick it is, `recolor` is true on the ticks when colors may change, and
+-- `scale` shrinks or grows the whole cage, `plain` is as in shade.
+function GlowBars.draw(cage: Cage, frame: CFrame, eye: Vector3, reveal: number, strength: number, colors: { Color3 }, speed: number, now: number, recolor: boolean, halo: boolean, scale: number?, plain: boolean?)
+	local size = scale or 1
+	local seen = frame:PointToObjectSpace(eye) / size
+	local far = (seen - (cage.low + cage.high) / 2).Magnitude * size
 	-- about as thick on screen from any distance, but never coarser than the thing itself
 	local across = cage.high - cage.low
-	local wide = math.clamp(far * 0.0085, 0.05, math.max(0.06, math.max(across.X, across.Y, across.Z) * 0.07)) * (0.55 + 0.45 * strength)
-	local resize = cage.wide == 0 or wide > cage.wide * 1.2 or wide < cage.wide * 0.83
+	local wide = math.clamp(far * 0.0085, 0.05, math.max(0.06, math.max(across.X, across.Y, across.Z) * size * 0.07)) * (0.55 + 0.45 * strength)
+	local resize = cage.wide == 0 or cage.scale ~= size or wide > cage.wide * 1.2 or wide < cage.wide * 0.83
 	if resize then
-		cage.wide = wide
+		cage.wide, cage.scale = wide, size
 	end
 	wide = cage.wide
 	local moved = resize or cage.frame ~= frame
@@ -221,13 +223,13 @@ function GlowBars.draw(cage: Cage, frame: CFrame, eye: Vector3, reveal: number, 
 		end
 		local part = drawn.part :: Part
 		if new or moved then
-			put(drawn, part, frame, wide, new or resize, wide)
+			put(drawn, part, frame, wide, new or resize, wide, size)
 			if drawn.halo then
-				put(drawn, drawn.halo, frame, wide * HALO, new or resize, wide)
+				put(drawn, drawn.halo, frame, wide * HALO, new or resize, wide, size)
 			end
 		end
 		if new or recolor then
-			local shade, color = GlowBars.shade(colors, bar.place, speed, now)
+			local shade, color = GlowBars.shade(colors, bar.place, speed, now, plain)
 			if shade ~= drawn.shade then
 				drawn.shade = shade
 				part.Color = color

@@ -278,9 +278,11 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	-- the hall's cast: beside the spawn, by the statue and by the benches
 	-- close beside the spawn, so it never stands in front of the claw machine gallery
 	local cartAt = CART
-	cart(hall.model, cartAt)
+	-- a model of its own, so the highlight has something to go round
+	local stand = Build.model(hall.model, "Cart")
+	cart(stand, cartAt)
 	place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
-	sellPrompts(hall.model, CFrame.new(Npcs.CartSpot) * cartAt.Rotation, function(player)
+	sellPrompts(stand, CFrame.new(Npcs.CartSpot) * cartAt.Rotation, function(player)
 		if host.context(player) then
 			host.sell(player)
 		end

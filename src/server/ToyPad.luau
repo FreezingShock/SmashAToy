@@ -79,6 +79,7 @@ function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vecto
 			color = style.color,
 			material = style.material,
 			reflectance = style.reflectance,
+			rarity = view.toy.rarity,
 			voxels = chunk.voxels * info.unit,
 			value = chunk.voxels * info.perVoxel * (how.rate or 1),
 			from = from,

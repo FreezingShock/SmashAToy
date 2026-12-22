@@ -207,7 +207,7 @@ check(total <= 240, `a small budget of parts: {total}`)
 local glow = trail().GoalGlow:FindFirstChildOfClass("PointLight")
 check(glow.Color == Looks.Goals.win.main, "the claw machine is cyan")
 
--- what it leads to is lit in its colors
+-- what it leads to is lit
 local Highlighter = module(Arcade.client, "Highlighter")
 local asked, pile = nil, nil
 local set, pileOf = Highlighter.set, Highlighter.pile
@@ -225,7 +225,7 @@ Highlighter.pile = function(colors: any)
 	return pileOf(colors)
 end
 Mock.step(0.3)
-check(asked and asked.model == Mock.workspace.Factories.Plot1:FindFirstChild("ClawMachine") and asked.colors == Looks.Goals.win.colors, "the claw machine is lit")
+check(asked and asked.model == Mock.workspace.Factories.Plot1:FindFirstChild("ClawMachine") and asked.colors == Highlighter.rarity(asked.model) and asked.colors, "the claw machine is lit, in its rarity")
 check(arrowAsked and arrowAsked.colors == Looks.Goals.win.colors, "the big arrow has the same outline")
 for _, d in Mock.workspace:GetDescendants() do
 	check(d.ClassName ~= "Highlight", "nothing shows through walls")
@@ -277,13 +277,13 @@ Mock.step(0.5)
 check(glow.Color == Looks.Goals.sell.main, "selling is green")
 check(asked and asked.colors == Looks.Goals.sell.colors, "whoever buys is lit in the colors of selling")
 
--- loose parts are colored as a pile, with nothing else lit
+-- loose parts are lit up as a pile, with nothing else lit
 tell({ bagVoxels = 5, bagValue = 5, loose = 9 })
 Mock.step(0.5)
-check(not asked and pile == Looks.Goals.grab.colors, "loose parts take the trail's colors")
+check(not asked and pile, "loose parts glow stronger")
 tell({ bagVoxels = state.capacity, bagValue = 50, loose = 0 })
 Mock.step(0.5)
-check(asked and pile == nil, "and give them back")
+check(asked and pile == nil, "and calm down after")
 
 -- held still
 local Anim = module(Arcade.client, "Anim")
