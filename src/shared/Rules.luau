@@ -1,6 +1,8 @@
 --!strict
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
+local Settings = require(script.Parent.Settings)
+
 local Rules = {}
 
 -- Bump this and add a step to MIGRATIONS whenever the meaning or shape of a saved field changes.
@@ -12,7 +14,11 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 	[0] = function(_saved) end, -- saves from before versions have the same fields
 }
 
-export type Pad = { id: string, mult: number, removed: number }
+-- trait and size are ids from Traits.luau, nil for a plain toy
+export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string? }
+-- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
+Rules.StashMax = 12
+
 export type Data = {
 	version: number,
 	coins: number,
@@ -22,12 +28,17 @@ export type Data = {
 	tier: number,
 	grabs: number,
 	won: { [string]: number },
+	finds: { [string]: { [string]: number } }, -- toy id -> "trait:size" -> wins; plain wins are only in `won`
 	pad: Pad?,
+	stash: { Pad }, -- toys put away for later
+	bag: number, -- which owned bag is worn; 0 means the biggest
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
+	starter: boolean, -- the free first toy has been given
+	expansion: number, -- how far the room has been expanded, from 0
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
-	starter: boolean, -- the free first toy has been given
+	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 }
 
 function Rules.newData(): Data
@@ -40,12 +51,17 @@ function Rules.newData(): Data
 		tier = 1,
 		grabs = 0,
 		won = {},
+		finds = {},
 		pad = nil,
+		stash = {},
+		bag = 0,
 		tools = {},
+		starter = false,
+		expansion = 0,
 		shelved = {},
 		seen = {},
 		claimed = {},
-		starter = false,
+		settings = {},
 	}
 end
 
@@ -90,6 +106,8 @@ local function padFrom(saved: any): Pad?
 	local pad = copy(saved)
 	pad.mult = number(saved.mult, 1)
 	pad.removed = whole(saved.removed, 0)
+	pad.trait = if type(saved.trait) == "string" then saved.trait else nil
+	pad.size = if type(saved.size) == "string" then saved.size else nil
 	return pad
 end
 
@@ -125,6 +143,19 @@ function Rules.sanitize(saved: any, economy: any): Data
 			end
 		end
 	end
+	if type(saved.finds) == "table" then
+		for id, found in saved.finds do
+			if type(id) == "string" and type(found) == "table" then
+				local counts = {}
+				for key, count in found do
+					if type(key) == "string" and whole(count, 0) > 0 then
+						counts[key] = whole(count, 0)
+					end
+				end
+				data.finds[id] = counts
+			end
+		end
+	end
 	data.tools = flags(saved.tools)
 	data.seen = flags(saved.seen)
 	data.claimed = flags(saved.claimed)
@@ -135,6 +166,20 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	data.bag = whole(saved.bag, 0)
+	if data.bag > data.upgrades.bag + 1 then
+		data.bag = 0
+	end
+	if type(saved.stash) == "table" then
+		for _, entry in saved.stash do
+			local record = padFrom(entry)
+			if record and #data.stash < Rules.StashMax then
+				table.insert(data.stash, record)
+			end
+		end
+	end
+	data.expansion = math.clamp(whole(saved.expansion, 0), 0, #economy.RoomExpansions.cost)
+	data.settings = Settings.sanitize(saved.settings)
 	return data
 end
 
@@ -176,8 +221,26 @@ end
 
 local STAT_FIELD = { hammer = "damage", claw = "perfectWindow", bag = "capacity", buyer = "sellMultiplier" }
 
+-- the number of the bag being worn (see Bags.luau)
+function Rules.equippedBag(data: Data): number
+	local owned = data.upgrades.bag + 1
+	return if data.bag >= 1 and data.bag <= owned then data.bag else owned
+end
+
+-- Wears another owned bag, unless it is too small for what is being carried.
+function Rules.equipBag(data: Data, economy: any, index: number): boolean
+	if index % 1 ~= 0 or index < 1 or index > data.upgrades.bag + 1 then
+		return false
+	end
+	if economy.Upgrades.bag.capacity[index] < data.bagVoxels then
+		return false
+	end
+	data.bag = index
+	return true
+end
+
 function Rules.stat(data: Data, economy: any, key: string): number
-	local level = (data.upgrades :: any)[key]
+	local level = if key == "bag" then Rules.equippedBag(data) - 1 else (data.upgrades :: any)[key]
 	return economy.Upgrades[key][(STAT_FIELD :: any)[key]][level + 1]
 end
 
@@ -200,6 +263,9 @@ function Rules.buy(data: Data, economy: any, key: string): boolean
 	end
 	data.coins -= cost
 	;(data.upgrades :: any)[key] += 1
+	if key == "bag" then
+		data.bag = 0 -- put the new one on
+	end
 	return true
 end
 
@@ -228,6 +294,17 @@ function Rules.collect(data: Data, economy: any, voxels: number, value: number):
 	end
 	data.bagValue += takenValue
 	return taken, takenValue
+end
+
+-- Counts a win. `key` is Traits.key of what it rolled, nil for a plain toy. Returns true for a toy's first win.
+function Rules.recordWin(data: Data, id: string, key: string?): boolean
+	data.won[id] = (data.won[id] or 0) + 1
+	if key then
+		local found = data.finds[id] or {}
+		found[key] = (found[key] or 0) + 1
+		data.finds[id] = found
+	end
+	return data.won[id] == 1
 end
 
 -- Sum of the bonuses of every toy ever won. Ids that are no longer in the game are ignored, not removed.
@@ -343,6 +420,21 @@ function Rules.nearestSlot(x: number, count: number, spacing: number): number
 		end
 	end
 	return best
+end
+
+-- price of the next room expansion, or nil when the room is as big as it gets
+function Rules.expansionCost(data: Data, economy: any): number?
+	return economy.RoomExpansions.cost[data.expansion + 1]
+end
+
+function Rules.expand(data: Data, economy: any): boolean
+	local cost = Rules.expansionCost(data, economy)
+	if not cost or data.coins < cost then
+		return false
+	end
+	data.coins -= cost
+	data.expansion += 1
+	return true
 end
 
 function Rules.storeStage(data: Data, stages: { number }): number

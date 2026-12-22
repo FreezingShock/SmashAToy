@@ -3,6 +3,8 @@
 | Date | Decision | Why | Who |
 |---|---|---|---|
 | 2026-12-22 | Saves use ProfileStore, vendored; a save that cannot load kicks the player instead of playing unsaved | A tried session lock beats a new one, and unsaved play loses progress without saying why | Claude, open to change |
+| 2026-12-22 | Toys roll one random trait and one size, shown with odds on the shelf | Makes every claw play exciting | Nate asked; list, odds and values are Claude's, open to change |
+| 2026-12-22 | Prices of 500 coins or more doubled | Toy bonuses and traits had halved the game's length | Claude, open to change |
 | 2026-12-22 | Docs split into area cards, guides and reference; one area per thread | Parallel threads need small reads and separate files | Nate asked; layout is Claude's |
 | 2026-12-22 | One UI design system: many fonts, colorful text, neon glow | Nate's request | Nate |
 | 2026-12-22 | Indoor arcade spawn with a room per player, greyboxed before building | Nate's request | Nate |
@@ -22,3 +24,5 @@
 | 2026-12-21 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude, open to change |
 | 2026-12-21 | Toys are voxel data, not meshes | They have to break apart, and live in Git | Claude, open to change |
 | 2026-12-22 | New players get one free toy on the pad at first join | Orvale handoff suggests something to smash at once; easy to turn off with `Config.StarterToy` | Claude, not confirmed by Nate |
+| 2026-12-22 | The bag upgrade's 11 levels are 11 named bags you can swap; magnet ones reach further | Grows the existing bag without moving prices | Claude, open to change |
+| 2026-12-22 | A win while the pad is busy goes to the inventory (12 slots) | Gives unsmashed toys somewhere to live | Claude, open to change |

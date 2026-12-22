@@ -25,6 +25,7 @@ Full index: `docs/README.md`.
 ## Commands
 
 - `lune run tests/run`: rules, toys, and a full loop on a mock engine
+- `lune run tests/traits`: toy traits and sizes
 - `python3 tools/check_docs.py`: broken paths, missing index entries, oversized files, economy drift
 - `rojo build -o SmashAToy.rbxlx` / `rojo serve`
 - `python art/source/toys.py src/shared/Toys`: regenerate toys (needs NumPy)

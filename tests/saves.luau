@@ -16,7 +16,7 @@ function saves.record(userId: number): any
 	return if text then serde.decode("json", text) else nil
 end
 
-local function put(userId: number, record: any)
+function saves.put(userId: number, record: any)
 	Mock.saved[key(userId)] = serde.encode("json", record)
 end
 
@@ -24,7 +24,7 @@ end
 function saves.edit(userId: number, change: (any) -> ())
 	local record = saves.record(userId)
 	change(record.Data)
-	put(userId, record)
+	saves.put(userId, record)
 end
 
 function saves.rules(check, Rules, Economy)
@@ -153,7 +153,7 @@ function saves.servers(check, world)
 	local record = saves.record(42)
 	record.Data.version = Rules.VERSION + 1
 	record.Data.newThing = { 1, 2, 3 }
-	put(42, record)
+	saves.put(42, record)
 	players.PlayerAdded:Fire(player)
 	Mock.step(2)
 	check(#kicks == 1 and string.find(kicks[1].reason, "newer version", 1, true), "an old server turns the player away")
@@ -166,7 +166,7 @@ function saves.servers(check, world)
 		record.Data.version = Rules.VERSION
 		record.MetaData.ActiveSession = { 1, "crashed", "gone" }
 		record.MetaData.LastUpdate = 1800000000 + math.floor(Mock.now) - age
-		put(42, record)
+		saves.put(42, record)
 		local third = otherServer(`server-C{age}`)
 		local started = Mock.now
 		local out = openOn(third, player)

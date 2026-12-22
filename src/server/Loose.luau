@@ -31,6 +31,7 @@ function Loose.add(player: Player, folder: Instance, spec: {
 	size: Vector3,
 	color: Color3,
 	material: Enum.Material,
+	reflectance: number?,
 	velocity: Vector3,
 	voxels: number,
 	value: number,
@@ -61,6 +62,7 @@ function Loose.add(player: Player, folder: Instance, spec: {
 		CFrame = spec.cframe,
 		Color = spec.color,
 		Material = spec.material,
+		Reflectance = spec.reflectance or 0,
 		CollisionGroup = "Debris",
 		CastShadow = false,
 		CanQuery = false,
@@ -87,9 +89,30 @@ function Loose.add(player: Player, folder: Instance, spec: {
 	})
 end
 
+-- the velocity that lobs a piece from `from` so it lands on `to`
+function Loose.lob(from: Vector3, to: Vector3): Vector3
+	local up, gravity = D.LobSpeed, D.Gravity
+	local height = math.max(0, from.Y - to.Y)
+	local seconds = (up + math.sqrt(up * up + 2 * gravity * height)) / gravity
+	return Vector3.new((to.X - from.X) / seconds, up, (to.Z - from.Z) / seconds)
+end
+
+-- tosses every ordinary piece on the floor to one spot
+function Loose.gather(player: Player, to: Vector3)
+	for _, piece in pieces[player] or {} do
+		local part = piece.part
+		if not piece.core and part.Parent then
+			part.Anchored = false
+			part:SetNetworkOwner(nil)
+			part.AssemblyLinearVelocity = Loose.lob(part.Position, to)
+			piece.rest = 0
+		end
+	end
+end
+
 -- Settles resting pieces and offers pieces near the character to `take`,
 -- which returns how many voxels and how much value the bag accepted.
-function Loose.step(player: Player, dt: number, position: Vector3?, take: (number, number) -> (number, number)): { Vector3 }
+function Loose.step(player: Player, dt: number, position: Vector3?, take: (number, number) -> (number, number), reach: number?): { Vector3 }
 	local list = pieces[player]
 	local picked = {}
 	if not list then
@@ -111,7 +134,7 @@ function Loose.step(player: Player, dt: number, position: Vector3?, take: (numbe
 			end
 			continue
 		end
-		if position and now - piece.born > D.PickupDelay and (part.Position - position).Magnitude < D.CollectRadius then
+		if position and now - piece.born > D.PickupDelay and (part.Position - position).Magnitude < (reach or D.CollectRadius) then
 			local voxels, value = take(piece.voxels, piece.value)
 			if voxels > 0 then
 				table.insert(picked, part.Position)

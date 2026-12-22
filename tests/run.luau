@@ -30,7 +30,7 @@ do
 	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, false) == "Slip", "slip")
 	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, true) == "Win", "first grab always wins")
 	check(not Rules.buy(data, Economy, "hammer"), "cannot buy without coins")
-	data.coins = 1e6
+	data.coins = 1e7
 	while Rules.buy(data, Economy, "hammer") do
 	end
 	check(data.upgrades.hammer == #Economy.Upgrades.hammer.cost, "hammer caps at max level")
@@ -47,6 +47,45 @@ do
 	check(Rules.sell(data, Economy, bonus) == 102, "toy bonus raises the sale")
 	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
+end
+
+-- icon sheets ---------------------------------------------------------------
+do
+	local sheet, ids = load("IconSheet"), load("IconIds")
+	local used = {}
+	for name, cell in sheet.Icons do
+		local key = table.concat(cell, ",")
+		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
+		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
+		used[key] = true
+	end
+	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
+		check(sheet.Icons[name], name .. " icon exists")
+	end
+	for _, tool in load("Tools").List do
+		check(sheet.Icons[tool.id], tool.id .. " has an icon")
+	end
+	-- every name the code asks for by hand
+	for _, folder in { client, server } do
+		for _, script in folder:GetDescendants() do
+			local source = Mock.source(script)
+			for _, pattern in { 'icon = "(%l[%w_]*)"', 'Icons%.new%("([%w_]+)"', 'Icons%.ready%("([%w_]+)"', 'Build%.icon%([^\n]-"([%w_]+)"%)' } do
+				for name in string.gmatch(source or "", pattern) do
+					check(sheet.Icons[name], `{script.Name} uses the icon {name}`)
+				end
+			end
+		end
+	end
+end
+
+-- settings ------------------------------------------------------------------
+do
+	local Settings = load("Settings")
+	local kept = Rules.sanitize({ settings = { sound = 0.25, shake = 7, later = 3, [1] = 1, glow = "off" } }, Economy).settings
+	check(kept.sound == 0.25 and kept.later == 3 and not kept.shake and not kept.glow and not kept[1], "settings sanitize")
+	for _, setting in Settings.List do
+		check(Settings.valid(setting.id, setting.default), setting.id .. " default is one of its choices")
+	end
 end
 
 -- the collection book -------------------------------------------------------
@@ -104,24 +143,6 @@ do
 	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
 end
 
--- icon sheets ---------------------------------------------------------------
-do
-	local sheet, ids = load("IconSheet"), load("IconIds")
-	local used = {}
-	for name, cell in sheet.Icons do
-		local key = table.concat(cell, ",")
-		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
-		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
-		used[key] = true
-	end
-	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
-		check(sheet.Icons[name], name .. " icon exists")
-	end
-	for _, tool in load("Tools").List do
-		check(sheet.Icons[tool.id], tool.id .. " has an icon")
-	end
-end
-
 -- voxel grid on every shipped toy ------------------------------------------
 local toyCount = 0
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -176,6 +197,57 @@ do
 	end
 end
 
+-- every tool's cut, on every shipped toy ------------------------------------
+do
+	local Cuts, Tools = load("Cuts"), load("Tools")
+	local function random(n: number): number
+		return math.random(n)
+	end
+	for _, tool in Tools.List do
+		check(Cuts.Patterns[tool.cut or "ball"], tool.id .. " names a cut that exists")
+	end
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local grid = VoxelGrid.new(toy)
+		local aim = { x = grid.gx / 2, y = grid.gy / 2, z = 0, fromX = grid.gx / 2, fromZ = -20 }
+		for cut in Cuts.Patterns do
+			local keys = Cuts.pick(grid, cut, aim, 40, { 1, 1, 1 }, random)
+			local seen, distinct = {}, true
+			for _, key in keys do
+				distinct = distinct and not seen[key] and grid.cells[key] ~= nil and not grid.cells[key].core
+				seen[key] = true
+			end
+			check(distinct and #keys == math.min(40, grid.count - grid.coreCount), `{toy.id} {cut} takes what it should`)
+		end
+	end
+	-- on a solid block, each cut leaves its own shape
+	local block = VoxelGrid.new({
+		id = "block", name = "Block", rarity = "Common", grid = { 9, 9, 9 },
+		palette = { { color = { 1, 1, 1 }, kind = "Plastic" } }, blocks = { { 0, 0, 0, 9, 9, 9, 1 } },
+	})
+	local aim = { x = 4.5, y = 4.5, z = 0, fromX = 4.5, fromZ = -20 }
+	local function spread(cut: string, n: number)
+		local low, high = { 9, 9, 9 }, { 0, 0, 0 }
+		for _, key in Cuts.pick(block, cut, aim, n, { 1, 1, 1 }, random) do
+			local v = block.cells[key]
+			for i, value in { v.x, v.y, v.z } do
+				low[i], high[i] = math.min(low[i], value), math.max(high[i], value)
+			end
+		end
+		return low, high
+	end
+	local low, high = spread("tunnel", 9)
+	check(high[1] - low[1] <= 1 and high[2] - low[2] <= 1 and high[3] == 8, "tunnel goes right through")
+	low, high = spread("layer", 81)
+	check(low[2] == 4 and high[2] == 4, "layer is one level slice")
+	low, high = spread("crush", 40)
+	check(low[2] >= 6 and high[2] == 8, "crush flattens from the top")
+	low, high = spread("pair", 20)
+	check(low[3] == 0 and high[3] == 8, "pair bites both sides")
+	low, high = spread("scatter", 35)
+	check(high[1] - low[1] >= 4, "scatter is spread out")
+end
+
 -- every catalogued model ---------------------------------------------------
 local models = shared:FindFirstChild("Models")
 local Catalog = Mock.run(models:FindFirstChild("Catalog"))
@@ -220,6 +292,10 @@ end
 local saves = require("./saves")
 saves.rules(check, Rules, Economy)
 
+-- prices are checked on plain toys here; tests/traits.luau covers traits and sizes
+Mock.require(shared:FindFirstChild("Traits")).roll = function()
+	return nil, nil
+end
 Mock.run(server)
 local players = Mock.game:GetService("Players")
 local player = Mock.Instance.new("Player")
@@ -303,6 +379,14 @@ local function click(name: string)
 	end
 	error("no button named " .. name)
 end
+local function shadowed(): boolean
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "UIShadow" then
+			return true
+		end
+	end
+	return false
+end
 local function shownCoins(): number
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
@@ -336,6 +420,7 @@ local function play(tier: number, skill: boolean)
 	find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw").Triggered:Fire(player)
 	Mock.step(0.3)
 	check(last.openMachine, "machine menu opens")
+	check(string.find(texts(), "1 in 3,000", 1, true), "trait odds are on show where you play")
 	buttonNamed("PLAY").Activated:Fire()
 	Mock.step(0.6)
 	check(last.aim, "aim phase starts")
@@ -444,12 +529,26 @@ buttonNamed("^ X$").Activated:Fire()
 check(not findButton("UPGRADES"), "the shop closes")
 
 -- the side buttons and the menu button open and close their screens
-click("MenuButton")
-check(findButton("^ PLAY$"), "the menu button reopens the title screen")
+click("SettingsButton")
+check(findButton("TITLE SCREEN"), "the gear opens settings")
+click("SettingsButton")
+check(not findButton("TITLE SCREEN"), "the gear closes settings again")
+click("SettingsButton")
+check(shadowed(), "shadows and glow are on by default")
+for _, pick in { "sound_50%", "shake_OFF", "particles_OFF", "calm_ON", "shadows_OFF", "glow_OFF", "guide_OFF" } do
+	Mock.step(0.1)
+	click("Choice_" .. pick)
+end
+Mock.step(0.3)
+check(Mock.game:GetService("Lighting").GlobalShadows == false, "world shadows turn off")
+check(findButton("TITLE SCREEN"), "turning glow off rebuilds the screen with settings still open")
+check(not shadowed(), "no glow is left on the rebuilt screen")
+buttonNamed("TITLE SCREEN").Activated:Fire()
+check(findButton("^ PLAY$") and findButton("^ SETTINGS$"), "settings leads back to the title screen")
 buttonNamed("SHOP").Activated:Fire()
 check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
 buttonNamed("^ X$").Activated:Fire()
-goTo(padPosition + V.new(200, 0, 0))
+goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
 check(findButton("UNLOCK"), "PRIZES lists the shelves")
 last = {}
@@ -494,7 +593,8 @@ do
 	Mock.step(0.5)
 	check(coins() == before, "an unearned reward pays nothing")
 
-	click("MenuButton")
+	click("SettingsButton")
+	buttonNamed("TITLE SCREEN").Activated:Fire()
 	buttonNamed("^ BOOK$").Activated:Fire()
 	check(findButton("MACHINES"), "BOOK on the title screen opens the book")
 	check(string.find(texts(), "Common toys found", 1, true), "it opens on the Common set")
@@ -565,7 +665,7 @@ for _, tool in Tools.List do
 	end
 end
 
--- all eight tools owned: both tool rewards are waiting, and each pays once
+-- every tool owned: both tool rewards are waiting, and each pays once
 do
 	local before = coins()
 	for _ = 1, 2 do
@@ -604,6 +704,11 @@ for _, tool in Tools.List do
 	end
 	Mock.step(tool.delay + 0.3)
 	check(voxelsShown() < before, tool.id .. " breaks the toy")
+	if tool.bites and #toyFolder:GetChildren() > 0 then
+		local first = voxelsShown()
+		Mock.step(tool.bites * tool.biteGap)
+		check(voxelsShown() < first, tool.id .. " keeps biting on its own")
+	end
 	check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
 	if tool.cooldown > 0 and #toyFolder:GetChildren() > 0 then
 		local after = voxelsShown()
@@ -634,15 +739,24 @@ check(save.version == Rules.VERSION and save.won, "the save is versioned")
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
+check(save.settings.sound == 0.5 and save.settings.shake == 0 and save.settings.guide == 0, "settings are saved")
 check(save.seen.claw_machine and save.seen.vend_common_drop, "machines found are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 check(#toyFolder:GetChildren() == 1, "toy is restored on rejoin")
 check(saves.record(42).MetaData.ActiveSession, "playing holds the session lock")
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("setting", { id = "sound", value = 40 })
+Mock.step(0.3)
+players.PlayerRemoving:Fire(player)
+Mock.step(0.5)
+check(saves.record(42).Data.settings.sound == 0.5, "a value the menu never offers is refused")
+players.PlayerAdded:Fire(player)
+Mock.step(1)
 
 -- the map
 do
+	local Layout0 = load("MapLayout")
 	local root = Mock.workspace.Factories
 	check(root:FindFirstChild("Hall") and root.Hall:FindFirstChild("Belts"), "the hall and its belts are built")
 	for i = 1, 6 do
@@ -654,7 +768,72 @@ do
 	toServer:FireServer("goRoom")
 	Mock.step(0.3)
 	local door = plot.Shell.Floor.Position
-	check((rootPart.Position - door).Magnitude < 40, "My room brings the player home")
+	check((rootPart.Position - door).Magnitude < Layout0.roomSize, "My room brings the player home")
+end
+
+-- expanding the room: walls move out, wall fixtures move with them, and it is saved
+do
+	local Rooms = load("Rooms")
+	local Layout = load("MapLayout")
+	local claw = plot.ClawMachine:GetPivot().Position
+	local vend = plot.Vending:GetChildren()[1]:GetPivot().Position
+	local floor = plot.Shell.Floor.Size
+	local startW, startD = Rooms.size(0)
+	local maxW, maxD = Rooms.size(Rooms.MAX)
+	local origin = plot.ClawMachine:GetAttribute("Origin").Position
+	check(floor.X == startW and floor.Z == startD, "a room starts at its level 0 size")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	saves.edit(42, function(data)
+	data.coins = 100000
+end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	for level = 1, Rooms.MAX do
+		local before = coins()
+		toServer:FireServer("expand")
+		Mock.step(0.3)
+		local width, depth = Rooms.size(level)
+		floor = plot.Shell.Floor.Size
+		check(floor.X == width and floor.Z == depth, `level {level} floor is {width} x {depth}`)
+		check(plot:GetAttribute("Expansion") == level, "the plot says its level")
+		check(before > coins(), "the expansion was charged")
+	end
+	check(math.abs((plot.ClawMachine:GetPivot().Position - claw).Magnitude - (maxW - startW) / 2) < 0.01, "the claw moved out with the left wall")
+	check(math.abs((plot.Vending:GetChildren()[1]:GetPivot().Position - vend).Magnitude - (maxD - startD)) < 0.01, "back machines moved with the back wall")
+	check(math.abs((plot.ClawMachine:GetAttribute("Origin").Position - origin).Magnitude - (maxW - startW) / 2) < 0.01, "the claw origin follows")
+	local spent = coins()
+	toServer:FireServer("expand")
+	Mock.step(0.3)
+	check(coins() == spent, "a full room cannot be expanded")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(saves.record(42).Data.expansion == Rooms.MAX, "the room size is saved")
+	check(plot.Shell.Floor.Size.Z == startD and (plot.ClawMachine:GetPivot().Position - claw).Magnitude < 0.01, "a freed room shrinks back")
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	check(plot.Shell.Floor.Size.Z == maxD, "the room is restored on rejoin")
+
+	-- no two fixtures overlap, and all stay inside the walls, at every size
+	for level = 0, Rooms.MAX do
+		local edge, back, front = Rooms.bounds(level)
+		local boxes = {}
+		for _, spec in Layout.items do
+			local x, z = Rooms.position(spec, level)
+			local w, d = spec.w, spec.d
+			if spec.id == "trophies" then
+				w = Rooms.shelfWidth(spec, level)
+			end
+			if spec.yaw % 180 == 90 then
+				w, d = d, w
+			end
+			check(x - w / 2 >= -edge and x + w / 2 <= edge and z - d / 2 >= back and z + d / 2 <= front, `{spec.id} is inside at level {level}`)
+			for _, other in boxes do
+				check(x + w / 2 <= other[1] or x - w / 2 >= other[2] or z + d / 2 <= other[3] or z - d / 2 >= other[4], `{spec.id} overlaps at level {level}`)
+			end
+			table.insert(boxes, { x - w / 2, x + w / 2, z - d / 2, z + d / 2 })
+		end
+	end
 end
 
 -- a saved asset replaces the parts version
@@ -719,6 +898,73 @@ do
 	Lineup.build()
 	Lineup.clear()
 	check(not Mock.workspace:FindFirstChild("LineUp"), "line-up clears")
+end
+
+-- bags and the inventory
+do
+	local Bags = load("Bags")
+	local Rules = load("Rules")
+	local Economy = load("Economy")
+	local data = Rules.newData()
+	check(Rules.equippedBag(data) == 1 and Rules.stat(data, Economy, "bag") == Bags.List[1].capacity, "starts with the sack")
+	check(not Rules.equipBag(data, Economy, 2), "cannot wear a bag that is not bought")
+	data.coins = 100000
+	for _ = 1, 3 do
+		check(Rules.buy(data, Economy, "bag"), "buys bags in order")
+	end
+	check(Rules.equippedBag(data) == 4 and Bags.List[4].reach > Bags.List[5].reach, "a new bag is put on; magnet reaches far")
+	data.bagVoxels = 300
+	check(not Rules.equipBag(data, Economy, 2), "a bag too small for the load is refused")
+	check(Rules.equipBag(data, Economy, 3) and Rules.stat(data, Economy, "bag") == Bags.List[3].capacity, "swaps back")
+	local back = Rules.sanitize({ upgrades = { bag = 1 }, bag = 9, stash = { { id = "biscuit_bot", mult = 1.1, removed = 4 }, "junk", { mult = 1 } } }, Economy)
+	check(back.bag == 0 and #back.stash == 1 and back.stash[1].removed == 4, "bad saved bags and toys are dropped")
+	local kept = Rules.sanitize({ stash = { { id = "biscuit_bot", mult = 1, removed = 0, trait = "golden", size = "huge" } } }, Economy)
+	check(kept.stash[1].trait == "golden" and kept.stash[1].size == "huge", "a stored toy keeps its trait and size")
+	local full = {}
+	for i = 1, 30 do
+		full[i] = { id = "biscuit_bot", mult = 1, removed = 0 }
+	end
+	check(#Rules.sanitize({ stash = full }, Economy).stash == Rules.StashMax, "the shelf of stored toys is capped")
+end
+
+-- the inventory on screen: put the toy away, win another, swap, and wear an old bag
+do
+	collectAll()
+	goTo(padPosition + V.new(0, 0, 9))
+	if #toyFolder:GetChildren() == 0 then
+		play(1, true)
+	end
+	local first = toyFolder:GetChildren()[1].Name
+	click("Side_items")
+	check(findButton("PUT AWAY"), "the inventory shows the toy on the pad")
+	buttonNamed("PUT AWAY").Activated:Fire()
+	Mock.step(0.3)
+	check(#toyFolder:GetChildren() == 0 and findButton("^ SMASH$"), "the toy moves to the inventory")
+	buttonNamed("^ X$").Activated:Fire()
+	play(1, true)
+	check(#toyFolder:GetChildren() == 1, "an empty pad takes the next win")
+	play(1, true) -- with the pad busy, this win goes to the inventory
+	toServer:FireServer("placeToy", 1)
+	Mock.step(0.3)
+	check(toyFolder:GetChildren()[1].Name == first, "a stored toy goes back on the pad")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(#saves.record(42).Data.stash == 2 and saves.record(42).Data.pad.id == first, "stored toys are saved")
+	saves.edit(42, function(data)
+	data.upgrades.bag = 4
+end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	click("Side_items")
+	buttonNamed("BAGS").Activated:Fire()
+	check(findButton("WEAR"), "owned bags can be worn")
+	toServer:FireServer("equipBag", 2)
+	Mock.step(0.3)
+	check(character:FindFirstChild("BagOnBack"), "the bag shows on the back")
+	for _, name in { "TOOLS", "PARTS", "TOYS" } do
+		buttonNamed(name).Activated:Fire()
+	end
+	buttonNamed("^ X$").Activated:Fire()
 end
 
 saves.servers(check, { player = player, server = server, shared = shared, character = character })
