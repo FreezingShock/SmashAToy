@@ -1,0 +1,237 @@
+-- lune run tests/claw            (from the game folder)
+-- The claw machine: its pure rules on every toy, then whole games on the mock engine.
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local ClawPlayer = require("./claw_player")
+local Mock = require("./mock")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+math.randomseed(11)
+local server, client, shared = Mock.loadProject(root)
+local function load(name)
+	return Mock.require(shared:FindFirstChild(name))
+end
+local Config, Economy, Traits = load("Config"), load("Economy"), load("Traits")
+
+-- every toy can actually be won ---------------------------------------------
+do
+	local Claw = load("Claw")
+	local K = Config.Claw
+	local byRarity, all = {}, {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		all[toy.id] = toy
+		byRarity[toy.rarity] = byRarity[toy.rarity] or {}
+		table.insert(byRarity[toy.rarity], toy.id)
+	end
+	local function shapes(pit)
+		local out = {}
+		for i, prize in pit do
+			out[i] = Claw.shape(K, all[prize.id], prize.size)
+		end
+		return out
+	end
+	for rarity, pool in byRarity do
+		for _ = 1, 10 do
+			local pit = Claw.stock(K, pool, math.random)
+			local present, kinds = {}, 0
+			for _, prize in pit do
+				if not present[prize.id] then
+					present[prize.id] = true
+					kinds += 1
+				end
+			end
+			check(#pit == #K.Cells and kinds == math.min(#pool, #pit), rarity .. " pit is full and shows as many toys as fit")
+			local sizes = shapes(pit)
+			for i, prize in pit do
+				local x, z = Claw.limit(K, prize.x, prize.z)
+				local touched, off = Claw.touch(K, pit, sizes, x, z)
+				check(touched == i and off < 1e-9, `{rarity} toy {i} can be grabbed dead centre`)
+				check(sizes[i].height <= K.ToyMax + 1e-9, "toys stay clear of the hanging claw")
+				check(Claw.reach(K, sizes[i].height) > K.AimLower, "the claw always comes down to a toy")
+			end
+			local index = math.random(#pit)
+			local before = table.clone(pit)
+			Claw.refill(K, pit, index, pool, math.random, Economy.Qte.freshToys)
+			for i, prize in before do
+				check(i == index or pit[i] == prize or not (prize.trait or prize.size), "a special toy stays until it is won")
+			end
+			check(#pit == #K.Cells and pit[index].id ~= nil, "a won toy's spot is filled again")
+		end
+	end
+	local pit = Claw.stock(K, byRarity.Common, math.random)
+	check(Claw.touch(K, pit, shapes(pit), K.Hole.x, K.Hole.z + 0.4) == nil, "over the hole there is nothing to grab")
+	-- the biggest sizes still leave their neighbours alone
+	for _, toy in all do
+		for _, size in Traits.Sizes do
+			check(Claw.shape(K, toy, size.id).radius * 2 <= K.ToyMax + 1e-9, `{size.id} {toy.id} keeps to its own spot`)
+		end
+	end
+	check(Claw.aim(Economy, 0, 0) == "Perfect" and Claw.aim(Economy, 0.5, 0) == "Good" and Claw.aim(Economy, 1.1, 0) == "Miss", "aim quality")
+end
+
+-- whole games -----------------------------------------------------------------
+local roll: { string? } = {}
+Traits.roll = function()
+	return roll[1], roll[2]
+end
+Mock.run(server)
+local players = Mock.game:GetService("Players")
+local player = Mock.Instance.new("Player")
+rawget(player, "_props").UserId = 9
+player.Name, player.DisplayName = "Tester", "Tester"
+Mock.Instance.new("PlayerGui", player)
+Mock.Instance.new("Backpack", player)
+Mock.localPlayer = player
+rawget(players, "_props").LocalPlayer = player
+Mock.mouse = { Hit = roblox.CFrame.new() }
+local character = Mock.Instance.new("Model", Mock.workspace)
+local rootPart = Mock.Instance.new("Part", character)
+rootPart.Name = "HumanoidRootPart"
+Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
+local humanoid = Mock.Instance.new("Humanoid", character)
+player.Character = character
+-- the starter toy is long gone, so the pad is free
+Mock.saved.player_9 = { version = load("Rules").VERSION, coins = 100, starter = true, tier = 2, won = {}, upgrades = {} }
+player.Parent = players
+players.PlayerAdded:Fire(player)
+Mock.run(client)
+Mock.step(1)
+local plot
+for _, model in Mock.workspace.Factories:GetChildren() do
+	if model:GetAttribute("Owner") == 9 then
+		plot = model
+	end
+end
+local claw = ClawPlayer.new(player, plot)
+local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
+local function coins(): number
+	return claw.last.state.coins
+end
+local function rejoin(change: ((any) -> ())?)
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	-- a person who rejoins gets a fresh client; this one is told to put the game away
+	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Fire("cancel")
+	if change then
+		change(Mock.saved.player_9)
+	end
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	toServer:FireServer("ready")
+	Mock.step(0.3)
+end
+
+-- an empty grab goes on with the same play, and leaving gives the fee back
+claw:start()
+Mock.step(0.3)
+local cost = Economy.ToyTiers[claw.pit.tier].playCost
+check(coins() == 100 - cost, "the fee is taken up front")
+claw:press()
+Mock.step(0.3)
+check(claw.last.empty and not claw.last.grab, "over the hole the claw comes up empty")
+Mock.step(2)
+check(not claw.last.result and claw:playing(), "and the same play goes on")
+local spot = claw.pit.toys[6]
+claw:steer(spot.x, spot.z)
+claw:press()
+Mock.step(0.2)
+check(claw.last.grab and claw.last.grab.index == 6, "the second try takes a toy")
+rejoin()
+check(Mock.saved.player_9.coins == 100, "leaving mid-game gives the fee back")
+check(not claw:playing() and humanoid.WalkSpeed == 16, "the client puts everything back")
+
+-- switching rarity never rerolls a machine
+do
+	local before = claw.pit
+	check(before.tier == 2, "the machine opens on the best rarity")
+	toServer:FireServer("play", 1)
+	Mock.step(0.5)
+	check(claw.pit.tier == 1 and claw.last.aim.fee == Economy.ToyTiers[1].playCost, "a Common game refills the machine")
+	rejoin(function(save)
+		save.tier, save.coins = 1, 3
+	end)
+end
+
+-- broke: the Common play is free, and the clock running out drops the claw
+claw:start()
+check(coins() == 3 and claw.last.aim.fee == 0, "a broke player plays for free")
+spot = claw.pit.toys[4]
+claw:steer(spot.x, spot.z)
+Mock.step(Economy.Qte.aimTime + 1)
+check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops the claw")
+-- nobody presses anything: the whole show plays, waits, then closes by itself
+Mock.step(12)
+check(claw.last.result.grade == "Win" and claw:playing(), "the reveal waits to be read")
+check(string.find(claw:texts(), "Click to continue", 1, true), "and says how to go on")
+Mock.step(Config.Claw.AutoClose)
+check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
+check(claw.last.state.toy, "the toy is on the pad")
+local stored = claw:play(1, true)
+check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1].id == stored.id,
+	"with the pad taken, the next toy goes to the inventory")
+
+-- a rare roll shows on the toy in the machine and in the reveal
+roll = { "golden", "huge" }
+rejoin(function(save)
+	save.pad, save.coins = nil, 100
+end)
+claw:start()
+local label
+for _, d in Mock.workspace:FindFirstChild("ClawToys"):GetDescendants() do
+	label = label or (d.Name == "Label" and d)
+end
+check(label and label.Enabled and string.find(label.TextLabel.Text, "HUGE\nGOLDEN"), "the toy in the machine names its roll")
+spot = claw.pit.toys[8]
+claw:steer(spot.x, spot.z)
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "1 in 24,000", 1, true),
+	"the screen names it with its odds before the claw drops")
+claw:press()
+Mock.step(0.2)
+check(not label.Enabled, "the labels get out of the claw's way")
+claw:squeeze(true)
+check(claw.last.result.grade == "Mint", "pressing on every target is Mint")
+Mock.step(12)
+check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN 1 IN 300", 1, true), "the reveal names it with its odds")
+local worth = Economy.ToyTiers[1].value * 1.25 * Traits.value("golden", "huge")
+check(math.abs(claw.last.result.value - worth) <= worth * 0.02 + 1, "the reveal's worth counts the roll")
+local finds = 0
+for _, found in Mock.saved.player_9.finds or {} do
+	finds += found["golden:huge"] or 0
+end
+rejoin()
+for _, found in Mock.saved.player_9.finds do
+	finds += found["golden:huge"] or 0
+end
+check(finds >= 1 and Mock.saved.player_9.pad.trait == "golden", "the find is saved with the toy")
+
+-- a bigger room moves the machine, and the toys and the game move with it
+do
+	rejoin(function(save)
+		save.coins = 1e6
+	end)
+	local before = claw.pit.origin
+	toServer:FireServer("expand")
+	Mock.step(0.5)
+	check((claw.pit.origin.Position - before.Position).Magnitude > 1, "expanding moves the machine")
+	check(claw:play(1, true).grade == "Mint", "and it still plays")
+	local pitToys = Mock.workspace:FindFirstChild("ClawToys"):GetChildren()
+	for _, toy in pitToys do
+		if toy.ClassName == "Model" then
+			check((toy:GetPivot().Position - claw.pit.origin.Position).Magnitude < 14, "its toys moved with it")
+		end
+	end
+end
+
+for _, warning in Mock.warnings do
+	print("warning: " .. warning)
+end
+print(`OK: {passed} claw checks passed`)
+process.exit(0)
