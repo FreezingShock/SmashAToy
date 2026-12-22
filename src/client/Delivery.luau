@@ -4,8 +4,10 @@
 -- wall, and otherwise stands still.
 --
 -- The whole show is for special wins (shared/Delivery); the rest get the wall and the toy's arrival.
+-- Every game that gives a toy calls `hold` when it opens and `stop` however it ends.
 -- What the toy does in the room is client/BeltQueue's; it is told when through `hold`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -24,11 +26,58 @@ local Delivery = {}
 
 local STRIPES = 6
 
+local send: (string, any?) -> () = function() end
+
 local wall: Frame? = nil
 local shot: { eye: Vector3, look: Vector3, fov: number, frame: CFrame }? = nil -- nil while still in the prize chamber
 
+-- A press belongs to the game if it began before the game ended. The weapon is back in the hand while
+-- that finger is still down, and the won toy is right under it: see `spent`.
+local watching = false -- from `hold` to `stop`
+local AFTER = 0.3 -- seconds after the game, or after the finger is lifted, before a press may swing
+local overAt = -math.huge
+local pressed: { [any]: boolean } = {} -- the game's presses that are still down
+
+local function pressOf(input: InputObject): any
+	local kind = input.UserInputType
+	return if kind == Enum.UserInputType.Touch then input elseif kind == Enum.UserInputType.MouseButton1 then kind else nil
+end
+
+local function watchPresses()
+	UserInputService.InputBegan:Connect(function(input)
+		local press = pressOf(input)
+		if not press then
+			return
+		end
+		-- the press that ends the game may be heard here just after it did
+		if watching or os.clock() - overAt < 0.05 then
+			pressed[press] = true
+		else
+			table.clear(pressed) -- a new one: whatever was still held has been let go unheard
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		local press = pressOf(input)
+		if press and pressed[press] then
+			pressed[press] = nil
+			overAt = os.clock()
+		end
+	end)
+end
+
+-- whether a press now still belongs to a game that gives a toy, so it must not swing a weapon
+function Delivery.spent(): boolean
+	return watching or os.clock() - overAt < AFTER or next(pressed) ~= nil
+end
+
+function Delivery.init(sender: (string, any?) -> ())
+	send = sender
+	watchPresses()
+end
+
 -- the player's toy stays out of sight in the room until the reveal is over
 function Delivery.hold()
+	watching = true
 	BeltQueue.hold(true)
 end
 
@@ -84,7 +133,8 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		Motion.over(Plan.Cover, cover)
 	end
 	cover(1)
-	local place, frame = BeltQueue.held(), roomFrame()
+	local place, tall = BeltQueue.held()
+	local frame = roomFrame()
 	Reveal.close()
 	leaving()
 	if not place or not frame then
@@ -97,7 +147,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		end)
 		return
 	end
-	local view = Plan.Views[place]
+	local view = Plan.view(place, tall)
 	shot = { eye = view.eye, look = view.look, fov = view.fov, frame = frame }
 	Delivery.update()
 	BeltQueue.hold(false, if full then "carried" else nil)
@@ -132,6 +182,8 @@ end
 
 -- over, or called off half way: the toy goes on to its place by itself
 function Delivery.stop()
+	watching, overAt = false, os.clock()
+	send("seen") -- the server lets the toy be hit from now on
 	BeltQueue.hold(false)
 	shot, wall = nil, nil
 end
