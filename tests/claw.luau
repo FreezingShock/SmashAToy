@@ -353,7 +353,7 @@ claw:squeeze(true)
 check(claw.last.result.grade == "Mint", "pressing on every target is Mint")
 Mock.step(12)
 check(string.find(claw:texts(), "Huge Golden", 1, true) and string.find(claw:texts(), "GOLDEN", 1, true) and string.find(claw:texts(), "1 IN 300", 1, true), "the reveal names it with its odds")
-local worth = Economy.ToyTiers[1].value * 1.25 * Traits.value("golden", "huge")
+local worth = Economy.ToyTiers[1].value * Economy.Worth * 1.25 * Traits.value("golden", "huge")
 check(math.abs(claw.last.result.value - worth) <= worth * 0.02 + 1, "the reveal's worth counts the roll")
 local finds = 0
 for _, found in saves.record(9).Data.finds or {} do
@@ -471,7 +471,7 @@ do
 	claw:squeeze(true)
 	local result = claw.last.result
 	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold arrow raises the worth")
-	local worth = Economy.ToyTiers[1].value * result.mult
+	local worth = Economy.ToyTiers[1].value * Economy.Worth * result.mult
 	check(math.abs(result.value - worth) <= worth * 0.02 + 1, "and the reveal shows it")
 	rejoin()
 	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
