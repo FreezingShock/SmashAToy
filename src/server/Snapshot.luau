@@ -70,6 +70,7 @@ function Snapshot.send(session: Session)
 				mult = record.mult,
 				trait = record.trait,
 				size = record.size,
+				total = toyVoxels[toy.id],
 				left = math.clamp(1 - record.removed / toyVoxels[toy.id], 0, 1),
 			})
 		end

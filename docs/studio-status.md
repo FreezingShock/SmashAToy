@@ -60,7 +60,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
 | BOOK footer small on a phone | ui | Open BOOK on the phone emulator |
-| ITEMS rebuilt like UPGRADES, 11 bag models | hud | Press B. TOYS: tap a waiting toy, its voxels turn into it; PUT ON PAD spells ON PAD and the two swap on the pad and the belt. BAGS and TOOLS the same. Desktop and phone, frame rate while the voxels fly, a locked tool opens UPGRADES. The bag on the bench in your Arcade has its own shape |
+| ITEMS rebuilt like UPGRADES, 11 bag models | hud | Press B. TOYS: tap a waiting toy, its voxels turn into it; PUT ON PAD spells ON PAD and the two swap on the pad and the belt. BAGS and TOOLS the same. Desktop and phone, frame rate while the voxels fly, a locked tool opens UPGRADES. The list of stats on the right scrolls (finger, wheel, gamepad), and each icon sits beside its number. The bag on the bench in your Arcade has its own shape |
 | R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |

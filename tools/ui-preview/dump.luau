@@ -62,10 +62,11 @@ for key, level in data.upgrades do
 	stats[key] = Rules.stat(data, Economy, key)
 	costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
 end
+local Breaking = load("Breaking")
 local function record(slot: number, id: string, left: number, trait: string?, size: string?)
 	for _, toy in toys do
 		if toy.id == id then
-			return { slot = slot, number = slot + 1, power = 12, id = id, name = toy.name, rarity = toy.rarity, mult = 1, trait = trait, size = size, left = left }
+			return { slot = slot, number = slot + 1, power = Breaking.power(toy, table.find(load("Rarity").Order, toy.rarity), trait, size), total = 1000, id = id, name = toy.name, rarity = toy.rarity, mult = 1, trait = trait, size = size, left = left }
 		end
 	end
 	error("no toy " .. id)
@@ -81,12 +82,12 @@ end
 local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
 	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
-	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = stats.bag, tier = data.tier,
+	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = 8, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
@@ -342,6 +343,22 @@ shoot("items-tools", function(root, compact)
 	screen("Inventory").show("tools")
 	return screen("Inventory").new(root, compact, actions)
 end)
+-- a weapon and a bag that are not owned, compared with the ones in use
+for name, pick in { ["items-tools-pick"] = { "tools", "Card_chompers" }, ["bags-pick"] = { "bags", "Card_vacuum" } } do
+	shoot(name, function(root, compact)
+		screen("Inventory").show(pick[1])
+		local panel = screen("Inventory").new(root, compact, actions)
+		panel.draw(state)
+		for _, d in root:GetDescendants() do
+			if d.Name == pick[2] then
+				d.Activated:Fire()
+				break
+			end
+		end
+		Mock.step(1.5)
+		return panel
+	end)
+end
 -- a toy in the queue, chosen
 shoot("items-pick", function(root, compact)
 	screen("Inventory").show("toys")

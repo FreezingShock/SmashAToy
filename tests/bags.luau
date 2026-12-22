@@ -53,6 +53,14 @@ local function named(name: string)
 	end
 	return nil
 end
+local function byName(name: string): any
+	for _, object in gui:GetDescendants() do
+		if object.Name == name then
+			return object
+		end
+	end
+	return nil
+end
 local latest: any = nil
 local function state(): any
 	latest = game.last.state or latest
@@ -83,6 +91,45 @@ do
 	click("Side_items")
 	Mock.step(0.5)
 	check(#toyTiles() == 3, "one tile for each toy")
+	-- every item lists its numbers, with a picture beside coins, bag space and damage
+	local function stats(): { [string]: { text: string, icon: boolean } }
+		local found = {}
+		for _, line in byName("Stats"):GetChildren() do
+			if line:IsA("Frame") and line.Visible then
+				local amount = line:FindFirstChild("Amount")
+				found[line:FindFirstChild("Name").Text] = { text = amount:FindFirstChild("Value").Text, icon = amount:FindFirstChild("Icon").Visible }
+			end
+		end
+		return found
+	end
+	local WANT = {
+		toys = { ["Worth about"] = true, ["Its Core"] = true, ["Hits to smash"] = false, Toughness = false, ["Left to smash"] = false, ["Bag space"] = true,
+			["Grip bonus"] = false, ["Ticket chance"] = false, ["Sell bonus"] = false, ["Times won"] = false },
+		bags = { Holds = true, ["Room left"] = true, ["Full load"] = true, Reach = false, ["With magnet"] = false, Bag = false },
+		tools = { Damage = true, ["Per second"] = true, ["Works from"] = false, ["Breaks off"] = false },
+	}
+	for _, section in { "bags", "tools", "toys" } do
+		named("Section_" .. section).Activated:Fire()
+		Mock.step(0.3)
+		local tiles = {}
+		for _, object in gui:GetDescendants() do
+			if object.ClassName == "TextButton" and string.find(object.Name, "^Card_") then
+				table.insert(tiles, object)
+			end
+		end
+		check(#tiles == ({ bags = 11, tools = #load("Tools").List, toys = 3 })[section], "a tile for every one of the " .. section)
+		for _, tile in tiles do
+			tile.Activated:Fire()
+			Mock.step(0.1)
+			local shown = stats()
+			for name, icon in WANT[section] do
+				check(shown[name] and shown[name].text ~= "" and shown[name].icon == icon, `{tile.Name} shows {name}`)
+			end
+			check(section == "toys" or shown.Price == nil or shown.Price.icon, tile.Name .. " has a coin by its price")
+		end
+	end
+	named("Card_toy" .. onPad.number).Activated:Fire()
+	Mock.step(0.3)
 	check(findButton("SMASH IT"), "it opens on the toy on the pad")
 	-- looking at another one changes nothing
 	named("Card_toy" .. second.number).Activated:Fire()
