@@ -30,4 +30,9 @@ Running and testing the game in real Roblox Studio. One thread at a time, the on
 |---|---|
 | `src/shared/StudioCheck.luau` | One-call health check of a playtest |
 | `src/shared/StudioChecks/` | One file per check |
+| `src/shared/StudioKit.luau` | The test kit's one entry point ([recipes](../guides/studio.md)) |
+| `src/server/Dev.luau` | Server commands: presets, toys, autosmash, advance |
+| `src/client/DevClient.luau` | Screen commands: windows, camera, frames, buttons |
+| `src/shared/DevFlags.luau` | Skip the title screen or cutscenes, Studio only |
+| `src/shared/DevPresets.luau` | Ready-made progress |
 | `tools/studio/` | Sync script, sound copy, is Nate at the computer |

@@ -14,6 +14,7 @@ local Book = require(script.Book)
 local ClawGame = require(script.ClawGame)
 local ClawIdle = require(script.ClawIdle)
 local ClawUpgrade = require(script.ClawUpgrade)
+local DevClient = require(script.DevClient)
 local Fx = require(script.Fx)
 local Guide = require(script.Guide)
 local Hud = require(script.Hud)
@@ -170,4 +171,5 @@ RunService.RenderStepped:Connect(function(dt)
 	Teleport.update(dt) -- after everything that moves the camera
 end)
 
+DevClient.start(send) -- Studio only
 send("ready")

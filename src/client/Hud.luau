@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
@@ -149,6 +150,8 @@ local function closeMenu()
 	end
 	showHud()
 end
+
+Hud.closeMenu = closeMenu
 
 function Hud.closePanel()
 	if openPanel then
@@ -585,7 +588,9 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		end
 	end)
 
-	Hud.openMenu()
+	if not DevFlags.skip("menu") then
+		Hud.openMenu()
+	end
 end
 
 return Hud

@@ -84,6 +84,44 @@ function Lineup.clear()
 	end
 end
 
+-- One model by itself where the line-up would stand (StudioKit.render). Returns its size and middle.
+function Lineup.one(kind: string, id: string, look: { trait: string?, size: string? }?): (Vector3, Vector3)
+	Lineup.clear()
+	local root = Instance.new("Folder")
+	root.Name = Lineup.Name
+	local at = CFrame.new(ORIGIN)
+	if kind == "toy" then
+		local module = assert(Shared.Toys:FindFirstChild(id), `no toy "{id}"`)
+		local toy = require(module) :: any
+		ToyView.new(root, toy, at, Config.VoxelSize, false, { trait = look and look.trait, size = look and look.size })
+	elseif kind == "tool" then
+		local info = Tools.get(id)
+		assert(info, `no tool "{id}"`)
+		local tool = ToolView.new(info)
+		local model = Build.model(root, id)
+		for _, part in tool:GetChildren() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+				part.CFrame = at * part.CFrame
+				part.Parent = model
+			end
+		end
+		tool:Destroy()
+	else
+		ModelLoader.spawn(root, id, at)
+	end
+	root.Parent = workspace
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, part in root:GetDescendants() do
+		if part:IsA("BasePart") then
+			low = low:Min(part.Position - part.Size / 2)
+			high = high:Max(part.Position + part.Size / 2)
+		end
+	end
+	assert(low.X <= high.X, `{kind} {id} has no parts`)
+	return high - low, (low + high) / 2
+end
+
 function Lineup.build(): Folder
 	Lineup.clear()
 	local root = Instance.new("Folder")
