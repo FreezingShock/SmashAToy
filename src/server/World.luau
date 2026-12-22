@@ -347,7 +347,7 @@ end
 -- shows how far the claw machine is on the sign beside it
 function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
-	local key = `{here} {price}`
+	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
 		return
 	end

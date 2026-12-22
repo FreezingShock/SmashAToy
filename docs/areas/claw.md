@@ -25,6 +25,8 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 - The mock picks a timing game at random. A test never assumes which one comes up.
 - The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 
+- The upgrade board stands among hall columns: a plinth wider than 8 studs was cut through (`tests/flicker`).
+
 ## Gaps
 
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat and brace every arrow.

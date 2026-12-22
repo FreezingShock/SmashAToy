@@ -45,6 +45,8 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 
 ## Claw
 
+The upgrade board, front, back and beside its machine: `lune run tools/machines/sign /tmp/sign.json && node tools/machines/sign.mjs /tmp/sign.json /tmp/signs`.
+
 ```
 lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=rings|dots|path] [arrows=up,gold_left,none,right]
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
