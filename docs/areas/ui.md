@@ -17,6 +17,7 @@ HUD, menus, shop, popups.
 
 ## Lessons
 
+- Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through (the health bar in Studio). The mock cannot show this.
 - Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
 - Prompts move in `PromptAnim.luau` (plain math, tested), not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - A new conversation is data only: add a tree in `src/shared/Dialogue.luau` under the character's `Cast` id, at most three answers a node.
