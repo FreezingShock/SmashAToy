@@ -89,9 +89,30 @@ function Loose.add(player: Player, folder: Instance, spec: {
 	})
 end
 
+-- the velocity that lobs a piece from `from` so it lands on `to`
+function Loose.lob(from: Vector3, to: Vector3): Vector3
+	local up, gravity = D.LobSpeed, D.Gravity
+	local height = math.max(0, from.Y - to.Y)
+	local seconds = (up + math.sqrt(up * up + 2 * gravity * height)) / gravity
+	return Vector3.new((to.X - from.X) / seconds, up, (to.Z - from.Z) / seconds)
+end
+
+-- tosses every ordinary piece on the floor to one spot
+function Loose.gather(player: Player, to: Vector3)
+	for _, piece in pieces[player] or {} do
+		local part = piece.part
+		if not piece.core and part.Parent then
+			part.Anchored = false
+			part:SetNetworkOwner(nil)
+			part.AssemblyLinearVelocity = Loose.lob(part.Position, to)
+			piece.rest = 0
+		end
+	end
+end
+
 -- Settles resting pieces and offers pieces near the character to `take`,
 -- which returns how many voxels and how much value the bag accepted.
-function Loose.step(player: Player, dt: number, position: Vector3?, take: (number, number) -> (number, number)): { Vector3 }
+function Loose.step(player: Player, dt: number, position: Vector3?, take: (number, number) -> (number, number), reach: number?): { Vector3 }
 	local list = pieces[player]
 	local picked = {}
 	if not list then
@@ -113,7 +134,7 @@ function Loose.step(player: Player, dt: number, position: Vector3?, take: (numbe
 			end
 			continue
 		end
-		if position and now - piece.born > D.PickupDelay and (part.Position - position).Magnitude < D.CollectRadius then
+		if position and now - piece.born > D.PickupDelay and (part.Position - position).Magnitude < (reach or D.CollectRadius) then
 			local voxels, value = take(piece.voxels, piece.value)
 			if voxels > 0 then
 				table.insert(picked, part.Position)
@@ -138,6 +159,31 @@ function Loose.step(player: Player, dt: number, position: Vector3?, take: (numbe
 		end
 	end
 	return picked
+end
+
+-- a player's pieces, for the Sweeper to choose from. Do not change the list.
+function Loose.list(player: Player): { Piece }
+	return pieces[player] or {}
+end
+
+-- Offers one piece to `take` and removes it once it is empty. Returns true if any was taken.
+function Loose.take(player: Player, piece: Piece, take: (number, number) -> (number, number)): boolean
+	local list = pieces[player]
+	local index = list and table.find(list, piece)
+	if not list or not index or not piece.part.Parent then
+		return false
+	end
+	local voxels, value = take(piece.voxels, piece.value)
+	if voxels <= 0 then
+		return false
+	end
+	piece.voxels -= voxels
+	piece.value -= value
+	if piece.voxels <= 1e-6 then
+		piece.part:Destroy()
+		table.remove(list, index)
+	end
+	return true
 end
 
 -- Removes all of a player's pieces and returns their total voxels and value.

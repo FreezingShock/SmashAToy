@@ -1,8 +1,10 @@
 -- Roblox image id of each uploaded sheet in art/icons/sheets, in order. 0 = not uploaded yet.
 -- Use the Image id, not the Decal id (docs/reference/icons.md says how to get it).
 return {
-	0, -- icons_1.png
-	0, -- icons_2.png
-	0, -- icons_3.png
-	0, -- icons_4.png
+	83503260108154, -- icons_1.png
+	137740598388200, -- icons_2.png
+	107918461929918, -- icons_3.png
+	108996233468669, -- icons_4.png
+	78366122036264, -- icons_5.png
+	0, -- icons_6.png
 }

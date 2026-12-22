@@ -1,6 +1,8 @@
 --!strict
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
+local Settings = require(script.Parent.Settings)
+
 local Rules = {}
 
 -- Bump this and add a step to MIGRATIONS whenever the meaning or shape of a saved field changes.
@@ -13,7 +15,10 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 }
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
-export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string? }
+export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
+-- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
+Rules.StashMax = 12
+
 export type Data = {
 	version: number,
 	coins: number,
@@ -25,12 +30,18 @@ export type Data = {
 	won: { [string]: number },
 	finds: { [string]: { [string]: number } }, -- toy id -> "trait:size" -> wins; plain wins are only in `won`
 	pad: Pad?,
+	stash: { Pad }, -- toys put away for later
+	bag: number, -- which owned bag is worn; 0 means the biggest
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
 	expansion: number, -- how far the room has been expanded, from 0
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
+	starter: boolean, -- the free first toy has been given
+	workers: { [string]: number }, -- hired worker levels, by id
+	resting: { [string]: boolean }, -- hired workers told to take a break
+	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 }
 
 function Rules.newData(): Data
@@ -45,12 +56,18 @@ function Rules.newData(): Data
 		won = {},
 		finds = {},
 		pad = nil,
+		stash = {},
+		bag = 0,
 		tools = {},
 		starter = false,
 		expansion = 0,
 		shelved = {},
 		seen = {},
 		claimed = {},
+		starter = false,
+		workers = {},
+		resting = {},
+		settings = {},
 	}
 end
 
@@ -155,7 +172,29 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	-- unknown ids are kept, so a worker is not lost if it leaves the game for a while
+	if type(saved.workers) == "table" then
+		for id, level in saved.workers do
+			if type(id) == "string" then
+				data.workers[id] = math.clamp(whole(level, 0), 0, 5)
+			end
+		end
+	end
+	data.resting = flags(saved.resting)
+	data.bag = whole(saved.bag, 0)
+	if data.bag > data.upgrades.bag + 1 then
+		data.bag = 0
+	end
+	if type(saved.stash) == "table" then
+		for _, entry in saved.stash do
+			local record = padFrom(entry)
+			if record and #data.stash < Rules.StashMax then
+				table.insert(data.stash, record)
+			end
+		end
+	end
 	data.expansion = math.clamp(whole(saved.expansion, 0), 0, #economy.RoomExpansions.cost)
+	data.settings = Settings.sanitize(saved.settings)
 	return data
 end
 
@@ -197,8 +236,26 @@ end
 
 local STAT_FIELD = { hammer = "damage", claw = "perfectWindow", bag = "capacity", buyer = "sellMultiplier" }
 
+-- the number of the bag being worn (see Bags.luau)
+function Rules.equippedBag(data: Data): number
+	local owned = data.upgrades.bag + 1
+	return if data.bag >= 1 and data.bag <= owned then data.bag else owned
+end
+
+-- Wears another owned bag, unless it is too small for what is being carried.
+function Rules.equipBag(data: Data, economy: any, index: number): boolean
+	if index % 1 ~= 0 or index < 1 or index > data.upgrades.bag + 1 then
+		return false
+	end
+	if economy.Upgrades.bag.capacity[index] < data.bagVoxels then
+		return false
+	end
+	data.bag = index
+	return true
+end
+
 function Rules.stat(data: Data, economy: any, key: string): number
-	local level = (data.upgrades :: any)[key]
+	local level = if key == "bag" then Rules.equippedBag(data) - 1 else (data.upgrades :: any)[key]
 	return economy.Upgrades[key][(STAT_FIELD :: any)[key]][level + 1]
 end
 
@@ -221,6 +278,9 @@ function Rules.buy(data: Data, economy: any, key: string): boolean
 	end
 	data.coins -= cost
 	;(data.upgrades :: any)[key] += 1
+	if key == "bag" then
+		data.bag = 0 -- put the new one on
+	end
 	return true
 end
 
@@ -279,8 +339,9 @@ function Rules.sellMultiplier(data: Data, economy: any, bonus: number?): number
 end
 
 -- Sells the whole bag. Fractions of a coin stay in the bag for next time.
-function Rules.sell(data: Data, economy: any, bonus: number?): number
-	local multiplier = Rules.sellMultiplier(data, economy, bonus)
+-- `share` is what the seller keeps for you: 1 at the counter, less through the Cashier.
+function Rules.sell(data: Data, economy: any, bonus: number?, share: number?): number
+	local multiplier = Rules.sellMultiplier(data, economy, bonus) * (share or 1)
 	local earned = math.floor(data.bagValue * multiplier + 1e-6)
 	data.coins += earned
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)

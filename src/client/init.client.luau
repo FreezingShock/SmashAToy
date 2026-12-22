@@ -1,5 +1,6 @@
 -- Client: input, camera, claw animation, guidance beam and feedback. It decides nothing.
 local ContextActionService = game:GetService("ContextActionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +19,9 @@ local Auras = require(script.Auras)
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
+local Settings = require(script.Settings)
 local Ui = require(script.Ui)
+local WorkerView = require(script.WorkerView)
 
 local player = Players.LocalPlayer
 local camera = Workspace.CurrentCamera
@@ -56,9 +59,18 @@ pcall(function()
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
 
+Settings.init(function(id, value)
+	send("setting", { id = id, value = value })
+end)
+Settings.changed(function(id)
+	if id == "shadows" then
+		Lighting.GlobalShadows = Settings.on("shadows")
+	end
+end)
 Fx.init()
 Hud.init(send, useTool)
 Map.init()
+WorkerView.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -348,6 +360,7 @@ end)
 
 local handlers: { [string]: (any) -> () } = {
 	state = function(data)
+		Settings.load(data.settings)
 		target = Hud.setState(data)
 		if target then
 			goal.WorldPosition = target
@@ -360,6 +373,9 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("shop")
 	end,
 	face = Map.face,
+	openBags = function()
+		Hud.open("bags")
+	end,
 	openTools = function()
 		Hud.open("tools")
 	end,
@@ -382,9 +398,7 @@ local handlers: { [string]: (any) -> () } = {
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
 		Fx.burst(data.position, data.color, data.count)
-		if info.delay > 0 then
-			Fx.explode(info, data.position)
-		end
+		Fx.explode(info, data.position)
 		Fx.shake(info.shake)
 		Fx.play("smash", 0.55 + math.random() * 0.2)
 	end,
@@ -422,9 +436,10 @@ RunService.RenderStepped:Connect(function()
 	end
 	Hud.update()
 	Map.update()
+	WorkerView.update()
 	Auras.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show = not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
+	local show = Settings.on("guide") and not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
 	if show then
 		local attachment = root:FindFirstChild("RootAttachment")
