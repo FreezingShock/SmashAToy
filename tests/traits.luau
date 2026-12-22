@@ -14,7 +14,7 @@ local function check(condition: any, message: string)
 end
 
 math.randomseed(11)
-local server, _, shared = Mock.loadProject(root)
+local server, client, shared = Mock.loadProject(root)
 local function load(name)
 	return Mock.run(shared:FindFirstChild(name))
 end
@@ -37,6 +37,9 @@ do
 		check(Enum.Material[trait.look.material], trait.id .. " material exists")
 		check(not trait.look.dark or Enum.Material[trait.look.dark], trait.id .. " dark material exists")
 		check(trait.look.ramp or trait.look.wave, trait.id .. " recolors the toy")
+		local look = trait.look
+		check(look.aura.fill >= 0.95 and (look.reflect or 0) <= 0.2 and (not look.spark or look.spark.share <= 0.2),
+			trait.id .. " glows gently enough to read the toy")
 		local previous = Traits.List[i - 1]
 		check(not previous or (trait.oneIn > previous.oneIn and trait.value > previous.value), trait.id .. ": rarer is worth more")
 	end
@@ -200,8 +203,32 @@ local toyFolder = plot:FindFirstChild("Toy")
 local aura = find(toyFolder, "Aura")
 check(aura and find(aura, "ParticleEmitter") and aura.Transparency == 1, "the toy on the pad has its aura")
 local gold = find(toyFolder, "Plastic") or find(toyFolder, "Trim")
-check(gold.Material == Enum.Material.Metal and math.abs(gold.Reflectance - 0.3) < 1e-6, "the body is gold")
+check(gold.Material == Enum.Material.Metal and math.abs(gold.Reflectance - (Traits.get("golden") :: any).look.reflect) < 1e-6, "the body is gold")
 check(last.state.toy.trait == "golden" and last.state.toy.size == "huge", "the client is told")
+
+-- the client animates the glow, and follows the player's effect settings when the build has them
+do
+	local module = client:FindFirstChild("Settings")
+	local Settings = module and Mock.require(module)
+	local Auras = Mock.require(client:FindFirstChild("Auras"))
+	local glow, emitter = find(aura, "Glow"), find(aura, "ParticleEmitter")
+	local rate = emitter.Rate
+	Auras.update()
+	local color = glow.FillColor
+	Mock.now += 0.3
+	Auras.update()
+	check(glow.FillColor ~= color, "the glow changes color")
+	if Settings then
+		check(emitter.Rate == rate * Settings.get("particles"), "particles follow the setting")
+		Settings.set("particles", 0)
+		Mock.now += 0.3
+		Auras.update()
+		check(emitter.Rate == 0, "particles can be turned off")
+		Settings.set("particles", 1)
+	else
+		check(emitter.Rate == rate, "particles run at full strength without settings")
+	end
+end
 
 -- rejoin half way: the roll survives
 local pad = find(plot, "PadTop").Position

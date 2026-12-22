@@ -16,6 +16,8 @@ Roblox has no custom shaders for parts, so a look is a recipe run on each part's
 
 The overlay is one [Highlight](https://create.roblox.com/docs/reference/engine/classes/Highlight) (255 at most on screen), one particle emitter and one light, on the pad, in the claw machine and in the reveal only. Trophy shelves get the paint without the overlay, to spare phones.
 
+Icons are `trait_<id>` and `size_<id>`; they appear in the odds table and the toy tag once their sheet is uploaded.
+
 ## Adding one
 
 1. Add its odds and value to `Economy.luau`, and the same to `design/economy_sim.py`.
