@@ -464,7 +464,8 @@ do
 	claw:squeeze(true)
 	local result = claw.last.result
 	check(result.gold == 1 + rules.goldValue and math.abs(result.mult - result.gradeMult * result.gold) < 1e-9, "a gold arrow raises the worth")
-	check(math.abs(result.value - 40 * result.mult) <= 1.5, "and the reveal shows it")
+	local worth = Economy.ToyTiers[1].value * result.mult
+	check(math.abs(result.value - worth) <= worth * 0.02 + 1, "and the reveal shows it")
 	rejoin()
 	check(math.abs(saves.record(9).Data.pad.mult - result.mult) < 1e-9, "the raise is saved with the toy")
 

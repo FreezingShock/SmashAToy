@@ -10,13 +10,13 @@ Economy.ToyTiers = {
 	-- the claw machine goes stage 1, 2, 3, then the next rarity: stageCost = price of stages 2 and 3,
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = total for the toy, voxels = target solid voxel count
-	{ value = 40, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
-	{ value = 110, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 360, 540 }, playCost = 25 },
-	{ value = 300, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 900, stageCost = { 1600, 2400 }, playCost = 65 },
-	{ value = 800, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 4000, stageCost = { 5600, 8400 }, playCost = 170 },
-	{ value = 2100, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 14000, stageCost = { 20000, 30000 }, playCost = 450 },
-	{ value = 5500, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 50000, stageCost = { 64000, 96000 }, playCost = 1150 },
-	{ value = 14000, health = 48000, voxels = 1400, rarity = "Divine", squeezes = 4, unlockCost = 160000, stageCost = { 120000, 180000 }, playCost = 2900 },
+	{ value = 120, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
+	{ value = 330, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 360, 540 }, playCost = 25 },
+	{ value = 900, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 900, stageCost = { 1600, 2400 }, playCost = 65 },
+	{ value = 2400, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 4000, stageCost = { 5600, 8400 }, playCost = 170 },
+	{ value = 6300, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 42000, stageCost = { 60000, 90000 }, playCost = 450 },
+	{ value = 16500, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 150000, stageCost = { 192000, 288000 }, playCost = 1150 },
+	{ value = 42000, health = 48000, voxels = 1400, rarity = "Divine", squeezes = 4, unlockCost = 320000, stageCost = { 240000, 360000 }, playCost = 2900 },
 }
 Economy.StageValue = { 1, 1.05, 1.1 } -- multiplier on toys won from a machine at stage 1, 2, 3
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
@@ -27,26 +27,26 @@ Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01,
 -- What a prize can roll on top of its rarity: at most one trait and one size, two separate rolls.
 -- oneIn = one toy in this many has it, value = multiplier on the toy's parts. Looks are in Traits.luau.
 Economy.Traits = {
-	poisonous = { oneIn = 60, value = 1.25 },
-	zombified = { oneIn = 70, value = 1.3 },
-	frozen = { oneIn = 85, value = 1.4 },
-	candied = { oneIn = 100, value = 1.5 },
-	fiery = { oneIn = 120, value = 1.75 },
-	electric = { oneIn = 160, value = 2 },
-	shadow = { oneIn = 220, value = 2.5 },
-	golden = { oneIn = 300, value = 3.5 },
-	emerald = { oneIn = 450, value = 5 },
-	diamond = { oneIn = 800, value = 8 },
-	rainbow = { oneIn = 1500, value = 12 },
-	galaxy = { oneIn = 3000, value = 20 },
+	poisonous = { oneIn = 60, value = 1.5 },
+	zombified = { oneIn = 70, value = 1.6 },
+	frozen = { oneIn = 85, value = 1.8 },
+	candied = { oneIn = 100, value = 2 },
+	fiery = { oneIn = 120, value = 2.3 },
+	electric = { oneIn = 160, value = 2.75 },
+	shadow = { oneIn = 220, value = 3.25 },
+	golden = { oneIn = 300, value = 5 },
+	emerald = { oneIn = 450, value = 6 },
+	diamond = { oneIn = 800, value = 9 },
+	rainbow = { oneIn = 1500, value = 13 },
+	galaxy = { oneIn = 3000, value = 22 },
 }
 -- health = multiplier on how much hitting the whole toy takes. Bag space does not change.
 Economy.Sizes = {
-	small = { oneIn = 15, value = 1, health = 0.65 },
-	large = { oneIn = 20, value = 1.2, health = 1.15 },
-	tiny = { oneIn = 50, value = 1.3, health = 0.4 },
-	huge = { oneIn = 80, value = 1.8, health = 1.3 },
-	colossal = { oneIn = 500, value = 4, health = 1.6 },
+	small = { oneIn = 15, value = 1.2, health = 0.65 },
+	large = { oneIn = 20, value = 1.5, health = 1.15 },
+	tiny = { oneIn = 50, value = 1.75, health = 0.4 },
+	huge = { oneIn = 80, value = 2.5, health = 1.3 },
+	colossal = { oneIn = 500, value = 5, health = 1.6 },
 }
 Economy.AnnounceOneIn = 400 -- a win at least this rare is told to the whole server
 
@@ -66,10 +66,11 @@ Economy.CodexRewards = {
 	machines = { 100, 500 },
 }
 
--- prices of 500 or more were doubled on 2026-12-22 to pay for toy bonuses, traits and sizes
+-- prices of 500 or more were doubled on 2026-12-22 to pay for toy bonuses, traits and sizes. Later that day
+-- payouts were tripled, and prices from 10,000 climbed with them (x3, or x2 from 100,000).
 Economy.Upgrades = {
 	hammer = {
-		cost = { 30, 55, 110, 205, 390, 1490, 2820, 5360, 10190, 19360, 36790, 69890, 132800, 252320, 479400, 910870 }, -- price of level 1, 2, ...
+		cost = { 30, 55, 110, 205, 390, 1490, 2820, 5360, 30570, 58080, 110370, 209670, 265600, 504640, 958800, 1821740 }, -- price of level 1, 2, ...
 		damage = { 10, 14, 21, 30, 44, 64, 93, 135, 195, 283, 411, 596, 864, 1253, 1816, 2633, 3818 },
 	},
 	claw = {
@@ -78,11 +79,11 @@ Economy.Upgrades = {
 		goodWindow = { 0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24 },
 	},
 	bag = {
-		cost = { 35, 65, 115, 205, 365, 1320, 2380, 4290, 7710, 13890 }, -- price of level 1, 2, ...
+		cost = { 35, 65, 115, 205, 365, 1320, 2380, 4290, 7710, 41670 }, -- price of level 1, 2, ...
 		capacity = { 160, 256, 352, 448, 544, 640, 736, 832, 928, 1024, 1120 },
 	},
 	buyer = {
-		cost = { 80, 170, 355, 1480, 3110, 6530, 13720, 28820, 60520, 127080 }, -- price of level 1, 2, ...
+		cost = { 80, 170, 355, 1480, 3110, 6530, 41160, 86460, 181560, 254160 }, -- price of level 1, 2, ...
 		sellMultiplier = { 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0 },
 	},
 }
