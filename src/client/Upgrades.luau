@@ -257,7 +257,7 @@ local function newCard(entry: Entry, order: number, compact: boolean, parent: In
 	local coin = Icons.new("coin", if compact then 16 else 24, line)
 	coin.LayoutOrder = 1
 	local tag = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 21, Text = "", LayoutOrder = 2, Parent = line })
+		FontFace = Theme.Fonts.value, TextSize = if compact then 14 else 21, Text = "", LayoutOrder = 2, Parent = line })
 	holder.Activated:Connect(pick)
 	return function(now, on)
 		rim(if on then C.text else face[1]:Lerp(C.card, 0.35))

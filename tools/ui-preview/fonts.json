@@ -1,0 +1,44 @@
+{
+  "families": {
+    "default": ["Fredoka One", "fredoka-one", [400]],
+    "rbxassetid://12187374098": ["Monoton", "monoton", [400]],
+    "rbxassetid://12187370000": ["Bungee Inline", "bungee-inline", [400]],
+    "rbxasset://fonts/families/LuckiestGuy.json": ["Luckiest Guy", "luckiest-guy", [400]],
+    "rbxasset://fonts/families/Bangers.json": ["Bangers", "bangers", [400]],
+    "rbxasset://fonts/families/FredokaOne.json": ["Fredoka One", "fredoka-one", [400]],
+    "rbxasset://fonts/families/PressStart2P.json": ["Press Start 2P", "press-start-2p", [400]],
+    "rbxasset://fonts/families/Nunito.json": ["Nunito", "nunito", [800]],
+    "rbxassetid://12187371840": ["Silkscreen", "silkscreen", [400, 700], 0.8],
+    "rbxassetid://115884882777577": ["Goldman", "goldman", [400, 700], 0.84],
+    "rbxassetid://12187365977": ["Rubik", "rubik", [500, 700, 900], 0.9],
+    "rbxassetid://113086061264643": ["Londrina Solid", "londrina-solid", [400, 900], 1.12],
+    "rbxassetid://130554036251743": ["Concert One", "concert-one", [400]],
+    "rbxassetid://115505072169205": ["DotGothic16", "dotgothic16", [400]],
+    "rbxassetid://12187368625": ["Roboto Slab", "roboto-slab", [500, 700], 0.92],
+    "rbxassetid://12187366657": ["Lora", "lora", [600, 700]],
+    "rbxasset://fonts/families/Merriweather.json": ["Merriweather", "merriweather", [700], 0.88]
+  },
+  "sets": {
+    "pixel": {
+      "sign": ["rbxassetid://12187371840", "Bold"], "heading": ["rbxassetid://12187371840", "Bold"],
+      "button": ["rbxassetid://12187371840", "Bold"], "value": ["rbxassetid://115884882777577", "Bold"],
+      "hit": ["rbxasset://fonts/families/PressStart2P.json", "Regular"], "name": ["rbxassetid://12187365977", "Bold"],
+      "hint": ["rbxassetid://12187371840", "Regular"], "body": ["rbxassetid://12187365977", "Medium"],
+      "talk": ["rbxassetid://12187368625", "Medium"]
+    },
+    "block": {
+      "sign": ["rbxassetid://115884882777577", "Bold"], "heading": ["rbxassetid://115884882777577", "Bold"],
+      "button": ["rbxassetid://115884882777577", "Bold"], "value": ["rbxassetid://115884882777577", "Bold"],
+      "hit": ["rbxassetid://115884882777577", "Bold"], "name": ["rbxassetid://12187365977", "Bold"],
+      "hint": ["rbxassetid://12187371840", "Regular"], "body": ["rbxassetid://12187365977", "Medium"],
+      "talk": ["rbxassetid://12187368625", "Medium"]
+    },
+    "toy": {
+      "sign": ["rbxasset://fonts/families/LuckiestGuy.json", "Regular"], "heading": ["rbxassetid://130554036251743", "Regular"],
+      "button": ["rbxassetid://113086061264643", "Heavy"], "value": ["rbxassetid://12187365977", "Heavy"],
+      "hit": ["rbxasset://fonts/families/Bangers.json", "Regular"], "name": ["rbxassetid://130554036251743", "Regular"],
+      "hint": ["rbxassetid://12187371840", "Regular"], "body": ["rbxasset://fonts/families/Nunito.json", "Bold"],
+      "talk": ["rbxassetid://12187366657", "SemiBold"]
+    }
+  }
+}

@@ -13,11 +13,15 @@ const tidy = (n) => { n.children = Object.values(n.children); n.children.forEach
 tidy(film.still); film.frames.forEach(tidy);
 const here = path.dirname(new URL(import.meta.url).pathname), root = path.resolve(here, '../..');
 const href = (p) => pathToFileURL(path.resolve(p)).href;
-const fonts = [['Luckiest Guy', 'luckiest-guy', 400], ['Fredoka One', 'fredoka-one', 400], ['Press Start 2P', 'press-start-2p', 400], ['Nunito', 'nunito', 800]];
-const faces = fonts.map(([name, id, w]) => `@font-face{font-family:"${name}";font-weight:${w};src:url(${href(`${process.env.UI_FONTS}/@fontsource/${id}/files/${id}-latin-${w}-normal.woff2`)})}`).join('');
+const fontFile = (id, w) => `${process.env.UI_FONTS}/@fontsource/${id}/files/${id}-latin-${w}-normal.woff2`;
+const families = JSON.parse(fs.readFileSync(path.join(here, 'fonts.json'), 'utf8')).families;
+const fonts = [...new Map(Object.values(families).flatMap(([name, id, weights]) => weights.map((w) => [name + w, [name, id, w]]))).values()]
+  .filter(([, id, w]) => fs.existsSync(fontFile(id, w)));
+const faces = fonts.map(([name, id, w]) => `@font-face{font-family:"${name}";font-weight:${w};src:url(${pathToFileURL(fontFile(id, w))})}`).join('');
+const fontScript = `<script>window.FONTS=${JSON.stringify(families)}</script>`;
 fs.mkdirSync(out, { recursive: true });
 const html = path.join(out, '.film.html');
-fs.writeFileSync(html, `<meta charset=utf8><style>${faces}body{margin:0;overflow:hidden;background:${back ? `url(${href(back)}) center/cover` : '#3b3f66'}}div.page{position:absolute;inset:0}</style><body><div class=page id=still></div><div class=page id=film></div></body><script src="${href(path.join(here, 'preview.js'))}"></script>`);
+fs.writeFileSync(html, `<meta charset=utf8><style>${faces}body{margin:0;overflow:hidden;background:${back ? `url(${href(back)}) center/cover` : '#3b3f66'}}div.page{position:absolute;inset:0}</style><body><div class=page id=still></div><div class=page id=film></div></body>${fontScript}<script src="${href(path.join(here, 'preview.js'))}"></script>`);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: only ? 2 : 1 });
 page.on('pageerror', (e) => console.error(e.message)); page.on('console', (m) => console.log(m.text()));

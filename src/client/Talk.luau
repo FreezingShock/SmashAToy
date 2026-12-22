@@ -384,7 +384,7 @@ local function drawBar(data: any)
 	local speech = Ui.make("TextButton", { Name = "Speech", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - rim * 2, 1, 0),
 		BackgroundTransparency = 1, Text = "", ZIndex = 4, Parent = holder })
 	local line = Ui.text({ Name = "Line", Position = UDim2.fromOffset(0, math.floor(height * 0.23)), Size = UDim2.new(1, 0, 1, -math.floor(height * 0.35)),
-		FontFace = Theme.Fonts.body, TextSize = size.text, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = Theme.Fonts.talk, TextSize = size.text, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center, Text = "", ZIndex = 4, Parent = speech })
 	speech.Activated:Connect(finishTyping)
 

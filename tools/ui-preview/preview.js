@@ -1,14 +1,14 @@
 // Draws a screen written by dump.luau the way Roblox lays it out: scale plus offset, anchors, lists,
 // grids, padding, automatic sizes, nine-slices, gradients, outlines and glows. Close, not exact.
-const FONTS = { 'rbxassetid://12187374098': ['Monoton', 1], 'rbxassetid://12187370000': ['Bungee Inline', 1] };
-const FAMILY = { LuckiestGuy: 'Luckiest Guy', Bangers: 'Bangers', FredokaOne: 'Fredoka One', PressStart2P: 'Press Start 2P', Nunito: 'Nunito' };
-const font = (f) => (FONTS[f] || [FAMILY[(f || '').split('/').pop().replace('.json', '')] || 'Fredoka One'])[0];
+// window.FONTS comes from fonts.json: family = [CSS name, package, weights to draw with, size, drop]
+const face = (n) => { const [family, weight = 400] = (n.FontFace || '').split('|'); return [window.FONTS[family] || window.FONTS.default, +weight]; };
+const nearest = (list, w) => list.reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a));
 const rgb = (c, t = 0) => `rgba(${c[0]},${c[1]},${c[2]},${1 - t})`;
 const ruler = document.createElement('canvas').getContext('2d');
 const find = (n, c) => n.children.find((k) => k.class === c);
 const all = (n, c) => n.children.filter((k) => k.class === c);
 const visible = (n) => n.children.filter((k) => /^(Frame|TextLabel|TextButton|ImageLabel|ImageButton|ScrollingFrame|ViewportFrame|CanvasGroup)$/.test(k.class) && k.Visible !== false);
-const cssFont = (n, size) => `${font(n.FontFace) === 'Nunito' ? 800 : 400} ${size}px "${font(n.FontFace)}"`;
+const cssFont = (n, size) => { const [f, w] = face(n); return `${nearest(f[2], w)} ${size * (f[3] || 1)}px "${f[0]}"`; };
 
 // what a row measures: without rich text tags, and with a wide letter for the private one Roblox draws as its Robux sign
 const ROBUX = '\uE002';

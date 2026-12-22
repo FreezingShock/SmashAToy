@@ -56,11 +56,13 @@ end
 Theme.Fonts = {
 	sign = asset(12187374098), -- Monoton: neon signs, one or two words, 34 px and up
 	heading = asset(12187370000), -- Bungee Inline
-	button = family("LuckiestGuy"), -- buttons, prices, side labels
+	button = family("LuckiestGuy"), -- buttons, side labels, small capitals
+	value = family("LuckiestGuy"), -- coins, prices, counts, percentages, seconds
 	hit = family("Bangers"), -- hits and damage pop-ups
 	name = family("FredokaOne"), -- toy and tool names, plates
 	hint = family("PressStart2P"), -- key hints, timers
 	body = family("Nunito", Enum.FontWeight.Bold), -- full sentences
+	talk = family("Nunito", Enum.FontWeight.Bold), -- what a character says
 }
 
 Theme.Shadows = true

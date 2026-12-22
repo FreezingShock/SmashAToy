@@ -99,7 +99,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		Size = UDim2.fromOffset(textWidth - countWidth - 8, if compact then 7 else 10), ZIndex = 3, Parent = body })
 	local _, setBar = Ui.bar(track, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
 	local count = plain(Ui.text({ Name = "Count", AnchorPoint = Vector2.new(0, 0.5),
-		Size = UDim2.fromOffset(countWidth, 16), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 14,
+		Size = UDim2.fromOffset(countWidth, 16), FontFace = Theme.Fonts.value, TextSize = if compact then 11 else 14,
 		TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = body }))
 
 	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal)
@@ -147,7 +147,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local _, setUnlockBar = Ui.bar(unlockTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
 	local unlockPrice = plain(Ui.text({ Name = "UnlockPrice", AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromOffset(rowHeight + unlockWidth - 74, rowHeight / 2 + (if compact then 8 else 9)),
-		Size = UDim2.fromOffset(84, 16), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 14, TextWrapped = false,
+		Size = UDim2.fromOffset(84, 16), FontFace = Theme.Fonts.value, TextSize = if compact then 11 else 14, TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = row }))
 
 	local unlock: Goals.Unlock? = nil

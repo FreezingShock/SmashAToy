@@ -13,12 +13,15 @@ const tidy = (n) => { n.children = Object.values(n.children); n.children.forEach
 Object.values(screens).forEach(tidy);
 const here = path.dirname(new URL(import.meta.url).pathname), root = path.resolve(here, '../..');
 const url = (p) => pathToFileURL(path.resolve(root, p)).href;
-const fonts = [['Monoton', 'monoton', 400], ['Bungee Inline', 'bungee-inline', 400], ['Luckiest Guy', 'luckiest-guy', 400], ['Bangers', 'bangers', 400],
-  ['Fredoka One', 'fredoka-one', 400], ['Press Start 2P', 'press-start-2p', 400], ['Nunito', 'nunito', 800]];
-const faces = fonts.map(([name, id, weight]) => `@font-face{font-family:"${name}";font-weight:${weight};src:url(${pathToFileURL(`${process.env.UI_FONTS}/@fontsource/${id}/files/${id}-latin-${weight}-normal.woff2`)})}`).join('');
+const fontFile = (id, w) => `${process.env.UI_FONTS}/@fontsource/${id}/files/${id}-latin-${w}-normal.woff2`;
+const families = JSON.parse(fs.readFileSync(path.join(here, 'fonts.json'), 'utf8')).families;
+const fonts = [...new Map(Object.values(families).flatMap(([name, id, weights]) => weights.map((w) => [name + w, [name, id, w]]))).values()]
+  .filter(([, id, w]) => fs.existsSync(fontFile(id, w)));
+const faces = fonts.map(([name, id, w]) => `@font-face{font-family:"${name}";font-weight:${w};src:url(${pathToFileURL(fontFile(id, w))})}`).join('');
+const fontScript = `<script>window.FONTS=${JSON.stringify(families)}</script>`;
 fs.mkdirSync(out, { recursive: true });
 const page_ = path.join(out, '.page.html');
-fs.writeFileSync(page_, `<meta charset=utf8><style>${faces}</style><body></body><script src="${pathToFileURL(path.join(here, 'preview.js'))}"></script>`);
+fs.writeFileSync(page_, `<meta charset=utf8><style>${faces}</style><body></body>${fontScript}<script src="${pathToFileURL(path.join(here, 'preview.js'))}"></script>`);
 const browser = await chromium.launch();
 const names = Object.keys(screens).filter((n) => !only || only.split(',').includes(n));
 await Promise.all(names.map(async (name) => {
