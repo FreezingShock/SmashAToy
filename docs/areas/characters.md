@@ -28,7 +28,7 @@ Spare workers break their own toys at the three stations (`Workers.Station`), pa
 
 ## Gaps
 
-- Workers may clip the queue belt's front end.
+- Workers may clip the toy hatch in the back corner.
 - The Crew Boss pass (one more worker) is still "coming soon".
 
 ## Files
