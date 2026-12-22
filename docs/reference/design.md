@@ -24,7 +24,7 @@ Seven tiers, one per rarity from Common to Divine, and four upgrades (Hammer, Cl
 
 Pacing has not been re-simulated since the seven tiers were wired in; `design/economy_sim.py` holds the current numbers and does not count toy bonuses.
 
-The first win of each toy adds a permanent bonus to every sale: Common 2%, Uncommon 3%, Rare 5%, Epic 8%, Legendary 12%, Mythic 16%, Divine 20%. Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
+The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 
 ## Why it is different
 

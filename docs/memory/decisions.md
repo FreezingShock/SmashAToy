@@ -3,7 +3,7 @@
 | Date | Decision | Why | Who |
 |---|---|---|---|
 | 2026-12-22 | Each toy gives a permanent sell bonus on its first win; toys are still smashed | Rare toys need a job or the loop goes flat (Orvale) | Nate |
-| 2026-12-22 | Bonus sizes 2/3/5/8/12% by rarity | Starting numbers, not playtested | Claude, open to change |
+| 2026-12-22 | Bonus sizes 0.5/0.5/1/1/2/2.5/4% by rarity | The first numbers (2 to 20%) stacked to +344% with 50 toys; not playtested | Claude, open to change |
 | 2026-12-22 | Seven rarities as in SkyBlock, several vending types each | Nate's request | Nate |
 | 2026-12-22 | The seven are Common to Divine; Special tiers left out | Reading of the request | Claude, open to change |
 | 2026-12-22 | All models saved in one place and swapped in when made | Nate's request | Nate |

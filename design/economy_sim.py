@@ -16,7 +16,7 @@ UP={
  'bag':dict(base=35,g=1.8,max=10),
  'buyer':dict(base=80,g=2.1,max=10)}
 UNLOCK=[0,150,900,4000,14000,50000,160000]
-BONUS=[[.02],[.03],[.05],[.08],[.12],[.16],[.2]] # first win per shelf; the sim does not count it
+BONUS=[[.005],[.005],[.01],[.01],[.02],[.025],[.04]] # first win per shelf; the sim does not count it
 P=lambda l:10*1.45**l
 SWING=.55
 bag=lambda l:20+12*l
