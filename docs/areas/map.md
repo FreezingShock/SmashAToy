@@ -27,4 +27,4 @@ The indoor arcade hall (spawn) and each player's own room.
 
 - Not run in Studio: conveyor belts, camera inside rooms, streaming, frame rate on a phone (about 11,000 map parts).
 - Hall machines, Room decor, Boosts, Toy exchange and Prize drum are signs that say soon. Their names are placeholders.
-- Room vending machines are display only.
+- Room vending machines are display only. The book counts one when the player walks up to it; `World.setUnlocked` marks covered ones so they do not count.

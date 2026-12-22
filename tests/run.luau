@@ -49,6 +49,61 @@ do
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end
 
+-- the collection book -------------------------------------------------------
+do
+	local Codex = load("Codex")
+	local Tools = load("Tools")
+	local Catalog = Mock.run(shared:FindFirstChild("Models"):FindFirstChild("Catalog"))
+	local toys = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		table.insert(toys, Mock.run(module))
+	end
+	local sets = Codex.build(Economy, toys, Tools.List, Catalog.List)
+	local ids, listed = {}, 0
+	for _, set in sets do
+		check(#set.entries > 0, set.id .. " has entries")
+		if set.category == "toys" then
+			listed += #set.entries
+		end
+		for _, milestone in set.milestones do
+			check(not ids[milestone.id], milestone.id .. " is used once")
+			ids[milestone.id] = true
+			check(milestone.coins > 0 and milestone.need >= 1 and milestone.need <= #set.entries, milestone.id .. " can be reached")
+		end
+	end
+	check(listed == #toys, "every toy is in exactly one set")
+
+	local progress = { won = {}, tools = {}, seen = {}, claimed = {} }
+	check(Codex.waiting(progress, sets) == 0, "a new player has nothing to claim")
+	check(Codex.has(progress, "tools", "hammer"), "the hammer counts from the start")
+	local first = Codex.next(progress, sets, 1)
+	check(first and first.missing > 0 and first.set.tier == 1, "the next reward is one the player can work on")
+	local common = sets[1]
+	check(common.id == "toys:Common", "sets follow the rarity ladder")
+	local half = common.milestones[1]
+	for i = 1, half.need - 1 do
+		progress.won[common.entries[i].id] = 2
+	end
+	check(Codex.claim(progress, sets, half.id) == nil, "cannot claim one short")
+	progress.won[common.entries[half.need].id] = 1
+	check(Codex.waiting(progress, sets) == 1, "half a set is ready")
+	local nextUp = Codex.next(progress, sets, 1)
+	check(nextUp and nextUp.missing == 0 and nextUp.milestone.id == half.id, "a waiting reward is shown first")
+	check(Codex.claim(progress, sets, half.id) == half.coins, "claim pays")
+	check(Codex.claim(progress, sets, half.id) == nil, "a reward pays once")
+	check(Codex.claim(progress, sets, "toys:Common:nope") == nil, "unknown reward pays nothing")
+
+	for _, set in sets do
+		for _, entry in set.entries do
+			progress.won[entry.id], progress.tools[entry.id], progress.seen[entry.id] = 1, true, true
+		end
+		for _, milestone in set.milestones do
+			progress.claimed[milestone.id] = true
+		end
+	end
+	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
+end
+
 -- voxel grid on every shipped toy ------------------------------------------
 local toyCount = 0
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -387,6 +442,54 @@ check(second.result.grade == "Mint", "on-target presses give Mint, got " .. seco
 smashAll()
 collectAll()
 
+-- the book: what has been found, claiming and the screen ---------------------
+do
+	local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
+	goTo(find("PromptPoint").Position)
+	Mock.step(0.5)
+	check(last.state.seen.claw_machine, "standing at the claw machine adds it to the book")
+	local vending
+	for _, d in Mock.workspace:GetDescendants() do
+		if d:GetAttribute("ModelId") == "vend_common_drop" then
+			vending = d
+		end
+	end
+	check(vending, "the vending row is standing")
+	check(not last.state.seen.vend_common_drop, "a far machine is not in the book yet")
+	goTo(vending:GetPivot().Position)
+	Mock.step(0.5)
+	check(last.state.seen.vend_common_drop, "walking up to a vending machine adds it")
+
+	-- a rarity not unlocked yet stands under a cover in the player's own room
+	local divine = find("vend_divine_drop")
+	check(divine:GetAttribute("Covered"), "a locked rarity is covered")
+	goTo(divine:GetPivot().Position)
+	Mock.step(0.5)
+	check(not last.state.seen.vend_divine_drop, "a covered machine is not added")
+
+	local before = coins()
+	toServer:FireServer("claim", "tools:half")
+	toServer:FireServer("claim", 7)
+	Mock.step(0.5)
+	check(coins() == before, "an unearned reward pays nothing")
+
+	click("MenuButton")
+	buttonNamed("^ BOOK$").Activated:Fire()
+	check(findButton("MACHINES"), "BOOK on the title screen opens the book")
+	check(string.find(texts(), "Common toys found", 1, true), "it opens on the Common set")
+	check(string.find(texts(), "Next reward", 1, true) or string.find(texts(), "Reward ready", 1, true),
+		"the next reward is always shown")
+	click("Set_toys:Divine")
+	check(string.find(texts(), "0 of 3 Divine toys found", 1, true), "a set chip switches sets")
+	buttonNamed("TOOLS").Activated:Fire()
+	click("Entry_nuke")
+	check(findButton("^ SHOP$"), "a locked tool points to the shop")
+	buttonNamed("MACHINES").Activated:Fire()
+	check(string.find(texts(), "2 of 8 machines found", 1, true), "found machines are counted")
+	buttonNamed("^ X$").Activated:Fire()
+	check(not findButton("MACHINES"), "the book closes")
+end
+
 -- a missed round after the first slips and pays scrap
 local third = play(1, false)
 check(third.result.grade == "Slip" and not third.result.won and third.result.scrap == 6, "slip pays 15% scrap")
@@ -439,6 +542,27 @@ for _, tool in Tools.List do
 	end
 end
 
+-- all eight tools owned: both tool rewards are waiting, and each pays once
+do
+	local before = coins()
+	for _ = 1, 2 do
+		toServer:FireServer("claim", "tools:half")
+		Mock.step(0.3)
+		toServer:FireServer("claim", "tools:full")
+		Mock.step(0.3)
+	end
+	check(coins() - before == Economy.CodexRewards.tools[1] + Economy.CodexRewards.tools[2], "tool rewards pay once")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(Mock.saved.player_42.claimed["tools:full"], "claimed rewards are saved")
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	local again = coins()
+	toServer:FireServer("claim", "tools:full")
+	Mock.step(0.3)
+	check(coins() == again, "a claimed reward stays claimed after rejoining")
+end
+
 for _, tool in Tools.List do
 	-- a fresh, whole toy for each tool
 	if #toyFolder:GetChildren() == 0 then
@@ -484,6 +608,7 @@ local save = Mock.saved.player_42
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
+check(save.seen.claw_machine and save.seen.vend_common_drop, "machines found are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
 Mock.step(1)

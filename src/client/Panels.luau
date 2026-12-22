@@ -35,6 +35,7 @@ export type Actions = {
 	held: () -> string,
 	play: (number) -> (),
 	close: () -> (),
+	open: (string) -> (), -- switch to "shop" or "machine"
 }
 
 export type Panel = {
@@ -380,5 +381,11 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 
 	return { name = "machine", root = window, draw = draw }
 end
+
+-- the window pieces other screens are built from
+Panels.frame = frame
+Panels.closeAndCoins = closeAndCoins
+Panels.scroller = scroller
+Panels.clear = clear
 
 return Panels
