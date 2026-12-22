@@ -1039,32 +1039,67 @@ local function bankLoose(player: Player, data: Rules.Data)
 	Rules.bank(data, Economy, voxels, value)
 end
 
+-- one step of a player leaving: a step that fails is reported, and the save and the room still get their turn
+local function leaveStep(name: string, run: () -> ())
+	local ok, problem = pcall(run)
+	if not ok then
+		warn(`[Leave] {name}: {problem}`)
+	end
+end
+
 local function removePlayer(player: Player)
 	local session = sessions[player]
 	if not session then
 		return
 	end
 	sessions[player] = nil
-	Npcs.forget(player)
-	ClawGame.cancel(session)
-	Crew.clear(session)
-	bankLoose(player, session.data)
-	session.save.close()
 	local plot = session.plot
-	if session.pad then
-		session.pad:destroy()
-	end
-	plot.trophies:ClearAllChildren()
-	plot.loose:ClearAllChildren()
-	World.setSize(plot, 0)
-	World.setStage(plot, 0)
-	World.setUnlocked(plot, nil)
-	ClawUpgrade.reset(plot)
-	plot.sign.Text = "OPEN FACTORY"
-	plot.sign.TextColor3 = signColors[plot]
-	plot.model:SetAttribute("Owner", nil)
-	plot.machine:RemovePersistentPlayer(player)
-	plot.owner = nil
+	leaveStep("conversation", function()
+		Npcs.forget(player)
+	end)
+	leaveStep("claw game", function()
+		ClawGame.cancel(session)
+	end)
+	leaveStep("loose parts", function()
+		bankLoose(player, session.data)
+	end)
+	leaveStep("save", session.save.close)
+	leaveStep("workers", function()
+		Crew.clear(session)
+	end)
+	leaveStep("toy", function()
+		if session.pad then
+			session.pad:destroy()
+		end
+	end)
+	leaveStep("trophies", function()
+		plot.trophies:ClearAllChildren()
+		plot.loose:ClearAllChildren()
+	end)
+	leaveStep("room size", function()
+		World.setSize(plot, 0)
+	end)
+	leaveStep("room stage", function()
+		World.setStage(plot, 0)
+	end)
+	leaveStep("vending", function()
+		World.setUnlocked(plot, nil)
+	end)
+	leaveStep("claw machine", function()
+		ClawUpgrade.reset(plot)
+	end)
+	leaveStep("streaming", function()
+		-- Roblox forgets a player who has left, and errors when asked to; one whose save moved away is still here
+		if player:IsDescendantOf(game) then
+			plot.machine:RemovePersistentPlayer(player)
+		end
+	end)
+	leaveStep("sign", function()
+		plot.sign.Text = "OPEN FACTORY"
+		plot.sign.TextColor3 = signColors[plot]
+		plot.model:SetAttribute("Owner", nil)
+	end)
+	plot.owner = nil -- last, so nobody moves into a room that is still being cleared
 end
 
 local joining: { [Player]: boolean } = {}
@@ -1078,9 +1113,13 @@ local function addPlayer(player: Player)
 		onClosing = function(data)
 			local session = sessions[player]
 			if session then
-				ClawGame.cancel(session) -- shutting down mid-game gives the fee back
+				leaveStep("claw game", function()
+					ClawGame.cancel(session) -- shutting down mid-game gives the fee back
+				end)
 			end
-			bankLoose(player, data)
+			leaveStep("loose parts", function()
+				bankLoose(player, data)
+			end)
 		end,
 		onLost = function()
 			if sessions[player] then
