@@ -45,7 +45,6 @@ export type Plot = {
 	machine: Model,
 	clawSign: Model,
 	toy: Folder,
-	loose: Folder,
 	trophies: Folder,
 	decor: Folder,
 	sign: TextLabel,
@@ -319,7 +318,6 @@ local function buildPlot(root: Folder, index: number): Plot
 		machine = machine,
 		clawSign = clawSign,
 		toy = folder(model, "Toy"),
-		loose = folder(model, "Loose"),
 		trophies = folder(model, "Trophies"),
 		decor = folder(model, "Decor"),
 		sign = sign,
@@ -570,15 +568,8 @@ local function buildHall(root: Folder): Hall
 end
 
 function World.build(): ({ Plot }, Hall)
-	PhysicsService:RegisterCollisionGroup("Debris")
 	PhysicsService:RegisterCollisionGroup("Players")
-	PhysicsService:RegisterCollisionGroup("Fence")
 	PhysicsService:RegisterCollisionGroup("Toy")
-	-- loose parts fall through the toy, so none can come to rest out of reach on top of it
-	PhysicsService:CollisionGroupSetCollidable("Debris", "Toy", false)
-	PhysicsService:CollisionGroupSetCollidable("Debris", "Players", false)
-	PhysicsService:CollisionGroupSetCollidable("Fence", "Players", false)
-	PhysicsService:CollisionGroupSetCollidable("Fence", "Default", false)
 
 	-- the Studio baseplate would z-fight with the floors
 	local baseplate = Workspace:FindFirstChild("Baseplate")
