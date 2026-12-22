@@ -107,8 +107,20 @@ do
 		drop(3, 5)
 	end
 	drop(1, 40, { core = true })
-	Mock.step(0.01)
-	check(#inbox(me, "loose") == 1, "one hit is one message, however many pieces")
+	local function sentPieces(): number
+		local n = 0
+		for _, message in inbox(me, "loose") do
+			n += #message.add
+		end
+		return n
+	end
+	local all = held()
+	check(near(all, 3 * MANY + 1), "a piece counts from the moment it breaks off")
+	for _ = 1, 10 do
+		Mock.step(0.02)
+	end
+	check(sentPieces() == D.MaxPerPlayer + 1, "a big break reaches the screen over a few frames, every piece once")
+	check(#inbox(me, "loose")[1].add <= D.PerFrame + 1, "and no frame places more than its share")
 	check(Loose.count(me) == D.MaxPerPlayer + 1, "pieces stay within the limit, and a Core always gets its own")
 	local voxels, value = held()
 	check(near(voxels, 3 * MANY + 1) and near(value, 5 * MANY + 40), "past the limit nothing is lost")

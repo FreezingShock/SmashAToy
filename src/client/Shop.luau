@@ -208,6 +208,14 @@ local function selling(view: DealCard.View): boolean
 	return false
 end
 
+function Shop.tabs(): { string }
+	local ids = {}
+	for _, section in SECTIONS do
+		table.insert(ids, section.id)
+	end
+	return ids
+end
+
 -- `start` is the section to open on
 function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
 	local tab = "deals"
