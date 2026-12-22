@@ -1,6 +1,7 @@
 // Draws a screen written by dump.luau the way Roblox lays it out: scale plus offset, anchors, lists,
 // grids, padding, automatic sizes, nine-slices, gradients, outlines and glows. Close, not exact.
-// window.FONTS comes from fonts.json: family = [CSS name, package, weights to draw with, size, drop]
+// window.FONTS comes from fonts.json: family = [CSS name, package, weights to draw with, size]. Roblox fits a font's whole line
+// (ascent plus descent) into TextSize, so size is 1 / that line in em; checked against Studio photos
 const face = (n) => { const [family, weight = 400] = (n.FontFace || '').split('|'); return [window.FONTS[family] || window.FONTS.default, +weight]; };
 const nearest = (list, w) => list.reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a));
 const rgb = (c, t = 0) => `rgba(${c[0]},${c[1]},${c[2]},${1 - t})`;
@@ -245,7 +246,7 @@ function draw(node, parent, images, dpr) {
     const make = (over) => {
       const t = document.createElement('div');
       const ax = { Left: 'flex-start', Right: 'flex-end' }[node.TextXAlignment] || 'center', ay = { Top: 'flex-start', Bottom: 'flex-end' }[node.TextYAlignment] || 'center';
-      Object.assign(t.style, { position: 'absolute', inset: 0, display: 'flex', justifyContent: ay, alignItems: ax, flexDirection: 'column', font: cssFont(node, node.size), lineHeight: '1.12', whiteSpace: 'pre', color: rgb(node.TextColor3 || [0, 0, 0], node.TextTransparency), ...over });
+      Object.assign(t.style, { position: 'absolute', inset: 0, display: 'flex', justifyContent: ay, alignItems: ax, flexDirection: 'column', font: cssFont(node, node.size), lineHeight: node.size + 'px', paddingTop: (find(node, 'UIPadding')?.PaddingTop?.[1] || 0) + 'px', whiteSpace: 'pre', color: rgb(node.TextColor3 || [0, 0, 0], node.TextTransparency), ...over });
       for (const row of rows) { const r = document.createElement('div'); write(r, node, row); t.append(r); if (over.clip) Object.assign(r.style, { background: over.clip, webkitBackgroundClip: 'text', color: 'transparent' }); }
       return t;
     };

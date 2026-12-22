@@ -21,6 +21,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Talking to Penny at the bank, Rusty, Pip and Gus | characters | 2026-12-22 | Work |
 | Hall, gallery, landmarks, walk-in shops, lights | map | 2026-12-22 | Work; brightness needed no more tuning |
 | Bank (sell stand) | map | 2026-12-22 | Sign, sale and talk work |
+| The chosen fonts, before Teko | ui | 2026-12-22 | UPGRADES, SHOP and PRIZES, desktop and phone |
 | Title screen | ui | 2026-12-22 | First stops seen |
 | SHOP and UPGRADES open from tray, title and counters | shop | 2026-12-22 | Work; one free test purchase |
 | Sounds and the picker | effects | 2026-12-22 | All 344 files load. Nobody has judged loudness |
@@ -38,7 +39,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
 | Sprinting and its bar | hud | The speed, the bar by the jump button on a phone, L3, Shift no longer toggling shift lock |
-| The chosen fonts | ui | Text size in buttons, odds chips and phone counters |
+| Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
+| Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
 | Smash pad, queue belt and hatch | map | Six toys and "+N WAITING", a Colossal toy, rejoining mid-drop, the belt in the way |
 | Workers and stations | characters | They act within seconds; walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |

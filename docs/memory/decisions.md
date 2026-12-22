@@ -58,6 +58,7 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Hand play pays best and workers earn nothing offline | Workers help, not replace | Claude |
 | New players get one free toy on the pad | Something to smash at once | Claude |
 | Going to your room and respawning use one voxel animation, above all menus, safe to spam | Nate's request | Nate; a 1.5 s respawn is Claude's |
+| The teleport's voxels form a funny picture: toys on a trip, joke death screens | Nate's request | Nate; which jokes and the 0.45 s hold are Claude's |
 
 ## Screens, sound and shop
 
@@ -87,9 +88,3 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | This repo is the only copy of the game | Two copies were drifting | Project |
 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude |
 | One area card per kind of work, each file in exactly one card; Studio results in one list; retros in the pull request | One card for all screens was edited 38 times and blocked merges | Nate asked for the audit; the layout is Claude's |
-| Date | Decision | Why | Who |
-|---|---|---|---|
-| 2026-12-21 | Claw machine is the main loop, spin comes later | Skill loop first | Claude, open to change |
-| 2026-12-21 | Earned currency only in the MVP | Keeps paid random item rules out of scope | Claude, open to change |
-| 2026-12-21 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude, open to change |
-| 2026-12-21 | Toys are voxel data, not meshes | They have to break apart, and live in Git | Claude, open to change |

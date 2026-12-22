@@ -46,8 +46,8 @@ do
 
 	for _, view in { { 1280, 720 }, { 844, 390 }, { 390, 844 } } do
 		local w, h = view[1], view[2]
-		local cells = Warp.cells(w, h, 120, math.random)
-		check(#cells < 190, "few enough cells")
+		local cells, columns, rows = Warp.cells(w, h, if h < 500 then 14 else 16, 16, math.random)
+		check(#cells == columns * rows and #cells <= 600, `few enough cells: {#cells}`)
 		local far = Warp.farthest(w, h, w / 2, h * 0.6)
 		for _, cell in cells do
 			local x, y, size, turn = Warp.cell(cell, 1, w / 2, h * 0.6, far)
@@ -64,6 +64,52 @@ do
 				check(covered, "no hole in the cover")
 			end
 		end
+	end
+end
+
+-- the pictures --------------------------------------------------------------------
+local WarpArt = Mock.require(shared:FindFirstChild("WarpArt"))
+do
+	local toys = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		table.insert(toys, Mock.require(module))
+	end
+	local function good(choice: any, name: string)
+		for _, size in { { 29, 16 }, { 31, 14 }, { 16, 35 }, { 16, 16 } } do
+			local cells, shades = WarpArt.paint(choice, size[1], size[2]), {}
+			check(#cells == size[1] * size[2], name .. " fills the screen")
+			local kinds = 0
+			for _, c in cells do
+				local key = `{c[1] // 1},{c[2] // 1},{c[3] // 1}`
+				kinds += if shades[key] then 0 else 1
+				shades[key] = true
+			end
+			check(kinds >= 3, name .. " is a picture, not a blank")
+		end
+	end
+	for _, toy in toys do
+		good({ toy = toy, says = "HI", back = 1 }, toy.id)
+		good({ toy = toy, says = "OW", flipped = true, back = 1 }, toy.id)
+	end
+	for _, picture in WarpArt.List do
+		good({ picture = picture, back = picture.back }, picture.id)
+		check(#(picture.rows or {}) <= 14, picture.id .. " fits a phone")
+		for _, row in picture.rows or {} do
+			check(#row == 22, picture.id .. " has even rows")
+		end
+	end
+	for _, when in { "travel", "death" } do
+		local last, seen, different, picked = nil, {}, 0, nil
+		for _ = 1, 400 do
+			picked, last = WarpArt.choose(when, toys, last, math.random), last
+			local id = if picked.toy then picked.toy.id else picked.picture.id
+			check(id ~= last, "never the same picture twice running")
+			check(picked.toy or picked.picture.when == when, "death jokes only after dying")
+			last = id
+			different += if seen[id] then 0 else 1
+			seen[id] = true
+		end
+		check(different > 20, `{when}: plenty of pictures, {different}`)
 	end
 end
 
@@ -224,7 +270,7 @@ for gap = 3, 75, 12 do -- a second press at every stage, opening included
 	check(home(), `a second press after {gap} frames gets home`)
 	check(clean())
 end
-check(#screen():GetChildren() <= frames + 40, "and the frames are used again")
+check(#screen():GetChildren() <= frames + 60, "and the frames are used again")
 
 -- a slow phone: the cover waits for the room
 toHall()

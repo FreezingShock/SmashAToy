@@ -12,7 +12,7 @@ return {
 	sign = asset("12187374098"), -- Monoton: window titles, one or two words, 34 px and up
 	heading = asset("12187370000"), -- Bungee Inline: headers
 	button = asset("113086061264643", Enum.FontWeight.Heavy), -- Londrina Solid: buttons, side labels, small capitals
-	value = asset("12187365977", Enum.FontWeight.Heavy), -- Rubik: coins, prices, counts, percentages, seconds
+	value = asset("12187376174", Enum.FontWeight.Bold), -- Teko, through Ui.text or Ui.value, which fit its size: coins, prices, counts, percentages, seconds
 	hit = family("Bangers"), -- hits and damage pop-ups
 	name = family("FredokaOne"), -- toy, tool and character names, plates, signs in the world
 	hint = asset("12187371840"), -- Silkscreen: small hints. Never for values: its 4 looks like a 9

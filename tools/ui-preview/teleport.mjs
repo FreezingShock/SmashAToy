@@ -34,7 +34,7 @@ for (const i of list) {
     if (f.back) { g.fillStyle = 'rgb(23,14,46)'; g.fillRect(0, 0, w, h); }
     const box = ([x, y, s, turn, r, gr, b], bits) => {
       g.save(); g.translate(x, y); g.rotate((turn * Math.PI) / 180);
-      for (const [from, to, k] of bits ? [[0, 1, 0.9]] : [[0, 0.125, 1], [0.125, 0.845, 0.8], [0.845, 1, 0.5]]) {
+      for (const [from, to, k] of bits ? [[0, 1, 0.9]] : [[0, 0.125, 1], [0.125, 0.845, 0.89], [0.845, 1, 0.62]]) {
         g.fillStyle = `rgb(${r * k},${gr * k},${b * k})`; g.fillRect(-s / 2, -s / 2 + s * from, s, s * (to - from) + 0.5);
       }
       g.restore();

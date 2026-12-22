@@ -58,14 +58,32 @@ function Ui.clear(props: { [string]: any }): Frame
 	return make("Frame", merge({ BackgroundTransparency = 1, BorderSizePixel = 0 }, props))
 end
 
+-- puts a label in the number font, as big as `size` looks in the other fonts
+function Ui.value(label: TextLabel, size: number)
+	local real = math.floor(size * Theme.Value.size + 0.5)
+	label.FontFace, label.TextSize = Theme.Fonts.value, real
+	local drop = label:FindFirstChild("Drop") or make("UIPadding", { Name = "Drop", Parent = label })
+	;(drop :: UIPadding).PaddingTop = UDim.new(0, math.floor(real * Theme.Value.drop + 0.5))
+end
+
+-- the tallest a TextScaled number may get, for its size constraint
+function Ui.valueSize(size: number): number
+	return math.floor(size * Theme.Value.size + 0.5)
+end
+
 function Ui.text(props: { [string]: any }): TextLabel
-	return make("TextLabel", merge({
+	local label = make("TextLabel", merge({
 		BackgroundTransparency = 1,
 		FontFace = Theme.Fonts.name,
 		TextColor3 = C.text,
 		TextSize = 20,
-		TextWrapped = true,
+		-- a number stays on one line, even in a box lower than its line
+		TextWrapped = props.FontFace ~= Theme.Fonts.value,
 	}, props))
+	if props.FontFace == Theme.Fonts.value then
+		Ui.value(label, props.TextSize or 20)
+	end
+	return label
 end
 
 function Ui.number(n: number): string
@@ -175,8 +193,6 @@ function Ui.button(props: {
 	local label = Ui.text({
 		Name = "Label",
 		Size = UDim2.new(1, 0, 1, -lip),
-		-- the letters sit a little high in their box
-		Position = UDim2.fromOffset(0, math.floor(textSize / 10)),
 		FontFace = Theme.Fonts.button,
 		TextSize = textSize,
 		TextWrapped = false,
@@ -186,8 +202,21 @@ function Ui.button(props: {
 	})
 	Theme.outline(label, nil, 0.12)
 	-- a price or amount alone on a button is a value, not a label
+	local stroke, numeric = label:FindFirstChildOfClass("UIStroke") :: UIStroke, false
 	local function dress()
-		label.FontFace = if string.find(label.Text, "%d") and not string.find(label.Text, "%a") then Theme.Fonts.value else Theme.Fonts.button
+		local now = string.find(label.Text, "%d") ~= nil and not string.find(label.Text, "%a")
+		if now == numeric then
+			return
+		end
+		numeric = now
+		if now then
+			textSize = label.TextSize
+			Ui.value(label, textSize)
+		else
+			label.FontFace, label.TextSize = Theme.Fonts.button, textSize
+			label:FindFirstChild("Drop"):Destroy()
+		end
+		stroke.Thickness = 0.12 / (if now then Theme.Value.size else 1)
 	end
 	dress()
 	label:GetPropertyChangedSignal("Text"):Connect(dress)

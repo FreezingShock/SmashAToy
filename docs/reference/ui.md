@@ -55,7 +55,7 @@ Nate chose the font for each use on 2026-12-22, after seeing mock-ups. It lives 
 |---|---|---|---|
 | Window titles | `sign` | Monoton | 12187374098 |
 | Headers | `heading` | Bungee Inline | 12187370000 |
-| Coins, prices, counts, percentages, timers | `value` | Rubik Heavy | 12187365977 |
+| Coins, prices, counts, percentages, timers | `value` | Teko Bold | 12187376174 |
 | Buttons, side labels | `button` | Londrina Solid Heavy | 113086061264643 |
 | Hit words | `hit` | Bangers | |
 | Item names, world signs | `name` | Fredoka One | |
@@ -63,7 +63,7 @@ Nate chose the font for each use on 2026-12-22, after seeing mock-ups. It lives 
 | Sentences | `body` | Nunito Bold | |
 | Character talk | `talk` | Lora SemiBold | 12187366657 |
 
-`Ui.button` switches to `value` by itself when its text is only a number or price. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.
+`Ui.button` switches to `value` by itself when its text is only a number or price. Teko is small for its TextSize, so `Ui.text` and `Ui.value(label, size)` enlarge it (`Theme.Value`): write the size you would give any other font, and pass a TextScaled number's limit through `Ui.valueSize`. A number gets `value`, never `hint`: Silkscreen's 4 looks like a 9 when small. To compare fonts, add a set to `tools/ui-preview/fonts.json` and give its name to `dump`, `talk` or `popups` as the last argument.
 
 ## Color meaning
 

@@ -6,7 +6,7 @@ Every tool here runs the game's own code on the mock engine and draws the result
 
 ```
 mkdir -p /tmp/npm && cd /tmp/npm
-npm i three esbuild @fontsource/{monoton,bungee-inline,londrina-solid,rubik,bangers,silkscreen,nunito,lora,fredoka-one}
+npm i three esbuild @fontsource/{monoton,bungee-inline,londrina-solid,teko,bangers,silkscreen,nunito,lora,fredoka-one}
 export NODE_MODULES=/tmp/npm/node_modules UI_FONTS=/tmp/npm/node_modules
 ```
 
@@ -25,7 +25,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
 - **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`.
 - **UPGRADES moving:** `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws everything at every tier.
-- **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
+- **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 
 ## Conversations
 

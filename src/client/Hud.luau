@@ -1,6 +1,7 @@
 -- Everything on screen: coins, side buttons, the toy and bag bars, the tool slots, pop-ups,
 -- and which of the windows is open. Layouts follow the UI design:
 -- a 1280x720 one for computers and an 844x390 one for phones.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -114,6 +115,8 @@ local function showHud()
 	local flying = CoinFly.flying() > 0
 	purse.Visible = show or flying
 	gearRoot.Visible = show
+	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
+	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy)
 	gui.DisplayOrder = if talking then 6 else 0
 	placePopups()
 	Popups.pause(busy)
