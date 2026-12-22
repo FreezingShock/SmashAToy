@@ -91,6 +91,9 @@ do
 	for _, tool in load("Tools").List do
 		check(sheet.Icons[tool.id], tool.id .. " has an icon")
 	end
+	for _, bag in load("Bags").List do
+		check(sheet.Icons["bag_" .. bag.index], bag.name .. " has an icon")
+	end
 	-- every name the code asks for by hand
 	for _, folder in { client, server } do
 		for _, script in folder:GetDescendants() do
