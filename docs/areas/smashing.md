@@ -4,7 +4,7 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
-**Check:** `bash tools/test.sh attacks attacks_seen combos combat_cam pad_edge free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen combos combat_cam pad_edge free_shots shots impacts breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
@@ -20,6 +20,7 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 - Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time: one go cost a 70 ms frame. Cores never do.
 - A big break is placed `PerFrame` pieces a frame (server/Loose `queue`); a piece counts at once but cannot be picked up until it is placed.
 - No piece gets its own Highlight, light, script or loop. Glow is `PileGlow`; tags go to the nearest only.
+- Every hit on the pad toy shows through `client/Impact`. A new weapon needs a line in `shared/Impacts`.
 - Picking up fills the bag; coins are paid at the sale. The coin number on tags and beside the bag is what the parts will sell for.
 
 ## Lessons
@@ -29,8 +30,8 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from voxels, not hits; a far fling lines them up at the edge.
-- Count pieces from the voxels, not per hit, then look at the floor: a far fling lines them all up at the edge.
 - A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
+- Put a hit's burst a stud toward the camera, and its number above the spot, or it hides the hit.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
 - Film pickup with the play screen on top: tag overlaps only show there.
 - A key written twice in Config keeps only the last.
@@ -83,6 +84,8 @@ Weapons, attacks, shots, break patterns, breaking power, loose parts, reactions,
 | `src/client/Rig.luau` | Poses R6 and R15 bodies |
 | `src/client/Chain.luau` | A stick on a chain |
 | `src/client/Prop.luau` | A loose copy of a weapon |
+| `src/shared/Impacts.luau` | Pure: each weapon's hit colors, force, the number's words and motion |
+| `src/client/Impact.luau` | Draws the hit: glow, ring, bits, and the % and coins number |
 | `src/client/React.luau` | Wobble, trembling and squeaks, on this screen only |
 | `src/client/Meter.luau` | Feeds the smash meter (drawn by `SmashMeter.luau`, hud) and the frenzy countdown |
 | `tools/weapons/` | Films any weapon |

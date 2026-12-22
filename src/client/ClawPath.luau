@@ -12,6 +12,8 @@ local Anim = require(script.Parent.Anim)
 local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -78,6 +80,9 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 					text = if index == here then "YOU" elseif owned then "OWNED" else Ui.number(stop.total),
 					color = if stop and stop.total <= state.coins then C.cream else C.soft, align = Enum.HorizontalAlignment.Center,
 					props = { Name = "Cost", Size = UDim2.new(1, -6, 0.4, 0), Position = UDim2.new(0, 3, 0.55, 0) } })
+				Tooltip.attach(button, function()
+					return Tips.clawStep(tier, stage, if stop then stop.total else nil, index == here)
+				end)
 				button.Activated:Connect(function()
 					if stop then
 						chosen = index

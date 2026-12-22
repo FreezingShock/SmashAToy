@@ -14,6 +14,7 @@ Read `docs/reference/ui.md` and the card that owns it: `docs/areas/hud.md` for t
 
 ## Lessons
 
+- A new button, counter or tile gets `Tooltip.attach` when it is made ([how](../../../docs/reference/tooltips.md)).
 - Check icons at 28 px on colored buttons.
 - Many threads edit the HUD: merge the base before handoff and keep the other branch's layout.
 - The state changes many times a second while a worker works: update widgets in place, as `Inventory.luau` does. A button destroyed between press and release never fires.

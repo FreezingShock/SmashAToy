@@ -103,6 +103,18 @@ for _, id in { "hammer", "drill" } do
 	Mock.step(1)
 end
 
+-- the hit says how much of the toy came off and what it is worth, for the number on screen
+attack("hammer", false, 0)
+Mock.step(0.5)
+for _, message in heard do
+	if message.kind == "hit" then
+		local hit = message.data
+		check(hit.share > 0 and hit.share <= 1 and hit.worth > 0, `a hit carries its share and worth, got {hit.share} and {hit.worth}`)
+	end
+end
+check(count("hit") == 1, "one swing, one hit")
+Mock.step(1)
+
 -- a slow connection waits less on the server, because the swing began a trip earlier
 attack("hammer", false, 0.15)
 Mock.step(0.06, 1 / 240)
