@@ -99,7 +99,7 @@ for _, tool in Tools.List do
 
 	root.CFrame = CF.new(pad + V.new(0, 3, 13))
 	Mock.step(0.5, 1 / 60)
-	local out, sides = press(item, tool.interval * 8 + 3.4, pad)
+	local out, sides = press(item, tool.interval * load("AttackPose").get(tool.id).combo.length * 2.4 + 1, pad)
 	check(hits >= 5, `{tool.id} hits the toy, {hits} times`)
 	check(out > 12, `{tool.id} gets behind or above the toy, {out}`)
 	check(sides >= 3, `{tool.id} comes from {sides} sides`)

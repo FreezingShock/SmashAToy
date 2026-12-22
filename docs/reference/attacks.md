@@ -33,7 +33,7 @@ The press goes out as `free = true`. The weapon fires at whatever was clicked (`
 
 Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.luau` makes up every strike from its number and the weapon's `combo` style (in its `Shared/Attacks` file), so the same number looks the same on every screen.
 
-- **Near a toy:** strikes go round it: in front, one side, behind, the other side, then a finisher over the top. A few quick strikes share one place (`per`). `client/Combos` says which side is next, and `client/AutoAim` finds the best spot on that side with room to stand.
+- **Near a toy:** three stops on the side the player stands on, then a blink to another side for three more, and so on round it (`Combo.route`). A few quick strikes share one stop (`per`). `client/Combos` says which side is next, and `client/AutoAim` finds the best spot on that side with room to stand.
 - **No toy:** the same strikes land on points in the air by the player; the finisher hits the floor.
 - **The body:** each kind of strike (`Kinds`) has a path for the weapon, a lean for the body and a flip for the way in. `Attack` works out where the body must be for the weapon's `tip` to be on the spot at the hit.
 - **The end:** when no press follows, `Combo.home` brings the body back with a flip, onto both feet, and gives the character back to its walking animation.
@@ -46,7 +46,7 @@ A close-up weapon's body jumps round the toy on screen only, through the root jo
 
 `client/CombatCam` moves the view while a player attacks their toy: quick moves when it is near, and past `SNAP` studs an instant cut that bounces into place, because long sweeps make people motion sick; the angles are `Shared/CombatShot`.
 
-- **Combos:** it jumps only when the player's next blow would be out of sight, about once a second. It starts from the player's own view. `CombatShot.seat` picks each place: always as far from the player and as high, on the side that also shows the next blow. In between it turns its head gently after them. No shake, zoom or tilt (`CombatCam.calm`): Nate found a cut and a jolt with every blow sickening, but likes the jumping round.
+- **Combos:** the first blows come from the player's side, and the camera stays about where the player has it, a little higher. When the body blinks to another side (`Combo.side`, every 3 stops) the camera jumps with it, once, and settles again. It moves in between only if it has lost sight of the player. `CombatShot.seats` lists places, best first, and the first with a clear line to the player wins. It looks at the player and the impact, never from near the floor, with no shake, zoom or tilt (`CombatCam.calm`). Nate asked for exactly this: a jump and a jolt with every blow was sickening, one steady angle was not wanted either.
 - **Shots:** a wind-up over the shoulder, then the weapon's own scene: beside the rocket, up after the anvil and down with it, round the target and under the nuke, then back for the cloud. A shot module's `at` says where the flying thing is.
 - **Kept out of things:** the toy's box (`CombatShot.clear`), the ground, the player, and by a ray and an overlap check walls and other models. The spot that goes on screen is checked once more, since keeping off the toy can push it into a post. The last bit of the way home is left to Roblox's own camera.
 - **Attacking meanwhile:** nothing waits for the camera. `Plans` gives each shot a `rank`; a lesser attack takes the camera once the bigger one has landed (`lock`), an equal or bigger one at once.

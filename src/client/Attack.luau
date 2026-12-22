@@ -533,6 +533,12 @@ function Attack.from(character: Model?): Vector3?
 	return state and (state.rig.root.CFrame * state.step).Position
 end
 
+-- where the body will be when the blow lands
+function Attack.goal(character: Model?): Vector3?
+	local state = character and states[character]
+	return state and (state.rig.root.CFrame * (stance(state))).Position
+end
+
 function Attack.launch(character: Model?, tool: any, target: Vector3, delay: number, free: boolean?): boolean
 	return character ~= nil and call(character, tool, "launch", { target = target, delay = delay, free = free })
 end

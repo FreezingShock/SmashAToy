@@ -19,7 +19,7 @@ for name, view in Shot.Views do
 			local from, to, delay = V.new(3, 3, 17), V.new(0.5, half.Y, half.Z), 1
 			for t = 0, delay + plan.stay, 1 / 60 do
 				local seen = Shot.fit(view({ t = t, delay = delay, side = side, me = V.new(2, 4, half.Z + 3), stand = from, from = from, to = to,
-					half = half, at = from:Lerp(to, math.min(t, 1)), seat = V.new(6, 7, half.Z + 12) }))
+					half = half, at = from:Lerp(to, math.min(t, 1)), seat = V.new(6, 7, half.Z + 12), body = V.new(2, 4, half.Z + 3) }))
 				local eye = V.new(math.sin(seen.angle) * seen.far, seen.height, math.cos(seen.angle) * seen.far)
 				check(eye == eye and seen.look == seen.look and seen.fov > 40 and seen.fov < 95, `{name} is a real view at {t}`)
 				check((eye - seen.look).Magnitude > 3, `{name} is not inside what it looks at, {t}`)
@@ -57,8 +57,11 @@ local Type = roblox.Enum.CameraType
 -- a cast through the whole mock map is slow, so walls are made up below
 local cast = rawget(Mock.workspace, "_props").Raycast
 local wall = nil
-rawget(Mock.workspace, "_props").Raycast = function(_, from, along)
-	return wall and wall(from, along)
+rawget(Mock.workspace, "_props").Raycast = function(_, from, along, params)
+	if wall then
+		return wall(from, along)
+	end
+	return cast(game.toyFolder, from, along, params) -- the toy itself is real
 end
 
 -- Roblox's camera, near enough: it turns from wherever the camera looks now, and follows the player
@@ -115,9 +118,9 @@ local function hold(id: string)
 	return item
 end
 -- stands the player beside the pad with the camera behind them
-local function stand()
+local function stand(size: string?)
 	Mock.step(2, 1 / 60)
-	ToyPad.set(session, worldTree, 1, 0, nil, "colossal")
+	ToyPad.set(session, worldTree, 1, 0, nil, size or "colossal")
 	root.CFrame = CF.lookAt(pad + V.new(0, 1.8, 16.5), pad + V.new(0, 1.8, 0))
 	lens.CameraType, lens.FieldOfView = Type.Custom, 70
 	lens.CFrame = CF.lookAt(root.Position + V.new(3, 7, 11), root.Position + V.new(0, 1.5, 0))
@@ -219,25 +222,43 @@ local moved = lens.CFrame.LookVector
 Mock.step(2, 1 / 60)
 check(not Cam.active() and lens.CFrame.LookVector:Dot(moved) > 0.98, "a view set by another script is kept")
 
--- a held combo cuts at a pace the eye can follow
-stand()
-local cuts, longest, before, calm = 0, 0, nil, true
-hammer.Activated:Fire()
-for _ = 1, 360 do
-	Mock.step(1 / 60, 1 / 60)
-	local now = lens.CFrame.Position
-	if before and (now - before).Magnitude > 6 then
-		cuts += 1
-		longest = math.max(longest, (now - before).Magnitude)
+-- a held combo: a jump now and then, never far round, and the player is in the picture
+local function watch(id: string, size: string)
+	hold(id)
+	stand(size)
+	local item = character:FindFirstChildOfClass("Tool")
+	local cuts, soonest, widest, first, lowest, steady, last, before = 0, 99, 0, 99, 99999, true, nil, nil
+	item.Activated:Fire()
+	for frame = 1, 480 do
+		Mock.step(1 / 60, 1 / 60)
+		local now = lens.CFrame
+		if before and (now.Position - before.Position).Magnitude > 3 then
+			cuts += 1
+			if last then
+				soonest = math.min(soonest, (frame - last) / 60)
+			else
+				first = frame / 60
+			end
+			last = frame
+			widest = math.max(widest, math.deg(math.acos(math.clamp((now.LookVector * V.new(1, 0, 1)).Unit:Dot((before.LookVector * V.new(1, 0, 1)).Unit), -1, 1))))
+		end
+		before, lowest = now, math.min(lowest, now.Position.Y)
+		steady = steady and Cam.calm() and math.abs(lens.FieldOfView - 70) < 1e-3 and math.abs(now.RightVector.Y) < 1e-3
 	end
-	before = now
-	calm = calm and Cam.calm() and math.abs(lens.FieldOfView - 70) < 1e-3 and math.abs(lens.CFrame.RightVector.Y) < 1e-3
+	item.Deactivated:Fire()
+	Mock.step(3, 1 / 60)
+	check(steady, `{id}: a combo never zooms or tilts the view`)
+	check(cuts >= 1 and cuts <= 6, `{id} on a {size} toy jumps when the side changes, {cuts} times in 8 seconds`)
+	check(first > 1.1 and soonest > 1.1, `{id} on a {size} toy stays a while on each side, {first} then {soonest} seconds`)
+	check(widest < 130, `{id} on a {size} toy: no jump turns further, {widest}`)
+	check(lowest > pad.Y + 5, `{id} on a {size} toy: never down at the floor, {lowest - pad.Y}`)
 end
-check(calm, "a combo never zooms or tilts the view")
-hammer.Deactivated:Fire()
-Mock.step(3, 1 / 60)
-check(cuts >= 2 and cuts <= 8, `a held combo cuts about once a second, {cuts} in 6 seconds`)
-check(longest < 55, `no cut is longer than 55 studs, {longest}`)
+for _, size in { "colossal", "small" } do
+	for _, id in { "hammer", "bat", "nunchucks", "saw", "drill" } do
+		watch(id, size)
+	end
+end
+hammer = hold("hammer")
 
 -- a wall in the way brings it closer
 stand()

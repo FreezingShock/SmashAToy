@@ -10,7 +10,10 @@ local Config = require(Shared:WaitForChild("Config"))
 
 local Combos = {}
 
+local struck, middle, side = 0, 0, 0 -- the last strike: degrees round the toy, the same for its side, and which side
+
 local nextStrike = math.random(0, 5000) -- a different run of combos every time the game starts
+local first = 0 -- the strike the player began with
 local lapses = 0 -- when the combo is over if nothing follows
 
 local function specOf(info: any): any
@@ -23,8 +26,11 @@ function Combos.upcoming(info: any): number?
 	if not spec then
 		return nil
 	end
-	if nextStrike % spec.length ~= 0 and os.clock() > lapses then
-		nextStrike = Combo.after(spec, nextStrike)
+	if os.clock() > lapses then
+		if nextStrike % spec.length ~= 0 then
+			nextStrike = Combo.after(spec, nextStrike)
+		end
+		first = nextStrike
 	end
 	return nextStrike
 end
@@ -34,6 +40,8 @@ function Combos.take(info: any): number?
 	local n = Combos.upcoming(info)
 	if n then
 		nextStrike = n + 1
+		struck, middle = Combo.route(specOf(info), n, first)
+		side = Combo.side(specOf(info), n, first)
 		lapses = os.clock() + info.interval * 1.15 + 0.07 + Combo.Home
 	end
 	return n
@@ -42,7 +50,12 @@ end
 -- changes when the next strike comes from somewhere new
 function Combos.angle(info: any): number?
 	local n = Combos.upcoming(info)
-	return n and (Combo.place(specOf(info), n))
+	return n and (Combo.route(specOf(info), n, first))
+end
+
+-- the last strike: which side of the toy it is on, from 0, and the degrees from it to the middle of that side
+function Combos.side(): (number, number)
+	return side, middle - struck
 end
 
 -- A point beside the toy, level with the player, that the next strike comes from, and whether it
@@ -57,7 +70,8 @@ function Combos.from(toy: Instance, info: any): (Vector3?, boolean)
 	end
 	local out = (root.Position - floor.Position) * Vector3.new(1, 0, 1)
 	out = if out.Magnitude < 0.5 then Vector3.zAxis else out.Unit
-	local angle, high = Combo.place(specOf(info), n)
+	local _, high = Combo.place(specOf(info), n)
+	local angle = Combo.route(specOf(info), n, first)
 	local way = CFrame.Angles(0, math.rad(angle), 0) * out
 	return Vector3.new(floor.Position.X, root.Position.Y, floor.Position.Z) + way * Config.Attack.Ring, high
 end

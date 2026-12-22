@@ -68,6 +68,26 @@ function Combo.place(spec: any, n: number): (number, boolean)
 	return angle, final
 end
 
+-- Where the body really goes. It stays on one side of the toy for a few stops, starting with the
+-- side the player is on, then blinks to another: the camera only has to move when the side changes.
+local STAY = 3 -- stops on each side
+local SPREAD, ONWARD = 0.2, 100 -- how much of the way round one side takes; degrees to the next side
+local function stopsTo(spec: any, n: number): number
+	return n // spec.length * math.ceil(spec.length / spec.per) + n % spec.length // spec.per
+end
+
+-- which side strike `n` is on, from 0, when the player began with strike `first`
+function Combo.side(spec: any, n: number, first: number): number
+	return math.max(0, stopsTo(spec, n) - stopsTo(spec, first)) // STAY
+end
+
+-- degrees round the toy from the player: the strike, and the middle of its side
+function Combo.route(spec: any, n: number, first: number): (number, number)
+	local _, angle = placeOf(spec, n)
+	local middle = Combo.side(spec, n, first) * ONWARD
+	return middle + angle * SPREAD, middle
+end
+
 -- each kind: the way the weapon travels (degrees: 0 from the right, 90 from above, 180 from the
 -- left, -90 from below), the lean of the body and the turns it makes when it has room for them
 local Kinds: { [string]: { path: number, lean: Turn, flip: Turn } } = {

@@ -1,11 +1,11 @@
--- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free|inside|colossal|player] [pick] [hud.json] [phone]
+-- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front|loose|free|inside|colossal|player|playerbig] [pick] [hud.json] [phone]
 -- A swung weapon fights in combos round the toy.
 -- `pick` is when, in seconds, the character stops hitting and walks round picking the pieces up; the
 -- play screen's side of it is then written to hud.json. Lay it over the film with
 --   node tools/ui-preview/popups.mjs <hud.json> <out folder> "" <film.mp4>
 -- `inside` starts in the middle of the toy and slides to the edge of the pad; `colossal` is that with
 -- the biggest size of the toy.
--- `player` is what the player sees: their own camera behind them, and client/CombatCam over it.
+-- `player` is what the player sees: their own camera behind them, and client/CombatCam over it; `playerbig` is that with a Colossal toy.
 -- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
@@ -144,14 +144,14 @@ local toyFolder = Mock.Instance.new("Folder", plot)
 toyFolder.Name = "Toy"
 local toy = get(shared:FindFirstChild("Toys"), toyId)
 local inside = view == "inside" or view == "colossal" -- starts in the toy, and slides off the pad
-local SCALE = get(shared, "Traits").scale(toy.grid, Config.VoxelSize, if view == "colossal" then get(shared, "Traits").size("colossal").scale else 1, Config.MaxToyWidth, Config.MaxToyHeight)
+local SCALE = get(shared, "Traits").scale(toy.grid, Config.VoxelSize, if view == "colossal" or view == "playerbig" then get(shared, "Traits").size("colossal").scale else 1, Config.MaxToyWidth, Config.MaxToyHeight)
 local toyView = get(server, "ToyView").new(toyFolder, toy, CF.new(0, 0, 0), SCALE, true)
 toyView.folder:SetAttribute("Floor", toyView.cframe)
 local deep = toy.grid[3] * SCALE / 2
 local far = AttackPose.get(id).far -- shooters stand back
 local start = if inside then V.new(0.8, 3, -2) else V.new(0.8, 3, -(deep + if far then 14 else 6.5))
 made.HumanoidRootPart.CFrame = CF.lookAt(start, if view == "free" then start + V.new(1, 0, -0.3) else V.new(0, 3, 0))
-local seen = view == "player" -- through the player's own eyes
+local seen = view == "player" or view == "playerbig" -- through the player's own eyes
 if view == "free" or inside or seen then
 	Mock.Instance.new("Humanoid", character)
 end
@@ -275,7 +275,8 @@ Mock.workspace.CurrentCamera.CFrame = CF.new(start)
 local Aim, Combo = get(shared, "Aim"), get(shared, "Combo")
 local function comboSpot(n: number)
 	local grid = toyView.grid
-	local angle = math.rad((Combo.place(AttackPose.get(id).combo, n)))
+	local spec = AttackPose.get(id).combo
+	local angle = math.rad((Combo.route(spec, n, 0)))
 	local from = CF.Angles(0, angle, 0) * V.new(start.X, 0, start.Z).Unit * Config.Attack.Ring + V.new(0, 3, 0)
 	local fx, _, fz = toyView:toVoxel(from)
 	local best, top = nil, -math.huge
@@ -412,6 +413,7 @@ end
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
+local report = { jumps = 0, hidden = 0, off = 0, far = 0, last = nil :: any }
 for frame = 1, math.floor(seconds * FPS) do
 	for _ = 1, SUB do
 		if Mock.now >= ready and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
@@ -447,6 +449,13 @@ for frame = 1, math.floor(seconds * FPS) do
 			end
 			Attack.play(character, info, target, 1, from, if combo then hits - 1 else nil)
 			if seen then
+				if combo then
+					local spec, n = AttackPose.get(id).combo, hits - 1
+					get(client, "Combos").side = function()
+						local at, middle = Combo.route(spec, n, 0)
+						return Combo.side(spec, n, 0), middle - at
+					end
+				end
 				CombatCam.strike(info, target, from, if combo then hits - 1 else nil, 1)
 			end
 			Mock.task.delay(AttackPose.get(id).hit, function()
@@ -547,6 +556,15 @@ for frame = 1, math.floor(seconds * FPS) do
 		table.insert(screens, write.gui(screen.root))
 	end
 	if seen then
+		-- how it looks to the player: jumps, and frames in which they cannot see themselves
+		local head = (Attack.from(character) or start) + V.new(0, 1.5, 0)
+		local p, way = lens.CFrame:PointToObjectSpace(head), lens.CFrame.Position - head
+		local block = Mock.workspace:Raycast(head, way * 0.98, { FilterDescendantsInstances = { character } })
+		report.off += if p.Z > 0 or math.abs(p.Y / p.Z) > 0.7 or math.abs(p.X / p.Z) > 1.24 then 1 else 0
+		report.hidden += if block and block.Instance:IsDescendantOf(toyView.folder) then 1 else 0
+		report.far = math.max(report.far, way.Magnitude)
+		report.jumps += if report.last and (lens.CFrame.Position - report.last).Magnitude > 4 then 1 else 0
+		report.last = lens.CFrame.Position
 		local at, look, up = lens.CFrame.Position, lens.CFrame.Position + lens.CFrame.LookVector * 10, lens.CFrame.UpVector
 		cam = { at = { round(at.X), round(at.Y), round(at.Z) }, look = { round(look.X), round(look.Y), round(look.Z) },
 			up = { round(up.X), round(up.Y), round(up.Z) }, fov = round(lens.FieldOfView) }
@@ -559,4 +577,7 @@ if hudOut then
 	fs.writeFile(hudOut, serde.encode("json", { images = images, size = { size.X, size.Y }, fps = FPS, frames = screens }))
 end
 print(`{id}: {#lines} frames, {hits} swings, {#order} joints`)
+if seen then
+	print(`camera: {report.jumps} jumps, player hidden in {report.hidden} frames, off screen in {report.off}, at most {math.floor(report.far)} studs away`)
+end
 process.exit(0)

@@ -30,6 +30,7 @@ export type Scene = {
 	half: Vector3, -- half the toy's size
 	at: Vector3, -- the flying thing right now
 	seat: Vector3, -- where the camera sits for a combo
+	body: Vector3, -- where the player hits from in it
 }
 
 -- rank: a more important shot is not interrupted before it lands. lock: seconds after landing that
@@ -37,7 +38,7 @@ export type Scene = {
 -- rate: how quickly the camera follows.
 export type Plan = { rank: number, lock: number, stay: number, rate: number }
 CombatShot.Plans = {
-	swing = { rank = 1, lock = 0, stay = 0, rate = 7 },
+	swing = { rank = 1, lock = 0, stay = 0, rate = 9 },
 	ready = { rank = 1, lock = 0, stay = 0, rate = 13 },
 	blaster = { rank = 2, lock = 0, stay = 0.6, rate = 14 },
 	disc = { rank = 2, lock = 0.1, stay = 0.6, rate = 14 },
@@ -50,6 +51,7 @@ CombatShot.Plans = {
 	nuke = { rank = 5, lock = 0.9, stay = 1.7, rate = 13 },
 } :: { [string]: Plan }
 
+CombatShot.Low = 6.5 -- the least for a combo, which is seen from a little above
 CombatShot.Lowest, CombatShot.Highest = 2.2, 19 -- heights that stay over the floor and under the ceiling
 CombatShot.Furthest = 30 -- studs from the middle of the pad: inside the smallest room
 
@@ -88,7 +90,7 @@ local Views: { [string]: (Scene) -> View } = {}
 -- The camera keeps its seat (CombatShot.seat) while the blows land, and turns its head a little after
 -- the player, who stays near the middle of the screen: the still thing the eye can rest on.
 function Views.swing(s: Scene): View
-	local look = s.me:Lerp(s.to, 0.25)
+	local look = s.body:Lerp(s.to, 0.35)
 	return view(round(s.seat), s.seat.Y, out(s.seat), look, 70)
 end
 
@@ -190,28 +192,36 @@ function CombatShot.clear(angle: number, box: Vector3, half: Vector3, room: numb
 	return math.max(0, math.min(wayX, wayZ))
 end
 
-local ASIDE = 0.95 -- radians round from straight behind the player
-local OFF = 15 -- studs from the player, always the same, so they stay the same size
-
--- whether a camera at `eye` sees a player who hits the toy from `body`: it is on their side of it
-function CombatShot.sees(eye: Vector3, body: Vector3): boolean
-	local way, face = (eye - body) * Vector3.new(1, 0, 1), body * Vector3.new(1, 0, 1)
-	return way.Magnitude > 0.1 and way.Unit:Dot(face.Unit) > 0.25
-end
-
--- Where to watch a combo from: beside the player who hits from `body`, on the side that will still
--- see them at `next`, or else the side nearer to where the camera is now. The height never changes.
-function CombatShot.seat(body: Vector3, next: Vector3, eye: Vector3): Vector3
-	local best, most = Vector3.zero, -math.huge
-	for _, side in { -1, 1 } do
-		local a = round(body) + side * ASIDE
-		local at = Vector3.new(body.X + math.sin(a) * OFF, body.Y + 4.5, body.Z + math.cos(a) * OFF)
-		local good = (if CombatShot.sees(at, next) then 100 else 0) - ((at - eye) * Vector3.new(1, 0, 1)).Magnitude
-		if good > most then
-			best, most = at, good
+-- Places to watch a combo from, best first; client/CombatCam takes the first with nothing in the way.
+-- `body` is where the player hits from, `next` the middle of the side the combo is on, and `eye` the camera now.
+-- A good one is near the player and level with them, turns the view little, and shows that side.
+function CombatShot.seats(body: Vector3, next: Vector3, eye: Vector3, before: Vector3): { Vector3 }
+	local flat = Vector3.new(1, 0, 1)
+	local face = if out(body) < 0.5 then eye * flat else body * flat
+	local list: { { at: Vector3, cost: number } } = {}
+	for _, aside in { -1.35, -0.95, -0.5, 0.5, 0.95, 1.35 } do
+		local a = round(face) + aside
+		for _, far in { 14, 19 } do
+			for _, up in { 5, 10 } do
+				local at = body + Vector3.new(math.sin(a) * far, up, math.cos(a) * far)
+				at = Vector3.new(at.X, math.max(at.Y, CombatShot.Low), at.Z)
+				local turn = math.acos(math.clamp(((body - at) * flat).Unit:Dot((before * flat + Vector3.new(0, 0, 1e-4)).Unit), -1, 1))
+				local cost = turn * 5 + math.max(0, turn - 1.4) * 25 + (far - 14) * 0.6 + (up - 5) * 0.5
+				if ((at - next) * flat).Unit:Dot((next * flat + Vector3.new(0, 0, 1e-4)).Unit) < 0.5 then
+					cost += 12
+				end
+				table.insert(list, { at = at, cost = cost })
+			end
 		end
 	end
-	return best
+	table.sort(list, function(x, y)
+		return x.cost < y.cost
+	end)
+	local seats = {}
+	for i, one in list do
+		seats[i] = one.at
+	end
+	return seats
 end
 
 CombatShot.Bounce = 0.5 -- 1 would settle without going past; lower bounces more
