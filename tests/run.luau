@@ -46,7 +46,7 @@ do
 	data.bagValue, data.bagVoxels = 100, 5
 	check(Rules.sell(data, Economy, bonus) == 114, "toy bonus raises the sale")
 	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
-	check(bad.coins == 0 and bad.tier == 4 and bad.upgrades.claw == 0 and bad.upgrades.bag == 6 and bad.pad == nil, "sanitize")
+	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end
 
 -- voxel grid on every shipped toy ------------------------------------------
@@ -75,13 +75,8 @@ end
 
 -- every toy can actually be won ---------------------------------------------
 do
-	local perTier = {}
-	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
-		local tier = Config.Rarity[Mock.run(module).rarity].tier
-		perTier[tier] = (perTier[tier] or 0) + 1
-	end
-	local range = Config.Qte.ClawRange
-	for tier, count in perTier do
+	local range, slots = Config.Qte.ClawRange, Config.Qte.Slots
+	for count = 1, slots do
 		local reachable, found = {}, 0
 		for step = -100, 100 do
 			local slot = Rules.nearestSlot(range * step / 100, count, Config.Qte.SlotSpacing)
@@ -90,7 +85,21 @@ do
 				found += 1
 			end
 		end
-		check(found == count, `tier {tier}: the claw reaches {found} of {count} toys`)
+		check(found == count, `the claw reaches {found} of {count} slots`)
+	end
+	local pool = { "a", "b", "c", "d", "e", "f", "g" }
+	local seen = {}
+	for _ = 1, 500 do
+		local shelf = Rules.pickPrizes(pool, slots, math.random)
+		check(#shelf == slots, "a shelf is full")
+		local onShelf = {}
+		for _, id in shelf do
+			check(not onShelf[id], "no toy twice on a shelf")
+			onShelf[id], seen[id] = true, true
+		end
+	end
+	for _, id in pool do
+		check(seen[id], `{id} can turn up on a shelf`)
 	end
 end
 

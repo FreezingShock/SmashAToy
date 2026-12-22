@@ -43,7 +43,9 @@ for tier, list in toysByTier do
 	table.sort(list, function(a, b)
 		return a.id < b.id
 	end)
-	assert(#list > 0, `no toys for tier {tier}: add one to src/shared/Toys`)
+	if #list == 0 then
+		warn(`[Toys] no toys for tier {tier}: its shelf stays shut`)
+	end
 end
 
 -- remotes ---------------------------------------------------------------
@@ -69,6 +71,7 @@ type Game = {
 	prize: any,
 	beats: { Beat },
 	index: number,
+	shelf: { any },
 }
 type Session = {
 	player: Player,
@@ -308,13 +311,12 @@ local function slotX(index: number, count: number): number
 	return Rules.slotX(index, count, Q.SlotSpacing)
 end
 
-local function showPrizes(session: Session, tier: number)
+local function showPrizes(session: Session, list: { any })
 	local plot = session.plot
 	plot.prizes:ClearAllChildren()
 	local origin = plot.machine:GetAttribute("Origin") :: CFrame
-	local list = toysByTier[tier]
 	for i, toy in list do
-		local scale = 2.8 / math.max(toy.grid[1], toy.grid[2], toy.grid[3])
+		local scale = 2.5 / math.max(toy.grid[1], toy.grid[2], toy.grid[3])
 		local at = origin * CFrame.new(slotX(i, #list), 4, 0) * CFrame.Angles(0, math.pi, 0)
 		ToyView.new(plot.prizes, toy, at, scale, false)
 	end
@@ -407,7 +409,7 @@ local function drop(session: Session, pressedAt: number)
 		return
 	end
 	game_.phase = "beats"
-	local list = toysByTier[game_.tier]
+	local list = game_.shelf
 	local x = Rules.clawX(pressedAt - game_.start, Q.ClawRange, Q.ClawPeriod)
 	local best = Rules.nearestSlot(x, #list, Q.SlotSpacing)
 	game_.prize = list[best]
@@ -435,7 +437,7 @@ local function play(session: Session, tier: any)
 	if type(tier) ~= "number" or tier % 1 ~= 0 or tier < 1 or tier > session.data.tier then
 		return
 	end
-	if session.game then
+	if session.game or #toysByTier[tier] == 0 then
 		return
 	end
 	if session.pad then
@@ -451,12 +453,13 @@ local function play(session: Session, tier: any)
 		phase = "aim",
 		start = Workspace:GetServerTimeNow(),
 		prize = nil,
+		shelf = Rules.pickPrizes(toysByTier[tier], Q.Slots, math.random),
 		beats = {},
 		index = 0,
 	}
 	session.game = game_
 	session.dirty = true
-	showPrizes(session, tier)
+	showPrizes(session, game_.shelf)
 	send(session.player, "aim", {
 		start = game_.start,
 		duration = Economy.Qte.aimTime,

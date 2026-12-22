@@ -53,9 +53,9 @@ toys = [{k.arg: ast.literal_eval(k.value) for k in call.keywords} for call in va
 tiers = re.findall(r"value = (\d+), health = (\d+).*?unlockCost = (\d+)", luau)
 check("tier value", [float(t[0]) for t in tiers], [t["value"] for t in toys])
 check("tier health", [float(t[1]) for t in tiers], [t["hp"] for t in toys])
-bonus = [float(x) for x in re.findall(r"(?:Common|Uncommon|Rare|Epic|Legendary) = (0\.\d+)", re.search(r"Economy\.ToyBonus = \{(.*?)\}", luau).group(1))]
+bonus = [float(x) for x in re.findall(r"(?:Common|Uncommon|Rare|Epic|Legendary|Mythic|Divine) = (0\.\d+)", re.search(r"Economy\.ToyBonus = \{(.*?)\}", luau).group(1))]
 shelves = ast.literal_eval(values["BONUS"])
-check("toy bonus", bonus, [shelves[0][0], shelves[1][0], shelves[2][0], shelves[3][0], shelves[3][1]])
+check("toy bonus", bonus, [shelf[0] for shelf in shelves])
 check("unlock cost", [float(t[2]) for t in tiers], ast.literal_eval(values["UNLOCK"]))
 
 for call_key, call in zip(values["UP"].keys, values["UP"].values):
@@ -64,11 +64,11 @@ for call_key, call in zip(values["UP"].keys, values["UP"].values):
     costs = [round(spec["base"] * spec["g"] ** l / 5) * 5 for l in range(spec["max"])]
     check(f"{name} cost", numbers("cost", upgrade(name)), costs)
 
-levels = range(7)
-check("claw perfect window", numbers("perfectWindow"), [round(0.060 + 0.006 * l, 3) for l in levels])
-check("claw good window", numbers("goodWindow"), [round(0.150 + 0.015 * l, 3) for l in levels])
-check("buyer multiplier", numbers("sellMultiplier"), [round(1 + 0.10 * l, 2) for l in levels])
-check("hammer damage", numbers("damage"), [float(round(10 * 1.45 ** l)) for l in range(11)])
+claw_levels = range(7)
+check("claw perfect window", numbers("perfectWindow"), [round(0.060 + 0.006 * l, 3) for l in claw_levels])
+check("claw good window", numbers("goodWindow"), [round(0.150 + 0.015 * l, 3) for l in claw_levels])
+check("buyer multiplier", numbers("sellMultiplier"), [round(1 + 0.10 * l, 2) for l in range(11)])
+check("hammer damage", numbers("damage"), [float(round(10 * 1.45 ** l)) for l in range(17)])
 # The window, multiplier and damage formulas above mirror these lines of the simulation.
 for formula in ("P=lambda l:10*1.45**l", "buyer=lambda l:1+.10*l",
                 "perfect=lambda l:.060+.006*l", "good=lambda l:.150+.015*l"):

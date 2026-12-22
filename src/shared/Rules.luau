@@ -186,6 +186,22 @@ function Rules.grade(economy: any, results: { string }, beats: number, firstGrab
 	return "Slip", 0.15
 end
 
+-- up to `slots` different entries of `list`, in the list's own order
+function Rules.pickPrizes(list: { any }, slots: number, random: (number) -> number): { any }
+	local left = {}
+	for i = 1, #list do
+		left[i] = i
+	end
+	while #left > slots do
+		table.remove(left, random(#left))
+	end
+	local out = {}
+	for _, i in left do
+		table.insert(out, list[i])
+	end
+	return out
+end
+
 -- where prize `index` of `count` sits in the claw machine
 function Rules.slotX(index: number, count: number, spacing: number): number
 	return (index - (count + 1) / 2) * spacing

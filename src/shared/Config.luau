@@ -26,7 +26,8 @@ Config.Qte = {
 	Intro = 1.0, -- pause before the first beat
 	Latency = 0.6, -- how late a press message may arrive
 	ClawRange = 4.5, -- studs either side of centre
-	SlotSpacing = 3.4, -- studs between prizes in the machine
+	SlotSpacing = 2.8, -- studs between prizes in the machine
+	Slots = 4, -- prizes on a shelf; a bigger pool shows a random few each play
 	ClawPeriod = 3.2, -- seconds for one full sweep
 }
 
@@ -38,7 +39,9 @@ Config.Rarity = {
 	Uncommon = { tier = 2, color = Color3.fromRGB(96, 200, 120) },
 	Rare = { tier = 3, color = Color3.fromRGB(80, 150, 255) },
 	Epic = { tier = 4, color = Color3.fromRGB(180, 100, 240) },
-	Legendary = { tier = 4, color = Color3.fromRGB(255, 180, 40) },
+	Legendary = { tier = 5, color = Color3.fromRGB(255, 180, 40) },
+	Mythic = { tier = 6, color = Color3.fromRGB(255, 80, 200) },
+	Divine = { tier = 7, color = Color3.fromRGB(90, 235, 255) },
 }
 
 return Config
