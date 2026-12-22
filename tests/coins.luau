@@ -150,8 +150,10 @@ Hud.sale(500, 7500)
 Hud.setState(state(7500))
 check(corner.Visible and gui.DisplayOrder > 5, "but it shows for a sale")
 Mock.step(2)
-check(not corner.Visible and gui.DisplayOrder == 0, "and goes again")
+check(not corner.Visible, "and goes again")
+check(gui.DisplayOrder > 5, "pop-ups stay over the black bars for the whole chat")
 Hud.setTalking(false)
+check(gui.DisplayOrder == 0, "and back under the dialogue after it")
 
 -- particles off: no coins, the counter just rolls up
 Settings.set("particles", 0)
