@@ -320,7 +320,7 @@ do
 	local startW, startD = Rooms.size(0)
 	local maxW, maxD = Rooms.size(Rooms.MAX)
 	local origin = plot.ClawMachine:GetAttribute("Origin").Position
-	check(floor.X == startW and floor.Z == startD, "a room starts at its level 0 size")
+	check(math.abs(floor.X - startW) < 0.1 and math.abs(floor.Z - startD) < 0.1, "a room starts at its level 0 size")
 	check(not Economy.RoomExpansions.open, "room expansions are switched off for now")
 	Economy.RoomExpansions.open = true -- the rest keeps the switched-off code working
 	rejoin(function(data)

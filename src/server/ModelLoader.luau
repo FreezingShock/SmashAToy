@@ -2,6 +2,7 @@
 -- otherwise the parts in its spec. `at` is the model's floor centre; its front faces +Z.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Flush = require(ReplicatedStorage.Shared.Flush)
 local Catalog = require(ReplicatedStorage.Shared.Models.Catalog)
 local PartAnim = require(ReplicatedStorage.Shared.Models.PartAnim)
 local Build = require(script.Parent.Build)
@@ -99,6 +100,7 @@ local function fromParts(parts: { any }, at: CFrame): Model
 			light.Parent = part
 		end
 	end
+	Flush.separate(model:GetDescendants())
 	return model
 end
 

@@ -1,7 +1,9 @@
 -- Server: owns every win, hit, coin and upgrade. Clients only send requests.
 -- This script starts everything and runs the clock. What a message does is in Features/.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Flush = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Flush"))
 local Server = script
 local Checkout = require(Server.Checkout)
 local Crew = require(Server.Crew)
@@ -102,3 +104,5 @@ end)
 Talk.open(plots, hall)
 Doors.open(plots, hall)
 HallShow.open(plots, hall)
+-- everything is standing now: whatever is left level with its neighbour would flicker
+Flush.separate(workspace.Factories:GetDescendants(), 0)
