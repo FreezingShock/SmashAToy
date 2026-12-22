@@ -52,6 +52,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Guide panel's step tabs as plates; rarity tags over the CLAW window's columns | ui | Tap the guide card; open the upgrade sign; phone too |
 | ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
 | Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |
