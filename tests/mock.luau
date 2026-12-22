@@ -141,6 +141,7 @@ local DEFAULTS: { [string]: any } = {
 	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
 	LocalTransparencyModifier = 0, TextureID = "", TextureId = "",
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
+	TimeLength = 0, TimePosition = 0, Playing = false,
 }
 
 local meta = {}
@@ -250,6 +251,13 @@ function methods.BulkMoveTo(_, parts, frames)
 	end
 end
 function methods.Clear() end -- a Trail or an emitter forgetting what it drew
+-- a Sound goes on or stops; its clock only moves when a suite moves it (tests/music.luau)
+function methods.Resume(self)
+	self.Playing = true
+end
+function methods.Pause(self)
+	self.Playing = false
+end
 function methods.SetTextureOffset() end -- where a Beam's picture starts
 -- toward the sun, close to Roblox's own: up at noon, sinking toward -X
 function methods.GetSunDirection(self)
