@@ -75,17 +75,22 @@ return function(add: (string, string, { any }) -> ())
 		add("wall_prizes", "Prize shelf", s.parts)
 	end
 
-	do -- a round wall clock stopped at play time
+	do -- a round wall clock; client/ClawIdle turns its hands to the server's time (UTC)
 		local s = Kit.new()
 		s.cyl("Rim", "z", 0, 3, 0.15, 0.3, 6, Kit.GOLD, Kit.SOFT)
 		s.cyl("Face", "z", 0, 3, 0.25, 0.3, 5.2, Kit.WHITE, Kit.SOFT)
 		for i = 0, 11 do
 			local t = i / 12 * math.pi * 2
-			s.box("Tick", math.sin(t) * 2.15, 3 + math.cos(t) * 2.15, 0.43, 0.22, 0.22, 0.08, if i % 3 == 0 then Kit.RED else Kit.DARK, Kit.SOFT)
+			s.box("Tick", math.sin(t) * 2.15, 3 + math.cos(t) * 2.15, 0.42, 0.22, 0.22, 0.04, if i % 3 == 0 then Kit.RED else Kit.DARK, Kit.SOFT)
 		end
-		s.bar("Hand", 0, 3, 1.3, 3.75, 0.44, 0.22, Kit.DARK, Kit.SOFT)
-		s.bar("Hand", 0, 3, -0.5, 4.8, 0.46, 0.16, Kit.DARK, Kit.SOFT)
-		s.box("Pin", 0, 3, 0.45, 0.45, 0.45, 0.1, Kit.PINK, Kit.NEON)
+		s.box("Zone", 0, 1.9, 0.41, 1.3, 0.55, 0.02, Kit.WHITE, { collide = false, text = "UTC", textColor = Kit.DARK })
+		-- drawn pointing at twelve; `speed` is the seconds one turn takes
+		for _, hand in { { "HourHand", 1.4, 0.3, 0.43, 43200, Kit.DARK }, { "MinuteHand", 2, 0.2, 0.455, 3600, Kit.DARK }, { "SecondHand", 2.15, 0.09, 0.48, 60, Kit.RED } } do
+			local length, width = hand[2] :: number, hand[3] :: number
+			s.box(hand[1] :: string, 0, 3 + length / 2 - 0.25, hand[4] :: number, width, length, 0.02, hand[6] :: { number },
+				{ collide = false, anim = { kind = "hand", at = { 0, 3, 0 }, speed = hand[5] } })
+		end
+		s.box("Pin", 0, 3, 0.47, 0.4, 0.4, 0.06, Kit.PINK, Kit.NEON)
 		add("wall_clock", "Wall clock", s.parts)
 	end
 end

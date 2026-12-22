@@ -56,7 +56,7 @@ Nate liked it (12-22); match it:
 
 - Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`), never chained timers.
-- To turn the camera too, send `face` (`Map.face`).
+- Turn the camera with `face` (`Map.face`).
 - Tests find fixtures by name: keep new folder names unique.
 - Signs behind characters hang above the name tag (y 10+); add them to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map each frame.
@@ -102,8 +102,9 @@ Nate liked it (12-22); match it:
 | `src/shared/WarpArt.luau` | The pictures its voxels make |
 | `src/client/Teleport.luau` | The voxel break-up, cover and rebuild |
 | `src/client/VoxelScreen.luau` | The voxel cover on its own, for any frame |
-| `src/client/Map.luau` | Client side of the map, and `Map.face` |
+| `src/client/Map.luau` | The map's client side |
 | `src/client/Belts.luau` | The hall belt's moving slats |
+| `src/shared/FloorArrow.luau` | Pure: the solid floor arrow |
 | `src/client/BeltQueue.luau` | Moves the waiting toys on screen |
 | `src/client/Roofs.luau` | Hides ceilings from a camera above them |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |
