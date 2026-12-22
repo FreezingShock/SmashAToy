@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tools = require(Shared:WaitForChild("Tools"))
 
+local Actors = require(script.Actors)
 local Auras = require(script.Auras)
 local ClawGame = require(script.ClawGame)
 local ClawIdle = require(script.ClawIdle)
@@ -19,6 +20,7 @@ local Pace = require(script.Pace)
 local Panorama = require(script.Panorama)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
+local Talk = require(script.Talk)
 local Ui = require(script.Ui)
 local WorkerView = require(script.WorkerView)
 
@@ -87,6 +89,10 @@ end
 Hud.onTitle = onTitle
 Hud.init(send, useTool)
 Map.init()
+Actors.init()
+Talk.init(send, function(busy: boolean)
+	Hud.setTalking(busy)
+end)
 Prompts.init(function()
 	Fx.play("ping", 1.35)
 end)
@@ -188,6 +194,7 @@ local existing = player:FindFirstChildOfClass("Backpack")
 if existing then
 	watchBackpack(existing)
 end
+player.CharacterAdded:Connect(Talk.leave)
 player.CharacterAdded:Connect(ClawGame.leave)
 player.CharacterAdded:Connect(ClawUpgrade.leave)
 player.CharacterAdded:Connect(function(character)
@@ -230,6 +237,11 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.open("shop")
 	end,
 	face = Map.face,
+	openBook = function()
+		Hud.open("book")
+	end,
+	talk = Talk.show,
+	talkEnd = Talk.finish,
 	openBags = function()
 		Hud.open("bags")
 	end,

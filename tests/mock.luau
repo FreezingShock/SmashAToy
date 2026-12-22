@@ -316,12 +316,14 @@ function methods.ClearAllChildren(self)
 end
 local tagged: { [string]: { any } } = {}
 local tagSignals: { [string]: any } = {}
-function methods.AddTag(self, tag)
+-- both instance:AddTag(tag) and CollectionService:AddTag(object, tag), which finds this first
+function methods.AddTag(self, a, b)
+	local object, tag = if b then a else self, if b then b else a
 	tagged[tag] = tagged[tag] or {}
-	if not table.find(tagged[tag], self) then
-		table.insert(tagged[tag], self)
+	if not table.find(tagged[tag], object) then
+		table.insert(tagged[tag], object)
 		if tagSignals[tag] then
-			tagSignals[tag]:Fire(self)
+			tagSignals[tag]:Fire(object)
 		end
 	end
 end
