@@ -42,8 +42,7 @@ Claw, smashing, tools, economy and saving.
 ## Bags and stored toys
 
 - Bag n is level n-1 of the `bag` upgrade (`src/shared/Bags.luau`). Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest).
-- Toys waiting to be smashed are in `data.stash` (up to `Rules.StashMax`), same record as `data.pad`. Move whole records, so anything a toy carries comes with it.
-- `stash` is also the queue on the belt, front first: an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, and a new win joins the back. A toy put away while nothing else waits stays put (`session.held`). The Stocker fetches only when the line is empty. Change record and pad in one step, never across a wait, or a rejoin loses or doubles a toy.
+- Toys waiting to be smashed are in `data.stash` (up to `Rules.StashMax`), same record as `data.pad`. Move whole records, so anything a toy carries comes with it. `stash` is also the queue on the belt, front first: an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, and a new win joins the back. A toy put away while nothing else waits stays put (`session.held`). The Stocker fetches only when the line is empty. Change record and pad in one step, never across a wait, or a rejoin loses or doubles a toy.
 
 ## Gaps
 

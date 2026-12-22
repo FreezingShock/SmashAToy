@@ -144,6 +144,18 @@ Config.Conveyor = {
 	Speed = 9, -- studs a second the slats run while it does
 }
 
+-- pop-ups (Popups.luau): seconds, and what makes a sale big
+Config.Popups = {
+	Hold = 3,
+	PerLine = 1.1, -- more for each further line of text
+	Win = 0.6, -- more for a win
+	Max = 8,
+	Least = 1.2, -- a message stays at least this long before a newer one takes its place
+	Waiting = 6, -- messages that can wait their turn
+	Banner = 1.9,
+	SaleShares = { 0.1, 0.5 }, -- a sale worth this share of the coins already held is big, then huge
+}
+
 -- how close (studs) a player walks to a machine to add it to the collection book
 Config.Codex = { SeeRange = 12 }
 

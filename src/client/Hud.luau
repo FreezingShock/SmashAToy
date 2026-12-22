@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
+local Notices = require(Shared:WaitForChild("Notices"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
@@ -25,6 +26,7 @@ local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
+local Popups = require(script.Parent.Popups)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
@@ -77,12 +79,6 @@ local arriveHud: () -> () = function() end
 local hint: Frame, setHint: (string, string?) -> ()
 local layout: HudLayout.Layout
 local shownNext = ""
-local toasts: Frame
-local TOAST_SECONDS, MAX_TOASTS = 3, 3
-type Toast = { message: string, count: number, holder: Frame, card: Frame, label: TextLabel, token: number }
-local live: { Toast } = {} -- pop-ups on screen, oldest first
-local banner: Frame, bannerText: TextLabel, bannerArt: ImageLabel?
-local bannerToken = 0
 local resize: () -> ()
 
 local busy = false -- the claw machine has the screen
@@ -90,7 +86,7 @@ local scaler: UIScale
 
 -- windows ---------------------------------------------------------------------
 
-local placeToasts: () -> ()
+local placePopups: () -> ()
 
 local function showHud()
 	local show = not menuOpen and openPanel == nil and not busy and not talking
@@ -104,13 +100,13 @@ local function showHud()
 		pending = 0
 		Anim.set(coins, known, Ui.number)
 	end
-	-- selling in a conversation still shows the counter while the coins land, over its black bars
+	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
 	local flying = CoinFly.flying() > 0
 	purse.Visible = show or flying
 	gearRoot.Visible = show
-	gui.DisplayOrder = if talking and flying then 6 else 0
-	toasts.Visible = not busy
-	placeToasts()
+	gui.DisplayOrder = if talking then 6 else 0
+	placePopups()
+	Popups.pause(busy)
 end
 
 function Hud.isPanelOpen(): boolean
@@ -128,17 +124,17 @@ end
 
 -- Pop-ups come down the middle, under the toy's health bar. While a window is open they go to the
 -- bottom, clear of its header, and on the title screen to the right of the logo.
-function placeToasts()
-	local low = openPanel ~= nil and not menuOpen
-	toasts.AnchorPoint = Vector2.new(if menuOpen then 1 else 0.5, if low then 1 else 0)
-	toasts.Position = if menuOpen
-		then UDim2.new(1, if compact then -24 else -36, 0, if compact then 54 else 72)
-		elseif low then UDim2.new(0.5, 0, 1, -8)
-		else UDim2.new(0.5, 0, 0, toyHud.bottom() + 8)
-	local list = toasts:FindFirstChildOfClass("UIListLayout")
-	if list then
-		list.VerticalAlignment = if low then Enum.VerticalAlignment.Bottom else Enum.VerticalAlignment.Top
-	end
+function placePopups()
+	Popups.place({
+		x = if menuOpen then 1 else 0.5,
+		inset = if menuOpen then (if compact then 24 else 36) else 0,
+		top = if menuOpen then (if compact then 54 else 72)
+			elseif talking or busy then layout.toy.top
+			else toyHud.bottom() + 8,
+		low = openPanel ~= nil and not menuOpen,
+		-- a conversation fills the lower half of a phone
+		max = if talking or openPanel ~= nil then 2 else nil,
+	})
 end
 
 local function closeMenu()
@@ -184,11 +180,11 @@ local function actions(): Panels.Actions
 		play = function(tier: number)
 			Hud.closePanel()
 			if not atClaw() then
-				Hud.toast("Walk to your claw machine to play.", "warn")
+				Hud.toast("Walk to your claw machine to play.", "warn", { kind = "claw" })
 			elseif clawReady() then
 				send("play", tier)
 			else
-				Hud.toast("Your claw machine is still loading. Try again in a moment.", "warn")
+				Hud.toast("Your claw machine is still loading. Try again in a moment.", "warn", { kind = "claw" })
 			end
 		end,
 		close = Hud.closePanel,
@@ -198,8 +194,8 @@ local function actions(): Panels.Actions
 		open = function(name: string)
 			Hud.open(name)
 		end,
-		warn = function(message: string)
-			Hud.toast(message, "warn")
+		warn = function(message: string, info: { [string]: any }?)
+			Hud.toast(message, "warn", info)
 		end,
 	}
 end
@@ -379,76 +375,28 @@ end
 
 -- pop-ups ----------------------------------------------------------------------
 
-local function endToast(toast: Toast)
-	local at = table.find(live, toast)
-	if not at then
+-- Small news on a ticket: Hud.toast("Bat unlocked!", "good", { kind = "tool", tool = "bat" }).
+-- The kinds, and what else a message may carry, are in src/shared/Notices.luau.
+function Hud.toast(message: string, tone: string?, info: { [string]: any }?)
+	local data = if info then table.clone(info) else {}
+	data.text, data.tone = message, tone
+	Popups.notice(data)
+end
+
+-- A big moment on the marquee: Hud.banner({ kind = "sold", amount = 120, sub = "coins for your parts" }).
+-- Shown as a ticket instead while a window is open, whose title it would cover.
+function Hud.banner(data: { [string]: any })
+	if openPanel or menuOpen then
+		local line = table.clone(data)
+		line.text = if data.sub and data.text then `{data.text} {data.sub}` else data.text or data.sub or ""
+		Popups.notice(line)
 		return
 	end
-	table.remove(live, at)
-	Anim.close(toast.card, function()
-		toast.holder:Destroy()
-	end)
-end
-
-local function endToastLater(toast: Toast)
-	toast.token += 1
-	local token = toast.token
-	task.delay(TOAST_SECONDS, function()
-		if toast.token == token then
-			endToast(toast)
-		end
-	end)
-end
-
--- Three at most: a new one pushes the oldest out, and a repeat counts up on the one already there.
-function Hud.toast(message: string, tone: string?)
-	for _, toast in live do
-		if toast.message == message then
-			toast.count += 1
-			toast.label.Text = `{message}  x{toast.count}`
-			Anim.punch(toast.card, 1.06)
-			endToastLater(toast)
-			return
-		end
+	if data.kind == "sold" and not data.level then
+		data = table.clone(data)
+		data.level = Notices.saleLevel(data.amount, if state then state.coins else 0, Config.Popups.SaleShares)
 	end
-	if #live >= MAX_TOASTS then
-		endToast(live[1])
-	end
-	local rim = if tone == "warn" then C.gold elseif tone == "good" then C.green else C.blue
-	local holder = Ui.clear({ Size = UDim2.fromOffset(if compact then 344 else 520, if compact then 36 else 52),
-		Parent = toasts })
-	local card = Ui.card({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = holder }, rim)
-	Theme.glow(card, rim, 14, 0.5)
-	local sign = if tone == "warn" then "bell" elseif tone == "good" then "check" else "info"
-	local left = 8
-	if Icons.ready(sign) then
-		local art = if compact then 26 else 38
-		Icons.new(sign, art, card).Position = UDim2.new(0, 8, 0.5, -art / 2)
-		left += art + 4
-	end
-	local label = Ui.text({ Size = UDim2.new(1, -left - 8, 1, 0), Position = UDim2.fromOffset(left, 0), Text = message,
-		TextSize = if compact then 14 else 20, Parent = card })
-	Anim.open(card, { from = 0.6, rise = -24, seconds = Anim.Time.popup })
-	local toast: Toast = { message = message, count = 1, holder = holder, card = card, label = label, token = 0 }
-	table.insert(live, toast)
-	endToastLater(toast)
-end
-
-function Hud.banner(message: string, color: Color3, seconds: number?)
-	bannerText.Text = message
-	bannerText.TextColor3 = color
-	if bannerArt then
-		bannerArt.ImageColor3 = color
-	end
-	Anim.show(banner, { from = 0.5, rise = 40, seconds = Anim.Time.popup })
-	bannerToken += 1
-	local token = bannerToken
-	task.delay(seconds or 1.6, function()
-		if bannerToken == token then
-			Anim.hide(banner)
-		end
-	end)
+	Popups.banner(data)
 end
 
 -- selling -----------------------------------------------------------------------
@@ -510,7 +458,7 @@ function Hud.setBusy(on: boolean)
 	if on then
 		closeMenu()
 		Hud.closePanel()
-		banner.Visible = false
+		Popups.closeBanner()
 	end
 	busy = on
 	showHud()
@@ -621,8 +569,8 @@ local function build()
 
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()
-		if toasts then
-			placeToasts()
+		if layer == page and windows then
+			placePopups()
 		end
 	end)
 
@@ -643,18 +591,8 @@ local function build()
 		Hotbar.arrive()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
-	toasts = Ui.clear({ Size = UDim2.fromOffset(520, 220), ZIndex = 30, Parent = page })
-	Ui.make("UIListLayout", { Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder, Parent = toasts })
-	placeToasts()
-	table.clear(live)
-	banner = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
-		Size = UDim2.fromOffset(if compact then 600 else 860, if compact then 84 else 132), Visible = false, ZIndex = 25, Parent = page })
-	bannerArt = if Art.ready("ribbon") then Art.new("ribbon", { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Stretch,
-		Parent = banner }) else nil
-	bannerText = Ui.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.8),
-		FontFace = Theme.Fonts.button, TextSize = if compact then 30 else 46, Text = "", ZIndex = 2, Parent = banner })
-	Theme.outline(bannerText, nil, 0.1)
+	Popups.mount(page, layout)
+	placePopups()
 
 	if state then
 		paint(state)

@@ -6,7 +6,7 @@
 -- is real pixels. Top edges count down from the top of the screen, bottom edges up from the bottom.
 --
 --   top right      the coin counter with the settings gear beside it, the bag count under it, then boost timers
---   top centre     the toy's health bar, with the trait tag and smash meter; pop-ups go under it
+--   top centre     the toy's health bar, with the trait tag and smash meter; the big banner and pop-ups go under it
 --   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ROOM), halfway down
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the next step
 --
@@ -29,6 +29,7 @@ export type Layout = {
 	bar: { bottom: number, maxWidth: number, slot: number, gap: number, height: number },
 	toolName: { bottom: number, height: number },
 	hint: { bottom: number, width: number, height: number },
+	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
 }
 
 -- `width` and `height` are the camera's ViewportSize; `touch` is UserInputService.TouchEnabled
@@ -97,6 +98,17 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			bottom = toolName.bottom + toolName.height + 2,
 			width = math.min(pick(640, 640, 440), w - 24),
 			height = pick(44, 46, 30),
+		},
+		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
+		-- is taller than its notice; `max` notices at once, or one while the banner is up
+		pop = {
+			width = pick(480, 500, 326),
+			height = pick(62, 66, 42),
+			medal = pick(84, 90, 57),
+			gap = pick(24, 26, 16),
+			max = pick(3, 3, 2),
+			bannerWidth = pick(520, 560, 350),
+			bannerHeight = pick(106, 114, 62),
 		},
 	}
 end

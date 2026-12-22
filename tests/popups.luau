@@ -1,0 +1,162 @@
+-- lune run tests/popups            (from the game folder)
+-- The two pop-ups: every kind has its art, repeats add up, and nothing piles up or overlaps.
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local Mock = require("./mock")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+local _, client, shared = Mock.loadProject(root)
+local function load(name: string)
+	return Mock.require(shared:FindFirstChild(name))
+end
+local Notices, Config, HudLayout, Effects = load("Notices"), load("Config"), load("HudLayout"), load("Effects")
+local Popups, Theme = Mock.require(client:FindFirstChild("Popups")), Mock.require(client:FindFirstChild("Theme"))
+local Icons, Bags, Tools = Mock.require(client:FindFirstChild("Icons")), load("Bags"), load("Tools")
+
+-- the kinds ------------------------------------------------------------------------
+for name, kind in Notices.Kinds do
+	check(Theme.Faces[kind.face], `{name}: no face {kind.face}`)
+	check(Icons.ready(kind.icon), `{name}: no icon {kind.icon}`)
+	check(not kind.effect or Effects.Screen[kind.effect], `{name}: no effect {kind.effect}`)
+end
+local _, id = Notices.kind(nil, "warn")
+check(id == "warn", "a tone alone picks its kind")
+_, id = Notices.kind("nonsense", nil)
+check(id == "info", "an unknown kind is plain news")
+-- every kind the scripts name exists
+for _, folder in { "server", "client" } do
+	for _, file in fs.readDir(`{root}/src/{folder}`) do
+		if string.find(file, "%.luau$") then
+			for name in string.gmatch(fs.readFile(`{root}/src/{folder}/{file}`), '{ kind = "(%w+)"') do
+				check(Notices.Kinds[name], `{file} names an unknown kind {name}`)
+			end
+		end
+	end
+end
+local shares = Config.Popups.SaleShares
+check(Notices.saleLevel(50, 0, shares) == 3 and Notices.saleLevel(50, 10000, shares) == 1, "sale size ignores what the player has")
+check(Notices.saleLevel(2000, 10000, shares) == 2, "a middling sale is not big")
+check(Notices.hold(string.rep("a", 900), true, Config.Popups) == Config.Popups.Max, "no cap on how long a message stays")
+
+-- on screen ------------------------------------------------------------------------
+local function named(parent: any, name: string): { any }
+	local list = {}
+	for _, d in parent:GetDescendants() do
+		if d.Name == name then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } } do
+	local at = `{view[1]}x{view[2]}`
+	local layout = HudLayout.get(view[1], view[2], view[3])
+	local page = Mock.Instance.new("Frame")
+	Popups.mount(page, layout)
+	local top = layout.toy.top + layout.toy.height + layout.toy.meter + layout.toy.tag + 8
+	local where = { x = 0.5, inset = 0, top = top, low = false }
+	Popups.place(where)
+
+	-- no two pop-ups touch, and the lowest stays clear of the next-step card
+	local function boxes(): { { number } }
+		local list = {}
+		for _, notice in named(page, "Notice") do
+			local over = (layout.pop.medal - layout.pop.height) / 2
+			table.insert(list, { notice.Position.Y.Offset - over, notice.Position.Y.Offset + layout.pop.height + over })
+		end
+		for _, sign in named(page, "Banner") do
+			local half = sign.Size.Y.Offset / 2
+			table.insert(list, { sign.Position.Y.Offset - half, sign.Position.Y.Offset + half })
+		end
+		table.sort(list, function(a, b)
+			return a[1] < b[1]
+		end)
+		return list
+	end
+	local function clear(what: string)
+		local list = boxes()
+		for i, box in list do
+			check(i == 1 or box[1] >= list[i - 1][2], `{at}: {what}: pop-ups overlap`)
+		end
+		check(list[1][1] >= top - 1, `{at}: {what}: over the health bar`)
+		check(list[#list][2] <= layout.screen.h - layout.hint.bottom - layout.hint.height, `{at}: {what}: over the next step`)
+	end
+
+	for i = 1, 5 do
+		Popups.notice({ text = `Message {i}`, tone = "good" })
+	end
+	Mock.step(0.5)
+	check(#named(page, "Notice") == layout.pop.max, `{at}: more notices than fit`)
+	clear("notices")
+	Mock.step(30)
+	check(#named(page, "Notice") == 0, `{at}: notices stay for good`)
+
+	-- repeats
+	for _ = 1, 3 do
+		Popups.notice({ text = "At the very top!", tone = "good", kind = "top" })
+	end
+	check(#named(page, "Notice") == 1 and named(page, "Value")[1].Text == "x3", `{at}: a repeat does not count up`)
+	Mock.step(12)
+	Popups.notice({ text = "Dealer sold your bag", kind = "sale", amount = 100 })
+	Popups.notice({ text = "Dealer sold your bag", kind = "sale", amount = 1150 })
+	Mock.step(1.5)
+	check(#named(page, "Notice") == 1 and named(page, "Value")[1].Text == "+1,250", `{at}: sales do not add up`)
+
+	-- the banner, at its largest
+	Popups.banner({ kind = "sold", amount = 4000, level = 3, sub = "coins" })
+	Popups.notice({ text = "Something else", tone = "warn" })
+	Mock.step(1.4)
+	check(#named(page, "Banner") == 1 and #named(page, "Notice") == 1, `{at}: too much beside the banner`)
+	check(named(page, "Main")[1].Text == "+4,000", `{at}: the number does not arrive`)
+	clear("banner")
+	Popups.banner({ kind = "sold", amount = 366, level = 1, sub = "coins" })
+	Mock.step(1)
+	check(#named(page, "Banner") == 1 and named(page, "Main")[1].Text == "+4,366", `{at}: a second sale does not add up`)
+	Mock.step(10)
+	check(#named(page, "Banner") == 0 and #named(page, "Notice") == 0, `{at}: the banner stays`)
+
+	-- a window opens: the banner goes, notices move to the bottom
+	Popups.banner({ kind = "frenzy", sub = "Smash faster!" })
+	Popups.place({ x = 0.5, inset = 0, top = top, low = true, max = 2 })
+	Popups.notice({ text = "You still need", kind = "broke", amount = 45 })
+	check(#named(page, "Banner") == 0, `{at}: the banner covers a window`)
+	local low = named(page, "Notice")[1]
+	check(low.Position.Y.Scale == 1 and low.Position.Y.Offset + layout.pop.height <= 0, `{at}: off the bottom of the screen`)
+	Mock.step(10)
+
+	-- news that comes during the claw game waits for its end
+	Popups.place(where)
+	Popups.pause(true)
+	Popups.notice({ text = "Wait for me", tone = "good" })
+	Mock.step(10)
+	check(#named(page, "Notice") == 0, `{at}: a notice over the claw game`)
+	Popups.pause(false)
+	check(#named(page, "Notice") == 1, `{at}: news lost during the claw game`)
+
+	-- everything that can be drawn on one
+	for i in Bags.List do
+		Popups.notice({ text = "bag", tone = "warn", bag = i })
+	end
+	Mock.step(20)
+	for _, tool in Tools.List do
+		Popups.notice({ text = tool.name, kind = "tool", tool = tool.id })
+		Mock.step(2)
+	end
+	Mock.step(20)
+	Popups.notice({ text = "toy", kind = "luckyWin", toy = "biscuit_bot", trait = "golden", rarity = "Rare" })
+	check(#named(page, "Toy_biscuit_bot") == 1, `{at}: the toy is not drawn`)
+	Mock.step(20)
+	Popups.notice({ text = "claw", kind = "found", machine = "claw_epic_1" })
+	check(#named(page, "Icon_claw_epic") == 1, `{at}: the machine is not drawn`)
+	Mock.step(20)
+end
+
+print(`OK: {passed} checks passed`)
+process.exit(0)

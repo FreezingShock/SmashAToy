@@ -9,8 +9,8 @@ Targets for smashing and feedback. The numbers come from the [Orvale handoff](..
 | Sound limits | 32 at once, 2 of one sound, 0.03 s between breaks, drop if 0.15 s late | No limits |
 | Pickup chime | Steps up (3 times at most) while pickups are within 0.9 s | Random pitch |
 | Pickup streak | One icon counts up and grows; after 1 s quiet, waits 0.28 s, bursts up to 64 icons that fly 0.5 to 0.7 s to the bag; 4 lines at most | None |
-| Popups | In 0.38 s, hold 3 s + 1.1 s per line (8 s cap), out 0.34 s; repeats become x2; 3 on screen; wait while a menu is open | Toasts last 3 s, no cap, repeats stack |
-| Big reward card | Wind-up 0.30 s, unfold 0.34 s, title 0.5 s, rows 0.22 s apart, holds 4.2 s + 0.7 s per row (8 s cap), no click | One-line banner |
+| Popups | In 0.38 s, hold 3 s + 1.1 s per line (8 s cap), out 0.34 s; repeats become x2; 3 on screen; wait while a menu is open | Built: `Popups.luau`, timings in `Config.Popups` |
+| Big reward card | Wind-up 0.30 s, unfold 0.34 s, title 0.5 s, rows 0.22 s apart, holds 4.2 s + 0.7 s per row (8 s cap), no click | A marquee sign, sized by the win |
 
 ## Rules
 

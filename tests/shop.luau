@@ -476,7 +476,7 @@ do
 	check(named("Act") == held and string.find(texts(held), "NEED "), "the same button now says what is missing")
 	held.Activated:Fire()
 	Mock.step(0.3)
-	check(shows("more coins."), "and pressing it says why nothing was bought")
+	check(shows("You still need"), "and pressing it says why nothing was bought")
 
 	menu("shop")
 	for _, section in ROBUX do
