@@ -52,7 +52,7 @@ return {
 			Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
 		end
 	end,
-	-- loose parts: thrown, picked up, spat back out, moved with the pad, swept away
+	-- loose parts: thrown, picked up, gathered to a spot, moved with the pad, cleared
 	loose = Voxels.loose,
 	taken = Voxels.taken,
 	toss = Voxels.toss,
