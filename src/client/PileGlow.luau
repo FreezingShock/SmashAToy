@@ -36,6 +36,7 @@ local SHELL, CLEAR = 0.24, 0.8 -- how far the shell reaches past a flying piece,
 local CORE_LIP, CORE_BOLD = 0.8, 3.4 -- its slab, and how much thicker its outline is
 local BEAM, STEP = 8, 1.05 -- blocks in the beam over it, and studs between them
 local RING, RING_TIME = 4.2, 1.5 -- studs the ring reaches, and seconds it takes
+local THROWN, PHONE_THROWN, FAINT = 12, 5, 0.35 -- pieces breaking off that wear an outline at once, and how strong it is
 local SPLASH = 0.32 -- seconds the slab takes to draw in after a landing
 
 -- while picking parts up is the goal they glow stronger
@@ -228,9 +229,14 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 	end
 	-- how many more in the air may put an outline on, past those that already wear one
 	local spare = if GlowBars.phone() then D.PhoneFlyOutlines else D.FlyOutlines
+	-- a big break is busy enough: few of its pieces are outlined before they land, and thinly
+	local thrown = if GlowBars.phone() then PHONE_THROWN else THROWN
 	for thing, one in lit do
 		if one.cage and (thing.path or thing.glows) then
 			spare -= 1
+			if thing.path and not thing.core then
+				thrown -= 1
+			end
 		end
 	end
 	for _, pull in pulls do
@@ -243,7 +249,10 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 	table.clear(near)
 	for _, piece in pile or {} do
 		if piece.path then
-			spare = ride(piece, eye, now, recolor, spare, 0, 1)
+			local room = if piece.core then spare else math.min(spare, thrown)
+			local used = room - ride(piece, eye, now, recolor, room, 0, FAINT)
+			spare -= used
+			thrown -= if piece.core then 0 else used
 		elseif recolor then
 			rest(piece, eye, now)
 		end

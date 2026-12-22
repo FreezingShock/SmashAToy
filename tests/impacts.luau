@@ -122,6 +122,23 @@ check(stats.numbers <= 5 and stats.made <= 80, "a storm of hits stays within the
 settle(3)
 check(Impact.stats().running == 0, "and clears up")
 
+-- the SMASHED banner covers the top middle: a number there comes down from under it
+local Popups = get(Arcade.client, "Popups")
+local spotted = Popups.bannerSpot
+hit("nuke")
+settle(0.6)
+local before = Impact.shown()[1].body.Position.Y.Offset
+Popups.bannerSpot = function()
+	return 360, 920, 330
+end
+settle(0.5)
+local number = Impact.shown()[1]
+local at = Mock.workspace.CurrentCamera:WorldToViewportPoint(number.at.WorldPosition)
+check(number.body.Position.Y.Offset > before, "it moves down for the banner")
+check(at.Y + number.body.Position.Y.Offset - number.tall / 2 >= 330, "until all of it is clear")
+Popups.bannerSpot = spotted
+settle(2)
+
 Anim.setReducedMotion(true)
 hit("bat")
 Mock.step(1 / 60, 1 / 60)

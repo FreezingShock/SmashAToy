@@ -47,6 +47,7 @@ A close-up weapon's body jumps round the toy on screen only, through the root jo
 The server's `hit` carries `share` (how much of the whole toy came off, 0 to 1), `worth` (what those voxels sell for, before bonuses) and `big` (a double hit). `client/Impact` shows it where the weapon touched:
 
 - **Number:** "-12%" over a coin and the amount. It is what the parts are worth, not coins paid, so it has no plus. Bigger and hotter with `Impacts.force`; the newest sits on the hit and pushes older ones up. Weapons marked `joins` (drill, saw) count up in one number.
+- **Place:** it stays on the screen, and comes down from under a banner (`Popups.bannerSpot`).
 - **Burst:** the `impact...` effect of the weapon in its own color and the toy's, a ring of blocks facing the camera, and bits of the toy.
 - **Struck blocks** glow for 0.2 s with boxes laid over them, so the toy's own parts are never recolored.
 - **Brightness:** `Impacts.glare` turns all of it down close to the camera and on big breaks, and only 24 pieces out of a blast glow at once: together they were a white blur in Studio.

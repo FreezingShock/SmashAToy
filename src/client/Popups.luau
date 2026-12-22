@@ -655,6 +655,18 @@ function Popups.pause(on: boolean)
 	end
 end
 
+-- where the banner is on the screen, in viewport pixels: its left, right and bottom; nil while none is up
+function Popups.bannerSpot(): (number?, number, number)
+	local one = banner
+	local gui = one and one.root:FindFirstAncestorOfClass("ScreenGui")
+	if not one or not gui then
+		return nil, 0, 0
+	end
+	-- the screen starts at the very top, but AbsolutePosition counts from under Roblox's top bar
+	local at, size = one.root.AbsolutePosition - gui.AbsolutePosition, one.root.AbsoluteSize
+	return at.X, at.X + size.X, at.Y + size.Y
+end
+
 function Popups.closeBanner()
 	endBanner(true)
 end

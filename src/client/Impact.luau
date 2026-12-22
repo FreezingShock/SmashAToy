@@ -14,6 +14,7 @@ local Impacts = require(Shared:WaitForChild("Impacts"))
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
+local Popups = require(script.Parent.Popups)
 local PriceTag = require(script.Parent.PriceTag)
 local React = require(script.Parent.React)
 local Settings = require(script.Parent.Settings)
@@ -36,7 +37,7 @@ type Number = {
 	gui: BillboardGui, at: Attachment, body: Frame, scale: UIScale, percent: TextLabel, heat: UIGradient,
 	extra: TextLabel, worth: Frame, coins: TextLabel, icon: GuiObject, strokes: { UIStroke }, pictures: { ImageLabel },
 	busy: boolean, tool: string, began: number, hit: number, hold: number, force: number, side: number, share: number, coinsWorth: number,
-	lift: number, rise: number, tall: number, small: number,
+	lift: number, rise: number, dodge: number, tall: number, small: number,
 }
 type Block = { part: Part, began: number, on: BasePart?, from: Vector3, way: Vector3, reach: number, size: number, turn: CFrame, glare: number }
 
@@ -107,7 +108,7 @@ local function build(): Number
 	end
 	return { gui = gui, at = at, body = body, scale = scale, percent = percent, heat = heat, extra = extra, worth = worth, coins = coins, icon = icon,
 		strokes = strokes, pictures = pictures, busy = false, tool = "", began = 0, hit = 0, hold = 0, force = 0, side = 1, share = 0, coinsWorth = 0,
-		lift = 0, rise = 0, tall = 0, small = 1 }
+		lift = 0, rise = 0, dodge = 0, tall = 0, small = 1 }
 end
 
 local function free(number: Number)
@@ -177,7 +178,7 @@ local function show(tool: string, look: Impacts.Look, position: Vector3, share: 
 		local new = number :: Number
 		side = -side
 		new.share, new.coinsWorth, new.force, new.side, new.began = share, worth, force, side, now
-		new.lift, new.rise, new.small = 0, 0, 1
+		new.lift, new.rise, new.dodge, new.small = 0, 0, 0, 1
 		-- earlier ones make room, so the newest is always the one on the hit
 		local room = Impacts.textSize(force, phone()) * 1.35
 		for _, one in numbers do
@@ -212,6 +213,13 @@ local function stepNumber(number: Number, now: number, dt: number)
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(number.at.WorldPosition)
 	if seen.Z > 0 then
 		up = math.min(up, math.max(-number.tall * 1.4, seen.Y - number.tall * 1.1 - EDGE))
+		-- and out from under the SMASHED banner, which comes up with a toy's last hit
+		local left, right, bottom = Popups.bannerSpot()
+		local half = number.tall * 1.6
+		local over = if left and seen.X > left - half and seen.X < right + half
+			then up - (seen.Y - bottom - number.tall * (if number.extra.Visible then 1.3 else 0.8) - EDGE) else 0
+		number.dodge += (math.clamp(over, 0, BOX) - number.dodge) * (if still then 1 else math.min(1, dt * 14))
+		up -= number.dodge
 	end
 	number.body.Position = UDim2.new(0.5, 0, 0.5, -math.floor(up + number.rise))
 	for _, text in { number.percent, number.extra, number.coins } do
