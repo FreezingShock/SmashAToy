@@ -25,6 +25,7 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 
 | File | Job |
 |---|---|
+| `src/server/ToyList.luau` | Every toy that loads, by id and tier |
 | `src/shared/Toys/` | Generated toy JSON. Never edit by hand |
 | `art/source/toys.py` | Builds every toy; the first batch |
 | `art/source/toys_common_epic.py` | 32 Common to Epic toys |
