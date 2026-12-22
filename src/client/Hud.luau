@@ -3,6 +3,9 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Tools = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tools"))
 local Ui = require(script.Parent.Ui)
 local C = Ui.Colors
 local make, text, card, button = Ui.make, Ui.text, Ui.card, Ui.button
@@ -22,6 +25,9 @@ local panel: Frame, panelTitle: TextLabel, panelBody: ScrollingFrame
 local qte: Frame, qteTitle: TextLabel, qteBar: Frame, qteGood: Frame, qtePerfect: Frame, qteNeedle: Frame
 local qteButton: TextButton, qteJudge: TextLabel
 local banner: TextLabel
+local toolLabel: TextLabel
+local equipped: any = nil
+local coolUntil: { [string]: number } = {}
 
 local UPGRADES = {
 	{ key = "hammer", name = "Hammer", about = "Knocks off more voxels per swing", show = "%d power" },
@@ -135,6 +141,31 @@ local function drawMachine()
 	end
 end
 
+local function drawTools()
+	panelTitle.Text = "Smash tools"
+	for i, tool in Tools.List do
+		local frame = row(72, i)
+		local owned = tool.cost == 0 or state.tools[tool.id] == true
+		text({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -170, 0, 24), TextXAlignment = Enum.TextXAlignment.Left,
+			Text = tool.name, Parent = frame })
+		local recharge = if tool.cooldown > 0 then `  •  {tool.cooldown}s recharge` else ""
+		text({ Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -170, 0, 20), TextXAlignment = Enum.TextXAlignment.Left,
+			Text = tool.about .. recharge, TextSize = 14, TextColor3 = C.muted, Parent = frame })
+		button({
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.fromOffset(136, 48),
+			BackgroundColor3 = if owned then C.blue elseif state.coins >= tool.cost then C.green else C.locked,
+			Text = if owned then "OWNED" else `🪙 {Ui.number(tool.cost)}`,
+			Parent = frame,
+		}, function()
+			if not owned then
+				send("buyTool", tool.id)
+			end
+		end)
+	end
+end
+
 local function redraw()
 	if not openPanel or not state then
 		return
@@ -143,6 +174,8 @@ local function redraw()
 	clearBody()
 	if openPanel == "shop" then
 		drawShop()
+	elseif openPanel == "tools" then
+		drawTools()
 	else
 		drawMachine()
 	end
@@ -165,7 +198,7 @@ local function objective(s: any): (string, string?)
 		return "Your bag is full. Sell at the counter.", "sell"
 	end
 	if s.toy then
-		return "Smash the toy with your hammer (click or tap it).", "pad"
+		return "Smash the toy with your tool (click or tap it).", "pad"
 	end
 	if s.loose > 0 then
 		return "Walk over the loose parts to pick them up.", "pad"
@@ -192,7 +225,11 @@ function Hud.setState(s: any): Vector3?
 	hint.Text = message
 	hint.Visible = message ~= ""
 	-- redraw menus only when something they show has changed
-	if not previous or previous.coins ~= s.coins or previous.tier ~= s.tier then
+	local bought = false
+	for id in s.tools do
+		bought = bought or not (previous and previous.tools[id])
+	end
+	if not previous or bought or previous.coins ~= s.coins or previous.tier ~= s.tier then
 		redraw()
 	end
 	return target and s[target]
@@ -221,6 +258,26 @@ function Hud.banner(message: string, color: Color3, seconds: number?)
 			banner.Visible = false
 		end
 	end)
+end
+
+-- the name of the tool in hand, with its recharge
+local function drawTool()
+	toolLabel.Visible = equipped ~= nil and not qte.Visible
+	if equipped then
+		local left = (coolUntil[equipped.id] or 0) - os.clock()
+		toolLabel.Text = if left > 0 then `{equipped.name}  •  {math.ceil(left)}s` else `{equipped.name}  •  ready`
+		toolLabel.TextColor3 = if left > 0 then C.muted else C.gold
+	end
+end
+
+function Hud.setTool(tool: any)
+	equipped = tool
+	drawTool()
+end
+
+function Hud.setCooldown(id: string, seconds: number)
+	coolUntil[id] = os.clock() + seconds
+	drawTool()
 end
 
 -- QTE ---------------------------------------------------------------------
@@ -278,6 +335,7 @@ function Hud.hideQte()
 end
 
 function Hud.update()
+	drawTool()
 	if not beat then
 		return
 	end
@@ -319,6 +377,20 @@ function Hud.init(sender: (string, any?) -> ())
 	bagText = text({ Position = UDim2.fromOffset(14, 42), Size = UDim2.new(1, -28, 0, 20), TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left, Text = "Bag", Parent = wallet })
 	bagFill = bar(wallet, UDim2.fromOffset(14, 68), UDim2.new(1, -28, 0, 12), C.green)
+
+	button({ Position = UDim2.fromOffset(12, 112), Size = UDim2.fromOffset(130, 42), BackgroundColor3 = C.blue,
+		Text = "TOOLS", Parent = root }, function()
+		if state and not state.playing then
+			if openPanel == "tools" then
+				Hud.closePanel()
+			else
+				Hud.open("tools")
+			end
+		end
+	end)
+	toolLabel = text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -128),
+		Size = UDim2.fromOffset(420, 26), Text = "", TextSize = 18, TextStrokeTransparency = 0.2, Visible = false,
+		Parent = root })
 
 	toyCard = card({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12),
 		Size = UDim2.fromOffset(300, 58), Visible = false, Parent = root })

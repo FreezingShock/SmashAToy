@@ -8,11 +8,13 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local Tools = require(Shared.Tools)
 local VoxelGrid = require(Shared.VoxelGrid)
 
 local Build = require(script.Build)
 local Loose = require(script.Loose)
 local Save = require(script.Save)
+local ToolView = require(script.ToolView)
 local ToyView = require(script.ToyView)
 local World = require(script.World)
 
@@ -81,7 +83,8 @@ type Session = {
 	game: Game?,
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, mult: number, perVoxel: number, core: number, unit: number }?,
-	lastSwing: number,
+	busyUntil: number, -- no tool can be used before this
+	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,
 	dirty: boolean,
 	hinted: number,
@@ -140,6 +143,7 @@ local function snapshot(session: Session)
 		upgrades = costs,
 		stats = stats,
 		tiers = tiers,
+		tools = data.tools,
 		grabs = data.grabs,
 		toy = if pad
 			then { name = pad.toy.name, rarity = pad.toy.rarity, left = pad.grid.count, total = pad.grid.total }
@@ -199,7 +203,7 @@ local function setPad(session: Session, toy: any, mult: number, removed: number)
 	session.data.pad = { id = toy.id, mult = mult, removed = view.grid.total - view.grid.count }
 end
 
-local function spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector3, maxPieces: number)
+local function spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector3, maxPieces: number, fling: number)
 	local view, info = session.pad, session.padInfo
 	if not info then
 		return
@@ -215,7 +219,7 @@ local function spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector
 			size = Vector3.new(chunk.w, chunk.h, chunk.d) * view.scale * 0.92,
 			color = color,
 			material = material,
-			velocity = direction * math.random(8, 18) + Vector3.new(0, math.random(14, 30), 0),
+			velocity = direction * math.random(8, 18) * fling + Vector3.new(0, math.random(14, 30) * math.sqrt(fling), 0),
 			voxels = chunk.voxels * info.unit,
 			value = chunk.voxels * info.perVoxel,
 			core = false,
@@ -256,45 +260,25 @@ local function finishToy(session: Session)
 	session.data.pad = nil
 end
 
-local function swing(session: Session, aim: any)
+-- the part of a hit that changes the toy
+local function strike(session: Session, tool: Tools.Tool, px: number, py: number, pz: number, at: Vector3)
 	local view, info = session.pad, session.padInfo
-	local now = os.clock()
-	if not view or not info or now - session.lastSwing < Economy.Smash.swingInterval * 0.9 then
+	if not view or not info then
 		return
 	end
-	local _, root = character(session.player)
-	if not root or (root.Position - session.plot.padPosition).Magnitude > Config.Smash.Reach then
-		return
-	end
-	session.lastSwing = now
-
-	-- aim is only a hint: a point away from the toy falls back to the side facing the player
-	local target = root.Position
-	if typeof(aim) == "Vector3" and aim == aim and (aim - session.plot.padPosition).Magnitude < 20 then
-		target = aim
-	end
-	local px, py, pz = view:toVoxel(target)
-	px = math.clamp(px, 0, view.grid.gx)
-	py = math.clamp(py, 0, view.grid.gy)
-	pz = math.clamp(pz, 0, view.grid.gz)
-
-	local n = Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total)
-	local removed = view:remove(view.grid:nearest(px, py, pz, n))
-	local hit = view.cframe * CFrame.new(
-		(px - view.grid.gx / 2) * view.scale,
-		py * view.scale,
-		(pz - view.grid.gz / 2) * view.scale
-	)
-	spill(session, removed, hit.Position, Config.Debris.MaxPerSwing)
+	local n = Rules.voxelsPerSwing(session.data, Economy, info.tier, view.grid.total, tool.power)
+	local removed = view:remove(view.grid:nearest(px, py, pz, n, tool.shape))
+	spill(session, removed, at, tool.pieces, tool.fling)
 
 	local loose = view.grid:floating()
 	if #loose > 0 then
-		spill(session, view:remove(loose), hit.Position, Config.Debris.MaxPerSwing)
+		spill(session, view:remove(loose), at, tool.pieces, tool.fling)
 	end
 
 	local first = removed[1]
 	send(session.player, "hit", {
-		position = hit.Position,
+		tool = tool.id,
+		position = at,
 		color = if first then ToyView.style(view.toy, first.p) else Color3.new(1, 1, 1),
 		count = #removed + #loose,
 	})
@@ -305,6 +289,64 @@ local function swing(session: Session, aim: any)
 		session.data.pad = { id = view.toy.id, mult = info.mult, removed = view.grid.total - view.grid.count }
 	end
 	session.dirty = true
+end
+
+local function swing(session: Session, payload: any)
+	if type(payload) ~= "table" or session.game then
+		return
+	end
+	local tool = Tools.get(payload.tool)
+	if not tool or not Rules.ownsTool(session.data, tool) then
+		return
+	end
+	local view = session.pad
+	local now = os.clock()
+	-- the 0.9 allows for uneven delivery of the client's messages
+	if not view or now < session.busyUntil or now < (session.readyAt[tool.id] or 0) then
+		return
+	end
+	local model, root = character(session.player)
+	if not model or not root or (root.Position - session.plot.padPosition).Magnitude > tool.reach then
+		return
+	end
+	-- the tool has to be in the character's hand
+	local held = model:FindFirstChildOfClass("Tool")
+	if not held or held:GetAttribute("SmashTool") ~= tool.id then
+		return
+	end
+	session.busyUntil = now + tool.interval * 0.9
+	if tool.cooldown > 0 then
+		session.readyAt[tool.id] = now + tool.cooldown * 0.98
+		send(session.player, "cooldown", { tool = tool.id, seconds = tool.cooldown })
+	end
+
+	-- aim is only a hint: a point away from the toy falls back to the side facing the player
+	local aim = payload.aim
+	local target = root.Position
+	if typeof(aim) == "Vector3" and aim == aim and (aim - session.plot.padPosition).Magnitude < 20 then
+		target = aim
+	end
+	local px, py, pz = view:toVoxel(target)
+	px = math.clamp(px, 0, view.grid.gx)
+	py = math.clamp(py, 0, view.grid.gy)
+	pz = math.clamp(pz, 0, view.grid.gz)
+	local hit = view.cframe * CFrame.new(
+		(px - view.grid.gx / 2) * view.scale,
+		py * view.scale,
+		(pz - view.grid.gz / 2) * view.scale
+	)
+
+	if tool.delay == 0 then
+		strike(session, tool, px, py, pz, hit.Position)
+		return
+	end
+	send(session.player, "launch", { tool = tool.id, from = root.Position, to = hit.Position, delay = tool.delay })
+	task.delay(tool.delay, function()
+		-- only the toy that was aimed at can be hit
+		if sessions[session.player] == session and session.pad == view then
+			strike(session, tool, px, py, pz, hit.Position)
+		end
+	end)
 end
 
 -- claw machine ------------------------------------------------------------
@@ -484,6 +526,21 @@ local function pressTime(stamp: any): number?
 	return stamp
 end
 
+-- puts every unlocked tool in the backpack, in shop order so hotbar numbers stay put
+local function giveTools(session: Session)
+	local backpack = session.player:FindFirstChildOfClass("Backpack")
+	if not backpack then
+		return
+	end
+	local model = session.player.Character
+	for _, info in Tools.List do
+		local held = model and model:FindFirstChild(info.name)
+		if Rules.ownsTool(session.data, info) and not held and not backpack:FindFirstChild(info.name) then
+			ToolView.new(info).Parent = backpack
+		end
+	end
+end
+
 local handlers: { [string]: (Session, any) -> () } = {}
 
 handlers.play = play
@@ -531,6 +588,21 @@ handlers.buy = function(session, key)
 	end
 end
 
+handlers.buyTool = function(session, id)
+	local tool = Tools.get(id)
+	if not tool or session.game or Rules.ownsTool(session.data, tool) then
+		return
+	end
+	if Rules.buyTool(session.data, tool) then
+		giveTools(session)
+		send(session.player, "bought", { key = "tool", tool = tool.id })
+		toast(session.player, `{tool.name} unlocked!`, "good")
+		session.dirty = true
+	else
+		toast(session.player, "Not enough coins yet.", "warn")
+	end
+end
+
 handlers.unlock = function(session, tier)
 	if type(tier) ~= "number" or session.game then
 		return
@@ -557,7 +629,7 @@ toServer.OnServerEvent:Connect(function(player, kind, payload)
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
 	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and now - session.lastAction < 0.08 then
+	if kind ~= "press" and kind ~= "drop" and kind ~= "swing" and now - session.lastAction < 0.08 then
 		return
 	end
 	session.lastAction = now
@@ -565,47 +637,6 @@ toServer.OnServerEvent:Connect(function(player, kind, payload)
 end)
 
 -- players -----------------------------------------------------------------
-
-local function hammer(): Tool
-	local tool = Instance.new("Tool")
-	tool.Name = "Hammer"
-	tool.ToolTip = "Click a toy to smash it"
-	tool.CanBeDropped = false
-	tool.Grip = CFrame.new(0, -1, 0)
-	local function piece(name: string, size: Vector3, offset: Vector3, color: Color3, material: Enum.Material): Part
-		local part = Build.part(tool, {
-			Name = name,
-			Size = size,
-			Color = color,
-			Material = material,
-			Anchored = false,
-			CanCollide = false,
-			CanQuery = false,
-			Massless = true,
-			CFrame = CFrame.new(offset),
-		})
-		return part
-	end
-	local handle = piece("Handle", Vector3.new(0.35, 3, 0.35), Vector3.zero, Color3.fromRGB(150, 104, 70), Enum.Material.Wood)
-	for _, spec in {
-		{ "Head", Vector3.new(1.1, 1, 2.2), Vector3.new(0, 1.6, 0), Color3.fromRGB(120, 126, 142) },
-		{ "Face", Vector3.new(1.25, 1.15, 0.35), Vector3.new(0, 1.6, -1.15), Color3.fromRGB(255, 196, 61) },
-	} do
-		local part = piece(spec[1] :: string, spec[2] :: Vector3, spec[3] :: Vector3, spec[4] :: Color3, Enum.Material.Metal)
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = handle
-		weld.Part1 = part
-		weld.Parent = part
-	end
-	return tool
-end
-
-local function giveHammer(player: Player)
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if backpack and not backpack:FindFirstChild("Hammer") then
-		hammer().Parent = backpack
-	end
-end
 
 local function onCharacter(session: Session, model: Model)
 	local root = model:WaitForChild("HumanoidRootPart", 10)
@@ -625,7 +656,7 @@ local function onCharacter(session: Session, model: Model)
 	task.delay(0.1, function()
 		if model.Parent then
 			model:PivotTo(session.plot.spawnCFrame)
-			giveHammer(session.player)
+			giveTools(session)
 		end
 	end)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
@@ -673,7 +704,8 @@ local function addPlayer(player: Player)
 		game = nil,
 		pad = nil,
 		padInfo = nil,
-		lastSwing = 0,
+		busyUntil = 0,
+		readyAt = {},
 		lastAction = 0,
 		dirty = true,
 		hinted = 0,

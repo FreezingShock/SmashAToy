@@ -92,7 +92,7 @@ end
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true,
+	Activated = true, Deactivated = true, Equipped = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true,
 }
 
 local Instance_ = {}
@@ -354,12 +354,15 @@ function methods.FireServer(self, ...)
 	end)
 end
 function methods.EquipTool(self, tool)
+	methods.UnequipTools(self)
 	tool.Parent = rawget(self, "_parent")
+	tool.Equipped:Fire()
 end
 function methods.UnequipTools(self)
 	for _, child in methods.GetChildren(rawget(self, "_parent")) do
 		if child.ClassName == "Tool" then
 			child.Parent = Mock.localPlayer:FindFirstChildOfClass("Backpack")
+			child.Unequipped:Fire()
 		end
 	end
 end

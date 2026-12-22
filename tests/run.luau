@@ -330,14 +330,87 @@ check(third.result.grade == "Slip" and not third.result.won and third.result.scr
 play(1, true)
 goTo(padPosition + V.new(200, 0, 0))
 local before = #toyFolder:GetDescendants()
-Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("swing", padPosition)
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("swing", { tool = "hammer", aim = padPosition })
 Mock.step(1)
 check(#toyFolder:GetDescendants() == before, "server rejects out-of-reach swings")
+
+-- tools: locked until bought, then each one breaks the toy
+local Tools = load("Tools")
+local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
+local function voxelsShown(): number
+	local n = 0
+	for _, d in toyFolder:GetDescendants() do
+		if d:IsA("BasePart") then
+			n += d.Size.X * d.Size.Y * d.Size.Z
+		end
+	end
+	return n
+end
+local function use(id: string)
+	toServer:FireServer("swing", { tool = id, aim = padPosition + V.new(0, 3, 0) })
+end
+goTo(padPosition + V.new(0, 0, 9))
+local whole = voxelsShown()
+use("nuke")
+Mock.step(4)
+check(voxelsShown() == whole, "a locked tool does nothing")
+toServer:FireServer("buyTool", "nunchucks")
+Mock.step(0.3)
+check(not backpack:FindFirstChild("Noodle Nunchucks") and not character:FindFirstChild("Noodle Nunchucks"), "cannot buy a tool without coins")
+
+-- rejoin with a rich save that owns nothing yet, then buy every tool
+players.PlayerRemoving:Fire(player)
+Mock.step(0.5)
+Mock.saved.player_42.coins = 100000
+players.PlayerAdded:Fire(player)
+Mock.step(1)
+for _, tool in Tools.List do
+	if tool.cost > 0 then
+		local before = coins()
+		toServer:FireServer("buyTool", tool.id)
+		Mock.step(0.3)
+		check(before - coins() == tool.cost, tool.id .. " charged once")
+		check(character:FindFirstChild(tool.name), tool.id .. " is put in the player's hand")
+	end
+end
+
+for _, tool in Tools.List do
+	-- a fresh, whole toy for each tool
+	if #toyFolder:GetChildren() == 0 then
+		play(1, true)
+	end
+	collectAll()
+	humanoid:UnequipTools()
+	humanoid:EquipTool(backpack:FindFirstChild(tool.name))
+	goTo(padPosition + V.new(0, 0, 9))
+	Mock.step(1.2)
+	local before = voxelsShown()
+	use(tool.id)
+	if tool.delay > 0 then
+		Mock.step(0.1)
+		check(voxelsShown() == before, tool.id .. " waits for its delay")
+	end
+	Mock.step(tool.delay + 0.3)
+	check(voxelsShown() < before, tool.id .. " breaks the toy")
+	check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
+	if tool.cooldown > 0 and #toyFolder:GetChildren() > 0 then
+		local after = voxelsShown()
+		use(tool.id)
+		Mock.step(tool.delay + 0.3)
+		check(voxelsShown() == after, tool.id .. " respects its cooldown")
+	end
+end
+
+if #toyFolder:GetChildren() == 0 then
+	play(1, true)
+end
+humanoid:UnequipTools()
+humanoid:EquipTool(backpack:FindFirstChild("Hammer"))
 
 -- leave half way through a toy, then rejoin
 goTo(padPosition + V.new(0, 0, 9))
 for _ = 1, 1 do
-	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("swing", padPosition)
+	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("swing", { tool = "hammer", aim = padPosition })
 	Mock.step(0.6)
 end
 players.PlayerRemoving:Fire(player)
@@ -345,6 +418,7 @@ Mock.step(0.5)
 local save = Mock.saved.player_42
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
+check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
 Mock.step(1)

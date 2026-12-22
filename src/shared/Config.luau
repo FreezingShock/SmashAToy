@@ -17,10 +17,6 @@ Config.Debris = {
 	SettleTime = 0.8,
 }
 
-Config.Smash = {
-	Reach = 18, -- studs from the character to the pad
-}
-
 Config.Qte = {
 	Lead = 0.9, -- seconds from a beat starting to the needle reaching a centred target
 	Intro = 1.0, -- pause before the first beat

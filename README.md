@@ -68,3 +68,8 @@ Every task ends with a retro that updates the docs Claude reads next time. See [
 - Saving has no session locking. Add it before any money or trading is involved.
 - Sounds are the two built-in Roblox clicks and pings.
 - Toys, store and claw machine are built from plain parts. `art/meshes/claw_machine.fbx` is not wired in yet.
+
+## Smash tools
+
+Press TOOLS in game to unlock more ways to break toys, then switch between them on the hotbar.
+Prices and feel are in `src/shared/Tools.luau`, and the held models in `src/shared/ToolModels.luau`.
