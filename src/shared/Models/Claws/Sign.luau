@@ -1,5 +1,7 @@
--- The upgrade sign beside the claw machine: all seven rarities as columns of three stages, how many
--- upgrades are left until the next rarity, and what the next one costs. Rebuilt after each upgrade.
+-- The upgrade board beside the claw machine, built like an arcade marquee: a lit crest and header for
+-- where the machine is, seven rarities as a staircase of three stages each, how many upgrades are left
+-- until the next rarity, what the next one brings, and its price on a big button. Rebuilt after each
+-- upgrade. Faces never share a plane: stepped plates are cut into pieces that only meet edge to edge.
 local Config = require(script.Parent.Parent.Parent.Config)
 local Rarity = require(script.Parent.Parent.Parent.Rarity)
 local Kit = require(script.Parent.Kit)
@@ -7,13 +9,19 @@ local Kit = require(script.Parent.Kit)
 local DARK, GOLD, WHITE = Kit.Dark, Kit.Gold, Kit.White
 local INK = { 14, 10, 34 }
 local ROMAN = { "I", "II", "III" }
-local ARROW = {
-	"...#...",
+local GREEN, BUTTON = { 120, 255, 110 }, { 24, 122, 62 }
+local ARROW = { -- "you are here", pointing down at the column
 	"..###..",
-	".#####.",
+	"..###..",
 	"#######",
+	".#####.",
 	"..###..",
-	"..###..",
+	"...#...",
+}
+local CROWN = {
+	"#..#..#",
+	"##.#.##",
+	"#######",
 }
 
 -- tier and stage: how far the player is. cost: price of the next step, or nil at the very end.
@@ -70,83 +78,134 @@ function Sign.parts(p: Progress): { any }
 	local function neon(name: string, x: number, y: number, z: number, w: number, h: number, d: number, color: { number }, extra: any?)
 		box(name, x, y, z, w, h, d, color, Kit.with({ material = "Neon" }, extra))
 	end
-	local function words(name: string, y: number, w: number, h: number, text: string, color: { number }, plate: { number })
-		box(name, 0, y, 0.62, w, h, 0.16, plate, { text = text, textColor = color })
+	-- a plate with its corners stepped in, the shape of every frame in the game
+	local function plate(name: string, x: number, y: number, z: number, w: number, h: number, d: number, step: number, color: { number }, extra: any?)
+		box(name, x, y, z, w - 2 * step, h, d, color, extra)
+		for _, side in { -1, 1 } do
+			box(name, x + side * (w - step) / 2, y, z, step, h - 2 * step, d, color, extra)
+		end
 	end
+	local function words(name: string, x: number, y: number, z: number, w: number, h: number, text: string, color: { number }, back: { number }, font: string)
+		box(name, x, y, z, w, h, 0.12, back, { text = text, textColor = color, font = font })
+	end
+	-- marquee bulbs: every third one lights together, so the light runs along the row
+	local lamps = 0
+	local function bulb(x: number, y: number, z: number)
+		lamps += 1
+		k.ball("Bulb", x, y, z, 0.32, if lamps % 2 == 0 then t.glow else { 255, 236, 150 },
+			Kit.with(flat, { material = "Neon", collide = false, anim = Kit.blink((lamps % 3) / 3, 1.4) }))
+	end
+
 	local here, left, goal, price = Sign.words(p)
 	local following = Rarity.Order[p.tier + 1]
+	local hereColor = Sign.colorOf(rarity)
 	local goalColor = if following then Kit.mix(Sign.colorOf(following), WHITE, 0.2) else GOLD
+	local metal = { material = "Metal" }
+	local deep = Kit.mix(t.body, INK, 0.45)
 
-	-- stand and cabinet
-	box("Foot", 0, 0.2, 0.4, 7, 0.4, 3.2, DARK)
-	neon("FootGlow", 0, 0.28, 2.02, 6.6, 0.14, 0.1, t.glow)
-	box("Foot", 0, 0.7, 0, 6, 0.6, 1.8, t.body)
-	box("Frame", 0, 6.4, 0, 7.4, 10.8, 1, t.body)
-	-- The rails, the header and the caps meet edge to edge and share one back face, a step
-	-- behind the frame's, so no two faces lie in the same plane.
+	-- a two-step plinth with a strip of light on each step
+	box("Foot", 0, 0.2, 0.3, 7.6, 0.4, 3, DARK)
+	neon("FootGlow", 0, 0.22, 1.85, 7.2, 0.14, 0.1, t.glow)
+	box("Foot", 0, 0.65, 0.1, 7.2, 0.5, 2, t.trim)
+	neon("FootGlow", 0, 0.66, 1.15, 6.6, 0.12, 0.1, t.glow)
+
+	-- the cabinet, its dark screen, and a lit pillar of bulbs down each side
+	box("Frame", 0, 5.75, 0, 6.9, 9.7, 1, t.body)
+	box("Screen", 0, 5.75, 0.56, 6.7, 9.5, 0.12, INK)
 	k.sides(function(side)
-		box("Rail", side * 3.75, 6.65, 0.05, 0.4, 11.7, 1.3, t.trim)
-		neon("RailGlow", side * 3.75, 6.4, 0.74, 0.14, 10.7, 0.1, t.glow)
-		box("Bolt", side * 3.75, 0.95, 0.075, 0.7, 0.7, 1.55, GOLD, { material = "Metal" })
-		box("Bolt", side * 3.75, 12.45, 0.075, 0.7, 0.7, 1.55, GOLD, { material = "Metal" })
+		box("Rail", side * 3.8, 5.75, 0, 0.7, 9.7, 1.4, deep)
+		neon("RailGlow", side * 3.45, 5.75, 0.74, 0.08, 9.3, 0.1, t.glow)
+		for i = 0, 10 do
+			bulb(side * 3.82, 1.45 + i * 0.86, 0.78)
+		end
+		box("Bolt", side * 3.8, 10.85, 0, 1, 0.5, 1.7, GOLD, metal)
+		box("Bolt", side * 3.8, 1.02, 0, 0.94, 0.24, 1.64, GOLD, metal)
 	end)
-	box("Screen", 0, 5.9, 0.5, 6.9, 9.6, 0.12, INK)
 
-	-- where the machine is now, with a bobbing arrow on top
-	box("HeaderBox", 0, 11.6, 0.075, 7.1, 1.9, 1.35, t.trim)
-	box("Header", 0, 11.6, 0.8, 6.6, 1.65, 0.12, INK, { text = here, textColor = Sign.colorOf(rarity) })
-	k.pixels("Arrow", 0, 12.9, 0.1, 0.32, 0.8, ARROW, { ["#"] = { { 120, 255, 110 }, { material = "Neon" } } }, { group = "", anim = Kit.bob(0.22, 3) })
+	-- the header: where the machine is now
+	plate("HeaderBox", 0, 11.65, 0, 8.6, 1.9, 1.4, 0.3, t.trim)
+	plate("HeaderGlow", 0, 11.65, 0.76, 7.5, 1.5, 0.08, 0.2, hereColor, { material = "Neon" })
+	words("Header", 0, 11.65, 0.86, 7.1, 1.25, here, Kit.mix(hereColor, WHITE, 0.25), INK, "heading")
+	-- the crest over it, ringed in bulbs
+	plate("Crest", 0, 13.2, 0, 6.6, 1.2, 1, 0.25, deep)
+	words("Title", 0, 13.2, 0.56, 5.4, 0.9, "CLAW UPGRADES", WHITE, deep, "heading")
+	for i = -3, 3 do
+		bulb(i * 0.9, 13.97, 0.2)
+	end
+	for _, side in { -1, 1 } do
+		bulb(side * 3.0, 13.2, 0.62)
+	end
 
-	-- the timeline: one column per rarity, one block per stage, lit up to where the player is
-	local pitch, base = 0.95, 7.65
+	-- the staircase: one column per rarity, one block per stage, each column a step higher
+	local pitch, tall = 0.9, 0.72
 	local reached = (p.tier - 1) * Kit.MaxStage + p.stage
-	box("Track", 0, base - 0.05, 0.62, 6.7, 0.1, 0.2, Kit.mix(DARK, WHITE, 0.25))
 	for i, name in Rarity.Order do
 		local x = (i - 4) * pitch
 		local color = Sign.colorOf(name)
+		local base = 6.3 + (i - 1) * 0.2
+		local mine = i == p.tier
+		-- the step it stands on, with its letter and a lit edge
+		words("Letter", x, (5.35 + base - 0.1) / 2, 0.7, 0.82, base - 0.1 - 5.35, string.sub(name, 1, 1),
+			if mine then INK elseif i < p.tier then color else Kit.mix(color, INK, 0.25),
+			if mine then color else Kit.mix(DARK, color, 0.14), "heading")
+		neon("Step", x, base - 0.06, 0.74, 0.82, 0.08, 0.2, if i <= p.tier then color else Kit.mix(color, INK, 0.45))
 		for s = 1, Kit.MaxStage do
 			local step = (i - 1) * Kit.MaxStage + s
-			local y = base + (s - 0.5) * 0.92 + 0.06
+			local y = base + (s - 0.5) * (tall + 0.05)
 			if step <= reached then
-				neon("Lit", x, y, 0.72, 0.78, 0.76, 0.36, color)
-				box("LitTop", x - 0.17, y + 0.18, 0.92, 0.24, 0.2, 0.06, Kit.mix(color, WHITE, 0.75))
+				neon("Lit", x, y, 0.74, 0.74, tall, 0.24, color)
+				box("LitTop", x - 0.19, y + 0.19, 0.89, 0.22, 0.2, 0.06, Kit.mix(color, WHITE, 0.75))
+				box("LitShade", x, y - 0.27, 0.89, 0.66, 0.1, 0.06, Kit.mix(color, INK, 0.35))
 			elseif step == reached + 1 then
-				neon("Next", x, y, 0.72, 0.78, 0.76, 0.36, { 120, 255, 110 }, { anim = Kit.blink(0, 2) })
+				neon("Next", x, y, 0.74, 0.74, tall, 0.24, GREEN, { anim = Kit.blink(0, 2) })
+				box("NextMark", x, y, 0.89, 0.14, 0.44, 0.06, INK)
+				box("NextMark", x - 0.145, y, 0.89, 0.15, 0.14, 0.06, INK)
+				box("NextMark", x + 0.145, y, 0.89, 0.15, 0.14, 0.06, INK)
 			else
-				box("Locked", x, y, 0.66, 0.78, 0.76, 0.24, Kit.mix(color, INK, 0.6))
-				box("Locked", x, y, 0.7, 0.48, 0.46, 0.24, INK)
+				box("Locked", x, y, 0.68, 0.74, tall, 0.12, Kit.mix(color, INK, 0.5))
+				box("Locked", x, y, 0.77, 0.54, tall - 0.2, 0.06, Kit.mix(color, INK, 0.82))
 			end
 		end
-		box("Letter", x, base - 0.5, 0.62, 0.9, 0.76, 0.12, INK, { text = string.sub(name, 1, 1), textColor = if i <= p.tier then color else Kit.mix(color, INK, 0.25) })
+		local top = base + Kit.MaxStage * (tall + 0.05)
+		if mine then
+			k.pixels("Arrow", x, top + 0.14, 0.82, 0.12, 0.16, ARROW, { ["#"] = { WHITE, { material = "Neon" } } }, { group = "", anim = Kit.bob(0.12, 3) })
+		elseif i == #Rarity.Order then
+			k.pixels("Crown", x, top + 0.08, 0.76, 0.11, 0.16, CROWN, { ["#"] = { GOLD, { material = "Neon" } } }, flat)
+		end
 	end
 
-	-- three lines, big enough to read from the machine: how many, to what, for how much
-	words("Left", 5.75, 6.8, 1.55, left, WHITE, INK)
-	words("Goal", 4.3, 6.8, 1.25, goal, goalColor, INK)
-	box("PriceFrame", 0, 2.35, 0.6, 6.7, 2.2, 0.2, GOLD, { material = "Metal" })
-	box("PriceBox", 0, 2.35, 0.7, 6.4, 1.9, 0.1, { 52, 30, 10 })
-	if p.cost then
-		k.cyl("Coin", "z", -2.35, 2.35, 0.84, 0.2, 1.4, GOLD, Kit.with(flat, { material = "Neon" }))
-		box("CoinMark", -2.35, 2.35, 0.96, 0.24, 0.76, 0.08, { 190, 104, 10 })
-	end
-	box("Price", if p.cost then 0.75 else 0, 2.35, 0.78, if p.cost then 4.7 else 6.2, 1.8, 0.1, { 52, 30, 10 }, { text = price, textColor = { 255, 222, 74 } })
+	-- how many upgrades to what
+	words("Left", 0, 4.75, 0.68, 6.3, 0.85, left, WHITE, INK, "value")
+	words("Goal", 0, 3.95, 0.68, 6.3, 0.7, goal, goalColor, INK, "heading")
+	k.sides(function(side)
+		neon("Divider", side * 1.75, 3.45, 0.68, 2.8, 0.07, 0.12, goalColor)
+	end)
+	neon("Gem", 0, 3.45, 0.68, 0.22, 0.22, 0.12, goalColor, { rot = { 0, 0, 45 } })
+	local bonus = if not p.cost then "EVERY CLAW IS YOURS" else p.bonus or "NEXT UPGRADE"
+	words("Bonus", 0, 3.05, 0.68, 6.3, 0.55, bonus, GREEN, INK, "name")
+
+	-- the price on a big arcade button
+	local face = if p.cost then BUTTON else { 150, 96, 16 }
+	plate("PriceFrame", 0, 1.85, 0.72, 6.5, 1.75, 0.2, 0.22, GOLD, metal)
+	plate("PriceGlow", 0, 1.85, 0.86, 6.1, 1.4, 0.08, 0.16, if p.cost then GREEN else GOLD, { material = "Neon" })
+	words("Price", 0, 1.85, 0.96, 5.5, 1.22, price, if p.cost then WHITE else { 255, 236, 150 }, face, "value")
 
 	-- the back, which players can walk behind: a framed panel with a claw and the machine's name
 	local turned = { rot = { 0, 180, 0 } }
-	box("BackPanel", 0, 6, -0.57, 6.3, 8.4, 0.14, INK)
-	for _, y in { 1.95, 10.05 } do
+	box("BackPanel", 0, 5.75, -0.57, 6.3, 8.6, 0.14, INK)
+	for _, y in { 1.65, 9.85 } do
 		neon("BackGlow", 0, y, -0.68, 5.9, 0.14, 0.08, t.glow)
 	end
 	k.sides(function(side)
-		neon("BackGlow", side * 2.88, 6, -0.68, 0.14, 7.96, 0.08, t.glow)
+		neon("BackGlow", side * 2.88, 5.75, -0.68, 0.14, 8.06, 0.08, t.glow)
 	end)
-	k.pixels("BackClaw", 0, 4.3, -0.68, 0.5, 0.1, CLAW, { ["#"] = { t.glow, { material = "Neon" } }, g = { GOLD, { material = "Neon" } } }, flat)
-	box("BackTitle", 0, 9.1, -0.68, 5, 1.2, 0.08, INK, Kit.with(turned, { text = "CLAW UPGRADES", textColor = WHITE }))
-	box("BackRarity", 0, 3, -0.68, 5, 1.2, 0.08, INK, Kit.with(turned, { text = string.upper(rarity), textColor = Sign.colorOf(rarity) }))
-	box("BackHeader", 0, 11.6, -0.64, 6.3, 1.3, 0.08, INK)
+	k.pixels("BackClaw", 0, 4.1, -0.68, 0.5, 0.1, CLAW, { ["#"] = { t.glow, { material = "Neon" } }, g = { GOLD, { material = "Neon" } } }, flat)
+	box("BackTitle", 0, 8.9, -0.68, 5, 1.2, 0.08, INK, Kit.with(turned, { text = "CLAW UPGRADES", textColor = WHITE, font = "heading" }))
+	box("BackRarity", 0, 2.8, -0.68, 5, 1.2, 0.08, INK, Kit.with(turned, { text = string.upper(rarity), textColor = hereColor, font = "heading" }))
+	box("BackHeader", 0, 11.65, -0.74, 6.3, 1.3, 0.08, INK)
 	for i = 1, #Rarity.Order do
 		local color = Sign.colorOf(Rarity.Order[i])
-		neon("BackPip", (i - 4) * 0.75, 11.6, -0.72, 0.4, 0.4, 0.08, if i <= p.tier then color else Kit.mix(color, INK, 0.65))
+		neon("BackPip", (i - 4) * 0.75, 11.65, -0.82, 0.4, 0.4, 0.08, if i <= p.tier then color else Kit.mix(color, INK, 0.65))
 	end
 
 	box("PromptPoint", 0, 3, 2.6, 1, 1, 1, DARK, { transparency = 1, collide = false })

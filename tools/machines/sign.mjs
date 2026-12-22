@@ -1,0 +1,14 @@
+// The claw upgrade board alone (front and back) and beside its machine:
+// lune run tools/machines/sign /tmp/sign.json && node tools/machines/sign.mjs /tmp/sign.json <out folder>
+import { mkdirSync, readFileSync } from 'node:fs'
+import { open } from './stage.mjs'
+const [file, out] = process.argv.slice(2)
+mkdirSync(out, { recursive: true })
+const states = JSON.parse(readFileSync(file)), one = await open(900, 1200), pair = await open(1500, 1000)
+const cam = { at: [0, 9, 34], look: [0, 7.1, 0], fov: 28 }
+for (const s of states) {
+  await one.save([{ parts: s.sign }], cam, `${out}/${s.name}.jpg`)
+  await one.save([{ parts: s.sign, turn: 180 }], cam, `${out}/${s.name}-back.jpg`)
+  await pair.save([{ parts: s.claw, x: -7, turn: 8 }, { parts: s.sign, x: 7.5, turn: -12 }], { at: [0, 13, 50], look: [0, 8, 0], fov: 33 }, `${out}/${s.name}-room.jpg`)
+}
+await one.close(); await pair.close()

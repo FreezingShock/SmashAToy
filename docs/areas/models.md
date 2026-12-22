@@ -35,4 +35,4 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 | `assets/models/` | Studio-built replacements, `<id>.rbxm` |
 | `art/meshes/` | The first claw machine mesh, unused |
 | `art/source/machines.py` | Renders the game's own model specs |
-| `tools/machines/` | Renders claw machines and films upgrades |
+| `tools/machines/` | Renders claw machines and the upgrade board, and films upgrades |
