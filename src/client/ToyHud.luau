@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Badges = require(Shared:WaitForChild("Badges"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -76,7 +77,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local content = Ui.clear({ Name = "Content", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = ticket })
 
 	-- the toy, in the seal
-	local medal, setSeal = Ticket.seal(root, face, size.medal)
+	local medal, setSeal = Ticket.seal(root, face, size.medal, Badges.of({ rarity = "Common" }))
 	medal.Position = UDim2.fromOffset(tall / 2, tall / 2)
 	local picture = Ui.clear({ Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.72, 0.72), ZIndex = 3, Parent = medal })
@@ -290,7 +291,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		-- Common's light grey would swallow the white words, so its ticket is the darker slate
 		face = Ticket.face(if info and toy.rarity ~= "Common" then rgb(info.trim) else C.edge)
 		setBody(face)
-		setSeal(face)
+		setSeal(face, Badges.of({ rarity = toy.rarity }))
 		name.Text = toy.name
 		rarity.Text = string.upper(toy.rarity)
 		rarity.TextColor3 = face[2]

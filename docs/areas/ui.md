@@ -2,10 +2,9 @@
 
 HUD, menus, shop, popups.
 
-**Owns:** `src/client/Hud.luau`, `src/client/TestLabel.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/Ring.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`
-
-**Owns, teleport:** `src/client/Teleport.luau`, `src/client/VoxelScreen.luau`, `src/shared/Warp.luau`, `src/server/Teleport.luau`
-
+**Owns:** `src/client/Hud.luau`, `src/client/TestLabel.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Quest.luau`, `src/shared/Goals.luau`, `src/client/Hotbar.luau`, `src/client/Ring.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/TalkShot.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`, `src/shared/Notices.luau`, `src/client/Popups.luau`, `src/client/Ticket.luau`, `src/client/Preload.luau`, `src/shared/Pictures.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`  
+**Owns, teleport:** `src/client/Teleport.luau`, `src/client/VoxelScreen.luau`, `src/shared/Warp.luau`, `src/server/Teleport.luau`  
+**Owns, badges:** `src/shared/Badges.luau`  
 **Owns, sound:** `src/client/SoundLab.luau`, `src/shared/Sounds.luau`, `src/shared/SoundIds.luau`, `art/sounds/`, `tools/sounds/`
 
 **Read:** [ui](../reference/ui.md), [particles](../reference/particles.md) before adding an effect, [sounds](../reference/sounds.md) before adding or changing a sound, [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
@@ -40,13 +39,14 @@ HUD, menus, shop, popups.
 - A new picture is preloaded by itself; a new file of picture ids goes in `Pictures.luau` ([how](../reference/ui.md#preloading-pictures)).
 - Grey art multiplied by yellow turns olive. For a bright face, leave it see-through in the picture and put a gradient from `Theme.Faces` behind it, as `Popups.luau` does.
 - The health bar and the pop-ups share `Ticket.luau`. Preview all seven rarities after touching it: Common's light grey swallowed the white words.
+- A badge is recognized by its outline alone, since the icon covers the middle. Judge new shapes at 42 px with an icon on top.
 
 ## Gaps
 
 - The voxel teleport and respawn have only run on the mock engine and in a film: check the hidden body, tools in hand, real avatars, and phone frame rate in Studio. Clothing and textured accessories have no readable color, so their cubes use skin or neon colors.
+- The badge shapes and the pop-ups have not been seen in Studio with their uploaded pictures.
 - The guide card (`Quest.luau`) has not been seen in Studio: SHOW ME turning the camera, the stamp, the drawer and a phone.
 - The ticket health bar (hits left, toys waiting) has not been seen in Studio, nor has the see-through fix in `Anim.fade`.
-- The two pop-ups have not been seen in Studio with their uploaded pictures (`notice`, `stripes`, `seal`, `marquee`, `marquee_a`, `marquee_b`).
 - The sale's flying coins have only run on the mock and the previewer: check the pace, the sounds and a phone in Studio.
 - The preloader has not been seen in Studio: whether pictures really stay loaded, how long each window waits on a fresh join, and memory on a phone.
 - The play-screen layout and its `wallet`, `dock`, `coinpile` and `chevron` pictures have not been seen in Studio.

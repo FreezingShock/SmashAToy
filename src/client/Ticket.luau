@@ -1,5 +1,5 @@
 -- The prize-ticket look that the pop-ups (Popups.luau) and the toy's health bar (ToyHud.luau) share:
--- a tinted ticket with sliding stripes, the eight-pointed seal, the tear line and the loud numbers.
+-- a tinted ticket with sliding stripes, the badge behind an icon, the tear line and the loud numbers.
 -- A `face` is { base, light, dark }, as in Theme.Faces.
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
@@ -62,9 +62,24 @@ function Ticket.body(parent: Frame, width: number, height: number, face: { Color
 	return shine, recolor
 end
 
--- The empty seal, `size` across, and a setter for its color. Put the picture in it at ZIndex 3.
-function Ticket.seal(parent: Instance, face: { Color3 }, size: number): (Frame, ({ Color3 }) -> ())
+-- The empty badge, `size` across, and a setter for its color and, if it changes, its shape. Put the
+-- picture in it at ZIndex 3. Badges.of (shared/Badges.luau) picks the shape; without one it is a star,
+-- as they all are until the badge sheets are uploaded.
+function Ticket.seal(parent: Instance, face: { Color3 }, size: number, shape: string?): (Frame, ({ Color3 }, string?) -> ())
 	local medal = Ui.clear({ Name = "Seal", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = 4, Parent = parent })
+	if shape and Art.ready("badges") and Art.ready("badges_face") then
+		local back = Art.badge("badges_face", shape, { Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = medal })
+		local backColor = Theme.gradient(back, deep(face))
+		local front = Art.badge("badges", shape, { Size = UDim2.fromScale(1, 1), ImageColor3 = face[1], Parent = medal })
+		return medal, function(new, newShape)
+			backColor.Color = ColorSequence.new(deep(new)[1], new[3])
+			front.ImageColor3 = new[1]
+			if newShape then
+				Art.setBadge(back, "badges_face", newShape)
+				Art.setBadge(front, "badges", newShape)
+			end
+		end
+	end
 	if Art.ready("seal") then
 		local fillColor = Ticket.fill(medal, face, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(0.5, 0.5) })
