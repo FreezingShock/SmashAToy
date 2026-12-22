@@ -41,9 +41,9 @@ export type Plot = {
 	padPosition: Vector3,
 	bayCFrame: CFrame, -- floor centre of the smash bay; moves with World.movePad
 	padLevel: number, -- the room level the pad is centred for
-	spawnCFrame: CFrame, -- first visit: inside the room, facing the claw
-	padSpawnCFrame: CFrame, -- first visit with a starter toy: facing the smash pad
-	hallCFrame: CFrame, -- later visits: in the hall, facing your own door
+	spawnCFrame: CFrame, -- arriving with an empty pad: inside the room, facing the claw
+	padSpawnCFrame: CFrame, -- arriving with a toy on the pad: facing it
+	hallCFrame: CFrame, -- the very first visit: by the hall's spawn, facing your own door
 	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
 	clawSign: Model,

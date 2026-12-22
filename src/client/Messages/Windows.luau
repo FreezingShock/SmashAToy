@@ -1,6 +1,5 @@
 -- Messages that open a window or show a pop-up, and the state every screen draws from.
 local Client = script.Parent.Parent
-local Guide = require(Client.Guide)
 local Hud = require(Client.Hud)
 local Settings = require(Client.Settings)
 local SoundLab = require(Client.SoundLab)
@@ -10,7 +9,7 @@ return {
 	state = function(data)
 		Settings.load(data.settings)
 		SoundLab.load(data.settings)
-		Guide.setTarget(Hud.setState(data))
+		Hud.setState(data)
 		Voxels.setState(data)
 	end,
 	openMachine = function()

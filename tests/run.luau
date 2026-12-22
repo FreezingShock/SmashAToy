@@ -31,7 +31,7 @@ check(humanoid.WalkSpeed == 16, "PLAY lets the player walk")
 do
 	local view = Mock.workspace.CurrentCamera.CFrame
 	local toToy = (find("PadTop").Position - view.Position) * V.new(1, 0, 1)
-	check((view.LookVector * V.new(1, 0, 1)).Unit:Dot(toToy.Unit) > 0.95, "the camera faces the starter toy")
+	check((view.LookVector * V.new(1, 0, 1)).Unit:Dot(toToy.Unit) > 0.7, "the camera faces their Arcade, where the starter toy is")
 end
 check(#toyFolder:GetChildren() == 1, "a starter toy is waiting on the pad")
 smashAll()
