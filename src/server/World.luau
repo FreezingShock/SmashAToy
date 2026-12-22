@@ -1,12 +1,13 @@
 -- Builds the arcade: one building with a central hall (spawn, belts, machines, shops) and six
 -- player rooms, three a side. Every position comes from Shared/MapLayout.json, the same file the
--- three.js greybox walks (tools/greybox). Each room is a player's factory.
+-- three.js greybox walks (tools/greybox). Each room is a player's Arcade.
 local Lighting = game:GetService("Lighting")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local ArcadeColors = require(Shared.ArcadeColors)
 local ClawMachines = require(Shared.Models.ClawMachines)
 local ClawSign = require(Shared.Models.Claws.Sign)
 local Layout = require(Shared.MapLayout)
@@ -17,6 +18,7 @@ local Build = require(script.Parent.Build)
 local Ceiling = require(script.Parent.Ceiling)
 local Conveyor = require(script.Parent.Conveyor)
 local Decor = require(script.Parent.Decor)
+local Entrance = require(script.Parent.Entrance)
 local Lights = require(script.Parent.Lights)
 local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
@@ -165,31 +167,6 @@ end
 
 -- rooms ---------------------------------------------------------------------
 
--- the door wall and sign: the same at every size, as wide as the whole lot
-local function buildFront(model: Model, origin: CFrame, accent: Color3): TextLabel
-	local front = folder(model, "Front")
-	local function part(name, size, offset, color, extra)
-		return block(front, origin, name, size, offset, color, extra)
-	end
-	local door = Layout.door
-	local side = LOT_W / 2 + THICK - door.width / 2
-	local z = HALF + THICK / 2
-	for _, sx in { -1, 1 } do
-		part("FrontWall", Vector3.new(side, HEIGHT, THICK), Vector3.new(sx * (door.width / 2 + side / 2), HEIGHT / 2, z), WALL_COLOR)
-		part("Jamb", Vector3.new(0.6, door.height, 1.4), Vector3.new(sx * (door.width / 2 + 0.3), door.height / 2, z), accent, NEON)
-	end
-	part("Lintel", Vector3.new(door.width, HEIGHT - door.height, THICK), Vector3.new(0, door.height + (HEIGHT - door.height) / 2, z), WALL_TRIM)
-	part("LintelGlow", Vector3.new(door.width + 1.2, 0.5, 1.4), Vector3.new(0, door.height, z), accent, NEON)
-	-- the ground behind the walls, seen only from above until the room grows over it
-	part("Lot", Vector3.new(LOT_W + 2 * THICK, 0.8, LOT_D), Vector3.new(0, -0.65, HALF - LOT_D / 2), DARK)
-
-	-- the sign faces the hall
-	local board = part("Sign", Vector3.new(30, 6, 0.4), Vector3.new(0, door.height + 5, HALF + THICK + 0.25), DARK)
-	local sign = Build.label(board, "OPEN FACTORY", accent)
-	Build.icon(board, sign, "room")
-	return sign
-end
-
 -- floor, back and side walls and the roof, rebuilt whenever the room grows
 local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: number)
 	local function part(name, size, offset, color, extra)
@@ -261,10 +238,10 @@ end
 local function buildPlot(root: Folder, index: number): Plot
 	local room = Layout.rooms[index]
 	local origin = CFrame.new(room.x, 0, room.z) * CFrame.Angles(0, math.rad(room.yaw), 0)
-	local accent = COLORS[room.color]
+	local accent = ArcadeColors.of(index)
 	local model = Build.model(root, "Plot" .. index)
 
-	local sign = buildFront(model, origin, accent)
+	local sign = Entrance.build(folder(model, "Front"), origin, accent)
 	local shell = folder(model, "Shell")
 	buildShell(shell, origin, accent, 0)
 
@@ -366,7 +343,7 @@ function World.setSize(plot: Plot, level: number)
 	end
 	local old = plot.level
 	plot.level = level
-	local accent = COLORS[Layout.rooms[plot.index].color]
+	local accent = ArcadeColors.of(plot.index)
 	local shell = plot.model:FindFirstChild("Shell") :: Folder
 	shell:ClearAllChildren()
 	buildShell(shell, plot.origin, accent, level)
@@ -415,14 +392,14 @@ function World.movePad(plot: Plot): Vector3
 	return delta
 end
 
--- decorations added as the factory grows (stage 0 to 4)
+-- decorations added as the Arcade grows (stage 0 to 4)
 function World.setStage(plot: Plot, stage: number)
 	if plot.decor:GetAttribute("Stage") == stage then
 		return
 	end
 	plot.decor:SetAttribute("Stage", stage)
 	plot.decor:ClearAllChildren()
-	local accent = COLORS[Layout.rooms[plot.index].color]
+	local accent = ArcadeColors.of(plot.index)
 	local function piece(size: Vector3, x: number, y: number, z: number, color: Color3, extra: { [string]: any }?): Part
 		return block(plot.decor, plot.origin, "Decor", size, Vector3.new(x, y, z), color, extra)
 	end

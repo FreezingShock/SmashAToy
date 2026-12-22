@@ -83,13 +83,13 @@ end
 
 function Room.paintSign(session: Session)
 	local vip = Checkout.perk(session, "sign") > 1
-	session.plot.sign.Text = (if vip then "★ " else "") .. `{string.upper(session.player.DisplayName)}'S FACTORY` .. (if vip then " ★" else "")
+	session.plot.sign.Text = (if vip then "★ " else "") .. `{string.upper(session.player.DisplayName)}'S ARCADE` .. (if vip then " ★" else "")
 	session.plot.sign.TextColor3 = if vip then VIP_COLOR else signColors[session.plot]
 end
 
 -- the room is free again
 function Room.clearSign(plot: World.Plot)
-	plot.sign.Text = "OPEN FACTORY"
+	plot.sign.Text = "OPEN ARCADE"
 	plot.sign.TextColor3 = signColors[plot]
 	plot.model:SetAttribute("Owner", nil)
 end

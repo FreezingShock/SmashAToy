@@ -215,7 +215,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			actions.open("machine")
 		elseif mode == "ITEMS" then
 			actions.open("items")
-		elseif mode == "MY ROOM" then
+		elseif mode == "MY ARCADE" then
 			actions.home()
 		else
 			actions.show()
@@ -230,7 +230,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end
 		local d = distance
 		local new = if goal.action == "items" then "ITEMS"
-			elseif goal.action == "home" or d and d > FAR then "MY ROOM"
+			elseif goal.action == "home" or d and d > FAR then "MY ARCADE"
 			elseif goal.target == "claw" and d and d <= Config.Claw.PlayRange then "PLAY"
 			elseif d and d <= 9 then "HERE!"
 			else "SHOW ME"
