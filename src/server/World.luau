@@ -15,6 +15,7 @@ local Rooms = require(Shared.Rooms)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Ceiling = require(script.Parent.Ceiling)
+local Conveyor = require(script.Parent.Conveyor)
 local Lights = require(script.Parent.Lights)
 local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
@@ -309,6 +310,7 @@ local function buildPlot(root: Folder, index: number): Plot
 
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
 	Stations.build(model, origin, accent)
+	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
 	local _, sellPrompt = SellStand.build(model, itemFrame(origin, item(Layout.items, "sell")))
 	local shopPrompt = buildBoard(model, origin, accent)
 	local shelves = folder(model, "Shelves")
@@ -426,6 +428,7 @@ function World.movePad(plot: Plot): Vector3
 	local delta = (plot.origin * CFrame.new(x, 0, z)).Position - plot.bayCFrame.Position
 	local bay = plot.model:FindFirstChild("Bay") :: Model
 	bay:PivotTo(bay:GetPivot() + delta)
+	Conveyor.move(plot, delta)
 	plot.padLevel = plot.level
 	plot.bayCFrame += delta
 	plot.padCFrame += delta

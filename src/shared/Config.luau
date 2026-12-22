@@ -133,6 +133,17 @@ Config.TrophySize = 2.8 -- studs, the longest side of a toy on the shelves
 Config.TrophyMax = 3.4 -- the most a big size can stretch that
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
+-- the queue belt (server/Conveyor, client/BeltQueue); where it stands is MapLayout.queueBelt
+Config.Conveyor = {
+	ToySize = 4.2, -- studs, the longest side of a waiting toy
+	ToyMax = 5.2, -- the most a big size can stretch that
+	Wait = 1.5, -- seconds the pad stays empty before the next toy goes down
+	Drop = 0.9, -- seconds to fall into the hatch
+	Rise = 0.7, -- seconds to come up out of the pad
+	Step = 0.5, -- seconds for the line to move up one place
+	Speed = 9, -- studs a second the slats run while it does
+}
+
 -- pop-ups (Popups.luau): seconds, and what makes a sale big
 Config.Popups = {
 	Hold = 3,

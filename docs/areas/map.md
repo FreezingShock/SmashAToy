@@ -2,7 +2,7 @@
 
 The indoor arcade hall (spawn) and each player's own room.
 
-**Owns:** `src/server/World.luau`, `src/server/Shops.luau`, `src/server/SmashPad.luau`, `src/server/SellStand.luau`, `src/server/Stations.luau`, `src/shared/Rooms.luau`, `src/client/Map.luau`, `src/client/Belts.luau`, `src/client/Roofs.luau`, `src/server/Belts.luau`, `src/server/Ceiling.luau`, `src/server/Lights.luau`, `src/server/Showcase.luau`, `src/server/Landmarks.luau`, `src/client/Atmosphere.luau`, `src/shared/BeltPath.luau`, `src/shared/MapLayout.json`, `tools/greybox/`
+**Owns:** `src/server/World.luau`, `src/server/Shops.luau`, `src/server/SmashPad.luau`, `src/server/SellStand.luau`, `src/server/Stations.luau`, `src/shared/Rooms.luau`, `src/client/Map.luau`, `src/client/Belts.luau`, `src/client/Roofs.luau`, `src/server/Belts.luau`, `src/server/Ceiling.luau`, `src/server/Lights.luau`, `src/server/Showcase.luau`, `src/server/Landmarks.luau`, `src/client/Atmosphere.luau`, `src/shared/BeltPath.luau`, `src/server/Conveyor.luau`, `src/client/BeltQueue.luau`, `tests/conveyor.luau`, `src/shared/MapLayout.json`, `tools/greybox/`
 
 **Read:** `tools/greybox/README.md`, the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ), the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH)
 
@@ -18,6 +18,7 @@ The indoor arcade hall (spawn) and each player's own room.
 - Ask `World.itemCFrame(plot, id)` where a claw or machine is now; do not cache positions, rooms grow during play.
 
 - The hall belt is one loop (`beltLoop` in the JSON). `BeltPath` is the path the drawn arrows follow; change it with the server surfaces.
+- The queue belt (`queueBelt` in the JSON, measured from the pad's middle) is left of the pad and moves with it. The server never moves a waiting toy it built: it sets `At`, and `client/BeltQueue` walks it there, so animation never fights replication.
 - Ceilings are non-colliding and tagged `Roof`; the client hides them from a camera above y 22. Hall fittings stay above y 22 so shops fit under them.
 - Lighting: base in `Lights`, ceiling fill in `Ceiling`, attraction lamps and shafts in `Showcase`, per-area haze and colour in `Atmosphere`. Keep ceiling fill dim so attractions stand out. Roblox adds lamps together: tune with `Lights.LAMPS`, keep one bloom and one colour grade, and judge brightness only from a Studio photo (a render does not show blowout). Tag optional effects `MoodLight` and shadow casters `ShadowLight` so the settings work; keep shadow casters few.
 - Each room has a 29×29 opening over the smash pad with a skylight at y 34, for the tallest toys. Keep it clear.
@@ -40,6 +41,7 @@ The indoor arcade hall (spawn) and each player's own room.
 
 ## Gaps
 
+- Queue belt, hatch drop, pop-up and waiting label have only run on the mock engine; the label is not drawn by the preview renderer. Workers walk in straight lines and may clip the belt's front end.
 - The sell stand (about 450 parts a room, 2026-12-22) has only been seen in a three.js render: check the look of the gold, the talk camera at the counter, the two prompts and phone frame rate in Studio.
 - Smash pad and worker stations are not played in Studio. Stations stay empty until the workers code uses `Stations.get` and `setActive`. Toys over 23 studs tall need the skylight over the pad.
 - Roofs, lamps, `Lights` and the belt loop have not been played in Studio. The camera cut-away and riding the corners need a playtest.

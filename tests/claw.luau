@@ -329,7 +329,7 @@ check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1]
 -- a rare roll shows on the toy in the machine and in the reveal
 roll = { "golden", "huge" }
 rejoin(function(save)
-	save.pad, save.coins = nil, 100
+	save.pad, save.coins, save.stash = nil, 100, {} -- no line waiting, so the win goes to the pad
 end)
 claw:start()
 local label
