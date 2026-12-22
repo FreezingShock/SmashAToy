@@ -90,6 +90,73 @@ local function fadeSelf(amount: number)
 	end
 end
 
+-- foreground clutter --------------------------------------------------------------
+
+local hidden: { [Instance]: boolean } = {} -- what the camera hid, and whether a sign was on
+
+local function unhide()
+	for thing, was in hidden do
+		if thing:IsA("BasePart") then
+			thing.LocalTransparencyModifier = 0
+		else
+			(thing :: any).Enabled = was
+		end
+	end
+	table.clear(hidden)
+end
+
+local function hide(part: BasePart)
+	part.LocalTransparencyModifier = 1
+	hidden[part] = true
+	for _, child in part:GetChildren() do
+		if (child:IsA("SurfaceGui") or child:IsA("BillboardGui")) and hidden[child] == nil then
+			hidden[child] = child.Enabled
+			child.Enabled = false
+		end
+	end
+end
+
+local function longest(parts: { BasePart }): number
+	local low, high = parts[1].Position, parts[1].Position
+	for _, part in parts do
+		local reach = part.Size.Magnitude / 2
+		low = low:Min(part.Position - Vector3.one * reach)
+		high = high:Max(part.Position + Vector3.one * reach)
+	end
+	local size = high - low
+	return math.max(size.X, size.Y, size.Z)
+end
+
+-- hides what stands right by the lens, a whole prop at a time; `floor` and below is left alone
+local function declutter(eye: Vector3, floor: number, skip: { Instance })
+	unhide()
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	for _, part in Workspace:GetPartBoundsInRadius(eye, TalkShot.Clutter, params) do
+		local size = part.Size
+		if hidden[part] or math.max(size.X, size.Y, size.Z) > TalkShot.ClutterSize or part.Position.Y + size.Y / 2 < floor then
+			continue
+		end
+		local prop = { part }
+		local model = part.Parent
+		if model and model:IsA("Model") then
+			local all = {}
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					table.insert(all, d)
+				end
+			end
+			if longest(all) <= TalkShot.ClutterSize * 1.5 then
+				prop = all
+			end
+		end
+		for _, each in prop do
+			hide(each)
+		end
+	end
+end
+
 -- the camera -------------------------------------------------------------------
 
 type Rig = {
@@ -156,7 +223,9 @@ local function frameShot(model: Model, name: string)
 	end)
 	rig = { eyes = eyes, shot = shot, front = front, side = side, distance = distance, from = camera.CFrame,
 		fromFov = camera.FieldOfView or 70, at = os.clock() }
-	Actors.watch(model, TalkShot.eye(eyes, front, shot, side, distance))
+	local eye = TalkShot.eye(eyes, front, shot, side, distance)
+	declutter(eye, stand.Position.Y - 2, { model, me.Parent :: Instance })
+	Actors.watch(model, eye)
 end
 
 local function moveCamera()
@@ -198,6 +267,7 @@ end
 local function releaseShot()
 	local camera, back = Workspace.CurrentCamera, home
 	rig, home = nil, nil
+	unhide()
 	Actors.watch(nil)
 	if not back then
 		return
