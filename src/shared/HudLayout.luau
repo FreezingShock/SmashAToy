@@ -8,7 +8,7 @@
 --   top right      the coin counter with the settings gear beside it, the bag count under it, then boost timers
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
 --   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ROOM), halfway down
---   bottom centre  the hotbar and bag as one group, then the tool's name, then the next step
+--   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
 --
 -- Roblox's own buttons are at the top left. On touch screens the bottom corners stay empty too:
 -- Roblox puts its thumbstick and jump button there. Pop-ups move to the bottom while a window is open.
@@ -97,8 +97,8 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		toolName = toolName,
 		hint = {
 			bottom = toolName.bottom + toolName.height + 2,
-			width = math.min(pick(640, 640, 440), w - 24),
-			height = pick(44, 46, 30),
+			width = math.min(pick(620, 620, 440), w - 24),
+			height = pick(72, 76, 38),
 		},
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up
@@ -109,7 +109,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			gap = pick(24, 26, 16),
 			max = pick(3, 3, 2),
 			bannerWidth = pick(520, 560, 350),
-			bannerHeight = pick(106, 114, 62),
+			bannerHeight = pick(106, 114, 56),
 		},
 	}
 end

@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Goals = require(Shared:WaitForChild("Goals"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -27,6 +28,7 @@ local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
 local Popups = require(script.Parent.Popups)
+local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
@@ -42,6 +44,8 @@ local Hud = {}
 -- the game sets this: true when the title screen and its camera tour start, false when they end
 Hud.onTitle = function(_showing: boolean) end
 Hud.resize = function() end
+-- the game sets this: point the player at a spot
+Hud.onShow = function(_target: Vector3?) end
 
 -- how close to the claw machine the server lets a game start
 local PLAY_RANGE = Config.Claw.PlayRange
@@ -76,9 +80,8 @@ local bookBadge: (string?) -> ()
 local setBoosts: (any?) -> ()
 local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
-local hint: Frame, setHint: (string, string?) -> ()
+local quest: Quest.Quest
 local layout: HudLayout.Layout
-local shownNext = ""
 local resize: () -> ()
 
 local busy = false -- the claw machine has the screen
@@ -94,6 +97,9 @@ local function showHud()
 		arriveHud()
 	end
 	hud.Visible = show
+	if not show and quest then
+		quest.close()
+	end
 	-- a window, the title screen or the claw machine takes the counter away, so coins stop there
 	if (menuOpen or openPanel ~= nil or busy) and CoinFly.flying() > 0 then
 		CoinFly.cancel()
@@ -265,40 +271,16 @@ function Hud.setCooldown(id: string, seconds: number)
 	Hotbar.setCooldown(id, seconds)
 end
 
--- what the player should do next
-local function objective(s: any): (string, string?)
-	if s.playing then
-		return "", nil
-	end
-	if s.bagVoxels >= s.capacity then
-		return "Your bag is full. Sell at the counter.", "sell"
-	end
-	if s.toy then
-		return "Smash the toy with your tool (click or tap it).", "pad"
-	end
-	if s.loose > 0 then
-		return "Walk over the loose parts to pick them up.", "pad"
-	end
-	if s.bagValue >= 1 then
-		return "Sell your parts at the counter.", "sell"
-	end
-	return "Play the claw machine to win a toy.", "claw"
+-- the guide card above the tools (Quest.luau); shared/Goals decides what it says
+local function drawHint(s: any)
+	quest.draw(s)
+	quest.setVisible(Settings.on("guide"))
 end
 
-local NEXT_ICONS = { sell = "coin", pad = "hammer", claw = "claw" }
-
--- the step to do next, on a small card above the tools
-local function drawHint(s: any)
-	local words, target = objective(s)
-	hint.Visible = Settings.on("guide") and words ~= ""
-	if words == shownNext then
-		return
-	end
-	shownNext = words
-	setHint(words, target and NEXT_ICONS[target])
-	if words ~= "" then
-		Anim.slide(hint, Vector2.new(0, 16))
-	end
+-- where the trail leads, a point from the server's state
+local function goalTarget(s: any): Vector3?
+	local goal = Goals.now(s)
+	return goal and goal.target and s[goal.target]
 end
 
 -- what a window shows; it is only redrawn when this changes
@@ -369,8 +351,7 @@ function Hud.setState(s: any): Vector3?
 			openPanel.draw(s)
 		end
 	end
-	local _, target = objective(s)
-	return target and s[target]
+	return goalTarget(s)
 end
 
 -- pop-ups ----------------------------------------------------------------------
@@ -474,6 +455,12 @@ end
 
 function Hud.update()
 	Hotbar.update()
+	if quest and hud.Visible and quest.root.Visible then
+		local character = Players.LocalPlayer.Character
+		local body = character and character:FindFirstChild("HumanoidRootPart")
+		local target = state and goalTarget(state)
+		quest.near(if body and target then ((body :: BasePart).Position - target).Magnitude else nil)
+	end
 end
 
 -- build ------------------------------------------------------------------------
@@ -580,8 +567,20 @@ local function build()
 	if state then
 		Hotbar.setState(state)
 	end
-	hint, setHint = HudParts.nextStep(hud, layout)
-	shownNext = ""
+	quest = Quest.new(hud, layout, {
+		show = function()
+			local target = state and goalTarget(state)
+			Hud.onShow(target or (state and state.claw))
+		end,
+		home = function()
+			send("goRoom")
+		end,
+		open = function(name: string, focus: { tab: string, item: string }?)
+			if not (state and state.playing) then
+				Hud.open(name, focus)
+			end
+		end,
+	})
 
 	-- what the HUD does each time it comes back into view
 	arriveHud = function()
