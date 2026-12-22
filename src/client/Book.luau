@@ -336,7 +336,7 @@ local LAYOUT = {
 		ring = 84, block = 3, stage = 166, benefit = 46 },
 	phone = { width = 804, height = 350, pad = 16, top = 60, rail = 112, side = 216, gap = 8, footer = 24,
 		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(103, 108), space = 5, picture = 74, lip = 24,
-		ring = 56, block = 2, stage = 92, benefit = 32 },
+		ring = 56, block = 2, stage = 76, benefit = 38 },
 }
 
 -- the drawers beside the tools and machines
@@ -348,6 +348,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local L = if compact then LAYOUT.phone else LAYOUT.desktop
 	local window, header = Panels.frame(parent, compact, Theme.Faces.violet[1], "BOOK")
 	local coins = Panels.closeAndCoins(header, compact, actions.close)
+	-- over the flying coins (ZIndex 30), so they slip in behind the balance and never cover it
+	header.ZIndex = 31
 	local bodyHeight = L.height - L.top - L.footer - (if compact then 6 else 16)
 	local mid = L.width - L.pad * 2 - L.rail - L.side - L.gap * 2
 	local midLeft = L.pad + L.rail + L.gap
@@ -446,7 +448,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		if Anim.reduced() then
 			return
 		end
-		local to = Vector2.new(L.width - L.pad - (if compact then 150 else 190), if compact then 34 else 52)
+		-- inside the balance's pill however short the number is
+		local to = Vector2.new(L.width - L.pad - (if compact then 44 else 58) - 18 - 50, if compact then 34 else 52)
 		local size = if compact then 24 else 36
 		for i = 1, 9 do
 			local coin = Icons.new("coin", size, window)
