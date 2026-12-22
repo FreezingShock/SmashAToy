@@ -512,21 +512,21 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		end
 		table.clear(arriving)
 		table.clear(wanted)
-		-- the grid goes in before the cards, so one that fails cannot leave the others without a size.
-		-- The empty-shelf words stand alone, without it
-		local bare = tab == "toys" and not state.toy and #state.stash == 0
-		local layout = body:FindFirstChildOfClass("UIGridLayout")
-		if bare and layout then
-			layout:Destroy()
-		elseif not bare and not layout then
-			grid()
-		end
 		pages[tab](state)
 		for key, made in kept do
 			if not wanted[key] then
 				made.slot:Destroy()
 				kept[key] = nil
 			end
+		end
+		-- the empty-shelf words stand alone; everything else sits in the grid
+		local layout = body:FindFirstChildOfClass("UIGridLayout")
+		if kept.none then
+			if layout then
+				layout:Destroy()
+			end
+		elseif not layout then
+			grid()
 		end
 		if fresh then
 			Anim.stagger(arriving, { from = 0.7, rise = 0 })
