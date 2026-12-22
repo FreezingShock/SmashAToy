@@ -18,6 +18,8 @@
 | `src/client/Reveal.luau`, `RevealCards.luau`, `RevealLight.luau` | The prize reveal: the scene; its name ribbon and side cards; its own lighting, put back on close |
 | `src/shared/ToyStyle.luau`, `src/client/ToyModel.luau` | How a voxel box looks, with its trait; a toy drawn on one client from few parts |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
+| `src/server/SmashPad.luau` | The main smash pad: deck, light masts, debris fence |
+| `src/server/Stations.luau` | Worker smash stations and their lights; what is broken there belongs to the workers code |
 | `src/server/Shops.luau` | The walk-in tool and bag shops: a stand and prompt for every item in `Tools` and `Bags` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
 | `src/shared/Traits.luau` | Pure: random toy traits and sizes, see `docs/reference/traits.md` |
@@ -25,7 +27,8 @@
 | `src/shared/Odds.luau` | Pure: every toy, trait and size chance as exact percentages, and how to round them |
 | `src/client/ClawMenu.luau` | PRIZES: pick a machine, see its toys and all the odds, pay and play |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
-| `src/server/Save.luau` | DataStore load and save |
+| `src/server/Save.luau` | Opens and closes a player's save: load, refuse, release |
+| `src/server/Vendor/ProfileStore.luau` | Third-party save library, unmodified ([ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), Apache-2.0, fetched 2026-12-22): session lock, autosave, shutdown write |
 | `src/server/Build.luau` | Part helper |
 | `src/client/Map.luau` | Moving arrows on the hall belts |
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
@@ -36,10 +39,11 @@
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Tools, guidance beam, messages from the server |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
+| `src/client/ToyHud.luau`, `src/shared/HudLayout.luau` | The health bar of the toy on the pad; where it, the hotbar and the bag sit on each screen size |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; prize shelf and settings windows |
 | `src/shared/Store.luau`, `StoreIds.luau`, `DealSheet.luau` | Robux catalog and rules; Roblox ids; where each picture is |
 | `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |
-| `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau` | Shop window; its coin sections; one deal's card; live Robux prices |
+| `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau`, `Rich.luau` | Shop window; its coin sections; one deal's card; live Robux prices; colored words |
 | `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau` | Custom proximity prompts, their motion and per-object styles |
 | `src/client/KeyCap.luau` | The key on screen that clicks down with its real key |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
@@ -59,7 +63,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, `tests/claw.luau` for the claw machine, playing it through its real keys, and `tests/shop.luau` for the Robux shop. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
+`tests/run.luau` checks rules, saves (`tests/saves.luau`) and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, `tests/claw.luau` for the claw machine, playing it through its real keys, and `tests/shop.luau` for the Robux shop. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
 
 ## Interface
 

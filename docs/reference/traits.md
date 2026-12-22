@@ -33,6 +33,6 @@ Icons are `trait_<id>` and `size_<id>`; they appear in the odds table and the to
 ## Rules
 
 - Value = toy value x claw grade x trait x size. Sizes also change how much hitting a toy takes. Bag space never changes.
-- Big sizes stop at the space the smash bay has (`Config.MaxToyWidth`, `Config.MaxToyHeight`), so on the largest toys Huge and Colossal look alike.
+- Big sizes stop at the space the smash pad has (`Config.MaxToyWidth` 27, `Config.MaxToyHeight` 30). Every toy fits at Colossal; a height over about 23 needs the skylight over the pad.
 - Saved as `pad.trait`, `pad.size`, and `finds[toyId]["trait:size"] = wins`. Unknown ids are kept and shown as plain.
 - The free starter toy is always plain.

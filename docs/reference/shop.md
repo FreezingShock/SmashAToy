@@ -69,7 +69,7 @@ Nate decides this step; prices and sales are on Nate's account.
 | Id | Name | Robux | Members | Description to paste | Can go on sale |
 |---|---|---|---|---|---|
 | `double_coins` | Double Coins | 399 |  | Every sale pays double, forever. | yes |
-| `vip` | VIP Smasher | 249 |  | +25% on every sale and a golden sign over your room. | yes |
+| `vip` | VIP Smasher | 249 |  | +25% on every sale and a golden room sign. | yes |
 | `titan_arms` | Titan Arms | 299 |  | Every hit breaks 50% more. | yes |
 | `quick_fuse` | Quick Fuse | 199 |  | Big tools recharge 40% faster. | yes |
 | `mega_magnet` | Mega Magnet | 149 |  | Pick up parts from three times as far. | yes |

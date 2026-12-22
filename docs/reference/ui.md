@@ -12,6 +12,11 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Card | `Ui.card(props, color)` returns the card and a setter for its rim | any item, toy, row or pop-up |
 | Rim only | `Ui.rim(frame, color)` returns the setter | for a frame you already have; the frame needs `Ui.round(9, frame)` |
 | Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces` |
+| Bar, plate, coins | `Ui.bar`, `Ui.plate`, `Ui.coins` | block-cut bar in a metal frame, stamped name tag, gold-rimmed wallet |
+| One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, boosts, the next step |
+| Pop-up | `Hud.toast(message, tone)` | three at most; a repeat counts up (x2) instead of stacking |
+| Announcement | `Hud.banner(message, color)` | the ribbon takes the text's color |
+| Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |
 | Picture | `Art.new(name, props)`, `Art.tile(name, props)` | check `Art.ready(name)` and draw something plain when it says no |
 
 Ready but not placed yet: `stage` (inside of a prize cabinet), `shelf` (lit board), `ticket` (list button). Grey pictures are tinted with `ImageColor3`.
@@ -33,6 +38,10 @@ node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour
 
 It is close to Roblox, not exact: check text fit and glow in Studio.
 
+## HUD layout
+
+`src/shared/HudLayout.luau` says where the toy health bar, hotbar and bag sit on desktop, tablet and phone; change positions there, and `tests/hud.luau` checks that nothing overlaps. The health bar is `src/client/ToyHud.luau`: `Hud.meter(share, text, color)` fills its smash meter row, and it shows `toy.power` when the server sends one. `tools/ui-preview` draws it as `hud-busy` and `hud-tablet`.
+
 ## Title screen
 
 `Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
@@ -52,6 +61,8 @@ It is close to Roblox, not exact: check text fit and glow in Studio.
 ## Color meaning
 
 lime play and buy · cyan equip and prizes · yellow coins and titles · pink brand and shop · orange tools · violet toy book and settings · red close and danger · grey unavailable
+
+Colored words in a sentence: `src/client/Rich.luau`, with RichText on. `Rich.tone(hue)` is a name in its item's color, `Rich.marks(text, color)` picks out the numbers and words like "double", `Rich.paint` does one word. In the shop: coins gold, time blue, gains green, tools orange, old prices red.
 
 Rarity colors come from `src/shared/Rarity.luau`. Put a rarity name on a solid plate: Rare and Epic text is too dark on a loose background.
 

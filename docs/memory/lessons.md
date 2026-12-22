@@ -2,6 +2,7 @@
 
 Newest first. Format: `- date: what to do, because what happened.` A lesson about one area goes in its card under `docs/areas/`. Promotion ladder: `docs/improvement.md`.
 
+- 2026-12-22: render a press or toggle state and look at it, because the sinking button passed its tests while its lip was hidden under its own border.
 - 2026-12-22: time a slow test run by section before living with it, because a 6 minute suite was only the mock re-reading Roblox's class database, fixed by caching it.
 - 2026-12-22: merge `integration` early and often, because it moved several times during a single task.
 - 2026-12-22: screenshot or play anything visual before calling it done, because passing tests say nothing about look or feel.
