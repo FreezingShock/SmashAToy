@@ -1282,12 +1282,16 @@ end
 do
 	local Rooms = load("Rooms")
 	local Layout = load("MapLayout")
+	-- the copy the server reads, so switching it here reaches the game
+	local Economy = Mock.require(shared:FindFirstChild("Economy"))
 	local claw = plot.ClawMachine:GetPivot().Position
 	local floor = plot.Shell.Floor.Size
 	local startW, startD = Rooms.size(0)
 	local maxW, maxD = Rooms.size(Rooms.MAX)
 	local origin = plot.ClawMachine:GetAttribute("Origin").Position
 	check(floor.X == startW and floor.Z == startD, "a room starts at its level 0 size")
+	check(not Economy.RoomExpansions.open, "room expansions are switched off for now")
+	Economy.RoomExpansions.open = true -- the rest keeps the switched-off code working
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
 	saves.edit(42, function(data)
@@ -1340,6 +1344,24 @@ end)
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 	check(plot.Shell.Floor.Size.Z == maxD, "the room is restored on rejoin")
+
+	-- switched off: a bought room loads at the normal size, sells nothing and keeps the saved level
+	local function rejoinWith(open: boolean)
+		players.PlayerRemoving:Fire(player)
+		Mock.step(0.5)
+		Economy.RoomExpansions.open = open
+		players.PlayerAdded:Fire(player)
+		Mock.step(1)
+	end
+	local rich = coins()
+	rejoinWith(false)
+	check(plot.Shell.Floor.Size.X == startW and plot.Shell.Floor.Size.Z == startD, "a bought room loads at the normal size")
+	check(last.state.upgrades.room == nil and last.state.expansion == 0, "no bigger room is offered")
+	toServer:FireServer("expand")
+	Mock.step(0.3)
+	check(coins() == rich and plot.Shell.Floor.Size.Z == startD, "the expansion cannot be bought")
+	rejoinWith(true)
+	check(saves.record(42).Data.expansion == Rooms.MAX and plot.Shell.Floor.Size.Z == maxD, "the bought size comes back")
 
 	-- no two fixtures overlap, and all stay inside the walls, at every size
 	for level = 0, Rooms.MAX do

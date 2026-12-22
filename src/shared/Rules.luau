@@ -489,8 +489,16 @@ function Rules.playCost(coins: number, economy: any, tier: number): number
 	return if tier == 1 and coins < cost then 0 else cost
 end
 
--- price of the next room expansion, or nil when the room is as big as it gets
+-- the size a room is built at: the saved level, or 0 while expansions are switched off
+function Rules.roomLevel(data: Data, economy: any): number
+	return if economy.RoomExpansions.open then data.expansion else 0
+end
+
+-- price of the next room expansion, or nil when there is none to buy
 function Rules.expansionCost(data: Data, economy: any): number?
+	if not economy.RoomExpansions.open then
+		return nil
+	end
 	return economy.RoomExpansions.cost[data.expansion + 1]
 end
 
