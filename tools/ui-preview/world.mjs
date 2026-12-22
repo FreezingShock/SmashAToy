@@ -20,7 +20,7 @@ await page.evaluate(() => document.fonts.load('20px "Luckiest Guy"'));
 await page.addScriptTag({ content: js.outputFiles[0].text });
 await page.evaluate((d) => window.setup(JSON.parse(d), 1280, 720), world);
 const { spots, lights } = JSON.parse(world), n = +frames;
-if (lights) await page.evaluate((u) => window.glow(u), `data:image/png;base64,${fs.readFileSync(path.join(here, '../../art/particles/png/glow.png'), 'base64')}`);
+if (lights) await page.evaluate((u) => window.glow(...u), ['glow', 'dapple'].map((n) => `data:image/png;base64,${fs.readFileSync(path.join(here, `../../art/particles/png/${n}.png`), 'base64')}`));
 for (let s = 0; s < spots.length; s++) if (!only || only.split(',').includes(String(s + 1))) { if (lights) await page.evaluate((l) => window.light(l.rays, l.spots), lights[s]); for (let f = 0; f < n; f++) {
   const url = await page.evaluate(([a, b]) => window.look(a, b), [s, n === 1 ? 0.5 : f / (n - 1)]);
   fs.writeFileSync(path.join(out, spots[s].fov ? `${spots[s].name}.jpg` : `${s + 1}-${String(f).padStart(3, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));

@@ -147,8 +147,48 @@ def coin():
     return done(shade, a)
 
 
+def dapple():
+    """One pool of sunlight through a tree, for the floor (client/GodRays). Clear where leaves shade."""
+    big = 1024
+    random.seed(23)
+    # the pool: bright in the middle, breaking up toward an uneven edge
+    pool = Image.new("L", (big, big), 0)
+    d = ImageDraw.Draw(pool)
+    for i in range(26):
+        turn, out, r = i * 2.4, 330 * math.sqrt(i / 26), random.randint(70, 130)
+        x, y = 512 + math.cos(turn) * out, 512 + math.sin(turn) * out
+        d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    light = pool.filter(ImageFilter.GaussianBlur(46))
+    # far leaves are blurred most, near ones keep their pointed shape; they hang in sprays of a few
+    for sprays, long, blur in ((40, 190, 20), (46, 150, 10), (20, 118, 4)):
+        shade = Image.new("L", (big, big), 255)
+        d = ImageDraw.Draw(shade)
+        for _ in range(sprays):
+            x, y, way = random.random() * big, random.random() * big, random.random() * math.tau
+            for k in (-1, 0, 1):
+                turn, half = way + k * .85, long * random.uniform(.36, .52)
+                cx, cy = x + math.cos(turn) * half, y + math.sin(turn) * half
+                edge = [(half * math.cos(t), half * .4 * math.sin(t) * (1 - .35 * math.cos(t)) * abs(math.sin(t)) ** .35)
+                        for t in (i * math.tau / 36 for i in range(36))]
+                d.polygon([(cx + a * math.cos(turn) - b * math.sin(turn), cy + a * math.sin(turn) + b * math.cos(turn))
+                           for a, b in edge], fill=0)
+        light = ImageChops.multiply(light, shade.filter(ImageFilter.GaussianBlur(blur)))
+    # small round images of the sun, from pinholes between the leaves
+    for _ in range(34):
+        turn, out, r = random.random() * math.tau, 430 * math.sqrt(random.random()), random.randint(12, 30)
+        x, y = 512 + math.cos(turn) * out, 512 + math.sin(turn) * out
+        dot = Image.new("L", (big, big), 0)
+        ImageDraw.Draw(dot).ellipse((x - r, y - r, x + r, y + r), fill=random.randint(110, 215))
+        light = ImageChops.lighter(light, dot.filter(ImageFilter.GaussianBlur(5)))
+    img = Image.new("RGBA", (big, big), (255, 255, 255, 0))
+    img.putalpha(light)
+    return img
+
+
 SPRITES = {"glow": glow, "star": star, "ring": ring, "cube": cube, "confetti": confetti,
            "streak": streak, "puff": puff, "coin": coin}
+# too big for the sprite sheet, and not a particle
+PICTURES = {"dapple": dapple}
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
@@ -157,5 +197,8 @@ if __name__ == "__main__":
         img = draw()
         img.save(OUT / f"{name}.png")
         sheet.alpha_composite(img, ((i % 4) * S, (i // 4) * S))
+        print(name)
+    for name, draw in PICTURES.items():
+        draw().save(OUT / f"{name}.png")
         print(name)
     sheet.convert("RGB").save(OUT.parent / "sprites.png")
