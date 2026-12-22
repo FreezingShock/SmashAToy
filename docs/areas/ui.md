@@ -42,7 +42,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- The badge shapes (`badges`, `badges_face`) are not uploaded, so the game still shows the star everywhere. They have not been seen in Studio, nor have the pop-ups with their uploaded pictures.
+- The badge shapes and the pop-ups have not been seen in Studio with their uploaded pictures.
 - The guide card (`Quest.luau`) has not been seen in Studio: SHOW ME turning the camera, the stamp, the drawer and a phone.
 - The ticket health bar (hits left, toys waiting) has not been seen in Studio, nor has the see-through fix in `Anim.fade`.
 - The sale's flying coins have only run on the mock and the previewer: check the pace, the sounds and a phone in Studio.
