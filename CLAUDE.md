@@ -46,7 +46,7 @@ If the Skill tool does not list one (common when a session starts outside the re
 
 ## Commands
 
-- `lune run tests/run`: rules, toys, and a full loop on a mock engine
+- `bash tools/test.sh`: every suite at once, about two minutes; prints only what failed
 - `lune run tests/<name>`: one suite; your card names yours. CI runs every `tests/*.luau`, each under a minute
 - `python3 tools/check_docs.py`: broken paths, files without an owner, oversized docs, economy drift
 - `docs/guides/previews.md`: draw or film anything without Studio

@@ -6,7 +6,7 @@ description: Add or change a random toy trait or size. Use when the task mention
 
 Follow "Adding one" in `docs/reference/traits.md`, then:
 
-1. `lune run tests/traits` and `lune run tests/run`.
+1. `bash tools/test.sh traits toys run`.
 2. Add `trait_<id>` or `size_<id>` art (skill `make-icon`).
 3. In "Studio checks": the glow must not wash out the face, and the tag must not cover the health bar.
 

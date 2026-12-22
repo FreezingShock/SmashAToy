@@ -4,7 +4,7 @@ Every sound, particle and camera shake. Other areas call these by name.
 
 **Read:** [sounds](../reference/sounds.md), [particles](../reference/particles.md), targets in [game-feel](../reference/game-feel.md).
 
-**Check:** `lune run tests/sounds`, `tests/run`
+**Check:** `bash tools/test.sh sounds run`
 
 ## Rules
 
