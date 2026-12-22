@@ -196,6 +196,7 @@ function ToyPad.finish(session: Session)
 		voxels = math.max(1, #coreVoxels) * info.unit,
 		value = info.core * Rules.stat(session.data, Economy, "core"),
 		core = true,
+		rarity = view.toy.rarity,
 		from = position.Position,
 		fling = 1,
 		area = area(session),

@@ -6,6 +6,7 @@ local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
@@ -14,6 +15,7 @@ local Conveyor = require(Server.Conveyor)
 local Loose = require(Server.Loose)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local Tickets = require(Server.Tickets)
 local ToyList = require(Server.ToyList)
 
 type Session = Sessions.Session
@@ -46,8 +48,9 @@ function Snapshot.send(session: Session)
 		for _, toy in toysByTier[i] do
 			table.insert(names, { id = toy.id, name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
 		end
+		local fee, ticket = Rules.playFee(data, Economy, i)
 		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
-			playCost = Rules.playCost(data.coins, Economy, i), toys = names }
+			playCost = fee, ticket = ticket, toys = names }
 	end
 	local pad, padInfo = session.pad, session.padInfo
 	local stash = {}
@@ -72,6 +75,10 @@ function Snapshot.send(session: Session)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	send(session.player, "state", {
 		coins = data.coins,
+		tickets = data.tickets,
+		ticketLeft = math.max(0, Rules.ticketEvery(Economy, Tickets.premium(session.player)) - data.ticketClock),
+		ticketEvery = Rules.ticketEvery(Economy, Tickets.premium(session.player)),
+		bagCores = data.bagCores,
 		bagValue = data.bagValue * sellRate,
 		sellRate = sellRate, -- for the price tags on loose parts
 		toyBonus = Sales.toyBonus(session),
@@ -112,6 +119,7 @@ function Snapshot.send(session: Session)
 		pad = session.plot.padPosition,
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
+		door = (session.plot.origin * CFrame.new(0, 3, Layout.roomSize / 2)).Position, -- the room's doorway
 		plot = session.plot.index,
 		expansion = Rules.roomLevel(session.data, Economy),
 		playing = session.game ~= nil,

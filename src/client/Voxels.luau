@@ -16,6 +16,7 @@ local VoxelFlight = require(Shared:WaitForChild("VoxelFlight"))
 
 local Anim = require(script.Parent.Anim)
 local Fx = require(script.Parent.Fx)
+local Tickets = require(script.Parent.Tickets)
 local Gains = require(script.Parent.Gains)
 local Particles = require(script.Parent.Particles)
 local PriceTag = require(script.Parent.PriceTag)
@@ -46,7 +47,7 @@ type Piece = {
 }
 type Pull = {
 	part: Part, size: Vector3, from: CFrame, began: number, length: number, side: number, spin: Vector3,
-	target: () -> Vector3?, last: Vector3, own: boolean, voxels: number, value: number, core: boolean, color: Color3, ribbon: any,
+	target: () -> Vector3?, last: Vector3, own: boolean, voxels: number, value: number, core: boolean, id: number, color: Color3, ribbon: any,
 }
 type Crumb = { part: Part, position: Vector3, velocity: Vector3, spin: Vector3, age: number, life: number, size: number, floor: number }
 
@@ -425,7 +426,7 @@ function Voxels.taken(data: any)
 		table.insert(pulls, {
 			part = part, size = size, from = from, began = now + (i - 1) * gap,
 			length = VoxelFlight.pullTime((aim - from.Position).Magnitude), side = if i % 2 == 0 then 1 else -1, spin = spin,
-			target = target, last = aim, own = own, voxels = voxels, value = value, core = piece.core, color = piece.color, ribbon = nil,
+			target = target, last = aim, own = own, voxels = voxels, value = value, core = piece.core, id = piece.id, color = piece.color, ribbon = nil,
 		})
 	end
 end
@@ -451,6 +452,7 @@ local function arrive(pull: Pull, now: number)
 	-- up a scale while they keep coming
 	click("pickup", if pull.core then 0.8 else math.min(1.9, 0.9 * 2 ^ (math.min(streak, 14) / 12)))
 	if pull.core then
+		Tickets.landed(pull.id, pull.last)
 		Particles.play("unlock", pull.last, { color = pull.color, scale = 0.7 })
 		Fx.play("coin_total")
 		Fx.shake(0.4)

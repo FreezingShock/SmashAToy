@@ -40,6 +40,9 @@ function Arcade.done(what: string)
 	process.exit(0)
 end
 
+-- set before `start` to keep claw tickets as the game has them
+Arcade.tickets = false
+
 -- the user id the player joins with, for `saves`
 Arcade.USER = 42
 
@@ -48,6 +51,11 @@ function Arcade.start()
 	-- prices are checked on plain toys unless a suite says otherwise; tests/traits.luau covers traits and sizes
 	Mock.require(shared:FindFirstChild("Traits")).roll = function()
 		return nil, nil
+	end
+	-- and on plays paid in coins: tests/tickets.luau covers claw tickets
+	local tickets = Mock.require(shared:FindFirstChild("Economy")).Tickets
+	if not Arcade.tickets then
+		tickets.start, tickets.every, tickets.premium, tickets.chance = 0, 1e9, 1e9, { 0, 0, 0, 0, 0, 0, 0 }
 	end
 	Mock.run(server)
 	local players = Mock.game:GetService("Players")

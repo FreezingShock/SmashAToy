@@ -4,11 +4,12 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 **Read:** [design](../reference/design.md); skill `change-save` before touching saved data.
 
-**Check:** `bash tools/test.sh rules bags upgrades run` (saves are checked in `rules` and `run`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
+**Check:** `bash tools/test.sh rules bags upgrades run tickets` (saves are checked in `rules` and `run`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
 
 ## Money
 
 - `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it, and put the new pacing in [design](../reference/design.md).
+- A whole toy pays `Economy.Worth` times its value (the Core's bonus). Use it wherever a toy's worth is shown.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
 - Judge pacing with walking and every coin sink counted. A simulation without sinks looked far kinder than play.
 - Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.
@@ -54,4 +55,5 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/server/Save.luau` | Opens and closes a save: load, refuse, release |
 | `src/server/Vendor/` | ProfileStore, unmodified. Replace whole, never edit |
 | `src/server/BagView.luau` | The bag on a player's back |
+| `src/server/Tickets.luau` | The ticket timer, and a Core going into the bag |
 | `design/` | The pacing simulation, with its own copy of the numbers |

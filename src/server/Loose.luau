@@ -22,6 +22,7 @@ export type Piece = {
 	voxels: number,
 	value: number,
 	core: boolean,
+	rarity: string?, -- of the toy a Core came out of
 	position: Vector3, -- where it lies, or will once it lands
 	size: Vector3,
 	color: Color3,
@@ -31,7 +32,7 @@ export type Piece = {
 }
 export type Spec = {
 	cframe: CFrame, size: Vector3, color: Color3, material: Enum.Material, reflectance: number?,
-	voxels: number, value: number, core: boolean?,
+	voxels: number, value: number, core: boolean?, rarity: string?,
 	from: Vector3, -- the hit it flies away from
 	fling: number, -- how hard
 	falls: boolean?, -- it lost its support, so it drops instead of flying
@@ -155,7 +156,7 @@ function Loose.add(player: Player, spec: Spec)
 	end
 	nextId += 1
 	local piece: Piece = {
-		id = nextId, voxels = spec.voxels, value = spec.value, core = spec.core == true,
+		id = nextId, voxels = spec.voxels, value = spec.value, core = spec.core == true, rarity = spec.rarity,
 		position = spec.cframe.Position, size = spec.size, color = spec.color, material = spec.material,
 		reflectance = spec.reflectance or 0, lands = 0,
 	}
@@ -234,11 +235,12 @@ local function remove(pile: Pile, piece: Piece)
 	end
 end
 
-type Take = (number, number) -> (number, number)
+-- the piece is passed along so a Core can be told from the rest
+type Take = (number, number, Piece?) -> (number, number)
 
 -- moves what `take` accepts out of a piece; returns the line to send, or nil if it took nothing
 local function takeFrom(pile: Pile, piece: Piece, take: Take): { any }?
-	local voxels, value = take(piece.voxels, piece.value)
+	local voxels, value = take(piece.voxels, piece.value, piece)
 	if voxels <= 0 then
 		return nil
 	end
@@ -330,13 +332,17 @@ function Loose.take(player: Player, piece: Piece, take: Take, to: Vector3?): boo
 end
 
 -- Removes all of a player's pieces and returns their total voxels and value.
-function Loose.drain(player: Player): (number, number)
+function Loose.drain(player: Player): (number, number, { string })
 	local voxels, value = 0, 0
+	local cores: { string } = {}
 	local pile = piles[player]
 	if pile then
 		for _, piece in pile.list do
 			voxels += piece.voxels
 			value += piece.value
+			if piece.core and piece.rarity then
+				table.insert(cores, piece.rarity)
+			end
 		end
 		pile.box = nil
 		tell(player, pile, "clear", {})
@@ -345,7 +351,7 @@ function Loose.drain(player: Player): (number, number)
 	for _, other in piles do
 		other.viewers[player] = nil
 	end
-	return voxels, value
+	return voxels, value, cores
 end
 
 return Loose

@@ -19,6 +19,7 @@ local ToyPad = require(Server.ToyPad)
 local World = require(Server.World)
 local Book = require(Server.Features.Book)
 local Talk = require(Server.Features.Talk)
+local Tickets = require(Server.Tickets)
 
 local sessions, character = Sessions.all, Sessions.character
 
@@ -82,6 +83,7 @@ RunService.Heartbeat:Connect(function(dt)
 		Room.settlePad(session)
 		ToyPad.feed(session)
 		Checkout.tick(session, step)
+		Tickets.step(session, step)
 		local full = Pickup.step(session, root)
 		Crew.step(session)
 		if Loose.count(player) ~= before then

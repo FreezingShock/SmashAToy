@@ -40,10 +40,10 @@ ReplicatedStorage:SetAttribute("TestSave", saves.test)
 
 local plots: { World.Plot } = {}
 
--- new players start in their room beside something to do; later they arrive in the hall
+-- everyone starts in their own room, and comes back to it after dying; only the very first arrival is in the hall
 local function arrival(session: Session): CFrame
 	local plot = session.plot
-	if next(session.data.won) then
+	if session.firstVisit then
 		return plot.hallCFrame
 	end
 	return if session.pad then plot.padSpawnCFrame else plot.spawnCFrame
@@ -51,10 +51,8 @@ end
 
 -- a free first toy, once, so a new player can smash before learning the claw
 local function giveStarter(session: Session)
-	local data = session.data
-	local fresh = data.grabs == 0 and data.coins == 0 and data.bagVoxels == 0 and next(data.won) == nil
-	if Config.StarterToy and fresh and not data.starter and not data.pad then
-		data.starter = true
+	if Config.StarterToy and Rules.neverPlayed(session.data) then
+		session.data.starter = true
 		ToyPad.set(session, toysByTier[1][1], 1, 0)
 	end
 end
@@ -77,6 +75,7 @@ local function onCharacter(session: Session, model: Model)
 	task.delay(0.1, function()
 		if model.Parent then
 			local at = arrival(session)
+			session.firstVisit = false
 			model:PivotTo(at)
 			-- turning the character does not turn the camera, so the client does that
 			send(session.player, "face", at)
@@ -99,8 +98,13 @@ end
 
 -- loose parts still on the floor go into the bag, so leaving never costs money
 local function bankLoose(player: Player, data: Rules.Data)
-	local voxels, value = Loose.drain(player)
+	local voxels, value, cores = Loose.drain(player)
 	Rules.bank(data, Economy, voxels, value)
+	-- a Core left lying still counts, ticket chance and all
+	for _, rarity in cores do
+		Rules.addCore(data, rarity)
+		Rules.rollTicket(data, Economy, Config.Rarity[rarity].tier, math.random())
+	end
 end
 
 -- one step of a player leaving: a step that fails is reported, and the save and the room still get their turn
@@ -243,9 +247,11 @@ local function addPlayer(player: Player)
 		lastAction = 0,
 		dirty = true,
 		hinted = 0,
+		premium = false,
 		waiting = 0,
 		passes = {},
 		restricted = true,
+		firstVisit = Rules.neverPlayed(save.data), -- read before the free toy marks the save as played
 	}
 	sessions[player] = session
 	Room.paintSign(session)
