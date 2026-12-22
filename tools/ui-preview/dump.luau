@@ -117,11 +117,36 @@ shoot("odds", function(root, compact)
 	end
 	return { draw = function() end }
 end)
-for _, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "upgrades", "workers" } do
-	shoot("shop-" .. section, function(root, compact)
-		return screen("Shop").panel(root, compact, actions, section)
-	end)
+-- the shop as it is now, then as if it were open: "live" for anyone, "mine" for a member who owns a few things.
+-- A number at the end is how many windows further down the page it is.
+local Store, StoreIds = load("Store"), load("StoreIds")
+local function shop(name: string, sections: { [string]: number })
+	for section, pages in sections do
+		for page = 0, pages do
+			shoot(`{name}-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
+				local panel = screen("Shop").panel(root, compact, actions, section)
+				panel.draw(state)
+				for _, d in root:GetDescendants() do
+					if d.Name == "Page" or d.Name == "Cards" then
+						d.CanvasPosition = require("@lune/roblox").Vector2.new(0, page * (if compact then 260 else 480))
+					end
+				end
+				return { draw = function() end }
+			end)
+		end
+	end
 end
+shop("shop", { deals = 0, passes = 0, bundles = 0, boosts = 0, coins = 0, tools = 1, upgrades = 0, workers = 0 })
+Store.Open = true
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members } do
+	for id in group do
+		group[id] = 1
+	end
+end
+shop("live", { deals = 2, passes = 2, bundles = 2, boosts = 1, coins = 1 })
+state.store.member, state.store.passes, state.store.purchases = true, { vip = true, titan_arms = true }, { first_warmup = 1, coins_1 = 1 }
+shop("mine", { deals = 1, passes = 0, boosts = 0, coins = 0 })
+Store.Open = false
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)
 end)
