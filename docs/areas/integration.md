@@ -19,7 +19,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 
 ## Gaps
 
-- `src/server/init.server.luau` (about 1,600 lines) and `tests/run.luau` are still edited by nearly every feature: [hub-files](../guides/hub-files.md).
+- `tests/run.luau`, `src/client/Hud.luau` and `src/client/init.client.luau` are still edited by nearly every feature: [hub-files](../guides/hub-files.md).
 - Search "Smash a Toy" on Roblox and in the USPTO database before publishing.
 
 ## Files
