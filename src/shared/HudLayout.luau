@@ -98,7 +98,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		hint = {
 			bottom = toolName.bottom + toolName.height + 2,
 			width = math.min(pick(620, 620, 440), w - 24),
-			height = pick(72, 76, 38),
+			height = pick(80, 84, 38),
 		},
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up
