@@ -38,6 +38,9 @@ local LIST = {
 	{ "shop stand", hall, "NameTag", 3, 0.2 },
 	{ "PARTS BOUGHT", hall, "CartSign", 6, 0.2 },
 	{ "entrance", hall, "Welcome", 27, 0.35 },
+	{ "NEXT", plot.Conveyor, "NextSign", 5, 0.2 },
+	{ "stall", hall, "Marquee", 9, 0.2 },
+	{ "stall back", hall, "Marquee", 9, 0.2, true },
 	{ "richest", hall, "Leaderboard", 25, 0.5 },
 }
 local world = write.world(Mock.workspace)

@@ -101,8 +101,8 @@ local function build(model: Model, frame: CFrame, accent: Color3): (TextLabel, {
 		p.Shape = Enum.PartType.Cylinder
 	end
 	-- names the first place, for whoever stands on the pad
-	local sign = part("NextSign", Vector3.new(3.4, 1.1, 0.2), CFrame.new(SPEC.x + 1.95, rail + 0.9, SPEC.first) * CFrame.Angles(0, math.pi / 2, 0), DARK)
-	Build.label(sign, "NEXT", YELLOW)
+	PixelSign.new(model, { name = "NextSign", at = frame * CFrame.new(SPEC.x + 1.95, rail + 0.9, SPEC.first) * CFrame.Angles(0, math.pi / 2, 0), size = Vector3.new(3.4, 1.2, 0.2),
+		title = "NEXT", color = YELLOW, rim = accent, step = 0.1 })
 
 	-- the hatch: a striped rim round a dark shaft, two doors over it and the lift that brings toys up.
 	-- Its doors and lift are moved by the client.
