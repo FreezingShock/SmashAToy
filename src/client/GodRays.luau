@@ -1,11 +1,13 @@
 -- Sun rays through the skylights, and the dappled light under the leaves (komorebi), on this
 -- player's screen only. One unseen part, "SunAir", encloses the whole building and holds every ray.
 -- Roblox lights cannot light the air, so each ray is a soft additive Beam from a gap in the leaves to the
--- floor, with a soft spot where it lands. Only the skylights near the camera are drawn.
+-- floor. The floor light is a picture of sun through leaves, laid twice and drifting against itself.
+-- Both follow Lighting:GetSunDirection(), so they stay right when the time of day changes. Only the skylights near the camera are drawn.
 --
 -- To tune it in a running game, select Workspace.SunAir and change its attributes: Look (soft,
 -- golden, bold) sets the rest. Copy numbers you like into Sunlight.Looks.
 -- Follows "Arcade atmosphere" (off) and "Reduce flashing" (the light holds still).
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -21,17 +23,26 @@ local GodRays = {}
 
 local STEP = 1 / 15 -- often enough for slow leaves
 local NEAR = 72 -- how far from a skylight's middle its light is drawn
-local PIXELS = 10 -- per stud; the spots are soft, so few are needed
-local NUMBERS = { "strength", "patches", "wide", "tilt", "heading", "sway" }
+local CLOSE = 46 -- past this, only every other ray is drawn
+local PIXELS = 24 -- per stud
+local TURNED = math.cos(math.rad(1)) -- the sun moves this far before the light is laid out again
+local NUMBERS = { "strength", "patches", "wide", "sway" }
 local GLOW = if ParticleIds.glow.id ~= "" then ParticleIds.glow.id else ParticleIds.glow.fallback
 
+-- the leaf light is laid twice: how strong, how it is turned, and which way it drifts
+local LAYERS = { { alpha = 1, turn = 0, drift = 1 }, { alpha = 0.45, turn = 180, drift = -0.8 } }
+local SPREAD = 1.25 -- a pool of light is this much wider than its share of the window, so pools run together
+
+type Layer = { image: ImageLabel, alpha: number, drift: number, phase: number, x: number, y: number }
 type Shaft = { beam: Beam, ray: Sunlight.Ray }
 type Spot = { image: ImageLabel, patch: Sunlight.Patch, x: number, y: number }
-type Unit = { opening: Sunlight.Opening, middle: Vector3, folder: Folder, shafts: { Shaft }, spots: { Spot }, floor: Part, motes: any }
+type Unit = { opening: Sunlight.Opening, middle: Vector3, folder: Folder, shafts: { Shaft }, spots: { Spot }, layers: { Layer }, floor: Part, motes: any }
 
 local air: Part
 local look: Sunlight.Look
 local units: { [string]: Unit } = {}
+local direction, daylight = Vector3.new(0, -1, 0), 0 -- the way sunlight travels, and how strong
+local measured = Vector3.zero -- toward the sun, when the light was last laid out
 local waited, clock, looked = STEP, 0, -1 -- `looked` counts down to the next search for skylights
 local filled = "" -- the Look the other attributes were last set from
 
@@ -59,7 +70,6 @@ local function readLook(): Sunlight.Look
 	for _, name in NUMBERS do
 		out[name] = tonumber(air:GetAttribute(name)) or (Sunlight.Looks[Sunlight.Default] :: any)[name]
 	end
-	out.tilt = math.clamp(out.tilt, 0, 60)
 	return out
 end
 
@@ -78,8 +88,11 @@ local function tune()
 	end
 	local was = look
 	look = readLook()
-	if look.tilt ~= was.tilt or look.heading ~= was.heading then
-		clear() -- the rays land somewhere else now
+	local toSun = Lighting:GetSunDirection()
+	if measured:Dot(toSun) < TURNED or look.strength ~= was.strength or look.wide ~= was.wide then
+		measured = toSun
+		direction, daylight = Sunlight.direction(toSun)
+		clear()
 	end
 end
 
@@ -96,7 +109,7 @@ local function shaft(folder: Folder, ray: Sunlight.Ray): Shaft
 	beam.Attachment0 = finish(beam.Name .. "Top", ray.from)
 	beam.Attachment1 = finish(beam.Name .. "End", ray.to)
 	beam.Width0 = ray.width
-	beam.Width1 = ray.width * 1.5
+	beam.Width1 = ray.width * 1.4
 	beam.FaceCamera = true
 	beam.Segments = 1
 	beam.LightEmission = 1
@@ -108,7 +121,8 @@ local function shaft(folder: Folder, ray: Sunlight.Ray): Shaft
 	beam.TextureLength = 0.34
 	beam.TextureSpeed = 0
 	beam:SetTextureOffset(0.5)
-	local clear = if ray.wide then 0.84 else 0.55
+	-- strength is set here: in Studio, Brightness alone barely changed how a ray looks
+	local clear = 1 - math.clamp(if ray.wide then 0.22 * look.strength * look.wide else 0.85 * look.strength, 0, 1)
 	beam.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, clear),
 		NumberSequenceKeypoint.new(0.85, clear),
@@ -133,6 +147,7 @@ local function sheet(folder: Folder, name: string, x0: number, x1: number, z0: n
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = PIXELS
 	gui.LightInfluence = 0
+	gui.Brightness = 1.5
 	gui.Active = false
 	gui.ClipsDescendants = true
 	gui.Parent = part
@@ -143,49 +158,75 @@ local function build(opening: Sunlight.Opening): Unit
 	local folder = Instance.new("Folder")
 	folder.Name = opening.name
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	local rays, patches = Sunlight.light(opening, look, if phone then 6 else 11, if phone then 14 else 30)
+	local leafy = ParticleIds.dapple.id ~= ""
+	local rays, patches = Sunlight.light(opening, direction, if phone then 9 else 18, if leafy then 0 elseif phone then 14 else 30)
 	local unit: Unit = {
 		opening = opening,
 		middle = Vector3.new((opening.x0 + opening.x1) / 2, 0, (opening.z0 + opening.z1) / 2),
-		folder = folder, shafts = {}, spots = {}, floor = nil :: any, motes = nil,
+		folder = folder, shafts = {}, spots = {}, layers = {}, floor = nil :: any, motes = nil,
 	}
 	for _, ray in rays do
 		table.insert(unit.shafts, shaft(folder, ray))
 	end
 
-	local across = Sunlight.direction(look) * opening.top
-	local x0, x1 = opening.x0 + math.min(0, across.X) - 3, opening.x1 + math.max(0, across.X) + 3
-	local z0, z1 = opening.z0 + math.min(0, across.Z) - 3, opening.z1 + math.max(0, across.Z) + 3
-	local floorY, padY = 0.3, 0
-	for _, patch in patches do
-		if patch.pad then
-			padY = patch.at.Y
-		else
-			floorY = patch.at.Y
+	-- the light on the floor, and on the pad standing in it
+	local function lit(name: string, y: number, limit: Sunlight.Window?, onPad: boolean)
+		local window = Sunlight.window(opening, direction, y)
+		if not window then
+			return
+		end
+		local x0, x1, z0, z1 = window.x0 - 2, window.x1 + 2, window.z0 - 2, window.z1 + 2
+		if limit then
+			x0, x1 = math.max(x0, limit.x0), math.min(x1, limit.x1)
+			z0, z1 = math.max(z0, limit.z0), math.min(z1, limit.z1)
+		end
+		if x1 - x0 < 1 or z1 - z0 < 1 then
+			return
+		end
+		local part, gui = sheet(folder, name, x0, x1, z0, z1, y)
+		unit.floor = unit.floor or part
+		if leafy then
+			local long, wide = window.x1 - window.x0, window.z1 - window.z0
+			local pools = math.max(1, math.floor(long / wide + 0.5))
+			for n = 1, pools do
+				for _, layer in LAYERS do
+					local image = Instance.new("ImageLabel")
+					image.Name = "Leaves"
+					image.BackgroundTransparency = 1
+					image.Image = ParticleIds.dapple.id
+					image.ImageColor3 = Sunlight.Color
+					image.AnchorPoint = Vector2.new(0.5, 0.5)
+					image.Size = UDim2.fromOffset(long / pools * SPREAD * PIXELS, wide * SPREAD * PIXELS)
+					image.Rotation = layer.turn + (n % 2) * 180 -- no two neighbours alike
+					image.Parent = gui
+					table.insert(unit.layers, {
+						image = image, alpha = layer.alpha, drift = layer.drift, phase = opening.seed + n * 1.3,
+						x = (window.x0 + (n - 0.5) * long / pools - x0) * PIXELS, y = ((window.z0 + window.z1) / 2 - z0) * PIXELS,
+					})
+				end
+			end
+		end
+		for _, patch in patches do
+			if patch.pad == onPad then
+				local image = Instance.new("ImageLabel")
+				image.Name = "Spot"
+				image.BackgroundTransparency = 1
+				image.Image = GLOW
+				image.ImageColor3 = Sunlight.Color
+				image.AnchorPoint = Vector2.new(0.5, 0.5)
+				-- light at a slant lands as an oval, stretched the way it travels
+				local size = patch.radius * 2 * PIXELS
+				image.Size = UDim2.fromOffset(size * math.sqrt(1 + direction.X ^ 2 + direction.Z ^ 2), size)
+				image.Rotation = math.deg(math.atan2(direction.Z, direction.X))
+				image.Parent = gui
+				table.insert(unit.spots, { image = image, patch = patch, x = (patch.at.X - x0) * PIXELS, y = (patch.at.Z - z0) * PIXELS })
+			end
 		end
 	end
-	local floor, floorGui = sheet(folder, "FloorLight", x0, x1, z0, z1, floorY)
-	unit.floor = floor
-	local pad, padGui = opening.pad, nil :: SurfaceGui?
-	if pad and padY > 0 then
-		local _, gui = sheet(folder, "PadLight", pad.x - pad.half, pad.x + pad.half, pad.z - pad.half, pad.z + pad.half, padY)
-		padGui = gui
-	end
-	for _, patch in patches do
-		local onPad = patch.pad and pad and padGui
-		local left, back = if onPad then pad.x - pad.half else x0, if onPad then pad.z - pad.half else z0
-		local image = Instance.new("ImageLabel")
-		image.Name = "Spot"
-		image.BackgroundTransparency = 1
-		image.Image = GLOW
-		image.ImageColor3 = Sunlight.Color
-		image.AnchorPoint = Vector2.new(0.5, 0.5)
-		-- light at a slant lands as an oval, stretched the way it travels
-		local size = patch.radius * 2 * PIXELS
-		image.Size = UDim2.fromOffset(size * 1.18, size)
-		image.Rotation = look.heading
-		image.Parent = if onPad then padGui else floorGui
-		table.insert(unit.spots, { image = image, patch = patch, x = (patch.at.X - left) * PIXELS, y = (patch.at.Z - back) * PIXELS })
+	lit("FloorLight", Sunlight.Floor, nil, false)
+	local pad = opening.pad
+	if pad then
+		lit("PadLight", pad.top, { x0 = pad.x - pad.half, x1 = pad.x + pad.half, z0 = pad.z - pad.half, z1 = pad.z + pad.half }, true)
 	end
 	folder.Parent = air
 	return unit
@@ -204,6 +245,9 @@ end
 
 -- builds the skylights the camera has come near and drops those it has left
 local function refresh(eye: Vector3)
+	if daylight <= 0 then
+		return -- night: nothing shines in
+	end
 	local wanted = Sunlight.hall()
 	for i in Layout.rooms do
 		table.insert(wanted, Sunlight.room(i, level(i)))
@@ -267,23 +311,41 @@ function GodRays.update(dt: number)
 	end
 
 	-- real haze glows most when you look toward the sun
-	local toSun = -Sunlight.direction(look).Unit
-	local facing = 0.8 + 0.5 * math.max(0, camera.LookVector:Dot(toSun))
+	local facing = 0.8 + 0.5 * math.max(0, camera.LookVector:Dot(-direction.Unit))
 	for _, unit in units do
-		if not unit.motes then
+		if not unit.motes and unit.floor then
 			unit.motes = Particles.attach("sunmotes", unit.floor, { color = Sunlight.Color })
 		end
-		for _, one in unit.shafts do
-			local ray = one.ray
-			local near = math.clamp((away(eye, ray) - ray.width * 0.4) / 5, 0.12, 1)
-			local open = Sunlight.open(clock, ray.from.X, ray.phase, look.sway)
-			one.beam.Brightness = look.strength * (if ray.wide then look.wide else 1) * open * near * facing
+		local far = (Vector3.new(eye.X, 0, eye.Z) - unit.middle).Magnitude > CLOSE
+		for i, one in unit.shafts do
+			local ray, beam = one.ray, one.beam
+			local near = math.clamp((away(eye, ray) - ray.width * 0.4) / 5, 0, 1)
+			local shown = near > 0.1 and not (far and i % 2 == 0)
+			if beam.Enabled ~= shown then
+				beam.Enabled = shown
+			end
+			if shown then
+				local open = Sunlight.open(clock, ray.from.X, ray.phase, look.sway)
+				beam.Brightness = 1.6 * open * near * facing * daylight
+				-- the gap itself narrows and widens
+				beam.Width0 = ray.width * (0.5 + open * 0.55)
+				beam.Width1 = beam.Width0 * 1.4
+			end
+		end
+		for _, layer in unit.layers do
+			local open = Sunlight.open(clock, unit.middle.X, layer.phase, look.sway)
+			local move = look.sway * 0.7 * layer.drift * PIXELS
+			layer.image.ImageTransparency = 1 - math.clamp(look.patches * layer.alpha * (0.6 + 0.4 * open) * daylight, 0, 1)
+			layer.image.Position = UDim2.fromOffset(
+				layer.x + math.sin(clock * 0.7 + layer.phase) * move,
+				layer.y + math.cos(clock * 0.53 + layer.phase * 1.7) * move
+			)
 		end
 		for _, spot in unit.spots do
 			local patch = spot.patch
 			local open = Sunlight.open(clock, patch.at.X, patch.phase, look.sway)
 			local move = look.sway * 0.35 * PIXELS
-			spot.image.ImageTransparency = 1 - math.clamp(look.patches * open, 0, 1)
+			spot.image.ImageTransparency = 1 - math.clamp(look.patches * open * daylight, 0, 1)
 			spot.image.Position = UDim2.fromOffset(
 				spot.x + math.sin(clock * 0.8 + patch.phase) * move,
 				spot.y + math.cos(clock * 0.6 + patch.phase * 1.7) * move

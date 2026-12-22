@@ -55,6 +55,7 @@ return {
 	-- loose parts: thrown, picked up, gathered to a spot, moved with the pad, cleared
 	loose = Voxels.loose,
 	taken = Voxels.taken,
+	merge = Voxels.merge,
 	toss = Voxels.toss,
 	shift = Voxels.shift,
 	clear = Voxels.clear,
