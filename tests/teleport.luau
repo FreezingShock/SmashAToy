@@ -333,6 +333,33 @@ check(other.Character.Torso.LocalTransparencyModifier == 1, "someone arriving is
 Mock.step(1)
 check(clean())
 
+-- a phone with a notch: the glass is wider than the camera's rectangle, and all of it is covered
+do
+	local V2 = roblox.Vector2
+	local inner = gui:FindFirstChild("TeleportSafe")
+	screen().AbsoluteSize, screen().AbsolutePosition = V2.new(844, 390), V2.new(-47, 0)
+	inner.AbsoluteSize, inner.AbsolutePosition = V2.new(750, 369), V2.new(0, 0)
+	Mock.workspace.CurrentCamera.ViewportSize = V2.new(750, 369)
+	toHall()
+	toServer:FireServer("goRoom")
+	Mock.step(0.65)
+	check(covered(), "closed on a phone")
+	local left, right, bottom = math.huge, 0, 0
+	for _, frame in screen():GetChildren() do
+		if frame.Name == "Voxel" and frame.Visible then
+			local x, y, half = frame.Position.X.Offset, frame.Position.Y.Offset, frame.Size.X.Offset / 2
+			left, right, bottom = math.min(left, x - half), math.max(right, x + half), math.max(bottom, y + half)
+		end
+	end
+	check(left <= 0 and right >= 844 and bottom >= 390, `voxels reach every edge: {left} to {right}, {bottom} down`)
+	Mock.step(2)
+	check(clean())
+	for _, one in { screen(), inner } do
+		one.AbsoluteSize, one.AbsolutePosition = V2.zero, V2.zero
+	end
+	Mock.workspace.CurrentCamera.ViewportSize = V2.new(1280, 720)
+end
+
 -- reduced motion: a plain fade, still hiding the jump
 Mock.require(client:FindFirstChild("Anim")).setReducedMotion(true)
 toHall()
