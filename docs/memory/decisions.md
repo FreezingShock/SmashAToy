@@ -2,6 +2,8 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Toys roll one random trait and one size, shown with odds on the shelf | Makes every claw play exciting | Nate asked; list, odds and values are Claude's, open to change |
+| 2026-12-22 | Prices of 500 coins or more doubled | Toy bonuses and traits had halved the game's length | Claude, open to change |
 | 2026-12-22 | Docs split into area cards, guides and reference; one area per thread | Parallel threads need small reads and separate files | Nate asked; layout is Claude's |
 | 2026-12-22 | One UI design system: many fonts, colorful text, neon glow | Nate's request | Nate |
 | 2026-12-22 | Indoor arcade spawn with a room per player, greyboxed before building | Nate's request | Nate |
@@ -11,6 +13,8 @@
 | 2026-12-22 | Seven rarities as in SkyBlock, several vending types each | Nate's request | Nate |
 | 2026-12-22 | The seven are Common to Divine; Special tiers left out | Reading of the request | Claude, open to change |
 | 2026-12-22 | All models saved in one place and swapped in when made | Nate's request | Nate |
+| 2026-12-22 | One icon set: voxel body, ink outline, neon rim | Nate asked for a central, playful, neon, saturated icon language; it extends the first voxel icons | Nate asked, look by Claude |
+| 2026-12-22 | Icons ship as four sheets | Four uploads instead of 100 | Claude, open to change |
 | 2026-12-22 | Machines are parts in code, not meshes | Nothing to upload, lives in Git | Claude, open to change |
 | 2026-12-22 | Name: Smash a Toy | Verb-style name. Only a web search so far | Nate |
 | 2026-12-22 | This repo is the only copy of the game | Two copies were drifting | Project |

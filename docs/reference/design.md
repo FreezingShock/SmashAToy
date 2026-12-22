@@ -22,9 +22,15 @@ Pick a machine (tier), aim the claw, time Drop, Grip and Carry, smash the toy, c
 
 Seven tiers, one per rarity from Common to Divine, and four upgrades (Hammer, Claw, Bag, Buyer). A shelf shows four toys picked at random from its rarity each play (`Rules.pickPrizes`). The plot gains decorations as you upgrade.
 
-Pacing has not been re-simulated since the seven tiers were wired in; `design/economy_sim.py` holds the current numbers and does not count toy bonuses.
+Each toy can also roll a trait and a size, see [traits](traits.md).
+
+Pacing (`design/economy_sim.py`, 2026-12-22, traits and sizes on): an average player buys every upgrade in 191 minutes and reaches tier 7 in 125. The script leaves out toy bonuses and codex rewards; the design thread's model with those lands at 134 minutes. Prices of 500 or more were doubled that day to get there.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
+
+## Collection book
+
+Sets are the toys of one rarity, the tools, and the machines (claw and vending). Each set pays coins once at half and once when complete (`Economy.CodexRewards`), claimed in the book. Coins only, so sets never stack onto the sell bonus.
 
 ## Why it is different
 

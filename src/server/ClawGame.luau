@@ -8,6 +8,7 @@ local Claw = require(Shared.Claw)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local Traits = require(Shared.Traits)
 local World = require(script.Parent.World)
 
 local K = Config.Claw
@@ -31,17 +32,17 @@ export type Host = {
 	toys: { [string]: any },
 	send: (Player, string, any?) -> (),
 	toast: (Player, string, string?) -> (),
+	tellOthers: (Player, string) -> (), -- a message to everyone but this player
 	near: (Player, Vector3, number) -> boolean,
 	alive: (any) -> boolean, -- the session is still the player's
 	-- gives the toy to the player; returns what one coin of part value now sells for
-	win: (any, any, number) -> number,
+	win: (any, any, number, string?, string?) -> number,
 }
 
 local ClawGame = {}
 
 local host: Host
 local pools: { { string } } = {}
-local shapes: { [string]: Claw.Shape } = {}
 
 function ClawGame.init(given: Host)
 	host = given
@@ -49,9 +50,16 @@ function ClawGame.init(given: Host)
 		pools[tier] = {}
 		for _, toy in list do
 			table.insert(pools[tier], toy.id)
-			shapes[toy.id] = Claw.shape(toy, K.ToySize)
 		end
 	end
+end
+
+local function shapesOf(pit: { Claw.Prize }): { Claw.Shape }
+	local out = {}
+	for i, prize in pit do
+		out[i] = Claw.shape(K, host.toys[prize.id], prize.size)
+	end
+	return out
 end
 
 local function sendPit(session: any)
@@ -70,7 +78,8 @@ function ClawGame.stock(session: any, tier: number)
 	end
 	if session.pitTier ~= tier then
 		session.pitTier = tier
-		session.pit = Claw.stock(K, pools[tier], math.random)
+		session.pits[tier] = session.pits[tier] or Claw.stock(K, pools[tier], math.random)
+		session.pit = session.pits[tier]
 		World.skinClaw(session.plot, Economy.ToyTiers[tier].rarity)
 	end
 	sendPit(session)
@@ -140,29 +149,37 @@ local function finish(session: any, round: Round)
 	end
 	local data = session.data
 	local index = round.index :: number
-	local toy = host.toys[session.pit[index].id]
+	local prize: Claw.Prize = session.pit[index]
+	local toy, trait, size = host.toys[prize.id], prize.trait, prize.size
 	local results = { round.aim :: string }
 	for i = 1, #round.targets do
 		table.insert(results, round.results[i] or "Miss")
 	end
-	local grade, mult = Rules.grade(Economy, results)
+	local grade, gradeMult = Rules.grade(Economy, results)
 	data.grabs += 1
-	data.won[toy.id] = (data.won[toy.id] or 0) + 1
+	Rules.recordWin(data, toy.id, if trait or size then Traits.key(trait, size) else nil)
 	session.game = nil
 	session.dirty = true
-	local rate = host.win(session, toy, mult)
+	if Traits.oneIn(trait, size) >= Economy.AnnounceOneIn then
+		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`)
+	end
+	local mult = gradeMult * Traits.value(trait, size)
+	local rate = host.win(session, toy, gradeMult, trait, size)
 	local value = Economy.ToyTiers[round.tier].value * mult * rate
 	host.send(session.player, "result", {
 		id = toy.id,
+		trait = trait,
+		size = size,
 		tier = round.tier,
 		grade = grade,
+		gradeMult = gradeMult,
 		mult = mult,
 		value = math.floor(value + 1e-6),
 		core = math.floor(value * Economy.CoreShare + 1e-6),
 		won = data.won[toy.id],
 		bonus = Economy.ToyBonus[toy.rarity],
 	})
-	Claw.refill(K, session.pit, index, pools[round.tier], math.random)
+	Claw.refill(K, session.pit, index, pools[round.tier], math.random, Economy.Qte.freshToys)
 	sendPit(session)
 end
 
@@ -176,7 +193,7 @@ function ClawGame.drop(session: any, payload: any)
 		return
 	end
 	x, z = Claw.limit(K, x, z)
-	local index, distance = Claw.touch(K, session.pit, shapes, x, z)
+	local index, distance = Claw.touch(K, session.pit, shapesOf(session.pit), x, z)
 	if not index and at >= round.deadline - K.LastCall then
 		-- out of time over a gap: the claw goes to the nearest toy
 		index = Claw.nearest(session.pit, x, z)

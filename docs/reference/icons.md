@@ -1,0 +1,48 @@
+# Icons
+
+One set, one look, 100 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+
+## The look
+
+1. **Voxel body.** A 24 x 24 x 24 voxel model, the same blocks the toys are made of. One big shape that fills the frame.
+2. **One camera.** Every icon is seen from slightly above with its right side showing.
+3. **Candy shading.** Shade slides to the next hue (yellow to orange, pink to violet), never to grey. Top edges get a bright lip.
+4. **Ink, then neon.** A thick ink outline, then a thin glowing rim. The rim color follows the color meanings in [ui](ui.md); shards and eggs use their rarity color.
+5. **One hot spot.** At most one or two glowing neon parts. The star is the house mark.
+6. **Faces** only on toys, pets and the odd joke: two ink eyes with a white shine.
+
+Rules:
+
+- The outline alone must tell icons apart. Rarity adds shape too: shards gain crystals, eggs gain a band, zigzag, star, crown, horns, then wings and halo.
+- Must read at 28 px. No words except XP, x2, ? and i.
+- Original shapes only. No two-tone ball with a center button for capsules, no real currency signs.
+
+## Names
+
+| Group | Names |
+|---|---|
+| Money | `coin`, `coins`, `coin_bag`, `ticket`, `ticket_gold`, `token`, `gem`, `scrap`, `core` |
+| Shards | `shard_common`, `shard_uncommon`, `shard_rare`, `shard_epic`, `shard_legendary`, `shard_mythic`, `shard_divine` |
+| Eggs | `egg_common`, `egg_uncommon`, `egg_rare`, `egg_epic`, `egg_legendary`, `egg_mythic`, `egg_divine`, `egg_mystery`, `egg_cracked`, `capsule`, `incubator` |
+| Tools | `hammer`, `nunchucks`, `bat`, `saw`, `dynamite`, `zapper`, `rocket`, `nuke` |
+| Upgrades | `claw`, `bag`, `deal`, `up`, `power`, `speed`, `luck`, `magnet`, `level`, `xp`, `skill`, `double`, `potion_luck`, `potion_power`, `potion_speed` |
+| Machines | `machine`, `vending`, `drum`, `key`, `room`, `expand`, `decorate` |
+| Menu | `play`, `shop`, `book`, `gear`, `quests`, `trophy`, `leaderboard`, `friends`, `gift`, `map`, `teleport`, `lock`, `unlock`, `star`, `heart`, `bell`, `timer`, `daily`, `sound`, `mute`, `music`, `search`, `photo` |
+| Buttons | `check`, `close`, `plus`, `minus`, `back`, `next`, `info`, `help`, `edit`, `trash` |
+| Pets & maker | `paw`, `treat`, `pet`, `maker`, `palette`, `blueprint`, `toys`, `badge`, `shiny`, `rainbow` |
+
+An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets and the toy maker are not in the game yet.
+
+## Uploading
+
+The game loads four sheets of 25 icons, not 100 files.
+
+1. In Studio, open Asset Manager, press the import button and pick the four files in `art/icons/sheets/`.
+2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
+3. Put the four numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
+
+Until a sheet has an id, `Icons.luau` draws the first 17 icons from pixel art with no upload: the eight tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name shows an empty square, so do not put one on a screen before the upload.
+
+## Adding or changing one
+
+Add a function to `art/icons/icons.py`, run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell, so untouched sheets keep their ids. Single 512 px pictures land in a `png` folder beside it, which Git ignores.

@@ -8,6 +8,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
+local TraitOdds = require(script.Parent.TraitOdds)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -35,6 +36,7 @@ export type Actions = {
 	held: () -> string,
 	play: (number) -> (),
 	close: () -> (),
+	open: (string) -> (), -- switch to "shop" or "machine"
 }
 
 export type Panel = {
@@ -376,10 +378,17 @@ function Panels.prizes(parent: Instance, compact: boolean, actions: Actions): Pa
 				end
 			end)
 		end
+		TraitOdds.row(list, compact, #state.tiers + 1)
 		list.CanvasPosition = scroll
 	end
 
 	return { name = "machine", root = window, draw = draw }
 end
+
+-- the window pieces other screens are built from
+Panels.frame = frame
+Panels.closeAndCoins = closeAndCoins
+Panels.scroller = scroller
+Panels.clear = clear
 
 return Panels

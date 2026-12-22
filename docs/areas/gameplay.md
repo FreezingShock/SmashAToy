@@ -2,14 +2,16 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/server/Aura.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
-**Check:** `lune run tests/run`. A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
+**Check:** `lune run tests/run` and `lune run tests/traits` (side by side, the first takes over two minutes). A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
 
 ## Lessons
 
+- When a player can choose among random rolls, balance for the best of the shelf, not the average: four visible rolls doubled the effect of traits.
+- In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
 - After adding a toy, price, tool or unlock, check the player can actually get it and nothing advertises what does not exist (Orvale shipped both).
 - Check the design against the code before calling a feature done: per-material breaking was designed and never built.
 - Merge small voxels into blocks and keep debris caps per player, or one player's smash deletes another's parts.
@@ -17,11 +19,13 @@ Claw, smashing, tools, economy and saving.
 
 ## Gaps
 
-- Seven-tier pacing and prices have not been re-simulated in `design/economy_sim.py`, and it does not count toy bonuses.
+- `design/economy_sim.py` does not count toy bonuses or codex rewards, and prices have not been playtested since they were doubled.
+- Trait looks, particles and big sizes have not been seen in Studio or on a phone.
 - `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
 - Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.
 - Prize Drum spin with earned tokens only: designed, not built.
 - Vending machines have no buying, stock or odds.
+- Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library) and no version number, so there is no way to migrate it.
 - A saved half-smashed toy with an unknown id is discarded on load.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.

@@ -95,6 +95,7 @@ function ModelLoader.spawn(parent: Instance, id: string, at: CFrame): Model
 	local entry = assert(Catalog.get(id), `unknown model {id}`)
 	local model = fromAsset(entry, at) or fromSpec(entry, at)
 	model.Name = id
+	model:SetAttribute("ModelId", id) -- lets the codex tell which machine a player is near
 	local claw = model:FindFirstChild("Claw")
 	if claw then
 		(claw :: Model).PrimaryPart = claw:FindFirstChild("Hub") :: BasePart

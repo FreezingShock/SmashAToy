@@ -11,6 +11,9 @@
 | `src/server/init.server.luau` | Sessions, claw machine, smashing, remote handlers |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
+| `src/shared/Traits.luau` | Pure: random toy traits and sizes, see `docs/reference/traits.md` |
+| `src/server/Aura.luau`, `src/client/Auras.luau` | Glow, particles and shelf label of a trait; its animation |
+| `src/client/TraitOdds.luau` | Odds table in the prize window |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |
 | `src/server/Build.luau` | Part helper |
@@ -18,6 +21,8 @@
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
+| `src/shared/Codex.luau` | Collection book: sets, set rewards, what to aim for next |
+| `src/client/Book.luau` | The book screen (toys, tools, machines) |
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Input, camera, claw animation |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
@@ -31,7 +36,7 @@ Past the per-player debris cap, new voxels and their value are folded into an ex
 
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. It does not simulate physics, rendering or real input.
+`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes. Neither one can simulate physics, rendering or real input.
 
 ## Interface
 

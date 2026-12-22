@@ -15,6 +15,10 @@ Setup is in [setup](setup.md). This is the loop once a computer is ready.
 3. Screenshot what changed. Check the phone layout with Studio's device emulator.
 4. Press Stop.
 
+## Map preview
+
+The map is built by code, so the edit view is empty without the preview plugin. Install it once: copy `tools/studio-preview/MapPreview.lua` into `%LOCALAPPDATA%\Roblox\Plugins` and restart Studio. Copy it again when it changes. It rebuilds two seconds after a synced change, is never saved or copied into Play, and the "Map preview" toolbar button hides it.
+
 ## See every model
 
 With Play stopped, run in the command bar:

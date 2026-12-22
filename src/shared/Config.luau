@@ -2,11 +2,14 @@
 local Config = {}
 
 Config.VoxelSize = 0.7 -- studs per voxel of a toy on the smash pad
+Config.MaxToyWidth = 21 -- studs; the room the smash bay has for a Huge or Colossal toy
+Config.MaxToyHeight = 23
 Config.MaxMergeEdge = 4 -- voxels; longer runs are split into more parts
 
 Config.Debris = {
 	MaxPerPlayer = 60, -- loose pieces; past this, new voxels are folded into existing pieces
 	MaxPerSwing = 10, -- pieces one swing may create
+	MaxEdge = 2.8, -- studs, so a Colossal toy does not drop boulders
 	CollectRadius = 6,
 	PickupDelay = 0.6, -- seconds a new piece flies before it can be collected
 	SettleSpeed = 1.5,
@@ -18,6 +21,7 @@ Config.Debris = {
 Config.Claw = {
 	Floor = 4, -- top of the pit floor
 	ToySize = 1.85, -- longest side of a toy in the pit
+	ToyMax = 2.2, -- the most a big size can stretch that; spots are 2.2 apart
 	-- one toy per spot: two full rows, and a short front row beside the shaft
 	Cells = {
 		{ -4.4, -2.5 }, { -2.2, -2.5 }, { 0, -2.5 }, { 2.2, -2.5 }, { 4.4, -2.5 },
@@ -73,7 +77,11 @@ Config.StoreStages = { 3, 7, 12, 18 }
 -- the arcade map (positions are in MapLayout.json)
 Config.StarterToy = true -- a new player finds one free toy on their pad
 Config.TrophySize = 2.8 -- studs, the longest side of a toy on the shelves
+Config.TrophyMax = 3.4 -- the most a big size can stretch that
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
+
+-- how close (studs) a player walks to a machine to add it to the collection book
+Config.Codex = { SeeRange = 12 }
 
 Config.Rarity = {
 	Common = { tier = 1, color = Color3.fromRGB(190, 196, 204) },

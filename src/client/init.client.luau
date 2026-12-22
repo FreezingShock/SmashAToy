@@ -7,7 +7,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tools = require(Shared:WaitForChild("Tools"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
+local Auras = require(script.Auras)
 local ClawGame = require(script.ClawGame)
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
@@ -251,6 +253,7 @@ RunService.RenderStepped:Connect(function(dt)
 	ClawGame.update(dt)
 	Hud.update()
 	Map.update()
+	Auras.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local show = not ClawGame.playing() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show

@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
 local ClawHud = require(script.Parent.ClawHud)
 local Fx = require(script.Parent.Fx)
@@ -183,7 +184,7 @@ local function lights(key: number, fill: number, back: number, color: Color3)
 	room.fill.Color, room.back.Color = color, color
 end
 
-local function dress(theme: any, color: Color3)
+local function dress(theme: any, color: Color3, accent: Color3)
 	for _, role in { "body", "trim", "glow" } do
 		for _, p in room[role] do
 			p.Color = rgb(theme[role])
@@ -193,28 +194,32 @@ local function dress(theme: any, color: Color3)
 		p.Color = color
 	end
 	for i, ray in room.rays do
-		ray.Color = if i % 2 == 0 then color else rgb(theme.glow)
+		ray.Color = if i % 2 == 0 then color else accent
 		ray.Transparency = 1
 	end
 	room.halo.Color, room.halo.Transparency = color, 1
 	room.ring.Color = Theme.hex("3A3266")
-	room.embers.Color = ColorSequence.new(color, rgb(theme.glow))
+	room.embers.Color = ColorSequence.new(color, accent)
 	room.embers.Rate = 0
 end
 
 -- the toy and camera -------------------------------------------------------------------
 
-local function begin(color: Color3, theme: any, tier: number, id: string)
+local function begin(color: Color3, theme: any, tier: number, prize: any)
 	if not room then
 		build()
 	end
 	if now_ and now_.toy then
 		now_.toy:destroy()
 	end
-	dress(theme, color)
-	local g = ToyModel.data(id).grid
-	local toy = ToyModel.new(room.folder, id, K.RevealSize / math.max(g[1], g[2], g[3]), HOME * CFrame.new(0, 50, 0))
-	now_ = { color = color, theme = theme, tier = tier, toy = toy, y = 50, spin = 0, spinSpeed = 0, tumble = 0, lit = 0,
+	-- a trait shines in its own color beside the rarity's
+	local special = Traits.color(prize.trait, prize.size)
+	local accent = rgb(special or theme.glow)
+	dress(theme, color, accent)
+	local g = ToyModel.data(prize.id).grid
+	local toy = ToyModel.new(room.folder, prize.id, K.RevealSize / math.max(g[1], g[2], g[3]), HOME * CFrame.new(0, 50, 0),
+		prize.trait, prize.size, "glow")
+	now_ = { color = color, accent = accent, theme = theme, tier = tier, toy = toy, y = 50, spin = 0, spinSpeed = 0, tumble = 0, lit = 0,
 		rays = 0, turn = 0, shake = 0, eye = Vector3.new(0, 58, 1.2), look = Vector3.new(0, 40, 0), fov = 82, stage = "fall", done = false }
 	return now_
 end
@@ -258,8 +263,8 @@ end
 -- scenes ---------------------------------------------------------------------------------
 
 -- the prize drops through the shaft with the camera behind it, and lands in the dark
-function Reveal.fall(color: Color3, theme: any, tier: number, id: string)
-	local s = begin(color, theme, tier, id)
+function Reveal.fall(color: Color3, theme: any, tier: number, prize: any)
+	local s = begin(color, theme, tier, prize)
 	lights(0.5, 1.4, 0.6, color)
 	s.spinSpeed = 3
 	local rung = 0
@@ -320,8 +325,8 @@ function Reveal.fall(color: Color3, theme: any, tier: number, id: string)
 end
 
 -- puts the scene where the reveal starts, for a player who skips
-function Reveal.jump(color: Color3, theme: any, tier: number, id: string)
-	local s = if now_ then now_ else begin(color, theme, tier, id)
+function Reveal.jump(color: Color3, theme: any, tier: number, prize: any)
+	local s = if now_ then now_ else begin(color, theme, tier, prize)
 	s.y, s.tumble, s.spin, s.spinSpeed = STAND, 0, 0, 0
 	s.eye, s.look, s.fov = EYE, LOOK, FOV
 end
@@ -336,7 +341,6 @@ end
 
 local GRADES = { Mint = C.gold, Clean = C.blue, Win = C.green }
 
--- `tags` is a list of { text, color } plates beside the rarity, for traits, sizes and the like
 local function words(result: any)
 	local page, compact = ClawHud.page()
 	if not page then
@@ -354,17 +358,20 @@ local function words(result: any)
 	local size = if compact then 15 else 24
 	Ui.plate(chips, size)(toy.rarity, s.color).LayoutOrder = 1
 	local order = 1
-	for _, tag in result.tags or {} do
-		order += 1
-		Ui.plate(chips, size)(tag.text, tag.color).LayoutOrder = order
+	local trait, grown = Traits.get(result.trait), Traits.size(result.size)
+	for _, special in { trait or false, grown or false } :: { any } do
+		if special then
+			order += 1
+			Ui.plate(chips, size)(`{special.name} 1 in {Ui.number(special.oneIn)}`, rgb(special.color)).LayoutOrder = order
+		end
 	end
 	Ui.plate(chips, size)(if isNew then "NEW!" else `YOU OWN {result.won}`, if isNew then C.green else C.edge).LayoutOrder = order + 1
 
 	local name = Ui.text({ Name = "ToyName", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.new(0.9, 0, 0, if compact then 46 else 84),
-		TextScaled = true, TextWrapped = false, Text = toy.name, Visible = false, Parent = layer })
+		TextScaled = true, TextWrapped = false, Text = Traits.title(toy.name, result.trait, result.size), Visible = false, Parent = layer })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 40 else 70, Parent = name })
 	Theme.outline(name, nil, 0.1)
-	Theme.shadow(name, s.color, 16)
+	Theme.shadow(name, if trait or grown then s.accent else s.color, 16)
 
 	-- cards along the bottom
 	local cards = {}
@@ -396,7 +403,7 @@ local function words(result: any)
 	end
 	local worth = coins(card("Worth if fully smashed", C.gold))
 	local core = coins(card("Of that, in the Core", s.color))
-	big(card(`Grab grade, x{result.mult} value`, GRADES[result.grade] or C.green), string.upper(result.grade), GRADES[result.grade] or C.green)
+	big(card(`Grab grade, x{result.gradeMult} value`, GRADES[result.grade] or C.green), string.upper(result.grade), GRADES[result.grade] or C.green)
 	if isNew then
 		big(card("Every sale, forever", C.green), `+{math.round(result.bonus * 1000) / 10}%`, C.green)
 	end
@@ -482,7 +489,7 @@ function Reveal.show(result: any, quick: boolean)
 	wave(s.color, 60, 0.8)
 	s.shake = 0.35 + s.tier * 0.09
 	-- rarer toys get a bigger party
-	local tones = { s.color, rgb(s.theme.glow), C.gold, C.text }
+	local tones = { s.color, s.accent, C.gold, C.text }
 	for i, tone in tones do
 		task.delay((i - 1) * 0.05, function()
 			if now_ == s then

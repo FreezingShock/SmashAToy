@@ -32,10 +32,12 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 | [architecture](reference/architecture.md) | Modules and client/server flow |
 | [design](reference/design.md) | Loop, economy, monetization rules |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
+| [icons](reference/icons.md) | Icon look, names, how to upload |
 | [modelling](reference/modelling.md) | Making a toy that smashes well |
 | [models](reference/models.md) | Model catalog and swap-in |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
+| [traits](reference/traits.md) | Random toy traits and sizes |
 | [ui](reference/ui.md) | Fonts, colors, Roblox text limits |
 
 ## Memory and history

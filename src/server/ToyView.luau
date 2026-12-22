@@ -1,31 +1,67 @@
 -- Turns a VoxelGrid into anchored parts and keeps them in step as voxels are carved out.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Aura = require(ReplicatedStorage.Shared.Aura)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ToyStyle = require(ReplicatedStorage.Shared.ToyStyle)
+local Traits = require(ReplicatedStorage.Shared.Traits)
 local VoxelGrid = require(ReplicatedStorage.Shared.VoxelGrid)
 local Build = require(script.Parent.Build)
 
 local ToyView = {}
 ToyView.__index = ToyView
 
-ToyView.style = ToyStyle.of
+-- `variant` is what the toy rolled; nil, or nil fields, for a plain toy
+export type Variant = { trait: string?, size: string? }
 
--- `cframe` is the centre of the toy's floor
-function ToyView.new(parent: Instance, toy: any, cframe: CFrame, scale: number, interactive: boolean)
+-- how a box of voxels looks, with the toy's trait applied
+function ToyView.style(self, box: any): ToyStyle.Style
+	return ToyStyle.of(self.toy, box, self.look)
+end
+
+-- `cframe` is the centre of the toy's floor. `aura` adds the trait's glow and particles, and "label" also
+-- a floating name: keep it to toys people look at closely, a full shelf of auras is too much for a phone.
+function ToyView.new(parent: Instance, toy: any, cframe: CFrame, scale: number, interactive: boolean, variant: Variant?, aura: string?)
+	local trait = variant and Traits.get(variant.trait)
 	local self = setmetatable({
 		toy = toy,
 		grid = VoxelGrid.new(toy),
+		look = trait and trait.look,
+		aura = nil :: any,
 		cframe = cframe,
 		scale = scale,
 		interactive = interactive,
 		folder = Instance.new("Model"),
+		body = Instance.new("Model"), -- the voxels only, so the glow never outlines the aura's own part
 		partOf = {}, -- voxel key -> box record
 	}, ToyView)
 	self.folder.Name = toy.id
-	self.folder.Parent = parent
+	self.body.Name = "Body"
 	self:addBoxes(self.grid:allKeys())
+	self.body.Parent = self.folder
+	if aura and variant and (trait or Traits.size(variant.size)) then
+		self.aura = Aura.new(self.folder, self.body, variant.trait, variant.size, aura == "label")
+		self:fitAura()
+	end
+	self.folder.Parent = parent
 	return self
+end
+
+-- keeps the particles around what is left of the toy
+function ToyView.fitAura(self)
+	if not self.aura then
+		return
+	end
+	local x0, y0, z0, x1, y1, z1 = math.huge, math.huge, math.huge, 0, 0, 0
+	for _, v in self.grid.cells do
+		x0, y0, z0 = math.min(x0, v.x), math.min(y0, v.y), math.min(z0, v.z)
+		x1, y1, z1 = math.max(x1, v.x + 1), math.max(y1, v.y + 1), math.max(z1, v.z + 1)
+	end
+	if x1 > 0 then
+		local w, h, d = x1 - x0, y1 - y0, z1 - z0
+		self.aura.Size = Vector3.new(w, h, d) * self.scale
+		self.aura.CFrame = self:position(x0, y0, z0, w, h, d)
+	end
 end
 
 -- world position of the centre of a box of voxels
@@ -36,14 +72,15 @@ end
 
 function ToyView.addBoxes(self, keys: { number })
 	for _, box in self.grid:merge(keys, Config.MaxMergeEdge) do
-		local color, material, kind = ToyView.style(self.toy, box.p)
-		local part = Build.part(self.folder, {
-			Name = kind,
+		local style = self:style(box)
+		local part = Build.part(self.body, {
+			Name = style.kind,
 			Size = Vector3.new(box.w, box.h, box.d) * self.scale,
 			CFrame = self:position(box.x, box.y, box.z, box.w, box.h, box.d),
-			Color = color,
-			Material = material,
-			Transparency = if kind == "Glass" then 0.35 else 0,
+			Color = style.color,
+			Material = style.material,
+			Reflectance = style.reflectance,
+			Transparency = style.transparency,
 			CanCollide = self.interactive,
 			CanQuery = self.interactive,
 			CastShadow = self.interactive,
@@ -77,6 +114,7 @@ function ToyView.remove(self, keys: { number })
 		end
 	end
 	self:addBoxes(rest)
+	self:fitAura()
 	return removed
 end
 

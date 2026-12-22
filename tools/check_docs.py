@@ -66,6 +66,13 @@ def check(label, game, model):
 toys = [{k.arg: ast.literal_eval(k.value) for k in call.keywords} for call in values["TOYS"].elts]
 tiers = re.findall(r"value = (\d+), health = (\d+).*?unlockCost = (\d+)", luau)
 check("tier value", [float(t[0]) for t in tiers], [t["value"] for t in toys])
+play = re.findall(r"squeezes = (\d+).*?playCost = (\d+)", luau)
+check("squeezes", [float(t[0]) for t in play], [t["squeezes"] for t in toys])
+check("play cost", [float(t[1]) for t in play], [t["play"] for t in toys])
+check("fresh toys", [float(re.search(r"freshToys = (\d+)", luau).group(1))], [ast.literal_eval(values["FRESH"])])
+aim = [float(x) for x in re.findall(r"aim(?:Perfect|Good) = ([\d.]+)", luau)]
+if f"AIM_PERFECT,AIM_GOOD={aim[0]:g},{aim[1]:g}".replace("=0.", "=.").replace(",0.", ",.") not in sim:
+    errors.append(f"economy drift, aim windows: game {aim}")
 check("tier health", [float(t[1]) for t in tiers], [t["hp"] for t in toys])
 bonus = [float(x) for x in re.findall(r"(?:Common|Uncommon|Rare|Epic|Legendary|Mythic|Divine) = (0\.\d+)", re.search(r"Economy\.ToyBonus = \{(.*?)\}", luau).group(1))]
 shelves = ast.literal_eval(values["BONUS"])
@@ -76,7 +83,16 @@ for call_key, call in zip(values["UP"].keys, values["UP"].values):
     name = ast.literal_eval(call_key)
     spec = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
     costs = [round(spec["base"] * spec["g"] ** l / 5) * 5 for l in range(spec["max"])]
+    costs = [c * 2 if c >= 500 else c for c in costs]
     check(f"{name} cost", numbers("cost", upgrade(name)), costs)
+
+def rolls(name):
+    block = re.search(rf"Economy\.{name} = \{{(.*?)\n\}}", luau, re.S).group(1)
+    return [float(x) for x in re.findall(r"= ([\d.]+)", block)]
+
+for name, key in (("Traits", "TRAITS"), ("Sizes", "SIZES")):
+    copy = [float(x) for k in values[key].keywords for x in ast.literal_eval(k.value)]
+    check(name.lower(), rolls(name), copy)
 
 claw_levels = range(7)
 check("claw perfect window", numbers("perfectWindow"), [round(0.060 + 0.006 * l, 3) for l in claw_levels])

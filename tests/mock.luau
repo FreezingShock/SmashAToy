@@ -31,6 +31,17 @@ local taskLib = {
 	defer = function(fn, ...)
 		return schedule(0, fn, ...)
 	end,
+	cancel = function(thread)
+		assert(thread ~= coroutine.running(), "a thread cannot cancel itself")
+		for i = #timers, 1, -1 do
+			if timers[i].thread == thread then
+				table.remove(timers, i)
+			end
+		end
+		if coroutine.status(thread) == "suspended" then
+			coroutine.close(thread)
+		end
+	end,
 	wait = function(seconds: number?)
 		schedule(seconds or 0, coroutine.running())
 		return coroutine.yield()
@@ -79,32 +90,42 @@ local function classChain(name: string)
 	return chain
 end
 
+-- both lookups run for nearly every line of a test, so their answers are kept
+local propertyOf: { [string]: any } = {}
 local function findProperty(className: string, key: string)
-	for _, class in classChain(className) do
-		local property = class.Properties[key]
-		if property then
-			return property
+	local name = className .. "." .. key
+	if propertyOf[name] == nil then
+		propertyOf[name] = false
+		for _, class in classChain(className) do
+			if class.Properties[key] then
+				propertyOf[name] = class.Properties[key]
+				break
+			end
 		end
 	end
-	return nil
+	return propertyOf[name] or nil
 end
 
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true,
+	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true,
 }
 
 local Instance_ = {}
 local methods = {}
 
+local ancestorsOf: { [string]: { [string]: boolean } } = {}
 local function isA(self, name: string): boolean
-	for _, class in classChain(self.ClassName) do
-		if class.Name == name then
-			return true
+	local ancestors = ancestorsOf[self.ClassName]
+	if not ancestors then
+		ancestors = {}
+		for _, class in classChain(self.ClassName) do
+			ancestors[class.Name] = true
 		end
+		ancestorsOf[self.ClassName] = ancestors
 	end
-	return false
+	return ancestors[name] == true
 end
 
 local DEFAULTS: { [string]: any } = {
@@ -283,6 +304,11 @@ end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
 end
+local tagged: { [string]: { any } } = {}
+function methods.AddTag(self, tag)
+	tagged[tag] = tagged[tag] or {}
+	table.insert(tagged[tag], self)
+end
 function methods.GetPropertyChangedSignal(_, _name)
 	return signal()
 end
@@ -397,6 +423,14 @@ rawget(workspace, "_props").GetServerTimeNow = function()
 end
 local camera = Instance_.new("Camera")
 rawget(camera, "_props").ViewportSize = roblox.Vector2.new(1280, 720)
+rawget(camera, "_props").FieldOfView = 70
+rawget(camera, "_props").WorldToViewportPoint = function(self, point)
+	local seen, view = self.CFrame:PointToObjectSpace(point), self.ViewportSize
+	local depth = -seen.Z
+	local perPixel = view.Y / 2 / math.tan(math.rad(self.FieldOfView) / 2) / math.max(depth, 1e-3)
+	local x, y = view.X / 2 + seen.X * perPixel, view.Y / 2 - seen.Y * perPixel
+	return roblox.Vector3.new(x, y, depth), depth > 0 and x >= 0 and y >= 0 and x <= view.X and y <= view.Y
+end
 rawget(workspace, "_props").CurrentCamera = camera
 rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 	for i, part in parts do
@@ -438,7 +472,24 @@ service("ContextActionService", {
 	end,
 })
 service("ProximityPromptService")
-service("UserInputService")
+service("CollectionService", {
+	GetTagged = function(_, tag)
+		local out = {}
+		for _, object in tagged[tag] or {} do
+			if not rawget(object, "_destroyed") then
+				table.insert(out, object)
+			end
+		end
+		return out
+	end,
+})
+Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
+service("UserInputService", {
+	TouchEnabled = false,
+	IsKeyDown = function(_, key)
+		return Mock.keys[key.Name] == true
+	end,
+})
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {
 	RegisterCollisionGroup = function() end,
@@ -523,6 +574,13 @@ local function run(script: any)
 	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true })()
 end
 Mock.run = run
+-- the same copy of a module the game's own scripts get from require, for tests that change one
+function Mock.require(module: any): any
+	if loaded[module] == nil then
+		loaded[module] = run(module)
+	end
+	return loaded[module]
+end
 
 local function add(parent: any, className: string, name: string, path: string?)
 	local object = Instance_.new(className)

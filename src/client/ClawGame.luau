@@ -15,6 +15,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
+local Traits = require(Shared:WaitForChild("Traits"))
 local ClawThemes = require(Shared:WaitForChild("Models"):WaitForChild("ClawThemes"))
 
 local ClawHud = require(script.Parent.ClawHud)
@@ -51,8 +52,8 @@ local function rgb(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
 end
 
-local function shape(id: string): Claw.Shape
-	return Claw.shape(ToyModel.data(id), K.ToySize)
+local function shape(prize: Claw.Prize): Claw.Shape
+	return Claw.shape(K, ToyModel.data(prize.id), prize.size)
 end
 
 function ClawGame.playing(): boolean
@@ -99,7 +100,10 @@ local function fillPit(limit: number)
 			if slot then
 				slot.toy:destroy()
 			end
-			shown[i] = { prize = prize, toy = ToyModel.new(folder :: Folder, prize.id, shape(prize.id).scale, standing(prize)) }
+			shown[i] = {
+				prize = prize,
+				toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label"),
+			}
 		end
 	end
 end
@@ -279,10 +283,10 @@ local function reticle(): (Part, UIStroke)
 	return part, stroke
 end
 
-local function shapes(): { [string]: Claw.Shape }
+local function shapes(): { Claw.Shape }
 	local out = {}
-	for _, prize in pit.toys do
-		out[prize.id] = out[prize.id] or shape(prize.id)
+	for i, prize in pit.toys do
+		out[i] = shape(prize)
 	end
 	return out
 end
@@ -290,13 +294,13 @@ end
 local function stepGuides(g: any)
 	local index, distance = Claw.touch(K, pit.toys, g.shapes, g.x, g.z)
 	local prize = index and pit.toys[index]
-	local height = if prize then g.shapes[prize.id].height else 0
+	local height = if index then g.shapes[index].height else 0
 	g.ring.CFrame = g.origin * CFrame.new(g.x, K.Floor + height + 0.12, g.z)
 	local aim = if index then Claw.aim(Economy, distance, g.level) else nil
 	g.ringStroke.Color = if not aim then Theme.Colors.text elseif aim == "Perfect" then Theme.Colors.gold else Theme.Colors.green
 	if index ~= g.over then
 		g.over = index
-		g.glow.Adornee = if index and shown[index] then shown[index].toy.model else nil
+		g.glow.Adornee = if index and shown[index] then shown[index].toy.body else nil
 		if index then
 			Fx.play("pickup", 1.9)
 		end
@@ -305,8 +309,8 @@ local function stepGuides(g: any)
 		Fx.play("ping", 1.9)
 	end
 	g.wasAim = aim
-	ClawHud.aim(g.deadline - now(), if prize then ToyModel.data(prize.id).name else nil,
-		if prize then Economy.ToyTiers[g.tier].value else nil)
+	ClawHud.aim(g.deadline - now(), if prize then Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size) else nil,
+		if prize then math.floor(Economy.ToyTiers[g.tier].value * Traits.value(prize.trait, prize.size) + 0.5) else nil)
 end
 
 -- camera -----------------------------------------------------------------------------------
@@ -349,11 +353,19 @@ local function phase(g: any, name: string)
 	g.phase, g.since = name, os.clock()
 end
 
+-- the floating trait names, which would cover the claw at work
+local function labels(on: boolean)
+	for _, slot in shown do
+		slot.toy:label(on)
+	end
+end
+
 local function startAiming(g: any)
 	phase(g, "aim")
 	g.index, g.answer = nil, nil
 	g.over, g.wasAim = nil, nil
 	g.ring.Parent = folder
+	labels(true)
 	ClawHud.setAiming(true)
 	viewPit(g)
 end
@@ -445,7 +457,7 @@ startReveal = function(g: any)
 	phase(g, "reveal")
 	g.held = nil
 	ClawHud.endSqueeze()
-	Reveal.fall(g.color, g.theme, g.tier, shown[g.index].prize.id)
+	Reveal.fall(g.color, g.theme, g.tier, shown[g.index].prize)
 	-- the server's word on the win normally arrives during the lift
 	local waited = os.clock()
 	while not g.result and os.clock() - waited < 6 do
@@ -473,7 +485,7 @@ local function skipToReveal(g: any)
 		if shown[g.index] then
 			shown[g.index].toy.model.Parent = nil
 		end
-		Reveal.jump(g.color, g.theme, g.tier, shown[g.index].prize.id)
+		Reveal.jump(g.color, g.theme, g.tier, shown[g.index].prize)
 		Reveal.show(g.result, true)
 		Motion.over(K.AutoClose, function() end)
 		task.defer(ClawGame.leave)
@@ -578,11 +590,12 @@ local function drop(g: any)
 	g.vx, g.vz, g.stick = 0, 0, Vector2.zero
 	g.glow.Adornee = nil
 	g.ring.Parent = nil
+	labels(false)
 	ClawHud.setAiming(false)
 	Fx.play("ping", 0.75)
 	scene(g, function()
 		local x0, z0, from = g.x, g.z, g.lower
-		local height = if index then g.shapes[pit.toys[index].id].height else 0
+		local height = if index then g.shapes[index].height else 0
 		g.touchLower = Claw.reach(K, height)
 		if index then
 			view(g, Vector3.new(x * 0.62, 14.4, z + 7.6), Vector3.new(x * 0.96, 5, z), 44, 5)
@@ -785,6 +798,7 @@ function ClawGame.leave()
 		shown[g.index].toy:destroy()
 		shown[g.index] = nil
 	end
+	labels(true)
 	for i in g.rocking do
 		if shown[i] then
 			shown[i].toy:move(standing(shown[i].prize))

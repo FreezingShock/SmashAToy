@@ -2,6 +2,7 @@
 local process = require("@lune/process")
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local ClawPlayer = require("./claw_player")
 local Mock = require("./mock")
 
 local root = if fs.isFile("default.project.json") then "." else ".."
@@ -25,12 +26,14 @@ do
 	check(Rules.judge(0.02, 0.06, 0.15) == "Perfect", "perfect window")
 	check(Rules.judge(-0.1, 0.06, 0.15) == "Good", "good window")
 	check(Rules.judge(0.3, 0.06, 0.15) == "Miss" and Rules.judge(nil, 0.06, 0.15) == "Miss", "miss")
-	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }, 3, false) == "Mint", "mint")
-	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }, 3, false) == "Clean", "clean")
-	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, false) == "Slip", "slip")
-	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }, 3, true) == "Win", "first grab always wins")
+	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }) == "Mint", "mint")
+	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }) == "Clean", "clean")
+	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }) == "Win", "a grab never loses the toy")
+	check(Rules.playCost(1000, Economy, 2) == Economy.ToyTiers[2].playCost, "a play costs coins")
+	check(Rules.playCost(Economy.ToyTiers[1].playCost - 1, Economy, 1) == 0, "a broke player's Common play is free")
+	check(Rules.playCost(0, Economy, 2) == Economy.ToyTiers[2].playCost, "only Common is ever free")
 	check(not Rules.buy(data, Economy, "hammer"), "cannot buy without coins")
-	data.coins = 1e6
+	data.coins = 1e7
 	while Rules.buy(data, Economy, "hammer") do
 	end
 	check(data.upgrades.hammer == #Economy.Upgrades.hammer.cost, "hammer caps at max level")
@@ -47,6 +50,79 @@ do
 	check(Rules.sell(data, Economy, bonus) == 102, "toy bonus raises the sale")
 	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
+end
+
+-- the collection book -------------------------------------------------------
+do
+	local Codex = load("Codex")
+	local Tools = load("Tools")
+	local Catalog = Mock.run(shared:FindFirstChild("Models"):FindFirstChild("Catalog"))
+	local toys = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		table.insert(toys, Mock.run(module))
+	end
+	local sets = Codex.build(Economy, toys, Tools.List, Catalog.List)
+	local ids, listed = {}, 0
+	for _, set in sets do
+		check(#set.entries > 0, set.id .. " has entries")
+		if set.category == "toys" then
+			listed += #set.entries
+		end
+		for _, milestone in set.milestones do
+			check(not ids[milestone.id], milestone.id .. " is used once")
+			ids[milestone.id] = true
+			check(milestone.coins > 0 and milestone.need >= 1 and milestone.need <= #set.entries, milestone.id .. " can be reached")
+		end
+	end
+	check(listed == #toys, "every toy is in exactly one set")
+
+	local progress = { won = {}, tools = {}, seen = {}, claimed = {} }
+	check(Codex.waiting(progress, sets) == 0, "a new player has nothing to claim")
+	check(Codex.has(progress, "tools", "hammer"), "the hammer counts from the start")
+	local first = Codex.next(progress, sets, 1)
+	check(first and first.missing > 0 and first.set.tier == 1, "the next reward is one the player can work on")
+	local common = sets[1]
+	check(common.id == "toys:Common", "sets follow the rarity ladder")
+	local half = common.milestones[1]
+	for i = 1, half.need - 1 do
+		progress.won[common.entries[i].id] = 2
+	end
+	check(Codex.claim(progress, sets, half.id) == nil, "cannot claim one short")
+	progress.won[common.entries[half.need].id] = 1
+	check(Codex.waiting(progress, sets) == 1, "half a set is ready")
+	local nextUp = Codex.next(progress, sets, 1)
+	check(nextUp and nextUp.missing == 0 and nextUp.milestone.id == half.id, "a waiting reward is shown first")
+	check(Codex.claim(progress, sets, half.id) == half.coins, "claim pays")
+	check(Codex.claim(progress, sets, half.id) == nil, "a reward pays once")
+	check(Codex.claim(progress, sets, "toys:Common:nope") == nil, "unknown reward pays nothing")
+
+	for _, set in sets do
+		for _, entry in set.entries do
+			progress.won[entry.id], progress.tools[entry.id], progress.seen[entry.id] = 1, true, true
+		end
+		for _, milestone in set.milestones do
+			progress.claimed[milestone.id] = true
+		end
+	end
+	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
+end
+
+-- icon sheets ---------------------------------------------------------------
+do
+	local sheet, ids = load("IconSheet"), load("IconIds")
+	local used = {}
+	for name, cell in sheet.Icons do
+		local key = table.concat(cell, ",")
+		check(ids[cell[1]] ~= nil, name .. " is on a sheet listed in IconIds")
+		check(cell[2] < 5 and cell[3] < 5 and not used[key], name .. " has its own cell")
+		used[key] = true
+	end
+	for _, name in { "coin", "bag", "claw", "deal", "book", "gear", "machine", "up", "lock" } do
+		check(sheet.Icons[name], name .. " icon exists")
+	end
+	for _, tool in load("Tools").List do
+		check(sheet.Icons[tool.id], tool.id .. " has an icon")
+	end
 end
 
 -- voxel grid on every shipped toy ------------------------------------------
@@ -71,36 +147,6 @@ for _, module in shared:FindFirstChild("Toys"):GetChildren() do
 		voxels += piece.voxels
 	end
 	check(#pieces <= 10 and voxels == #removed, toy.id .. " chunking keeps every voxel")
-end
-
--- every toy can actually be won ---------------------------------------------
-do
-	local range, slots = Config.Qte.ClawRange, Config.Qte.Slots
-	for count = 1, slots do
-		local reachable, found = {}, 0
-		for step = -100, 100 do
-			local slot = Rules.nearestSlot(range * step / 100, count, Config.Qte.SlotSpacing)
-			if not reachable[slot] then
-				reachable[slot] = true
-				found += 1
-			end
-		end
-		check(found == count, `the claw reaches {found} of {count} slots`)
-	end
-	local pool = { "a", "b", "c", "d", "e", "f", "g" }
-	local seen = {}
-	for _ = 1, 500 do
-		local shelf = Rules.pickPrizes(pool, slots, math.random)
-		check(#shelf == slots, "a shelf is full")
-		local onShelf = {}
-		for _, id in shelf do
-			check(not onShelf[id], "no toy twice on a shelf")
-			onShelf[id], seen[id] = true, true
-		end
-	end
-	for _, id in pool do
-		check(seen[id], `{id} can turn up on a shelf`)
-	end
 end
 
 -- every catalogued model ---------------------------------------------------
@@ -144,6 +190,10 @@ do
 end
 
 -- end to end ------------------------------------------------------------------
+-- prices are checked on plain toys here; tests/traits.luau covers traits and sizes
+Mock.require(shared:FindFirstChild("Traits")).roll = function()
+	return nil, nil
+end
 Mock.run(server)
 local players = Mock.game:GetService("Players")
 local player = Mock.Instance.new("Player")
@@ -250,38 +300,10 @@ remote.OnClientEvent:Connect(function(kind, payload)
 	last[kind] = payload or true
 end)
 
-local claw = find("ClawMachine")
-local origin = claw:GetAttribute("Origin")
-
--- plays one round; `skill` = press on the target, otherwise never press
+local clawPlayer = ClawPlayer.new(player, plot)
 local function play(tier: number, skill: boolean)
 	last = {}
-	goTo(find("PromptPoint").Position)
-	find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw").Triggered:Fire(player)
-	Mock.step(0.3)
-	check(last.openMachine, "machine menu opens")
-	buttonNamed("PLAY").Activated:Fire()
-	Mock.step(0.6)
-	check(last.aim, "aim phase starts")
-	check(humanoid.WalkSpeed == 0, "character is held still while playing")
-	Mock.bound.Qte("Qte", roblox.Enum.UserInputState.Begin)
-	Mock.step(0.2)
-	check(last.dropped, "claw drops")
-	local index = 0
-	for _ = 1, 900 do
-		if last.result then
-			break
-		end
-		local beat = last.beat
-		if skill and beat and beat.index > index and Mock.now >= beat.target - 0.03 then
-			index = beat.index
-			Mock.bound.Qte("Qte", roblox.Enum.UserInputState.Begin)
-		end
-		Mock.step(1 / 60)
-	end
-	check(last.result, "round ends with a result")
-	Mock.step(2)
-	check(humanoid.WalkSpeed == 16 and not Mock.bound.Qte, "controls are restored")
+	last.result = clawPlayer:play(tier, skill)
 	return last
 end
 
@@ -339,16 +361,20 @@ collectAll()
 local starter = coins()
 check(starter >= 39 and starter <= 41, "starter toy pays about 40 coins, got " .. starter)
 
+local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
-check(first.result.grade == "Win", "first grab wins even with no presses, got " .. first.result.grade)
+check(first.result.grade == "Win", "a grab wins even with no presses, got " .. first.result.grade)
+check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
-check(string.find(texts(), "New toy!", 1, true), "first win announces the bonus")
+check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
 
 smashAll()
 collectAll()
 local earned = coins()
--- a first Common toy is worth 40 coins at x1.0, plus the 2% bonus of the toy just won
-check(earned - starter >= 39 and earned - starter <= 42, "first win pays about 40 coins, got " .. earned - starter)
+-- a first Common toy is worth 40 coins at x1.0, plus the bonus of the toy just won
+local paid = earned - starter + fee
+check(paid >= 39 and paid <= 42, "first win pays about 40 coins, got " .. paid)
+check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
 -- buy an upgrade through the shop menu
 local shop = find("ShopPoint")
@@ -377,7 +403,7 @@ goTo(padPosition + V.new(200, 0, 0))
 buttonNamed("PRIZES").Activated:Fire()
 check(findButton("UNLOCK"), "PRIZES lists the shelves")
 last = {}
-buttonNamed("^ PLAY$").Activated:Fire()
+buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
@@ -387,9 +413,53 @@ check(second.result.grade == "Mint", "on-target presses give Mint, got " .. seco
 smashAll()
 collectAll()
 
--- a missed round after the first slips and pays scrap
-local third = play(1, false)
-check(third.result.grade == "Slip" and not third.result.won and third.result.scrap == 6, "slip pays 15% scrap")
+-- the book: what has been found, claiming and the screen ---------------------
+do
+	local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
+	goTo(find("PromptPoint").Position)
+	Mock.step(0.5)
+	check(last.state.seen.claw_machine, "standing at the claw machine adds it to the book")
+	local vending
+	for _, d in Mock.workspace:GetDescendants() do
+		if d:GetAttribute("ModelId") == "vend_common_drop" then
+			vending = d
+		end
+	end
+	check(vending, "the vending row is standing")
+	check(not last.state.seen.vend_common_drop, "a far machine is not in the book yet")
+	goTo(vending:GetPivot().Position)
+	Mock.step(0.5)
+	check(last.state.seen.vend_common_drop, "walking up to a vending machine adds it")
+
+	-- a rarity not unlocked yet stands under a cover in the player's own room
+	local divine = find("vend_divine_drop")
+	check(divine:GetAttribute("Covered"), "a locked rarity is covered")
+	goTo(divine:GetPivot().Position)
+	Mock.step(0.5)
+	check(not last.state.seen.vend_divine_drop, "a covered machine is not added")
+
+	local before = coins()
+	toServer:FireServer("claim", "tools:half")
+	toServer:FireServer("claim", 7)
+	Mock.step(0.5)
+	check(coins() == before, "an unearned reward pays nothing")
+
+	click("MenuButton")
+	buttonNamed("^ BOOK$").Activated:Fire()
+	check(findButton("MACHINES"), "BOOK on the title screen opens the book")
+	check(string.find(texts(), "Common toys found", 1, true), "it opens on the Common set")
+	check(string.find(texts(), "Next reward", 1, true) or string.find(texts(), "Reward ready", 1, true),
+		"the next reward is always shown")
+	click("Set_toys:Divine")
+	check(string.find(texts(), "0 of 3 Divine toys found", 1, true), "a set chip switches sets")
+	buttonNamed("TOOLS").Activated:Fire()
+	click("Entry_nuke")
+	check(findButton("^ SHOP$"), "a locked tool points to the shop")
+	buttonNamed("MACHINES").Activated:Fire()
+	check(string.find(texts(), "2 of 8 machines found", 1, true), "found machines are counted")
+	buttonNamed("^ X$").Activated:Fire()
+	check(not findButton("MACHINES"), "the book closes")
+end
 
 -- swinging from across the map does nothing
 play(1, true)
@@ -439,6 +509,27 @@ for _, tool in Tools.List do
 	end
 end
 
+-- all eight tools owned: both tool rewards are waiting, and each pays once
+do
+	local before = coins()
+	for _ = 1, 2 do
+		toServer:FireServer("claim", "tools:half")
+		Mock.step(0.3)
+		toServer:FireServer("claim", "tools:full")
+		Mock.step(0.3)
+	end
+	check(coins() - before == Economy.CodexRewards.tools[1] + Economy.CodexRewards.tools[2], "tool rewards pay once")
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(Mock.saved.player_42.claimed["tools:full"], "claimed rewards are saved")
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	local again = coins()
+	toServer:FireServer("claim", "tools:full")
+	Mock.step(0.3)
+	check(coins() == again, "a claimed reward stays claimed after rejoining")
+end
+
 for _, tool in Tools.List do
 	-- a fresh, whole toy for each tool
 	if #toyFolder:GetChildren() == 0 then
@@ -484,6 +575,7 @@ local save = Mock.saved.player_42
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
+check(save.seen.claw_machine and save.seen.vend_common_drop, "machines found are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
