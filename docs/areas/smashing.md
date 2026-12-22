@@ -4,7 +4,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
-**Check:** `lune run tests/attacks`, `tests/attacks_seen`, `tests/shots`, `tests/breaking`, `tests/run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `lune run tests/attacks`, `tests/attacks_seen`, `tests/shots`, `tests/breaking`, `tests/aim`, `tests/run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
@@ -15,6 +15,8 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 - Merge small voxels into blocks and keep the debris cap per player. Past the cap, voxels and value fold into an existing piece, so nothing is lost.
 
 ## Lessons
+
+- Attacks aim themselves (client/AutoAim): the pointer is ignored, and holding the button repeats every weapon. Score aims on 2x2x2 blocks for big toys, because one whole-voxel look cost 15 to 28 ms.
 
 - Draw a shot as a function of time, then film it: flat orange fireballs and a hovering anvil showed up at once.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
@@ -31,6 +33,8 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 |---|---|
 | `src/shared/Tools.luau` | Every weapon: price, power, timing, kind, cut |
 | `src/shared/Cuts.luau` | Pure: which voxels each hit takes |
+| `src/shared/Aim.luau` | Pure: the best spot for a weapon to attack |
+| `src/client/AutoAim.luau` | Keeps that spot worked out for the weapon in hand, a little each frame |
 | `src/shared/Breaking.luau` | Breaking power: the one place toughness is worked out |
 | `src/shared/VoxelGrid.luau` | Pure: carving, merging, falling parts |
 | `src/shared/AttackPose.luau` | Reads attack data; its header is the format |
