@@ -2,9 +2,9 @@
 
 HUD, menus, shop, popups.
 
-**Owns:** `src/client/Hud.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`
+**Owns:** `src/client/Hud.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`
 
-**Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
+**Read:** [ui](../reference/ui.md), [particles](../reference/particles.md) before adding an effect, [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
 
 **Check:** `lune run tests/run`, then draw it with `tools/ui-preview` ([how](../reference/ui.md)), then look at it in Studio at desktop and phone sizes.
 
@@ -30,7 +30,7 @@ HUD, menus, shop, popups.
 ## Gaps
 
 - The frame art and logo are uploaded (`src/shared/ArtIds.luau`). The drawn look and the title tour have not been seen in Studio.
-- All six icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
+- All seven icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
 - Give things that sit side by side in a list one icon each. Bags sharing one picture could only be told apart by reading. New icons never go on an uploaded sheet: they would count as ready and draw blank.
 - Toasts have no cap and repeats stack.
 - No tutorial.

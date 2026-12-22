@@ -180,6 +180,9 @@ end
 toServer:FireServer("ready")
 Mock.step(0.2)
 goTo(find(plot, "ClawMachine"):FindFirstChild("PromptPoint").Position)
+Mock.require(shared:FindFirstChild("Grip")).pick = function()
+	return "rings"
+end
 toServer:FireServer("play", 1)
 Mock.step(0.3)
 check(last.aim, "round starts")
