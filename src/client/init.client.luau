@@ -302,6 +302,7 @@ local handlers: { [string]: (any) -> () } = {
 	sold = function(data)
 		Hud.banner(`+{Ui.number(data.coins)} coins`, Ui.Colors.gold, 1.4)
 		Fx.play("ping", 1.6)
+		Hud.sale(data.coins, data.total)
 	end,
 	purchased = function(data)
 		Hud.toast(`{data.name} is yours!`, "good")

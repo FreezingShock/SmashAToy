@@ -2,11 +2,11 @@
 
 HUD, menus, shop, popups.
 
-**Owns:** `src/client/Hud.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Hotbar.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`
+**Owns:** `src/client/Hud.luau`, `src/client/NameTags.luau`, `src/client/HudParts.luau`, `src/client/Hotbar.luau`, `src/client/ToyHud.luau`, `src/shared/HudLayout.luau`, `src/client/Ui.luau`, `src/client/Art.luau`, `src/client/Menu.luau`, `src/client/Panorama.luau`, `src/shared/Tour.luau`, `src/shared/ArtIds.luau`, `art/ui/`, `tools/ui-preview/`, `src/client/Anim.luau`, `src/client/CoinFly.luau`, `src/shared/CoinFlight.luau`, `src/client/Fx.luau`, `src/client/Particles.luau`, `src/shared/Effects.luau`, `art/particles/`, `src/client/Inventory.luau`, `src/client/ToyPreview.luau`, `src/client/init.client.luau`, `src/client/Book.luau`, `src/client/Icons.luau`, `src/shared/IconIds.luau`, `art/icons/`, `src/client/Settings.luau`, `src/shared/Settings.luau`, `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau`, `src/client/Actors.luau`, `src/client/Talk.luau`, `src/shared/Dialogue.luau`, `src/shared/Cast.luau`, `src/server/Npcs.luau`, `src/client/KeyCap.luau`, `src/client/Pixel.luau`
 
 **Read:** [ui](../reference/ui.md), [particles](../reference/particles.md) before adding an effect, [icons](../reference/icons.md) before adding or using an icon, popup timings in [game-feel](../reference/game-feel.md)
 
-**Check:** `lune run tests/run`, then draw it with `tools/ui-preview` ([how](../reference/ui.md)), then look at it in Studio at desktop and phone sizes.
+**Check:** `lune run tests/run` (and `tests/coins` for the sale coins), then draw it with `tools/ui-preview` ([how](../reference/ui.md)), then look at it in Studio at desktop and phone sizes.
 
 ## Rules
 
@@ -31,10 +31,12 @@ HUD, menus, shop, popups.
 - A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
 - A frame that grows with its text (`AutomaticSize`) keeps its drawn plate and its row in separate children: a list or padding in the same frame moves or squeezes the plate.
 - Phones keep a 42 px tool slot and scroll the bar. Shrinking slots to fit makes them too small to tap.
+- A number that something else animates is written with `Anim.set`, so a later `Ui.setCoins` rolls from what is on screen.
 - Where things sit on the play screen is decided in `HudLayout.luau` only; change numbers there, and `tests/hud` checks for overlaps.
 
 ## Gaps
 
+- The sale's flying coins have only run on the mock and the previewer: check the pace, the sounds and a phone in Studio.
 - The play-screen layout and its `wallet`, `dock`, `coinpile` and `chevron` pictures have not been seen in Studio.
 - Characters and dialogue have not been seen in Studio: camera framing, sizes on a phone, animation and the two stacked prompts at a counter.
 - The two menus (SHOP, UPGRADES), the six-button tray and the title's UPGRADES picture have not been seen in Studio.

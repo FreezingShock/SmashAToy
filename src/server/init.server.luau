@@ -1289,7 +1289,7 @@ end)
 local function sell(session: Session)
 	local earned = Rules.sell(session.data, Economy, saleBonus(session))
 	if earned > 0 then
-		send(session.player, "sold", { coins = earned })
+		send(session.player, "sold", { coins = earned, total = session.data.coins })
 	else
 		toast(session.player, "Your bag is empty. Smash a toy and collect the parts.", "warn")
 	end
