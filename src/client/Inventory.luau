@@ -26,6 +26,11 @@ local TABS = {
 
 local tab = "toys" -- remembered while the game runs
 
+-- "toys", "bags", "tools" or "parts": the page the next window opens on
+function Inventory.show(id: string)
+	tab = id
+end
+
 local function rarityColor(rarity: string): Color3
 	local info = Rarity.Info[rarity]
 	return if info then Color3.fromRGB(info.trim[1], info.trim[2], info.trim[3]) else C.edge

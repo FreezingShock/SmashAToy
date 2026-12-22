@@ -124,6 +124,10 @@ end
 
 -- "shop" or "machine", the names the server uses, or "items" or "book"
 function Hud.open(name: string)
+	if name == "bags" then
+		Inventory.show("bags")
+		name = "items"
+	end
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
