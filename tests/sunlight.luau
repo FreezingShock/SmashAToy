@@ -47,6 +47,9 @@ for _, opening in openings do
 		end
 		local rays, spots = Sunlight.light(opening, direction, 18, 30)
 		check(#rays >= 3 and #rays <= 18 and #spots >= 1 and #spots <= 30, `{opening.name} {name} has light: {#rays} rays, {#spots} spots`)
+		local air = Sunlight.haze(opening, direction, 4.6)
+		check(#air >= 4 and #air <= 40 and #Sunlight.haze(opening, direction, 7) <= 20, `{opening.name} {name} lights the air: {#air} columns`)
+		table.move(air, 1, #air, #rays + 1, rays)
 		for _, ray in rays do
 			local a, b = ray.from, ray.to
 			check(a.X >= opening.x0 and a.X <= opening.x1 and a.Z >= opening.z0 and a.Z <= opening.z1, "a ray starts at the glass")
@@ -96,7 +99,7 @@ local function count(class: string): number
 end
 camera.CFrame = CF.lookAt(V.new(0, 8, 10), V.new(20, 10, 0))
 step(1)
-check(count("Beam") > 10 and count("Beam") <= 60, `{count("Beam")} rays near the spawn`)
+check(count("Beam") > 10 and count("Beam") <= 260, `{count("Beam")} rays near the spawn`)
 check(count("Attachment") == count("Beam") * 2, "two ends a ray")
 for _, d in { air, table.unpack(air:GetDescendants()) } do
 	if d:IsA("BasePart") then
@@ -110,7 +113,7 @@ local function sample(): { number }
 	local out = {}
 	for _, d in air:GetDescendants() do
 		if d:IsA("Beam") then
-			table.insert(out, d.Brightness)
+			table.insert(out, if d.Enabled then d.Transparency.Keypoints[1].Value else 1)
 		end
 	end
 	return out

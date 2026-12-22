@@ -44,8 +44,8 @@ function Lights.apply(lighting: any)
 	clearOthers(l)
 	local bloom: any = l:FindFirstChild(BLOOM) or Instance.new("BloomEffect")
 	bloom.Name = BLOOM
-	bloom.Intensity = 0.25
-	bloom.Size = 16
+	bloom.Intensity = 0.35
+	bloom.Size = 24 -- wide, so neon seems to light the air round it
 	bloom.Threshold = 2
 	bloom.Parent = l
 end

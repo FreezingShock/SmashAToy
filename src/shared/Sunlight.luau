@@ -17,10 +17,10 @@ export type Opening = {
 	pad: { x: number, z: number, half: number, top: number }?, -- `top` is just over its deck
 }
 export type Leaf = { x: number, y: number, z: number, size: number, yaw: number, shade: number }
-export type Ray = { from: Vector3, to: Vector3, width: number, wide: boolean, phase: number }
+export type Ray = { from: Vector3, to: Vector3, width: number, haze: number?, phase: number } -- `haze`: how open the leaves over it are
 export type Patch = { at: Vector3, radius: number, pad: boolean, phase: number }
 
--- Three ready-made looks. strength: the rays; wide: the broad ones among them; patches: the light on
+-- Three ready-made looks. strength: the thin rays; wide: the lit air of the whole shaft; patches: the light on
 -- the floor; sway: how far the leaves move it.
 Sunlight.Looks = {
 	soft = { strength = 0.45, wide = 0.7, patches = 0.45, sway = 0.7 },
@@ -157,53 +157,28 @@ local function land(opening: Opening, direction: Vector3, x: number, z: number):
 	return from + direction * (opening.top - Sunlight.Floor), true, false
 end
 
--- The light through one opening: at most `rays` shafts (about a sixth of them broad) and `patches` spots.
+-- The light through one opening: at most `rays` thin rays and `patches` spots.
 function Sunlight.light(opening: Opening, direction: Vector3, rays: number, patches: number): ({ Ray }, { Patch })
-	local leaves, gaps = Sunlight.canopy(opening)
+	local _, gaps = Sunlight.canopy(opening)
 	local shafts: { Ray }, spots: { Patch } = {}, {}
 
-	local function apart(x: number, z: number, wide: boolean, gap: number): boolean
+	local function apart(gap: Gap): boolean
 		for _, ray in shafts do
-			if ray.wide == wide and (ray.from.X - x) ^ 2 + (ray.from.Z - z) ^ 2 < gap * gap then
+			if (ray.from.X - gap.x) ^ 2 + (ray.from.Z - gap.z) ^ 2 < 2.4 * 2.4 then
 				return false
 			end
 		end
 		return true
 	end
-	local function add(gap: Gap, width: number, wide: boolean, spacing: number): boolean
-		local to = land(opening, direction, gap.x, gap.z)
-		if not to or opening.top - to.Y < SHORTEST or not apart(gap.x, gap.z, wide, spacing) then
-			return false
-		end
-		table.insert(shafts, { from = Vector3.new(gap.x, opening.top, gap.z), to = to, width = width, wide = wide, phase = gap.phase })
-		return true
-	end
 
-	-- broad rays where the leaves are thinnest
-	local clear: { { gap: Gap, near: number } } = {}
-	for i, gap in gaps do
-		local near = 0
-		for _, leaf in leaves do
-			if (leaf.x - gap.x) ^ 2 + (leaf.z - gap.z) ^ 2 < 16 then
-				near += 1
-			end
-		end
-		clear[i] = { gap = gap, near = near + i / 1000 }
-	end
-	table.sort(clear, function(p, q)
-		return p.near < q.near
-	end)
-	local wides = math.max(1, math.floor(rays / 6))
-	for _, entry in clear do
-		if wides > 0 and add(entry.gap, 6 + entry.gap.radius, true, 8) then
-			wides -= 1
-		end
-	end
 	for _, gap in gaps do
 		if #shafts >= rays then
 			break
 		end
-		add(gap, gap.radius * 2, false, 2.4)
+		local to = land(opening, direction, gap.x, gap.z)
+		if to and opening.top - to.Y >= SHORTEST and apart(gap) then
+			table.insert(shafts, { from = Vector3.new(gap.x, opening.top, gap.z), to = to, width = gap.radius * 2, phase = gap.phase })
+		end
 	end
 
 	for _, gap in gaps do
@@ -216,6 +191,37 @@ function Sunlight.light(opening: Opening, direction: Vector3, rays: number, patc
 		end
 	end
 	return shafts, spots
+end
+
+-- The lit air itself: the whole shaft of light split into columns about `size` studs wide. A column under
+-- thick leaves is dim, so the shaft has streaks in it. Each can be cut short by whatever stands in it.
+function Sunlight.haze(opening: Opening, direction: Vector3, size: number): { Ray }
+	local leaves, gaps = Sunlight.canopy(opening)
+	local out: { Ray } = {}
+	local columns = math.max(1, math.floor((opening.x1 - opening.x0) / size + 0.5))
+	local rows = math.max(1, math.floor((opening.z1 - opening.z0) / size + 0.5))
+	local stepX, stepZ = (opening.x1 - opening.x0) / columns, (opening.z1 - opening.z0) / rows
+	local reach = (size * 0.6) ^ 2
+	for i = 1, columns do
+		for j = 1, rows do
+			local x, z = opening.x0 + (i - 0.5) * stepX, opening.z0 + (j - 0.5) * stepZ
+			local to = land(opening, direction, x, z)
+			if to and opening.top - to.Y >= SHORTEST then
+				local shut, open = 0, 0
+				for _, leaf in leaves do
+					shut += if (leaf.x - x) ^ 2 + (leaf.z - z) ^ 2 < reach then 1 else 0
+				end
+				for _, gap in gaps do
+					open += if (gap.x - x) ^ 2 + (gap.z - z) ^ 2 < reach then 1 else 0
+				end
+				table.insert(out, {
+					from = Vector3.new(x, opening.top, z), to = to, width = math.max(stepX, stepZ) * 2.3, -- the glow picture is mostly faint edge
+					haze = 0.25 + 0.75 * open / math.max(1, open + shut), phase = i * 1.9 + j * 0.8,
+				})
+			end
+		end
+	end
+	return out
 end
 
 export type Window = { x0: number, x1: number, z0: number, z1: number }
