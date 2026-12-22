@@ -1,0 +1,121 @@
+-- The state the screen draws from, sent whenever a session is dirty.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Breaking = require(Shared.Breaking)
+local Codex = require(Shared.Codex)
+local Config = require(Shared.Config)
+local Economy = require(Shared.Economy)
+local Rules = require(Shared.Rules)
+
+local Server = script.Parent
+local Checkout = require(Server.Checkout)
+local Conveyor = require(Server.Conveyor)
+local Loose = require(Server.Loose)
+local Sales = require(Server.Sales)
+local Sessions = require(Server.Sessions)
+local ToyList = require(Server.ToyList)
+
+type Session = Sessions.Session
+
+local send, toast = Sessions.send, Sessions.toast
+local toys, toysByTier, toyVoxels, book = ToyList.byId, ToyList.byTier, ToyList.voxels, ToyList.book
+
+local Snapshot = {}
+
+function Snapshot.send(session: Session)
+	local data = session.data
+	local waiting = Codex.waiting(data, book)
+	if waiting > session.waiting then
+		toast(session.player, "Set reward ready! Claim it in your BOOK.", "good", { kind = "reward" })
+	end
+	session.waiting = waiting
+	local stats, costs = {}, {}
+	for key, upgrade in Economy.Upgrades do
+		local level = (data.upgrades :: any)[key]
+		stats[key] = Rules.stat(data, Economy, key)
+		costs[key] = { level = level, max = #upgrade.cost, cost = Rules.nextCost(data, Economy, key) }
+	end
+	-- the room is bought beside the upgrades, but saved on its own
+	if Economy.RoomExpansions.open then
+		costs.room = { level = data.expansion, max = #Economy.RoomExpansions.cost, cost = Rules.expansionCost(data, Economy) }
+	end
+	local tiers = {}
+	for i, info in Economy.ToyTiers do
+		local names = {}
+		for _, toy in toysByTier[i] do
+			table.insert(names, { id = toy.id, name = toy.name, won = data.won[toy.id] or 0, bonus = Economy.ToyBonus[toy.rarity] })
+		end
+		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
+			playCost = Rules.playCost(data.coins, Economy, i), toys = names }
+	end
+	local pad, padInfo = session.pad, session.padInfo
+	local stash = {}
+	for i, record in data.stash do
+		local toy = toys[record.id]
+		-- a toy that is no longer in the game keeps its slot in the save, but cannot be shown
+		if toy then
+			table.insert(stash, {
+				slot = i,
+				id = toy.id,
+				name = toy.name,
+				rarity = toy.rarity,
+				power = Breaking.power(toy, Config.Rarity[toy.rarity].tier, record.trait, record.size),
+				mult = record.mult,
+				trait = record.trait,
+				size = record.size,
+				left = math.clamp(1 - record.removed / toyVoxels[toy.id], 0, 1),
+			})
+		end
+	end
+	Conveyor.show(session.plot, data.stash, toys)
+	send(session.player, "state", {
+		coins = data.coins,
+		bagValue = data.bagValue * Rules.sellMultiplier(data, Economy, Sales.saleBonus(session)),
+		toyBonus = Sales.toyBonus(session),
+		bagVoxels = data.bagVoxels,
+		capacity = stats.bag,
+		tier = data.tier,
+		clawStage = data.clawStage,
+		upgrades = costs,
+		stats = stats,
+		tiers = tiers,
+		bag = Rules.equippedBag(data),
+		bags = data.upgrades.bag + 1, -- bags 1 to this are owned
+		stash = stash,
+		stashMax = Rules.StashMax,
+		tools = data.tools,
+		toolLevels = data.toolLevels,
+		settings = data.settings,
+		won = data.won,
+		seen = data.seen,
+		claimed = data.claimed,
+		grabs = data.grabs,
+		workers = data.workers,
+		resting = data.resting,
+		toy = if pad and padInfo
+			then {
+				id = pad.toy.id,
+				name = pad.toy.name,
+				rarity = pad.toy.rarity,
+				power = padInfo.power,
+				left = pad.grid.count,
+				total = pad.grid.total,
+				core = pad.grid.coreCount, -- the toy is smashed when only these are left
+				lastHit = padInfo.lastHit, -- voxels the player's last hit took off
+				trait = padInfo.trait,
+				size = padInfo.size,
+			}
+			else nil,
+		loose = Loose.count(session.player),
+		pad = session.plot.padPosition,
+		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
+		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
+		plot = session.plot.index,
+		expansion = Rules.roomLevel(session.data, Economy),
+		playing = session.game ~= nil,
+		store = Checkout.state(session),
+	})
+end
+
+return Snapshot

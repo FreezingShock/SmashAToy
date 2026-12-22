@@ -1,6 +1,6 @@
 # Plan: stop features colliding in shared files
 
-Status: step 1 done, the rest is a plan. Nate asked on 2026-12-21 to finish work in progress first. Start when few feature branches are open, and agree the timing with the integrator.
+Status: steps 1 and 2 are done, the rest is a plan. Start when few feature branches are open, and agree the timing with the integrator.
 
 ## The problem, counted on 2026-12-22
 
@@ -23,7 +23,7 @@ A folder that the hub file loops over, one file per feature. This already works 
 | Order | Hub | Becomes |
 |---|---|---|
 | 1 (done) | `tests/run.luau` | New features add `tests/<feature>.luau` |
-| 2 | Remote handlers in `init.server.luau` | `src/server/Features/<name>.luau` returns its handlers and its player join and leave steps |
+| 2 (done) | Remote handlers in `init.server.luau` | `src/server/Features/<name>.luau` returns `handlers`, one per message, and `init`, run once. Join and leave steps stay together in `src/server/Join.luau`, because their order matters |
 | 3 | Messages in `init.client.luau` | The screen that draws a message registers for it |
 | 4 | Windows and tray buttons in `Hud.luau` | `src/client/Screens/<name>.luau` returns its button (icon, label, order) and builder |
 | 5 | Builders in `World.luau`, entries in `MapLayout.json` | One builder module and one layout file per zone |
