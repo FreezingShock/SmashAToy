@@ -187,7 +187,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 			if item.spec.total then
 				item.value.Text = Ui.number(item.spec.total)
 			end
-			Anim.sway(item.badge, 5, 2.6)
+			Anim.shimmer(item.badge, 5, 2.6)
 		end
 		local press = if UserInputService.TouchEnabled then "Tap to continue" else "Click to continue"
 		ClawHud.tip(if result.stored then `Saved in your inventory  •  {press}` else press)

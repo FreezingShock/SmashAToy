@@ -308,18 +308,36 @@ do
 		end
 		return n
 	end
+	-- the starred SAVE badges, which rock from side to side
+	local function rocking(): number
+		local n = 0
+		for _, d in gui:GetDescendants() do
+			n += if d.Name == "Badge" and d.Rotation ~= 0 then 1 else 0
+		end
+		return n
+	end
 	Hud.open("shop")
 	Mock.step(1.5)
-	local before = lights()
+	local before, rocked = lights(), rocking()
 	check(before > 20, "the open shop shines")
+	check(rocked > 0, "no SAVE badge moves")
 	for _ = 1, 3 do
 		Settings.set("calm", 1)
 		Mock.step(0.05)
 		check(lights() == 0, `Reduce flashing leaves {lights()} of {before} in an open shop`)
+		check(rocking() == 0, `Reduce flashing leaves {rocking()} of {rocked} badges moving`)
 		Settings.set("calm", 0)
 		Mock.step(0.05)
 		check(lights() == before, `turning it off brings back {lights()} of {before}`)
+		check(rocking() == rocked, `turning it off moves {rocking()} of {rocked} badges`)
 	end
+	Settings.set("calm", 1)
+	Hud.closePanel()
+	Mock.step(0.5)
+	Hud.open("shop")
+	Mock.step(1.5)
+	check(rocking() == 0, "a shop opened with Reduce flashing on moves its badges")
+	Settings.set("calm", 0)
 	Hud.closePanel()
 	Mock.step(0.5)
 end

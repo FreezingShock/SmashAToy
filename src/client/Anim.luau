@@ -40,6 +40,7 @@ end
 local fading = setmetatable({}, weak) -- the fade running on an object
 local counts = setmetatable({}, weak)
 local loops = setmetatable({}, weak)
+local shiny = setmetatable({}, weak) -- starts the sway of each thing that sparkles
 local disabled = setmetatable({}, weak) -- buttons switched off by a close
 
 -- reduced motion ---------------------------------------------------------------
@@ -68,9 +69,20 @@ function Anim.setReducedMotion(on: boolean)
 	end
 end
 
--- the "Reduce flashing" setting: nothing on screen blinks
+-- the "Reduce flashing" setting: nothing on screen blinks or glints. What already sways stops at once,
+-- and sways again when it is turned off.
 function Anim.setCalm(on: boolean)
+	if calm == on then
+		return
+	end
 	calm = on
+	for object, start in shiny do
+		if on then
+			Anim.stop(object)
+		else
+			start()
+		end
+	end
 end
 
 -- basics ------------------------------------------------------------------------
@@ -456,7 +468,7 @@ end
 
 -- moves or turns something at a steady pace, once: rays, stripes, a glint
 function Anim.drift(object: Instance, seconds: number, goal: { [string]: any })
-	if not Anim.reduced() then
+	if not calm and not Anim.reduced() then
 		Anim.tween(object, seconds, goal, Enum.EasingStyle.Linear)
 	end
 end
@@ -549,6 +561,20 @@ function Anim.sway(object: GuiObject, degrees: number?, period: number?)
 	end
 	object.Rotation = home - angle
 	cycle(object, object, { Rotation = home + angle }, { Rotation = home }, period or 2.4)
+end
+
+-- a sway for something with stars or rays on it: "Reduce flashing" keeps it still too
+function Anim.shimmer(object: GuiObject, degrees: number?, period: number?)
+	local function start()
+		if not calm then
+			Anim.sway(object, degrees, period)
+		end
+	end
+	shiny[object] = start
+	object.Destroying:Connect(function()
+		shiny[object] = nil
+	end)
+	start()
 end
 
 -- slides back and forth between two places, resting at each end: words too long for their space.

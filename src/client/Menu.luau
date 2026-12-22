@@ -49,7 +49,7 @@ local function logo(parent: Instance, compact: boolean)
 	local width = height * Art.aspect("logo")
 	local back = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(width / 2, height / 2),
 		Size = UDim2.fromOffset(width * 1.25, width * 1.25), ImageColor3 = C.pink, ImageTransparency = 0.45, Parent = holder })
-	Anim.sway(back, 15, 24)
+	Anim.shimmer(back, 15, 24)
 	local picture = Art.new("logo", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(width / 2, height / 2),
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = holder })
 	Preload.cover(picture, function(label)
