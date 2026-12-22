@@ -30,7 +30,7 @@ local commands: { [string]: (any) -> any } = {}
 function commands.help()
 	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags), close, title, windows, "
 		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, "
-		.. "where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}"
+		.. "phone [id|false], where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}"
 end
 
 function commands.open(what: any)
@@ -226,6 +226,18 @@ function commands.input(reset: boolean?)
 		presses, moves, lastInput = 0, 0, 0
 	end
 	return out
+end
+
+-- Studio's phone preview: a device id such as "iphone_14" (the default), or false to go back.
+function commands.phone(device: any)
+	local simulator = game:GetService("StudioDeviceSimulatorService") :: any
+	if device == false then
+		simulator:StopSimulationAsync()
+	else
+		simulator:SetDeviceAsync(if type(device) == "string" then device else "iphone_14")
+	end
+	task.wait(2) -- the screen takes a moment to lay itself out again
+	return if device == false then "desktop" else "phone"
 end
 
 function commands.send(message: any)
