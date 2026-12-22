@@ -241,7 +241,7 @@ function Hud.openMenu()
 	menuRoot, screen = Menu.build(windows, compact, function(choice: string)
 		closeMenu()
 		if choice ~= "play" then
-			Hud.open(if choice == "prizes" then "machine" else choice)
+			Hud.open(if choice == "prizes" then "machine" else choice, if choice == "settings" then { tab = "title" } else nil)
 		end
 	end)
 	Hud.onTitle(true)
@@ -287,8 +287,24 @@ end
 local shown = ""
 local shownItems = ""
 
+-- the toy's health bar and smash meter show only near the smash pad; the gap between the two
+-- distances stops them flickering at the edge
+local PAD_SHOW, PAD_HIDE = 46, 50
+local atPad = true
+local function watchPad(s: any)
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	if body and s and s.pad then
+		local off = (body :: BasePart).Position - s.pad
+		local flat = Vector2.new(off.X, off.Z).Magnitude
+		atPad = flat <= (if atPad then PAD_HIDE else PAD_SHOW)
+	end
+	toyHud.near(atPad)
+end
+
 local function paint(s: any)
 	Purse.draw(s.coins)
+	watchPad(s)
 	toyHud.draw(s.toy, #s.stash, HitsLeft.count(s, Tools.get(held)))
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
@@ -403,6 +419,9 @@ function Hud.update()
 	Hotbar.update()
 	Gains.update()
 	boostRow.update()
+	if state then
+		watchPad(state)
+	end
 	local character = Players.LocalPlayer.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart")
 	if body and state then
@@ -494,6 +513,18 @@ local function build()
 		Tickets.setState(state)
 	end
 	quest = Quest.new(hud, layout, {
+		play = function()
+			if not state or state.playing then
+				return
+			end
+			local tier = state.tiers[state.tier]
+			-- a play that costs coins goes through PRIZES, where the chances are on show first
+			if tier.ticket or tier.playCost == 0 then
+				actions().play(state.tier)
+			else
+				Hud.open("machine")
+			end
+		end,
 		show = function()
 			local target = state and goalTarget(state)
 			Hud.onShow(target or (state and state.claw))

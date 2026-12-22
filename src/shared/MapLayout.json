@@ -23,7 +23,7 @@
     { "id": "claw", "label": "Claw", "kind": "claw", "x": -44, "z": 27, "w": 12, "d": 8, "h": 17, "yaw": 90, "wall": "left" },
     { "id": "claw-sign", "label": "Claw upgrades", "kind": "sign", "x": -44, "z": 41, "w": 8, "d": 3, "h": 14, "yaw": 90, "wall": "left" },
     { "id": "sell", "label": "Sell", "kind": "counter", "x": 36.5, "z": 36.5, "w": 20, "d": 12, "h": 22, "yaw": 225, "wall": "front-right" },
-    { "id": "upgrades", "label": "Upgrades", "kind": "board", "x": -24, "z": 44, "w": 10, "d": 1, "h": 9, "yaw": 180 },
+    { "id": "upgrades", "label": "Upgrades", "kind": "board", "x": -28, "z": 47, "w": 10, "d": 1, "h": 9, "yaw": 180 },
     { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 46.5, "z": 0, "w": 48, "d": 2, "h": 12, "yaw": 270, "wall": "right" }
   ],
   "hallItems": [

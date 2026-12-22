@@ -190,5 +190,15 @@ check(sent[#sent].payload.core == "D", "pasted choices are taken")
 SoundLab.toggle()
 check(not SoundLab.showing(), "it shuts again")
 
+-- it has no button on the play screen: it opens from a row under the settings
+local Panels = Mock.require(client:FindFirstChild("Panels"))
+check(not screen:FindFirstChild("OpenSounds", true), "no floating SOUNDS button")
+local closed = 0
+local holder = Mock.Instance.new("Frame", playerGui)
+Panels.settings(holder, false, { close = function() closed += 1 end, menu = function() end } :: any)
+holder:FindFirstChild("Extra_sounds", true).Activated:Fire()
+check(closed == 1 and SoundLab.showing(), "OPEN under the settings shuts them and opens the picker")
+SoundLab.toggle()
+
 print(`sounds: {passed} checks passed`)
 process.exit(0)

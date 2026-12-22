@@ -137,13 +137,18 @@ Panels.kit = { frame = frame, closeAndCoins = closeAndCoins, scroller = scroller
 
 -- settings ----------------------------------------------------------------------
 
-function Panels.settings(parent: Instance, compact: boolean, actions: Actions): Panel
+-- extra rows under the settings, added by Studio-only tools (SoundLab)
+Panels.extras = {} :: { { id: string, text: string, button: string, press: () -> () } }
+
+function Panels.settings(parent: Instance, compact: boolean, actions: Actions, focus: { tab: string }?): Panel
 	local violet = Theme.Faces.violet[1]
 	local window, header = frame(parent, compact, violet, "SETTINGS", if compact then 200 else 350)
 	local close = if compact then 44 else 58
 	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
-	Ui.button({ parent = header, face = "violet", text = "TITLE SCREEN", glow = false,
+	-- opened from the title screen, this is the way back to it
+	local back = focus ~= nil and focus.tab == "title"
+	Ui.button({ parent = header, face = "violet", text = if back then "BACK" else "TITLE SCREEN", glow = false,
 		size = UDim2.fromOffset(if compact then 150 else 220, if compact then 40 else 54), anchor = Vector2.new(1, 0),
 		position = UDim2.new(1, -close - 18, 0, 2), textSize = if compact then 17 else 26 }, actions.menu)
 
@@ -202,6 +207,21 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions): 
 			buttons[setting.id][choice.value] = button
 			table.insert(arriving, button.body)
 		end
+	end
+	for i, extra in Panels.extras do
+		local row = Ui.card({ Name = "Setting_" .. extra.id, Size = UDim2.new(1, -4, 0, height + 14),
+			LayoutOrder = #Settings.List + i, Parent = list }, C.edge)
+		local wide = 2 * width + gap
+		Ui.text({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -wide - 28, 1, 0), TextSize = if compact then 16 else 24,
+			TextColor3 = C.cream, Text = extra.text, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Parent = row })
+		local button = Ui.button({ parent = row, face = "cyan", text = extra.button, glow = false,
+			size = UDim2.fromOffset(wide, height), anchor = Vector2.new(0, 0.5), position = UDim2.new(1, -wide - 4, 0.5, 0),
+			textSize = if compact then 17 else 22 }, function()
+			actions.close()
+			extra.press()
+		end)
+		button.root.Name = "Extra_" .. extra.id
+		table.insert(arriving, button.body)
 	end
 	Anim.stagger(arriving, { from = 0.6 })
 

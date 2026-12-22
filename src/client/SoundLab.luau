@@ -1,4 +1,4 @@
--- TEMPORARY, Studio only: the sound picker. L or the SOUNDS tab opens and shuts it. It lists every sound
+-- TEMPORARY, Studio only: the sound picker. L, or OPEN under the settings, opens it. It lists every sound
 -- in Shared/Sounds.luau; pressing a version plays it and the game uses it from then on.
 -- The choices are saved with the Studio player and printed to Output, and the box at the bottom holds
 -- them as text to copy or paste. Taking it out: docs/reference/sounds.md.
@@ -283,9 +283,8 @@ function SoundLab.init(sender: (string, any?) -> ())
 	local page = Ui.clear({ Name = "Page", Size = UDim2.fromScale(1, 1), Parent = screen })
 	Ui.make("UIScale", { Name = "Scale", Parent = page })
 	gui = screen
-	local open = Ui.button({ parent = screen, face = "cyan", text = "SOUNDS (L)", glow = false, size = UDim2.fromOffset(120, 30),
-		anchor = Vector2.new(0, 1), position = UDim2.new(0, 8, 1, -8), textSize = 15 }, SoundLab.toggle)
-	open.root.Name = "OpenSounds"
+	-- a row in the settings window, so no button of its own covers the play screen
+	Panels.extras = { { id = "sounds", text = "Sound picks (Studio, or press L)", button = "OPEN", press = SoundLab.toggle } }
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.L then
 			SoundLab.toggle()

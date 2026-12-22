@@ -28,6 +28,7 @@ export type Actions = {
 	show: () -> (), -- point the camera and the trail at the target
 	home: () -> (), -- back to the player's room
 	open: (window: string, focus: { tab: string, item: string }?) -> (),
+	play: () -> (), -- a turn on the claw, standing at it
 }
 
 export type Quest = {
@@ -212,7 +213,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local button = Ui.button({ parent = body, face = "lime", size = UDim2.fromOffset(buttonWidth, buttonHeight),
 		anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -(if compact then 8 else 12), 0.5, 0), text = "SHOW ME" }, function()
 		if mode == "PLAY" then
-			actions.open("machine")
+			actions.play()
 		elseif mode == "ITEMS" then
 			actions.open("items")
 		elseif mode == "MY ARCADE" then

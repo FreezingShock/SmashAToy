@@ -9,7 +9,7 @@ A sound with no pick, or whose file did not load, plays `old`. So nothing change
 ## The picker (temporary, Studio only)
 
 1. `bash tools/studio/sync.sh integration` also copies the files into Studio on Windows (`tools/studio/sounds.sh`). Restart Studio if it was open.
-2. Press Play, then L or the SOUNDS tab at the bottom left. Pressing a version plays it, and the game uses it straight away. Column heads set a whole group; PLAY ALL runs through it.
+2. Press Play, then L, or OPEN on the Sound picks row at the bottom of the settings window. Pressing a version plays it, and the game uses it straight away. Column heads set a whole group; PLAY ALL runs through it.
 3. Shutting it prints the choices to Output as `[Sounds] hit_hammer=C ...`. The box at the bottom holds the same text to copy, and takes pasted text. With Studio's API access on, they are also saved with the player.
 
 Not confirmed: that current Studio plays files from its `content/sounds` folder. Forum reports disagree ([how-to](https://devforum.roblox.com/t/how-to-test-unfinished-custom-sounds-in-studio-from-local-files/738185), with a 2023 reply that it failed). If the picker says the files were not found, listen on the page made by `tools/sounds/page.py` instead.

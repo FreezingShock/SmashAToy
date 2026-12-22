@@ -202,6 +202,11 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 	end
 	local board = part("UpgradeBoard", Vector3.new(10, 7, 0.6), Vector3.new(0, 5.5, 0), DARK)
 	Build.icon(board, Build.label(board, "UPGRADES", accent), "up")
+	-- it hangs flat on the door wall, framed in the Arcade's colour, so the camera cannot get behind it
+	part("BoardFrame", Vector3.new(10.8, 7.8, 0.3), Vector3.new(0, 5.5, -0.3), accent)
+	for _, y in { 2.3, 8.7 } do
+		part("BoardGlow", Vector3.new(9.2, 0.16, 0.12), Vector3.new(0, y, 0.34), accent, { Material = Enum.Material.Neon, CanCollide = false })
+	end
 	for _, sx in { -4, 4 } do
 		part("BoardLeg", Vector3.new(0.6, 2, 0.6), Vector3.new(sx, 1, 0), DARK)
 	end
