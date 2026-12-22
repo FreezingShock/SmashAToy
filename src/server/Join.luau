@@ -238,6 +238,7 @@ local function addPlayer(player: Player)
 		frenzy = Frenzy.new(),
 		busyUntil = 0,
 		landsAt = 0,
+		freeAt = 0,
 		risingUntil = 0,
 		feedAt = nil,
 		held = false,

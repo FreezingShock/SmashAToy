@@ -638,9 +638,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		if found >= #group.entries then
 			local height = if compact then 26 else 48
 			local stamp = Ui.box({ Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5),
-				-- on the left, where the count is, and low enough to stay off the tabs
-				Position = UDim2.fromOffset(if compact then 112 else 200, if compact then 20 else 32),
-				Size = UDim2.fromOffset(if compact then 140 else 240, height), BackgroundColor3 = C.ink,
+				-- centred on the bar and never wider than it, so it stops short of the claim buttons;
+				-- low enough to stay off the tabs
+				Position = UDim2.fromOffset(barWidth / 2, if compact then 20 else 32),
+				Size = UDim2.fromOffset(math.min(if compact then 140 else 240, barWidth - 32), height), BackgroundColor3 = C.ink,
 				BackgroundTransparency = 0.4, Rotation = -7, ZIndex = 8, Parent = rewards }, 2)
 			local red = Theme.Faces.red[1]
 			Ui.border(stamp, if compact then 3 else 5, red).Transparency = 0.2

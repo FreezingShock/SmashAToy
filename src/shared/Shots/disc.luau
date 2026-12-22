@@ -58,7 +58,7 @@ function Disc.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	end
 	-- the cut glows for a moment
 	local since = t - shot.delay
-	if since >= 0 and since < 0.35 then
+	if since >= 0 and since < 0.35 and not shot.free then
 		local x = since / 0.35
 		put("cut", "Neon", CFrame.new(shot.center.X, shot.to.Y, shot.center.Z), Vector3.new(shot.half.X * 2.1, 0.16 * (1 - x) + 0.02, shot.half.Z * 2.1), Color3.fromRGB(255, 240, 170), (if shot.calm then 0.75 else 0.5) + 0.25 * x)
 	end
