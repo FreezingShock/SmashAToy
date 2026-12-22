@@ -1,6 +1,7 @@
 -- The client's side of the arcade map: the moving arrows on the hall belts (local parts, so
 -- they cost the server nothing).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MapLayout"))
@@ -42,6 +43,28 @@ function Map.init()
 			end
 		end
 	end
+end
+
+local turn = 0
+
+-- puts the camera behind a spot the server has just stood the player on, looking the same way.
+-- It is held for a moment, because Roblox's own camera script may still be settling after a spawn.
+function Map.face(at: CFrame)
+	turn += 1
+	local mine = turn
+	local camera = Workspace.CurrentCamera
+	local look = at.LookVector
+	local eye = at.Position - look * 12 + Vector3.new(0, 6, 0)
+	local view = CFrame.lookAt(eye, at.Position + Vector3.new(0, 1.5, 0))
+	task.spawn(function()
+		local started = os.clock()
+		repeat
+			if camera.CameraType ~= Enum.CameraType.Scriptable then
+				camera.CFrame = view
+			end
+			RunService.RenderStepped:Wait()
+		until mine ~= turn or os.clock() - started > 0.4
+	end)
 end
 
 function Map.update()
