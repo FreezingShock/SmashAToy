@@ -95,10 +95,12 @@ function Drift.open(setup: Setup)
 	live.opened, live.landed, live.results, live.braces = now(), 0, {}, table.create(count, 0)
 	live.layer = Ui.clear({ Name = "Drift", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
 	live.slots = {}
-	-- two rows down the left side, clear of the claw
-	local corner = if compact then Vector2.new(58, 122) else Vector2.new(112, 270)
-	local title = Ui.clear({ Name = "Title", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(size * 2 + gap, if compact then 34 else 56),
-		Position = UDim2.fromOffset(corner.X + (size + gap) / 2, corner.Y - size / 2 - gap), Parent = live.layer })
+	-- one row along the bottom, centred, above the line of help; the title stands to its left
+	local view = Workspace.CurrentCamera.ViewportSize / scale
+	local row = Vector2.new(view.X / 2, view.Y - (if compact then 44 else 74) - size / 2)
+	local left = row.X - (count * (size + gap) - gap) / 2
+	local title = Ui.clear({ Name = "Title", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(if compact then 140 else 248, if compact then 34 else 56),
+		Position = UDim2.fromOffset(left - gap, row.Y), Parent = live.layer })
 	local mark = Icons.new("brace", if compact then 34 else 60, title)
 	mark.AnchorPoint, mark.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
 	local words = Ui.text({ Position = UDim2.fromScale(0.28, 0), Size = UDim2.fromScale(0.72, 1), FontFace = Theme.Fonts.button, TextWrapped = false,
@@ -106,7 +108,7 @@ function Drift.open(setup: Setup)
 	Theme.outline(words, nil, 0.1)
 	Anim.slide(title, Vector2.new(-60, 0))
 	for i = 1, count do
-		local at = corner + Vector2.new((i - 1) % 2, math.floor((i - 1) / 2)) * (size + gap)
+		local at = Vector2.new(left + size / 2 + (i - 1) * (size + gap), row.Y)
 		local holder = centred("Card" .. i, size, 4, live.layer)
 		holder.Position = UDim2.fromOffset(at.X, at.Y)
 		local plate, rim = Ui.card({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ClipsDescendants = true, Parent = holder }, C.edge)

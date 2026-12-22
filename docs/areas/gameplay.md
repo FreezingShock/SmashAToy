@@ -15,7 +15,7 @@ Claw, smashing, tools, economy and saving.
 
 ## Lessons
 
-- Keep claw overlays down the left side: the claw hangs across the top middle, and a card row there hid it.
+- Keep claw overlays out of the top middle, where the claw hangs: a card row there hid it. Nate wants the arrow cards in a centred row along the bottom.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
 - Judge a drag by where the finger went, sent as timed points the server replays, not by "done" from the client. Give fingers slack (`Config.Claw.DotSlack`) or the same game is harder on a phone.
 - Moving things round a prize must stay behind it or below its base: blocks that rose in front hid the toy on film.
