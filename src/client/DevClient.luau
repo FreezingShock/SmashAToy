@@ -28,13 +28,16 @@ local held = false
 local commands: { [string]: (any) -> any } = {}
 
 function commands.help()
-	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags), close, title, windows, "
+	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags; a wrong tab lists the right ones), close, title, windows, "
 		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, "
 		.. "phone [id|false], where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}"
 end
 
 function commands.open(what: any)
 	if type(what) == "table" then
+		local tabs = Windows.tabs(what.name)
+		-- a wrong name would open the first tab and look like it worked
+		assert(table.find(tabs, what.tab), `{what.name} has no tab "{what.tab}": {if #tabs > 0 then table.concat(tabs, ", ") else "it has none"}`)
 		Hud.open(what.name, { tab = what.tab, item = what.item })
 		return `{what.name} {what.tab}`
 	end
