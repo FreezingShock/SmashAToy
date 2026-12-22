@@ -127,12 +127,19 @@ end
 
 -- shop ------------------------------------------------------------------------
 
-function Panels.shop(parent: Instance, compact: boolean, actions: Actions): Panel
+-- `focus` opens a tab, and an item in it: the walk-in shop's stands use it
+function Panels.shop(parent: Instance, compact: boolean, actions: Actions, focus: { tab: string, item: string? }?): Panel
 	local window, header = frame(parent, compact, C.pink, "SHOP")
 	local coins = closeAndCoins(header, compact, actions.close)
 	local tab, selected = "tools", { tools = "hammer", upgrades = "hammer" }
 	local last: any = nil
 	local draw: (any) -> ()
+	if focus then
+		tab = focus.tab
+		if focus.item then
+			(selected :: any)[focus.tab] = focus.item
+		end
+	end
 
 	local tabs = {}
 	for i, entry in { { "tools", "TOOLS", "orange" }, { "upgrades", "UPGRADES", "lime" } } do

@@ -122,11 +122,11 @@ local function actions(): Panels.Actions
 end
 
 -- "shop" or "machine", the names the server uses, or "book"
-function Hud.open(name: string)
+function Hud.open(name: string, focus: { tab: string, item: string? }?)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
-		then Panels.shop(windows, compact, actions())
+		then Panels.shop(windows, compact, actions(), focus)
 		elseif name == "book" then Book.panel(windows, compact, actions())
 		else Panels.prizes(windows, compact, actions())
 	openPanel = panel

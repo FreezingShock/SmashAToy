@@ -10,6 +10,7 @@
 | `src/shared/VoxelGrid.luau` | Pure voxel carving, merging, falling parts |
 | `src/server/init.server.luau` | Sessions, claw machine, smashing, remote handlers |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
+| `src/server/Shops.luau` | The walk-in tool and bag shops: a stand and prompt for every item in `Tools` and `Bags` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
 | `src/server/Loose.luau` | Loose pieces, per-player cap, pickup |
 | `src/server/Save.luau` | DataStore load and save |
