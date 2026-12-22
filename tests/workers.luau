@@ -30,7 +30,7 @@ do
 	given = Workers.stations(data, 3)
 	check(given.cashier == 1 and given.sweeper == 3 and not given.basher, "a resting worker gives up its station")
 	for level = 1, Workers.MaxLevel do
-		check(Workers.Station.share[level] < 0.2 and Workers.Station.swing[level] > 1, "stations pay little, level " .. level)
+		check(Workers.Station.share[level] <= 0.5 and Workers.Station.swing[level] > 1, "stations pay under half, level " .. level)
 	end
 end
 
@@ -60,7 +60,7 @@ Mock.step(1)
 saves.edit(42, function(data)
 	data.coins, data.tier, data.starter, data.pad = 100, 3, true, nil
 	data.bagValue, data.bagVoxels = 0, 0
-	data.workers = { basher = 5 }
+	data.workers = { basher = 1 }
 end)
 players.PlayerAdded:Fire(player)
 Mock.step(1)
@@ -87,34 +87,31 @@ local function bot()
 	return nil
 end
 
--- walks to the station, gets a toy and breaks it into parts
-local sawToy, sawWork, pieces = false, false, 0
-for _ = 1, 400 do
+-- walks to the station, gets a toy and is paid as it breaks it
+local function coins(): number
+	return Mock.game:GetService("ReplicatedStorage"):FindFirstChild("WorkerState") and bot():GetAttribute("Pay") or 0
+end
+local sawToy, sawWork, first = false, false, nil
+for step = 1, 400 do
 	Mock.step(0.25)
 	sawToy = sawToy or #toyOn(1):GetChildren() > 0
 	sawWork = sawWork or bot():GetAttribute("Act") == "work"
-	pieces = math.max(pieces, #plot.Loose:GetChildren())
+	first = first or (coins() > 0 and step * 0.25)
 end
-check(sawToy and sawWork and pieces > 0, "the worker breaks a toy at its station")
-check(pieces <= Workers.Station.maxLoose + 4, "station parts stop piling up: " .. pieces)
+check(sawToy and sawWork, "the worker breaks a toy at its station")
+check(first and first < 15, "coins arrive within seconds of being hired: " .. tostring(first))
+check((bot():GetAttribute("PaySeq") or 0) > 20, "it keeps being paid: the station never stalls")
+check(bot():GetAttribute("Status") == "No toy on your pad", "it says why it is not at your pad")
+check(#plot.Loose:GetChildren() == 0, "stations leave nothing on the floor")
 check(#toyOn(2):GetChildren() == 0, "a station without a worker stays empty")
-
--- everything on the floor is worth a small share of real toys
-local Loose = Mock.require(server:FindFirstChild("Loose"))
-local value = 0
-for _, piece in Loose.list(player) do
-	check(not piece.core, "stations drop no Core")
-	value += piece.value
-end
-check(value > 0 and value < 100 * 400 / 30 * Workers.Station.share[5], "station parts are cheap: " .. value)
 
 -- leaving empties the stations
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
 check(#toyOn(1):GetChildren() == 0, "the station is cleared when the room is freed")
 local left = saves.record(42).Data
-check(left.coins == 100, "nothing is paid without selling")
-check(left.bagValue > 0 and left.bagValue < value + 1, "parts on the floor are banked")
+check(left.coins > 100, "the station paid coins")
+check(left.bagValue == 0, "station toys never fill the bag")
 
 print(`OK: {passed} checks passed`)
 process.exit(0)

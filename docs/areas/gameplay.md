@@ -12,7 +12,7 @@ Claw, smashing, tools, economy and saving.
 
 - Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline. Keep these when adding a job.
 - The server sends walk legs and actions, never positions every frame. Workers walk straight lines around the pad (`Crew.route`).
-- Spare workers break their own toys at the three stations (`StationWork`, numbers in `Workers.Station`). This is the one thing that earns while the player idles, so keep it small.
+- Spare workers break their own toys at the three stations (`StationWork`, numbers in `Workers.Station`), paying coins per swing; a Sweeper without one tidies the others. It earns while the player idles: keep a full crew under hand play.
 
 ## Lessons
 

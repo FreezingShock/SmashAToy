@@ -1,16 +1,15 @@
 -- What a worker breaks at its smash station (Stations builds them, Crew walks the workers there).
--- A station toy is a plain toy one tier below the player's best. It has no Core, is not won, and
--- its parts carry only a share of its value and bag space, set by the worker's level.
+-- A station toy is a plain toy one tier below the player's best. It has no Core and is not won.
+-- Each swing pays its share of the toy's value straight into the player's coins: nothing lands on
+-- the floor or in the bag, so a station never stalls waiting for the player.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
-local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local VoxelGrid = require(Shared.VoxelGrid)
 local Workers = require(Shared.Workers)
 
-local Loose = require(script.Parent.Loose)
 local Stations = require(script.Parent.Stations)
 local ToyView = require(script.Parent.ToyView)
 
@@ -20,15 +19,20 @@ local StationWork = {}
 
 type Job = {
 	view: any?,
-	perVoxel: number,
-	unit: number, -- bag space per voxel
+	perVoxel: number, -- coins
+	value: number, -- coins for the whole toy
+	owed: number, -- earned but not yet a whole coin
 	nextAt: number, -- server time the next toy may appear
+	level: number,
 }
+
+-- what one swing pays, and where and in what colour to show it
+export type Pay = { coins: number, at: Vector3, color: Color3 }
 
 local function job(session: any, index: number): Job
 	local found = session.stations[index]
 	if not found then
-		found = { view = nil, perVoxel = 0, unit = 0, nextAt = 0 }
+		found = { view = nil, perVoxel = 0, value = 0, owed = 0, nextAt = 0, level = 1 }
 		session.stations[index] = found
 	end
 	return found
@@ -38,10 +42,11 @@ end
 -- `pick(tier)` returns a toy of that tier, or nil.
 function StationWork.ready(session: any, index: number, level: number, pick: (number) -> any): boolean
 	local station = Stations.get(session.plot)[index]
-	if not station or Loose.count(session.player) >= S.maxLoose then
+	if not station then
 		return false
 	end
 	local work = job(session, index)
+	work.level = level
 	if work.view then
 		return true
 	end
@@ -54,58 +59,77 @@ function StationWork.ready(session: any, index: number, level: number, pick: (nu
 		return false
 	end
 	local view = ToyView.new(station.toy, toy, station.toyCFrame, Stations.scaleFor(toy), true)
-	local share = S.share[level]
 	work.view = view
-	work.perVoxel = Economy.ToyTiers[tier].value * share / view.grid.total
-	work.unit = Economy.ToyTiers[tier].voxels * share / view.grid.total
+	work.value = Economy.ToyTiers[tier].value * S.share[level]
+	work.perVoxel = work.value / view.grid.total
 	return true
 end
 
-local function spill(session: any, station: any, work: Job, voxels: { any })
-	local view = work.view
-	for _, chunk in VoxelGrid.chunk(voxels, 2) do
-		local style = view:style(chunk)
-		local at = view:position(chunk.x, chunk.y, chunk.z, chunk.w, chunk.h, chunk.d)
-		Loose.add(session.player, session.plot.loose, {
-			cframe = at,
-			size = (Vector3.new(chunk.w, chunk.h, chunk.d) * view.scale * 0.92):Min(Vector3.one * Config.Debris.MaxEdge),
-			color = style.color,
-			material = style.material,
-			reflectance = style.reflectance,
-			velocity = Vector3.new(math.random(-6, 6), math.random(10, 18), math.random(-6, 6)),
-			voxels = chunk.voxels * work.unit,
-			value = chunk.voxels * work.perVoxel,
-			core = false,
-			home = station.toyCFrame.Position,
-		})
-	end
+-- whole coins out of what is owed; the rest waits for the next swing
+local function cash(work: Job, extra: number): number
+	work.owed += extra
+	local coins = math.floor(work.owed + 1e-6)
+	work.owed -= coins
+	return coins
+end
+
+local function pay(view: any, station: any, voxels: { any }, coins: number): Pay
+	local style = view:style(VoxelGrid.chunk(voxels, 2)[1])
+	return { coins = coins, at = station.lookAt + Vector3.new(0, 2, 0), color = style.color }
 end
 
 -- one swing: takes a slice off the top, and clears the station after the last one
-function StationWork.hit(session: any, index: number)
+function StationWork.hit(session: any, index: number): Pay?
 	local station = Stations.get(session.plot)[index]
 	local work = session.stations[index]
 	local view = work and work.view
 	if not station or not view then
-		return
+		return nil
 	end
 	local grid = view.grid
 	local n = math.ceil(grid.total / S.swings)
-	spill(session, station, work, view:remove(grid:nearest(math.random(0, grid.gx), grid.gy, math.random(0, grid.gz), n)))
+	local gone = view:remove(grid:nearest(math.random(0, grid.gx), grid.gy, math.random(0, grid.gz), n))
+	local broken = #gone
 	local loose = grid:floating()
 	if #loose > 0 then
-		spill(session, station, work, view:remove(loose))
+		broken += #view:remove(loose)
 	end
-	if grid.count - grid.coreCount <= 0 then
-		-- the centre falls apart as ordinary parts: only your own toys drop a Core
-		if grid.count > 0 then
-			spill(session, station, work, view:remove(grid:allKeys()))
-		end
+	local done = grid.count - grid.coreCount <= 0
+	if done and grid.count > 0 then
+		broken += #view:remove(grid:allKeys())
+	end
+	if broken == 0 then
+		return nil
+	end
+	local result = pay(view, station, gone, cash(work, broken * work.perVoxel))
+	if done then
 		view:destroy()
 		work.view = nil
-		work.nextAt = Workspace:GetServerTimeNow() + S.rest
+		work.nextAt = Workspace:GetServerTimeNow() + S.rest[work.level]
 	end
-	session.dirty = true
+	return result
+end
+
+-- the Sweeper tidying up round a station that has a toy on it
+function StationWork.scraps(session: any, index: number): Pay?
+	local station = Stations.get(session.plot)[index]
+	local work = session.stations[index]
+	if not station or not work or not work.view then
+		return nil
+	end
+	local coins = cash(work, work.value / S.swings * S.scraps)
+	return { coins = coins, at = station.lookAt + Vector3.new(0, 1, 0), color = Color3.fromRGB(255, 204, 60) }
+end
+
+-- the stations with a toy out
+function StationWork.busy(session: any): { number }
+	local out = {}
+	for index = 1, #Stations.get(session.plot) do
+		if session.stations[index] and session.stations[index].view then
+			table.insert(out, index)
+		end
+	end
+	return out
 end
 
 -- the room is being freed
