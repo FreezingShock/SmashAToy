@@ -121,4 +121,89 @@ end)
 	Mock.step(0.5)
 end
 
+-- every tab, opened again from shut: the grid is there and each thing has one card -------------
+do
+	local Tools = load("Tools")
+	local camera = Mock.workspace.CurrentCamera
+	local function cards(): ({ any }, any)
+		local found, grid = {}, nil
+		for _, object in gui:GetDescendants() do
+			if string.find(object.Name, "^Item_") and object.Parent.ClassName == "ScrollingFrame" then
+				table.insert(found, object)
+				grid = grid or object.Parent:FindFirstChildOfClass("UIGridLayout")
+			end
+		end
+		return found, grid
+	end
+	local function named(card: any): boolean
+		for _, object in card:GetDescendants() do
+			if object.ClassName == "TextLabel" then
+				for _, tool in Tools.List do
+					if object.Text == tool.name then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+	-- `open` is how many of the tools are not locked behind the shop
+	local function tools(at: string, open: number)
+		local found, grid = cards()
+		check(grid ~= nil, `{at}: the tool cards have no grid`)
+		check(#found == #Tools.List, `{at}: {#found} cards for {#Tools.List} tools`)
+		local shop = 0
+		for _, card in found do
+			check(named(card), `{at}: a card without a tool on it`)
+			for _, object in card:GetDescendants() do
+				if object.ClassName == "TextLabel" and object.Text == "IN SHOP" then
+					shop += 1
+				end
+			end
+		end
+		check(shop == #Tools.List - open, `{at}: {shop} locked tools, with {open} open`)
+	end
+	local function reopen(name: string)
+		buttonNamed(name).Activated:Fire()
+		Mock.step(0.5)
+		buttonNamed("^ X$").Activated:Fire()
+		Mock.step(0.5)
+		click("Side_items")
+		Mock.step(0.5)
+	end
+	local function everyTab(at: string, open: number)
+		click("Side_items")
+		Mock.step(0.5)
+		for _, name in { "TOOLS", "BAGS", "TOOLS", "TOYS", "TOOLS" } do
+			reopen(name)
+			local found, grid = cards()
+			check(#found > 0 and grid, `{at}: {name} is empty when opened again`)
+			if name == "TOOLS" then
+				tools(at, open)
+			end
+		end
+		buttonNamed("^ X$").Activated:Fire()
+		Mock.step(0.5)
+	end
+	for _, view in { { "desktop", 1280, 720 }, { "phone", 844, 390 } } do
+		camera.ViewportSize = roblox.Vector2.new(view[2], view[3])
+		Mock.step(1)
+		everyTab(`{view[1]}, one tool`, 1)
+	end
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	saves.edit(42, function(data)
+		for _, tool in Tools.List do
+			data.tools[tool.id] = true
+		end
+	end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	for _, view in { { "desktop", 1280, 720 }, { "phone", 844, 390 } } do
+		camera.ViewportSize = roblox.Vector2.new(view[2], view[3])
+		Mock.step(1)
+		everyTab(`{view[1]}, every tool`, #Tools.List)
+	end
+end
+
 Arcade.done("bag")
