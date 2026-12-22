@@ -4,6 +4,9 @@
 local Rules = {}
 
 export type Pad = { id: string, mult: number, removed: number }
+-- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
+Rules.StashMax = 12
+
 export type Data = {
 	coins: number,
 	bagValue: number,
@@ -13,6 +16,8 @@ export type Data = {
 	grabs: number,
 	won: { [string]: number },
 	pad: Pad?,
+	stash: { Pad }, -- toys put away for later
+	bag: number, -- which owned bag is worn; 0 means the biggest
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
 }
@@ -27,9 +32,26 @@ function Rules.newData(): Data
 		grabs = 0,
 		won = {},
 		pad = nil,
+		stash = {},
+		bag = 0,
 		tools = {},
 		starter = false,
 	}
+end
+
+-- A saved toy (on the pad or put away), or nil if it is not one. Anything more that a toy
+-- carries (traits, sizes) is checked here, so both places keep it.
+function Rules.toyRecord(saved: any): Pad?
+	if type(saved) ~= "table" or type(saved.id) ~= "string" then
+		return nil
+	end
+	local function number(value: any, fallback: number): number
+		if type(value) == "number" and value == value and value >= 0 and value < 1e15 then
+			return value
+		end
+		return fallback
+	end
+	return { id = saved.id, mult = number(saved.mult, 1), removed = math.floor(number(saved.removed, 0)) }
 end
 
 -- Saved tables can be old or partial: keep only what has the right type and range.
@@ -70,17 +92,44 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
-	local pad = saved.pad
-	if type(pad) == "table" and type(pad.id) == "string" then
-		data.pad = { id = pad.id, mult = number(pad.mult, 1), removed = math.floor(number(pad.removed, 0)) }
+	data.bag = math.floor(number(saved.bag, 0))
+	if data.bag > data.upgrades.bag + 1 then
+		data.bag = 0
+	end
+	data.pad = Rules.toyRecord(saved.pad)
+	if type(saved.stash) == "table" then
+		for _, entry in saved.stash do
+			local record = Rules.toyRecord(entry)
+			if record and #data.stash < Rules.StashMax then
+				table.insert(data.stash, record)
+			end
+		end
 	end
 	return data
 end
 
 local STAT_FIELD = { hammer = "damage", claw = "perfectWindow", bag = "capacity", buyer = "sellMultiplier" }
 
+-- the number of the bag being worn (see Bags.luau)
+function Rules.equippedBag(data: Data): number
+	local owned = data.upgrades.bag + 1
+	return if data.bag >= 1 and data.bag <= owned then data.bag else owned
+end
+
+-- Wears another owned bag, unless it is too small for what is being carried.
+function Rules.equipBag(data: Data, economy: any, index: number): boolean
+	if index % 1 ~= 0 or index < 1 or index > data.upgrades.bag + 1 then
+		return false
+	end
+	if economy.Upgrades.bag.capacity[index] < data.bagVoxels then
+		return false
+	end
+	data.bag = index
+	return true
+end
+
 function Rules.stat(data: Data, economy: any, key: string): number
-	local level = (data.upgrades :: any)[key]
+	local level = if key == "bag" then Rules.equippedBag(data) - 1 else (data.upgrades :: any)[key]
 	return economy.Upgrades[key][(STAT_FIELD :: any)[key]][level + 1]
 end
 
@@ -103,6 +152,9 @@ function Rules.buy(data: Data, economy: any, key: string): boolean
 	end
 	data.coins -= cost
 	;(data.upgrades :: any)[key] += 1
+	if key == "bag" then
+		data.bag = 0 -- put the new one on
+	end
 	return true
 end
 

@@ -89,7 +89,7 @@ end
 
 -- Settles resting pieces and offers pieces near the character to `take`,
 -- which returns how many voxels and how much value the bag accepted.
-function Loose.step(player: Player, dt: number, position: Vector3?, take: (number, number) -> (number, number)): { Vector3 }
+function Loose.step(player: Player, dt: number, position: Vector3?, take: (number, number) -> (number, number), reach: number?): { Vector3 }
 	local list = pieces[player]
 	local picked = {}
 	if not list then
@@ -111,7 +111,7 @@ function Loose.step(player: Player, dt: number, position: Vector3?, take: (numbe
 			end
 			continue
 		end
-		if position and now - piece.born > D.PickupDelay and (part.Position - position).Magnitude < D.CollectRadius then
+		if position and now - piece.born > D.PickupDelay and (part.Position - position).Magnitude < (reach or D.CollectRadius) then
 			local voxels, value = take(piece.voxels, piece.value)
 			if voxels > 0 then
 				table.insert(picked, part.Position)
