@@ -1,6 +1,6 @@
 # Map
 
-The indoor arcade hall (spawn), each player's room, and what is built in them.
+The indoor arcade hall (spawn), each player's room (players read "Arcade"; code says room or plot), and what is built in them.
 
 **Read:** `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
@@ -13,27 +13,38 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - Ask `World.itemCFrame(plot, id)` where something is now. Do not cache positions.
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
-- One claw machine per room, upgraded at the sign.
-- A new player gets one free toy on their pad and spawns facing it (`Config.StarterToy`). Later visits arrive in the hall facing their own door.
+- One claw machine per room.
+- A new player spawns facing one free toy on their pad (`Config.StarterToy`); later visits arrive in the hall facing their door.
+
+## Entrances
+
+- `Entrance` owns the door wall within 22 studs of each door: nothing else goes there, or within 8 studs out into the hall. Trusses and door spots stay clear too.
+- Arcade colours come from `ArcadeColors.of(room)`, not `rooms[].color` (greybox only).
+- Preview: `lune run tools/ui-preview/arcades /tmp/a.json && node tools/ui-preview/world.mjs /tmp/a.json /tmp/arc`.
 
 ## Hall
 
 - Ceilings are non-colliding and tagged `Roof`. Fittings stay above y 22. Hung decoration comes down to y 13, never over a shop (they reach the truss at x -66).
 - Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
-- Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Hall pilasters stand 23, 44 and 64 studs from each door's centre, room pilasters every 24; art goes between them from y 3.5 to 12. The 22 studs each side of a door belong to the entrance.
+- Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Hall pilasters stand 23, 44 and 64 studs from each door's centre, room pilasters every 24; art goes between them from y 3.5 to 12.
 - The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
 - The server never moves a waiting toy: it sets `At` and `BeltQueue` walks it there.
 
 ## Teleport
 
 `Teleport.go(player, cframe)` is the only way to move a player who can see it. A voxel cover hides the move, and respawning uses it too (`Warp.Respawn`). Pressing again is safe. Reduced motion, or Particles off, gives a plain fade. Cover pictures come from `WarpArt.List` (its header says how to add one). Check: `tests/teleport.luau`.
+- The server only sets `At` on a waiting toy; `BeltQueue` walks it there.
+
+## Teleport
+
+`Teleport.go(player, cframe)` is the only way to move a player who can see it: MY ARCADE, the guide card and characters use it. The client breaks the body into cubes and closes a voxel cover above every menu, the server moves the player behind it once the place has loaded, and both run backwards. Respawning uses the same cover and takes `Warp.Respawn` seconds. Pressing again is safe at any moment. Reduced motion, or Particles off, gives a plain fade. Cover pictures: see the header of `WarpArt.luau`. Checks: `tests/teleport.luau`.
 
 ## Light
 
 - Tune with `Lights.LAMPS`, keep one bloom and one colour grade, keep ceiling fill dim so attractions stand out. Lamps add together.
 - Judge brightness only from a Studio photo. A render does not show blowout.
 - Tag optional effects `MoodLight` and the few shadow casters `ShadowLight`, so the settings work.
-- The title-screen renderer draws no materials or lights, so textures are only visible in Studio.
+- Previews draw no materials or lights.
 
 ## Approved style
 
@@ -53,16 +64,24 @@ Nate liked the first shell pass ("using the materials, and making beams", 12-22)
 - Tests find fixtures by name: do not reuse a folder name such as "Toy".
 - Signs behind a character hang 10 studs up or more, clear of name tags; add new ones to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map every frame: one run took many minutes.
+- Look from eye height (y 6 to 9): planter crowns once filled the screen.
+- A re-pressable animation runs on one reversible number (`Warp`), never chained timers.
+- Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
+- Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
+- A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/characters.luau` checks it; add new ones there.
+- The mock must not walk the whole map every frame.
 
 ## Gaps
 
-- Max players is 30 in the place but there are 6 rooms: set it to 6 in Game Settings before publishing.
-- Clothing and textured accessories have no readable color, so their teleport cubes use skin or neon colors.
+- Max players is 30 but there are 6 rooms: set 6 in Game Settings before publishing.
+- Clothing has no readable color, so its teleport cubes use skin or neon.
 
 ## Files
 
 | File | Job |
 |---|---|
+| `src/server/Entrance.luau` | Each Arcade's front: wall, marquee, logo |
+| `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
 | `src/server/Room.luau` | A room as it changes: size, stage, trophies, sign |
 | `src/server/Doors.luau` | What the rooms' and shops' prompts open |
 | `src/server/HallShow.luau` | Statue and leaderboard |

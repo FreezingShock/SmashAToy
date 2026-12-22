@@ -62,7 +62,7 @@ handlers.expand = function(session)
 		ClawGame.stock(session, session.pitTier) -- the machine moved with the wall
 		send(session.player, "bought", { key = "room" })
 		local width, depth = Rooms.size(session.data.expansion)
-		toast(session.player, `Room expanded to {width} x {depth}!`, "good", { kind = "room" })
+		toast(session.player, `Arcade expanded to {width} x {depth}!`, "good", { kind = "room" })
 		session.dirty = true
 	else
 		Buying.short(session, Rules.expansionCost(session.data, Economy))

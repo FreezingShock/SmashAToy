@@ -84,7 +84,7 @@ local GEAR = {
 	magnet = { "Parts magnet", "magnet" },
 	core = { "Core cracker", "core" },
 	frenzy = { "Frenzy battery", "power" },
-	room = { "Bigger room", "expand" },
+	room = { "Bigger Arcade", "expand" },
 }
 
 -- the cheapest thing left to buy with coins, or nil when there is nothing
