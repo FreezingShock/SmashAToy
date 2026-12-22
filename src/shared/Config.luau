@@ -164,15 +164,22 @@ Config.StoreStages = { 3, 7, 12, 18 }
 Config.StarterToy = true -- a new player finds one free toy on their pad
 Config.StatueSize = 9 -- studs, the showcase toy in the hall
 
--- the queue belt (server/Conveyor, client/BeltQueue); where it stands is MapLayout.queueBelt
+-- the ceiling line of waiting toys (server/Conveyor, client/BeltQueue); where it hangs is MapLayout.queueLine
 Config.Conveyor = {
 	ToySize = 4.2, -- studs, the longest side of a waiting toy
 	ToyMax = 5.2, -- the most a big size can stretch that
-	Wait = 1.5, -- seconds the pad stays empty before the next toy goes down
-	Drop = 0.9, -- seconds to fall into the hatch
-	Rise = 0.7, -- seconds to come up out of the pad
-	Step = 0.5, -- seconds for the line to move up one place
-	Speed = 9, -- studs a second the slats run while it does
+	Wait = 1.5, -- seconds the pad stays empty before the next toy comes
+	Carry = 0.9, -- seconds the arm takes to bring it over the pad
+	Fall = 0.5, -- seconds to drop, growing to full size
+	Settle = 0.3, -- seconds it squashes and springs back once down
+	Retract = 0.35, -- seconds the arm takes to pull back
+	Step = 0.55, -- seconds for the line to move up
+	Open = 0.4, -- seconds the hatch's doors take to swing open, or shut
+	Raise = 0.6, -- seconds a new toy then takes to come up out of it, as a claw comes down for it
+	Pull = 1.2, -- or seconds a claw that already has the toy takes to pull it from there to the rail
+	Shut = 0.7, -- seconds the hatch stays open after the claw has taken the toy
+	Enter = 1.6, -- seconds it then takes to the back of the line
+	Dip = 5.6, -- studs a toy sent to the front drops, to pass under the others
 }
 
 -- pop-ups (Popups.luau): seconds, and what makes a sale big
