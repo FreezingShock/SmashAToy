@@ -22,6 +22,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Hall, gallery, landmarks, walk-in shops, lights | map | 2026-12-22 | Work; brightness needed no more tuning |
 | Bank (sell stand) | map | 2026-12-22 | Sign, sale and talk work |
 | The chosen fonts, before Teko | ui | 2026-12-22 | UPGRADES, SHOP and PRIZES, desktop and phone |
+| Voxel teleport and a death screen | map | 2026-12-22 | Work, 113 fps or better on the phone emulator |
 | Title screen | ui | 2026-12-22 | First stops seen |
 | SHOP and UPGRADES open from tray, title and counters | shop | 2026-12-22 | Work; one free test purchase |
 | Sounds and the picker | effects | 2026-12-22 | All 344 files load. Nobody has judged loudness |
@@ -34,7 +35,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Name tag and plates that hug their words | hud | Tool name tag, rarity plates, wallets |
 | Guide beam hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
-| Voxel teleport and respawn | map | Mash MY ROOM for 10 s, reset, real avatar's face, hair and tool, phone frame rate |
+| Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
