@@ -1,0 +1,28 @@
+// node tools/ui-preview/world.mjs <world.json> <out folder> [frames per spot]
+// Pictures of every stop on the title screen's camera tour. Needs three, esbuild and playwright (UI_FONTS is their node_modules).
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const { build } = createRequire(process.env.UI_FONTS + '/')('esbuild');
+const [json, out, frames = '1'] = process.argv.slice(2);
+const here = path.dirname(new URL(import.meta.url).pathname), world = fs.readFileSync(json, 'utf8');
+const js = await build({ entryPoints: [path.join(here, 'world.js')], bundle: true, write: false, format: 'iife', nodePaths: [process.env.UI_FONTS] });
+fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+page.on('pageerror', (e) => console.error(e.message));
+const html = path.join(out, '.world.html'), font = `${process.env.UI_FONTS}/@fontsource/luckiest-guy/files/luckiest-guy-latin-400-normal.woff2`;
+fs.writeFileSync(html, `<style>@font-face{font-family:"Luckiest Guy";src:url(${pathToFileURL(font)})}</style><body></body>`);
+await page.goto(pathToFileURL(html).href);
+await page.evaluate(() => document.fonts.load('20px "Luckiest Guy"'));
+await page.addScriptTag({ content: js.outputFiles[0].text });
+await page.evaluate((d) => window.setup(JSON.parse(d), 1280, 720), world);
+const { spots } = JSON.parse(world), n = +frames;
+for (let s = 0; s < spots.length; s++) for (let f = 0; f < n; f++) {
+  const url = await page.evaluate(([a, b]) => window.look(a, b), [s, n === 1 ? 0.5 : f / (n - 1)]);
+  fs.writeFileSync(path.join(out, `${s + 1}-${String(f).padStart(3, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
+}
+await browser.close();
+fs.unlinkSync(html);

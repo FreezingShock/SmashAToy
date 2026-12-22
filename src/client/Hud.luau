@@ -16,6 +16,7 @@ local Book = require(script.Parent.Book)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
 local Menu = require(script.Parent.Menu)
+local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
@@ -23,6 +24,10 @@ local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local Hud = {}
+
+-- the game sets this: true when the title screen and its camera tour start, false when they end
+Hud.onTitle = function(_showing: boolean) end
+Hud.resize = function() end
 
 -- how close to the claw machine the server lets a game start
 local PLAY_RANGE = 16
@@ -47,15 +52,16 @@ local menuRoot: Frame?
 local shopBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
 local bagText: TextLabel, setBag: (number, string?) -> ()
-local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
+local toyCard: Frame, setToyRim: (Color3) -> (), toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
 local variantHolder: Frame, setVariant: (string, Color3) -> Frame
-local slots: Frame
-local slotButtons: { [string]: { body: Frame, border: UIStroke, cool: TextLabel } } = {}
+local slots: ScrollingFrame
+local slotButtons: { [string]: { body: Frame, setRim: (Color3) -> (), cool: TextLabel, order: number } } = {}
 local arriveHud: () -> () = function() end
 local drawnTool = ""
 local qteHiding = false
 local slotOwned = ""
+local slotStep = 0
 local toolLabel: TextLabel
 local hint: TextLabel
 local toasts: Frame
@@ -81,8 +87,21 @@ function Hud.isPanelOpen(): boolean
 	return openPanel ~= nil or menuOpen
 end
 
+-- pop-ups come down the middle, but on the title screen that is where the logo is
+local function placeToasts()
+	toasts.AnchorPoint = Vector2.new(if menuOpen then 1 else 0.5, 0)
+	toasts.Position = if menuOpen
+		then UDim2.new(1, if compact then -24 else -36, 0, if compact then 96 else 140)
+		else UDim2.new(0.5, 0, 0, if compact then 72 else 112)
+end
+
 local function closeMenu()
+	if menuOpen then
+		Panorama.stop()
+		Hud.onTitle(false)
+	end
 	menuOpen = false
+	placeToasts()
 	if menuRoot then
 		Anim.close(menuRoot)
 		menuRoot, menuCoins = nil, nil
@@ -167,7 +186,8 @@ function Hud.openMenu()
 	end
 	Hud.closePanel()
 	menuOpen = true
-	menuRoot, menuCoins = Menu.build(windows, compact, function(choice: string)
+	local screen: Panorama.Screen
+	menuRoot, menuCoins, screen = Menu.build(windows, compact, function(choice: string)
 		closeMenu()
 		if choice == "shop" then
 			Hud.open("shop")
@@ -177,7 +197,16 @@ function Hud.openMenu()
 			Hud.open("settings")
 		elseif choice == "book" then
 			Hud.open("book")
+		elseif choice == "items" then
+			Hud.open("items")
 		end
+	end)
+	placeToasts()
+	Hud.onTitle(true)
+	Panorama.start(screen, function()
+		return if state then state.plot else 1, if state then state.expansion else 0
+	end, function(index: number)
+		send("tour", index)
 	end)
 	if state and menuCoins then
 		Ui.setCoins(menuCoins, state.coins)
@@ -203,9 +232,10 @@ local function drawSlots()
 	end
 	local signature = table.concat(ids, ",")
 	if signature ~= slotOwned then
-		-- many tools share the bar, so the slots shrink to keep it on screen
+		-- many tools share the bar: on computers the slots shrink to fit, on phones they keep a
+		-- size a thumb can hit and the bar scrolls
 		local full = if compact then 42 else 74
-		local room = if compact then 600 else 900
+		local room = if compact then 284 else 900
 		local gap = if #mine > 8 then (if compact then 4 else 6) else (if compact then 10 else 18)
 		local layout = slots:FindFirstChildOfClass("UIListLayout") :: UIListLayout
 		layout.Padding = UDim.new(0, gap)
@@ -216,14 +246,17 @@ local function drawSlots()
 			end
 		end
 		table.clear(slotButtons)
-		local size = math.min(full, math.floor((room - gap * (#mine - 1)) / #mine))
+		local size = if compact then full else math.min(full, math.floor((room - gap * (#mine - 1)) / #mine))
+		local width = #mine * (size + gap) - gap
+		slots.Size = UDim2.fromOffset(math.min(room, width) + 12, slots.Size.Y.Offset)
+		slotStep = size + gap
 		for i, tool in mine do
 			local button, slot = Anim.tile({ Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
 				LayoutOrder = i, Parent = slots }, { hover = 1.1, press = 0.9, lift = 4 })
 			slot.BackgroundColor3 = C.window
 			slot.BackgroundTransparency = 0
-			Ui.round(if compact then 10 else 14, slot)
-			local border = Ui.border(slot, 3, C.edge)
+			Ui.round(9, slot)
+			local setRim = Ui.rim(slot, C.edge)
 			local icon = Icons.new(tool.id, math.floor(size * 0.75), slot)
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.52)
@@ -234,8 +267,8 @@ local function drawSlots()
 			end
 			local cool = Ui.text({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, BackgroundTransparency = 0.35,
 				FontFace = Theme.Fonts.button, TextSize = math.floor(size * 0.35), Visible = false, ZIndex = 3, Parent = slot })
-			Ui.round(if compact then 10 else 14, cool)
-			slotButtons[tool.id] = { body = slot, border = border, cool = cool }
+			Ui.round(9, cool)
+			slotButtons[tool.id] = { body = slot, setRim = setRim, cool = cool, order = i }
 			button.Activated:Connect(function()
 				held = tool.id
 				equip(tool.id)
@@ -247,7 +280,7 @@ end
 local function drawTool()
 	for id, slot in slotButtons do
 		local on = equipped ~= nil and equipped.id == id
-		slot.border.Color = if on then C.gold else C.edge
+		slot.setRim(if on then C.gold else C.edge)
 		local left = (coolUntil[id] or 0) - os.clock()
 		-- a bump when a tool is picked, and when it has recharged
 		if (on and drawnTool ~= id) or (slot.cool.Visible and left <= 0) then
@@ -259,6 +292,12 @@ local function drawTool()
 	local now = if equipped then equipped.id else ""
 	if now ~= drawnTool then
 		drawnTool = now
+		local picked = slotButtons[now]
+		if picked then
+			-- keep the tool in hand in sight on a bar that scrolls
+			local wanted = (picked.order - 0.5) * slotStep - slots.Size.X.Offset / 2
+			slots.CanvasPosition = Vector2.new(math.max(0, wanted), 0)
+		end
 		Anim.punch(toolLabel)
 	end
 	toolLabel.Visible = equipped ~= nil and not qte.Visible
@@ -351,7 +390,7 @@ local function paint(s: any)
 		local info = Rarity.Info[s.toy.rarity]
 		local color = if info then Color3.fromRGB(info.trim[1], info.trim[2], info.trim[3]) else C.edge
 		toyName.Text = s.toy.name
-		toyBorder.Color = color
+		setToyRim(color)
 		setRarity(s.toy.rarity, color)
 		local special = Traits.color(s.toy.trait, s.toy.size)
 		variantHolder.Visible = special ~= nil
@@ -403,9 +442,8 @@ function Hud.toast(message: string, tone: string?)
 	local rim = if tone == "warn" then C.gold elseif tone == "good" then C.green else C.blue
 	local holder = Ui.clear({ Size = UDim2.fromOffset(if compact then 320 else 460, if compact then 36 else 52),
 		Parent = toasts })
-	local card = Ui.box({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = holder }, if compact then 12 else 18)
-	Ui.border(card, 3, rim)
+	local card = Ui.card({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = holder }, rim)
 	Theme.glow(card, rim, 14, 0.5)
 	local sign = if tone == "warn" then "bell" elseif tone == "good" then "check" else "info"
 	local left = 8
@@ -615,10 +653,9 @@ local function build()
 	gear.ZIndex = 3
 
 	-- toy being smashed
-	toyCard = Ui.box({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 12 else 22),
+	toyCard, setToyRim = Ui.card({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 12 else 22),
 		Size = if compact then UDim2.fromOffset(250, 54) else UDim2.fromOffset(380, 78), BackgroundColor3 = C.window,
-		Visible = false, Parent = hud }, 18)
-	toyBorder = Ui.border(toyCard, 3, C.edge)
+		Visible = false, Parent = hud }, C.edge)
 	toyName = Ui.text({ Position = UDim2.fromOffset(14, if compact then 6 else 10), Size = UDim2.new(1, -28, 0, if compact then 22 else 32),
 		TextSize = if compact then 17 else 25, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = compact,
 		Text = "", Parent = toyCard })
@@ -641,7 +678,7 @@ local function build()
 		Size = UDim2.fromOffset(0, if compact then 42 else 74), AutomaticSize = Enum.AutomaticSize.X, Parent = hud })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, if compact then 16 else 34), Parent = bottom })
-	local bag = Ui.clear({ Size = UDim2.fromOffset(if compact then 130 else 250, if compact then 42 else 52),
+	local bag = Ui.clear({ Size = UDim2.fromOffset(if compact then 162 else 250, if compact then 42 else 52),
 		LayoutOrder = 1, Parent = bottom })
 	local art = if compact then 30 else 44
 	Icons.new("bag", art, bag).Position = UDim2.new(0, 0, 0.5, -art / 2)
@@ -652,13 +689,16 @@ local function build()
 	local _back
 	_back, setBag = Ui.bar(bag, UDim2.fromOffset(art + 10, if compact then 28 else 32),
 		UDim2.new(1, -art - 12, 0, if compact then 9 else 13), "cyan")
-	slots = Ui.clear({ Name = "Slots", Size = UDim2.fromOffset(0, if compact then 42 else 74),
-		AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = bottom })
+	-- scrolls sideways when there are more tools than fit
+	slots = Ui.make("ScrollingFrame", { Name = "Slots", Size = UDim2.fromOffset(0, if compact then 54 else 86),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollingDirection = Enum.ScrollingDirection.X, LayoutOrder = 2, Parent = bottom })
+	Ui.make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = slots })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, if compact then 10 else 18), Parent = slots })
 	table.clear(slotButtons)
 
-	toolLabel = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -62 else -106),
+	toolLabel = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -72 else -116),
 		Size = UDim2.fromOffset(420, 24), TextSize = if compact then 14 else 19, Text = "", Visible = false, Parent = hud })
 	Theme.outline(toolLabel, nil, 0.14)
 	hint = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -86 else -136),
@@ -744,6 +784,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	end)
 	build()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+	Hud.resize = resize -- for the previewer (tools/ui-preview)
 	resize()
 
 	UserInputService.InputBegan:Connect(function(input, processed)

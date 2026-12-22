@@ -196,9 +196,9 @@ def button():
     p.fill(stepped(w, h, b, (2, 1)), INK)
     m = stepped(w, h, b, (2, 1), inset=7)
     y, x = grid((h, w))
-    p.fill(m, 232)
+    p.fill(m, 244)
     top, bottom, left, right = edges(m, 5)
-    p.fill(right, 205).fill(left, 250).fill(top, 255)
+    p.fill(right, 214).fill(left, 255).fill(top, 255)
     # two shine blocks in the top left corner
     p.fill((x >= 22) & (x < 46) & (y >= 18) & (y < 26), 255).fill((x >= 50) & (x < 58) & (y >= 18) & (y < 26), 255)
     return p.image()

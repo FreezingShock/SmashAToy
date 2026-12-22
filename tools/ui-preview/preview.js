@@ -81,6 +81,8 @@ function layout(node, pw, ph, given) {
 }
 
 const gradientCss = (g) => `linear-gradient(${(g.Rotation || 0) + 90}deg, ${(g.Color || [[0, [255, 255, 255]], [1, [255, 255, 255]]]).map(([t, c]) => `${rgb(c)} ${t * 100}%`).join(',')})`;
+// a see-through gradient becomes a mask
+const maskCss = (g) => `linear-gradient(${(g.Rotation || 0) + 90}deg, ${g.Transparency.map(([t, v]) => `rgba(0,0,0,${1 - v}) ${t * 100}%`).join(',')})`;
 const times = (a, b) => a.map((v, i) => (v * b[i]) / 255);
 
 function picture(node, images, w, h, dpr) {
@@ -173,7 +175,8 @@ function draw(node, parent, images, dpr) {
   const back = document.createElement('div');
   Object.assign(back.style, { position: 'absolute', inset: 0, borderRadius: radius + 'px', zIndex: -2 });
   if ((node.BackgroundTransparency ?? 0) < 1) {
-    back.style.background = grad ? gradientCss({ ...grad, Color: grad.Color.map(([t, c]) => [t, times(c, node.BackgroundColor3 || [255, 255, 255])]) }) : rgb(node.BackgroundColor3 || [255, 255, 255]);
+    back.style.background = grad ? gradientCss({ ...grad, Color: (grad.Color || [[0, [255, 255, 255]], [1, [255, 255, 255]]]).map(([t, c]) => [t, times(c, node.BackgroundColor3 || [255, 255, 255])]) }) : rgb(node.BackgroundColor3 || [255, 255, 255]);
+    if (grad && Array.isArray(grad.Transparency)) back.style.webkitMaskImage = maskCss(grad);
     back.style.opacity = 1 - (node.BackgroundTransparency || 0);
   }
   const shadows = [];
@@ -200,6 +203,7 @@ function draw(node, parent, images, dpr) {
   }
   let into = el;
   if (node.class === 'ScrollingFrame' || node.ClipsDescendants) { into = document.createElement('div'); Object.assign(into.style, { position: 'absolute', inset: 0, overflow: 'hidden' }); el.append(into); }
+  if (node.CanvasPosition) { const inner = document.createElement('div'); Object.assign(inner.style, { position: 'absolute', left: -node.CanvasPosition[0] + 'px', top: -node.CanvasPosition[1] + 'px', width: w + 'px', height: h + 'px' }); into.append(inner); into = inner; }
   for (const k of visible(node)) draw(k, into, images, dpr);
   parent.append(el);
 }

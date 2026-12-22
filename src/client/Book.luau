@@ -11,6 +11,7 @@ local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 local Catalog = require(Shared:WaitForChild("Models"):WaitForChild("Catalog"))
 
 local Anim = require(script.Parent.Anim)
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -243,9 +244,10 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(cell.X, cell.Y),
 		CellPadding = UDim2.fromOffset(if compact then 10 else 14, if compact then 10 else 14),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	local detail = Ui.box({ Name = "Detail", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = C.dark, Parent = window },
-		if compact then 14 else 20)
-	Ui.border(detail, 3, C.blue)
+	-- its contents are cleared on every draw, so the rim sits on a frame around it
+	local detailBox, setDetailRim = Ui.card({ Name = "DetailBox", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = C.dark,
+		Parent = window }, C.blue)
+	local detail = Ui.clear({ Name = "Detail", Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Parent = detailBox })
 
 	local nextLine = Ui.text({ Name = "Next", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -6),
 		Size = UDim2.new(1, -pad * 2 - (if compact then side + 8 else 0), 0, footer),
@@ -269,8 +271,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 				Size = UDim2.new(1 / 7, if compact then -6 else -9, 1, 0), Parent = chips }, { hover = 1.06, press = 0.93 })
 			chip.BackgroundColor3 = if on then color else C.card
 			chip.BackgroundTransparency = 0
-			Ui.round(if compact then 8 else 12, chip)
-			Ui.border(chip, 3, color)
+			Ui.round(8, chip)
+			Ui.rim(chip, color)
 			local light = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 0.45
 			Ui.text({ Position = UDim2.fromOffset(3, 0), Size = UDim2.new(1, -6, 1, 0),
 				TextSize = if compact then 10 else 15, TextColor3 = if on and light then C.ink else C.text,
@@ -335,6 +337,13 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		local found = Codex.has(state, group.category, entry.id)
 		local line, rows, label, goes = about(state, group, entry, found)
 		local size = if compact then 62 else 108
+		setDetailRim(if entry.rarity then rarityColor(entry.rarity) else C.blue)
+		if found and Art.ready("burst") then
+			local rays = size * 2
+			Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, size / 2 + 6),
+				Size = UDim2.fromOffset(rays, rays), ImageColor3 = if entry.rarity then rarityColor(entry.rarity) else C.blue,
+				ImageTransparency = 0.5, ZIndex = 0, Parent = detail })
+		end
 		local picture = art(detail, group.category, entry.id, size, found)
 		picture.Position = UDim2.new(0.5, -size / 2, 0, if compact then 2 else 6)
 		local y = if compact then 64 else size + 10
@@ -420,8 +429,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		grid.Position = UDim2.fromOffset(pad - 8, top - 8)
 		grid.Size = UDim2.new(1, -pad * 2 - side - 4, 1, -top - bottom + 14)
 		-- on the short window the detail runs to the bottom, beside the next-reward line
-		detail.Position = UDim2.new(1, -pad, 0, top)
-		detail.Size = UDim2.new(0, side, 1, -top - (if compact then 6 else bottom))
+		detailBox.Position = UDim2.new(1, -pad, 0, top)
+		detailBox.Size = UDim2.new(0, side, 1, -top - (if compact then 6 else bottom))
 		drawRewards(state, group)
 
 		local pick: Codex.Entry = group.entries[1]
@@ -444,8 +453,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			card.BackgroundColor3 = if found then C.card else C.well
 			card.BackgroundTransparency = 0
 			table.insert(arriving, card)
-			Ui.round(if compact then 10 else 16, card)
-			Ui.border(card, if on then 4 else 3, if on then C.text elseif found then color else C.edge)
+			Ui.round(9, card)
+			Ui.rim(card, if on then C.text elseif found then color else C.edge)
 			if on then
 				Theme.glow(card, color, 16, 0.3)
 			end

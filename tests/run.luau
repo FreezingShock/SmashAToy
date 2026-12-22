@@ -78,6 +78,44 @@ do
 	end
 end
 
+-- drawn art -----------------------------------------------------------------
+do
+	local sheet, ids = load("ArtSheet"), load("ArtIds")
+	for name, info in sheet do
+		check(ids[name] ~= nil, name .. " is listed in ArtIds")
+		check(info.size[1] <= 1024 and info.size[2] <= 1024, name .. " is small enough to upload")
+	end
+	for name in ids do
+		check(sheet[name], name .. " in ArtIds has a picture")
+	end
+end
+
+-- the title screen's camera tour ----------------------------------------------
+do
+	local Tour, Layout, Rooms = load("Tour"), load("MapLayout"), load("Rooms")
+	for room = 1, #Layout.rooms do
+		for level = 0, Rooms.MAX do
+			local lot = Layout.rooms[room]
+			local origin = CF.new(lot.x, 0, lot.z) * CF.Angles(0, math.rad(lot.yaw), 0)
+			local half, back, front = Rooms.bounds(level)
+			for _, spot in Tour.spots(room, level) do
+				for _, at in { spot.from.Position, spot.to.Position } do
+					local own = origin:PointToObjectSpace(at)
+					local inRoom = math.abs(own.X) < half - 2 and own.Z > back + 2 and own.Z < front - 2
+					local inHall = math.abs(at.Z) < Layout.hall.concourseHalfWidth - 2 and math.abs(at.X) < Layout.hall.maxX - 2
+					check(inRoom or inHall, `{spot.name} camera stays indoors (room {room}, level {level})`)
+					check(at.Y > 4 and at.Y < Layout.wall.height - 3, spot.name .. " camera is between floor and roof")
+					-- never inside a machine or shop of the hall
+					for _, thing in Layout.hallItems do
+						check(math.abs(at.X - thing.x) > thing.w / 2 + 1 or math.abs(at.Z - thing.z) > thing.d / 2 + 1,
+							`{spot.name} camera is clear of {thing.id}`)
+					end
+				end
+			end
+		end
+	end
+end
+
 -- settings ------------------------------------------------------------------
 do
 	local Settings = load("Settings")
@@ -401,10 +439,14 @@ end
 
 -- the title screen comes up first, and PLAY closes it
 check(buttonNamed("^ PLAY$"), "main menu shows on joining")
+check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptable, "the camera tour runs behind the title")
+check(humanoid.WalkSpeed == 0, "the player stands still during the tour")
 buttonNamed("^ PLAY$").Activated:Fire()
 check(not findButton("^ PLAY$"), "a closing screen stops answering at once")
 Mock.step(0.4)
-check(not string.find(texts(), "SMASH", 1, true), "PLAY closes the main menu")
+check(not string.find(texts(), "NOW SHOWING", 1, true), "PLAY closes the main menu")
+check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Custom, "PLAY gives the camera back")
+check(humanoid.WalkSpeed == 16, "PLAY lets the player walk")
 local remote = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient")
 local last = {}
 remote.OnClientEvent:Connect(function(kind, payload)

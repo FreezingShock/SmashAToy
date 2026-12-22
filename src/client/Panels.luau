@@ -9,6 +9,7 @@ local Rooms = require(Shared:WaitForChild("Rooms"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
@@ -42,6 +43,8 @@ local TOOL_HUES = {
 	dynamite = "red", zapper = "yellow", rocket = "pink", nuke = "lime",
 	drill = "lime", blaster = "cyan", anvil = "grey", chompers = "pink", disc = "yellow", blackhole = "violet",
 }
+
+local SETTING_ICONS = { sound = "sound", shake = "hammer", particles = "shiny", calm = "bell", shadows = "photo", glow = "skill", guide = "map" }
 
 export type Actions = {
 	send: (string, any?) -> (),
@@ -100,6 +103,11 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = header })
 	Theme.neon(sign, rim)
 	Anim.flicker(sign)
+	if Art.ready("rays") then
+		local edge, bottom = if compact then 8 else 12, if compact then 58 else 90
+		Art.new("rays", { Position = UDim2.fromOffset(edge, edge), Size = UDim2.new(1, -edge * 2, 0, bottom - edge),
+			ScaleType = Enum.ScaleType.Crop, ImageColor3 = rim, ZIndex = 0, Parent = window })
+	end
 	return window, header
 end
 
@@ -491,14 +499,21 @@ function Panels.settings(parent: Instance, compact: boolean, actions: Actions): 
 	end
 
 	for i, setting in Settings.List do
-		local row = Ui.box({ Name = "Setting_" .. setting.id, Size = UDim2.new(1, -4, 0, height + 14),
-			LayoutOrder = i, Parent = list }, 14)
+		local row = Ui.card({ Name = "Setting_" .. setting.id, Size = UDim2.new(1, -4, 0, height + 14),
+			LayoutOrder = i, Parent = list }, C.edge)
+		local left = 14
+		local picture = SETTING_ICONS[setting.id]
+		if picture and Icons.ready(picture) then
+			local size = height - 2
+			Icons.new(picture, size, row).Position = UDim2.new(0, 12, 0.5, -size / 2)
+			left += size + 10
+		end
 		-- room on the right for this setting's buttons
 		local used = #setting.choices * (width + gap)
-		Ui.text({ Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -used - 24, 0, if compact then 22 else 28),
+		Ui.text({ Position = UDim2.fromOffset(left, 6), Size = UDim2.new(1, -used - left - 10, 0, if compact then 22 else 28),
 			TextSize = if compact then 16 else 24, TextColor3 = C.cream, Text = setting.name,
 			TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Parent = row })
-		Ui.text({ Position = UDim2.fromOffset(14, if compact then 29 else 34), Size = UDim2.new(1, -used - 24, 0, if compact then 18 else 22),
+		Ui.text({ Position = UDim2.fromOffset(left, if compact then 29 else 34), Size = UDim2.new(1, -used - left - 10, 0, if compact then 18 else 22),
 			FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 16, TextColor3 = C.soft, Text = setting.about,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
 			Parent = row })

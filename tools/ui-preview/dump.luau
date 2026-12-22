@@ -94,7 +94,7 @@ local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZInde
 	"ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "SliceCenter", "SliceScale", "TileSize",
 	"CornerRadius", "Thickness", "Color", "ApplyStrokeMode", "StrokeSizingMode", "Transparency", "Enabled", "Mode",
 	"BlurRadius", "Offset", "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight", "Padding", "FillDirection",
-	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "Shape", "ResampleMode" }
+	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition" }
 local function plainValue(value: any): any
 	local kind = typeof(value)
 	if kind == "UDim2" then
@@ -118,7 +118,11 @@ local function plainValue(value: any): any
 		end
 		return stops
 	elseif kind == "NumberSequence" then
-		return nil
+		local stops = {}
+		for _, key in value.Keypoints do
+			table.insert(stops, { key.Time, key.Value })
+		end
+		return stops
 	end
 	return value
 end
@@ -183,8 +187,44 @@ shoot("items", function(root, compact)
 	return screen("Inventory").new(root, compact, actions)
 end)
 shoot("menu", function(root, compact)
-	local _, coins = screen("Menu").build(root, compact, nothing)
+	local _, coins, view = screen("Menu").build(root, compact, nothing)
 	coins.Text = "4,250"
+	if view then
+		view.fade.BackgroundTransparency = 1
+		view.stop(5, 6, "SMASH PAD")
+	end
 end)
+-- the HUD is one screen that builds itself, so it is made twice at the two sizes
+do
+	local Hud = screen("Hud")
+	Mock.Instance.new("PlayerGui", player)
+	data.tools = {}
+	for _, tool in Tools.List do
+		data.tools[tool.id] = true
+	end
+	state.tools = data.tools
+	Hud.init(nothing, nothing)
+	Hud.setTool(Tools.List[1])
+	local gui = player:FindFirstChildOfClass("PlayerGui"):FindFirstChildOfClass("ScreenGui")
+	Hud.setState(state)
+	Mock.step(0.5)
+	Hud.toast("Your progress is saved.", "good")
+	Mock.step(0.8)
+	screens["title-toast"] = write(gui:FindFirstChild("Root"))
+	Hud.open("items")
+	Hud.closePanel()
+	Mock.step(4)
+	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
+	Mock.step(0.8)
+	screens.hud = write(gui:FindFirstChild("Root"))
+	-- the camera is a phone from here on
+	local camera = Mock.workspace.CurrentCamera
+	camera.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)
+	Hud.resize()
+	Hud.setState(state)
+	Hud.setTool(Tools.List[9])
+	Mock.step(0.8)
+	screens["hud-phone"] = write(gui:FindFirstChild("Root"))
+end
 assert(Theme)
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))

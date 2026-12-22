@@ -9,6 +9,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
+local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -75,7 +76,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 	local top = if compact then 66 else 100
 	local body = kit.scroller({ Position = UDim2.fromOffset(pad - 8, top - 8),
 		Size = UDim2.new(1, -pad * 2 + 16, 1, -top - pad + 16), Parent = window })
-	local cell = if compact then Vector2.new(146, 178) else Vector2.new(200, 260)
+	local cell = if compact then Vector2.new(142, 178) else Vector2.new(200, 260)
 
 	local function grid()
 		Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(cell.X, cell.Y),
@@ -85,12 +86,14 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 	-- picture, name, one line under it and one button
 	local function card(order: number, name: string, note: string, noteColor: Color3, rim: Color3,
 		art: (Instance, number) -> (), label: string, face: string, act: (() -> ())?)
-		local holder = Ui.box({ Name = "Item_" .. order, BackgroundColor3 = C.card, LayoutOrder = order, Parent = body },
-			if compact then 12 else 18)
-		Ui.border(holder, 3, rim)
+		local holder = Ui.card({ Name = "Item_" .. order, BackgroundColor3 = C.card, LayoutOrder = order, Parent = body }, rim)
 		local artSize = if compact then 74 else 120
 		local well = Ui.box({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, artSize),
-			BackgroundColor3 = C.well, Parent = holder }, 10)
+			BackgroundColor3 = C.well, ClipsDescendants = true, Parent = holder }, 4)
+		if Art.ready("burst") then
+			Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(artSize * 1.9, artSize * 1.9), ImageColor3 = rim, ImageTransparency = 0.5, Parent = well })
+		end
 		art(well, artSize - 4)
 		Ui.text({ Position = UDim2.fromOffset(4, artSize + 10), Size = UDim2.new(1, -8, 0, if compact then 30 else 44),
 			TextSize = if compact then 13 else 17, Text = name, Parent = holder })
@@ -100,6 +103,21 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		Ui.button({ parent = holder, face = face, text = label, glow = false,
 			size = UDim2.new(1, -16, 0, if compact then 34 else 46), anchor = Vector2.new(0, 1),
 			position = UDim2.new(0, 8, 1, -8), textSize = if compact then 15 else 21 }, act or function() end)
+	end
+
+	-- a free place, so the page shows how much more fits
+	local function empty(order: number, words: string)
+		local holder, _rim = Ui.card({ Name = "Empty_" .. order, BackgroundColor3 = C.well, BackgroundTransparency = 0.35,
+			LayoutOrder = order, Parent = body }, C.edge)
+		if Icons.ready("plus") then
+			local size = if compact then 40 else 64
+			local plus = Icons.new("plus", size, holder) :: any
+			plus.AnchorPoint = Vector2.new(0.5, 0.5)
+			plus.Position = UDim2.fromScale(0.5, 0.42)
+			plus.ImageColor3 = C.edge
+		end
+		Ui.text({ Position = UDim2.fromScale(0, 0.62), Size = UDim2.fromScale(1, 0.14), TextSize = if compact then 12 else 16,
+			TextColor3 = C.muted, Text = words, Parent = holder })
 	end
 
 	local function centred(object: GuiObject)
@@ -164,6 +182,9 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 					actions.close()
 				end)
 		end
+		for i = #state.stash + 1, state.stashMax do
+			empty(i, "Free spot")
+		end
 	end
 
 	function pages.bags(state: any)
@@ -171,6 +192,8 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		for i, bag in Bags.List do
 			local owned = i <= state.bags
 			local label, face, act = "LOCKED", "grey", nil :: (() -> ())?
+			local own = `bag_{i}` -- each bag has its own picture once the icon sheet has it
+			local picture = if Icons.ready(own) then own else "bag"
 			local line = `{bag.capacity} parts • reach {bag.reach}`
 			if i == state.bag then
 				label = "WEARING"
@@ -193,7 +216,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 				end
 			end
 			card(i, bag.name, line, C.soft, if i == state.bag then C.gold else C.edge,
-				iconArt(if owned then "bag" else "lock", rgb(bag.color)), label, face, act)
+				iconArt(if owned then picture else "lock", rgb(bag.color)), label, face, act)
 		end
 	end
 
@@ -215,8 +238,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 
 	function pages.parts(state: any)
 		local bag = Bags.List[state.bag]
-		local row = Ui.box({ Size = UDim2.new(1, -8, 0, if compact then 150 else 220), Parent = body }, 18)
-		Ui.border(row, 3, C.gold)
+		local row = Ui.card({ Size = UDim2.new(1, -8, 0, if compact then 150 else 220), Parent = body }, C.gold)
 		local art = if compact then 90 else 150
 		Icons.new("bag", art, row).Position = UDim2.new(0, 14, 0.5, -art / 2)
 		local x = art + 36
