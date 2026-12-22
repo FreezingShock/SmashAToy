@@ -11,7 +11,7 @@ docs += sorted((ROOT / "docs").rglob("*.md")) + sorted((ROOT / ".claude").rglob(
 docs = [d for d in docs if d.name not in ("destruction-guide.md", "orvale-handoff.md", "TEMPLATE.md")]
 
 # 1. Paths in backticks and relative links must exist.
-TOPS = ("src/", "docs/", "art/", "design/", "tests/", "tools/", ".claude/", ".github/")
+TOPS = ("src/", "docs/", "art/", "assets/", "design/", "tests/", "tools/", ".claude/", ".github/")
 for doc in docs:
     text = doc.read_text(encoding="utf-8")
     for token in re.findall(r"`([^`\n]+)`", text):
@@ -23,13 +23,27 @@ for doc in docs:
         if not (doc.parent / link).exists():
             errors.append(f"{doc.relative_to(ROOT)}: broken link {link}")
 
-# 2. Always-loaded files stay short.
-for name, limit in (("CLAUDE.md", 80), ("docs/memory/lessons.md", 60)):
+# 2. Always-loaded files and area cards stay short.
+cards = sorted((ROOT / "docs/areas").glob("*.md"))
+limits = [("CLAUDE.md", 80), ("docs/memory/lessons.md", 40)]
+limits += [(c.relative_to(ROOT).as_posix(), 60) for c in cards]
+for name, limit in limits:
     lines = len((ROOT / name).read_text(encoding="utf-8").splitlines())
     if lines > limit:
         errors.append(f"{name}: {lines} lines, limit {limit}. Run /doc-audit.")
 
-# 3. The simulation's copy of the numbers matches the game.
+# 3. Every card, guide and reference is in the index, and every card in CLAUDE.md.
+index = (ROOT / "docs/README.md").read_text(encoding="utf-8")
+claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+for folder in ("areas", "guides", "reference"):
+    for doc in sorted((ROOT / "docs" / folder).glob("*.md")):
+        if f"({folder}/{doc.name})" not in index:
+            errors.append(f"docs/README.md: missing {folder}/{doc.name}")
+for card in cards:
+    if f"`docs/areas/{card.name}`" not in claude:
+        errors.append(f"CLAUDE.md: missing area card {card.name}")
+
+# 4. The simulation's copy of the numbers matches the game.
 luau = (ROOT / "src/shared/Economy.luau").read_text(encoding="utf-8")
 sim = (ROOT / "design/economy_sim.py").read_text(encoding="utf-8")
 

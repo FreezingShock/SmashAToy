@@ -1,0 +1,4 @@
+# Parallel threads append to these; keep both sides on merge.
+docs/memory/decisions.md merge=union
+docs/memory/lessons.md merge=union
+docs/memory/roadmap.md merge=union
