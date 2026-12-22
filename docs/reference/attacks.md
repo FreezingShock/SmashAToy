@@ -42,6 +42,15 @@ Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.lua
 
 A close-up weapon's body jumps round the toy on screen only, through the root joint. The character itself stands at the edge of the pad: as it swings, `client/PadEdge` slides it straight out over the nearest side, to `Edge` studs from the pad and never further than `Stand` from the middle, so even a Colossal toy neither hides it nor is out of reach. A character already off the pad is not moved. With Reduce Motion on the body cannot jump, so it stands `Room` studs from the toy instead. Further than `Config.Attack.Dash` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn, and their character turns for real. With Reduce Motion on, nothing blinks, flips, rattles or freezes.
 
+## The hit
+
+The server's `hit` carries `share` (how much of the whole toy came off, 0 to 1), `worth` (what those voxels sell for, before bonuses) and `big` (a double hit). `client/Impact` shows it where the weapon touched:
+
+- **Number:** "-12%" over a coin and the amount. It is what the parts are worth, not coins paid, so it has no plus. Bigger and hotter with `Impacts.force`; the newest sits on the hit and pushes older ones up. Weapons marked `joins` (drill, saw) count up in one number.
+- **Burst:** the `impact...` effect of the weapon in its own color and the toy's, a ring of blocks facing the camera, and bits of the toy.
+- **Struck blocks** glow for 0.2 s with boxes laid over them, so the toy's own parts are never recolored.
+- **Settings:** Reduce Motion stops the jump and the ring, Reduce flashing the glow, and Particles off leaves only the number. Other players' hits get a smaller burst and no number. Phones show 3 numbers instead of 5.
+
 ## Camera
 
 `client/CombatCam` moves the view while a player attacks their toy; the angles are `Shared/CombatShot`.

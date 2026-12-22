@@ -190,6 +190,11 @@ local function crumble(position: Vector3, size: Vector3, color: Color3, material
 	end
 end
 
+-- bits of the toy thrown out of a hit (client/Impact), mostly along `push`
+function Voxels.shards(position: Vector3, color: Color3, count: number, push: Vector3, size: number)
+	crumble(position, Vector3.one * size * 1.4, color, Enum.Material.SmoothPlastic, count, push, position.Y - 30)
+end
+
 local function add(piles_: { [number]: Piece }, own: boolean, line: { any }, now: number, blast: number)
 	local id, at, size, color, material, reflectance, voxels, value, core, count, rarity, path = table.unpack(line, 1, 12)
 	local part = takePart(home())
