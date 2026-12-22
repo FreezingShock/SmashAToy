@@ -9,76 +9,43 @@ local check = Arcade.check
 local function get(where: any, name: string): any
 	return Mock.require(where:FindFirstChild(name))
 end
-local Shell = get(Arcade.shared, "VoxelShell")
+local Outline = get(Arcade.shared, "Outline")
 
--- the outline of a plain box ------------------------------------------------------
-local LIMITS = { bars = 600, planes = 30 }
+-- how long the outline is, by hand-counted shapes. tests/outlines.luau looks at every real model.
 do
-	local shell = Shell.build({ { cframe = CF.new(1, 2, 3), size = V.new(4, 6, 2) } }, 10, LIMITS)
-	check(shell.low == V.new(-1, -1, 2) and shell.high == V.new(3, 5, 4), "the outline sits on the box's own faces")
-	local function outline(eye: any): number
-		local long = 0
-		for _, bar in shell.bars do
-			long += if Shell.lit(bar, eye) then bar.length else 0
+	local function solid(at: any, size: any, shape: string?): any
+		return Outline.item({ CFrame = at, Size = size, Shape = shape and { Name = shape } })
+	end
+	local function long(items: { any }, eye: any): number
+		local sum = 0
+		for _, stroke in Outline.trace(items, eye, Outline.Fine).strokes do
+			local a, b = Outline.edge(stroke.item, stroke.edge)
+			sum += (b - a).Magnitude * (stroke.to - stroke.from)
 		end
-		return long
+		return sum
 	end
-	check(math.abs(outline(V.new(30, 30, 30)) - 2 * (4 + 6 + 2)) < 1e-3, "from a corner a box shows six edges")
-	check(math.abs(outline(V.new(1, 2, 40)) - 2 * (4 + 6)) < 1e-3, "from the front it shows the front's four")
-	for _, bar in shell.bars do
-		check(bar.place >= 0 and bar.place <= 1, "each bar has a place in the gradient")
+	local function near(a: number, b: number, off: number): boolean
+		return math.abs(a - b) < off
 	end
-end
+	local box = solid(CF.new(1, 2, 3), V.new(4, 6, 2))
+	check(near(long({ box }, V.new(30, 30, 30)), 2 * (4 + 6 + 2), 1e-3), "from a corner a box shows six edges")
+	check(near(long({ box }, V.new(1, 2, 40)), 2 * (4 + 6), 1e-3), "from the front it shows the front's four")
 
--- a glass case is outlined outside only, and a gap that lets air in is not filled
-do
-	local walls = {}
-	for _, w in { { 0, 0.1, 0, 6, 0.2, 6 }, { 0, 5.9, 0, 6, 0.2, 6 }, { -2.9, 3, 0, 0.2, 6, 6 }, { 2.9, 3, 0, 0.2, 6, 6 }, { 0, 3, -2.9, 6, 6, 0.2 }, { 0, 3, 2.9, 6, 6, 0.2 } } do
-		table.insert(walls, { cframe = CF.new(w[1], w[2], w[3]), size = V.new(w[4], w[5], w[6]) })
+	-- two halves and a knob on the front are one shape
+	local halves = { solid(CF.new(0, 2, 0), V.new(4, 4, 4)), solid(CF.new(4, 2, 0), V.new(4, 4, 4)), solid(CF.new(2, 2, 2.4), V.new(1, 1, 1)) }
+	check(near(long(halves, V.new(2, 2, 40)), 2 * (8 + 4), 0.5), `nothing is drawn where two parts meet or across the front, got {long(halves, V.new(2, 2, 40))}`)
+	-- a ring round a big hole keeps the hole, one round a slit does not
+	local function ring(gap: number): { any }
+		return { solid(CF.new(-gap / 2 - 1, 5, 0), V.new(2, 10, 1)), solid(CF.new(gap / 2 + 1, 5, 0), V.new(2, 10, 1)),
+			solid(CF.new(0, 9.5, 0), V.new(gap, 1, 1)), solid(CF.new(0, 0.5, 0), V.new(gap, 1, 1)) }
 	end
-	local function inside(shell: any): number
-		local n = 0
-		for _, bar in shell.bars do
-			local p = bar.middle - V.new(0, 3, 0)
-			n += if math.max(math.abs(p.X), math.abs(p.Y), math.abs(p.Z)) < 2.9 then 1 else 0
-		end
-		return n
-	end
-	check(inside(Shell.build(walls, 0.5, LIMITS, true)) == 0, "nothing is outlined inside a closed case")
-	local shell = Shell.build(walls, 0.5, LIMITS, true)
-	check(shell.low == V.new(-3, 0, -3) and shell.high == V.new(3, 6, 3), "thin walls still land on their faces")
-end
+	check(near(long(ring(6), V.new(0, 5, 60)), 2 * (10 + 10) + 2 * (6 + 8), 3), `a big opening is outlined too, got {long(ring(6), V.new(0, 5, 60))}`)
+	check(near(long(ring(0.15), V.new(0, 5, 60)), 2 * (4.15 + 10), 1), "a slit is not")
 
--- however busy the model, the outline stays within what it is allowed
-do
-	math.randomseed(4)
-	local boxes = {}
-	for _ = 1, 300 do
-		table.insert(boxes, { cframe = CF.new(math.random() * 9, math.random() * 9, math.random() * 9) * CF.Angles(math.random(), math.random(), 0), size = V.new(0.8, 0.5, 1) })
-	end
-	local shell = Shell.build(boxes, 0.2, { bars = 200, planes = 20 }, true)
-	check(shell and #shell.bars <= 200, "a busy model gets a coarser outline, not a heavier one")
-	check(Shell.build({}, 1, LIMITS) == nil, "nothing gives nothing")
-
-	-- a stand: floor, back wall, roof, and a counter with things on it
-	local stand = {
-		{ cframe = CF.new(0, 5, -4), size = V.new(12, 10, 1) }, { cframe = CF.new(0, 10, 0), size = V.new(12, 1, 9) },
-		{ cframe = CF.new(0, 1.5, 3), size = V.new(12, 3, 2) },
-		{ cframe = CF.new(-5.5, 5, 3), size = V.new(1, 10, 1) }, { cframe = CF.new(5.5, 5, 3), size = V.new(1, 10, 1) },
-	}
-	for i = -2, 2 do
-		table.insert(stand, { cframe = CF.new(i * 2, 4, 3), size = V.new(1, 2, 1) })
-	end
-	local busy, whole = Shell.build(stand, 1, LIMITS, true), Shell.build(stand, 1, LIMITS, true, nil, true)
-	local function seen(shell: any): number
-		local n = 0
-		for _, bar in shell.bars do
-			n += if Shell.lit(bar, V.new(6, 12, 30)) then 1 else 0
-		end
-		return n
-	end
-	local plain = Shell.build({ { cframe = CF.new(0, 5.25, 0), size = V.new(12, 10.5, 9) } }, 1, LIMITS)
-	check(seen(whole) < seen(plain) * 1.8 and seen(whole) < seen(busy), `a stand asked for whole is close to one plain block, {seen(whole)} bars on show for {seen(plain)}`)
+	local ball = long({ solid(CF.new(), V.one * 3, "Ball") }, V.new(3, 5, 30))
+	check(near(ball, math.pi * 3, 2.2), `a ball gets a ring, got {ball}`)
+	check(#Outline.trace({ solid(CF.new(0, 0, 0), V.new(2, 2, 2)), solid(CF.new(0, 0, 9), V.new(2, 2, 2)) }, V.new(0, 1, 7), Outline.Fine).strokes > 0, "standing inside a model breaks nothing")
+	check(Outline.trace({}, V.one, Outline.Fine) == nil, "nothing gives nothing")
 end
 
 -- a rarity's gradient
@@ -145,7 +112,7 @@ check((Highlighter.top("goal") - V.new(0, 6, 0)).Magnitude < 0.06, "and says whe
 head:Destroy()
 run(1)
 low, high = drawn()
-check(high.Y < 4.6, "it closes in when the toy loses voxels")
+check(high.Y < 4.6, `it closes in when the toy loses voxels, got {high}`)
 
 body.CFrame += V.new(5, 0, 0)
 run(1 / 60)
@@ -200,6 +167,17 @@ for i = 1, 60 do
 	Highlighter.set(thing, { model = thing, colors = COLD })
 end
 run(3)
+local whole, partly = 0, 0
+for _, thing in crowd do
+	local n, middle = 0, thing:GetPivot().Position
+	for _, p in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
+		local off = p.Position - middle
+		n += if math.abs(off.X) < 1.4 and math.abs(off.Z) < 1.4 and p.Transparency == 0 then 1 else 0
+	end
+	whole += if n > 12 then 1 else 0
+	partly += if n > 0 and n <= 12 then 1 else 0
+end
+check(whole > 5 and partly == 0, `an outline is whole or not there at all, {whole} whole and {partly} in part`)
 check(GlowBars.stats().used > 200 and GlowBars.stats().used <= GlowBars.most() + 1, "a crowd stays inside the budget")
 local made = GlowBars.stats().made
 for _, thing in crowd do
@@ -213,16 +191,26 @@ Highlighter.set("goal", { frame = CF.new(0, 5, 0), size = V.new(8, 10, 2), color
 run(1)
 check(select(3, drawn()) > 5, "a doorway can be framed too")
 
--- speed
+-- a part that turns by itself takes its line along
 do
-	local boxes = {}
-	for i = 1, 15 do
-		table.insert(boxes, { cframe = CF.new(i % 3, i // 3, 0) * CF.Angles(0.1 * i, 0, 0), size = V.new(0.9, 1.1, 0.9) })
+	Highlighter.set("goal", nil)
+	run(1)
+	local thing = Mock.Instance.new("Model", Mock.workspace)
+	block(thing, V.new(0, 1, 0), V.new(4, 2, 4))
+	local spinner = block(thing, V.new(0, 4, 0), V.new(3, 0.5, 0.5))
+	Highlighter.set("goal", { model = thing, colors = WARM })
+	run(1)
+	for i = 1, 10 do
+		spinner.CFrame = CF.new(0, 4, 0) * CF.Angles(0, i / 5, 0)
+		run(1 / 60)
+		for _, p in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
+			if p.Position.Y > 3 and p.Position.Y < 1000 then
+				local at = spinner.CFrame:PointToObjectSpace(p.Position)
+				check(math.abs(at.X) < 1.8 and math.abs(at.Y) < 0.6 and math.abs(at.Z) < 0.6, "the line stays on the part while it turns")
+			end
+		end
 	end
-	local t = os.clock()
-	for _ = 1, 50 do
-		Shell.build(boxes, 0.35, LIMITS)
-	end
-	print(`a character's outline takes {string.format("%.2f", (os.clock() - t) / 50 * 1000)} ms here`)
+	Highlighter.set("goal", nil)
+	run(1)
 end
 Arcade.done("highlight")

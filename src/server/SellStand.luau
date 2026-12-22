@@ -369,7 +369,6 @@ end
 function SellStand.build(parent: Instance, frame: CFrame): (Model, ProximityPrompt)
 	local model = Build.model(parent, "Sell")
 	model:SetAttribute("Origin", frame)
-	model:SetAttribute("WholeGlow", true) -- one outline round it all, not one for each coin
 	local k = kit(model, frame)
 	platform(k)
 	counter(k)
