@@ -68,7 +68,7 @@ type Playing = {
 local playing: Playing? = nil
 local waiting: Playing? = nil -- a lesser attack, for when the big one has landed
 local on = false
-local pad = Vector3.zero
+local pad, floorAt = Vector3.zero, CFrame.identity
 local half = Vector3.one * 4
 local own, ownFov = CFrame.identity, 70
 local shown: CFrame? = nil -- what was put on screen; anything else there now is another script's
@@ -143,7 +143,7 @@ local function enter(): boolean
 	if not floor or not root or Anim.reduced() or not Settings.on("cinema") or camera.CameraType == Enum.CameraType.Scriptable then
 		return false
 	end
-	pad = floor.Position
+	pad, floorAt = floor.Position, floor
 	measure(toy :: Model)
 	if on then
 		return true
@@ -271,14 +271,15 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 	local view = shown or Workspace.CurrentCamera.CFrame
 	local seat = old and old.seat or view.Position - pad
 	local function good(at: Vector3): boolean
-		return shows(at, here, all) and not inside(pad + at, BODY, ignored())
+		local top = math.max(CombatShot.ceiling(floorAt:PointToObjectSpace(pad + at)), view.Position.Y - pad.Y)
+		return at.Y <= top and shows(at, here, all) and not inside(pad + at, BODY, ignored())
 	end
 	local lost = (not old or now - cut > HOLD) and not shows(seat, here, all)
 	if not old or lost or face ~= faced then
 		local tries = CombatShot.seats(here, CFrame.Angles(0, math.rad(inward), 0) * here, seat, view.LookVector)
 		if face == 0 or face == faced then -- the same place but higher, first
 			for i, up in RISE do
-				table.insert(tries, i, Vector3.new(seat.X, math.max(seat.Y, CombatShot.Low) + up, seat.Z))
+				table.insert(tries, i, Vector3.new(seat.X, math.max(seat.Y, math.min(math.max(seat.Y, CombatShot.Low) + up, CombatShot.Highest)), seat.Z))
 			end
 		end
 		for _, one in tries do
@@ -467,6 +468,11 @@ local function after(dt: number)
 	height += math.max(0, CombatShot.Lowest - height) * ours
 	local bodies = { root.Position - pad, (Attack.from(root.Parent :: Model) or root.Position) - pad }
 	local focus = look + Vector3.new(off[X], off[Y], off[Z])
+	-- never up behind the beams, unless the player's own camera is there already
+	local function below(at: Vector3): Vector3
+		local top = CombatShot.ceiling(floorAt:PointToObjectSpace(pad + at))
+		return Vector3.new(at.X, math.min(at.Y, math.max(top, eye.Y)), at.Z)
+	end
 	local function place(share: number): Vector3
 		local at = focus + (Vector3.new(math.sin(a) * r, height, math.cos(a) * r) - focus) * share
 		local turn = math.atan2(at.X, at.Z)
@@ -483,7 +489,7 @@ local function after(dt: number)
 				at += Vector3.yAxis * math.max(0, over - at.Y) * ours
 			end
 		end
-		return at
+		return below(at)
 	end
 	local free = place(1)
 	if now >= nextLook or (free - looked).Magnitude > MOVED then
@@ -503,7 +509,7 @@ local function after(dt: number)
 		end
 		local found = false
 		for _, change in WAYS do
-			local other = place(clear * change.X) + Vector3.yAxis * change.Y
+			local other = below(place(clear * change.X) + Vector3.yAxis * change.Y)
 			if not inside(pad + other, LENS, skip) then
 				at, found = other, true
 				break

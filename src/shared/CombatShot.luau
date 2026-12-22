@@ -52,7 +52,14 @@ CombatShot.Plans = {
 } :: { [string]: Plan }
 
 CombatShot.Low = 6.5 -- the least for a combo, which is seen from a little above
-CombatShot.Lowest, CombatShot.Highest = 2.2, 19 -- heights that stay over the floor and under the ceiling
+CombatShot.Lowest, CombatShot.Highest = 2.2, 18 -- heights that stay over the floor, and under the beams and the rail (rays do not hit the ceiling)
+
+-- The highest a camera may be at `at`, seen from the pad's own frame (which faces the door with -Z).
+-- Along one side toys wait on ceiling claws, down to 14 studs; like the beams, no ray hits them.
+function CombatShot.ceiling(at: Vector3): number
+	return if at.X > 14 and at.X < 22 and at.Z > -5 and at.Z < 26 then 11 else CombatShot.Highest
+end
+
 CombatShot.Furthest = 30 -- studs from the middle of the pad: inside the smallest room
 
 local function round(at: Vector3): number
@@ -201,10 +208,10 @@ function CombatShot.seats(body: Vector3, next: Vector3, eye: Vector3, before: Ve
 	local list: { { at: Vector3, cost: number } } = {}
 	for _, aside in { -1.35, -0.95, -0.5, 0.5, 0.95, 1.35 } do
 		local a = round(face) + aside
-		for _, far in { 14, 19 } do
+		for _, far in { 14, 19, 24 } do
 			for _, up in { 5, 10 } do
 				local at = body + Vector3.new(math.sin(a) * far, up, math.cos(a) * far)
-				at = Vector3.new(at.X, math.max(at.Y, CombatShot.Low), at.Z)
+				at = Vector3.new(at.X, math.clamp(at.Y, CombatShot.Low, CombatShot.Highest), at.Z)
 				local turn = math.acos(math.clamp(((body - at) * flat).Unit:Dot((before * flat + Vector3.new(0, 0, 1e-4)).Unit), -1, 1))
 				local cost = turn * 5 + math.max(0, turn - 1.4) * 25 + (far - 14) * 0.6 + (up - 5) * 0.5
 				if ((at - next) * flat).Unit:Dot((next * flat + Vector3.new(0, 0, 1e-4)).Unit) < 0.5 then
