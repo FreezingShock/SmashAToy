@@ -45,7 +45,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in about 4, Divine in about 54 (a casual player 61), a weapon at the top level in about 115 and everything in about 124. The longest wait between purchases is about 5 minutes. The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in about 4, Divine in about 54 (a casual player 61), a weapon at the top level in about 115 and everything in about 124. The longest wait between purchases is about 5 minutes. A first rebirth takes about 85 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

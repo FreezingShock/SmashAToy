@@ -16,8 +16,8 @@ local Conveyor = require(Server.Conveyor)
 local Crew = require(Server.Crew)
 local Gear = require(Server.Gear)
 local GearStands = require(Server.GearStands)
-local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
+local Pickup = require(Server.Pickup)
 local Room = require(Server.Room)
 local Save = require(Server.Save)
 local Sessions = require(Server.Sessions)
@@ -103,17 +103,6 @@ local function onCharacter(session: Session, model: Model)
 	end
 end
 
--- loose parts still on the floor go into the bag, so leaving never costs money
-local function bankLoose(player: Player, data: Rules.Data)
-	local voxels, value, cores = Loose.drain(player)
-	Rules.bank(data, Economy, voxels, value)
-	-- a Core left lying still counts, ticket chance and all
-	for _, rarity in cores do
-		Rules.addCore(data, rarity)
-		Rules.rollTicket(data, Economy, Config.Rarity[rarity].tier, math.random())
-	end
-end
-
 -- one step of a player leaving: a step that fails is reported, and the save and the room still get their turn
 local function leaveStep(name: string, run: () -> ())
 	local ok, problem = pcall(run)
@@ -137,7 +126,7 @@ local function removePlayer(player: Player)
 		ClawGame.cancel(session)
 	end)
 	leaveStep("loose parts", function()
-		bankLoose(player, session.data)
+		Pickup.bank(player, session.data)
 	end)
 	leaveStep("save", session.save.close)
 	leaveStep("workers", function()
@@ -195,7 +184,7 @@ local function addPlayer(player: Player)
 				end)
 			end
 			leaveStep("loose parts", function()
-				bankLoose(player, data)
+				Pickup.bank(player, data)
 			end)
 		end,
 		onLost = function()

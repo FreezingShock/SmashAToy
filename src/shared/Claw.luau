@@ -34,7 +34,7 @@ local function choose(pit: { Prize }, pool: { string }, random: (number) -> numb
 	return from[random(#from)]
 end
 
-function Claw.place(config: any, cell: number, id: string, random: (number) -> number): Prize
+function Claw.place(config: any, cell: number, id: string, random: (number) -> number, luck: Traits.Luck?): Prize
 	local spot = config.Cells[cell]
 	local function wobble(range: number): number
 		return (random(201) - 101) / 100 * range
@@ -42,7 +42,7 @@ function Claw.place(config: any, cell: number, id: string, random: (number) -> n
 	-- every toy rolls its trait and size in the open, so there is something to aim for
 	local trait, size = Traits.roll(function()
 		return (random(1000000) - 1) / 1000000
-	end)
+	end, luck)
 	return {
 		id = id,
 		trait = trait,
@@ -54,7 +54,7 @@ function Claw.place(config: any, cell: number, id: string, random: (number) -> n
 end
 
 -- a full pit, one toy per spot, in a random order
-function Claw.stock(config: any, pool: { string }, random: (number) -> number): { Prize }
+function Claw.stock(config: any, pool: { string }, random: (number) -> number, luck: Traits.Luck?): { Prize }
 	local pit: { Prize } = {}
 	for _ = 1, #config.Cells do
 		table.insert(pit, { id = choose(pit, pool, random), x = 0, z = 0, yaw = 0 })
@@ -64,21 +64,21 @@ function Claw.stock(config: any, pool: { string }, random: (number) -> number): 
 		pit[i], pit[j] = pit[j], pit[i]
 	end
 	for i, prize in pit do
-		pit[i] = Claw.place(config, i, prize.id, random)
+		pit[i] = Claw.place(config, i, prize.id, random, luck)
 	end
 	return pit
 end
 
-local function replace(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number)
+local function replace(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number, luck: Traits.Luck?)
 	local rest = table.clone(pit)
 	table.remove(rest, index)
-	pit[index] = Claw.place(config, index, choose(rest, pool, random), random)
+	pit[index] = Claw.place(config, index, choose(rest, pool, random), random, luck)
 end
 
 -- Puts a new toy where toy `index` was won, and swaps `fresh` plain toys for new ones so there is
 -- always something new to spot. A toy with a trait or size stays until it is won.
-function Claw.refill(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number, fresh: number)
-	replace(config, pit, index, pool, random)
+function Claw.refill(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number, fresh: number, luck: Traits.Luck?)
+	replace(config, pit, index, pool, random, luck)
 	for _ = 1, fresh do
 		local plain = {}
 		for i, prize in pit do
@@ -87,7 +87,7 @@ function Claw.refill(config: any, pit: { Prize }, index: number, pool: { string 
 			end
 		end
 		if #plain > 0 then
-			replace(config, pit, plain[random(#plain)], pool, random)
+			replace(config, pit, plain[random(#plain)], pool, random, luck)
 		end
 	end
 end

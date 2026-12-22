@@ -15,6 +15,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Playing the claw, arrows, reveal, odds, upgrade sign | `docs/areas/claw.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
+| Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
 | Arcade hall, player rooms, lights, teleport | `docs/areas/map.md` |
