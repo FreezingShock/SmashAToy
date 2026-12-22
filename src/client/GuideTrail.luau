@@ -42,6 +42,7 @@ local ring: { Voxel } = {}
 local arrow: { { voxel: Voxel, x: number, y: number, row: number } } = {}
 local arrowModel: Model
 local hung: Vector3? = nil -- where the big arrow hangs, gliding when that changes
+local hungSize = 0
 local glow: Beam, lamp: PointLight, hub: Part
 local length = T.length
 
@@ -262,7 +263,7 @@ local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boo
 		aim = over + Vector3.new(0, 1.8 + 3 * big, 0)
 	end
 	local hang = if hung and not still then hung:Lerp(aim, 1 - math.exp(-10 * dt)) else aim
-	hung = hang
+	hung, hungSize = hang, big
 	local facing = CFrame.new(hang + Vector3.new(0, bob, 0)) * CFrame.Angles(0, math.atan2(eye.X - hang.X, eye.Z - hang.Z) + sway, 0)
 	for _, piece in arrow do
 		put(piece.voxel, facing * CFrame.new(piece.x * big, piece.y * big, 0), CUBE * big)
@@ -337,6 +338,23 @@ function GuideTrail.update(dt: number, from: Vector3?, to: Walkways.Field?, dres
 	Highlighter.set("goalArrow", if fade == 1 and look
 		then { model = arrowModel, colors = look.colors, strength = 0.6, range = 400, priority = Highlighter.Priority.prompt }
 		else nil)
+end
+
+-- whether the big arrow stands between the camera and a point. It counts the whole height it bobs
+-- over, so what hides behind it does not flicker.
+function GuideTrail.covers(point: Vector3): boolean
+	if not hung or fade == 0 then
+		return false
+	end
+	local eye = Workspace.CurrentCamera.CFrame.Position
+	local far, near = (point - eye) * Vector3.new(1, 0, 1), (hung - eye) * Vector3.new(1, 0, 1)
+	if near.Magnitude >= far.Magnitude or far:Dot(near) <= 0 then
+		return false
+	end
+	local reach = 3 * hungSize + 0.8
+	local passes = eye + (point - eye) * (near.Magnitude / far.Magnitude)
+	local off = passes - hung
+	return (off * Vector3.new(1, 0, 1)).Magnitude < reach and off.Y > -reach and off.Y < reach + 1.5
 end
 
 -- the player got there

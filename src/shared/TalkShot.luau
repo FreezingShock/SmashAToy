@@ -23,6 +23,10 @@ TalkShot.Seconds = 0.7 -- to swing to a new angle
 TalkShot.Push = 0.07 -- then the camera creeps this much closer...
 TalkShot.PushSeconds = 7 -- ...over this long
 TalkShot.Nearest = 4 -- studs; never closer than this
+-- Things this close to the camera (a shop's display stand) are hidden while talking: they fill the
+-- view from the side, where the line of sight to the character never touches them.
+TalkShot.Clutter = 4.5
+TalkShot.ClutterSize = 10 -- studs; anything longer is the room itself and stays
 local ROOM = 0.5 -- studs kept free behind the camera
 local TURN_TO_YOU = math.rad(25) -- how far an angle follows a player who is off to one side
 

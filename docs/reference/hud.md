@@ -29,6 +29,7 @@ Solid neon voxel arrowheads that march from the player's feet to the next goal, 
 - **Selling away from home:** Rusty's cart in the hall when it is at least 20 studs closer than the counter.
 - **The way:** `src/shared/Walkways.luau` floods a 3-stud grid outward from the goal once and keeps it (about 15 ms on the test engine), so a route from anywhere takes about 1 ms. It knows the map from `MapLayout` and `DecorLayout`, not from Roblox's pathfinding.
 - **What it leads to** is lit in its rarity, or else in the same colors, through [Highlighter](highlights.md) until the step is done, and the big arrow hangs over it when it is under 15 studs tall. The arrow has the same outline, which stops at walls.
+- **Labels stand in the world**, so the arrow and walls cover them: no `AlwaysOnTop` on a billboard (`tests/prompts` checks). Prompt cards are the exception, and their beacons hide themselves behind a wall or the big arrow (`GuideTrail.covers`).
 - **The last arrowhead stays put**, full size, 1.3 studs before the end; the marching ones shrink away behind it. They are 5.5 studs apart, so without it the last full arrow was up to 10.7 studs from the prompt, and none was left within 10. Players stop at the last arrow they see.
 - **Where it ends:** right in front of the prompt, at least 5 studs inside its range, when the goal is at the edge of a fixture (claw, counter, cart); at any side of the pad. `tests/guide_trail` checks both, and that a whole arrow's width stays clear of walls and door frames.
 - **Cost:** at most 210 parts, about 130 on a phone, moved in one call; nothing on the server.
@@ -55,3 +56,9 @@ A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by 
 ## Coins after a sale
 
 `Hud.sale(earned, total)` throws coins from the middle of the screen into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and counts (40 at most, 22 on phones, half that on slow frames), `src/client/CoinFly.luau` draws them with reused icons under the counter. With Reduce Motion or particles off the counter only rolls up. Opening a window drops the coins and shows the real total.
+
+## ITEMS
+
+`Inventory.luau`, laid out like UPGRADES on the same `SectionWindow` and `UpgradeStage`. A kind of item is one entry in `Inventory.Sections` whose `list` turns the server's state into entries: tile, podium, rows, button. Choosing a tile only looks (`stage.turn`, a quick change of voxels); the button uses it, and once the server's state says so the voxels spell where it went (`stage.celebrate`). Words can only use the letters in `Morph`'s `FONT`.
+
+Every entry lists all its real numbers as `rows`, as many as it has; the list scrolls. `compare` adds the difference from the one in use, green when better. A weapon that is not owned shows the level it would arrive at, as UPGRADES does. A row or tile that counts coins, bag space or damage sets `unit`, and `Amount.luau` draws the shared icon (`coin`, `bag`, `power`) beside the number. Use `Amount.new` for those numbers in any window.

@@ -14,8 +14,9 @@ end
 Aura.SIGN = "ToySign"
 
 -- The floating name of a toy's trait and size. The client dresses it in their labels (client/Tag.sign);
--- the words underneath are what shows until it has. `over` puts it on top of everything.
-function Aura.sign(anchor: BasePart, traitId: string?, sizeId: string?, distance: number, over: boolean?)
+-- the words underneath are what shows until it has.
+-- It stands in the world like the toy: walls and the goal arrow cover it.
+function Aura.sign(anchor: BasePart, traitId: string?, sizeId: string?, distance: number)
 	if not Traits.get(traitId) and not Traits.size(sizeId) then
 		return
 	end
@@ -28,7 +29,6 @@ function Aura.sign(anchor: BasePart, traitId: string?, sizeId: string?, distance
 	gui.ExtentsOffsetWorldSpace = Vector3.new(0, 1, 0)
 	gui.StudsOffset = Vector3.new(0, 0.6, 0)
 	gui.LightInfluence = 0
-	gui.AlwaysOnTop = over == true
 	gui.MaxDistance = distance
 	gui:SetAttribute("Trait", traitId)
 	gui:SetAttribute("Size", sizeId)
@@ -87,7 +87,7 @@ function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: strin
 		light.Parent = anchor
 	end
 	if label then
-		Aura.sign(anchor, traitId, sizeId, 60, true)
+		Aura.sign(anchor, traitId, sizeId, 60)
 	end
 	return anchor
 end

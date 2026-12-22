@@ -12,6 +12,7 @@ export type SectionWindow = {
 	header: Frame,
 	coins: TextLabel,
 	body: Frame,
+	foot: Frame?, -- under the sections, `props.foot` tall
 	width: number, -- of the body
 	choose: (id: string) -> (), -- lights this section's button
 	badge: (id: string, count: number) -> (), -- the red number on a section's button, 0 hides it
@@ -22,6 +23,7 @@ function SectionWindow.new(parent: Instance, compact: boolean, props: {
 	color: Color3,
 	signWidth: number?,
 	sections: { any }, -- each at least a Section
+	foot: number?,
 	close: () -> (),
 	pick: (id: string) -> (),
 }): SectionWindow
@@ -32,7 +34,9 @@ function SectionWindow.new(parent: Instance, compact: boolean, props: {
 	local railWidth = if compact then 122 else 184
 
 	local rail = Panels.scroller({ Name = "Sections", Position = UDim2.fromOffset(pad - 8, top - 8),
-		Size = UDim2.new(0, railWidth + 18, 1, -top - pad + 16), Parent = window })
+		Size = UDim2.new(0, railWidth + 18, 1, -top - pad + 16 - (props.foot or 0)), Parent = window })
+	local foot = props.foot and Ui.clear({ Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -pad),
+		Size = UDim2.fromOffset(railWidth, props.foot), Parent = window })
 	if compact then
 		rail.ScrollBarThickness = 3
 	end
@@ -55,6 +59,7 @@ function SectionWindow.new(parent: Instance, compact: boolean, props: {
 		header = header,
 		coins = coins,
 		body = body,
+		foot = foot,
 		width = window.Size.X.Offset - x - pad + 8,
 		choose = function(id)
 			for name, entry in buttons do
