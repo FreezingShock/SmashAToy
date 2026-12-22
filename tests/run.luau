@@ -328,6 +328,11 @@ end
 local coins = shownCoins
 
 -- a new player has one free toy to smash before ever using the claw
+do
+	local view = Mock.workspace.CurrentCamera.CFrame
+	local toToy = (find("PadTop").Position - view.Position) * V.new(1, 0, 1)
+	check((view.LookVector * V.new(1, 0, 1)).Unit:Dot(toToy.Unit) > 0.95, "the camera faces the starter toy")
+end
 check(#toyFolder:GetChildren() == 1, "a starter toy is waiting on the pad")
 smashAll()
 collectAll()

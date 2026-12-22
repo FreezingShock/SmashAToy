@@ -634,6 +634,7 @@ handlers.goRoom = function(session)
 	local model = character(session.player)
 	if model and not session.game then
 		model:PivotTo(session.plot.doorCFrame)
+		send(session.player, "face", session.plot.doorCFrame)
 	end
 end
 
@@ -694,7 +695,10 @@ local function onCharacter(session: Session, model: Model)
 	-- a short delay, so the engine's own spawn placement does not override ours
 	task.delay(0.1, function()
 		if model.Parent then
-			model:PivotTo(arrival(session))
+			local at = arrival(session)
+			model:PivotTo(at)
+			-- turning the character does not turn the camera, so the client does that
+			send(session.player, "face", at)
 			giveTools(session)
 		end
 	end)
