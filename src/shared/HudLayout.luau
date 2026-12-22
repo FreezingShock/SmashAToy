@@ -109,7 +109,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			height = pick(96, 104, 66),
 			medal = pick(114, 124, 78),
 			meter = pick(30, 32, 20),
-			tag = pick(48, 50, 32),
+			tag = pick(48, 50, 27),
 		},
 		bar = bar,
 		toolName = toolName,

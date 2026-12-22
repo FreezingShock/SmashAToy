@@ -215,7 +215,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 4 else 6), Parent = frame })
 		return frame
 	end
-	local tagSize, tagTall = if phone then 15 else 23, size.tag - 7
+	local tagSize, tagTall = if phone then 14 else 23, size.tag - (if phone then 6 else 7)
 	local queue = group("Waiting", 1)
 	local _, setQueue = Tag.new(queue, nil, tagSize, tagTall)
 	local variant = group("Variant", 2)
