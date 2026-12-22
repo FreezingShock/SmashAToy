@@ -145,14 +145,18 @@ do
 		return Store.status(Store.get(id), buyer, ids or StoreIds, now)
 	end
 	local live = { passes = { vip = 1, lucky_star = 2 }, products = { boost_power = 3, coins_1 = 4, first_warmup = 5, first_smash = 6 } }
+	check(status("vip", nil, live) == "soon" and status("coins_1", nil, live) == "soon", "nothing sells while the shop is closed")
+	check(Store.Open == false, "the shop stays closed until Nate opens it")
+	Store.Open = true
 	check(status("vip") == "soon" and status("vip", nil, live) == "ok", "nothing is sold before it has an id")
 	check(status("vip", { passes = { vip = true } }, live) == "owned", "an owned pass says so")
 	check(status("lucky_star", nil, live) == "soon" and status("lucky_star", { testing = true }) == "soon", "an unfinished pass is never for sale")
-	check(status("coins_1", nil, live) == "soon", "coins wait until the claw machine shows its odds")
+	check(status("coins_1", nil, live) == "ok", "coins sell once the shop is open")
 	check(status("coins_1", { testing = true }) == "ok", "a Studio test can try coins")
 	check(status("coins_1", { restricted = true, testing = true }) == "hidden", "coins are hidden where random items are not allowed")
 	check(status("first_smash", { restricted = true, testing = true }) == "hidden", "and so are bundles with coins")
 	check(status("boost_power", { restricted = true }, live) == "ok", "plain boosts are not")
+	Store.Open = false
 	check(status("first_warmup", { purchases = { first_warmup = 1 } }, live) == "gone", "a first-time deal is one per player")
 	local on = Store.hotDeals(now)
 	for _, item in Store.Products.hot do

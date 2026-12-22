@@ -28,4 +28,4 @@
 | 2026-12-22 | Shop overhaul: sections, art per deal, passes, products, bundles, hot and first-time deals, member discounts | Nate's request; passes for later features may wait | Nate |
 | 2026-12-22 | Items, names, prices, deal rotation | First proposal | Claude, open to change |
 | 2026-12-22 | Unfinished passes show COMING SOON and cannot be bought | Selling what does not exist breaks trust and Roblox's rules | Claude |
-| 2026-12-22 | Anything holding coins is off sale until the claw shows full odds | Roblox counts it as a paid random item | Claude, for Nate to confirm |
+| 2026-12-22 | The Robux shop opens all at once, coin packs included, after the claw screen shows full odds | Roblox counts coins as a paid random item; offered to launch without them first | Nate |

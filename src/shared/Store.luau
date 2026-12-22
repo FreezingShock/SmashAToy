@@ -8,8 +8,9 @@ local Store = {}
 
 -- Coins can be spent on the claw machine, whose toys and traits are random, so Roblox counts coins sold
 -- for Robux as a paid random item. Every outcome's percentage must be on screen before a play costs coins.
--- Until that is true, anything holding coins is shown as coming soon. See docs/reference/shop.md.
-Store.CoinsReady = false
+-- Nate chose to open the whole shop at once when that is done, so until then nothing is sold.
+-- See docs/reference/shop.md.
+Store.Open = false
 
 Store.Robux = utf8.char(0xE002) -- Roblox draws this character as the Robux sign
 
@@ -363,7 +364,7 @@ function Store.status(item: Item, buyer: Buyer, ids: any, now: number): string
 		return "ok"
 	end
 	local id = if item.kind == "pass" then ids.passes[item.id] else ids.products[item.id]
-	if (id or 0) == 0 or (holdsCoins(item) and not Store.CoinsReady) then
+	if (id or 0) == 0 or not Store.Open then
 		return "soon"
 	end
 	return "ok"

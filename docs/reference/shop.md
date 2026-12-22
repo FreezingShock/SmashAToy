@@ -2,7 +2,7 @@
 
 What it sells, the rules it follows, and how to put something on sale. Catalog: `src/shared/Store.luau`. Roblox ids: `src/shared/StoreIds.luau`. Looks: [shop-art](shop-art.md).
 
-Nothing is on sale yet. An item with id 0 shows COMING SOON and cannot be bought. In a Studio play test, finished items with id 0 can be "bought" for free to try them.
+Nothing is on sale yet (`Store.Open` is false). An item with id 0 shows COMING SOON and cannot be bought. In a Studio play test, finished items with id 0 can be "bought" for free to try them.
 
 ## Sections
 
@@ -26,7 +26,7 @@ Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`
 
 ## Roblox rules (checked 2026-12-22, check again before selling)
 
-- **Coins count as a paid random item**, because claw plays cost coins and give a random toy ([rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items)). Before a play costs coins, every outcome must be shown with its percentage, adding up to 100%. Players with `ArePaidRandomItemsRestricted` must not get them; the shop hides everything with coins for them. `Store.CoinsReady` stays false until the claw screen shows full odds. The same goes for luck boosts.
+- **Coins count as a paid random item**, because claw plays cost coins and give a random toy ([rules](https://create.roblox.com/docs/en-us/production/monetization/paid-random-items)). Before a play costs coins, every outcome must be shown with its percentage, adding up to 100%. Players with `ArePaidRandomItemsRestricted` must not get them; the shop hides everything with coins for them. `Store.Open` stays false until the claw screen shows full odds, and nothing sells while it is false: Nate chose to open the whole shop at once. The same goes for luck boosts.
 - Double Coins and Double Fizz raise coins earned by playing. The rules do not name that case. Showing the full odds first settles it either way.
 - **Deals must be real** ([rules](https://en.help.roblox.com/hc/en-us/articles/47965051378324-Presenting-Experience-Items-and-Subscriptions)): no timer that restarts for the same offer, no made-up "before" price, and say how long it lasts. Every hot deal's items sell at their normal price all year.
 - **Member price.** [Roblox Plus](https://create.roblox.com/docs/en-us/production/monetization/roblox-plus) replaced new Premium sign-ups in 2026. Roblox itself takes 10 to 20% off passes and products for Plus members. Our member price on cheap items comes on top: a product has one price, so each needs a second, cheaper product, listed under `members`. Passes cannot have one.
@@ -48,7 +48,7 @@ Nate decides this step; prices and sales are on Nate's account.
 1. Upload `art/shop/sheets/shop_1.png` to `shop_6.png` and put the Image ids in `StoreIds.sheets`.
 2. Make each pass and product from the tables below, with the picture `art/shop/products/<id>.png`, and put its id in `StoreIds.luau`.
 3. Members: a second product with the member price, id under `members`.
-4. "odds first" items stay COMING SOON until the claw screen shows full odds and `Store.CoinsReady` is true. "wait" items need their feature.
+4. When the claw screen shows full odds, checked against the rules above, and Nate says go, set `Store.Open` to true. "odds first" marks the items that make this necessary; "wait" items need their feature.
 5. In a private test server, buy one pass and one product, rejoin, and check both are still there.
 
 ### Passes

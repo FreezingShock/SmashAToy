@@ -24,7 +24,7 @@ Robux passes, products, bundles, deals and boosts, and the shop window.
 
 - Not seen in Studio. No real purchase has been made; only the mock engine's.
 - Pictures are not uploaded, so in game the cards show plain icons until `StoreIds.sheets` is filled.
-- Coins cannot go on sale until the claw screen shows full odds.
+- The whole shop waits (`Store.Open`) until the claw screen shows full odds.
 - Eleven passes and Lucky Fizz wait for their features.
 - Prices are first guesses.
 - Gamepad selection has not been tried.
