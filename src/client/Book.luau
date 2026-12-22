@@ -8,6 +8,7 @@ local Codex = require(Shared:WaitForChild("Codex"))
 local Breaking = require(Shared:WaitForChild("Breaking"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
+local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local Catalog = require(Shared:WaitForChild("Models"):WaitForChild("Catalog"))
@@ -188,7 +189,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		local tool = Tools.get(entry.id) :: any
 		local rows = {
 			{ "Price", if tool.cost == 0 then "Free" else Ui.number(tool.cost) },
-			{ "Power", "x" .. tool.power },
+			{ "Damage", Ui.number(Rules.shownDamage(Economy, state, tool)) },
 		}
 		if found then
 			return tool.about, rows, nil, nil

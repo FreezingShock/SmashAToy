@@ -221,6 +221,9 @@ end
 do
 	local Tools = Mock.require(shared:FindFirstChild("Tools"))
 	local Hotbar = Mock.require(client:FindFirstChild("Hotbar"))
+	local Rules = Mock.require(shared:FindFirstChild("Rules"))
+	local Economy = Mock.require(shared:FindFirstChild("Economy"))
+	local Ui = Mock.require(client:FindFirstChild("Ui"))
 	local Roblox = require("@lune/roblox")
 	local picked: string? = nil
 	Hotbar.init({ use = function(id: string)
@@ -247,7 +250,7 @@ do
 		for _, tool in Tools.List do
 			owned[tool.id] = true
 		end
-		local state = { tools = owned, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
+		local state = { tools = owned, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
 		Hotbar.setState(state)
 		Hotbar.setTool(Tools.List[1])
 		Mock.step(1)
@@ -256,6 +259,24 @@ do
 		check(find("Page1").Visible and not find("Page2").Visible, `{at}: both pages show at once`)
 		check(find("Hotbar").Size.X.Offset <= layout.bar.maxWidth, `{at}: the paged tray is too wide`)
 		check(find("Slot_" .. Tools.List[1].id).Size.X.Offset >= (if view[2] < 500 then 40 else 56), `{at}: slots too small`)
+		if layout.kind ~= "phone" then
+			local function shows(level: number): boolean
+				local want = "Damage " .. Ui.number(Rules.toolDamage(Economy, Tools.List[1], level))
+				for _, child in find("ToolName"):GetDescendants() do
+					if child:IsA("TextLabel") and child.Text == want then
+						return true
+					end
+				end
+				return false
+			end
+			check(shows(16) and not shows(0), `{at}: the tag ignores the weapon's level`)
+			state.toolLevels.hammer = 17
+			Hotbar.setState(state)
+			Hotbar.update()
+			check(shows(17), `{at}: the tag keeps the old damage after a level`)
+			state.toolLevels.hammer = 16
+			Hotbar.setState(state)
+		end
 		local top = -find("ToolName").Position.Y.Offset + find("ToolName").Size.Y.Offset
 		check(top <= layout.hint.bottom, `{at}: the name tag reaches into the guide card`)
 		-- the tag hugs its words, long or short (Roblox's AutomaticSize grew it for ever)
