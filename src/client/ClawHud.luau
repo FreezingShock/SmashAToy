@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -18,6 +19,8 @@ local page: Frame? = nil
 local compact = false
 local aimLayer: Frame, clock: TextLabel, prize: Frame, prizeName: TextLabel, prizeWorth: TextLabel
 local pips: Frame
+local tags: Frame
+local tagged = ""
 local clockRim: (Color3) -> ()
 local word: TextLabel, tip: TextLabel, flash: Frame
 local stickBase: Frame, stickKnob: Frame
@@ -93,6 +96,9 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	local wide, high = if compact then 236 else 356, if compact then 66 else 102
 	prize = Ui.clear({ Name = "Prize", Position = if compact then UDim2.fromOffset(22, 12) else UDim2.fromOffset(36, 24),
 		Size = UDim2.fromOffset(wide, high), Parent = aimLayer })
+	tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, 0, 1, if compact then 12 else 16), Size = UDim2.new(1, 0, 0, if compact then 25 else 30),
+		Parent = prize })
+	tagged = ""
 	local face = Ui.card({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, Parent = prize }, color)
 	Ui.make("UIGradient", { Color = ColorSequence.new(color:Lerp(C.window, 0.45), C.window), Parent = face })
 	local picture = Icons.new(`claw_{string.lower(rarity)}`, high, prize)
@@ -197,7 +203,7 @@ function ClawHud.pull(): Vector2
 	return pull
 end
 
-function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, oneIn: number?)
+function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, oneIn: number?, trait: string?, size: string?)
 	local left = math.max(0, math.ceil(secondsLeft))
 	clock.Text = tostring(left)
 	local tone = if left <= 5 then C.red else C.gold
@@ -210,6 +216,20 @@ function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, oneIn: 
 	local odds = if oneIn and oneIn > 1 then `  •  1 in {Ui.number(oneIn)}` else ""
 	prizeWorth.Text = if worth then `Worth {Ui.number(worth)}{odds}` else "You win the one you touch"
 	stickKnob.Position = UDim2.fromScale(0.5 + pull.X * 0.32, 0.5 + pull.Y * 0.32)
+	-- the labels of the toy under the claw, below its card
+	local roll = `{trait or ""}|{size or ""}`
+	if roll ~= tagged then
+		tagged = roll
+		tags:ClearAllChildren()
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 12), Parent = tags })
+		for i, spec in { Tag.size(size) or false, Tag.trait(trait) or false } :: { any } do
+			if spec then
+				spec.value = nil
+				Tag.new(tags, spec, if compact then 11 else 16).LayoutOrder = i
+			end
+		end
+	end
 end
 
 function ClawHud.tip(text: string)

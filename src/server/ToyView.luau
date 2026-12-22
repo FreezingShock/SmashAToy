@@ -42,6 +42,21 @@ function ToyView.new(parent: Instance, toy: any, cframe: CFrame, scale: number, 
 	if aura and variant and (trait or Traits.size(variant.size)) then
 		self.aura = Aura.new(self.folder, self.body, variant.trait, variant.size, aura == "label")
 		self:fitAura()
+	elseif not aura and not interactive and variant then
+		-- shelves and belts: no glow, but the labels say what the toy is, to someone close
+		local tallest = 0
+		for _, v in self.grid.cells do
+			tallest = math.max(tallest, v.y + 1)
+		end
+		local post = Instance.new("Part")
+		post.Name, post.Transparency, post.Anchored = "Sign", 1, true
+		post.CanCollide, post.CanTouch, post.CanQuery, post.CastShadow = false, false, false, false
+		post.Size = Vector3.new(0.2, tallest * scale, 0.2)
+		post.CFrame = cframe * CFrame.new(0, tallest * scale / 2, 0)
+		if trait or Traits.size(variant.size) then
+			post.Parent = self.folder
+			Aura.sign(post, variant.trait, variant.size, 28)
+		end
 	end
 	self.folder.Parent = parent
 	return self

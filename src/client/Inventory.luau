@@ -233,18 +233,20 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 		object.Position = UDim2.fromScale(0.5, 0.5)
 	end
 
-	-- the toy, with its trait and size cards in the corner
+	-- the toy, with its trait and size labels along the bottom
 	local function toyArt(id: string, trait: string?, grown: string?)
 		return { key = `{id}|{trait or ""}|{grown or ""}`, draw = function(well: Instance, size: number)
 			local picture = ToyPreview.new(id, well, trait)
 			picture.Size = UDim2.fromOffset(size, size)
 			centred(picture)
-			local badge, x = if compact then 26 else 40, 3
-			for _, name in { `size_{grown or ""}`, `trait_{trait or ""}` } do
-				local extra = Icons.card(name, badge, well)
-				if extra then
-					extra.Position, extra.ZIndex = UDim2.fromOffset(x, 3), 2
-					x += badge + 3
+			local text, tall = if compact then 9 else 12, if compact then 17 else 22
+			local y = if compact then -5 else -8
+			for _, spec in { Tag.trait(trait) or false, Tag.size(grown) or false } :: { any } do
+				if spec then
+					spec.value = nil
+					local label = Tag.new(well, spec, text, tall)
+					label.AnchorPoint, label.Position, label.ZIndex = Vector2.new(0, 1), UDim2.new(0, 3, 1, y), 2
+					y -= tall + (if compact then 5 else 8)
 				end
 			end
 		end }

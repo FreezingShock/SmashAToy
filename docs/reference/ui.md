@@ -32,9 +32,11 @@ See any screen without Studio: [previews](../guides/previews.md#screens).
 
 ## Labels
 
-`src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Rarity tags wear one gem per step of the ladder.
+`src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Every trait and size has its own face colors and pixel trim (`THEMES`, keyed `trait_<id>` or `size_<id>`), stamped along the edges so it never covers the words. Rarity tags stay plain: Nate wants no squares on them.
 
 - Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
+- A new trait or size needs a `THEMES` entry. The trim hangs below the tag, so leave about half the tag's height under it.
+- Show a toy's trait or size as a tag wherever it appears. Over a toy in the world, `Aura.sign` makes the billboard and `Tag.sign` dresses it (`src/client/Auras.luau` calls it).
 - A tag only says something that happened. The claw's reveal shows rarity, trait, size, double roll, machine bonus and new, first of its rarity or first win.
 - Don't draw a label of your own with `Ui.box` and text. Specs use `tag =`, because tests read `kind = "..."` as a pop-up kind.
 - The claw reveal has room for only half its labels between the corner pictures: a trait or size splits them into two rows.

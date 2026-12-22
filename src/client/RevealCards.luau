@@ -103,7 +103,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	local bonus = result.first ~= nil or isNew or (result.stageBonus or 0) > 0
 		or (Traits.get(result.trait) ~= nil and Traits.size(result.size) ~= nil)
 	local tall = L.chip + 12
-	local below = if split and bonus then tall + 8 else 0
+	local below = if split and bonus then tall + (if compact then 10 else 16) else 0
 	local chips = Ui.clear({ Name = "Chips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, L.top),
 		Size = UDim2.fromOffset(760, tall + below), Visible = false, Parent = layer })
 	local function row(y: number): Frame

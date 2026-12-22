@@ -11,6 +11,7 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
@@ -123,7 +124,9 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	local function chips(lines: { Odds.Line }, kind: string?, tint: Color3)
 		order += 1
 		local holder = Ui.clear({ Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, Parent = list })
-		Ui.make("UIGridLayout", { CellSize = if compact then UDim2.fromOffset(168, 32) else UDim2.fromOffset(224, 46),
+		-- a trait's or size's label hangs trim under it, so its chip is taller
+		local tall = if compact then (if kind then 40 else 32) else (if kind then 56 else 46)
+		Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(if compact then 168 else 224, tall),
 			CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
 		for i, entry in lines do
 			local own = if entry.color then rgb(entry.color) else tint
@@ -141,10 +144,16 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 				left = size + 9
 			end
 			local wide = if compact then 62 else 86
-			Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 11 else 15,
-				TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.25), TextXAlignment = Enum.TextXAlignment.Left, Text = entry.name, Parent = chip })
+			local spec = if kind == "trait_" then Tag.trait(entry.id) elseif kind == "size_" then Tag.size(entry.id) else nil
+			if spec then
+				spec.value, spec.icon = nil, "" -- the picture is beside it already
+				Tag.new(chip, spec, if compact then 10 else 14, if compact then 16 else 22).Position = UDim2.fromOffset(left, if compact then 2 else 4)
+			else
+				Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 11 else 15,
+					TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.25), TextXAlignment = Enum.TextXAlignment.Left, Text = entry.name, Parent = chip })
+			end
 			if entry.id then
-				Ui.text({ Position = UDim2.new(0, left, 0.55, 0), Size = UDim2.new(1, -left - 6, 0.4, 0), FontFace = Theme.Fonts.body,
+				Ui.text({ Position = UDim2.new(0, left, if spec then 0.65 else 0.55, 0), Size = UDim2.new(1, -left - 6, if spec then 0.3 else 0.4, 0), FontFace = Theme.Fonts.body,
 					TextSize = if compact then 9 else 13, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 					Text = `1 in {Ui.number(entry.oneIn :: number)}{if entry.value ~= 1 then `  •  x{entry.value} value` else ""}`, Parent = chip })
 			end
