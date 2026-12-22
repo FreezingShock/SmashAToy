@@ -48,6 +48,7 @@ local delay = 0 -- before the cover starts to close, to see a fall first
 local plain = false -- a fade instead of voxels
 local landing: CFrame? = nil
 local gui: ScreenGui? = nil
+local safe: ScreenGui? = nil -- empty: shows where the camera's own rectangle starts, inside a phone's notch
 local sheet: any = nil
 local palette: { Color3 } = NEON -- the player's, for the loose cubes
 local choice: WarpArt.Choice? = nil -- the picture
@@ -267,18 +268,32 @@ local function makeGui()
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.Parent = me:WaitForChild("PlayerGui")
 	gui = screen
+	local inner = Instance.new("ScreenGui")
+	inner.Name = "TeleportSafe"
+	inner.ResetOnSpawn = false
+	inner.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	inner.Parent = screen.Parent
+	safe = inner
 	sheet = VoxelScreen.new(screen)
+end
+
+-- the whole glass. Camera.ViewportSize leaves out the notch, and would leave a bare strip there.
+local function glass(): Vector2
+	local size = if gui then gui.AbsoluteSize else Vector2.zero
+	return if size.X > 0 and size.Y > 0 then size else Workspace.CurrentCamera.ViewportSize
 end
 
 -- the player on the screen, in pixels; the middle when they are out of view
 local function origin(): (number, number)
 	local camera = Workspace.CurrentCamera
-	local view = camera.ViewportSize
+	local view = glass()
 	local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
 	if root then
 		local at, seen = camera:WorldToViewportPoint((root :: BasePart).Position)
 		if seen then
-			return at.X, at.Y
+			-- the camera counts from inside the notch, the cover from the edge of the glass
+			local inset = if gui and safe then safe.AbsolutePosition - gui.AbsolutePosition else Vector2.zero
+			return at.X + inset.X, at.Y + inset.Y
 		end
 	end
 	return view.X / 2, view.Y / 2
@@ -308,7 +323,7 @@ end
 
 local function fit()
 	local art = choice :: WarpArt.Choice
-	sheet:fit(Workspace.CurrentCamera.ViewportSize, if phone() then WarpArt.PhoneRows else WarpArt.Rows, function(columns: number, rows: number)
+	sheet:fit(glass(), if phone() then WarpArt.PhoneRows else WarpArt.Rows, function(columns: number, rows: number)
 		return WarpArt.paint(art, columns, rows)
 	end)
 end
@@ -454,6 +469,7 @@ local function click(done: number, pitch: number, climb: number)
 end
 
 function Teleport.update(dt: number)
+	makeGui() -- ahead of the first trip, so its size is known by then
 	if phase ~= nil then
 		local age = os.clock() - phaseAt
 		local step = dt / Warp.ScreenSeconds
@@ -482,7 +498,7 @@ function Teleport.update(dt: number)
 		moveBody(who, body, dt)
 	end
 	if phase ~= nil then
-		if sheet.size ~= Workspace.CurrentCamera.ViewportSize and not plain then
+		if sheet.size ~= glass() and not plain then
 			fit() -- the phone was turned
 		end
 		if plain then
