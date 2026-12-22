@@ -130,7 +130,8 @@ local function middle(put)
 	put("rug_round_pink", -198, 0)
 end
 
--- the two walkways outside the belt, and their walls (inner faces at |z| = 51)
+-- the two walkways outside the belt, and their walls (inner faces at |z| = 51). Their floor
+-- already has inlays (Surfaces), and a rug or mosaic over one leaves loose-looking points.
 local function walkways(put)
 	-- pictures sit between the pilasters and clear of the Arcade doors
 	local bays = { -186, -165.5, -98.5, -78, -54, -33.5, 33.5, 54, 78, 98.5, 165.5, 186 }
@@ -155,15 +156,10 @@ local function walkways(put)
 		for i, x in { -175.75, -158, -106.8, -88, -66, -44, -25, 25, 44, 66, 88, 106.8, 158, 175.75 } do
 			put(greens[(i + side * 2) % #greens + 1], x, s * 46.6, (i * 67) % 360)
 		end
-		for i, x in { -88, -44, 44, 88 } do
-			put(({ "mosaic_heart", "mosaic_star", "mosaic_hammer", "mosaic_blob" })[(i + side) % 4 + 1], x, s * 41.5, face)
-		end
 		put("bin", -60, s * 36.5, face)
 		put("bin", 60, s * 36.5, face)
 		put("floor_lamp", -104, s * 36.5)
 		put("floor_lamp", 104, s * 36.5)
-		put("rug_runner", -66, s * 42)
-		put("rug_runner", 66, s * 42)
 		put("tree_green", -170, s * 40)
 		put("tree_blossom", 170, s * 40)
 		-- past the belt's turns, against the walls
@@ -239,7 +235,6 @@ function DecorLayout.room(level: number): { Place }
 	put("art_coin", edge, back + 12, 270, 4.5)
 	put("art_rocket", -36, front, 180, 4.5)
 
-	put("rug_runner", 0, front - 14, 90)
 	put("rug_small", -34, 27)
 	put("mosaic_star", -edge + 11, back + 34)
 	put("mosaic_hammer", edge - 14, back + 16)

@@ -611,6 +611,7 @@ end
 service("ReplicatedStorage")
 service("ServerScriptService")
 Mock.studio = true
+Mock.service = service -- for a suite that needs a stand-in of its own
 Mock.log = {} :: { { message: string, messageType: any } }
 service("RunService", {
 	IsStudio = function() return Mock.studio end,
