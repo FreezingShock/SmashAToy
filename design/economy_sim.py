@@ -19,6 +19,7 @@ def price(tier,minutes):
 def prices(name):
   body=re.search(r'%s = \{\s*price = \{(.*?\})\s*,?\s*\},?\n'%name,LUAU,re.S).group(1)
   return [price(int(t),float(m)) for t,m in re.findall(r'\{ (\d), ([\d.]+) \}',body)]
+def start(name): return int(re.search(r'Economy\.Start = \{.*?\b%s = (?:\{ \w+ = )?(\d+)'%name,LUAU,re.S).group(1))
 def values(name): return [float(x) for x in re.search(r'\b%s = \{([^}]*)\}'%name,LUAU).group(1).split(',')]
 def one(name): return float(re.search(r'\b%s = ([\d.]+)'%name,LUAU).group(1))
 UP={k:prices(k) for k in ('claw','bag','buyer','magnet','core','frenzy')}
@@ -31,8 +32,8 @@ TICKETS=re.search(r'Economy\.Tickets = \{(.*?)\n\}',LUAU,re.S).group(1)
 def ticket(name): return float(re.search(r'\b%s = (\d+)'%name,TICKETS).group(1))
 CHANCE=[float(x) for x in re.search(r'chance = \{([^}]*)\}',TICKETS).group(1).split(',')]
 START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'every')
-UNLOCK=[0,75,900,4000,42000,150000,320000] # next rarity, once the claw machine is at stage 3
-STAGE=[[30,45],[360,540],[1600,2400],[5600,8400],[60000,90000],[192000,288000],[240000,360000]] # stages 2 and 3
+UNLOCK=[0,75,650,4000,42000,150000,320000] # next rarity, once the claw machine is at stage 3
+STAGE=[[30,45],[250,400],[1600,2400],[5600,8400],[60000,90000],[192000,288000],[240000,360000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
 BONUS=[[.005],[.005],[.01],[.01],[.02],[.025],[.04]] # first win per shelf; the sim does not count it
 # traits and sizes: (one in, value, health on the breaking power). Same numbers as Economy.luau
@@ -154,7 +155,7 @@ def ev(ti,u,sd,stage=1,seed=1):
   return sum(a[1] for a in A)/sum(a[0] for a in A)
 SHELF=[10,10,10,9,4,4,3]
 def play(sd,seed,log=False,maxT=12*3600):
-  r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=0,core=0,frenzy=0);w=[0];u['dps']=dps(w);first=None;tier=0;stage=1;c=0;T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
+  r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=start('upgrades'),core=0,frenzy=0);w=[start('weapons')];u['dps']=dps(w);first=None;tier=0;stage=1;c=start('coins');T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
   def E(ti,u):
     s=3 if ti<tier else stage
     k=(ti,s,tuple(v if k!='dps' else float('%.2g'%v) for k,v in u.items() if k!='frenzy'))
