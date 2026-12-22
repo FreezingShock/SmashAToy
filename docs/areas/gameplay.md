@@ -2,7 +2,7 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
@@ -10,6 +10,7 @@ Claw, smashing, tools, economy and saving.
 
 ## Lessons
 
+- A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
 - After adding a toy, price, tool or unlock, check the player can actually get it and nothing advertises what does not exist (Orvale shipped both).
 - Check the design against the code before calling a feature done: per-material breaking was designed and never built.
 - Merge small voxels into blocks and keep debris caps per player, or one player's smash deletes another's parts.
@@ -17,6 +18,7 @@ Claw, smashing, tools, economy and saving.
 
 ## Gaps
 
+- The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
 - Seven-tier pacing and prices have not been re-simulated in `design/economy_sim.py`, and it does not count toy bonuses.
 - `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
 - Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.

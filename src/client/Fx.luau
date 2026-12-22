@@ -79,8 +79,102 @@ local function glow(size: Vector3, cframe: CFrame, color: Color3, shape: Enum.Pa
 	return part
 end
 
+local function fade(part: Part, seconds: number, goal: { [string]: any })
+	goal.Transparency = 1
+	TweenService:Create(part, TweenInfo.new(seconds, Enum.EasingStyle.Quad), goal):Play()
+	task.delay(seconds + 0.05, function()
+		part:Destroy()
+	end)
+end
+
+local Launch: { [string]: (Vector3, Vector3, number) -> () } = {}
+
+-- a handful of marbles
+Launch.shot = function(from, to, delay)
+	local colors = { Color3.fromRGB(255, 79, 216), Color3.fromRGB(124, 255, 91), Color3.fromRGB(61, 245, 255) }
+	for i = 1, 7 do
+		local marble = glow(Vector3.one * 0.6, CFrame.new(from), colors[i % #colors + 1], Enum.PartType.Ball)
+		local spread = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 6
+		TweenService:Create(marble, TweenInfo.new(delay, Enum.EasingStyle.Linear), { CFrame = CFrame.new(to + spread) }):Play()
+		task.delay(delay, function()
+			marble:Destroy()
+		end)
+	end
+	Fx.play("smash", 1.3)
+end
+
+-- an anvil and its growing shadow
+Launch.drop = function(_, to, delay)
+	local anvil = glow(Vector3.new(5, 3, 7), CFrame.new(to + Vector3.new(0, 36, 0)), Color3.fromRGB(96, 104, 130))
+	anvil.Material = Enum.Material.Metal
+	local shadow = glow(Vector3.new(1, 0.1, 1), CFrame.new(to), Color3.fromRGB(20, 18, 34))
+	shadow.Material = Enum.Material.SmoothPlastic
+	shadow.Transparency = 0.5
+	TweenService:Create(shadow, TweenInfo.new(delay), { Size = Vector3.new(6, 0.1, 8) }):Play()
+	TweenService:Create(anvil, TweenInfo.new(delay, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(to) }):Play()
+	task.delay(delay, function()
+		shadow:Destroy()
+		fade(anvil, 0.5, { CFrame = anvil.CFrame + Vector3.new(0, 4, 0) })
+	end)
+end
+
+Launch.disc = function(from, to, delay)
+	local disc = glow(Vector3.new(4, 0.3, 4), CFrame.new(from.X, to.Y, from.Z), Color3.fromRGB(255, 221, 51))
+	local past = to + (to - Vector3.new(from.X, to.Y, from.Z)).Unit * 7
+	TweenService:Create(disc, TweenInfo.new(delay * 1.6, Enum.EasingStyle.Linear), {
+		CFrame = CFrame.new(past) * CFrame.Angles(0, math.pi * 0.9, 0),
+	}):Play()
+	Fx.play("ping", 1.8)
+	task.delay(delay * 1.6, function()
+		disc:Destroy()
+	end)
+end
+
+-- the teeth hop onto the toy and chatter until their bites are over
+Launch.chomp = function(from, to, delay)
+	local jaws = glow(Vector3.new(1.6, 1.2, 1.4), CFrame.new(from), Color3.fromRGB(230, 64, 110))
+	jaws.Material = Enum.Material.SmoothPlastic
+	TweenService:Create(jaws, TweenInfo.new(delay, Enum.EasingStyle.Back), { CFrame = CFrame.new(to) }):Play()
+	task.delay(delay, function()
+		for i = 1, 18 do
+			if not jaws.Parent then
+				return
+			end
+			local hop = Vector3.new(math.random() - 0.5, math.random() * 0.6, math.random() - 0.5) * 3
+			TweenService:Create(jaws, TweenInfo.new(0.12), { CFrame = CFrame.new(to + hop) }):Play()
+			Fx.play("pickup", 0.8 + (i % 2) * 0.3)
+			task.wait(0.25)
+		end
+		jaws:Destroy()
+	end)
+end
+
+-- a dark ball that swells inside a spinning ring
+Launch.void = function(_, to, delay)
+	local core = glow(Vector3.one, CFrame.new(to), Color3.fromRGB(16, 10, 32), Enum.PartType.Ball)
+	core.Material = Enum.Material.SmoothPlastic
+	local ring = glow(Vector3.new(12, 0.2, 12), CFrame.new(to), Color3.fromRGB(190, 90, 255))
+	ring.Transparency = 0.6
+	TweenService:Create(core, TweenInfo.new(delay), { Size = Vector3.one * 7 }):Play()
+	TweenService:Create(ring, TweenInfo.new(delay), {
+		Size = Vector3.new(1, 0.2, 1),
+		CFrame = CFrame.new(to) * CFrame.Angles(0, math.pi, 0),
+		Transparency = 0,
+	}):Play()
+	Fx.play("ping", 0.35)
+	task.delay(delay, function()
+		ring:Destroy()
+		fade(core, 0.2, { Size = Vector3.one * 0.2 })
+	end)
+end
+
 -- what flies (or falls) while a delayed tool is on its way. Looks only; the server hits.
 function Fx.launch(tool: any, from: Vector3, to: Vector3, delay: number)
+	local own = Launch[tool.kind]
+	if own then
+		own(from, to, delay)
+		return
+	end
 	if tool.kind == "zap" then
 		local warning = glow(Vector3.new(0.2, 30, 0.2), CFrame.new(to + Vector3.new(0, 15, 0)), Color3.fromRGB(110, 220, 255))
 		task.delay(delay, function()
@@ -108,7 +202,13 @@ function Fx.launch(tool: any, from: Vector3, to: Vector3, delay: number)
 	end)
 end
 
+local BLASTS = { throw = true, rocket = true, zap = true, nuke = true }
+
+-- only the tools that go bang leave a fireball
 function Fx.explode(tool: any, position: Vector3)
+	if not BLASTS[tool.kind] then
+		return
+	end
 	local radius = math.clamp(tool.power * 0.9, 6, if tool.kind == "nuke" then 40 else 14)
 	local ball = glow(Vector3.one, CFrame.new(position), Color3.fromRGB(255, 180, 60), Enum.PartType.Ball)
 	ball.Transparency = 0.15

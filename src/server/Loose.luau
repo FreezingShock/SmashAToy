@@ -87,6 +87,27 @@ function Loose.add(player: Player, folder: Instance, spec: {
 	})
 end
 
+-- the velocity that lobs a piece from `from` so it lands on `to`
+function Loose.lob(from: Vector3, to: Vector3): Vector3
+	local up, gravity = D.LobSpeed, D.Gravity
+	local height = math.max(0, from.Y - to.Y)
+	local seconds = (up + math.sqrt(up * up + 2 * gravity * height)) / gravity
+	return Vector3.new((to.X - from.X) / seconds, up, (to.Z - from.Z) / seconds)
+end
+
+-- tosses every ordinary piece on the floor to one spot
+function Loose.gather(player: Player, to: Vector3)
+	for _, piece in pieces[player] or {} do
+		local part = piece.part
+		if not piece.core and part.Parent then
+			part.Anchored = false
+			part:SetNetworkOwner(nil)
+			part.AssemblyLinearVelocity = Loose.lob(part.Position, to)
+			piece.rest = 0
+		end
+	end
+end
+
 -- Settles resting pieces and offers pieces near the character to `take`,
 -- which returns how many voxels and how much value the bag accepted.
 function Loose.step(player: Player, dt: number, position: Vector3?, take: (number, number) -> (number, number)): { Vector3 }

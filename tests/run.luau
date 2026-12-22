@@ -103,6 +103,57 @@ do
 	end
 end
 
+-- every tool's cut, on every shipped toy ------------------------------------
+do
+	local Cuts, Tools = load("Cuts"), load("Tools")
+	local function random(n: number): number
+		return math.random(n)
+	end
+	for _, tool in Tools.List do
+		check(Cuts.Patterns[tool.cut or "ball"], tool.id .. " names a cut that exists")
+	end
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local grid = VoxelGrid.new(toy)
+		local aim = { x = grid.gx / 2, y = grid.gy / 2, z = 0, fromX = grid.gx / 2, fromZ = -20 }
+		for cut in Cuts.Patterns do
+			local keys = Cuts.pick(grid, cut, aim, 40, { 1, 1, 1 }, random)
+			local seen, distinct = {}, true
+			for _, key in keys do
+				distinct = distinct and not seen[key] and grid.cells[key] ~= nil and not grid.cells[key].core
+				seen[key] = true
+			end
+			check(distinct and #keys == math.min(40, grid.count - grid.coreCount), `{toy.id} {cut} takes what it should`)
+		end
+	end
+	-- on a solid block, each cut leaves its own shape
+	local block = VoxelGrid.new({
+		id = "block", name = "Block", rarity = "Common", grid = { 9, 9, 9 },
+		palette = { { color = { 1, 1, 1 }, kind = "Plastic" } }, blocks = { { 0, 0, 0, 9, 9, 9, 1 } },
+	})
+	local aim = { x = 4.5, y = 4.5, z = 0, fromX = 4.5, fromZ = -20 }
+	local function spread(cut: string, n: number)
+		local low, high = { 9, 9, 9 }, { 0, 0, 0 }
+		for _, key in Cuts.pick(block, cut, aim, n, { 1, 1, 1 }, random) do
+			local v = block.cells[key]
+			for i, value in { v.x, v.y, v.z } do
+				low[i], high[i] = math.min(low[i], value), math.max(high[i], value)
+			end
+		end
+		return low, high
+	end
+	local low, high = spread("tunnel", 9)
+	check(high[1] - low[1] <= 1 and high[2] - low[2] <= 1 and high[3] == 8, "tunnel goes right through")
+	low, high = spread("layer", 81)
+	check(low[2] == 4 and high[2] == 4, "layer is one level slice")
+	low, high = spread("crush", 40)
+	check(low[2] >= 6 and high[2] == 8, "crush flattens from the top")
+	low, high = spread("pair", 20)
+	check(low[3] == 0 and high[3] == 8, "pair bites both sides")
+	low, high = spread("scatter", 35)
+	check(high[1] - low[1] >= 4, "scatter is spread out")
+end
+
 -- every catalogued model ---------------------------------------------------
 local models = shared:FindFirstChild("Models")
 local Catalog = Mock.run(models:FindFirstChild("Catalog"))
@@ -452,6 +503,11 @@ for _, tool in Tools.List do
 	end
 	Mock.step(tool.delay + 0.3)
 	check(voxelsShown() < before, tool.id .. " breaks the toy")
+	if tool.bites and #toyFolder:GetChildren() > 0 then
+		local first = voxelsShown()
+		Mock.step(tool.bites * tool.biteGap)
+		check(voxelsShown() < first, tool.id .. " keeps biting on its own")
+	end
 	check(#find("Loose"):GetChildren() <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
 	if tool.cooldown > 0 and #toyFolder:GetChildren() > 0 then
 		local after = voxelsShown()
