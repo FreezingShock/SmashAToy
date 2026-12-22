@@ -254,8 +254,8 @@ do
 	local Cast, Dialogue = load("Cast"), load("Dialogue")
 	local rich = { name = "T", coins = 0, bag = 50, voxels = 9, won = 3, toys = 50, bonus = 1 }
 	local poor = { name = "T", coins = 0, bag = 0, voxels = 0, won = 0, toys = 50, bonus = 0 }
-	local kinds = { sell = true, upgrades = true, tools = true, bags = true, claw = true, book = true, room = true,
-		ask = true, story = true, tip = true, back = true, bye = true }
+	local faces = { lime = true, cyan = true, yellow = true, orange = true, violet = true, grey = true }
+	local IconSheet, Shots = load("IconSheet"), load("TalkShot").List
 	for id, info in Cast.List do
 		local floor = CF.new(10, 0, 4)
 		local model = Cast.build(id, nil, floor)
@@ -277,10 +277,16 @@ do
 		for nodeId in tree do
 			for _, context in { rich, poor } do
 				local text, choices = Dialogue.view(id, nodeId, context)
-				check(text and #text > 0, `{id}.{nodeId} says something`)
+				local plain = text and Dialogue.plain(text) or ""
+				check(#plain > 0, `{id}.{nodeId} says something`)
+				check(#plain <= Dialogue.MaxText, `{id}.{nodeId} fits two lines, not {#plain} letters`)
+				check(not plain:find("*", 1, true), `{id}.{nodeId} closes its stars`)
+				check(Shots[Dialogue.shot(id, nodeId)], `{id}.{nodeId} has a camera angle`)
 				check(#choices >= 1 and #choices <= 3, `{id}.{nodeId} offers 1 to 3 answers, not {#choices}`)
 				for _, choice in choices do
-					check(kinds[choice.icon], `{id}.{nodeId} has an icon for "{choice.label}"`)
+					check(IconSheet.Icons[choice.icon], `{id}.{nodeId} has an icon for "{choice.label}"`)
+					check(not choice.face or faces[choice.face], `{id}.{nodeId} has a color for "{choice.label}"`)
+					check(#choice.label <= Dialogue.MaxLabel, `"{choice.label}" fits its button`)
 					check(not choice.to or tree[choice.to], `{id}.{nodeId} leads somewhere real`)
 					if choice.to then
 						reached[choice.to] = true
@@ -919,7 +925,7 @@ do
 	local camera = Mock.workspace.CurrentCamera
 	talkTo(penny)
 	check(last.talk and last.talk.name == "Penny", "Talk opens a conversation")
-	check(camera.CameraType == roblox.Enum.CameraType.Scriptable and camera.FieldOfView == 52, "the camera moves in")
+	check(camera.CameraType == roblox.Enum.CameraType.Scriptable and camera.FieldOfView < 60, "the camera moves in")
 	check(Mock.bound.Talk, "the number keys answer")
 	local function platesOn(): boolean
 		local a = penny.Head.NamePlate.Enabled ~= false
@@ -927,7 +933,7 @@ do
 		return a or b
 	end
 	check(not platesOn(), "name tags are hidden during a conversation")
-	check(last.talk.choices[1].label == "Sell everything" and last.talk.choices[1].hint, "selling is answer 1, with its worth")
+	check(last.talk.choices[1].label == "Sell it all" and last.talk.choices[1].hint, "selling is answer 1, with its worth")
 	local before = coins()
 	local stale = last.talk.serial
 	-- press 1
@@ -937,11 +943,12 @@ do
 	local after = coins()
 	toServer:FireServer("choose", { index = 1, serial = stale })
 	Mock.step(0.3)
-	check(coins() == after and last.talk.text:find("Pleasure"), "an old answer does nothing")
-	answer("Something else")
+	check(coins() == after and last.talk.text:find("Sold!"), "an old answer does nothing")
+	answer("Back")
 	check(last.talk.choices[1].label == "How do I get parts?", "an empty bag is not offered for sale")
-	answer("See you!")
-	check(last.talkEnd and not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "saying bye closes it")
+	buttonNamed("Leave").Activated:Fire()
+	Mock.step(0.5)
+	check(not Mock.bound.Talk and camera.CameraType == roblox.Enum.CameraType.Custom, "Leave closes it")
 
 	-- walking away
 	talkTo(penny)

@@ -526,6 +526,39 @@ rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 		part.CFrame = frames[i]
 	end
 end
+-- hits the boxes of parts, whatever their shape; honours CanQuery and an exclude list
+rawget(workspace, "_props").Raycast = function(self, from, along, params)
+	local skip = params and params.FilterDescendantsInstances or {}
+	local best, found = 1, nil
+	local function look(object)
+		for _, child in object:GetChildren() do
+			if not table.find(skip, child) then
+				if child:IsA("BasePart") and child.CanQuery ~= false and child.Size then
+					local a, d = child.CFrame:PointToObjectSpace(from), child.CFrame:VectorToObjectSpace(along)
+					local near, far = 0, best
+					for _, axis in { "X", "Y", "Z" } do
+						local half = (child.Size :: any)[axis] / 2
+						if math.abs(d[axis]) < 1e-9 then
+							if math.abs(a[axis]) > half then
+								near, far = 1, 0
+							end
+						else
+							local one, two = (-half - a[axis]) / d[axis], (half - a[axis]) / d[axis]
+							near, far = math.max(near, math.min(one, two)), math.min(far, math.max(one, two))
+						end
+					end
+					-- like Roblox, a ray that starts inside a part does not hit it
+					if near > 0 and near <= far then
+						best, found = near, child
+					end
+				end
+				look(child)
+			end
+		end
+	end
+	look(self)
+	return if found then { Instance = found, Position = from + along * best, Distance = along.Magnitude * best } else nil
+end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
@@ -786,6 +819,11 @@ local function run(script: any)
 		task = taskLib,
 		Instance = Instance_,
 		Random = random,
+		RaycastParams = {
+			new = function()
+				return { FilterDescendantsInstances = {} }
+			end,
+		},
 		TweenInfo = {
 			new = function(time, style, direction)
 				return { Time = time or 1, EasingStyle = style, EasingDirection = direction }
