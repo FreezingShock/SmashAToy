@@ -49,6 +49,32 @@ do
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end
 
+-- hired workers: rules -------------------------------------------------------
+local Workers = load("Workers")
+do
+	local data = Rules.newData()
+	data.coins = 1e7
+	check(not Workers.buy(data, "cashier"), "Penny needs Uncommon toys first")
+	check(not Workers.buy(data, "nobody"), "unknown worker")
+	check(Workers.buy(data, "sweeper") and data.coins == 1e7 - 250, "Dusty hired at the listed price")
+	while Workers.buy(data, "sweeper") do
+	end
+	check(data.workers.sweeper == Workers.MaxLevel and Workers.cost("sweeper", Workers.MaxLevel) == nil, "levels stop")
+	for _, info in Workers.List do
+		for _, list in { info.speed, info.work, info.rate, info.power, info.reach } do
+			check(#list == Workers.MaxLevel, info.id .. " has a value for every level")
+		end
+		for _, rate in info.rate or {} do
+			check(rate < 1, info.id .. " never pays as well as your own hands")
+		end
+	end
+	data.bagValue, data.bagVoxels = 100, 5
+	check(Rules.sell(data, Economy, 0, 0.8) == 80 and data.bagValue < 1, "a cut is taken from the sale")
+	local kept = Rules.sanitize({ workers = { sweeper = 99, gone = 2 }, resting = { sweeper = true, basher = 1 } }, Economy)
+	check(kept.workers.sweeper == 5 and kept.workers.gone == 2, "saved workers are kept and clamped")
+	check(kept.resting.sweeper and not kept.resting.basher, "only real breaks are restored")
+end
+
 -- voxel grid on every shipped toy ------------------------------------------
 local toyCount = 0
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -503,6 +529,136 @@ do
 	Mock.step(0.3)
 	local door = plot.Shell.Floor.Position
 	check((rootPart.Position - door).Magnitude < 40, "My room brings the player home")
+end
+
+-- hired workers on the floor -------------------------------------------------
+do
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	local data = Mock.saved.player_42
+	data.coins, data.tier, data.pad, data.workers = 1e7, 3, nil, {}
+	data.upgrades.hammer, data.bagValue, data.bagVoxels = #Economy.Upgrades.hammer.cost, 0, 0
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	for _, model in Mock.workspace.Factories:GetChildren() do
+		if model:GetAttribute("Owner") == 42 then
+			plot = model
+		end
+	end
+	toyFolder = find("Toy")
+	padPosition = find("PadTop").Position
+	for _, info in Workers.List do
+		for _ = 1, Workers.MaxLevel do
+			toServer:FireServer("hire", info.id)
+			Mock.step(0.15)
+		end
+	end
+	local stateRoot = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("WorkerState")
+	local function states(): { any }
+		local out = {}
+		for _, room in stateRoot:GetChildren() do
+			for _, bot in room:GetChildren() do
+				table.insert(out, bot)
+			end
+		end
+		return out
+	end
+	check(#states() == 4, "four workers are on the floor")
+	local drawn = Mock.workspace:FindFirstChild("WorkerViews")
+	check(#drawn:GetChildren() == 4, "the client draws all four")
+	for _, model in drawn:GetChildren() do
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				check(d.Anchored and not d.CanCollide and not d.CanQuery, model.Name .. " parts stay out of the way")
+			end
+		end
+	end
+
+	-- the player stands far from the pad and does nothing
+	goTo(padPosition + V.new(200, 0, 0))
+	local coinsBefore, loads, sawWork = coins(), 0, {}
+	local had = false
+	for _ = 1, 480 do
+		Mock.step(0.25)
+		local has = #toyFolder:GetChildren() == 1
+		if has and not had then
+			loads += 1
+		end
+		had = has
+		for _, bot in states() do
+			if bot:GetAttribute("Act") == "work" then
+				sawWork[bot.Name] = true
+			end
+		end
+	end
+	check(sawWork.sweeper and sawWork.basher and sawWork.stocker and sawWork.cashier, "every worker did its job")
+	check(loads == 1 and #toyFolder:GetChildren() == 1, "an idle player gets one toy, not a farm: " .. loads)
+	check(coins() > coinsBefore, "Penny sold a full bag")
+	local earned = coins() - coinsBefore
+	check(earned < 300 * 0.75, "workers alone earn less than a hand-smashed toy, got " .. earned)
+
+	-- Bonk has stopped at the floor and left the finish to the player
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	local left = Mock.saved.player_42
+	check(#states() == 0, "workers leave with their owner")
+	check(left.pad and left.pad.stocked, "the fetched toy is saved as fetched")
+	local toy = Mock.run(shared:FindFirstChild("Toys"):FindFirstChild(left.pad.id))
+	local grid = VoxelGrid.new(toy)
+	check(left.pad.removed < grid.total - grid.coreTotal, "the Basher never finishes a toy")
+	check(left.pad.removed >= (grid.total - grid.coreTotal) * 0.5, "the Basher did soften it")
+
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	for _, model in Mock.workspace.Factories:GetChildren() do
+		if model:GetAttribute("Owner") == 42 then
+			plot = model
+		end
+	end
+	toyFolder = find("Toy")
+	padPosition = find("PadTop").Position
+	check(#states() == 4, "hired workers come back")
+	-- resting workers do nothing
+	for _, info in Workers.List do
+		toServer:FireServer("restWorker", info.id)
+		Mock.step(0.15)
+	end
+	Mock.step(12)
+	for _, bot in states() do
+		check(bot:GetAttribute("Act") == "rest", bot.Name .. " takes a break")
+	end
+	-- a fetched toy never blocks the claw
+	local result = play(1, true)
+	check(result.result.won and #toyFolder:GetChildren() == 1, "the claw replaces a fetched toy")
+end
+
+-- walking goes round the smash pad ------------------------------------------
+do
+	local Layout = load("MapLayout")
+	local Crew = Mock.run(server:FindFirstChild("Crew"))
+	local room = { origin = CF.new() }
+	local bay, half = Layout.smashBay, Layout.smashBay.padSize / 2
+	local points = {}
+	for _, x in { -12, -10, 0, 10, 12 } do
+		for _, z in { -14, -10, 0, 10, 14 } do
+			if math.abs(x) > half + 1 or math.abs(z) > half + 1 then
+				table.insert(points, V.new(bay.x + x, 0, bay.z + z))
+			end
+		end
+	end
+	for _, from in points do
+		for _, to in points do
+			local at = from
+			for _, point in Crew.route(room, from, to) do
+				for i = 0, 20 do
+					local p = at:Lerp(point, i / 20)
+					check(math.abs(p.X - bay.x) >= half - 0.01 or math.abs(p.Z - bay.z) >= half - 0.01, "no walking over the pad")
+				end
+				at = point
+			end
+			check((at - to).Magnitude < 0.01, "the walk ends where asked")
+		end
+	end
 end
 
 -- a saved asset replaces the parts version
