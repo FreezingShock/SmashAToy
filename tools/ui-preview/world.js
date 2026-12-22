@@ -115,11 +115,11 @@ window.look = (spot, alpha) => {
 // the pieces that move from frame to frame (a film such as teleport.mjs), seen from `from`
 window.frame = ({ parts, camera: from, view }) => {
   if (!moving) {
-    moving = [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, 600));
+    moving = [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, 2000));
     for (const mesh of moving) { mesh.frustumCulled = false; stage.add(mesh); }
   }
   moving.forEach((mesh, neon) => {
-    const list = parts.filter((p) => (p.m === 'Neon') === !!neon).slice(0, 600);
+    const list = parts.filter((p) => (p.m === 'Neon') === !!neon).slice(0, 2000);
     mesh.count = list.length;
     list.forEach((p, i) => { mesh.setMatrixAt(i, matrix(p.cf, p.size)); mesh.setColorAt(i, new THREE.Color(`rgb(${p.color.map(Math.round)})`).multiplyScalar(neon ? 1.25 : 1)); });
     mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

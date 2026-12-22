@@ -207,6 +207,30 @@ check(total <= 240, `a small budget of parts: {total}`)
 local glow = trail().GoalGlow:FindFirstChildOfClass("PointLight")
 check(glow.Color == Looks.Goals.win.main, "the claw machine is cyan")
 
+-- what it leads to is lit in its colors
+local Highlighter = module(Arcade.client, "Highlighter")
+local asked, pile = nil, nil
+local set, pileOf = Highlighter.set, Highlighter.pile
+local arrowAsked = nil
+Highlighter.set = function(key: any, spec: any)
+	if key == "goal" then
+		asked = spec
+	elseif key == "goalArrow" then
+		arrowAsked = spec
+	end
+	return set(key, spec)
+end
+Highlighter.pile = function(colors: any)
+	pile = colors
+	return pileOf(colors)
+end
+Mock.step(0.3)
+check(asked and asked.model == Mock.workspace.Factories.Plot1:FindFirstChild("ClawMachine") and asked.colors == Looks.Goals.win.colors, "the claw machine is lit")
+check(arrowAsked and arrowAsked.colors == Looks.Goals.win.colors, "the big arrow has the same outline")
+for _, d in Mock.workspace:GetDescendants() do
+	check(d.ClassName ~= "Highlight", "nothing shows through walls")
+end
+
 -- it marches
 local function moved(seconds: number): number
 	local was, most = {}, 0
@@ -251,6 +275,15 @@ check(solid > 20, "whole arrows were seen")
 tell({ bagVoxels = state.capacity, bagValue = 50 })
 Mock.step(0.5)
 check(glow.Color == Looks.Goals.sell.main, "selling is green")
+check(asked and asked.colors == Looks.Goals.sell.colors, "whoever buys is lit in the colors of selling")
+
+-- loose parts are colored as a pile, with nothing else lit
+tell({ bagVoxels = 5, bagValue = 5, loose = 9 })
+Mock.step(0.5)
+check(not asked and pile == Looks.Goals.grab.colors, "loose parts take the trail's colors")
+tell({ bagVoxels = state.capacity, bagValue = 50, loose = 0 })
+Mock.step(0.5)
+check(asked and pile == nil, "and give them back")
 
 -- held still
 local Anim = module(Arcade.client, "Anim")
@@ -263,7 +296,8 @@ Anim.setReducedMotion(false)
 -- there, and away again
 game.goTo(state.sell + V.new(0, -2, 0))
 Mock.step(0.6)
-check(not trail(), "it leaves when the player is there")
+check(not trail() and not arrowAsked, "it leaves when the player is there")
+check(asked, "the goal stays lit until the step is done")
 game.goTo(V.new(room.x, 1, 0))
 Mock.step(0.6)
 check(trail(), "and comes back when they walk off")
@@ -275,7 +309,7 @@ Talk.isOpen = function()
 	return true
 end
 Mock.step(0.6)
-check(not trail(), "it hides during a conversation")
+check(not trail() and not asked, "it hides during a conversation, and the light goes out")
 Talk.isOpen = isOpen
 Mock.step(0.6)
 check(trail(), "and returns after it")
