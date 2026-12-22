@@ -123,7 +123,7 @@ type Session = {
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, stocked: boolean?, softened: boolean?, misses: number?, lastHit: number? }?,
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
 	crew: { [string]: any }, -- hired workers on the floor (see Crew)
@@ -247,6 +247,8 @@ local function snapshot(session: Session)
 				power = padInfo.power,
 				left = pad.grid.count,
 				total = pad.grid.total,
+				core = pad.grid.coreCount, -- the toy is smashed when only these are left
+				lastHit = padInfo.lastHit, -- voxels the player's last hit took off
 				trait = padInfo.trait,
 				size = padInfo.size,
 			}
@@ -479,12 +481,16 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	end
 	local n = Rules.voxelsPerSwing(session.data, Economy, info.power, view.grid.total,
 		tool.power * Checkout.perk(session, "power"))
+	local before = view.grid.count
 	local removed = view:remove(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	spill(session, removed, at, tool.pieces, tool.fling, toward)
 
 	local loose = view.grid:floating()
 	if #loose > 0 then
 		spill(session, view:remove(loose), at, tool.pieces, tool.fling, toward)
+	end
+	if view.grid.count < before then
+		info.lastHit = before - view.grid.count
 	end
 
 	local first = removed[1]
