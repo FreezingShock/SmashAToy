@@ -68,13 +68,13 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Loose pieces on the toy (#211, not merged) | smashing | 2026-12-22 | Nuke: server worst 22 ms, client 94 fps, worst 23 ms. Pieces rest low; 2 or 3 sit with centres inside the toy |
 | Outlines (#202, not merged) | effects | 2026-12-22 | Colossal toy outlined on its edges, no floating lines; 80 fps circling it |
 | Phone preview fix (#222, not merged) | studio | 2026-12-22 | Works: phone, every window timed (worst frame 100 ms, UPGRADES), back to desktop |
-| ITEMS rebuild (#212, not merged) | ui | 2026-12-22 | Desktop: toys, bags, tools show; PUT ON PAD swaps pad and queue. Phone: TOOLS fits |
+| ITEMS rebuild (#212, not merged) | ui | 2026-12-22 | Desktop: toys, bags, tools show; PUT ON PAD swaps pad and queue. Phone: toys, bags and tools fit, stats scroll |
 | Goal arrow and labels (#223, not merged) | hud | 2026-12-22 | Trait and size labels show through the claw pane; the arrow covers them; the pane still looks clear |
 | Penny's one card (#210, not merged) | characters | 2026-12-22 | E sells, F talks; card is built (PARTS BUYER, TALK, SELL BAG). Its look is unchecked: captures leave prompt cards out |
 | Calmer fight camera (#220, not merged) | smashing | 2026-12-22 | Small toy: 2 to 4 jumps. Colossal: still 23 to 52 studs about once a second, player hidden or off screen at times. No shake, tilt or zoom; never inside a part |
 | Menu audit and number icons (#203, not merged) | ui | 2026-12-22 | UPGRADES, BOOK, PRIZES, hotbar tag, shop price tags right. Claw sign price had two coins (#225 removes the old one) |
 | Bigger hit numbers (#219, not merged) | smashing | 2026-12-22 | Burst, glow, numbers, double hits; saw and nuke on Colossal; worst frame 44 ms, phone sim 28 ms. Very bright close up. Captures leave the numbers out |
-| Changelog on the title screen (#221, not merged) | ui | 2026-12-22 | Opens, OPEN ALL / CLOSE ALL, X back to the title; computer and phone sim. Gamepad unchecked |
+| Changelog on the title screen (#221, not merged) | ui | 2026-12-22 | Opens, OPEN ALL / CLOSE ALL, X back to the title; computer and phone sim. Release icons draw. Gamepad unchecked |
 | New-player start and fresh saves (#224, not merged) | economy | 2026-12-22 | 50 coins, free Sir Quackers, not broken by one hit, sold for 156; coins kept after rejoin |
 | Claw upgrade board (#225, not merged) | claw | 2026-12-22 | New board shows; buying Common II updates it. No coin by the price until #203 |
 
