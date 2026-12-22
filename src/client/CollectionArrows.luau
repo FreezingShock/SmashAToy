@@ -3,6 +3,7 @@
 -- anywhere near one works, and in your own room a prompt on each answers a key or a pad button.
 -- Clicks and taps are read here: a ClickDetector hears nothing while a tool is held, which is
 -- nearly always. client/Weapons asks `taken` so that a press on a button does not also swing.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -70,6 +71,30 @@ local function meets(part: BasePart, ray: Ray): number?
 	return if enter <= leave then enter else nil
 end
 
+-- something you can see stands between the eye and the button: a big toy on the pad, say
+local function covered(ray: Ray, far: number, arrows: Model): boolean
+	local skip: { Instance } = { arrows }
+	local character = Players.LocalPlayer.Character
+	if character then
+		table.insert(skip, character)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	for _ = 1, 8 do
+		params.FilterDescendantsInstances = skip
+		local found = Workspace:Raycast(ray.Origin, ray.Direction.Unit * far, params)
+		if not found then
+			return false
+		end
+		local part = found.Instance :: BasePart
+		if part.Transparency < 0.9 then
+			return true
+		end
+		table.insert(skip, part) -- unseen parts are no cover
+	end
+	return false
+end
+
 local function under(ray: Ray): Button?
 	local best: Button?, near = nil, math.huge
 	for controls in live do
@@ -83,7 +108,7 @@ local function under(ray: Ray): Button?
 		end
 		for _, b in controls.buttons do
 			local far = meets(b.hit, ray)
-			if far and far < near then
+			if far and far < near and not covered(ray, far, controls.model) then
 				best, near = b, far
 			end
 		end

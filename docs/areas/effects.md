@@ -32,7 +32,7 @@ Every sound, particle, highlight, camera shake, and the upgrade animation. Other
 
 ## Gaps
 
-- Nate's 86 picks are in `Sounds.Picks` but not uploaded, so live servers play the old built-in clips. When uploaded, take the picker out.
+- Nate's picks are in `Sounds.Picks`; only the two Fists sounds are uploaded (`SoundIds`), so live servers play the old built-in clips for the rest. When uploaded, take the picker out.
 - Trait auras and dust motes still make their own emitters.
 - No music yet, so settings has no music volume.
 
