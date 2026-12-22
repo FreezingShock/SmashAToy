@@ -1,6 +1,12 @@
 -- A model spec is plain data: a list of parts, positioned from the model's floor centre.
 -- Front faces +Z, Y is up, units are studs. Plain data lets the game, the tests and the
 -- preview renderer all read the same file.
+--
+-- kind: "spin" turns about an upright line through `at`, "roll" about a line facing the front,
+-- "sway" rocks `amp` degrees about that same line, "bob" only drifts, "blink" dims in turn.
+-- `lift` adds an up and down drift of that many studs to spin, roll and sway.
+export type Anim = { kind: string, at: { number }?, speed: number?, amp: number?, lift: number?, phase: number? }
+
 export type Part = {
 	name: string,
 	size: { number },
@@ -15,6 +21,7 @@ export type Part = {
 	light: number?, -- PointLight range
 	collide: boolean?, -- false for trim that players should pass through
 	group: string?, -- child Model to put the part in
+	anim: Anim?, -- how the part moves by itself (see client/ClawIdle)
 	role: string?, -- what the part is for, so the game can recolor it ("body", "trim", "glow", "floor")
 }
 

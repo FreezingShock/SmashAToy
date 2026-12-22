@@ -336,6 +336,13 @@ end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
 end
+function methods.IsDescendantOf(self, other)
+	local node = self.Parent
+	while node and node ~= other do
+		node = node.Parent
+	end
+	return node ~= nil
+end
 function methods.GetPropertyChangedSignal(self, name)
 	local watched = rawget(self, "_watched") or {}
 	rawset(self, "_watched", watched)
@@ -573,6 +580,9 @@ service("UserInputService", {
 	TouchEnabled = false,
 	GetLastInputType = function()
 		return Mock.lastInput
+	end,
+	GetFocusedTextBox = function()
+		return nil
 	end,
 	IsKeyDown = function(_, key)
 		return Mock.keys[key.Name] == true

@@ -44,6 +44,7 @@ type Toy = any -- a ToyModel
 
 local pit: any = nil -- what the server says is in the machine
 local shown: { [number]: { prize: Claw.Prize, toy: Toy } } = {}
+local pitHidden = false
 local shownFor: any = nil -- the machine `shown` stands in
 local shownAt: CFrame? = nil -- and where that was: a bigger room moves it
 local folder: Folder? = nil
@@ -91,7 +92,7 @@ local function fillPit(limit: number)
 	if not folder then
 		local made = Instance.new("Folder")
 		made.Name = "ClawToys"
-		made.Parent = Workspace
+		made.Parent = if pitHidden then nil else Workspace
 		folder = made
 	end
 	for i, prize in pit.toys do
@@ -115,6 +116,14 @@ end
 
 function ClawGame.setPit(data: any)
 	pit = data
+end
+
+-- the pit's toys are out of sight while the machine turns into its next stage
+function ClawGame.showToys(on: boolean)
+	pitHidden = not on
+	if folder then
+		folder.Parent = if on then Workspace else nil
+	end
 end
 
 -- machine parts --------------------------------------------------------------------
@@ -315,7 +324,7 @@ local function stepGuides(g: any)
 	end
 	g.wasAim = aim
 	ClawHud.aim(g.deadline - now(), if prize then Traits.title(ToyModel.data(prize.id).name, prize.trait, prize.size) else nil,
-		if prize then math.floor(Economy.ToyTiers[g.tier].value * Traits.value(prize.trait, prize.size) + 0.5) else nil,
+		if prize then math.floor(Economy.ToyTiers[g.tier].value * g.bonus * Traits.value(prize.trait, prize.size) + 0.5) else nil,
 		if prize then Traits.oneIn(prize.trait, prize.size) else nil)
 end
 
@@ -822,7 +831,7 @@ function ClawGame.start(data: any)
 	local look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12)
 	local g: any = {
 		origin = origin, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
-		tier = data.tier, level = data.level, perfect = data.perfect, good = data.good,
+		tier = data.tier, level = data.level, bonus = data.bonus or 1, perfect = data.perfect, good = data.good,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline, freeAt = 0,
 		shapes = shapes(), rocking = {},
 		x = K.Hole.x, z = K.Hole.z, vx = 0, vz = 0, lower = K.AimLower, prong = OPEN, travel = 0,

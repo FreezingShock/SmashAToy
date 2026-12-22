@@ -28,6 +28,12 @@ local function rgb(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
 end
 
+-- how far the next rarity is; the sign beside the machine sells the steps
+local function stepsTo(state: any): string
+	local left = #Economy.StageValue + 1 - (state.clawStage or 1)
+	return if left == 1 then "1 upgrade away" else `{left} upgrades away`
+end
+
 local function colorOf(rarity: string): Color3
 	local info = Rarity.Info[rarity]
 	return if info then rgb(info.trim) else C.edge
@@ -157,6 +163,10 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	chips(Odds.arrows(), nil, C.edge)
 	line(`Arrows push the claw before it goes down, each way as often as the others. Every gold arrow adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth.`,
 		C.soft, note)
+	local stageBonus = math.round((Economy.StageValue[tier.stage or 1] - 1) * 100)
+	if stageBonus > 0 then
+		line(`Your {tier.rarity} machine is at stage {tier.stage}, so its toys are worth {stageBonus}% more.`, C.cream, note)
+	end
 end
 
 -- the window ----------------------------------------------------------------------------------------
@@ -206,7 +216,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			Ui.text({ Position = UDim2.fromOffset(art + 13, if compact then 4 else 7), Size = UDim2.new(1, -art - 20, 0.5, -4),
 				TextSize = if compact then 16 else 23, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 				TextColor3 = if open then C.text else C.muted, Text = tier.rarity, Parent = body })
-			local note = if open then `{won(tier)} of {#tier.toys} won` elseif nextUp then `Unlock for {Ui.number(tier.unlockCost)}` else "Locked"
+			local note = if open then `{won(tier)} of {#tier.toys} won` elseif nextUp then stepsTo(state) else "Locked"
 			Ui.text({ Position = UDim2.new(0, art + 13, 0.5, 0), Size = UDim2.new(1, -art - 20, 0.5, -5), FontFace = Theme.Fonts.body,
 				TextSize = if compact then 12 else 16, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 				TextColor3 = if nextUp then C.cream elseif open and won(tier) == #tier.toys then C.green else C.soft, Text = note, Parent = body })
@@ -231,7 +241,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			newBonus = if toy.won == 0 then toy.bonus else newBonus
 		end
 		local facts = {
-			{ "worth", "coins", `Toys worth about {Ui.number(tier.value)}` },
+			{ "worth", "coins", `Toys worth about {Ui.number(math.floor(tier.value * Economy.StageValue[tier.stage or 1] + 0.5))}` },
 			if newBonus > 0 then { "bonus", "deal", `Each new toy: +{math.round(newBonus * 1000) / 10}% on every sale` } else { "grade_mint", "trophy", "Every toy won!" },
 		}
 		local size = if compact then 24 else 38
@@ -255,8 +265,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			face = if state.coins >= tier.playCost then "lime" else "grey"
 			icon = if tier.playCost == 0 then "play" else "coin"
 		elseif nextUp then
-			label, icon = `UNLOCK {Ui.number(tier.unlockCost)}`, nil -- a long price needs the whole button
-			face = if state.coins >= tier.unlockCost then "yellow" else "grey"
+			label, icon = "UPGRADE AT SIGN", nil -- the sign beside the machine sells the way there
 		end
 		local button: Ui.Button
 		button = Ui.button({ parent = base, face = face, text = label, icon = icon,
@@ -264,8 +273,6 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			textSize = if compact then 21 else 32 }, function()
 			if open then
 				actions.play(index)
-			elseif nextUp then
-				actions.send("unlock", index)
 			end
 			if face == "grey" then
 				Anim.shake(button.body)
@@ -287,7 +294,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		Ui.setCoins(coins, state.coins)
 		bonus.Text = `Toy bonus +{math.round(state.toyBonus * 1000) / 10}% on every sale`
 		-- the toy pictures are the slow part, so they are only drawn again when they change
-		local look = `{chosen} {odds} {state.tier} {won(tier)}`
+		local look = `{chosen} {odds} {state.tier} {state.clawStage} {won(tier)}`
 		if look ~= showing then
 			showing = look
 			local scroll = list.CanvasPosition
