@@ -73,10 +73,12 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Penny's one card (#210, not merged) | characters | 2026-12-22 | E sells, F talks; card is built (PARTS BUYER, TALK, SELL BAG). Its look is unchecked: captures leave prompt cards out |
 | Calmer fight camera (#220, not merged) | smashing | 2026-12-22 | Small toy: 2 to 4 jumps. Colossal: still 23 to 52 studs about once a second, player hidden or off screen at times. No shake, tilt or zoom; never inside a part |
 | Menu audit and number icons (#203, not merged) | ui | 2026-12-22 | UPGRADES, BOOK, PRIZES, hotbar tag, shop price tags right. Claw sign price had two coins (#225 removes the old one) |
-| Bigger hit numbers (#219, not merged) | smashing | 2026-12-22 | Burst, glow, numbers, double hits; saw and nuke on Colossal; worst frame 44 ms, phone sim 28 ms. Very bright close up. Captures leave the numbers out |
+| Toned-down hit effects and numbers (#219, second look) | smashing | 2026-12-22 | Toy and %/coin numbers readable close up; nuke on a Colossal gives one short flash, 62 fps, worst 30 ms. Thrown blocks' yellow outlines still busy. Captures leave the numbers out |
 | Changelog on the title screen (#221, not merged) | ui | 2026-12-22 | Opens, OPEN ALL / CLOSE ALL, X back to the title; computer and phone sim. Release icons draw. Gamepad unchecked |
 | New-player start and fresh saves (#224, not merged) | economy | 2026-12-22 | 50 coins, free Sir Quackers, not broken by one hit, sold for 156; coins kept after rejoin |
 | Claw upgrade board (#225, not merged) | claw | 2026-12-22 | New board shows; buying Common II updates it. No coin by the price until #203 |
+| Tooltips (#226, not merged) | hud | 2026-12-22 | Open without jumping, stay on screen, close on pointing away and click, one at a time: title, menu buttons, coins, bag, tickets, weapons, guide, UPGRADES, ITEMS, PRIZES, BOOK, SHOP, claw steps. Phone sim: holding SHOP opens its card only. Unchecked: controller, a Core, a boost |
+| The combined build together | integration | 2026-12-22 | New save: free claw play, smash, grab, sell 250, gear stand buy and the toy wall's Book prompt work. Colossal Galaxy Kraken breaks and piles; four trait toys on the belt 87 fps desktop, 89 phone sim. Fails: the fight camera goes up behind the ceiling beams on the Colossal |
 
 ## Still to check
 
