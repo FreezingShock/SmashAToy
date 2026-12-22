@@ -362,7 +362,7 @@ function Book.tabs(): { string }
 end
 
 -- `start` is the tab to open on
-function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?): Panels.Panel
+function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, show: string?): Panels.Panel
 	local L = if compact then LAYOUT.phone else LAYOUT.desktop
 	local window, header = Panels.frame(parent, compact, Theme.Faces.violet[1], "BOOK")
 	local coins = Panels.closeAndCoins(header, compact, actions.close)
@@ -392,6 +392,14 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local shown = shownTabs()
 	if start and table.find(Book.tabs(), start) then
 		tab = start
+	end
+	-- opened from a toy on the collection shelves: that toy's set and page
+	for _, group in sets do
+		for _, entry in group.entries do
+			if group.category == "toys" and entry.id == show then
+				tab, setId, selected[group.id] = "toys", group.id, entry.id
+			end
+		end
 	end
 	local four = #shown > 3
 	local tabs = {}

@@ -1,6 +1,6 @@
 -- lune run tools/machines/morph <out.jsonl> <from> <to> [fps] [idle seconds]   e.g. rare2 rare3
 -- An upgrade, frame by frame, from the same code the game plays; video.mjs films it. Each line is
--- one frame: { parts, cam }. The camera is ClawMorph.view.
+-- one frame: { parts, cam }. The camera is Morph.view.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -15,7 +15,7 @@ local function load(name, folder: any?)
 	return Mock.require((folder or shared):FindFirstChild(name))
 end
 local Economy, Rarity, Rules = load("Economy"), load("Rarity"), load("Rules")
-local ClawMorph, PartAnim, Machines = load("ClawMorph"), load("PartAnim", models), load("ClawMachines", models)
+local Morph, PartAnim, Machines = load("Morph"), load("PartAnim", models), load("ClawMachines", models)
 local Sign = load("Sign", models:FindFirstChild("Claws"))
 local CF, V = roblox.CFrame, roblox.Vector3
 
@@ -73,10 +73,10 @@ local function signOf(tier: number, stage: number): { any }
 	return Sign.parts({ tier = tier, stage = stage, cost = step and step.cost })
 end
 
-local grand = ClawMorph.grand(toStage)
+local grand = Morph.grand(toStage)
 local trim = Rarity.Info[toRarity].trim
 local old, new = Machines.parts(fromRarity, fromStage), Machines.parts(toRarity, toStage)
-local plan = ClawMorph.plan(old, new, grand, if toStage == 1 then toRarity else `Stage {toStage}`,
+local plan = Morph.plan(old, new, grand, if toStage == 1 then toRarity else `Stage {toStage}`,
 	roblox.Color3.fromRGB(trim[1], trim[2], trim[3]), 420, math.random)
 local total = plan.times.total
 local here, signAt = CF.new(), CF.new(-14, 0, 0) -- where the room puts the sign beside the machine
@@ -87,27 +87,27 @@ for frame = 0, math.floor((before + total + 1.2) * perSecond) do
 	local t = clock - before
 	local out = {}
 	stand(out, old, clock, here, function(y)
-		return t < ClawMorph.crumbleAt(plan, y)
+		return t < Morph.crumbleAt(plan, y)
 	end)
 	stand(out, new, clock, here, function(y)
-		return t >= ClawMorph.landAt(plan, y)
+		return t >= Morph.showAt(plan, y)
 	end)
 	stand(out, signs[if t < plan.times.crumble then 1 else 2], clock, signAt, function()
 		return true
 	end)
 	for _, cube in plan.cubes do
-		local cf, size, color = ClawMorph.pose(plan, cube, t)
+		local cf, size, color = Morph.pose(plan, cube, t)
 		if cf then
-			put(out, { material = if cube.letter or cube.from.neon then "Neon" else nil }, cf, list(size), { color.R * 255, color.G * 255, color.B * 255 })
+			put(out, { material = if cube.neon then "Neon" else nil }, cf, list(size), { color.R * 255, color.G * 255, color.B * 255 })
 		end
 	end
-	for _, extra in ClawMorph.extras(plan, grand, t) do
+	for _, extra in Morph.extras(plan, grand, t) do
 		if extra.transparency < 0.98 then
 			put(out, { material = if extra.dark then nil else "Neon" }, extra.cf, list(extra.size), if extra.dark then { 14, 10, 34 } else trim, extra.transparency)
 		end
 	end
-	local eye, look = ClawMorph.view(plan, grand, t, 16 / 9)
-	lines[frame + 1] = serde.encode("json", { parts = out, cam = { at = list(eye), look = list(look), fov = ClawMorph.Fov } })
+	local eye, look = Morph.view(plan, grand, t, 16 / 9)
+	lines[frame + 1] = serde.encode("json", { parts = out, cam = { at = list(eye), look = list(look), fov = Morph.Fov } })
 end
 fs.writeFile(file, table.concat(lines, "\n"))
 print(#lines, "frames")

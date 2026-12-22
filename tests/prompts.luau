@@ -104,6 +104,52 @@ do
 	end
 end
 
+-- Penny's two prompts are rows of one card ------------------------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local input = Mock.game:GetService("UserInputService")
+	local point = find("SellPoint")
+	local talk, sell = point.Talk, point.Sell
+	check(talk.KeyboardKeyCode == roblox.Enum.KeyCode.F and sell.KeyboardKeyCode == roblox.Enum.KeyCode.E, "F talks and E sells")
+	check(talk.GamepadKeyCode ~= sell.GamepadKeyCode, "a controller can reach both")
+	check(talk.MaxActivationDistance == sell.MaxActivationDistance, "both come into reach together")
+	local function cards()
+		local found = {}
+		for _, view in gui:GetChildren() do
+			if view.Name == "Prompt" and view.Adornee == point then
+				table.insert(found, view)
+			end
+		end
+		return found
+	end
+	rootPart.CFrame = CF.new(point.Position + V.new(0, 0, 5))
+	Mock.step(0.5)
+	check(#cards() == 1, "one beacon for the two")
+	service.PromptShown:Fire(sell, roblox.Enum.ProximityPromptInputType.Keyboard)
+	service.PromptShown:Fire(talk, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.8)
+	check(#cards() == 1, "one card for the two")
+	local card = cards()[1].Card
+	check(card.Heading.Title.Text == "Penny" and card.Heading.Plate.Visible, "named Penny, wearing her label")
+	check(card.Action.Text == "TALK" and card.Action2.Text == "SELL BAG", "talk on top, sell under it")
+	check(card.Face.Position.X.Offset == card.Face2.Position.X.Offset and card.Face.Size.X.Offset == card.Face2.Size.X.Offset, "buttons line up")
+	check(card.KeyCap.Position.X.Offset == card.KeyCap2.Position.X.Offset, "keys line up")
+	check(card.RowIcon.Position.X.Offset == card.RowIcon2.Position.X.Offset, "row pictures line up")
+	local penny = point.Parent.Character_penny
+	check(penny.Head.NamePlate.MaxDistance < 1, "her overhead name steps aside")
+	local rest = card.Face.Position.Y.Offset
+	input.InputBegan:Fire({ KeyCode = talk.KeyboardKeyCode })
+	Mock.step(0.3)
+	check(card.Face.Position.Y.Offset > rest and card.Face2.Position.Y.Offset == rest + 44, "F sinks only the top row")
+	input.InputEnded:Fire({ KeyCode = talk.KeyboardKeyCode })
+	Mock.step(0.3)
+	service.PromptHidden:Fire(talk)
+	service.PromptHidden:Fire(sell)
+	rootPart.CFrame = CF.new(point.Position + V.new(0, 500, 0))
+	Mock.step(0.8)
+	check(#cards() == 0 and penny.Head.NamePlate.MaxDistance > 1, "walking away brings her name back")
+end
+
 -- Q and E turn the hotbar's pages, but a prompt in reach keeps its key -----------
 do
 	local Tools = load("Tools")
