@@ -2,7 +2,6 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -22,6 +21,7 @@ local Hud = require(script.Hud)
 local Map = require(script.Map)
 local Settings = require(script.Settings)
 local Talk = require(script.Talk)
+local Prompts = require(script.Prompts)
 local Ui = require(script.Ui)
 
 local player = Players.LocalPlayer
@@ -74,6 +74,9 @@ Map.init()
 Actors.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
+end)
+Prompts.init(function()
+	Fx.play("ping", 1.35)
 end)
 
 -- claw machine --------------------------------------------------------------
@@ -350,23 +353,13 @@ beam.Enabled = false
 beam.Parent = Workspace.Terrain
 local target: Vector3? = nil
 
--- other players' machines and counters should not offer prompts
-ProximityPromptService.PromptShown:Connect(function(prompt)
-	local node: Instance? = prompt
-	while node and node:GetAttribute("Owner") == nil do
-		node = node.Parent
-	end
-	if node and node:GetAttribute("Owner") ~= player.UserId then
-		prompt.Enabled = false
-	end
-end)
-
 -- messages ------------------------------------------------------------------
 
 local handlers: { [string]: (any) -> () } = {
 	state = function(data)
 		Settings.load(data.settings)
 		target = Hud.setState(data)
+		Prompts.setUnlocked(data.tier)
 		if target then
 			goal.WorldPosition = target
 		end
@@ -443,13 +436,14 @@ toClient.OnClientEvent:Connect(function(kind, payload)
 	end
 end)
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
 	if machine and machine.aiming then
 		placeClaw(Rules.clawX(Workspace:GetServerTimeNow() - machine.start, Config.Qte.ClawRange, Config.Qte.ClawPeriod), 0)
 	end
 	Hud.update()
 	Map.update()
 	Auras.update()
+	Prompts.update(dt, machine ~= nil or Hud.isPanelOpen())
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local show = Settings.on("guide") and not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show

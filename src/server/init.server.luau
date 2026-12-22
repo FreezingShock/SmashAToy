@@ -1071,6 +1071,15 @@ for _, plot in plots do
 			send(player, "openShop")
 		end
 	end)
+	-- every vending machine opens the prize window, where rarities are unlocked and played
+	for _, prompt in plot.vendingPrompts do
+		prompt.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openMachine")
+			end
+		end)
+	end
 end
 
 hall.toolShop.Triggered:Connect(function(player)
@@ -1079,6 +1088,12 @@ hall.toolShop.Triggered:Connect(function(player)
 		send(player, "openTools")
 	end
 end)
+
+for _, prompt in hall.soon do
+	prompt.Triggered:Connect(function(player)
+		toast(player, `{prompt.ObjectText} opens soon.`, "warn")
+	end)
+end
 
 -- the rarest toy in the game stands at the far end of the hall
 do

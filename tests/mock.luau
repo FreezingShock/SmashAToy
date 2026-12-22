@@ -92,7 +92,7 @@ end
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true,
+	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true, InputEnded = true,
 }
 
 local Instance_ = {}
@@ -111,6 +111,7 @@ local DEFAULTS: { [string]: any } = {
 	Anchored = false, CanCollide = true, CanQuery = true, Transparency = 0, Enabled = true, Visible = true,
 	CanvasPosition = roblox.Vector2.zero, CameraType = nil, WalkSpeed = 16, JumpPower = 50, JumpHeight = 7.2,
 	Health = 100, CameraOffset = roblox.Vector3.zero, CFrame = roblox.CFrame.new(), Size = roblox.Vector3.new(4, 1, 2),
+	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
 }
 
@@ -284,9 +285,17 @@ function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
 end
 local tagged: { [string]: { any } } = {}
-function methods.AddTag(self, tag)
+local addedSignals: { [string]: any } = {}
+local function addedSignal(tag)
+	addedSignals[tag] = addedSignals[tag] or signal()
+	return addedSignals[tag]
+end
+-- both instance:AddTag(tag) and CollectionService:AddTag(object, tag), which finds this first
+function methods.AddTag(self, a, b)
+	local object, tag = if b then a else self, if b then b else a
 	tagged[tag] = tagged[tag] or {}
-	table.insert(tagged[tag], self)
+	table.insert(tagged[tag], object)
+	addedSignal(tag):Fire(object)
 end
 function methods.GetPropertyChangedSignal(_, _name)
 	return signal()
@@ -378,6 +387,10 @@ function methods.Kick(_, reason)
 	table.insert(Mock.errors, "kicked: " .. reason)
 end
 function methods.Emit() end
+function methods.InputHoldBegin(self)
+	self.Triggered:Fire(Mock.localPlayer)
+end
+function methods.InputHoldEnd() end
 
 -- world ----------------------------------------------------------------------
 local game = Instance_.new("DataModel")
@@ -443,17 +456,25 @@ service("ContextActionService", {
 	end,
 })
 service("ProximityPromptService")
-service("CollectionService", {
-	GetTagged = function(_, tag)
-		local out = {}
-		for _, object in tagged[tag] or {} do
-			if not rawget(object, "_destroyed") then
-				table.insert(out, object)
+do
+	service("CollectionService", {
+		GetTagged = function(_, tag)
+			local out = {}
+			for _, object in tagged[tag] or {} do
+				if not rawget(object, "_destroyed") then
+					table.insert(out, object)
+				end
 			end
-		end
-		return out
-	end,
-})
+			return out
+		end,
+		GetInstanceAddedSignal = function(_, tag)
+			return addedSignal(tag)
+		end,
+		GetInstanceRemovedSignal = function()
+			return signal()
+		end,
+	})
+end
 service("UserInputService")
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {

@@ -3,13 +3,13 @@
 -- camera that swings round to frame who you are talking to. Walk away, or press Q, to leave.
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Actors = require(script.Parent.Actors)
 local Icons = require(script.Parent.Icons)
+local Prompts = require(script.Parent.Prompts)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -121,7 +121,7 @@ local function close()
 	open = nil
 	Actors.hush()
 	ContextActionService:UnbindAction("Talk")
-	ProximityPromptService.Enabled = true
+	Prompts.setHidden("dialogue", false)
 	releaseShot()
 	local going = panel
 	panel = nil
@@ -289,7 +289,7 @@ local function begin(data: any)
 	setBusy(true)
 	resize()
 	buildPanel()
-	ProximityPromptService.Enabled = false
+	Prompts.setHidden("dialogue", true)
 	for i, bar in bars do
 		tween(bar, 0.35, { Position = if i == 1 then UDim2.new(0, 0, 0, 0) else UDim2.new(0, 0, 1, 0) })
 	end

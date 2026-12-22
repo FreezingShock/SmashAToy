@@ -1,0 +1,560 @@
+-- The game's own proximity prompts, in three stages. Far away there is nothing. Coming closer, a
+-- small beacon with the object's icon pops up. In reach, the beacon opens into a card with the
+-- name, the action and the key (or a tap button). Walking away plays it all backwards.
+-- What each object looks like is in Shared/PromptStyles.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptStyles"))
+local Anim = require(script.Parent.PromptAnim)
+local Icons = require(script.Parent.Icons)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local C = Theme.Colors
+
+local Prompts = {}
+
+local MAX_BEACONS = 4 -- the nearest ones only, so a wall of machines stays readable
+local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
+local CARD_W, CARD_H = 270, 80
+local SPARKS = 10
+
+type View = {
+	prompt: ProximityPrompt,
+	style: any,
+	gui: BillboardGui,
+	card: Frame,
+	cardScale: UIScale,
+	hit: TextButton,
+	title: TextLabel,
+	action: TextLabel,
+	face: Frame,
+	faceGradient: UIGradient,
+	rim: UIStroke,
+	iconTile: Frame,
+	icon: GuiObject?,
+	iconName: string,
+	key: TextLabel,
+	holdFill: Frame,
+	beacon: Frame,
+	beaconScale: UIScale,
+	beaconIcon: GuiObject?,
+	sparks: { { part: Frame, dx: number, dy: number } },
+	open: number, -- 0 to 1
+	near: number, -- the beacon, 0 to 1
+	pose: any,
+	holding: number?, -- when the hold began
+	punch: number, -- time of the last trigger
+	age: number,
+}
+
+local tracked: { [ProximityPrompt]: boolean } = {}
+local views: { [ProximityPrompt]: View } = {}
+local hidden: { [string]: boolean } = {} -- reasons other screens gave for no prompts
+local shown: { [ProximityPrompt]: string } = {} -- in reach, with the input type
+local unlockedTier = 7
+local container: Instance
+local reducedMotion = false
+local onTrigger: (() -> ())? = nil
+
+-- whose room is it in: "mine" (or the shared hall), "theirs", or "empty" (nobody has claimed it)
+local function ownership(prompt: Instance): string
+	local node: Instance? = prompt
+	while node do
+		local owner = node:GetAttribute("Owner")
+		if owner ~= nil then
+			return if owner == Players.LocalPlayer.UserId then "mine" else "theirs"
+		elseif string.match(node.Name, "^Plot%d+$") then
+			return "empty"
+		end
+		node = node.Parent
+	end
+	return "mine"
+end
+
+local function positionOf(prompt: ProximityPrompt): Vector3?
+	local parent = prompt.Parent
+	if not parent then
+		return nil
+	elseif parent:IsA("BasePart") then
+		return parent.Position
+	elseif parent:IsA("Attachment") then
+		return parent.WorldPosition
+	elseif parent:IsA("Model") then
+		return parent:GetPivot().Position
+	end
+	return nil
+end
+
+-- what to show right now: a locked machine turns grey until its rarity is unlocked
+local function looks(prompt: ProximityPrompt, style: any): (string, string, string)
+	local tier = prompt:GetAttribute("Tier")
+	if tier and tier > unlockedTier then
+		return "grey", "lock", "UNLOCK"
+	end
+	return style.face, style.icon, string.upper(prompt.ActionText)
+end
+
+local function keyName(prompt: ProximityPrompt, input: string): string
+	if input == "Gamepad" then
+		return (string.gsub(prompt.GamepadKeyCode.Name, "^Button", ""))
+	elseif input == "Touch" then
+		return "TAP"
+	end
+	return prompt.KeyboardKeyCode.Name
+end
+
+local function newIcon(name: string, size: number, parent: Instance): GuiObject
+	local icon = Icons.new(name, size, parent)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.ZIndex = 4
+	return icon
+end
+
+local function build(prompt: ProximityPrompt): View
+	local style = Styles.resolve(prompt)
+	local faceName, iconName = looks(prompt, style)
+	local rimColor = style.rim or Theme.Faces[faceName][1]
+
+	-- it lives in PlayerGui: buttons take input there and icons draw reliably
+	local gui: BillboardGui = Ui.make("BillboardGui", {
+		Name = "Prompt",
+		Adornee = prompt.Parent,
+		Size = UDim2.fromOffset(440, 260),
+		StudsOffsetWorldSpace = Vector3.new(0, style.lift, 0),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		Active = true,
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	})
+
+	local card = Ui.clear({
+		Name = "Card",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(CARD_W, CARD_H),
+		Visible = false,
+		Parent = gui,
+	})
+	local cardScale: UIScale = Ui.make("UIScale", { Parent = card })
+
+	-- the little pointer under the card
+	local tail = Ui.box({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, 2),
+		Size = UDim2.fromOffset(18, 18),
+		Rotation = 45,
+		BackgroundColor3 = rimColor,
+		Parent = card,
+	}, 3)
+	Ui.border(tail, 3)
+
+	local window = Ui.box({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ZIndex = 2, Parent = card }, 18)
+	local rim = Ui.border(window, 4, rimColor)
+	Theme.glow(window, rimColor, 24, 0.35)
+
+	-- the whole card is the tap target on phones and can be clicked with a mouse
+	local hit: TextButton = Ui.make("TextButton", {
+		Name = "Hit",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 9,
+		Parent = card,
+	})
+
+	local iconTile = Ui.box({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(8, CARD_H / 2),
+		Size = UDim2.fromOffset(70, 70),
+		BackgroundColor3 = C.card,
+		Rotation = -6,
+		ZIndex = 3,
+		Parent = card,
+	}, 16)
+	Ui.border(iconTile, 4, rimColor)
+	Theme.glow(iconTile, rimColor, 16, 0.4)
+
+	local title = Ui.text({
+		Name = "Title",
+		Position = UDim2.fromOffset(52, 7),
+		Size = UDim2.fromOffset(CARD_W - 62, 28),
+		TextSize = 22,
+		TextScaled = false,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 4,
+		Parent = card,
+	})
+	Theme.outline(title, nil, 0.11)
+
+	local face = Ui.box({
+		Position = UDim2.fromOffset(52, 40),
+		Size = UDim2.fromOffset(152, 30),
+		BackgroundColor3 = C.text,
+		ZIndex = 3,
+		Parent = card,
+	}, 10)
+	Ui.border(face, 3)
+	local faceGradient = Theme.gradient(face, { C.text, C.text })
+	local action = Ui.text({
+		Name = "Action",
+		Position = UDim2.fromOffset(52, 42),
+		Size = UDim2.fromOffset(152, 30),
+		FontFace = Theme.Fonts.button,
+		TextSize = 21,
+		TextWrapped = false,
+		ZIndex = 5,
+		Parent = card,
+	})
+	Theme.outline(action, nil, 0.12)
+
+	local cap = Ui.box({
+		Position = UDim2.fromOffset(216, 34),
+		Size = UDim2.fromOffset(42, 40),
+		BackgroundColor3 = C.neon,
+		ZIndex = 3,
+		Parent = card,
+	}, 10)
+	Ui.border(cap, 4)
+	local key = Ui.text({
+		Name = "Key",
+		Size = UDim2.fromScale(1, 1),
+		FontFace = Theme.Fonts.hint,
+		TextSize = 16,
+		TextColor3 = C.ink,
+		TextWrapped = false,
+		ZIndex = 5,
+		Parent = cap,
+	})
+
+	local holdFill = Ui.box({
+		Name = "Hold",
+		Position = UDim2.new(0, 52, 1, -7),
+		Size = UDim2.fromOffset(0, 4),
+		BackgroundColor3 = C.neon,
+		ZIndex = 6,
+		Parent = card,
+	}, 2)
+
+	local sparks = {}
+	local colors = { Theme.Colors.pink, Theme.Colors.gold, Theme.Colors.blue, Theme.Colors.green, rimColor }
+	for i = 1, SPARKS do
+		local angle = i / SPARKS * math.pi * 2
+		local part = Ui.box({
+			Name = "Spark",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(10, 10),
+			BackgroundColor3 = colors[i % #colors + 1],
+			Visible = false,
+			ZIndex = 8,
+			Parent = card,
+		}, 2)
+		sparks[i] = { part = part, dx = math.cos(angle), dy = math.sin(angle) }
+	end
+
+	local beacon = Ui.box({
+		Name = "Beacon",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(46, 46),
+		BackgroundColor3 = C.window,
+		Visible = false,
+		Parent = gui,
+	}, 23)
+	Ui.border(beacon, 4, rimColor)
+	Theme.glow(beacon, rimColor, 16, 0.35)
+	local beaconScale: UIScale = Ui.make("UIScale", { Parent = beacon })
+
+	gui.Parent = container
+
+	local view: View = {
+		prompt = prompt,
+		style = style,
+		gui = gui,
+		card = card,
+		cardScale = cardScale,
+		hit = hit,
+		title = title,
+		action = action,
+		face = face,
+		faceGradient = faceGradient,
+		rim = rim,
+		iconTile = iconTile,
+		icon = newIcon(iconName, 62, iconTile),
+		iconName = iconName,
+		key = key,
+		holdFill = holdFill,
+		beacon = beacon,
+		beaconScale = beaconScale,
+		beaconIcon = newIcon(iconName, 36, beacon),
+		sparks = sparks,
+		open = 0,
+		near = 0,
+		pose = Anim.enter(style.enter, 0),
+		holding = nil,
+		punch = -10,
+		age = 0,
+	}
+
+	local function pointer(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+	end
+	hit.InputBegan:Connect(function(input)
+		if pointer(input) and shown[prompt] and prompt.ClickablePrompt then
+			prompt:InputHoldBegin()
+		end
+	end)
+	hit.InputEnded:Connect(function(input)
+		if pointer(input) then
+			prompt:InputHoldEnd()
+		end
+	end)
+
+	views[prompt] = view
+	return view
+end
+
+local function drop(prompt: ProximityPrompt)
+	local view = views[prompt]
+	if view then
+		view.gui:Destroy()
+		views[prompt] = nil
+	end
+end
+
+-- two prompts on one object (talk and quick sell) stack instead of covering each other
+local function stackIndex(prompt: ProximityPrompt): number
+	local index = 0
+	for other in shown do
+		if other ~= prompt and other.Parent == prompt.Parent and other.Name > prompt.Name then
+			index += 1
+		end
+	end
+	return index
+end
+
+local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean)
+	local prompt, style = view.prompt, view.style
+	view.age += dt
+	local before = view.open
+	view.open = math.clamp(view.open + if wantOpen then dt / OPEN_TIME else -dt / CLOSE_TIME, 0, 1)
+	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
+
+	view.card.Visible = view.open > 0
+	if view.open > 0 then
+		local faceName, iconName, actionText = looks(prompt, style)
+		if iconName ~= view.iconName then
+			if view.icon then
+				view.icon:Destroy()
+			end
+			if view.beaconIcon then
+				view.beaconIcon:Destroy()
+			end
+			view.icon, view.beaconIcon = newIcon(iconName, 62, view.iconTile), newIcon(iconName, 36, view.beacon)
+			view.iconName = iconName
+		end
+		local faces = Theme.Faces[faceName]
+		view.faceGradient.Color = ColorSequence.new(faces[2], faces[1])
+		view.title.Text = prompt.ObjectText
+		view.action.Text = actionText
+		local key = keyName(prompt, shown[prompt] or "Keyboard")
+		view.key.Text = key
+		view.key.TextSize = if #key > 1 then 10 else 16
+
+		local target
+		if wantOpen then
+			target = Anim.enter(style.enter, view.open)
+			if view.open >= 1 then
+				target = Anim.idle(style.idle, view.age)
+			end
+		else
+			target = Anim.exit(style.enter, view.open)
+		end
+		if reducedMotion then
+			target = { x = 0, y = 0, rot = 0, scale = view.open }
+		end
+		-- turning back half way through an animation glides instead of jumping
+		local follow = if before <= 0 then 1 else math.min(1, dt * 22)
+		local pose = view.pose
+		for _, field in { "x", "y", "scale", "rot" } do
+			pose[field] += (target[field] - pose[field]) * follow
+		end
+
+		local sincePunch = view.age - view.punch
+		local punch = if sincePunch < 0.3 then math.sin(sincePunch / 0.3 * math.pi) else 0
+		view.card.Position = UDim2.new(0.5, pose.x + 14, 0.5, pose.y - 100 * stackIndex(prompt))
+		view.card.Rotation = pose.rot
+		view.cardScale.Scale = pose.scale * (1 - 0.12 * punch) * (if view.holding then 0.95 else 1)
+		view.iconTile.Rotation = -6 + math.sin(view.age * 3) * 5 + 360 * math.min(1, sincePunch / 0.3)
+
+		-- a burst when it opens, and another when you use it
+		local burst = math.min(if wantOpen then (view.open * OPEN_TIME) / 0.4 else 1, 1)
+		if sincePunch < 0.4 then
+			burst = sincePunch / 0.4
+		end
+		for _, spark in view.sparks do
+			spark.part.Visible = burst < 1 and not reducedMotion
+			spark.part.Position = UDim2.new(0.5, spark.dx * (60 + 110 * burst), 0.5, spark.dy * (20 + 70 * burst))
+			spark.part.Size = UDim2.fromOffset(12 * (1 - burst), 12 * (1 - burst))
+			spark.part.Rotation = burst * 180
+		end
+
+		local held = if view.holding and prompt.HoldDuration > 0
+			then math.clamp((os.clock() - view.holding) / prompt.HoldDuration, 0, 1)
+			else 0
+		view.holdFill.Size = UDim2.fromOffset(204 * held, 4)
+	end
+
+	-- the beacon shrinks into the card as it opens
+	local beacon = view.near * (1 - math.min(1, view.open * 2.5))
+	view.beacon.Visible = beacon > 0
+	view.beaconScale.Scale = Anim.enter("pop", beacon).scale * (1 + 0.06 * math.sin(view.age * 4))
+	view.beacon.Position = UDim2.new(0.5, 0, 0.5, math.sin(view.age * 2.4) * 5 + 30 * (1 - beacon))
+end
+
+-- Lets another screen (a conversation, a cutscene) put every prompt away. Each caller uses its
+-- own key, so closing one screen does not bring prompts back under another.
+function Prompts.setHidden(key: string, hide: boolean)
+	hidden[key] = hide or nil
+end
+
+-- called every frame. `quiet` is true while a window or the claw game has the screen
+function Prompts.update(dt: number, quiet: boolean)
+	quiet = quiet or next(hidden) ~= nil
+	ProximityPromptService.Enabled = not quiet
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+
+	local nearby = {}
+	if root and not quiet then
+		for prompt in tracked do
+			local position = positionOf(prompt)
+			if position and prompt.Enabled and not shown[prompt] and ownership(prompt) == "mine" then
+				local view = views[prompt]
+				local notice = if view then view.style.notice else Styles.resolve(prompt).notice
+				local distance = ((root :: BasePart).Position - position).Magnitude
+				-- a little slack on the way out, so the beacon does not flicker at the edge
+				if distance <= notice + (if view then 2 else 0) then
+					table.insert(nearby, { prompt = prompt, distance = distance })
+				end
+			end
+		end
+		table.sort(nearby, function(a, b)
+			return a.distance < b.distance
+		end)
+	end
+	-- one beacon per object, however many prompts it has, and none on an object already open
+	local taken, count = {}, 0
+	for prompt in shown do
+		if prompt.Parent then
+			taken[prompt.Parent] = true
+		end
+	end
+	local wantNear = {}
+	for _, entry in nearby do
+		local prompt = entry.prompt
+		if count < MAX_BEACONS and prompt.Parent and not taken[prompt.Parent] then
+			taken[prompt.Parent] = true
+			count += 1
+			wantNear[prompt] = true
+			if not views[prompt] then
+				build(prompt)
+			end
+		end
+	end
+
+	for prompt, view in views do
+		local wantOpen = shown[prompt] ~= nil and not quiet
+		step(view, dt, wantOpen, wantNear[prompt] == true)
+		if not wantOpen and not wantNear[prompt] and view.open <= 0 and view.near <= 0 then
+			drop(prompt)
+		end
+	end
+end
+
+-- locked machines read this; `tier` is the highest rarity the player has unlocked
+function Prompts.setUnlocked(tier: number)
+	unlockedTier = tier
+end
+
+function Prompts.init(triggered: (() -> ())?)
+	onTrigger = triggered
+	container = Players.LocalPlayer:WaitForChild("PlayerGui")
+	pcall(function()
+		reducedMotion = game:GetService("GuiService").ReducedMotionEnabled
+	end)
+
+	local function add(prompt: Instance)
+		if prompt:IsA("ProximityPrompt") then
+			tracked[prompt] = true
+		end
+	end
+	local function remove(prompt: any)
+		tracked[prompt] = nil
+		shown[prompt] = nil
+		drop(prompt)
+	end
+	CollectionService:GetInstanceAddedSignal(Styles.Tag):Connect(add)
+	CollectionService:GetInstanceRemovedSignal(Styles.Tag):Connect(remove)
+	for _, prompt in CollectionService:GetTagged(Styles.Tag) do
+		add(prompt)
+	end
+
+	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
+		-- another player's room offers you nothing
+		local whose = ownership(prompt)
+		if whose == "theirs" then
+			prompt.Enabled = false
+		end
+		if whose ~= "mine" then
+			return
+		end
+		if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
+			return
+		end
+		tracked[prompt] = true
+		shown[prompt] = if inputType then inputType.Name else "Keyboard"
+		if not views[prompt] then
+			build(prompt)
+		end
+	end)
+	ProximityPromptService.PromptHidden:Connect(function(prompt)
+		shown[prompt] = nil
+		local view = views[prompt]
+		if view then
+			view.holding = nil
+		end
+	end)
+	ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt)
+		local view = views[prompt]
+		if view then
+			view.holding = os.clock()
+		end
+	end)
+	ProximityPromptService.PromptButtonHoldEnded:Connect(function(prompt)
+		local view = views[prompt]
+		if view then
+			view.holding = nil
+		end
+	end)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt)
+		local view = views[prompt]
+		if view then
+			view.punch = view.age
+			view.holding = nil
+			if onTrigger then
+				onTrigger()
+			end
+		end
+	end)
+end
+
+return Prompts

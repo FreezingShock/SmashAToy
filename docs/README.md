@@ -33,6 +33,7 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 | [design](reference/design.md) | Loop, economy, monetization rules |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
 | [icons](reference/icons.md) | Icon look, names, how to upload |
+| [prompts](reference/prompts.md) | Proximity prompts: adding, restyling, hiding |
 | [modelling](reference/modelling.md) | Making a toy that smashes well |
 | [models](reference/models.md) | Model catalog and swap-in |
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |

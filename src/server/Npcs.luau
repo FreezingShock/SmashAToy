@@ -162,7 +162,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 	end
 	plate.Parent = head
 
-	local prompt = Build.prompt(model.PrimaryPart :: BasePart, "Talk", "Talk", info.name)
+	local prompt = Build.prompt(model.PrimaryPart :: BasePart, "Talk", "Talk", info.name, "talk")
 	prompt.KeyboardKeyCode = key
 	prompt.MaxActivationDistance = 10
 	prompt.Triggered:Connect(function(player)
@@ -217,7 +217,7 @@ local function sellPrompts(parent: Instance, at: CFrame, onSell: (Player) -> ())
 		CanCollide = false,
 		CanQuery = false,
 	})
-	local prompt = Build.prompt(point, "Sell", "Sell bag", "Scrap cart")
+	local prompt = Build.prompt(point, "Sell", "Sell bag", "Scrap cart", "sell")
 	prompt.Triggered:Connect(onSell)
 end
 

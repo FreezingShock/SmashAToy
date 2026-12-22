@@ -18,6 +18,11 @@
 | `src/server/Save.luau` | DataStore load and save |
 | `src/server/Build.luau` | Part helper |
 | `src/client/Map.luau` | Moving arrows on the hall belts |
+| `src/server/Npcs.luau` | Places the characters, runs conversations and the hall parts cart |
+| `src/shared/Cast.luau` | Every character and the avatar builder, workers included |
+| `src/shared/Dialogue.luau` | Every conversation as data |
+| `src/client/Talk.luau` | Dialogue box, 1/2/3 keys, camera |
+| `src/client/Actors.luau` | Character animation from the `CastAct` attribute |
 | `src/shared/MapLayout.json` | Every position and size on the arcade map |
 | `src/server/ModelLoader.luau` | Spawns a catalogued model, or the asset swapped in for it |
 | `src/shared/Models/Catalog.luau` | Every non-toy model, see `docs/reference/models.md` |
@@ -27,6 +32,7 @@
 | `src/client/init.client.luau` | Input, camera, claw animation |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
 | `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
+| `src/client/Prompts.luau`, `src/client/PromptAnim.luau`, `src/shared/PromptStyles.luau` | Custom proximity prompts, their motion and per-object styles |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Effects |
 | `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |
