@@ -10,6 +10,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 
 - One design system: fonts, colors and one helper each for buttons, pop-ups and numbers. Nothing smooth and round; corners go in steps.
 - Every screen works with mouse, touch and gamepad, at desktop and phone size.
+- A window wears its dock button's color: SHOP pink, UPGRADES gold, PRIZES cyan, BOOK and SETTINGS violet, ITEMS orange.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does, in its own file.
 - Update widgets in place. The state changes many times a second while a worker earns, and a button replaced between press and release never fires.
 - Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`, which have stand-ins.
