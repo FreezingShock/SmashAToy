@@ -6,7 +6,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0 }
+local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -30,6 +30,17 @@ local taskLib = {
 	delay = schedule,
 	defer = function(fn, ...)
 		return schedule(0, fn, ...)
+	end,
+	cancel = function(thread)
+		assert(thread ~= coroutine.running(), "a thread cannot cancel itself")
+		for i = #timers, 1, -1 do
+			if timers[i].thread == thread then
+				table.remove(timers, i)
+			end
+		end
+		if coroutine.status(thread) == "suspended" then
+			coroutine.close(thread)
+		end
 	end,
 	wait = function(seconds: number?)
 		schedule(seconds or 0, coroutine.running())
@@ -80,32 +91,42 @@ local function classChain(name: string)
 	return chain
 end
 
+-- both lookups run for nearly every line of a test, so their answers are kept
+local propertyOf: { [string]: any } = {}
 local function findProperty(className: string, key: string)
-	for _, class in classChain(className) do
-		local property = class.Properties[key]
-		if property then
-			return property
+	local name = className .. "." .. key
+	if propertyOf[name] == nil then
+		propertyOf[name] = false
+		for _, class in classChain(className) do
+			if class.Properties[key] then
+				propertyOf[name] = class.Properties[key]
+				break
+			end
 		end
 	end
-	return nil
+	return propertyOf[name] or nil
 end
 
 local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, PromptShown = true,
+	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true,
 }
 
 local Instance_ = {}
 local methods = {}
 
+local ancestorsOf: { [string]: { [string]: boolean } } = {}
 local function isA(self, name: string): boolean
-	for _, class in classChain(self.ClassName) do
-		if class.Name == name then
-			return true
+	local ancestors = ancestorsOf[self.ClassName]
+	if not ancestors then
+		ancestors = {}
+		for _, class in classChain(self.ClassName) do
+			ancestors[class.Name] = true
 		end
+		ancestorsOf[self.ClassName] = ancestors
 	end
-	return false
+	return ancestors[name] == true
 end
 
 local DEFAULTS: { [string]: any } = {
@@ -176,7 +197,8 @@ meta.__newindex = function(self, key, value)
 		props.CFrame = cf - cf.Position + value
 		return
 	end
-	if not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
+	-- a property already there was put in by the mock itself (callbacks are not in the class list)
+	if props[key] == nil and not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
 		error(`cannot set unknown property {key} on {self.ClassName}`, 2)
 	end
 	props[key] = value
@@ -387,7 +409,11 @@ end
 function methods.Kick(_, reason)
 	table.insert(Mock.errors, "kicked: " .. reason)
 end
-function methods.Emit() end
+function methods.Emit(self, count)
+	if Mock.onEmit then
+		Mock.onEmit(self, count)
+	end
+end
 
 -- world ----------------------------------------------------------------------
 local game = Instance_.new("DataModel")
@@ -412,6 +438,14 @@ rawget(workspace, "_props").GetServerTimeNow = function()
 end
 local camera = Instance_.new("Camera")
 rawget(camera, "_props").ViewportSize = roblox.Vector2.new(1280, 720)
+rawget(camera, "_props").FieldOfView = 70
+rawget(camera, "_props").WorldToViewportPoint = function(self, point)
+	local seen, view = self.CFrame:PointToObjectSpace(point), self.ViewportSize
+	local depth = -seen.Z
+	local perPixel = view.Y / 2 / math.tan(math.rad(self.FieldOfView) / 2) / math.max(depth, 1e-3)
+	local x, y = view.X / 2 + seen.X * perPixel, view.Y / 2 - seen.Y * perPixel
+	return roblox.Vector3.new(x, y, depth), depth > 0 and x >= 0 and y >= 0 and x <= view.X and y <= view.Y
+end
 rawget(workspace, "_props").CurrentCamera = camera
 rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 	for i, part in parts do
@@ -421,13 +455,46 @@ end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
+rawget(players, "_props").GetPlayerByUserId = function(_, id)
+	for _, player in players:GetChildren() do
+		if player.UserId == id then
+			return player
+		end
+	end
+	return nil
+end
 rawget(players, "_props").GetPlayers = function()
 	return players:GetChildren()
 end
 service("ReplicatedStorage")
 service("ServerScriptService")
-service("RunService")
-service("LogService", { GetLogHistory = function() return {} end })
+Mock.studio = true
+Mock.log = {} :: { { message: string, messageType: any } }
+service("RunService", { IsStudio = function() return Mock.studio end })
+service("LogService", { GetLogHistory = function() return Mock.log end })
+-- what this pretend Roblox account owns and was asked to buy
+Mock.account = { passes = {}, prompts = {}, restricted = false }
+service("MarketplaceService", {
+	PromptGamePassPurchase = function(_, _player, id)
+		table.insert(Mock.account.prompts, { kind = "pass", id = id })
+	end,
+	PromptProductPurchase = function(_, _player, id)
+		table.insert(Mock.account.prompts, { kind = "product", id = id })
+	end,
+	UserOwnsGamePassAsync = function(_, _user, id)
+		return Mock.account.passes[id] == true
+	end,
+	GetProductInfoAsync = function(_, id)
+		return { PriceInRobux = id }
+	end,
+	PromptGamePassPurchaseFinished = signal(),
+	ProcessReceipt = false,
+})
+service("PolicyService", {
+	GetPolicyInfoForPlayerAsync = function()
+		return { ArePaidRandomItemsRestricted = Mock.account.restricted }
+	end,
+})
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -469,7 +536,13 @@ service("CollectionService", {
 		return tagSignals[tag]
 	end,
 })
-service("UserInputService")
+Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
+service("UserInputService", {
+	TouchEnabled = false,
+	IsKeyDown = function(_, key)
+		return Mock.keys[key.Name] == true
+	end,
+})
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {
 	RegisterCollisionGroup = function() end,
@@ -483,6 +556,7 @@ service("DataStoreService", {
 				return Mock.saved[key]
 			end,
 			SetAsync = function(_, key, value)
+				assert(not Mock.saveFails, "the store is down")
 				-- a real store rejects anything JSON cannot hold
 				Mock.saved[key] = serde.decode("json", serde.encode("json", value))
 			end,
@@ -525,7 +599,11 @@ local function run(script: any)
 		task = taskLib,
 		Instance = Instance_,
 		Random = random,
-		TweenInfo = { new = function() return {} end },
+		TweenInfo = {
+			new = function(time, style, direction)
+				return { Time = time or 1, EasingStyle = style, EasingDirection = direction }
+			end,
+		},
 		typeof = function(v)
 			if type(v) == "table" and getmetatable(v) == meta then
 				return "Instance"

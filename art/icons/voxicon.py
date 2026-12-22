@@ -27,6 +27,16 @@ RAMP = np.array([[[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in v] for v in 
 N = 24
 AX = np.arange(N) - N / 2 + .5
 X, Y, Z = np.meshgrid(AX, AX, AX, indexing='ij')
+
+
+def grid(n):
+    """Make icons created from now on n voxels wide (the shop art uses bigger models than the 24 of an icon)."""
+    global N, AX, X, Y, Z
+    N = n
+    AX = np.arange(N) - N / 2 + .5
+    X, Y, Z = np.meshgrid(AX, AX, AX, indexing='ij')
+
+
 YAW, PITCH = -.42, .32  # same camera as the first icon set and Icons.luau
 
 
@@ -151,6 +161,7 @@ class Icon:
 
 def render(icon, size=512):
     v, neon = icon.v, icon.neon
+    n = v.shape[0]
     solid = np.pad(v > 0, 1)
     ss = size * 2
     cy, sy, cp, sp = math.cos(YAW), math.sin(YAW), math.cos(PITCH), math.sin(PITCH)
@@ -161,11 +172,11 @@ def render(icon, size=512):
         return a, -(y * cp - b * sp), b * cp + y * sp
 
     idx = np.argwhere(v > 0)
-    pos = idx - N / 2
+    pos = idx - n / 2
     corners = np.array([[a, b, c] for a in (0, 1) for b in (0, 1) for c in (0, 1)], float)
     px, py, _ = project((pos[:, None] + corners[None]).reshape(-1, 3))
     fit = size * .80 * 2
-    k = min(fit / max(px.max() - px.min(), py.max() - py.min()), ss * .80 / 21)
+    k = min(fit / max(px.max() - px.min(), py.max() - py.min()), ss * .80 / (21 * n / 24))
     ox, oy = ss / 2 - k * (px.max() + px.min()) / 2, ss / 2 - k * (py.max() + py.min()) / 2
 
     side = 1 if sy < 0 else -1
@@ -182,8 +193,8 @@ def render(icon, size=512):
         i, j, l = idx[q]
         hi, mid, lo = RAMP[v[i, j, l] - 1]
         lit = neon[i, j, l]
-        for n, quad, kind in faces:
-            a, b, c = i + 1 + n[0], j + 1 + n[1], l + 1 + n[2]
+        for normal, quad, kind in faces:
+            a, b, c = i + 1 + normal[0], j + 1 + normal[1], l + 1 + normal[2]
             if solid[a, b, c]:
                 continue
             # corner darkening from solid neighbours in the layer in front of this face
