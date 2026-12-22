@@ -4,7 +4,8 @@
 -- What stands there follows the Level the server writes on the stand (server/GearStands), whoever
 -- bought it and wherever, so the menu and the Arcade can't disagree. A level bought in the menu is
 -- shown here once the menu shuts. The change is Shared/Morph, like everywhere else.
--- To keep it cheap: far stands are not built, one is built per frame, and only near ones turn.
+-- To keep it cheap: far stands are not built, one is built per frame, only near ones turn, and only
+-- near ones stand in the detailed cubes of the animation (MorphModel); from afar plain parts look the same.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,7 +13,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
-local Flush = require(Shared:WaitForChild("Flush"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
@@ -20,6 +20,7 @@ local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 
 local Anim = require(script.Parent.Anim)
 local Fx = require(script.Parent.Fx)
+local MorphModel = require(script.Parent.MorphModel)
 local MorphShow = require(script.Parent.MorphShow)
 local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
@@ -30,6 +31,7 @@ local GearStands = {}
 
 local SCALE = 0.27 -- studs for each stud of machine space: a claw is about four studs tall
 local BUILD, BUILD_SLOW, SLACK = 90, 50, 15 -- how near a stand is built, and how much further it is let go
+local DETAIL, DETAIL_SLOW, EDGE = 45, 24, 5 -- how near it stands in cubes, and how much further until it stops
 local TURN = 26 -- how near you are when it turns to you
 local WATCH = 60 -- a change further away than this is not shown
 local TURN_STEP = 1 / 30 -- seconds between moves
@@ -40,7 +42,7 @@ local TAG = "GearStand"
 
 type View = {
 	id: string, mine: boolean, level: number, at: CFrame, yaw: number,
-	model: Model, ring: Part, pieces: { Podium.Piece }, parts: { UpgradeShow.Part }, show: MorphShow.Show,
+	model: Model, ring: Part, standing: MorphModel.Standing,
 }
 
 local views: { [Instance]: View } = {}
@@ -65,53 +67,31 @@ local function frameOf(view: View): CFrame
 	return view.at * CFrame.Angles(0, view.yaw, 0) * CFrame.new(0, 0, -UpgradeShow.Middle.Z * SCALE)
 end
 
-local function place(view: View, pieces: { Podium.Piece })
-	local frame = frameOf(view)
-	local parts, targets = {}, {}
-	for i, piece in pieces do
-		parts[i], targets[i] = piece.part, Podium.frame(frame, SCALE, piece.cf)
-	end
-	Workspace:BulkMoveTo(parts, targets, Enum.BulkMoveMode.FireCFrameChanged)
+local function budget(view: View): number
+	return MorphShow.budget(if view.mine then "stand" else "far")
 end
 
--- what stands there at the view's level; the old pieces are returned, still standing
-local function stand(view: View): { Podium.Piece }
-	local old = view.pieces
-	view.parts = GearInfo.parts(view.id, view.level)
-	view.pieces = Podium.stand(view.model, view.parts, view.at, SCALE)
-	-- built straight, so faces in one plane are found, then turned
-	local parts = {}
-	for i, piece in view.pieces do
-		parts[i] = piece.part
-	end
-	Flush.separate(parts)
-	for _, piece in view.pieces do
-		local cf = view.at:ToObjectSpace(piece.part.CFrame)
-		piece.cf = CFrame.new(cf.Position / SCALE) * cf.Rotation
-	end
-	place(view, view.pieces)
+local function paint(view: View)
 	view.ring.Color = Podium.glow(GearInfo.tier(view.id, view.level))
-	return old
 end
 
-local function discard(pieces: { Podium.Piece })
-	for _, piece in pieces do
-		piece.part:Destroy()
-	end
+local function near(view: View, distance: number): boolean
+	return distance < (if Pace.light() then DETAIL_SLOW else DETAIL) + (if view.standing.detail() then EDGE else 0)
 end
 
-local function build(at: Instance)
+local function build(at: Instance, distance: number)
 	local model = Instance.new("Model")
 	model.Name = "Look"
 	model.Parent = at -- so the prompt's outline goes round it
 	local top = at:GetAttribute("At") :: CFrame
 	local view: View = {
 		id = at:GetAttribute("Id") :: string, mine = ownerOf(at) == Players.LocalPlayer.UserId, level = at:GetAttribute("Level") :: number,
-		at = top, yaw = 0, model = model, pieces = {}, parts = {},
+		at = top, yaw = 0, model = model,
 		ring = Podium.build(model, top * CFrame.new(0, 0, -UpgradeShow.Middle.Z * SCALE), SCALE),
-		show = MorphShow.new({ name = "GearMorph", mover = Workspace, origin = top, scale = SCALE }),
+		standing = MorphModel.new({ name = "GearMorph", parent = model, mover = Workspace, origin = top * CFrame.new(0, 0, -UpgradeShow.Middle.Z * SCALE), scale = SCALE }),
 	}
-	stand(view)
+	view.standing.show(GearInfo.parts(view.id, view.level), if near(view, distance) then budget(view) else nil)
+	paint(view)
 	views[at] = view
 	textDue = true
 end
@@ -120,7 +100,7 @@ local function forget(at: Instance)
 	local view = views[at]
 	if view then
 		views[at] = nil
-		view.show.destroy()
+		view.standing.destroy()
 		view.model:Destroy()
 	end
 end
@@ -145,46 +125,38 @@ end
 local function change(at: Instance, view: View, level: number, distance: number)
 	local before = view.level
 	local lookBefore, tierBefore = GearInfo.look(view.id, before), GearInfo.tier(view.id, before)
-	local from = view.parts
-	view.show.finish()
+	view.standing.finish()
 	view.level = level
 	local tier = GearInfo.tier(view.id, level)
 	local sparks = sparksOf(view)
 	local seen = level > before and distance < WATCH and (view.mine or not Pace.light())
 	if GearInfo.look(view.id, level) == lookBefore then
 		if seen and not Anim.reduced() then
-			view.show.level({ parts = view.parts, word = `LV {level}`, glow = Podium.glow(tier), limit = MorphShow.budget(if view.mine then "stand" else "far"),
-				style = view.id, sparks = sparks })
+			view.standing.level({ word = `LV {level}`, glow = Podium.glow(tier), style = view.id, sparks = sparks })
 		elseif seen then
 			sparks("levelup", Vector3.new(0, 1, 5), 0.8)
 		end
 		return
 	end
-	local old = stand(view)
+	paint(view)
+	local parts = GearInfo.parts(view.id, level)
 	if not seen or Anim.reduced() then
-		discard(old)
+		view.standing.show(parts, if near(view, distance) then budget(view) else nil)
 		if seen then
 			sparks("levelup", Vector3.new(0, 1, 5), 1.4)
 		end
 		return
 	end
-	for _, piece in old do
-		view.show.track(piece.part, piece.y, false, true)
-	end
-	for _, piece in view.pieces do
-		view.show.track(piece.part, piece.y, true, true)
-	end
 	if view.mine then
 		setPrompts(at, false) -- back when it stands again
 	end
-	view.show.change({
-		from = from, to = view.parts, glow = Podium.glow(tier), limit = MorphShow.budget(if view.mine then "stand" else "far"),
+	view.standing.change(parts, budget(view), {
+		glow = Podium.glow(tier),
 		-- a new tier says its name; a new bag within one tier says its level
 		word = if tier > tierBefore then Tiers.get(tier).name else `LV {level}`,
 		grand = if tier > tierBefore then Tiers.get(tier).grand else 1,
 		style = view.id, quick = true, sound = if view.mine then Fx.play else nil, sparks = sparks,
 		ended = function()
-			discard(old)
 			textDue = true
 		end,
 	})
@@ -204,7 +176,7 @@ local function writePrompts(at: Instance, view: View)
 	end }
 	local _, price = Rules.reach(state.coins, step, "one")
 	local count, total = Rules.reach(state.coins, step, "all")
-	if view.show.playing() ~= "change" then
+	if view.standing.playing() ~= "change" then
 		setPrompts(at, price ~= nil)
 	end
 	if not price or not total then
@@ -213,7 +185,7 @@ local function writePrompts(at: Instance, view: View)
 	local name = `{GearInfo.name(view.id, step.level)} LV {step.level}`
 	one.ObjectText, all.ObjectText = name, name
 	one.ActionText = `Buy {Ui.number(price)}`
-	all.ActionText = `Buy all +{count} {Ui.number(total)}`
+	all.ActionText = `Buy all +{count} · {Ui.number(total)}`
 	local face = if state.coins >= price then nil else "grey"
 	one:SetAttribute("PromptFace", face)
 	all:SetAttribute("PromptFace", face)
@@ -249,7 +221,7 @@ function GearStands.update(menuOpen: boolean)
 		if not view then
 			if distance < range and not built then
 				built = true
-				build(at)
+				build(at, distance)
 			end
 			continue
 		elseif distance > BUILD + SLACK then
@@ -263,7 +235,7 @@ function GearStands.update(menuOpen: boolean)
 			continue
 		end
 		-- a change being shown is let finish; whatever was bought meanwhile comes as one
-		if level ~= view.level and view.show.playing() ~= "change" and not (menuOpen and view.mine) then
+		if level ~= view.level and view.standing.playing() ~= "change" and not (menuOpen and view.mine) then
 			change(at, view, level, distance)
 			textDue = true
 		end
@@ -277,11 +249,18 @@ function GearStands.update(menuOpen: boolean)
 			local off = (goal - view.yaw + math.pi) % (2 * math.pi) - math.pi
 			if math.abs(off) > STILL then
 				view.yaw += if Anim.reduced() then off else off * (1 - math.exp(-7 * math.min(sinceTurn, 0.2)))
-				place(view, view.pieces)
-				view.show.place(frameOf(view))
+				view.standing.place(frameOf(view))
 			end
 		end
-		view.show.update()
+		view.standing.update()
+		if not built and not view.standing.playing() then
+			local detail, want = view.standing.detail(), if near(view, distance) then budget(view) else nil
+			-- a device that has caught up gets the finer cubes; one that slows down keeps what stands
+			if (detail == nil) ~= (want == nil) or detail and want and want > detail then
+				built = true
+				view.standing.show(view.standing.parts(), want)
+			end
+		end
 	end
 
 	if textDue then

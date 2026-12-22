@@ -213,7 +213,7 @@ local function along(points, t: number): number
 	return a.Value + (b.Value - a.Value) * math.clamp((t - a.Time) / (b.Time - a.Time), 0, 1)
 end
 local Attack, React, Particles, Fx = get(client, "Attack"), get(client, "React"), get(client, "Particles"), get(client, "Fx")
-local CombatCam = get(client, "CombatCam")
+local CombatCam, Impact, Theme = get(client, "CombatCam"), get(client, "Impact"), get(client, "Theme")
 local stepTweens = require("../ui-preview/tweens")(Mock)
 local Voxels, Loose, ToyPad, Rules = get(client, "Voxels"), get(server, "Loose"), get(server, "ToyPad"), get(shared, "Rules")
 Fx.init()
@@ -299,6 +299,7 @@ local function comboSpot(n: number)
 	return toyView.cframe * (V.new(best.x - grid.gx / 2, best.y, best.z - grid.gz / 2) * SCALE), from
 end
 
+local struckTimes = 0
 local function strike(target, from)
 	local x, y, z = toyView:toVoxel(target)
 	local fx, _, fz = toyView:toVoxel(from or start)
@@ -309,7 +310,11 @@ local function strike(target, from)
 	ToyPad.spill(session, fallen, target, { pieces = info.pieces, fling = info.fling, falls = true })
 	local first = removed[1]
 	local shown = if first and info.bites then toyView:position(first.x, first.y, first.z, 1, 1, 1).Position else target
-	Particles.play("chips", shown, { color = Color3.fromRGB(255, 200, 90), amount = math.clamp(#removed, 6, 30) / 16 })
+	struckTimes += 1
+	local whole = toyView.grid.total - toyView.grid.coreTotal
+	Impact.hit(info, { position = shown, count = #removed + #fallen, share = (#removed + #fallen) / whole,
+		worth = (#removed + #fallen) * session.padInfo.perVoxel, big = struckTimes % 4 == 0,
+		color = if first then toyView:style({ x = first.x, y = first.y, z = first.z, w = 1, h = 1, d = 1, p = first.p }).color else Color3.new(1, 1, 1) })
 	local jolt = AttackPose.get(id).jolt
 	CombatCam.hit(info)
 	React.hit(info.shake, if jolt then V.new(0, -jolt[2], jolt[1]) else nil)
@@ -556,6 +561,22 @@ for frame = 1, math.floor(seconds * FPS) do
 				value = texts[1], space = if d:GetChildren()[2].Visible then texts[2] else nil })
 		end
 	end
+	-- hit numbers, and the blocks round a hit
+	local struck, hitNumbers = Mock.workspace:FindFirstChild("Impacts"), {}
+	for _, p in if struck then struck:GetChildren() else {} do
+		if p:IsA("BasePart") and p.Position.Y < 500 then
+			putPart(p)
+		end
+	end
+	local function rgb(c): { number }
+		return { math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255) }
+	end
+	for _, n in Impact.shown() do
+		local at, keys = n.spot, n.heat.Color.Keypoints
+		table.insert(hitNumbers, { at = { round(at.X), round(at.Y), round(at.Z) }, up = n.body.Position.Y.Offset, scale = round(n.scale.Scale), lean = n.body.Rotation,
+			clear = round(n.percent.TextTransparency), tall = n.tall, text = n.percent.Text, coins = if n.worth.Visible then n.coins.Text else nil,
+			extra = if n.extra.Visible then n.extra.Text else nil, top = rgb(keys[1].Value), bottom = rgb(keys[#keys].Value), gold = rgb(Theme.Colors.gold), blue = rgb(Theme.Colors.blue) })
+	end
 	if screen then
 		table.insert(screens, write.gui(screen.root))
 	end
@@ -564,7 +585,7 @@ for frame = 1, math.floor(seconds * FPS) do
 		cam = { at = { round(at.X), round(at.Y), round(at.Z) }, look = { round(look.X), round(look.Y), round(look.Z) },
 			up = { round(up.X), round(up.Y), round(up.Z) }, fov = round(lens.FieldOfView) }
 	end
-	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp, tags = tags }))
+	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp, tags = tags, numbers = hitNumbers }))
 end
 fs.writeFile(out, table.concat(lines, "\n"))
 if hudOut then

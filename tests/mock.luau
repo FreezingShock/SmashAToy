@@ -327,7 +327,11 @@ function methods.Clone(self)
 		rawget(copy, "_attributes")[name] = value
 	end
 	for _, child in rawget(self, "_children") do
-		methods.Clone(child).Parent = copy
+		local twin = methods.Clone(child)
+		twin.Parent = copy
+		if child == rawget(self, "_props").PrimaryPart then
+			copy.PrimaryPart = twin
+		end
 	end
 	return copy
 end
@@ -401,6 +405,10 @@ function methods.GetPivot(self)
 	if primary then
 		return primary.CFrame
 	end
+	local set = rawget(self, "_props").WorldPivot
+	if set then
+		return set
+	end
 	for _, d in methods.GetDescendants(self) do
 		if isA(d, "BasePart") then
 			return d.CFrame
@@ -430,6 +438,8 @@ function methods.PivotTo(self, target)
 	local delta = target * methods.GetPivot(self):Inverse()
 	if isA(self, "BasePart") then
 		self.CFrame = target
+	elseif rawget(self, "_props").WorldPivot then
+		self.WorldPivot = target
 	end
 	for _, d in methods.GetDescendants(self) do
 		if isA(d, "BasePart") then

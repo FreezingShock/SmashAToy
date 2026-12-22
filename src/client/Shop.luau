@@ -1,5 +1,5 @@
 -- The SHOP window: everything paid with Robux (Store.luau says what is in it) on one long page.
--- The drawers on the left jump to a section and follow the scrolling. A card opens the item's own page
+-- The drawers on the left jump to a section and follow the scrolling. A card's price buys, the rest of it opens the item's own page
 -- (ShopItem.luau), and the cart has one too (ShopCart.luau). What coins buy is in Upgrades.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -383,6 +383,9 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		end
 		refresh()
 	end
+	local function buy(id: string)
+		actions.send("buyRobux", id)
+	end
 	local function showItem(id: string)
 		local item = Store.get(id)
 		if not item then
@@ -391,9 +394,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		shut()
 		cover(true)
 		page = ShopItem.new(over, compact, item, view, innerWidth, innerHeight + 8, {
-			buy = function(wanted)
-				actions.send("buyRobux", wanted)
-			end,
+			buy = buy,
 			gift = function(wanted, to)
 				actions.send("buyGift", { id = wanted, to = to })
 			end,
@@ -426,7 +427,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		now = 0,
 		closed = false,
 		open = showItem,
-		cart = toggleCart,
+		buy = buy,
 		inCart = ShopCart.has,
 		carts = {},
 	}
@@ -532,6 +533,8 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		hearBought = function(id)
 			if page and page.id == id then
 				page.bought()
+			elseif not page and not cartPage then
+				Shine.burst(window, UDim2.fromScale(0.5, 0.5), C.gold, 26) -- bought from its card
 			end
 		end,
 	}

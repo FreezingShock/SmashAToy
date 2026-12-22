@@ -52,7 +52,17 @@ end)
 
 -- a buyer behind a counter has their Talk prompt on the counter, sharing a card with Sell
 local function talkPrompt(model)
-	return model.PrimaryPart:FindFirstChild("Talk") or model.Parent.SellPoint.Talk
+	local own = model.PrimaryPart:FindFirstChild("Talk")
+	if own then
+		return own
+	end
+	local room = if model.Parent.Name == "Sell" then model.Parent else Mock.workspace
+	for _, d in room:GetDescendants() do
+		if d.Name == "Talk" and d:IsA("ProximityPrompt") and d:GetAttribute("PromptGroup") == model.Name then
+			return d
+		end
+	end
+	return nil
 end
 
 -- puts every piece of a character where its joints say
@@ -84,7 +94,7 @@ for _, d in Mock.workspace:GetDescendants() do
 	while room and not room:GetAttribute("Owner") and room.Name ~= "Hall" do
 		room = room.Parent
 	end
-	if id and room and (room.Name == "Hall" or room:GetAttribute("Owner") == 42) and (d.PrimaryPart:FindFirstChild("Talk") or d.Parent:FindFirstChild("SellPoint")) then
+	if id and room and (room.Name == "Hall" or room:GetAttribute("Owner") == 42) and talkPrompt(d) then
 		models[id] = d
 		table.insert(order, id)
 	end

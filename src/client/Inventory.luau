@@ -32,6 +32,9 @@ local Rich = require(script.Parent.Rich)
 local SectionWindow = require(script.Parent.SectionWindow)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local Tooltip = require(script.Parent.Tooltip)
+local Tips = require(script.Parent.Tips)
+local TooltipCard = require(script.Parent.TooltipCard)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local UpgradeStage = require(script.Parent.UpgradeStage)
@@ -443,6 +446,25 @@ Inventory.Sections = {
 
 -- the pieces of the window -------------------------------------------------------------------
 
+-- the first few lines of what its page says; the picture of each is by its name, or by what it counts
+local ROW_ICONS = { ["Its Core"] = "core", ["Hits to smash"] = "hammer", Toughness = "power", ["Left to smash"] = "heart", Reach = "magnet", ["With magnet"] = "magnet",
+	["Per second"] = "speed", Level = "level", ["Hits for this toy"] = "toys", Recharge = "timer", ["Double hits"] = "double", Speed = "speed", ["Room left"] = "bag" }
+local UNIT_ICONS = { coins = "coin", bag = "bag", damage = "power" }
+local TIP_ROWS = 5
+local TIP_ROOM = 18 -- letters beside a row's name; a comparison that is too long is left to the page
+
+local function tipOf(entry: Entry): TooltipCard.Tip
+	local rows: { TooltipCard.Row } = {}
+	for i = 1, math.min(TIP_ROWS, #entry.rows) do
+		local info = entry.rows[i]
+		rows[i] = { icon = ROW_ICONS[info.name] or UNIT_ICONS[info.unit or ""] or "info", name = info.name, value = info.value,
+			gain = if info.gain and #info.value + #info.gain <= TIP_ROOM then info.gain else nil, good = info.good }
+	end
+	local rarity = if entry.toy and entry.tags[1] then table.find(Rarity.Order, entry.tags[1].text) else nil
+	return { title = entry.name, kicker = entry.status, icon = entry.icon, toy = entry.toy, color = entry.color,
+		glow = rarity or 2, tags = entry.tags, text = if entry.toy then nil else entry.about, rows = rows }
+end
+
 local function newTile(entry: Entry, compact: boolean, parent: Instance, pick: () -> ()): (Entry, number, boolean) -> ()
 	local holder = Ui.make("TextButton", { Name = "Card_" .. entry.key, BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = parent })
 	local body = Ui.box({ Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
@@ -462,7 +484,12 @@ local function newTile(entry: Entry, compact: boolean, parent: Instance, pick: (
 		pick()
 	end)
 	local shown, drawn, mark = "", "", ""
+	local latest = entry
+	Tooltip.attach(holder, function()
+		return tipOf(latest)
+	end)
 	return function(now, order, on)
+		latest = now
 		holder.LayoutOrder = order
 		setNote(now.note, now.noteUnit or "")
 		if drawn ~= now.look then
@@ -578,6 +605,7 @@ end
 -- under the sections, always in view: how full the bag is and what it sells for
 local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 	local plate, rim = Ui.card({ Name = "Backpack", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, Parent = foot }, Theme.Faces.orange[1])
+	Tooltip.attach(plate, Tips.bag, { side = "right", tap = true })
 	local function line(y: number, height: number, size: number, color: Color3, font: Font): TextLabel
 		return Ui.text({ Position = UDim2.fromOffset(6, y), Size = UDim2.new(1, -12, 0, height), FontFace = font, TextSize = size, TextColor3 = color,
 			Text = "", Parent = plate })

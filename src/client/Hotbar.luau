@@ -3,7 +3,7 @@
 -- only draws what Hud gives it.
 -- The tray shows ten slots at a time. More tools than that make more pages, with an arrow at each
 -- end. A gold plate under the slot in hand walks to the next one through every slot in between,
--- and a name tag on the tray's edge follows the pointer, or else the tool in hand.
+-- and a name tag on the tray's edge names the tool in hand. A slot's tooltip tells about its own.
 --   keys     1 to 9 and 0 pick a slot on the page shown; Q and E (or - and =) turn the page
 --   gamepad  L1 and R1 step through every tool; D-pad left and right turn the page
 --   touch    tap a slot; swipe the tray or tap the arrows to turn the page
@@ -21,6 +21,8 @@ local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -54,7 +56,6 @@ local step, size, total, from = 0, 0, 0, 0
 local page = 1
 local turns, walks = 0, 0 -- newest page turn and newest walk win
 local drawnTool = ""
-local hovered: string? = nil
 local selector: Frame? = nil
 local selected: { page: number, at: number }? = nil -- where the gold plate stands
 local tag: any = {}
@@ -102,6 +103,7 @@ local function buildBag(parent: Frame)
 	button.Activated:Connect(function()
 		actions.openBag()
 	end)
+	Tooltip.attach(button, Tips.bag, { side = "left" })
 
 	local inner = height
 	local art = if phone then 24 else 36
@@ -215,12 +217,12 @@ local function find(id: string?): any
 	return nil
 end
 
--- the tag on the tray's edge: the tool under the pointer, or else the one in hand
+-- the tag on the tray's edge: the tool in hand
 local function drawTag()
 	if not tag.root then
 		return
 	end
-	local tool = find(hovered) or equipped
+	local tool = equipped
 	tag.root.Visible = tool ~= nil
 	if not tool then
 		tag.id = nil
@@ -338,7 +340,6 @@ local function turn(to: number, way: number)
 	for _, slot in slots do
 		slot.button.Selectable = slot.page == page
 	end
-	hovered = nil
 	tag.id = nil
 	updateArrows()
 	drawTag()
@@ -461,15 +462,10 @@ local function addSlot(tool: any, order: number, at: number, parent: Frame, on: 
 			slot.hover = over
 			paint(slot)
 			if over then
-				hovered = tool.id
 				Anim.sway(slot.icon, 9, 0.7)
 			else
 				Anim.stop(slot.icon)
-				if hovered == tool.id then
-					hovered = nil
-				end
 			end
-			drawTag()
 		end })
 	body.BackgroundTransparency = 1
 	local face = Ui.box({ Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
@@ -499,6 +495,9 @@ local function addSlot(tool: any, order: number, at: number, parent: Frame, on: 
 	button.Activated:Connect(function()
 		use(tool.id)
 	end)
+	Tooltip.attach(button, function()
+		return Tips.weapon(tool.id, if layout.kind == "desktop" then tostring(at % 10) else nil, equipped ~= nil and equipped.id == tool.id)
+	end, { side = "top" })
 end
 
 local function build()
@@ -514,7 +513,7 @@ local function build()
 	table.clear(dots)
 	table.clear(padChips)
 	table.clear(turnCaps)
-	drawnTool, hovered, selected, tag.id = "", nil, nil, nil
+	drawnTool, selected, tag.id = "", nil, nil
 	walks += 1
 	turns += 1
 

@@ -64,13 +64,20 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	local big = math.random() < (Rules.toolPerk(Economy, tool, level))
 	local n = Rules.voxelsPerSwing(Rules.toolDamage(Economy, tool, level) * Checkout.perk(session, "power") * (if big then 2 else 1),
 		info.power, view.grid.total)
+	local before = view.grid.count - view.grid.coreCount
 	local removed, fallen = view:carve(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, blast = tool.blast })
 	ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, falls = true })
 
 	local first = removed[1]
-	-- teeth wander, so their dust comes from where they bit
-	local shown = if first and tool.bites then view:position(first.x, first.y, first.z, 1, 1, 1).Position else at
+	-- where the weapon touched: teeth wander, and an anvil lands on top
+	local touched = if tool.bites then first else nil
+	if tool.cut == "crush" then
+		for _, voxel in removed do
+			touched = if not touched or voxel.y > touched.y then voxel else touched
+		end
+	end
+	local shown = if touched then view:position(touched.x, touched.y, touched.z, 1, 1, 1).Position else at
 	local shows: { [string]: any } = {
 		tool = tool.id,
 		position = shown,
@@ -79,6 +86,9 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 			else Color3.new(1, 1, 1),
 		count = #removed + #fallen,
 		big = big,
+		-- how much of the whole toy this took off, and what those voxels are worth before the sale's bonuses
+		share = (before - (view.grid.count - view.grid.coreCount)) / math.max(1, view.grid.total - view.grid.coreTotal),
+		worth = (#removed + #fallen) * info.perVoxel,
 	}
 	send(session.player, "hit", shows)
 	tellNearby(session, "hit", table.clone(shows))

@@ -18,7 +18,7 @@ One page that scrolls (Nate, 2026-12-22). The drawers on the left jump to a sect
 | Boosts | Timed perks | Time runs only while playing |
 | Coins | Coin packs | The first purchase of each pack is doubled |
 
-A card or its price opens the item's page: everything inside, the price, FOR ME or FOR A FRIEND, ADD TO CART and BUY NOW. The little cart on a card puts it straight into the cart.
+A card's green price goes straight to Roblox's own window (Nate, 2026-12-22). The little cart, or anywhere else on the card, opens the item's page: everything inside, the price, FOR ME or FOR A FRIEND, ADD TO CART and BUY NOW. The little cart shows a check once the item is in the cart.
 
 **Deals grow.** `Store.scale(earned)` multiplies the coins in packs, bundles and deals, x1 to x100, by the coins the player ever earned (`data.earned`: sales, workers, book rewards; never bought coins). The Robux price stays the same. The server works it out when it gives the goods, and it can only go up, so nobody gets less than the card showed. Steps are `Store.Scales`, how much each takes is `Store.earnedFor`. x2 is at 16,000 earned, x10 at 240,000, x100 at 11 million.
 
@@ -29,7 +29,8 @@ What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear an
 The six gear upgrades also stand in every Arcade (Nate): the claw beside the machine, the bag by the door, the buyer deal by the bank, the rest on a workbench on the left wall.
 
 - Items of kind `gear` in `MapLayout.json` say where, and which gear each table holds. Table designs are in `src/server/GearStands.luau`.
-- The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does, and plays `Morph` when the number changes.
+- The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does (`MorphModel`), and plays `Morph` when the number changes.
+- Within 45 studs a stand is in the detailed cubes, further off in plain parts.
 - Buying at a stand and in the menu both go through `Upgrades.gear` on the server. The prompts are away while a window is open, and a level bought in the menu plays on the stand once the window shuts.
 - E buys one level, F every level the coins reach (`Rules.reach`, "all").
 

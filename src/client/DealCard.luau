@@ -16,6 +16,8 @@ local Rich = require(script.Parent.Rich)
 local Shine = require(script.Parent.Shine)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -28,7 +30,7 @@ export type View = {
 	now: number,
 	closed: boolean, -- nothing is on sale yet, so no card is dimmed for it
 	open: (string) -> (), -- the item's own page
-	cart: (string, GuiObject) -> (), -- puts it in the cart, or takes it out
+	buy: (string) -> (), -- straight to Roblox's own window
 	inCart: (string) -> boolean,
 	carts: { [string]: (boolean) -> () }, -- lights an item's cart button; filled by the cards
 }
@@ -202,7 +204,8 @@ function DealCard.plate(parent: Instance, name: string, text: string, color: Col
 	return plate.root
 end
 
--- the price and the cart on a card's darker bar, or why there is none
+-- The price and the cart on a card's darker bar, or why there is none. The green price buys at once; the cart
+-- opens the item's page like the rest of the card, and shows a check once the item is in the cart.
 local function buttons(item: any, view: View, parent: Instance, x: number, y: number, width: number, height: number, shine: Shine.Group, delay: number)
 	local status = statusOf(item, view)
 	if status == "soon" then
@@ -216,14 +219,13 @@ local function buttons(item: any, view: View, parent: Instance, x: number, y: nu
 	local cartWidth = height + (if view.compact then 4 else 8)
 	local buy = Ui.button({ parent = parent, face = "lime", text = robux(Prices.of(item, view.store.member)), glow = false,
 		size = UDim2.fromOffset(width - cartWidth - gap, height), position = UDim2.fromOffset(x, y), textSize = math.floor(height * 0.56) }, function()
-		view.open(item.id)
+		view.buy(item.id)
 	end)
 	buy.root.Name, buy.root.ZIndex = "Buy_" .. item.id, 4
 	shine.glint(buy.body, { every = 4.6, delay = delay + 1.1, strength = 0.7, zIndex = 1 })
-	local cart: Ui.Button
-	cart = Ui.button({ parent = parent, face = "cyan", text = "", icon = "cart", glow = false, size = UDim2.fromOffset(cartWidth, height),
+	local cart = Ui.button({ parent = parent, face = "cyan", text = "", icon = "cart", glow = false, size = UDim2.fromOffset(cartWidth, height),
 		position = UDim2.fromOffset(x + width - cartWidth, y) }, function()
-		view.cart(item.id, cart.root)
+		view.open(item.id)
 	end)
 	cart.root.Name, cart.root.ZIndex = "Cart_" .. item.id, 4
 	local lit: boolean? = nil
@@ -238,7 +240,7 @@ local function buttons(item: any, view: View, parent: Instance, x: number, y: nu
 	view.carts[item.id] = light
 end
 
--- the panel every card stands on; pressing it anywhere opens the item
+-- the panel every card stands on; pressing it anywhere but the price opens the item
 local function panel(item: any, view: View, width: number, height: number, x: number, lip: number, parent: Instance): (Frame, number)
 	local dim = not view.closed and statusOf(item, view) == "soon"
 	local color = DealCard.color(item)
@@ -254,6 +256,9 @@ local function panel(item: any, view: View, width: number, height: number, x: nu
 	button.Activated:Connect(function()
 		Ui.onPress()
 		view.open(item.id)
+	end)
+	Tooltip.attach(button, function()
+		return Tips.deal(item, (DealCard.contents(item, view)))
 	end)
 	return body, block * 2
 end

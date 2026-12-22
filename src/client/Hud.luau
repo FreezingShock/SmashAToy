@@ -39,6 +39,8 @@ local Sprint = require(script.Parent.Sprint)
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local ToyPreview = require(script.Parent.ToyPreview)
+local Tips = require(script.Parent.Tips)
+local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
 local Windows = require(script.Parent.Windows)
 
@@ -333,6 +335,7 @@ local function paint(s: any)
 	boostRow.sync(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
+	Tips.setState(s, { buys = can, rewards = rewards })
 	Hotbar.setState(s)
 	Tickets.setState(s)
 	drawHint(s)
@@ -502,6 +505,7 @@ local function build()
 		end)
 	gearButton.root.Name = "SettingsButton"
 	gearRoot = gearButton.root
+	Tooltip.attach(gearButton.root, Tips.settings, { side = "bottom" })
 	local gear = Icons.new("gear", gearSize - 14, gearButton.body)
 	gear.Position = UDim2.fromOffset(7, 4)
 	gear.ZIndex = 3
@@ -634,6 +638,9 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	scaler = Ui.make("UIScale", { Parent = root })
 	local camera = Workspace.CurrentCamera
 	compact = camera.ViewportSize.Y < 500
+	Tooltip.mount(root, scaler, function()
+		return compact
+	end)
 	Theme.Shadows = Settings.on("glow")
 	Anim.setCalm(Settings.on("calm"))
 	Settings.changed(function(id)

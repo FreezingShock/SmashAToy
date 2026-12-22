@@ -50,6 +50,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [models](reference/models.md) | Model catalog and swap-in |
 | [ui](reference/ui.md) | The look, fonts, colors, motion, preloading, Roblox text limits |
+| [tooltips](reference/tooltips.md) | The one hover card: attaching it, what it holds, rarity colors, pictures in text |
 | [hud](reference/hud.md) | Each piece of the play screen |
 | [prompts](reference/prompts.md) | Proximity prompts and the keycap |
 | [conversations](reference/conversations.md) | Lines, answers and camera angles |
@@ -57,6 +58,8 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [particles](reference/particles.md) | Effect names and how to call them |
 | [highlights](reference/highlights.md) | Lighting up a machine, toy, character or loose part |
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
+| [ceiling-line](reference/ceiling-line.md) | The waiting toys: rail, arm, hatch, sending one next |
+| [map-style](reference/map-style.md) | The look of walls and floors that Nate approved |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |
 | [shop](reference/shop.md) | How the Robux shop works, its cart and gifts, Roblox's rules |
 | [shop-launch](reference/shop-launch.md) | Putting it on sale: steps, prices, descriptions |
