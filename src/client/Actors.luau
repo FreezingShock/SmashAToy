@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local NameTags = require(script.Parent.NameTags)
+local Tag = require(script.Parent.Tag)
 
 local Actors = {}
 
@@ -69,6 +70,10 @@ local function add(model: Instance)
 		local plate = head:FindFirstChild("NamePlate") :: BillboardGui?
 		if plate then
 			NameTags.add(plate, head)
+			local job = model:GetAttribute("Job")
+			if job then
+				Tag.plate(plate, job)
+			end
 		end
 		actors[model] = {
 			model = model,

@@ -11,6 +11,11 @@ game.enter()
 local player, rootPart, plot, toServer, last = game.player, game.rootPart, game.plot, game.toServer, game.last
 local goTo, findButton, buttonNamed, coins, rejoin = game.goTo, game.findButton, game.buttonNamed, game.coins, game.rejoin
 
+-- a buyer behind a counter has their Talk prompt on the counter, sharing a card with Sell
+local function talkPrompt(model)
+	return model.PrimaryPart:FindFirstChild("Talk") or model.Parent.SellPoint.Talk
+end
+
 -- characters and conversations ---------------------------------------------
 do
 	local Cast, Dialogue = load("Cast"), load("Dialogue")
@@ -68,13 +73,14 @@ do
 	local Cast = load("Cast")
 	local penny = plot.Sell:FindFirstChild("Character_penny")
 	check(penny, "a buyer stands behind the counter")
+	check(penny.Head.NamePlate:FindFirstChild("Job") and not penny.Head.NamePlate.Title.Visible, "Penny wears her label over her head")
 	for _, id in { "keeper_tools", "rusty", "pip", "nova", "gus" } do
 		check(hall:FindFirstChild("Character_" .. id), id .. " is in the hall")
 	end
 	local function talkTo(model)
 		goTo(model.PrimaryPart.Position + V.new(0, -3, 5))
 		last.talk, last.talkEnd = nil, nil
-		model.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
+		talkPrompt(model).Triggered:Fire(player)
 		Mock.step(0.3)
 	end
 	local function answer(label: string)
@@ -187,7 +193,7 @@ do
 	-- out of reach
 	goTo(penny.PrimaryPart.Position + V.new(100, 0, 0))
 	last.talk = nil
-	penny.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
+	talkPrompt(penny).Triggered:Fire(player)
 	Mock.step(0.3)
 	check(not last.talk, "cannot talk from across the map")
 

@@ -9,6 +9,7 @@ The people of the arcade: buyers, shopkeepers, talkers, their conversations, and
 ## Rules
 
 - One rig and one cast. Never make a second character builder.
+- Penny has one prompt card, F talk over E sell, wearing her PARTS BUYER label (Nate). Her Talk prompt sits on the counter's `SellPoint`, not on her.
 - A new conversation is data only: a tree in `Dialogue.luau` under the character's `Cast` id, at most three answers a node.
 - A hired worker visibly acts within seconds (Nate: "the workers do nothing").
 - Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline.

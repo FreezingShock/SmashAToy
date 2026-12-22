@@ -49,6 +49,11 @@ Mock.game:GetService("ReplicatedStorage").ToClient.OnClientEvent:Connect(functio
 	end
 end)
 
+-- a buyer behind a counter has their Talk prompt on the counter, sharing a card with Sell
+local function talkPrompt(model)
+	return model.PrimaryPart:FindFirstChild("Talk") or model.Parent.SellPoint.Talk
+end
+
 -- puts every piece of a character where its joints say
 local function pose(model: any)
 	local done = { [model.PrimaryPart] = true }
@@ -78,7 +83,7 @@ for _, d in Mock.workspace:GetDescendants() do
 	while room and not room:GetAttribute("Owner") and room.Name ~= "Hall" do
 		room = room.Parent
 	end
-	if id and room and (room.Name == "Hall" or room:GetAttribute("Owner") == 42) and d.PrimaryPart:FindFirstChild("Talk") then
+	if id and room and (room.Name == "Hall" or room:GetAttribute("Owner") == 42) and (d.PrimaryPart:FindFirstChild("Talk") or d.Parent:FindFirstChild("SellPoint")) then
 		models[id] = d
 		table.insert(order, id)
 	end
@@ -95,7 +100,7 @@ for _, id in order do
 		Mock.lastInput = if phone then roblox.Enum.UserInputType.Touch else nil
 		body.CFrame = model.PrimaryPart.CFrame * roblox.CFrame.new(1, 0, -7)
 		Mock.step(0.5)
-		model.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
+		talkPrompt(model).Triggered:Fire(player)
 		Mock.step(4)
 		shoot(id .. (if phone then "-phone" else ""))
 		if not phone then
@@ -113,7 +118,7 @@ for _, id in order do
 					-- it opened a window or moved the player: come back and carry on
 					Mock.step(1)
 					body.CFrame = model.PrimaryPart.CFrame * roblox.CFrame.new(1, 0, -7)
-					model.PrimaryPart:FindFirstChild("Talk").Triggered:Fire(player)
+					talkPrompt(model).Triggered:Fire(player)
 					Mock.step(1)
 				end
 			end

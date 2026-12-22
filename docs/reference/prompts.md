@@ -25,6 +25,21 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | shopItem | orange | deal | pop | bob |
 | soon | grey | lock | slide | still |
 
+## Several prompts, one card
+
+A buyer who talks and sells has one card with a row for each: the buttons in one column, the keys in another. It is still two `ProximityPrompt`s on the server, on the **same part**, and each row works like its own prompt (key, tap, click-down).
+
+| Attribute | On | Says |
+|---|---|---|
+| `PromptGroup` | every row | the same string, which joins them |
+| `PromptRow` | every row | 1, 2, ... from the top |
+| `PromptCard` | one | it names the card (`ObjectText`) and gives its icon and rim |
+| `PromptRowIcon` | rows, optional | the small picture in the button |
+| `PromptLabel` | the card's, optional | a job label beside the name (skill `make-label`) |
+| `PromptCovers` | the card's, optional | the character model whose overhead name hides while the card is open |
+
+Give the rows different `KeyboardKeyCode` and `GamepadKeyCode` (Roblox offers one prompt per button) and the same `MaxActivationDistance`. `ActionText` and `PromptFace` are reread every frame, so a price can change live and a row can turn `grey`.
+
 ## Rarity and pixel frames
 
 The card wears the game's drawn pixel border (the `card` picture). Set `PromptRarity` to a rarity
@@ -50,7 +65,7 @@ without the animation.
 ## Behaviour
 
 - Hide them all while another screen is up: `Prompts.setHidden("yourKey", true)`, then `false`. Do not set `ProximityPromptService.Enabled`, which is rewritten every frame.
-- Two prompts on one part with different keys stack their cards.
+- Two prompts on one part with different keys and no `PromptGroup` stack their cards.
 - A `Tier` attribute above the player's unlocked tier shows the grey lock and `UNLOCK`.
 - Other players' rooms and unclaimed rooms show nothing.
 - At most four beacons, the nearest first.
