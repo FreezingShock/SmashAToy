@@ -234,9 +234,12 @@ do
 	end
 	Voxels.init()
 	Voxels.setState({ bagVoxels = 0, capacity = 3 * MANY, sellRate = 2 })
+	-- through the client's own table, so a message with no handler fails here
+	local handlers = Mock.require(Arcade.client:FindFirstChild("Messages"):FindFirstChild("Smash"))
 	Loose.init(function(player, kind, payload)
 		if player == me then
-			Voxels[kind](payload)
+			assert(handlers[kind], `the client does nothing with "{kind}"`)
+			handlers[kind](payload)
 		end
 	end)
 	local folder = Mock.workspace:FindFirstChild("LooseVoxels")
