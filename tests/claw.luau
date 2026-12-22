@@ -173,9 +173,10 @@ check(claw.last.result.grade == "Win" and claw:playing(), "the reveal waits to b
 check(string.find(claw:texts(), "Click to continue", 1, true), "and says how to go on")
 Mock.step(Config.Claw.AutoClose)
 check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
-toServer:FireServer("play", 1)
-Mock.step(0.5)
-check(not claw:playing(), "no new game while a toy waits on the pad")
+check(claw.last.state.toy, "the toy is on the pad")
+local stored = claw:play(1, true)
+check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1].id == stored.id,
+	"with the pad taken, the next toy goes to the inventory")
 
 -- a rare roll shows on the toy in the machine and in the reveal
 roll = { "golden", "huge" }

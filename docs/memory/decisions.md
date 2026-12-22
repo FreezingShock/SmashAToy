@@ -28,3 +28,5 @@
 | 2026-12-21 | Rojo for code, not Studio Script Sync | One project file builds the same on Windows and Mac | Claude, open to change |
 | 2026-12-21 | Toys are voxel data, not meshes | They have to break apart, and live in Git | Claude, open to change |
 | 2026-12-22 | New players get one free toy on the pad at first join | Orvale handoff suggests something to smash at once; easy to turn off with `Config.StarterToy` | Claude, not confirmed by Nate |
+| 2026-12-22 | The bag upgrade's 11 levels are 11 named bags you can swap; magnet ones reach further | Grows the existing bag without moving prices | Claude, open to change |
+| 2026-12-22 | A win while the pad is busy goes to the inventory (12 slots) | Gives unsmashed toys somewhere to live | Claude, open to change |

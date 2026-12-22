@@ -35,7 +35,7 @@ export type Host = {
 	tellOthers: (Player, string) -> (), -- a message to everyone but this player
 	near: (Player, Vector3, number) -> boolean,
 	alive: (any) -> boolean, -- the session is still the player's
-	-- gives the toy to the player; returns what one coin of part value now sells for
+	-- puts the toy on the player's pad, or in the inventory while that is taken; returns what one coin of part value now sells for
 	win: (any, any, number, string?, string?) -> number,
 }
 
@@ -92,8 +92,8 @@ function ClawGame.play(session: any, tier: any)
 	if session.game or #pools[tier] == 0 then
 		return
 	end
-	if session.pad then
-		host.toast(session.player, "Smash the toy on your pad first.", "warn")
+	if session.pad and #session.data.stash >= Rules.StashMax then
+		host.toast(session.player, "Your toy shelf is full. Smash one first.", "warn")
 		return
 	end
 	local prompt = session.plot.prompts.claw.Parent :: BasePart
@@ -164,10 +164,12 @@ local function finish(session: any, round: Round)
 		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`)
 	end
 	local mult = gradeMult * Traits.value(trait, size)
+	local stored = session.pad ~= nil -- the pad is taken, so it waits in the inventory
 	local rate = host.win(session, toy, gradeMult, trait, size)
 	local value = Economy.ToyTiers[round.tier].value * mult * rate
 	host.send(session.player, "result", {
 		id = toy.id,
+		stored = stored,
 		trait = trait,
 		size = size,
 		tier = round.tier,

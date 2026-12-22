@@ -428,7 +428,8 @@ local function words(result: any)
 	local function finish()
 		s.done = true
 		worth.Text, core.Text = Ui.number(result.value), Ui.number(result.core)
-		ClawHud.tip(if game:GetService("UserInputService").TouchEnabled then "Tap to continue" else "Click to continue")
+		local press = if game:GetService("UserInputService").TouchEnabled then "Tap to continue" else "Click to continue"
+		ClawHud.tip(if result.stored then `Saved in your inventory  •  {press}` else press)
 	end
 	local top = if compact then 8 else 22
 	local chipsAt = UDim2.new(0.5, 0, 0, top)
