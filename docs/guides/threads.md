@@ -13,7 +13,7 @@ How several Claude threads work on this repo without overwriting each other.
 ## Before starting
 
 1. One thread, one area, one branch. Two tasks in the same area run one after the other.
-2. Branch from the current base: the branch the integrator names, or `main` once it has merged.
+2. Branch from `integration`, the shared build that everything merges into and that is playtested. `main` only takes `integration` when Nate asks.
 3. Say which files you will touch outside your area. The area card's **Owns** line settles who owns what.
 
 ## While working
@@ -33,7 +33,9 @@ Run `/handoff`. The message holds:
 - What is untested, especially in Studio
 - Anything that needs Nate
 
-The integrator merges, runs all checks, and tells the Studio runner what to pull.
+Before handing off, merge the latest `integration` into your branch, fix your own conflicts and get the checks green. Point the pull request at `integration`.
+
+`integration` only takes pull requests, and the `checks` run must pass (ruleset on GitHub). The integrator turns on auto-merge for green pull requests, checks the combined build after each group, and tells the Studio runner what to pull. Use merge commits for branches that contain each other's commits; squash is fine for work branched fresh from `integration`.
 
 ## The Studio runner
 

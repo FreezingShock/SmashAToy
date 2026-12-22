@@ -8,7 +8,7 @@ State: mock tests and the Rojo build are the only proof so far. Do not call anyt
 
 1. Read `docs/memory/lessons.md`.
 2. Pick your area below and read **its card only**. The card lists what else to read, the files you own and the checks.
-3. Working alongside other threads? Read `docs/guides/threads.md` before you branch.
+3. Branch from `integration` and point pull requests at it. Working alongside other threads? Read `docs/guides/threads.md` first.
 
 | Area | Card |
 |---|---|
