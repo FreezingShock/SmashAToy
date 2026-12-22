@@ -28,7 +28,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from the voxels, not per hit, then look at the floor: a far fling lines them all up at the edge.
-- Ease a camera in angle, height and distance round the toy, as an offset from the player's own view: a straight glide goes through the toy. Cap the turning speed: a quick combo spun it over 300 degrees a second.
+- Ease a camera in angle, height and distance round the toy, as an offset from the player's own view: a straight glide goes through the toy. Move far by a cut with a bounce: Nate got motion sick from sweeps.
 - A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
 - Film the pickup with the play screen on top too (previews guide): overlapping tags only showed there.
@@ -60,7 +60,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/shared/Combo.luau` | Pure: makes up every strike of a close-up weapon, and the landing |
 | `src/client/Combos.luau` | Which strike is next, and from which side |
 | `src/shared/CombatShot.luau` | Pure: the camera angle of every weapon, moment by moment |
-| `src/client/CombatCam.luau` | The fight camera: which shot plays, easing in and home |
+| `src/client/CombatCam.luau` | The fight camera: which shot plays, snaps, and staying out of things |
 | `src/client/Ghost.luau` | The shape left behind by a blink |
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |

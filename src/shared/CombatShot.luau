@@ -5,6 +5,9 @@
 -- A shot is `Views[tool]`, or `Views.swing` for a weapon that fights in combos and `Views.ready` for
 -- the wind-up of one that shoots. It gets a Scene and returns a View. Everything is measured from
 -- the pad: angles in radians round the middle of it, heights from its top.
+--
+-- A view holds still, or cuts straight to a new place. Slow sweeps make people motion sick; only the
+-- rocket is ridden along with.
 local CombatShot = {}
 
 export type View = {
@@ -36,31 +39,22 @@ export type Scene = {
 -- rate: how quickly the camera follows.
 export type Plan = { rank: number, lock: number, stay: number, rate: number }
 CombatShot.Plans = {
-	swing = { rank = 1, lock = 0, stay = 0, rate = 5 },
-	ready = { rank = 1, lock = 0, stay = 0, rate = 5 },
-	blaster = { rank = 2, lock = 0, stay = 0.75, rate = 6 },
-	disc = { rank = 2, lock = 0.1, stay = 0.75, rate = 7 },
-	zapper = { rank = 3, lock = 0.25, stay = 0.7, rate = 7 },
-	chompers = { rank = 2, lock = 0.4, stay = 2.2, rate = 5 },
-	dynamite = { rank = 3, lock = 0.35, stay = 0.8, rate = 7 },
-	anvil = { rank = 4, lock = 0.35, stay = 0.8, rate = 8.5 },
-	rocket = { rank = 4, lock = 0.4, stay = 0.95, rate = 9 },
-	blackhole = { rank = 4, lock = 0.4, stay = 0.8, rate = 5.5 },
-	nuke = { rank = 5, lock = 1.1, stay = 1.9, rate = 5.5 },
+	swing = { rank = 1, lock = 0, stay = 0, rate = 14 },
+	ready = { rank = 1, lock = 0, stay = 0, rate = 13 },
+	blaster = { rank = 2, lock = 0, stay = 0.6, rate = 14 },
+	disc = { rank = 2, lock = 0.1, stay = 0.6, rate = 14 },
+	zapper = { rank = 3, lock = 0.25, stay = 0.6, rate = 14 },
+	chompers = { rank = 2, lock = 0.4, stay = 1.6, rate = 13 },
+	dynamite = { rank = 3, lock = 0.35, stay = 0.7, rate = 14 },
+	anvil = { rank = 4, lock = 0.35, stay = 0.7, rate = 15 },
+	rocket = { rank = 4, lock = 0.4, stay = 0.8, rate = 17 },
+	blackhole = { rank = 4, lock = 0.4, stay = 0.65, rate = 13 },
+	nuke = { rank = 5, lock = 0.9, stay = 1.7, rate = 13 },
 } :: { [string]: Plan }
 
 CombatShot.Styles = 4
-CombatShot.Lowest, CombatShot.Highest = 1.4, 19 -- heights that stay over the floor and under the ceiling
+CombatShot.Lowest, CombatShot.Highest = 2.2, 19 -- heights that stay over the floor and under the ceiling
 CombatShot.Furthest = 30 -- studs from the middle of the pad: inside the smallest room
-
-local function ramp(t: number, a: number, b: number): number
-	local x = math.clamp((t - a) / (b - a), 0, 1)
-	return x * x * (3 - 2 * x)
-end
-
-local function mix(a: number, b: number, x: number): number
-	return a + (b - a) * x
-end
 
 local function round(at: Vector3): number
 	return math.atan2(at.X, at.Z)
@@ -94,101 +88,103 @@ end
 
 local Views: { [string]: (Scene) -> View } = {}
 
--- the looks of a combo: round to the side by, height over the body, studs back, field of view
+-- the looks of a combo: round to the side by, height over what is hit, studs back, field of view
 local STYLES = {
-	{ 0.66, 3.2, 12, 66 }, -- over the shoulder
-	{ 1.05, 0.4, 13, 62 }, -- side on and low
-	{ 0.5, 7.5, 13, 68 }, -- from above
-	{ 0.85, 1.6, 10.5, 72 }, -- close and wide
+	{ 0.66, 4.5, 12, 68 }, -- over the shoulder
+	{ 1.05, 1.5, 13, 65 }, -- side on and low
+	{ 0.5, 8, 13, 70 }, -- from above
+	{ 0.85, 2.8, 10.5, 72 }, -- close and wide
 }
 
--- goes round the toy after the body, so the blow and who strikes it are both in view
+-- one place for each stop of the combo, so the blow and who strikes it are both in view
 function Views.swing(s: Scene): View
 	local style = STYLES[(s.style - 1) % #STYLES + 1]
-	local look = s.to:Lerp(s.me, 0.42)
+	local look = s.to:Lerp(s.me, 0.4)
 	if s.last then
 		-- the finisher comes down from above: seen from low at the side
-		return view(s.angle + s.side * 0.95, 2.4, back(s, 14), look + Vector3.new(0, 0.6, 0), 60, s.side * 0.07)
+		return view(s.angle + s.side * 0.95, 2.8, back(s, 14), look + Vector3.new(0, 0.6, 0), 64, s.side * 0.04)
 	end
-	return view(s.angle + s.side * style[1], math.max(s.me.Y, 2) * 0.8 + style[2], back(s, style[3]), look, style[4], s.side * 0.025)
+	return view(s.angle + s.side * style[1], s.to.Y * 0.8 + style[2], back(s, style[3]), look, style[4])
 end
 
 -- over the shoulder while a shot is drawn
 function Views.ready(s: Scene): View
-	return view(round(s.stand) + s.side * 0.2, s.stand.Y + 2.4, out(s.stand) + 7.5, s.stand:Lerp(s.to, 0.65), 64)
+	return view(round(s.stand) + s.side * 0.2, s.stand.Y + 2.4, out(s.stand) + 7.5, s.stand:Lerp(s.to, 0.65), 66)
 end
 
 function Views.blaster(s: Scene): View
-	return view(round(s.stand) + s.side * 0.3, s.stand.Y + 1.8, out(s.stand) + 6.5, s.stand:Lerp(s.to, 0.75), 62)
+	return view(round(s.stand) + s.side * 0.3, s.stand.Y + 1.8, out(s.stand) + 6.5, s.stand:Lerp(s.to, 0.75), 66)
 end
 
 -- level with the cut, side on
 function Views.disc(s: Scene): View
-	return view(round(s.from) + s.side * 0.85, s.to.Y + 1.8, back(s, 14), s.to:Lerp(s.at, if s.t < s.delay then 0.5 else 0.25), 66, s.side * 0.05)
+	return view(round(s.from) + s.side * 0.85, s.to.Y + 1.8, back(s, 14), s.to, 68)
 end
 
 -- up from the floor as the bolt comes
 function Views.zapper(s: Scene): View
-	local hit = ramp(s.t, s.delay, s.delay + 0.5)
-	return view(round(s.from) + s.side * mix(0.6, 0.85, hit), 2, back(s, 13), s.from:Lerp(s.to, 0.7):Lerp(middle(s), hit * 0.7), mix(62, 70, hit), s.side * 0.05)
+	return view(round(s.from) + s.side * 0.7, 2.6, back(s, 13), s.from:Lerp(s.to, 0.8):Lerp(middle(s), 0.35), 68)
 end
 
--- down on the floor beside the teeth, drifting round with them
+-- down on the floor beside the teeth
 function Views.chompers(s: Scene): View
-	return view(round(s.from) + s.side * (0.55 + 0.22 * s.t), math.clamp(s.to.Y, 1.6, 8) + 1, back(s, 9.5), s.to, 58)
+	return view(round(s.from) + s.side * 0.65, math.clamp(s.to.Y, 1.6, 8) + 1.4, back(s, 9.5), s.to, 62)
 end
 
--- behind the bundle, in close while the fuse burns, and back as it blows
+-- the throw, then in close while the fuse burns, then well back just before it blows
 function Views.dynamite(s: Scene): View
 	local a = round(s.from)
-	local close = ramp(s.t, s.delay * 0.3, s.delay * 0.62)
-	local boom = ramp(s.t, s.delay * 0.86, s.delay + 0.12)
-	local far = mix(mix(math.max(out(s.at) + 9, back(s, 11)), back(s, 9), close), back(s, 18), boom)
-	return view(a + s.side * mix(mix(0.25, 0.6, close), 0.75, boom), mix(mix(5, 2.2, close), 4.5, boom), far,
-		s.at:Lerp(s.to, 0.35):Lerp(middle(s), boom), mix(mix(70, 52, close), 80, boom))
+	if s.t < s.delay * 0.42 then
+		return view(a + s.side * 0.3, 5, math.max(out(s.from) + 6, back(s, 11)), s.to, 68)
+	elseif s.t < s.delay * 0.86 then
+		return view(a + s.side * 0.75, 2.8, back(s, 8.5), s.at:Lerp(s.to, 0.4), 58)
+	end
+	return view(a + s.side * 0.75, 4.5, back(s, 17), middle(s), 74)
 end
 
--- tips up after the anvil, then drops with it
+-- low at the side: it only looks up, then down with the anvil
 function Views.anvil(s: Scene): View
 	local top = s.half.Y * 2
-	local hit = ramp(s.t, s.delay, s.delay + 0.25)
-	local look = upTo(s.at, top + 13):Lerp(Vector3.new(0, top * 0.75, 0), 0.35)
-	return view(round(s.from) + s.side * mix(0.65, 1, ramp(s.t, 0, s.delay)), 2.4, back(s, mix(15, 13, hit)), look:Lerp(middle(s), hit), mix(76, 62, hit), s.side * 0.04 * (1 - hit))
+	local hit = s.t >= s.delay
+	local look = if hit then middle(s) else upTo(s.at, top + 9):Lerp(Vector3.new(0, top * 0.75, 0), 0.5)
+	return view(round(s.from) + s.side * 0.85, 2.8, back(s, 14), look, if hit then 66 else 74)
 end
 
 -- rides beside the rocket, then breaks off to watch the blast
 function Views.rocket(s: Scene): View
-	local boom = ramp(s.t, s.delay * 0.92, s.delay + 0.3)
+	local a = round(s.from)
+	if s.t >= s.delay * 0.9 then
+		return view(a + s.side * 0.7, 4.5, back(s, 17), middle(s), 72)
+	end
 	local along = (s.to - s.from) * Vector3.new(1, 0, 1)
 	local way = if along.Magnitude > 0.1 then along.Unit else -s.from.Unit
 	-- off to the side, or the player and the smoke would be in the way
 	local eye = s.at - way * 5 + Vector3.new(-way.Z, 0, way.X) * s.side * 6
-	local a = round(s.from)
-	-- the short way round from behind the rocket to the blast
-	local chase = a + (round(eye) - a + math.pi) % (2 * math.pi) - math.pi
-	return view(mix(chase, a + s.side * (0.6 + 0.15 * s.t), boom), mix(s.at.Y + 3.4, 4.5, boom), mix(math.max(out(eye), wide(s) + 7), back(s, 17), boom),
-		s.at:Lerp(s.to, 0.6):Lerp(middle(s), boom), mix(84, 68, boom), s.side * 0.09 * (1 - boom))
+	return view(round(eye), s.at.Y + 3.4, math.max(out(eye), wide(s) + 7), s.at:Lerp(s.to, 0.6), 78)
 end
 
--- drawn in, tilting, until it snaps shut
+-- in close while it feeds, back as it snaps shut
 function Views.blackhole(s: Scene): View
-	local pull = ramp(s.t, s.delay * 0.2, s.delay)
-	local snap = ramp(s.t, s.delay + 0.12, s.delay + 0.35)
-	return view(round(s.from) + s.side * (0.35 + 0.55 * s.t), mix(6, 3.4, pull), back(s, mix(mix(16, 10, pull), 15, snap)), s.to:Lerp(middle(s), 0.25 + 0.4 * snap),
-		mix(mix(72, 56, pull), 76, snap), s.side * 0.16 * pull * (1 - snap))
+	local a = round(s.from) + s.side * 0.65
+	if s.t < s.delay * 0.24 then
+		return view(a, 6, back(s, 16), s.to, 68)
+	elseif s.t < s.delay + 0.08 then
+		return view(a + s.side * 0.35, 3.6, back(s, 10.5), s.to:Lerp(middle(s), 0.25), 62, s.side * 0.08)
+	end
+	return view(a, 4.5, back(s, 16), middle(s), 74)
 end
 
--- up after the bomb, round the closing target, low under the fall, then far back for the cloud
+-- four cuts: the throw, the target closing in, up at the falling bomb, and far back for the cloud
 function Views.nuke(s: Scene): View
 	local d, a, top = s.delay, round(s.from), s.half.Y * 2
-	local circle, under, boom = ramp(s.t, d * 0.14, d * 0.34), ramp(s.t, d * 0.48, d * 0.66), ramp(s.t, d * 0.97, d + 0.5)
-	local swing = ramp(s.t, d * 0.14, d) * 1.75 + math.max(0, s.t - d) * 0.16
-	local height = mix(mix(mix(3, 13, circle), 2, under), 3 + 5 * ramp(s.t, d + 0.2, d + 1.6), boom)
-	local far = mix(mix(mix(out(s.from) + 7, back(s, 15), circle), back(s, 14), under), back(s, 26), boom)
-	local up = upTo(s.at, top + mix(9, 16, circle))
-	local look = up:Lerp(Vector3.new(0, top * 0.35, 0), circle):Lerp(up:Lerp(Vector3.new(0, top * 0.6, 0), 0.4), under)
-	look = look:Lerp(Vector3.new(0, 6 + 5 * ramp(s.t, d, d + 1.2), 0), boom)
-	return view(a + s.side * swing, height, far, look, mix(mix(mix(74, 64, circle), 80, under), 76, boom), s.side * 0.06 * under * (1 - boom))
+	if s.t < d * 0.2 then
+		return view(a + s.side * 0.2, 4, out(s.from) + 7, upTo(s.at, top + 8):Lerp(middle(s), 0.4), 74)
+	elseif s.t < d * 0.52 then
+		return view(a + s.side * 0.75, 13, back(s, 15), Vector3.new(0, top * 0.35, 0), 66)
+	elseif s.t < d * 0.97 then
+		return view(a + s.side * 1.5, 2.6, back(s, 14), upTo(s.at, top + 13):Lerp(Vector3.new(0, top * 0.6, 0), 0.45), 78)
+	end
+	return view(a + s.side * 1.1, 6, back(s, 25), Vector3.new(0, 10, 0), 76)
 end
 
 CombatShot.Views = Views
@@ -200,12 +196,24 @@ function CombatShot.fit(v: View): View
 	return v
 end
 
--- one step of a spring that never overshoots, whatever the frame rate: the new value and speed
+-- How far out from the middle of the pad a camera at this angle has to be to stay clear of a box
+-- round `box`, `half` its size each way, with `room` to spare.
+function CombatShot.clear(angle: number, box: Vector3, half: Vector3, room: number): number
+	local x, z = math.sin(angle), math.cos(angle)
+	local wayX = (half.X + room + box.X * math.sign(x)) / math.max(math.abs(x), 1e-6)
+	local wayZ = (half.Z + room + box.Z * math.sign(z)) / math.max(math.abs(z), 1e-6)
+	return math.max(0, math.min(wayX, wayZ))
+end
+
+CombatShot.Bounce = 0.5 -- 1 would settle without going past; lower bounces more
+
+-- one step of an elastic spring, exact at any frame rate: the new value and speed
 function CombatShot.spring(value: number, speed: number, goal: number, rate: number, dt: number): (number, number)
-	local off = value - goal
-	local push = (speed + rate * off) * dt
-	local fade = math.exp(-rate * dt)
-	return goal + (off + push) * fade, (speed - rate * push) * fade
+	local off, z = value - goal, CombatShot.Bounce
+	local beat = rate * math.sqrt(1 - z * z)
+	local fade, c, s = math.exp(-z * rate * dt), math.cos(beat * dt), math.sin(beat * dt)
+	local b = (speed + z * rate * off) / beat
+	return goal + (off * c + b * s) * fade, ((b * beat - z * rate * off) * c - (off * beat + z * rate * b) * s) * fade
 end
 
 return CombatShot
