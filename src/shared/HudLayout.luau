@@ -99,7 +99,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		corner = corner,
 		gain = if compact
 			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right + 8, width = corner.width - 8, height = 20 }
-			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 18, width = 128, height = corner.bag },
+			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 26, width = 128, height = corner.bag },
 		boost = { top = corner.top + corner.height + corner.bag + (if compact then 34 else 16), size = pick(56, 62, 42) },
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },

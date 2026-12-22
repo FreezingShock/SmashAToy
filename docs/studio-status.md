@@ -12,7 +12,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | All 14 weapons | smashing | 2026-12-22 | Work, about 120 fps, nuke and black hole included |
 | Mythic and Divine toys | toys | 2026-12-22 | Break in about 15 s with a level 12 hammer |
 | Traits (Galaxy), trait cards in the reveal | toys | 2026-12-22 | Work on a computer |
-| Six 418-part toys and 360 loose parts | smashing | 2026-12-22 | 120 fps on the desktop client |
+| Six 418-part toys and 360 loose parts | smashing | 2026-12-22 | 120 fps on the desktop client, with the old physics parts |
 | Sale coins | hud | 2026-12-22 | Burst, fly to the counter, total counts up |
 | Hotbar pages and keys, boost rings, TEST SAVE label | hud | 2026-12-22 | Work |
 | Toy health bar | hud | 2026-12-22 | Reaches 0 as the toy breaks |
@@ -32,8 +32,10 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, white outlines (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | Pixel labels | ui | Rarity, trait, size and bonus tags in the claw reveal, health bar, book, shop and prompts; tags hug their words |
 | Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
+| Backpack, TOOLS page with weapons still locked | ui | Open the backpack (B), then TOOLS, on a save that does not own every weapon: locked ones show a lock and IN SHOP. It used to crash there |
 | Guide beam hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |

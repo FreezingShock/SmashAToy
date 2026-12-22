@@ -1,0 +1,270 @@
+-- Loose voxels: how a piece flies, where it lies, that nothing it holds is lost or paid twice, and
+-- that what the client draws stays within its limits.
+local roblox = require("@lune/roblox")
+local Arcade = require("./arcade")
+local Mock = require("./mock")
+
+local V, CF = roblox.Vector3, roblox.CFrame
+local check = Arcade.check
+local function get(where: any, name: string): any
+	return Mock.require(where:FindFirstChild(name))
+end
+local Flight, Config = get(Arcade.shared, "VoxelFlight"), get(Arcade.shared, "Config")
+local Loose = get(Arcade.server, "Loose")
+local D = Config.Debris
+local function near(a: number, b: number): boolean
+	return math.abs(a - b) < 1e-3
+end
+
+local players = Mock.game:GetService("Players")
+local function join(id: number, at: any): any
+	local player = Mock.Instance.new("Player")
+	rawget(player, "_props").UserId = id
+	local character = Mock.Instance.new("Model", Mock.workspace)
+	local root = Mock.Instance.new("Part", character)
+	root.Name, root.Position = "HumanoidRootPart", at
+	player.Character = character
+	player.Parent = players
+	return player
+end
+local me = join(1, V.new(0, 3, 14))
+Mock.localPlayer = me
+rawget(players, "_props").LocalPlayer = me
+local gui = Mock.Instance.new("PlayerGui", me)
+local area = { middle = V.zero, plate = 11, floor = 15, step = 1, toyX = 4, toyZ = 3 }
+
+-- the flight ------------------------------------------------------------------
+do
+	local path = { from = CF.new(2, 7, 1), to = V.new(9, 0.5, 4), up = 25, delay = 0.1, turns = 2, axis = V.new(0, 0, 1), yaw = 0.4 }
+	local touch, rests = Flight.times(path)
+	check((Flight.at(path, 0)).Position == path.from.Position, "a piece starts where it sat in the toy")
+	check(select(4, Flight.at(path, 0.1 + Flight.Crack * 0.9)) > 0.8, "it flashes as it cracks loose")
+	local last, highest = (Flight.at(path, 0)).Position, 0
+	for t = 0, rests + 0.2, 1 / 240 do
+		local frame, wide, tall = Flight.at(path, t)
+		local p = frame.Position
+		check((p - last).Magnitude < 1, `no jumps on the way, at {t}`)
+		check(p.Y >= path.to.Y - 1e-3, "never under the ground")
+		check(wide > 0.5 and wide < 1.6 and tall > 0.5 and tall < 1.6, "squash and stretch stay small")
+		last, highest = p, math.max(highest, p.Y)
+	end
+	check(highest > 8 and (last - path.to).Magnitude < 1e-3, "it goes up, then lies exactly where the server said")
+	check(near((Flight.at(path, touch)).Position.Y, path.to.Y), "it touches down when the server says so")
+
+	local from, to = V.new(0, 0, 0), V.new(10, 3, 0)
+	local first, last_ = Flight.pull(from, to, 1, 0), Flight.pull(from, to, 1, 1)
+	check((first - from).Magnitude < 1e-3 and (last_ - to).Magnitude < 1e-3, "a pull goes from the floor to the chest")
+	check(select(2, Flight.pull(from, to, 1, 1)) < 0.4, "and shrinks into it")
+end
+
+-- where pieces lie ----------------------------------------------------------------
+do
+	local size, taken = V.new(1.5, 1.2, 1.5), {}
+	for _ = 1, D.MaxPerPlayer do
+		local spot = Flight.spot(area, V.new(5, 0, 1), size, taken, D.TagRoom)
+		check(math.abs(spot.X) >= area.toyX + 0.75 or math.abs(spot.Z) >= area.toyZ + 0.75, "no piece lies in the toy")
+		check(math.max(math.abs(spot.X), math.abs(spot.Z)) <= area.floor, "or off the pad")
+		for i, other in taken do
+			check(i > 30 or #taken > 30 or (other - spot).Magnitude >= D.TagRoom - 1e-3, "the first pieces keep room for their tags")
+		end
+		table.insert(taken, spot)
+	end
+end
+
+-- the server's list ------------------------------------------------------------------
+local sent = {}
+Loose.init(function(player, kind, payload)
+	table.insert(sent, { to = player, kind = kind, data = payload })
+end)
+local function inbox(player: any, kind: string): { any }
+	local found = {}
+	for _, message in sent do
+		if message.to == player and message.kind == kind then
+			table.insert(found, message.data)
+		end
+	end
+	return found
+end
+local function drop(voxels: number, value: number, more: { [string]: any }?)
+	local spec: { [string]: any } = { cframe = CF.new(math.random() * 4 - 2, 2 + math.random() * 4, 3), size = V.one * 1.2, color = roblox.Color3.new(1, 0, 0),
+		material = roblox.Enum.Material.SmoothPlastic, voxels = voxels, value = value, from = V.new(0, 3, 0), fling = 1, area = area }
+	for key, one in more or {} do
+		spec[key] = one
+	end
+	Loose.add(me, spec)
+end
+local function held(): (number, number)
+	local voxels, value = 0, 0
+	for _, piece in Loose.list(me) do
+		voxels += piece.voxels
+		value += piece.value
+	end
+	return voxels, value
+end
+do
+	for _ = 1, 100 do
+		drop(3, 5)
+	end
+	drop(1, 40, { core = true })
+	Mock.step(0.01)
+	check(#inbox(me, "loose") == 1, "one hit is one message, however many pieces")
+	check(Loose.count(me) == D.MaxPerPlayer + 1, "pieces stay within the limit, and a Core always gets its own")
+	local voxels, value = held()
+	check(near(voxels, 301) and near(value, 540), "past the limit nothing is lost")
+	local most = 0
+	for _, piece in Loose.list(me) do
+		most = math.max(most, piece.voxels)
+	end
+	check(most <= 6, "the extra is spread out, not put in one piece")
+
+	check(Loose.step(me, V.zero, function(a, b)
+		return a, b
+	end, 50) == 0, "nothing can be picked up while it is still in the air")
+	Mock.step(2.5)
+
+	-- a bag with room for 10
+	local room, got, worth = 10, 0, 0
+	Loose.step(me, V.new(5, 1, 0), function(a, b)
+		local take = math.min(a, room)
+		room -= take
+		got += take
+		worth += b * take / a
+		return take, b * take / a
+	end, 50)
+	check(near(got, 10), "a bag takes what fits")
+	local left, leftValue = held()
+	check(near(left + got, 301) and near(leftValue + worth, 540), "and the rest stays on the floor")
+	local lines, partial = inbox(me, "taken")[1].list, 0
+	for _, line in lines do
+		partial += if line[4] > 0 then 1 else 0
+	end
+	check(partial == 1, "only the last piece is split")
+
+	-- another player walks up, then away
+	local other = join(2, V.new(500, 3, 0))
+	Loose.step(me, nil, function() return 0, 0 end)
+	check(#inbox(other, "loose") == 0, "a player far off is told nothing")
+	other.Character.HumanoidRootPart.Position = V.new(20, 3, 0)
+	Mock.step(0.6)
+	Loose.step(me, nil, function() return 0, 0 end)
+	local pile = inbox(other, "loose")
+	check(#pile == 1 and #pile[1].add == Loose.count(me) and pile[1].who == 1, "one who comes close sees the whole pile")
+	other.Character.HumanoidRootPart.Position = V.new(500, 3, 0)
+	Mock.step(0.6)
+	Loose.step(me, nil, function() return 0, 0 end)
+	check(#inbox(other, "clear") == 1, "and stops hearing about it once gone")
+
+	local before = Loose.list(me)[1].position
+	Loose.shift(me, V.new(0, 0, 7))
+	check((Loose.list(me)[1].position - before - V.new(0, 0, 7)).Magnitude < 1e-3, "pieces move with the pad")
+	local v, w = Loose.drain(me)
+	check(near(v, left) and near(w, leftValue) and Loose.count(me) == 0, "leaving hands back all of it")
+end
+
+-- what is drawn -------------------------------------------------------------------------
+do
+	local Voxels, Gains, Hotbar = get(Arcade.client, "Voxels"), get(Arcade.client, "Gains"), get(Arcade.client, "Hotbar")
+	local HudLayout, PriceTag = get(Arcade.shared, "HudLayout"), get(Arcade.client, "PriceTag")
+	Mock.workspace.CurrentCamera.CFrame = CF.new(0, 8, 16)
+	Gains.make(gui, HudLayout.get(1280, 720, false))
+	local meter = { 0, 0 }
+	local hold = Hotbar.hold
+	Hotbar.hold = function(a, b)
+		meter = { a, b }
+	end
+	Voxels.init()
+	Voxels.setState({ bagVoxels = 0, capacity = 300, sellRate = 2 })
+	Loose.init(function(player, kind, payload)
+		if player == me then
+			Voxels[kind](payload)
+		end
+	end)
+	local folder = Mock.workspace:FindFirstChild("LooseVoxels")
+	local function count(class: string, on: boolean?): number
+		local n = 0
+		for _, d in folder:GetDescendants() do
+			n += if d.ClassName == class and (not on or d.Enabled) then 1 else 0
+		end
+		return n
+	end
+	for _ = 1, 100 do
+		drop(3, 5, { blast = 1 })
+	end
+	local crumbs = 0
+	for _ = 1, 150 do
+		Mock.step(1 / 60, 1 / 60)
+		local now = Voxels.stats()
+		crumbs = math.max(crumbs, now.crumbs)
+		check(now.crumbs <= D.Crumbs and now.ribbons <= D.Trails and now.tags <= D.Labels, "blocks, ribbons and tags stay within their limits")
+	end
+	local stats = Voxels.stats()
+	check(crumbs > 0, "breaking off throws crumbs")
+	check(stats.pieces == D.MaxPerPlayer and stats.moving == 0 and stats.crumbs == 0, `pieces that lie still cost nothing, got {stats.moving} moving`)
+	check(count("Highlight") == D.Outlines + 1 and count("Highlight", true) <= D.Outlines, "all pieces share a handful of outlines")
+	check(stats.tags == D.Labels, "the nearest pieces have a price tag")
+	local folderParts = 0
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") then
+			folderParts += 1
+			check(d.Anchored and not d.CanCollide and not d.CanTouch and not d.CanQuery, "nothing loose is simulated or in the way")
+		end
+	end
+	for _, d in folder:GetDescendants() do
+		if d.ClassName == "BillboardGui" and d.Enabled then
+			local value = nil
+			for _, label in d:GetDescendants() do
+				value = value or (label.ClassName == "TextLabel" and label.Text or nil)
+			end
+			check(value and tonumber(value) and tonumber(value) >= 10, `a tag shows what the piece sells for, got {value}`)
+		end
+	end
+	Voxels.setState({ bagVoxels = 300, capacity = 300, sellRate = 2 })
+	local red = 0
+	for _, d in folder:GetDescendants() do
+		red += if d.ClassName == "Highlight" and d.OutlineColor.G < 0.5 then 1 else 0
+	end
+	check(red == D.Outlines, "outlines turn red when the bag is full")
+
+	-- into the bag
+	Loose.step(me, V.new(0, 1, 0), function(a, b)
+		return a, b
+	end, 50)
+	check(near(meter[1], 300) and near(meter[2], 500), "the meter waits for the parts in the air")
+	check(Voxels.stats().pieces == 0 and Voxels.stats().tags == 0, "taken pieces lose their tags at once")
+	local seen = 0
+	for _ = 1, 90 do
+		Mock.step(1 / 60, 1 / 60)
+		Gains.update()
+		local _, voxels = Gains.shown()
+		check(voxels >= seen, "the +N only counts up")
+		seen = voxels
+	end
+	local showing, voxels, value, flying = Gains.shown()
+	check(near(voxels, 300) and near(value, 500) and flying == 0 and meter[1] == 0, "the +N ends on exactly what was picked up")
+	check(Voxels.stats().pulls == 0, "everything has landed")
+	for _ = 1, 90 do
+		Mock.step(1 / 60, 1 / 60)
+		Gains.update()
+	end
+	showing = Gains.shown()
+	check(not showing, "and then it goes away")
+
+	-- the same again uses the same parts
+	for _ = 1, 100 do
+		drop(3, 5, { blast = 1 })
+	end
+	Mock.step(3)
+	local again = 0
+	for _, d in folder:GetDescendants() do
+		again += if d:IsA("BasePart") then 1 else 0
+	end
+	check(again <= folderParts + 40, `parts are used again, had {folderParts}, now {again}`)
+	check(count("BillboardGui") <= D.Labels + 1, "and so are tags")
+	Loose.drain(me)
+	check(Voxels.stats().pieces == 0, "a cleared pad is empty on screen too")
+	check(PriceTag.short(0.52) == "0.5" and PriceTag.short(3) == "3" and PriceTag.short(12) == "12" and PriceTag.short(1250) == "1,250"
+		and PriceTag.short(12500) == "12.5K" and PriceTag.short(3.2e6) == "3.2M", "short numbers read well")
+	Hotbar.hold = hold
+end
+
+Arcade.done("loose voxel")

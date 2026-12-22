@@ -7,7 +7,7 @@ description: Change the map. Use for the arcade hall, player rooms, shops, belts
 Read `docs/areas/map.md` and `tools/greybox/README.md`.
 
 1. Change positions and sizes in `src/shared/MapLayout.json`, not in code. Put new builders in a new module, not more of `src/server/World.luau`.
-2. `python3 tools/greybox/check.py`, then `lune run tests/run`.
+2. `python3 tools/greybox/check.py`, then `bash tools/test.sh map conveyor sell_stand`.
 3. Ask the integrator for the map merge order and tell the threads that build on your sizes early.
 4. If the layout format changed, check `tools/studio-preview/MapPreview.lua` still draws it.
 

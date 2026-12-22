@@ -4,7 +4,7 @@ The people of the arcade: buyers, shopkeepers, talkers, their conversations, and
 
 **Read:** [conversations](../reference/conversations.md)
 
-**Check:** `lune run tests/talk`, `tests/workers`, `tests/run`. Then film every conversation: [previews](../guides/previews.md#conversations).
+**Check:** `bash tools/test.sh characters crew talk workers`. Then film every conversation: [previews](../guides/previews.md#conversations).
 
 ## Rules
 
