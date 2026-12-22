@@ -32,6 +32,10 @@ local function place(shot: Kit.Shot, t: number): Vector3
 	return p:Lerp(q, x):Lerp(q:Lerp(r, x), x)
 end
 
+function Disc.at(shot: Kit.Shot, t: number): Vector3
+	return place(shot, t)
+end
+
 function Disc.length(shot: Kit.Shot): number
 	return shot.delay + BACK
 end

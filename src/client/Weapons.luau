@@ -12,6 +12,7 @@ local Attack = require(script.Parent.Attack)
 local AutoAim = require(script.Parent.AutoAim)
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
+local CombatCam = require(script.Parent.CombatCam)
 local Combos = require(script.Parent.Combos)
 local Facing = require(script.Parent.Facing)
 local FreeAim = require(script.Parent.FreeAim)
@@ -71,7 +72,7 @@ local function targetOf(info: any): (Vector3?, Vector3?)
 	end
 	local far = (root.Position - floor.Position).Magnitude
 	if far > Tools.reach(info) then
-		local on = if far <= Tools.reach(info, true) then FreeAim.pointed() else nil
+		local on = if far <= Tools.reach(info, true) then FreeAim.pointed(true) else nil
 		if not on or not on:IsDescendantOf(toy) then
 			return nil
 		end
@@ -149,6 +150,9 @@ local function hookTool(tool: Instance)
 		-- a swung weapon does not dart at thin air
 		local strike = Combos.take(info)
 		Attack.play(player.Character, info, if free and not far then nil else aim, 1 / pace, from, strike)
+		if target then
+			CombatCam.strike(info, target, from, strike, pace)
+		end
 		if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
 			Fx.play("swing", 0.92 + math.random() * 0.16)
 		end

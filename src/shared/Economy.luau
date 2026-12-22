@@ -6,14 +6,22 @@
 
 local Economy = {}
 
+-- What a new player begins with. The levels are free, and a save from before is raised to them
+-- (Rules.sanitize). Coins are for new saves only.
+Economy.Start = {
+	coins = 50,
+	weapons = { hammer = 4 }, -- Steel: a plain Common breaks in two hits
+	upgrades = { magnet = 3 },
+}
+
 Economy.ToyTiers = {
 	-- playCost = coins for one go on the claw, squeezes = timing beats once it has the toy
 	-- the claw machine goes stage 1, 2, 3, then the next rarity: stageCost = price of stages 2 and 3,
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
 	{ value = 120, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
-	{ value = 330, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 360, 540 }, playCost = 25 },
-	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 900, stageCost = { 1300, 2000 }, playCost = 65 },
+	{ value = 330, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 250, 400 }, playCost = 25 },
+	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
 	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
 	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 52000, stageCost = { 75000, 110000 }, playCost = 450 },
 	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
@@ -128,7 +136,7 @@ Economy.Upgrades = {
 	bag = {
 		price = { { 1, 0.14 }, { 1, 0.26 }, { 2, 0.21 }, { 2, 0.37 }, { 3, 0.23 }, { 3, 0.6 }, { 4, 0.25 }, { 4, 0.4 }, { 4, 0.7 }, { 5, 1 } },
 		-- a whole toy of the rarity you are on fits in the bag you have by then (see ToyTiers voxels)
-		capacity = { 220, 330, 460, 600, 750, 950, 1200, 1500, 1900, 2400, 3000 },
+		capacity = { 450, 600, 750, 900, 1100, 1350, 1600, 1900, 2300, 2800, 3400 },
 	},
 	buyer = {
 		price = { { 1, 0.32 }, { 2, 0.25 }, { 2, 0.5 }, { 3, 0.7 }, { 4, 0.4 }, { 4, 0.8 }, { 5, 1.1 }, { 6, 1.2 },
@@ -137,7 +145,7 @@ Economy.Upgrades = {
 	},
 	magnet = {
 		price = { { 2, 0.3 }, { 3, 0.2 }, { 3, 0.3 }, { 4, 0.2 }, { 4, 0.4 }, { 5, 0.3 }, { 5, 0.6 }, { 6, 0.6 }, { 7, 1 }, { 7, 2.5 } },
-		pull = { 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2 }, -- times how far the bag reaches for loose parts
+		pull = { 1, 1.2, 1.35, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2 }, -- times how far the bag reaches for loose parts
 	},
 	core = {
 		price = { { 2, 0.4 }, { 3, 0.3 }, { 3, 0.5 }, { 3, 0.8 }, { 4, 0.5 }, { 5, 0.4 }, { 5, 0.7 }, { 6, 0.6 }, { 7, 1.2 }, { 7, 3 } },
