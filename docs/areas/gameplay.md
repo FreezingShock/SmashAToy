@@ -2,11 +2,16 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/ClawGame.luau`, `src/shared/Claw.luau`, `src/client/ClawGame.luau`, `src/client/ClawHud.luau`, `src/shared/Grip.luau`, `src/client/Grips.luau`, `src/client/Reveal.luau`, `src/client/RevealCards.luau`, `src/shared/Odds.luau`, `src/client/ClawMenu.luau`, `tools/claw/`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/shared/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/ClawGame.luau`, `src/shared/Claw.luau`, `src/client/ClawGame.luau`, `src/client/ClawHud.luau`, `src/shared/Grip.luau`, `src/client/Grips.luau`, `src/client/Reveal.luau`, `src/client/RevealCards.luau`, `src/client/RevealLight.luau`, `src/shared/Odds.luau`, `src/client/ClawMenu.luau`, `tools/claw/`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/shared/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
-**Check:** `lune run tests/run`, `lune run tests/traits` and `lune run tests/claw`, side by side. For how the claw looks, film it: see `tools/claw/film.luau`. A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
+**Check:** `lune run tests/run`, `lune run tests/traits` and `lune run tests/claw`, under a minute each. For how the claw looks, film it: see `tools/claw/film.luau`. A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
+
+## Workers
+
+- Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline. Keep these when adding a job.
+- The server sends walk legs and actions, never positions every frame. Workers walk straight lines around the pad (`Crew.route`).
 
 ## Lessons
 
@@ -39,8 +44,9 @@ Claw, smashing, tools, economy and saving.
 - Prize Drum spin with earned tokens only: designed, not built.
 - Vending machines have no buying, stock or odds.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
-- Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library) and no version number, so there is no way to migrate it.
-- A saved half-smashed toy with an unknown id is discarded on load.
+- Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library). Saves are versioned (`Rules.VERSION`); check with the player saves thread before changing them.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat. Circle and path timing (`Economy.Qte`) has only been played by scripts, not people.
 - Only the two built-in Roblox sounds.
+- Worker prices are not in `design/economy_sim.py`; not playtested.
+- The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.

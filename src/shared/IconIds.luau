@@ -6,6 +6,6 @@ return {
 	107918461929918, -- icons_3.png
 	108996233468669, -- icons_4.png
 	78366122036264, -- icons_5.png
-	0, -- icons_6.png
-	0, -- icons_7.png: the claw machine's own art
+	132848855658684, -- icons_6.png
+	71249340765863, -- icons_7.png: the claw machine's own art
 }

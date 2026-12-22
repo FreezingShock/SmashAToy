@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
@@ -120,7 +121,12 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 			local chip = Ui.box({ BackgroundColor3 = C.window, LayoutOrder = i, Parent = holder }, 9)
 			Ui.border(chip, 2, own)
 			local left = 10
-			if kind and entry.id and Icons.ready(kind .. entry.id) then
+			local art = if compact then 28 else 42
+			local card = if kind and entry.id then CardPicture.new(kind .. entry.id, art, chip) else nil
+			if card then
+				card.Position = UDim2.new(0, 2, 0.5, -art / 2)
+				left = art + 7
+			elseif kind and entry.id and Icons.ready(kind .. entry.id) then
 				local size = if compact then 24 else 36
 				Icons.new(kind .. entry.id, size, chip).Position = UDim2.new(0, 5, 0.5, -size / 2)
 				left = size + 9
@@ -153,6 +159,10 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	line("Size, rolled for each toy", C.cream, heading)
 	chips(Odds.sizes(), "size_", C.edge)
 	line("Trait and size values multiply.", C.soft, note)
+	local stageBonus = math.round((Economy.StageValue[tier.stage or 1] - 1) * 100)
+	if stageBonus > 0 then
+		line(`Your {tier.rarity} machine is at stage {tier.stage}, so its toys are worth {stageBonus}% more.`, C.cream, note)
+	end
 end
 
 -- the window ----------------------------------------------------------------------------------------
@@ -227,7 +237,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			newBonus = if toy.won == 0 then toy.bonus else newBonus
 		end
 		local facts = {
-			{ "worth", "coins", `Toys worth about {Ui.number(tier.value)}` },
+			{ "worth", "coins", `Toys worth about {Ui.number(math.floor(tier.value * Economy.StageValue[tier.stage or 1] + 0.5))}` },
 			if newBonus > 0 then { "bonus", "deal", `Each new toy: +{math.round(newBonus * 1000) / 10}% on every sale` } else { "grade_mint", "trophy", "Every toy won!" },
 		}
 		local size = if compact then 24 else 38
@@ -280,7 +290,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		Ui.setCoins(coins, state.coins)
 		bonus.Text = `Toy bonus +{math.round(state.toyBonus * 1000) / 10}% on every sale`
 		-- the toy pictures are the slow part, so they are only drawn again when they change
-		local look = `{chosen} {odds} {state.tier} {won(tier)}`
+		local look = `{chosen} {odds} {state.tier} {state.clawStage} {won(tier)}`
 		if look ~= showing then
 			showing = look
 			local scroll = list.CanvasPosition

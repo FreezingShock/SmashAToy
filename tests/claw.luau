@@ -246,11 +246,17 @@ claw:steer(spot.x, spot.z)
 Mock.step(Economy.Qte.aimTime + 1)
 check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops the claw")
 -- nobody presses anything: the whole show plays, waits, then closes by itself
+local lighting = Mock.game:GetService("Lighting") :: any
+local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild("ArcadeBloom").Enabled }
 Mock.step(12)
+check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false, "the reveal is lit by its own lamps alone")
 check(claw.last.result.grade == "Win" and claw:playing(), "the reveal waits to be read")
 check(string.find(claw:texts(), "Click to continue", 1, true), "and says how to go on")
 Mock.step(Config.Claw.AutoClose)
 check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
+check(lighting.Brightness == arcade[1] and lighting.Ambient == arcade[2]
+	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and lighting:FindFirstChild("RevealBloom").Enabled == false,
+	"and gives the arcade its lighting back")
 check(claw.last.state.toy, "the toy is on the pad")
 local stored = claw:play(1, true)
 check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1].id == stored.id,

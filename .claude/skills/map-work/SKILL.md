@@ -1,0 +1,21 @@
+---
+name: map-work
+description: Change the map. Use for the arcade hall, player rooms, shops, belts, lights or anything placed in the world.
+---
+# Map work
+
+Read `docs/areas/map.md` and `tools/greybox/README.md`.
+
+1. Change positions and sizes in `src/shared/MapLayout.json`, not in code. Put new builders in a new module, not more of `src/server/World.luau`.
+2. `python3 tools/greybox/check.py`, then `lune run tests/run`.
+3. Ask the integrator for the map merge order and tell the threads that build on your sizes early.
+4. If the layout format changed, check `tools/studio-preview/MapPreview.lua` still draws it.
+
+## Lessons
+
+- Rooms go first: other map work sits on their sizes.
+- Standing a player somewhere does not turn the camera; send `face`.
+
+## Improve this skill
+
+Before you finish: if a step was wrong, slow or missing, edit this file in your branch. Add or fix one line under Lessons and delete any that no longer hold. A lesson changes how the work is done, never permissions, safety checks or Nate's rules.

@@ -19,6 +19,7 @@ local Map = require(script.Map)
 local Panorama = require(script.Panorama)
 local Settings = require(script.Settings)
 local Ui = require(script.Ui)
+local WorkerView = require(script.WorkerView)
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient") :: RemoteEvent
@@ -85,6 +86,7 @@ end
 Hud.onTitle = onTitle
 Hud.init(send, useTool)
 Map.init()
+WorkerView.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -277,6 +279,10 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.banner(`+{Ui.number(data.coins)} coins`, Ui.Colors.gold, 1.4)
 		Fx.play("ping", 1.6)
 	end,
+	purchased = function(data)
+		Hud.toast(`{data.name} is yours!`, "good")
+		Fx.play("ping", 1.4)
+	end,
 	bought = function(data)
 		Fx.play("ping", 1.1)
 		if data.key == "tool" then
@@ -298,6 +304,7 @@ RunService.RenderStepped:Connect(function(dt)
 	ClawUpgrade.update()
 	Hud.update()
 	Map.update()
+	WorkerView.update()
 	Auras.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local show = Settings.on("guide") and not ClawGame.playing() and not ClawUpgrade.watching() and not Panorama.active() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9

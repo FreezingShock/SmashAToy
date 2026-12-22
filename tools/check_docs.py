@@ -43,6 +43,19 @@ for card in cards:
     if f"`docs/areas/{card.name}`" not in claude:
         errors.append(f"CLAUDE.md: missing area card {card.name}")
 
+# Every skill says when to use it, improves itself, stays short and is listed.
+for skill in sorted((ROOT / ".claude/skills").glob("*/SKILL.md")):
+    text = skill.read_text(encoding="utf-8")
+    name = skill.parent.name
+    if "Use " not in text.split("---")[1]:
+        errors.append(f"skill {name}: description does not say when to use it")
+    if name not in ("retro", "doc-audit") and "## Improve this skill" not in text:
+        errors.append(f"skill {name}: no 'Improve this skill' step")
+    if len(text.splitlines()) > 60:
+        errors.append(f"skill {name}: over 60 lines, prune its lessons")
+    if f"`{name}`" not in claude:
+        errors.append(f"CLAUDE.md: missing skill {name}")
+
 # 4. The simulation's copy of the numbers matches the game.
 luau = (ROOT / "src/shared/Economy.luau").read_text(encoding="utf-8")
 sim = (ROOT / "design/economy_sim.py").read_text(encoding="utf-8")

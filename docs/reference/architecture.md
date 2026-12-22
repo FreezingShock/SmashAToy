@@ -15,7 +15,7 @@
 | `src/shared/Grip.luau` | Pure: the three timing games (rings, circles in order, trace a path): what is laid out, and how a hit is judged |
 | `src/client/ClawGame.luau`, `ClawHud.luau`, `Motion.luau` | The claw as played: toys, steering, camera, lift and fall; its screen; easing |
 | `src/client/Grips.luau` | The timing games as drawn and played by mouse, touch, keys and gamepad |
-| `src/client/Reveal.luau`, `RevealCards.luau` | The prize reveal: the scene; its name ribbon and side cards |
+| `src/client/Reveal.luau`, `RevealCards.luau`, `RevealLight.luau` | The prize reveal: the scene; its name ribbon and side cards; its own lighting, put back on close |
 | `src/shared/ToyStyle.luau`, `src/client/ToyModel.luau` | How a voxel box looks, with its trait; a toy drawn on one client from few parts |
 | `src/server/World.luau` | Builds the hall (spawn, belts, shops) and the six rooms from `MapLayout.json` |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and updates it |
@@ -35,20 +35,28 @@
 | `src/shared/Rarity.luau` | The seven rarities and their colours |
 | `src/client/init.client.luau` | Tools, guidance beam, messages from the server |
 | `src/client/Hud.luau` | HUD, tool slots, claw bar, pop-ups, which window is open |
-| `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; shop and prize shelf windows |
+| `src/client/Menu.luau`, `src/client/Panels.luau` | Title screen; prize shelf and settings windows |
+| `src/shared/Store.luau`, `StoreIds.luau`, `DealSheet.luau` | Robux catalog and rules; Roblox ids; where each picture is |
+| `src/server/Checkout.luau` | Robux purchases: prompts, receipts, passes, boost time |
+| `src/client/Shop.luau`, `CoinShop.luau`, `DealCard.luau`, `Prices.luau` | Shop window; its coin sections; one deal's card; live Robux prices |
 | `src/client/Theme.luau`, `Ui.luau`, `Icons.luau` | UI design system: colors, fonts and text effects; buttons and cards; voxel icons |
 | `src/client/Fx.luau` | Sounds, shake, thrown tools |
 | `src/client/Particles.luau` | Every particle, see [particles](particles.md) |
 | `src/client/Anim.luau` | All UI animation and reduced motion |
+| `src/shared/Workers.luau` | Hired workers: levels, prices and hiring rules |
+| `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
+| `src/client/WorkerView.luau` | Builds and animates the worker bots from those |
 | `src/shared/Settings.luau`, `src/client/Settings.luau` | What the settings menu offers; the player's choices, saved as `data.settings` |
 
 Flow: the client sends requests on the `ToServer` remote, the server checks them and changes state, and replies on `ToClient`. The client only draws.
 
 Past the per-player debris cap, new voxels and their value are folded into an existing piece, so nothing is lost.
 
+`src/shared/StudioCheck.luau` runs the checks in `src/shared/StudioChecks/` during a Studio playtest.
+
 ## Testing
 
-`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, and `tests/claw.luau` for the claw machine, playing it through its real keys. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
+`tests/run.luau` checks rules and every toy, then boots server and client on `tests/mock.luau`. `tests/traits.luau` does the same for traits and sizes, `tests/claw.luau` for the claw machine, playing it through its real keys, and `tests/shop.luau` for the Robux shop. `tools/claw/film.luau` records such a game and `tools/claw/render.mjs` draws it, to see it without Studio. None can simulate physics, rendering or real input.
 
 ## Interface
 

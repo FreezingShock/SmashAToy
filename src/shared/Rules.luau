@@ -15,7 +15,7 @@ local MIGRATIONS: { [number]: (any) -> () } = {
 }
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
-export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string? }
+export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
 -- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
 Rules.StashMax = 12
 
@@ -39,7 +39,13 @@ export type Data = {
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
+	starter: boolean, -- the free first toy has been given
+	workers: { [string]: number }, -- hired worker levels, by id
+	resting: { [string]: boolean }, -- hired workers told to take a break
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
+	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
+	boosts: { [string]: number }, -- seconds left of each boost, by boost id
+	receipts: { string }, -- Roblox purchase ids already paid out, oldest first
 }
 
 function Rules.newData(): Data
@@ -63,7 +69,13 @@ function Rules.newData(): Data
 		shelved = {},
 		seen = {},
 		claimed = {},
+		starter = false,
+		workers = {},
+		resting = {},
 		settings = {},
+		purchases = {},
+		boosts = {},
+		receipts = {},
 	}
 end
 
@@ -95,6 +107,19 @@ local function flags(saved: any): { [string]: boolean }
 		for id, on in saved do
 			if type(id) == "string" and on == true then
 				out[id] = true
+			end
+		end
+	end
+	return out
+end
+
+-- positive numbers by id
+local function amounts(saved: any): { [string]: number }
+	local out = {}
+	if type(saved) == "table" then
+		for id, value in saved do
+			if type(id) == "string" and number(value, 0) > 0 then
+				out[id] = number(value, 0)
 			end
 		end
 	end
@@ -169,6 +194,15 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	-- unknown ids are kept, so a worker is not lost if it leaves the game for a while
+	if type(saved.workers) == "table" then
+		for id, level in saved.workers do
+			if type(id) == "string" then
+				data.workers[id] = math.clamp(whole(level, 0), 0, 5)
+			end
+		end
+	end
+	data.resting = flags(saved.resting)
 	data.bag = whole(saved.bag, 0)
 	if data.bag > data.upgrades.bag + 1 then
 		data.bag = 0
@@ -183,6 +217,15 @@ function Rules.sanitize(saved: any, economy: any): Data
 	end
 	data.expansion = math.clamp(whole(saved.expansion, 0), 0, #economy.RoomExpansions.cost)
 	data.settings = Settings.sanitize(saved.settings)
+	data.purchases = amounts(saved.purchases)
+	data.boosts = amounts(saved.boosts)
+	if type(saved.receipts) == "table" then
+		for _, id in saved.receipts do
+			if type(id) == "string" then
+				table.insert(data.receipts, id)
+			end
+		end
+	end
 	return data
 end
 
@@ -343,8 +386,9 @@ function Rules.sellMultiplier(data: Data, economy: any, bonus: number?): number
 end
 
 -- Sells the whole bag. Fractions of a coin stay in the bag for next time.
-function Rules.sell(data: Data, economy: any, bonus: number?): number
-	local multiplier = Rules.sellMultiplier(data, economy, bonus)
+-- `share` is what the seller keeps for you: 1 at the counter, less through the Cashier.
+function Rules.sell(data: Data, economy: any, bonus: number?, share: number?): number
+	local multiplier = Rules.sellMultiplier(data, economy, bonus) * (share or 1)
 	local earned = math.floor(data.bagValue * multiplier + 1e-6)
 	data.coins += earned
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)
@@ -370,6 +414,30 @@ function Rules.buyTool(data: Data, tool: any): boolean
 	data.coins -= tool.cost
 	data.tools[tool.id] = true
 	return true
+end
+
+-- shop purchases: one thing out of Store.contents. A party is the server's job, it reaches everyone.
+function Rules.give(data: Data, content: any)
+	if content.coins then
+		data.coins += content.coins
+	elseif content.tool then
+		data.tools[content.tool] = true
+	elseif content.boost then
+		Rules.addBoost(data, content.boost, content.minutes * 60)
+	end
+end
+
+function Rules.addBoost(data: Data, id: string, seconds: number)
+	data.boosts[id] = (data.boosts[id] or 0) + seconds
+end
+
+-- Roblox repeats a receipt within days at most, so the last few hundred are plenty
+local RECEIPTS_KEPT = 300
+function Rules.recordReceipt(data: Data, id: string)
+	table.insert(data.receipts, id)
+	while #data.receipts > RECEIPTS_KEPT do
+		table.remove(data.receipts, 1)
+	end
 end
 
 -- voxels one hit removes; `power` is the tool's multiple of a hammer swing

@@ -27,6 +27,7 @@ local Economy, Rules, Tools = load("Economy"), load("Rules"), load("Tools")
 local data = Rules.newData()
 data.coins, data.tier = 4250, 3
 data.upgrades = { hammer = 3, claw = 2, bag = 2, buyer = 1 }
+data.workers = { sweeper = 2 }
 data.tools = { nunchucks = true, bat = true, saw = true }
 local toys, tiers = {}, {}
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -61,6 +62,7 @@ local function record(slot: number, id: string, left: number, trait: string?, si
 	end
 	error("no toy " .. id)
 end
+costs.room = { level = 1, max = #Economy.RoomExpansions.cost, cost = Economy.RoomExpansions.cost[2] }
 local byRarity = {}
 for _, toy in toys do
 	byRarity[toy.rarity] = byRarity[toy.rarity] or {}
@@ -73,7 +75,8 @@ local state = {
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false },
 }
 
 local nothing = function() end
@@ -108,6 +111,11 @@ shoot("odds", function(root, compact)
 	end
 	return panel
 end)
+for _, section in { "tools", "upgrades", "workers" } do
+	shoot("shop-" .. section, function(root, compact)
+		return screen("Shop").panel(root, compact, actions, section)
+	end)
+end
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)
 end)

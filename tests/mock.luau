@@ -69,7 +69,8 @@ local function signal()
 		end
 	end
 	function s.Wait()
-		return taskLib.wait(0.016)
+		taskLib.wait(0.016)
+		return 0.016 -- what Heartbeat:Wait hands back
 	end
 	return s
 end
@@ -205,7 +206,8 @@ meta.__newindex = function(self, key, value)
 		props.CFrame = cf - cf.Position + value
 		return
 	end
-	if not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
+	-- a property already there was put in by the mock itself (callbacks are not in the class list)
+	if props[key] == nil and not (self.ClassName == "DataModel") and not findProperty(self.ClassName, key) and key ~= "Name" then
 		error(`cannot set unknown property {key} on {self.ClassName}`, 2)
 	end
 	props[key] = value
@@ -311,23 +313,32 @@ function methods.ClearAllChildren(self)
 		methods.Destroy(child)
 	end
 end
+local tagged: { [string]: { any } } = {}
+local tagSignals: { [string]: any } = {}
+function methods.AddTag(self, tag)
+	tagged[tag] = tagged[tag] or {}
+	if not table.find(tagged[tag], self) then
+		table.insert(tagged[tag], self)
+		if tagSignals[tag] then
+			tagSignals[tag]:Fire(self)
+		end
+	end
+end
+function methods.HasTag(self, tag)
+	return table.find(tagged[tag] or {}, self) ~= nil
+end
 function methods.SetAttribute(self, name, value)
 	rawget(self, "_attributes")[name] = value
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
 end
-local tagged: { [string]: { any } } = {}
 function methods.IsDescendantOf(self, other)
 	local node = self.Parent
 	while node and node ~= other do
 		node = node.Parent
 	end
 	return node ~= nil
-end
-function methods.AddTag(self, tag)
-	tagged[tag] = tagged[tag] or {}
-	table.insert(tagged[tag], self)
 end
 function methods.GetPropertyChangedSignal(self, name)
 	local watched = rawget(self, "_watched") or {}
@@ -467,12 +478,46 @@ end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
 local players = service("Players")
+rawget(players, "_props").GetPlayerByUserId = function(_, id)
+	for _, player in players:GetChildren() do
+		if player.UserId == id then
+			return player
+		end
+	end
+	return nil
+end
 rawget(players, "_props").GetPlayers = function()
 	return players:GetChildren()
 end
 service("ReplicatedStorage")
 service("ServerScriptService")
-service("RunService")
+Mock.studio = true
+Mock.log = {} :: { { message: string, messageType: any } }
+service("RunService", { IsStudio = function() return Mock.studio end })
+service("LogService", { GetLogHistory = function() return Mock.log end })
+-- what this pretend Roblox account owns and was asked to buy
+Mock.account = { passes = {}, prompts = {}, restricted = false }
+service("MarketplaceService", {
+	PromptGamePassPurchase = function(_, _player, id)
+		table.insert(Mock.account.prompts, { kind = "pass", id = id })
+	end,
+	PromptProductPurchase = function(_, _player, id)
+		table.insert(Mock.account.prompts, { kind = "product", id = id })
+	end,
+	UserOwnsGamePassAsync = function(_, _user, id)
+		return Mock.account.passes[id] == true
+	end,
+	GetProductInfoAsync = function(_, id)
+		return { PriceInRobux = id }
+	end,
+	PromptGamePassPurchaseFinished = signal(),
+	ProcessReceipt = false,
+})
+service("PolicyService", {
+	GetPolicyInfoForPlayerAsync = function()
+		return { ArePaidRandomItemsRestricted = Mock.account.restricted }
+	end,
+})
 service("SoundService", { PlayLocalSound = function() Mock.sounds += 1 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -510,6 +555,10 @@ service("CollectionService", {
 		end
 		return out
 	end,
+	GetInstanceAddedSignal = function(_, tag)
+		tagSignals[tag] = tagSignals[tag] or signal()
+		return tagSignals[tag]
+	end,
 })
 Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
 service("UserInputService", {
@@ -534,6 +583,7 @@ service("DataStoreService", {
 				return Mock.saved[key]
 			end,
 			SetAsync = function(_, key, value)
+				assert(not Mock.saveFails, "the store is down")
 				-- a real store rejects anything JSON cannot hold
 				Mock.saved[key] = serde.decode("json", serde.encode("json", value))
 			end,
