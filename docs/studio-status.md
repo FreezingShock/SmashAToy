@@ -83,6 +83,17 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Tooltips (#226, not merged) | hud | 2026-12-22 | Open without jumping, stay on screen, close on pointing away and click, one at a time: title, menu buttons, coins, bag, tickets, weapons, guide, UPGRADES, ITEMS, PRIZES, BOOK, SHOP, claw steps. Phone sim: holding SHOP opens its card only. Unchecked: controller, a Core, a boost |
 | The combined build together | integration | 2026-12-22 | New save: free claw play, smash, grab, sell 250, gear stand buy and the toy wall's Book prompt work. Colossal Galaxy Kraken breaks and piles; four trait toys on the belt 87 fps desktop, 89 phone sim. Fails: the fight camera goes up behind the ceiling beams on the Colossal |
 | Podium models stay in detailed cubes | effects | 2026-12-22 | UPGRADES, ITEMS and the gear stands keep one model before, during and after a change; no visible jump past 45 studs and back. Desktop 76 fps in UPGRADES, 87 in ITEMS, 73 at the stands; phone emulator 90 and 91. Levels were set on the server: buying at a stand's own prompt is not tested |
+| Claw carrying a won toy (#228) | claw | 2026-12-22 | Works on desktop and the phone preview |
+| New toys and traits (#238) | toys | 2026-12-22 | Work |
+| Fists and gloves (#237) | smashing | 2026-12-22 | Faces the toy, combos and buying a level work. Camera goes inside a toy while punching without #220; LV 13 header says GOLD with a CRYSTAL pip lit; gold gloves bulky over the hammer grip. Punching a fallen piece and sounds not checked |
+| Collection page arrows (#236) | map | 2026-12-22 | Click and phone tap turn the page near and far with a tool held. An arrow hidden behind a Colossal toy still takes the click |
+| Hit numbers in front of the toy (#239) | smashing | 2026-12-22 | Shown in front of a Colossal toy on every frame seen |
+| Claw price button (#241) | claw | 2026-12-22 | Coin and price centred, red when short, green when enough |
+| Redone signs (#242, not merged) | map | 2026-12-22 | Look right. Fails: GearStands indexes a weak table and can error on join, which stops the rest of the player setup |
+| Fight camera (#220), again | smashing | 2026-12-22 | Small toy calm. Colossal still cuts about every 3 s and a ceiling frame covers some views |
+| Outlines on trait toys, counters, claw, loose parts | effects | 2026-12-22 | Colossal trait toy outlined whole and half smashed; counter and Common claw clean; hundreds of outlined loose parts look busy |
+| UPGRADES sign on the door wall (#244, not merged) | shop | 2026-12-22 | Reads well, E opens UPGRADES, no walking behind. Fails: arrows and crest do not move (no Origin attribute on the sign) |
+| Cards on dropped voxels and piles (#245, not merged) | smashing | 2026-12-22 | Coins, bag space, xN and the gold CORE card read well; red with a full bag; 106 fps or better. Bag space rarely shows with room in the bag (FullLabel 22 studs); small on the phone preview |
 
 ## Still to check
 
