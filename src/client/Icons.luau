@@ -358,7 +358,7 @@ local ART: { [string]: { string } } = {
 Icons.Art = ART
 
 -- what to draw for a newer icon until its sheet is uploaded
-local STAND_IN = { shop = "deal", room = "machine" }
+local STAND_IN = { shop = "deal", room = "machine", expand = "machine" }
 
 -- whether anything can be drawn for this name yet
 function Icons.ready(name: string): boolean
