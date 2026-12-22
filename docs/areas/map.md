@@ -18,12 +18,9 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 
 ## Hall
 
-- Ceilings are non-colliding and tagged `Roof`. Ceiling fittings stay above y 22, shops fit under them. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
-- Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear, so move things there and run it.
-- A prop's part with `collide = false` is walked through; anything at head height that is solid must be on purpose.
+- Ceilings are non-colliding and tagged `Roof`. Fittings stay above y 22, shops fit under them. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
+- Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
 - Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Hall pilasters stand 23, 44 and 64 studs from each door's centre, room pilasters every 24; art goes between them from y 3.5 to 12. The 22 studs each side of a door belong to the entrance.
-- Ceilings are non-colliding and tagged `Roof`. Hall fittings stay above y 22, shops fit under them.
-- `Landmarks` is scenery: nothing there sells or opens. Divine stands at the back centre. Keep the lines from spawn to the shops clear (`tests/map` checks).
 - The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
 - The server never moves a waiting toy it built: it sets `At`, and `BeltQueue` walks it there, so animation never fights replication.
 
