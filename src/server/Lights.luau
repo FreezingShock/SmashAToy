@@ -6,6 +6,14 @@ local Lights = {}
 -- Roblox adds overlapping lamps together, and rooms have many: keep this well under 1
 Lights.LAMPS = 0.4
 
+-- The sun, in two moods. Change Lights.Look to switch.
+-- bright: the arcade as Nate has seen it in Studio. moody: darker and bluer, so the sun rays stand out more.
+Lights.Looks = {
+	bright = { Brightness = 2, ClockTime = 14 },
+	moody = { Brightness = 0.25, ClockTime = 13.6 },
+}
+Lights.Look = "bright"
+
 local BLOOM = "ArcadeBloom"
 
 -- A new place brings its own bloom, colour grade and haze. Stacked on ours they wash the
@@ -22,6 +30,8 @@ local function clearOthers(lighting: Instance)
 	end
 end
 
+-- The only home of the Lighting service's numbers. Never put them in default.project.json too: Rojo
+-- lays its own over these while a play test runs.
 function Lights.apply(lighting: any)
 	-- the Studio map preview passes a stand-in table, so the saved place is never changed
 	if typeof(lighting) ~= "Instance" then
@@ -31,11 +41,12 @@ function Lights.apply(lighting: any)
 	-- low, cool fill: the lamps and neon do the lighting, so surfaces keep their shape
 	l.Ambient = Color3.fromRGB(70, 60, 104)
 	l.OutdoorAmbient = Color3.fromRGB(80, 72, 116)
-	-- an afternoon sun, high enough to shine down through the skylights: the sun rays follow it
-	l.ClockTime = 13.6
+	-- an afternoon sun, high enough to shine down through the skylights: the sun rays follow it.
+	-- The roof casts no shadow, so its light lands on every floor
+	local look = Lights.Looks[Lights.Look]
+	l.ClockTime = look.ClockTime
+	l.Brightness = look.Brightness
 	l.GeographicLatitude = 0
-	-- the roof casts no shadow, so sunlight lands on every floor: keep it faint
-	l.Brightness = 0.25
 	l.ExposureCompensation = -0.15
 	-- enough reflection for the metal trim and tiles to catch the light
 	l.EnvironmentSpecularScale = 0.45

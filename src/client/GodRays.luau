@@ -27,7 +27,7 @@ local STEP = 1 / 15 -- often enough for slow leaves
 local NEAR = 72 -- how far from a skylight's middle its light is drawn
 local CLOSE = 46 -- past this, only every other ray is drawn
 local CASTS = 40 -- rays checked each step for something standing in them
-local AIR = 0.75 -- how strongly one column of lit air shows
+local AIR = 1.15 -- how strongly one column of lit air shows
 local FADED = 0.012 -- a smaller change in a beam's strength is not sent on
 local PIXELS = 24 -- per stud
 local TURNED = math.cos(math.rad(1)) -- the sun moves this far before the light is laid out again
@@ -364,7 +364,7 @@ function GodRays.update(dt: number)
 		-- much of it you look through, and with distance, where the shafts of the whole hall line up.
 		local opening, way = unit.opening, if across.Magnitude > 1 then across.Unit else Vector3.zAxis
 		local through = math.abs(way.X) * (opening.x1 - opening.x0) + math.abs(way.Z) * (opening.z1 - opening.z0)
-		local thin = (if opening.room then 1.7 else 1) * math.min(1, 16 / through) * math.clamp(1.15 - across.Magnitude / NEAR, 0.08, 1)
+		local thin = (if opening.room then 1.3 else 1) * math.min(1, 16 / through) * math.clamp(1.15 - across.Magnitude / NEAR, 0.08, 1)
 		for i, one in unit.shafts do
 			local ray = one.ray
 			local open = Sunlight.open(clock, ray.from.X, ray.phase, look.sway)
@@ -375,7 +375,7 @@ function GodRays.update(dt: number)
 				glow(one, math.min(1, AIR * thin * ray.haze * look.wide * open * near * facing * daylight))
 			else
 				local near = if far and i % 2 == 0 then 0 else math.clamp(distance / 6, 0, 1)
-				glow(one, math.min(1, 0.6 * look.strength * open * near * facing * daylight))
+				glow(one, math.min(1, 0.75 * look.strength * open * near * facing * daylight))
 			end
 			if math.abs(one.goal - one.reach) > 0.05 then
 				one.reach += (one.goal - one.reach) * 0.5

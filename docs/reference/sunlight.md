@@ -11,5 +11,6 @@
 - Strength, sway and the fade near you all go into a beam's transparency. In Studio, `Brightness` alone barely changed it (first version, soft to bold looked the same).
 - Light is drawn within 72 studs, thin rays every other one past 46; it clears round you; touch devices get about half the beams. Off with "Arcade atmosphere", still with "Reduce flashing".
 - Keep rays below the glass: Roblox hides see-through things behind Glass.
-- The sunlight lands on every floor, because roofs cast no shadow: keep `Lights` Brightness low.
-- Preview: `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold] [seconds] [hour]`, then `node tools/ui-preview/world.mjs /tmp/r.json /tmp/rays`. It shows rays stronger than Studio does. Test: `lune run tests/sunlight`.
+- The sunlight lands on every floor, because roofs cast no shadow. `Lights.Look` switches between `bright` (what Nate has seen in Studio) and `moody` (darker and bluer).
+- `Lights` is the only home of the Lighting numbers. Until 2026-12-22 `default.project.json` set its own and won in play tests, so the code's numbers were never seen.
+- Preview: `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold] [seconds] [hour]`, then `node tools/ui-preview/world.mjs /tmp/r.json /tmp/rays`. It shows rays much stronger than Studio does: at `AIR` 1.15 the side view is nearly white here. Test: `lune run tests/sunlight`.
