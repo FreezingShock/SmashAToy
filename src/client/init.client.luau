@@ -16,6 +16,7 @@ local Hud = require(script.Hud)
 local Map = require(script.Map)
 local Settings = require(script.Settings)
 local Ui = require(script.Ui)
+local WorkerView = require(script.WorkerView)
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient") :: RemoteEvent
@@ -62,6 +63,7 @@ end)
 Fx.init()
 Hud.init(send, useTool)
 Map.init()
+WorkerView.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -264,6 +266,7 @@ RunService.RenderStepped:Connect(function(dt)
 	ClawGame.update(dt)
 	Hud.update()
 	Map.update()
+	WorkerView.update()
 	Auras.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local show = Settings.on("guide") and not ClawGame.playing() and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9

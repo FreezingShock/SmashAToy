@@ -8,6 +8,11 @@ Claw, smashing, tools, economy and saving.
 
 **Check:** `lune run tests/run`, `lune run tests/traits` and `lune run tests/claw`, side by side. For how the claw looks, film it: see `tools/claw/film.luau`. A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
 
+## Workers
+
+- Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline. Keep these when adding a job.
+- The server sends walk legs and actions, never positions every frame. Workers walk straight lines around the pad (`Crew.route`).
+
 ## Lessons
 
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
@@ -42,3 +47,5 @@ Claw, smashing, tools, economy and saving.
 - The toys in a claw machine are not saved, so rejoining refills it with new rolls. Only the room's owner sees them.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.
 - Only the two built-in Roblox sounds.
+- Worker prices are not in `design/economy_sim.py`; not playtested.
+- The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.

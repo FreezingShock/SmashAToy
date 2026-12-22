@@ -161,6 +161,31 @@ function Loose.step(player: Player, dt: number, position: Vector3?, take: (numbe
 	return picked
 end
 
+-- a player's pieces, for the Sweeper to choose from. Do not change the list.
+function Loose.list(player: Player): { Piece }
+	return pieces[player] or {}
+end
+
+-- Offers one piece to `take` and removes it once it is empty. Returns true if any was taken.
+function Loose.take(player: Player, piece: Piece, take: (number, number) -> (number, number)): boolean
+	local list = pieces[player]
+	local index = list and table.find(list, piece)
+	if not list or not index or not piece.part.Parent then
+		return false
+	end
+	local voxels, value = take(piece.voxels, piece.value)
+	if voxels <= 0 then
+		return false
+	end
+	piece.voxels -= voxels
+	piece.value -= value
+	if piece.voxels <= 1e-6 then
+		piece.part:Destroy()
+		table.remove(list, index)
+	end
+	return true
+end
+
 -- Removes all of a player's pieces and returns their total voxels and value.
 function Loose.drain(player: Player): (number, number)
 	local voxels, value = 0, 0

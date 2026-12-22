@@ -92,7 +92,9 @@ function ClawGame.play(session: any, tier: any)
 	if session.game or #pools[tier] == 0 then
 		return
 	end
-	if session.pad and #session.data.stash >= Rules.StashMax then
+	-- a toy the Stocker fetched never stands in the way of the claw
+	local fetched = session.padInfo ~= nil and session.padInfo.stocked == true
+	if session.pad and not fetched and #session.data.stash >= Rules.StashMax then
 		host.toast(session.player, "Your toy shelf is full. Smash one first.", "warn")
 		return
 	end

@@ -284,6 +284,17 @@ function VoxelGrid.floating(self: Grid): { number }
 	return loose
 end
 
+-- How many non-core voxels would be left if `keys` were removed and whatever that leaves
+-- hanging fell off. The grid is not changed.
+function VoxelGrid.ordinaryAfter(self: Grid, keys: { number }): number
+	local cells = table.clone(self.cells)
+	local trial = setmetatable({}, { __index = self }) :: any
+	trial.cells, trial.count, trial.coreCount = cells, self.count, self.coreCount
+	trial:remove(keys)
+	trial:remove(trial:floating())
+	return trial.count - trial.coreCount
+end
+
 -- The `n` non-core voxels nearest to a point given in voxel coordinates. `shape` weights
 -- the x, y and z distances, so a tool can cut a slice or a column instead of a ball.
 function VoxelGrid.nearest(self: Grid, px: number, py: number, pz: number, n: number, shape: { number }?): { number }
