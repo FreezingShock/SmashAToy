@@ -2,6 +2,8 @@
 
 | Date | Decision | Why | Who |
 |---|---|---|---|
+| 2026-12-22 | Three claw timing games: rings, circles in order, drag along a path; one at random per grab | Nate's request | Nate; never repeating one twice in a row and the timings are Claude's |
+| 2026-12-22 | Every toy, trait and size chance shows in PRIZES before paying | Nate wants the Robux coin packs to wait for it; Roblox requires it | Nate |
 | 2026-12-22 | One claw machine per room that changes to the picked rarity | Asked on a decision card | Nate |
 | 2026-12-22 | The claw takes what it touches, drops it in the hole, and the reveal stays inside the machine | Nate's request | Nate |
 | 2026-12-22 | Claw plays cost coins | Nate's request | Nate; the prices and the free play for broke players are Claude's |

@@ -5,6 +5,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 local Mock = require("../../tests/mock")
+local write = require("./write")
 
 local out, plain = process.args[1], process.args[2] == "plain"
 local _, client, shared = Mock.loadProject(".")
@@ -19,30 +20,7 @@ local function screen(name: string)
 	return Mock.require(client:FindFirstChild(name))
 end
 
-local images = {}
-local sheets = load("IconIds")
-for i, id in sheets do
-	if id == 0 and not plain then
-		id = 800000 + i -- drawn, but not uploaded yet
-		sheets[i] = id
-	end
-	images[`rbxassetid://{id}`] = `art/icons/sheets/icons_{i}.png`
-end
-for i, id in load("StoreIds").sheets do
-	images[`rbxassetid://{id}`] = `art/shop/sheets/shop_{i}.png`
-end
-for i, id in load("CardIds") do
-	images[`rbxassetid://{id}`] = `art/traits/sheets/cards_{i}.png`
-end
-if shared:FindFirstChild("ArtIds") then
-	local ids = load("ArtIds")
-	local next = 900000
-	for name in ids do
-		next += 1
-		ids[name] = if plain then 0 else next
-		images[`rbxassetid://{next}`] = `art/ui/out/{name}.png`
-	end
-end
+local images = write.images(load, not plain)
 
 -- a player some way into the game
 local Economy, Rules, Tools = load("Economy"), load("Rules"), load("Tools")
@@ -84,6 +62,7 @@ local function record(slot: number, id: string, left: number, trait: string?, si
 	end
 	error("no toy " .. id)
 end
+costs.room = { level = 1, max = #Economy.RoomExpansions.cost, cost = Economy.RoomExpansions.cost[2] }
 local byRarity = {}
 for _, toy in toys do
 	byRarity[toy.rarity] = byRarity[toy.rarity] or {}
@@ -96,78 +75,9 @@ local state = {
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, resting = data.resting,
-	store = { passes = {}, purchases = {}, boosts = {}, restricted = false, testing = false, member = false }, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false },
 }
-
--- writing it down ----------------------------------------------------------------
-local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZIndex", "Visible", "Rotation", "ClipsDescendants",
-	"BackgroundColor3", "BackgroundTransparency", "Text", "TextSize", "TextColor3", "TextTransparency", "TextXAlignment",
-	"TextYAlignment", "TextWrapped", "TextScaled", "TextTruncate", "FontFace", "AutomaticSize", "Image", "ImageColor3",
-	"ImageTransparency", "ImageRectOffset", "ImageRectSize", "ScaleType", "SliceCenter", "SliceScale", "TileSize",
-	"CornerRadius", "Thickness", "Color", "ApplyStrokeMode", "StrokeSizingMode", "Transparency", "Enabled", "Mode",
-	"BlurRadius", "Offset", "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight", "Padding", "FillDirection",
-	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition" }
-local function plainValue(value: any): any
-	local kind = typeof(value)
-	if kind == "UDim2" then
-		return { value.X.Scale, value.X.Offset, value.Y.Scale, value.Y.Offset }
-	elseif kind == "UDim" then
-		return { value.Scale, value.Offset }
-	elseif kind == "Vector2" then
-		return { value.X, value.Y }
-	elseif kind == "Color3" then
-		return { math.round(value.R * 255), math.round(value.G * 255), math.round(value.B * 255) }
-	elseif kind == "Rect" then
-		return { value.Min.X, value.Min.Y, value.Max.X, value.Max.Y }
-	elseif kind == "EnumItem" then
-		return value.Name
-	elseif kind == "Font" then
-		return value.Family
-	elseif kind == "ColorSequence" then
-		local stops = {}
-		for _, key in value.Keypoints do
-			table.insert(stops, { key.Time, plainValue(key.Value) })
-		end
-		return stops
-	elseif kind == "NumberSequence" then
-		local stops = {}
-		for _, key in value.Keypoints do
-			table.insert(stops, { key.Time, key.Value })
-		end
-		return stops
-	end
-	return value
-end
-local function write(object: any): any
-	local props = rawget(object, "_props")
-	local node: any = { class = object.ClassName, children = {} }
-	for _, key in PROPS do
-		if props[key] ~= nil then
-			node[key] = plainValue(props[key])
-		end
-	end
-	if object.ClassName == "ViewportFrame" then
-		local camera = props.CurrentCamera
-		if camera then
-			node.camera = { camera.CFrame:GetComponents() }
-			node.fov = camera.FieldOfView
-		end
-		node.parts = {}
-		for _, d in object:GetDescendants() do
-			if d:IsA("BasePart") then
-				local c = d.Color
-				table.insert(node.parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z },
-					color = { c.R * 255, c.G * 255, c.B * 255 }, t = d.Transparency })
-			end
-		end
-		return node
-	end
-	for _, child in object:GetChildren() do
-		table.insert(node.children, write(child))
-	end
-	return node
-end
 
 local nothing = function() end
 local actions = { send = nothing, equip = nothing, held = function()
@@ -184,12 +94,28 @@ local function shoot(name: string, build: (any, boolean) -> any)
 			panel.draw(state)
 		end
 		Mock.step(0.8)
-		screens[name .. (if compact then "-phone" else "")] = write(root)
+		screens[name .. (if compact then "-phone" else "")] = write.gui(root)
 	end
 end
 shoot("prizes", function(root, compact)
-	return Panels.prizes(root, compact, actions)
+	return screen("ClawMenu").panel(root, compact, actions)
 end)
+shoot("odds", function(root, compact)
+	local panel = screen("ClawMenu").panel(root, compact, actions)
+	panel.draw(state)
+	for _, d in root:GetDescendants() do
+		if d.ClassName == "TextLabel" and d.Text == "ODDS" then
+			d.Parent.Parent.Activated:Fire()
+			break
+		end
+	end
+	return panel
+end)
+for _, section in { "deals", "tools", "upgrades", "workers" } do
+	shoot("shop-" .. section, function(root, compact)
+		return screen("Shop").panel(root, compact, actions, section)
+	end)
+end
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)
 end)
@@ -199,11 +125,6 @@ end)
 shoot("items", function(root, compact)
 	return screen("Inventory").new(root, compact, actions)
 end)
-for _, section in { "deals", "tools" } do
-	shoot("shop-" .. section, function(root, compact)
-		return screen("Shop").panel(root, compact, actions, section)
-	end)
-end
 shoot("bags", function(root, compact)
 	screen("Inventory").show("bags")
 	return screen("Inventory").new(root, compact, actions)
@@ -235,7 +156,7 @@ do
 	Mock.step(0.5)
 	Hud.toast("Your progress is saved.", "good")
 	Mock.step(0.8)
-	screens["title-toast"] = write(gui:FindFirstChild("Root"))
+	screens["title-toast"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.open("items")
 	Hud.closePanel()
 	Mock.step(4)
@@ -243,10 +164,10 @@ do
 	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
 	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
-	screens.hud = write(gui:FindFirstChild("Root"))
+	screens.hud = write.gui(gui:FindFirstChild("Root"))
 	Hud.banner("MINT!  You won Cauldron Cat  (x3.5)", require("@lune/roblox").Color3.fromRGB(255, 217, 46), 2)
 	Mock.step(0.8)
-	screens.banner = write(gui:FindFirstChild("Root"))
+	screens.banner = write.gui(gui:FindFirstChild("Root"))
 	Mock.step(4)
 	-- the camera is a phone from here on
 	local camera = Mock.workspace.CurrentCamera
@@ -255,7 +176,7 @@ do
 	Hud.setState(state)
 	Hud.setTool(Tools.List[9])
 	Mock.step(0.8)
-	screens["hud-phone"] = write(gui:FindFirstChild("Root"))
+	screens["hud-phone"] = write.gui(gui:FindFirstChild("Root"))
 end
 assert(Theme)
 fs.writeFile(out, serde.encode("json", { images = images, screens = screens }))

@@ -581,7 +581,7 @@ check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
 buttonNamed("^ X$").Activated:Fire()
 goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
-check(findButton("UNLOCK"), "PRIZES lists the shelves")
+check(string.find(texts(), "Unlock for", 1, true), "PRIZES lists the shelves")
 last = {}
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)

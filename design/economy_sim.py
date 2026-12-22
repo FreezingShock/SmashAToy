@@ -54,6 +54,9 @@ bag=lambda l:20+12*l
 buyer=lambda l:1+.10*l
 perfect=lambda l:.060+.006*l
 good=lambda l:.150+.015*l
+DOTS=(.72,1.15) # seconds per circle
+PATH=(.1,.2) # board units off the line
+GAMES=True # False: rings only, as before 2026-12-22
 AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, before claw upgrades
 STUDS=4      # how many studs off a player aims per second they press off the beat
 MULT={1:1.0,2:1.10,3:1.25}
@@ -61,9 +64,16 @@ CACHE={}
 def grab(t,claw,sd,r):
   grow=perfect(claw)/perfect(0)
   off=abs(r.gauss(0,sd*STUDS)); pts=2 if off<=AIM_PERFECT*grow else 1 if off<=AIM_GOOD*grow else 0
-  for _ in range(t['squeezes']):
-    e=abs(r.gauss(0,sd)); pts+=2 if e<=perfect(claw) else 1 if e<=good(claw) else 0
-  f=pts/(2*(1+t['squeezes']))
+  # one of three timing games, equally often (never twice running, which evens out the same)
+  game=r.choice(('rings','dots','path')) if GAMES else 'rings'
+  n=t['squeezes'] if game=='rings' else t['squeezes']*2+1
+  for _ in range(n):
+    if game=='rings': e,p,g=abs(r.gauss(0,sd)),perfect(claw),good(claw)
+    # guesses until people have played them: seconds per circle, and units off the line per stretch
+    elif game=='dots': e,p,g=r.gauss(.36+3.3*sd,1.7*sd),DOTS[0]*grow,DOTS[1]*grow
+    else: e,p,g=abs(r.gauss(.03+.4*sd,.4*sd)),PATH[0]*grow,PATH[1]*grow
+    pts+=2 if e<=p else 1 if e<=g else 0
+  f=pts/(2*(1+n))
   return 3 if f==1 else 2 if f>=.6 else 1
 def cycle(t,u,sd,r,pit=None):
   T=7+1.5+.8*(t['squeezes']-1)+8 # aim, drop and squeezes, flight and reveal
