@@ -86,7 +86,8 @@ do
 		return n
 	end
 	check(count(toys, "Model") == toyCount, "every toy is in the line-up")
-	check(count(machines, "Model") == #Catalog.List, "every machine is in the line-up")
+	local props = built:FindFirstChild("Props")
+	check(count(machines, "Model") + count(props, "Model") == #Catalog.List, "every machine and prop is in the line-up")
 	check(count(tools, "Model") == #load("Tools").List, "every tool is in the line-up")
 	local parts = 0
 	for _, d in built:GetDescendants() do
@@ -95,8 +96,8 @@ do
 			check(d.Anchored, "line-up parts stay put")
 		end
 	end
-	print(`line-up: {toyCount} toys, {#Catalog.List} machines, {count(tools, "Model")} tools, {parts} parts`)
-	for _, folder in { toys, machines, tools } do
+	print(`line-up: {toyCount} toys, {#Catalog.List} models, {count(tools, "Model")} tools, {parts} parts`)
+	for _, folder in { toys, machines, props, tools } do
 		local edges = {}
 		for _, child in folder:GetChildren() do
 			if child.Name == "Floor" then

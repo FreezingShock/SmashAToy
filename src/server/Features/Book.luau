@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Models.Catalog)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
+local Rarity = require(Shared.Rarity)
 
 local Server = script.Parent.Parent
 local Sessions = require(Server.Sessions)
@@ -32,19 +33,35 @@ function Book.init()
 	end
 end
 
+local function found(session: Session, id: string)
+	session.data.seen[id] = true
+	session.dirty = true
+	local entry = Catalog.get(id)
+	toast(session.player, `{if entry then (string.gsub(entry.name, " I$", "")) else id}`, "good", { kind = "found", machine = id })
+end
+
 -- marks the machines the player is standing near as found
 function Book.look(session: Session, root: BasePart)
-	local player = session.player
 	for _, machine in machines do
 		local away = root.Position - machine.model:GetPivot().Position
-		if
-			not session.data.seen[machine.id]
-			and Vector3.new(away.X, 0, away.Z).Magnitude <= Config.Codex.SeeRange
-		then
-			session.data.seen[machine.id] = true
-			session.dirty = true
-			local entry = Catalog.get(machine.id)
-			toast(player, `{if entry then (string.gsub(entry.name, " I$", "")) else machine.id}`, "good", { kind = "found", machine = machine.id })
+		if Vector3.new(away.X, 0, away.Z).Magnitude > Config.Codex.SeeRange then
+			continue
+		end
+		if not session.data.seen[machine.id] then
+			found(session, machine.id)
+		end
+		-- a claw machine changes its look as it is upgraded, through the rarities in order,
+		-- so standing at one finds its rarity and the ones below
+		local rarity = machine.model:GetAttribute("Rarity")
+		if rarity and not session.data.seen[`claw_{string.lower(rarity)}_1`] then
+			for _, step in Rarity.Order do
+				local id = `claw_{string.lower(step)}_1`
+				if step == rarity then
+					found(session, id)
+					break
+				end
+				session.data.seen[id] = true
+			end
 		end
 	end
 end
