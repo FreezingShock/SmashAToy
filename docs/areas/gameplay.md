@@ -8,8 +8,14 @@ Claw, smashing, tools, economy and saving.
 
 **Check:** `lune run tests/run` and `lune run tests/traits` (side by side, the first takes over two minutes). A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
 
+## Workers
+
+- Hand play stays the best paid: worker rates are below 100%, the Basher stops at `Workers.SmashFloor`, the Stocker only reloads toys already won, the Core is the player's, nothing runs offline. Keep these when adding a job.
+- The server sends walk legs and actions, never positions every frame. Workers walk straight lines around the pad (`Crew.route`).
+
 ## Lessons
 
+- Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the preview renders.
 - When a player can choose among random rolls, balance for the best of the shelf, not the average: four visible rolls doubled the effect of traits.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
 - A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
@@ -35,7 +41,7 @@ Claw, smashing, tools, economy and saving.
 
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
 - `design/economy_sim.py` does not count toy bonuses or codex rewards, and prices have not been playtested since they were doubled.
-- Trait looks, particles and big sizes have not been seen in Studio or on a phone.
+- Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
 - The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
 - `design/economy_sim.py` models the bag in chunks, the game in bag units, so bag pacing is approximate.
 - Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.
@@ -45,3 +51,5 @@ Claw, smashing, tools, economy and saving.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.
 - Only the two built-in Roblox sounds.
+- Worker prices are not in `design/economy_sim.py`; not playtested.
+- The worker bots (`Models/worker_bots.luau`) are placeholders until the shared characters (`Shared.Cast`) are swapped in. Worker smash stations are not wired in.

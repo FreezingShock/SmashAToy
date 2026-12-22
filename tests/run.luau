@@ -49,6 +49,32 @@ do
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end
 
+-- hired workers: rules -------------------------------------------------------
+local Workers = load("Workers")
+do
+	local data = Rules.newData()
+	data.coins = 1e7
+	check(not Workers.buy(data, "cashier"), "Penny needs Uncommon toys first")
+	check(not Workers.buy(data, "nobody"), "unknown worker")
+	check(Workers.buy(data, "sweeper") and data.coins == 1e7 - 250, "Dusty hired at the listed price")
+	while Workers.buy(data, "sweeper") do
+	end
+	check(data.workers.sweeper == Workers.MaxLevel and Workers.cost("sweeper", Workers.MaxLevel) == nil, "levels stop")
+	for _, info in Workers.List do
+		for _, list in { info.speed, info.work, info.rate, info.power, info.reach } do
+			check(#list == Workers.MaxLevel, info.id .. " has a value for every level")
+		end
+		for _, rate in info.rate or {} do
+			check(rate < 1, info.id .. " never pays as well as your own hands")
+		end
+	end
+	data.bagValue, data.bagVoxels = 100, 5
+	check(Rules.sell(data, Economy, 0, 0.8) == 80 and data.bagValue < 1, "a cut is taken from the sale")
+	local kept = Rules.sanitize({ workers = { sweeper = 99, gone = 2 }, resting = { sweeper = true, basher = 1 } }, Economy)
+	check(kept.workers.sweeper == 5 and kept.workers.gone == 2, "saved workers are kept and clamped")
+	check(kept.resting.sweeper and not kept.resting.basher, "only real breaks are restored")
+end
+
 -- icon sheets ---------------------------------------------------------------
 do
 	local sheet, ids = load("IconSheet"), load("IconIds")
@@ -64,6 +90,9 @@ do
 	end
 	for _, tool in load("Tools").List do
 		check(sheet.Icons[tool.id], tool.id .. " has an icon")
+	end
+	for _, bag in load("Bags").List do
+		check(sheet.Icons["bag_" .. bag.index], bag.name .. " has an icon")
 	end
 	-- every name the code asks for by hand
 	for _, folder in { client, server } do
@@ -771,6 +800,174 @@ do
 	check((rootPart.Position - door).Magnitude < Layout0.roomSize, "My room brings the player home")
 end
 
+-- roofs and the conveyor loop
+do
+	local Layout = load("MapLayout")
+	local BeltPath = load("BeltPath")
+	local root = Mock.workspace.Factories
+	local loop = Layout.beltLoop
+
+	-- the path closes on itself with no jumps, and each tangent points where it goes next
+	local previousX, previousZ = BeltPath.at(0)
+	local smooth, forward = true, true
+	for i = 1, math.ceil(BeltPath.length) do
+		local s = math.min(i, BeltPath.length)
+		local x, z = BeltPath.at(s)
+		local _, _, dx, dz = BeltPath.at(s - 0.5)
+		smooth = smooth and math.sqrt((x - previousX) ^ 2 + (z - previousZ) ^ 2) <= 1.01
+		forward = forward and (x - previousX) * dx + (z - previousZ) * dz > 0
+		previousX, previousZ = x, z
+	end
+	check(smooth and forward, "the belt path is one smooth loop")
+
+	-- a rider left on the middle of the belt goes all the way round, both corners of each end
+	local x, z, corners = 0, loop.z0, {}
+	local surfaces = {}
+	for _, part in root.Hall.Belts:GetChildren() do
+		if part.Name == "Belt" or part.Name == "Corner" then
+			table.insert(surfaces, part)
+		end
+	end
+	for _ = 1, 4000 do
+		for _, part in surfaces do
+			local d = V.new(x, 0.1, z) - part.Position
+			if math.abs(d.X) <= part.Size.X / 2 and math.abs(d.Z) <= part.Size.Z / 2 then
+				x += part.AssemblyLinearVelocity.X * 0.05
+				z += part.AssemblyLinearVelocity.Z * 0.05
+				if part.Name == "Corner" then
+					corners[part] = true
+				end
+				break
+			end
+		end
+	end
+	local turned = 0
+	for _ in corners do
+		turned += 1
+	end
+	check(turned == 4 and math.abs(x) <= loop.x1 + loop.width and math.abs(z) <= loop.z1 + loop.width, "the belt carries a rider round")
+
+	-- the tip of every arrow leads the way the belt carries
+	local arrows = {}
+	for _, part in Mock.workspace.BeltArrows:GetChildren() do
+		if part.Name == "BeltArrow" then
+			table.insert(arrows, part)
+		end
+	end
+	local leading = #arrows > 0
+	for i = 1, #arrows, 2 do
+		local a, b = arrows[i].CFrame, arrows[i + 1].CFrame
+		local function ends(c, size)
+			return c * V.new(size / 2, 0, 0), c * V.new(-size / 2, 0, 0)
+		end
+		local a1, a2 = ends(a, arrows[i].Size.X)
+		local b1, b2 = ends(b, arrows[i + 1].Size.X)
+		local tip, near = V.zero, math.huge
+		for _, p in { a1, a2 } do
+			for _, q in { b1, b2 } do
+				if (p - q).Magnitude < near then
+					tip, near = (p + q) / 2, (p - q).Magnitude
+				end
+			end
+		end
+		local centre = (a.Position + b.Position) / 2
+		-- nearest point of the path, for the direction of travel there
+		local best, bx, bz = math.huge, 0, 0
+		for s = 0, BeltPath.length, 0.5 do
+			local px, pz, dx, dz = BeltPath.at(s)
+			local d = (px - centre.X) ^ 2 + (pz - centre.Z) ^ 2
+			if d < best then
+				best, bx, bz = d, dx, dz
+			end
+		end
+		leading = leading and near < 0.1 and (tip.X - centre.X) * bx + (tip.Z - centre.Z) * bz > 0
+	end
+	check(leading, "belt arrows point the way of travel")
+
+	-- every roof piece lets the camera and players through, and hides from above
+	local Collection = Mock.game:GetService("CollectionService")
+	local roofs = Collection:GetTagged("Roof")
+	local open = #roofs > 0
+	for _, part in roofs do
+		open = open and not part.CanCollide and part.Anchored
+	end
+	check(open, "roofs do not collide")
+	for i = 1, 6 do
+		check(root["Plot" .. i].Shell:FindFirstChild("Roof"), "room " .. i .. " has a roof")
+	end
+	check(root.Hall:FindFirstChild("Roof"), "the hall has a roof")
+	-- the box over a smash pad stays empty up to the raised skylight
+	local bay = Layout.smashBay
+	local clear = true
+	for _, part in root.Plot1.Shell.Roof:GetChildren() do
+		local origin = CF.new(Layout.rooms[1].x, 0, Layout.rooms[1].z)
+		local d = part.Position - origin * V.new(bay.x, 0, bay.z)
+		local inside = math.abs(d.X) < 14.5 + part.Size.X / 2 - 0.5 and math.abs(d.Z) < 14.5 + part.Size.Z / 2 - 0.5
+		if inside and part.Position.Y - part.Size.Y / 2 < 32 then
+			clear = part.Name == "Lip" or part.Name == "LanternWall"
+			if not clear then
+				break
+			end
+		end
+	end
+	check(clear, "nothing hangs over the smash pad")
+	local camera = Mock.workspace.CurrentCamera
+	Mock.step(1) -- let a "face the player" turn finish first
+	local was = camera.CFrame
+	camera.CFrame = CF.new(0, 60, 0)
+	Mock.step(0.1)
+	check(roofs[1].LocalTransparencyModifier == 1, "roofs hide from a camera above them")
+	camera.CFrame = CF.new(0, 8, 0)
+	Mock.step(0.1)
+	check(roofs[1].LocalTransparencyModifier == 0, "and show again indoors")
+	camera.CFrame = was
+end
+
+-- the atmosphere: it shifts by area and the setting turns it off
+do
+	local Lighting = Mock.game:GetService("Lighting")
+	local Collection = Mock.game:GetService("CollectionService")
+	local grade = Lighting:FindFirstChild("MoodColor")
+	check(grade and Lighting:FindFirstChild("ArcadeHaze"), "the mood effects are made")
+	local function tintAt(position)
+		rootPart.CFrame = CF.new(position)
+		Mock.step(3)
+		return grade.TintColor
+	end
+	local hall = tintAt(V.new(0, 3, 0))
+	local room = tintAt(V.new(load("MapLayout").rooms[1].x, 3, load("MapLayout").rooms[1].z))
+	check(math.abs(hall.R - room.R) + math.abs(hall.G - room.G) + math.abs(hall.B - room.B) > 0.05, "a room has its own mood")
+	local accents = Collection:GetTagged("MoodLight")
+	check(#accents > 0, "there are accent lights")
+	local choices = Mock.require(client:FindFirstChild("Settings"))
+	for _, value in { 0, 1 } do
+		choices.set("mood", value)
+		Mock.step(0.3)
+		local follows = grade.Enabled == (value == 1)
+		for _, light in accents do
+			follows = follows and light.Enabled == (value == 1)
+		end
+		check(follows, "the atmosphere setting turns the mood " .. (if value == 1 then "on" else "off"))
+	end
+
+	-- all three light types are used, and the costly shadows follow their setting
+	local kinds, shafts = {}, 0
+	for _, d in Mock.workspace.Factories:GetDescendants() do
+		if d:IsA("Light") then
+			kinds[d.ClassName] = true
+		elseif d:IsA("Beam") then
+			shafts += 1
+		end
+	end
+	check(kinds.PointLight and kinds.SpotLight and kinds.SurfaceLight and shafts > 0, "point, spot, surface lights and shafts")
+	local casting = Collection:GetTagged("ShadowLight")
+	check(#casting > 0 and #casting <= 14, "only a few lamps cast shadows")
+	for _, value in { 0, 1 } do
+		choices.set("shadows", value)
+		check(casting[1].Shadows == (value == 1), "shadow lamps follow the setting")
+	end
+end
+
 -- expanding the room: walls move out, wall fixtures move with them, and it is saved
 do
 	local Rooms = load("Rooms")
@@ -832,6 +1029,158 @@ end)
 				check(x + w / 2 <= other[1] or x - w / 2 >= other[2] or z + d / 2 <= other[3] or z - d / 2 >= other[4], `{spec.id} overlaps at level {level}`)
 			end
 			table.insert(boxes, { x - w / 2, x + w / 2, z - d / 2, z + d / 2 })
+		end
+	end
+end
+
+-- hired workers on the floor -------------------------------------------------
+do
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	saves.edit(42, function(data)
+		data.coins, data.tier, data.pad, data.workers = 1e7, 3, nil, {}
+		data.upgrades.hammer, data.bagValue, data.bagVoxels = #Economy.Upgrades.hammer.cost, 0, 0
+		-- a nearly full bag, so even a small toy is enough to fill it
+		data.bagValue, data.bagVoxels = 10, Rules.stat(data, Economy, "bag") - 20
+	end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	for _, model in Mock.workspace.Factories:GetChildren() do
+		if model:GetAttribute("Owner") == 42 then
+			plot = model
+		end
+	end
+	toyFolder = find("Toy")
+	padPosition = find("PadTop").Position
+	for _, info in Workers.List do
+		for _ = 1, Workers.MaxLevel do
+			toServer:FireServer("hire", info.id)
+			Mock.step(0.15)
+		end
+	end
+	local stateRoot = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("WorkerState")
+	local function states(): { any }
+		local out = {}
+		for _, room in stateRoot:GetChildren() do
+			for _, bot in room:GetChildren() do
+				table.insert(out, bot)
+			end
+		end
+		return out
+	end
+	check(#states() == 4, "four workers are on the floor")
+	local drawn = Mock.workspace:FindFirstChild("WorkerViews")
+	check(#drawn:GetChildren() == 4, "the client draws all four")
+	for _, model in drawn:GetChildren() do
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				check(d.Anchored and not d.CanCollide and not d.CanQuery, model.Name .. " parts stay out of the way")
+			end
+		end
+	end
+
+	-- the player stands far from the pad and does nothing
+	goTo(padPosition + V.new(200, 0, 0))
+	local coinsBefore, loads, sawWork = coins(), 0, {}
+	local had = false
+	for _ = 1, 480 do
+		Mock.step(0.25)
+		local has = #toyFolder:GetChildren() == 1
+		if has and not had then
+			loads += 1
+		end
+		had = has
+		for _, bot in states() do
+			if bot:GetAttribute("Act") == "work" then
+				sawWork[bot.Name] = true
+			end
+		end
+	end
+	check(sawWork.sweeper and sawWork.basher and sawWork.stocker and sawWork.cashier, "every worker did its job")
+	check(loads == 1 and #toyFolder:GetChildren() == 1, "an idle player gets one toy, not a farm: " .. loads)
+	check(coins() > coinsBefore, "Penny sold a full bag")
+	local earned = coins() - coinsBefore
+	check(earned < 300 * 0.75, "workers alone earn less than a hand-smashed toy, got " .. earned)
+
+	-- Bonk has stopped at the floor and left the finish to the player
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	local left = saves.record(42).Data
+	check(#states() == 0, "workers leave with their owner")
+	check(left.pad and left.pad.stocked, "the fetched toy is saved as fetched")
+	local toy = Mock.run(shared:FindFirstChild("Toys"):FindFirstChild(left.pad.id))
+	local grid = VoxelGrid.new(toy)
+	check(left.pad.removed < grid.total - grid.coreTotal, "the Basher never finishes a toy")
+	check(left.pad.removed >= (grid.total - grid.coreTotal) * 0.5, "the Basher did soften it")
+
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	for _, model in Mock.workspace.Factories:GetChildren() do
+		if model:GetAttribute("Owner") == 42 then
+			plot = model
+		end
+	end
+	toyFolder = find("Toy")
+	padPosition = find("PadTop").Position
+	check(#states() == 4, "hired workers come back")
+	-- resting workers do nothing
+	for _, info in Workers.List do
+		toServer:FireServer("restWorker", info.id)
+		Mock.step(0.15)
+	end
+	Mock.step(12)
+	for _, bot in states() do
+		check(bot:GetAttribute("Act") == "rest", bot.Name .. " takes a break")
+	end
+	-- a fetched toy never blocks the claw
+	local result = play(1, true)
+	check(result.result.won and #toyFolder:GetChildren() == 1, "the claw replaces a fetched toy")
+	-- a fetched toy cannot be hoarded in the inventory
+	for _, info in Workers.List do
+		toServer:FireServer("restWorker", info.id)
+		Mock.step(0.15)
+	end
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	saves.edit(42, function(data)
+		data.pad.stocked, data.stash = true, {}
+	end)
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+	toServer:FireServer("storeToy")
+	Mock.step(0.3)
+	players.PlayerRemoving:Fire(player)
+	Mock.step(0.5)
+	check(#saves.record(42).Data.stash == 0 and saves.record(42).Data.pad == nil, "a fetched toy is not stashed")
+	players.PlayerAdded:Fire(player)
+	Mock.step(1)
+end
+
+-- walking goes round the smash pad ------------------------------------------
+do
+	local Layout = load("MapLayout")
+	local Crew = Mock.run(server:FindFirstChild("Crew"))
+	local room = { origin = CF.new() }
+	local bay, half = Layout.smashBay, Layout.smashBay.padSize / 2
+	local points = {}
+	for _, x in { -12, -10, 0, 10, 12 } do
+		for _, z in { -14, -10, 0, 10, 14 } do
+			if math.abs(x) > half + 1 or math.abs(z) > half + 1 then
+				table.insert(points, V.new(bay.x + x, 0, bay.z + z))
+			end
+		end
+	end
+	for _, from in points do
+		for _, to in points do
+			local at = from
+			for _, point in Crew.route(room, from, to) do
+				for i = 0, 20 do
+					local p = at:Lerp(point, i / 20)
+					check(math.abs(p.X - bay.x) >= half - 0.01 or math.abs(p.Z - bay.z) >= half - 0.01, "no walking over the pad")
+				end
+				at = point
+			end
+			check((at - to).Magnitude < 0.01, "the walk ends where asked")
 		end
 	end
 end
