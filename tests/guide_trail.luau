@@ -285,6 +285,22 @@ tell({ bagVoxels = state.capacity, bagValue = 50, loose = 0 })
 Mock.step(0.5)
 check(asked and pile == nil, "and calm down after")
 
+-- what the big arrow stands in front of
+do
+	local GuideTrail, camera = module(Arcade.client, "GuideTrail"), Mock.workspace.CurrentCamera
+	local low, high = V.new(1, 1, 1) * 1e9, V.new(1, 1, 1) * -1e9
+	for _, d in trail().GoalArrow:GetChildren() do
+		low, high = low:Min(d.Position), high:Max(d.Position)
+	end
+	local middle, was = (low + high) / 2, camera.CFrame
+	camera.CFrame = roblox.CFrame.lookAt(middle + V.new(0, 2, 30), middle)
+	local through = (middle - camera.CFrame.Position).Unit
+	check(GuideTrail.covers(middle + through * 6), "it covers what is behind it")
+	check(not GuideTrail.covers(middle - through * 10), "not what is in front")
+	check(not GuideTrail.covers(middle + through * 6 + V.new(14, 0, 0)), "nor what is beside it")
+	camera.CFrame = was
+end
+
 -- held still
 local Anim = module(Arcade.client, "Anim")
 Anim.setReducedMotion(true)

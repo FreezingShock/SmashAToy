@@ -14,6 +14,7 @@ local Rarity = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ra
 local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptStyles"))
 local Anim = require(script.Parent.PromptAnim)
 local Art = require(script.Parent.Art)
+local GuideTrail = require(script.Parent.GuideTrail)
 local Icons = require(script.Parent.Icons)
 local Highlighter = require(script.Parent.Highlighter)
 local KeyCap = require(script.Parent.KeyCap)
@@ -572,6 +573,37 @@ local function outline(quiet: boolean)
 	Highlighter.set("prompt", { model = model, colors = colors, priority = Highlighter.Priority.prompt, strength = 0.85 })
 end
 
+-- Beacons and cards draw over the world so they can always be read, which leaves it to this to keep a
+-- beacon from showing through a wall or the goal trail's big arrow. A card is what the player is using, so it stays.
+local WALL = 20 -- studs along its longest side; anything smaller is furniture
+local LOOK = 0.3 -- seconds between looks
+local walled: { [ProximityPrompt]: { at: number, hidden: boolean } } = setmetatable({}, { __mode = "k" }) :: any
+local function behindWall(prompt: ProximityPrompt, position: Vector3): boolean
+	local seen = walled[prompt]
+	if seen and os.clock() - seen.at < LOOK then
+		return seen.hidden
+	end
+	local skip: { Instance } = { Players.LocalPlayer.Character :: any }
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local eye, blocked = Workspace.CurrentCamera.CFrame.Position, false
+	for _ = 1, 6 do
+		params.FilterDescendantsInstances = skip
+		local hit = Workspace:Raycast(eye, position - eye, params)
+		if not hit then
+			break
+		end
+		local size = hit.Instance.Size
+		if math.max(size.X, size.Y, size.Z) >= WALL and hit.Instance.Transparency < 0.5 then
+			blocked = true
+			break
+		end
+		table.insert(skip, hit.Instance)
+	end
+	walled[prompt] = { at = os.clock(), hidden = blocked }
+	return blocked
+end
+
 -- called every frame. `quiet` is true while a window or the claw game has the screen
 function Prompts.update(dt: number, quiet: boolean)
 	quiet = quiet or next(hidden) ~= nil
@@ -589,7 +621,7 @@ function Prompts.update(dt: number, quiet: boolean)
 				local distance = ((root :: BasePart).Position - position).Magnitude
 				-- a little slack on the way out, so the beacon does not flicker at the edge
 				if distance <= notice + (if view then 2 else 0) then
-					table.insert(nearby, { prompt = prompt, distance = distance })
+					table.insert(nearby, { prompt = prompt, distance = distance, at = position })
 				end
 			end
 		end
@@ -607,7 +639,7 @@ function Prompts.update(dt: number, quiet: boolean)
 	local wantNear = {}
 	for _, entry in nearby do
 		local prompt = entry.prompt
-		if count < MAX_BEACONS and prompt.Parent and not taken[prompt.Parent] then
+		if count < MAX_BEACONS and prompt.Parent and not taken[prompt.Parent] and not GuideTrail.covers(entry.at) and not behindWall(prompt, entry.at) then
 			taken[prompt.Parent] = true
 			count += 1
 			wantNear[prompt] = true

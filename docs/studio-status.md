@@ -79,6 +79,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
 | Goal trail, the rest | hud | Frame rate on a phone, no hitch when the goal changes |
 | Goal lit in the trail's colors, the rest | hud | Claw machine, toy (also while smashing it, and one with a trait), loose parts, Rusty; goes out in a claw game. The big arrow's outline stops at walls (look from the tool shop) and keeps up as the arrow grows with distance |
+| Labels behind the arrow | hud | A trait or size label in the claw machine shows through the pane, and the big arrow, walls and machine posts cover it; price tags over parts stay readable, and hide behind the toy, walls and arrow; prompt icons vanish behind the arrow and behind room walls |
 | Goal trail hidden while talking | characters | Old Gus |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |
