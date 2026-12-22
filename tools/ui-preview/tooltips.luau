@@ -78,7 +78,7 @@ local function board(name: string, tips: { any }, compact: boolean)
 		local card = TooltipCard.new(spot, tip, compact, function() end)
 		local size = card.size()
 		if y + size.Y > wide - 8 then
-			x, y = x + size.X + (if compact then 20 else 26), 14
+			x, y = x + size.X + (if compact then 20 else 13), 14
 		end
 		spot.Position, spot.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(size.X, size.Y)
 		card.point("right", 0.5)
