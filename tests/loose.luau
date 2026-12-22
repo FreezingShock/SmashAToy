@@ -274,7 +274,7 @@ do
 	local function glow(red: boolean): number
 		local n = 0
 		for _, p in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
-			n += if p.Position.Y < 1000 and (not red or p.Color.R > 0.9 and p.Color.B < 0.6) then 1 else 0
+			n += if p.Position.Y < 1000 and (not red or p.Color.R > p.Color.B + 0.2) then 1 else 0
 		end
 		return n
 	end
