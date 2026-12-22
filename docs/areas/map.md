@@ -70,8 +70,6 @@ Match it: [map style](../reference/map-style.md).
 | `src/server/Entrance.luau` | Each Arcade's front: wall, marquee, logo |
 | `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
 | `src/server/Room.luau` | A room as it changes: size, stage, collection, sign |
-| `src/server/Cabinet.luau` | Shelves |
-| `src/client/Collection.luau` | Their toys |
 | `src/client/CollectionArrows.luau` | Arrows |
 | `src/server/Room.luau` | A room as it changes |
 | `src/server/Doors.luau` | What prompts open |
