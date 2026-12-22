@@ -46,7 +46,7 @@ data.bagValue, data.bagVoxels = 100, 10
 Rules.sell(data, Economy)
 check(next(data.bagCores) == nil, "selling empties them")
 local plain, core = Rules.toyValues(Economy, 1, 1, 100, 1)
-check(math.abs(plain * 99 - 96) < 1e-6 and math.abs(core - 42) < 1e-6, "a Core is worth 1.75 times its old share")
+check(math.abs(plain * 99 - 96) < 1e-6 and math.abs(core - 60) < 1e-6, "a Core is worth 2.5 times its old share")
 
 -- in the game ------------------------------------------------------------------------------
 Arcade.tickets = true

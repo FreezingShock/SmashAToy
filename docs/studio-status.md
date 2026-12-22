@@ -52,11 +52,14 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
+| Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
 | Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, a glowing slab and outline (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | More pieces and piles | smashing | Break a Colossal toy with a level 1 Mini Nuke: up to 240 pieces cover the pad, same total value and bag space. Leave them 10 s: they join into piles tagged "x8". Client fps and the server's worst frame against 87 fps and 56 ms (build 03418d5), desktop and phone |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
+| Swinging from the pad's edge | smashing | Stand in the middle of the pad and hold left click with the hammer: you slide off the pad facing the toy, hits land, and you see them. Same with a Colossal toy, at a corner, and as a new toy comes up under you |
 | Combos, the rest | smashing | With Reduce Motion no jumps; a second player sees the same combo |
 | Smash meter, the rest | hud | Sparks and FRENZY! at full, on a phone |
 | Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
