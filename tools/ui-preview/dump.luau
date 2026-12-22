@@ -203,6 +203,10 @@ do
 	Hud.init(nothing, nothing)
 	Hud.setTool(Tools.List[1])
 	local gui = playerGui:FindFirstChild("FactoryHud")
+	-- one long boost and two short ones, part way down their rings
+	state.store = table.clone(state.store)
+	state.store.boosts = { double = 14 * 3600 + 13 * 60, power = 23 * 60, quick = 41 }
+	state.store.full = { double = 16 * 3600, power = 30 * 60, quick = 30 * 60 }
 	Hud.setState(state)
 	Mock.step(0.5)
 	Hud.toast("Your progress is saved.", "good")
@@ -216,6 +220,15 @@ do
 	Hud.toast("Sell your parts at the counter.", "warn", { kind = "bagFull", bag = 3 })
 	Mock.step(0.8)
 	screens.hud = write.gui(gui:FindFirstChild("Root"))
+	-- a boost's details
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Boost_power" then
+			d.MouseEnter:Fire()
+			Mock.step(0.3)
+			screens.boosts = write.gui(gui:FindFirstChild("Root"))
+			d.MouseLeave:Fire()
+		end
+	end
 	-- the guide card with its drawer open
 	local function openGuide(name: string)
 		for _, d in gui:GetDescendants() do
