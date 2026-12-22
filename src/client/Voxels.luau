@@ -620,6 +620,7 @@ local function label(now: number)
 	if not pile then
 		return
 	end
+	PriceTag.setScale(if phone() then D.PhoneScale else 1)
 	local view = Workspace.CurrentCamera.CFrame
 	local eye = view.Position
 	local near = {}

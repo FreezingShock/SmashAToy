@@ -30,19 +30,36 @@ local function show(x: number, y: number, piece: any, full: boolean, wide: numbe
 	piece.size = roblox.Vector3.one
 	local tag = PriceTag.take(holder, part, piece)
 	PriceTag.detail(tag, full)
-	local box = Ui.clear({ Position = roblox.UDim2.fromOffset(x, y), Size = roblox.UDim2.fromOffset(wide, wide * 137 / 210), Parent = page })
+	local box = Ui.clear({
+		Position = roblox.UDim2.fromOffset(x, y),
+		Size = roblox.UDim2.fromOffset(wide, wide * 143 / 210),
+		Parent = page,
+	})
 	for _, child in tag.gui:GetChildren() do
 		child.Parent = box
 	end
 end
 local function heading(text: string, x: number, y: number)
-	Ui.text({ Position = roblox.UDim2.fromOffset(x, y), Size = roblox.UDim2.fromOffset(600, 24), FontFace = Theme.Fonts.button, TextSize = 20,
-		TextXAlignment = roblox.Enum.TextXAlignment.Left, Text = text, Parent = page })
+	Ui.text({
+		Position = roblox.UDim2.fromOffset(x, y),
+		Size = roblox.UDim2.fromOffset(600, 24),
+		FontFace = Theme.Fonts.button,
+		TextSize = 20,
+		TextXAlignment = roblox.Enum.TextXAlignment.Left,
+		Text = text,
+		Parent = page,
+	})
 end
 
 heading("EVERY RARITY, ONE PIECE", 40, 16)
 for i, rarity in Rarity.Order do
-	show(40 + (i - 1) * 176, 46, { value = ({ 3, 12, 48, 230, 1250, 12500, 3.2e6 })[i], voxels = i * 8, rarity = rarity }, true, 150)
+	show(
+		40 + (i - 1) * 176,
+		46,
+		{ value = ({ 3, 12, 48, 230, 1250, 12500, 3.2e6 })[i], voxels = i * 8, rarity = rarity },
+		true,
+		150
+	)
 end
 heading("PILES", 40, 164)
 show(40, 194, { value = 96, voxels = 24, count = 3, rarity = "Uncommon" }, true, 210)
