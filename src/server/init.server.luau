@@ -304,24 +304,6 @@ local function spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vector
 	end
 end
 
-local function setPad(session: Session, toy: any, mult: number, removed: number)
-	local tier = Config.Rarity[toy.rarity].tier
-	local view = ToyView.new(session.plot.toy, toy, session.plot.padCFrame, Config.VoxelSize, true)
-	local perVoxel, core = Rules.toyValues(Economy, tier, mult, view.grid.total, view.grid.coreTotal)
-	session.pad = view
-	-- bag space per voxel: a whole toy always fills its tier's target, however detailed it is
-	local unit = Economy.ToyTiers[tier].voxels / view.grid.total
-	session.padInfo = { tier = tier, mult = mult, perVoxel = perVoxel, core = core, unit = unit }
-	-- restore a half-smashed toy by taking the same number of voxels off the top
-	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)
-	if removed > 0 then
-		view:remove(view.grid:nearest(view.grid.gx / 2, view.grid.gy, view.grid.gz / 2, removed))
-		-- the rebuilt cut is not exactly the old one: anything left in the air drops as parts
-		spill(session, view:remove(view.grid:floating()), session.plot.padPosition, 6, 1)
-	end
-	session.data.pad = { id = toy.id, mult = mult, removed = view.grid.total - view.grid.count }
-end
-
 local function setPad(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?)
 	local tier = Config.Rarity[toy.rarity].tier
 	local sizeInfo = Traits.size(size)
