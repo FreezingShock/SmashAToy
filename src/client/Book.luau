@@ -347,8 +347,11 @@ local TRAIT_PAGES = { { "trait_", "TRAITS" }, { "size_", "SIZES" } }
 -- the tabs the window has now: the traits page is only there once its cards are uploaded
 local function shownTabs(): { { string } }
 	local shown = table.clone(TABS)
-	if CardPicture.ready("trait_" .. Traits.List[1].id) then
-		table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+	for _, trait in Traits.List do
+		if CardPicture.ready("trait_" .. trait.id) then
+			table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+			break
+		end
 	end
 	return shown
 end

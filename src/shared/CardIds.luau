@@ -3,4 +3,5 @@
 return {
 	105947895297393, -- cards_1.png
 	82640786687244, -- cards_2.png
+	0, -- cards_3.png: the 8 traits of 2026-12-22
 }
