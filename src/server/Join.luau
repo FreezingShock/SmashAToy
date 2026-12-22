@@ -15,6 +15,7 @@ local ClawUpgrade = require(Server.ClawUpgrade)
 local Conveyor = require(Server.Conveyor)
 local Crew = require(Server.Crew)
 local Gear = require(Server.Gear)
+local GearStands = require(Server.GearStands)
 local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
 local Room = require(Server.Room)
@@ -154,6 +155,9 @@ local function removePlayer(player: Player)
 	leaveStep("room stage", function()
 		World.setStage(plot, 0)
 	end)
+	leaveStep("gear", function()
+		GearStands.refresh(plot.model)
+	end)
 	leaveStep("claw machine", function()
 		ClawUpgrade.reset(plot)
 	end)
@@ -241,7 +245,6 @@ local function addPlayer(player: Player)
 		freeAt = 0,
 		risingUntil = 0,
 		feedAt = nil,
-		held = false,
 		crew = {},
 		stations = {},
 		readyAt = {},

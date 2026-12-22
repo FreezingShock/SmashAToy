@@ -151,19 +151,19 @@ do
 	-- a fetched toy never blocks the claw
 	local result = play(1, true)
 	check(result.result.won and #toyFolder:GetChildren() == 1, "the claw replaces a fetched toy")
-	-- a fetched toy cannot be hoarded in the inventory
+	-- a fetched toy never joins the queue
 	for _, info in Workers.List do
 		toServer:FireServer("restWorker", info.id)
 		Mock.step(0.15)
 	end
 	rejoin(function(data)
-		data.pad.stocked, data.stash = true, {}
+		data.pad.stocked, data.stash = true, { { id = data.pad.id, mult = 1.25, removed = 0 } }
 	end)
-	toServer:FireServer("storeToy")
+	toServer:FireServer("placeToy", game.last.state.stash[1].number)
 	Mock.step(0.3)
 	players.PlayerRemoving:Fire(player)
 	Mock.step(0.5)
-	check(#saves.record(42).Data.stash == 0 and saves.record(42).Data.pad == nil, "a fetched toy is not stashed")
+	check(#saves.record(42).Data.stash == 0 and saves.record(42).Data.pad.mult == 1.25, "a fetched toy goes back when another is chosen")
 	players.PlayerAdded:Fire(player)
 	Mock.step(1)
 end

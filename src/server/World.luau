@@ -21,6 +21,7 @@ local Ceiling = require(script.Parent.Ceiling)
 local Conveyor = require(script.Parent.Conveyor)
 local Decor = require(script.Parent.Decor)
 local Entrance = require(script.Parent.Entrance)
+local GearStands = require(script.Parent.GearStands)
 local Lights = require(script.Parent.Lights)
 local Flush = require(Shared.Flush)
 local SellStand = require(script.Parent.SellStand)
@@ -55,6 +56,7 @@ export type Plot = {
 	decor: Folder,
 	sign: TextLabel,
 	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
+	gear: GearStands.Prompts, -- buying each gear where it stands
 }
 
 export type Hall = {
@@ -275,6 +277,9 @@ local function buildPlot(root: Folder, index: number): Plot
 	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
 	local _, sellPrompt = SellStand.build(model, itemFrame(origin, item(Layout.items, "sell")))
 	local shopPrompt = buildBoard(model, origin, accent)
+	local gear = GearStands.build(model, function(spec)
+		return itemFrame(origin, spec)
+	end, accent)
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
 	Decor.room(folder(model, "Dressing"), origin, 0)
@@ -310,13 +315,14 @@ local function buildPlot(root: Folder, index: number): Plot
 		decor = folder(model, "Decor"),
 		sign = sign,
 		prompts = { claw = clawPrompt, clawUp = upPrompt, sell = sellPrompt, shop = shopPrompt },
+		gear = gear,
 	}
 end
 
 -- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
 local function settle(plot: Plot)
 	local parts = {}
-	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign" } do
+	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "Gear" } do
 		local folderOf = plot.model:FindFirstChild(name)
 		for _, part in if folderOf then folderOf:GetDescendants() else {} do
 			table.insert(parts, part)
@@ -374,10 +380,13 @@ function World.setSize(plot: Plot, level: number)
 	buildShelves(shelves, plot.origin, level)
 	Decor.room(plot.model:FindFirstChild("Dressing") :: Folder, plot.origin, level)
 
-	local function move(model: Model, spec: any)
-		local shift = fixtureFrame(plot.origin, spec, level) * fixtureFrame(plot.origin, spec, old):Inverse()
-		model:PivotTo(shift * model:GetPivot())
+	local function shiftOf(spec: any): CFrame
+		return fixtureFrame(plot.origin, spec, level) * fixtureFrame(plot.origin, spec, old):Inverse()
 	end
+	local function move(model: Model, spec: any)
+		model:PivotTo(shiftOf(spec) * model:GetPivot())
+	end
+	GearStands.shift(plot.model, shiftOf)
 	Stations.setLevel(plot, level)
 	move(plot.machine, item(Layout.items, "claw"))
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
