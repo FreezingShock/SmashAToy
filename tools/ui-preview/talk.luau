@@ -26,7 +26,6 @@ Mock.localPlayer = player
 rawget(players, "_props").LocalPlayer = player
 local character = Mock.Instance.new("Model", Mock.workspace)
 local body = Mock.Instance.new("Part", character)
-body.Color = roblox.Color3.new(0.6, 0.6, 0.6)
 body.Name = "HumanoidRootPart"
 body.Color = roblox.Color3.new()
 Mock.Instance.new("Attachment", body).Name = "RootAttachment"
