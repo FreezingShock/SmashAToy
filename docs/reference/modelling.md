@@ -39,3 +39,11 @@ Fewer blocks means fewer parts on screen. Large runs of one color merge up to 4 
 - A 4x4 neck survives a single hit. Use 2x2 or 2x3 under anything meant to fall.
 - One touching voxel anywhere holds a breakaway up. Check `biggest drop` after every edit.
 - Rings are expensive in parts; use them for one hero halo.
+
+## Common to Epic batch 2
+
+`art/source/toys_common_epic.py` (32 toys). Helpers there: `collar` cuts a seam down to a 2x2 joint, `finish` pours a candy centre as large as the part budget allows.
+
+- The Core holds whatever it touches. A head or body with the Core inside never falls, so put the Core below the neck.
+- A prop that touches the breakaway and the base (straw, staff, lollipop, chopsticks) holds it up.
+
