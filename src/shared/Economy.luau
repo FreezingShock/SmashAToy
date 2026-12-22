@@ -7,15 +7,18 @@ local Economy = {}
 
 Economy.ToyTiers = {
 	-- playCost = coins for one go on the claw, squeezes = timing beats once it has the toy
+	-- the claw machine goes stage 1, 2, 3, then the next rarity: stageCost = price of stages 2 and 3,
+	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = total for the toy, voxels = target solid voxel count
-	{ value = 40, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, playCost = 10 },
-	{ value = 110, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 150, playCost = 25 },
-	{ value = 300, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 1800, playCost = 65 },
-	{ value = 800, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 8000, playCost = 170 },
-	{ value = 2100, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 28000, playCost = 450 },
-	{ value = 5500, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 100000, playCost = 1150 },
-	{ value = 14000, health = 48000, voxels = 1400, rarity = "Divine", squeezes = 4, unlockCost = 320000, playCost = 2900 },
+	{ value = 40, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
+	{ value = 110, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 360, 540 }, playCost = 25 },
+	{ value = 300, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 900, stageCost = { 1600, 2400 }, playCost = 65 },
+	{ value = 800, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 4000, stageCost = { 5600, 8400 }, playCost = 170 },
+	{ value = 2100, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 14000, stageCost = { 20000, 30000 }, playCost = 450 },
+	{ value = 5500, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 50000, stageCost = { 64000, 96000 }, playCost = 1150 },
+	{ value = 14000, health = 48000, voxels = 1400, rarity = "Divine", squeezes = 4, unlockCost = 160000, stageCost = { 120000, 180000 }, playCost = 2900 },
 }
+Economy.StageValue = { 1, 1.05, 1.1 } -- multiplier on toys won from a machine at stage 1, 2, 3
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.

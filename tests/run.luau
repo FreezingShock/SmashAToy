@@ -37,8 +37,10 @@ do
 	while Rules.buy(data, Economy, "hammer") do
 	end
 	check(data.upgrades.hammer == #Economy.Upgrades.hammer.cost, "hammer caps at max level")
-	check(not Rules.unlockTier(data, Economy, 3), "tiers unlock in order")
-	check(Rules.unlockTier(data, Economy, 2), "tier 2 unlocks")
+	for _ = 1, 3 do
+		check(Rules.upgradeClaw(data, Economy), "the claw machine takes its next step")
+	end
+	check(data.tier == 2 and data.clawStage == 1, "two stages, then tier 2")
 	data.bagValue, data.bagVoxels = 10.7, 5
 	check(Rules.sell(data, Economy) == 10 and data.bagVoxels == 0, "sell floors and empties")
 	local shelf = { a = { rarity = "Common" }, b = { rarity = "Legendary" } }
@@ -352,7 +354,7 @@ do
 	for _, entry in Catalog.List do
 		check(not ids[entry.id], entry.id .. " is listed once")
 		ids[entry.id] = true
-		check(#entry.parts > 0 and #entry.parts <= 400, entry.id .. " part count")
+		check(#entry.parts > 0 and #entry.parts <= (if entry.kind == "clawstage" then 480 else 400), entry.id .. " part count")
 		for _, part in entry.parts do
 			check(part.size[1] > 0 and part.size[2] > 0 and part.size[3] > 0, entry.id .. " has a flat part")
 		end
@@ -629,7 +631,7 @@ check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
 buttonNamed("^ X$").Activated:Fire()
 goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
-check(string.find(texts(), "Unlock for", 1, true), "PRIZES lists the shelves")
+check(string.find(texts(), "upgrades away", 1, true), "PRIZES says how far the next rarity is")
 last = {}
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
@@ -1517,7 +1519,7 @@ do
 		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
 	end
 
-	local prompt = find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
 	local function card()
 		for _, view in gui:GetChildren() do
 			if view.Name == "Prompt" and view.Adornee == prompt.Parent then

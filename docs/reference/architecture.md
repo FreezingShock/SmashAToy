@@ -13,6 +13,10 @@
 | `src/shared/Claw.luau` | Pure: what is in the claw machine, what the claw touches, aim |
 | `src/shared/Drift.luau`, `src/client/Drift.luau` | The arrow cards that push the claw before it drops: pure rules; the cards, flights and brace on screen |
 | `src/server/ClawGame.luau` | Claw machine: stock, fee, grab, grade, win |
+| `src/server/ClawUpgrade.luau`, `src/client/ClawUpgrade.luau` | Upgrades at the sign: price, swap, sign text; the show and its camera |
+| `src/shared/ClawMorph.luau` | Pure: where every cube of an upgrade is at a moment |
+| `src/client/Pace.luau` | Whether the device is slow, so effects go easy |
+| `src/client/ClawIdle.luau` | Plays the moving parts and lights of claw machines nearby |
 | `src/shared/Grip.luau` | Pure: the three timing games (rings, circles in order, trace a path): what is laid out, and how a hit is judged |
 | `src/client/ClawGame.luau`, `ClawHud.luau`, `Motion.luau` | The claw as played: toys, steering, camera, lift and fall; its screen; easing |
 | `src/client/Grips.luau` | The timing games as drawn and played by mouse, touch, keys and gamepad |
