@@ -2,6 +2,7 @@
 local Client = script.Parent.Parent
 local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
+local Shop = require(Client.Shop)
 local Weapons = require(Client.Weapons)
 
 return {
@@ -10,8 +11,12 @@ return {
 		Hud.sale(data.coins, data.total)
 	end,
 	purchased = function(data)
-		Hud.toast(`{data.name} is yours!`, "good", { kind = "bought", item = data.id })
+		-- `from` is the friend who gave it
+		Hud.toast(if data.from then `{data.from} gave you {data.name}!` else `{data.name} is yours!`, "good", { kind = "bought", item = data.id })
+		Shop.bought(data.id)
 	end,
+	friends = Shop.friends, -- who a gift can go to
+	cart = Shop.cart, -- how checking out goes
 	bought = function(data)
 		Fx.play("bought", 1 + 0.06 * (data.tier or 0))
 		if data.key == "tool" then

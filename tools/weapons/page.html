@@ -10,7 +10,7 @@ const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true })
 renderer.setSize(W, H); renderer.shadowMap.enabled = true; document.body.append(renderer.domElement)
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#1a1238'); scene.fog = new THREE.Fog('#1a1238', 60, 140)
 const camera = new THREE.PerspectiveCamera(50, W / H, .5, 300)
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType }))
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { samples: 4, stencilBuffer: true, type: THREE.HalfFloatType }))
 composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), .4, .5, .95)); composer.addPass(new OutputPass())
 const sun = new THREE.DirectionalLight('#fff6e6', 1.9); sun.position.set(24, 40, -20); sun.castShadow = true
 sun.shadow.mapSize.set(1024, 1024); sun.shadow.normalBias = .05
@@ -32,12 +32,13 @@ function build(parts) {
     list.forEach((p, i) => { const m = p.matrix, a = p.pos, c = p.color; m4.set(m[0], m[1], m[2], a[0], m[3], m[4], m[5], a[1], m[6], m[7], m[8], a[2], 0, 0, 0, 1).multiply(sc.makeScale(...p.size)); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, srgb(c[0] / 255, c[1] / 255, c[2] / 255).multiplyScalar(neon ? 1.15 : 1)) })
     mesh.castShadow = !neon && clear < .5; mesh.receiveShadow = !neon; mesh.frustumCulled = false; group.add(mesh)
   }
-  // outlines: the back of a slightly bigger box, like Roblox's Highlight
+  // outlines: a grown copy kept outside the shape by the stencil, one line round everything, like Roblox's Highlight
   const lined = parts.filter(p => p.outline)
-  if (lined.length) {
-    const mesh = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ side: THREE.BackSide }), lined.length)
-    lined.forEach((p, i) => { const m = p.matrix, a = p.pos; m4.set(m[0], m[1], m[2], a[0], m[3], m[4], m[5], a[1], m[6], m[7], m[8], a[2], 0, 0, 0, 1).multiply(sc.makeScale(...p.size.map(s => s + .13))); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, srgb(...p.outline)) })
-    mesh.frustumCulled = false; group.add(mesh)
+  if (lined.length) for (const grow of [0, .16]) {
+    const stencil = grow ? { stencilFunc: THREE.NotEqualStencilFunc } : { stencilZPass: THREE.ReplaceStencilOp, colorWrite: false }
+    const mesh = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, ...stencil }), lined.length)
+    lined.forEach((p, i) => { const m = p.matrix, a = p.pos; m4.set(m[0], m[1], m[2], a[0], m[3], m[4], m[5], a[1], m[6], m[7], m[8], a[2], 0, 0, 0, 1).multiply(sc.makeScale(...p.size.map(s => s + grow))); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, srgb(...p.outline)) })
+    mesh.renderOrder = grow ? 6 : 5; mesh.frustumCulled = false; group.add(mesh)
   }
   return group
 }

@@ -208,7 +208,14 @@ do
 	Loose.step(me, nil, idle)
 	check(Loose.count(me) == 13, "fresh pieces stay as they fell")
 	Mock.step(D.GroupAfter)
-	Loose.step(me, nil, idle)
+	-- a few piles at a time, until there is nothing left to join
+	for _ = 1, 10 do
+		Loose.step(me, nil, idle)
+		Mock.step(D.PilePace + 0.02)
+	end
+	for _, message in inbox(me, "merge") do
+		check(#message.list <= D.PilesAtOnce, "no frame makes more than a few piles")
+	end
 	local voxels, value = held()
 	check(Loose.count(me) < 13 and near(voxels, 25) and near(value, 76), "old pieces join up and hold what they held")
 	local count, cores = 0, 0
@@ -217,7 +224,7 @@ do
 		cores += if piece.core then 1 else 0
 		check(piece.core or piece.size.X <= D.GroupEdge + 1e-6, "a pile is not a boulder")
 	end
-	check(count == 12 and cores == 1 and #inbox(me, "merge") == 1, "a pile counts its pieces, and the Core is left alone")
+	check(count == 12 and cores == 1 and #inbox(me, "merge") >= 1, "a pile counts its pieces, and the Core is left alone")
 	Loose.drain(me)
 end
 
@@ -234,9 +241,12 @@ do
 	end
 	Voxels.init()
 	Voxels.setState({ bagVoxels = 0, capacity = 3 * MANY, sellRate = 2 })
+	-- through the client's own table, so a message with no handler fails here
+	local handlers = Mock.require(Arcade.client:FindFirstChild("Messages"):FindFirstChild("Smash"))
 	Loose.init(function(player, kind, payload)
 		if player == me then
-			Voxels[kind](payload)
+			assert(handlers[kind], `the client does nothing with "{kind}"`)
+			handlers[kind](payload)
 		end
 	end)
 	local folder = Mock.workspace:FindFirstChild("LooseVoxels")
@@ -260,7 +270,16 @@ do
 	local stats = Voxels.stats()
 	check(crumbs > 0, "breaking off throws crumbs")
 	check(stats.pieces == D.MaxPerPlayer and stats.moving == 0 and stats.crumbs == 0, `pieces that lie still cost nothing, got {stats.moving} moving`)
-	check(count("Highlight") == D.Outlines + 1 and count("Highlight", true) <= D.Outlines, "all pieces share a handful of outlines")
+	check(count("Highlight") == 0 and stats.outlines >= D.Outlines and stats.outlines <= D.Outlines + 6, `the nearest pieces wear an outline, got {stats.outlines}`)
+	local function glow(red: boolean): number
+		local n = 0
+		for _, p in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
+			n += if p.Position.Y < 1000 and (not red or p.Color.R > p.Color.B + 0.2) then 1 else 0
+		end
+		return n
+	end
+	get(Arcade.client, "GlowBars").flush()
+	check(glow(false) >= D.MaxPerPlayer, "every piece has its glowing slab")
 	check(stats.tags == D.Labels, "the nearest pieces have a price tag")
 	local folderParts = 0
 	for _, d in folder:GetDescendants() do
@@ -279,11 +298,8 @@ do
 		end
 	end
 	Voxels.setState({ bagVoxels = 3 * MANY, capacity = 3 * MANY, sellRate = 2 })
-	local red = 0
-	for _, d in folder:GetDescendants() do
-		red += if d.ClassName == "Highlight" and d.OutlineColor.G < 0.5 then 1 else 0
-	end
-	check(red == D.Outlines, "outlines turn red when the bag is full")
+	Mock.step(0.2, 1 / 60)
+	check(glow(true) == glow(false), "the glow turns red when the bag is full")
 
 	-- into the bag
 	Loose.step(me, V.new(0, 1, 0), function(a, b)
@@ -327,7 +343,10 @@ do
 	Mock.step(3)
 	local lying = Voxels.stats().pieces
 	Mock.step(D.GroupAfter)
-	Loose.step(me, nil, function() return 0, 0 end)
+	for _ = 1, 30 do
+		Loose.step(me, nil, function() return 0, 0 end)
+		Mock.step(D.PilePace + 0.02)
+	end
 	for _ = 1, 90 do
 		Mock.step(1 / 60, 1 / 60)
 	end

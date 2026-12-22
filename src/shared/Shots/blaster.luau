@@ -19,6 +19,12 @@ local function spot(shot: Kit.Shot, i: number): Vector3
 		return shot.to
 	end
 	-- the server's holes are all over the near side, so the marbles spread the same way
+	if shot.free then -- no blocks to spread over, so they pepper a patch round the aim
+		local flat = Kit.toward(shot.from, shot.to)
+		local side = Vector3.new(-flat.Z, 0, flat.X)
+		local wide, high = Kit.rand(shot.seed, i + 70) - 0.5, Kit.rand(shot.seed, i + 90)
+		return shot.to + side * wide * 5 + Vector3.new(0, high * 1.5, 0)
+	end
 	local bit = shot.bits[1 + (i * 3) % math.max(1, #shot.bits)]
 	return if bit then shot.to:Lerp(bit.at, 0.75) else shot.to
 end

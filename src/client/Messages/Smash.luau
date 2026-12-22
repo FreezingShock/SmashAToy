@@ -22,12 +22,12 @@ return {
 	end,
 	-- somebody else's swing; your own starts the moment you press
 	attack = function(data)
-		Attack.play(data.who and data.who.Character, Tools.get(data.tool), data.to, data.speed)
+		Attack.play(data.who and data.who.Character, Tools.get(data.tool), data.to, data.speed, data.from, data.strike)
 	end,
 	launch = function(data)
 		local info = Tools.get(data.tool)
 		local character = (data.who or Players.LocalPlayer).Character
-		Attack.launch(character, info, data.to, data.delay)
+		Attack.launch(character, info, data.to, data.delay, data.free)
 	end,
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
@@ -55,6 +55,7 @@ return {
 	-- loose parts: thrown, picked up, gathered to a spot, moved with the pad, cleared
 	loose = Voxels.loose,
 	taken = Voxels.taken,
+	merge = Voxels.merge,
 	toss = Voxels.toss,
 	shift = Voxels.shift,
 	clear = Voxels.clear,

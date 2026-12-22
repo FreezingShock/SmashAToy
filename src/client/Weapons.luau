@@ -12,6 +12,9 @@ local Attack = require(script.Parent.Attack)
 local AutoAim = require(script.Parent.AutoAim)
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
+local Combos = require(script.Parent.Combos)
+local Facing = require(script.Parent.Facing)
+local FreeAim = require(script.Parent.FreeAim)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Meter = require(script.Parent.Meter)
@@ -54,19 +57,27 @@ end
 
 local swinging: Instance? = nil -- the tool whose button is held down
 local busyUntil = 0
+local freeAt = 0 -- the same, for uses with no toy to hit
 
 -- every attack aims itself: the best spot for this weapon (AutoAim), or until that is worked out
--- the side of the toy facing the player
-local function targetOf(info: any): Vector3?
+-- the side of the toy facing the player. For a combo, also where round the toy to hit it from. Pointing right at the toy works from further away.
+local function targetOf(info: any): (Vector3?, Vector3?)
 	local toy = React.toy()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local floor = toy and toy:GetAttribute("Floor")
-	if not toy or not root or not floor or (root.Position - floor.Position).Magnitude > info.reach then
+	if not toy or not root or not floor then
 		return nil
 	end
-	local spot = AutoAim.spot(toy)
+	local far = (root.Position - floor.Position).Magnitude
+	if far > Tools.reach(info) then
+		local on = if far <= Tools.reach(info, true) then FreeAim.pointed() else nil
+		if not on or not on:IsDescendantOf(toy) then
+			return nil
+		end
+	end
+	local spot, from = AutoAim.spot(toy)
 	if spot then
-		return spot
+		return spot, from
 	end
 	local middle, size = (toy :: Model):GetBoundingBox()
 	local at = middle:PointToObjectSpace(root.Position)
@@ -79,11 +90,11 @@ end
 -- how far a blow knocks the toy: away from whoever swung, and down
 function Weapons.shoveOf(info: any, position: Vector3): Vector3?
 	local jolt = AttackPose.get(info.id).jolt
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not jolt or not root then
+	local from = Attack.from(player.Character) -- a combo comes from any side
+	if not jolt or not from then
 		return nil
 	end
-	local away = (position - root.Position) * Vector3.new(1, 0, 1)
+	local away = (position - from) * Vector3.new(1, 0, 1)
 	return (if away.Magnitude > 0.1 then away.Unit * jolt[1] else Vector3.zero) - Vector3.yAxis * jolt[2]
 end
 
@@ -93,23 +104,51 @@ local function hookTool(tool: Instance)
 		return
 	end
 	tool:SetAttribute("Hooked", true)
-	local mouse = player:GetMouse()
 	local function swing()
 		local now = os.clock()
-		if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() or now < busyUntil or now < (readyAt[info.id] or 0) then
+		if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() then
 			return
 		end
-		if React.rising(React.toy()) then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return
+		end
+		local target, from = targetOf(info)
+		local far = AttackPose.get(info.id).far
+		if target and not far and React.rising(React.toy()) then
+			target, from = nil, nil -- swing at the air until the toy is up
+		end
+		if target and far then
+			Facing.look(target, Config.Attack.Face) -- also while it recharges with the button held
+		end
+		if now < busyUntil or now < (readyAt[info.id] or 0) then
+			return
+		end
+		if target and React.rising(React.toy()) then
 			return -- the server takes no hit until the toy is up
 		end
+		local free = target == nil
+		if free and now < freeAt then
+			return
+		end
 		local pace = if Meter.frenzied() then Config.Frenzy.Interval else 1
+		if free then
+			-- no toy near: it still fires, at whatever was clicked
+			pace = 1
+			freeAt = now + Tools.freeGap(info)
+		end
 		busyUntil = now + info.interval * pace
-		local target = targetOf(info)
-		Attack.play(player.Character, info, target, 1 / pace)
+		local aim = target or FreeAim.target(info, root)
+		if far then
+			Facing.look(aim, AttackPose.get(info.id).hit * pace + Config.Attack.Face)
+		end
+		-- a swung weapon does not dart at thin air
+		local strike = Combos.take(info)
+		Attack.play(player.Character, info, if free and not far then nil else aim, 1 / pace, from, strike)
 		if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
 			Fx.play("swing", 0.92 + math.random() * 0.16)
 		end
-		send("swing", { tool = info.id, aim = target or mouse.Hit.Position })
+		send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike })
 	end
 	tool.Activated:Connect(function()
 		swinging = tool
@@ -128,6 +167,7 @@ local function hookTool(tool: Instance)
 	end)
 	tool.Unequipped:Connect(function()
 		swinging = nil
+		Facing.stop()
 		Hud.setTool(nil)
 	end)
 end
@@ -152,6 +192,7 @@ end
 
 function Weapons.init(sender: (string, any?) -> ())
 	send = sender
+	Facing.init()
 	-- every respawn brings a new Backpack
 	player.ChildAdded:Connect(function(child)
 		if child:IsA("Backpack") then

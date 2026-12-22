@@ -1,13 +1,18 @@
 -- Plays every weapon's attack on every character near the camera: body, arms, the weapon's moving
 -- parts, its streak and its effects. What moves when is data in Shared/Attacks/<tool>; anything
 -- special is a function in Attacks/<tool> here. The server decides hits and the toy's damage.
+-- Close-up weapons fight in combos (Shared/Combo): the body blinks round the toy, or lunges and
+-- flips on the spot if there is none, and always ends up standing where the character really is.
 --
---   Attack.play(character, tool, target, speed)      an attack starts
---   Attack.launch(character, tool, target, delay)    its shot is on the way; false if it has no effect
+--   Attack.play(character, tool, target, speed, from, strike)      an attack starts; for a combo,
+--       where round the toy it comes from and which strike it is
+--   Attack.launch(character, tool, target, delay, free)   its shot is on the way; false if it has
+--                                                    no effect. free: there is no toy to hit
 --   Attack.hit(character, tool, position)            the toy broke here
+--   Attack.from(character)                           where the body is, which a blow comes from
 --   Attack.point(character, "muzzle")                where a named point of the held weapon is
 --   Attack.hide(character, "bomb", seconds)          takes a group out of the hand for a while
--- Effect functions get ctx: character, tool, info, own, calm, target, delay, position, and
+-- Effect functions get ctx: character, tool, info, own, calm, target, last (a combo's finisher), delay, position, and
 -- ctx.point(name), ctx.hide(group, seconds), ctx.keep(instance or function) to clean up.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,11 +21,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AttackPose = require(Shared:WaitForChild("AttackPose"))
+local Combo = require(Shared:WaitForChild("Combo"))
 local Config = require(Shared:WaitForChild("Config"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
 local Chain = require(script.Parent.Chain)
+local Ghost = require(script.Parent.Ghost)
+local Particles = require(script.Parent.Particles)
 local Rig = require(script.Parent.Rig)
 local Settings = require(script.Parent.Settings)
 
@@ -51,6 +59,7 @@ local function call(character: Model, info: any, name: string, extra: { [string]
 	end
 	local ctx = {
 		character = character, tool = state and state.tool, info = info, target = state and state.target,
+		last = state ~= nil and state.strike ~= nil and state.strike.last,
 		own = character == Players.LocalPlayer.Character,
 		calm = Settings.on("calm") or Anim.reduced(),
 		point = function(point: string)
@@ -132,6 +141,7 @@ end
 
 local function drop(state: any)
 	state.rig:apply({}, 0, 0, 0)
+	state.rig:loosen(false)
 	for group in state.hidden do
 		Attack.hide(state.character, group, 0)
 	end
@@ -198,59 +208,171 @@ end
 local function tipOf(state: any, pose: any): Vector3
 	local _, model = modelFrame(state, state.rig:turns(pose, CFrame.identity), pose)
 	if state.chain then
-		return Chain.reach(state.data, model, pose.flail)
+		return Chain.reach(state.data, model, pose.flail, CFrame.identity)
 	end
 	return (model * onGroup(state, state.data.tipOn, pose)) * AttackPose.vector(state.data.tip)
 end
 
-function Attack.play(character: Model?, tool: any, target: Vector3?, speed: number?)
+-- where the target is from the character, or nil if there is none within reach
+local function targetFrom(state: any): Vector3?
+	local at = state.target and state.rig.root.CFrame:PointToObjectSpace(state.target)
+	return if at and at.Magnitude <= C.Blink then at else nil
+end
+
+-- which way round the body faces to hit the target
+local function facing(state: any, at: Vector3): CFrame
+	local from = if state.source and not state.calm then state.rig.root.CFrame:PointToObjectSpace(state.source) else Vector3.zero
+	local way = (at - from) * Vector3.new(1, 0, 1)
+	return if way.Magnitude < 0.5 then CFrame.identity else CFrame.Angles(0, math.atan2(-way.X, -way.Z), 0)
+end
+
+-- Where the body has to be, seen from the character, for the end of the weapon to be on the target
+-- when it strikes; and which way it faces.
+local function stance(state: any): (CFrame, CFrame)
+	local at = targetFrom(state)
+	if state.calm or not state.strike then
+		local turn = if at then facing(state, at) else CFrame.identity
+		return turn, turn
+	end
+	local turn = if at then facing(state, at) else CFrame.identity
+	local spot: Vector3 = at or AttackPose.vector(state.strike.air)
+	local lean = state.strike.lean
+	local hips = state.rig.joints.body.C0.Position -- what the body turns about
+	local body, offset
+	local low = if at then -C.Crouch else -0.05
+	-- a low spot needs the body tipped further over it, not pushed through the floor
+	for extra = 0, 70, 7 do
+		body = turn * CFrame.Angles(0, math.rad(lean[2]), 0) * CFrame.Angles(math.rad(lean[1] - extra), 0, 0) * CFrame.Angles(0, 0, math.rad(lean[3]))
+		offset = spot - hips - body * (state.tip - hips)
+		if offset.Y >= low then
+			break
+		end
+	end
+	return CFrame.new(offset.X, math.max(offset.Y, low), offset.Z) * body, turn
+end
+
+-- leaves a ghost where the body was; it is somewhere else the next frame
+local function blink(state: any)
+	local color = state.data.trail and state.data.trail.color or { 160, 225, 255 }
+	Ghost.leave(state.character, Color3.fromRGB(color[1], color[2], color[3]))
+	Particles.play("poof", (state.rig.root.CFrame * state.step).Position, { scale = 0.6 })
+	if state.chain then
+		state.chain:reset()
+	end
+end
+
+function Attack.play(character: Model?, tool: any, target: Vector3?, speed: number?, from: Vector3?, strike: number?)
 	local state = current(character)
 	if not state or state.info ~= tool then
 		return
 	end
 	local data = state.data
-	local calm = Anim.reduced()
-	state.move = data.moves[state.next % #data.moves + 1]
-	state.next += 1
+	state.calm = Anim.reduced()
+	state.strike, state.home = nil, nil
+	if data.combo then
+		state.strike = Combo.strike(data, strike or state.next)
+		state.next = (strike or state.next) + 1
+		state.move = state.strike.move
+	else
+		state.move = data.moves[state.next % #data.moves + 1]
+		state.next += 1
+	end
 	state.from = AttackPose.unwound(state.pose)
 	state.time, state.speed, state.frozen = 0, speed or 1, 0
-	state.target, state.struck, state.fired = target, false, 0
-	state.began = state.step
+	state.target, state.source, state.struck, state.fired = target, from, false, 0
 	-- hold the pose a little past the end, so quick repeats run together
 	state.over = math.max(AttackPose.length(state.move), tool.interval * 1.15 + 0.07)
 	state.tip = tipOf(state, AttackPose.sample(state.move, state.from, data.hit))
-	state.calm = calm
+	-- the way in: drawn back from the target, then through it
+	state.began, state.coil, state.blinked = state.step, nil, false
+	if state.strike and not state.calm then
+		local goal, turn = stance(state)
+		local dive = state.strike.kind == "dive"
+		state.coil = turn * Vector3.new(0, if dive then 3.5 else 0.9, if dive then 1.5 elseif data.combo.hold then 1.6 else 2.4)
+		if state.strike.fresh or state.strike.last then
+			if (goal.Position - state.step.Position).Magnitude > C.Near then
+				blink(state)
+				state.blinked = true
+			end
+		elseif data.combo.hold then
+			state.coil = nil -- already there: keep leaning on it
+		else
+			state.coil *= 0.5
+		end
+	end
 	call(character :: Model, tool, "start")
 end
 
--- how far the body steps, leaps and turns so the weapon's end meets the target
-local function stepTo(state: any): CFrame
-	if not state.target then
-		return CFrame.identity
+-- where the body is, seen from the character, during a strike
+local function strikeStep(state: any): CFrame
+	local goal, turn = stance(state)
+	local hit = state.data.hit
+	local along = math.min(1, state.time / hit)
+	local ease = AttackPose.Ease.smooth(along)
+	if not state.strike or state.calm then
+		return state.began:Lerp(goal, ease)
 	end
-	local at = state.rig.root.CFrame:PointToObjectSpace(state.target)
-	if Vector3.new(at.X, 0, at.Z).Magnitude < 0.5 then
-		return CFrame.identity
+	local step = goal
+	if along < 1 then
+		if state.coil then
+			local back = CFrame.new(state.coil) * goal
+			if state.blinked then
+				step = back:Lerp(goal, AttackPose.Ease.into(along))
+			elseif along < 0.5 then
+				step = state.began:Lerp(back, AttackPose.Ease.out(along * 2))
+			else
+				step = back:Lerp(goal, AttackPose.Ease.into(along * 2 - 1))
+			end
+		else
+			step = state.began:Lerp(goal, ease)
+		end
+		return step * AttackPose.turn({ state.strike.flip[1] * (1 - ease), state.strike.flip[2] * (1 - ease), state.strike.flip[3] * (1 - ease) })
 	end
-	local turn = CFrame.Angles(0, math.atan2(-at.X, -at.Z), 0)
-	if state.calm or state.data.far then
-		return turn
+	if state.data.combo.hold then
+		return goal
 	end
-	local off = at - turn * state.tip
-	local flat = Vector3.new(off.X, 0, off.Z)
-	if flat.Magnitude > C.Step then
-		flat = flat.Unit * C.Step
+	-- springs back off the blow, then starts to drop
+	local after = math.min(state.time - hit, 0.6)
+	local off = goal * CFrame.new(0, 0, 1.1 * AttackPose.Ease.out(math.min(1, after / 0.3)))
+	local y = math.max(off.Y - 5 * after * after, math.min(off.Y, -0.2))
+	off += Vector3.new(0, y - off.Y, 0)
+	-- a slow weapon has time to get back upright before the next one, on its feet if nothing holds it up
+	local up = AttackPose.Ease.smooth(math.clamp((state.time - hit - 0.26) / 0.3, 0, 1))
+	if up == 0 then
+		return off
 	end
-	-- never backwards through whatever is behind the player
-	local forward = turn.LookVector
-	if flat:Dot(forward) < 0 then
-		flat = Vector3.zero
+	return off:Lerp(CFrame.new(off.X, if targetFrom(state) then off.Y else 0, off.Z) * turn, up)
+end
+
+local function walking(state: any): boolean
+	return (state.rig.root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > 3
+end
+
+-- The combo is over: back to the character and onto both feet, however far away the body got.
+local function goHome(state: any)
+	local far = state.step.Position.Magnitude > C.Near
+	if not state.strike or state.calm or (walking(state) and not far) then
+		return
 	end
-	return CFrame.new(flat + Vector3.new(0, math.clamp(off.Y, -C.Crouch, C.Leap), 0)) * turn
+	local flip, move = Combo.home(state.next)
+	if far then
+		blink(state)
+		state.step = CFrame.new(0, 3, 0)
+	elseif not state.strike.last then
+		flip = { 0, 0, 0 } -- a stray swing just settles
+	end
+	state.home = { time = 0, from = state.step, flip = flip, move = move, pose = AttackPose.unwound(state.pose), hop = if far or state.strike.last then 1.4 else 0 }
 end
 
 local function approach(value: number, goal: number, step: number): number
 	return if value < goal then math.min(goal, value + step) else math.max(goal, value - step)
+end
+
+local function homeStep(home: any): CFrame
+	local along = math.min(1, home.time / Combo.Lands)
+	local ease = AttackPose.Ease.smooth(along)
+	local at = home.from:Lerp(CFrame.identity, ease) + Vector3.new(0, 4 * along * (1 - along) * home.hop, 0)
+	return at * AttackPose.turn({ home.flip[1] * (1 - ease), home.flip[2] * (1 - ease), home.flip[3] * (1 - ease) })
 end
 
 local function update(state: any, dt: number)
@@ -281,14 +403,26 @@ local function update(state: any, dt: number)
 			state.move = nil
 			state.from = nil
 			state.last = pose
+			goHome(state)
 		end
 	end
+	local home = state.home
+	if home then
+		home.time += dt
+		pose = AttackPose.sample(home.move, home.pose, home.time)
+		state.last = pose
+		state.rest = nil
+		if home.time >= Combo.Home or (home.time >= Combo.Lands and walking(state)) then
+			state.home, home = nil, nil
+		end
+	end
+	local posing = attacking or home ~= nil
 
 	-- arms go back to carrying, the body back to walking
-	state.weight = approach(state.weight, if attacking then 1 else 0, dt / (if attacking then C.BlendIn else C.BlendOut))
+	state.weight = approach(state.weight, if posing then 1 else 0, dt / (if posing then C.BlendIn else C.BlendOut))
 	state.carry = approach(state.carry, 1, dt / 0.15)
 	local ease = AttackPose.Ease.smooth(state.weight)
-	if attacking then
+	if posing then
 		state.pose = if ease < 1 then AttackPose.blend(data.carry, pose, ease) else pose
 	elseif state.weight > 0 then
 		state.pose = AttackPose.blend(data.carry, AttackPose.unwound(state.last), ease)
@@ -297,9 +431,10 @@ local function update(state: any, dt: number)
 	end
 	pose = state.pose
 
-	if attacking then
-		local along = math.min(1, state.time / data.hit)
-		state.step = state.began:Lerp(stepTo(state), AttackPose.Ease.smooth(along))
+	if home then
+		state.step = homeStep(home)
+	elseif state.move then
+		state.step = strikeStep(state)
 		state.rest = state.step
 	else
 		state.step = if state.rest then CFrame.identity:Lerp(state.rest, ease) else CFrame.identity
@@ -318,24 +453,21 @@ local function update(state: any, dt: number)
 	end
 	local rig = state.rig
 	local turns = rig:turns(pose, move)
-	if move.Position.Y > 1 and state.weight > 0 then -- knees up when it leaves the ground
-		turns.rightLeg *= CFrame.Angles(0.7 * ease, 0, 0)
-		turns.rightKnee *= CFrame.Angles(-1.1 * ease, 0, 0)
-		turns.leftLeg *= CFrame.Angles(-0.25 * ease, 0, 0)
-		turns.leftKnee *= CFrame.Angles(-0.7 * ease, 0, 0)
-	end
 	local chest, model = modelFrame(state, turns, pose)
 	local leftWeight = state.weight
 	if data.off then
 		rig:reach(turns, chest, model * AttackPose.vector(data.off))
 		leftWeight = 1
 	end
+	if state.own then
+		rig:loosen(state.step.Position.Magnitude > 1)
+	end
 	rig:apply(turns, state.weight, state.carry, if data.carry.left or data.off then math.max(leftWeight, state.carry) else leftWeight)
 
 	local motors = state.motors
 	motors.Body.Transform = AttackPose.turn(pose.tool)
 	if state.chain then
-		state.chain:step(dt, rig.root.CFrame * model, rig.root.CFrame, if attacking then pose.flail else nil, state.weight)
+		state.chain:step(dt, rig.root.CFrame * model, rig.root.CFrame * state.step, if state.move then pose.flail else nil, state.weight)
 	end
 	for name in data.joints do
 		if motors[name] then
@@ -390,13 +522,19 @@ function Attack.point(character: Model?, name: string): CFrame?
 	local pose = state.pose
 	local _, model = modelFrame(state, state.rig:turns(pose, state.step), pose)
 	if state.chain then
-		return state.rig.root.CFrame * CFrame.new(Chain.reach(state.data, model, pose.flail))
+		return state.rig.root.CFrame * CFrame.new(Chain.reach(state.data, model, pose.flail, state.step.Rotation))
 	end
 	return state.rig.root.CFrame * model * onGroup(state, group, pose) * CFrame.new(AttackPose.vector(at))
 end
 
-function Attack.launch(character: Model?, tool: any, target: Vector3, delay: number): boolean
-	return character ~= nil and call(character, tool, "launch", { target = target, delay = delay })
+-- where the body is in the world, which is where a blow comes from
+function Attack.from(character: Model?): Vector3?
+	local state = character and states[character]
+	return state and (state.rig.root.CFrame * state.step).Position
+end
+
+function Attack.launch(character: Model?, tool: any, target: Vector3, delay: number, free: boolean?): boolean
+	return character ~= nil and call(character, tool, "launch", { target = target, delay = delay, free = free })
 end
 
 function Attack.hit(character: Model?, tool: any, position: Vector3)
@@ -421,6 +559,8 @@ function Attack.update(dt: number)
 			elseif not state.away then
 				state.away = true
 				state.rig:apply({}, 0, 0, 0)
+				state.rig:loosen(false)
+				state.move, state.home, state.rest, state.weight, state.step = nil, nil, nil, 0, CFrame.identity
 			end
 		end
 	end

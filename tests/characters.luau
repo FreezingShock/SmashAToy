@@ -164,19 +164,23 @@ do
 		tagClear("worker " .. i, station.model:FindFirstChild("Sign"), station.standPosition + V.new(0, Cast.RootHeight + 1.65, 0), 2.4, 1.6)
 	end
 
-	-- the guide beam stays out of the shot
+	-- the goal trail stays out of the shot
 	do
-		local gus, beam = hall:FindFirstChild("Character_gus"), Mock.workspace.Terrain:FindFirstChildOfClass("Beam")
+		local gus = hall:FindFirstChild("Character_gus")
+		local function trail(): any
+			return Mock.workspace:FindFirstChild("GoalTrail")
+		end
 		local Settings = Mock.require(client:FindFirstChild("Settings"))
 		Settings.set("guide", 1) -- switched off by the settings check above
 		goTo(gus.PrimaryPart.Position + V.new(0, -3, 5))
 		Mock.step(0.1)
-		check(beam.Enabled, "the guide beam shows in the hall")
+		check(trail(), "the goal trail shows in the hall")
 		talkTo(gus)
-		check(Mock.bound.Talk and not beam.Enabled, "and hides during a conversation")
+		Mock.step(0.4)
+		check(Mock.bound.Talk and not trail(), "and hides during a conversation")
 		goTo(rootPart.Position + V.new(7, -2, 0))
 		Mock.step(0.5)
-		check(not Mock.bound.Talk and beam.Enabled, "and comes back after walking away")
+		check(not Mock.bound.Talk and trail(), "and comes back after walking away")
 		Settings.set("guide", 0)
 	end
 

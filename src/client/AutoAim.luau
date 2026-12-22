@@ -1,6 +1,7 @@
 -- Keeps the best spot on the pad toy for the weapon in hand, so every attack aims itself. The
 -- toy's voxels are read back from its parts, and a few spots are scored each frame (shared/Aim),
--- so a big toy never costs a slow frame.
+-- so a big toy never costs a slow frame. A close-up weapon attacks from a different side each time
+-- (Combos), so its spot is looked for on the side the next strike comes from.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,6 +11,7 @@ local Aim = require(Shared:WaitForChild("Aim"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 
+local Combos = require(script.Parent.Combos)
 local React = require(script.Parent.React)
 
 local AutoAim = {}
@@ -19,10 +21,10 @@ local BUDGET = 0.003 -- seconds of scoring a frame (one spot at least)
 local REST = 0.2 -- seconds between looks
 local MOVE = 3 -- studs the player walks before the near side is judged again
 local BITE = 30 -- voxels a hit is taken to remove until the first one says otherwise
-local LEAP = 11 -- studs above the floor a swung weapon can be seen to reach
 
 local bite = BITE
 local best: Vector3? = nil
+local bestFrom: Vector3? = nil -- the side that spot is on
 local bestToy: Instance? = nil
 local round: any = nil
 local nextRound = 0
@@ -91,16 +93,16 @@ local function start(toy: Instance, tool: any): any
 	if not root or not full or full.count <= full.coreCount then
 		return nil
 	end
-	seen = { stamp = stamp(toy), from = root.Position }
+	local source, high = Combos.from(toy, tool)
+	seen = { stamp = stamp(toy), from = root.Position, angle = Combos.angle(tool) }
 	local grid, block = Aim.coarse(full)
 	local floor, scale = toy:GetAttribute("Floor"), toy:GetAttribute("Scale") * block
-	local from = floor:PointToObjectSpace(root.Position) / scale
+	local from = floor:PointToObjectSpace(source or root.Position) / scale
 	local fromX, fromZ = from.X + grid.gx / 2, from.Z + grid.gz / 2
-	local maxY = if tool.kind == "swing" then LEAP / scale else grid.gy
 	return {
 		bite = math.max(2, math.floor(bite * grid.count / full.count + 0.5)),
 		toy = toy, tool = tool, grid = grid, floor = floor, scale = scale, fromX = fromX, fromZ = fromZ,
-		spots = Aim.candidates(grid, fromX, fromZ, maxY, SPOTS), next = 1, score = -math.huge,
+		source = source, high = high, spots = Aim.candidates(grid, fromX, fromZ, grid.gy, SPOTS), next = 1, score = -math.huge,
 	}
 end
 
@@ -121,7 +123,9 @@ local function update()
 	if not round then
 		-- only look again once something has changed: the toy, or where the player stands
 		local root = rootOf()
-		if now >= nextRound and root and (not seen or stamp(toy) ~= seen.stamp or (root.Position - seen.from).Magnitude > MOVE) then
+		local moved = seen and seen.angle ~= Combos.angle(tool) -- the next strike comes from elsewhere
+		if (moved or now >= nextRound) and root
+			and (moved or not seen or stamp(toy) ~= seen.stamp or (root.Position - seen.from).Magnitude > MOVE) then
 			nextRound = now + REST
 			round = start(toy, tool)
 			return -- reading the toy is this frame's work
@@ -134,6 +138,13 @@ local function update()
 			break
 		end
 		local score = Aim.score(round.grid, tool.cut, tool.shape, round.bite, spot, round.fromX, round.fromZ)
+		if round.source then -- nobody swings from inside the toy
+			score -= round.bite * Aim.blocked(round.grid, spot, round.fromX, round.fromZ, 1.5 / round.scale, 4.5 / round.scale)
+		end
+		-- a finisher comes down on top, unless somewhere lower breaks off much more
+		if round.high and spot.y > round.grid.gy * 0.55 then
+			score += round.bite * 0.5
+		end
 		if score > round.score then
 			round.score, round.spot = score, spot
 		end
@@ -143,14 +154,19 @@ local function update()
 		local spot, grid = round.spot, round.grid
 		if spot then
 			best = round.floor * (Vector3.new(spot.x - grid.gx / 2, spot.y, spot.z - grid.gz / 2) * round.scale)
+			bestFrom = round.source
 		end
 		round = nil
 	end
 end
 
--- the spot to attack on that toy, if one has been worked out
-function AutoAim.spot(toy: Instance): Vector3?
-	return if toy == bestToy then best else nil
+-- the spot to attack on that toy, if one has been worked out, and for a combo where round the toy
+-- to attack it from
+function AutoAim.spot(toy: Instance): (Vector3?, Vector3?)
+	if toy ~= bestToy then
+		return nil, nil
+	end
+	return best, bestFrom
 end
 
 -- how many voxels the last hit took

@@ -33,6 +33,19 @@ local PALETTE = {
 }
 
 local ART: { [string]: { string } } = {
+	cart = {
+		"yy..........",
+		".y..........",
+		".Yppppppppp.",
+		".ypwpwpwpwp.",
+		"..yppppppp..",
+		"..ypwpwpwp..",
+		"...yPPPPP...",
+		"...yyyyyyy..",
+		"....YYYYY...",
+		"....gg.gg...",
+		"....kk.kk...",
+	},
 	hammer = {
 		"..rrrrrrrr..",
 		".RrrrrrrrrRg",

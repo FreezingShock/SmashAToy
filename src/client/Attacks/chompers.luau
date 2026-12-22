@@ -7,6 +7,7 @@ local Particles = require(script.Parent.Parent.Particles)
 local Prop = require(script.Parent.Parent.Prop)
 
 local HOP = 0.16 -- seconds from one bite to the next spot
+local FREE = 2 -- hops across the floor when there is no toy to eat
 local IDLE = 1.3 -- with no bite for this long the toy is gone and they leave
 
 local loose: { [Model]: any } = {} -- by whoever threw them
@@ -35,9 +36,12 @@ function Chompers.launch(ctx: any)
 		old.finish()
 	end
 	local bites, gap = ctx.info.bites or 1, ctx.info.biteGap or 0.5
-	ctx.hide("lower", ctx.delay + bites * gap)
-	ctx.hide("jaw", ctx.delay + bites * gap)
-	ctx.hide("key", ctx.delay + bites * gap)
+	if ctx.free then
+		bites, gap = FREE, HOP
+	end
+	for _, group in { "lower", "jaw", "key" } do
+		ctx.hide(group, ctx.delay + bites * gap)
+	end
 	local start = ctx.point("muzzle") or CFrame.new(ctx.target)
 	local root = ctx.character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	-- the toy's middle is on past the spot that was hit
@@ -80,6 +84,18 @@ function Chompers.launch(ctx: any)
 	me.at = start
 	prop:place(start)
 	loose[ctx.character] = me
+	if ctx.free then
+		-- they land, snap their way across the floor and are gone
+		local on = middle - ctx.target
+		middle = ctx.target + on * 10
+		for hop = 1, FREE do
+			task.delay(ctx.delay + (hop - 1) * HOP * 1.5, function()
+				if loose[ctx.character] == me then
+					me.bite(ctx.target + on.Unit * hop * 1.8)
+				end
+			end)
+		end
+	end
 end
 
 function Chompers.bite(ctx: any)

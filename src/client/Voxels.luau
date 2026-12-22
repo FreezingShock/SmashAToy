@@ -2,8 +2,8 @@
 -- off, where it will lie and who took it (server/Loose.luau); the flight is shared/VoxelFlight.
 --
 -- Built to stay cheap however much breaks: one loop, parts moved together with BulkMoveTo and used
--- again, a piece costs nothing once it lies still, a handful of outlines shared by all pieces, and
--- price tags only on the nearest ones.
+-- again, a piece costs nothing once it lies still, and price tags only on the nearest ones. The glow
+-- round the pieces is PileGlow's.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +19,7 @@ local Fx = require(script.Parent.Fx)
 local Tickets = require(script.Parent.Tickets)
 local Gains = require(script.Parent.Gains)
 local Particles = require(script.Parent.Particles)
+local PileGlow = require(script.Parent.PileGlow)
 local PriceTag = require(script.Parent.PriceTag)
 local Settings = require(script.Parent.Settings)
 
@@ -26,7 +27,6 @@ local D = Config.Debris
 local HOT = Color3.fromRGB(255, 246, 214)
 local EMBER = Color3.fromRGB(255, 122, 32)
 local GOLD = Color3.fromRGB(255, 214, 74)
-local RED = Color3.fromRGB(255, 92, 92)
 local FAR = CFrame.new(0, 3000, 0) -- where spare parts wait; Roblox deletes what goes too far down
 
 local Voxels = {}
@@ -38,7 +38,6 @@ type Piece = {
 	path: any, began: number, touch: number, rests: number, -- while it flies
 	touched: boolean, hot: boolean, ember: boolean,
 	at: Vector3, -- where it lies
-	bucket: number,
 	tag: PriceTag.Tag?,
 	light: PointLight?,
 	ribbon: any,
@@ -56,13 +55,11 @@ local moving: { Piece } = {}
 local pulls: { Pull } = {}
 local crumbs: { Crumb } = {}
 local folder: Folder? = nil
-local buckets: { { model: Model, glow: Highlight, count: number } } = {}
 local spareParts: { Part } = {}
 local spareRibbons: { any } = {}
 local ribbons = 0
 local lastClick, streak, lastPickup, sparked = 0, 0, -10, 0
 local sorted = 0 -- when the price tags were last handed out
-local full = false -- the bag has no room, so the outlines turn red
 local wave: { part: Part, began: number, size: number }? = nil
 
 local function phone(): boolean
@@ -75,21 +72,6 @@ local function home(): Folder
 		made.Name = "LooseVoxels"
 		made.Parent = Workspace
 		folder = made
-		buckets = {}
-		for i = 1, D.Outlines + 1 do -- the last is gold, for Cores
-			local model = Instance.new("Model")
-			model.Name = `Outline{i}`
-			model.Parent = made
-			local glow = Instance.new("Highlight")
-			glow.Adornee = model
-			glow.DepthMode = Enum.HighlightDepthMode.Occluded
-			glow.FillTransparency = 1
-			glow.OutlineColor = if i > D.Outlines then GOLD elseif full then RED else Color3.new(1, 1, 1)
-			glow.OutlineTransparency = 0.05
-			glow.Enabled = false -- costs nothing until there is something to outline
-			glow.Parent = model
-			buckets[i] = { model = model, glow = glow, count = 0 }
-		end
 	end
 	return folder :: Folder
 end
@@ -155,34 +137,6 @@ local function dropRibbon(ribbon: any)
 	end
 end
 
--- outlines ----------------------------------------------------------------------------------
-
--- the outline least used by the pieces lying close by
-local function bucketFor(piles_: { [number]: Piece }, at: Vector3): number
-	local best, least = 1, math.huge
-	for i = 1, D.Outlines do
-		local bucket = buckets[i]
-		local crowd = bucket.count * 0.01
-		for _, other in piles_ do
-			if other.bucket == i and (other.at - at).Magnitude < 5 then
-				crowd += 1
-			end
-		end
-		if crowd < least then
-			best, least = i, crowd
-		end
-	end
-	return best
-end
-
-local function join(i: number, by: number)
-	if i > 0 then
-		local bucket = buckets[i]
-		bucket.count += by
-		bucket.glow.Enabled = bucket.count > 0
-	end
-end
-
 -- pieces --------------------------------------------------------------------------------------
 
 local function wake(piece: Piece)
@@ -194,7 +148,7 @@ end
 
 local function forget(piles_: { [number]: Piece }, piece: Piece)
 	piles_[piece.id] = nil
-	join(piece.bucket, -1)
+	PileGlow.forget(piece)
 	dropRibbon(piece.ribbon)
 	piece.ribbon = nil
 	if piece.tag then
@@ -238,17 +192,14 @@ end
 
 local function add(piles_: { [number]: Piece }, own: boolean, line: { any }, now: number, blast: number)
 	local id, at, size, color, material, reflectance, voxels, value, core, count, path = table.unpack(line, 1, 11)
-	home()
-	local bucket = if not own then 0 elseif core then D.Outlines + 1 else bucketFor(piles_, at)
-	local part = takePart(if own then buckets[bucket].model else home())
+	local part = takePart(home())
 	part.Size, part.Color, part.Material, part.Reflectance = size, color, material, reflectance
 	local piece: Piece = {
 		id = id, part = part, own = own, core = core, size = size, color = color, material = material,
 		voxels = voxels, value = value, count = count, path = nil, began = now, touch = 0, rests = 0,
-		touched = true, hot = false, ember = blast > 0, at = at, bucket = bucket, tag = nil, light = nil, ribbon = nil, bump = -10, sleeping = true,
+		touched = true, hot = false, ember = blast > 0, at = at, tag = nil, light = nil, ribbon = nil, bump = -10, sleeping = true,
 	}
 	piles_[id] = piece
-	join(bucket, 1)
 	if core then
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows = color, 12, 3, false
@@ -411,15 +362,7 @@ end
 
 -- from the server's state: what parts sell for right now, and whether the bag has room
 function Voxels.setState(state: any)
-	local now = state.bagVoxels >= state.capacity - 1e-3
-	if now ~= full then
-		full = now
-		for i = 1, D.Outlines do
-			if buckets[i] then
-				buckets[i].glow.OutlineColor = if full then RED else Color3.new(1, 1, 1)
-			end
-		end
-	end
+	PileGlow.setFull(state.bagVoxels >= state.capacity - 1e-3)
 	if PriceTag.setRate(state.sellRate or 1) then
 		for _, piece in pileOf(Players.LocalPlayer.UserId) do
 			if piece.tag then
@@ -473,7 +416,7 @@ function Voxels.taken(data: any)
 		else
 			forget(pile, piece)
 			part.Color, part.Material = piece.color, piece.material
-			part.Parent = home() -- out of the outline's model: it shrinks to nothing
+			part.Parent = home()
 		end
 		local aim = target() or from.Position
 		local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 16
@@ -711,6 +654,7 @@ function Voxels.update(dt: number)
 		table.clear(frames)
 	end
 	label(now)
+	PileGlow.update(piles[Players.LocalPlayer.UserId], Workspace.CurrentCamera.CFrame.Position, now)
 end
 
 -- what is in use, for the tests and the Studio check
@@ -722,7 +666,7 @@ function Voxels.stats(): { [string]: number }
 			tags += if piece.tag then 1 else 0
 		end
 	end
-	return { pieces = lying, tags = tags, moving = #moving, pulls = #pulls, crumbs = #crumbs, ribbons = ribbons, spare = #spareParts, outlines = #buckets }
+	return { pieces = lying, tags = tags, moving = #moving, pulls = #pulls, crumbs = #crumbs, ribbons = ribbons, spare = #spareParts, outlines = PileGlow.stats().cages }
 end
 
 function Voxels.init()

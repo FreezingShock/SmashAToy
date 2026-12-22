@@ -4,36 +4,38 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
-**Check:** `lune run tests/attacks`, `tests/attacks_seen`, `tests/shots`, `tests/breaking`, `tests/aim`, `tests/run`. Then film the weapon: [previews](../guides/previews.md#weapons).
-**Check:** `bash tools/test.sh attacks attacks_seen shots breaking toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
-**Check:** `bash tools/test.sh attacks attacks_seen shots breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen combos free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen shots free_shots aim breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
 - Ask `Breaking.power` how tough a toy is. Never multiply health anywhere else.
 - Weapons change break speed only, never what parts sell for. A weak weapon is slow, never useless.
 - A new weapon has its own `cut` and its own attack, or it feels like the same hit with other numbers.
-- The server decides the break; the client's dart to the toy is only on screen.
+- The server decides the break; the client's jumps round the toy are only on screen.
 - Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
 - Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece, so nothing is lost.
 - Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
-- Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`). Cores never do.
+- Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time: all at once cost a 70 ms client frame. Cores never do.
 - A big break is placed `PerFrame` pieces a frame (server/Loose `queue`); a piece counts at once but cannot be picked up until it is placed.
-- Never give a piece its own Highlight, light, script or loop. Outlines are 5 shared Highlights, price tags go to the nearest pieces only, and a piece lying still costs nothing each frame.
+- Never give a piece its own Highlight, light, script or loop. The glow is `PileGlow` (effects), price tags go to the nearest pieces only, and a piece lying still costs nothing each frame.
 - Picking up fills the bag; coins are paid at the sale. The coin number on tags and beside the bag is what the parts will sell for.
 
 ## Lessons
 
-- Attacks aim themselves (client/AutoAim): the pointer is ignored, and holding the button repeats every weapon. Score aims on 2x2x2 blocks for big toys, because one whole-voxel look cost 15 to 28 ms.
+- A click must always do something you can see: away from the toy the server used to drop the press, so weapons looked broken.
+- Attacks near the toy aim themselves (client/AutoAim): the pointer is ignored, and holding the button repeats every weapon. Score aims on 2x2x2 blocks for big toys, because one whole-voxel look cost 15 to 28 ms.
 
+- A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - A cap per hit was what made a huge toy drop 10 to 20 pieces: count pieces from the voxels, then look at the floor, because a far fling lines them all up at the edge.
+- A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
 - Draw a shot as a function of time, then film it: flat orange fireballs and a hovering anvil showed up at once.
 - Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
 - Film the pickup with the play screen on top too (previews guide): boulder-sized pieces, tags over each other and values like 0.1 only showed there.
 
 ## Gaps
 
-- Designed, not built: glass, rubber and metal that break differently (materials only change breaking power), weapon combos (Nate: later).
+- Designed, not built: glass, rubber and metal that break differently (materials only change breaking power).
 - 20 of 50 toys change their eyes; the rest only get a mood bubble.
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape.
 
@@ -53,7 +55,10 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/shared/Breaking.luau` | Breaking power: the one place toughness is worked out |
 | `src/shared/VoxelGrid.luau` | Pure: carving, merging, falling parts |
 | `src/shared/AttackPose.luau` | Reads attack data; its header is the format |
-| `src/shared/Attacks/` | One file of timing and poses per weapon |
+| `src/shared/Attacks/` | One file of timing and poses, or combo style, per weapon |
+| `src/shared/Combo.luau` | Pure: makes up every strike of a close-up weapon, and the landing |
+| `src/client/Combos.luau` | Which strike is next, and from which side |
+| `src/client/Ghost.luau` | The shape left behind by a blink |
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
 | `src/shared/Frenzy.luau` | Pure: the smash meter and its frenzy |
@@ -61,9 +66,11 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and keeps them in step |
 | `src/server/Loose.luau` | The list of loose pieces: cap, landing spots, pickup, who is told |
 | `src/shared/VoxelFlight.luau` | Pure: how a piece cracks off, flies, bounces, lies and is pulled in |
-| `src/client/Voxels.luau` | Draws loose pieces: flights, blasts, crumbs, outlines, the pull into the bag |
+| `src/client/Voxels.luau` | Draws loose pieces: flights, blasts, crumbs, the pull into the bag |
 | `src/client/PriceTag.luau` | The value and bag space over a piece |
 | `src/server/Mood.luau` | The toy's changed eyes or mood bubble |
+| `src/client/FreeAim.luau` | Where a shot goes with no toy near: the spot clicked |
+| `src/client/Facing.luau` | Turns the character to what it shoots at |
 | `src/client/Attack.luau` | Plays an attack on every character nearby |
 | `src/client/Attacks/` | Each weapon's own effects |
 | `src/client/Shots.luau` | Plays shots with real parts |

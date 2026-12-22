@@ -58,20 +58,20 @@ end
 -- one thing a toy, tool, machine or trait gives: its picture, its name and its number
 function BookParts.benefit(parent: Instance, position: UDim2, width: number, height: number, info: Benefit): Frame
 	local color = Theme.Faces[info.hue][1]
-	local small = height < 40
+	local small, large = height < 40, height >= 60
 	local panel = BookParts.panel({ Name = "Benefit_" .. info.label, Position = position, Size = UDim2.fromOffset(width, height),
-		Parent = parent }, color, color:Lerp(C.ink, 0.72), if small then 4 else 6, 2)
-	local icon = if small then 22 else 30
+		Parent = parent }, color, color:Lerp(C.ink, 0.72), if small then 4 elseif large then 8 else 6, if large then 3 else 2)
+	local icon = if small then 22 elseif large then height - 22 else 30
 	local left = 6
 	if Icons.ready(info.icon) then
 		local picture = Icons.new(info.icon, icon, panel.root)
-		picture.Position = UDim2.fromOffset(5, math.floor((height - icon) / 2) - 1)
+		picture.Position = UDim2.fromOffset(if large then 10 else 5, math.floor((height - icon) / 2) - (if large then 3 else 1))
 		picture.ZIndex = 3
-		left = icon + 8
+		left = icon + (if large then 20 else 8)
 	end
 	local top = math.floor(height * 0.4)
-	local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(left, if small then 3 else 4), Size = UDim2.new(1, -left - 5, 0, top - 2),
-		FontFace = Theme.Fonts.button, TextSize = if small then 12 else 13, TextColor3 = color:Lerp(C.text, 0.45),
+	local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(left, if small then 3 elseif large then 7 else 4), Size = UDim2.new(1, -left - 5, 0, top - 2),
+		FontFace = Theme.Fonts.button, TextSize = if small then 12 elseif large then 17 else 13, TextColor3 = color:Lerp(C.text, 0.45),
 		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = string.upper(info.label), ZIndex = 3, Parent = panel.root })
 	if small then
@@ -79,7 +79,7 @@ function BookParts.benefit(parent: Instance, position: UDim2, width: number, hei
 		name.TextScaled = true
 		Ui.make("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 9, Parent = name })
 	end
-	value(panel.root, UDim2.fromOffset(left, top), UDim2.new(1, -left - 6, 1, -top - 4), if small then 16 else 19, info.value)
+	value(panel.root, UDim2.fromOffset(left, top), UDim2.new(1, -left - 6, 1, -top - (if large then 10 else 4)), if small then 16 elseif large then 28 else 19, info.value)
 	return panel.root
 end
 

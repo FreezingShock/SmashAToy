@@ -2,21 +2,26 @@
 
 The SHOP window (Robux only), the UPGRADES window (coins only), passes, products, bundles, deals and receipts.
 
-**Read:** [shop](../reference/shop.md); [shop-art](../reference/shop-art.md) for pictures; [ui](../reference/ui.md) for screens.
+**Read:** [shop](../reference/shop.md); [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop upgrades run`
+**Check:** `bash tools/test.sh shop gifts upgrades run`
 
 ## Rules
 
 - Nate approves anything that goes on sale, gets a price or is uploaded to Roblox. Nothing is on sale while `Store.Open` is false.
 - Never sell what does not exist: mark it `soon`.
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
+- SHOP is one endless page; a gift only goes through BUY NOW, to someone on the server (Nate).
+- Deals grow by the coins inside, never by price, and only with coins earned by playing.
 - Recheck Roblox's rules in the reference before each launch.
 
 ## Lessons
 
 - Tests press every card, not one per screen: the old upgrades screen crashed on one deal.
 - On a phone, plates on small pictures cover the picture or the text: put the word beside the name.
+- Every row of the page has a key and a sign. Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
+- `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
+- Roblox can't sell for someone else or sell a cart: gifts have their own products and the cart opens one window at a time.
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
 - To see UPGRADES move, film it: `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`. `tiers` instead of a film draws everything at every tier. It showed boxes floating around a round part and a flat disc seen edge on.
 
@@ -24,25 +29,30 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 - The shop waits for the list under "Before it opens" in the reference.
 - Eleven passes and Lucky Fizz wait for their features. Prices are first guesses.
-- No real purchase has been made, and gamepad selection has not been tried.
+- No real purchase or gift has been made, and gamepad selection has not been tried. Gifts need two players in Studio.
+- The cart icon is drawn in `Icons.luau`; it is not on a sheet yet.
 
 ## Files
 
 | File | Job |
 |---|---|
-| `src/client/Messages/Money.luau` | Server messages: sold, bought |
+| `src/client/Messages/Money.luau` | Server messages: sold, bought, cart, friends |
 | `src/server/Features/Upgrades.luau` | Messages: buying gear, weapons and levels |
 | `src/server/Features/Robux.luau` | Messages: a Robux price; joins Checkout to saves |
 | `src/shared/Store.luau` | The Robux catalog and who can buy what |
 | `src/shared/StoreIds.luau` | Roblox ids and picture sheets |
 | `src/shared/DealSheet.luau` | Generated: where each picture is |
 | `src/server/Checkout.luau` | The only place Robux turns into things |
-| `src/client/Shop.luau` | The SHOP window |
+| `src/client/Shop.luau` | The SHOP window: the long page, its drawers, what opens over it |
+| `src/client/ShopItem.luau` | An item's page: for me or a friend, buy, cart |
+| `src/client/ShopCart.luau` | The cart and its page |
+| `src/client/ShopParts.luau` | Tiles, ribbons and strips |
+| `src/client/Shine.luau` | Glints, sparkles, motes, running lights, bursts |
 | `src/client/Upgrades.luau` | The UPGRADES window |
 | `src/client/UpgradeStage.luau` | The podium in UPGRADES and its animations |
 | `src/shared/UpgradeShow.luau` | Pure: their math |
 | `src/shared/Tiers.luau` | The six tiers |
-| `src/client/SectionWindow.luau` | The window both are built on |
+| `src/client/SectionWindow.luau` | The window UPGRADES is built on |
 | `src/client/DealCard.luau` | One deal's card |
 | `src/client/Prices.luau` | Live Robux prices |
 | `src/client/Rich.luau` | Colored words in a sentence |

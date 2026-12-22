@@ -17,7 +17,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [characters](areas/characters.md) | Characters, conversations, hired workers |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
 | [ui](areas/ui.md) | Design system, title, book, settings, icons |
-| [effects](areas/effects.md) | Sounds and particles |
+| [effects](areas/effects.md) | Sounds, particles and highlights |
 | [shop](areas/shop.md) | Robux shop, UPGRADES window, receipts |
 | [studio](areas/studio.md) | Running and testing in Roblox Studio |
 | [integration](areas/integration.md) | Merging, docs, checks, repo tooling |
@@ -52,9 +52,11 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [conversations](reference/conversations.md) | Lines, answers and camera angles |
 | [icons](reference/icons.md) | Icon look, names, how to upload |
 | [particles](reference/particles.md) | Effect names and how to call them |
+| [highlights](reference/highlights.md) | Lighting up a machine, toy, character or loose part |
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |
-| [shop](reference/shop.md) | What the Robux shop sells, Roblox's rules, going on sale |
+| [shop](reference/shop.md) | How the Robux shop works, its cart and gifts, Roblox's rules |
+| [shop-launch](reference/shop-launch.md) | Putting it on sale: steps, prices, descriptions |
 | [shop-art](reference/shop-art.md) | Pictures for passes and deals |
 | [store-page](reference/store-page.md) | Roblox page: icon, thumbnail, genre, description |
 

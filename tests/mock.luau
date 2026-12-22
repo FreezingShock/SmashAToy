@@ -109,7 +109,7 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	ChildAdded = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
@@ -327,6 +327,13 @@ function methods.Clone(self)
 	end
 	return copy
 end
+function methods.FindFirstAncestorOfClass(self, class: string)
+	local node = rawget(self, "_parent")
+	while node and node.ClassName ~= class do
+		node = rawget(node, "_parent")
+	end
+	return node
+end
 -- axis-aligned, ignoring part rotation: enough for the flat test models
 function methods.GetBoundingBox(self)
 	local low, high
@@ -463,6 +470,9 @@ function methods.FireClient(self, player, ...)
 	for _, v in { ... } do
 		checkPayload(v, "arg")
 	end
+	if Mock.onSent then
+		Mock.onSent(player, ...) -- for a suite with more than one player
+	end
 	if player == Mock.localPlayer then
 		local args = { ... }
 		for i, v in args do
@@ -499,6 +509,15 @@ function methods.Invoke(self, ...)
 	return rawget(self, "_props").OnInvoke(...)
 end
 function methods.GetMouse(_)
+	if Mock.mouse and not Mock.mouse.UnitRay then
+		-- pointing straight down at whatever the test aimed at
+		local mouse = Mock.mouse
+		return setmetatable({}, { __index = function(_, key)
+			return if key == "UnitRay"
+				then { Origin = mouse.Hit.Position + roblox.Vector3.new(0, 30, 0), Direction = roblox.Vector3.new(0, -1, 0) }
+				else mouse[key]
+		end })
+	end
 	return Mock.mouse
 end
 function methods.GetNetworkPing()
@@ -570,13 +589,13 @@ rawget(workspace, "_props").Raycast = function(self, from, along, params)
 		end
 		return sunCast(from, along)
 	end
-	local best, found = 1, nil
+	local best, found, normal = 1, nil, nil
 	local function look(object)
 		for _, child in object:GetChildren() do
 			if not table.find(skip, child) then
 				if child:IsA("BasePart") and child.CanQuery ~= false and child.Size then
 					local a, d = child.CFrame:PointToObjectSpace(from), child.CFrame:VectorToObjectSpace(along)
-					local near, far = 0, best
+					local near, far, side = 0, best, nil
 					for _, axis in { "X", "Y", "Z" } do
 						local half = (child.Size :: any)[axis] / 2
 						if math.abs(d[axis]) < 1e-9 then
@@ -585,12 +604,15 @@ rawget(workspace, "_props").Raycast = function(self, from, along, params)
 							end
 						else
 							local one, two = (-half - a[axis]) / d[axis], (half - a[axis]) / d[axis]
-							near, far = math.max(near, math.min(one, two)), math.min(far, math.max(one, two))
+							if math.min(one, two) > near then
+								near, side = math.min(one, two), roblox.Vector3.new(if axis == "X" then -math.sign(d.X) else 0, if axis == "Y" then -math.sign(d.Y) else 0, if axis == "Z" then -math.sign(d.Z) else 0)
+							end
+							far = math.min(far, math.max(one, two))
 						end
 					end
 					-- like Roblox, a ray that starts inside a part does not hit it
 					if near > 0 and near <= far then
-						best, found = near, child
+						best, found, normal = near, child, child.CFrame:VectorToWorldSpace(side)
 					end
 				end
 				look(child)
@@ -598,7 +620,7 @@ rawget(workspace, "_props").Raycast = function(self, from, along, params)
 		end
 	end
 	look(self)
-	return if found then { Instance = found, Position = from + along * best, Distance = along.Magnitude * best } else nil
+	return if found then { Instance = found, Position = from + along * best, Normal = normal, Distance = along.Magnitude * best } else nil
 end
 rawget(workspace, "_props").Terrain = Instance_.new("Terrain", workspace)
 
@@ -652,6 +674,7 @@ service("MarketplaceService", {
 		return { PriceInRobux = id }
 	end,
 	PromptGamePassPurchaseFinished = signal(),
+	PromptProductPurchaseFinished = signal(),
 	ProcessReceipt = false,
 })
 service("PolicyService", {

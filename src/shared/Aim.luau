@@ -80,6 +80,25 @@ function Aim.candidates(grid: any, fromX: number, fromZ: number, maxY: number, c
 	return out
 end
 
+-- How much of the toy is in the way of a body standing `near` to `far` voxels out from the spot, on
+-- the side it is hit from: 0 for clear, 1 for a body that would be deep inside.
+function Aim.blocked(grid: any, spot: Spot, fromX: number, fromZ: number, near: number, far: number): number
+	local dx, dz = fromX - grid.gx / 2, fromZ - grid.gz / 2
+	local length = math.max(1e-3, math.sqrt(dx * dx + dz * dz))
+	dx, dz = dx / length, dz / length
+	local solid, looked = 0, 0
+	for out = near, far, math.max(1, (far - near) / 4) do
+		for up = -far / 2, far / 2, math.max(1, far / 4) do
+			looked += 1
+			local x, y, z = math.floor(spot.x + dx * out), math.floor(spot.y + up), math.floor(spot.z + dz * out)
+			if x >= 0 and y >= 0 and z >= 0 and x < grid.gx and y < grid.gy and z < grid.gz and grid.cells[grid:key(x, y, z)] then
+				solid += 1
+			end
+		end
+	end
+	return math.min(1, solid / looked * 3)
+end
+
 -- Higher is better. What comes off counts first; between equals, a tight bite out of the thick
 -- of the toy beats one strung out over thin ends, then the spot nearer the player.
 function Aim.score(grid: any, cut: string?, shape: { number }, n: number, spot: Spot, fromX: number, fromZ: number): number

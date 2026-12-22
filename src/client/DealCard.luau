@@ -1,4 +1,5 @@
--- One pass, product or deal in the Robux shop: its picture, what is inside, and the price button.
+-- One pass, product or deal in the Robux shop: a pixel panel with its picture, what is inside as small
+-- benefit panels, and the price on the darker bar. Pressing a card opens its page (ShopItem.luau).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -6,10 +7,13 @@ local DealSheet = require(Shared:WaitForChild("DealSheet"))
 local Store = require(Shared:WaitForChild("Store"))
 local StoreIds = require(Shared:WaitForChild("StoreIds"))
 
+local Anim = require(script.Parent.Anim)
+local BookParts = require(script.Parent.BookParts)
 local Icons = require(script.Parent.Icons)
 local Preload = require(script.Parent.Preload)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
+local Shine = require(script.Parent.Shine)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -22,14 +26,17 @@ export type View = {
 	store: any, -- Checkout.state from the server
 	tools: { [string]: boolean },
 	now: number,
-	closed: boolean?, -- nothing is on sale yet, so no card is dimmed for it
-	buy: (string) -> (),
+	closed: boolean, -- nothing is on sale yet, so no card is dimmed for it
+	open: (string) -> (), -- the item's own page
+	cart: (string, GuiObject) -> (), -- puts it in the cart, or takes it out
+	inCart: (string) -> boolean,
+	carts: { [string]: (boolean) -> () }, -- lights an item's cart button; filled by the cards
 }
 
 -- the item's icon on its color, for a picture that is not uploaded or still loading
 local function plainArt(hue: string, icon: string, width: number, height: number, parent: Instance): GuiObject
 	local face = Theme.Faces[hue]
-	local well = Ui.box({ Name = "Art", Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, Parent = parent }, 5)
+	local well = Ui.box({ Name = "Art", Size = UDim2.fromOffset(width, height), BackgroundColor3 = C.text, Parent = parent })
 	Theme.gradient(well, { face[1], face[3] })
 	local size = math.floor(math.min(width, height) * 0.86)
 	local drawing = Icons.new(icon, size, well)
@@ -53,22 +60,24 @@ function DealCard.art(id: string, hue: string, icon: string, width: number, heig
 		local picture = Ui.make("ImageLabel", { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromOffset(width, height),
 			Image = "rbxassetid://" .. sheet, ImageRectSize = Vector2.new(showW, showH),
 			ImageRectOffset = Vector2.new(cell[2] + math.floor((w - showW) / 2), cell[3] + math.floor((h - showH) / 2)),
-			Parent = parent })
-		Ui.round(12, picture)
+			ClipsDescendants = true, Parent = parent })
 		Preload.cover(picture, function(label)
 			return plainArt(hue, icon, width, height, label)
 		end)
 		return picture
 	end
-	return plainArt(hue, icon, width, height, parent)
+	local art = plainArt(hue, icon, width, height, parent)
+	art.ClipsDescendants = true
+	return art
 end
 
-local function badge(parent: Instance, text: string, kind: string, compact: boolean)
-	local tag = Tag.new(parent, { tag = kind, text = text }, if compact then 11 else 14)
-	tag.Name, tag.Position, tag.ZIndex = "Badge", UDim2.fromOffset(8, 8), 3
+function DealCard.badge(parent: Instance, text: string, kind: string, size: number, position: UDim2, value: string?): Frame
+	local tag = Tag.new(parent, { tag = kind, text = text, value = value }, size)
+	tag.Name, tag.Position, tag.ZIndex = "Badge", position, 7
+	return tag
 end
 
-local function statusOf(item: any, view: View): string
+function DealCard.status(item: any, view: View): string
 	return Store.status(item, {
 		passes = view.store.passes,
 		purchases = view.store.purchases,
@@ -76,43 +85,34 @@ local function statusOf(item: any, view: View): string
 		testing = view.store.testing,
 	}, StoreIds, view.now)
 end
-DealCard.status = statusOf
+local statusOf = DealCard.status
 
-local function robux(price: number): string
+-- "never", "soon" or "ok": whether it can be bought for someone else
+function DealCard.giftStatus(item: any, view: View): string
+	return Store.giftStatus(item, {
+		passes = view.store.passes,
+		purchases = view.store.purchases,
+		restricted = view.store.restricted,
+		testing = view.store.testing,
+	}, StoreIds, view.now)
+end
+
+function DealCard.robux(price: number): string
 	return Store.Robux .. Ui.number(price)
 end
+local robux = DealCard.robux
 
--- the price button, or why there is none
-local function priceButton(item: any, view: View, parent: Instance, size: UDim2, position: UDim2, anchor: Vector2)
-	local status = statusOf(item, view)
-	local height = size.Y.Offset
-	if status == "soon" then
-		-- a sign, not a button: there is nothing to press
-		local plate = Ui.card({ Name = "Soon_" .. item.id, Size = size, Position = position, AnchorPoint = anchor,
-			BackgroundColor3 = C.well, Parent = parent }, Theme.Faces[item.hue][1]:Lerp(C.card, 0.55))
-		Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = math.floor(height * 0.4),
-			TextColor3 = Rich.tone(item.hue), Text = "COMING SOON", TextWrapped = false, Parent = plate })
-		return
-	end
-	local label, face, color = "", "grey", C.muted
-	if status == "ok" then
-		label, face, color = robux(Prices.of(item, view.store.member)), "lime", C.text
-	elseif status == "owned" then
-		label, color = "YOURS", C.green
-	end
-	local button = Ui.button({ parent = parent, face = face, text = label, glow = false, size = size, position = position, anchor = anchor,
-		icon = if status == "owned" then "check" else nil,
-		textSize = math.floor(height * (if status == "ok" then 0.56 else 0.46)) }, function()
-		if status == "ok" then
-			view.buy(item.id)
-		end
-	end)
-	button.root.Name = "Buy_" .. item.id
-	button.label.TextColor3 = color
+function DealCard.contents(item: any, view: View): ({ any }, { string })
+	return Store.contents(item, view.tools, view.store.purchases, view.store.scale)
 end
 
--- the small line by the price: what it costs otherwise, or what members pay
-local function priceNote(item: any, view: View): (string, Color3, number)
+-- the color a card's edge has
+function DealCard.color(item: any): Color3
+	return if item.section == "hot" then C.gold elseif item.section == "first" then C.pink else Theme.Faces[item.hue][1]
+end
+
+-- The small line by the price: what it costs otherwise, or what members pay. Then its color and the percent saved.
+function DealCard.note(item: any, view: View): (string, Color3, number)
 	if statusOf(item, view) ~= "ok" then
 		return "", C.soft, 0
 	end
@@ -124,7 +124,7 @@ local function priceNote(item: any, view: View): (string, Color3, number)
 	local saving = Store.saving(item, price, priceOf)
 	if saving > 0 then
 		local apart = robux(math.floor(Store.separately(item, priceOf) :: number))
-		return `{Rich.paint(`<s>{apart}</s>`, Rich.tone("red"))} bought separately`, C.soft, saving
+		return `{Rich.paint(`<s>{apart}</s>`, Rich.tone("red"))} separately`, C.soft, saving
 	end
 	local lower = Prices.member(item)
 	if member and lower then
@@ -135,178 +135,270 @@ local function priceNote(item: any, view: View): (string, Color3, number)
 	return "", C.soft, 0
 end
 
-local function frame(item: any, view: View, width: number, height: number, order: number, parent: Instance): Frame
-	local dim = not view.closed and statusOf(item, view) == "soon"
-	local holder = Ui.card({ Name = "Deal_" .. item.id, Size = UDim2.fromOffset(width, height), LayoutOrder = order,
-		BackgroundColor3 = if dim then C.dark else C.card, Parent = parent },
-		if item.section == "hot" then C.gold elseif item.section == "first" then C.pink
-			else Theme.Faces[item.hue][1]:Lerp(C.card, if dim then 0.65 else 0.35))
-	return holder
+-- Everything a card shows, as text: a card is only drawn again when this changes.
+function DealCard.sign(item: any, view: View): string
+	local contents, swapped = DealCard.contents(item, view)
+	local parts = { item.id, statusOf(item, view), (DealCard.note(item, view)), tostring(view.closed), table.concat(swapped, "+") }
+	if item.contents or item.of then
+		for _, content in contents do
+			table.insert(parts, Store.describe(content))
+		end
+	end
+	table.insert(parts, tostring(Prices.of(item, view.store.member)))
+	table.insert(parts, tostring(Store.firstDoubles(item, view.store.purchases)))
+	return table.concat(parts, "/")
 end
 
--- one thing inside, in colors: coins gold, time blue, boosts and tools their own
-local function colored(content: any): string
+-- one thing inside, for a benefit panel
+function DealCard.benefit(content: any): BookParts.Benefit
 	if content.coins then
-		return Rich.paint(Ui.number(content.coins), C.gold) .. " coins"
+		return { label = "Coins", value = Ui.number(content.coins), icon = "coins", hue = "yellow" }
 	elseif content.tool then
-		return Rich.paint(Store.describe(content), Rich.tone("orange"))
+		return { label = "Weapon", value = Store.describe(content), icon = Store.contentIcon(content), hue = "orange" }
 	end
 	local boost = Store.Boosts[content.party or content.boost]
-	local hue = (Store.get(boost.item) :: any).hue
-	return `{Rich.paint(Store.minutes(content.minutes), C.blue)} of {Rich.paint(boost.name, Rich.tone(hue))}`
-		.. (if content.party then " for everyone" else "")
+	local item = Store.get(boost.item) :: any
+	return {
+		label = if content.party then boost.name .. " for all" else boost.name,
+		value = Store.minutes(content.minutes),
+		icon = item.icon,
+		hue = item.hue,
+	}
 end
 
--- a boost goes by the picture it has on its own card
-local function thing(content: any, size: number, parent: Instance)
-	local boost = content.party or content.boost
-	if boost then
-		local item = Store.get(if content.party then "boost_party" else Store.Boosts[boost].item) :: any
-		DealCard.art(item.id, item.hue, item.icon, size, size, parent)
-	else
-		Icons.new(Store.contentIcon(content), size, parent).Position = UDim2.new()
+-- benefit panels, `across` to a row; returns the height they take
+function DealCard.panels(list: { BookParts.Benefit }, parent: Instance, x: number, y: number, width: number, height: number, across: number): number
+	if #list == 0 then
+		return 0
 	end
-end
-
--- what is said when a tool inside is owned already, and how many lines that takes
-local function swapNote(swapped: { string }, compact: boolean, width: number): (string, number)
-	if #swapped == 0 then
-		return "", 0
+	local gap = if height < 40 then 4 elseif height < 60 then 6 else 8
+	-- a single thing gets the whole row
+	local columns = math.min(across, #list)
+	local each = math.floor((width - gap * (columns - 1)) / columns)
+	for i, info in list do
+		BookParts.benefit(parent, UDim2.fromOffset(x + (i - 1) % columns * (each + gap), y + (i - 1) // columns * (height + gap)), each, height, info).ZIndex = 3
 	end
-	local text = `You own {table.concat(swapped, " and ")}: extra Double Fizz instead`
-	return text, math.ceil(#text * (if compact then 5.8 else 7.4) / width)
+	return math.ceil(#list / columns) * (height + gap) - gap
 end
 
--- how many lines the inside of a wide card takes
-function DealCard.lines(item: any, view: View, width: number): number
-	local contents, swapped = Store.contents(item, view.tools, view.store.purchases)
-	local _, extra = swapNote(swapped, view.compact, width - 24)
-	return #contents + extra
+-- what is said when a tool inside is owned already
+function DealCard.swapNote(swapped: { string }, who: string): string
+	return if #swapped > 0 then `{who} {table.concat(swapped, " and ")} already: extra Double Fizz instead` else ""
 end
 
--- the things inside, one line each, with their picture
-local function inside(item: any, view: View, parent: Instance, x: number, y: number, width: number)
-	local row = if view.compact then 16 else 25
-	local contents, swapped = Store.contents(item, view.tools, view.store.purchases)
-	for i, content in contents do
-		local line = Ui.clear({ Position = UDim2.fromOffset(x, y + (i - 1) * row), Size = UDim2.fromOffset(width, row), Parent = parent })
-		thing(content, row - 2, line)
-		Ui.text({ Position = UDim2.fromOffset(row + 5, 0), Size = UDim2.new(1, -row - 5, 1, -2), FontFace = Theme.Fonts.body,
-			TextSize = if view.compact then 12 else 17, TextColor3 = C.text, RichText = true, TextWrapped = false,
-			TextXAlignment = Enum.TextXAlignment.Left, Text = colored(content), Parent = line })
+-- a sign, not a button: there is nothing to press
+function DealCard.plate(parent: Instance, name: string, text: string, color: Color3, icon: string?, position: UDim2, size: Vector2): Frame
+	local plate = BookParts.panel({ Name = name, Position = position, Size = UDim2.fromOffset(size.X, size.Y), ZIndex = 3, Parent = parent },
+		color:Lerp(C.card, 0.4), C.well, math.max(3, math.floor(size.Y / 10)), 2)
+	local art = math.floor(size.Y * 0.6)
+	if icon then
+		local picture = Icons.new(icon, art, plate.root)
+		picture.Position = UDim2.fromOffset(8, math.floor((size.Y - art) / 2) - 1)
+		picture.ZIndex = 3
 	end
-	local note, lines = swapNote(swapped, view.compact, width)
-	if lines > 0 then
-		Ui.text({ Position = UDim2.fromOffset(x, y + #contents * row), Size = UDim2.fromOffset(width, row * lines), FontFace = Theme.Fonts.body,
-			TextSize = if view.compact then 11 else 14, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
-			TextYAlignment = Enum.TextYAlignment.Top, Text = note, Parent = parent })
-	end
+	local label = Ui.text({ Position = UDim2.fromOffset(if icon then art + 10 else 6, 0), Size = UDim2.new(1, if icon then -art - 16 else -12, 1, -3), FontFace = Theme.Fonts.button,
+		TextScaled = true, TextColor3 = color, Text = text, TextWrapped = false, ZIndex = 3, Parent = plate.root })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = math.floor(size.Y * 0.46), MinTextSize = 6, Parent = label })
+	return plate.root
 end
 
-function DealCard.wideHeight(compact: boolean, width: number, lines: number): number
-	local art = math.floor(width * (if compact then 0.44 else 0.5))
-	return art + (if compact then 30 + lines * 16 + 56 else 44 + lines * 25 + 78)
-end
-
--- bundles, first-time deals and hot deals: a scene on top, the contents and the price below
-function DealCard.wide(item: any, view: View, width: number, lines: number, order: number, parent: Instance)
-	local compact = view.compact
-	local height = DealCard.wideHeight(compact, width, lines)
-	local holder = frame(item, view, width, height, order, parent)
-	local pad = 6
-	local artHeight = math.floor(width * (if compact then 0.44 else 0.5)) - pad
-	local art = DealCard.art(item.id, item.hue, item.icon, width - pad * 2, artHeight, holder)
-	art.Position = UDim2.fromOffset(pad, pad)
-	local note, noteColor, saving = priceNote(item, view)
-	if saving > 0 then
-		badge(art, `SAVE {saving}%`, "red", compact)
-	elseif item.section == "first" then
-		badge(art, "ONE PER PLAYER", "pink", compact)
+-- the price and the cart on a card's darker bar, or why there is none
+local function buttons(item: any, view: View, parent: Instance, x: number, y: number, width: number, height: number, shine: Shine.Group, delay: number)
+	local status = statusOf(item, view)
+	if status == "soon" then
+		DealCard.plate(parent, "Soon_" .. item.id, "COMING SOON", Rich.tone(item.hue), "lock", UDim2.fromOffset(x, y), Vector2.new(width, height))
+		return
+	elseif status == "owned" then
+		DealCard.plate(parent, "Owned_" .. item.id, "YOURS", C.green, "check", UDim2.fromOffset(x, y), Vector2.new(width, height))
+		return
 	end
-	local y = artHeight + pad + (if compact then 4 else 8)
-	local nameSize = if compact then 15 else 22
-	Ui.text({ Position = UDim2.fromOffset(12, y), Size = UDim2.new(1, -24, 0, nameSize + 6), TextSize = nameSize, TextColor3 = Rich.tone(item.hue),
-		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Text = item.name, Parent = holder })
-	inside(item, view, holder, 12, y + nameSize + 8, width - 24)
-	local buttonHeight = if compact then 32 else 46
-	if note ~= "" then
-		Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -buttonHeight - (if compact then 13 else 16)),
-			Size = UDim2.new(1, -24, 0, if compact then 12 else 17), FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 15,
-			TextColor3 = noteColor, RichText = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, Text = note, Parent = holder })
-	end
-	priceButton(item, view, holder, UDim2.new(1, -20, 0, buttonHeight), UDim2.new(0, 10, 1, -7), Vector2.new(0, 1))
-end
-
--- how many coins a pack gives, as big as the price
-local function amount(item: any, view: View, parent: Instance, left: number, y: number)
-	local compact = view.compact
-	local first = Store.firstDoubles(item, view.store.purchases)
-	local normal = item.contents[1].coins
-	local size = if compact then 19 else 28
-	local line = Ui.clear({ Position = UDim2.fromOffset(left, y), Size = UDim2.new(1, -left - 8, 0, size), Parent = parent })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = if compact then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5), Parent = line })
-	Icons.new("coin", size, line).LayoutOrder = 1
-	local number = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.value,
-		TextSize = size - 1, TextColor3 = C.gold, TextWrapped = false, LayoutOrder = 2,
-		Text = Ui.number(Store.contents(item, view.tools, view.store.purchases)[1].coins :: number), Parent = line })
-	Theme.outline(number)
-	if first then
-		local note = { FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 15, TextColor3 = C.soft, TextWrapped = false,
-			Text = if compact then `then {Ui.number(normal)}` else `{Ui.number(normal)} after your first` }
-		if compact then
-			note.Size, note.AutomaticSize, note.LayoutOrder, note.Parent = UDim2.new(0, 0, 1, 0), Enum.AutomaticSize.X, 3, line
-		else
-			note.Position, note.Size, note.Parent = UDim2.fromOffset(left, y + size), UDim2.new(1, -left - 8, 0, 16), parent
+	local gap = if view.compact then 5 else 8
+	local cartWidth = height + (if view.compact then 4 else 8)
+	local buy = Ui.button({ parent = parent, face = "lime", text = robux(Prices.of(item, view.store.member)), glow = false,
+		size = UDim2.fromOffset(width - cartWidth - gap, height), position = UDim2.fromOffset(x, y), textSize = math.floor(height * 0.56) }, function()
+		view.open(item.id)
+	end)
+	buy.root.Name, buy.root.ZIndex = "Buy_" .. item.id, 4
+	shine.glint(buy.body, { every = 4.6, delay = delay + 1.1, strength = 0.7, zIndex = 1 })
+	local cart: Ui.Button
+	cart = Ui.button({ parent = parent, face = "cyan", text = "", icon = "cart", glow = false, size = UDim2.fromOffset(cartWidth, height),
+		position = UDim2.fromOffset(x + width - cartWidth, y) }, function()
+		view.cart(item.id, cart.root)
+	end)
+	cart.root.Name, cart.root.ZIndex = "Cart_" .. item.id, 4
+	local lit: boolean? = nil
+	local function light(on: boolean)
+		if on ~= lit then
+			lit = on
+			cart.setFace(if on then "lime" else "cyan")
+			cart.setIcon(if on then "check" else "cart")
 		end
-		Ui.text(note)
+	end
+	light(view.inCart(item.id))
+	view.carts[item.id] = light
+end
+
+-- the panel every card stands on; pressing it anywhere opens the item
+local function panel(item: any, view: View, width: number, height: number, x: number, lip: number, parent: Instance): (Frame, number)
+	local dim = not view.closed and statusOf(item, view) == "soon"
+	local color = DealCard.color(item)
+	local button, body = Anim.tile({ Name = "Deal_" .. item.id, Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(width, height), Parent = parent },
+		{ hover = 1.015, press = 0.98 })
+	body.BackgroundTransparency = 1
+	local block = if view.compact then 2 else 3
+	BookParts.panel({ Name = "Panel", Size = UDim2.fromScale(1, 1), Parent = body }, if dim then color:Lerp(C.card, 0.6) else color,
+		(Theme.Faces[item.hue][1] :: Color3):Lerp(C.ink, if dim then 0.86 else 0.74), lip, block)
+	if item.section == "hot" and not dim then
+		Theme.glow(body, C.gold, 16, 0.55)
+	end
+	button.Activated:Connect(function()
+		Ui.onPress()
+		view.open(item.id)
+	end)
+	return body, block * 2
+end
+
+-- the shine every card has, more of it on the deals
+local function dress(item: any, view: View, body: Frame, art: GuiObject, width: number, height: number, shine: Shine.Group, delay: number)
+	local status = statusOf(item, view)
+	if status == "soon" and not view.closed then
+		return
+	end
+	shine.glint(art, { every = 4.6, delay = delay })
+	local color = Rich.tone(item.hue)
+	if item.section == "hot" then
+		shine.sparkles(art, { count = if view.compact then 3 else 5, color = C.cream, size = if view.compact then 16 else 24 })
+		shine.chase(body, width, height, { count = 2, color = C.gold, block = if view.compact then 4 else 6 })
+	elseif item.section == "coins" then
+		shine.sparkles(art, { count = if view.compact then 1 else 3, color = C.gold, size = if view.compact then 12 else 20 })
+	elseif item.section == "boosts" then
+		shine.motes(art, { count = if view.compact then 2 else 5, color = color, size = if view.compact then 4 else 6 })
+	else
+		shine.sparkles(art, { count = if view.compact then 1 else 3, color = color, size = if view.compact then 12 else 20 })
 	end
 end
 
-DealCard.SquareHeight = 338
-DealCard.RowHeight = 104
+-- how many times bigger the coins inside are for this player
+local function grown(item: any, view: View): string?
+	return if view.store.scale > 1 and Store.holdsCoins(item) then `x{view.store.scale}` else nil
+end
+
+local WIDE = { art = 172, name = 34, benefit = 46, lip = 62, button = 46 }
+local WIDE_PHONE = { art = 104, name = 22, benefit = 34, lip = 42, button = 32 }
+
+function DealCard.wideHeight(compact: boolean, rows: number): number
+	local L = if compact then WIDE_PHONE else WIDE
+	local gap, edge = if compact then 4 else 6, if compact then 4 else 6
+	return edge + L.art + L.name + rows * (L.benefit + gap) + (if compact then 3 else 6) + L.lip + edge
+end
+
+-- how many rows the inside of a wide card takes
+function DealCard.rows(item: any, view: View): number
+	return math.ceil(#(DealCard.contents(item, view)) / 2)
+end
+
+-- bundles, first-time deals and hot deals: a scene on top, the contents, and the price on the bar
+function DealCard.wide(item: any, view: View, x: number, width: number, height: number, parent: Instance, shine: Shine.Group, delay: number)
+	local compact = view.compact
+	local L = if compact then WIDE_PHONE else WIDE
+	local body, edge = panel(item, view, width, height, x, L.lip, parent)
+	local art = DealCard.art(item.id, item.hue, item.icon, width - edge * 2, L.art, body)
+	art.Position, art.ZIndex = UDim2.fromOffset(edge, edge), 2
+	dress(item, view, body, art, width, height, shine, delay)
+	local note, noteColor, saving = DealCard.note(item, view)
+	local tagSize = if compact then 11 else 15
+	if saving > 0 then
+		Anim.sway(DealCard.badge(art, `Save {saving}%`, "deal", tagSize, UDim2.fromOffset(8, 8)), 2, 2.2)
+	elseif item.section == "first" then
+		DealCard.badge(art, "One per player", "first", tagSize, UDim2.fromOffset(8, 8))
+	end
+	local bigger = grown(item, view)
+	if bigger then
+		DealCard.badge(art, bigger .. " coins", "worth", tagSize, UDim2.fromOffset(8, L.art - (if compact then 26 else 38)))
+	end
+	local y = edge + L.art
+	local noteWidth = if note ~= "" then math.floor(width * 0.44) else 0
+	local name = Ui.text({ Name = "ItemName", Position = UDim2.fromOffset(edge + 6, y), Size = UDim2.new(1, -edge * 2 - 12 - noteWidth, 0, L.name),
+		TextScaled = true, TextColor3 = Rich.tone(item.hue), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+		Text = item.name, ZIndex = 3, Parent = body })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 14 else 22, MinTextSize = 8, Parent = name }) -- three across is tight
+	if note ~= "" then
+		Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - 6, 0, y), Size = UDim2.fromOffset(noteWidth, L.name),
+			FontFace = Theme.Fonts.body, TextSize = if compact then 10 else 14, TextColor3 = noteColor, RichText = true, TextWrapped = false,
+			TextXAlignment = Enum.TextXAlignment.Right, Text = note, ZIndex = 3, Parent = body })
+	end
+	local inside = {}
+	for _, content in (DealCard.contents(item, view)) do
+		table.insert(inside, DealCard.benefit(content))
+	end
+	DealCard.panels(inside, body, edge + 4, y + L.name, width - edge * 2 - 8, L.benefit, 2)
+	buttons(item, view, body, edge + 6, height - edge - L.lip + math.floor((L.lip - L.button) / 2) - 1, width - edge * 2 - 12, L.button, shine, delay)
+end
+
+DealCard.SquareHeight = 300
+DealCard.RowHeight = 100
 
 -- passes, coins and boosts: picture on top on a computer, picture on the left on a phone
-function DealCard.square(item: any, view: View, width: number, order: number, parent: Instance)
+function DealCard.square(item: any, view: View, x: number, width: number, parent: Instance, shine: Shine.Group, delay: number)
 	local compact = view.compact
-	local holder = frame(item, view, width, if compact then DealCard.RowHeight else DealCard.SquareHeight, order, parent)
-	local side = if compact then DealCard.RowHeight - 12 else width - 12
-	local art = DealCard.art(item.id, item.hue, item.icon, side, if compact then side else 178, holder)
-	art.Position = UDim2.fromOffset(6, 6)
-	local tag, tagHue = nil, "cyan"
-	if item.section == "boosts" then
-		tag = string.upper(Store.minutes(item.contents[1].minutes))
-	elseif item.section == "coins" and Store.firstDoubles(item, view.store.purchases) then
-		tag, tagHue = "FIRST x2", "pink"
-	end
-	if tag and compact then
-		-- the picture is too small for a plate, so it goes beside the name
-		Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 7), Size = UDim2.fromOffset(70, 18), TextSize = 12,
-			TextColor3 = Rich.tone(tagHue), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Text = tag, Parent = holder })
-	elseif tag then
-		badge(art, tag, if tagHue == "pink" then "deal" else "boost", compact)
-	end
-	local note, noteColor = priceNote(item, view)
-	local left = if compact then side + 16 else 10
+	local height = if compact then DealCard.RowHeight else DealCard.SquareHeight
+	local lip = if compact then 6 else 56
+	local body, edge = panel(item, view, width, height, x, lip, parent)
+	local artWidth = if compact then height - edge * 2 - lip else width - edge * 2
+	local artHeight = if compact then artWidth else 142
+	local art = DealCard.art(item.id, item.hue, item.icon, artWidth, artHeight, body)
+	art.Position, art.ZIndex = UDim2.fromOffset(edge, edge), 2
+	dress(item, view, body, art, width, height, shine, delay)
+	local left = if compact then edge + artWidth + 8 else edge + 6
+	local room = width - left - edge - 6
 	local align = if compact then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-	Ui.text({ Position = UDim2.fromOffset(left, if compact then 6 else 188), Size = UDim2.new(1, -left - 8, 0, if compact then 18 else 26),
-		TextSize = if compact then 15 else 21, TextColor3 = Rich.tone(item.hue), TextXAlignment = align, TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd, Text = item.name, Parent = holder })
+	local note, noteColor = DealCard.note(item, view)
+
+	local first = Store.firstDoubles(item, view.store.purchases)
+	if not compact then
+		if item.section == "boosts" then
+			DealCard.badge(art, Store.minutes(item.contents[1].minutes), "boost", 14, UDim2.fromOffset(8, 8))
+		elseif first then
+			DealCard.badge(art, "First one x2", "deal", 14, UDim2.fromOffset(8, 8))
+		end
+		local bigger = grown(item, view)
+		if bigger then
+			DealCard.badge(art, bigger .. " coins", "worth", 14, UDim2.fromOffset(8, artHeight - 38))
+		end
+	end
+
+	local y = if compact then edge + 1 else edge + artHeight + 4
+	local function words(height_: number, size: number, color: Color3, text: string, more: { [string]: any }?)
+		local props: { [string]: any } = { Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(room, height_), TextSize = size, TextColor3 = color,
+			TextXAlignment = align, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Text = text, ZIndex = 3, Parent = body }
+		for key, value in more or {} do
+			props[key] = value
+		end
+		y += height_
+		return Ui.text(props)
+	end
+	words(if compact then 18 else 26, if compact then 14 else 20, Rich.tone(item.hue), item.name).Name = "ItemName"
 	if item.section == "coins" then
-		amount(item, view, holder, left, if compact then 27 else 213)
+		local coins = DealCard.contents(item, view)[1].coins :: number
+		local size = if compact then 19 else 32
+		local line = Ui.clear({ Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(room, size), ZIndex = 3, Parent = body })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = if compact then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5), Parent = line })
+		Icons.new("coin", size, line).LayoutOrder = 1
+		local number = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.value,
+			TextSize = size - 2, TextColor3 = C.gold, TextWrapped = false, LayoutOrder = 2, Text = Ui.number(coins), Parent = line })
+		Theme.outline(number)
+		y += size
+		local small = if first then `{Ui.number(coins / 2)} after your first` else note
+		words(if compact then 14 else 20, if compact then 11 else 14, if first then C.soft else noteColor, small, { FontFace = Theme.Fonts.body, RichText = true })
 	else
-		Ui.text({ Position = UDim2.fromOffset(left, if compact then 25 else 214), Size = UDim2.new(1, -left - 8, 0, if compact then 28 else 50),
-			FontFace = Theme.Fonts.body, TextSize = if compact then 12 else 15, TextColor3 = C.soft, TextXAlignment = align,
-			TextYAlignment = Enum.TextYAlignment.Top, RichText = true, Text = Rich.marks(item.about, C.green), Parent = holder })
+		words(if compact then 27 else 38, if compact then 11 else 14, C.soft, Rich.marks(item.about, C.green), { FontFace = Theme.Fonts.body,
+			RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None })
+		words(if compact then 12 else 18, if compact then 10 else 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
 	end
-	local buttonHeight = if compact then 30 else 46
-	if note ~= "" then
-		Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, left, 1, -buttonHeight - (if compact then 12 else 16)),
-			Size = UDim2.new(1, -left - 8, 0, if compact then 12 else 18), FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 15,
-			TextColor3 = noteColor, RichText = true, TextWrapped = false, TextXAlignment = align, Text = note, Parent = holder })
-	end
-	priceButton(item, view, holder, UDim2.new(1, -left - 10, 0, buttonHeight), UDim2.new(0, left, 1, -7), Vector2.new(0, 1))
+	local button = if compact then 28 else 42
+	buttons(item, view, body, left, height - edge - lip + (if compact then -button - 3 else 6), room, button, shine, delay)
 end
 
 return DealCard

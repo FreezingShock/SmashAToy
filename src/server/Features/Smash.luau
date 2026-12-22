@@ -107,12 +107,59 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	session.dirty = true
 end
 
+-- A close-up weapon jumps round the toy on screen: which side a strike comes from, and which strike
+-- of the combo it is. Neither changes what a hit is worth, so they only have to make sense.
+local function comboOf(session: Session, tool: Tools.Tool, payload: any): (Vector3?, number?)
+	local from, number = payload.from, payload.strike
+	if tool.kind ~= "swing" then
+		return nil, nil
+	end
+	local near = typeof(from) == "Vector3" and from == from and (from - session.plot.padPosition).Magnitude <= Config.Attack.Blink
+	local whole = type(number) == "number" and number >= 0 and number < 1e7 and number % 1 == 0
+	return if near then from else nil, if whole then number else nil
+end
+
+-- the tool has to be in the character's hand
+local function holds(model: Model, tool: Tools.Tool): boolean
+	local held = model:FindFirstChildOfClass("Tool")
+	return held ~= nil and held:GetAttribute("SmashTool") == tool.id
+end
+
+-- used with no toy to hit: everyone nearby sees it, nothing breaks and nothing recharges
+local function freeSwing(session: Session, tool: Tools.Tool, payload: any)
+	local aim = payload.aim
+	local now = os.clock()
+	local model, root = character(session.player)
+	if not model or not root or not holds(model, tool) or now < session.freeAt or now < (session.readyAt[tool.id] or 0) then
+		return
+	end
+	if typeof(aim) ~= "Vector3" or aim ~= aim or (aim - root.Position).Magnitude > Config.Attack.Range + 15 then
+		return
+	end
+	session.freeAt = now + Tools.freeGap(tool) * 0.9
+	tellNearby(session, "attack", { tool = tool.id, to = if AttackPose.get(tool.id).far then aim else nil, speed = 1, strike = select(2, comboOf(session, tool, payload)) })
+	if not Tools.shoots(tool) then
+		return
+	end
+	task.delay(math.max(0, AttackPose.get(tool.id).hit - session.player:GetNetworkPing()), function()
+		if sessions[session.player] == session then
+			local shot = { tool = tool.id, from = root.Position, to = aim, delay = tool.delay, free = true }
+			send(session.player, "launch", shot)
+			tellNearby(session, "launch", table.clone(shot))
+		end
+	end)
+end
+
 local function swing(session: Session, payload: any)
 	if type(payload) ~= "table" or session.game then
 		return
 	end
 	local tool = Tools.get(payload.tool)
 	if not tool or not Rules.ownsTool(session.data, tool) then
+		return
+	end
+	if payload.free then
+		freeSwing(session, tool, payload)
 		return
 	end
 	local view = session.pad
@@ -122,12 +169,11 @@ local function swing(session: Session, payload: any)
 		return
 	end
 	local model, root = character(session.player)
-	if not model or not root or (root.Position - session.plot.padPosition).Magnitude > tool.reach then
+	-- the client decides whether the pointer was on the toy; it only makes a shot fly further
+	if not model or not root or (root.Position - session.plot.padPosition).Magnitude > Tools.reach(tool, true) then
 		return
 	end
-	-- the tool has to be in the character's hand
-	local held = model:FindFirstChildOfClass("Tool")
-	if not held or held:GetAttribute("SmashTool") ~= tool.id then
+	if not holds(model, tool) then
 		return
 	end
 	local frenzied = Frenzy.left(session.frenzy, now) > 0
@@ -155,7 +201,8 @@ local function swing(session: Session, payload: any)
 		(pz - view.grid.gz / 2) * view.scale
 	)
 
-	local fromX, _, fromZ = view:toVoxel(root.Position)
+	local source, number = comboOf(session, tool, payload)
+	local fromX, _, fromZ = view:toVoxel(source or root.Position)
 	local where: Cuts.Aim = { x = px, y = py, z = pz, fromX = fromX, fromZ = fromZ }
 	local function land()
 		-- only the toy that was aimed at can be hit
@@ -168,7 +215,7 @@ local function swing(session: Session, payload: any)
 	local windUp = AttackPose.get(tool.id).hit * pace
 	-- the pad stays put until the last bite has landed
 	session.landsAt = os.clock() + windUp + tool.delay + ((tool.bites or 1) - 1) * (tool.biteGap or 0)
-	tellNearby(session, "attack", { tool = tool.id, to = hit.Position, speed = 1 / pace })
+	tellNearby(session, "attack", { tool = tool.id, to = hit.Position, speed = 1 / pace, from = source, strike = number })
 	task.delay(math.max(0, windUp - session.player:GetNetworkPing()), function()
 		if tool.delay == 0 then
 			land()

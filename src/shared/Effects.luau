@@ -155,7 +155,7 @@ Effects.List = {
 		layer(PUFF, { n = 3, size = { 0.4, 1.2, 1.6 }, tint = "main" }),
 	},
 	-- where the close-up weapons meet the toy
-	slam = { -- hammer
+	pound = { -- hammer
 		layer(FLASH, { size = { 1.5, 4, 1 }, tint = { 255, 214, 90 } }),
 		layer(RING, { size = { 0.6, 6, 7.5 }, life = { 0.3, 0.3 }, tint = { 255, 214, 90 } }),
 		layer(PUFF, { n = 7, size = { 0.6, 1.8, 2.2 }, speed = { 5, 11 } }),

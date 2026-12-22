@@ -170,12 +170,13 @@ check(not find("Benefit_Chance") and find("Benefit_Damage") and count("Benefit_D
 press("MACHINES")
 check(find("Benefit_Toys inside") and not find("Benefit_Damage"), "and on MACHINES the machine's")
 
--- once a shelf's rewards are claimed there is one plate, not two dead buttons
+-- once a shelf's rewards are claimed the dead buttons go
 press("TOYS")
 press("Set_toys:Common")
 state.claimed["toys:Common:full"] = true
 draw()
-check(find("Finished") and not find("Reward_toys:Common:full") and not shows("CLAIMED"), "a finished shelf says so once")
+check(find("Stamp") and shows("COMPLETE"), "a full shelf is stamped")
+check(not find("Reward_toys:Common:full") and not shows("CLAIMED"), "and has no dead buttons")
 
 -- NEW goes once you have turned away from the page
 press("Set_toys:Divine")

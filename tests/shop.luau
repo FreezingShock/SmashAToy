@@ -232,6 +232,20 @@ local function named(name: string)
 	end
 	return nil
 end
+-- BUY NOW on an item's own page, then back to the shop
+local function buyNow(id: string)
+	local function tap(name: string)
+		local button = named(name)
+		check(button, `there is a {name} for {id}`)
+		button.Activated:Fire()
+		Mock.step(0.3)
+	end
+	tap("Buy_" .. id)
+	check(named("ItemPage"), id .. " opens its page before anything is bought")
+	tap("PageBuy")
+	tap("PageBack")
+	check(not named("ItemPage"), "BACK closes the page")
+end
 local function press(name: string)
 	local button = named(name)
 	check(button, "there is a " .. name)
@@ -278,9 +292,10 @@ for _, d in gui:GetDescendants() do
 end
 
 -- two menus: SHOP is paid with Robux and UPGRADES with coins, and neither holds a part of the other
-local ROBUX, COINS = { "deals", "passes", "bundles", "boosts", "coins" }, { "tools", "gear", "workers" }
+local ROBUX, COINS = { "deals", "first", "bundles", "passes", "boosts", "coins" }, { "tools", "gear", "workers" }
 local function menu(name: string)
 	press("Side_" .. name)
+	Mock.step(1.5) -- the shop fills in a row a frame
 	for _, section in ROBUX do
 		check((named("Section_" .. section) ~= nil) == (name == "shop"), `{section} belongs in the shop, not in {name}`)
 	end
@@ -322,7 +337,7 @@ check(string.find(texts(named("Deal_vip")), "YOURS"), "a pass from an earlier vi
 check(state().store.passes.vip, "the server knows it too")
 
 -- a pass: only Roblox's own answer counts, not the event a cheater can fake
-press("Buy_titan_arms")
+buyNow("titan_arms")
 check(#Mock.account.prompts == 1 and Mock.account.prompts[1].id == 501, "Roblox's own window opens for a pass")
 market.PromptGamePassPurchaseFinished:Fire(player, 501, true)
 Mock.step(1)
@@ -333,7 +348,7 @@ check(state().store.passes.titan_arms and shows("Titan Arms is yours!"), "the pa
 
 -- a product: given once per receipt, and only when it was saved
 press("Section_boosts")
-press("Buy_boost_power")
+buyNow("boost_power")
 check(Mock.account.prompts[2].id == 601, "Roblox's own window opens for a product")
 check(not state().store.boosts.power, "nothing is given before Roblox says so")
 check(receipt("A", 601) == Granted, "a paid receipt is granted")
@@ -357,7 +372,7 @@ check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal
 
 -- items without an id are free in a Studio test
 local before = state().coins
-press("Buy_first_smash")
+buyNow("first_smash")
 local after = state()
 check(after.coins == before + 1000 and after.tools.nunchucks, "a test purchase gives coins and the tool")
 local topped = after.store.boosts.double -- a number, since the mock hands over the server's own table
@@ -394,7 +409,7 @@ do
 		-- test purchases bring in enough coins to hire
 		menu("shop")
 		press("Section_coins")
-		press("Buy_coins_1")
+		buyNow("coins_1")
 		menu("upgrades")
 		press("Section_workers")
 	end
@@ -434,7 +449,7 @@ do
 	local function buttons(): { [any]: string }
 		local out = {}
 		for _, d in gui:GetDescendants() do
-			if d.ClassName == "TextButton" and (string.find(d.Name, "^Card_") or string.find(d.Name, "^Buy_") or d.Name == "Act") then
+			if d.ClassName == "TextButton" and (string.find(d.Name, "^Card_") or string.find(d.Name, "^Buy_") or string.find(d.Name, "^Cart_") or d.Name == "Act") then
 				out[d] = d.Name
 			end
 		end
@@ -446,8 +461,8 @@ do
 		local coins = earn(4)
 		Mock.step(1)
 		local shown = tonumber((string.gsub(texts(named("Coins")), ",", "")))
-		-- the real server may have paid the worker meanwhile
-		check(shown == coins or shown == last.state.coins, "the window shows the coins earned")
+		-- the real server may have paid the worker meanwhile, and the number still be rolling to that
+		check(shown >= math.min(coins, last.state.coins) and shown <= math.max(coins, last.state.coins), `the window shows the coins earned: {shown}, not {coins} or {last.state.coins}`)
 		local after = buttons()
 		for button, name in before do
 			check(after[button], `{where}: {name} is the same button while coins come in`)
@@ -461,7 +476,7 @@ do
 	-- finger down, coins, finger up: the press still buys
 	menu("shop")
 	press("Section_coins")
-	press("Buy_coins_2")
+	buyNow("coins_2")
 	menu("upgrades")
 	press("Section_workers")
 	press("Card_sweeper")
@@ -501,9 +516,10 @@ do
 		local _, lost = next(before)
 		check(not lost, `{where}: {lost} is replaced when coins come in`)
 	end
+	menu("shop") -- whole again for the next check
 	for _, name in { "shop", "upgrades", "machine", "items", "book", "settings" } do
 		Hud.open(name)
-		Mock.step(0.5)
+		Mock.step(1.5)
 		allSurvive(name)
 		local tabs = if name == "book" then { "TOOLS", "MACHINES", "TRAITS" } elseif name == "machine" then { "ODDS" } else {}
 		for _, tab in tabs do
@@ -520,11 +536,11 @@ end
 Mock.step(3)
 menu("shop")
 press("Section_boosts")
-press("Buy_boost_quick")
+buyNow("boost_quick")
 check(state().store.boosts.double < topped, "boost time runs down while playing")
 
 -- drawing limits
-for i, section in { "deals", "passes", "bundles", "boosts", "coins", "tools", "gear", "workers" } do
+for i, section in { "deals", "first", "bundles", "passes", "boosts", "coins", "tools", "gear", "workers" } do
 	if i == 1 or i == #ROBUX + 1 then
 		menu(if i == 1 then "shop" else "upgrades")
 	end
@@ -562,6 +578,7 @@ do
 	for _, section in ROBUX do
 		local panel = Mock.require(client:FindFirstChild("Shop")).panel(page, false, { close = nothing, send = nothing }, section)
 		panel.draw(closed)
+		Mock.step(1.5)
 		local cards, sign = 0, nil
 		for _, d in panel.root:GetDescendants() do
 			check(string.sub(d.Name, 1, 4) ~= "Buy_", "nothing can be pressed in a closed shop: " .. d.Name)
