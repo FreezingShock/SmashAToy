@@ -4,7 +4,6 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
-**Check:** `bash tools/test.sh attacks attacks_seen combos pad_edge free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 **Check:** `bash tools/test.sh attacks attacks_seen shots free_shots aim breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
@@ -14,6 +13,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 - A new weapon has its own `cut` and its own attack, or it feels like the same hit with other numbers.
 - The server decides the break; the client's jumps round the toy are only on screen.
 - Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight as math, and `client/Voxels` draws it for whoever is near. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
+- Pieces bounce off and rest on the toy (`shared/VoxelBounce`): only low and near its sides, so all can be collected, and they drop when their support breaks. Clients only draw.
 - Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece, so nothing is lost.
 - Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
 - Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time: all at once cost a 70 ms client frame. Cores never do.
@@ -66,6 +66,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/server/ToolView.luau` | Builds the held weapon and its moving groups |
 | `src/server/ToyView.luau` | Turns a voxel grid into parts and keeps them in step |
 | `src/server/Loose.luau` | The list of loose pieces: cap, landing spots, pickup, who is told |
+| `src/shared/VoxelBounce.luau` | Pure: a thrown piece bouncing off the standing toy, run on the server |
 | `src/shared/VoxelFlight.luau` | Pure: how a piece cracks off, flies, bounces, lies and is pulled in |
 | `src/client/Voxels.luau` | Draws loose pieces: flights, blasts, crumbs, the pull into the bag |
 | `src/client/PriceTag.luau` | The value and bag space over a piece |
