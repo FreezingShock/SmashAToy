@@ -21,6 +21,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
 - A pit that keeps its toys shows few new rolls and made the game 20% longer. Two plain toys swap after each win (`Economy.Qte.freshToys`).
 - The mock picks a timing game at random. A test never assumes which one comes up.
+- The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
 
 ## Gaps
 
@@ -35,7 +36,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 | `src/client/Messages/Claw.luau` | Server messages: the claw game and its upgrade |
 | `src/server/Features/Claw.luau` | Messages: play, drop, press; joins the claw to pad and queue |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
-| `src/server/ClawUpgrade.luau` | Buying the next step at the sign |
+| `src/server/ClawUpgrade.luau` | Buying at the sign: one step, a skip, or all you can pay for |
 | `src/shared/Claw.luau` | Pure: what is in the pit, what the claw touches, aim |
 | `src/shared/Drift.luau` | Pure: the arrows that push the claw |
 | `src/shared/Grip.luau` | Pure: the three timing games and how a hit is judged |
@@ -44,6 +45,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 | `src/client/ClawGame.luau` | The claw as played: steering, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
 | `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |
+| `src/client/ClawPath.luau` | The sign's window: the path, skip and upgrade all |
 | `src/client/Drift.luau` | The arrow cards, their flights and the brace |
 | `src/client/Grips.luau` | The timing games as drawn and pressed |
 | `src/client/Reveal.luau` | The reveal scene |
