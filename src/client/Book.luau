@@ -288,7 +288,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			for _, milestone in group.milestones do
 				if Codex.ready(state, group, milestone) then
 					local dot = Ui.box({ Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -3, 0, 3),
-						Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.red, ZIndex = 3, Parent = chip }, 12)
+						Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.red, ZIndex = 3, Parent = chip }, 2)
 					Ui.border(dot, 2)
 					Anim.breathe(dot, 1.3)
 					break

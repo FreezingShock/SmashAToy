@@ -128,7 +128,8 @@ local function upgradeEntries(state: any, actions: Panels.Actions): { Entry }
 		-- the bag upgrade is really the next bag, so it goes by that bag's name
 		local bag = if info.id == "bag" then Bags.List[upgrade.level + 2] else nil
 		table.insert(out, {
-			id = info.id, name = if bag then bag.name else info.name, about = if bag then bag.about else info.about, icon = info.icon, hue = info.hue,
+			id = info.id, name = if bag then bag.name else info.name, about = if bag then bag.about else info.about,
+			icon = if bag then Icons.bag(upgrade.level + 2) else info.icon, hue = info.hue,
 			tag = if cost then Ui.number(cost) else "MAX",
 			tagColor = if not cost then C.green elseif can then C.cream else C.red,
 			coin = cost ~= nil,
