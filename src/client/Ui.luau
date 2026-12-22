@@ -246,7 +246,12 @@ function Ui.sideButton(props: {
 		ZIndex = 4,
 		Parent = button.body,
 	}, dot)
-	Ui.border(badge, 3)
+	if Art.ready("badge") then
+		badge.BackgroundTransparency = 1
+		Art.new("badge", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), ImageColor3 = C.red, Parent = badge })
+	else
+		Ui.border(badge, 3)
+	end
 	local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
 		TextSize = math.floor(dot * 0.65), ZIndex = 5, Parent = badge })
 	return button, function(value: string?)
@@ -312,21 +317,24 @@ end
 
 function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
 	local height = math.floor(textSize * 1.75)
-	local pill = Ui.box({
+	local pill = Ui.clear({
 		Name = "Coins",
 		Size = UDim2.fromOffset(0, height),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = C.well,
 		Parent = parent,
-	}, height)
-	Ui.border(pill, 3, C.gold)
+	})
+	-- the plate is its own layer, so the row's list does not place the rim too
+	local plate = Ui.box({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.well, Parent = pill },
+		if Art.ready("card") then 8 else height)
+	Ui.rim(plate, C.gold)
+	local row = Ui.clear({ Name = "Row", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = pill })
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.floor(textSize / 4)), Parent = pill })
-	make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, math.floor(textSize / 2)), Parent = pill })
-	Icons.new("coin", math.floor(textSize * 1.4), pill).LayoutOrder = 1
+		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.floor(textSize / 4)), Parent = row })
+	make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, math.floor(textSize * 0.6)), Parent = row })
+	Icons.new("coin", math.floor(textSize * 1.4), row).LayoutOrder = 1
 	local value = Ui.text({ FontFace = Theme.Fonts.button, TextSize = textSize, TextColor3 = C.cream,
 		Size = UDim2.fromOffset(0, textSize), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		LayoutOrder = 2, Text = "0", Parent = pill })
+		LayoutOrder = 2, Text = "0", Parent = row })
 	Theme.shadow(value, Theme.Faces.orange[1], 10)
 	return pill, value
 end
@@ -334,7 +342,7 @@ end
 -- rolls the number to its new value, and wobbles the coin when it grew
 function Ui.setCoins(label: TextLabel, coins: number)
 	if Anim.count(label, coins, Ui.number) then
-		local icon = label.Parent and label.Parent:FindFirstChildOfClass("ViewportFrame")
+		local icon = label.Parent and (label.Parent:FindFirstChildOfClass("ImageLabel") or label.Parent:FindFirstChildOfClass("ViewportFrame"))
 		if icon then
 			Anim.wiggle(icon)
 		end
@@ -343,11 +351,18 @@ end
 
 -- returns the back and a function that sets how full it is and its color
 function Ui.bar(parent: Instance, position: UDim2, size: UDim2, face: string): (Frame, (number, string?) -> ())
-	local back = Ui.box({ Position = position, Size = size, BackgroundColor3 = C.well, Parent = parent }, 20)
-	Ui.border(back, 3)
-	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.text, Parent = back }, 20)
+	local back = Ui.box({ Position = position, Size = size, BackgroundColor3 = C.well, Parent = parent }, if Art.ready("bar") then 2 else 20)
+	local drawn = Art.ready("bar")
+	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.text, Parent = back }, if drawn then 2 else 20)
 	local gradient = Theme.gradient(fill, { C.text, C.text })
-	faceColors(gradient, face)
+	local lip = if drawn then 0.72 else nil
+	faceColors(gradient, face, lip)
+	if drawn then
+		Art.tile("notch", { Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = back })
+		Art.new("bar", { Position = UDim2.fromOffset(-5, -5), Size = UDim2.new(1, 10, 1, 10), ZIndex = 3, Parent = back })
+	else
+		Ui.border(back, 3)
+	end
 	local filled = false
 	return back, function(amount: number, color: string?)
 		local goal = UDim2.fromScale(math.clamp(amount, 0, 1), 1)
@@ -358,7 +373,7 @@ function Ui.bar(parent: Instance, position: UDim2, size: UDim2, face: string): (
 		end
 		filled = true
 		fill.Visible = amount > 0
-		faceColors(gradient, color or face)
+		faceColors(gradient, color or face, lip)
 	end
 end
 
@@ -366,13 +381,24 @@ end
 function Ui.plate(parent: Instance, textSize: number): (string, Color3) -> Frame
 	local plate = Ui.box({ Name = "Plate", Size = UDim2.fromOffset(0, textSize + 12), AutomaticSize = Enum.AutomaticSize.X,
 		Parent = parent }, math.floor(textSize / 2))
-	Ui.border(plate, 3)
-	make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = plate })
+	local art: ImageLabel? = nil
+	if Art.ready("tag") then
+		plate.BackgroundTransparency = 1
+		art = Art.new("tag", { Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), Parent = plate }, 0.8)
+	else
+		Ui.border(plate, 3)
+	end
+	-- the padding is in here, so it does not squeeze the drawn plate
+	local inner = Ui.clear({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = plate })
+	make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = inner })
 	local label = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		TextSize = textSize, Parent = plate })
+		TextSize = textSize, Parent = inner })
 	return function(rarity: string, color: Color3)
 		label.Text = string.upper(rarity)
 		plate.BackgroundColor3 = color
+		if art then
+			art.ImageColor3 = color
+		end
 		-- white letters on the dark colors, ink on the light ones
 		local light = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 0.45
 		label.TextColor3 = if light then C.ink else C.text
