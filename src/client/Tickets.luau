@@ -152,6 +152,11 @@ function Tickets.make(parent: Instance, newLayout: HudLayout.Layout, over: Insta
 	drawChips()
 end
 
+-- the counter itself; the capsules hang on its left (Capsules)
+function Tickets.frame(): Frame?
+	return box
+end
+
 function Tickets.setState(state: any)
 	local before = total
 	total, cores = state.tickets or 0, state.bagCores or {}

@@ -12,6 +12,8 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
+local DropGame = require(Server.DropGame)
+local DropUpgrade = require(Server.DropUpgrade)
 local Conveyor = require(Server.Conveyor)
 local Crew = require(Server.Crew)
 local Gear = require(Server.Gear)
@@ -167,10 +169,14 @@ local function removePlayer(player: Player)
 	leaveStep("claw machine", function()
 		ClawUpgrade.reset(plot)
 	end)
+	leaveStep("toy drop", function()
+		DropUpgrade.reset(plot)
+	end)
 	leaveStep("streaming", function()
 		-- Roblox forgets a player who has left, and errors when asked to; one whose save moved away is still here
 		if player:IsDescendantOf(game) then
 			plot.machine:RemovePersistentPlayer(player)
+			plot.drop:RemovePersistentPlayer(player)
 		end
 	end)
 	leaveStep("sign", function()
@@ -231,6 +237,7 @@ local function addPlayer(player: Player)
 	plot.owner = player
 	plot.model:SetAttribute("Owner", player.UserId)
 	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
+	plot.drop:AddPersistentPlayer(player)
 	local session: Session = {
 		player = player,
 		plot = plot,
@@ -277,6 +284,8 @@ local function addPlayer(player: Player)
 	Room.refresh(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
 	ClawUpgrade.sign(session)
+	DropGame.stock(session)
+	DropUpgrade.sign(session)
 	Room.refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)

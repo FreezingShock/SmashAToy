@@ -82,6 +82,11 @@ function Snapshot.send(session: Session)
 		tickets = data.tickets,
 		ticketLeft = math.max(0, Rules.ticketEvery(Economy, Tickets.premium(session.player)) - data.ticketClock),
 		ticketEvery = Rules.ticketEvery(Economy, Tickets.premium(session.player)),
+		capsules = data.capsules,
+		capsuleToys = data.dropSmashed, -- toys smashed toward the next one
+		dropTier = data.dropTier,
+		dropStage = data.dropStage,
+		drops = data.drops,
 		bagCores = data.bagCores,
 		bagValue = data.bagValue * sellRate,
 		sellRate = sellRate, -- for the price tags on loose parts
@@ -127,6 +132,7 @@ function Snapshot.send(session: Session)
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		cart = Npcs.CartSpot, -- where the hall's cart buys parts
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
+		drop = session.plot.prompts.drop.Parent and (session.plot.prompts.drop.Parent :: BasePart).Position,
 		door = (session.plot.origin * CFrame.new(0, 3, Layout.roomSize / 2)).Position, -- the room's doorway
 		plot = session.plot.index,
 		expansion = Rules.roomLevel(session.data, Economy),

@@ -7,12 +7,14 @@ local Machines = Models.Machines
 local Claws = require(Models.ClawMachines)
 local Props = require(Models.PropList)
 local Sign = require(Models.Claws.Sign)
+local Drops = require(Models.DropMachines)
+local DropSign = require(Models.Drops.Sign)
 local Economy = require(Models.Parent.Economy)
 local Rarity = require(Models.Parent.Rarity)
 
 export type Entry = {
 	id: string,
-	kind: string, -- "claw", "clawstage", "clawsign", "vending" or "prop" (decoration, see Props)
+	kind: string, -- "claw", "clawstage", "clawsign", "drop", "dropstage", "dropsign", "vending" or "prop" (decoration, see Props)
 	name: string,
 	rarity: string?,
 	variant: string?, -- vending type; each rarity gets "drop" first
@@ -50,6 +52,28 @@ for _, rarity in Rarity.Order do
 			rarity = rarity,
 			parts = Claws.parts(rarity, stage),
 			required = Claws.Required,
+		})
+	end
+end
+
+-- Toy Drop, the peg board machine, the same way
+table.insert(list, { id = "drop_machine", kind = "drop", name = "Toy Drop", parts = Drops.parts("Common", 1), required = Drops.Required })
+table.insert(list, {
+	id = "drop_sign",
+	kind = "dropsign",
+	name = "Drop upgrade board",
+	parts = DropSign.parts({ tier = 1, stage = 1, claw = 1 }),
+	required = { "PromptPoint" },
+})
+for _, rarity in Rarity.Order do
+	for stage = 1, Drops.MaxStage do
+		table.insert(list, {
+			id = Drops.id(rarity, stage),
+			kind = "dropstage",
+			name = `{Drops.Names[rarity]} {string.rep("I", stage)}`,
+			rarity = rarity,
+			parts = Drops.parts(rarity, stage),
+			required = Drops.Required,
 		})
 	end
 end

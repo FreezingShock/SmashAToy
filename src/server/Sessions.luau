@@ -1,12 +1,13 @@
 -- Everyone playing: their session, the remotes, and sending to their screen.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Frenzy = require(Shared.Frenzy)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
-local ClawGame = require(Server.ClawGame)
 local Save = require(Server.Save)
 local World = require(Server.World)
 
@@ -27,11 +28,12 @@ export type Session = {
 	data: Rules.Data,
 	save: Save.Session,
 	canSave: boolean,
-	game: ClawGame.Round?, -- while playing the claw
-	morphing: boolean, -- while the claw machine turns into its next stage
+	game: any, -- while playing: a ClawGame.Round, or Toy Drop's (DropGame)
+	morphing: boolean, -- while the claw machine or Toy Drop turns into its next stage
 	pit: { any }, -- the toys in the claw machine
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
+	board: any, -- Toy Drop's cups and gold pegs (DropGame)
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, stocked: boolean?, softened: boolean?, misses: number? }?,
 	firstVisit: boolean, -- a new player who has not arrived yet: they start in the hall
@@ -80,6 +82,15 @@ end
 function Sessions.near(player: Player, position: Vector3, distance: number): boolean
 	local _, root = Sessions.character(player)
 	return root ~= nil and (root.Position - position).Magnitude <= distance
+end
+
+-- the time a client says it pressed something, if that is close to the server's clock
+function Sessions.pressTime(stamp: any): number?
+	local now = Workspace:GetServerTimeNow()
+	if type(stamp) ~= "number" or stamp ~= stamp or stamp > now + 0.15 or stamp < now - Config.Claw.Latency then
+		return nil
+	end
+	return stamp
 end
 
 return Sessions

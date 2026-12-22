@@ -1,6 +1,9 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
 -- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N] [kind=rings|dots|path]
 --   [arrows=up,gold_left,none,right] [ride=brace|half|skip|none] [leave] [line] [again]
+--   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
+-- drop: a round of Toy Drop instead, with those cards and nudges (which bounce, which key); its marks are
+--   chute, cards, fall, land, reveal, shown. skip: clicks through every part
 -- leave: also the claw taking the toy to the pad; line: to the ceiling line instead; again: not a first win
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
 local fs = require("@lune/fs")
@@ -126,7 +129,7 @@ local function loops(seconds: number)
 		end
 	end
 	for _, child in Mock.workspace:GetChildren() do
-		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "PrizeChamber" then
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "DropToys" or child.Name == "PrizeChamber" then
 			take(child)
 		end
 	end
@@ -136,6 +139,20 @@ Mock.onEmit = burst
 local roll: { string? } = {}
 Mock.require(shared:FindFirstChild("Traits")).roll = function()
 	return roll[1], roll[2]
+end
+-- and the asked cards come up
+if args.cards then
+	local Drop = Mock.require(shared:FindFirstChild("Drop"))
+	local real = Drop.roll
+	Drop.roll = function(economy, lit, random)
+		local rolls = real(economy, lit, random)
+		local i = 0
+		for id in string.gmatch(args.cards, "[%w_]+") do
+			i += 1
+			rolls.cards[i] = { id = id, pegs = if id == "gold" then Drop.light(economy.Drop.cardPegs, lit, math.random) else nil }
+		end
+		return rolls
+	end
 end
 -- the asked toy stands on the asked spot from the start, as the server sees it
 if args.toy then
@@ -164,7 +181,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
 saves.put(9, { Data = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000000, starter = true,
-	tier = tier, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
+	tier = tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
 	pad = if args.line then { id = "burger_frog", mult = 1, removed = 0 } else nil,
 	stash = if args.line then { { id = "ramen_panda", mult = 1, removed = 0 }, { id = "boba_axolotl", mult = 1, removed = 0 } } else {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
@@ -200,7 +217,7 @@ claw.toServer:FireServer("ready")
 Mock.step(1)
 
 -- recording ------------------------------------------------------------------------
-local machine = claw:find("ClawMachine")
+local machine = claw:find(if args.drop then "DropMachine" else "ClawMachine")
 local centre = machine:GetAttribute("Origin").Position
 local ids: { [any]: number } = {}
 local known: { [any]: string } = {}
@@ -221,7 +238,7 @@ local function collect(): { any }
 		end
 	end
 	take(machine)
-	take(Mock.workspace:FindFirstChild("ClawToys"))
+	take(Mock.workspace:FindFirstChild(if args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
 	if args.leave then
 		take(Mock.workspace:FindFirstChild("LineClaws"))
@@ -329,7 +346,14 @@ local marks = {}
 local function mark(label: string)
 	marks[label] = #frames
 end
-claw:start(tier)
+local function press(key: string)
+	Mock.bound.ToyDrop("ToyDrop", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode[key] })
+end
+if args.drop then
+	claw:startDrop()
+else
+	claw:start(tier)
+end
 local step, tick = Mock.step, 0
 Mock.step = function(seconds: number)
 	local finish = Mock.now + seconds
@@ -342,22 +366,67 @@ Mock.step = function(seconds: number)
 		end
 	end
 end
-mark("aim")
-claw:steer(pit[1].x + 0.6, pit[1].z + 1)
-claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
-Mock.step(0.5)
-mark("drop")
-claw:drop(args.ride or "brace")
-Mock.step(0.05)
-mark("squeeze")
-claw:squeeze(args.miss == nil)
-mark("carry")
-Mock.step(tonumber(args.show or "13") :: number)
-mark("shown")
-if args.leave then
-	mark("leave")
-	claw:press()
-	Mock.step(4.2)
+local function filmClaw()
+	mark("aim")
+	claw:steer(pit[1].x + 0.6, pit[1].z + 1)
+	claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
+	Mock.step(0.5)
+	mark("drop")
+	claw:drop(args.ride or "brace")
+	Mock.step(0.05)
+	mark("squeeze")
+	claw:squeeze(args.miss == nil)
+	mark("carry")
+	Mock.step(tonumber(args.show or "13") :: number)
+	mark("shown")
+	if args.leave then
+		mark("leave")
+		claw:press()
+		Mock.step(4.2)
+	end
+end
+local function filmDrop()
+	local K = Mock.require(shared:FindFirstChild("Config")).Drop
+	mark("chute")
+	Mock.step(if args.skip then 0.4 else 2.2)
+	press("Space")
+	mark("cards")
+	if args.skip then
+		for _, name in { "fall", "land", "reveal" } do
+			Mock.step(0.25)
+			press("Space")
+			mark(name)
+		end
+		Mock.step(3)
+		return
+	end
+	Mock.step(1 / 20)
+	local rolls = claw.last.dropRolls.rolls
+	Mock.step(K.CardIn + K.Ready)
+	for _, card in rolls.cards do
+		Mock.step(if card.id == "none" then K.Card * 0.6 else K.Card)
+	end
+	mark("fall")
+	local begins = Mock.now
+	for row, key in string.gmatch(args.nudge or "", "(%d):(%a)") do
+		Mock.step(math.max(0, begins + K.First + (tonumber(row) :: number - 1) * K.Beat - 0.05 - Mock.now))
+		press(string.upper(key))
+	end
+	Mock.step(begins + K.First + 7 * K.Beat + K.Last - Mock.now)
+	mark("land")
+	Mock.step(K.Open + K.Dive)
+	mark("reveal")
+	Mock.step(tonumber(args.show or "5") :: number)
+	mark("shown")
+	if args.leave then
+		press("Space")
+		Mock.step(4.2)
+	end
+end
+if args.drop then
+	filmDrop()
+else
+	filmClaw()
 end
 
 local still = {}

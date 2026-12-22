@@ -41,6 +41,11 @@ export type Data = {
 	starter: boolean, -- the free first toy has been given
 	tickets: number, -- free claw plays (Economy.Tickets)
 	ticketClock: number, -- seconds in the game toward the next one
+	capsules: number, -- plays of the Toy Drop machine (Economy.Drop)
+	dropSmashed: number, -- toys smashed toward the next capsule
+	dropTier: number, -- the Toy Drop machine's rarity, never past the claw's
+	dropStage: number, -- and its stage, 1 to 3
+	drops: number, -- capsules played
 	bagCores: { [string]: number }, -- Cores being carried, by rarity
 	expansion: number, -- how far the room has been expanded, from 0
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
@@ -83,6 +88,11 @@ function Rules.newData(): Data
 		starter = false,
 		tickets = Economy.Tickets.start,
 		ticketClock = 0,
+		capsules = Economy.Drop.start,
+		dropSmashed = 0,
+		dropTier = 1,
+		dropStage = 1,
+		drops = 0,
 		bagCores = {},
 		expansion = 0,
 		shelved = {},
@@ -170,7 +180,8 @@ end
 local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
 	.. "won finds tools toolLevels seen claimed pad shelved starter workers resting bag stash expansion settings "
-	.. "purchases boosts boostFull receipts gifted gifting earned", " ") do
+	.. "purchases boosts boostFull receipts gifted gifting earned "
+	.. "capsules dropSmashed dropTier dropStage drops", " ") do
 	CHECKED[key] = true
 end
 
@@ -197,6 +208,12 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.grabs = whole(saved.grabs, 0)
 	data.tier = math.clamp(whole(saved.tier, 1), 1, #economy.ToyTiers)
 	data.clawStage = math.clamp(whole(saved.clawStage, 1), 1, #economy.StageValue)
+	-- a save from before Toy Drop starts it with what a new player gets
+	data.capsules = math.min(whole(saved.capsules, economy.Drop.start), economy.Drop.max)
+	data.dropSmashed = math.min(whole(saved.dropSmashed, 0), economy.Drop.every - 1)
+	data.dropTier = math.clamp(whole(saved.dropTier, 1), 1, data.tier)
+	data.dropStage = math.clamp(whole(saved.dropStage, 1), 1, #economy.StageValue)
+	data.drops = whole(saved.drops, 0)
 	if type(saved.upgrades) == "table" then
 		for key, level in saved.upgrades do
 			local upgrade = economy.Upgrades[key]

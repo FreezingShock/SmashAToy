@@ -61,8 +61,8 @@ local function groupFor(x: number, y: number, z: number): string?
 	return if z > 3.6 and y > F + 0.7 and math.abs(x) < 7.2 then "Front" else nil
 end
 
--- the drawing board of one machine
-function Kit.new(rarity: string, stage: number): any
+-- the drawing board of one machine. `plain` leaves out the Top and Front groups, which only suit the claw's cabinet.
+function Kit.new(rarity: string, stage: number, plain: boolean?): any
 	local spec = Spec.new()
 	local theme = Themes[rarity]
 	local k: any = { parts = spec.parts, rarity = rarity, stage = stage, theme = theme }
@@ -71,7 +71,7 @@ function Kit.new(rarity: string, stage: number): any
 	local roles = { [theme.body] = "body", [theme.trim] = "trim", [theme.glow] = "glow", [theme.floor] = "floor" }
 	local function ready(x: number, y: number, z: number, color: Rgb, extra: any): any
 		local out = with(extra)
-		out.group = out.group or groupFor(x, y, z)
+		out.group = out.group or (if plain then nil else groupFor(x, y, z))
 		if out.group == "" then
 			out.group = nil
 		end
