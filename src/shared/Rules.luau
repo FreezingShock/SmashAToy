@@ -26,6 +26,7 @@ export type Data = {
 	bagVoxels: number,
 	upgrades: { hammer: number, claw: number, bag: number, buyer: number },
 	tier: number,
+	clawStage: number, -- 1 to 3: how grand the claw machine of the newest rarity is
 	grabs: number,
 	won: { [string]: number },
 	finds: { [string]: { [string]: number } }, -- toy id -> "trait:size" -> wins; plain wins are only in `won`
@@ -55,6 +56,7 @@ function Rules.newData(): Data
 		bagVoxels = 0,
 		upgrades = { hammer = 0, claw = 0, bag = 0, buyer = 0 },
 		tier = 1,
+		clawStage = 1,
 		grabs = 0,
 		won = {},
 		finds = {},
@@ -153,6 +155,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.bagVoxels = number(saved.bagVoxels, 0) -- bag space per voxel is rarely a whole number
 	data.grabs = whole(saved.grabs, 0)
 	data.tier = math.clamp(whole(saved.tier, 1), 1, #economy.ToyTiers)
+	data.clawStage = math.clamp(whole(saved.clawStage, 1), 1, #economy.StageValue)
 	if type(saved.upgrades) == "table" then
 		for key, level in saved.upgrades do
 			local upgrade = economy.Upgrades[key]
@@ -312,15 +315,31 @@ function Rules.buy(data: Data, economy: any, key: string): boolean
 	return true
 end
 
--- Tiers unlock in order.
-function Rules.unlockTier(data: Data, economy: any, tier: number): boolean
-	local info = economy.ToyTiers[tier]
-	if tier ~= data.tier + 1 or not info or data.coins < info.unlockCost then
-		return false
+-- The claw machine climbs one path: stages 1 to 3 of a rarity, then the next rarity.
+export type ClawStep = { tier: number, stage: number, cost: number }
+
+function Rules.nextClawStep(data: Data, economy: any): ClawStep?
+	local cost = economy.ToyTiers[data.tier].stageCost[data.clawStage]
+	if cost then
+		return { tier = data.tier, stage = data.clawStage + 1, cost = cost }
 	end
-	data.coins -= info.unlockCost
-	data.tier = tier
-	return true
+	local following = economy.ToyTiers[data.tier + 1]
+	return if following then { tier = data.tier + 1, stage = 1, cost = following.unlockCost } else nil
+end
+
+-- the stage a rarity's machine is at: every rarity below the newest one was finished
+function Rules.clawStage(data: Data, economy: any, tier: number): number
+	return if tier < data.tier then #economy.StageValue else data.clawStage
+end
+
+function Rules.upgradeClaw(data: Data, economy: any): ClawStep?
+	local step = Rules.nextClawStep(data, economy)
+	if not step or data.coins < step.cost then
+		return nil
+	end
+	data.coins -= step.cost
+	data.tier, data.clawStage = step.tier, step.stage
+	return step
 end
 
 -- Adds as much of a piece as the bag holds. Returns the voxels and value taken.
@@ -337,6 +356,14 @@ function Rules.collect(data: Data, economy: any, voxels: number, value: number):
 	end
 	data.bagValue += takenValue
 	return taken, takenValue
+end
+
+-- Parts still on the floor when the player leaves. All their value is kept, but the bag is never
+-- left holding more than it takes. A load that is already over is not cut.
+function Rules.bank(data: Data, economy: any, voxels: number, value: number)
+	local room = math.min(Rules.stat(data, economy, "bag"), data.bagVoxels + voxels)
+	data.bagVoxels = math.max(data.bagVoxels, room)
+	data.bagValue += value
 end
 
 -- Counts a win. `key` is Traits.key of what it rolled, nil for a plain toy. Returns true for a toy's first win.

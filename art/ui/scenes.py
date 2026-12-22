@@ -150,5 +150,6 @@ SCENES = {
     'crest_items': lambda: crest((icon('hammer', 200), 110, 130, 20), (icon('toys', 190), 262, 120, -12), (icon('bag', 270), 190, 236, 0)),
     'crest_book': lambda: crest((toy('biscuit_bot', 'violet', 250), 232, 126, -8), (icon('book', 270), 176, 246, 8)),
     'crest_settings': lambda: crest((icon('gear', 210), 270, 130, 14), (icon('maker', 270), 170, 226, 0)),
+    'crest_upgrades': lambda: crest((icon('hammer', 200), 100, 160, 22), (icon('coins', 180), 286, 262, 0), (icon('up', 290), 192, 196, 0)),
     'crest_shop': lambda: crest((icon('coin_bag', 200), 276, 140, -10), (icon('shop', 290), 172, 220, 0)),
 }

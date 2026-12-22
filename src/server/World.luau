@@ -8,7 +8,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Models.Catalog)
-local ClawThemes = require(Shared.Models.ClawThemes)
+local ClawMachines = require(Shared.Models.ClawMachines)
+local ClawSign = require(Shared.Models.Claws.Sign)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
@@ -38,6 +39,7 @@ export type Plot = {
 	hallCFrame: CFrame, -- later visits: in the hall, facing your own door
 	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
+	clawSign: Model,
 	vending: { Model },
 	covers: Folder,
 	toy: Folder,
@@ -45,7 +47,7 @@ export type Plot = {
 	trophies: Folder,
 	decor: Folder,
 	sign: TextLabel,
-	prompts: { claw: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
+	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
 	vendingPrompts: { ProximityPrompt },
 }
 
@@ -318,8 +320,15 @@ local function buildPlot(root: Folder, index: number): Plot
 	local machine = spawnModel(model, "claw_machine", clawAt)
 	machine.Name = "ClawMachine"
 	machine:SetAttribute("Origin", clawAt)
+	machine.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
 	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw machine", "claw")
+	local signAt = itemFrame(origin, item(Layout.items, "claw-sign"))
+	local clawSign = spawnModel(model, "claw_sign", signAt)
+	clawSign.Name = "ClawSign"
+	clawSign:SetAttribute("Origin", signAt)
+	local upPrompt = Build.prompt(clawSign:FindFirstChild("PromptPoint", true) :: BasePart, "ClawUpgrade", "Upgrade", "Claw machine", "upgrades")
+	upPrompt.HoldDuration = 0.5 -- it spends coins, so a stray tap does nothing
 
 	-- the seven rarity machines stand along the back and left walls
 	local vending = {}
@@ -370,6 +379,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
 		doorCFrame = standing(0, HALF - 8, (origin * CFrame.new(0, 0, 0)).Position),
 		machine = machine,
+		clawSign = clawSign,
 		vending = vending,
 		covers = folder(model, "Covers"),
 		toy = folder(model, "Toy"),
@@ -377,26 +387,39 @@ local function buildPlot(root: Folder, index: number): Plot
 		trophies = folder(model, "Trophies"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = clawPrompt, sell = sellPrompt, shop = shopPrompt },
+		prompts = { claw = clawPrompt, clawUp = upPrompt, sell = sellPrompt, shop = shopPrompt },
 		vendingPrompts = vendingPrompts,
 	}
 end
 
--- dresses the claw machine in one rarity's colors
-function World.skinClaw(plot: Plot, rarity: string)
-	local theme: any = ClawThemes[rarity]
-	for _, part in plot.machine:GetDescendants() do
-		local rgb = part:IsA("BasePart") and theme[part:GetAttribute("Role") or ""]
-		if rgb then
-			part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-		elseif part:IsA("TextLabel") then
-			part.TextColor3 = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3])
-			if part.Parent and part.Parent.Parent and part.Parent.Parent.Name == "Marquee" then
-				part.Text = `{string.upper(rarity)} CLAW`
-			end
-		end
+-- builds the claw machine as one rarity's machine at one stage
+function World.skinClaw(plot: Plot, rarity: string, stage: number)
+	local id = ClawMachines.id(rarity, stage)
+	if plot.machine:GetAttribute("Look") == id then
+		return
 	end
+	ModelLoader.dress(plot.machine, ClawMachines.parts(rarity, stage), plot.machine:GetAttribute("Origin"), id)
+	local clawParts = 0
+	for _, part in (plot.machine:FindFirstChild("Claw") :: Instance):GetDescendants() do
+		clawParts += if part:IsA("BasePart") then 1 else 0
+	end
+	plot.machine:SetAttribute("ClawParts", clawParts) -- a client can tell when the claw has fully loaded
 	plot.machine:SetAttribute("Rarity", rarity)
+	plot.machine:SetAttribute("Stage", stage)
+	plot.machine:SetAttribute("Look", id) -- last: clients look at the new parts when it changes
+end
+
+-- shows how far the claw machine is on the sign beside it
+function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
+	local here, _, _, price = ClawSign.words(progress)
+	local key = `{here} {price}`
+	if plot.clawSign:GetAttribute("Look") == key then
+		return
+	end
+	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
+	plot.clawSign:SetAttribute("Look", key)
+	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
+	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw machine"
 end
 
 -- moves the walls out to an expansion level, and everything standing against them
@@ -421,6 +444,8 @@ function World.setSize(plot: Plot, level: number)
 	end
 	move(plot.machine, item(Layout.items, "claw"))
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
+	move(plot.clawSign, item(Layout.items, "claw-sign"))
+	plot.clawSign:SetAttribute("Origin", World.itemCFrame(plot, "claw-sign"))
 	for i, rarity in Rarity.Order do
 		if plot.vending[i] then
 			move(plot.vending[i], item(Layout.items, string.lower(rarity)))

@@ -24,7 +24,7 @@ export type Actions = {
 	play: (number) -> (),
 	close: () -> (),
 	menu: () -> (), -- the title screen
-	open: (string) -> (), -- switch to "shop" or "machine"
+	open: (string) -> (), -- any name Hud.open knows
 }
 
 export type Panel = {
@@ -37,7 +37,7 @@ local function owns(state: any, tool: any): boolean
 	return tool.cost == 0 or state.tools[tool.id] == true
 end
 
--- how many things in the shop can be bought right now, for the side button's badge
+-- how many things in UPGRADES can be bought right now, for the side button's badge
 function Panels.affordable(state: any): number
 	local count = 0
 	for _, tool in Tools.List do

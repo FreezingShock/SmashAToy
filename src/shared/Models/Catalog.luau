@@ -4,10 +4,14 @@
 -- Toys are voxel data, listed separately in Shared.Toys.
 local Models = script.Parent
 local Machines = Models.Machines
+local Claws = require(Models.ClawMachines)
+local Sign = require(Models.Claws.Sign)
+local Economy = require(Models.Parent.Economy)
+local Rarity = require(Models.Parent.Rarity)
 
 export type Entry = {
 	id: string,
-	kind: string, -- "claw" or "vending"
+	kind: string, -- "claw", "clawstage", "clawsign" or "vending"
 	name: string,
 	rarity: string?,
 	variant: string?, -- vending type; each rarity gets "drop" first
@@ -22,10 +26,32 @@ local list: { Entry } = {
 		id = "claw_machine",
 		kind = "claw",
 		name = "Claw machine",
-		parts = require(Models.claw_machine),
-		required = { "Claw", "Hub", "Cable", "Trolley", "Bridge", "Prong1", "Prong2", "Prong3", "Stick", "Button", "PromptPoint" },
+		parts = Claws.parts("Common", 1),
+		required = Claws.Required,
 	},
 }
+
+table.insert(list, {
+	id = "claw_sign",
+	kind = "clawsign",
+	name = "Claw upgrade sign",
+	parts = Sign.parts({ tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1] }),
+	required = { "PromptPoint" },
+})
+
+-- the same machine in each rarity and stage; the collection book counts it once
+for _, rarity in Rarity.Order do
+	for stage = 1, Claws.MaxStage do
+		table.insert(list, {
+			id = Claws.id(rarity, stage),
+			kind = "clawstage",
+			name = `{Claws.Names[rarity]} {string.rep("I", stage)}`,
+			rarity = rarity,
+			parts = Claws.parts(rarity, stage),
+			required = Claws.Required,
+		})
+	end
+end
 
 local function vending(rarity: string, name: string, parts: { any })
 	table.insert(list, {

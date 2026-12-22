@@ -77,7 +77,7 @@ local function sendPit(session: any)
 	host.send(session.player, "pit", {
 		tier = session.pitTier,
 		toys = session.pit,
-		machine = session.plot.machine,
+		room = session.plot.model.Name, -- not the model: it is nil on a client the room has not reached yet
 		origin = session.plot.machine:GetAttribute("Origin"),
 	})
 end
@@ -91,9 +91,14 @@ function ClawGame.stock(session: any, tier: number)
 		session.pitTier = tier
 		session.pits[tier] = session.pits[tier] or Claw.stock(K, pools[tier], math.random)
 		session.pit = session.pits[tier]
-		World.skinClaw(session.plot, Economy.ToyTiers[tier].rarity)
 	end
+	World.skinClaw(session.plot, Economy.ToyTiers[tier].rarity, Rules.clawStage(session.data, Economy, tier))
 	sendPit(session)
+end
+
+-- a grander machine pays a little more for its toys
+local function stageValue(session: any, tier: number): number
+	return Economy.StageValue[Rules.clawStage(session.data, Economy, tier)]
 end
 
 function ClawGame.play(session: any, tier: any)
@@ -147,6 +152,7 @@ function ClawGame.play(session: any, tier: any)
 		tier = tier,
 		fee = fee,
 		level = session.data.upgrades.claw,
+		bonus = stageValue(session, tier),
 		perfect = Rules.stat(session.data, Economy, "claw"),
 		good = Rules.goodWindow(session.data, Economy),
 	})
@@ -184,9 +190,10 @@ local function finish(session: any, round: Round)
 	if Traits.oneIn(trait, size) >= Economy.AnnounceOneIn then
 		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`)
 	end
-	local mult = gradeMult * gold * Traits.value(trait, size)
+	local bonus = stageValue(session, round.tier)
+	local mult = gradeMult * gold * bonus * Traits.value(trait, size)
 	local stored = session.pad ~= nil -- the pad is taken, so it waits in the inventory
-	local rate = host.win(session, toy, gradeMult * gold, trait, size)
+	local rate = host.win(session, toy, gradeMult * gold * bonus, trait, size)
 	local value = Economy.ToyTiers[round.tier].value * mult * rate
 	host.send(session.player, "result", {
 		id = toy.id,
@@ -202,6 +209,7 @@ local function finish(session: any, round: Round)
 		core = math.floor(value * Economy.CoreShare + 1e-6),
 		won = data.won[toy.id],
 		bonus = Economy.ToyBonus[toy.rarity],
+		stageBonus = bonus - 1,
 	})
 	Claw.refill(K, session.pit, index, pools[round.tier], math.random, Economy.Qte.freshToys)
 	Claw.shuffle(session.pit, math.random)
@@ -370,6 +378,15 @@ function ClawGame.press(session: any, payload: any)
 	local round: Round? = session.game
 	if round and round.phase == "squeeze" and type(payload) == "table" then
 		Press[round.kind :: string](session, round, payload)
+	end
+end
+
+-- the player's screen could not open the game, so the round never happened
+function ClawGame.refuse(session: any)
+	local round: Round? = session.game
+	if round and round.phase == "aim" then
+		ClawGame.cancel(session)
+		host.toast(session.player, "Your claw machine is still loading. Nothing was charged, try again in a moment.", "warn")
 	end
 end
 

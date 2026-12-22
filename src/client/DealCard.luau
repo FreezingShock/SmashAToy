@@ -20,6 +20,7 @@ export type View = {
 	store: any, -- Checkout.state from the server
 	tools: { [string]: boolean },
 	now: number,
+	closed: boolean?, -- nothing is on sale yet, so no card is dimmed for it
 	buy: (string) -> (),
 }
 
@@ -75,7 +76,15 @@ end
 local function priceButton(item: any, view: View, parent: Instance, size: UDim2, position: UDim2, anchor: Vector2)
 	local status = statusOf(item, view)
 	local height = size.Y.Offset
-	local label, face, color = "COMING SOON", "grey", C.muted
+	if status == "soon" then
+		-- a sign, not a button: there is nothing to press
+		local plate = Ui.card({ Name = "Soon_" .. item.id, Size = size, Position = position, AnchorPoint = anchor,
+			BackgroundColor3 = C.well, Parent = parent }, Theme.Faces[item.hue][1]:Lerp(C.card, 0.55))
+		Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = math.floor(height * 0.4),
+			TextColor3 = Rich.tone(item.hue), Text = "COMING SOON", TextWrapped = false, Parent = plate })
+		return
+	end
+	local label, face, color = "", "grey", C.muted
 	if status == "ok" then
 		label, face, color = robux(Prices.of(item, view.store.member)), "lime", C.text
 	elseif status == "owned" then
@@ -83,7 +92,7 @@ local function priceButton(item: any, view: View, parent: Instance, size: UDim2,
 	end
 	local button = Ui.button({ parent = parent, face = face, text = label, glow = false, size = size, position = position, anchor = anchor,
 		icon = if status == "owned" then "check" else nil,
-		textSize = math.floor(height * (if status == "ok" then 0.56 elseif status == "owned" then 0.46 else 0.38)) }, function()
+		textSize = math.floor(height * (if status == "ok" then 0.56 else 0.46)) }, function()
 		if status == "ok" then
 			view.buy(item.id)
 		end
@@ -117,7 +126,7 @@ local function priceNote(item: any, view: View): (string, Color3, number)
 end
 
 local function frame(item: any, view: View, width: number, height: number, order: number, parent: Instance): Frame
-	local dim = statusOf(item, view) == "soon"
+	local dim = not view.closed and statusOf(item, view) == "soon"
 	local holder = Ui.card({ Name = "Deal_" .. item.id, Size = UDim2.fromOffset(width, height), LayoutOrder = order,
 		BackgroundColor3 = if dim then C.dark else C.card, Parent = parent },
 		if item.section == "hot" then C.gold elseif item.section == "first" then C.pink

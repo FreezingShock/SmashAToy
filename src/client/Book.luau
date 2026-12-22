@@ -191,7 +191,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		if found then
 			return tool.about, rows, nil, nil
 		end
-		return "Buy it in the shop.", rows, "SHOP", "shop"
+		return "Buy it with coins.", rows, "UPGRADES", "upgrades"
 	end
 	local rows = { { "Kind", if entry.rarity then entry.rarity .. " vending" else "Claw machine" } }
 	if found then
@@ -385,8 +385,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 			end
 		end
 		if label then
-			Ui.button({ parent = detail, face = if goes == "shop" then "pink" else "cyan", text = label,
-				icon = if goes == "shop" then "shop" else "claw",
+			Ui.button({ parent = detail, face = if goes == "upgrades" then "yellow" else "cyan", text = label,
+				icon = if goes == "upgrades" then "up" else "claw",
 				size = UDim2.new(1, -24, 0, if compact then 30 else 52), anchor = Vector2.new(0, 1),
 				position = UDim2.new(0, 12, 1, -6), textSize = if compact then 17 else 26 }, function()
 				actions.open(goes :: string)
