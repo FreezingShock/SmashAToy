@@ -223,7 +223,7 @@ local function onResult(data: any)
 		Hud.banner(`{string.upper(data.grade)}!  You won {data.name}  (x{data.mult})`, GRADE_COLORS[data.grade], 2.4)
 		Fx.play("ping", 1.2)
 	else
-		Hud.banner(`It slipped! Scrap bag worth 🪙 {Ui.number(data.scrap)}`, Ui.Colors.red, 2.4)
+		Hud.banner(`It slipped! Scrap bag worth {Ui.number(data.scrap)} coins`, Ui.Colors.red, 2.4)
 		if machine and machine.prize then
 			machine.holding = false
 			machine.prize.model:PivotTo(machine.prize.pivot)
@@ -392,7 +392,7 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.banner("CORE!", data.color, 1.4)
 	end,
 	sold = function(data)
-		Hud.banner(`+🪙 {Ui.number(data.coins)}`, Ui.Colors.gold, 1.4)
+		Hud.banner(`+{Ui.number(data.coins)} coins`, Ui.Colors.gold, 1.4)
 		Fx.play("ping", 1.6)
 	end,
 	bought = function(data)
