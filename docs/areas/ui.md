@@ -32,13 +32,11 @@ HUD, menus, shop, popups.
 - A frame that grows with its text (`AutomaticSize`) keeps its drawn plate and its row in separate children: a list or padding in the same frame moves or squeezes the plate.
 - Phones keep a 42 px tool slot and scroll the bar. Shrinking slots to fit makes them too small to tap.
 - Where things sit on the play screen is decided in `HudLayout.luau` only; change numbers there, and `tests/hud` checks for overlaps.
-
 - A new picture is preloaded by itself; a new file of picture ids goes in `Pictures.luau` ([how](../reference/ui.md#preloading-pictures)).
 
 ## Gaps
 
 - The preloader has not been seen in Studio: whether pictures really stay loaded, how long each window waits on a fresh join, and memory on a phone.
-
 - The play-screen layout and its `wallet`, `dock`, `coinpile` and `chevron` pictures have not been seen in Studio.
 - Characters and dialogue have not been seen in Studio: camera framing, sizes on a phone, animation and the two stacked prompts at a counter.
 - The two menus (SHOP, UPGRADES), the six-button tray and the title's UPGRADES picture have not been seen in Studio.
