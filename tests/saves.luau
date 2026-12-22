@@ -188,7 +188,11 @@ function saves.servers(check, world)
 	local pad
 	for _, model in Mock.workspace.Factories:GetChildren() do
 		if model:GetAttribute("Owner") then
-			pad = model:FindFirstChild("PadTop", true)
+			for _, d in model:GetDescendants() do
+				if d.Name == "PadTop" then
+					pad = d
+				end
+			end
 		end
 	end
 	world.character.HumanoidRootPart.CFrame = roblox.CFrame.new(pad.Position + roblox.Vector3.new(0, 2, 9))

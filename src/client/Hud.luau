@@ -477,6 +477,9 @@ local function build()
 	Ui.sideButton({ parent = nav, face = "cyan", size = size, icon = "claw", text = "PRIZES", order = 2 }, function()
 		toggle("machine")
 	end)
+	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "machine", text = "MY ROOM", order = 3 }, function()
+		send("goRoom")
+	end)
 
 	local menuSize = if compact then 44 else 60
 	local menuButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(menuSize, menuSize),

@@ -69,7 +69,7 @@ if lineup then
 	lineup:Destroy()
 end
 
-local plots = World.build()
+local plots, hall = World.build()
 
 -- sessions --------------------------------------------------------------
 
@@ -168,9 +168,10 @@ end
 
 local function refreshPlot(session: Session)
 	World.setStage(session.plot, Rules.storeStage(session.data, Config.StoreStages))
+	World.setUnlocked(session.plot, session.data.tier)
 end
 
--- mini copies of every toy the player has won, on the back-wall shelves
+-- mini copies of the toys the player has won, rarest first, on the room's shelves
 local function refreshTrophies(session: Session)
 	local plot = session.plot
 	plot.trophies:ClearAllChildren()
@@ -180,16 +181,21 @@ local function refreshTrophies(session: Session)
 			table.insert(ids, id)
 		end
 	end
-	table.sort(ids)
+	table.sort(ids, function(a, b)
+		local ta, tb = Config.Rarity[toys[a].rarity].tier, Config.Rarity[toys[b].rarity].tier
+		if ta ~= tb then
+			return ta > tb
+		end
+		return a < b
+	end)
 	for i, id in ids do
-		if i > 10 then
+		local at = World.trophyCFrame(plot, i)
+		if not at then
 			break
 		end
-		local column, row = (i - 1) % 5, (i - 1) // 5
-		local at = plot.origin * CFrame.new(13 + column * 4, 2.6 + row * 4, -Config.PlotSize / 2 + 2.4)
 		local toy = toys[id]
-		local scale = 2.8 / math.max(toy.grid[1], toy.grid[2], toy.grid[3])
-		ToyView.new(plot.trophies, toy, at * CFrame.Angles(0, math.pi, 0), scale, false)
+		local scale = Config.TrophySize / math.max(toy.grid[1], toy.grid[2], toy.grid[3])
+		ToyView.new(plot.trophies, toy, at, scale, false)
 	end
 end
 
@@ -628,6 +634,14 @@ handlers.unlock = function(session, tier)
 	end
 end
 
+-- the "My room" button
+handlers.goRoom = function(session)
+	local model = character(session.player)
+	if model and not session.game then
+		model:PivotTo(session.plot.doorCFrame)
+	end
+end
+
 handlers.ready = function(session)
 	session.dirty = true
 end
@@ -649,6 +663,25 @@ end)
 
 -- players -----------------------------------------------------------------
 
+-- new players start in their room beside something to do; later they arrive in the hall
+local function arrival(session: Session): CFrame
+	local plot = session.plot
+	if next(session.data.won) then
+		return plot.hallCFrame
+	end
+	return if session.pad then plot.padSpawnCFrame else plot.spawnCFrame
+end
+
+-- a free first toy, once, so a new player can smash before learning the claw
+local function giveStarter(session: Session)
+	local data = session.data
+	local fresh = data.grabs == 0 and data.coins == 0 and data.bagVoxels == 0 and next(data.won) == nil
+	if Config.StarterToy and fresh and not data.starter and not data.pad then
+		data.starter = true
+		setPad(session, toysByTier[1][1], 1, 0)
+	end
+end
+
 local function onCharacter(session: Session, model: Model)
 	local root = model:WaitForChild("HumanoidRootPart", 10)
 	if not root then
@@ -666,7 +699,7 @@ local function onCharacter(session: Session, model: Model)
 	-- a short delay, so the engine's own spawn placement does not override ours
 	task.delay(0.1, function()
 		if model.Parent then
-			model:PivotTo(session.plot.spawnCFrame)
+			model:PivotTo(arrival(session))
 			giveTools(session)
 		end
 	end)
@@ -704,6 +737,7 @@ local function removePlayer(player: Player)
 	plot.trophies:ClearAllChildren()
 	plot.loose:ClearAllChildren()
 	World.setStage(plot, 0)
+	World.setUnlocked(plot, nil)
 	plot.sign.Text = "OPEN FACTORY"
 	plot.model:SetAttribute("Owner", nil)
 	plot.owner = nil
@@ -775,6 +809,7 @@ local function addPlayer(player: Player)
 	if pad then
 		setPad(session, toys[pad.id], pad.mult, pad.removed)
 	end
+	giveStarter(session)
 	refreshPlot(session)
 	refreshTrophies(session)
 
@@ -865,3 +900,43 @@ for _, plot in plots do
 		end
 	end)
 end
+
+hall.toolShop.Triggered:Connect(function(player)
+	local session = sessions[player]
+	if session and not session.game then
+		send(player, "openTools")
+	end
+end)
+
+-- the rarest toy in the game stands at the far end of the hall
+do
+	local tier = #toysByTier
+	local toy = toysByTier[tier][1]
+	local scale = Config.StatueSize / math.max(toy.grid[1], toy.grid[2], toy.grid[3])
+	ToyView.new(hall.model, toy, hall.statue, scale, false)
+end
+
+local function refreshLeaderboard()
+	local rows = {}
+	for player, session in sessions do
+		table.insert(rows, { name = player.DisplayName, coins = session.data.coins })
+	end
+	table.sort(rows, function(a, b)
+		return a.coins > b.coins
+	end)
+	local lines = { "RICHEST SMASHERS" }
+	for i, row in rows do
+		table.insert(lines, `{i}. {row.name}   {row.coins} coins`)
+	end
+	for _ = #rows + 1, #plots do
+		table.insert(lines, "-")
+	end
+	hall.leaderboard.Text = table.concat(lines, "\n")
+end
+
+task.spawn(function()
+	while true do
+		refreshLeaderboard()
+		task.wait(2)
+	end
+end)

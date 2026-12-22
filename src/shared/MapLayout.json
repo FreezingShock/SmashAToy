@@ -50,7 +50,7 @@
     {"z": 30, "x0": -112, "x1": -8, "width": 8, "dir": -1, "speed": 10},
     {"z": 30, "x0": 8, "x1": 112, "width": 8, "dir": -1, "speed": 10}
   ],
-  "smashBay": { "x": 9, "z": -4, "size": 36, "padSize": 14, "padTop": 1.2, "fenceW": 27, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
+  "smashBay": { "x": 9, "z": -4, "size": 36, "padSize": 16.6, "padTop": 1.2, "fenceW": 27, "fenceD": 34, "fenceH": 6, "blastDiameter": 40 },
   "firstSpawn": { "x": -18, "z": 23, "face": "claw" },
   "atrium": { "spawnSize": 8 }
 }
