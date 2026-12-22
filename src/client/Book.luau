@@ -3,10 +3,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CardPicture = require(Shared:WaitForChild("CardPicture"))
 local Codex = require(Shared:WaitForChild("Codex"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Traits = require(Shared:WaitForChild("Traits"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 local Catalog = require(Shared:WaitForChild("Models"):WaitForChild("Catalog"))
 
@@ -214,11 +216,17 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 	local last: any = nil
 	local draw: (any) -> ()
 
+	-- the traits page is only there once its cards are uploaded
+	local shown = table.clone(TABS)
+	if CardPicture.ready("trait_" .. Traits.List[1].id) then
+		table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+	end
+	local four = #shown > 3
 	local tabs = {}
-	for i, entry in TABS do
-		local width = if compact then 108 else 165
+	for i, entry in shown do
+		local width = if four then (if compact then 100 else 134) else (if compact then 108 else 165)
 		local button = Ui.button({ parent = header, face = entry[3], text = entry[2], glow = false,
-			icon = if compact then nil else entry[4],
+			icon = if compact or four then nil else entry[4],
 			size = UDim2.fromOffset(width, if compact then 40 else 54),
 			position = UDim2.fromOffset((if compact then 140 else 250) + (i - 1) * (width + (if compact then 10 else 14)), 2),
 			textSize = if compact then 16 else 22 }, function()
@@ -370,12 +378,52 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		end
 	end
 
+	-- every trait and size with its card, odds and what it does to the value
+	local function drawTraits()
+		Panels.clear(grid)
+		local order = 0
+		for kind, list in { trait_ = Traits.List :: { any }, size_ = Traits.Sizes :: { any } } do
+			for i, entry in list do
+				order = i + (if kind == "size_" then #Traits.List else 0)
+				local color = Color3.fromRGB(entry.color[1], entry.color[2], entry.color[3])
+				local card = Ui.box({ Name = "Entry_" .. kind .. entry.id, LayoutOrder = order, BackgroundColor3 = C.card,
+					Parent = grid }, if compact then 10 else 16)
+				Ui.border(card, 3, color)
+				local size = if compact then 70 else 108
+				local picture = CardPicture.new(kind .. entry.id, size, card)
+				if picture then
+					picture.Position = UDim2.new(0.5, -size / 2, 0, 4)
+				end
+				Ui.text({ Position = UDim2.fromOffset(4, size + 4), Size = UDim2.new(1, -8, 0, if compact then 14 else 22),
+					TextSize = if compact then 11 else 16, TextColor3 = color, Text = entry.name, Parent = card })
+				local effect = if entry.value ~= 1 then `x{entry.value}` else "faster"
+				Ui.text({ Position = UDim2.fromOffset(2, size + (if compact then 18 else 26)),
+					Size = UDim2.new(1, -4, 0, if compact then 12 else 18), FontFace = Theme.Fonts.body,
+					TextSize = if compact then 9 else 12, TextColor3 = C.soft,
+					Text = `1 in {Ui.number(entry.oneIn)} • {effect}`, Parent = card })
+			end
+		end
+	end
+
 	draw = function(state: any)
 		if not state then
 			return
 		end
 		last = state
 		coins.Text = Ui.number(state.coins)
+		for name, entry in tabs do
+			entry.button.setFace(if name == tab then entry.face else "grey")
+		end
+
+		local reference = tab == "traits"
+		rewards.Visible, detail.Visible, nextLine.Visible = not reference, not reference, not reference
+		if reference then
+			chips.Visible = false
+			grid.Position = UDim2.fromOffset(pad - 8, chipsTop - 8)
+			grid.Size = UDim2.new(1, -pad * 2 + 16, 1, -chipsTop - pad + 16)
+			drawTraits()
+			return
+		end
 
 		-- the first time: a toy set with a reward waiting, else the highest shelf the player has open
 		if not setId and tab == "toys" then
@@ -401,9 +449,6 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 		local group = current :: Codex.Set
 		setId = group.id
 
-		for name, entry in tabs do
-			entry.button.setFace(if name == tab then entry.face else "grey")
-		end
 		drawChips(state, group)
 
 		local rewardTop = if tab == "toys" then chipsTop + chipsHeight + (if compact then 6 else 14) else chipsTop

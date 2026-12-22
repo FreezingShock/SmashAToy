@@ -78,6 +78,16 @@ do
 	check(kept.resting.sweeper and not kept.resting.basher, "only real breaks are restored")
 end
 
+-- card sheets ---------------------------------------------------------------
+do
+	local cards, traits = load("CardPicture"), load("Traits")
+	check(#cards.Names == #traits.List + #traits.Sizes, "every trait and size has a card")
+	for _, size in traits.Sizes do
+		check(table.find(cards.Names, "size_" .. size.id), size.name .. " has a card")
+	end
+	check(#load("CardIds") == math.ceil(#cards.Names / 9), "one id per card sheet")
+end
+
 -- icon sheets ---------------------------------------------------------------
 do
 	local sheet, ids = load("IconSheet"), load("IconIds")

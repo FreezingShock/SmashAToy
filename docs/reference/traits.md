@@ -14,7 +14,7 @@ Every toy in the claw machine rolls at most one trait and, separately, at most o
 
 `art/traits/cards.py` draws a square picture for each trait and size (`python3 art/traits/cards.py`, needs numpy and Pillow). It reads looks and colors from `Traits.luau` and toys from `src/shared/Toys`, so rerun it after changing either. `art/traits/preview.png` shows them all. No text is baked in.
 
-Not uploaded or used on a screen yet. `art/traits/sheets/cards_1.png` and `cards_2.png` hold 3 x 3 cells of 340 px, in this order, left to right and top to bottom: the 12 traits in `Traits.luau` order (first sheet has 9), then tiny, small, large, huge, colossal. 512 px singles land in a `png` folder beside the script, which Git ignores.
+The PRIZES odds list, the inventory and a TRAITS page in the book draw them through `src/shared/CardPicture.luau`, with the ids in `src/shared/CardIds.luau`. Not yet seen in Studio. `art/traits/sheets/cards_1.png` and `cards_2.png` hold 3 x 3 cells of 340 px, in this order, left to right and top to bottom: the 12 traits in `Traits.luau` order (first sheet has 9), then tiny, small, large, huge, colossal. 512 px singles land in a `png` folder beside the script, which Git ignores.
 
 ## How a look works
 
