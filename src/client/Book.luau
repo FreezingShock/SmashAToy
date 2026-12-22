@@ -193,7 +193,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		end
 		return "Buy it with coins.", rows, "UPGRADES", "upgrades"
 	end
-	local rows = { { "Kind", if entry.rarity then entry.rarity .. " vending" else "Claw machine" } }
+	local rows = { { "Kind", if entry.rarity then entry.rarity .. " claw machine" else "Claw machine" } }
 	if found then
 		return "You have seen this one up close.", rows, nil, nil
 	end

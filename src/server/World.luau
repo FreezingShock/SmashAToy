@@ -7,7 +7,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
-local Catalog = require(Shared.Models.Catalog)
 local ClawMachines = require(Shared.Models.ClawMachines)
 local ClawSign = require(Shared.Models.Claws.Sign)
 local Layout = require(Shared.MapLayout)
@@ -330,24 +329,21 @@ local function buildPlot(root: Folder, index: number): Plot
 	local upPrompt = Build.prompt(clawSign:FindFirstChild("PromptPoint", true) :: BasePart, "ClawUpgrade", "Upgrade", "Claw machine", "upgrades")
 	upPrompt.HoldDuration = 0.5 -- it spends coins, so a stray tap does nothing
 
-	-- the seven rarity machines stand along the back and left walls
+	-- each rarity's claw machine (stage 1) stands along the back and left walls
 	local vending = {}
 	local row = folder(model, "Vending")
 	local points = folder(model, "VendingPoints")
 	local vendingPrompts = {}
 	for i, rarity in Rarity.Order do
-		local first = Catalog.vending(rarity)[1]
-		if first then
-			local spec = item(Layout.items, string.lower(rarity))
-			local frame = itemFrame(origin, spec)
-			vending[i] = spawnModel(row, first.id, frame)
-			local at = point(points, frame, "VendingPoint", Vector3.new(0, 3, spec.d / 2 + 1))
-			local prompt = Build.prompt(at, "Vending", "View prizes", `{rarity} machine`, "vending", {
-				PromptRim = rarityColor(rarity),
-			})
-			prompt:SetAttribute("Tier", i)
-			table.insert(vendingPrompts, prompt)
-		end
+		local spec = item(Layout.items, string.lower(rarity))
+		local frame = itemFrame(origin, spec)
+		vending[i] = spawnModel(row, ClawMachines.id(rarity, 1), frame * CFrame.new(0, 0, ClawMachines.BayShift))
+		local at = point(points, frame, "VendingPoint", Vector3.new(0, 3, spec.d / 2 + 1))
+		local prompt = Build.prompt(at, "Vending", "View prizes", `{rarity} machine`, "vending", {
+			PromptRim = rarityColor(rarity),
+		})
+		prompt:SetAttribute("Tier", i)
+		table.insert(vendingPrompts, prompt)
 	end
 
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)

@@ -40,7 +40,7 @@ lune run tools/machines/morph /tmp/frames.jsonl rare2 rare3 && node tools/machin
 ## Add a model
 
 1. Write a spec that returns a list of parts (format in `src/shared/Models/Spec.luau`). Vending machines start from `src/shared/Models/VendingKit.luau`.
-2. Add a row to `src/shared/Models/Catalog.luau`. A second vending type for a rarity gets its own `variant`. Rooms show only the first type of each rarity (`World.buildPlot`).
+2. Add a row to `src/shared/Models/Catalog.luau`. A second vending type for a rarity gets its own `variant`. Vending machines are kept in the catalog but stand nowhere: rooms and the hall gallery show the claw machines.
 3. Place it with `ModelLoader.spawn(parent, id, floorCFrame)`. Front faces +Z.
 
 Vending machines must fit 12 wide, 8 deep, 18 tall; `lune run tests/run` checks this.

@@ -683,22 +683,22 @@ do
 	check(last.state.seen.claw_machine, "standing at the claw machine adds it to the book")
 	local vending
 	for _, d in Mock.workspace:GetDescendants() do
-		if d:GetAttribute("ModelId") == "vend_common_drop" then
+		if d:GetAttribute("ModelId") == "claw_common_1" then
 			vending = d
 		end
 	end
-	check(vending, "the vending row is standing")
-	check(not last.state.seen.vend_common_drop, "a far machine is not in the book yet")
+	check(vending, "the rarity row is standing")
+	check(not last.state.seen.claw_common_1, "a far machine is not in the book yet")
 	goTo(vending:GetPivot().Position)
 	Mock.step(0.5)
-	check(last.state.seen.vend_common_drop, "walking up to a vending machine adds it")
+	check(last.state.seen.claw_common_1, "walking up to a rarity claw machine adds it")
 
 	-- a rarity not unlocked yet stands under a cover in the player's own room
-	local divine = find("vend_divine_drop")
+	local divine = find("claw_divine_1")
 	check(divine:GetAttribute("Covered"), "a locked rarity is covered")
 	goTo(divine:GetPivot().Position)
 	Mock.step(0.5)
-	check(not last.state.seen.vend_divine_drop, "a covered machine is not added")
+	check(not last.state.seen.claw_divine_1, "a covered machine is not added")
 
 	local before = coins()
 	toServer:FireServer("claim", "tools:half")
@@ -851,7 +851,7 @@ check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
 check(save.settings.sound == 0.5 and save.settings.shake == 0 and save.settings.guide == 0, "settings are saved")
-check(save.seen.claw_machine and save.seen.vend_common_drop, "machines found are saved")
+check(save.seen.claw_machine and save.seen.claw_common_1, "machines found are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
@@ -1233,6 +1233,16 @@ do
 		end
 	end
 	check(machines == 7, "the gallery has one machine of each rarity")
+	local old, top = 0, 0
+	for _, d in Mock.workspace:GetDescendants() do
+		local id = d:GetAttribute("ModelId")
+		if id then
+			old += if string.match(id, "^vend_") then 1 else 0
+			top += if string.match(id, "^claw_%a+_3$") and d:IsDescendantOf(hall.Gallery) then 1 else 0
+		end
+	end
+	check(old == 0, "no old vending machine stands anywhere")
+	check(top == 7, "the gallery shows each rarity's top claw machine")
 	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
 		local piece = hall:FindFirstChild(id)
 		check(piece and #piece:GetChildren() > 10, id .. " is built")

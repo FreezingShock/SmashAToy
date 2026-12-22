@@ -1,11 +1,11 @@
--- The hall's finished set pieces: the rarity gallery (one vending machine of each rarity on its
--- own plinth) and four landmarks, the Fizz Bar, Toy Showcase, Decor Lab and Gumball Tower. They
+-- The hall's finished set pieces: the rarity gallery (the stage 3 claw machine of each rarity on
+-- its own plinth) and four landmarks, the Fizz Bar, Toy Showcase, Decor Lab and Gumball Tower. They
 -- are scenery: nothing here sells or opens. Positions come from MapLayout.hallItems; the lamps
 -- on them are in Showcase.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
-local Catalog = require(Shared.Models.Catalog)
+local ClawMachines = require(Shared.Models.ClawMachines)
 local Config = require(Shared.Config)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
@@ -195,7 +195,7 @@ local SHOWS: { [string]: (Instance, Spec) -> () } = {
 	gumball = gumballTower,
 }
 
--- one machine of each rarity, in ladder order, on a plinth with its rarity in its colour
+-- one claw machine of each rarity on a plinth, with a placard in its colour at its foot
 local function gallery(parent: Instance)
 	local n = 0
 	for _, spec: any in Layout.hallItems do
@@ -205,16 +205,12 @@ local function gallery(parent: Instance)
 			local c = Rarity.Info[rarity].color
 			local color = Color3.fromRGB(c[1], c[2], c[3])
 			local frame = frameOf(spec)
-			-- the rarest stand taller, in the middle of the row
 			local height = spec.plinth or PLINTH_HEIGHT
-			block(parent, frame, "Plinth", Vector3.new(spec.w + 1, height, spec.d + 2), Vector3.new(0, height / 2, 0), DARK)
-			block(parent, frame, "PlinthGlow", Vector3.new(spec.w + 1.4, 0.15, spec.d + 2.4), Vector3.new(0, 0.1, 0), color, NEON)
-			local first = Catalog.vending(rarity)[1]
-			if first then
-				local model = ModelLoader.spawn(parent, first.id, frame * CFrame.new(0, height, 0))
-				model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-			end
-			local plate = block(parent, frame, "MachineName", Vector3.new(8, 1.8, 0.3), Vector3.new(0, height + spec.h + 1, 2), DARK)
+			block(parent, frame, "Plinth", Vector3.new(spec.w, height, spec.d + 2), Vector3.new(0, height / 2, 0), DARK)
+			block(parent, frame, "PlinthGlow", Vector3.new(spec.w + 0.2, 0.15, spec.d + 2.4), Vector3.new(0, 0.1, 0), color, NEON)
+			local model = ModelLoader.spawn(parent, ClawMachines.id(rarity, ClawMachines.MaxStage), frame * CFrame.new(0, height, ClawMachines.BayShift))
+			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+			local plate = block(parent, frame, "MachineName", Vector3.new(8, 1.6, 0.3), Vector3.new(0, height + 0.8, spec.d / 2 + 1.1), DARK)
 			Build.label(plate, string.upper(rarity), color)
 		end
 	end

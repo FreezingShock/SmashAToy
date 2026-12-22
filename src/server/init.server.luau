@@ -101,6 +101,8 @@ local machines: { { id: string, model: Model } } = {} -- rooms can grow, so posi
 for _, object in Workspace:GetDescendants() do
 	local id = object:GetAttribute("ModelId")
 	if id then
+		-- the book lists one machine per rarity, whatever stage is standing there
+		id = string.gsub(id, "^(claw_%a+)_%d$", "%1_1")
 		table.insert(machines, { id = id, model = object :: Model })
 	end
 end
@@ -1206,7 +1208,7 @@ RunService.Heartbeat:Connect(function(dt)
 					session.data.seen[machine.id] = true
 					session.dirty = true
 					local entry = Catalog.get(machine.id)
-					toast(player, `New in your book: {if entry then entry.name else machine.id}`, "good")
+					toast(player, `New in your book: {if entry then (string.gsub(entry.name, " I$", "")) else machine.id}`, "good")
 				end
 			end
 		end
@@ -1343,7 +1345,7 @@ for _, plot in plots do
 			send(player, "openUpgrades")
 		end
 	end)
-	-- every vending machine opens the prize window, where rarities are unlocked and played
+	-- every rarity machine opens the prize window, where rarities are unlocked and played
 	for _, prompt in plot.vendingPrompts do
 		prompt.Triggered:Connect(function(player)
 			local session = owner(player)
