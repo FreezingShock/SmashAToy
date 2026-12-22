@@ -19,6 +19,8 @@ Running and testing the game in real Roblox Studio. One thread at a time, the on
 
 ## Gaps
 
-- Seen working in Studio: claw, smash, collect, sell, upgrade, trophy shelf, conveyor belts, 120 fps on the desktop with about 11,000 map parts.
-- Not checked: phone screen, frame rate on a phone, a heavy debris test with six players, streaming with more than one player, saving.
+- Seen working in Studio: claw, smash, collect, sell, upgrade, trophy shelf, conveyor belts, shop tabs, Prizes, phone landscape HUD (iPhone 17 Pro emulator).
+- Heavy load on the desktop: six 418-part toys plus 360 loose parts held 120 fps on the client. The server hitch at spawn time was not measured cleanly.
+- Mouse input on the Studio MCP takes GUI coordinates: subtract the 58 px top bar from screenshot y.
+- Not checked: menus and tapping on a phone, frame rate on a real phone, streaming with more than one player, saving.
 - Max players is 30 in the place but there are 6 rooms, so set it to 6 in Game Settings before publishing.

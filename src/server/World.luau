@@ -397,6 +397,10 @@ function World.setUnlocked(plot: Plot, tier: number?)
 	end
 	plot.covers:SetAttribute("Tier", tier)
 	plot.covers:ClearAllChildren()
+	-- a covered machine cannot be looked at, so the codex does not count it
+	for i, model in plot.vending do
+		model:SetAttribute("Covered", tier ~= nil and i > tier)
+	end
 	if not tier then
 		return
 	end
