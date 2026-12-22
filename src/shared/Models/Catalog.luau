@@ -5,13 +5,14 @@
 local Models = script.Parent
 local Machines = Models.Machines
 local Claws = require(Models.ClawMachines)
+local Props = require(Models.PropList)
 local Sign = require(Models.Claws.Sign)
 local Economy = require(Models.Parent.Economy)
 local Rarity = require(Models.Parent.Rarity)
 
 export type Entry = {
 	id: string,
-	kind: string, -- "claw", "clawstage", "clawsign" or "vending"
+	kind: string, -- "claw", "clawstage", "clawsign", "vending" or "prop" (decoration, see Props)
 	name: string,
 	rarity: string?,
 	variant: string?, -- vending type; each rarity gets "drop" first
@@ -71,6 +72,10 @@ vending("Epic", "Hex Cabinet", require(Machines.Epic))
 vending("Legendary", "Golden Vault", require(Machines.Legendary))
 vending("Mythic", "Dream Bloom", require(Machines.Mythic))
 vending("Divine", "Sky Shrine", require(Machines.Divine))
+
+for _, prop in Props do
+	table.insert(list, { id = prop.id, kind = "prop", name = prop.name, parts = prop.parts })
+end
 
 Catalog.List = list
 
