@@ -52,7 +52,7 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 - A thing on the door wall at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Re-pressable animations run on one reversible number (`Warp`).
-- Turn the camera with `Map.face`.
+- Turn cameras: `Map.face`.
 - Keep folder names unique: tests find them by name.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
 - Animate each part from its true place.
@@ -60,7 +60,7 @@ Nate liked it; match it: [map style](../reference/map-style.md).
 ## Gaps
 
 - Before publishing set max players to 6, not 30.
-- Teleport ignores clothes.
+- Teleport skips clothes.
 
 ## Files
 
