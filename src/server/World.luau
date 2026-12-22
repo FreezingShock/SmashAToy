@@ -44,6 +44,7 @@ export type Plot = {
 	decor: Folder,
 	sign: TextLabel,
 	prompts: { claw: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
+	vendingPrompts: { ProximityPrompt },
 }
 
 export type Hall = {
@@ -173,6 +174,20 @@ local function spawnModel(parent: Instance, id: string, at: CFrame): Model
 	return model
 end
 
+-- an invisible part to hang a prompt on, `offset` from `frame`
+local function point(parent: Instance, frame: CFrame, name: string, offset: Vector3): Part
+	return block(parent, frame, name, Vector3.new(1, 1, 1), offset, DARK, {
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+	})
+end
+
+local function rarityColor(rarity: string): Color3
+	local c = Rarity.Info[rarity].trim
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
 -- rooms ---------------------------------------------------------------------
 
 -- the door wall and sign: the same at every size, as wide as the whole lot
@@ -283,7 +298,7 @@ local function buildCounter(model: Model, origin: CFrame, accent: Color3): Proxi
 	local board = part("SellSign", Vector3.new(9.4, 2.2, 0.4), Vector3.new(0, 10.5, -3.9), DARK)
 	Build.icon(board, Build.label(board, "SELL PARTS", Color3.fromRGB(120, 230, 140)), "deal")
 	local point = part("SellPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 2.6), DARK, { Transparency = 1, CanCollide = false })
-	return Build.prompt(point, "Sell", "Sell bag", "Parts buyer")
+	return Build.prompt(point, "Sell", "Sell bag", "Parts buyer", "sell")
 end
 
 local function buildBoard(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
@@ -298,7 +313,7 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 		part("BoardLeg", Vector3.new(0.6, 2, 0.6), Vector3.new(sx, 1, 0), DARK)
 	end
 	local point = part("ShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 1.6), DARK, { Transparency = 1, CanCollide = false })
-	return Build.prompt(point, "Shop", "Browse", "Upgrades")
+	return Build.prompt(point, "Shop", "Browse", "Upgrades", "upgrades")
 end
 
 local function buildShelves(shelves: Folder, origin: CFrame, level: number)
@@ -348,15 +363,25 @@ local function buildPlot(root: Folder, index: number): Plot
 	machine.Name = "ClawMachine"
 	machine:SetAttribute("Origin", clawAt)
 	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
-	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw machine")
+	local clawPrompt = Build.prompt(clawPoint, "Claw", "Play", "Claw machine", "claw")
 
 	-- the seven rarity machines stand along the back and left walls
 	local vending = {}
 	local row = folder(model, "Vending")
+	local points = folder(model, "VendingPoints")
+	local vendingPrompts = {}
 	for i, rarity in Rarity.Order do
 		local first = Catalog.vending(rarity)[1]
 		if first then
-			vending[i] = spawnModel(row, first.id, itemFrame(origin, item(Layout.items, string.lower(rarity))))
+			local spec = item(Layout.items, string.lower(rarity))
+			local frame = itemFrame(origin, spec)
+			vending[i] = spawnModel(row, first.id, frame)
+			local at = point(points, frame, "VendingPoint", Vector3.new(0, 3, spec.d / 2 + 1))
+			local prompt = Build.prompt(at, "Vending", "View prizes", `{rarity} machine`, "vending", {
+				PromptRim = rarityColor(rarity),
+			})
+			prompt:SetAttribute("Tier", i)
+			table.insert(vendingPrompts, prompt)
 		end
 	end
 
@@ -396,6 +421,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		decor = folder(model, "Decor"),
 		sign = sign,
 		prompts = { claw = clawPrompt, sell = sellPrompt, shop = shopPrompt },
+		vendingPrompts = vendingPrompts,
 	}
 end
 
