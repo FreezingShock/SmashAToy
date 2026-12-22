@@ -1446,8 +1446,8 @@ do
 		toServer:FireServer("restWorker", info.id)
 		Mock.step(0.15)
 	end
-	-- long enough to walk back from the far stations
-	Mock.step(25)
+	-- long enough to walk the length of the biggest room, from the stations to the counter
+	Mock.step(40)
 	for _, bot in states() do
 		check(bot:GetAttribute("Act") == "rest", bot.Name .. " takes a break")
 	end
@@ -1588,6 +1588,22 @@ do
 		Stations.setActive(plotStub, i, true)
 		check(station.state == "working", "an open station lights up")
 	end
+	-- the pad is centred, and the stations keep to the back wall as the room grows
+	check(Layout.smashBay.x == 0 and Layout.smashBay.z == 0, "the smash zone is in the middle of the room")
+	local Rooms = load("Rooms")
+	for level = 0, Rooms.MAX do
+		Stations.setLevel(plotStub, level)
+		local _, back = Rooms.bounds(level)
+		for i, station in list do
+			local at = station.toyCFrame.Position
+			check(at.Z - back > 0 and at.Z - back < 6, `station {i} stands against the back wall at level {level}`)
+			check(math.abs(station.standPosition.Z - at.Z) < 0.01, "the worker's spot moves with its station")
+			local mat = station.model:FindFirstChild("Mat")
+			check(math.abs(mat.Position.Z - (back + 5)) < 0.01, "the station's parts move with it")
+			check(station.toyCFrame.LookVector.Z > 0.99, "toys on the stations face into the room")
+		end
+	end
+	Stations.setLevel(plotStub, 0)
 	Stations.reset(plotStub)
 	for _, station in list do
 		check(station.state == "idle" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")

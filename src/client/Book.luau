@@ -10,14 +10,15 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Traits = require(Shared:WaitForChild("Traits"))
-local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 local Catalog = require(Shared:WaitForChild("Models"):WaitForChild("Catalog"))
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
+local Preload = require(script.Parent.Preload)
 local Theme = require(script.Parent.Theme)
+local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
@@ -64,21 +65,6 @@ local function part(model: Model, size: Vector3, cframe: CFrame, color: { number
 	return made
 end
 
--- a toy as merged boxes, centred on the origin, front towards -Z
-local function toyModel(toy: any): Model
-	local model = Instance.new("Model")
-	local grid = VoxelGrid.new(toy)
-	for _, box in grid:merge(grid:allKeys(), 16) do
-		local entry = toy.palette[box.p]
-		local made = part(model, Vector3.new(box.w, box.h, box.d), CFrame.new(box.x + box.w / 2 - grid.gx / 2,
-			box.y + box.h / 2 - grid.gy / 2, box.z + box.d / 2 - grid.gz / 2), entry.color)
-		if entry.kind == "Glass" then
-			made.Transparency = 0.35
-		end
-	end
-	return model
-end
-
 -- a machine from its parts list, centred on the origin, front towards +Z
 local function machineModel(entry: any): Model
 	local model = Instance.new("Model")
@@ -100,13 +86,31 @@ local function machineModel(entry: any): Model
 	return model
 end
 
--- a viewport looking at a model from its front, a little from above and the side
-local function view(parent: Instance, key: string, build: () -> Model, front: number): ViewportFrame
-	local template = templates[key]
-	if not template then
-		template = build()
-		templates[key] = template
+local function machineTemplate(id: string): Model
+	templates[id] = templates[id] or machineModel(Catalog.get(id))
+	return templates[id]
+end
+
+-- Makes every 3D preview ahead of time: toys from the first machine up, then the machines. Phones
+-- leave the machines until their page is opened: they are most of the blocks.
+function Book.warm(phone: boolean)
+	local order = table.clone(toyList)
+	table.sort(order, function(a, b)
+		local first, second = table.find(Rarity.Order, a.rarity) :: number, table.find(Rarity.Order, b.rarity) :: number
+		return if first == second then a.id < b.id else first < second
+	end)
+	for _, toy in order do
+		ToyPreview.warm(toy.id)
 	end
+	for _, entry in if phone then {} else Catalog.List do
+		Preload.model("machine " .. entry.id, function()
+			machineTemplate(entry.id)
+		end)
+	end
+end
+
+-- a viewport looking at a model from its front, a little from above and the side
+local function view(parent: Instance, key: string, template: Model, front: number): ViewportFrame
 	local frame = Instance.new("ViewportFrame")
 	frame.Name = "Art_" .. key
 	frame.BackgroundTransparency = 1
@@ -134,13 +138,9 @@ end
 local function art(parent: Instance, category: string, id: string, size: number, found: boolean): GuiObject
 	local picture: any
 	if category == "toys" then
-		picture = view(parent, id, function()
-			return toyModel(toys[id])
-		end, -1)
+		picture = view(parent, id, ToyPreview.template(id) :: Model, -1)
 	elseif category == "machines" then
-		picture = view(parent, id, function()
-			return machineModel(Catalog.get(id))
-		end, 1)
+		picture = view(parent, id, machineTemplate(id), 1)
 	else
 		picture = Icons.new(id, size, parent)
 	end
@@ -429,7 +429,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions)
 					Parent = grid }, if compact then 10 else 16)
 				Ui.border(card, 3, color)
 				local size = if compact then 70 else 108
-				local picture = CardPicture.new(kind .. entry.id, size, card)
+				local picture = Icons.card(kind .. entry.id, size, card)
 				if picture then
 					picture.Position = UDim2.new(0.5, -size / 2, 0, 4)
 				end
