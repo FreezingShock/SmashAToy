@@ -101,6 +101,23 @@ function Impacts.glare(far: number, count: number): number
 	return near * (1 - 0.45 * math.clamp((count - 20) / 130, 0, 1))
 end
 
+-- how many studs from `spot` along `way` (a unit vector) until it leaves the box; 0 from outside it
+function Impacts.wayOut(spot: Vector3, way: Vector3, low: Vector3, high: Vector3): number
+	local enter, leave = 0, math.huge
+	for _, axis in { "X", "Y", "Z" } do
+		local at, go, from, to = (spot :: any)[axis], (way :: any)[axis], (low :: any)[axis], (high :: any)[axis]
+		if math.abs(go) < 1e-6 then
+			if at < from or at > to then
+				return 0
+			end
+			continue
+		end
+		local a, b = (from - at) / go, (to - at) / go
+		enter, leave = math.max(enter, math.min(a, b)), math.min(leave, math.max(a, b))
+	end
+	return if leave > enter then leave else 0
+end
+
 -- how struck blocks glow: see-through, `t` seconds after the hit
 Impacts.Glow = 0.2
 function Impacts.glow(t: number, glare: number): number

@@ -29,13 +29,14 @@ local LIT, PHONE_LIT = 12, 6 -- struck blocks that light up in one hit
 local RING, PHONE_RING = 14, 8 -- blocks in the ring
 local BLOCKS = 80 -- of both together
 local BOX = 420 -- pixels of the board a number is drawn on, with room for it to jump
-local REACH = 14 -- studs a number hangs in front of its hit at most
+local REACH = 14 -- studs a number hangs in front of its hit, further if the toy is still in the way
 local EDGE = 12 -- pixels a number keeps from the top of the screen
 local JOIN, NEAR = 0.45, 7 -- a held weapon adds to its number within this many seconds and studs
 local FAR = CFrame.new(0, 3000, 0)
 
+type Box = { low: Vector3, high: Vector3 }
 type Number = {
-	gui: BillboardGui, at: Attachment, spot: Vector3, body: Frame, scale: UIScale, percent: TextLabel, heat: UIGradient,
+	gui: BillboardGui, at: Attachment, spot: Vector3, box: Box?, body: Frame, scale: UIScale, percent: TextLabel, heat: UIGradient,
 	extra: TextLabel, worth: Frame, coins: TextLabel, icon: GuiObject, strokes: { UIStroke }, pictures: { ImageLabel },
 	busy: boolean, tool: string, began: number, hit: number, hold: number, force: number, side: number, share: number, coinsWorth: number,
 	lift: number, rise: number, dodge: number, tall: number, small: number,
@@ -75,9 +76,31 @@ end
 
 -- Where a number hangs: nearer the camera on the line to the hit, so it looks the same but the toy and its
 -- pieces are behind it. It is not drawn over everything: a wall nearer than this still covers it.
-local function inFront(spot: Vector3): Vector3
+-- `box` is the toy's: after a hit the camera can swing round to its other side, and a Colossal one is
+-- deeper than REACH, so the number comes all the way out of it.
+local function inFront(spot: Vector3, box: Box?): Vector3
 	local way = Workspace.CurrentCamera.CFrame.Position - spot
-	return spot + way * math.min(0.45, REACH / math.max(way.Magnitude, 1))
+	local far = math.max(way.Magnitude, 1)
+	local reach = math.min(0.45 * far, REACH)
+	if box then
+		reach = math.max(reach, Impacts.wayOut(spot, way / far, box.low, box.high) + 1.5)
+	end
+	return spot + way / far * math.min(reach, far * 0.8)
+end
+
+-- the room the toy takes up; nil with no toy
+local function boxOf(toy: Instance?): Box?
+	local body = toy and toy:FindFirstChild("Body")
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, part in if body then body:GetChildren() else {} do
+		if part:IsA("BasePart") then
+			-- a toy only ever stands in quarter turns
+			local across = part.CFrame:VectorToWorldSpace(part.Size)
+			local half = Vector3.new(math.abs(across.X), math.abs(across.Y), math.abs(across.Z)) / 2
+			low, high = low:Min(part.Position - half), high:Max(part.Position + half)
+		end
+	end
+	return if low.X < high.X then { low = low, high = high } else nil
 end
 
 -- the number ------------------------------------------------------------------------------------
@@ -114,7 +137,7 @@ local function build(): Number
 			table.insert(pictures, d)
 		end
 	end
-	return { gui = gui, at = at, spot = Vector3.zero, body = body, scale = scale, percent = percent, heat = heat, extra = extra, worth = worth, coins = coins, icon = icon,
+	return { gui = gui, at = at, spot = Vector3.zero, box = nil, body = body, scale = scale, percent = percent, heat = heat, extra = extra, worth = worth, coins = coins, icon = icon,
 		strokes = strokes, pictures = pictures, busy = false, tool = "", began = 0, hit = 0, hold = 0, force = 0, side = 1, share = 0, coinsWorth = 0,
 		lift = 0, rise = 0, dodge = 0, tall = 0, small = 1 }
 end
@@ -186,6 +209,7 @@ local function show(tool: string, look: Impacts.Look, position: Vector3, share: 
 		local new = number :: Number
 		side = -side
 		new.share, new.coinsWorth, new.force, new.side, new.began = share, worth, force, side, now
+		new.box = nil
 		new.lift, new.rise, new.dodge, new.small = 0, 0, 0, 1
 		-- earlier ones make room, so the newest is always the one on the hit
 		local room = Impacts.textSize(force, phone()) * 1.35
@@ -198,7 +222,8 @@ local function show(tool: string, look: Impacts.Look, position: Vector3, share: 
 	end
 	local new = number :: Number
 	new.busy, new.tool, new.hit, new.hold = true, tool, now, look.hold
-	new.spot, new.at.WorldPosition = position, inFront(position)
+	new.spot, new.box = position, boxOf(React.toy()) or new.box
+	new.at.WorldPosition = inFront(position, new.box)
 	new.gui.Enabled = true
 	write(new, big)
 end
@@ -218,7 +243,7 @@ local function stepNumber(number: Number, now: number, dt: number)
 	-- sits just over the spot, so the burst shows under it
 	local up = number.tall * (1.4 + risen)
 	-- a hit near the top of the view keeps its number on the screen
-	number.at.WorldPosition = inFront(number.spot)
+	number.at.WorldPosition = inFront(number.spot, number.box)
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(number.spot)
 	if seen.Z > 0 then
 		up = math.min(up, math.max(-number.tall * 1.4, seen.Y - number.tall * 1.1 - EDGE))
