@@ -37,7 +37,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 
 ## Highlights
 
-`lune run tools/highlights/film /tmp/h.jsonl <new|old> [seconds] [claw model] [all|toy|npc|machine|pile|fly|rarity|stands]`, then the weapons `render.mjs`.
+`lune run tools/highlights/film /tmp/h.jsonl <new|old> [seconds] [claw model] [all|toy|npc|machine|pile|fly|rarity|stands|traits]`, then the weapons `render.mjs`.
 
 ## Claw
 

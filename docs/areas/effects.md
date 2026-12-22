@@ -4,7 +4,7 @@ Every sound, particle, highlight and camera shake. Other areas call these by nam
 
 **Read:** [sounds](../reference/sounds.md), [particles](../reference/particles.md), [highlights](../reference/highlights.md), targets in [game-feel](../reference/game-feel.md).
 
-**Check:** `bash tools/test.sh sounds highlights run`
+**Check:** `bash tools/test.sh sounds highlights outlines run`
 
 ## Rules
 
@@ -18,7 +18,8 @@ Every sound, particle, highlight and camera shake. Other areas call these by nam
 ## Lessons
 
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
-- Lay an outline's grid on the model's own faces. An even grid puts the outline up to a block away from the thing.
+- An outline made of cells round a model floats off it or crosses its front, because big models force big cells. Put the line on the parts' own edges, and ask a flat picture of the whole model which edges are the outer ones.
+- Tests on a few boxes passed while real toys looked wrong. Judge every model, by a method that shares no code with what it judges.
 
 ## Gaps
 
@@ -41,7 +42,7 @@ Every sound, particle, highlight and camera shake. Other areas call these by nam
 | `src/client/GlowBars.luau` | Draws outlines from one pool of neon blocks |
 | `src/client/PileGlow.luau` | The glow on loose parts, on the floor and in the air |
 | `src/shared/GlowLooks.luau` | Dark to light colors of a rarity |
-| `src/shared/VoxelShell.luau` | Pure: a model's parts into the bars of its outline |
+| `src/shared/Outline.luau` | Pure: where the outline of a model's parts runs, seen from the camera |
 | `tools/highlights/` | Films highlights |
 | `art/sounds/` | Four versions of each sound |
 | `art/particles/` | Draws the particle pictures |
