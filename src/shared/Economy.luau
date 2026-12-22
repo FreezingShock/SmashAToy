@@ -18,7 +18,7 @@ Economy.ToyTiers = {
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
-Economy.ToyBonus = { Common = 0.02, Uncommon = 0.03, Rare = 0.05, Epic = 0.08, Legendary = 0.12, Mythic = 0.16, Divine = 0.2 }
+Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.02, Mythic = 0.025, Divine = 0.04 }
 
 Economy.Upgrades = {
 	hammer = {

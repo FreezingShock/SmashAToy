@@ -1,7 +1,7 @@
 -- Builds the Tool a player holds from the shared model data.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ToolModels = require(ReplicatedStorage.Shared.ToolModels)
+local ToolModels = require(ReplicatedStorage.Shared.Models.ToolModels)
 local Build = require(script.Parent.Build)
 
 local ToolView = {}

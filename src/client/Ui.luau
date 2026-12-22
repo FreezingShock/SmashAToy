@@ -1,18 +1,13 @@
--- Shared look for every piece of the interface: chunky dark cards with bright accents.
-local Ui = {}
+-- The pieces every screen is built from: labels, arcade buttons, windows, bars and plates.
+local TweenService = game:GetService("TweenService")
 
-Ui.Colors = {
-	panel = Color3.fromRGB(34, 36, 52),
-	card = Color3.fromRGB(50, 53, 76),
-	stroke = Color3.fromRGB(16, 17, 26),
-	text = Color3.fromRGB(245, 246, 255),
-	muted = Color3.fromRGB(170, 176, 204),
-	gold = Color3.fromRGB(255, 205, 66),
-	green = Color3.fromRGB(92, 214, 122),
-	red = Color3.fromRGB(255, 96, 96),
-	blue = Color3.fromRGB(86, 164, 255),
-	locked = Color3.fromRGB(86, 90, 112),
-}
+local Theme = require(script.Parent.Theme)
+local Icons = require(script.Parent.Icons)
+local C = Theme.Colors
+
+local Ui = {}
+-- kept for the game scripts that color banners and beams
+Ui.Colors = C
 
 function Ui.make(class: string, props: { [string]: any }, children: { Instance }?): any
 	local object = Instance.new(class)
@@ -27,57 +22,48 @@ function Ui.make(class: string, props: { [string]: any }, children: { Instance }
 	object.Parent = props.Parent
 	return object
 end
+local make = Ui.make
 
-function Ui.round(radius: number?): UICorner
-	return Ui.make("UICorner", { CornerRadius = UDim.new(0, radius or 12) })
+local function merge(base: { [string]: any }, props: { [string]: any }): { [string]: any }
+	for key, value in props do
+		base[key] = value
+	end
+	return base
 end
 
-function Ui.stroke(thickness: number?, color: Color3?): UIStroke
-	return Ui.make("UIStroke", {
-		Thickness = thickness or 3,
-		Color = color or Ui.Colors.stroke,
+function Ui.round(radius: number?, parent: Instance?): UICorner
+	return make("UICorner", { CornerRadius = UDim.new(0, radius or 12), Parent = parent })
+end
+
+function Ui.border(parent: Instance, thickness: number, color: Color3?): UIStroke
+	return make("UIStroke", {
+		Thickness = thickness,
+		Color = color or C.ink,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = parent,
 	})
 end
 
+function Ui.box(props: { [string]: any }, radius: number?): Frame
+	local frame = make("Frame", merge({ BackgroundColor3 = C.card, BorderSizePixel = 0 }, props))
+	if radius then
+		Ui.round(radius, frame)
+	end
+	return frame
+end
+
+function Ui.clear(props: { [string]: any }): Frame
+	return make("Frame", merge({ BackgroundTransparency = 1, BorderSizePixel = 0 }, props))
+end
+
 function Ui.text(props: { [string]: any }): TextLabel
-	local base: { [string]: any } = {
+	return make("TextLabel", merge({
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
-		TextColor3 = Ui.Colors.text,
+		FontFace = Theme.Fonts.name,
+		TextColor3 = C.text,
 		TextSize = 20,
 		TextWrapped = true,
-	}
-	for key, value in props do
-		base[key] = value
-	end
-	return Ui.make("TextLabel", base)
-end
-
-function Ui.card(props: { [string]: any }): Frame
-	local base: { [string]: any } = { BackgroundColor3 = Ui.Colors.panel, BorderSizePixel = 0 }
-	for key, value in props do
-		base[key] = value
-	end
-	return Ui.make("Frame", base, { Ui.round(), Ui.stroke() })
-end
-
-function Ui.button(props: { [string]: any }, onClick: () -> ()): TextButton
-	local base: { [string]: any } = {
-		BackgroundColor3 = Ui.Colors.green,
-		BorderSizePixel = 0,
-		Font = Enum.Font.FredokaOne,
-		TextColor3 = Ui.Colors.text,
-		TextSize = 20,
-		TextStrokeTransparency = 0.5,
-		AutoButtonColor = true,
-	}
-	for key, value in props do
-		base[key] = value
-	end
-	local button = Ui.make("TextButton", base, { Ui.round(10), Ui.stroke(2) })
-	button.Activated:Connect(onClick)
-	return button
+	}, props))
 end
 
 function Ui.number(n: number): string
@@ -88,6 +74,210 @@ function Ui.number(n: number): string
 		if count == 0 then
 			return text
 		end
+	end
+end
+
+-- a chunky arcade button -----------------------------------------------------
+
+export type Button = {
+	root: TextButton,
+	body: Frame,
+	label: TextLabel,
+	setFace: (face: string) -> (),
+}
+
+local function faceColors(gradient: UIGradient, face: string)
+	local colors = Theme.Faces[face]
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, colors[2]),
+		ColorSequenceKeypoint.new(0.55, colors[1]),
+		ColorSequenceKeypoint.new(1, colors[1]),
+	})
+end
+
+-- hover lifts, press sinks
+local function bounce(root: GuiButton, body: GuiObject)
+	local function to(y: number)
+		TweenService:Create(body, TweenInfo.new(0.08), { Position = UDim2.fromOffset(0, y) }):Play()
+	end
+	root.MouseEnter:Connect(function()
+		to(-3)
+	end)
+	root.MouseLeave:Connect(function()
+		to(0)
+	end)
+	root.MouseButton1Down:Connect(function()
+		to(4)
+	end)
+	root.MouseButton1Up:Connect(function()
+		to(0)
+	end)
+end
+
+function Ui.button(props: {
+	parent: Instance,
+	face: string,
+	size: UDim2,
+	position: UDim2?,
+	anchor: Vector2?,
+	order: number?,
+	text: string?,
+	textSize: number?,
+	radius: number?,
+	glow: boolean?,
+}, onClick: () -> ()): Button
+	local height = props.size.Y.Offset
+	local radius = props.radius or math.min(18, math.floor(height / 4))
+	local lip = math.max(4, math.floor(height / 10))
+	local root = make("TextButton", {
+		Size = props.size,
+		Position = props.position or UDim2.new(),
+		AnchorPoint = props.anchor or Vector2.zero,
+		LayoutOrder = props.order or 0,
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+		Parent = props.parent,
+	})
+	local body = Ui.clear({ Name = "Body", Size = UDim2.fromScale(1, 1), Parent = root })
+	local base = Ui.box({ Name = "Lip", Size = UDim2.fromScale(1, 1), Parent = body }, radius)
+	Ui.border(base, 4)
+	local face = Ui.box({ Name = "Face", Size = UDim2.new(1, 0, 1, -lip), BackgroundColor3 = C.text, Parent = base }, radius)
+	local gradient = Theme.gradient(face, { C.text, C.text })
+	local textSize = props.textSize or math.floor(height * 0.46)
+	local label = Ui.text({
+		Name = "Label",
+		Size = UDim2.new(1, 0, 1, -lip),
+		-- Luckiest Guy sits high in its box
+		Position = UDim2.fromOffset(0, math.floor(textSize / 10)),
+		FontFace = Theme.Fonts.button,
+		TextSize = textSize,
+		TextWrapped = false,
+		Text = props.text or "",
+		ZIndex = 2,
+		Parent = body,
+	})
+	Theme.outline(label, nil, 0.12)
+
+	local function setFace(name: string)
+		base.BackgroundColor3 = Theme.Faces[name][3]
+		faceColors(gradient, name)
+	end
+	setFace(props.face)
+	if props.glow ~= false then
+		Theme.glow(base, Theme.Faces[props.face][1], 18)
+	end
+	bounce(root, body)
+	root.Activated:Connect(onClick)
+	return { root = root, body = body, label = label, setFace = setFace }
+end
+
+-- the square side button: icon poking out of the top, label over the bottom
+function Ui.sideButton(props: {
+	parent: Instance,
+	face: string,
+	size: number,
+	icon: string,
+	text: string,
+	order: number?,
+}, onClick: () -> ()): (Button, (string?) -> ())
+	local size = props.size
+	local button = Ui.button({
+		parent = props.parent,
+		face = props.face,
+		size = UDim2.fromOffset(size, size),
+		radius = math.floor(size / 5),
+		order = props.order,
+	}, onClick)
+	local icon = Icons.new(props.icon, math.floor(size * 0.8), button.body)
+	icon.Position = UDim2.fromOffset(math.floor(size * 0.1), -math.floor(size * 0.06))
+	icon.ZIndex = 2
+	button.label.Text = props.text
+	button.label.TextSize = math.max(14, math.floor(size * 0.23))
+	button.label.Size = UDim2.new(1, 20, 0, math.floor(size * 0.28))
+	button.label.Position = UDim2.new(0, -10, 1, -math.floor(size * 0.22))
+	button.label.ZIndex = 3
+
+	local dot = math.floor(size / 3)
+	local badge = Ui.box({
+		Name = "Badge",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.96, 0.04),
+		Size = UDim2.fromOffset(dot, dot),
+		BackgroundColor3 = C.red,
+		Visible = false,
+		ZIndex = 4,
+		Parent = button.body,
+	}, dot)
+	Ui.border(badge, 3)
+	local count = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
+		TextSize = math.floor(dot * 0.65), ZIndex = 5, Parent = badge })
+	return button, function(value: string?)
+		badge.Visible = value ~= nil
+		count.Text = value or ""
+	end
+end
+
+-- panels ----------------------------------------------------------------------
+
+-- a dark window with a colored neon rim
+function Ui.window(props: { [string]: any }, rim: Color3, radius: number): Frame
+	local frame = Ui.box(merge({ BackgroundColor3 = C.window }, props), radius)
+	Ui.border(frame, 4, rim)
+	Theme.glow(frame, rim, 40, 0.4)
+	return frame
+end
+
+function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
+	local height = math.floor(textSize * 1.75)
+	local pill = Ui.box({
+		Name = "Coins",
+		Size = UDim2.fromOffset(0, height),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = C.well,
+		Parent = parent,
+	}, height)
+	Ui.border(pill, 3, C.gold)
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.floor(textSize / 4)), Parent = pill })
+	make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, math.floor(textSize / 2)), Parent = pill })
+	Icons.new("coin", math.floor(textSize * 1.4), pill).LayoutOrder = 1
+	local value = Ui.text({ FontFace = Theme.Fonts.button, TextSize = textSize, TextColor3 = C.cream,
+		Size = UDim2.fromOffset(0, textSize), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
+		LayoutOrder = 2, Text = "0", Parent = pill })
+	Theme.shadow(value, Theme.Faces.orange[1], 10)
+	return pill, value
+end
+
+-- returns the back and a function that sets how full it is and its color
+function Ui.bar(parent: Instance, position: UDim2, size: UDim2, face: string): (Frame, (number, string?) -> ())
+	local back = Ui.box({ Position = position, Size = size, BackgroundColor3 = C.well, Parent = parent }, 20)
+	Ui.border(back, 3)
+	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.text, Parent = back }, 20)
+	local gradient = Theme.gradient(fill, { C.text, C.text })
+	faceColors(gradient, face)
+	return back, function(amount: number, color: string?)
+		fill.Size = UDim2.fromScale(math.clamp(amount, 0, 1), 1)
+		fill.Visible = amount > 0
+		faceColors(gradient, color or face)
+	end
+end
+
+-- the rarity plate: the name always sits on a solid color
+function Ui.plate(parent: Instance, textSize: number): (string, Color3) -> Frame
+	local plate = Ui.box({ Name = "Plate", Size = UDim2.fromOffset(0, textSize + 12), AutomaticSize = Enum.AutomaticSize.X,
+		Parent = parent }, math.floor(textSize / 2))
+	Ui.border(plate, 3)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = plate })
+	local label = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
+		TextSize = textSize, Parent = plate })
+	return function(rarity: string, color: Color3)
+		label.Text = string.upper(rarity)
+		plate.BackgroundColor3 = color
+		-- white letters on the dark colors, ink on the light ones
+		local light = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B > 0.45
+		label.TextColor3 = if light then C.ink else C.text
+		return plate
 	end
 end
 

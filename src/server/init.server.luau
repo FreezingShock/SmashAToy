@@ -61,6 +61,12 @@ end
 local toClient = remote("ToClient")
 local toServer = remote("ToServer")
 
+-- a model line-up built in Studio for looking over is not part of play
+local lineup = workspace:FindFirstChild("LineUp")
+if lineup then
+	lineup:Destroy()
+end
+
 local plots, hall = World.build()
 
 -- sessions --------------------------------------------------------------
@@ -392,7 +398,7 @@ local function finishGame(session: Session, game_: Game)
 	if won then
 		data.won[toy.id] = (data.won[toy.id] or 0) + 1
 		if data.won[toy.id] == 1 then
-			local percent = math.round(Economy.ToyBonus[toy.rarity] * 100)
+			local percent = math.round(Economy.ToyBonus[toy.rarity] * 1000) / 10
 			toast(session.player, `New toy! Every sale now pays {percent}% more.`, "good")
 		end
 	else

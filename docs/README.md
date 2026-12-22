@@ -1,14 +1,55 @@
-# Docs
+# Docs index
 
-| Folder or file | Kind | Changes when |
+Read by need, not all at once. Instructions for Claude start in `../CLAUDE.md`.
+
+## Areas: one card per kind of work
+
+Each card holds the files it owns, what to read, how to check, lessons and open gaps.
+
+| Card | Covers |
+|---|---|
+| [gameplay](areas/gameplay.md) | Claw, smashing, tools, economy, saving |
+| [toys](areas/toys.md) | Toy design and generation |
+| [models](areas/models.md) | Machines, props, meshes |
+| [map](areas/map.md) | Arcade hall and player rooms |
+| [ui](areas/ui.md) | HUD and menus |
+| [studio](areas/studio.md) | Running and testing in Roblox Studio |
+| [integration](areas/integration.md) | Merging, docs, repo tooling |
+
+## Guides: how to do a thing
+
+| Guide | For |
+|---|---|
+| [setup](guides/setup.md) | Installing Rojo, Studio MCP and Blender on a computer |
+| [studio](guides/studio.md) | The sync, playtest and report loop |
+| [blender](guides/blender.md) | When to use Blender and how to get a mesh into the game |
+| [threads](guides/threads.md) | Splitting work across parallel threads |
+
+## Reference: how the game is meant to work
+
+| File | Holds |
+|---|---|
+| [architecture](reference/architecture.md) | Modules and client/server flow |
+| [design](reference/design.md) | Loop, economy, monetization rules |
+| [game-feel](reference/game-feel.md) | Smashing feedback targets |
+| [modelling](reference/modelling.md) | Making a toy that smashes well |
+| [models](reference/models.md) | Model catalog and swap-in |
+| [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
+| [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
+| [ui](reference/ui.md) | Fonts, colors, Roblox text limits |
+
+## Memory and history
+
+| File | Holds | Changes when |
 |---|---|---|
-| `reference/` | How the game is meant to work and how it is built | The design or code changes |
-| `memory/lessons.md` | Things learned the hard way | Every retro |
-| `memory/decisions.md` | Choices and their reasons | A choice is made or reversed |
-| `memory/roadmap.md` | What is next, and known gaps | Work starts, lands or is found |
-| `retros/` | One short record per finished task | End of each task |
-| `improvement.md` | The loop that keeps all of this current | The loop itself needs fixing |
-| `workflow-guide.md` | Tool setup | Tools or setup change |
-| `destruction-guide.md`, `orvale-handoff.md` | Source material, kept as received | Never |
+| [memory/lessons](memory/lessons.md) | Lessons that apply to every area | A retro finds one |
+| [memory/decisions](memory/decisions.md) | Choices and who made them | A choice is made or reversed |
+| [memory/roadmap](memory/roadmap.md) | Project-wide next steps | Priorities change |
+| [improvement](improvement.md) | The loop that keeps this current | The loop needs fixing |
+| `retros/` | One short record per task | End of each task |
+| [destruction-guide](destruction-guide.md), [orvale-handoff](orvale-handoff.md) | Source material, as received | Never |
 
-Instructions for Claude are in `../CLAUDE.md`, `../.claude/rules/` and `../.claude/skills/`.
+## Adding to this
+
+- New kind of work (audio, monetization, onboarding): add `areas/<name>.md` with the same headings, then a row here and in `../CLAUDE.md`.
+- New guide or reference file: add a row here. `python3 tools/check_docs.py` fails if you forget.

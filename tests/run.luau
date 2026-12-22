@@ -41,10 +41,10 @@ do
 	local shelf = { a = { rarity = "Common" }, b = { rarity = "Legendary" } }
 	data.won = { a = 3, b = 1, gone = 2 }
 	local bonus = Rules.toyBonus(data, Economy, shelf)
-	check(math.abs(bonus - 0.14) < 1e-9, "toy bonus counts each known toy once")
+	check(math.abs(bonus - 0.025) < 1e-9, "toy bonus counts each known toy once")
 	data.upgrades.buyer = 0
 	data.bagValue, data.bagVoxels = 100, 5
-	check(Rules.sell(data, Economy, bonus) == 114, "toy bonus raises the sale")
+	check(Rules.sell(data, Economy, bonus) == 102, "toy bonus raises the sale")
 	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end
@@ -197,14 +197,53 @@ local function texts(): string
 	end
 	return table.concat(out, " | ")
 end
-local function buttonNamed(pattern)
+-- arcade buttons keep their words in a label inside them
+local function words(button): string
+	local out = { button.Text }
+	for _, d in button:GetDescendants() do
+		if d.ClassName == "TextLabel" then
+			table.insert(out, d.Text)
+		end
+	end
+	return table.concat(out, " ")
+end
+local function findButton(pattern)
 	for _, d in gui:GetDescendants() do
-		if d.ClassName == "TextButton" and string.find(d.Text, pattern) then
+		if d.ClassName == "TextButton" and string.find(words(d), pattern) then
 			return d
 		end
 	end
-	error("no button " .. pattern .. " in: " .. texts())
+	return nil
 end
+local function buttonNamed(pattern)
+	return findButton(pattern) or error("no button " .. pattern .. " in: " .. texts())
+end
+local function click(name: string)
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "TextButton" and d.Name == name then
+			d.Activated:Fire()
+			return
+		end
+	end
+	error("no button named " .. name)
+end
+local function shownCoins(): number
+	for _, d in gui:GetDescendants() do
+		if d.Name == "Coins" then
+			for _, label in d:GetChildren() do
+				if label.ClassName == "TextLabel" then
+					return tonumber((label.Text:gsub("[^%d]", ""))) :: number
+				end
+			end
+		end
+	end
+	error("no coin label")
+end
+
+-- the title screen comes up first, and PLAY closes it
+check(buttonNamed("^ PLAY$"), "main menu shows on joining")
+buttonNamed("^ PLAY$").Activated:Fire()
+check(not findButton("^ PLAY$"), "PLAY closes the main menu")
 local remote = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient")
 local last = {}
 remote.OnClientEvent:Connect(function(kind, payload)
@@ -286,14 +325,7 @@ local function collectAll()
 	sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
 	Mock.step(0.3)
 end
-local function coins(): number
-	for _, d in gui:GetDescendants() do
-		if d.ClassName == "TextLabel" and d.Text:match("^🪙 [%d,]+$") then
-			return tonumber((d.Text:gsub("[^%d]", ""))) :: number
-		end
-	end
-	error("no coin label")
-end
+local coins = shownCoins
 
 -- a new player has one free toy to smash before ever using the claw
 check(#toyFolder:GetChildren() == 1, "a starter toy is waiting on the pad")
@@ -318,10 +350,31 @@ local shop = find("ShopPoint")
 goTo(shop.Position)
 shop:FindFirstChild("Shop").Triggered:Fire(player)
 Mock.step(0.3)
-check(string.find(texts(), "Factory upgrades"), "shop opens")
-buttonNamed("🪙 30").Activated:Fire()
+check(findButton("UPGRADES"), "shop opens")
+buttonNamed("UPGRADES").Activated:Fire()
+buttonNamed("^ UPGRADE$").Activated:Fire()
 Mock.step(0.3)
 check(coins() == earned - 30, "hammer upgrade charged")
+check(string.find(texts(), "1 of 16", 1, true), "the open shop redraws after buying")
+buttonNamed("TOOLS").Activated:Fire()
+click("Card_nuke")
+check(findButton("NEED "), "a tool you cannot afford says how much more you need")
+buttonNamed("^ X$").Activated:Fire()
+check(not findButton("UPGRADES"), "the shop closes")
+
+-- the side buttons and the menu button open and close their screens
+click("MenuButton")
+check(findButton("^ PLAY$"), "the menu button reopens the title screen")
+buttonNamed("SHOP").Activated:Fire()
+check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
+buttonNamed("^ X$").Activated:Fire()
+goTo(padPosition + V.new(200, 0, 0))
+buttonNamed("PRIZES").Activated:Fire()
+check(findButton("UNLOCK"), "PRIZES lists the shelves")
+last = {}
+buttonNamed("^ PLAY$").Activated:Fire()
+Mock.step(0.3)
+check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
 -- a skilled round grades higher
 local second = play(1, true)
@@ -465,6 +518,50 @@ do
 	mesh.Name = "claw_machine"
 	local claw_ = ModelLoader.spawn(Mock.workspace, "claw_machine", CF.new())
 	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
+end
+
+-- the model line-up built for looking over in Studio -------------------------
+do
+	local Lineup = Mock.run(server:FindFirstChild("Lineup"))
+	local built = Lineup.build()
+	local toys, machines, tools = built:FindFirstChild("Toys"), built:FindFirstChild("Machines"), built:FindFirstChild("Tools")
+	local function count(folder, class)
+		local n = 0
+		for _, child in folder:GetChildren() do
+			if child.ClassName == class then
+				n += 1
+			end
+		end
+		return n
+	end
+	check(count(toys, "Model") == toyCount, "every toy is in the line-up")
+	check(count(machines, "Model") == #Catalog.List, "every machine is in the line-up")
+	check(count(tools, "Model") == #load("Tools").List, "every tool is in the line-up")
+	local parts = 0
+	for _, d in built:GetDescendants() do
+		if d:IsA("BasePart") then
+			parts += 1
+			check(d.Anchored, "line-up parts stay put")
+		end
+	end
+	print(`line-up: {toyCount} toys, {#Catalog.List} machines, {count(tools, "Model")} tools, {parts} parts`)
+	for _, folder in { toys, machines, tools } do
+		local edges = {}
+		for _, child in folder:GetChildren() do
+			if child.Name == "Floor" then
+				table.insert(edges, { child.Position.X - child.Size.X / 2, child.Position.X + child.Size.X / 2 })
+			end
+		end
+		table.sort(edges, function(a, b)
+			return a[1] < b[1]
+		end)
+		for i = 2, #edges do
+			check(edges[i][1] > edges[i - 1][2], "line-up neighbours do not overlap")
+		end
+	end
+	Lineup.build()
+	Lineup.clear()
+	check(not Mock.workspace:FindFirstChild("LineUp"), "line-up clears")
 end
 
 for _, warning in Mock.warnings do

@@ -10,7 +10,7 @@ Win a toy from the claw machine, smash it, collect the parts, sell them and grow
 
 1. Install [Rokit](https://github.com/rojo-rbx/rokit), then run `rokit install` in the repository root.
 2. `rojo build -o SmashAToy.rbxlx`, and open that file in Studio.
-3. `rojo serve`, then connect with the Rojo plugin in Studio (`rojo plugin install` adds it). Full setup is in [docs/workflow-guide.md](docs/workflow-guide.md).
+3. `rojo serve`, then connect with the Rojo plugin in Studio (`rojo plugin install` adds it). Full setup is in [docs/guides/setup.md](docs/guides/setup.md).
 
 Saving needs a published place with **Game Settings > Security > Enable Studio Access to API Services** on.
 Without it the game runs and says that progress will reset.
@@ -46,7 +46,7 @@ The first grab always wins. A later round with almost no hits slips and pays a s
 | `tests/` | `lune run tests/run` (needs [Lune](https://github.com/lune-org/lune), tested with 0.11.2) |
 | `art/` | Toy generator and render scripts, claw machine mesh, concept renders ([art/README.md](art/README.md)) |
 | `design/economy_sim.py` | Economy simulation (keeps its own copy of the numbers) |
-| `docs/` | Design and architecture references, project memory, retros, setup guide. Start at [docs/README.md](docs/README.md) |
+| `docs/` | Area cards, guides, references, project memory and retros. Start at [docs/README.md](docs/README.md) |
 | `tools/check_docs.py` | Checks that the docs still match the repo |
 
 Toy files are generated: edit `art/source/toys.py`, then run `python art/source/toys.py src/shared/Toys` (needs NumPy). A new toy's `.json` goes in `src/shared/Toys`. Its rarity decides which shelf it is on.
@@ -72,4 +72,4 @@ Every task ends with a retro that updates the docs Claude reads next time. See [
 ## Smash tools
 
 Press TOOLS in game to unlock more ways to break toys, then switch between them on the hotbar.
-Prices and feel are in `src/shared/Tools.luau`, and the held models in `src/shared/ToolModels.luau`.
+Prices and feel are in `src/shared/Tools.luau`, and the held models in `src/shared/Models/ToolModels.luau`.

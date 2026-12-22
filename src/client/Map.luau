@@ -1,6 +1,5 @@
 -- The client's side of the arcade map: the moving arrows on the hall belts (local parts, so
--- they cost the server nothing) and the "My room" button.
-local Players = game:GetService("Players")
+-- they cost the server nothing).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -29,7 +28,7 @@ local function bar(parent: Instance, width: number): Part
 	return part
 end
 
-function Map.init(send: (string, any?) -> ())
+function Map.init()
 	local folder = Instance.new("Folder")
 	folder.Name = "BeltArrows"
 	folder.Parent = Workspace
@@ -43,22 +42,6 @@ function Map.init(send: (string, any?) -> ())
 			end
 		end
 	end
-
-	local gui = Ui.make("ScreenGui", {
-		Name = "MapGui",
-		ResetOnSpawn = false,
-		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
-	})
-	Ui.button({
-		Name = "MyRoom",
-		Position = UDim2.fromOffset(150, 112),
-		Size = UDim2.fromOffset(130, 42),
-		BackgroundColor3 = Ui.Colors.blue,
-		Text = "My room",
-		Parent = gui,
-	}, function()
-		send("goRoom")
-	end)
 end
 
 function Map.update()
