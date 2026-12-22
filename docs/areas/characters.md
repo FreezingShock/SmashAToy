@@ -32,6 +32,7 @@ Spare workers break their own toys at the three stations (`Workers.Station`), pa
 
 | File | Job |
 |---|---|
+| `src/client/Messages/Places.luau` | Server messages: talk, turn, teleport |
 | `src/server/Features/Talk.luau` | Messages: answers; joins Npcs to coins and bag |
 | `src/server/Features/Workers.luau` | Messages: hire, rest; what the crew may do |
 | `src/shared/Cast.luau` | Every character and the one avatar builder, workers included |
