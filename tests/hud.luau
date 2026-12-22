@@ -152,6 +152,29 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	Mock.step(1)
 	check(not bar.root.Visible and find("Percent").Text ~= "SMASHED!", "a stored toy reads as smashed")
 	check(moves > 0, "pop-ups are never told to move")
+
+	-- after leaving and coming back, every backing is solid again
+	local function solid(when: string)
+		local ticket, clear = find("Ticket"), nil
+		for _, child in ticket:GetDescendants() do
+			if child.Name == "Fill" and child.BackgroundTransparency ~= 0 then
+				clear = child
+			end
+		end
+		check(clear == nil and find("Health").BackgroundTransparency == 0 and find("Well").BackgroundTransparency == 0,
+			`{when}: the ticket is see-through`)
+	end
+	toy.left = 900
+	bar.draw(toy)
+	Mock.step(1)
+	solid("back again")
+	-- a new toy while the old card is still fading
+	bar.draw(nil)
+	Mock.step(0.05)
+	bar.draw(toy)
+	Mock.step(1)
+	check(bar.root.Visible, "a toy put down mid-fade has no card")
+	solid("swapped mid-fade")
 end
 
 print(`OK: {passed} checks passed`)

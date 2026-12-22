@@ -17,6 +17,7 @@ HUD, menus, shop, popups.
 
 ## Lessons
 
+- Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through (the health bar in Studio). The mock cannot show this.
 - Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
 - Prompts move in `PromptAnim.luau` (plain math, tested), not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - A new conversation is data only: add a tree in `src/shared/Dialogue.luau` under the character's `Cast` id, at most three answers a node.
@@ -38,7 +39,7 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- The two pop-ups have not been seen in Studio. Their six pictures (`notice`, `stripes`, `seal`, `marquee`, `marquee_a`, `marquee_b`) wait for upload; plain cards show until then.
+- The two pop-ups have not been seen in Studio with their uploaded pictures (`notice`, `stripes`, `seal`, `marquee`, `marquee_a`, `marquee_b`).
 - The sale's flying coins have only run on the mock and the previewer: check the pace, the sounds and a phone in Studio.
 - The preloader has not been seen in Studio: whether pictures really stay loaded, how long each window waits on a fresh join, and memory on a phone.
 - The play-screen layout and its `wallet`, `dock`, `coinpile` and `chevron` pictures have not been seen in Studio.
