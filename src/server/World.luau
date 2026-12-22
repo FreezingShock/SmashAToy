@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local ArcadeColors = require(Shared.ArcadeColors)
 local ClawMachines = require(Shared.Models.ClawMachines)
 local ClawSign = require(Shared.Models.Claws.Sign)
+local UpgradeBoard = require(Shared.Models.UpgradeBoard)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
@@ -198,20 +199,11 @@ end
 local function buildBoard(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
 	local frame = itemFrame(origin, item(Layout.items, "upgrades"))
 	local upgrades = folder(model, "Upgrades")
-	local function part(name, size, offset, color, extra)
-		return block(upgrades, frame, name, size, offset, color, extra)
-	end
-	local board = part("UpgradeBoard", Vector3.new(10, 7, 0.6), Vector3.new(0, 5.5, 0), DARK)
-	Build.icon(board, Build.label(board, "UPGRADES", accent), "up")
-	-- it hangs flat on the door wall, framed in the Arcade's colour, so the camera cannot get behind it
-	part("BoardFrame", Vector3.new(10.8, 7.8, 0.3), Vector3.new(0, 5.5, -0.3), accent)
-	for _, y in { 2.3, 8.7 } do
-		part("BoardGlow", Vector3.new(9.2, 0.16, 0.12), Vector3.new(0, y, 0.34), accent, { Material = Enum.Material.Neon, CanCollide = false })
-	end
-	for _, sx in { -4, 4 } do
-		part("BoardLeg", Vector3.new(0.6, 2, 0.6), Vector3.new(sx, 1, 0), DARK)
-	end
-	local point = part("ShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 1.6), DARK, { Transparency = 1, CanCollide = false })
+	local sign = Build.model(upgrades, "UpgradesSign")
+	sign.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local rgb = { math.round(accent.R * 255), math.round(accent.G * 255), math.round(accent.B * 255) }
+	ModelLoader.dress(sign, UpgradeBoard.parts(rgb), frame)
+	local point = block(sign, frame, "ShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 1.6), DARK, { Transparency = 1, CanCollide = false })
 	return Build.prompt(point, "Shop", "Browse", "Upgrades", "upgrades")
 end
 
