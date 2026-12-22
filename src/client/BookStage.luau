@@ -36,7 +36,8 @@ local START = math.rad(24)
 
 function BookStage.new(parent: Instance, position: UDim2, width: number, height: number, onStep: (number) -> ()): Stage
 	local root = Ui.clear({ Name = "Stage", Position = position, Size = UDim2.fromOffset(width, height), Parent = parent })
-	local side = math.min(height, width - 56)
+	-- a little under the stage's height, so a tall thing stops short of the frame above
+	local side = math.min(height - 12, width - 56)
 	local rays: any = nil
 	if Art.ready("burst") then
 		rays = Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.45, 0),
@@ -166,10 +167,12 @@ function BookStage.new(parent: Instance, position: UDim2, width: number, height:
 			frame.ImageColor3 = if what.found then Color3.new(1, 1, 1) else UNFOUND
 			local model = (what.template :: Model):Clone()
 			model.Parent = frame
+			-- far enough that the whole thing stays in the picture however it is turned, so a tall
+			-- tool does not lose its top
 			local reach = 1
 			for _, child in model:GetChildren() do
 				local piece = child :: BasePart
-				reach = math.max(reach, piece.Position.Magnitude + piece.Size.Magnitude / 4)
+				reach = math.max(reach, piece.Position.Magnitude + piece.Size.Magnitude / 3)
 			end
 			distance = reach / math.sin(math.rad(10)) * (what.room or 1) / (what.scale or 1)
 			local made = Instance.new("Camera")
