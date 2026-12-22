@@ -16,7 +16,7 @@ Pictures.Groups = {
 		icons = { "coin", "hammer", "gear", "check", "anvil", "bag_1" } },
 	-- the frame every window shares
 	{ id = "frame", art = { "cabinet", "tube", "tube_core", "cap", "bulbs", "carpet", "rays" }, shared = true },
-	{ id = "upgrades", window = "upgrades", icons = { "hammer", "up", "anvil" } },
+	{ id = "upgrades", window = "upgrades", art = { "stage" }, icons = { "hammer", "up", "anvil" } },
 	{ id = "items", window = "items", icons = { "bag_1", "plus" }, cards = true },
 	-- the shop opens on DEALS, then BUNDLES, PASSES and BOOSTS
 	{ id = "shop", window = "shop", deals = { "first_smash", "hot_combo", "arcade_starter", "double_coins", "vip", "boost_double" } },

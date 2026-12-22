@@ -395,9 +395,11 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.toast(`{data.name} is yours!`, "good", { kind = "bought", item = data.id })
 	end,
 	bought = function(data)
-		Fx.play("bought")
+		Fx.play("bought", 1 + 0.06 * (data.tier or 0))
 		if data.key == "tool" then
 			task.defer(useTool, data.tool)
+		elseif data.key == "weapon" and data.tier > data.from and selected == data.id then
+			task.defer(useTool, data.id) -- the server built it again in its new look
 		end
 	end,
 }

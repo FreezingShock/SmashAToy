@@ -1,39 +1,56 @@
--- The UPGRADES window: everything paid with coins. Each section lists its entries, which are drawn
--- as cards with one described on the right. To add a section, add it to Upgrades.Sections.
+-- The UPGRADES window: everything paid with coins. Tiles on the left, the chosen thing on a podium
+-- in the middle (UpgradeStage.luau), and on the right what its next level brings and costs.
+-- Weapons, gear and workers all climb levels in six tiers (Shared/Tiers). To add a section, add it
+-- to Upgrades.Sections.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local GearModels = require(Shared:WaitForChild("Models"):WaitForChild("GearModels"))
+local Outfit = require(Shared:WaitForChild("Outfit"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
+local Rules = require(Shared:WaitForChild("Rules"))
+local TierLook = require(Shared:WaitForChild("Models"):WaitForChild("TierLook"))
+local Tiers = require(Shared:WaitForChild("Tiers"))
+local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
+local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
+local Particles = require(script.Parent.Particles)
 local Rich = require(script.Parent.Rich)
 local SectionWindow = require(script.Parent.SectionWindow)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
+local UpgradeStage = require(script.Parent.UpgradeStage)
 local C = Theme.Colors
 
 local Upgrades = {}
 
+type Row = { name: string, now: string, next: string? }
+type Press = { label: string, face: string, icon: string?, act: () -> () }
 export type Entry = {
 	id: string,
 	name: string,
 	about: string,
 	icon: string,
-	hue: string, -- a face in Theme
-	tag: string, -- the price, or "OWNED"
-	tagColor: Color3,
-	coin: boolean, -- draw a coin before the tag
-	rows: { { string } }, -- name and value pairs in the description
-	label: string, -- the big button
-	face: string,
-	sign: string, -- the big button's icon
-	act: () -> (),
-	extra: { label: string, face: string, act: () -> () }?, -- a small second button
+	owned: boolean,
+	level: number,
+	max: number,
+	price: number?, -- of the next level, or of the thing itself; nil at the top
+	locked: boolean, -- something other than coins is missing
+	rows: { Row },
+	perk: string, -- what the next tier brings
+	arrive: string, -- the word its cubes spell when it is new
+	look: string, -- changes when it looks different
+	parts: () -> { UpgradeShow.Part },
+	main: Press,
+	bulk: { price: number, tier: number, act: () -> () }?, -- every level up to the next tier
+	extra: Press?,
 }
 export type Section = {
 	id: string,
@@ -43,114 +60,215 @@ export type Section = {
 	list: (state: any, actions: Panels.Actions, redraw: () -> ()) -> { Entry },
 }
 
-local GEAR = {
-	{ id = "hammer", name = "Hammer", about = "Knocks off more voxels per swing", icon = "hammer", hue = "red",
-		field = "damage", show = "%d power" },
-	{ id = "claw", name = "Claw", about = "Easier perfect grabs, less drift", icon = "claw", hue = "pink",
-		field = "perfectWindow", show = "%.3fs perfect" },
-	{ id = "bag", name = "Next bag", about = "Carry more before selling", icon = "bag", hue = "orange",
-		field = "capacity", show = "%d parts" },
-	{ id = "buyer", name = "Buyer deal", about = "Every sale pays more", icon = "deal", hue = "violet",
-		field = "sellMultiplier", show = "x%.1f price" },
-	-- not one of Economy.Upgrades: its values are the room sizes of MapLayout.json
-	{ id = "room", name = "Bigger room", about = "Walls move out, more shelf space", icon = "expand", hue = "cyan",
-		show = "%s studs", send = "expand" },
-}
-
-local TOOL_HUES = {
-	hammer = "red", nunchucks = "orange", bat = "cyan", saw = "violet",
-	dynamite = "red", zapper = "yellow", rocket = "pink", nuke = "lime",
-	drill = "lime", blaster = "cyan", anvil = "grey", chompers = "pink", disc = "yellow", blackhole = "violet",
-}
+local ROWS = 5 -- most rows an entry may have
 
 local function nothing() end
 
--- a press that cannot buy says why
-local function short(actions: Panels.Actions, missing: number): () -> ()
-	return function()
-		actions.warn("You still need", { kind = "broke", amount = math.ceil(missing) })
-	end
+local function percent(share: number): string
+	return `{math.floor(share * 100 + 0.5)}%`
 end
+
+local function times(value: number): string
+	return "x" .. string.format("%.2f", value):gsub("0$", ""):gsub("%.0$", "")
+end
+
+local function seconds(value: number): string
+	return (string.format("%.2f", value):gsub("0$", ""):gsub("%.0$", "")) .. "s"
+end
+
+-- a value now and after the next level; no `next` when it stays the same
+local function row(name: string, now: string, following: string?): Row
+	return { name = name, now = now, next = if following ~= now then following else nil }
+end
+
+-- what everything that climbs levels has in common: the big button and the one for a whole tier
+local function climbing(state: any, actions: Panels.Actions, step: Rules.Step, message: string, id: string): (Press, any, number?)
+	local price = step.cost(step.level)
+	if not price then
+		return { label = "MAXED", face = "grey", icon = "trophy", act = nothing }, nil, nil
+	end
+	local function short(cost: number)
+		actions.warn("You still need", { kind = "broke", amount = math.ceil(cost - state.coins) })
+	end
+	local goal = Tiers.next(step.level, step.max) :: number
+	local reaches = goal == step.level + 1
+	local look = Tiers.get(Tiers.of(step.level, step.max) + 1)
+	local main: Press
+	if state.coins >= price then
+		main = { label = if reaches then "REACH " .. look.name else "UPGRADE", face = if reaches then look.face else "lime", icon = "up", act = function()
+			actions.send(message, id)
+		end }
+	else
+		main = { label = "NEED " .. Ui.number(price - state.coins), face = "grey", icon = "lock", act = function()
+			short(price)
+		end }
+	end
+	local bulk = nil
+	if not reaches then
+		local _, total = Rules.toNextTier(step.level, step.max, step.cost)
+		bulk = { price = total, tier = Tiers.of(step.level, step.max) + 1, act = function()
+			if state.coins >= total then
+				actions.send(message, { id = id, tier = true })
+			else
+				short(total)
+			end
+		end }
+	end
+	return main, bulk, price
+end
+
+local function buying(state: any, actions: Panels.Actions, price: number, label: string, icon: string, act: () -> ()): Press
+	if state.coins >= price then
+		return { label = label, face = "lime", icon = icon, act = act }
+	end
+	return { label = "NEED " .. Ui.number(price - state.coins), face = "grey", icon = "lock", act = function()
+		actions.warn("You still need", { kind = "broke", amount = math.ceil(price - state.coins) })
+	end }
+end
+
+-- the three sections ---------------------------------------------------------------------
 
 local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()): { Entry }
 	local out = {}
+	local max = #Economy.Weapon.cost
 	for _, tool in Tools.List do
 		local mine = Panels.owns(state, tool)
-		local inHand = actions.held() == tool.id
-		local can = state.coins >= tool.cost
-		local label, face, sign, act = "NEED " .. Ui.number(tool.cost - state.coins), "grey", "lock", short(actions, tool.cost - state.coins)
-		if mine and inHand then
-			label, sign, act = "IN HAND", "check", nothing
+		local level = Rules.toolLevel(state, tool.id)
+		if not mine then -- it arrives at the start of the best weapon's tier
+			level = math.max(level, Tiers.start(Tiers.of(Rules.bestLevel(state), max), max))
+		end
+		local tier = Tiers.of(level, max)
+		local after = if mine and level < max then level + 1 else level
+		local function damage(at: number): string
+			return Ui.number(Rules.toolDamage(Economy, tool, at))
+		end
+		local function speed(at: number): string
+			return Ui.number(Rules.toolDamage(Economy, tool, at) / tool.interval)
+		end
+		local double, recharge = Rules.toolPerk(Economy, tool, level)
+		local doubleAfter, rechargeAfter = Rules.toolPerk(Economy, tool, after)
+		local rows = { row("Damage", damage(level), damage(after)) }
+		if tool.cooldown > 0 then
+			table.insert(rows, row("Recharge", seconds(tool.cooldown * recharge), seconds(tool.cooldown * rechargeAfter)))
+		else
+			table.insert(rows, row("Per second", speed(level), speed(after)))
+			table.insert(rows, row("Double hits", percent(double), percent(doubleAfter)))
+		end
+		table.insert(rows, row("Speed", seconds(tool.interval) .. " a hit"))
+
+		local main, bulk, price
+		if mine then
+			main, bulk, price = climbing(state, actions, Rules.weaponStep(state, Economy, tool.id), "upgradeTool", tool.id)
+		else
+			price = tool.cost
+			main = buying(state, actions, tool.cost, "BUY", "coin", function()
+				actions.send("buyTool", tool.id)
+			end)
+		end
+		local extra: Press? = nil
+		if mine and actions.held() == tool.id then
+			extra = { label = "IN HAND", face = "grey", act = nothing }
 		elseif mine then
-			label, face, sign, act = "EQUIP", "cyan", tool.id, function()
+			extra = { label = "EQUIP", face = "cyan", act = function()
 				actions.equip(tool.id)
 				redraw()
-			end
-		elseif can then
-			label, face, sign, act = "BUY", "lime", "coin", function()
-				actions.send("buyTool", tool.id)
-			end
+			end }
 		end
 		table.insert(out, {
-			id = tool.id, name = tool.name, about = tool.about, icon = tool.id, hue = TOOL_HUES[tool.id] or "grey",
-			tag = if not mine then Ui.number(tool.cost) elseif inHand then "IN HAND" else "OWNED",
-			tagColor = if mine then C.green elseif can then C.cream else C.red,
-			coin = not mine,
-			rows = {
-				{ "Power", "x" .. tool.power },
-				{ "Speed", tool.interval .. "s a hit" },
-				{ "Recharge", if tool.cooldown > 0 then tool.cooldown .. "s" else "None" },
-			},
-			label = label, face = face, sign = sign, act = act,
+			id = tool.id, name = tool.name, about = tool.about, icon = tool.id, owned = mine, level = level, max = max,
+			price = price, locked = false, rows = rows, arrive = "Yours",
+			perk = if tool.cooldown > 0 then `Recharges {percent(Economy.Weapon.recharge)} faster` else `+{percent(Economy.Weapon.bigHit)} chance of a double hit`,
+			look = `{tool.id}{tier}`,
+			parts = function()
+				return UpgradeShow.fromSpecs(TierLook.dress(ToolModels[tool.id], tier))
+			end,
+			main = main, bulk = bulk, extra = extra,
 		})
 	end
 	return out
 end
 
-local function roomSize(level: number): string
-	local width, depth = Rooms.size(level)
-	return `{width} x {depth}`
-end
+local GEAR: { [string]: any } = {
+	claw = { name = "Claw", about = "Easier perfect grabs, and arrows push it less", icon = "claw",
+		rows = function(at: number): { { string } }
+			local info = Economy.Upgrades.claw
+			return { { "Perfect", seconds(info.perfectWindow[at + 1] * 2) }, { "Good", seconds(info.goodWindow[at + 1] * 2) },
+				{ "Arrow push", percent(1 - Economy.Drift.steady * at) } }
+		end },
+	bag = { name = "Bag", about = "", icon = "bag",
+		rows = function(at: number): { { string } }
+			local bag = Bags.List[at + 1]
+			return { { "Holds", Ui.number(bag.capacity) .. " parts" }, { "Reach", bag.reach .. " studs" } }
+		end },
+	buyer = { name = "Buyer deal", about = "Every sale pays more", icon = "deal",
+		rows = function(at: number): { { string } }
+			return { { "Prices", times(Economy.Upgrades.buyer.sellMultiplier[at + 1]) } }
+		end },
+	magnet = { name = "Parts magnet", about = "Loose parts jump into your bag from further off", icon = "magnet",
+		rows = function(at: number): { { string } }
+			return { { "Pull", times(Economy.Upgrades.magnet.pull[at + 1]) } }
+		end },
+	core = { name = "Core cracker", about = "The Core inside every toy sells for more", icon = "core",
+		rows = function(at: number): { { string } }
+			return { { "Core value", times(Economy.Upgrades.core.coreValue[at + 1]) } }
+		end },
+	frenzy = { name = "Frenzy battery", about = "A frenzy of fast smashing lasts longer", icon = "power",
+		rows = function(at: number): { { string } }
+			return { { "Frenzy", seconds(Economy.Upgrades.frenzy.seconds[at + 1]) } }
+		end },
+}
 
 local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
-	for _, info in GEAR do
-		local upgrade = state.upgrades[info.id]
-		if not upgrade then -- the server leaves out what is not for sale (bigger rooms, for now)
+	for _, id in Economy.GearOrder do
+		local info, upgrade = GEAR[id], state.upgrades[id]
+		if not upgrade then
 			continue
 		end
-		local cost = upgrade.cost
-		local can = cost ~= nil and state.coins >= cost
-		local now, nextValue
-		if info.id == "room" then
-			now = roomSize(upgrade.level)
-			nextValue = if upgrade.level < upgrade.max then roomSize(upgrade.level + 1) else nil
-		else
-			now = state.stats[info.id]
-			nextValue = (Economy.Upgrades :: any)[info.id][info.field][upgrade.level + 2]
+		local level = upgrade.level
+		local cost = (Economy.Upgrades :: any)[id].cost
+		local tier = Tiers.of(level, #cost)
+		local main, bulk, price = climbing(state, actions, { level = level, max = #cost, cost = function(at)
+			return cost[at + 1]
+		end, set = nothing }, "buy", id)
+		local rows, now, after = {}, info.rows(level), info.rows(math.min(level + 1, #cost))
+		for i, value in now do
+			rows[i] = row(value[1], value[2], after[i][2])
 		end
-		local label, face, sign, act = "MAXED", "grey", "trophy", nothing
-		if can then
-			label, face, sign, act = "UPGRADE", "lime", "up", function()
-				actions.send(info.send or "buy", info.id)
-			end
-		elseif cost then
-			label, sign, act = "NEED " .. Ui.number(cost - state.coins), "lock", short(actions, cost - state.coins)
+		-- each level of the bag is another bag, with its own name and look
+		local bag = if id == "bag" then Bags.List[level + 1] else nil
+		local following = if bag then Bags.List[level + 2] else nil
+		if following then
+			table.insert(rows, { name = "Next bag", now = following.name })
 		end
-		-- the bag upgrade is really the next bag, so it goes by that bag's name
-		local bag = if info.id == "bag" then Bags.List[upgrade.level + 2] else nil
 		table.insert(out, {
-			id = info.id, name = if bag then bag.name else info.name, about = if bag then bag.about else info.about,
-			icon = if bag then Icons.bag(upgrade.level + 2) else info.icon, hue = info.hue,
-			tag = if cost then Ui.number(cost) else "MAX",
-			tagColor = if not cost then C.green elseif can then C.cream else C.red,
-			coin = cost ~= nil,
-			rows = {
-				{ "Level", `{upgrade.level} of {upgrade.max}` },
-				{ "Now", string.format(info.show, now) },
-				{ "Next", if nextValue then string.format(info.show, nextValue) else "Maxed" },
-			},
-			label = label, face = face, sign = sign, act = act,
+			id = id, name = if bag then bag.name else info.name, about = if bag then bag.about else info.about,
+			icon = if bag then Icons.bag(level + 1) else info.icon, owned = true, level = level, max = #cost, price = price, locked = false,
+			rows = rows, perk = "A new look for your " .. string.lower(info.name), arrive = "Yours",
+			look = `{id}{tier}{if bag then bag.id else ""}`,
+			parts = function()
+				return UpgradeShow.fromSpecs(TierLook.dress(GearModels.get(id, bag), tier))
+			end,
+			main = main, bulk = bulk,
+		})
+	end
+	-- bigger rooms are off for now: the server leaves them out (Economy.RoomExpansions)
+	local room = state.upgrades.room
+	if room then
+		local function size(level: number): string
+			local width, depth = Rooms.size(level)
+			return `{width} x {depth}`
+		end
+		table.insert(out, {
+			id = "room", name = "Bigger room", about = "Walls move out, more shelf space", icon = "expand", owned = true,
+			level = room.level, max = room.max, price = room.cost, locked = false,
+			rows = { row("Studs", size(room.level), size(math.min(room.level + 1, room.max))) }, perk = "", arrive = "Yours", look = "room",
+			parts = function()
+				return UpgradeShow.fromSpecs(GearModels.get("buyer"))
+			end,
+			main = if room.cost then buying(state, actions, room.cost, "UPGRADE", "up", function()
+				actions.send("expand")
+			end) else { label = "MAXED", face = "grey", icon = "trophy", act = nothing },
 		})
 	end
 	return out
@@ -163,63 +281,72 @@ local function workerEntries(state: any, actions: Panels.Actions): { Entry }
 	local out = {}
 	for _, worker in Workers.List do
 		local level = state.workers[worker.id] or 0
-		local cost = Workers.cost(worker.id, level)
-		local locked = level == 0 and state.tier < worker.tier
-		local can = cost ~= nil and not locked and state.coins >= cost
-		local label, face, sign, act = "MAXED", "grey", "trophy", nothing
-		if locked then
-			local rarity = Economy.ToyTiers[worker.tier].rarity
-			label, sign, act = `NEEDS {string.upper(rarity)}`, "lock", function()
-				actions.warn(`Unlock {rarity} toys in PRIZES first.`, { kind = "locked" })
-			end
-		elseif can then
-			label, face, sign, act = "HIRE", "lime", "friends", function()
-				actions.send("hire", worker.id)
-			end
-			if level > 0 then
-				label, sign = "LEVEL UP", "up"
-			end
-		elseif cost then
-			label, sign, act = "NEED " .. Ui.number(cost - state.coins), "lock", short(actions, cost - state.coins)
-		end
+		local hired = level > 0
+		local locked = not hired and state.tier < worker.tier
+		local tier = Tiers.of(level, Workers.MaxLevel)
 		local now = math.max(1, level)
-		local rows = { { "Level", `{level} of {Workers.MaxLevel}` } }
+		local after = if hired then math.min(level + 1, Workers.MaxLevel) else now
+		local rows = {}
 		if worker.reach then
-			table.insert(rows, { "Walks", `{worker.speed[now]} studs/s` })
-			table.insert(rows, { "Reach", `{worker.reach[now]} studs` })
+			table.insert(rows, row("Walk speed", tostring(worker.speed[now]), tostring(worker.speed[after])))
+			table.insert(rows, row("Sweeps", worker.reach[now] .. " studs", worker.reach[after] .. " studs"))
 		else
-			table.insert(rows, { (PACE :: any)[worker.id], `{worker.work[now]}s` })
-			table.insert(rows, { (PAYS :: any)[worker.id], `{math.round((worker.rate :: { number })[now] * 100)}%` })
+			local rate = worker.rate :: { number }
+			table.insert(rows, row((PACE :: any)[worker.id], worker.work[now] .. "s", worker.work[after] .. "s"))
+			table.insert(rows, row((PAYS :: any)[worker.id], percent(rate[now]), percent(rate[after])))
+		end
+		table.insert(rows, row("Station pay", Ui.number(Workers.perMinute(now, state.tier)) .. "/min", Ui.number(Workers.perMinute(after, state.tier)) .. "/min"))
+		table.insert(rows, row("Double pay", percent(Workers.lucky(now)), percent(Workers.lucky(after))))
+
+		local main, bulk, price
+		if hired then
+			main, bulk, price = climbing(state, actions, Workers.step(state, worker.id), "hire", worker.id)
+		elseif locked then
+			local rarity = Economy.ToyTiers[worker.tier].rarity
+			price = worker.cost
+			main = { label = `NEEDS {string.upper(rarity)}`, face = "grey", icon = "lock", act = function()
+				actions.warn(`Unlock {rarity} toys in PRIZES first.`, { kind = "locked" })
+			end }
+		else
+			price = worker.cost
+			main = buying(state, actions, worker.cost, "HIRE", "friends", function()
+				actions.send("hire", worker.id)
+			end)
 		end
 		local resting = state.resting[worker.id] == true
 		table.insert(out, {
-			id = worker.id, name = `{worker.name} the {worker.job}`, about = worker.about, icon = worker.icon, hue = worker.hue,
-			tag = if locked then "LOCKED" elseif cost then Ui.number(cost) else "MAX",
-			tagColor = if not cost then C.green elseif can then C.cream else C.red,
-			coin = cost ~= nil and not locked,
-			rows = rows, label = label, face = face, sign = sign, act = act,
-			extra = if level > 0
-				then { label = if resting then "BACK TO WORK" else "TAKE A BREAK", face = if resting then "cyan" else "grey",
-					act = function()
-						actions.send("restWorker", worker.id)
-					end }
-				else nil,
+			id = worker.id, name = `{worker.name} the {worker.job}`, about = worker.about, icon = worker.icon, owned = hired,
+			level = level, max = Workers.MaxLevel, price = price, locked = locked, rows = rows, arrive = "Hired",
+			perk = `+{percent(Workers.Station.lucky)} chance of double pay`, look = `{worker.id}{tier}`,
+			parts = function()
+				local model = Outfit.build(worker.cast, tier, CFrame.identity)
+				local parts = UpgradeShow.fromModel(model)
+				model:Destroy()
+				return parts
+			end,
+			main = main, bulk = bulk,
+			extra = if hired then { label = if resting then "BACK TO WORK" else "TAKE A BREAK", face = if resting then "cyan" else "grey", act = function()
+				actions.send("restWorker", worker.id)
+			end } else nil,
 		})
 	end
 	return out
 end
 
 Upgrades.Sections = {
-	{ id = "tools", label = "TOOLS", face = "orange", icon = "hammer", list = toolEntries },
+	{ id = "tools", label = "WEAPONS", face = "orange", icon = "hammer", list = toolEntries },
 	{ id = "gear", label = "GEAR", face = "lime", icon = "up", list = gearEntries },
 	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", list = workerEntries },
 } :: { Section }
 
--- the cards ------------------------------------------------------------------------
--- The coins change many times a second while a worker earns them. So a card and the description are
--- built once and then updated: a press that spans a redraw is lost when its button is replaced.
+-- the pieces of the window -------------------------------------------------------------------
+-- The coins change many times a second while a worker earns them. So everything is built once and
+-- then updated: a press that spans a redraw is lost when its button is replaced.
 
-type Update = (entry: Entry, on: boolean) -> ()
+local function tierColor(tier: number): Color3
+	local glow = Tiers.get(tier).glow
+	return Color3.fromRGB(glow[1], glow[2], glow[3])
+end
 
 -- shows an icon in the middle of `parent`, and draws it again only when it is another one
 local function iconSlot(parent: Instance, size: number): (string) -> ()
@@ -236,161 +363,274 @@ local function iconSlot(parent: Instance, size: number): (string) -> ()
 	end
 end
 
-local function newCard(entry: Entry, order: number, compact: boolean, parent: Instance, pick: () -> ()): Update
-	local face = Theme.Faces[entry.hue]
-	local holder = Ui.make("TextButton", { Name = "Card_" .. entry.id, BackgroundColor3 = C.card, Text = "",
-		AutoButtonColor = true, LayoutOrder = order, Parent = parent })
-	Ui.round(9, holder)
-	local rim = Ui.rim(holder, C.card)
-	local glow = Theme.glow(holder, face[1], 18, 0.2)
-	local art = if compact then 60 else 130
-	local well = Ui.box({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, art), BackgroundColor3 = C.text, Parent = holder }, 4)
-	Theme.gradient(well, { face[1], face[3] })
-	local setIcon = iconSlot(Ui.clear({ Size = UDim2.fromScale(1, 1), Parent = well }), art - 4)
-	local name = Ui.text({ Position = UDim2.fromOffset(4, art + 8), Size = UDim2.new(1, -8, 0, if compact then 30 else 50),
-		TextSize = if compact then 13 else 18, TextColor3 = Rich.tone(entry.hue), Text = "", Parent = holder })
-	local line = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4),
-		Size = UDim2.new(1, 0, 0, if compact then 16 else 24), Parent = holder })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 4), Parent = line })
-	local coin = Icons.new("coin", if compact then 16 else 24, line)
-	coin.LayoutOrder = 1
-	local tag = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		FontFace = Theme.Fonts.button, TextSize = if compact then 14 else 21, Text = "", LayoutOrder = 2, Parent = line })
-	holder.Activated:Connect(pick)
-	return function(now, on)
-		rim(if on then C.text else face[1]:Lerp(C.card, 0.35))
-		if glow then
-			glow.Transparency = if on then 0.2 else 1
-		end
+local function newTile(entry: Entry, order: number, compact: boolean, parent: Instance, pick: () -> ()): (Entry, boolean, number) -> ()
+	local holder = Ui.make("TextButton", { Name = "Card_" .. entry.id, BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
+		LayoutOrder = order, Parent = parent })
+	local body = Ui.box({ Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = holder }, 9)
+	local shade = Theme.gradient(body, { C.card, C.card })
+	body.BackgroundColor3 = C.text
+	local rim = Ui.rim(body, C.card)
+	local art = if compact then 38 else 58
+	local slot = Ui.clear({ Position = UDim2.new(0.5, -art / 2, 0, if compact then 4 else 6), Size = UDim2.fromOffset(art, art), Parent = body })
+	local setIcon = iconSlot(slot, art)
+	local tag = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -4 else -6), Size = UDim2.new(1, -8, 0, if compact then 15 else 20),
+		FontFace = Theme.Fonts.value, TextSize = if compact then 13 else 17, TextWrapped = false, Text = "", ZIndex = 2, Parent = body })
+	Theme.outline(tag, nil, 0.12)
+	local ready = Icons.new("up", if compact then 20 else 28, body) -- an arrow while it can be bought
+	ready.AnchorPoint, ready.Position, ready.ZIndex = Vector2.new(1, 0), UDim2.new(1, 3, 0, -3), 3
+	Anim.button(holder, body)
+	holder.Activated:Connect(function()
+		Ui.onPress()
+		pick()
+	end)
+	local shown = ""
+	return function(now, on, coins)
 		setIcon(now.icon)
-		name.Text = now.name
-		coin.Visible = now.coin
-		tag.Text, tag.TextColor3 = now.tag, now.tagColor
+		local tier = Tiers.of(now.level, now.max)
+		local can = now.price ~= nil and not now.locked and coins >= now.price
+		local key = `{tier}{on}{now.owned}{can}`
+		tag.Text = if now.owned then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0)
+		if key == shown then
+			return
+		end
+		shown = key
+		local color = tierColor(tier)
+		rim(if on then C.text else color:Lerp(C.card, if now.owned then 0.25 else 0.8))
+		shade.Color = ColorSequence.new(color:Lerp(C.card, if on then 0.45 elseif now.owned then 0.72 else 0.95), C.card)
+		tag.TextColor3 = if now.owned then color:Lerp(C.text, 0.35) elseif can then C.cream else C.muted
+		ready.Visible = can
 	end
 end
 
--- what a value in the description is about; money and the rest is gold
-local VALUE: { [string]: Color3 } = {
-	Power = Rich.tone("orange"), Speed = C.blue, Recharge = Rich.tone("pink"), Level = Rich.tone("violet"),
-	Now = C.text, Next = C.green, Walks = C.blue, Reach = C.green, Waits = C.blue, ["Swings every"] = C.blue, ["Restocks in"] = C.blue,
-}
-
--- the description of one entry; `entry` is only what it starts as
-local function newDetail(entry: Entry, compact: boolean, detail: Frame): Update
-	local current = entry
-	local art = if compact then 54 else 112
-	local setIcon = iconSlot(Ui.clear({ Position = if compact then UDim2.fromOffset(8, 8) else UDim2.new(0.5, -art / 2, 0, 10),
-		Size = UDim2.fromOffset(art, art), Parent = detail }), art)
-	local left = if compact then art + 14 else 10
-	local y = if compact then 8 else art + 14
-	local align = if compact then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-	local name = Ui.text({ Position = UDim2.fromOffset(left, y), Size = UDim2.new(1, -left - 8, 0, if compact then 22 else 30),
-		TextSize = if compact then 16 else 26, TextScaled = compact, TextColor3 = Rich.tone(entry.hue), Text = "",
-		TextXAlignment = align, Parent = detail })
-	local about = Ui.text({ Position = UDim2.fromOffset(left, y + (if compact then 24 else 34)),
-		Size = UDim2.new(1, -left - 8, 0, if compact then 32 else 44), FontFace = Theme.Fonts.body,
-		TextSize = if compact then 12 else 16, TextColor3 = C.soft, RichText = true, Text = "", TextXAlignment = align, Parent = detail })
-	local rowY = if compact then 70 else art + 96
-	local rowHeight = if compact then 24 else 36
-	local values: { TextLabel } = {}
-	for i, row in entry.rows do
-		local line = Ui.box({ Position = UDim2.fromOffset(10, rowY + (i - 1) * (rowHeight + 4)),
-			Size = UDim2.new(1, -20, 0, rowHeight), Parent = detail }, 9)
-		for column = 1, 2 do
-			values[i] = Ui.text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), FontFace = Theme.Fonts.body,
-				TextSize = if compact then 12 else 16, TextColor3 = if column == 1 then C.muted else VALUE[row[1]] or C.gold, Text = row[column],
-				TextXAlignment = if column == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right, Parent = line })
+-- the six tiers under the podium: a name for each and a pip for every level
+local function newLadder(parent: Instance, compact: boolean): (Entry) -> ()
+	local holder = Ui.clear({ Name = "Ladder", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8),
+		Size = UDim2.new(1, -16, 0, if compact then 26 else 40), ZIndex = 5, Parent = parent })
+	local names, pips = {}, {}
+	local each = 1 / Tiers.Top
+	for tier = 1, Tiers.Top do
+		local cell = Ui.clear({ Position = UDim2.fromScale((tier - 1) * each, 0), Size = UDim2.new(each, -4, 1, 0), Parent = holder })
+		names[tier] = Ui.text({ Size = UDim2.new(1, 0, 1, if compact then -10 else -14), FontFace = Theme.Fonts.button, TextSize = if compact then 11 else 15,
+			TextWrapped = false, Text = Tiers.get(tier).name, Parent = cell })
+		Theme.outline(names[tier], nil, 0.14)
+		pips[tier] = Ui.clear({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, if compact then 8 else 12), Parent = cell })
+	end
+	local built, shown = 0, ""
+	local blocks: { Frame } = {}
+	return function(entry)
+		if `{entry.max}:{entry.level}` == shown then
+			return
+		end
+		shown = `{entry.max}:{entry.level}`
+		if built ~= entry.max then
+			built = entry.max
+			table.clear(blocks)
+			for tier, line in pips do
+				line:ClearAllChildren()
+				local from, to = Tiers.start(tier - 1, entry.max), Tiers.start(tier, entry.max)
+				for i = 1, to - from do
+					blocks[from + i] = Ui.box({ Position = UDim2.new((i - 1) / (to - from), 1, 0, 0), Size = UDim2.new(1 / (to - from), -2, 1, 0),
+						BackgroundColor3 = C.well, Parent = line }, 2)
+				end
+			end
+		end
+		for level, block in blocks do
+			-- a pip wears the color of the tier it leads to
+			local color = tierColor(Tiers.of(level - 1, entry.max) + 1)
+			block.BackgroundColor3 = if level <= entry.level then color else color:Lerp(C.well, 0.82)
+		end
+		for tier, label in names do
+			local reached = Tiers.of(entry.level, entry.max) >= tier
+			label.TextColor3 = if reached then tierColor(tier) else C.edge:Lerp(C.text, 0.15)
 		end
 	end
-	local height = if compact then 42 else 70
-	local button = Ui.button({ parent = detail, face = entry.face, text = entry.label, icon = entry.sign, size = UDim2.new(1, -24, 0, height),
-		anchor = Vector2.new(0, 1), position = UDim2.new(0, 12, 1, -10), textSize = if compact then 20 else 32 }, function()
-		current.act()
-	end)
-	button.root.Name = "Act"
-	local extra = Ui.button({ parent = detail, face = "grey", text = "", glow = false,
-		size = UDim2.new(1, -24, 0, if compact then 30 else 48), anchor = Vector2.new(0, 1),
-		position = UDim2.new(0, 12, 1, -height - 18), textSize = if compact then 15 else 22 }, function()
+end
+
+-- the right side: what the next level brings and costs, and the buttons
+local function newDetail(parent: Instance, compact: boolean, extras: boolean): (Entry, any) -> { punch: () -> () }
+	local current: Entry
+	local pad = if compact then 7 else 12
+	local about = Ui.text({ Position = UDim2.fromOffset(pad, if compact then 4 else 8), Size = UDim2.new(1, -pad * 2, 0, if compact then 28 else 42), FontFace = Theme.Fonts.body,
+		TextSize = if compact then 11 else 16, TextColor3 = C.soft, RichText = true, Text = "", Parent = parent })
+	local rowY, rowHeight, gap = if compact then 34 else 54, if compact then 19 else 29, if compact then 2 else 4
+	local rows = {}
+	for i = 1, ROWS do
+		local line = Ui.box({ Name = "Row" .. i, Position = UDim2.fromOffset(pad, rowY + (i - 1) * (rowHeight + gap)), Size = UDim2.new(1, -pad * 2, 0, rowHeight),
+			BackgroundColor3 = C.card, Parent = parent }, 6)
+		local size = if compact then 11 else 15
+		local name = Ui.text({ Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0.5, -8, 1, 0), FontFace = Theme.Fonts.body, TextSize = size,
+			TextColor3 = C.muted, TextWrapped = false, Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = line })
+		local value = Ui.text({ Position = UDim2.fromScale(0.3, 0), Size = UDim2.new(0.7, -8, 1, 0), FontFace = Theme.Fonts.value, TextSize = size,
+			TextWrapped = false, RichText = true, Text = "", TextXAlignment = Enum.TextXAlignment.Right, Parent = line })
+		rows[i] = { line = line, name = name, value = value }
+	end
+	-- from the bottom up: a small button, a whole tier, one level, the price
+	local small, middle, big = if compact then 27 else 40, if compact then 30 else 46, if compact then 42 else 66
+	local between = if compact then 5 else 9
+	local floor = pad + (if extras then small + between else 0) -- gear has no small button
+	local extra = Ui.button({ parent = parent, face = "grey", text = "", glow = false, size = UDim2.new(1, -pad * 2, 0, small), anchor = Vector2.new(0, 1),
+		position = UDim2.new(0, pad, 1, -pad), textSize = if compact then 13 else 19 }, function()
 		if current.extra then
 			current.extra.act()
 		end
 	end)
 	extra.root.Name = "Extra"
-	return function(now)
-		current = now
-		setIcon(now.icon)
-		name.Text, about.Text = now.name, Rich.marks(now.about, C.green)
-		for i, value in values do
-			value.Text = now.rows[i][2]
+	local bulk = Ui.button({ parent = parent, face = "yellow", text = "", glow = false, size = UDim2.new(1, -pad * 2, 0, middle), anchor = Vector2.new(0, 1),
+		position = UDim2.new(0, pad, 1, -floor), textSize = if compact then 14 else 20 }, function()
+		if current.bulk then
+			current.bulk.act()
 		end
-		button.label.Text = now.label
-		button.setFace(now.face)
-		button.setIcon(now.sign)
-		extra.root.Visible = now.extra ~= nil
-		if now.extra then
-			extra.label.Text = now.extra.label
-			extra.setFace(now.extra.face)
+	end)
+	bulk.root.Name = "Tier"
+	local act = Ui.button({ parent = parent, face = "lime", text = "", icon = "up", size = UDim2.new(1, -pad * 2, 0, big), anchor = Vector2.new(0, 1),
+		position = UDim2.new(0, pad, 1, -floor - middle - between), textSize = if compact then 18 else 28 }, function()
+		current.main.act()
+	end)
+	act.root.Name = "Act"
+	local tag = Ui.clear({ Name = "Price", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -floor - middle - big - between - 2),
+		Size = UDim2.new(1, -pad * 2, 0, if compact then 22 else 32), Parent = parent })
+	local coin = Icons.new("coin", if compact then 18 else 28, tag)
+	coin.AnchorPoint, coin.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
+	local price = Ui.text({ Position = UDim2.fromOffset(if compact then 22 else 34, 0), Size = UDim2.new(0.5, 0, 1, 0), FontFace = Theme.Fonts.value,
+		TextSize = if compact then 16 else 25, TextWrapped = false, Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = tag })
+	local wait = Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.55, 1), FontFace = Theme.Fonts.body,
+		TextSize = if compact then 10 else 14, TextColor3 = C.muted, TextWrapped = false, Text = "", TextXAlignment = Enum.TextXAlignment.Right, Parent = tag })
+
+	local ahead = Ui.box({ Name = "NextTier", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, pad, 1, -floor - middle - big - between - 40),
+		Size = UDim2.new(1, -pad * 2, 0, 50), BackgroundColor3 = C.card, Visible = not compact, Parent = parent }, 6)
+	local aheadBar = Ui.box({ Size = UDim2.new(0, 5, 1, 0), Parent = ahead }, 2)
+	local perk = Ui.text({ Name = "Perk", Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -16, 1, 0), FontFace = Theme.Fonts.body, TextSize = 15,
+		RichText = true, TextColor3 = C.soft, Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = ahead })
+
+	local punched = { punch = function()
+		for i, one in rows do
+			if one.line.Visible and current.rows[i].next or i == 1 then
+				Anim.punch(one.line, 1.08)
+			end
 		end
+		Anim.punch(act.body, 1.12)
+		Particles.screen("coins", act.root, UDim2.fromScale(0.5, 0.5), { scale = if compact then 0.7 else 1 })
+	end }
+	return function(entry, state)
+		current = entry
+		about.Text = Rich.marks(entry.about, C.green)
+		for i, one in rows do
+			local info = entry.rows[i]
+			one.line.Visible = info ~= nil
+			if info then
+				one.name.Text = info.name
+				one.value.Text = if info.next then `{info.now} {Rich.paint("> " .. string.gsub(info.next, ">", ""), C.green)}` else info.now
+				one.value.TextColor3 = if info.next then C.text else C.gold
+			end
+		end
+		local tier = Tiers.of(entry.level, entry.max)
+		if entry.level >= entry.max then
+			perk.Text = Rich.paint("COSMIC", tierColor(Tiers.Top)) .. ": as good as it gets"
+		elseif not entry.owned then
+			perk.Text = if tier > 0 then `Arrives as {Rich.paint(Tiers.get(tier).name, tierColor(tier))}, level {entry.level}` else entry.about
+		else
+			perk.Text = `{Rich.paint(Tiers.get(tier + 1).name, tierColor(tier + 1))} at level {Tiers.start(tier + 1, entry.max)}: {entry.perk}`
+		end
+		aheadBar.BackgroundColor3 = tierColor(if entry.owned then math.min(tier + 1, Tiers.Top) else tier)
+		act.label.Text = entry.main.label
+		act.setFace(entry.main.face)
+		if entry.main.icon then
+			act.setIcon(entry.main.icon)
+		end
+		tag.Visible = entry.price ~= nil
+		if entry.price then
+			price.Text = Ui.number(entry.price)
+			price.TextColor3 = if entry.locked then C.muted elseif state.coins >= entry.price then C.cream else C.red
+			local minutes = entry.price / Economy.Income[state.tier]
+			wait.Text = if minutes < 0.75 then "under a minute" elseif minutes > 59 then "over an hour" else `{math.floor(minutes + 0.5)} min of play`
+		end
+		bulk.root.Visible = entry.bulk ~= nil
+		if entry.bulk then
+			local look = Tiers.get(entry.bulk.tier)
+			bulk.label.Text = `TO {look.name}: {Ui.number(entry.bulk.price)}`
+			bulk.setFace(if state.coins >= entry.bulk.price then look.face else "grey")
+		end
+		extra.root.Visible = entry.extra ~= nil
+		if entry.extra then
+			extra.label.Text = entry.extra.label
+			extra.setFace(entry.extra.face)
+		end
+		return punched
 	end
 end
 
-local chosen: { [string]: string } = {} -- the described entry of each section, kept while the window is closed
+local chosen: { [string]: string } = {} -- the shown entry of each section, kept while the window is closed
 
--- a section's cards and the description of the chosen one; returns what to call with its new entries
-local function newPage(section: Section, body: Frame, compact: boolean, redraw: () -> ()): ({ Entry }) -> ()
-	local side = if compact then 200 else 290
+-- a section's tiles, stage and description; returns what to call with its new entries
+local function newPage(section: Section, body: Frame, compact: boolean, redraw: () -> ()): ({ Entry }, any) -> ()
 	Panels.clear(body)
-	local grid = Panels.scroller({ Name = "Cards", Size = UDim2.new(1, -side - 4, 1, 0), Parent = body })
-	Ui.make("UIGridLayout", { CellSize = if compact then UDim2.fromOffset(124, 125) else UDim2.fromOffset(172, 230),
-		CellPadding = UDim2.fromOffset(if compact then 12 else 17, if compact then 12 else 18),
-		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	local card = Ui.card({ Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
+	local left, side, gap = if compact then 172 else 256, if compact then 202 else 276, if compact then 4 else 8
+	local grid = Panels.scroller({ Name = "Cards", Size = UDim2.new(0, left, 1, 0), Parent = body })
+	if compact then
+		grid.ScrollBarThickness = 3
+	end
+	Ui.make("UIGridLayout", { CellSize = if compact then UDim2.fromOffset(72, 66) else UDim2.fromOffset(110, 98),
+		CellPadding = UDim2.fromOffset(if compact then 8 else 12, if compact then 8 else 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+	local stage = UpgradeStage.new(body, { position = UDim2.fromOffset(left + gap, 8), size = UDim2.new(1, -left - side - gap * 2 - 8, 1, -16) })
+	local setRim = Ui.rim(stage.root, C.edge)
+	local name = Ui.text({ Name = "Title", Position = UDim2.fromOffset(8, if compact then 6 else 16), Size = UDim2.new(1, -16, 0, if compact then 22 else 34), FontFace = Theme.Fonts.name,
+		TextScaled = true, Text = "", ZIndex = 5, Parent = stage.root })
+	Theme.outline(name, nil, 0.12)
+	local rank = Ui.text({ Name = "Rank", Position = UDim2.fromOffset(8, if compact then 27 else 50), Size = UDim2.new(1, -16, 0, if compact then 16 else 24), FontFace = Theme.Fonts.button,
+		TextSize = if compact then 13 else 20, TextWrapped = false, Text = "", ZIndex = 5, Parent = stage.root })
+	Theme.outline(rank, nil, 0.12)
+	local ladder = newLadder(stage.root, compact)
+	local card = Ui.card({ Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 8),
 		Size = UDim2.new(0, side, 1, -16), BackgroundColor3 = C.dark, Parent = body }, C.blue)
-	local cards: { [string]: Update } = {}
-	local inside: Frame? = nil
-	local described: string? = nil
-	local describe: Update? = nil
-	return function(entries)
+	local describe = newDetail(Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = card }), compact, section.id ~= "gear")
+
+	local tiles: { [string]: (Entry, boolean, number) -> () } = {}
+	local shown: { id: string, look: string, level: number, owned: boolean }? = nil
+	return function(entries, state)
 		local pick = chosen[section.id] or entries[1].id
 		for i, entry in entries do
 			local on = entry.id == pick
-			if not cards[entry.id] then
-				cards[entry.id] = newCard(entry, i, compact, grid, function()
+			if not tiles[entry.id] then
+				tiles[entry.id] = newTile(entry, i, compact, grid, function()
 					chosen[section.id] = entry.id
 					redraw()
 				end)
 			end
-			cards[entry.id](entry, on)
-			if on then
-				if described ~= pick then
-					described = pick
-					if inside then
-						inside:Destroy()
-					end
-					local new = Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = card })
-					inside = new
-					describe = newDetail(entry, compact, new)
+			tiles[entry.id](entry, on, state.coins)
+			if not on then
+				continue
+			end
+			local tier = Tiers.of(entry.level, entry.max)
+			name.Text = entry.name
+			rank.Text = if not entry.owned then (if section.id == "workers" then "NOT HIRED YET" else "NOT YOURS YET")
+				else `{Tiers.get(tier).name}  LV {entry.level}/{entry.max}`
+			rank.TextColor3 = tierColor(tier)
+			setRim(tierColor(tier):Lerp(C.card, 0.3))
+			ladder(entry)
+			local detail = describe(entry, state)
+			local was = shown
+			shown = { id = entry.id, look = entry.look, level = entry.level, owned = entry.owned }
+			if not was or was.id ~= entry.id then
+				stage.show(UpgradeShow.fit(entry.parts()), tier)
+			elseif entry.owned and not was.owned then
+				stage.evolve(UpgradeShow.fit(entry.parts()), tier, entry.arrive, math.max(1, Tiers.get(tier).grand - 1))
+				detail.punch()
+			elseif entry.level > was.level then
+				local parts = UpgradeShow.fit(entry.parts())
+				if tier > Tiers.of(was.level, entry.max) then
+					stage.evolve(parts, tier, Tiers.get(tier).name, Tiers.get(tier).grand)
+				else
+					stage.level(parts, tier)
 				end
-				(describe :: Update)(entry, true)
+				detail.punch()
+			elseif was.look ~= entry.look then
+				stage.show(UpgradeShow.fit(entry.parts()), tier)
 			end
 		end
 	end
 end
 
--- how many of these the player can pay for now
-local function affordable(entries: { Entry }): number
-	local count = 0
-	for _, entry in entries do
-		if entry.coin and entry.face == "lime" then
-			count += 1
-		end
-	end
-	return count
-end
-
--- `start` is the section to open on, and `item` the card to describe in it
+-- `start` is the section to open on, and `item` the tile to show in it
 function Upgrades.panel(parent: Instance, compact: boolean, actions: Panels.Actions, start: string?, item: string?): Panels.Panel
 	local tab = start or Upgrades.Sections[1].id
 	if item then
@@ -398,7 +638,7 @@ function Upgrades.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 	end
 	local last: any = nil
 	local drawn: string? = nil
-	local page: (({ Entry }) -> ())? = nil
+	local page: (({ Entry }, any) -> ())? = nil
 	local draw: (any) -> ()
 	local window = SectionWindow.new(parent, compact, { title = "UPGRADES", color = C.gold, signWidth = if compact then 220 else 380,
 		sections = Upgrades.Sections, close = actions.close,
@@ -416,15 +656,15 @@ function Upgrades.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		local function redraw()
 			draw(last)
 		end
+		local _, counts = Panels.affordable(state)
 		for _, section in Upgrades.Sections do
-			local entries = section.list(state, actions, redraw)
-			window.badge(section.id, affordable(entries))
+			window.badge(section.id, counts[section.id])
 			if section.id == tab then
 				if drawn ~= tab then
 					drawn = tab
 					page = newPage(section, window.body, compact, redraw)
 				end
-				(page :: ({ Entry }) -> ())(entries)
+				(page :: any)(section.list(state, actions, redraw), state)
 			end
 		end
 	end

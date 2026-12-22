@@ -17,7 +17,7 @@ export type Tier = {
 -- List[1] is tier 0, what everything starts as
 Tiers.List = {
 	{ name = "BASIC", face = "grey", main = { 150, 146, 178 }, trim = { 190, 188, 210 }, glow = { 214, 208, 255 }, blend = 0, grand = 1 },
-	{ name = "STEEL", face = "cyan", main = { 128, 152, 190 }, trim = { 226, 236, 250 }, glow = { 120, 226, 255 }, blend = 0.4, grand = 1 },
+	{ name = "STEEL", face = "cyan", main = { 128, 152, 190 }, trim = { 226, 236, 250 }, glow = { 120, 226, 255 }, blend = 0.55, grand = 1 },
 	{ name = "NEON", face = "lime", main = { 44, 34, 92 }, trim = { 124, 255, 91 }, glow = { 124, 255, 91 }, blend = 0.6, grand = 1 },
 	{ name = "GOLD", face = "yellow", main = { 255, 190, 40 }, trim = { 255, 240, 150 }, glow = { 255, 217, 46 }, blend = 0.72, grand = 2 },
 	{ name = "CRYSTAL", face = "pink", main = { 240, 130, 240 }, trim = { 220, 250, 255 }, glow = { 255, 120, 225 }, blend = 0.66, grand = 2 },

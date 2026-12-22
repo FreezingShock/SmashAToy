@@ -32,12 +32,12 @@ local function frameOf(spec: any): CFrame
 	return CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
 end
 
--- the piece the additions sit on: the one with the most volume
+-- the piece the additions sit on: the one with the most volume. Not a ball, which has no sides.
 local function biggest(specs: { any }): any
 	local best, most = nil, -1
 	for _, spec in specs do
 		local size = spec[1]
-		local volume = size[1] * size[2] * size[3]
+		local volume = size[1] * size[2] * size[3] * (if spec[5] == "Ball" then 0.01 else 1)
 		if volume > most then
 			best, most = spec, volume
 		end

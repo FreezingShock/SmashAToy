@@ -6,7 +6,7 @@ local Tiers = require(script.Parent.Tiers)
 
 local Outfit = {}
 
-type Piece = { on: string, size: Vector3, at: CFrame, color: { number }, lit: boolean?, raw: boolean? }
+type Piece = { on: string, size: Vector3, at: CFrame, color: { number }, lit: boolean?, raw: boolean?, halo: boolean? }
 
 -- what is held in the right hand
 local WOOD = { 160, 110, 70 }
@@ -28,8 +28,8 @@ local function pieces(id: string, tier: number): { Piece }
 		table.insert(out, piece)
 	end
 	local look = Tiers.get(tier)
-	local function add(on: string, size: Vector3, at: CFrame, color: { number }, lit: boolean?)
-		table.insert(out, { on = on, size = size, at = at, color = color, lit = lit, raw = true })
+	local function add(on: string, size: Vector3, at: CFrame, color: { number }, lit: boolean?, halo: boolean?)
+		table.insert(out, { on = on, size = size, at = at, color = color, lit = lit, raw = true, halo = halo })
 	end
 	for _, side in { -1, 1 } do
 		local arm = if side < 0 then "Left Arm" else "Right Arm"
@@ -57,7 +57,7 @@ local function pieces(id: string, tier: number): { Piece }
 		for i = 1, 8 do
 			local turn = i / 8 * math.pi * 2
 			add("Head", Vector3.one * 0.24, CFrame.new(math.cos(turn) * 1.15, 1.75, math.sin(turn) * 1.15) * CFrame.Angles(0, -turn, 0),
-				if i % 2 == 0 then look.glow else look.trim, true)
+				if i % 2 == 0 then look.glow else look.trim, true, true)
 		end
 	end
 	return out
@@ -72,7 +72,7 @@ function Outfit.wear(model: Model, id: string, tier: number)
 		end
 		local color = if piece.raw then piece.color else TierLook.paint(piece.color, false, tier)
 		local part = Instance.new("Part")
-		part.Name = "Held"
+		part.Name = if piece.halo then "Halo" else "Held"
 		part.Size = piece.size
 		part.Color = Color3.fromRGB(color[1], color[2], color[3])
 		part.Material = if piece.lit then Enum.Material.Neon else Enum.Material.SmoothPlastic

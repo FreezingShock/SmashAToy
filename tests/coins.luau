@@ -64,12 +64,12 @@ local nothing = function() end
 Hud.init(nothing, nothing)
 
 local upgrades = {}
-for _, key in { "hammer", "claw", "bag", "buyer" } do
+for _, key in { "claw", "bag", "buyer", "magnet", "core", "frenzy" } do
 	upgrades[key] = { level = 1, max = 5, cost = 100 }
 end
 upgrades.room = { level = 0, max = 2, cost = 100 }
 local function state(coins: number): any
-	return { coins = coins, bagValue = 0, toyBonus = 0, bagVoxels = 0, capacity = 100, tier = 1, upgrades = upgrades,
+	return { coins = coins, toolLevels = {}, bagValue = 0, toyBonus = 0, bagVoxels = 0, capacity = 100, tier = 1, upgrades = upgrades,
 		stats = {}, tiers = {}, bag = 1, bags = 1, stash = {}, stashMax = 6, tools = {}, settings = {}, won = {}, seen = {},
 		claimed = {}, grabs = 0, workers = {}, loose = 0, playing = false, resting = {},
 		store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }

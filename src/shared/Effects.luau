@@ -322,6 +322,18 @@ Effects.Screen = {
 		{ sprite = "coin", n = 10, life = 0.8, speed = { 140, 320 }, size = { 24, 20 }, tint = { 255, 205, 66 }, spin = 120, pull = 900 },
 		{ sprite = "star", n = 4, life = 0.4, speed = { 60, 160 }, size = { 20, 0 }, tint = { 255, 240, 160 }, spin = 160 },
 	},
+	upgrade = { -- a new level on the workshop's stage
+		{ sprite = "ring", n = 1, life = 0.45, speed = { 0, 0 }, size = { 60, 330 }, tint = "main" },
+		{ sprite = "cube", n = 14, life = 0.8, speed = { 180, 460 }, size = { 17, 5 }, tint = "main", spin = 320, pull = 500 },
+		{ sprite = "star", n = 8, life = 0.6, speed = { 140, 380 }, size = { 26, 0 }, tint = "accent", spin = 220 },
+	},
+	tierup = { -- a new tier
+		{ sprite = "glow", n = 1, life = 0.4, speed = { 0, 0 }, size = { 160, 460 }, tint = "main", flash = true },
+		{ sprite = "ring", n = 1, life = 0.6, speed = { 0, 0 }, size = { 60, 480 }, tint = "accent" },
+		{ sprite = "cube", n = 26, life = 1.1, speed = { 240, 700 }, size = { 24, 7 }, tint = "main", spin = 360, pull = 620 },
+		{ sprite = "streak", n = 14, life = 0.5, speed = { 320, 760 }, size = { 34, 6 }, tint = "accent", along = true },
+		{ sprite = "star", n = 12, life = 0.9, speed = { 160, 480 }, size = { 38, 0 }, tint = "accent", spin = 240 },
+	},
 	confetti = {
 		{ sprite = "confetti", n = 24, life = 1.4, speed = { 160, 520 }, size = { 18, 16 }, tint = "main", spin = 420, pull = 650 },
 		{ sprite = "confetti", n = 24, life = 1.4, speed = { 160, 520 }, size = { 18, 16 }, tint = "accent", spin = 420, pull = 650 },

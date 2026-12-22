@@ -81,10 +81,11 @@ function Write.gui(object: any): any
 		end
 		node.parts = {}
 		for _, d in object:GetDescendants() do
-			if d:IsA("BasePart") then
+			if d:IsA("BasePart") and d.Color and (d.Transparency or 0) < 0.98 then
 				local c = d.Color
 				table.insert(node.parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z },
-					color = { c.R * 255, c.G * 255, c.B * 255 }, t = d.Transparency })
+					color = { c.R * 255, c.G * 255, c.B * 255 }, t = d.Transparency,
+					s = if rawget(d, "_props").Shape then d.Shape.Name else nil, lit = if d.Material and d.Material.Name == "Neon" then true else nil })
 			end
 		end
 		return node
