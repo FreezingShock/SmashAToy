@@ -10,11 +10,13 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
 local Book = require(script.Parent.Book)
 local Icons = require(script.Parent.Icons)
 local Menu = require(script.Parent.Menu)
 local Panels = require(script.Parent.Panels)
+local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -46,6 +48,7 @@ local bookBadge: (string?) -> ()
 local bagText: TextLabel, setBag: (number, string?) -> ()
 local toyCard: Frame, toyBorder: UIStroke, toyName: TextLabel, setToy: (number, string?) -> ()
 local setRarity: (string, Color3) -> Frame
+local variantHolder: Frame, setVariant: (string, Color3) -> Frame
 local slots: Frame
 local slotButtons: { [string]: { border: UIStroke, cool: TextLabel } } = {}
 local slotOwned = ""
@@ -115,19 +118,23 @@ local function actions(): Panels.Actions
 			end
 		end,
 		close = Hud.closePanel,
+		menu = function()
+			Hud.openMenu()
+		end,
 		open = function(name: string)
 			Hud.open(name)
 		end,
 	}
 end
 
--- "shop" or "machine", the names the server uses, or "book"
+-- "shop" or "machine", the names the server uses, or "book" or "settings"
 function Hud.open(name: string)
 	closeMenu()
 	Hud.closePanel()
 	local panel = if name == "shop"
 		then Panels.shop(windows, compact, actions())
 		elseif name == "book" then Book.panel(windows, compact, actions())
+		elseif name == "settings" then Panels.settings(windows, compact, actions())
 		else Panels.prizes(windows, compact, actions())
 	openPanel = panel
 	showHud()
@@ -153,6 +160,8 @@ function Hud.openMenu()
 			Hud.open("shop")
 		elseif choice == "prizes" then
 			Hud.open("machine")
+		elseif choice == "settings" then
+			Hud.open("settings")
 		elseif choice == "book" then
 			Hud.open("book")
 		end
@@ -304,6 +313,13 @@ local function paint(s: any)
 		toyName.Text = s.toy.name
 		toyBorder.Color = color
 		setRarity(s.toy.rarity, color)
+		local special = Traits.color(s.toy.trait, s.toy.size)
+		variantHolder.Visible = special ~= nil
+		if special then
+			local worth = Traits.value(s.toy.trait, s.toy.size)
+			local bonus = if worth ~= 1 then `  x{math.round(worth * 100) / 100}` else ""
+			setVariant(Traits.prefix(s.toy.trait, s.toy.size) .. bonus, Color3.fromRGB(special[1], special[2], special[3]))
+		end
 		setToy(s.toy.left / s.toy.total)
 	end
 	local can = Panels.affordable(s)
@@ -313,7 +329,7 @@ local function paint(s: any)
 	drawSlots()
 	drawTool()
 	hint.Text = (objective(s))
-	hint.Visible = hint.Text ~= ""
+	hint.Visible = Settings.on("guide") and hint.Text ~= ""
 end
 
 function Hud.setState(s: any): Vector3?
@@ -341,7 +357,14 @@ function Hud.toast(message: string, tone: string?)
 		BackgroundColor3 = C.window, Parent = toasts }, if compact then 12 else 18)
 	Ui.border(card, 3, rim)
 	Theme.glow(card, rim, 14, 0.5)
-	Ui.text({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = message,
+	local sign = if tone == "warn" then "bell" elseif tone == "good" then "check" else "info"
+	local left = 8
+	if Icons.ready(sign) then
+		local art = if compact then 26 else 38
+		Icons.new(sign, art, card).Position = UDim2.new(0, 8, 0.5, -art / 2)
+		left += art + 4
+	end
+	Ui.text({ Size = UDim2.new(1, -left - 8, 1, 0), Position = UDim2.fromOffset(left, 0), Text = message,
 		TextSize = if compact then 14 else 20, Parent = card })
 	task.delay(3, function()
 		card:Destroy()
@@ -466,6 +489,7 @@ local function build()
 	if layer then
 		layer:Destroy()
 	end
+	local reopenSettings = openPanel ~= nil and openPanel.name == "settings"
 	openPanel, menuRoot, menuCoins, slotOwned, shown = nil, nil, nil, "", ""
 	local reopenMenu = menuOpen
 	menuOpen = false
@@ -487,7 +511,7 @@ local function build()
 	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(size, size), CellPadding = UDim2.fromOffset(gap, gap),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
 	local _shop
-	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "deal", text = "SHOP", order = 1 },
+	_shop, shopBadge = Ui.sideButton({ parent = nav, face = "pink", size = size, icon = "shop", text = "SHOP", order = 1 },
 		function()
 			toggle("shop")
 		end)
@@ -499,16 +523,23 @@ local function build()
 		function()
 			toggle("book")
 		end)
-	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "machine", text = "MY ROOM", order = 4 }, function()
+	Ui.sideButton({ parent = nav, face = "violet", size = size, icon = "room", text = "MY ROOM", order = 4 }, function()
 		send("goRoom")
 	end)
 
-	local menuSize = if compact then 44 else 60
-	local menuButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(menuSize, menuSize),
+	local gearSize = if compact then 44 else 60
+	local gearButton = Ui.button({ parent = hud, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
 		anchor = Vector2.new(1, 0), position = UDim2.new(1, if compact then -24 else -36, 0, if compact then 16 else 72) },
-		Hud.openMenu)
-	menuButton.root.Name = "MenuButton"
-	local gear = Icons.new("gear", menuSize - 16, menuButton.body)
+		function()
+			-- a second press closes it again
+			if openPanel and openPanel.name == "settings" then
+				Hud.closePanel()
+			else
+				toggle("settings")
+			end
+		end)
+	gearButton.root.Name = "SettingsButton"
+	local gear = Icons.new("gear", gearSize - 16, gearButton.body)
 	gear.Position = UDim2.fromOffset(8, 5)
 	gear.ZIndex = 3
 
@@ -524,6 +555,12 @@ local function build()
 		Size = UDim2.fromOffset(140, 30), Parent = toyCard })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Parent = plateHolder })
 	setRarity = Ui.plate(plateHolder, if compact then 10 else 14)
+	-- trait and size, hanging off the bottom edge of the card
+	variantHolder = Ui.clear({ Name = "Variant", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.new(1, 0, 0, if compact then 20 else 26), Visible = false, ZIndex = 3, Parent = toyCard })
+	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center, Parent = variantHolder })
+	setVariant = Ui.plate(variantHolder, if compact then 10 else 14)
 	local _bar
 	_bar, setToy = Ui.bar(toyCard, UDim2.fromOffset(14, if compact then 36 else 52),
 		UDim2.new(1, -28, 0, if compact then 10 else 16), "red")
@@ -573,6 +610,8 @@ local function build()
 	end
 	if reopenMenu then
 		Hud.openMenu()
+	elseif reopenSettings then
+		Hud.open("settings")
 	end
 end
 
@@ -606,6 +645,21 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		end
 	end
 	compact = camera.ViewportSize.Y < 500
+	Theme.Shadows = Settings.on("glow")
+	Settings.changed(function(id)
+		if id == "glow" then
+			Theme.Shadows = Settings.on("glow")
+			-- glows are made with the screens, so build them again
+			if not beat then
+				build()
+			end
+		elseif id == "guide" and state then
+			paint(state)
+		end
+		if openPanel and openPanel.name == "settings" then
+			openPanel.draw(state)
+		end
+	end)
 	build()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
 	resize()

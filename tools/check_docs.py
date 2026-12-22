@@ -76,7 +76,16 @@ for call_key, call in zip(values["UP"].keys, values["UP"].values):
     name = ast.literal_eval(call_key)
     spec = {k.arg: ast.literal_eval(k.value) for k in call.keywords}
     costs = [round(spec["base"] * spec["g"] ** l / 5) * 5 for l in range(spec["max"])]
+    costs = [c * 2 if c >= 500 else c for c in costs]
     check(f"{name} cost", numbers("cost", upgrade(name)), costs)
+
+def rolls(name):
+    block = re.search(rf"Economy\.{name} = \{{(.*?)\n\}}", luau, re.S).group(1)
+    return [float(x) for x in re.findall(r"= ([\d.]+)", block)]
+
+for name, key in (("Traits", "TRAITS"), ("Sizes", "SIZES")):
+    copy = [float(x) for k in values[key].keywords for x in ast.literal_eval(k.value)]
+    check(name.lower(), rolls(name), copy)
 
 claw_levels = range(7)
 check("claw perfect window", numbers("perfectWindow"), [round(0.060 + 0.006 * l, 3) for l in claw_levels])

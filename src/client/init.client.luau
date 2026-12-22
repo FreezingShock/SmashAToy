@@ -1,5 +1,6 @@
 -- Client: input, camera, claw animation, guidance beam and feedback. It decides nothing.
 local ContextActionService = game:GetService("ContextActionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,10 +13,13 @@ local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
+local Auras = require(script.Auras)
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
+local Settings = require(script.Settings)
 local Ui = require(script.Ui)
 
 local player = Players.LocalPlayer
@@ -54,6 +58,14 @@ pcall(function()
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
 
+Settings.init(function(id, value)
+	send("setting", { id = id, value = value })
+end)
+Settings.changed(function(id)
+	if id == "shadows" then
+		Lighting.GlobalShadows = Settings.on("shadows")
+	end
+end)
 Fx.init()
 Hud.init(send, useTool)
 Map.init()
@@ -181,7 +193,8 @@ local function onDropped(data: any)
 	machine.aiming = false
 	machine.slot, machine.beats = data.slot, data.beats
 	local plot = machine.claw.Parent.Parent
-	local model = plot and plot:FindFirstChild("Prizes") and plot.Prizes:FindFirstChild(data.id)
+	local prizes = plot and plot:FindFirstChild("Prizes")
+	local model = prizes and prizes:FindFirstChild("Slot" .. data.index)
 	if model then
 		machine.prize = { model = model, pivot = model:GetPivot(), slot = data.slot }
 	end
@@ -220,8 +233,10 @@ local GRADE_COLORS = { Mint = Ui.Colors.gold, Clean = Ui.Colors.blue, Win = Ui.C
 
 local function onResult(data: any)
 	if data.won then
-		Hud.banner(`{string.upper(data.grade)}!  You won {data.name}  (x{data.mult})`, GRADE_COLORS[data.grade], 2.4)
-		Fx.play("ping", 1.2)
+		local special = Traits.color(data.trait, data.size)
+		local color = if special then Color3.fromRGB(special[1], special[2], special[3]) else GRADE_COLORS[data.grade]
+		Hud.banner(`{string.upper(data.grade)}!  You won {data.name}  (x{math.round(data.mult * 100) / 100})`, color, 2.4)
+		Fx.play("ping", if special then 1.6 else 1.2)
 	else
 		Hud.banner(`It slipped! Scrap bag worth {Ui.number(data.scrap)} coins`, Ui.Colors.red, 2.4)
 		if machine and machine.prize then
@@ -343,6 +358,7 @@ end)
 
 local handlers: { [string]: (any) -> () } = {
 	state = function(data)
+		Settings.load(data.settings)
 		target = Hud.setState(data)
 		if target then
 			goal.WorldPosition = target
@@ -417,8 +433,9 @@ RunService.RenderStepped:Connect(function()
 	end
 	Hud.update()
 	Map.update()
+	Auras.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show = not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
+	local show = Settings.on("guide") and not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
 	if show then
 		local attachment = root:FindFirstChild("RootAttachment")

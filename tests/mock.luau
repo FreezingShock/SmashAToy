@@ -552,6 +552,18 @@ local function run(script: any)
 	return luau.load(source, { debugName = script.Name, environment = env, injectGlobals = true })()
 end
 Mock.run = run
+-- the same copy of a module the game's own scripts get from require, for tests that change one
+function Mock.require(module: any): any
+	if loaded[module] == nil then
+		loaded[module] = run(module)
+	end
+	return loaded[module]
+end
+
+-- the text of a loaded script, nil for anything else
+function Mock.source(script: any): string?
+	return sources[script]
+end
 
 local function add(parent: any, className: string, name: string, path: string?)
 	local object = Instance_.new(className)

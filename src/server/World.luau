@@ -59,6 +59,13 @@ local HALF = Layout.roomSize / 2
 local LOT_W, LOT_D = Rooms.size(Rooms.MAX)
 local HALL_HALF = Layout.hall.concourseHalfWidth
 
+local SHOP_ICONS: { [string]: string } = {
+	["shop-tools"] = "hammer",
+	["shop-decor"] = "decorate",
+	["shop-boosts"] = "potion_luck",
+	["shop-exchange"] = "toys",
+}
+
 local COLORS: { [string]: Color3 } = {
 	white = Color3.fromRGB(240, 240, 245),
 	red = Color3.fromRGB(255, 85, 85),
@@ -192,7 +199,9 @@ local function buildFront(model: Model, origin: CFrame, accent: Color3): TextLab
 
 	-- the sign faces the hall
 	local board = part("Sign", Vector3.new(30, 6, 0.4), Vector3.new(0, door.height + 5, HALF + THICK + 0.25), DARK)
-	return Build.label(board, "OPEN FACTORY", accent)
+	local sign = Build.label(board, "OPEN FACTORY", accent)
+	Build.icon(board, sign, "room")
+	return sign
 end
 
 -- floor, back and side walls and the roof, rebuilt whenever the room grows
@@ -275,7 +284,7 @@ local function buildCounter(model: Model, origin: CFrame, accent: Color3): Proxi
 		part("Post", Vector3.new(0.4, 11, 0.4), Vector3.new(sx, 5.5, -4), DARK)
 	end
 	local board = part("SellSign", Vector3.new(9.4, 2.2, 0.4), Vector3.new(0, 10.5, -3.9), DARK)
-	Build.label(board, "SELL PARTS", Color3.fromRGB(120, 230, 140))
+	Build.icon(board, Build.label(board, "SELL PARTS", Color3.fromRGB(120, 230, 140)), "deal")
 	local point = part("SellPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 2.6), DARK, { Transparency = 1, CanCollide = false })
 	return Build.prompt(point, "Sell", "Sell bag", "Parts buyer")
 end
@@ -287,7 +296,7 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 		return block(upgrades, frame, name, size, offset, color, extra)
 	end
 	local board = part("UpgradeBoard", Vector3.new(10, 7, 0.6), Vector3.new(0, 5.5, 0), DARK)
-	Build.label(board, "UPGRADES", accent)
+	Build.icon(board, Build.label(board, "UPGRADES", accent), "up")
 	for _, sx in { -4, 4 } do
 		part("BoardLeg", Vector3.new(0.6, 2, 0.6), Vector3.new(sx, 1, 0), DARK)
 	end
@@ -308,7 +317,7 @@ local function buildShelves(shelves: Folder, origin: CFrame, level: number)
 		block(shelves, frame, "ShelfPost", Vector3.new(0.6, spec.h + 1, spec.d), Vector3.new(x, (spec.h + 1) / 2, 0), DARK)
 	end
 	local board = block(shelves, frame, "ShelfSign", Vector3.new(20, 2.4, 0.3), Vector3.new(0, spec.h + 3, -0.8), DARK)
-	Build.label(board, "TOY COLLECTION", Color3.fromRGB(255, 196, 61))
+	Build.icon(board, Build.label(board, "TOY COLLECTION", Color3.fromRGB(255, 196, 61)), "trophy")
 end
 
 -- where trophy number `i` (from 1) stands, or nil when the shelves are full
@@ -452,7 +461,7 @@ function World.setUnlocked(plot: Plot, tier: number?)
 			})
 			local c = Rarity.Info[rarity].color
 			local plate = block(plot.covers, frame, "CoverSign", Vector3.new(spec.w - 1, 3, 0.2), Vector3.new(0, 8, cover.Size.Z / 2 + 0.1), DARK)
-			Build.label(plate, `{string.upper(rarity)}\nLOCKED`, Color3.fromRGB(c[1], c[2], c[3]))
+			Build.icon(plate, Build.label(plate, `{string.upper(rarity)}\nLOCKED`, Color3.fromRGB(c[1], c[2], c[3])), "lock")
 		end
 	end
 end
@@ -546,7 +555,10 @@ local function buildShop(hall: Model, spec: any): Folder
 		part("Eye", Vector3.new(0.25, 0.25, 0.1), Vector3.new(sx, 6.6, 0.95), DARK)
 	end
 	local board = part("ShopSign", Vector3.new(w - 2, 3, 0.4), Vector3.new(0, h + 2.6, d / 2 - 0.5), DARK)
-	Build.label(board, string.upper(spec.label), accent)
+	local name = Build.label(board, string.upper(spec.label), accent)
+	if SHOP_ICONS[spec.id] then
+		Build.icon(board, name, SHOP_ICONS[spec.id])
+	end
 	return shop
 end
 
@@ -565,7 +577,7 @@ local function buildDrum(hall: Model, spec: any)
 	end
 	-- readable from the spawn side (-X)
 	local sign = block(drum, CFrame.new(spec.x - 6, 0, spec.z) * CFrame.Angles(0, -math.pi / 2, 0), "DrumSign", Vector3.new(12, 3, 0.4), Vector3.new(0, 15, 0), DARK)
-	Build.label(sign, "PRIZE DRUM\nSOON", COLORS.gold)
+	Build.icon(sign, Build.label(sign, "PRIZE DRUM\nSOON", COLORS.gold), "drum")
 end
 
 local function buildHall(root: Folder): Hall
@@ -617,6 +629,7 @@ local function buildHall(root: Folder): Hall
 	block(hall, east, "BoardFrame", Vector3.new(42, 18, 0.6), Vector3.new(0, 13, 0.4), COLORS.gold)
 	local board = block(hall, east, "Leaderboard", Vector3.new(40, 16, 0.4), Vector3.new(0, 13, 0.9), DARK)
 	local leaderboard = Build.label(board, "RICHEST SMASHERS", COLORS.gold)
+	Build.icon(board, leaderboard, "trophy")
 
 	-- the hall's own machines, not open yet: each one shows off a rarity cabinet
 	local machines = folder(hall, "Machines")
