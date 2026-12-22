@@ -57,12 +57,16 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Buying, selling and rejoining | economy | 2026-12-22 | Smash, collect, sell at Penny, buy a bag, rejoin: the save kept coins, bag and level; no red errors from the game's server scripts |
 | Goal lit in the trail's colors | hud | 2026-12-22 | Works on the Arcade doorway and Penny's counter, and is gone in her conversation |
 | Fight camera (first version) | smashing | 2026-12-22 | Returns to exactly your own view. Fails: it goes inside a Colossal toy (screen solid blue after firing the anvil) and passes through the player's head entering a shot. Being reworked |
+| Fight camera, second version | smashing | 2026-12-22 | Works on a computer: anvil on a Colossal and a tiny toy and the nuke on a tiny one never go inside anything, 95 to 115 fps; OFF holds it still. A hammer combo on a Colossal toy was inside a room post for one frame |
+| Easier start | economy | 2026-12-22 | Fails: a brand new player gets 0 coins and no free first toy (an empty save is read as an old one). Works: Steel hammer, 450 sack, Sir Quackers breaks in 2 hits, first upgrade 140. Biscuit Bot breaks in 1 |
+| Six full crews at once; workers resting | characters | 2026-12-22 | 63 fps against 72 with one crew (five copies made on one screen); resting workers sit with limbs in place |
+| Phone preview in the test kit | studio | 2026-12-22 | Fails: `phone` errors, the device simulator service is nil from the game's client |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
-| Easier start: 50 coins, Steel hammer, magnet 3, 450-part sack | economy | On an empty TestSave: the hammer in hand looks Steel, a plain Common breaks in two hits, the toy fits the sack, parts jump in from about 9 studs. Does two hits still feel good? |
+| Easier start, the rest | economy | Once a new player gets the 50 coins and free toy again: the hammer looks Steel, parts jump in from about 9 studs, does two hits feel good, time to reach Rare |
 | Sun rays without floor light | map | No leaf shadows or round spots on any floor or smash pad; the rays, lit air and drifting dust look as before |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
 | R6 characters, the rest | characters | A worker does not block or lift a player who walks into them; Max's conversation view is clear of the rocket display; frame rate with six full crews; phone |
@@ -85,7 +89,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
-| Fight camera, second version | smashing | The first one handed over cleanly at 87 to 112 fps but went inside a Colossal toy and the player's head. Now: anvil and hammer on a Colossal Kraken Treasure Galleon from 15 studs, anvil and nuke on a small toy: no frame inside the toy, the player, the ground or another model. Combos snap to each side with a small bounce and hold still. Turn, zoom and walk during it; Action camera OFF, LOW, FULL; phone, gamepad, frame rate |
+| Fight camera, second version, the rest | smashing | Each side of a combo snaps with a small bounce and holds still; turn, zoom and walk during it; LOW; phone and gamepad |
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
