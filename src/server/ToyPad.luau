@@ -28,11 +28,25 @@ local toys = ToyList.byId
 
 local ToyPad = {}
 
+-- Every toy a player has goes by one number for as long as they play, on the pad and in the queue.
+-- The ITEMS window asks for a toy by it, so a late or doubled press can never move another toy.
+local numbers: { [any]: number } = setmetatable({} :: any, { __mode = "k" })
+local given = 0
+
+-- `record` is one of `data.stash`, or `data.pad`
+function ToyPad.number(record: any): number
+	if not numbers[record] then
+		given += 1
+		numbers[record] = given
+	end
+	return numbers[record]
+end
+
 -- what the save keeps about the toy on the pad
 function ToyPad.save(session: Session)
 	local view, info = session.pad, session.padInfo
 	if view and info then
-		session.data.pad = {
+		local record = {
 			id = view.toy.id,
 			mult = info.mult,
 			removed = view.grid.total - view.grid.count,
@@ -40,6 +54,8 @@ function ToyPad.save(session: Session)
 			size = info.size,
 			stocked = info.stocked,
 		}
+		numbers[record] = info.number
+		session.data.pad = record
 	end
 end
 
@@ -92,9 +108,12 @@ function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vecto
 	end
 end
 
-function ToyPad.set(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?, stocked: boolean?)
+function ToyPad.set(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?, stocked: boolean?, number: number?)
 	if session.pad then
 		session.pad:destroy()
+	end
+	if not number then
+		given += 1
 	end
 	session.lastToy = toy.id
 	local tier = Config.Rarity[toy.rarity].tier
@@ -107,13 +126,17 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	session.pad = view
 	-- bag space per voxel: a whole toy fills its tier's target, however detailed it is; a Colossal one more
 	local unit = Economy.ToyTiers[tier].voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
-	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, stocked = stocked }
+	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, stocked = stocked, number = number or given }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
+	local paid = removed
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)
 	if removed > 0 then
 		view:remove(view.grid:nearest(view.grid.gx / 2, view.grid.gy, view.grid.gz / 2, removed))
 		-- the rebuilt cut is not exactly the old one: anything left in the air drops as parts
-		ToyPad.spill(session, view:remove(view.grid:floating()), session.plot.padPosition, { pieces = 6, fling = 1, falls = true })
+		local loose = view:remove(view.grid:floating())
+		-- never more than was still on it, or swapping an almost smashed toy would make parts from nothing
+		local owed = math.clamp(view.grid.total - view.grid.count - paid, 0, #loose)
+		ToyPad.spill(session, table.move(loose, 1, owed, 1, {}), session.plot.padPosition, { pieces = 6, fling = 1, falls = true })
 	end
 	session.mood = Mood.new(view)
 	session.mood:rest()
@@ -146,7 +169,7 @@ end
 
 -- an empty pad takes the toy at the front of the queue, after a moment to grab the Core
 function ToyPad.feed(session: Session)
-	if session.pad or session.held or session.game or World.padDue(session.plot) or not ToyPad.queued(session) then
+	if session.pad or session.game or World.padDue(session.plot) or not ToyPad.queued(session) then
 		session.feedAt = nil
 		return
 	end
@@ -161,7 +184,7 @@ function ToyPad.feed(session: Session)
 			-- out of the line and onto the pad in one step, so a save never sees it twice or not at all
 			table.remove(session.data.stash, i)
 			Conveyor.drop(session.plot, record)
-			ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size)
+			ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size, nil, ToyPad.number(record))
 			ToyPad.deliver(session, Config.Conveyor.Drop)
 			session.dirty = true
 			return

@@ -42,7 +42,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Claw tickets, Cores and claw sign | claw | 2026-12-22 | Work on a computer: PRIZES uses a ticket, a Core shows its chip, SKIP and ALL charge the shown price |
 | Goal trail's still end arrow | hud | 2026-12-22 | Works: the prompt opens at the arrow for Penny, Rusty and the claw |
 | Spawning, respawn and rejoin | map | 2026-12-22 | A new save starts in the hall and MY ARCADE takes you in; death and rejoin put you in your room |
-| Weapons still locked in ITEMS | ui | 2026-12-22 | Lock shown, IN SHOP opens it in UPGRADES, no crash |
 | Combos, shooting weapons, smash meter | smashing | 2026-12-22 | Work with a mouse: the five combo weapons land where you stood, shooting works away from the toy, the meter reaches ALMOST FRENZY |
 | Toy queue, workers, quick buying | characters | 2026-12-22 | Six toys wait on the belt and sit on the pad as they rise, workers act within seconds, seven fast presses all counted |
 | Sprint and hotbar pages | hud | 2026-12-22 | Work on a computer: faster with a draining bar, Shift does not lock the camera, Q and E page |
@@ -59,7 +58,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Gear upgrades standing in the Arcade | map | Claw beside the machine, bag by the door, buyer deal by the bank, workbench with three on the left wall. Each turns to you; E buys one level, F all you can pay for; voxels spell "LV 5" or the tier; prompts come back after. Then buy gear in UPGRADES and close it: the stand changes too. Card clear of the gear, desktop and phone; frame rate during a tier change |
 | Upgrade animation, rebuilt and shared | effects | The claw machine at its sign, and a level and a tier in UPGRADES: small voxels, big blocks in the model's colors, the word readable, big blocks stack, burst into the new look. Frame rate at a Divine step, phone too |
 | R6 characters with clothes, hair and hats | characters | All 11 look right and no default Humanoid name or health bar shows; they wave, talk, walk, work and sit with limbs in place; workers do not bump the player; frame rate with six full crews, phone too |
-| ITEMS window in orange; BOOK footer small on a phone | ui | Open ITEMS, then BOOK on the phone emulator |
+| BOOK footer small on a phone | ui | Open BOOK on the phone emulator |
+| ITEMS rebuilt like UPGRADES, 11 bag models | hud | Press B. TOYS: tap a waiting toy, its voxels turn into it; PUT ON PAD spells ON PAD and the two swap on the pad and the belt. BAGS and TOOLS the same. Desktop and phone, frame rate while the voxels fly, a locked tool opens UPGRADES. The bag on the bench in your Arcade has its own shape |
 | Claw tickets, Cores and claw sign, the rest | claw | On a phone and with a gamepad |
 | Climb rebalance: higher payouts from Rare up, Core pays half a toy, more ticket drops, cheaper late weapons and tools | economy | Play from a Rare machine up: do sales, tickets and upgrades feel rewarding, and how long to the next rarity |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |

@@ -1,4 +1,4 @@
--- The bag worn, and moving toys between the pad and the queue.
+-- The bag worn, and which toy is on the pad.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -33,47 +33,33 @@ handlers.equipBag = function(session, index)
 	end
 end
 
--- puts a toy from the inventory on the pad; the toy already there goes into its slot
-handlers.placeToy = function(session, slot)
-	if type(slot) ~= "number" or Buying.playing(session) then
+-- Puts a waiting toy on the pad, by its number (ToyPad.number); the toy on the pad takes its place in
+-- the queue. Both move in one step, so a toy is always in exactly one place.
+handlers.placeToy = function(session, number)
+	if type(number) ~= "number" or Buying.playing(session) then
 		return
 	end
-	local record = session.data.stash[slot]
-	if not record or not toys[record.id] then
-		return
+	local stash = session.data.stash
+	local slot = nil
+	for i, record in stash do
+		if toys[record.id] and ToyPad.number(record) == number then
+			slot = i
+			break
+		end
 	end
-	local current = session.data.pad
+	if not slot then
+		return -- it is on the pad already, or smashed
+	end
+	local record, current = stash[slot], session.data.pad
 	ToyPad.clear(session)
-	-- a fetched toy is a loan: it is never kept in the inventory
+	-- a fetched toy is a loan: it is never kept in the queue
 	if current and not current.stocked then
-		session.data.stash[slot] = current
+		stash[slot] = current
 	else
-		table.remove(session.data.stash, slot)
+		table.remove(stash, slot)
 	end
-	ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size)
+	ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size, nil, number)
 	ToyPad.deliver(session, 0.2)
-	session.held = false
-	session.dirty = true
-end
-
-handlers.storeToy = function(session)
-	local current = session.data.pad
-	if Buying.playing(session) or not session.pad or not current then
-		return
-	end
-	if current.stocked then
-		ToyPad.clear(session)
-		session.dirty = true
-		return
-	end
-	if #session.data.stash >= Rules.StashMax then
-		toast(session.player, "Smash a toy to make room.", "warn", { kind = "shelfFull" })
-		return
-	end
-	table.insert(session.data.stash, current)
-	ToyPad.clear(session)
-	-- it goes to the back of the line; alone there, it stays until picked or another is won
-	session.held = #session.data.stash == 1
 	session.dirty = true
 end
 

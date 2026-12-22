@@ -65,7 +65,7 @@ end
 local function record(slot: number, id: string, left: number, trait: string?, size: string?)
 	for _, toy in toys do
 		if toy.id == id then
-			return { slot = slot, id = id, name = toy.name, rarity = toy.rarity, mult = 1, trait = trait, size = size, left = left }
+			return { slot = slot, number = slot + 1, power = 12, id = id, name = toy.name, rarity = toy.rarity, mult = 1, trait = trait, size = size, left = left }
 		end
 	end
 	error("no toy " .. id)
@@ -86,7 +86,7 @@ local state = {
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = 8, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
@@ -337,6 +337,32 @@ end)
 shoot("bags", function(root, compact)
 	screen("Inventory").show("bags")
 	return screen("Inventory").new(root, compact, actions)
+end)
+shoot("items-tools", function(root, compact)
+	screen("Inventory").show("tools")
+	return screen("Inventory").new(root, compact, actions)
+end)
+-- a toy in the queue, chosen
+shoot("items-pick", function(root, compact)
+	screen("Inventory").show("toys")
+	local panel = screen("Inventory").new(root, compact, actions)
+	panel.draw(state)
+	for _, d in root:GetDescendants() do
+		if d.Name == "Card_toy5" then
+			d.Activated:Fire()
+			break
+		end
+	end
+	Mock.step(1.5)
+	return panel
+end)
+shoot("items-none", function(root, compact)
+	local panel = screen("Inventory").new(root, compact, actions)
+	return { draw = function(s: any)
+		local none = table.clone(s)
+		none.toy, none.stash = nil, {}
+		panel.draw(none)
+	end }
 end)
 shoot("menu", function(root, compact)
 	local _, view = screen("Menu").build(root, compact, nothing)

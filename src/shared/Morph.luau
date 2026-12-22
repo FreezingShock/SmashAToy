@@ -67,11 +67,12 @@ function Morph.times(grand: number): Times
 	return t
 end
 
--- 5 by 5 letters; the ones that tiers, rarities, stages and levels need
+-- 5 by 5 letters; the ones that tiers, rarities, stages, levels and ITEMS need
 local FONT = {
-	A = { " ### ", "#   #", "#####", "#   #", "#   #" }, C = { " ####", "#    ", "#    ", "#    ", " ####" },
+	A = { " ### ", "#   #", "#####", "#   #", "#   #" }, B = { "#### ", "#   #", "#### ", "#   #", "#### " }, C = { " ####", "#    ", "#    ", "#    ", " ####" },
 	D = { "#### ", "#   #", "#   #", "#   #", "#### " }, E = { "#####", "#    ", "#### ", "#    ", "#####" },
 	G = { " ####", "#    ", "#  ##", "#   #", " ####" }, H = { "#   #", "#   #", "#####", "#   #", "#   #" },
+	K = { "#   #", "#  # ", "###  ", "#  # ", "#   #" }, W = { "#   #", "#   #", "# # #", "## ##", "#   #" },
 	I = { "###", " # ", " # ", " # ", "###" }, L = { "#    ", "#    ", "#    ", "#    ", "#####" },
 	M = { "#   #", "## ##", "# # #", "#   #", "#   #" }, N = { "#   #", "##  #", "# # #", "#  ##", "#   #" },
 	O = { " ### ", "#   #", "#   #", "#   #", " ### " }, P = { "#### ", "#   #", "#### ", "#    ", "#    " },
@@ -415,7 +416,7 @@ function Morph.extras(plan: Plan, grand: number, t: number): { Extra }
 	local built = times.crumble + times.swirl + times.hold + times.build
 	local spun = times.crumble + times.swirl
 	-- a dark board behind the word, so it reads against any room
-	local board = ease(t, spun - 0.35, spun) * (1 - ease(t, spun + times.hold, spun + times.hold + 0.4))
+	local board = if plan.word.X == 0 then 0 else ease(t, spun - 0.35, spun) * (1 - ease(t, spun + times.hold, spun + times.hold + 0.4))
 	local out: { Extra } = { {
 		cf = CFrame.new(WORD_AT + Vector3.new(0, 0, -0.9)),
 		size = Vector3.new(plan.word.X + 1.8, (plan.word.Y + 1.6) * math.max(board, 0.05), 0.3),
