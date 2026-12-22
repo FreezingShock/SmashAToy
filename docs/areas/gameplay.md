@@ -2,7 +2,7 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Codex.luau`, `design/`
 
 **Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
@@ -22,6 +22,7 @@ Claw, smashing, tools, economy and saving.
 - Glass shatters, rubber bounces, metal needs a stronger hammer: designed, not built.
 - Prize Drum spin with earned tokens only: designed, not built.
 - Vending machines have no buying, stock or odds.
+- Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.
 - Saving has no session lock ([ProfileStore](https://madstudioroblox.github.io/ProfileStore/) is a common library) and no version number, so there is no way to migrate it.
 - A saved half-smashed toy with an unknown id is discarded on load.
 - Client press time is trusted within 0.6 s, so a cheat script can hit every beat.

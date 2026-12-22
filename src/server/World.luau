@@ -212,15 +212,14 @@ local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: 
 	end
 	part("Glow", Vector3.new(width, 0.6, 0.2), Vector3.new(0, 20, back + 0.1), accent, NEON)
 
-	local rows = if level == 0 then { 0 } else { middle + depth / 4, middle - depth / 4 }
-	for _, z in rows do
+	for _, z in { middle + depth / 4, middle - depth / 4 } do
 		for _, sx in { -width / 4, width / 4 } do
 			local lamp = part("Lamp", Vector3.new(4, 0.4, 4), Vector3.new(sx, HEIGHT - 2, z), Color3.fromRGB(255, 244, 220), {
 				Material = Enum.Material.Neon,
 				CanCollide = false,
 				CastShadow = false,
 			})
-			light(lamp, if level == 0 then 44 else 50, 0.7)
+			light(lamp, 52, 0.7)
 		end
 	end
 end
@@ -443,6 +442,10 @@ function World.setUnlocked(plot: Plot, tier: number?)
 	end
 	plot.covers:SetAttribute("Tier", tier)
 	plot.covers:ClearAllChildren()
+	-- a covered machine cannot be looked at, so the codex does not count it
+	for i, model in plot.vending do
+		model:SetAttribute("Covered", tier ~= nil and i > tier)
+	end
 	if not tier then
 		return
 	end
@@ -485,13 +488,15 @@ function World.setStage(plot: Plot, stage: number)
 			end
 		end
 	end
-	if stage >= 2 then -- conveyor from the pad to the counter, with crates
-		piece(Vector3.new(2.4, 0.6, 9), 22, 1.6, 18, DARK)
-		for z = 15, 21, 2 do
-			piece(Vector3.new(2.4, 0.2, 0.3), 22, 2, z, STEEL, NEON)
+	if stage >= 2 then -- conveyor behind the sell counter, with crates
+		local sell = item(Layout.items, "sell")
+		local x, z = sell.x, sell.z - 14
+		piece(Vector3.new(2.4, 0.6, 9), x, 1.6, z, DARK)
+		for dz = -3, 3, 2 do
+			piece(Vector3.new(2.4, 0.2, 0.3), x, 2, z + dz, STEEL, NEON)
 		end
-		for i, z in { 15, 18, 21 } do
-			piece(Vector3.new(1.4, 1.4, 1.4), 22, 2.7, z, if i == 2 then accent else Color3.fromRGB(176, 130, 80))
+		for i, dz in { -3, 0, 3 } do
+			piece(Vector3.new(1.4, 1.4, 1.4), x, 2.7, z + dz, if i == 2 then accent else Color3.fromRGB(176, 130, 80))
 		end
 	end
 	if stage >= 3 then -- neon trim
@@ -500,15 +505,15 @@ function World.setStage(plot: Plot, stage: number)
 		end
 		piece(Vector3.new(width - 2, 0.5, 0.3), 0, 1, back + 0.2, accent, NEON)
 		for _, x in { -7, 7 } do
-			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, 25, accent, NEON)
+			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON)
 		end
 	end
 	if stage >= 4 then -- golden arch inside the door
 		local gold = { Material = Enum.Material.Foil }
 		for _, x in { -9.5, 9.5 } do
-			piece(Vector3.new(2, 16, 2), x, 8, 33, Color3.fromRGB(255, 200, 60), gold)
+			piece(Vector3.new(2, 16, 2), x, 8, HALF - 3, Color3.fromRGB(255, 200, 60), gold)
 		end
-		local top = piece(Vector3.new(21, 3, 2), 0, 17.5, 33, Color3.fromRGB(255, 200, 60), gold)
+		local top = piece(Vector3.new(21, 3, 2), 0, 17.5, HALF - 3, Color3.fromRGB(255, 200, 60), gold)
 		top.CFrame *= CFrame.Angles(0, math.pi, 0)
 		Build.label(top, "SMASH A TOY", DARK)
 	end

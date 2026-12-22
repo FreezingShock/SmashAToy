@@ -209,6 +209,7 @@ function buildRoom(room) {
   rooms.push(info);
   for (const item of L.items) info.items[item.id] = buildItem(room, sized(item, level));
   buildBay(info);
+  for (const s of L.stations) { const p = toWorld(room, s.x, s.z); box(p.x, 0, p.z, 10, 0.4, 10, color, { opacity: 0.35 }); }
 }
 
 // local helper: a box in an item's own frame (front is +Z), rotated by the item and room yaw
@@ -525,8 +526,8 @@ for (const info of rooms) goTo('Room ' + info.room.n, () => { const p = toWorld(
 goTo('First visit', () => { const i = rooms[1], p = toWorld(i.room, L.firstSpawn.x, L.firstSpawn.z); go(p.x, p.z, i.room.x - 32, p.z); });
 goTo('Shops', () => go(-66, 20, -66, 7));
 goTo('Hall machines', () => go(30, 20, 36, 5));
-goTo('Belts', () => go(-100, 30, -152, 30));
-goTo('Showcase', () => go(144, 16, 162, 0));
+goTo('Belts', () => go(-130, 30, -188, 30));
+goTo('Showcase', () => go(180, 16, 198, 0));
 toggle('Labels', true, v => layers.labels.visible = v);
 toggle('Locked rarities', false, v => layers.locked.forEach(c => c.visible = v));
 toggle('Roof beams', true, v => layers.beams.visible = v);

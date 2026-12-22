@@ -1,5 +1,11 @@
--- Voxel icons drawn in ViewportFrames, so nothing has to be uploaded as an image.
--- Pixel art is the same as art/ui/vox.py; each letter is a color, '.' is empty.
+-- Icons by name. The full set (docs/reference/icons.md) comes from uploaded sheets.
+-- Until a sheet has an id in IconIds, the names in ART below are drawn in a ViewportFrame.
+-- ART is pixel art from art/ui/vox.py; each letter is a color, '.' is empty.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local IconIds = require(Shared:WaitForChild("IconIds"))
+local IconSheet = require(Shared:WaitForChild("IconSheet"))
+
 local Icons = {}
 
 local PALETTE = {
@@ -261,8 +267,30 @@ local ART: { [string]: { string } } = {
 
 Icons.Art = ART
 
--- a square picture of the named icon; unknown names give an empty square
-function Icons.new(name: string, size: number, parent: Instance?): ViewportFrame
+-- the uploaded picture, or nil while its sheet has no id
+local function fromSheet(name: string, size: number, parent: Instance?): ImageLabel?
+	local cell = IconSheet.Icons[name]
+	local id = if cell then IconIds[cell[1]] else nil
+	if not id or id == 0 then
+		return nil
+	end
+	local label = Instance.new("ImageLabel")
+	label.Name = "Icon_" .. name
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromOffset(size, size)
+	label.Image = "rbxassetid://" .. id
+	label.ImageRectSize = Vector2.new(IconSheet.Cell, IconSheet.Cell)
+	label.ImageRectOffset = Vector2.new(cell[2] * IconSheet.Cell, cell[3] * IconSheet.Cell)
+	label.Parent = parent
+	return label
+end
+
+-- a square picture of the named icon; names with no picture yet give an empty square
+function Icons.new(name: string, size: number, parent: Instance?): GuiObject
+	local label = fromSheet(name, size, parent)
+	if label then
+		return label
+	end
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Icon_" .. name
 	view.BackgroundTransparency = 1

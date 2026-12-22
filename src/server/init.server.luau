@@ -5,8 +5,10 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Catalog = require(Shared.Models.Catalog)
 local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
@@ -51,6 +53,12 @@ for tier, list in toysByTier do
 	end
 end
 
+local allToys = {}
+for _, toy in toys do
+	table.insert(allToys, toy)
+end
+local book = Codex.build(Economy, allToys, Tools.List, Catalog.List)
+
 -- remotes ---------------------------------------------------------------
 
 local function remote(name: string): RemoteEvent
@@ -69,6 +77,15 @@ if lineup then
 end
 
 local plots, hall = World.build()
+
+-- every machine standing in the world, for the collection book
+local machines: { { id: string, model: Model, position: Vector3 } } = {}
+for _, object in Workspace:GetDescendants() do
+	local id = object:GetAttribute("ModelId")
+	if id then
+		table.insert(machines, { id = id, model = object :: Model, position = (object :: Model):GetPivot().Position })
+	end
+end
 
 -- sessions --------------------------------------------------------------
 
@@ -95,6 +112,7 @@ type Session = {
 	lastAction: number,
 	dirty: boolean,
 	hinted: number,
+	waiting: number, -- codex rewards ready, to announce new ones
 }
 local sessions: { [Player]: Session } = {}
 
@@ -126,6 +144,11 @@ end
 
 local function snapshot(session: Session)
 	local data = session.data
+	local waiting = Codex.waiting(data, book)
+	if waiting > session.waiting then
+		toast(session.player, "Set reward ready! Claim it in your BOOK.", "good")
+	end
+	session.waiting = waiting
 	local stats, costs = {}, {}
 	for key, level in data.upgrades :: any do
 		stats[key] = Rules.stat(data, Economy, key)
@@ -153,6 +176,9 @@ local function snapshot(session: Session)
 		stats = stats,
 		tiers = tiers,
 		tools = data.tools,
+		won = data.won,
+		seen = data.seen,
+		claimed = data.claimed,
 		grabs = data.grabs,
 		toy = if pad
 			then { name = pad.toy.name, rarity = pad.toy.rarity, left = pad.grid.count, total = pad.grid.total }
@@ -649,6 +675,19 @@ handlers.unlock = function(session, tier)
 	end
 end
 
+handlers.claim = function(session, id)
+	if type(id) ~= "string" then
+		return
+	end
+	local coins = Codex.claim(session.data, book, id)
+	if coins then
+		session.data.coins += coins
+		send(session.player, "bought", { key = "codex" })
+		toast(session.player, `+{coins} coins from your book!`, "good")
+		session.dirty = true
+	end
+end
+
 -- the "My room" button
 handlers.goRoom = function(session)
 	local model = character(session.player)
@@ -772,6 +811,7 @@ local function addPlayer(player: Player)
 		lastAction = 0,
 		dirty = true,
 		hinted = 0,
+		waiting = 0,
 	}
 	sessions[player] = session
 	local pad = session.data.pad
@@ -845,6 +885,21 @@ RunService.Heartbeat:Connect(function(dt)
 	for player, session in sessions do
 		local _, root = character(player)
 		local before = Loose.count(player)
+		if root then
+			for _, machine in machines do
+				local away = root.Position - machine.position
+				if
+					not session.data.seen[machine.id]
+					and not machine.model:GetAttribute("Covered")
+					and Vector3.new(away.X, 0, away.Z).Magnitude <= Config.Codex.SeeRange
+				then
+					session.data.seen[machine.id] = true
+					session.dirty = true
+					local entry = Catalog.get(machine.id)
+					toast(player, `New in your book: {if entry then entry.name else machine.id}`, "good")
+				end
+			end
+		end
 		local full = false
 		local picked = Loose.step(player, step, root and root.Position, function(voxels, value)
 			local taken, takenValue = Rules.collect(session.data, Economy, voxels, value)
