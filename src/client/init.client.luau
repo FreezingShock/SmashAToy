@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rules = require(Shared:WaitForChild("Rules"))
+local Tools = require(Shared:WaitForChild("Tools"))
 
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
@@ -31,6 +32,18 @@ Hud.init(send)
 -- claw machine --------------------------------------------------------------
 
 local machine: any = nil -- while playing
+local selected = "hammer" -- the tool to hold again after respawning or playing
+local readyAt: { [string]: number } = {} -- tool cooldowns, for the display
+
+local function equipSelected()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	local info = Tools.get(selected)
+	local tool = info and backpack and backpack:FindFirstChild(info.name)
+	if humanoid and tool then
+		humanoid:EquipTool(tool :: Tool)
+	end
+end
 
 local function freeze(frozen: boolean)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -45,10 +58,7 @@ local function freeze(frozen: boolean)
 		humanoid.WalkSpeed = starter.CharacterWalkSpeed
 		humanoid.JumpPower = starter.CharacterJumpPower
 		humanoid.JumpHeight = starter.CharacterJumpHeight
-		local tool = player.Backpack:FindFirstChild("Hammer")
-		if tool then
-			humanoid:EquipTool(tool :: Tool)
-		end
+		equipSelected()
 	end
 end
 
@@ -210,55 +220,61 @@ local function onResult(data: any)
 	end)
 end
 
--- hammer ------------------------------------------------------------------
+-- tools ---------------------------------------------------------------------
 
-local swinging = false
+local swinging: Instance? = nil -- the tool whose button is held down
+local busyUntil = 0
 
-local function hookHammer(tool: Instance)
-	if not tool:IsA("Tool") or tool.Name ~= "Hammer" or tool:GetAttribute("Hooked") then
+local function hookTool(tool: Instance)
+	local info = Tools.get(tool:GetAttribute("SmashTool"))
+	if not tool:IsA("Tool") or not info or tool:GetAttribute("Hooked") then
 		return
 	end
 	tool:SetAttribute("Hooked", true)
 	local mouse = player:GetMouse()
-	local lastSwing = 0
 	local function swing()
-		if Hud.isPanelOpen() or machine or os.clock() - lastSwing < Economy.Smash.swingInterval then
+		local now = os.clock()
+		if Hud.isPanelOpen() or machine or now < busyUntil or now < (readyAt[info.id] or 0) then
 			return
 		end
-		lastSwing = os.clock()
+		busyUntil = now + info.interval
 		-- the default Animate script plays the swing when it sees this value
 		local anim = Instance.new("StringValue")
 		anim.Name = "toolanim"
 		anim.Value = "Slash"
 		anim.Parent = tool
-		send("swing", mouse.Hit.Position)
+		send("swing", { tool = info.id, aim = mouse.Hit.Position })
 	end
 	tool.Activated:Connect(function()
-		swinging = true
+		swinging = tool
 		-- holding the button keeps swinging
-		while swinging and tool.Parent == player.Character do
+		while swinging == tool and tool.Parent == player.Character do
 			swing()
 			task.wait(0.05)
 		end
 	end)
 	tool.Deactivated:Connect(function()
-		swinging = false
+		swinging = nil
+	end)
+	tool.Equipped:Connect(function()
+		selected = info.id
+		Hud.setTool(info)
 	end)
 	tool.Unequipped:Connect(function()
-		swinging = false
+		swinging = nil
+		Hud.setTool(nil)
 	end)
 end
 
 local function watchBackpack(backpack: Instance)
 	local function added(tool: Instance)
 		if not tool:IsA("Tool") or tool:GetAttribute("Hooked") then
-			return -- only auto-equip a new hammer, so putting it away stays put away
+			return -- only auto-equip a new tool, so putting it away stays put away
 		end
-		hookHammer(tool)
+		hookTool(tool)
 		task.defer(function()
-			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-			if humanoid and tool.Parent == backpack and not machine then
-				humanoid:EquipTool(tool :: Tool)
+			if not machine and tool.Parent == backpack and tool:GetAttribute("SmashTool") == selected then
+				equipSelected()
 			end
 		end)
 	end
@@ -330,9 +346,20 @@ local handlers: { [string]: (any) -> () } = {
 	toast = function(data)
 		Hud.toast(data.text, data.tone)
 	end,
+	cooldown = function(data)
+		readyAt[data.tool] = os.clock() + data.seconds
+		Hud.setCooldown(data.tool, data.seconds)
+	end,
+	launch = function(data)
+		Fx.launch(Tools.get(data.tool), data.from, data.to, data.delay)
+	end,
 	hit = function(data)
+		local info = Tools.get(data.tool) :: any
 		Fx.burst(data.position, data.color, data.count)
-		Fx.shake(0.5)
+		if info.delay > 0 then
+			Fx.explode(info, data.position)
+		end
+		Fx.shake(info.shake)
 		Fx.play("smash", 0.55 + math.random() * 0.2)
 	end,
 	pickup = function()
@@ -348,8 +375,13 @@ local handlers: { [string]: (any) -> () } = {
 		Hud.banner(`+🪙 {Ui.number(data.coins)}`, Ui.Colors.gold, 1.4)
 		Fx.play("ping", 1.6)
 	end,
-	bought = function()
+	bought = function(data)
 		Fx.play("ping", 1.1)
+		if data.key == "tool" then
+			selected = data.tool
+			Hud.closePanel()
+			task.defer(equipSelected)
+		end
 	end,
 }
 

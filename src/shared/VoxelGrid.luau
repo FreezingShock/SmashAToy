@@ -206,13 +206,18 @@ function VoxelGrid.floating(self: Grid): { number }
 	return loose
 end
 
--- The `n` non-core voxels nearest to a point given in voxel coordinates.
-function VoxelGrid.nearest(self: Grid, px: number, py: number, pz: number, n: number): { number }
+-- The `n` non-core voxels nearest to a point given in voxel coordinates. `shape` weights
+-- the x, y and z distances, so a tool can cut a slice or a column instead of a ball.
+function VoxelGrid.nearest(self: Grid, px: number, py: number, pz: number, n: number, shape: { number }?): { number }
+	local wx, wy, wz = 1, 1, 1
+	if shape then
+		wx, wy, wz = shape[1], shape[2], shape[3]
+	end
 	local list: { { key: number, dist: number } } = {}
 	for key, v in self.cells do
 		if not v.core then
 			local dx, dy, dz = v.x + 0.5 - px, v.y + 0.5 - py, v.z + 0.5 - pz
-			table.insert(list, { key = key, dist = dx * dx + dy * dy + dz * dz })
+			table.insert(list, { key = key, dist = wx * dx * dx + wy * dy * dy + wz * dz * dz })
 		end
 	end
 	table.sort(list, function(a, b)

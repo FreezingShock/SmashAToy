@@ -13,6 +13,7 @@ export type Data = {
 	grabs: number,
 	won: { [string]: number },
 	pad: Pad?,
+	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 }
 
 function Rules.newData(): Data
@@ -25,6 +26,7 @@ function Rules.newData(): Data
 		grabs = 0,
 		won = {},
 		pad = nil,
+		tools = {},
 	}
 end
 
@@ -55,6 +57,13 @@ function Rules.sanitize(saved: any, economy: any): Data
 		for id, count in saved.won do
 			if type(id) == "string" then
 				data.won[id] = math.floor(number(count, 0))
+			end
+		end
+	end
+	if type(saved.tools) == "table" then
+		for id, owned in saved.tools do
+			if type(id) == "string" and owned == true then
+				data.tools[id] = true
 			end
 		end
 	end
@@ -135,9 +144,23 @@ function Rules.toyValues(economy: any, tier: number, mult: number, total: number
 	return value * (1 - economy.CoreShare) / ordinary, value * economy.CoreShare
 end
 
-function Rules.voxelsPerSwing(data: Data, economy: any, tier: number, total: number): number
+function Rules.ownsTool(data: Data, tool: any): boolean
+	return tool.cost == 0 or data.tools[tool.id] == true
+end
+
+function Rules.buyTool(data: Data, tool: any): boolean
+	if Rules.ownsTool(data, tool) or data.coins < tool.cost then
+		return false
+	end
+	data.coins -= tool.cost
+	data.tools[tool.id] = true
+	return true
+end
+
+-- voxels one hit removes; `power` is the tool's multiple of a hammer swing
+function Rules.voxelsPerSwing(data: Data, economy: any, tier: number, total: number, power: number?): number
 	local health = economy.ToyTiers[tier].health
-	return math.max(1, math.floor(Rules.stat(data, economy, "hammer") * total / health + 0.5))
+	return math.max(1, math.floor(Rules.stat(data, economy, "hammer") * (power or 1) * total / health + 0.5))
 end
 
 function Rules.judge(errorSeconds: number?, perfect: number, good: number): string
