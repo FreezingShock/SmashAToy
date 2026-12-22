@@ -1,9 +1,12 @@
--- The bag meter under the coins, and the tool slots in a tray along the bottom with the tool's
--- name over it (Hud.luau puts its next-step line above that). Where it goes and how big it is comes from shared/HudLayout; the
--- window behind the bag meter is Inventory.luau. It only draws what Hud gives it.
---   keys     1 to 9 and 0 pick the first ten tools
---   gamepad  L1 and R1 step through every tool
---   touch    tap a slot; swipe or use the arrows when there are more than fit
+-- The bag meter under the coins, and the tool slots in a tray along the bottom. Where it goes and
+-- how big it is comes from shared/HudLayout; the window behind the bag meter is Inventory.luau. It
+-- only draws what Hud gives it.
+-- The tray shows ten slots at a time. More tools than that make more pages, with an arrow at each
+-- end. A gold plate under the slot in hand walks to the next one through every slot in between,
+-- and a name tag on the tray's edge follows the pointer, or else the tool in hand.
+--   keys     1 to 9 and 0 pick a slot on the page shown; - and = turn the page
+--   gamepad  L1 and R1 step through every tool; D-pad left and right turn the page
+--   touch    tap a slot; swipe the tray or tap the arrows to turn the page
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -20,7 +23,8 @@ local C = Theme.Colors
 local Hotbar = {}
 
 local KEYS = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero" }
-local SMALLEST = { desktop = 44, tablet = 60, phone = 44 } -- a slot never shrinks past this; the row scrolls
+local PAGE = #KEYS
+local SWIPE = 40 -- pixels a finger moves to turn the page
 
 export type Actions = {
 	use: (string) -> (), -- put a tool in hand
@@ -38,13 +42,20 @@ local coolTotal: { [string]: number } = {}
 
 -- the parts of the current build
 local group: Frame
-local row: ScrollingFrame
+local clip: Frame
 local slots: { [string]: any } = {}
-local owned = "" -- the tools the row was built for
-local step, viewWidth, overflow = 0, 0, false
+local pages: { Frame } = {}
+local owned = "" -- the tools the tray was built for
+local step, size, total, from = 0, 0, 0, 0
+local page = 1
+local turns, walks = 0, 0 -- newest page turn and newest walk win
 local drawnTool = ""
-local nameChip: Frame, nameText: TextLabel
+local hovered: string? = nil
+local selector: Frame? = nil
+local selected: { page: number, at: number }? = nil -- where the gold plate stands
+local tag: any = {}
 local arrows: { TextButton } = {}
+local dots: { Frame } = {}
 local padChips: { Frame } = {}
 local bag: any = {}
 
@@ -170,16 +181,53 @@ end
 
 -- the tool slots ---------------------------------------------------------------
 
-local function drawName()
-	if not nameChip then
+local function find(id: string?): any
+	for _, tool in mine() do
+		if tool.id == id then
+			return tool
+		end
+	end
+	return nil
+end
+
+-- the tag on the tray's edge: the tool under the pointer, or else the one in hand
+local function drawTag()
+	if not tag.root then
 		return
 	end
-	nameChip.Visible = equipped ~= nil
-	if equipped then
-		local left = (coolUntil[equipped.id] or 0) - os.clock()
-		nameText.Text = if left > 0 then `{equipped.name}  •  {math.ceil(left)}s` else equipped.name
-		nameText.TextColor3 = if left > 0 then C.muted else C.cream
+	local tool = find(hovered) or equipped
+	tag.root.Visible = tool ~= nil
+	if not tool then
+		tag.id = nil
+		return
 	end
+	local left = (coolUntil[tool.id] or 0) - os.clock()
+	local detail = if left > 0 then `{math.ceil(left)}s` elseif layout.kind == "phone" then "" else `Power x{tool.power}`
+	tag.name.Text = tool.name
+	tag.name.TextColor3 = if left > 0 then C.muted else C.cream
+	tag.detail.Text = detail
+	tag.detail.Visible = detail ~= ""
+	if tag.id == tool.id then
+		return
+	end
+	local first = tag.id == nil
+	tag.id = tool.id
+
+	-- it stands over its slot, without hanging off either end of the tray
+	local slot = slots[tool.id]
+	local x = 0
+	if slot and slot.page == page then
+		x = from + (slot.at - 1) * step + size / 2 - total / 2
+	end
+	local wide = (#tool.name + #detail) * tag.text * 0.55 + layout.toolName.height + 8
+	local most = math.max(0, (total - wide) / 2)
+	local goal = UDim2.new(0.5, math.clamp(x, -most, most), 1, tag.bottom)
+	if first or Anim.reduced() then
+		tag.root.Position = goal
+	else
+		Anim.tween(tag.root, 0.16, { Position = goal }, Enum.EasingStyle.Quart)
+	end
+	Anim.punch(tag.root, 1.1)
 end
 
 local function drawCooldowns()
@@ -197,54 +245,232 @@ local function drawCooldowns()
 	end
 end
 
-local function scrollTo(x: number)
-	local most = math.max(0, row.CanvasSize.X.Offset - viewWidth)
-	row.CanvasPosition = Vector2.new(math.clamp(x, 0, most), 0)
+local function paint(slot: any)
+	slot.setRim(if slot.on then C.gold elseif slot.hover then C.cream else C.edge)
+	slot.face.BackgroundColor3 = if slot.on then C.card else C.window
 end
 
+-- the tool in hand stands a little proud of the tray
+local function lift(slot: any, on: boolean)
+	slot.on = on
+	paint(slot)
+	local goal = UDim2.new(0.5, 0, 0.5, if on then -6 else 0)
+	if Anim.reduced() then
+		slot.face.Position = goal
+	else
+		Anim.tween(slot.face, 0.18, { Position = goal }, Enum.EasingStyle.Back)
+	end
+	if on then
+		Anim.punch(slot.face, 1.2)
+	end
+end
+
+local function plateAt(at: number): UDim2
+	local bar = layout.bar
+	return UDim2.fromOffset(6 + (at - 1) * step - 4, 16 + math.floor((bar.height - size) / 2) - 10)
+end
+
+local function updateArrows()
+	for p, dot in dots do
+		dot.BackgroundColor3 = if p == page then C.gold else C.edge
+		dot.Size = UDim2.fromOffset(if p == page then 14 else 6, 6)
+	end
+end
+
+-- slides page `to` in from the side `way` points at
+local function turn(to: number, way: number)
+	if to == page or not pages[to] then
+		return
+	end
+	turns += 1
+	local latest = turns
+	local out, new = pages[page], pages[to]
+	local far = new.Size.X.Offset
+	page = to
+	for p, frame in pages do
+		if frame ~= out and frame ~= new then
+			frame.Visible = false
+		end
+	end
+	new.Visible = true
+	if Anim.reduced() then
+		out.Visible = false
+		new.Position = UDim2.new()
+	else
+		new.Position = UDim2.fromOffset(way * far, 0)
+		Anim.tween(new, 0.24, { Position = UDim2.new() }, Enum.EasingStyle.Quart)
+		Anim.tween(out, 0.24, { Position = UDim2.fromOffset(-way * far, 0) }, Enum.EasingStyle.Quart)
+		task.delay(0.25, function()
+			if turns == latest then
+				out.Visible = false
+			end
+		end)
+	end
+	-- a gamepad's selection only lands on the page in view
+	for _, slot in slots do
+		slot.button.Selectable = slot.page == page
+	end
+	hovered = nil
+	tag.id = nil
+	updateArrows()
+	drawTag()
+end
+
+-- the next page round, from either end
+local function shift(way: number)
+	if #pages > 1 then
+		turn((page - 1 + way) % #pages + 1, way)
+	end
+end
+
+-- moves the gold plate to the tool in hand, through every slot on the way, and raises it there
 local function drawHeld()
 	local now = if equipped then equipped.id else ""
-	for id, slot in slots do
-		local on = id == now
-		if on ~= slot.on then
-			slot.on = on
-			slot.setRim(if on then C.gold else C.edge)
-			slot.face.BackgroundColor3 = if on then C.card else C.window
-			-- the tool in hand stands a little proud of the tray
-			local goal = UDim2.new(0.5, 0, 0.5, if on then -6 else 0)
-			if Anim.reduced() then
-				slot.face.Position = goal
+	if now == drawnTool then
+		drawTag()
+		return
+	end
+	local before = slots[drawnTool]
+	drawnTool = now
+	walks += 1
+	local walk = walks
+	for _, slot in slots do
+		if slot.on then
+			lift(slot, false)
+		end
+	end
+	local target = slots[now]
+	local plate = selector
+	if not target or not plate then
+		if plate then
+			plate.Visible = false
+		end
+		selected = nil
+		drawTag()
+		return
+	end
+
+	-- where the walk starts: from the slot last stood on, or the edge the new page came in by
+	local start = if selected then selected.at else target.at
+	if target.page ~= page then
+		local way = if not before or target.order > before.order then 1 else -1
+		turn(target.page, way)
+		start = if way > 0 then 1 else math.min(PAGE, #mine() - (page - 1) * PAGE)
+	elseif selected and selected.page ~= page then
+		start = target.at
+	end
+	selected = { page = target.page, at = target.at }
+	plate.Parent = pages[target.page]
+	plate.Visible = true
+	drawTag()
+
+	local far = math.abs(target.at - start)
+	if Anim.reduced() or far == 0 then
+		plate.Position = plateAt(target.at)
+		lift(target, true)
+		return
+	end
+	local way = if target.at > start then 1 else -1
+	local pace = math.min(0.05, 0.3 / far)
+	plate.Position = plateAt(start)
+	for i = 1, far do
+		local at = start + way * i
+		task.delay((i - 1) * pace, function()
+			if walks ~= walk then
+				return
+			end
+			Anim.tween(plate, pace, { Position = plateAt(at) }, Enum.EasingStyle.Linear)
+			if i == far then
+				task.delay(pace, function()
+					if walks == walk then
+						lift(target, true)
+					end
+				end)
 			else
-				Anim.tween(slot.face, 0.18, { Position = goal }, Enum.EasingStyle.Back)
+				for _, slot in slots do
+					if slot.page == page and slot.at == at then
+						-- lit and bumped as the plate goes by
+						Anim.punch(slot.face, 1.14)
+						slot.setRim(C.gold)
+						task.delay(pace * 2, paint, slot)
+					end
+				end
 			end
-		end
+		end)
 	end
-	if now ~= drawnTool then
-		drawnTool = now
-		local picked = slots[now]
-		if picked then
-			Anim.punch(picked.face, 1.2)
-			Anim.punch(nameChip, 1.12)
-			if overflow then
-				scrollTo((picked.order - 0.5) * step - viewWidth / 2)
-			end
-		end
-	end
-	drawName()
 end
 
--- how big the slots are and how wide the tray is, for this many tools
-local function measure(count: number): (number, number, number, boolean)
+-- how big the slots are, for this many in view
+local function measure(count: number, paged: boolean): (number, number, number, number)
 	local bar = layout.bar
 	local gap = if count > 8 then math.max(4, bar.gap - 2) else bar.gap
-	local room = bar.maxWidth - 12
+	local arrow = if not paged then 0 elseif layout.kind == "phone" then 22 else 28
+	local room = bar.maxWidth - 12 - (if paged then (arrow + 4) * 2 else 0)
 	local fit = math.floor((room - gap * (count - 1)) / count)
-	local size = math.min(bar.slot, math.max(SMALLEST[layout.kind], fit))
-	local width = count * (size + gap) - gap
-	if width <= room then
-		return size, gap, width, false
+	local slot = math.min(bar.slot, fit)
+	return slot, gap, count * (slot + gap) - gap, arrow
+end
+
+-- a finger that travels sideways over the tray turns the page
+local swipeFrom: number? = nil
+local function swipes(button: GuiObject)
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			swipeFrom = input.Position.X
+		end
+	end)
+end
+
+local function addSlot(tool: any, order: number, at: number, parent: Frame, on: number)
+	local bar = layout.bar
+	local button, body = Anim.tile({ Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
+		Position = UDim2.fromOffset(6 + (at - 1) * step, 16 + math.floor((bar.height - size) / 2)), ZIndex = 2,
+		Selectable = on == page, Parent = parent }, { hover = 1.12, press = 0.88, lift = 4, onHover = function(over)
+			local slot = slots[tool.id]
+			if not slot then
+				return
+			end
+			slot.hover = over
+			paint(slot)
+			if over then
+				hovered = tool.id
+				Anim.sway(slot.icon, 9, 0.7)
+			else
+				Anim.stop(slot.icon)
+				if hovered == tool.id then
+					hovered = nil
+				end
+			end
+			drawTag()
+		end })
+	body.BackgroundTransparency = 1
+	local face = Ui.box({ Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = body }, 9)
+	local setRim = Ui.rim(face, C.edge)
+	local icon = Icons.new(tool.id, math.floor(size * 0.8), face)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.52)
+
+	local cool = Ui.clear({ Name = "Cooldown", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 3, Parent = face })
+	local shade = Ui.box({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.dark, BackgroundTransparency = 0.3, Parent = cool }, 9)
+	local seconds = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
+		TextSize = math.floor(size * 0.42), ZIndex = 4, Text = "", Parent = cool })
+	Theme.outline(seconds, nil, 0.12)
+
+	if layout.kind == "desktop" then
+		-- a real keycap: it clicks down with the key
+		local cap = KeyCap.new({ parent = face, text = tostring(at % 10), size = 19,
+			position = UDim2.fromOffset(-4, -5), zIndex = 5, accent = Theme.Faces.violet[3] })
+		cap.bind({ Enum.KeyCode[KEYS[at]] })
 	end
-	return size, gap, room - 40, true -- 20 at each end for the arrows
+
+	slots[tool.id] = { button = button, face = face, icon = icon, setRim = setRim, cool = cool, shade = shade,
+		seconds = seconds, order = order, page = on, at = at, on = false, hover = false }
+	swipes(button)
+	button.Activated:Connect(function()
+		use(tool.id)
+	end)
 end
 
 local function build()
@@ -255,9 +481,13 @@ local function build()
 		group:Destroy()
 	end
 	table.clear(slots)
+	table.clear(pages)
 	table.clear(arrows)
+	table.clear(dots)
 	table.clear(padChips)
-	drawnTool = ""
+	drawnTool, hovered, selected, tag.id = "", nil, nil, nil
+	walks += 1
+	turns += 1
 
 	local list = mine()
 	local ids = {}
@@ -267,69 +497,85 @@ local function build()
 	owned = table.concat(ids, ",")
 
 	local bar = layout.bar
-	local size, gap, width, over = measure(math.max(1, #list))
-	local ends = if over then 20 else 0
-	step, viewWidth, overflow = size + gap, width, over
-	local total = 6 + ends * 2 + width + 6
+	local count = math.clamp(#list, 1, PAGE)
+	local many = math.max(1, math.ceil(#list / PAGE))
+	local slot, gap, width, arrow = measure(count, many > 1)
+	size, step = slot, slot + gap
+	from = 6 + (if many > 1 then arrow + 4 else 0)
+	total = from * 2 + width
+
+	-- the page with the tool in hand
+	page = math.clamp(page, 1, many)
+	for i, tool in list do
+		if equipped and equipped.id == tool.id then
+			page = math.ceil(i / PAGE)
+		end
+	end
 
 	group = Ui.box({ Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -bar.bottom),
 		Size = UDim2.fromOffset(total, bar.height), BackgroundColor3 = C.window, BackgroundTransparency = 0.15,
-		Parent = holder }, 9)
+		Active = true, Parent = holder }, 9)
 	Ui.rim(group, C.edge)
+	swipes(group)
 
-	local from = 6 + ends
-	-- taller than the tray, so a raised slot and its rim are not cut off
-	row = Ui.make("ScrollingFrame", { Name = "Slots", Position = UDim2.fromOffset(from - 4, -12),
-		Size = UDim2.fromOffset(width + 8, bar.height + 18), BackgroundTransparency = 1, BorderSizePixel = 0,
-		ScrollBarThickness = 0, CanvasSize = UDim2.fromOffset(#list * step - gap + 8, 0),
-		ScrollingDirection = Enum.ScrollingDirection.X, Parent = group })
-
-	for i, tool in list do
-		local button, body = Anim.tile({ Name = "Slot_" .. tool.id, Size = UDim2.fromOffset(size, size),
-			Position = UDim2.fromOffset(4 + (i - 1) * step, 12 + math.floor((bar.height - size) / 2)),
-			Parent = row }, { hover = 1.1, press = 0.9, lift = 3 })
-		body.BackgroundTransparency = 1
-		local face = Ui.box({ Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = body }, 9)
-		local setRim = Ui.rim(face, C.edge)
-		local icon = Icons.new(tool.id, math.floor(size * 0.8), face)
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.52)
-
-		local cool = Ui.clear({ Name = "Cooldown", Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 3, Parent = face })
-		local shade = Ui.box({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = C.dark, BackgroundTransparency = 0.3, Parent = cool }, 9)
-		local seconds = Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
-			TextSize = math.floor(size * 0.42), ZIndex = 4, Text = "", Parent = cool })
-		Theme.outline(seconds, nil, 0.12)
-
-		if layout.kind == "desktop" and i <= #KEYS then
-			-- a real keycap: it clicks down with the key
-			local cap = KeyCap.new({ parent = face, text = tostring(i % 10), size = 19,
-				position = UDim2.fromOffset(-4, -5), zIndex = 5, accent = Theme.Faces.violet[3] })
-			cap.bind({ Enum.KeyCode[KEYS[i]] })
-		end
-
-		slots[tool.id] = { face = face, setRim = setRim, cool = cool, shade = shade, seconds = seconds, order = i, on = false }
-		button.Activated:Connect(function()
-			use(tool.id)
-		end)
+	-- taller than the tray, so a raised slot and its rim are not cut off; pages slide inside it
+	clip = Ui.clear({ Name = "Slots", ClipsDescendants = true, Position = UDim2.fromOffset(from - 6, -16),
+		Size = UDim2.fromOffset(width + 12, bar.height + 22), ZIndex = 2, Parent = group })
+	for p = 1, many do
+		pages[p] = Ui.clear({ Name = "Page" .. p, Size = UDim2.fromOffset(width + 40, bar.height + 22), Visible = p == page,
+			Parent = clip })
 	end
 
-	if over then
-		for i, way in { -1, 1 } do
-			local arrow = Ui.make("TextButton", { Name = if way < 0 then "Back" else "More",
-				Position = UDim2.fromOffset(if way < 0 then from - 22 else from + width + 2, 8),
-				Size = UDim2.new(0, 20, 1, -16), BackgroundColor3 = C.card, BorderSizePixel = 0, AutoButtonColor = false,
-				FontFace = Theme.Fonts.button, TextSize = 24, TextColor3 = C.gold,
-				Text = if way < 0 then "<" else ">", Parent = group })
-			Ui.round(5, arrow)
-			Anim.button(arrow, nil, { hover = 1.12, press = 0.88 })
-			arrow.Activated:Connect(function()
-				scrollTo(row.CanvasPosition.X + way * math.max(step, viewWidth - step))
-			end)
-			arrows[i] = arrow
+	-- the gold plate under the tool in hand, a little bigger than its slot
+	selector = Ui.box({ Name = "Selector", Size = UDim2.fromOffset(size + 8, size + 8), BackgroundColor3 = C.gold,
+		Visible = false, ZIndex = 1, Parent = pages[page] }, 10)
+	Theme.glow(selector :: Frame, C.gold, 12)
+
+	for i, tool in list do
+		local on = math.ceil(i / PAGE)
+		addSlot(tool, i, (i - 1) % PAGE + 1, pages[on], on)
+	end
+	-- the empty places on the last page, so the tray keeps its width
+	if many > 1 then
+		for at = #list - (many - 1) * PAGE + 1, PAGE do
+			Ui.box({ Name = "Empty", Position = UDim2.fromOffset(6 + (at - 1) * step,
+				16 + math.floor((bar.height - size) / 2)), Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.well,
+				BackgroundTransparency = 0.4, ZIndex = 2, Parent = pages[many] }, 9)
 		end
+	end
+
+	if many > 1 then
+		for i, way in { -1, 1 } do
+			local button = Ui.make("TextButton", { Name = if way < 0 then "Back" else "More",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0, if way < 0 then 4 + arrow / 2 else total - 4 - arrow / 2, 0.5, 0),
+				Size = UDim2.new(0, arrow, 1, -14), BackgroundColor3 = C.card, BorderSizePixel = 0, AutoButtonColor = false,
+				FontFace = Theme.Fonts.button, TextSize = if layout.kind == "phone" then 22 else 28, TextColor3 = C.gold,
+				Text = if way < 0 then "<" else ">", ZIndex = 3, Parent = group })
+			Ui.round(5, button)
+			Ui.rim(button, C.gold)
+			Anim.button(button, nil, { hover = 1.14, press = 0.86 })
+			button.Activated:Connect(function()
+				shift(way)
+			end)
+			arrows[i] = button
+			if layout.kind == "desktop" then
+				local cap = KeyCap.new({ parent = button, text = if way < 0 then "-" else "=", size = 20,
+					anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, 10), zIndex = 5,
+					accent = Theme.Faces.violet[3] })
+				cap.bind({ if way < 0 then Enum.KeyCode.Minus else Enum.KeyCode.Equals })
+			end
+		end
+		-- which page this is, on the tray's lower edge
+		local row = Ui.clear({ Name = "Dots", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -1),
+			Size = UDim2.fromOffset(many * 20, 6), ZIndex = 4, Parent = group })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4),
+			HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
+		for p = 1, many do
+			dots[p] = Ui.box({ Name = "Dot", LayoutOrder = p, Parent = row }, 3)
+			Ui.border(dots[p], 1)
+		end
+		updateArrows()
 	end
 
 	-- which shoulder buttons step through the tools, shown once a gamepad is used
@@ -352,26 +598,45 @@ end
 
 function Hotbar.init(given: Actions)
 	actions = given
+	UserInputService.InputEnded:Connect(function(input)
+		local start = swipeFrom
+		if input.UserInputType == Enum.UserInputType.Touch and start then
+			swipeFrom = nil
+			local moved = input.Position.X - start
+			if math.abs(moved) >= SWIPE and holder and (holder :: Frame).Parent then
+				shift(if moved < 0 then 1 else -1)
+			end
+		end
+	end)
 end
 
 -- makes the tray, name and hint inside `parent` for this HudLayout
 function Hotbar.make(parent: Frame, given: any)
 	layout = given
 	holder = Ui.clear({ Name = "Bottom", Size = UDim2.fromScale(1, 1), Parent = parent })
-	group, nameChip = nil :: any, nil :: any
-	bag = {}
+	group = nil :: any
+	bag, tag = {}, {}
 
 	local phone = layout.kind == "phone"
 	local made = holder :: Frame
 	buildBag(made)
-	nameChip = Ui.box({ Name = "ToolName", AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -layout.toolName.bottom - 2), ZIndex = 5,
-		Size = UDim2.fromOffset(0, layout.toolName.height), AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = C.window, Visible = false, Parent = made }, 7)
-	Ui.border(nameChip, 2, C.gold)
-	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = nameChip })
-	nameText = Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		TextSize = if phone then 12 else 17, Text = "", Parent = nameChip })
+
+	-- the name tag: a plate of the tray's own kind, seated on its top edge
+	local height = layout.toolName.height
+	local text = if phone then 12 else 16
+	local bottom = -(layout.bar.bottom + layout.bar.height + (if phone then 1 else 4))
+	local plate, row = Ui.pill({ Name = "ToolName", AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, bottom), ZIndex = 5, Visible = false, Parent = made }, height, C.gold, C.window)
+	local function words(order: number, color: Color3, font: Font): TextLabel
+		return Ui.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
+			TextSize = text, TextColor3 = color, FontFace = font, LayoutOrder = order, Text = "", Parent = row })
+	end
+	-- the same room at both ends of the words
+	local sides = UDim.new(0, math.floor(height / 2))
+	local padding = row:FindFirstChildOfClass("UIPadding") :: UIPadding
+	padding.PaddingLeft, padding.PaddingRight = sides, sides
+	tag = { root = plate, name = words(1, C.cream, Theme.Fonts.name), detail = words(2, C.gold, Theme.Fonts.name),
+		bottom = bottom, text = text }
 	build()
 end
 
@@ -411,37 +676,40 @@ function Hotbar.setCooldown(id: string, seconds: number)
 	coolUntil[id] = os.clock() + seconds
 	coolTotal[id] = seconds
 	drawCooldowns()
-	drawName()
+	drawTag()
 end
 
--- every frame: cooldowns, the gamepad badges and which arrows lead anywhere
+-- every frame: cooldowns and the gamepad badges
 function Hotbar.update()
 	if not group then
 		return
 	end
 	drawCooldowns()
-	drawName()
+	drawTag()
 	local pad = onPad()
 	for _, chip in padChips do
 		chip.Visible = pad
 	end
-	if #arrows == 2 then
-		local x = row.CanvasPosition.X
-		arrows[1].TextTransparency = if x > 1 then 0 else 0.7
-		arrows[2].TextTransparency = if x < row.CanvasSize.X.Offset - viewWidth - 9 then 0 else 0.7
-	end
 end
 
--- number keys and shoulder buttons; true when the key picked a tool
+-- number keys, page keys and the gamepad; true when the key did something
 function Hotbar.key(key: Enum.KeyCode): boolean
 	local list = mine()
 	local number = table.find(KEYS, key.Name)
 	if number then
-		if list[number] then
-			use(list[number].id)
+		local tool = list[(page - 1) * PAGE + number]
+		if tool then
+			use(tool.id)
 			return true
 		end
 		return false
+	end
+	local turning = if key.Name == "Equals" or key.Name == "DPadRight" then 1
+		elseif key.Name == "Minus" or key.Name == "DPadLeft" then -1
+		else 0
+	if turning ~= 0 then
+		shift(turning)
+		return #pages > 1
 	end
 	local way = if key.Name == "ButtonR1" then 1 elseif key.Name == "ButtonL1" then -1 else 0
 	if way == 0 or #list == 0 then

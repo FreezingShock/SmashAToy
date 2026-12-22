@@ -675,7 +675,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	Hud.resize = resize -- for the previewer (tools/ui-preview)
 	resize()
 
-	-- B or Y opens and shuts the backpack; numbers and L1/R1 pick tools
+	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not state or state.playing then
 			return
