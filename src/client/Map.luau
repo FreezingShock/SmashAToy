@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Atmosphere = require(script.Parent.Atmosphere)
 local Belts = require(script.Parent.Belts)
+local GodRays = require(script.Parent.GodRays)
 local Marquee = require(script.Parent.Marquee)
 local NeonFlow = require(script.Parent.NeonFlow)
 local Roofs = require(script.Parent.Roofs)
@@ -16,6 +17,7 @@ function Map.init()
 	Roofs.init()
 	NeonFlow.init()
 	Atmosphere.init()
+	GodRays.init()
 end
 
 local turn = 0
@@ -40,11 +42,12 @@ function Map.face(at: CFrame)
 	end)
 end
 
-function Map.update()
+function Map.update(dt: number)
 	Belts.update(Workspace:GetServerTimeNow())
 	Marquee.update(Workspace:GetServerTimeNow())
 	Roofs.update()
 	Atmosphere.update()
+	GodRays.update(dt)
 end
 
 return Map
