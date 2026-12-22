@@ -49,6 +49,16 @@ do
 	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
 end
 
+-- settings ------------------------------------------------------------------
+do
+	local Settings = load("Settings")
+	local kept = Rules.sanitize({ settings = { sound = 0.25, shake = 7, later = 3, [1] = 1, glow = "off" } }, Economy).settings
+	check(kept.sound == 0.25 and kept.later == 3 and not kept.shake and not kept.glow and not kept[1], "settings sanitize")
+	for _, setting in Settings.List do
+		check(Settings.valid(setting.id, setting.default), setting.id .. " default is one of its choices")
+	end
+end
+
 -- voxel grid on every shipped toy ------------------------------------------
 local toyCount = 0
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -227,6 +237,14 @@ local function click(name: string)
 	end
 	error("no button named " .. name)
 end
+local function shadowed(): boolean
+	for _, d in gui:GetDescendants() do
+		if d.ClassName == "UIShadow" then
+			return true
+		end
+	end
+	return false
+end
 local function shownCoins(): number
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
@@ -368,8 +386,22 @@ buttonNamed("^ X$").Activated:Fire()
 check(not findButton("UPGRADES"), "the shop closes")
 
 -- the side buttons and the menu button open and close their screens
-click("MenuButton")
-check(findButton("^ PLAY$"), "the menu button reopens the title screen")
+click("SettingsButton")
+check(findButton("TITLE SCREEN"), "the gear opens settings")
+click("SettingsButton")
+check(not findButton("TITLE SCREEN"), "the gear closes settings again")
+click("SettingsButton")
+check(shadowed(), "shadows and glow are on by default")
+for _, pick in { "sound_50%", "shake_OFF", "particles_OFF", "calm_ON", "shadows_OFF", "glow_OFF", "guide_OFF" } do
+	Mock.step(0.1)
+	click("Choice_" .. pick)
+end
+Mock.step(0.3)
+check(Mock.game:GetService("Lighting").GlobalShadows == false, "world shadows turn off")
+check(findButton("TITLE SCREEN"), "turning glow off rebuilds the screen with settings still open")
+check(not shadowed(), "no glow is left on the rebuilt screen")
+buttonNamed("TITLE SCREEN").Activated:Fire()
+check(findButton("^ PLAY$") and findButton("^ SETTINGS$"), "settings leads back to the title screen")
 buttonNamed("SHOP").Activated:Fire()
 check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
 buttonNamed("^ X$").Activated:Fire()
@@ -484,10 +516,18 @@ local save = Mock.saved.player_42
 check(save and save.pad and save.pad.removed > 0, "half-smashed toy is saved")
 check(save.bagVoxels > 0, "loose parts are banked on leaving")
 check(save.tools.nuke and save.tools.bat, "unlocked tools are saved")
+check(save.settings.sound == 0.5 and save.settings.shake == 0 and save.settings.guide == 0, "settings are saved")
 check(plot:GetAttribute("Owner") == nil and #toyFolder:GetChildren() == 0, "plot is freed")
 players.PlayerAdded:Fire(player)
 Mock.step(1)
 check(#toyFolder:GetChildren() == 1, "toy is restored on rejoin")
+Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer"):FireServer("setting", { id = "sound", value = 40 })
+Mock.step(0.3)
+players.PlayerRemoving:Fire(player)
+Mock.step(0.5)
+check(Mock.saved.player_42.settings.sound == 0.5, "a value the menu never offers is refused")
+players.PlayerAdded:Fire(player)
+Mock.step(1)
 
 -- the map
 do

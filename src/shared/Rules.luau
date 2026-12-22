@@ -1,10 +1,22 @@
 --!strict
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
+local Settings = require(script.Parent.Settings)
+
 local Rules = {}
+
+-- Bump this and add a step to MIGRATIONS whenever the meaning or shape of a saved field changes.
+-- A new field with an empty default needs neither.
+Rules.VERSION = 1
+
+-- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place
+local MIGRATIONS: { [number]: (any) -> () } = {
+	[0] = function(_saved) end, -- saves from before versions have the same fields
+}
 
 export type Pad = { id: string, mult: number, removed: number }
 export type Data = {
+	version: number,
 	coins: number,
 	bagValue: number,
 	bagVoxels: number,
@@ -15,10 +27,15 @@ export type Data = {
 	pad: Pad?,
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
+	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
+	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
+	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
+	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 }
 
 function Rules.newData(): Data
 	return {
+		version = Rules.VERSION,
 		coins = 0,
 		bagValue = 0,
 		bagVoxels = 0,
@@ -29,52 +46,137 @@ function Rules.newData(): Data
 		pad = nil,
 		tools = {},
 		starter = false,
+		shelved = {},
+		seen = {},
+		claimed = {},
+		settings = {},
 	}
 end
 
--- Saved tables can be old or partial: keep only what has the right type and range.
+local function copy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local out = {}
+	for key, child in value do
+		out[key] = copy(child)
+	end
+	return out
+end
+
+local function number(value: any, fallback: number): number
+	if type(value) == "number" and value == value and value >= 0 then
+		return math.min(value, 1e15)
+	end
+	return fallback
+end
+
+local function whole(value: any, fallback: number): number
+	return math.floor(number(value, fallback))
+end
+
+local function flags(saved: any): { [string]: boolean }
+	local out = {}
+	if type(saved) == "table" then
+		for id, on in saved do
+			if type(id) == "string" and on == true then
+				out[id] = true
+			end
+		end
+	end
+	return out
+end
+
+local function padFrom(saved: any): Pad?
+	if type(saved) ~= "table" or type(saved.id) ~= "string" then
+		return nil
+	end
+	local pad = copy(saved)
+	pad.mult = number(saved.mult, 1)
+	pad.removed = whole(saved.removed, 0)
+	return pad
+end
+
+-- Saved tables can be old or partial: fix what has the wrong type or range. Fields, upgrades and
+-- ids this build does not know are carried along untouched, so an older server never deletes them.
 function Rules.sanitize(saved: any, economy: any): Data
 	local data = Rules.newData()
 	if type(saved) ~= "table" then
 		return data
 	end
-	local function number(value: any, fallback: number): number
-		if type(value) == "number" and value == value and value >= 0 and value < 1e15 then
-			return value
+	for key, value in saved do
+		if (data :: any)[key] == nil then
+			(data :: any)[key] = copy(value)
 		end
-		return fallback
 	end
-	data.coins = math.floor(number(saved.coins, 0))
+	data.coins = whole(saved.coins, 0)
 	data.bagValue = number(saved.bagValue, 0)
-	data.bagVoxels = math.floor(number(saved.bagVoxels, 0))
-	data.grabs = math.floor(number(saved.grabs, 0))
-	data.tier = math.clamp(math.floor(number(saved.tier, 1)), 1, #economy.ToyTiers)
+	data.bagVoxels = number(saved.bagVoxels, 0) -- bag space per voxel is rarely a whole number
+	data.grabs = whole(saved.grabs, 0)
+	data.tier = math.clamp(whole(saved.tier, 1), 1, #economy.ToyTiers)
 	if type(saved.upgrades) == "table" then
-		for key, level in data.upgrades :: any do
-			local max = #economy.Upgrades[key].cost
-			;(data.upgrades :: any)[key] = math.clamp(math.floor(number(saved.upgrades[key], level)), 0, max)
+		for key, level in saved.upgrades do
+			local upgrade = economy.Upgrades[key]
+			;(data.upgrades :: any)[key] = if upgrade
+				then math.clamp(whole(level, 0), 0, #upgrade.cost)
+				else copy(level)
 		end
 	end
 	if type(saved.won) == "table" then
 		for id, count in saved.won do
 			if type(id) == "string" then
-				data.won[id] = math.floor(number(count, 0))
+				data.won[id] = whole(count, 0)
 			end
 		end
 	end
-	if type(saved.tools) == "table" then
-		for id, owned in saved.tools do
-			if type(id) == "string" and owned == true then
-				data.tools[id] = true
-			end
+	data.tools = flags(saved.tools)
+	data.seen = flags(saved.seen)
+	data.claimed = flags(saved.claimed)
+	data.pad = padFrom(saved.pad)
+	if type(saved.shelved) == "table" then
+		for id, pad in saved.shelved do
+			data.shelved[id] = padFrom(pad)
 		end
 	end
 	data.starter = saved.starter == true
-	local pad = saved.pad
-	if type(pad) == "table" and type(pad.id) == "string" then
-		data.pad = { id = pad.id, mult = number(pad.mult, 1), removed = math.floor(number(pad.removed, 0)) }
-	end
+	data.settings = Settings.sanitize(saved.settings)
 	return data
+end
+
+-- Turns whatever was stored into current data. A save written by a newer version returns nil:
+-- it must be left exactly as it is.
+function Rules.load(saved: any, economy: any): Data?
+	if type(saved) ~= "table" then
+		return Rules.newData()
+	end
+	local version = whole(saved.version, 0)
+	if version > Rules.VERSION then
+		return nil
+	end
+	local upgraded = copy(saved)
+	for step = version, Rules.VERSION - 1 do
+		MIGRATIONS[step](upgraded)
+	end
+	upgraded.version = Rules.VERSION
+	return Rules.sanitize(upgraded, economy)
+end
+
+-- A half-smashed toy whose id this build lacks is set aside, and comes back once the id does.
+function Rules.restorePad(data: Data, known: (string) -> boolean)
+	local pad = data.pad
+	if pad and not known(pad.id) then
+		data.shelved[pad.id] = pad
+		data.pad = nil
+	end
+	if not data.pad then
+		for id, shelved in data.shelved do
+			if known(id) then
+				data.pad = shelved
+				data.shelved[id] = nil
+				break
+			end
+		end
+	end
 end
 
 local STAT_FIELD = { hammer = "damage", claw = "perfectWindow", bag = "capacity", buyer = "sellMultiplier" }
@@ -251,7 +353,9 @@ end
 function Rules.storeStage(data: Data, stages: { number }): number
 	local levels = data.tier - 1
 	for _, level in data.upgrades :: any do
-		levels += level
+		if type(level) == "number" then
+			levels += level
+		end
 	end
 	local stage = 0
 	for i, needed in stages do

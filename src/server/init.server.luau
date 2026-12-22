@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local Settings = require(Shared.Settings)
 local Tools = require(Shared.Tools)
 local VoxelGrid = require(Shared.VoxelGrid)
 
@@ -150,6 +151,7 @@ local function snapshot(session: Session)
 		stats = stats,
 		tiers = tiers,
 		tools = data.tools,
+		settings = data.settings,
 		grabs = data.grabs,
 		toy = if pad
 			then { name = pad.toy.name, rarity = pad.toy.rarity, left = pad.grid.count, total = pad.grid.total }
@@ -635,6 +637,13 @@ handlers.goRoom = function(session)
 	if model and not session.game then
 		model:PivotTo(session.plot.doorCFrame)
 		send(session.player, "face", session.plot.doorCFrame)
+	end
+end
+
+handlers.setting = function(session, payload)
+	if type(payload) == "table" and Settings.valid(payload.id, payload.value) then
+		session.data.settings[payload.id] = payload.value
+		session.dirty = true
 	end
 end
 

@@ -1,5 +1,6 @@
 -- Client: input, camera, claw animation, guidance beam and feedback. It decides nothing.
 local ContextActionService = game:GetService("ContextActionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +17,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Fx = require(script.Fx)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
+local Settings = require(script.Settings)
 local Ui = require(script.Ui)
 
 local player = Players.LocalPlayer
@@ -54,6 +56,14 @@ pcall(function()
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
 
+Settings.init(function(id, value)
+	send("setting", { id = id, value = value })
+end)
+Settings.changed(function(id)
+	if id == "shadows" then
+		Lighting.GlobalShadows = Settings.on("shadows")
+	end
+end)
 Fx.init()
 Hud.init(send, useTool)
 Map.init()
@@ -343,6 +353,7 @@ end)
 
 local handlers: { [string]: (any) -> () } = {
 	state = function(data)
+		Settings.load(data.settings)
 		target = Hud.setState(data)
 		if target then
 			goal.WorldPosition = target
@@ -418,7 +429,7 @@ RunService.RenderStepped:Connect(function()
 	Hud.update()
 	Map.update()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show = not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
+	local show = Settings.on("guide") and not machine and target ~= nil and root ~= nil and (root.Position - target).Magnitude > 9
 	beam.Enabled = show
 	if show then
 		local attachment = root:FindFirstChild("RootAttachment")
