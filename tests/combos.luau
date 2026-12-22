@@ -22,6 +22,8 @@ local game = Arcade.start()
 game.enter()
 local character, root, humanoid, backpack = game.character, game.rootPart, game.humanoid, game.backpack
 local pad = game.find("PadTop").Position
+-- the fight camera has its own test, and its rays are slow in the mock engine
+Mock.require(Arcade.client:FindFirstChild("Settings")).set("cinema", 0)
 
 -- enough of a body to pose: a trunk and a right arm
 local trunk = Mock.Instance.new("Part", character)
@@ -55,7 +57,7 @@ local function hold(tool)
 	return item
 end
 
--- holds the button and watches the body: how far it got from the character, and on how many sides
+-- holds the button and watches the body: how far it got from the character, and in how many of 8 directions
 local function press(item, seconds: number, middle): (number, number)
 	local far, sides = 0, {}
 	hits = 0
@@ -69,7 +71,7 @@ local function press(item, seconds: number, middle): (number, number)
 		local at = (root.CFrame * CF.new(waist.Transform.Position)).Position
 		far = math.max(far, waist.Transform.Position.Magnitude)
 		local out = (at - middle) * V.new(1, 0, 1)
-		sides[math.floor(math.atan2(out.X, out.Z) / (math.pi / 2) + 0.5) % 4] = true
+		sides[math.floor(math.atan2(out.X, out.Z) / (math.pi / 4) + 0.5) % 8] = true
 	end
 	item.Deactivated:Fire()
 	Mock.step(2.2, 1 / 60)
@@ -84,6 +86,7 @@ local function press(item, seconds: number, middle): (number, number)
 	return far, n
 end
 
+local Combo = load("Combo")
 local swung = 0
 for _, tool in Tools.List do
 	if tool.kind ~= "swing" then
@@ -99,10 +102,19 @@ for _, tool in Tools.List do
 
 	root.CFrame = CF.new(pad + V.new(0, 3, 13))
 	Mock.step(0.5, 1 / 60)
-	local out, sides = press(item, tool.interval * load("AttackPose").get(tool.id).combo.length * 2.4 + 1, pad)
+	local out, sides = press(item, tool.interval * load("AttackPose").get(tool.id).combo.length * 1.2 + 0.5, pad)
 	check(hits >= 5, `{tool.id} hits the toy, {hits} times`)
 	check(out > 12, `{tool.id} gets behind or above the toy, {out}`)
-	check(sides >= 3, `{tool.id} comes from {sides} sides`)
+	check(sides >= 2, `{tool.id} comes from {sides} of 8 directions`)
+	-- the whole way round takes too long to play, so the plan is read instead
+	local spec, sidesSeen, before = load("AttackPose").get(tool.id).combo, {}, 0
+	for n = 1, 400 do
+		local _, middle = Combo.route(spec, n, 1)
+		sidesSeen[middle] = true
+		check(math.abs(middle - before) <= 60 and math.abs(middle) <= 120, `{tool.id} goes only to the next side, {before} to {middle}`)
+		before = middle
+	end
+	check(sidesSeen[60] and sidesSeen[120] and sidesSeen[-60], `{tool.id} goes round both ways if held`)
 	check((last - pad).Magnitude < Config.MaxToyHeight + 8, `{tool.id} hits the toy itself`)
 end
 check(swung == 5, "all five swung weapons were tried")

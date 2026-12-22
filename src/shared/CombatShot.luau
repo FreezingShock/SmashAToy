@@ -98,6 +98,7 @@ local Views: { [string]: (Scene) -> View } = {}
 -- the player, who stays near the middle of the screen: the still thing the eye can rest on.
 function Views.swing(s: Scene): View
 	local look = s.body:Lerp(s.to, 0.35)
+	look -= Vector3.yAxis * (look.Y - s.seat.Y) * 0.2 -- blows go high and low: the view tilts a little less than they do
 	return view(round(s.seat), s.seat.Y, out(s.seat), look, 70)
 end
 
@@ -199,28 +200,70 @@ function CombatShot.clear(angle: number, box: Vector3, half: Vector3, room: numb
 	return math.max(0, math.min(wayX, wayZ))
 end
 
+-- What hangs over the pad and answers no ray, in the pad's frame: studs from the middle of its top.
+-- tests/combat_cam compares these with what server/Ceiling and server/SmashPad build.
+local ROOF, OPENING = 22.8, 14.5 -- the ceiling, and half the opening in it that tall toys reach into
+local HANGING = {
+	{ low = Vector3.new(-13.5, 17.6, 15), high = Vector3.new(13.5, 21, 16.6) }, -- the sign
+	{ low = Vector3.new(14.5, 12.8, -1), high = Vector3.new(21, 20.8, 23.5) }, -- toys on their claws, and the rail
+}
+
+local function crosses(from: Vector3, way: Vector3, low: Vector3, high: Vector3): boolean
+	local near, far = 0, 1
+	for _, axis in { { from.X, way.X, low.X, high.X }, { from.Y, way.Y, low.Y, high.Y }, { from.Z, way.Z, low.Z, high.Z } } do
+		local at, go, a, b = axis[1], axis[2], axis[3], axis[4]
+		if math.abs(go) < 1e-6 then
+			if at < a or at > b then
+				return false
+			end
+		else
+			local one, two = (a - at) / go, (b - at) / go
+			near, far = math.max(near, math.min(one, two)), math.min(far, math.max(one, two))
+		end
+	end
+	return near <= far
+end
+
+-- whether the ceiling, the sign or the claws come between two points
+function CombatShot.shaded(from: Vector3, to: Vector3): boolean
+	local way = to - from
+	if (from.Y - ROOF) * (to.Y - ROOF) < 0 then
+		local at = from + way * ((ROOF - from.Y) / way.Y)
+		if math.max(math.abs(at.X), math.abs(at.Z)) > OPENING then
+			return true
+		end
+	end
+	for _, box in HANGING do
+		if crosses(from, way, box.low, box.high) then
+			return true
+		end
+	end
+	return false
+end
+
+-- how high a combo is watched from, always the same for one toy, so no jump swaps high for low
+function CombatShot.level(half: Vector3): number
+	return math.clamp(half.Y * 0.5 + 4, 7, 11)
+end
+
 export type Seat = { at: Vector3, cost: number }
 
--- Places to watch one side of a combo from. `side` is out from the middle of that side of the toy, and
--- `level` how high the player hits; client/CombatCam adds
--- to the cost of one for every blow it would miss and takes the cheapest. They stand back from the toy
--- by its size, above it when there is room, and a good one turns the view little from `before`.
-function CombatShot.seats(side: Vector3, level: number, half: Vector3, before: Vector3): { Seat }
+-- Places to watch one side of a combo from. `side` is out from the middle of that side of the toy.
+-- client/CombatCam adds to the cost of one for every blow it would miss and takes the cheapest. They
+-- stand back from the toy by its size, and a good one turns the view little from `before`.
+function CombatShot.seats(side: Vector3, half: Vector3, before: Vector3): { Seat }
 	local flat = Vector3.new(1, 0, 1)
 	local face = if out(side) < 0.5 then -before else side
-	local size = math.max(half.X, half.Z)
+	local size, high = math.max(half.X, half.Z), CombatShot.level(half)
 	local list: { Seat } = {}
-	for _, aside in { -0.8, -0.55, -0.3, 0.3, 0.55, 0.8 } do
+	for _, aside in { -0.65, -0.45, -0.25, 0.25, 0.45, 0.65 } do
 		local a = round(face) + aside
-		for _, more in { 15, 19 } do
+		for _, more in { 13, 16, 19 } do
 			local far = math.clamp(size + more, 16, CombatShot.Furthest)
-			for _, up in { 0, 6, -5 } do
-				local high = math.clamp(math.max(level + 4, half.Y) + up, CombatShot.Low, CombatShot.Highest)
-				local at = Vector3.new(math.sin(a) * far, high, math.cos(a) * far)
-				local way = (face.Unit * (size + 2) - at) * flat
-				local turn = math.acos(math.clamp(way.Unit:Dot((before * flat + Vector3.new(0, 0, 1e-4)).Unit), -1, 1))
-				table.insert(list, { at = at, cost = turn * 5 + math.max(0, turn - 1.4) * 15 + math.abs(up) * 0.3 + math.abs(way.Magnitude - 18) * 0.2 })
-			end
+			local at = Vector3.new(math.sin(a) * far, high, math.cos(a) * far)
+			local way = (face.Unit * (size + 2) - at) * flat
+			local turn = math.acos(math.clamp(way.Unit:Dot((before * flat + Vector3.new(0, 0, 1e-4)).Unit), -1, 1))
+			table.insert(list, { at = at, cost = turn * 8 + math.max(0, turn - 1) * 25 + (19 - more) * 0.4 })
 		end
 	end
 	return list

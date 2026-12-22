@@ -422,7 +422,7 @@ end
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
-local report = { jumps = 0, hidden = 0, off = 0, far = 0, last = nil :: any }
+local report = { jumps = 0, hidden = 0, off = 0, far = 0, last = nil :: any, way = nil :: any, cuts = {} }
 for frame = 1, math.floor(seconds * FPS) do
 	for _ = 1, SUB do
 		if Mock.now >= ready and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
@@ -580,13 +580,22 @@ for frame = 1, math.floor(seconds * FPS) do
 		table.insert(screens, write.gui(screen.root))
 	end
 	if seen then
+		local Shot, floor = get(shared, "CombatShot"), toyView.folder:GetAttribute("Floor") or toyView.cframe
+		local function spot(at)
+			return floor:PointToObjectSpace(at)
+		end
 		-- how it looks to the player: jumps, and frames in which they cannot see themselves
 		local head = (Attack.from(character) or start) + V.new(0, 1.5, 0)
 		local p, way = lens.CFrame:PointToObjectSpace(head), lens.CFrame.Position - head
 		local block = Mock.workspace:Raycast(head, way * 0.98, { FilterDescendantsInstances = { character } })
 		report.off += if p.Z > 0 or math.abs(p.Y / p.Z) > 0.7 or math.abs(p.X / p.Z) > 1.24 then 1 else 0
-		report.hidden += if block and block.Instance:IsDescendantOf(toyView.folder) then 1 else 0
+		report.hidden += if (block and block.Instance:IsDescendantOf(toyView.folder)) or Shot.shaded(spot(head), spot(lens.CFrame.Position)) then 1 else 0
 		report.far = math.max(report.far, way.Magnitude)
+		local turned = if report.way then math.deg(math.acos(math.clamp(report.way:Dot((lens.CFrame.LookVector * V.new(1, 0, 1)).Unit), -1, 1))) else 0
+		report.way = (lens.CFrame.LookVector * V.new(1, 0, 1)).Unit
+		if report.last and (lens.CFrame.Position - report.last).Magnitude > 4 then
+			table.insert(report.cuts, `{math.floor((lens.CFrame.Position - report.last).Magnitude)} studs {math.floor(turned)} deg {math.floor(lens.CFrame.Position.Y - report.last.Y)} up`)
+		end
 		report.jumps += if report.last and (lens.CFrame.Position - report.last).Magnitude > 4 then 1 else 0
 		report.last = lens.CFrame.Position
 		local at, look, up = lens.CFrame.Position, lens.CFrame.Position + lens.CFrame.LookVector * 10, lens.CFrame.UpVector
@@ -602,6 +611,6 @@ if hudOut then
 end
 print(`{id}: {#lines} frames, {hits} swings, {#order} joints`)
 if seen then
-	print(`camera: {report.jumps} jumps, player hidden in {report.hidden} frames, off screen in {report.off}, at most {math.floor(report.far)} studs away`)
+	print(`camera: {report.jumps} jumps, player hidden in {report.hidden} frames, off screen in {report.off}, at most {math.floor(report.far)} studs away; {table.concat(report.cuts, ", ")}`)
 end
 process.exit(0)

@@ -38,9 +38,7 @@ local HEAT = { 0.55 } -- how far it goes with the first strike; all the way afte
 local NEAR, DISTANT = 7, 42 -- studs from the player that still show them well
 local HOLD = 2.2 -- seconds a combo's view stays at least, if it still shows the player
 -- radians round and studs up from a seat that has lost the player, all under SNAP
-local STEPS = { Vector2.new(0.12, 0), Vector2.new(-0.12, 0), Vector2.new(0, 4), Vector2.new(0, -4), Vector2.new(0.24, 0), Vector2.new(-0.24, 0), Vector2.new(0.2, 4),
-	Vector2.new(-0.2, 4), Vector2.new(0.2, -4), Vector2.new(-0.2, -4), Vector2.new(0, 7), Vector2.new(0, -7) }
-local RISE = { 1.5, 6, 12 } -- studs up from the player's own view to try
+local STEPS = { Vector2.new(0.12, 0), Vector2.new(-0.12, 0), Vector2.new(0.24, 0), Vector2.new(-0.24, 0), Vector2.new(0.2, 3), Vector2.new(-0.2, 3), Vector2.new(0.2, -3), Vector2.new(-0.2, -3) }
 local WALK = 0.35 -- how far it still goes while the player walks
 local SNAP = 8 -- studs: further than this it does not travel, it is just there
 local SHORT, TURN = 1.6, 0.16 -- how far short of its place a snap lands, in studs and radians: the bounce
@@ -247,7 +245,8 @@ end
 local function shows(eye: Vector3, where: Vector3, people: { Instance }): boolean
 	local face = where + Vector3.new(0, 1.5, 0)
 	local way = eye - face
-	return way.Magnitude > NEAR and way.Magnitude < DISTANT and not blocked(pad + face, way, people)
+	return way.Magnitude > NEAR and way.Magnitude < DISTANT
+		and not CombatShot.shaded(floorAt:PointToObjectSpace(pad + face), floorAt:PointToObjectSpace(pad + eye)) and not blocked(pad + face, way, people)
 end
 
 function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: number?, pace: number?)
@@ -291,12 +290,9 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 				table.insert(blows, Vector3.new(math.sin(a) * out, high, math.cos(a) * out))
 			end
 		end
-		local seats = CombatShot.seats(CFrame.Angles(0, toward, 0) * source, here.Y, half, view.LookVector)
+		local seats = CombatShot.seats(CFrame.Angles(0, toward, 0) * source, half, view.LookVector)
 		if face == 0 or face == faced then -- the same place, only higher, is worth a lot
-			for _, up in RISE do
-				local high = math.max(seat.Y, math.min(math.max(seat.Y, CombatShot.Low) + math.max(up, half.Y * 0.4), CombatShot.Highest))
-				table.insert(seats, { at = Vector3.new(seat.X, high, seat.Z), cost = up * 0.3 - 12 })
-			end
+			table.insert(seats, { at = Vector3.new(seat.X, math.max(seat.Y, CombatShot.level(half)), seat.Z), cost = -12 })
 		end
 		local skip, best = ignored(), math.huge
 		for _, one in seats do

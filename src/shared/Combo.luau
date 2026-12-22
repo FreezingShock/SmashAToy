@@ -72,7 +72,10 @@ end
 -- Where the body really goes. It stays on one side of the toy for a few stops, starting with the
 -- side the player is on, then blinks to another: the camera only has to move when the side changes.
 local STAY = 3 -- stops on each side, unless the weapon says otherwise (`stay`)
-local SPREAD, ONWARD = 0.2, 80 -- how much of the way round one side takes; degrees to the next side
+local SPREAD, ONWARD = 0.2, 60 -- how much of the way round one side takes; degrees to the next side
+-- The order of the sides: round one way, back past the front and round the other. Each is next to the
+-- one before, and none is far from the player's own side, so letting go is never a big jump home.
+local ORDER = { 0, 1, 2, 1, 0, -1, -2, -1 }
 local function stopsTo(spec: any, n: number): number
 	return n // spec.length * math.ceil(spec.length / spec.per) + n % spec.length // spec.per
 end
@@ -85,7 +88,7 @@ end
 -- degrees round the toy from the player: the strike, and the middle of its side
 function Combo.route(spec: any, n: number, first: number): (number, number)
 	local _, angle = placeOf(spec, n)
-	local middle = Combo.side(spec, n, first) * ONWARD
+	local middle = ORDER[Combo.side(spec, n, first) % #ORDER + 1] * ONWARD
 	return middle + angle * SPREAD, middle
 end
 

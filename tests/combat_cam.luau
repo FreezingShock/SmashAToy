@@ -255,9 +255,20 @@ local function watch(id: string, size: string)
 	check(steady, `{id}: a combo never zooms or tilts the view`)
 	check(cuts >= 1 and cuts <= 5, `{id} on a {size} toy jumps when the side changes, {cuts} times in 6 seconds`)
 	check(first > 1.1 and soonest > 1.1, `{id} on a {size} toy stays a while on each side, {first} then {soonest} seconds`)
-	check(widest < 130, `{id} on a {size} toy: no jump turns further, {widest}`)
+	check(widest < 125, `{id} on a {size} toy: no jump turns further, {widest}`)
 	check(highest < pad.Y + 19.5, `{id} on a {size} toy: never up behind the beams, {highest - pad.Y}`)
 	check(lowest > pad.Y + 5, `{id} on a {size} toy: never down at the floor, {lowest - pad.Y}`)
+end
+-- what no ray hits is written down in CombatShot: it has to match the room
+do
+	local plot = game.find("Banner")
+	local floor = game.toyFolder:GetChildren()[1]:GetAttribute("Floor")
+	local sign = floor:PointToObjectSpace(plot.Position)
+	check(Shot.shaded(sign - V.new(0, 0, 3), sign + V.new(0, 0, 3)), "the sign is where the camera thinks it is")
+	local lantern = game.find("LanternWall")
+	local edge = floor:PointToObjectSpace(V.new(lantern.Position.X, lantern.Position.Y - lantern.Size.Y / 2, lantern.Position.Z))
+	check(Shot.shaded(V.new(0, 28, 0), V.new(0, 21, 28)) and not Shot.shaded(V.new(0, 25, -5), V.new(0, 11, -28)), "a high player is seen only through the opening in the ceiling")
+	check(math.abs(edge.Y - 22.8) < 1.2 and math.max(math.abs(edge.X), math.abs(edge.Z)) > 14, `the opening is where the camera thinks it is, {edge}`)
 end
 for _, one in { { "hammer", "colossal" }, { "nunchucks", "colossal" }, { "bat", "small" } } do
 	watch(one[1], one[2])
