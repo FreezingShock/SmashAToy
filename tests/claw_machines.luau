@@ -369,6 +369,7 @@ do
 end
 
 -- leaving in the middle
+Mock.step(0.2) -- past the server's flood guard after the setting
 buyNext()
 Mock.step(0.4)
 players.PlayerRemoving:Fire(player)
