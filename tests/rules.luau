@@ -1,0 +1,142 @@
+-- Rules without a running game: judging, grades, selling, settings, the collection book, the smash meter, saves.
+local Arcade = require("./arcade")
+local Mock = require("./mock")
+local saves = require("./saves")
+
+local shared, check, load = Arcade.shared, Arcade.check, Arcade.load
+local Economy = load("Economy")
+local Rules = load("Rules")
+local VoxelGrid = load("VoxelGrid")
+local Config = load("Config")
+
+-- pure rules ----------------------------------------------------------------
+do
+	local data = Rules.newData()
+	check(Rules.judge(0.02, 0.06, 0.15) == "Perfect", "perfect window")
+	check(Rules.judge(-0.1, 0.06, 0.15) == "Good", "good window")
+	check(Rules.judge(0.3, 0.06, 0.15) == "Miss" and Rules.judge(nil, 0.06, 0.15) == "Miss", "miss")
+	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }) == "Mint", "mint")
+	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }) == "Clean", "clean")
+	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }) == "Win", "a grab never loses the toy")
+	check(Rules.playCost(1000, Economy, 2) == Economy.ToyTiers[2].playCost, "a play costs coins")
+	check(Rules.playCost(Economy.ToyTiers[1].playCost - 1, Economy, 1) == 0, "a broke player's Common play is free")
+	check(Rules.playCost(0, Economy, 2) == Economy.ToyTiers[2].playCost, "only Common is ever free")
+	check(not Rules.buy(data, Economy, "claw"), "cannot buy without coins")
+	data.coins = 1e7
+	while Rules.buy(data, Economy, "claw") do
+	end
+	check(data.upgrades.claw == #Economy.Upgrades.claw.cost, "the claw caps at max level")
+	for _ = 1, 3 do
+		check(Rules.upgradeClaw(data, Economy), "the claw machine takes its next step")
+	end
+	check(data.tier == 2 and data.clawStage == 1, "two stages, then tier 2")
+	data.bagValue, data.bagVoxels = 10.7, 5
+	check(Rules.sell(data, Economy) == 10 and data.bagVoxels == 0, "sell floors and empties")
+	local shelf = { a = { rarity = "Common" }, b = { rarity = "Legendary" } }
+	data.won = { a = 3, b = 1, gone = 2 }
+	local bonus = Rules.toyBonus(data, Economy, shelf)
+	check(math.abs(bonus - 0.025) < 1e-9, "toy bonus counts each known toy once")
+	data.upgrades.buyer = 0
+	data.bagValue, data.bagVoxels = 100, 5
+	check(Rules.sell(data, Economy, bonus) == 102, "toy bonus raises the sale")
+	local bad = Rules.sanitize({ coins = -5, tier = 99, upgrades = { claw = "x", bag = 500 }, pad = { id = 3 } }, Economy)
+	check(bad.coins == 0 and bad.tier == 7 and bad.upgrades.claw == 0 and bad.upgrades.bag == 10 and bad.pad == nil, "sanitize")
+end
+
+-- settings ------------------------------------------------------------------
+do
+	local Settings = load("Settings")
+	local kept = Rules.sanitize({ settings = { sound = 0.25, shake = 7, later = 3, [1] = 1, glow = "off" } }, Economy).settings
+	check(kept.sound == 0.25 and kept.later == 3 and not kept.shake and not kept.glow and not kept[1], "settings sanitize")
+	for _, setting in Settings.List do
+		check(Settings.valid(setting.id, setting.default), setting.id .. " default is one of its choices")
+	end
+end
+
+-- the collection book -------------------------------------------------------
+do
+	local Codex = load("Codex")
+	local Tools = load("Tools")
+	local Catalog = Mock.run(shared:FindFirstChild("Models"):FindFirstChild("Catalog"))
+	local toys = {}
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		table.insert(toys, Mock.run(module))
+	end
+	local sets = Codex.build(Economy, toys, Tools.List, Catalog.List)
+	local ids, listed = {}, 0
+	for _, set in sets do
+		check(#set.entries > 0, set.id .. " has entries")
+		if set.category == "toys" then
+			listed += #set.entries
+		end
+		for _, milestone in set.milestones do
+			check(not ids[milestone.id], milestone.id .. " is used once")
+			ids[milestone.id] = true
+			check(milestone.coins > 0 and milestone.need >= 1 and milestone.need <= #set.entries, milestone.id .. " can be reached")
+		end
+	end
+	check(listed == #toys, "every toy is in exactly one set")
+
+	local progress = { won = {}, tools = {}, seen = {}, claimed = {} }
+	check(Codex.waiting(progress, sets) == 0, "a new player has nothing to claim")
+	check(Codex.has(progress, "tools", "hammer"), "the hammer counts from the start")
+	local first = Codex.next(progress, sets, 1)
+	check(first and first.missing > 0 and first.set.tier == 1, "the next reward is one the player can work on")
+	local common = sets[1]
+	check(common.id == "toys:Common", "sets follow the rarity ladder")
+	local half = common.milestones[1]
+	for i = 1, half.need - 1 do
+		progress.won[common.entries[i].id] = 2
+	end
+	check(Codex.claim(progress, sets, half.id) == nil, "cannot claim one short")
+	progress.won[common.entries[half.need].id] = 1
+	check(Codex.waiting(progress, sets) == 1, "half a set is ready")
+	local nextUp = Codex.next(progress, sets, 1)
+	check(nextUp and nextUp.missing == 0 and nextUp.milestone.id == half.id, "a waiting reward is shown first")
+	check(Codex.claim(progress, sets, half.id) == half.coins, "claim pays")
+	check(Codex.claim(progress, sets, half.id) == nil, "a reward pays once")
+	check(Codex.claim(progress, sets, "toys:Common:nope") == nil, "unknown reward pays nothing")
+
+	for _, set in sets do
+		for _, entry in set.entries do
+			progress.won[entry.id], progress.tools[entry.id], progress.seen[entry.id] = 1, true, true
+		end
+		for _, milestone in set.milestones do
+			progress.claimed[milestone.id] = true
+		end
+	end
+	check(Codex.next(progress, sets, 7) == nil, "nothing left once everything is collected")
+end
+
+-- reactions and the smash meter -----------------------------------------------
+do
+	local Reactions, Frenzy = load("Reactions"), load("Frenzy")
+	check(Reactions.mood(1) == "happy" and Reactions.mood(0.4) == "scared" and Reactions.mood(0.1) == "panic", "moods")
+	local withEyes = 0
+	for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+		local toy = Mock.run(module)
+		local grid = VoxelGrid.new(toy)
+		local eyes = Reactions.eyes(grid, toy.palette)
+		if eyes then
+			withEyes += 1
+			check(#eyes.keys == 12 and eyes.x < eyes.mirror, toy.id .. " has two whole eyes")
+			for _, key in eyes.keys do
+				check(grid.cells[key] ~= nil, toy.id .. " eyes are voxels of the toy")
+			end
+		end
+	end
+	check(withEyes >= 20, "the shared face is found on most toys that use it, got " .. withEyes)
+
+	local rules, state = Config.Frenzy, Frenzy.new()
+	check(not Frenzy.add(state, rules, 5, 10) and state.meter == rules.MaxPerHit, "one blast cannot fill the meter")
+	Frenzy.add(state, rules, 5, 10)
+	check(Frenzy.add(state, rules, 5, 10), "a full meter starts a frenzy")
+	check(state.meter == 0 and Frenzy.left(state, 10) == rules.Seconds, "the frenzy lasts its seconds")
+	check(not Frenzy.add(state, rules, 5, 12) and state.meter == 0, "nothing fills during a frenzy")
+	check(Frenzy.left(state, 30) == 0, "the frenzy ends")
+end
+
+-- what a save keeps
+saves.rules(check, Rules, Economy)
+
+Arcade.done("rule")

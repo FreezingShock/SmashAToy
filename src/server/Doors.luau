@@ -34,8 +34,8 @@ function Doors.open(plots: { World.Plot }, hall: any)
 		end)
 		plot.prompts.clawUp.Triggered:Connect(function(player)
 			local session = owner(player)
-			if session then
-				ClawUpgrade.buy(session)
+			if session and not session.game and not ClawUpgrade.busy(session) then
+				send(player, "openClawPath") -- the window buys with "clawUp"
 			end
 		end)
 		plot.prompts.shop.Triggered:Connect(function(player)
