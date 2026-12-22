@@ -315,22 +315,23 @@ function Ui.window(props: { [string]: any }, rim: Color3, radius: number): Frame
 	return frame
 end
 
-function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
-	local height = math.floor(textSize * 1.75)
-	local pill = Ui.clear({
-		Name = "Coins",
-		Size = UDim2.fromOffset(0, height),
-		AutomaticSize = Enum.AutomaticSize.X,
-		Parent = parent,
-	})
+-- A one-line plate that grows with what is in it. Returns the plate and the row to fill.
+function Ui.pill(props: { [string]: any }, height: number, color: Color3, back: Color3?): (Frame, Frame)
+	local pill = Ui.clear(merge({ Size = UDim2.fromOffset(0, height), AutomaticSize = Enum.AutomaticSize.X }, props))
 	-- the plate is its own layer, so the row's list does not place the rim too
-	local plate = Ui.box({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.well, Parent = pill },
+	local plate = Ui.box({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = back or C.well, Parent = pill },
 		if Art.ready("card") then 8 else height)
-	Ui.rim(plate, C.gold)
+	Ui.rim(plate, color)
 	local row = Ui.clear({ Name = "Row", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = pill })
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.floor(textSize / 4)), Parent = row })
-	make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, math.floor(textSize * 0.6)), Parent = row })
+		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.floor(height / 6)), Parent = row })
+	make("UIPadding", { PaddingLeft = UDim.new(0, math.floor(height / 6) + 2), PaddingRight = UDim.new(0, math.floor(height / 3)), Parent = row })
+	return pill, row
+end
+
+function Ui.coins(parent: Instance, textSize: number): (Frame, TextLabel)
+	local height = math.floor(textSize * 1.75)
+	local pill, row = Ui.pill({ Name = "Coins", Parent = parent }, height, C.gold)
 	Icons.new("coin", math.floor(textSize * 1.4), row).LayoutOrder = 1
 	local value = Ui.text({ FontFace = Theme.Fonts.button, TextSize = textSize, TextColor3 = C.cream,
 		Size = UDim2.fromOffset(0, textSize), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,

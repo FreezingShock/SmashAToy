@@ -6,5 +6,5 @@ return {
 	107918461929918, -- icons_3.png
 	108996233468669, -- icons_4.png
 	78366122036264, -- icons_5.png
-	0, -- icons_6.png
+	132848855658684, -- icons_6.png
 }

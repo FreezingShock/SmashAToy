@@ -29,9 +29,8 @@ HUD, menus, shop, popups.
 
 ## Gaps
 
-- `bar`, `notch`, `tag`, `badge` and `ribbon` still need uploading; plain shapes show until then.
-- The other frame art and logo are uploaded (`src/shared/ArtIds.luau`). The drawn look and the title tour have not been seen in Studio.
-- Icon sheets 1 to 5 are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four. Sheet 6 (one icon per bag) waits for its upload.
+- The frame art and logo are uploaded (`src/shared/ArtIds.luau`). The title was seen in Studio at its first three stops; the other stops, Reduce Motion, the return from PLAY and the drawn HUD have not been.
+- All six icon sheets are uploaded (ids in `IconIds.luau`); the HUD and shop were checked in Studio with the first four.
 - Give things that sit side by side in a list one icon each. Bags sharing one picture could only be told apart by reading. New icons never go on an uploaded sheet: they would count as ready and draw blank.
 - No tutorial.
 - The book has no page for pets yet; add a set in `src/shared/Codex.luau` when pets exist. It has not been seen in Studio.

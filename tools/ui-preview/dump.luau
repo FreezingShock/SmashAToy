@@ -28,6 +28,12 @@ for i, id in sheets do
 	end
 	images[`rbxassetid://{id}`] = `art/icons/sheets/icons_{i}.png`
 end
+for i, id in load("StoreIds").sheets do
+	images[`rbxassetid://{id}`] = `art/shop/sheets/deals_{i}.png`
+end
+for i, id in load("CardIds") do
+	images[`rbxassetid://{id}`] = `art/traits/sheets/cards_{i}.png`
+end
 if shared:FindFirstChild("ArtIds") then
 	local ids = load("ArtIds")
 	local next = 900000
@@ -63,7 +69,7 @@ for i, info in Economy.ToyTiers do
 			table.insert(list, { id = toy.id, name = toy.name, won = won, bonus = Economy.ToyBonus[toy.rarity] })
 		end
 	end
-	tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost, toys = list }
+	tiers[i] = { rarity = info.rarity, value = info.value, unlockCost = info.unlockCost, playCost = info.playCost, toys = list }
 end
 local costs, stats = {}, {}
 for key, level in data.upgrades do
@@ -90,7 +96,8 @@ local state = {
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	grabs = 12, resting = data.resting,
+	store = { passes = {}, purchases = {}, boosts = {}, restricted = false, testing = false, member = false }, workers = data.workers, toy = { id = onPad.id, name = onPad.name, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 }
 
 -- writing it down ----------------------------------------------------------------
@@ -192,6 +199,11 @@ end)
 shoot("items", function(root, compact)
 	return screen("Inventory").new(root, compact, actions)
 end)
+for _, section in { "deals", "tools" } do
+	shoot("shop-" .. section, function(root, compact)
+		return screen("Shop").panel(root, compact, actions, section)
+	end)
+end
 shoot("bags", function(root, compact)
 	screen("Inventory").show("bags")
 	return screen("Inventory").new(root, compact, actions)
@@ -201,8 +213,7 @@ shoot("parts", function(root, compact)
 	return screen("Inventory").new(root, compact, actions)
 end)
 shoot("menu", function(root, compact)
-	local _, coins, view = screen("Menu").build(root, compact, nothing)
-	coins.Text = "4,250"
+	local _, view = screen("Menu").build(root, compact, nothing)
 	if view then
 		view.fade.BackgroundTransparency = 1
 		view.stop(5, 6, "SMASH PAD")

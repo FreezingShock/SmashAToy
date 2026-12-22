@@ -6,14 +6,15 @@
 local Economy = {}
 
 Economy.ToyTiers = {
+	-- playCost = coins for one go on the claw, squeezes = timing beats once it has the toy
 	-- value = coins for all parts at x1.0, health = total for the toy, voxels = target solid voxel count
-	{ value = 40, health = 60, voxels = 200, rarity = "Common", carryBeats = 1, unlockCost = 0 },
-	{ value = 110, health = 190, voxels = 300, rarity = "Uncommon", carryBeats = 1, unlockCost = 150 },
-	{ value = 300, health = 600, voxels = 430, rarity = "Rare", carryBeats = 2, unlockCost = 1800 },
-	{ value = 800, health = 1800, voxels = 640, rarity = "Epic", carryBeats = 2, unlockCost = 8000 },
-	{ value = 2100, health = 5400, voxels = 850, rarity = "Legendary", carryBeats = 3, unlockCost = 28000 },
-	{ value = 5500, health = 16000, voxels = 1100, rarity = "Mythic", carryBeats = 3, unlockCost = 100000 },
-	{ value = 14000, health = 48000, voxels = 1400, rarity = "Divine", carryBeats = 4, unlockCost = 320000 },
+	{ value = 40, health = 60, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, playCost = 10 },
+	{ value = 110, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 150, playCost = 25 },
+	{ value = 300, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 1800, playCost = 65 },
+	{ value = 800, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 8000, playCost = 170 },
+	{ value = 2100, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 28000, playCost = 450 },
+	{ value = 5500, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 100000, playCost = 1150 },
+	{ value = 14000, health = 48000, voxels = 1400, rarity = "Divine", squeezes = 4, unlockCost = 320000, playCost = 2900 },
 }
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
 
@@ -87,18 +88,20 @@ Economy.Upgrades = {
 Economy.RoomExpansions = { cost = { 600, 6000, 45000 } }
 
 Economy.Qte = {
-	-- beats: Drop, Grip, then carryBeats from the toy tier. Perfect = 2, Good = 1, Miss = 0.
+	-- scored once for how centred the claw is on the toy, then once per squeeze
 	points = { Perfect = 2, Good = 1, Miss = 0 },
-	beatGap = 2.2,
-	aimTime = 9, -- the claw drops by itself after this
-	-- share of the maximum score needed, and the multiplier on part value
+	aimTime = 20, -- the claw drops by itself after this
+	freshToys = 2, -- plain toys swapped for new ones after a win, besides the one won
+	-- studs from the toy's centre, before claw upgrades (they grow with the timing windows)
+	aimPerfect = 0.32,
+	aimGood = 0.7,
+	-- share of the maximum score needed, and the multiplier on part value.
+	-- The claw always keeps what it touches, so the lowest grade is still a win.
 	grades = {
 		{ name = "Mint", minShare = 1, multiplier = 1.25 },
-		{ name = "Clean", minShare = 0.67, multiplier = 1.1 },
-		{ name = "Win", minShare = 0.34, multiplier = 1 },
-		{ name = "Slip", minShare = 0, multiplier = 0.15 }, -- no toy, pays a scrap bag instead
+		{ name = "Clean", minShare = 0.6, multiplier = 1.1 },
+		{ name = "Win", minShare = 0, multiplier = 1 },
 	},
-	firstGrabAlwaysWins = true,
 }
 
 -- one swing removes damage * voxels / health voxels (before merging leftovers)

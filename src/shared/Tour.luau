@@ -17,6 +17,7 @@ export type Spot = {
 	name: string, -- the caption on the title screen
 	from: CFrame,
 	to: CFrame,
+	lamp: number?, -- brightness of a light carried by the camera, for a stop the hall lights miss
 	focus: Vector3, -- what the map is loaded around
 }
 
@@ -77,8 +78,10 @@ function Tour.spots(room: number, level: number): { Spot }
 	table.insert(spots, around("CLAW MACHINE", fixture("claw"), 24, -34, 22, 9, 8))
 	local vending = find(Layout.hallItems, "hall-featured")
 	if vending then
-		table.insert(spots, slide("VENDING ROW", CFrame.new(vending.x, 0, vending.z), Vector3.new(-16, 9, 24), Vector3.new(4, 9, 24),
-			Vector3.new(-3, -0.5, -20)))
+		local row = slide("VENDING ROW", CFrame.new(vending.x, 0, vending.z), Vector3.new(-16, 9, 24), Vector3.new(4, 9, 24),
+			Vector3.new(-3, -0.5, -20))
+		row.lamp = 1.2
+		table.insert(spots, row)
 	end
 	local shop = find(Layout.hallItems, "shop-tools")
 	if shop then

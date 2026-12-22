@@ -151,6 +151,84 @@ function VoxelGrid.merge(self: Grid, keys: { number }, maxEdge: number): { Box }
 	return boxes
 end
 
+-- The fewest boxes that look like the whole toy: voxels nobody can see are left out, and boxes
+-- may run through them. For showing a toy, not for smashing one.
+function VoxelGrid.shell(self: Grid, palette: { { kind: string } }): { Box }
+	local cells = self.cells
+	local function solid(x: number, y: number, z: number): boolean
+		if x < 0 or y < 0 or z < 0 or x >= self.gx or y >= self.gy or z >= self.gz then
+			return false
+		end
+		local v = cells[self:key(x, y, z)]
+		return v ~= nil and palette[v.p].kind ~= "Glass"
+	end
+	local order, hidden, done = {}, {}, {}
+	for key, v in cells do
+		local open = false
+		for _, n in NEIGHBORS do
+			if not solid(v.x + n[1], v.y + n[2], v.z + n[3]) then
+				open = true
+				break
+			end
+		end
+		if open then
+			table.insert(order, key)
+		else
+			hidden[key] = true
+		end
+	end
+	table.sort(order)
+	local boxes: { Box } = {}
+	for _, start in order do
+		if done[start] then
+			continue
+		end
+		local v = cells[start]
+		local function fits(x: number, y: number, z: number): boolean
+			if x >= self.gx or y >= self.gy or z >= self.gz then
+				return false
+			end
+			local key = self:key(x, y, z)
+			return hidden[key] or (cells[key] ~= nil and cells[key].p == v.p and not done[key])
+		end
+		local w, h, d = 1, 1, 1
+		while fits(v.x + w, v.y, v.z) do
+			w += 1
+		end
+		local function rowFits(z: number, y: number): boolean
+			for x = v.x, v.x + w - 1 do
+				if not fits(x, y, z) then
+					return false
+				end
+			end
+			return true
+		end
+		while rowFits(v.z + d, v.y) do
+			d += 1
+		end
+		local function layerFits(y: number): boolean
+			for z = v.z, v.z + d - 1 do
+				if not rowFits(z, y) then
+					return false
+				end
+			end
+			return true
+		end
+		while layerFits(v.y + h) do
+			h += 1
+		end
+		for x = v.x, v.x + w - 1 do
+			for y = v.y, v.y + h - 1 do
+				for z = v.z, v.z + d - 1 do
+					done[self:key(x, y, z)] = true
+				end
+			end
+		end
+		table.insert(boxes, { x = v.x, y = v.y, z = v.z, w = w, h = h, d = d, p = v.p, keys = {} })
+	end
+	return boxes
+end
+
 function VoxelGrid.allKeys(self: Grid): { number }
 	return sortedKeys(self.cells)
 end
