@@ -32,6 +32,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
 | Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, white outlines (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
 | Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
