@@ -39,8 +39,6 @@ The indoor arcade hall (spawn), each player's room, and what is built in them.
 - Turning the character does not turn Roblox's camera: send `face` (`Map.face`).
 - Name new folders carefully: tests find fixtures by name, and a second "Toy" folder broke the run.
 - A sign behind a character hangs above their name tag (10 studs up or more): tags draw over signs. `tagClear` in `tests/run.luau` checks it; add new ones there.
-- Name new folders carefully: the tests find fixtures by name anywhere under the workspace (a second "Toy" folder broke the run).
-- Keep a tall walk-in building open-fronted with low side walls, or the third-person camera has no room.
 - The mock must not walk the whole map every frame: one run took many minutes.
 
 ## Gaps
