@@ -124,7 +124,7 @@ function Nuke.cues(shot: Kit.Shot): { Kit.Cue }
 	for i = 0, 7 do
 		table.insert(cues, { at = d * Kit.mix(FALL, 0.97, i / 8), kind = "sound", name = "ping", pitch = 2.4 - i * 0.18 })
 	end
-	Kit.blastCues(cues, d, shot.center, 1.8, 3)
+	Kit.blastCues(cues, d, shot.center, 1.8)
 	return cues
 end
 

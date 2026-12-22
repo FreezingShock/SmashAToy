@@ -540,6 +540,14 @@ end
 rawget(players, "_props").GetPlayers = function()
 	return players:GetChildren()
 end
+rawget(players, "_props").GetPlayerFromCharacter = function(_, character)
+	for _, player in players:GetChildren() do
+		if player.Character == character then
+			return player
+		end
+	end
+	return nil
+end
 service("ReplicatedStorage")
 service("ServerScriptService")
 Mock.studio = true

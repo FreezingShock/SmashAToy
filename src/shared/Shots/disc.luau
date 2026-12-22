@@ -6,7 +6,7 @@ local Parts = require(script.Parent.Parent.Models.Tools.disc) :: any
 
 local MIDDLE = Vector3.new(0, 0.3, -0.7)
 local SCALE = 2
-local BACK = 0.75 -- seconds from the hit to the hand
+local BACK = 0.6 -- seconds from the hit to the hand
 local SPIN = 34
 
 local Disc = {}
@@ -34,6 +34,10 @@ end
 
 function Disc.length(shot: Kit.Shot): number
 	return shot.delay + BACK
+end
+
+function Disc.follows(shot: Kit.Shot, t: number): boolean
+	return t > shot.delay -- it comes back to wherever the hand is now
 end
 
 function Disc.frame(shot: Kit.Shot, t: number, put: Kit.Put)
@@ -64,7 +68,6 @@ function Disc.cues(shot: Kit.Shot): { Kit.Cue }
 	local ahead, _, wide = ways(shot)
 	local cues: { Kit.Cue } = {
 		{ at = 0, kind = "sound", name = "ping", pitch = 1.8 },
-		{ at = shot.delay, kind = "shake", amount = 0.8 },
 		{ at = shot.delay + BACK, kind = "sound", name = "pickup", pitch = 0.9 },
 		{ at = shot.delay + BACK - 0.02, kind = "effect", name = "drop", position = shot.from, scale = 0.6 },
 	}
