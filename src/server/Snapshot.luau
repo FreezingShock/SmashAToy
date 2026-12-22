@@ -13,6 +13,7 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local Conveyor = require(Server.Conveyor)
 local Loose = require(Server.Loose)
+local Npcs = require(Server.Npcs)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
 local Tickets = require(Server.Tickets)
@@ -118,6 +119,7 @@ function Snapshot.send(session: Session)
 		loose = Loose.count(session.player),
 		pad = session.plot.padPosition,
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
+		cart = Npcs.CartSpot, -- where the hall's cart buys parts
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
 		door = (session.plot.origin * CFrame.new(0, 3, Layout.roomSize / 2)).Position, -- the room's doorway
 		plot = session.plot.index,
