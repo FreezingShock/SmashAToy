@@ -6,6 +6,8 @@ local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Rooms = require(ReplicatedStorage.Shared.Rooms)
 local Build = require(script.Parent.Build)
 local Lights = require(script.Parent.Lights)
+local Surfaces = require(script.Parent.Surfaces)
+local ArcadeColors = require(ReplicatedStorage.Shared.ArcadeColors)
 
 local Ceiling = {}
 
@@ -21,6 +23,8 @@ local CYAN = Color3.fromRGB(75, 225, 225)
 local PINK = Color3.fromRGB(255, 100, 235)
 local YELLOW = Color3.fromRGB(255, 232, 90)
 local GLASS = Color3.fromRGB(130, 190, 255)
+local PLASTER = { Material = Enum.Material.Plaster }
+local METAL = { Material = Enum.Material.Metal }
 
 local function roof(parent: Instance, frame: CFrame, name: string, size: Vector3, offset: Vector3, color: Color3, extra: { [string]: any }?): Part
 	local props: { [string]: any } = {
@@ -98,10 +102,10 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 
 	-- the slab, in four pieces around the opening
 	local outerW, outerE = -width / 2 - THICK, width / 2 + THICK
-	flat("Slab", outerW, outerE, back - THICK, north, height + 0.5, 1, SLAB)
-	flat("Slab", outerW, outerE, south, front + THICK, height + 0.5, 1, SLAB)
-	flat("Slab", outerW, west, north, south, height + 0.5, 1, SLAB)
-	flat("Slab", east, outerE, north, south, height + 0.5, 1, SLAB)
+	flat("Slab", outerW, outerE, back - THICK, north, height + 0.5, 1, SLAB, PLASTER)
+	flat("Slab", outerW, outerE, south, front + THICK, height + 0.5, 1, SLAB, PLASTER)
+	flat("Slab", outerW, west, north, south, height + 0.5, 1, SLAB, PLASTER)
+	flat("Slab", east, outerE, north, south, height + 0.5, 1, SLAB, PLASTER)
 
 	-- the raised skylight: four walls up to it, glass on top, neon round the lip
 	local rise = LANTERN - height
@@ -138,14 +142,14 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 		local x = -width / 2 + i * width / columns
 		local runs = if x > west - 1.6 and x < east + 1.6 then { { back, north - 1 }, { south + 1, front } } else { { back, front } }
 		for _, run in runs do
-			flat("Beam", x - 0.6, x + 0.6, run[1], run[2], height - 0.6, 1.2, BEAM)
+			flat("Beam", x - 0.6, x + 0.6, run[1], run[2], height - 0.6, 1.2, BEAM, METAL)
 		end
 	end
 	for j = 1, rows - 1 do
 		local z = back + j * depth / rows
 		local runs = if z > north - 1.6 and z < south + 1.6 then { { -width / 2, west - 1 }, { east + 1, width / 2 } } else { { -width / 2, width / 2 } }
 		for _, run in runs do
-			flat("Beam", run[1], run[2], z - 0.6, z + 0.6, height - 0.5, 1, BEAM)
+			flat("Beam", run[1], run[2], z - 0.6, z + 0.6, height - 0.5, 1, BEAM, METAL)
 		end
 	end
 	-- a cove of the room's colour round the edge
@@ -158,7 +162,8 @@ function Ceiling.room(parent: Instance, origin: CFrame, width: number, depth: nu
 			local x = -width / 2 + (i - 0.5) * width / columns
 			local z = back + (j - 0.5) * depth / rows
 			if x + 5.5 < west - 1 or x - 5.5 > east + 1 or z + 5.5 < north - 1 or z - 5.5 > south + 1 then
-				roof(folder, origin, "PanelFrame", Vector3.new(11, 0.3, 11), Vector3.new(x, height - 0.15, z), FRAME)
+				roof(folder, origin, "PanelRing", Vector3.new(12, 0.2, 12), Vector3.new(x, height - 0.1, z), accent, { Material = Enum.Material.Neon })
+				roof(folder, origin, "PanelFrame", Vector3.new(11, 0.3, 11), Vector3.new(x, height - 0.15, z), FRAME, METAL)
 				downlight(glow(folder, origin, "Lamp", Vector3.new(9, 0.2, 9), Vector3.new(x, height - 0.35, z), WARM), 48, 0.6)
 			end
 		end
@@ -175,7 +180,7 @@ function Ceiling.hall(parent: Instance, maxX: number, roomEdge: number, half: nu
 	local sky = 10 -- half the skylight's width
 
 	for _, s in { -1, 1 } do
-		roof(folder, at, "Slab", Vector3.new(length, 1, edge - sky), Vector3.new(0, height + 0.5, s * (sky + edge) / 2), SLAB)
+		roof(folder, at, "Slab", Vector3.new(length, 1, edge - sky), Vector3.new(0, height + 0.5, s * (sky + edge) / 2), SLAB, PLASTER)
 		for _, sx in { -1, 1 } do
 			local past = maxX + THICK - roomEdge
 			roof(folder, at, "Slab", Vector3.new(past, 1, 2 * THICK), Vector3.new(sx * (roomEdge + past / 2), height + 0.5, s * half), SLAB)
@@ -194,28 +199,44 @@ function Ceiling.hall(parent: Instance, maxX: number, roomEdge: number, half: nu
 		roof(folder, at, "Mullion", Vector3.new(0.5, 0.6, 2 * sky), Vector3.new(x, height + 0.3, 0), BEAM)
 	end
 
-	local bays = math.floor((2 * maxX - 8) / 36)
-	local step = (2 * maxX - 8) / bays
-	for i = 0, bays do
-		local x = -maxX + 4 + i * step
-		roof(folder, at, "Truss", Vector3.new(1.2, 0.8, 2 * edge), Vector3.new(x, height - 1.6, 0), BEAM)
+	-- trusses keep clear of the Arcade logos over the doors, which reach almost to the ceiling
+	local trusses = { -198, -154, -110, -66, -22, 22, 66, 110, 154, 198 }
+	for i, x in trusses do
+		roof(folder, at, "Truss", Vector3.new(1.2, 0.8, 2 * edge), Vector3.new(x, height - 1.6, 0), BEAM, { Material = Enum.Material.Metal })
 		for _, z in { -edge + 1, -30, -sky, sky, 30, edge - 1 } do
-			roof(folder, at, "Strut", Vector3.new(0.8, 1.2, 0.8), Vector3.new(x, height - 0.6, z), BEAM)
+			roof(folder, at, "Strut", Vector3.new(0.8, 1.2, 0.8), Vector3.new(x, height - 0.6, z), BEAM, { Material = Enum.Material.Metal })
+		end
+		for _, s in { -1, 1 } do
+			local tube = glow(folder, at, "TrussGlow", Vector3.new(0.3, 0.2, edge - sky - 3), Vector3.new(x, height - 2.1, s * (sky + edge) / 2), if i % 2 == 0 then CYAN else PINK)
+			Surfaces.chase(tube, i)
 		end
 	end
-	for i = 0, bays - 1 do
-		local x = -maxX + 4 + (i + 0.5) * step
+	for i = 1, #trusses - 1 do
+		local x, step = (trusses[i] + trusses[i + 1]) / 2, trusses[i + 1] - trusses[i]
 		for _, s in { -1, 1 } do
-			-- neon along the eaves, changing colour bay by bay
-			local eave = glow(folder, at, "Eave", Vector3.new(step - 2, 0.4, 0.4), Vector3.new(x, height - 0.3, s * (edge - 0.6)), if i % 2 == 0 then CYAN else PINK)
+			-- neon along the eaves: the colour of the Arcade below, or alternating between doors
+			local color = if i % 2 == 0 then CYAN else PINK
+			for n, room in Layout.rooms do
+				if math.abs(room.x - x) < 1 and (room.z < 0) == (s < 0) then
+					color = ArcadeColors.of(n)
+				end
+			end
+			local eave = glow(folder, at, "Eave", Vector3.new(step - 2, 0.3, 0.4), Vector3.new(x, height - 0.2, s * (edge - 1.2)), color)
 			accentLight(eave, 30, 1.2)
 			-- recessed panels near the middle, where the shops stand underneath
-			roof(folder, at, "PanelFrame", Vector3.new(8, 0.3, 8), Vector3.new(x, height - 0.15, s * 19), FRAME)
+			roof(folder, at, "PanelRing", Vector3.new(9, 0.2, 9), Vector3.new(x, height - 0.1, s * 19), color, { Material = Enum.Material.Neon })
+			roof(folder, at, "PanelFrame", Vector3.new(8, 0.3, 8), Vector3.new(x, height - 0.15, s * 19), FRAME, { Material = Enum.Material.Metal })
 			downlight(glow(folder, at, "Lamp", Vector3.new(6.5, 0.2, 6.5), Vector3.new(x, height - 0.35, s * 19), COOL), 44, 0.45)
-			-- hanging lamps on the walkways outside the belts
-			roof(folder, at, "Stem", Vector3.new(0.3, 2.4, 0.3), Vector3.new(x, height - 1.2, s * 41), FRAME)
-			roof(folder, at, "Shade", Vector3.new(6, 0.8, 6), Vector3.new(x, height - 2.6, s * 41), FRAME)
-			downlight(glow(folder, at, "Lamp", Vector3.new(4.8, 0.3, 4.8), Vector3.new(x, height - 3.1, s * 41), WARM), 48, 0.65)
+			-- hanging lamps on the walkways outside the belts, never in front of a door
+			local door = false
+			for _, room in Layout.rooms do
+				door = door or math.abs(room.x - x) < 8
+			end
+			if not door then
+				roof(folder, at, "Stem", Vector3.new(0.3, 2.4, 0.3), Vector3.new(x, height - 1.2, s * 41), FRAME)
+				roof(folder, at, "Shade", Vector3.new(6, 0.8, 6), Vector3.new(x, height - 2.6, s * 41), FRAME, { Material = Enum.Material.Metal })
+				downlight(glow(folder, at, "Lamp", Vector3.new(4.8, 0.3, 4.8), Vector3.new(x, height - 3.1, s * 41), WARM), 48, 0.65)
+			end
 		end
 	end
 end

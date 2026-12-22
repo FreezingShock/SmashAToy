@@ -24,6 +24,7 @@ local Shops = require(script.Parent.Shops)
 local Showcase = require(script.Parent.Showcase)
 local SmashPad = require(script.Parent.SmashPad)
 local Stations = require(script.Parent.Stations)
+local Surfaces = require(script.Parent.Surfaces)
 
 local World = {}
 
@@ -80,10 +81,7 @@ local STEEL = Color3.fromRGB(154, 167, 184)
 local WOOD = Color3.fromRGB(150, 104, 70)
 local WALL_COLOR = Color3.fromRGB(46, 40, 88)
 local WALL_TRIM = Color3.fromRGB(92, 66, 150)
-local HALL_FLOOR = Color3.fromRGB(52, 54, 82)
-local HALL_TILE = Color3.fromRGB(66, 62, 104)
-local ROOM_FLOOR = Color3.fromRGB(138, 130, 160)
-local ROOM_TILE = Color3.fromRGB(112, 104, 138)
+local HALL_FLOOR = Color3.fromRGB(46, 34, 92)
 local NEON = { Material = Enum.Material.Neon, CastShadow = false }
 
 local function folder(parent: Instance, name: string): Folder
@@ -117,27 +115,6 @@ local function light(part: BasePart, range: number, brightness: number?)
 	point.Color = part.Color
 	point.Shadows = false
 	point.Parent = part
-end
-
--- every second tile of a floor, laid just above it
-local function checker(parent: Instance, frame: CFrame, width: number, depth: number, color: Color3)
-	local tile = 8
-	local columns, rows = math.floor(width / tile), math.floor(depth / tile)
-	for i = 0, columns - 1 do
-		for j = 0, rows - 1 do
-			if (i + j) % 2 == 0 then
-				block(
-					parent,
-					frame,
-					"Tile",
-					Vector3.new(tile, 0.04, tile),
-					Vector3.new((i - (columns - 1) / 2) * tile, 0.02, (j - (rows - 1) / 2) * tile),
-					color,
-					{ CanCollide = false, CanQuery = false, CastShadow = false, Reflectance = 0.02 } -- a little polish
-				)
-			end
-		end
-	end
 end
 
 local function itemFrame(origin: CFrame, item: any): CFrame
@@ -221,16 +198,15 @@ local function buildShell(shell: Folder, origin: CFrame, accent: Color3, level: 
 	local edge, back = Rooms.bounds(level)
 	local middle = (back + HALF) / 2
 	local centre = origin * CFrame.new(0, 0, middle)
-	part("Floor", Vector3.new(width, 1, depth), Vector3.new(0, -0.5, middle), ROOM_FLOOR)
-	checker(shell, centre, width, depth, ROOM_TILE)
+	local tiles, tile = Surfaces.roomTiles()
+	part("Floor", Vector3.new(width, 1, depth), Vector3.new(0, -0.5, middle), tiles, { Material = tile })
+	Surfaces.roomFloor(shell, centre, width, depth, accent)
 
 	part("BackWall", Vector3.new(width + 2 * THICK, HEIGHT, THICK), Vector3.new(0, HEIGHT / 2, back - THICK / 2), WALL_COLOR)
 	for _, sx in { -1, 1 } do
 		part("SideWall", Vector3.new(THICK, HEIGHT, depth), Vector3.new(sx * (edge + THICK / 2), HEIGHT / 2, middle), WALL_COLOR)
-		-- neon lines high on the side walls
-		part("Glow", Vector3.new(0.2, 0.6, depth), Vector3.new(sx * (edge - 0.1), 20, middle), accent, NEON)
 	end
-	part("Glow", Vector3.new(width, 0.6, 0.2), Vector3.new(0, 20, back + 0.1), accent, NEON)
+	Surfaces.room(shell, origin, width, depth, accent)
 
 	Ceiling.room(shell, origin, width, depth, HEIGHT, accent)
 	Showcase.room(shell, origin, level, accent)
@@ -501,12 +477,10 @@ local function buildHall(root: Folder): Hall
 	end
 
 	part("Floor", Vector3.new((maxX + THICK) * 2, 1, HALL_HALF * 2), Vector3.new(0, -0.5, 0), HALL_FLOOR)
-	checker(hall, at, maxX * 2, HALL_HALF * 2, HALL_TILE)
 	for _, s in { -1, 1 } do
 		-- floor under the doorways and between the rooms
 		part("Floor", Vector3.new(roomEdge * 2, 0.9, zEdge - HALL_HALF), Vector3.new(0, -0.55, s * (HALL_HALF + zEdge) / 2), HALL_FLOOR)
 		part("EndWall", Vector3.new(THICK, HEIGHT, HALL_HALF * 2), Vector3.new(s * (maxX + THICK / 2), HEIGHT / 2, 0), WALL_COLOR)
-		part("EndGlow", Vector3.new(0.3, 0.6, HALL_HALF * 2), Vector3.new(s * (maxX - 0.15), 20, 0), COLORS["light-purple"], NEON)
 		-- close the hall where it runs past the end rooms
 		local len = maxX - roomEdge
 		for _, sz in { -1, 1 } do
@@ -519,6 +493,13 @@ local function buildHall(root: Folder): Hall
 			part("Filler", Vector3.new(gap, HEIGHT, zEdge - HALL_HALF), Vector3.new(x, HEIGHT / 2, s * (HALL_HALF + zEdge) / 2), WALL_TRIM)
 		end
 	end
+	for _, child in hall:GetChildren() do
+		if child.Name == "Floor" then
+			(child :: BasePart).Material = Enum.Material.Carpet
+		end
+	end
+	Surfaces.hallFloor(hall, maxX, HALL_HALF)
+	Surfaces.hall(hall, maxX, roomEdge, HALL_HALF)
 	Ceiling.hall(hall, maxX, roomEdge, HALL_HALF, HEIGHT)
 
 	-- entry facade at the west end, leaderboard at the east end
