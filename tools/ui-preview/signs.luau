@@ -37,11 +37,11 @@ local LIST = {
 	{ "shop side", hall, "SideSign", 10, 0.1 },
 	{ "shop stand", hall, "NameTag", 3, 0.2 },
 	{ "PARTS BOUGHT", hall, "CartSign", 6, 0.2 },
-	{ "entrance", hall, "Welcome", 27, 0.35 },
+	{ "entrance", hall, "Welcome", 40, 0 },
 	{ "NEXT", plot.Conveyor, "NextSign", 5, 0.2 },
 	{ "stall", hall, "Marquee", 9, 0.2 },
 	{ "stall back", hall, "Marquee", 9, 0.2, true },
-	{ "richest", hall, "Leaderboard", 25, 0.5 },
+	{ "richest", hall, "Leaderboard", 45, 0 },
 }
 local world = write.world(Mock.workspace)
 local screens = write.signs({ plot, hall }, world)

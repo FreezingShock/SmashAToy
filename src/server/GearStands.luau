@@ -157,7 +157,9 @@ local function plateText(id: string, level: number): string
 	return `{string.upper(GearInfo.name(id, level))}  {if level >= most then "MAX" else `LV {level}`}`
 end
 
-local plates: { [Instance]: PixelSign.Sign } = setmetatable({} :: any, { __mode = "k" })
+-- Stands last as long as the server. Not weak: Roblox drops an Instance from a weak table once no
+-- script holds it, even while it stands in the world.
+local plates: { [Instance]: PixelSign.Sign } = {}
 
 local function setLevel(stand: Instance, level: number)
 	if stand:GetAttribute("Level") == level then

@@ -73,6 +73,12 @@ end
 do
 	local all: { Box } = {}
 	local places = DecorLayout.hall()
+	-- the entrance sign and the leaderboard are read from the middle of the hall
+	for _, place in places do
+		if string.find(place.id, "^mobile") and math.abs(place.x) > 180 then
+			check(math.abs(place.z) > 23, `{place.id} at {place.x}, {place.z} hangs in front of a sign`)
+		end
+	end
 	local parts = 0
 	for n, place in places do
 		local list = boxes(place, CF.identity, n)

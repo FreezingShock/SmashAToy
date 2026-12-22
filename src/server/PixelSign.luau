@@ -169,7 +169,10 @@ function PixelSign.new(parent: Instance, spec: Spec): Sign
 			says = says or words(top, "Says", Fonts.value, LARGEST, INK, 10)
 		elseif spec.list then
 			local under = frame(gui, UDim2.fromScale(0, share + 0.05), UDim2.new(1, 0, 0.95 - share, -block * 2), nil, 6)
-			says = says or words(under, "Says", Fonts.name, 1.6 * sharp, CREAM, 7)
+			local lines = words(under, "Says", Fonts.name, 1.6 * sharp, CREAM, 7)
+			lines.Position, lines.Size = UDim2.fromScale(0.08, 0), UDim2.fromScale(0.84, 1)
+			lines.TextXAlignment = Enum.TextXAlignment.Left -- the hall's statue stands before the middle
+			says = says or lines
 		end
 	end
 	side(Enum.NormalId.Back, true)
