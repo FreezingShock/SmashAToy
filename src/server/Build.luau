@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local IconPicture = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IconPicture"))
+local PromptStyles = require(ReplicatedStorage.Shared.PromptStyles)
 
 local Build = {}
 
@@ -59,7 +60,15 @@ function Build.icon(part: BasePart, label: TextLabel, name: string)
 	label.Size = UDim2.fromScale(1 - share, 1)
 end
 
-function Build.prompt(part: BasePart, name: string, action: string, object: string): ProximityPrompt
+-- `style` names a preset in Shared/PromptStyles; `attributes` override it for this one object
+function Build.prompt(
+	part: BasePart,
+	name: string,
+	action: string,
+	object: string,
+	style: string?,
+	attributes: { [string]: any }?
+): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = name
 	prompt.ActionText = action
@@ -67,7 +76,13 @@ function Build.prompt(part: BasePart, name: string, action: string, object: stri
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom
+	prompt:SetAttribute("PromptStyle", style)
+	for key, value in attributes or {} do
+		prompt:SetAttribute(key, value)
+	end
 	prompt.Parent = part
+	prompt:AddTag(PromptStyles.Tag)
 	return prompt
 end
 

@@ -2,7 +2,6 @@
 -- cube is; this draws the cubes, hides the real machine while they fly, and gives the owner a
 -- short camera move that a click ends early. The server has already done the upgrade.
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -18,6 +17,7 @@ local Hud = require(script.Parent.Hud)
 local Motion = require(script.Parent.Motion)
 local Panorama = require(script.Parent.Panorama)
 local Particles = require(script.Parent.Particles)
+local Prompts = require(script.Parent.Prompts)
 local Settings = require(script.Parent.Settings)
 
 local ClawUpgrade = {}
@@ -140,7 +140,7 @@ local function endWatch()
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = w.fov
 	camera.CameraType = Enum.CameraType.Custom
-	ProximityPromptService.Enabled = true
+	Prompts.setHidden("clawUpgrade", false)
 	Hud.setBusy(false)
 	setFrozen(false)
 end
@@ -149,7 +149,7 @@ local function beginWatch(show: Show)
 	local camera = Workspace.CurrentCamera
 	setFrozen(true)
 	Hud.setBusy(true)
-	ProximityPromptService.Enabled = false
+	Prompts.setHidden("clawUpgrade", true)
 	watch = {
 		show = show,
 		from = camera.CFrame,
