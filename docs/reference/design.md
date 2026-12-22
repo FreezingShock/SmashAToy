@@ -25,7 +25,7 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, time the s
 - Every toy has a **breaking power** (`src/shared/Breaking.luau`): rarity's base health x what it is built from (`Economy.Materials`) x trait x size. A hit takes hammer damage x tool power off it, so weak tools are slow, never useless.
 - Toys break where hit. Anything cut off from the ground falls.
 - A hidden Core holds 20% of the toy's value, so finishing pays.
-- The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. Selling happens at the counter in your own plot.
+- The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. Selling happens at the counter in your own plot.
 
 ## Progression
 
