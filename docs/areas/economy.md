@@ -42,7 +42,15 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/shared/Bags.luau` | The 11 bags |
 | `src/shared/Codex.luau` | Collection book: sets, rewards, what to aim for |
 | `src/shared/Rarity.luau` | The seven rarities and their colors |
-| `src/server/init.server.luau` | Sessions, smashing, remote handlers. Shared by every area: keep edits to a few lines |
+| `src/server/init.server.luau` | Starts the server, collects the Features, runs the clock. Rarely needs an edit |
+| `src/server/Sessions.luau` | Who is playing, the session's fields, `send` and `toast` |
+| `src/server/Join.luau` | Arriving and leaving: save, room, session |
+| `src/server/Snapshot.luau` | The state the screen draws from |
+| `src/server/Sales.luau` | What a sale pays: use `Sales.saleBonus` |
+| `src/server/Buying.luau` | Shared by everything that costs coins |
+| `src/server/Gear.luau` | Weapons in the backpack, the bag worn |
+| `src/server/Features/Inventory.luau` | Messages: bag, placing and storing toys |
+| `src/server/Features/Book.luau` | Messages: set rewards; machines found |
 | `src/server/Save.luau` | Opens and closes a save: load, refuse, release |
 | `src/server/Vendor/` | ProfileStore, unmodified. Replace whole, never edit |
 | `src/server/BagView.luau` | The bag on a player's back |
