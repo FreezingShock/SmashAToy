@@ -269,7 +269,8 @@ local function arrive(plot: Instance, model: Instance, now: number)
 			model:SetAttribute("Arrive", nil)
 			return -- old news: the toy is already down
 		end
-		state = { parts = {}, dropped = t > K.Carry, landed = t > QueueLine.Landing, start = start, mode = nil, claw = nil, tall = 0 }
+		state = { parts = {}, dropped = t > K.Carry, landed = t > QueueLine.Landing, start = start, mode = nil, claw = nil,
+			tall = model:GetAttribute("Tall") or K.ToySize }
 		flights[model] = state
 		if holding and mine(plot) and not model:GetAttribute("Carried") then
 			state.mode, state.dropped, state.landed = "held", false, false
@@ -310,7 +311,6 @@ local function arrive(plot: Instance, model: Instance, now: number)
 				-- first seen, or the server has moved it since
 				home = { rel = floor:ToObjectSpace(part.CFrame), size = part.Size, shown = part.CFrame, shownSize = part.Size }
 				state.parts[part] = home
-				state.tall = math.max(state.tall, home.rel.Position.Y + part.Size.Y / 2)
 			end
 			if done then
 				part.Size, part.CFrame = home.size, floor * home.rel
