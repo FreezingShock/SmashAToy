@@ -46,6 +46,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Toy queue, workers, quick buying | characters | 2026-12-22 | Six toys wait on the belt and sit on the pad as they rise, workers act within seconds, seven fast presses all counted |
 | Sprint and hotbar pages | hud | 2026-12-22 | Work on a computer: faster with a draining bar, Shift does not lock the camera, Q and E page |
 | Collection book and settings | ui | 2026-12-22 | Lay out well on a computer, 120 fps with the book open |
+| Toy health bar only by the pad | hud | 2026-12-22 | Works: hidden at the claw, Penny's counter and in the hall, shows within 30 studs and hides past 34, and a blaster hit from 48 studs shows it for about 4 seconds |
 
 ## Still to check
 
@@ -93,4 +94,3 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Shots, the rest | smashing | Shift lock, first person, phone, gamepad; a second player sees shots and turning |
 | Seamless corners: wall layers, neon, ceiling beams, floor lines, shop walls, hall joints | map | Each Arcade's four corners (floor line, rails, cornice, ceiling cove), where two Arcades meet on the hall wall, the four hall ends, the smash pad's frame, the belt hatch, the neon word signs; brick and rail lines through a shop's back corners |
 | Nothing on a wall cut by a pillar | map | Hall end pictures (one centred per bay), the upgrade stations and trophy sign in your room, the claw machine against the left wall, walkway plants, shop stands |
-| Toy health bar only by the pad | hud | It and the smash meter go away at the claw, Penny's counter and in the hall, stay while smashing and grabbing, and come back for 4 s when your own shot hits from farther off, without replaying the damage |
