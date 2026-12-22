@@ -4,7 +4,7 @@
 -- The tray shows ten slots at a time. More tools than that make more pages, with an arrow at each
 -- end. A gold plate under the slot in hand walks to the next one through every slot in between,
 -- and a name tag on the tray's edge follows the pointer, or else the tool in hand.
---   keys     1 to 9 and 0 pick a slot on the page shown; - and = turn the page
+--   keys     1 to 9 and 0 pick a slot on the page shown; Q and E (or - and =) turn the page
 --   gamepad  L1 and R1 step through every tool; D-pad left and right turn the page
 --   touch    tap a slot; swipe the tray or tap the arrows to turn the page
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -59,6 +59,7 @@ local tag: any = {}
 local arrows: { TextButton } = {}
 local dots: { Frame } = {}
 local padChips: { Frame } = {}
+local turnCaps: { any } = {} -- the Q and E on the arrows
 local bag: any = {}
 
 local function mine(): { any }
@@ -506,6 +507,7 @@ local function build()
 	table.clear(arrows)
 	table.clear(dots)
 	table.clear(padChips)
+	table.clear(turnCaps)
 	drawnTool, hovered, selected, tag.id = "", nil, nil, nil
 	walks += 1
 	turns += 1
@@ -580,11 +582,11 @@ local function build()
 				shift(way)
 			end)
 			arrows[i] = button
-			if layout.kind == "desktop" then
-				local cap = KeyCap.new({ parent = button, text = if way < 0 then "-" else "=", size = 20,
+			-- not bound to its key: E belongs to a prompt while one is up, so it clicks when the page turns
+			if layout.kind == "desktop" or UserInputService.KeyboardEnabled then
+				turnCaps[i] = KeyCap.new({ parent = button, text = if way < 0 then "Q" else "E", size = 20,
 					anchor = Vector2.new(0.5, 1), position = UDim2.new(0.5, 0, 1, 10), zIndex = 5,
 					accent = Theme.Faces.violet[3] })
-				cap.bind({ if way < 0 then Enum.KeyCode.Minus else Enum.KeyCode.Equals })
 			end
 		end
 		-- which page this is, on the tray's lower edge
@@ -711,6 +713,9 @@ function Hotbar.update()
 	for _, chip in padChips do
 		chip.Visible = pad
 	end
+	for _, cap in turnCaps do
+		cap.root.Visible = not pad
+	end
 end
 
 -- number keys, page keys and the gamepad; true when the key did something
@@ -725,11 +730,15 @@ function Hotbar.key(key: Enum.KeyCode): boolean
 		end
 		return false
 	end
-	local turning = if key.Name == "Equals" or key.Name == "DPadRight" then 1
-		elseif key.Name == "Minus" or key.Name == "DPadLeft" then -1
+	local turning = if key.Name == "E" or key.Name == "Equals" or key.Name == "DPadRight" then 1
+		elseif key.Name == "Q" or key.Name == "Minus" or key.Name == "DPadLeft" then -1
 		else 0
 	if turning ~= 0 then
 		shift(turning)
+		local cap = turnCaps[if turning < 0 then 1 else 2]
+		if cap then
+			cap.tap()
+		end
 		return #pages > 1
 	end
 	local way = if key.Name == "ButtonR1" then 1 elseif key.Name == "ButtonL1" then -1 else 0

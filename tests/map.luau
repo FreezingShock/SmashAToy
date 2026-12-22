@@ -143,30 +143,22 @@ do
 	end
 	check(turned == 4 and math.abs(x) <= loop.x1 + loop.width and math.abs(z) <= loop.z1 + loop.width, "the belt carries a rider round")
 
-	-- the tip of every arrow leads the way the belt carries
+	-- every arrow is one joined shape, a shaft and a two-wedge head, with the head leading
 	local arrows = {}
 	for _, part in Mock.workspace.BeltArrows:GetChildren() do
 		if part.Name == "BeltArrow" then
 			table.insert(arrows, part)
 		end
 	end
-	local leading = #arrows > 0
-	for i = 1, #arrows, 2 do
-		local a, b = arrows[i].CFrame, arrows[i + 1].CFrame
-		local function ends(c, size)
-			return c * V.new(size / 2, 0, 0), c * V.new(-size / 2, 0, 0)
-		end
-		local a1, a2 = ends(a, arrows[i].Size.X)
-		local b1, b2 = ends(b, arrows[i + 1].Size.X)
-		local tip, near = V.zero, math.huge
-		for _, p in { a1, a2 } do
-			for _, q in { b1, b2 } do
-				if (p - q).Magnitude < near then
-					tip, near = (p + q) / 2, (p - q).Magnitude
-				end
-			end
-		end
-		local centre = (a.Position + b.Position) / 2
+	local leading = #arrows > 0 and #arrows % 3 == 0
+	for i = 1, #arrows, 3 do
+		local shaft, left, right = arrows[i], arrows[i + 1], arrows[i + 2]
+		local head = (left.Position + right.Position) / 2
+		local centre = shaft.Position
+		local tip = head
+		-- the shaft's end and the head's base are the same line; a wedge's length is its Z
+		leading = leading and math.abs((head - centre).Magnitude - (shaft.Size.Z + left.Size.Z) / 2) < 0.01
+			and math.abs((left.Position - right.Position).Magnitude - left.Size.Y) < 0.01
 		-- nearest point of the path, for the direction of travel there
 		local best, bx, bz = math.huge, 0, 0
 		for s = 0, BeltPath.length, 0.5 do
@@ -176,7 +168,7 @@ do
 				best, bx, bz = d, dx, dz
 			end
 		end
-		leading = leading and near < 0.1 and (tip.X - centre.X) * bx + (tip.Z - centre.Z) * bz > 0
+		leading = leading and (tip.X - centre.X) * bx + (tip.Z - centre.Z) * bz > 0
 	end
 	check(leading, "belt arrows point the way of travel")
 
@@ -503,6 +495,26 @@ do
 	Stations.reset(plotStub)
 	for _, station in list do
 		check(station.state == "idle" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
+	end
+end
+
+-- the hall's wall clocks run, on the player's own screen
+do
+	local clock = Mock.workspace.Factories.Hall.Decor:FindFirstChild("wall_clock")
+	local hand = clock and clock:FindFirstChild("SecondHand")
+	check(hand, "a wall clock hangs in the hall")
+	if hand then
+		local seen = {}
+		for _ = 1, 4 do
+			Mock.step(3)
+			local at = hand.Position
+			seen[`{math.round(at.X * 10)} {math.round(at.Y * 10)}`] = true
+		end
+		local places = 0
+		for _ in seen do
+			places += 1
+		end
+		check(places >= 3, "its second hand goes round")
 	end
 end
 

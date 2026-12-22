@@ -8,11 +8,13 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DevFlags = require(Shared:WaitForChild("DevFlags"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Notices = require(Shared:WaitForChild("Notices"))
+local Rooms = require(Shared:WaitForChild("Rooms"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
@@ -27,6 +29,7 @@ local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
 local Popups = require(script.Parent.Popups)
+local Prompts = require(script.Parent.Prompts)
 local Purse = require(script.Parent.Purse)
 local Tickets = require(script.Parent.Tickets)
 local Quest = require(script.Parent.Quest)
@@ -81,6 +84,7 @@ local layout: HudLayout.Layout
 local resize: () -> ()
 
 local busy = false -- the claw machine has the screen
+local talkEnded = -math.huge -- Q leaves a conversation, and that press is spent
 local scaler: UIScale
 
 -- windows ---------------------------------------------------------------------
@@ -116,6 +120,9 @@ end
 
 -- the HUD steps aside for a conversation
 function Hud.setTalking(on: boolean)
+	if talking and not on then
+		talkEnded = os.clock()
+	end
 	talking = on
 	if on then
 		Hud.closePanel()
@@ -150,6 +157,8 @@ local function closeMenu()
 	end
 	showHud()
 end
+
+Hud.closeMenu = closeMenu
 
 function Hud.closePanel()
 	if openPanel then
@@ -261,14 +270,15 @@ function Hud.setCooldown(id: string, seconds: number)
 end
 
 -- the guide card above the tools (Quest.luau); shared/Goals decides what it says
+local away = false -- outside their own room
 local function drawHint(s: any)
-	quest.draw(s)
+	quest.draw(s, away)
 	quest.setVisible(Settings.on("guide"))
 end
 
 -- where the trail leads, a point from the server's state
 local function goalTarget(s: any): Vector3?
-	local goal = Goals.now(s)
+	local goal = Goals.now(s, away)
 	return goal and goal.target and s[goal.target]
 end
 
@@ -288,7 +298,7 @@ local function paint(s: any)
 	drawHint(s)
 end
 
-function Hud.setState(s: any): Vector3?
+function Hud.setState(s: any)
 	state = s
 	for _, toy in s.stash or {} do
 		ToyPreview.warm(toy.id, toy.trait)
@@ -308,7 +318,11 @@ function Hud.setState(s: any): Vector3?
 			openPanel.draw(s)
 		end
 	end
-	return goalTarget(s)
+end
+
+-- where the trail leads now, which changes as the player walks in and out of their room
+function Hud.target(): Vector3?
+	return state and goalTarget(state)
 end
 
 -- pop-ups ----------------------------------------------------------------------
@@ -353,9 +367,9 @@ end
 
 -- claw machine -------------------------------------------------------------------
 
--- the smash meter's row in the toy's health bar; nil puts it away
-function Hud.meter(share: number?, text: string?, color: Color3?)
-	toyHud.meter(share, text, color)
+-- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
+function Hud.meter(share: number?, left: number?, calm: boolean?)
+	toyHud.meter(share, left, calm)
 end
 
 -- clears the screen for the claw machine and its reveal, and brings everything back after
@@ -381,9 +395,16 @@ function Hud.update()
 	Hotbar.update()
 	Gains.update()
 	boostRow.update()
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	if body and state then
+		local outside = not Rooms.contains(state.plot, state.expansion, (body :: BasePart).Position)
+		if outside ~= away then
+			away = outside
+			drawHint(state)
+		end
+	end
 	if quest and hud.Visible and quest.root.Visible then
-		local character = Players.LocalPlayer.Character
-		local body = character and character:FindFirstChild("HumanoidRootPart")
 		local target = state and goalTarget(state)
 		quest.near(if body and target then ((body :: BasePart).Position - target).Magnitude else nil)
 	end
@@ -573,7 +594,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 
 	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or not state or state.playing then
+		if processed or not state or state.playing or busy then
 			return
 		end
 		local key = input.KeyCode.Name
@@ -584,12 +605,16 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			return
 		elseif key == "B" or key == "ButtonY" then
 			toggle("items")
+		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
+			return -- the prompt in reach, or the conversation just left, has this press
 		else
 			Hotbar.key(input.KeyCode)
 		end
 	end)
 
-	Hud.openMenu()
+	if not DevFlags.skip("menu") then
+		Hud.openMenu()
+	end
 end
 
 return Hud

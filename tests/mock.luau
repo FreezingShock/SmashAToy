@@ -227,6 +227,9 @@ function Instance_.new(className: string, parent: any?)
 		_children = {},
 		_attributes = {},
 	}, meta)
+	if className == "BindableFunction" then
+		rawget(object, "_props").OnInvoke = false -- a callback, so not in the class list
+	end
 	if parent then
 		object.Parent = parent
 	end
@@ -257,10 +260,18 @@ function methods.GetDescendants(self)
 	walk(self)
 	return out
 end
-function methods.FindFirstChild(self, name)
+function methods.FindFirstChild(self, name, recursive)
 	for _, child in rawget(self, "_children") do
 		if child.Name == name then
 			return child
+		end
+	end
+	if recursive then
+		for _, child in rawget(self, "_children") do
+			local found = methods.FindFirstChild(child, name, true)
+			if found then
+				return found
+			end
 		end
 	end
 	return nil
@@ -477,6 +488,9 @@ function methods.UnequipTools(self)
 		end
 	end
 end
+function methods.Invoke(self, ...)
+	return rawget(self, "_props").OnInvoke(...)
+end
 function methods.GetMouse(_)
 	return Mock.mouse
 end
@@ -596,8 +610,16 @@ end
 service("ReplicatedStorage")
 service("ServerScriptService")
 Mock.studio = true
+Mock.service = service -- for a suite that needs a stand-in of its own
 Mock.log = {} :: { { message: string, messageType: any } }
-service("RunService", { IsStudio = function() return Mock.studio end })
+service("RunService", {
+	IsStudio = function() return Mock.studio end,
+	-- one Lua state plays both sides, so a test says which side it is on
+	IsServer = function() return Mock.serverSide end,
+	BindToRenderStep = function() end,
+	UnbindFromRenderStep = function() end,
+})
+Mock.serverSide = true
 service("LogService", { GetLogHistory = function() return Mock.log end })
 -- what this pretend Roblox account owns and was asked to buy
 Mock.account = { passes = {}, prompts = {}, restricted = false }

@@ -210,6 +210,20 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	local before = bar.bottom()
 	bar.meter(0.5)
 	check(find("Meter").Visible and bar.bottom() == before + layout.toy.meter, "meter row does not grow the card")
+	-- the name, the bar, the meter and the labels share the middle of the screen
+	local health = find("Health")
+	check(math.abs(health.Position.X.Offset + health.Size.X.Offset / 2 - layout.toy.width / 2) <= 1, "the health bar is off the middle")
+	check(find("Meter").Position.X.Scale == 0.5 and find("Meter").AnchorPoint.X == 0.5, "the smash meter is off the middle")
+	check(find("Word").Text == "SMASH METER" and find("Count").Text == "50%", "the smash meter does not say how full it is")
+	bar.meter(0.8)
+	check(find("Word").Text == "ALMOST FRENZY!", "nearly full does not show")
+	bar.meter(0.7, 4.2)
+	check(find("Word").Text == "FRENZY!" and find("Count").Text == "5s", "a frenzy does not show its seconds")
+	bar.meter(0.2, 1.2, true)
+	check(find("Count").Text == "2s" and find("Fill").Size.X.Scale >= 0, "the frenzy clock stands still")
+	Mock.step(1)
+	bar.meter(0)
+	check(find("Word").Text == "SMASH METER" and find("Count").Text == "0%", "the meter does not start over after a frenzy")
 	bar.meter(nil)
 	check(not find("Meter").Visible and bar.bottom() == before, "meter row does not go away")
 
@@ -336,6 +350,21 @@ do
 		check(picked == Tools.List[10].id, `{at}: 0 is not the tenth slot`)
 		local plate = find("Selector")
 		check(plate.Visible and plate.Parent == find("Page1"), `{at}: the plate did not walk to slot 10`)
+		press("E")
+		check(find("Page2").Visible, `{at}: E does not turn to the next page`)
+		press("Q")
+		check(find("Page1").Visible, `{at}: Q does not turn back`)
+		if view[2] >= 500 then
+			local caps = 0
+			for _, arrow in { find("Back"), find("More") } do
+				for _, label in arrow:GetDescendants() do
+					if label.ClassName == "TextLabel" and (label.Text == "Q" or label.Text == "E") then
+						caps += 1
+					end
+				end
+			end
+			check(caps == 2, `{at}: Q and E are not on the arrows`)
+		end
 		press("Equals")
 		check(find("Page2").Visible and not find("Page1").Visible and picked == Tools.List[10].id, `{at}: = turns the page only`)
 		press("One")

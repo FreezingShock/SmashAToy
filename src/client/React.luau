@@ -64,13 +64,20 @@ function React.home(part: BasePart): CFrame
 	return rest[part] or part.CFrame
 end
 
+-- true while client/BeltQueue is still bringing the toy up through the pad
+function React.rising(model: Instance?): boolean
+	return model ~= nil and model:GetAttribute("Rise") ~= nil
+end
+
 function React.update()
 	local current = React.toy()
 	if current ~= toy then
 		toy = current
 		table.clear(rest)
 	end
-	if not toy then
+	if not toy or React.rising(toy) then
+		-- a place saved now would be under the pad, or in the air once the rise is added to it
+		table.clear(rest)
 		return
 	end
 	local floor = toy:GetAttribute("Floor")

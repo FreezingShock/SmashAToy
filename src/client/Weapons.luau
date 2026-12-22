@@ -99,6 +99,9 @@ local function hookTool(tool: Instance)
 		if Hud.isPanelOpen() or ClawGame.playing() or ClawUpgrade.watching() or now < busyUntil or now < (readyAt[info.id] or 0) then
 			return
 		end
+		if React.rising(React.toy()) then
+			return -- the server takes no hit until the toy is up
+		end
 		local pace = if Meter.frenzied() then Config.Frenzy.Interval else 1
 		busyUntil = now + info.interval * pace
 		local target = targetOf(info)

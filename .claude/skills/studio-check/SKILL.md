@@ -9,11 +9,11 @@ One pass per build, batching every waiting check, so Nate answers as few prompts
 1. `bash tools/studio/sync.sh integration` (pull, build, `rojo serve`).
 2. Call `list_roblox_studios` and confirm the dev place. Check the Rojo plugin says Connected.
 3. Collect "Still to check" in `docs/studio-status.md` and the "Studio checks" lists of the pull requests merged since the last pass.
-4. With Play stopped, `execute_luau`, Edit: `game:GetService("ServerStorage"):SetAttribute("TestSave", "check1")`, so buying and resetting never touches Nate's save ([studio guide](../../../docs/guides/studio.md)). Then `start_stop_play` to start. Once Output says it is on the test save, set `TestSave` back to `nil` (Edit): the running session keeps it, and Nate's Stop then Play gets their own save, as the on-screen label says. Set it again before each Play of yours.
+4. With Play stopped, `execute_luau`, Edit: `return require(game.ReplicatedStorage.Shared.StudioKit).arm({ save = "check1", preset = "mid" })`, so nothing touches Nate's save and the title screen and cutscenes are skipped. `start_stop_play`, then `disarm()` (Edit), so Nate's next Play is their own. Arm again before each Play of yours. Use the kit's commands to reach a state, open a window or measure ([studio guide](../../../docs/guides/studio.md)). Testing the title screen or a cutscene: pass `skip = ""`.
 5. `execute_luau`, Server: `return require(game.ReplicatedStorage.Shared.StudioCheck).run("Server")`
 6. `execute_luau`, Client: `return require(game.ReplicatedStorage.Shared.StudioCheck).run("Client")`
 7. Do the listed checks in one walk. `screen_capture` each screen that changed. For phone layout, switch the device emulator and repeat step 6.
-8. `get_console_output`, then stop play and set `TestSave` back to `nil`.
+8. `get_console_output`, then stop play and check that `disarm()` was called.
 9. Report: build (branch and commit), the two check reports, each listed check as seen / failed / not checked, exact error text, and the pictures. Only what you saw counts as seen. Move the rows in `docs/studio-status.md` in the same pass.
 
 Never publish.

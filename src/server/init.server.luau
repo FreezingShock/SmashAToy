@@ -7,6 +7,7 @@ local Flush = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Flu
 local Server = script
 local Checkout = require(Server.Checkout)
 local Crew = require(Server.Crew)
+local Dev = require(Server.Dev)
 local Doors = require(Server.Doors)
 local HallShow = require(Server.HallShow)
 local Join = require(Server.Join)
@@ -62,6 +63,7 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	handler(session, payload)
 end)
 
+Dev.start(handlers) -- Studio only; before anyone joins
 Join.start(plots)
 
 -- pickup and state updates, 10 times a second

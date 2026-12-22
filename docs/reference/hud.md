@@ -13,15 +13,17 @@ Coin counter, gear and bag count top right, with "+12" bag space and "+340" wort
 - Ten blocks, each a tenth. It empties when only the Core is left (`toy.core`), because that is when the toy counts as smashed.
 - One row over the bar: rarity at the left, breaking power at the right, the name centered over the bar in what they leave. A name too long for that slides back and forth (`Anim.pan`); with reduced motion it shrinks to fit.
 - HITS LEFT is an estimate from the weapon in hand, its level, passes and boosts (`src/shared/HitsLeft.luau`, on the server's own damage rules). It changes with the weapon and never goes up after a hit. Each cut has a share for the pieces that fall by themselves; a new cut needs its own, and `tests/breaking.luau` fails without it.
-- Under it: `Hud.meter(share, text, color)` for the smash meter, the toys waiting (`#state.stash`), then trait and size.
+- The ticket keeps the same margin left and right of the bar, so the name, the bar, the smash meter and the labels all share the middle of the screen. Keep it that way when the stub or seal changes size.
+- The smash meter (`src/client/SmashMeter.luau`) hangs on the ticket's bottom rim, in the toy's color, and shows whenever a toy is up. From 75% it turns red with a gold rim and says ALMOST FRENZY!; a frenzy throws sparks, cycles the rim and drains as a clock with the seconds beside it. `Hud.meter(share, left, calm)` feeds it every frame. "Reduce flashing" stops the flash and the rim.
+- Under that, one centered row: the toys waiting (`#state.stash`), then trait and size.
 
 ## The hotbar
 
-`src/client/Hotbar.luau`. Ten slots a page, keys 1 to 9 and 0; `-` and `=`, the arrows, a swipe or the D-pad turn the page, and L1 and R1 step through every tool with the page following. The gold plate walks through each slot on its way to the tool in hand. The name tag sits on the tray's edge, inside the band `HudLayout.toolName` keeps under the guide card.
+`src/client/Hotbar.luau`. Ten slots a page, keys 1 to 9 and 0; Q and E (or `-` and `=`), the arrows, a swipe or the D-pad turn the page, and L1 and R1 step through every tool with the page following. E stays with a proximity prompt while one is in reach (`Prompts.holds`), and neither letter works while typing, in a window, a conversation or a claw game. The gold plate walks through each slot on its way to the tool in hand. The name tag sits on the tray's edge, inside the band `HudLayout.toolName` keeps under the guide card.
 
 ## The guide card
 
-`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells the trail, PLAY opens PRIZES at the machine, MY ARCADE when far, ITEMS when a toy waits). Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
+`src/client/Quest.luau` draws it: a ticket in the step's color with WIN, SMASH, GRAB, SELL, a progress bar and one button (SHOW ME turns the camera and swells the trail, PLAY opens PRIZES at the machine, MY ARCADE when far, ITEMS when a toy waits). Until the first win, being outside your own room makes the card and trail say "Go to your Red Arcade!" with MY ARCADE. Tapping the card opens the loop and the next unlock. All words and rules are in `src/shared/Goals.luau`; change them there (`tests/goals.luau`). The settings switch `guide` hides the card and the trail.
 
 ## Pop-ups
 

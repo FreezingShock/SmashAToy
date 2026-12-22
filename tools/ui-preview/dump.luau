@@ -168,6 +168,49 @@ end)
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
+-- the book's other pages: the buttons pressed to get to each
+local function bookPage(name: string, presses: { string }, change: any?)
+	shoot("book-" .. name, function(root, compact)
+		local panel = screen("Book").panel(root, compact, actions)
+		panel.draw(state)
+		for _, press in presses do
+			for _, d in root:GetDescendants() do
+				if d.ClassName == "TextButton" then
+					local said = d.Name == press
+					for _, inner in d:GetDescendants() do
+						said = said or (inner.ClassName == "TextLabel" and inner.Text == press)
+					end
+					if said then
+						d.Activated:Fire()
+						break
+					end
+				end
+			end
+		end
+		return { draw = function()
+			if change then
+				local undo = change(state)
+				panel.draw(state)
+				undo()
+			end
+		end }
+	end)
+end
+bookPage("rare", { "Set_toys:Rare" })
+bookPage("tools", { "TOOLS", "Entry_anvil" })
+bookPage("machines", { "MACHINES" })
+bookPage("traits", { "TRAITS", "Entry_trait_galaxy" })
+bookPage("sizes", { "TRAITS", "SIZES 5", "Entry_size_huge" })
+-- every common toy won just now, so the finds are new, the set is complete and two rewards wait
+bookPage("done", { "Set_toys:Common" }, function(s: any)
+	local before = table.clone(s.won)
+	for _, toy in s.tiers[1].toys do
+		s.won[toy.id] = s.won[toy.id] or 1
+	end
+	return function()
+		s.won = before
+	end
+end)
 shoot("items", function(root, compact)
 	return screen("Inventory").new(root, compact, actions)
 end)

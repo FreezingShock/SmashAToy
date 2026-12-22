@@ -13,8 +13,8 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Ask `World.itemCFrame(plot, id)` where something is now. Do not cache positions.
 - The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The queue belt is left of the pad.
-- One claw machine per room.
-- A new player spawns facing one free toy on their pad (`Config.StarterToy`); later visits arrive in the hall facing their door.
+- One claw machine per room, upgraded at the sign.
+- Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
 
 ## Entrances
 
@@ -32,7 +32,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 ## Teleport
 
-`Teleport.go(player, cframe)` is the only way to move a player who can see it. A voxel cover hides the move, and respawning uses it too (`Warp.Respawn`). Pressing again is safe. Reduced motion, or Particles off, gives a plain fade. Cover pictures come from `WarpArt.List` (its header says how to add one). Check: `tests/teleport.luau`.
+Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel cover hides the move, and respawning uses it too. Pictures: `WarpArt.List`.
 
 ## Light
 
@@ -54,7 +54,7 @@ Nate liked it (12-22); match it:
 
 - Look from eye height (y 6 to 9).
 - A re-pressable animation runs on one reversible number (`Warp`), never chained timers.
-- To turn the camera too, send `face` (`Map.face`).
+- Turn the camera with `Map.face`.
 - Tests find fixtures by name: keep new folder names unique.
 - Signs behind characters hang above the name tag (y 10+); add them to `tagClear` in `tests/characters.luau`.
 - The mock must not walk the whole map each frame.
@@ -90,7 +90,7 @@ Nate liked it (12-22); match it:
 | `src/server/Ceiling.luau` | Roofs and ceiling lights |
 | `src/server/Lights.luau` | Base lighting, bloom, lamp strength |
 | `src/server/Surfaces.luau` | What walls and floors are made of: layers, pilasters, carpet, inlays |
-| `src/client/NeonFlow.luau` | The slow wave of light along the neon |
+| `src/client/NeonFlow.luau` | The neon's slow wave |
 | `src/server/Showcase.luau` | Lamps and shafts on attractions |
 | `src/server/Landmarks.luau` | The Fizz Bar and Toy Showcase |
 | `src/server/Decor.luau` | Stands the props and the centrepiece in the hall and rooms |
@@ -99,11 +99,12 @@ Nate liked it (12-22); match it:
 | `src/shared/Warp.luau` | Pure: the teleport's times and paths |
 | `src/shared/WarpArt.luau` | The pictures its voxels make |
 | `src/client/Teleport.luau` | The voxel break-up, cover and rebuild |
-| `src/client/VoxelScreen.luau` | The voxel cover on its own, for any frame |
-| `src/client/Map.luau` | Client side of the map, and `Map.face` |
+| `src/client/VoxelScreen.luau` | The voxel cover, for any frame |
+| `src/client/Map.luau` | The map's client side |
 | `src/client/Belts.luau` | The hall belt's moving slats |
+| `src/shared/FloorArrow.luau` | Pure: the solid floor arrow |
 | `src/client/BeltQueue.luau` | Moves the waiting toys on screen |
-| `src/client/Roofs.luau` | Hides ceilings from a camera above them |
+| `src/client/Roofs.luau` | Hides ceilings from above |
 | `src/client/Atmosphere.luau` | Haze, colour and dust by area |
 | `tools/greybox/` | The three.js greybox and layout check |
-| `tools/studio-preview/` | Studio plugin that shows the map in the edit view |
+| `tools/studio-preview/` | Plugin: the map in Studio's edit view |

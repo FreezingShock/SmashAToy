@@ -1,6 +1,7 @@
 -- The health bar of the toy on the smash pad, at the top of the screen. It is a prize ticket like the
 -- pop-ups under it (Ticket.luau), in the toy's rarity color: the toy in the seal; its rarity, name and
--- breaking power over its health; and the hits left with the weapon in hand (HitsLeft.luau) on the stub. The smash meter, the toys waiting and the trait hang below.
+-- breaking power over its health; and the hits left with the weapon in hand (HitsLeft.luau) on the stub.
+-- The smash meter (SmashMeter.luau) hangs on its bottom rim, and the toys waiting and the trait under that.
 -- Positions and sizes come from shared/HudLayout.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +14,7 @@ local Traits = require(Shared:WaitForChild("Traits"))
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
+local SmashMeter = require(script.Parent.SmashMeter)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
@@ -53,8 +55,8 @@ export type ToyHud = {
 	draw: (toy: any?, waiting: number?, hits: number?) -> (),
 	-- another weapon in hand
 	hits: (count: number?) -> (),
-	-- the smash meter's row: `share` 0 to 1, or nil to put it away
-	meter: (share: number?, text: string?, color: Color3?) -> (),
+	-- the smash meter: `share` 0 to 1, or nil to put it away; `left` is the seconds left of a frenzy
+	meter: (share: number?, left: number?, calm: boolean?) -> (),
 	-- the y just under everything showing, for pop-ups
 	bottom: () -> number,
 }
@@ -64,10 +66,11 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local phone = layout.compact
 	local width, tall = size.width, size.height
 	local edge = math.ceil(tall * 0.15)
-	local left = math.floor(tall / 2 + size.medal / 2) + (if phone then 3 else 6)
-	local stub = if phone then 72 else 112
+	local stub = if phone then 66 else 96
 	local stubLeft = width - edge - stub
-	local column = stubLeft - left - (if phone then 8 else 13)
+	-- the same margin on both sides, so the name, the bar, the smash meter and the labels share one middle
+	local left = math.max(math.floor(tall / 2 + size.medal / 2) + (if phone then 3 else 6), edge + stub + (if phone then 6 else 8))
+	local column = width - left * 2
 	local small, nameSize = if phone then 11 else 17, if phone then 18 else 29
 	local barHeight = if phone then 17 else 27
 	local barTop = tall - edge - barHeight - (if phone then 2 else 3)
@@ -192,22 +195,15 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(hitsSize), Parent = hitsValue })
 	Ticket.loud(hitsValue, Theme.Faces.yellow, if phone then 2 else 4)
 
-	-- the smash meter, a strip under the ticket, right of the seal
-	local meterRow = Ui.box({ Name = "Meter", Position = UDim2.fromOffset(left, tall + 4), Size = UDim2.fromOffset(width - left - 6, size.meter - 7),
-		BackgroundColor3 = C.window, Visible = false, Parent = root }, 4)
-	Ui.border(meterRow, if phone then 2 else 3)
-	local meterLabel = if phone then 84 else 124
-	local meterText = Ui.text({ Position = UDim2.fromOffset(if phone then 5 else 8, 1), Size = UDim2.new(0, meterLabel - 8, 1, 0),
-		FontFace = Theme.Fonts.button, TextSize = if phone then 11 else 16, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left,
-		TextWrapped = false, Text = "", Parent = meterRow })
-	Theme.outline(meterText, nil, 0.14)
-	local meterBack = Ui.box({ Name = "Well", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, meterLabel, 0.5, 0),
-		Size = UDim2.new(1, -meterLabel - (if phone then 5 else 7), 0, if phone then 7 else 12), BackgroundColor3 = C.well, Parent = meterRow }, 2)
-	local meterFill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.gold, Parent = meterBack }, 2)
+	-- the smash meter, hung on the ticket's bottom rim and centered under it, clear of the seal
+	local lap = if phone then 7 else 11
+	local meterTall = size.meter + lap - (if phone then 1 else 2)
+	local meter = SmashMeter.new(root, UDim2.new(0.5, 0, 0, tall - lap + meterTall / 2), column, meterTall, phone)
 
 	-- under it all: the toys waiting, then this one's trait and size
-	local tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, left, 1, 7), Size = UDim2.new(1, -left, 0, size.tag - 8), Parent = root })
+	local tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, 0, 1, 7), Size = UDim2.new(1, 0, 0, size.tag - 8), Parent = root })
 	Ui.make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if phone then 6 else 10), Parent = tags })
 	local function group(groupName: string, order: number): Frame
 		local frame = Ui.clear({ Name = groupName, Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, Parent = tags })
@@ -336,6 +332,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		-- Common's light grey would swallow the white words, so its ticket is the darker slate
 		face = Ticket.face(if info and toy.rarity ~= "Common" then rgb(info.trim) else C.edge)
 		setBody(face)
+		meter.color(face)
 		setSeal(face, Badges.of({ rarity = toy.rarity }))
 		name.TextSize = nameSize
 		name.Text = toy.name
@@ -444,18 +441,14 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 				setHits(count, true)
 			end
 		end,
-		meter = function(amount: number?, text: string?, color: Color3?)
+		meter = function(amount: number?, seconds: number?, calm: boolean?)
 			local on = amount ~= nil
 			if on then
-				meterFill.Size = UDim2.fromScale(math.clamp(amount :: number, 0, 1), 1)
-				meterFill.Visible = amount :: number > 0
-				meterText.Text = text or "SMASH METER"
-				meterText.TextColor3 = color or C.cream
-				meterFill.BackgroundColor3 = color or C.gold
+				meter.set(amount :: number, seconds, calm)
 			end
 			if on ~= meterOn then
 				meterOn = on
-				meterRow.Visible = on
+				meter.root.Visible = on
 				root.Size = UDim2.fromOffset(width, height())
 				changed()
 			end

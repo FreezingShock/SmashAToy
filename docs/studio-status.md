@@ -27,17 +27,20 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | SHOP and UPGRADES open from tray, title and counters | shop | 2026-12-22 | Work; one free test purchase |
 | Sounds and the picker | effects | 2026-12-22 | All 344 files load. Nobody has judged loudness |
 | Saving, API access on | economy | 2026-12-22 | Coins, claw level, bag and pad toy survive a rejoin |
+| Studio test kit: both bridges, arm and disarm, skipped title screen, preset | studio | 2026-12-22 | Work |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
+| Solid floor arrows (hall, Arcade doors, belt) and the live wall clock | map | Arrows are one shape with no seams or flicker, belt and door arrows point the way of travel and inward; the two hall clocks show UTC and the second hand steps |
 | Claw tickets and Cores | claw | Counter under the bag count with its countdown; a new or old save has 3; PRIZES shows TICKET on the newest machine and uses it; smash a toy, walk over the Core: a chip with its rarity appears, sometimes a ticket flies into the counter; selling clears the chips. Desktop and phone |
 | Hall decoration and "The Big Smash" centrepiece: walk it, sit-height benches, plants, art, hangings; phone frame rate (about 6,300 new parts); gallery machines gone; book still finds your claw's rarity | map | Walk from spawn to the statue along both sides of the belt and into your room |
 | Loose voxels, rebuilt | smashing | Hammer, rocket and nuke on a big toy: pieces crack off, bounce, lie apart, white outlines (gold on the Core, red with a full bag), value and space tags. Walk over them: they fly in and "+N" counts up by the bag. Frame rate during a nuke, desktop and phone. A second player sees the same pile |
 | Toy health bar: heading row, hits estimate | hud | Name centered over the bar, clear of rarity and power; a long one (Kraken Treasure Galleon) slides back and forth, also while hitting; HITS LEFT before the first hit, changes with the weapon, never goes up after a hit; bigger tags, phone too |
 | Claw sign: skip stages and upgrade all | claw | Press the sign: the window shows the path; SKIP and ALL charge the shown price and play one animation to the far machine, on a computer and a phone. Also with a gamepad |
-| Pixel labels | ui | Rarity, trait, size and bonus tags in the claw reveal, health bar, book, shop and prompts; tags hug their words |
+| Smash meter, redrawn | hud | Hangs under the health bar, over the labels, all on one middle; fills with each hit; ALMOST FRENZY! from 75%; at full: sparks, FRENZY!, the seconds count down; "Reduce flashing" stops the blinking; phone too |
+| Pixel labels | ui | Every trait and size has its own colors and trim, no squares on rarity tags; rows centred under the health bar and claw prize card; tags over toys in the claw machine, shelves and belt; book traits page has no empty box; PRIZES button clear of the book's rows |
 | Server main script split into modules | economy | Nothing should look new. One full loop, one upgrade, one talk, a rejoin: no red errors in the server output |
 | Backpack, TOOLS page with weapons still locked | ui | Open the backpack (B), then TOOLS, on a save that does not own every weapon: locked ones show a lock, and IN SHOP opens that weapon in UPGRADES. It used to crash there |
 | Guide beam hidden while talking | characters | Old Gus |
@@ -54,7 +57,10 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
 | Buy buttons while a worker earns | shop | Presses never lost |
+| The collection book, rebuilt | ui | Computer and phone: every page fits; the showcase turns, drags and hops (mouse and touch); tool and machine models face forward and are lit; NEW tags and COMPLETE after a win; CLAIM ALL pays both and coins fly; gamepad reaches the arrows and shelves; frame rate with the book open |
+| Settings window | ui | Layout on a computer and a phone |
 | The collection book, settings | ui | Layout on a computer and a phone |
+| Spawning | map | With a new `TestSave` name you start by the hall's spawn, the card says "Go to your ... Arcade!" and MY ARCADE takes you; die, and rejoin: both in your own room |
 | Two players at once | integration | Another player's attacks, prompts in others' rooms, streaming, save lock |
 | Walls, floors and neon, second pass | map | Walk-in shops inside and behind, corner columns, ceiling coffers and girders; frame rate on a real phone |
 | Shops back to back | map | Walk in from the conveyor on both sides (6 studs), buy from a stand, talk to each keeper, follow the guide card to a shop |
@@ -64,3 +70,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Auto-aim and hold to attack | smashing | Hold the button by the toy with each weapon, pointer off the toy: swings, shots and throws all go for one good spot on your side and repeat (cooldown weapons when ready). Also a phone and gamepad, and no stutter while a big toy is smashed |
 | New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
 | Flicker pass: faces in one plane are pushed apart at build (`Flush`); claw sign back, Arcade door frame and marquee underside redone, cactus moved off the gold arch | map | Look behind a claw sign, at both sides of every Arcade door and up under each marquee; walk the hall and a full-grown room looking for shimmer. Time the server's start: the pass looks at about 21,000 parts and its cost in Studio is unmeasured |
+| New toy rising through the pad | map | Win toys and let the queue feed the pad, many in a row, big and Colossal ones too, holding the mouse button and swinging as each one arrives: every toy ends sitting on the pad, none hanging above it. Also on a second player's screen |
+| Q and E turn the hotbar pages | hud | With more than ten weapons: Q and E page, the keycaps show on the arrows; beside a prompt, E works the prompt and does not page; typing in chat does nothing; Q to leave a talk does not page |
+| Studio test kit, the rest | studio | toy, pad, autosmash, advance; open, windows, shot and cut, render, phone; do `where` coordinates hit with mouse input; the cutscene skips. The real-save refusal has only been read in the code |

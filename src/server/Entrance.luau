@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Fonts = require(Shared.Fonts)
+local FloorArrow = require(Shared.FloorArrow)
 local Layout = require(Shared.MapLayout)
 local Rooms = require(Shared.Rooms)
 local Build = require(script.Parent.Build)
@@ -236,18 +237,23 @@ function Entrance.build(front: Instance, origin: CFrame, accent: Color3): TextLa
 	end
 	cab("LogoCap", 5.4, 0.3, 2.2, 0, 6.45, 1.1, BLACK)
 
-	-- arrows pointing in, on the runner that Surfaces lays from the door to the belt
+	-- one solid arrow pointing in, on the runner that Surfaces lays from the door to the belt
 	local function mat(name: string, w: number, d: number, x: number, z: number, y: number, color: Color3, material: Enum.Material?): Part
 		local p = part(name, w, 0.04, d, x, y, z, color, material)
 		p.CanCollide = false
 		p.CanQuery = false
 		return p
 	end
-	for i = 0, 2 do
-		for _, sx in { -1, 1 } do
-			local arm = mat("Chevron", 2.6, 0.5, sx * 0.85, 1.6 + i * 2, 0.09, accent, neon)
-			arm.CFrame *= CFrame.Angles(0, -sx * math.rad(35), 0)
+	for _, piece in FloorArrow.pieces(1.5, 3.2, 2.1, 2.6, 0.04) do
+		-- the shared arrow points +Z; turned about, it points in through the door
+		local x, z, size = -piece.pos[1], 3.6 - piece.pos[3], piece.size
+		local arrow = mat("Arrow", size[1], size[3], x, z, 0.09, accent, neon)
+		arrow.Size = Vector3.new(size[1], size[2], size[3])
+		if piece.shape then
+			arrow.Shape = Enum.PartType.Wedge
 		end
+		arrow.CFrame *= CFrame.Angles(0, math.pi, 0)
+			* CFrame.Angles(math.rad(piece.rot[1]), math.rad(piece.rot[2]), math.rad(piece.rot[3]))
 	end
 
 	local sign = Build.label(board, "OPEN ARCADE", accent:Lerp(Color3.new(1, 1, 1), 0.55))

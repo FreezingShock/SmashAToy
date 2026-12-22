@@ -20,6 +20,7 @@ local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
 local Settings = require(script.Parent.Settings)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ticket = require(script.Parent.Ticket)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -551,6 +552,19 @@ function Popups.banner(data: Message)
 
 	local medal = seal(root, data, kind, face, medalSize)
 	medal.Position = medalAt
+
+	-- a toy that rolled something wears its labels under the sign
+	if data.trait or data.size then
+		local tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, 0, 1, 6), Size = UDim2.new(1, 0, 0, 28), Parent = root })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = tags })
+		for i, spec in { Tag.size(data.size) or false, Tag.trait(data.trait) or false } :: { any } do
+			if spec then
+				spec.value = nil
+				Tag.new(tags, spec, if compact then 10 else 14).LayoutOrder = i
+			end
+		end
+	end
 
 	local one: Banner = { id = id, root = root, sign = sign, words = words, medal = medal, main = main, amount = data.amount, token = 0,
 		seconds = seconds, level = level }

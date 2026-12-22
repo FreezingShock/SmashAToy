@@ -3,6 +3,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Traits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Traits"))
+local Tag = require(script.Parent.Tag)
 
 -- player settings; everything runs at full strength in a build that does not have them
 local settingsModule = script.Parent:FindFirstChild("Settings")
@@ -11,6 +12,7 @@ local Settings: any = settingsModule and require(settingsModule)
 local Auras = {}
 
 local TAG = "ToyAura" -- set by Shared/Aura.luau
+local SIGN = "ToySign"
 local INTERVAL = 1 / 20
 local CALM_SPEED = 0.15 -- most color cycles per second when the player turns flashing down
 local nextTick = 0
@@ -22,6 +24,9 @@ function Auras.update()
 		return
 	end
 	nextTick = now + INTERVAL
+	for _, sign in CollectionService:GetTagged(SIGN) do
+		Tag.sign(sign :: BillboardGui)
+	end
 	local amount = if Settings then Settings.get("particles") else 1
 	local calm = Settings and Settings.on("calm")
 	for _, glow in CollectionService:GetTagged(TAG) do

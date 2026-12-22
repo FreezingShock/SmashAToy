@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local ClawMorph = require(Shared.ClawMorph)
+local DevFlags = require(Shared.DevFlags)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local ClawGame = require(script.Parent.ClawGame)
@@ -81,8 +82,10 @@ function ClawUpgrade.buy(session: any, target: any?)
 	Rules.upgradeClawTo(data, Economy, step.index)
 	session.morphing, session.dirty = true, true
 	plot.prompts.claw.Enabled, plot.prompts.clawUp.Enabled = false, false
-	local times = ClawMorph.times(grand)
-	for _, player in Players:GetPlayers() do
+	-- a Studio test that skips cutscenes changes the machine at once and shows nothing
+	local skip = DevFlags.skip("cutscenes")
+	local times = if skip then { crumble = 0, total = 0 } else ClawMorph.times(grand)
+	for _, player in (if skip then {} else Players:GetPlayers()) :: { Player } do
 		host.send(player, "clawUpgrade", {
 			room = plot.model.Name,
 			origin = plot.machine:GetAttribute("Origin"),

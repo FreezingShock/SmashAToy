@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Warp = require(ReplicatedStorage.Shared.Warp)
 
 local Teleport = {}
@@ -53,6 +54,11 @@ function Teleport.go(player: Player, to: CFrame)
 	end
 	local model = host.body(player)
 	if not model or not host.allowed(player) then
+		return
+	end
+	if DevFlags.skip("cutscenes") then
+		model:PivotTo(to)
+		host.send(player, "face", to)
 		return
 	end
 	local trip: Trip = { to = to, model = model, loading = 0 }

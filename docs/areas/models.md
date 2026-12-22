@@ -11,6 +11,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 - Every model goes through the catalog (`src/shared/Models/Catalog.luau`) or `ToolModels`, so there is one place to find it and swap it.
 - Vending machines fit 12 wide, 8 deep, 18 tall. Front is +Z, origin is the floor centre.
 - Props (decoration) are `kind = "prop"` rows made in `Models/PropList.luau` from `Models/Props/`. They carry no `ModelId` once placed, so the book ignores them.
+- Clock hands are `anim.kind = "hand"` (`speed` seconds a turn): `ClawIdle` sets them from server time, UTC, at any distance.
 - Keep geometry as plain data, so previews and size tests use exactly what the game builds.
 
 ## Lessons
