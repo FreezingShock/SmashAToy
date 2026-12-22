@@ -1,0 +1,350 @@
+-- lune run tools/weapons/film <tool> <out.jsonl> [r6 | r15] [seconds] [toy] [view=side|front]
+-- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
+-- Cuts, ToyView). Then: NODE_MODULES=... node tools/machines/video.mjs <out.jsonl> <out.mp4> 30
+-- The walking animation, Roblox's particles and loose parts are only roughly stood in for.
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local Mock = require("../../tests/mock")
+
+local id, out, kind, long, toyId, view = table.unpack(process.args)
+kind, toyId, view = kind or "r15", toyId or "burger_frog", view or "side"
+local seconds, FPS = tonumber(long) or 3, 30
+local V, CF, Color3 = roblox.Vector3, roblox.CFrame, roblox.Color3
+math.randomseed(5)
+
+local server, client, shared = Mock.loadProject(".")
+client.Parent = Mock.game:GetService("ReplicatedStorage")
+local function get(parent: any, name: string): any
+	return Mock.require(parent:FindFirstChild(name))
+end
+local Tools, Config, Cuts, Economy = get(shared, "Tools"), get(shared, "Config"), get(shared, "Cuts"), get(shared, "Economy")
+local AttackPose = get(shared, "AttackPose")
+local info = Tools.get(id)
+
+-- a plain avatar ----------------------------------------------------------------
+local player = Mock.Instance.new("Player")
+rawget(player, "_props").UserId = 9
+local character = Mock.Instance.new("Model", Mock.workspace)
+player.Character = character
+player.Parent = Mock.game:GetService("Players")
+rawget(Mock.game:GetService("Players"), "_props").LocalPlayer = player
+local SKIN, SHIRT, PANTS, SHOE = Color3.fromRGB(255, 204, 153), Color3.fromRGB(61, 150, 235), Color3.fromRGB(52, 56, 90), Color3.fromRGB(240, 240, 250)
+local made: { [string]: any } = {}
+local function limb(name: string, size, color, clear: number?)
+	local p = Mock.Instance.new("Part", character)
+	p.Name, p.Size, p.Color, p.Transparency, p.Material = name, size, color, clear or 0, roblox.Enum.Material.SmoothPlastic
+	made[name] = p
+	return p
+end
+local function joint(name: string, a: string, b: string, c0, c1, class: string?)
+	local m = Mock.Instance.new(class or "Motor6D", made[b])
+	m.Name, m.Part0, m.Part1, m.C0, m.C1 = name, made[a], made[b], c0, c1
+	m.Transform = CF.identity
+end
+limb("HumanoidRootPart", V.new(2, 2, 1), SKIN, 1)
+if kind == "r6" then
+	limb("Torso", V.new(2, 2, 1), SHIRT)
+	limb("Head", V.new(1.2, 1.2, 1.2), SKIN)
+	limb("Right Arm", V.new(0.98, 2, 0.98), SKIN)
+	limb("Left Arm", V.new(0.98, 2, 0.98), SKIN)
+	limb("Right Leg", V.new(0.98, 2, 0.98), PANTS)
+	limb("Left Leg", V.new(0.98, 2, 0.98), PANTS)
+	-- Roblox's R6 joints are turned on their sides
+	local flat, r, l = CF.Angles(-math.pi / 2, 0, math.pi), CF.Angles(0, math.pi / 2, 0), CF.Angles(0, -math.pi / 2, 0)
+	joint("RootJoint", "HumanoidRootPart", "Torso", flat, flat)
+	joint("Neck", "Torso", "Head", CF.new(0, 1, 0) * flat, CF.new(0, -0.5, 0) * flat)
+	joint("Right Shoulder", "Torso", "Right Arm", CF.new(1, 0.5, 0) * r, CF.new(-0.5, 0.5, 0) * r)
+	joint("Left Shoulder", "Torso", "Left Arm", CF.new(-1, 0.5, 0) * l, CF.new(0.5, 0.5, 0) * l)
+	joint("Right Hip", "Torso", "Right Leg", CF.new(1, -1, 0) * r, CF.new(0.5, 1, 0) * r)
+	joint("Left Hip", "Torso", "Left Leg", CF.new(-1, -1, 0) * l, CF.new(-0.5, 1, 0) * l)
+else
+	limb("LowerTorso", V.new(1.9, 0.45, 0.98), PANTS)
+	limb("UpperTorso", V.new(1.95, 1.55, 0.98), SHIRT)
+	limb("Head", V.new(1.2, 1.2, 1.2), SKIN)
+	local at = CF.new
+	joint("Root", "HumanoidRootPart", "LowerTorso", at(0, -0.8, 0), at(0, 0, 0))
+	joint("Waist", "LowerTorso", "UpperTorso", at(0, 0.2, 0), at(0, -0.78, 0))
+	joint("Neck", "UpperTorso", "Head", at(0, 0.78, 0), at(0, -0.6, 0))
+	for side, s in { Right = 1, Left = -1 } do
+		limb(side .. "UpperArm", V.new(0.94, 1.1, 0.94), SHIRT)
+		limb(side .. "LowerArm", V.new(0.9, 0.95, 0.9), SKIN)
+		limb(side .. "Hand", V.new(0.92, 0.32, 0.92), SKIN)
+		limb(side .. "UpperLeg", V.new(0.94, 1.15, 0.94), PANTS)
+		limb(side .. "LowerLeg", V.new(0.9, 1.1, 0.9), PANTS)
+		limb(side .. "Foot", V.new(0.94, 0.32, 1.05), SHOE)
+		joint(side .. "Shoulder", "UpperTorso", side .. "UpperArm", at(s, 0.55, 0), at(-0.47 * s, 0.4, 0))
+		joint(side .. "Elbow", side .. "UpperArm", side .. "LowerArm", at(0, -0.42, 0), at(0, 0.36, 0))
+		joint(side .. "Wrist", side .. "LowerArm", side .. "Hand", at(0, -0.42, 0), at(0, 0.15, 0))
+		joint(side .. "Hip", "LowerTorso", side .. "UpperLeg", at(0.5 * s, -0.2, 0), at(0, 0.45, 0))
+		joint(side .. "Knee", side .. "UpperLeg", side .. "LowerLeg", at(0, -0.5, 0), at(0, 0.45, 0))
+		joint(side .. "Ankle", side .. "LowerLeg", side .. "Foot", at(0, -0.5, 0), at(0, 0.1, 0))
+	end
+end
+for _, x in { -0.27, 0.27 } do -- a face, so it is clear which way it looks
+	local eye = limb("Eye" .. x, V.new(0.16, 0.34, 0.06), Color3.fromRGB(35, 36, 51))
+	made["Eye" .. x] = eye
+	joint("Face", "Head", "Eye" .. x, CF.new(x, 0.08, -0.6), CF.identity)
+end
+local tool = get(server, "ToolView").new(info)
+tool.Parent = character
+local hand = made.RightHand or made["Right Arm"]
+local gripAt = if kind == "r6" then CF.new(0, -1, 0) else CF.new(0, -0.15, 0)
+local grip = Mock.Instance.new("Weld", hand)
+grip.Name, grip.Part0, grip.Part1 = "RightGrip", hand, tool:FindFirstChild("Handle")
+grip.C0, grip.C1 = gripAt * CF.Angles(-math.pi / 2, 0, 0), tool.Grip
+
+-- the engine's part of the job: put every joined part where its joint says ----------
+local joints, offsets = {}, {}
+for _, d in character:GetDescendants() do
+	if d.ClassName == "Motor6D" or d.ClassName == "Weld" then
+		table.insert(joints, d)
+	elseif d.ClassName == "WeldConstraint" then
+		table.insert(joints, d)
+		offsets[d] = d.Part0.CFrame:Inverse() * d.Part1.CFrame
+	end
+end
+local order, reached = {}, { [made.HumanoidRootPart] = true }
+repeat
+	local before = #order
+	for _, j in joints do
+		if reached[j.Part0] and not reached[j.Part1] then
+			reached[j.Part1] = true
+			table.insert(order, j)
+		end
+	end
+until #order == before
+local function settle()
+	for _, j in order do
+		local offset = offsets[j] or (j.C0 * (if j.ClassName == "Motor6D" then j.Transform or CF.identity else CF.identity) * j.C1:Inverse())
+		j.Part1.CFrame = j.Part0.CFrame * offset
+	end
+end
+
+-- the toy --------------------------------------------------------------------------
+local factories = Mock.Instance.new("Folder", Mock.workspace)
+factories.Name = "Factories"
+local plot = Mock.Instance.new("Model", factories)
+plot:SetAttribute("Owner", 9)
+local toyFolder = Mock.Instance.new("Folder", plot)
+toyFolder.Name = "Toy"
+local toy = get(shared:FindFirstChild("Toys"), toyId)
+local toyView = get(server, "ToyView").new(toyFolder, toy, CF.new(0, 0, 0), Config.VoxelSize, true)
+toyView.folder:SetAttribute("Floor", toyView.cframe)
+local deep = toy.grid[3] * Config.VoxelSize / 2
+local start = V.new(0.8, 3, -(deep + 6.5))
+made.HumanoidRootPart.CFrame = CF.lookAt(start, V.new(0, 3, 0))
+settle()
+
+-- particles, very simply -----------------------------------------------------------------
+local bits = {}
+Mock.onEmit = function(e, count)
+	local at = e.Parent
+	local from = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
+	for _ = 1, count do
+		local spread = math.rad(e.SpreadAngle.X)
+		local tilt, round = math.random() * spread, math.random() * math.pi * 2
+		local way = V.new(math.sin(tilt) * math.cos(round), math.cos(tilt), math.sin(tilt) * math.sin(round))
+		table.insert(bits, {
+			at = from, velocity = way * (e.Speed.Min + math.random() * (e.Speed.Max - e.Speed.Min)), age = 0,
+			life = e.Lifetime.Min + math.random() * (e.Lifetime.Max - e.Lifetime.Min), pull = e.Acceleration.Y, drag = e.Drag,
+			size = e.Size.Keypoints, color = e.Color.Keypoints[1].Value, flat = e.Speed.Max < 0.1,
+		})
+	end
+end
+local loose = {}
+local function spill(voxels, from)
+	for i = 1, #voxels, math.max(1, math.floor(#voxels / info.pieces)) do
+		local v = voxels[i]
+		local where = toyView:position(v.x, v.y, v.z, 1, 1, 1)
+		local away = (where.Position - from) * V.new(1, 0, 1)
+		table.insert(loose, {
+			cf = where, velocity = (V.new((math.random() - 0.5) * 3, 0.7 + math.random(), 0) * 11 - (if away.Magnitude > 0.1 then away.Unit else V.zero) * 5) * info.fling,
+			color = toyView:style({ x = v.x, y = v.y, z = v.z, w = 1, h = 1, d = 1, p = v.p }).color, size = 0.6 + math.random() * 0.5,
+			spin = V.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 12,
+		})
+	end
+end
+
+local Attack, React, Particles, Fx = get(client, "Attack"), get(client, "React"), get(client, "Particles"), get(client, "Fx")
+Fx.init()
+Attack.init()
+Mock.workspace.CurrentCamera.CFrame = CF.new(start)
+
+local function strike(target)
+	local x, y, z = toyView:toVoxel(target)
+	local fx, _, fz = toyView:toVoxel(start)
+	local n = math.max(6, math.floor(toyView.grid.total * 0.02 * math.min(info.power, 8)))
+	local removed = toyView:remove(Cuts.pick(toyView.grid, info.cut, { x = x, y = y, z = z, fromX = fx, fromZ = fz }, n, info.shape, math.random))
+	spill(removed, target)
+	local fallen = toyView.grid:floating()
+	if #fallen > 0 then
+		spill(toyView:remove(fallen), target)
+	end
+	local first = removed[1]
+	local shown = if first and info.bites then toyView:position(first.x, first.y, first.z, 1, 1, 1).Position else target
+	Particles.play("chips", shown, { color = Color3.fromRGB(255, 200, 90), amount = math.clamp(#removed, 6, 30) / 16 })
+	local jolt = AttackPose.get(id).jolt
+	React.hit(info.shake, if jolt then V.new(0, -jolt[2], jolt[1]) else nil)
+	Attack.hit(character, info, shown)
+end
+
+-- filming -------------------------------------------------------------------------------
+local function round(n: number): number
+	return math.round(n * 1000) / 1000
+end
+local lines: { string } = {}
+local parts: { any } = {}
+local function put(cf, size, color, shape: string?, material: string?, clear: number?)
+	local c = { cf:GetComponents() }
+	local matrix = {}
+	for i = 4, 12 do
+		matrix[i - 3] = round(c[i])
+	end
+	table.insert(parts, {
+		pos = { round(c[1]), round(c[2]), round(c[3]) }, matrix = matrix, size = { round(size.X), round(size.Y), round(size.Z) },
+		color = { math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255) },
+		shape = shape, material = material, transparency = clear and math.round(clear * 5) / 5,
+	})
+end
+local function putPart(p)
+	local clear = math.max(p.Transparency or 0, rawget(p, "_props").LocalTransparencyModifier or 0)
+	if clear < 0.99 then
+		local shape = if p.Shape then p.Shape.Name else nil
+		put(p.CFrame, p.Size, p.Color, if shape == "Block" then nil else shape, if p.Material then p.Material.Name else nil, if clear > 0 then clear else nil)
+	end
+end
+local ribbon = {}
+local trail
+for _, d in tool:GetDescendants() do
+	if d.ClassName == "Trail" then
+		trail = d
+	end
+end
+local function followTrail()
+	if not trail then
+		for _, d in tool:GetDescendants() do
+			if d.ClassName == "Trail" then
+				trail = d
+			end
+		end
+		return
+	end
+	local on = trail.Parent
+	if trail.Enabled then
+		table.insert(ribbon, { a = on.CFrame * trail.Attachment0.CFrame.Position, b = on.CFrame * trail.Attachment1.CFrame.Position, at = Mock.now })
+	else
+		table.insert(ribbon, { gap = true, at = Mock.now })
+	end
+	while ribbon[1] and Mock.now - ribbon[1].at > trail.Lifetime do
+		table.remove(ribbon, 1)
+	end
+end
+local function drawTrail()
+	for i = 2, #ribbon do
+		local p, q = ribbon[i - 1], ribbon[i]
+		if not p.gap and not q.gap then
+			local across, along = q.b - q.a, (q.a + q.b) / 2 - (p.a + p.b) / 2
+			if along.Magnitude > 0.02 then
+				local normal = across:Cross(along)
+				if normal.Magnitude > 1e-3 then
+					local up, back = across.Unit, normal.Unit
+					put(CF.fromMatrix((p.a + p.b + q.a + q.b) / 4, up:Cross(back), up, back), V.new(along.Magnitude * 1.15, across.Magnitude, 0.03),
+						trail.Color.Keypoints[1].Value, nil, "Neon", 0.4 + 0.5 * (Mock.now - q.at) / trail.Lifetime)
+				end
+			end
+		end
+	end
+end
+
+local mid = V.new(0, 3.2, -(deep + 2.2))
+local cam = if view == "front" then { at = { 9, 7, -(deep + 17) }, look = { 0, 3.4, -(deep + 1) }, fov = 40 }
+	else { at = { 15.5, 6.5, mid.Z - 5 }, look = { mid.X, mid.Y + 0.6, mid.Z + 0.6 }, fov = 42 }
+local ready, began = Mock.now + 0.35, Mock.now
+local hits = 0
+local SUB = 4
+for frame = 1, math.floor(seconds * FPS) do
+	for _ = 1, SUB do
+		if Mock.now >= ready and Mock.now - began < seconds - 0.5 then
+			ready = Mock.now + math.max(info.interval, info.cooldown)
+			hits += 1
+			-- where a player would point: the near side, moving about a little
+			local spots = { { 0, 3.4 }, { 0.8, 2.6 }, { -0.9, 4.2 }, { 0.3, 5.2 } }
+			local spot = if info.interval < 0.3 and id ~= "nunchucks" then { 0, 3 } else spots[(hits - 1) % #spots + 1]
+			local near = deep
+			for _, part in toyView.body:GetChildren() do
+				local p, s = part.Position, part.Size / 2
+				if math.abs(p.X - spot[1]) <= s.X and math.abs(p.Y - spot[2]) <= s.Y then
+					near = math.min(near, p.Z - s.Z)
+				end
+			end
+			local target = V.new(spot[1], spot[2], near)
+			Attack.play(character, info, target, 1)
+			Mock.task.delay(AttackPose.get(id).hit, function()
+				if info.delay > 0 then
+					Attack.launch(character, info, target, info.delay)
+				end
+				for bite = 1, info.bites or 1 do
+					Mock.task.delay(info.delay + (bite - 1) * (info.biteGap or 0), strike, target)
+				end
+			end)
+		end
+		Mock.step(1 / FPS / SUB, 1 / FPS / SUB)
+		React.update()
+		settle()
+		followTrail()
+	end
+	parts = {}
+	for _, p in character:GetDescendants() do
+		if p:IsA("BasePart") then
+			putPart(p)
+		end
+	end
+	for _, p in toyFolder:GetDescendants() do
+		if p:IsA("BasePart") then
+			putPart(p)
+		end
+	end
+	for _, folder in Mock.workspace:GetChildren() do
+		if folder.Name == "Prop" then
+			for _, p in folder:GetChildren() do
+				putPart(p)
+			end
+		end
+	end
+	drawTrail()
+	local dt = 1 / FPS
+	for i = #bits, 1, -1 do
+		local b = bits[i]
+		b.age += dt
+		if b.age >= b.life then
+			table.remove(bits, i)
+			continue
+		end
+		b.velocity = (b.velocity + V.new(0, b.pull * dt, 0)) * math.exp(-b.drag * dt)
+		b.at += b.velocity * dt
+		local t = b.age / b.life
+		local s = b.size[1].Value + (b.size[2].Value - b.size[1].Value) * math.min(1, t / 0.3)
+		s = s + (b.size[3].Value - s) * math.max(0, (t - 0.3) / 0.7)
+		if b.flat then
+			put(CF.new(b.at), V.one * s * 0.7, b.color, "Ball", "Neon", 0.6 + 0.4 * t)
+		else
+			put(CF.new(b.at) * CF.Angles(t * 5, t * 7, 0), V.one * s * 0.4, b.color, nil, "Neon", t * 0.6)
+		end
+	end
+	for _, piece in loose do
+		piece.velocity += V.new(0, -70 * dt, 0)
+		piece.cf = CF.new(piece.velocity * dt) * piece.cf * CF.Angles(piece.spin.X * dt, piece.spin.Y * dt, piece.spin.Z * dt)
+		if piece.cf.Position.Y < piece.size / 2 then
+			piece.cf = CF.new(piece.cf.Position.X, piece.size / 2, piece.cf.Position.Z) * piece.cf.Rotation
+			piece.velocity *= V.new(0.6, -0.3, 0.6)
+			piece.spin *= 0.6
+		end
+		put(piece.cf, V.one * piece.size, piece.color)
+	end
+	table.insert(lines, serde.encode("json", { parts = parts, cam = cam }))
+end
+fs.writeFile(out, table.concat(lines, "\n"))
+print(`{id}: {#lines} frames, {hits} swings, {#order} joints`)
+process.exit(0)

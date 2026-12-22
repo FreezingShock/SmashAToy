@@ -2,9 +2,9 @@
 
 Claw, smashing, tools, economy and saving.
 
-**Owns:** `src/server/init.server.luau`, `src/server/ClawGame.luau`, `src/shared/Claw.luau`, `src/client/ClawGame.luau`, `src/client/ClawHud.luau`, `src/shared/Grip.luau`, `src/client/Grips.luau`, `src/client/Reveal.luau`, `src/client/RevealCards.luau`, `src/client/RevealLight.luau`, `src/shared/Odds.luau`, `src/client/ClawMenu.luau`, `tools/claw/`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/Vendor/`, `tests/saves.luau`, `src/server/ToolView.luau`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Breaking.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/shared/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `src/shared/Reactions.luau`, `src/shared/Frenzy.luau`, `src/server/Mood.luau`, `src/client/React.luau`, `src/client/Meter.luau`, `design/`
+**Owns:** `src/server/init.server.luau`, `src/server/ClawGame.luau`, `src/shared/Claw.luau`, `src/client/ClawGame.luau`, `src/client/ClawHud.luau`, `src/shared/Grip.luau`, `src/client/Grips.luau`, `src/client/Reveal.luau`, `src/client/RevealCards.luau`, `src/client/RevealLight.luau`, `src/shared/Odds.luau`, `src/client/ClawMenu.luau`, `tools/claw/`, `src/server/Loose.luau`, `src/server/Save.luau`, `src/server/Vendor/`, `tests/saves.luau`, `src/server/ToolView.luau`, `src/shared/AttackPose.luau`, `src/shared/Attacks/`, `src/client/Attack.luau`, `src/client/Attacks/`, `src/client/Rig.luau`, `src/client/Chain.luau`, `src/client/Prop.luau`, `tools/weapons/`, `src/shared/Rules.luau`, `src/shared/VoxelGrid.luau`, `src/shared/Economy.luau`, `src/shared/Breaking.luau`, `src/shared/Config.luau`, `src/shared/Tools.luau`, `src/shared/Cuts.luau`, `src/shared/Codex.luau`, `src/shared/Traits.luau`, `src/shared/Aura.luau`, `src/shared/Bags.luau`, `src/server/BagView.luau`, `src/shared/Reactions.luau`, `src/shared/Frenzy.luau`, `src/server/Mood.luau`, `src/client/React.luau`, `src/client/Meter.luau`, `design/`
 
-**Read:** [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
+**Read:** [attacks](../reference/attacks.md) for anything a weapon does, [design](../reference/design.md), [architecture](../reference/architecture.md), [game-feel](../reference/game-feel.md) for feedback work, `.claude/rules/game-code.md`
 
 **Check:** `lune run tests/run`, `lune run tests/traits`, `tests/breaking` and `lune run tests/claw`, under a minute each. For how the claw looks, film it: see `tools/claw/film.luau`. A price or value change also needs `python design/economy_sim.py` (see `.claude/rules/economy.md`).
 
@@ -28,6 +28,7 @@ Claw, smashing, tools, economy and saving.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy. The mock's claw picks its timing game at random, so never assume which one comes up.
 - A new tool should name its own `cut` in `Cuts.luau`: eight tools first shipped feeling like the same hit with different numbers.
 - After adding a toy, price, tool or unlock, check the player can get it, nothing advertises what does not exist, and the code matches the design (Orvale shipped both; per-material breaking sat unbuilt).
+- Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `client/Rig.luau` already converts. Film both bodies.
 - Merge small voxels into blocks and keep debris caps per player, or one player's smash deletes another's parts.
 - Scale per-item bonuses to the number of items: a sell bonus sized for 8 toys stacked to +344% with 50.
 
@@ -50,7 +51,7 @@ Claw, smashing, tools, economy and saving.
 - A stored half-smashed toy is rebuilt by cutting the same number of voxels off the top, not the exact shape; parts left hanging fall out as loose parts.
 - `design/economy_sim.py` does not count frenzies, toy bonuses, codex rewards or workers and their stations, and models the bag in chunks. Prices and payouts have not been playtested since the 2026-12-22 retunes.
 - Traits were seen in Studio on 2026-12-22 (Galaxy, 120 fps on a computer). The softer glow after that, and phones, are unchecked.
-- The 14 tools have only been run on the mock engine. Looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
+- The 14 tools and the attack system have only been run on the mock engine. Check in Studio: that poses beat the walking animation, that the body darting to the toy never shoves the player, looks, sounds, the 14-slot hotbar on a phone and the pulled-part arcs need a Studio play test.
 - Designed, not built: glass, rubber and metal behavior (materials only change breaking power, not felt in Studio), the Prize Drum spin (earned tokens only), vending buying, stock and odds. Sound is only the two built-in Roblox sounds.
 - Saving has never run against real data stores: it needs a published test place with API access.
 - Book set rewards are coins only, sized by the design thread's sim; a machine counts once the player walks within `Config.Codex.SeeRange` of a model spawned by `ModelLoader`.

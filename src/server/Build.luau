@@ -20,6 +20,24 @@ function Build.part(parent: Instance, props: { [string]: any }): Part
 	return part
 end
 
+-- one piece of a tool model (see Shared/Models/ToolModels), `scale` times its size
+function Build.piece(parent: Instance, spec: any, frame: CFrame, scale: number): Part
+	local size, at, color = spec[1], spec[2], spec[3]
+	local rot = spec.rot or { 0, 0, 0 }
+	return Build.part(parent, {
+		Name = spec.name or "Piece",
+		Size = Vector3.new(size[1], size[2], size[3]) * scale,
+		Color = Color3.fromRGB(color[1], color[2], color[3]),
+		Material = (Enum.Material :: any)[spec[4]],
+		Shape = if spec[5] then (Enum.PartType :: any)[spec[5]] else nil,
+		CanCollide = false,
+		CanQuery = false,
+		CFrame = frame
+			* CFrame.new(at[1] * scale, at[2] * scale, at[3] * scale)
+			* CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3])),
+	})
+end
+
 function Build.model(parent: Instance, name: string): Model
 	local model = Instance.new("Model")
 	model.Name = name

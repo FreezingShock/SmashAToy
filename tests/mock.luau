@@ -111,7 +111,7 @@ local EVENTS = {
 	ChildAdded = true, DescendantAdded = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
-	SelectionGained = true, SelectionLost = true, Destroying = true,
+	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
 local Instance_ = {}
@@ -467,6 +467,9 @@ function methods.UnequipTools(self)
 end
 function methods.GetMouse(_)
 	return Mock.mouse
+end
+function methods.GetNetworkPing()
+	return Mock.ping or 0
 end
 function methods.Kick(self, reason)
 	if Mock.onKick then
@@ -862,6 +865,7 @@ function Mock.step(seconds: number, frame: number?)
 			resume(t.thread, table.unpack(t.args))
 		end
 		services.RunService.Heartbeat:Fire(dt)
+		services.RunService.PreSimulation:Fire(dt)
 		services.RunService.RenderStepped:Fire(dt)
 		-- there is no physics here: loose parts simply stop after being thrown
 		for _, d in Mock.loosePieces() do

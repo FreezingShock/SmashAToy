@@ -31,6 +31,7 @@ Each card holds the files it owns, what to read, how to check, lessons and open 
 
 | File | Holds |
 |---|---|
+| [attacks](reference/attacks.md) | How weapons swing, hit and show to other players; adding one |
 | [architecture](reference/architecture.md) | Modules and client/server flow |
 | [design](reference/design.md) | Loop, economy, monetization rules |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |

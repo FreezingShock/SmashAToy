@@ -151,6 +151,35 @@ Effects.List = {
 		layer(STARS, { n = 4, tint = "white", size = { 0.35, 1.05, 0 } }),
 		layer(PUFF, { n = 3, size = { 0.4, 1.2, 1.6 }, tint = "main" }),
 	},
+	-- where the close-up weapons meet the toy
+	slam = { -- hammer
+		layer(FLASH, { size = { 1.5, 4, 1 }, tint = { 255, 214, 90 } }),
+		layer(RING, { size = { 0.6, 6, 7.5 }, life = { 0.3, 0.3 }, tint = { 255, 214, 90 } }),
+		layer(PUFF, { n = 7, size = { 0.6, 1.8, 2.2 }, speed = { 5, 11 } }),
+		layer(SPARKS, { n = 8, tint = { 255, 235, 160 } }),
+	},
+	crack = { -- bat
+		layer(FLASH, { size = { 2, 5, 1.5 }, tint = "white" }),
+		layer(RING, { size = { 0.8, 7, 9 }, life = { 0.3, 0.3 }, tint = { 255, 150, 130 } }),
+		layer(STARS, { n = 9, tint = { 255, 225, 90 }, speed = { 14, 28 } }),
+	},
+	whack = { -- nunchucks
+		layer(RING, { size = { 0.3, 2.6, 3.2 }, life = { 0.18, 0.18 }, tint = { 140, 255, 170 } }),
+		layer(STARS, { n = 4, tint = "white", speed = { 6, 14 }, life = { 0.2, 0.35 } }),
+	},
+	sawdust = {
+		layer(SPARKS, { n = 6, spread = 50, speed = { 16, 32 }, pull = -40, tint = { 255, 200, 90 } }),
+		layer(PUFF, { n = 1, size = { 0.4, 1.1, 1.5 }, life = { 0.35, 0.6 } }),
+	},
+	shavings = { -- drill
+		layer(SPARKS, { n = 4, spread = 180, speed = { 12, 24 }, tint = { 255, 225, 120 } }),
+		layer(CUBES, { n = 3, spread = 90, size = { 0.35, 0.3, 0.1 }, speed = { 8, 16 }, tint = { 215, 220, 232 } }),
+		layer(PUFF, { n = 2, size = { 0.4, 1.3, 1.7 }, life = { 0.35, 0.6 } }),
+	},
+	crumbs = { -- chompers
+		layer(CUBES, { n = 6, size = { 0.45, 0.4, 0.15 }, speed = { 6, 13 }, tint = "white" }),
+		layer(STARS, { n = 3, tint = { 255, 130, 170 }, speed = { 4, 9 } }),
+	},
 	explosion = {
 		layer(FLASH, { size = { 4, 12, 6 }, tint = { 255, 190, 70 } }),
 		layer(RING, { size = { 1, 15, 19 }, tint = { 255, 170, 60 } }),
