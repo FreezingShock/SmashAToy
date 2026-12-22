@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+
+const matrix = (c, s = [1, 1, 1]) => new THREE.Matrix4().set(c[3] * s[0], c[4] * s[1], c[5] * s[2], c[0], c[6] * s[0], c[7] * s[1], c[8] * s[2], c[1], c[9] * s[0], c[10] * s[1], c[11] * s[2], c[2], 0, 0, 0, 1);
+let composer, camera, world;
+
+window.setup = (data, width, height) => {
+  world = data;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#6fb4e8');
+  scene.add(new THREE.HemisphereLight('#cfd6ff', '#5a4a80', 1.5));
+  const sun = new THREE.DirectionalLight('#fff3e0', 1.5); sun.position.set(40, 100, 60); scene.add(sun);
+  const groups = new Map(), shapes = { Ball: new THREE.SphereGeometry(0.5, 20, 14), Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2) };
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  for (const p of data.parts) {
+    const key = `${p.s === 'Ball' || p.s === 'Cylinder' ? p.s : 'Block'}|${p.m === 'Neon'}|${p.t || 0}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  }
+  for (const [key, list] of groups) {
+    const [shape, neon, t] = key.split('|');
+    const mat = neon === 'true' ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.6 });
+    if (+t) Object.assign(mat, { transparent: true, opacity: 1 - t, depthWrite: false });
+    const mesh = new THREE.InstancedMesh(shapes[shape] || box, mat, list.length);
+    list.forEach((p, i) => { mesh.setMatrixAt(i, matrix(p.cf, p.size)); const c = new THREE.Color(`rgb(${p.color.map(Math.round)})`); if (neon === 'true') c.multiplyScalar(1.25); mesh.setColorAt(i, c); });
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  }
+  for (const p of data.parts) if (p.sign) {
+    const side = { Front: [0, Math.PI, 2, 0, -1], Back: [0, 0, 2, 0, 1], Right: [0, Math.PI / 2, 0, 1, 1], Left: [0, -Math.PI / 2, 0, 1, -1] }[p.sign.face];
+    if (!side) continue;
+    const w = p.size[side[2] === 0 ? 2 : 0], h = p.size[1], c = document.createElement('canvas');
+    c.width = 512; c.height = Math.max(16, Math.round((512 * h) / w));
+    const g = c.getContext('2d'); let size = c.height * 0.7; const rows = p.sign.text.split('\n'); size /= rows.length;
+    g.font = `${size}px "Luckiest Guy"`; const wide = Math.max(...rows.map((r) => g.measureText(r).width)); if (wide > 480) size *= 480 / wide;
+    g.font = `${size}px "Luckiest Guy"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = `rgb(${p.sign.color.map(Math.round)})`;
+    rows.forEach((r, i) => g.fillText(r, 256, c.height / 2 + (i - (rows.length - 1) / 2) * size));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+    m.material.map.colorSpace = THREE.SRGBColorSpace;
+    const at = new THREE.Matrix4().makeRotationY(side[1]);
+    at.setPosition(side[2] === 0 ? side[4] * (p.size[0] / 2 + 0.03) : 0, 0, side[2] === 2 ? side[4] * (p.size[2] / 2 + 0.03) : 0);
+    m.applyMatrix4(matrix(p.cf).multiply(at));
+    scene.add(m);
+  }
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(width, height); renderer.toneMapping = THREE.NoToneMapping;
+  document.body.style.margin = 0; document.body.append(renderer.domElement);
+  camera = new THREE.PerspectiveCamera(70, width / height, 0.3, 900);
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.35, 0.4, 0.92));
+  composer.addPass(new OutputPass());
+};
+
+const pose = (c) => { const m = matrix(c), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(p, q, s); return [p, q]; };
+window.look = (spot, alpha) => {
+  const [a, b] = [pose(world.spots[spot].from), pose(world.spots[spot].to)];
+  camera.position.lerpVectors(a[0], b[0], alpha); camera.quaternion.slerpQuaternions(a[1], b[1], alpha);
+  composer.render();
+  return document.querySelector('canvas').toDataURL('image/jpeg', 0.9);
+};

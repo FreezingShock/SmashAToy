@@ -8,13 +8,13 @@ Every toy in the claw machine rolls at most one trait and, separately, at most o
 | `src/shared/Traits.luau` | Names, colors, looks, and the pure functions: `roll`, `value`, `title`, `paint`, `scale`, `key` |
 | `src/shared/ToyStyle.luau` | Paints the parts, on the pad, in the machine and in the reveal; debris keeps the paint |
 | `src/shared/Aura.luau`, `src/client/Auras.luau` | Glow, particles, light and shelf label; the client animates the glow |
-| `src/client/TraitOdds.luau` | Odds table at the bottom of the PRIZES window |
+| `src/shared/Odds.luau`, `src/client/ClawMenu.luau` | The chances as percentages, behind the ODDS button in PRIZES |
 
 ## Card art
 
 `art/traits/cards.py` draws a square picture for each trait and size (`python3 art/traits/cards.py`, needs numpy and Pillow). It reads looks and colors from `Traits.luau` and toys from `src/shared/Toys`, so rerun it after changing either. `art/traits/preview.png` shows them all. No text is baked in.
 
-The PRIZES odds list, the inventory and a TRAITS page in the book draw them through `src/shared/CardPicture.luau`, with the ids in `src/shared/CardIds.luau`. Not yet seen in Studio. `art/traits/sheets/cards_1.png` and `cards_2.png` hold 3 x 3 cells of 340 px, in this order, left to right and top to bottom: the 12 traits in `Traits.luau` order (first sheet has 9), then tiny, small, large, huge, colossal. 512 px singles land in a `png` folder beside the script, which Git ignores.
+The claw reveal, the claw odds list, the inventory and a TRAITS page in the book draw them through `src/shared/CardPicture.luau`, with the ids in `src/shared/CardIds.luau`. Not yet seen in Studio. `art/traits/sheets/cards_1.png` and `cards_2.png` hold 3 x 3 cells of 340 px, in this order, left to right and top to bottom: the 12 traits in `Traits.luau` order (first sheet has 9), then tiny, small, large, huge, colossal. 512 px singles land in a `png` folder beside the script, which Git ignores.
 
 ## How a look works
 

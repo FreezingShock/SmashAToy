@@ -13,6 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
 
 import bags  # noqa: F401  (adds its icons to ICONS)
+import claw  # noqa: F401
 import traits  # noqa: F401
 from icons import ICONS
 from voxicon import render
@@ -21,6 +22,7 @@ HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent.parent
 CELL, PER_ROW = 204, 5
 SHEET = 1024
+OWN_SHEET = {'Claw': 7}  # groups kept off the shared sheets, so a change re-uploads only their own
 TABLE = ROOT / 'src/shared/IconSheet.luau'
 IDS = ROOT / 'src/shared/IconIds.luau'
 BG = (24, 17, 50)
@@ -74,10 +76,14 @@ def sheet_cells():
     if gone:
         sys.exit(f'removing an icon would shift the sheets: {gone}. Keep it, or delete IconSheet.luau and upload every sheet again.')
     ids = [int(n) for n in re.findall(r'^\s*(\d+),', IDS.read_text(), re.M)]
-    at = max(cells.values(), default=-1) + 1
+    own = [(s - 1) * per for s in OWN_SHEET.values()]
+    at = max((k for k in cells.values() if not any(o <= k < o + per for o in own)), default=-1) + 1
     for n in ICONS:
-        if n not in cells:
-            while at // per < len(ids) and ids[at // per]:
+        if n not in cells and ICONS[n][0] in OWN_SHEET:
+            first = (OWN_SHEET[ICONS[n][0]] - 1) * per
+            cells[n] = next(k for k in range(first, first + per) if k not in cells.values())
+        elif n not in cells:
+            while (at // per < len(ids) and ids[at // per]) or at // per * per in own:
                 at = (at // per + 1) * per
             cells[n] = at
             at += 1

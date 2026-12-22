@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const [film, out, list = '', ratio = '1'] = process.argv.slice(2)
 const modules = process.env.NODE_MODULES, here = path.dirname(new URL(import.meta.url).pathname)
 const fonts = [['luckiest-guy', 'Luckiest Guy', 400], ['bangers', 'Bangers', 400], ['fredoka-one', 'Fredoka One', 400], ['press-start-2p', 'Press Start 2P', 400],
-  ['nunito', 'Nunito', 700], ['monoton', 'Monoton', 400], ['bungee-inline', 'Bungee Inline', 400]]
+  ['nunito', 'Nunito', 800], ['monoton', 'Monoton', 400], ['bungee-inline', 'Bungee Inline', 400]]
 const head = `<script type="importmap">{"imports":{"three":"/m/three/build/three.module.js","three/addons/":"/m/three/examples/jsm/"}}</script><style>` +
   fonts.map(([id, name, w]) => `@font-face{font-family:"${name}";font-weight:${w};src:url(/m/@fontsource/${id}/files/${id}-latin-${w}-normal.woff2)}`).join('') + '</style>'
 const server = createServer((req, res) => {
@@ -18,8 +18,8 @@ const server = createServer((req, res) => {
   try {
     if (url === '/') return res.setHeader('content-type', 'text/html'), res.end(head + readFileSync(here + '/player.html', 'utf8'))
     if (url === '/film.json') return res.end(readFileSync(film))
-    if (url.startsWith('/sheet/')) return res.setHeader('cache-control', 'max-age=999'), res.end(readFileSync(`${here}/../../art/icons/sheets/icons_${url.slice(7)}`))
     if (url.endsWith('.js')) res.setHeader('content-type', 'text/javascript')
+    if (/^\/repo\/(art|tools)\/[\w/.-]+$/.test(url) && !url.includes('..')) return res.end(readFileSync(`${here}/../../${url.slice(6)}`))
     res.end(readFileSync(path.join(modules, url.replace('/m/', ''))))
   } catch { res.statusCode = 404; res.end() }
 }).listen(0)

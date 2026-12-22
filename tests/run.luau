@@ -120,6 +120,44 @@ do
 	end
 end
 
+-- drawn art -----------------------------------------------------------------
+do
+	local sheet, ids = load("ArtSheet"), load("ArtIds")
+	for name, info in sheet do
+		check(ids[name] ~= nil, name .. " is listed in ArtIds")
+		check(info.size[1] <= 1024 and info.size[2] <= 1024, name .. " is small enough to upload")
+	end
+	for name in ids do
+		check(sheet[name], name .. " in ArtIds has a picture")
+	end
+end
+
+-- the title screen's camera tour ----------------------------------------------
+do
+	local Tour, Layout, Rooms = load("Tour"), load("MapLayout"), load("Rooms")
+	for room = 1, #Layout.rooms do
+		for level = 0, Rooms.MAX do
+			local lot = Layout.rooms[room]
+			local origin = CF.new(lot.x, 0, lot.z) * CF.Angles(0, math.rad(lot.yaw), 0)
+			local half, back, front = Rooms.bounds(level)
+			for _, spot in Tour.spots(room, level) do
+				for _, at in { spot.from.Position, spot.to.Position } do
+					local own = origin:PointToObjectSpace(at)
+					local inRoom = math.abs(own.X) < half - 2 and own.Z > back + 2 and own.Z < front - 2
+					local inHall = math.abs(at.Z) < Layout.hall.concourseHalfWidth - 2 and math.abs(at.X) < Layout.hall.maxX - 2
+					check(inRoom or inHall, `{spot.name} camera stays indoors (room {room}, level {level})`)
+					check(at.Y > 4 and at.Y < Layout.wall.height - 3, spot.name .. " camera is between floor and roof")
+					-- never inside a machine or shop of the hall
+					for _, thing in Layout.hallItems do
+						check(math.abs(at.X - thing.x) > thing.w / 2 + 1 or math.abs(at.Z - thing.z) > thing.d / 2 + 1,
+							`{spot.name} camera is clear of {thing.id}`)
+					end
+				end
+			end
+		end
+	end
+end
+
 -- settings ------------------------------------------------------------------
 do
 	local Settings = load("Settings")
@@ -370,7 +408,8 @@ local function words(button): string
 end
 local function findButton(pattern)
 	for _, d in gui:GetDescendants() do
-		if d.ClassName == "TextButton" and string.find(words(d), pattern) then
+		-- a screen that is animating shut has its buttons switched off
+		if d.ClassName == "TextButton" and d.Interactable ~= false and string.find(words(d), pattern) then
 			return d
 		end
 	end
@@ -397,6 +436,7 @@ local function shadowed(): boolean
 	return false
 end
 local function shownCoins(): number
+	Mock.step(0.6) -- coins roll up to their new value
 	for _, d in gui:GetDescendants() do
 		if d.Name == "Coins" then
 			for _, label in d:GetChildren() do
@@ -411,8 +451,14 @@ end
 
 -- the title screen comes up first, and PLAY closes it
 check(buttonNamed("^ PLAY$"), "main menu shows on joining")
+check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptable, "the camera tour runs behind the title")
+check(humanoid.WalkSpeed == 0, "the player stands still during the tour")
 buttonNamed("^ PLAY$").Activated:Fire()
-check(not findButton("^ PLAY$"), "PLAY closes the main menu")
+check(not findButton("^ PLAY$"), "a closing screen stops answering at once")
+Mock.step(0.4)
+check(not string.find(texts(), "NOW SHOWING", 1, true), "PLAY closes the main menu")
+check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Custom, "PLAY gives the camera back")
+check(humanoid.WalkSpeed == 16, "PLAY lets the player walk")
 local remote = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient")
 local last = {}
 remote.OnClientEvent:Connect(function(kind, payload)
@@ -510,6 +556,7 @@ buttonNamed("TOOLS").Activated:Fire()
 click("Card_nuke")
 check(findButton("NEED "), "a tool you cannot afford says how much more you need")
 buttonNamed("^ X$").Activated:Fire()
+Mock.step(0.4)
 check(not findButton("UPGRADES"), "the shop closes")
 
 -- the side buttons and the menu button open and close their screens
@@ -534,7 +581,7 @@ check(findButton("UPGRADES"), "SHOP on the title screen opens the shop")
 buttonNamed("^ X$").Activated:Fire()
 goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
-check(findButton("UNLOCK"), "PRIZES lists the shelves")
+check(string.find(texts(), "Unlock for", 1, true), "PRIZES lists the shelves")
 last = {}
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
@@ -592,6 +639,7 @@ do
 	buttonNamed("MACHINES").Activated:Fire()
 	check(string.find(texts(), "2 of 8 machines found", 1, true), "found machines are counted")
 	buttonNamed("^ X$").Activated:Fire()
+	Mock.step(0.4)
 	check(not findButton("MACHINES"), "the book closes")
 end
 
@@ -739,6 +787,33 @@ do
 	end
 	check(#plot.Covers:GetChildren() == 2 * (7 - save.tier), "locked rarities are covered")
 	check(save.starter, "the starter toy is only given once")
+
+	-- the walk-in shops
+	local Tools = load("Tools")
+	local tools, bags = root.Hall["shop-tools"], root.Hall["shop-bags"]
+	for _, tool in Tools.List do
+		local stand = tools:FindFirstChild("Stand_" .. tool.id)
+		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), tool.id .. " is on a stand")
+		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")
+	end
+	for _, bag in load("Bags").List do
+		local stand = bags:FindFirstChild("Stand_" .. bag.id)
+		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), bag.id .. " is on a stand")
+	end
+	for _, shop in { tools, bags } do
+		check(shop:FindFirstChild("KeeperSpot") and shop.KeeperSpot:GetAttribute("Shop"), shop.Name .. " has a keeper spot")
+	end
+	local sent = {}
+	Mock.game:GetService("ReplicatedStorage").ToClient.OnClientEvent:Connect(function(kind, payload)
+		table.insert(sent, { kind = kind, item = payload and payload.item })
+	end)
+	tools.Stand_bat.ShopItemPoint.ShopItem.Triggered:Fire(player)
+	Mock.step(0.1)
+	local asked = false
+	for _, message in sent do
+		asked = asked or (message.kind == "openTools" and message.item == "bat")
+	end
+	check(asked, "a stand opens the tool screen on its item")
 	toServer:FireServer("goRoom")
 	Mock.step(0.3)
 	local door = plot.Shell.Floor.Position
@@ -874,6 +949,19 @@ do
 	local Collection = Mock.game:GetService("CollectionService")
 	local grade = Lighting:FindFirstChild("MoodColor")
 	check(grade and Lighting:FindFirstChild("ArcadeHaze"), "the mood effects are made")
+	-- exactly one bloom and one colour grade are live, whatever the place brought with it
+	local Lights = Mock.require(server:FindFirstChild("Lights"))
+	local stray = Mock.Instance.new("BloomEffect", Lighting)
+	Lights.apply(Lighting)
+	local blooms, grades = 0, 0
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("BloomEffect") and child.Enabled ~= false then
+			blooms += 1
+		elseif child:IsA("ColorCorrectionEffect") and child.Enabled ~= false then
+			grades += 1
+		end
+	end
+	check(stray.Enabled == false and blooms == 1 and grades == 1, "no doubled bloom or colour grade")
 	local function tintAt(position)
 		rootPart.CFrame = CF.new(position)
 		Mock.step(3)
@@ -910,6 +998,43 @@ do
 	for _, value in { 0, 1 } do
 		choices.set("shadows", value)
 		check(casting[1].Shadows == (value == 1), "shadow lamps follow the setting")
+	end
+end
+
+-- the hall is finished: a gallery of all seven rarities, four landmarks, nothing "soon"
+do
+	local Layout = load("MapLayout")
+	local hall = Mock.workspace.Factories.Hall
+	local unfinished = 0
+	for _, d in hall:GetDescendants() do
+		if d:IsA("TextLabel") and string.find(d.Text, "SOON", 1, true) then
+			unfinished += 1
+		end
+	end
+	check(unfinished == 0, "nothing in the hall says soon")
+	local machines = 0
+	for _, d in hall.Gallery:GetChildren() do
+		if d:IsA("Model") then
+			machines += 1
+		end
+	end
+	check(machines == 7, "the gallery has one machine of each rarity")
+	for _, id in { "fizz-bar", "toy-showcase", "decor-lab", "gumball-tower" } do
+		local piece = hall:FindFirstChild(id)
+		check(piece and #piece:GetChildren() > 10, id .. " is built")
+	end
+	-- the line from spawn to each shop front is clear of set pieces
+	for _, shop in Layout.hallItems do
+		if shop.kind == "shop" then
+			for _, other in Layout.hallItems do
+				if other ~= shop and other.kind ~= "shop" then
+					for t = 0.1, 0.95, 0.05 do
+						local x, z = shop.x * t, shop.z * t
+						check(not (math.abs(x - other.x) < other.w / 2 and math.abs(z - other.z) < other.d / 2), other.id .. " stands between spawn and " .. shop.id)
+					end
+				end
+			end
+		end
 	end
 end
 
@@ -1146,6 +1271,73 @@ do
 	check(claw_:FindFirstChild("Claw"), "a claw asset without its moving parts is refused")
 end
 
+-- proximity prompts ----------------------------------------------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local Styles = load("PromptStyles")
+	local Anim = Mock.run(client:FindFirstChild("PromptAnim"))
+	for name, preset in Styles.Presets do
+		check(table.find(Anim.Names, preset.enter), name .. " uses a known animation")
+	end
+	for _, name in Anim.Names do
+		local inside, gone = Anim.enter(name, 1), Anim.exit(name, 0)
+		check(inside.scale == 1 and inside.x == 0 and inside.y == 0 and inside.rot == 0, name .. " settles")
+		check(gone.scale == 0 and Anim.exit(name, 0.001).scale < 0.05 and Anim.enter(name, 0).scale < 0.05, name .. " starts and ends hidden")
+	end
+	for _, prompt in Mock.game:GetService("CollectionService"):GetTagged(Styles.Tag) do
+		check(prompt.Style == roblox.Enum.ProximityPromptStyle.Custom, "prompt is custom")
+		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
+	end
+
+	local prompt = find("Claw").Parent:FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local function card()
+		for _, view in gui:GetChildren() do
+			if view.Name == "Prompt" and view.Adornee == prompt.Parent then
+				return view
+			end
+		end
+		return nil
+	end
+	-- out of the way, then close enough for the beacon but not the card
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
+	Mock.step(1)
+	check(not card(), "nothing shows from far away")
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 0, 18))
+	Mock.step(0.6)
+	check(card() and card().Beacon.Visible and not card().Card.Visible, "coming closer shows the beacon")
+	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
+	Mock.step(0.8)
+	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
+	check(card().Card.Title.Text == "Claw machine" and card().Card.Action.Text == "PLAY", "card says what it does")
+	service.PromptTriggered:Fire(prompt, player)
+	Mock.step(0.5)
+	service.PromptHidden:Fire(prompt)
+	Mock.step(0.6)
+	check(card().Beacon.Visible and not card().Card.Visible, "stepping back folds it into the beacon")
+	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
+	Mock.step(0.6)
+	check(not card(), "walking away removes it")
+
+	-- an attribute restyles one object
+	prompt:SetAttribute("PromptEnter", "spin")
+	check(Styles.resolve(prompt).enter == "spin" and Styles.resolve(prompt).icon == "claw", "attributes override the preset")
+	prompt:SetAttribute("PromptEnter", nil)
+
+	-- locked machines say so
+	local vend = plot.VendingPoints:GetChildren()[7]:FindFirstChild("Vending")
+	service.PromptShown:Fire(vend, roblox.Enum.ProximityPromptInputType.Touch)
+	rootPart.CFrame = CF.new(vend.Parent.Position)
+	Mock.step(0.6)
+	local found
+	for _, view in gui:GetChildren() do
+		if view.Name == "Prompt" and view.Adornee == vend.Parent then
+			found = view
+		end
+	end
+	check(save.tier < 7 and found.Card.Action.Text == "UNLOCK", "a locked machine offers to be unlocked")
+	service.PromptHidden:Fire(vend)
+end
+
 -- the model line-up built for looking over in Studio -------------------------
 do
 	local Lineup = Mock.run(server:FindFirstChild("Lineup"))
@@ -1258,5 +1450,57 @@ end
 for _, warning in Mock.warnings do
 	print("warning: " .. warning)
 end
+-- animations: hover, press, reduced motion and closing ------------------------
+do
+	local Anim = Mock.run(client:FindFirstChild("Anim"))
+	local screen = Mock.Instance.new("ScreenGui", gui)
+	local button, body = Anim.tile({ Name = "AnimProbe", Parent = screen }, { hover = 1.1, press = 0.9, lift = 4 })
+	local scale = body:FindFirstChild("AnimScale")
+	button.GuiState = roblox.Enum.GuiState.Hover
+	Mock.step(0.1)
+	check(math.abs(scale.Scale - 1.1) < 1e-4 and body.Position.Y.Offset == -4, "hover grows and lifts")
+	button.GuiState = roblox.Enum.GuiState.Press
+	Mock.step(0.1)
+	check(math.abs(scale.Scale - 0.9) < 1e-4, "press squashes")
+	button.GuiState = roblox.Enum.GuiState.Idle
+	Mock.step(0.1)
+	check(scale.Scale == 1 and body.Position.Y.Offset == 0, "release rests where it started")
+	button.SelectionGained:Fire()
+	Mock.step(0.1)
+	check(math.abs(scale.Scale - 1.1) < 1e-4, "gamepad selection looks like hover")
+	button.SelectionLost:Fire()
+	Mock.step(0.1)
+
+	Anim.setReducedMotion(true)
+	button.GuiState = roblox.Enum.GuiState.Hover
+	Mock.step(0.1)
+	check(scale.Scale == 1, "reduced motion keeps buttons still")
+	Anim.open(body)
+	check(scale.Scale == 1, "reduced motion opens without a pop")
+	Anim.setReducedMotion(false)
+
+	local frame = Mock.Instance.new("Frame", screen)
+	frame.BackgroundTransparency = 0.25
+	Anim.hide(frame)
+	Mock.step(0.05)
+	Anim.show(frame)
+	Mock.step(0.5)
+	check(frame.Visible and math.abs(frame.BackgroundTransparency - 0.25) < 1e-4, "showing again cancels a hide")
+	Anim.hide(frame)
+	Mock.step(0.5)
+	check(not frame.Visible and math.abs(frame.BackgroundTransparency - 0.25) < 1e-4, "a hidden thing is left whole")
+	Anim.close(screen:FindFirstChild("AnimProbe"))
+	check(button.Interactable == false, "a closing button stops answering")
+	Mock.step(0.5)
+	check(not screen:FindFirstChild("AnimProbe"), "closing destroys")
+
+	local label = Mock.Instance.new("TextLabel", screen)
+	Anim.count(label, 5, tostring)
+	Anim.count(label, 40, tostring)
+	Mock.step(1)
+	check(label.Text == "40", "numbers roll to their new value")
+	screen:Destroy()
+end
+
 print(`OK: {passed} checks passed, {toyCount} toys, coins {save.coins}`)
 process.exit(0)
