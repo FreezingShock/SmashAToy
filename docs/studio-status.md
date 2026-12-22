@@ -27,6 +27,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Title screen | ui | 2026-12-22 | First stops seen |
 | SHOP and UPGRADES open from tray, title and counters | shop | 2026-12-22 | Work; one free test purchase |
 | SHOP, one long page, item page, cart of three, gift screen | shop | 2026-12-22 | Work; drawers land on their section; 120 fps on desktop and the phone preview; the purchase pop-up stays in the header; Reduce flashing stops glints and motes |
+| SHOP, buying from a card | shop | 2026-12-22 | Work on desktop and the phone preview: the green price goes straight to the buy step, the little cart and the card open the item's page, ADD TO CART shows the check |
 | Sounds and the picker | effects | 2026-12-22 | All 344 files load. Nobody has judged loudness |
 | Saving, API access on | economy | 2026-12-22 | Coins, claw level, bag and pad toy survive a rejoin |
 | Studio test kit: both bridges, arm and disarm, skipped title screen, preset | studio | 2026-12-22 | Work |
@@ -111,7 +112,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Workers and stations, the rest | characters | Walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
-| SHOP, buying from a card | shop | Set `TestSave`. The green price on any card opens Roblox's window at once, with no page before it; the little cart and the rest of the card open the page. ADD TO CART there puts a check on the card. Mouse, touch and controller |
+| Roblox's own purchase window | shop | Studio gives the test item at once instead of showing it. With real items: the green price on a card opens it with no page before it; closing it buys nothing. Also the card's buttons with a controller |
 | SHOP, small fixes | shop | With Reduce flashing on, the labels on a prize's card and the rays behind the title's logo and pop-ups hold still. Scrolling on a real phone |
 | Gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it |
 | The collection book, the rest | ui | Phone, gamepad, CLAIM ALL, NEW tags clearing |
