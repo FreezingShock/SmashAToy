@@ -391,7 +391,7 @@ def coinpile():
     stack(2, 12, 4)
     stack(17, 4, 6)
     dx, dy = abs(x - 14.5), abs(y - 21.5)
-    face = (dx < 8) & (dy < 8) & (dx + dy < 12)
+    face = (dx < 6) & (dy < 6) & (dx + dy < 10)
     outlined(face)
     put(face, GOLD_LO)
     inner = (dx < 7) & (dy < 7) & (dx + dy < 10) & (y < 27)
@@ -417,6 +417,109 @@ def chevron():
     return p.image()
 
 
+# pop-ups ---------------------------------------------------------------------------
+
+def blocks(mask, k):
+    """A small True/False drawing blown up to k-pixel blocks."""
+    return np.kron(mask, np.ones((k, k), bool))
+
+
+def grown(mask, n):
+    pad = np.pad(mask, n)
+    h, w = mask.shape
+    return np.logical_or.reduce([pad[n + i:n + i + h, n + j:n + j + w] for i in (-n, 0, n) for j in (-n, 0, n)])
+
+
+def shrunk(mask, n):
+    pad = np.pad(mask, n)
+    h, w = mask.shape
+    return np.logical_and.reduce([pad[n + i:n + i + h, n + j:n + j + w] for i in (-n, 0, n) for j in (-n, 0, n)])
+
+
+def notice():
+    """The prize ticket every pop-up is printed on, with a bite out of both ends. Tinted; the
+    middle is see-through, for the color behind it. Drawn for one height, so it only stretches sideways."""
+    w, h, b = 192, 128, 8
+    y, x = grid((h, w))
+    end, mid = np.minimum(x, w - 1 - x) // b, np.abs(y - h / 2 + .5) // b
+    m = stepped(w, h, b, (2, 1)) & ~((end < 1) & (mid < 2) | (end < 2) & (mid < 1))
+    p = Plate(w, h)
+    p.fill(m, INK)
+    rim = shrunk(m, 6)
+    p.fill(rim, 255).bevel(rim, 5, 255, 178)
+    face = shrunk(m, 17)
+    p.fill(face, 255, 0).fill(face & (y < h * .42), 255, 34)
+    p.fill(face & ~shrunk(face, 4), INK, 150)
+    return p.image()
+
+
+def stripes():
+    """Slanted blocks that slide across a pop-up; repeats."""
+    p = Plate(64, 64)
+    y, x = grid((64, 64))
+    p.fill(((x // 8 + y // 8) % 8) < 4, (255, 255, 255), 30)
+    return p.image()
+
+
+def seal():
+    """The eight-pointed prize seal behind a pop-up's icon; tinted."""
+    k, n = 8, 24
+    y, x = np.abs(grid((n, n)) - (n - 1) / 2)
+    star = blocks((np.maximum(x, y) < 8) | (x + y < 11.5), k)
+    p = Plate(n * k, n * k)
+    p.fill(grown(star, 7), INK)
+    p.fill(star, 226).bevel(star, 6, 255, 140)
+    well = blocks((np.maximum(x, y) < 6.6) & (x + y < 10), k)
+    p.fill(well, INK)
+    inner = shrunk(well, 6)
+    yy, _ = grid(inner.shape)
+    p.fill(inner, 255, 0).fill(inner & (yy < n * k * .5), 255, 46)
+    return p.image()
+
+
+SIGN = (1024, 208)
+
+
+def marquee():
+    """The sign big wins are announced on: a cabinet marquee with a track for its bulbs. Tinted; its
+    face is only light rays, for the color behind it."""
+    (w, h), b, p = SIGN, 8, Plate(*SIGN)
+    y, x = grid((h, w))
+    p.fill(stepped(w, h, b), INK)
+    m = stepped(w, h, b, inset=6)
+    p.fill(m, 226).bevel(m, 6, 255, 130)
+    p.fill(stepped(w, h, b, inset=16), INK)
+    p.fill(stepped(w, h, b, inset=20), 62)  # the bulbs' track
+    p.fill(stepped(w, h, b, (2, 1), inset=36), INK)
+    face = stepped(w, h, b, (2, 1), inset=40)
+    a = np.arctan2(y // 4 * 4 - h * 1.5, x // 4 * 4 - w / 2)
+    beam = np.floor(a / math.pi * 34) % 2 == 0
+    p.fill(face, 255, 0).fill(face & beam, 255, 40)
+    p.fill(face & ~shrunk(face, 5) & (y < h / 2), 255, 110)
+    return p.image()
+
+
+def marquee_lights(first):
+    """Every other bulb of the marquee lit. The two pictures take turns."""
+    (w, h), p = SIGN, Plate(*SIGN)
+    y, x = grid((h, w))
+    left, right, top, bottom = 28, w - 28, 28, h - 28
+    across, down = 24, 4
+    spots = [(left + (right - left) * i / across, top) for i in range(across)]
+    spots += [(right, top + (bottom - top) * i / down) for i in range(down)]
+    spots += [(right - (right - left) * i / across, bottom) for i in range(across)]
+    spots += [(left, bottom - (bottom - top) * i / down) for i in range(down)]
+    for i, (cx, cy) in enumerate(spots):
+        cx, cy, on = round(cx / 2) * 2, round(cy / 2) * 2, (i % 2 == 0) == first
+        dx, dy = np.abs(x - cx + .5), np.abs(y - cy + .5)
+        if on:
+            p.fill((dx < 12) & (dy < 12) & (dx + dy < 18), (255, 196, 60), 90)
+        p.fill((dx < 8) & (dy < 8) & (dx + dy < 13), INK)
+        p.fill((dx < 8) & (dy < 8) & (dx + dy < 12), (255, 217, 62) if on else (116, 82, 132))
+        p.fill((x >= cx - 4) & (x < cx) & (y >= cy - 4) & (y < cy), (255, 255, 255) if on else (164, 126, 180))
+    return p.image()
+
+
 KIT = {
     'cabinet': (cabinet, (100, 100, 156, 156), 2), 'tube': (tube, (100, 100, 156, 156), 2),
     'tube_core': (tube_core, (100, 100, 156, 156), 2), 'cap': (cap, None, 2), 'bulbs': (bulbs, None, 4),
@@ -428,4 +531,7 @@ KIT = {
     'stage': (stage, None, 2), 'burst': (burst, None, 1),
     'wallet': (wallet, (48, 40, 112, 72), 2), 'dock': (dock, (32, 32, 96, 96), 2),
     'coinpile': (coinpile, None, 2), 'chevron': (chevron, None, 2),
+    'notice': (notice, (60, 62, 132, 66), 2), 'stripes': (stripes, None, 2), 'seal': (seal, None, 2),
+    'marquee': (marquee, None, 2), 'marquee_a': (lambda: marquee_lights(True), None, 2),
+    'marquee_b': (lambda: marquee_lights(False), None, 2),
 }

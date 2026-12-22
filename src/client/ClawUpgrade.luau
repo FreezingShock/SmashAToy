@@ -262,7 +262,8 @@ local function cues(show: Show): { { at: number, run: () -> () } }
 		sound("ping", 1.2)
 		sparks("levelup", origin * Vector3.new(0, 1, 5), 1 + 0.4 * grand)
 		if mine then
-			Hud.banner(if data.to.stage == 1 then `{string.upper(rarity)} TOYS!` else `TOYS PAY +{data.bonus}%`, show.color, 2.4)
+			Hud.banner({ kind = "upgraded", machine = `claw_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.to.stage == 1 then 3 else 2,
+				text = if data.to.stage == 1 then `{string.upper(rarity)} TOYS!` else `TOYS PAY +{data.bonus}%`, sub = "Claw machine upgraded" })
 		end
 	end)
 	for i = 2, grand do

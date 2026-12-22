@@ -14,8 +14,8 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | Button | `Ui.button`, `Ui.sideButton` | the color and dark lip come from `Theme.Faces` |
 | Bar, plate, coins | `Ui.bar`, `Ui.plate`, `Ui.coins` | block-cut bar in a metal frame, stamped name tag, gold-rimmed wallet |
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, boosts, the next step |
-| Pop-up | `Hud.toast(message, tone)` | three at most; a repeat counts up (x2) instead of stacking |
-| Announcement | `Hud.banner(message, color)` | the ribbon takes the text's color |
+| Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](#pop-ups) |
+| Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](#pop-ups) |
 | Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |
 | Picture | `Art.new(name, props)`, `Art.tile(name, props)` | check `Art.ready(name)` and draw something plain when it says no |
 
@@ -55,6 +55,16 @@ See the stand-ins with `lune run tools/ui-preview/dump /tmp/ui.json loading`. In
 ## HUD layout
 
 `src/shared/HudLayout.luau` says where the toy health bar, hotbar and bag sit on desktop, tablet and phone; change positions there, and `tests/hud.luau` checks that nothing overlaps. The health bar is `src/client/ToyHud.luau`: `Hud.meter(share, text, color)` fills its smash meter row, and it shows `toy.power` when the server sends one. `tools/ui-preview` draws it as `hud-busy` and `hud-tablet`.
+
+## Pop-ups
+
+Both are drawn by `src/client/Popups.luau`. Every kind (color, icon, heading, sound, sparkle) is one line in `src/shared/Notices.luau`; a new message picks a kind or adds one. Name the thing it is about (`tool`, `bag`, `toy`, `worker`, `item`, `machine`, `boost`) and it shows that thing's own picture. Give coins as `amount`, never inside the sentence.
+
+- **Ticket** (server `toast`, client `Hud.toast`): the seal stamps down, the ticket rolls out, and it rolls back up to leave. Three at once (two on phones, one beside the banner); the rest wait. A repeat counts up, and sales add their coins together.
+- **Marquee** (`Hud.banner`): one at a time, under the health bar, so the player stays in view. `level` 1 to 3 sizes it; a sale works its own out from the coins already held. With a window open it becomes a ticket.
+- News during the claw game waits until it ends. Times are `Config.Popups`, sizes `HudLayout.pop`, checks `tests/popups.luau`.
+
+Film them without Studio: `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
 
 ## The play screen
 
@@ -112,6 +122,9 @@ Free, with nothing to call:
 | Your own button shape | `Anim.button(button, body, feel)` |
 | Open or close something | `Anim.open(obj)`, `Anim.close(obj)` (destroys), `Anim.show(obj)`, `Anim.hide(obj)` |
 | Items arriving in turn | `Anim.stagger(list)`, only for new content, not every redraw |
+| Stamp down, spin away | `Anim.stamp(obj, from, turn)`, `Anim.unstamp(obj)` |
+| Roll a strip out or up, switch a sign off | `Anim.roll(obj, width)`, `Anim.switchOff(obj, done)` |
+| Glide to a new place | `Anim.moveTo(obj, position)` |
 | Slide in without resizing | `Anim.slide(obj, Vector2.new(0, 40))` |
 | Something changed, or "no" | `Anim.punch(obj)`, `Anim.wiggle(obj)`, `Anim.shake(obj)` |
 | Ongoing attention | `Anim.breathe(obj)`, `Anim.sway(obj)`, `Anim.stop(obj)` |

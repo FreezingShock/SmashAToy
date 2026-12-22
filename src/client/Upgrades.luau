@@ -68,7 +68,7 @@ local function nothing() end
 -- a press that cannot buy says why
 local function short(actions: Panels.Actions, missing: number): () -> ()
 	return function()
-		actions.warn(`You need {Ui.number(math.ceil(missing))} more coins.`)
+		actions.warn("You still need", { kind = "broke", amount = math.ceil(missing) })
 	end
 end
 
@@ -167,7 +167,7 @@ local function workerEntries(state: any, actions: Panels.Actions): { Entry }
 		if locked then
 			local rarity = Economy.ToyTiers[worker.tier].rarity
 			label, sign, act = `NEEDS {string.upper(rarity)}`, "lock", function()
-				actions.warn(`Unlock {rarity} toys in PRIZES first.`)
+				actions.warn(`Unlock {rarity} toys in PRIZES first.`, { kind = "locked" })
 			end
 		elseif can then
 			label, face, sign, act = "HIRE", "lime", "friends", function()

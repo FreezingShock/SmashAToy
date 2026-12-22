@@ -298,7 +298,7 @@ local handlers: { [string]: (any) -> () } = {
 	cancel = ClawGame.leave,
 	clawUpgrade = ClawUpgrade.start,
 	toast = function(data)
-		Hud.toast(data.text, data.tone)
+		Hud.toast(data.text, data.tone, data.info)
 	end,
 	cooldown = function(data)
 		readyAt[data.tool] = os.clock() + data.seconds
@@ -331,8 +331,7 @@ local handlers: { [string]: (any) -> () } = {
 				readyAt[tool.id] = nil
 				Hud.setCooldown(tool.id, 0)
 			end
-			Hud.banner("FRENZY!  Smash faster!", Ui.Colors.gold, 1.6)
-			Fx.play("ping", 1.4)
+			Hud.banner({ kind = "frenzy", sub = "Smash faster!" })
 		end
 	end,
 	pickup = function()
@@ -342,16 +341,14 @@ local handlers: { [string]: (any) -> () } = {
 		Fx.burst(data.position, data.color, 30)
 		Fx.shake(1.2)
 		Fx.play("ping", 0.7)
-		Hud.banner("CORE!", data.color, 1.4)
+		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, rarity = data.rarity, sub = `{data.name}: grab the Core` })
 	end,
 	sold = function(data)
-		Hud.banner(`+{Ui.number(data.coins)} coins`, Ui.Colors.gold, 1.4)
-		Fx.play("ping", 1.6)
+		Hud.banner({ kind = "sold", amount = data.coins, sub = "coins for your parts" })
 		Hud.sale(data.coins, data.total)
 	end,
 	purchased = function(data)
-		Hud.toast(`{data.name} is yours!`, "good")
-		Fx.play("ping", 1.4)
+		Hud.toast(`{data.name} is yours!`, "good", { kind = "bought", item = data.id })
 	end,
 	bought = function(data)
 		Fx.play("ping", 1.1)
