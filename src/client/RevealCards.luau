@@ -116,6 +116,9 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 			chip(`{special.name} 1 in {Ui.number(special.oneIn)}`, rgb(special.color))
 		end
 	end
+	if (result.stageBonus or 0) > 0 then
+		chip(`Machine +{math.round(result.stageBonus * 100)}%`, C.gold)
+	end
 	if isNew then
 		chip("NEW!", C.green)
 	end
@@ -124,10 +127,11 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 
 	-- what it is worth on the left, what the grab added on the right
 	local grade = GRADES[result.grade] or GRADES.Win
+	local gold = if (result.gold or 1) > 1 then `, gold x{result.gold}` else ""
 	local specs = {
 		{ title = "If fully smashed", icon = "worth", color = C.gold, coins = true, text = "0", total = result.value },
 		{ title = "In its Core", icon = "core", color = s.color, coins = true, text = "0", total = result.core },
-		{ title = `Grab x{result.gradeMult} value`, icon = grade.icon, color = grade.color, text = string.upper(result.grade),
+		{ title = if gold ~= "" then `Grab x{result.gradeMult}{gold}` else `Grab x{result.gradeMult} value`, icon = grade.icon, color = grade.color, text = string.upper(result.grade),
 			tint = grade.color, right = true, stamp = true },
 		if isNew
 			then { title = "Every sale, forever", icon = "bonus", color = C.green, text = `+{math.round(result.bonus * 1000) / 10}%`,

@@ -11,7 +11,7 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 ## Restyle
 
 - One kind of object: edit its preset in `src/shared/PromptStyles.luau`.
-- One object: set `PromptFace`, `PromptRim`, `PromptIcon`, `PromptEnter`, `PromptIdle`, `PromptNotice` or `PromptLift` on the prompt.
+- One object: set `PromptFace`, `PromptRim`, `PromptIcon`, `PromptEnter`, `PromptIdle`, `PromptNotice`, `PromptLift` or `PromptBeaconLift` on the prompt.
 
 | Preset | Face | Icon | Arrives by | While waiting |
 |---|---|---|---|---|
@@ -24,6 +24,21 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | quickSell | yellow | coin | toss | wiggle |
 | shopItem | orange | deal | pop | bob |
 | soon | grey | lock | slide | still |
+
+## Keycap
+
+`src/client/KeyCap.luau` is the one key drawn on screen. Use it wherever a key is shown.
+
+```lua
+local cap = KeyCap.new({ parent = row, text = "1", size = 30, accent = Theme.Faces.pink[3] })
+cap.bind({ Enum.KeyCode.One }) -- follows the real key until the cap is destroyed
+cap.press("mouse"); cap.release("mouse") -- or drive it yourself
+cap.tap() -- one quick click
+```
+
+`kind` is `"key"`, `"pad"` (round, controller colors) or `"touch"`. `onDown(down)` lets a button
+press in along with its key, as the prompt's action button does. With Reduce Motion on it moves
+without the animation.
 
 ## Behaviour
 

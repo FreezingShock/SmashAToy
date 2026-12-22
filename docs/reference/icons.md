@@ -34,6 +34,7 @@ Rules:
 | Traits | `trait_poisonous`, `trait_zombified`, `trait_frozen`, `trait_candied`, `trait_fiery`, `trait_electric`, `trait_shadow`, `trait_golden`, `trait_emerald`, `trait_diamond`, `trait_rainbow`, `trait_galaxy` |
 | Sizes | `size_tiny`, `size_small`, `size_large`, `size_huge`, `size_colossal` |
 | Claw (own sheet, 7) | `claw_common` to `claw_divine` (the machine in each rarity), `grip_rings`, `grip_dots`, `grip_path`, `grade_mint`, `grade_clean`, `grade_win`, `worth`, `bonus`, `odds` |
+| Drift (own sheet, 8) | `drift_up`, `drift_down`, `drift_left`, `drift_right`, `drift_none` (the X), `gold_up`, `gold_down`, `gold_left`, `gold_right`, `brace` |
 
 An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets and the toy maker are not in the game yet.
 
@@ -46,14 +47,14 @@ An icon is only a picture. Tickets, tokens, gems, shards, eggs, potions, pets an
 
 ## Uploading
 
-The game loads seven sheets of up to 25 icons, not one file each.
+The game loads eight sheets of up to 25 icons, not one file each.
 
 1. In Studio, open Asset Manager, press the import button and pick the files in `art/icons/sheets/`.
 2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
 3. Put the numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
 
-Until a sheet has an id, `Icons.luau` draws 23 icons from pixel art with no upload: the 14 tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
+Until a sheet has an id, `Icons.luau` draws 32 icons from pixel art with no upload: the nine arrow cards, the 14 tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
 
 ## Adding or changing one
 
-Add a function to `art/icons/icons.py` (bags are in `bags.py`, traits and sizes in `traits.py`), run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell of a sheet that is not uploaded yet, or start a new sheet, so uploaded sheets keep their ids. A new sheet needs a `0` line in `IconIds.luau`. Single 512 px pictures land in a `png` folder beside it, which Git ignores.
+Add a function to `art/icons/icons.py` (bags are in `bags.py`, traits and sizes in `traits.py`, the claw's in `claw.py` and `drift.py`), run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell of a sheet that is not uploaded yet, or start a new sheet, so uploaded sheets keep their ids. A new sheet needs a `0` line in `IconIds.luau`. Single 512 px pictures land in a `png` folder beside it, which Git ignores.

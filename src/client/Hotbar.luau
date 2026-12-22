@@ -12,6 +12,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
+local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -303,10 +304,10 @@ local function build()
 		Theme.outline(seconds, nil, 0.12)
 
 		if layout.kind == "desktop" and i <= #KEYS then
-			local tag = Ui.box({ Name = "Key", Position = UDim2.fromOffset(-2, -2), Size = UDim2.fromOffset(15, 15),
-				BackgroundColor3 = C.ink, ZIndex = 5, Parent = face }, 3)
-			Ui.text({ Position = UDim2.fromOffset(0, 1), Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button,
-				TextSize = 12, TextColor3 = C.soft, ZIndex = 6, Text = tostring(i % 10), Parent = tag })
+			-- a real keycap: it clicks down with the key
+			local cap = KeyCap.new({ parent = face, text = tostring(i % 10), size = 19,
+				position = UDim2.fromOffset(-4, -5), zIndex = 5, accent = Theme.Faces.violet[3] })
+			cap.bind({ Enum.KeyCode[KEYS[i]] })
 		end
 
 		slots[tool.id] = { face = face, setRim = setRim, cool = cool, shade = shade, seconds = seconds, order = i, on = false }

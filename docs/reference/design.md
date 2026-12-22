@@ -11,10 +11,13 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, time the s
 - One machine per room. It changes colors and toys to the rarity picked in PRIZES.
 - A play costs coins (`playCost`: 10 for Common to 2,900 for Divine). Someone who cannot afford Common plays it free, so nobody gets stuck. Dying or leaving mid-game gives the fee back.
 - Thirteen toys stand in the machine, each with its own trait and size roll. The claw takes the tallest toy under it. Dropping on a gap costs nothing: aim again on the same 20 second clock. When time runs out it takes the nearest toy.
+- Over a toy, the claw does not go straight down. Four cards spin and stop on an arrow (up, down, left, right) or an X, then fly at the claw one by one and push it (`src/shared/Drift.luau`, numbers in `Economy.Drift`). An X does nothing. A press as an arrow hits braces the claw: 80% of the push gone when perfect, 50% when good. Then it goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls the cards and works out where the claw lands.
+  - Less drift: bracing, and 6% per claw upgrade. More drift: 5% per rarity, and gold arrows, which push 1.8 times as far but add 25% to the toy's worth each, braced or not.
+  - SKIP (F, or B on a gamepad) jumps to the drop. Every push still counts, unbraced.
 - Then one of three timing games, picked at random and never the same twice in a row: press as rings close, press circles in order, or drag a knob along a path ahead of a burning fuse. Rarer toys get more of it: 1 to 4 rings, 3 to 9 circles or path stops. Aim and each beat score Perfect (2), Good (1) or Miss (0). The server lays the game out and judges it (`src/shared/Grip.luau`).
 - PRIZES shows the chance of every toy, trait and size before paying, behind its ODDS button. Selling coins for Robux depends on that, so keep it.
 - The grade sets the sale multiplier: Mint (all perfect) 1.25, Clean (60%+) 1.1, Win 1.0. What the claw touches is always won; it never drops a toy.
-- After a win the empty spot and two plain toys get new ones. A toy with a trait or size stays until it is won. Every toy of a rarity is in the machine at once if it has 13 or fewer.
+- After a win the empty spot and two plain toys get new ones, and all thirteen swap spots. A toy with a trait or size stays until it is won. Every toy of a rarity is in the machine at once if it has 13 or fewer.
 - The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning with its name, odds, worth and grade. A press skips.
 
 ## Smashing and selling
@@ -25,11 +28,11 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, time the s
 
 ## Progression
 
-Seven tiers, one per rarity from Common to Divine, and four upgrades (Hammer, Claw, Bag, Buyer). The plot gains decorations as you upgrade.
+Seven tiers, one per rarity from Common to Divine. The sign beside the claw machine sells one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. There are also four upgrades (Hammer, Claw, Bag, Buyer). The plot gains decorations as you upgrade.
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, traits, sizes and play costs on): an average player buys every upgrade in 194 minutes and reaches tier 7 in 133. How well people play the circles and the path is a guess until it is playtested. The script leaves out toy bonuses and codex rewards, which the design thread's model put at about 60 minutes less. Prices of 500 or more were doubled that day.
+Pacing (`design/economy_sim.py`, 2026-12-22, traits, sizes and play costs on): an average player buys every upgrade and claw stage in 182 minutes and reaches tier 7 in 114 (178 and 115 without the arrow drift, `--still`). How well people play the circles and the path is a guess until it is playtested. The script leaves out toy bonuses and codex rewards, which the design thread's model put at about 60 minutes less. Prices of 500 or more were doubled that day.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 2%, Mythic 2.5%, Divine 4% (about +59% for all 50 toys). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

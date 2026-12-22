@@ -164,7 +164,7 @@ Dialogue.Trees = {
 			},
 		},
 		unlock = {
-			text = "Buy the next shelf from your prizes screen, in order. Save up, and the claw starts offering better toys.",
+			text = "Use the sign beside your claw machine. Three upgrades take you to the next rarity, and every stage makes your toys worth more.",
 			choices = { { label = "Open my book", icon = "book", action = "openBook" }, back(), BYE },
 		},
 	},
