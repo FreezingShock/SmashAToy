@@ -4,9 +4,7 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
 
-**Check:** `lune run tests/attacks`, `tests/attacks_seen`, `tests/shots`, `tests/breaking`, `tests/aim`, `tests/run`. Then film the weapon: [previews](../guides/previews.md#weapons).
-**Check:** `bash tools/test.sh attacks attacks_seen shots breaking toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
-**Check:** `bash tools/test.sh attacks attacks_seen shots breaking loose toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen combos free_shots shots breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
@@ -24,7 +22,8 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 
 ## Lessons
 
-- Attacks aim themselves (client/AutoAim): the pointer is ignored, and holding the button repeats every weapon. Score aims on 2x2x2 blocks for big toys, because one whole-voxel look cost 15 to 28 ms.
+- A click must always do something you can see: away from the toy the server used to drop the press, so weapons looked broken.
+- Attacks near the toy aim themselves (client/AutoAim): the pointer is ignored, and holding the button repeats every weapon. Score aims on 2x2x2 blocks for big toys, because one whole-voxel look cost 15 to 28 ms.
 
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - A cap per hit was what made a huge toy drop 10 to 20 pieces: count pieces from the voxels, then look at the floor, because a far fling lines them all up at the edge.
@@ -69,6 +68,8 @@ Hitting a toy: weapons, attacks, shots, break patterns, breaking power, loose pa
 | `src/client/Voxels.luau` | Draws loose pieces: flights, blasts, crumbs, outlines, the pull into the bag |
 | `src/client/PriceTag.luau` | The value and bag space over a piece |
 | `src/server/Mood.luau` | The toy's changed eyes or mood bubble |
+| `src/client/FreeAim.luau` | Where a shot goes with no toy near: the spot clicked |
+| `src/client/Facing.luau` | Turns the character to what it shoots at |
 | `src/client/Attack.luau` | Plays an attack on every character nearby |
 | `src/client/Attacks/` | Each weapon's own effects |
 | `src/client/Shots.luau` | Plays shots with real parts |

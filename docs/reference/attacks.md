@@ -23,6 +23,12 @@ A frenzy plays everything faster by the same factor. Damage and cooldowns do not
 
 The player only holds the button. `client/AutoAim` reads the toy's voxels back from its parts, tries a spread of spots on the near side with the weapon's own cut (`shared/Aim`), and keeps the one where the most comes off, falling pieces included. The press sends that spot as `aim`; the server checks it as before.
 
+This happens within the weapon's `reach` of the pad. Pointing right at the toy makes a shot go for it from up to `Config.Attack.Point` studs. `client/Facing` turns the character to the target for every weapon marked `far`, and holds it there while it walks (not in first person or with shift lock).
+
+## No toy near
+
+The press goes out as `free = true`. The weapon fires at whatever was clicked (`client/FreeAim`), always onto something solid within `Config.Attack.Range`. The server tells players nearby and sends `launch` with `free`, but breaks nothing and starts no cooldown; `Tools.freeGap` sets how often. A weapon still recharging does not fire. Close-up weapons send no target.
+
 ## Combos
 
 Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.luau` makes up every strike from its number and the weapon's `combo` style (in its `Shared/Attacks` file), so the same number looks the same on every screen.
@@ -34,7 +40,7 @@ Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.lua
 
 ## Reaching the toy
 
-The character never moves: only its body does, on screen, through the root joint. So the server's reach check, the camera and picking up parts are untouched. Further than `Config.Attack.Near` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn. With Reduce Motion on, nothing blinks, flips, rattles or freezes.
+The character of a close-up weapon never moves: only its body does, on screen, through the root joint. So the server's reach check, the camera and picking up parts are untouched. Further than `Config.Attack.Near` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn, and their character turns for real. With Reduce Motion on, nothing blinks, flips, rattles or freezes.
 
 ## Shots
 
@@ -44,7 +50,7 @@ What a weapon shoots, throws or drops is a function of time in `src/shared/Shots
 
 - Write only `Transform`, in `PreSimulation`. Roblox applies it after that step, and newer characters use AnimationConstraints whose `C0` is read-only ([docs](https://create.roblox.com/docs/reference/engine/classes/AnimationConstraint)).
 - A weapon stays under 60 pieces. A blow that repeats must land before the next one can start.
-- `lune run tests/attacks` checks the data and that the tip meets the target on both bodies; `lune run tests/attacks_seen` checks the server's timing and who is told.
+- `lune run tests/combos` holds the button for real, with and without a toy. `lune run tests/attacks` checks the data and that the tip meets the target on both bodies; `lune run tests/attacks_seen` checks the server's timing and who is told.
 
 ## See it
 

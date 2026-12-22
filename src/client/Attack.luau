@@ -6,7 +6,8 @@
 --
 --   Attack.play(character, tool, target, speed, from, strike)      an attack starts; for a combo,
 --       where round the toy it comes from and which strike it is
---   Attack.launch(character, tool, target, delay)    its shot is on the way; false if it has no effect
+--   Attack.launch(character, tool, target, delay, free)   its shot is on the way; false if it has
+--                                                    no effect. free: there is no toy to hit
 --   Attack.hit(character, tool, position)            the toy broke here
 --   Attack.from(character)                           where the body is, which a blow comes from
 --   Attack.point(character, "muzzle")                where a named point of the held weapon is
@@ -532,8 +533,8 @@ function Attack.from(character: Model?): Vector3?
 	return state and (state.rig.root.CFrame * state.step).Position
 end
 
-function Attack.launch(character: Model?, tool: any, target: Vector3, delay: number): boolean
-	return character ~= nil and call(character, tool, "launch", { target = target, delay = delay })
+function Attack.launch(character: Model?, tool: any, target: Vector3, delay: number, free: boolean?): boolean
+	return character ~= nil and call(character, tool, "launch", { target = target, delay = delay, free = free })
 end
 
 function Attack.hit(character: Model?, tool: any, position: Vector3)
