@@ -229,6 +229,7 @@ function ClawGame.play(session: any, tier: any)
 		deadline = round.deadline,
 		tier = tier,
 		fee = fee,
+		ticket = round.ticket, -- the screen feeds a stub from the stand
 		level = session.data.upgrades.claw,
 		bonus = stageValue(session, tier),
 	})

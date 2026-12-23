@@ -17,6 +17,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Store = require(Shared:WaitForChild("Store"))
+local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketModels"))
 local TierLook = require(Shared:WaitForChild("Models"):WaitForChild("TierLook"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
@@ -442,12 +443,48 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 	return out
 end
 
+-- tickets are things you hold: how many, what one does, and where more come from
+local function ticketEntries(state: any, actions: Panels.Actions): { Entry }
+	local out: { Entry } = {}
+	local function add(id: string, name: string, icon: string, color: Color3, held: number, about: string, rows: { Row }, main: Press)
+		table.insert(rows, 1, { name = "You have", value = Ui.number(held) })
+		table.insert(out, {
+			key = id, name = name, about = about, icon = icon, color = color, light = color, note = `x{Ui.number(held)}`, used = false,
+			owned = held > 0, status = if held > 0 then `YOU HAVE {Ui.number(held)}` else "NONE RIGHT NOW", tags = {}, rows = rows,
+			look = id, style = "swirl", word = "",
+			parts = function()
+				return UpgradeShow.fit(UpgradeShow.fromSpecs(TicketModels.List[id]()))
+			end,
+			main = main,
+		})
+	end
+	local close: Press = { label = "GOT IT", face = "cyan", icon = "check", act = actions.close }
+	local every = (state.ticketEvery or Economy.Tickets.every) / 60
+	add("claw", "Claw Ticket", "ticket", rgb({ 255, 92, 190 }), state.tickets or 0,
+		"One free play on your newest claw machine. It is used by itself when you press PLAY.",
+		{ { name = "One arrives every", value = `{math.floor(every * 10 + 0.5) / 10} min` }, { name = "Also from", value = "Cores" } },
+		{ label = "PLAY", face = "lime", icon = "claw", act = function()
+			actions.open("machine")
+		end })
+	add("capsule", "Drop Capsule", "capsule", rgb({ 255, 176, 64 }), state.capsules or 0,
+		"One go on Toy Drop, the peg board beside the claw.",
+		{ { name = "Comes from", value = `every {Economy.Drop.every} toys` } }, close)
+	add("fuse", "Cannon Fuse", "fuse", rgb({ 235, 64, 84 }), state.fuses or 0,
+		"One round at the Toy Cannon, which you build later.",
+		{ { name = "Comes from", value = "a frenzy" } }, close)
+	add("worker", "Worker Ticket", "worker_ticket", rgb({ 80, 232, 255 }), state.workerTickets or 0,
+		"One ride on the Worker Chute for a new worker.",
+		{ { name = "Comes from", value = "Cores" } }, close)
+	return out
+end
+
 Inventory.Sections = {
 	{ id = "toys", label = "TOYS", face = "cyan", icon = "toys", list = toyEntries, places = function(state)
 		return (if state.toy then 1 else 0) + state.stashMax
 	end },
 	{ id = "bags", label = "BAGS", face = "orange", icon = "bag", list = bagEntries },
 	{ id = "tools", label = "TOOLS", face = "lime", icon = "hammer", list = toolEntries },
+	{ id = "tickets", label = "TICKETS", face = "yellow", icon = "ticket", list = ticketEntries },
 } :: { Section }
 
 -- the pieces of the window -------------------------------------------------------------------
@@ -638,7 +675,7 @@ local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 	local _row, setWorth = Amount.new(plate, { unit = "coins", size = if compact then 16 else 28, color = C.gold, align = Enum.HorizontalAlignment.Center,
 		icon = if compact then 16 else 28, props = { Name = "Worth", Position = UDim2.fromOffset(6, if compact then 50 else 130),
 			Size = UDim2.new(1, -12, 0, if compact then 20 else 34) } })
-	local cores = line(if compact then 70 else 164, if compact then 22 else 40, if compact then 9 else 13, C.soft, Theme.Fonts.body)
+	local cores = line(if compact then 70 else 164, if compact then 22 else 34, if compact then 9 else 13, C.soft, Theme.Fonts.body)
 	cores.Name = "Cores"
 	local worn = 0
 	return function(state)
@@ -805,7 +842,7 @@ function Inventory.tabs(): { string }
 	return ids
 end
 
--- "toys", "bags" or "tools": the page the next window opens on
+-- "toys", "bags", "tools" or "tickets": the page the next window opens on
 function Inventory.show(id: string)
 	if table.find(Inventory.tabs(), id) then
 		tab = id
@@ -814,7 +851,7 @@ end
 
 -- the window is redrawn only when one of these changes
 function Inventory.shownBy(state: any): string
-	local parts = { state.bag, state.bags, math.floor(state.bagVoxels), math.floor(state.bagValue), coresCarried(state),
+	local parts = { state.bag, state.bags, math.floor(state.bagVoxels), math.floor(state.bagValue), coresCarried(state), state.tickets or 0, state.capsules or 0, state.fuses or 0, state.workerTickets or 0,
 		if state.toy then `{state.toy.number}:{state.toy.left}` else "-" }
 	for _, record in state.stash do
 		table.insert(parts, `{record.number}:{record.left}`)
@@ -830,7 +867,7 @@ function Inventory.new(parent: Instance, compact: boolean, actions: Panels.Actio
 	local draw: (any) -> ()
 	-- the window wears its dock button's color, like every other window
 	local window = SectionWindow.new(parent, compact, { title = "ITEMS", color = Theme.Faces.orange[1], sections = Inventory.Sections,
-		foot = if compact then 96 else 212, close = actions.close,
+		foot = if compact then 96 else 204, close = actions.close,
 		pick = function(id)
 			tab = id
 			draw(last)
