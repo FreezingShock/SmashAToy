@@ -307,7 +307,7 @@ local function addPlayer(player: Player)
 		task.spawn(onCharacter, session, player.Character)
 	end
 	if saves.test then
-		toast(player, `Test save "{saves.test}". Your real save is untouched.`, "warn", { kind = "save" })
+		toast(player, `Test save "{saves.test}". Your Studio save is untouched.`, "warn", { kind = "save" })
 	end
 	if not session.canSave then
 		toast(player, "Saving is off here, so progress will reset when you leave.", "warn", { kind = "save" })

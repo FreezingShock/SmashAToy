@@ -1,6 +1,6 @@
 -- lune run tests/film
 -- The film kit: every shot is sound, a take runs from "roll" to "stop" with the HUD away and marks for
--- the editor, and none of it exists on a real save or outside Studio.
+-- the editor, and none of it exists without a test save or outside Studio.
 local Arcade = require("./arcade")
 local Mock = require("./mock")
 local check, load = Arcade.check, Arcade.load
@@ -139,10 +139,10 @@ run("film", "calibrate")
 Mock.step(1)
 check(said("[Film] view") and said("[Film] calibrate"), "the recorder can find the picture")
 
--- never on a real save, never outside Studio
+-- never without a test save, never outside Studio
 local Join = Mock.require(Arcade.server:FindFirstChild("Join"))
 Join.testName = nil
-check(string.find(run("film", "S1"), "real save", 1, true), "a real save is refused")
+check(string.find(run("film", "S1"), "not on a test save", 1, true), "the Studio save is refused")
 Mock.studio = false
 check(not pcall(ServerFilm.command, "S1", {}), "and nothing films outside Studio")
 Mock.studio = true
