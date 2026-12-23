@@ -8,6 +8,7 @@ local Rules = require(Shared.Rules)
 
 local Server = script.Parent
 local Cabinet = require(Server.Cabinet)
+local CharmCabinet = require(Server.CharmCabinet)
 local Checkout = require(Server.Checkout)
 local GearStands = require(Server.GearStands)
 local Loose = require(Server.Loose)
@@ -39,13 +40,15 @@ function Room.refresh(session: Session)
 	GearStands.refresh(session.plot.model, session.data.upgrades)
 end
 
--- marks the cabinet with the toys the player has won, each in its best trait and size
+-- marks the cabinets with the charms found and the toys the player has won, each in its best trait and size
 function Room.refreshTrophies(session: Session)
 	Cabinet.show(session.plot.model:FindFirstChild("Shelves") :: Instance, session.data.won, session.data.finds)
+	CharmCabinet.show(session.plot.model, session.data.charms)
 end
 
 function Room.clearTrophies(plot: World.Plot)
 	Cabinet.clear(plot.model:FindFirstChild("Shelves") :: Instance)
+	CharmCabinet.show(plot.model, {})
 end
 
 local VIP_COLOR = Color3.fromRGB(255, 217, 46)

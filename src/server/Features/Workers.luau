@@ -20,6 +20,7 @@ local Loose = require(Server.Loose)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
 local Tickets = require(Server.Tickets)
+local CharmFinds = require(Server.CharmFinds)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
 local World = require(Server.World)
@@ -113,6 +114,7 @@ function WorkerDesk.init()
 				local taken, worth = Rules.collect(session.data, Economy, voxels, value)
 				if taking and taking.core and taking.rarity and taken >= voxels - 1e-6 then
 					Tickets.core(session, taking.rarity, taking.id)
+					CharmFinds.core(session, taking)
 				end
 				if taken > 0 then
 					session.dirty = true
