@@ -423,6 +423,49 @@ do
 	Guide.setGoal = set
 end
 
+-- SHOW ME with the sign straight behind: the camera swings round, keeps its pitch and distance, and is
+-- handed back. A touch screen's follow camera undoes any turn made while Roblox has the camera, so
+-- the turn is only made while it is switched off.
+do
+	local Guide = module(Arcade.client, "Guide")
+	local camera, root = Mock.workspace.CurrentCamera, game.character.HumanoidRootPart
+	local spot = state.clawUp
+	local custom, scriptable = roblox.Enum.CameraType.Custom, roblox.Enum.CameraType.Scriptable
+	root.CFrame = roblox.CFrame.new(V.new(spot.X + 20, 3, spot.Z))
+	local focus = root.Position
+	camera.CameraType = custom
+	camera.Focus = roblox.CFrame.new(focus)
+	camera.CFrame = roblox.CFrame.lookAt(focus + V.new(-12, 5, 0), focus) -- facing +X, away from the sign
+	local pitch = camera.CFrame.LookVector.Y
+	Guide.show(spot)
+	local before = camera.CFrame
+	for _ = 1, 40 do
+		Mock.step(0.02)
+		check(math.abs(camera.CFrame.LookVector.Y - pitch) < 0.01, `SHOW ME tipped the camera to {camera.CFrame.LookVector.Y}`)
+		check(camera.CameraType == scriptable or camera.CameraType == custom, "SHOW ME left the camera an odd type")
+		if (camera.CFrame.LookVector - before.LookVector).Magnitude > 0.001 and camera.CameraType == custom then
+			check(before.LookVector.X < -0.8, "SHOW ME turned the camera while Roblox still had it")
+		end
+		before = camera.CFrame
+	end
+	local look = camera.CFrame.LookVector
+	check(look.X < -0.92 and math.abs(look.Z) < 0.01, `SHOW ME did not turn round: {look}`)
+	check(camera.CameraType == custom, "SHOW ME did not hand the camera back")
+	check(math.abs((camera.CFrame.Position - camera.Focus.Position).Magnitude - 13) < 0.01, "SHOW ME changed the distance")
+
+	-- a scene that takes the camera halfway through keeps it
+	camera.CFrame = roblox.CFrame.lookAt(focus + V.new(-12, 5, 0), focus)
+	Guide.show(spot)
+	Mock.step(0.1)
+	check(camera.CameraType == scriptable, "SHOW ME did not take the camera")
+	local scene = roblox.CFrame.lookAt(V.new(0, 50, 0), V.new(0, 0, 10))
+	camera.CFrame = scene
+	Mock.step(0.6)
+	check(camera.CameraType == scriptable, "SHOW ME switched Roblox's camera back on over a scene")
+	check((camera.CFrame.Position - scene.Position).Magnitude < 0.01, "SHOW ME moved a scene's camera")
+	camera.CameraType = custom
+end
+
 module(Arcade.client, "Settings").set("guide", 0)
 Mock.step(0.6)
 check(not trail(), "the guide switch turns it off")

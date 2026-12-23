@@ -28,6 +28,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - A goal is reached where its prompt works, not at the nearest side of its fixture: the trail to Rusty ended behind the cart, on the moving belt.
 - A film at 30 fps counts as a slow device to `CoinFly`: step the mock at 1/60, twice a frame, or half the coins are missing.
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
+- A touch screen's follow camera undoes any camera turn a script makes while it is running. Switch it off (Scriptable), turn, then hand back (`Guide.luau`, SHOW ME), or lay the view on after it as `CombatCam.luau` does, which does not stick. Desktop keeps the write, so only a phone shows it.
 
 ## Gaps
 
