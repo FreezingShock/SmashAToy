@@ -20,6 +20,7 @@ local APART: { [string]: string } = {
 	["Moon|Moon"] = "pixel scenery on the claw machines, stepped on purpose",
 	["Hills|Hills"] = "pixel scenery",
 	["Heaven|Heaven"] = "pixel scenery",
+	["Part|Part"] = "the voxels of a toy",
 	["Ceiling|RightColumn"] = "inside the unused vending machines",
 }
 

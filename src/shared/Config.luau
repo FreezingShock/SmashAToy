@@ -363,4 +363,7 @@ Config.Frenzy = {
 	Cooldown = 0.35, -- and recharge in this share of the time
 }
 
+-- a Keeper putting itself back together on the pad (client/KeeperShow): nobody hits it before it stands
+Config.Keepers = { Rebuild = 1.7 }
+
 return Config

@@ -119,7 +119,8 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	local rules = table.clone(Config.Frenzy)
 	rules.Seconds = Rules.stat(host.data, Economy, "frenzy")
 	-- one meter for the pad: everyone there fills it, and everyone gets the frenzy
-	local started = Frenzy.add(host.frenzy, rules, (#removed + #fallen) / view.grid.total * (1 + Prestige.perk(data, "frenzyFill")), now)
+	-- a Keeper fills nothing, or it would make fuses for ever
+	local started = not info.keeper and Frenzy.add(host.frenzy, rules, (#removed + #fallen) / view.grid.total * (1 + Prestige.perk(data, "frenzyFill")), now)
 	if started and Cannon.frenzied(session.data, Economy) then
 		-- one fuse a frenzy, for whoever set it off
 		session.dirty = true

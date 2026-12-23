@@ -11,6 +11,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
+local Keepers = require(Shared:WaitForChild("Keepers"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
@@ -30,6 +31,7 @@ local StatRow = require(script.Parent.StatRow)
 local Theme = require(script.Parent.Theme)
 local Tooltip = require(script.Parent.Tooltip)
 local TooltipCard = require(script.Parent.TooltipCard)
+local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
 local UpgradeStage = require(script.Parent.UpgradeStage)
 local C = Theme.Colors
@@ -57,6 +59,7 @@ export type Entry = {
 	main: Press,
 	bulk: { price: number, what: string, act: () -> () }?, -- every level up to the next tier
 	extra: Press?,
+	keeper: { tag: string, rank: string, color: Color3 }?, -- a Keeper: it has no levels, so it says this instead
 }
 export type Section = {
 	id: string,
@@ -85,7 +88,7 @@ end
 
 -- a value now and after the next level; no `next` when it stays the same
 -- the rows whose number gets a picture
-local ROW_KINDS = { Damage = "damage", ["Per second"] = "damage", Holds = "bag" }
+local ROW_KINDS = { ["Each smash pays"] = "coins", Damage = "damage", ["Per second"] = "damage", Holds = "bag" }
 
 local function row(name: string, now: string, following: string?): Row
 	return { name = name, now = now, next = if following ~= now then following else nil }
@@ -273,9 +276,51 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 	return out
 end
 
+local function keeperEntries(state: any, actions: Panels.Actions): { Entry }
+	local out = {}
+	local pays = math.floor(Keepers.worth(Economy, state.tier) * (state.sellRate or 1) + 0.5)
+	for _, keeper in Keepers.List do
+		local owned, on = state.keepers[keeper.id] == true, state.keeperOut == keeper.id
+		local color = Color3.fromRGB(keeper.color[1], keeper.color[2], keeper.color[3])
+		local price = Economy.Keepers.cost[keeper.id]
+		local main: Press
+		if not owned then
+			main = buying(state, actions, price, "BUY KEEPER", function()
+				actions.send("buyKeeper", keeper.id)
+			end)
+		elseif on then
+			main = { label = "SMASH IT", face = "lime", icon = "hammer", act = actions.close }
+		else
+			main = { label = "PUT ON PAD", face = "cyan", icon = "up", act = function()
+				actions.send("putKeeper", keeper.id)
+			end }
+		end
+		table.insert(out, {
+			id = keeper.id, name = keeper.name, about = keeper.about, icon = "toys", owned = owned, level = if owned then 1 else 0, max = 1,
+			price = if owned then nil else price, locked = false, perk = "", arrive = "KEEPER", look = keeper.id, style = "swirl",
+			rows = {
+				row("Each smash pays", Ui.number(pays)),
+				row("Of a won toy", percent(Economy.Keepers.share)),
+				row("Rebuilds in", `{Economy.Keepers.rebuild}s, no limit`),
+				row("After a rebirth", "You keep it"),
+			},
+			parts = function()
+				return UpgradeShow.fit(UpgradeShow.fromModel(ToyPreview.template(keeper.id) :: Model))
+			end,
+			main = main,
+			extra = if on then { label = "PUT AWAY", face = "grey", act = function()
+				actions.send("putKeeper", "")
+			end } else nil,
+			keeper = { tag = if on then "ON PAD" else "YOURS", rank = if on then "ON THE PAD WHEN NO WON TOY WAITS" else "YOURS FOR GOOD", color = color },
+		})
+	end
+	return out
+end
+
 Upgrades.Sections = {
 	{ id = "tools", label = "WEAPONS", face = "orange", icon = "hammer", list = toolEntries },
 	{ id = "gear", label = "GEAR", face = "lime", icon = "up", list = gearEntries },
+	{ id = "keepers", label = "KEEPERS", face = "yellow", icon = "toys", list = keeperEntries },
 	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", opens = "workers" },
 } :: { Section }
 
@@ -305,7 +350,7 @@ end
 
 -- what a tile says before it is picked: its level, what the next one changes, and what it costs
 local ROW_ICONS = { Damage = "power", ["Per second"] = "speed", ["Double hits"] = "double", Recharge = "timer", Speed = "speed", Holds = "bag",
-	["Walk speed"] = "speed", Sweeps = "magnet", Earns = "coin", ["Double pay"] = "double" }
+	["Walk speed"] = "speed", Sweeps = "magnet", Earns = "coin", ["Each smash pays"] = "coin", ["Of a won toy"] = "toys", ["Rebuilds in"] = "timer", ["After a rebirth"] = "star", ["Double pay"] = "double" }
 
 local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
 	local tier = Tiers.of(entry.level, entry.max)
@@ -316,6 +361,10 @@ local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
 	if entry.price then
 		table.insert(rows, { icon = "coin", name = if entry.owned then "Next level" else "Price", value = Ui.number(entry.price),
 			color = if entry.locked then C.muted elseif coins >= entry.price then C.green else C.red })
+	end
+	local keeper = entry.keeper
+	if keeper then
+		return { title = entry.name, kicker = if entry.owned then keeper.tag else "Not yours yet", toy = { id = entry.id }, color = keeper.color, text = entry.about, rows = rows }
 	end
 	return { title = entry.name, kicker = if entry.owned then Tiers.get(tier).name elseif entry.locked then "Locked" else "Not yours yet", icon = entry.icon,
 		color = tierColor(tier), glow = tier + 1, count = if not entry.owned then nil elseif entry.level >= entry.max then "MAX" else `LV{entry.level}`,
@@ -332,6 +381,9 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 	local art = if compact then 38 else 58
 	local slot = Ui.clear({ Position = UDim2.new(0.5, -art / 2, 0, if compact then 4 else 6), Size = UDim2.fromOffset(art, art), Parent = body })
 	local setIcon = iconSlot(slot, art)
+	if entry.keeper then
+		ToyPreview.new(entry.id, slot).Size = UDim2.fromScale(1, 1)
+	end
 	local _, setTag, tag = Amount.new(body, { size = if compact then 13 else 17, align = Enum.HorizontalAlignment.Center, outline = 0.12,
 		props = { Name = "Worth", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -4 else -6),
 			Size = UDim2.new(1, -8, 0, if compact then 15 else 20), ZIndex = 2 } })
@@ -349,17 +401,20 @@ local function newTile(entry: Entry, order: number, compact: boolean, parent: In
 	end)
 	return function(now, on, coins)
 		latest, purse = now, coins
-		setIcon(now.icon)
+		local keeper = now.keeper
+		if not keeper then
+			setIcon(now.icon)
+		end
 		local tier = Tiers.of(now.level, now.max)
 		local can = now.price ~= nil and not now.locked and coins >= now.price
 		local key = `{tier}{on}{now.owned}{can}`
-		setTag(if now.owned then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
+		setTag(if keeper and now.owned then keeper.tag elseif now.owned then (if now.level >= now.max then "MAX" else `LV {now.level}`) elseif now.locked then "LOCKED" else Ui.number(now.price or 0),
 			if now.owned or now.locked then "" else "coins")
 		if key == shown then
 			return
 		end
 		shown = key
-		local color = tierColor(tier)
+		local color = if keeper then keeper.color else tierColor(tier)
 		rim(if on then C.text else color:Lerp(C.card, if now.owned then 0.25 else 0.8))
 		shade.Color = ColorSequence.new(color:Lerp(C.card, if on then 0.45 elseif now.owned then 0.72 else 0.95), C.card)
 		tag.TextColor3 = if now.owned then color:Lerp(C.text, 0.35) elseif can then C.cream else C.muted
@@ -383,6 +438,7 @@ local function newLadder(parent: Instance, compact: boolean): (Entry) -> ()
 	local built, shown = 0, ""
 	local blocks: { Frame } = {}
 	return function(entry)
+		holder.Visible = not entry.keeper
 		if `{entry.max}:{entry.level}` == shown then
 			return
 		end
@@ -471,6 +527,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 	end }
 	return function(entry, state)
 		current = entry
+		ahead.Visible = not compact and not entry.keeper
 		about.Text = Rich.marks(entry.about, C.green)
 		for i, one in rows do
 			local info = entry.rows[i]
@@ -563,8 +620,12 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 			name.Text = entry.name
 			rank.Text = if not entry.owned then "NOT YOURS YET"
 				else `{Tiers.get(tier).name}  LV {entry.level}/{entry.max}`
-			rank.TextColor3 = tierColor(tier)
-			setRim(tierColor(tier):Lerp(C.card, 0.3))
+			local keeper = entry.keeper
+			if keeper and entry.owned then
+				rank.Text = keeper.rank
+			end
+			rank.TextColor3 = if keeper then C.gold else tierColor(tier)
+			setRim((if keeper then keeper.color else tierColor(tier)):Lerp(C.card, 0.3))
 			ladder(entry)
 			local detail = describe(entry, state)
 			local was = shown

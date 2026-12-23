@@ -180,6 +180,10 @@ local function partsOfToy(id: string, trait: string?): { UpgradeShow.Part }
 end
 
 local function toyEntries(state: any, actions: Panels.Actions): { Entry }
+	if state.toy and state.toy.keeper then -- a Keeper is chosen in UPGRADES; here are the toys that were won
+		state = table.clone(state)
+		state.toy = nil
+	end
 	local out: { Entry } = {}
 	local inHand = Tools.get(actions.held())
 	-- hits with the weapon in hand; a queued toy is counted as if it stood on the pad
@@ -480,7 +484,7 @@ end
 
 Inventory.Sections = {
 	{ id = "toys", label = "TOYS", face = "cyan", icon = "toys", list = toyEntries, places = function(state)
-		return (if state.toy then 1 else 0) + state.stashMax
+		return (if state.toy and not state.toy.keeper then 1 else 0) + state.stashMax
 	end },
 	{ id = "bags", label = "BAGS", face = "orange", icon = "bag", list = bagEntries },
 	{ id = "tools", label = "TOOLS", face = "lime", icon = "hammer", list = toolEntries },
