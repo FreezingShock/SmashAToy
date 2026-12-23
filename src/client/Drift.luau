@@ -1,15 +1,15 @@
--- The arrow cards on screen: four cards spin and stop, then each arrow flies to the claw and pushes
--- it. A press as an arrow hits braces the claw. The rules are in Shared/Drift; ClawGame owns the
--- claw and hears where it should hang through `onPush`.
+-- The rolled cards on screen: five cards spin and stop, then each one flies to the claw and does what it
+-- says. The rules are in Shared/Drift; ClawGame owns the claw and the toys and hears of each hit through `onHit`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Claw = require(Shared:WaitForChild("Claw"))
 local Config = require(Shared:WaitForChild("Config"))
 local Rules = require(Shared:WaitForChild("Drift"))
 local Economy = require(Shared:WaitForChild("Economy"))
-local Grip = require(Shared:WaitForChild("Grip"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
@@ -23,8 +23,19 @@ local C = Theme.Colors
 local K = Config.Claw
 local PACE = K.Drift
 local FLIP = 0.075 -- seconds each picture shows while a card spins
-local HOOP = 1.7 -- how much wider the hoop around the claw starts
-local COLORS: { [string]: Color3 } = { up = C.blue, down = C.pink, left = C.green, right = Theme.hex("FF9A2E"), none = C.edge }
+local ARROWS: { [string]: Color3 } = { up = C.blue, down = C.pink, left = C.green, right = Theme.hex("FF9A2E") }
+-- `word` is on the card once it stops, `shout` over the claw when it hits, `rare` across the screen
+local LOOKS: { [string]: { color: Color3?, word: string?, shout: string?, rare: string? } } = {
+	push = {},
+	none = { color = C.edge },
+	big = { color = C.red, word = "BIG", shout = "BIG PUSH!" },
+	gold = { color = C.gold, word = `+{math.round(Economy.Drift.goldValue * 100)}%%`, shout = `+{math.round(Economy.Drift.goldValue * 100)}% VALUE!` },
+	magnet = { color = C.red, word = "MAGNET", shout = "LINED UP!" },
+	twister = { color = Theme.hex("A98BFF"), word = "TWISTER", shout = "TWISTER!" },
+	twin = { color = C.orange, word = "TWIN", rare = "TWO TOYS!" },
+	trait = { word = "ALL %s", rare = "ALL %s!" },
+	scramble = { color = C.pink, word = "SCRAMBLE", rare = "SCRAMBLE!" },
+}
 
 local Drift = {}
 
@@ -34,7 +45,9 @@ export type Setup = {
 	x: number, -- where the claw was let go
 	z: number,
 	claw: () -> Vector3, -- where it hangs now, in the world
-	onPush: (x: number, z: number, card: Rules.Card, fresh: boolean) -> (), -- fresh: an arrow just hit
+	toys: { Claw.Prize },
+	-- what the machine is like now that this card has hit
+	onHit: (state: Rules.State, card: Rules.Card, color: Color3) -> (),
 	onSkip: () -> (),
 }
 
@@ -44,22 +57,18 @@ local function now(): number
 	return Workspace:GetServerTimeNow()
 end
 
-local function iconOf(card: Rules.Card): string
-	return if card.way == "none" then "drift_none" elseif card.gold then "gold_" .. card.way else "drift_" .. card.way
-end
-
 local function colorOf(card: Rules.Card): Color3
-	return if card.gold then C.gold else COLORS[card.way]
+	if card.trait then
+		local rgb = (Traits.get(card.trait) :: any).color
+		return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	end
+	return LOOKS[card.id].color or ARROWS[card.way :: string]
 end
-
-Drift.color = colorOf
 
 -- the claw's place on the page
--- where the claw is on the page, held low enough that the whole hoop round it shows
 local function clawAt(): Vector2
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(live.claw())
-	local at = Vector2.new(seen.X, seen.Y) / live.scale
-	return Vector2.new(at.X, math.max(at.Y, (live.hoopSize or 0) * (1 + HOOP) / 2 + 6))
+	return Vector2.new(seen.X, seen.Y) / live.scale
 end
 
 local function centred(name: string, size: number, layer: number, parent: Instance): Frame
@@ -71,6 +80,38 @@ local function picture(name: string, size: number, parent: Instance): GuiObject
 	icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 	return icon
 end
+
+-- the picture of a card, some of them put together from several
+local function draw(card: Rules.Card, size: number, parent: Instance): Frame
+	local holder = centred("Picture", size, 1, parent)
+	holder.Position = UDim2.fromScale(0.5, 0.5)
+	if card.id == "big" then
+		-- two arrows, one after the other
+		local along = ({ up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } } :: any)[card.way]
+		for i, back in { -0.17, 0.17 } do
+			local icon = picture("drift_" .. card.way :: string, size * 0.78, holder)
+			icon.Position, icon.ZIndex = UDim2.fromScale(0.5 + along[1] * back, 0.5 + along[2] * back), i
+		end
+	elseif card.id == "scramble" then
+		for i, way in { "up", "right", "down", "left" } do
+			local turn = math.rad(-135 + (i - 1) * 90)
+			picture("drift_" .. way, size * 0.46, holder).Position = UDim2.fromScale(0.5 + math.cos(turn) * 0.33, 0.5 + math.sin(turn) * 0.33)
+		end
+	else
+		picture(if card.id == "none" then "drift_none"
+			elseif card.id == "gold" then "gold_" .. card.way :: string
+			elseif card.id == "magnet" then "magnet"
+			elseif card.id == "twister" then "teleport"
+			elseif card.id == "twin" then "double"
+			elseif card.id == "trait" then "trait_" .. card.trait :: string
+			else "drift_" .. card.way :: string, size, holder)
+	end
+	return holder
+end
+
+-- what a spinning card shows, one after another: the usual ones, and the rare ones flashing by
+local REEL: { Rules.Card } = { { id = "push", way = "up" }, { id = "gold", way = "right" }, { id = "push", way = "down" }, { id = "magnet" },
+	{ id = "push", way = "left" }, { id = "trait", trait = "rainbow" }, { id = "none" }, { id = "big", way = "right" }, { id = "twister" } }
 
 local function floater(text: string, color: Color3, at: Vector2)
 	local label = Ui.text({ Name = "Push", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(at.X, at.Y),
@@ -94,7 +135,7 @@ function Drift.open(setup: Setup)
 	local size, gap = if compact then 62 else 116, if compact then 8 else 16
 	live = setup :: any
 	live.compact, live.scale, live.size = compact, scale, size
-	live.opened, live.landed, live.results, live.braces = now(), 0, {}, table.create(count, 0)
+	live.landed = 0
 	live.layer = Ui.clear({ Name = "Drift", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
 	live.slots = {}
 	-- one row along the bottom, centred, above the line of help; the title stands to its left
@@ -103,10 +144,10 @@ function Drift.open(setup: Setup)
 	local left = row.X - (count * (size + gap) - gap) / 2
 	local title = Ui.clear({ Name = "Title", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(if compact then 140 else 248, if compact then 34 else 56),
 		Position = UDim2.fromOffset(left - gap, row.Y), Parent = live.layer })
-	local mark = Icons.new("brace", if compact then 34 else 60, title)
+	local mark = Icons.new("claw", if compact then 34 else 60, title)
 	mark.AnchorPoint, mark.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
 	local words = Ui.text({ Position = UDim2.fromScale(0.28, 0), Size = UDim2.fromScale(0.72, 1), FontFace = Theme.Fonts.button, TextWrapped = false,
-		TextSize = if compact then 20 else 36, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Text = "HOLD ON!", Parent = title })
+		TextSize = if compact then 20 else 36, TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, Text = "CARDS!", Parent = title })
 	Theme.outline(words, nil, 0.1)
 	Anim.slide(title, Vector2.new(-60, 0))
 	for i = 1, count do
@@ -115,24 +156,15 @@ function Drift.open(setup: Setup)
 		holder.Position = UDim2.fromOffset(at.X, at.Y)
 		local plate, rim = Ui.card({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ClipsDescendants = true, Parent = holder }, C.edge)
 		local reel = {}
-		for _, way in Rules.Ways do
-			table.insert(reel, picture("drift_" .. way, size * 0.84, plate))
+		for _, card in REEL do
+			table.insert(reel, draw(card, size * 0.84, plate))
 		end
-		table.insert(reel, picture("drift_none", size * 0.84, plate))
 		live.slots[i] = { holder = holder, plate = plate, rim = rim, reel = reel, at = at, turn = i * 2 }
 		Anim.open(holder)
 	end
-	local width = if compact then 58 else 96
-	live.hoop = centred("Hoop", width, 5, live.layer)
-	Ui.round(999, live.hoop)
-	live.hoopStroke = Ui.border(live.hoop, if compact then 4 else 7, C.text)
-	live.hoop.Visible = false
-	live.hoopSize = width
 	local last = UserInputService:GetLastInputType()
 	local pad = last ~= nil and string.find(last.Name, "Gamepad") ~= nil
-	ClawHud.tip(if pad then "Press A as an arrow hits to brace. B skips."
-		elseif UserInputService.TouchEnabled then "Tap as an arrow hits to brace"
-		else "Press SPACE or click as an arrow hits to brace. F skips.")
+	ClawHud.tip(if pad then "B skips to the grab" elseif UserInputService.TouchEnabled then "Tap to skip to the grab" else "Click or press F to skip to the grab")
 	Ui.button({ parent = live.layer, face = "violet", text = "SKIP", size = if compact then UDim2.fromOffset(104, 50) else UDim2.fromOffset(150, 66),
 		anchor = Vector2.new(1, 1), position = UDim2.new(1, if compact then -26 else -44, 1, if compact then -22 else -44),
 		textSize = if compact then 22 else 32 }, setup.onSkip)
@@ -154,18 +186,34 @@ local function spin(slot: any)
 	end
 end
 
+-- the trait a card gives, for its words
+local function nameOf(card: Rules.Card): string
+	local trait = Traits.get(card.trait)
+	return if trait then string.upper(trait.name) else ""
+end
+
 local function lock(i: number)
 	local slot, card = live.slots[i], live.cards[i]
+	local look, color = LOOKS[card.id], colorOf(card)
 	for _, icon in slot.reel do
 		icon:Destroy()
 	end
 	slot.locked = true
-	slot.icon = picture(iconOf(card), live.size * 0.9, slot.plate)
-	slot.rim(colorOf(card))
-	Anim.punch(slot.holder, if card.gold then 1.4 else 1.2)
-	Fx.play(if card.way == "none" then "arrow_none" elseif card.gold then "arrow_gold" else "arrow_stop", 1 + (i - 1) * 0.07)
-	if card.way ~= "none" then
-		Particles.screen(if card.gold then "perfect" else "tap", live.layer, slot.holder.Position, { color = colorOf(card), scale = if live.compact then 0.6 else 1 })
+	slot.icon = draw(card, live.size * 0.9, slot.plate)
+	slot.rim(color)
+	Anim.punch(slot.holder, if look.rare then 1.7 elseif look.word then 1.4 else 1.2)
+	Fx.play(if card.id == "none" then "arrow_none" elseif look.word then "arrow_gold" else "arrow_stop", (if look.rare then 0.75 else 1) + (i - 1) * 0.07)
+	if look.word then
+		-- on its top edge, clear of the picture
+		local word = Ui.text({ Name = "Name", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0), ZIndex = 6,
+			Size = UDim2.fromOffset(live.size * 1.2, live.size * 0.26), FontFace = Theme.Fonts.button, TextWrapped = false,
+			TextScaled = true, TextColor3 = color:Lerp(C.text, 0.35), Text = string.format(look.word, nameOf(card)), Parent = slot.holder })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = if live.compact then 13 else 22, Parent = word })
+		Theme.outline(word, nil, 0.14)
+	end
+	if card.id ~= "none" then
+		Particles.screen(if look.word then "perfect" else "tap", live.layer, slot.holder.Position,
+			{ color = color, scale = (if live.compact then 0.6 else 1) * (if look.rare then 1.8 else 1) })
 	end
 end
 
@@ -177,16 +225,14 @@ local function leave(slot: any)
 	end)
 end
 
-local function push(fresh: boolean)
-	local card = live.cards[live.landed]
-	local x, z = Rules.land(K, Economy, live.cards, live.results, live.landed, live.tier, live.level, live.x, live.z)
-	live.onPush(x, z, card, fresh)
+local function state(count: number): Rules.State
+	return Rules.play(K, Economy, live.cards, count, live.tier, live.level, live.x, live.z, live.toys)
 end
 
 local function hit(i: number)
 	local slot, card = live.slots[i], live.cards[i]
 	live.landed = i
-	if card.way == "none" then
+	if card.id == "none" then
 		Anim.shake(slot.holder)
 		Particles.screen("miss", live.layer, slot.holder.Position)
 		Fx.play("arrow_fizzle")
@@ -196,14 +242,17 @@ local function hit(i: number)
 	if slot.flying then
 		slot.flying:Destroy()
 		slot.flying = nil
+	else
+		leave(slot) -- a slow frame went past its whole flight
 	end
-	live.hoop.Visible = false
-	local at = clawAt()
-	Particles.screen(if live.results[i] then "good" else "tap", live.layer, UDim2.fromOffset(at.X, at.Y), { color = colorOf(card) })
-	if card.gold then
-		floater(`+{math.round(Economy.Drift.goldValue * 100)}% VALUE!`, C.gold, at + Vector2.new(0, if live.compact then 44 else 84))
+	local look, color, at = LOOKS[card.id], colorOf(card), clawAt()
+	Particles.screen(if look.rare then "tierup" elseif look.word then "good" else "tap", live.layer, UDim2.fromOffset(at.X, at.Y), { color = color })
+	if look.rare then
+		ClawHud.pop(string.format(look.rare, nameOf(card)), color:Lerp(C.text, 0.25), Rules.show(K, card))
+	elseif look.shout then
+		floater(look.shout, color, at + Vector2.new(0, if live.compact then 44 else 84))
 	end
-	push(true)
+	live.onHit(state(i), card, color)
 end
 
 local function fly(i: number, left: number)
@@ -211,7 +260,7 @@ local function fly(i: number, left: number)
 	if not slot.flying then
 		slot.flying = centred("Arrow" .. i, live.size, 7, live.layer)
 		slot.icon:Destroy()
-		picture(iconOf(card), live.size, slot.flying)
+		draw(card, live.size, slot.flying)
 		leave(slot)
 		Fx.play("arrow_fly")
 	end
@@ -232,7 +281,7 @@ function Drift.step()
 	for i, slot in s.slots do
 		if not slot.locked then
 			-- they stop one by one, the last a moment before the first arrow leaves
-			if s.cards and time >= s.hits[1] - (if s.cards[1].way == "none" then PACE.Blank else PACE.Gap) - PACE.Wait - PACE.LockGap * (#s.slots - i) then
+			if s.cards and time >= s.hits[1] - Rules.gap(K, s.cards[1]) - PACE.Wait - PACE.LockGap * (#s.slots - i) then
 				lock(i)
 			else
 				spin(slot)
@@ -247,71 +296,29 @@ function Drift.step()
 	end
 	local i = s.landed + 1
 	local card = s.cards[i]
-	if not card or card.way == "none" or not s.slots[i].locked then
+	if not card or card.id == "none" or not s.slots[i].locked then
 		return
 	end
 	local left = s.hits[i] - time
 	if left <= PACE.Fly then
 		fly(i, left)
 	end
-	-- a hoop closes on the claw just as the arrow gets there
-	local window = Economy.Drift.good * Grip.grow(Economy, s.level)
-	local at, wide = clawAt(), s.hoopSize * (1 + HOOP * left / PACE.Gap)
-	s.hoop.Visible = s.results[i] == nil and s.braces[i] == 0
-	s.hoop.Position, s.hoop.Size = UDim2.fromOffset(at.X, at.Y), UDim2.fromOffset(wide, wide)
-	s.hoopStroke.Color = if left <= window then C.gold else colorOf(card)
-end
-
--- braces against the arrow nearest its hit; each arrow takes one press
-function Drift.press()
-	local s = live
-	if not s or not s.cards then
-		return
-	end
-	local time = now()
-	local best, bestOff = nil, math.huge
-	for i, card in s.cards do
-		local off = time - s.hits[i]
-		local late = Economy.Drift.good * Grip.grow(Economy, s.level)
-		if card.way ~= "none" and s.braces[i] == 0 and off >= -PACE.Early and off <= late and math.abs(off) < bestOff then
-			best, bestOff = i, math.abs(off)
-		end
-	end
-	if not best then
-		return
-	end
-	local result = Rules.judge(Economy, time - s.hits[best], s.level)
-	s.braces[best], s.results[best] = time, result
-	local at = clawAt() + Vector2.new(0, if s.compact then -44 else -84)
-	if result then
-		floater(if result == "Perfect" then "ROCK SOLID!" else "BRACED!", if result == "Perfect" then C.gold else C.green, at)
-		Fx.play(if result == "Perfect" then "brace_perfect" else "brace_good")
-		Particles.play("brace", s.claw(), { color = if result == "Perfect" then C.gold else C.green })
-		if best <= s.landed then
-			push(false) -- a little late: the claw is pulled back some of the way
-		end
-	else
-		floater("TOO SOON!", C.red, at)
-		Fx.play("brace_early")
-	end
 end
 
 function Drift.done(): boolean
-	return live == nil or (live.cards ~= nil and live.landed >= #live.cards and now() >= live.hits[#live.hits] + PACE.Settle)
+	return live == nil or (live.cards ~= nil and live.landed >= #live.cards and now() >= live.hits[#live.hits] + Rules.show(K, live.cards[#live.cards]) + PACE.Settle)
 end
 
--- when each arrow was braced, and where the claw ends up once every card has hit
-function Drift.finish(): ({ number }, number, number)
-	local s = live
-	local x, z = Rules.land(K, Economy, s.cards, s.results, #s.cards, s.tier, s.level, s.x, s.z)
-	return s.braces, x, z
+-- the machine once every card has hit
+function Drift.finish(): Rules.State
+	return state(#live.cards)
 end
 
 function Drift.close()
 	if live then
 		live.layer:Destroy()
 		live = nil
-		ClawHud.endGrip()
+		ClawHud.tip("")
 	end
 end
 

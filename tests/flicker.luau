@@ -171,7 +171,7 @@ for _, entry in Catalog.List do
 	report(entry.id, scan(holder))
 end
 
--- the cast (their parts hang on motors)
+-- the cast
 local Cast, Tiers = Arcade.load("Cast"), Arcade.load("Tiers")
 for id in Cast.List do
 	report(id, scan(Cast.build(id, nil, CF.new()), true))

@@ -44,7 +44,7 @@ function WorkerAnim.track(self, name: string): AnimationTrack?
 		end)
 		track = if ok then made else false
 		if track then
-			track.Priority = if name == "hold" then Enum.AnimationPriority.Movement elseif name == "idle" then Enum.AnimationPriority.Idle
+			track.Priority = if name == "wave" then Enum.AnimationPriority.Action elseif name == "hold" then Enum.AnimationPriority.Movement elseif name == "idle" then Enum.AnimationPriority.Idle
 				else Enum.AnimationPriority.Core
 			track.Looped = not ONCE[name]
 		end

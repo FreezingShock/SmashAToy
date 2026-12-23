@@ -438,7 +438,6 @@ function Tips.shelf(tier: any): Tip?
 			{ icon = "toys", name = "Toys won", value = `{found} of {#tier.toys}` },
 			{ icon = "claw", name = "A play costs", value = if tier.ticket then "{ticket} 1 ticket" else coins(Economy.ToyTiers[index].playCost) },
 			{ icon = "coin_bag", name = "Toys pay about", value = coins(Economy.ToyTiers[index].value * Economy.Worth * Economy.StageValue[tier.stage or 1]) },
-			{ icon = "brace", name = "Grab presses", value = tostring(Economy.ToyTiers[index].squeezes) },
 		} }
 end
 
@@ -554,7 +553,6 @@ function Tips.clawStep(tier: number, stage: number, total: number?, here: boolea
 	local rows: { Row } = {
 		{ icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Economy.StageValue[stage]) },
 		{ icon = "claw", name = "A play costs", value = coins(info.playCost) },
-		{ icon = "brace", name = "Grab presses", value = tostring(info.squeezes) },
 	}
 	if total then
 		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })

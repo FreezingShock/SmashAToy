@@ -156,7 +156,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 	local plate = Instance.new("BillboardGui")
 	plate.Name = "NamePlate"
 	plate.Size = UDim2.fromScale(6, 1.7)
-	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
+	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.4 + (info.tall or 0), 0)
 	plate.MaxDistance = 55
 	plate.LightInfluence = 0
 	for i, line in { { info.name, info.color, 0, 0.62 }, { info.title, Color3.fromRGB(255, 255, 255), 0.62, 0.38 } } do
@@ -209,7 +209,7 @@ local function facing(x: number, z: number, atX: number, atZ: number): CFrame
 end
 
 -- Rusty's cart, facing the spawn, and the spot in front of it that buys parts
-local CART = facing(0, 21, 0, 0)
+local CART = facing(-19, 18, 0, 0)
 Npcs.CartSpot = (CART * CFrame.new(0, 3.3, -3.8)).Position
 
 local function itemFrame(origin: CFrame, id: string): CFrame
@@ -306,7 +306,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	end
 	hall.model.DescendantAdded:Connect(staff)
 	-- the hall's cast: beside the spawn, by the statue and by the benches
-	-- close beside the spawn, so it never stands in front of the claw machine gallery
+	-- close beside the spawn, clear of the statues' pedestals
 	local cartAt = CART
 	-- a model of its own, so the highlight has something to go round
 	local stand = Build.model(hall.model, "Cart")

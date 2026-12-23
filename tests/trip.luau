@@ -27,12 +27,16 @@ function Trip.start(rebirths: number): any
 	local pad = game.find("PadTop")
 	local last = game.last
 
-	-- the player dies and stands up again in a new body
-	local function respawn()
+	-- the player dies and stands up again in a new body; `dead` runs in between
+	local function respawn(dead: (() -> ())?)
 		local player = game.player
 		local old = player.Character
 		old.Humanoid.Died:Fire()
-		Mock.step(1.5, 1 / 30)
+		Mock.step(0.1)
+		if dead then
+			dead()
+		end
+		Mock.step(1.4, 1 / 30)
 		local new = Mock.Instance.new("Model", Mock.workspace)
 		Mock.Instance.new("Humanoid", new)
 		local body = Mock.Instance.new("Part", new)
@@ -83,7 +87,7 @@ function Trip.start(rebirths: number): any
 	local function until_(when: () -> boolean, most: number): number
 		local waited = 0
 		while not when() and waited < most do
-			Mock.step(0.1)
+			Mock.step(0.1, 1 / 30)
 			waited += 0.1
 		end
 		return waited

@@ -73,6 +73,7 @@ type Trip = {
 	turned: number, dark: number, -- how far the way down has turned; how dark the room is
 	rushed: number, said: { [string]: boolean }, skip: boolean, plain: boolean,
 	lit: boolean, landed: CFrame?, input: RBXScriptConnection?, gain: any, lastBuilt: number,
+	died: RBXScriptConnection?, dead: boolean?, -- the body it started with
 }
 
 local send: (string, any?) -> () = function() end
@@ -243,19 +244,19 @@ end
 
 -- start and end ---------------------------------------------------------------------------------------
 
--- everything as it was before; safe to call at any moment
-function Rebirth.leave()
+-- everything as it was before, but the piece for the way up may ring out in the Arcade
+local function finish()
 	local t = trip
 	gain = nil
 	if not t then
 		return
 	end
 	trip = nil
-	if t.phase ~= "home" or t.skip then
-		Music.moment(nil) -- cut short; otherwise its last chord rings out in the Arcade
-	end
 	if t.input then
 		t.input:Disconnect()
+	end
+	if t.died then
+		t.died:Disconnect()
 	end
 	light(t, false)
 	RevealLight.linger(0)
@@ -279,6 +280,12 @@ function Rebirth.leave()
 	Hud.setBusy(false)
 	setFrozen(false)
 	Teleport.appear()
+end
+
+-- the trip is cut short, or its player has a new body; safe to call at any moment
+function Rebirth.leave()
+	Music.moment(nil)
+	finish()
 end
 
 -- the server has the body: down we go
@@ -305,6 +312,15 @@ function Rebirth.start(data: { at: CFrame, room: number })
 	build(new)
 	if not new.plain and new.plot then
 		new.coming = Hatch.new(data.at, new.plot)
+	end
+	-- the new body comes later (Rebirth.leave), and the music does not wait for it
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		new.died = humanoid.Died:Connect(function()
+			new.dead = true
+			Music.moment(nil)
+		end)
 	end
 	new.input = UserInputService.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
@@ -563,7 +579,7 @@ function step.leave(t, now, dt)
 	room:open(Motion.out(part(now, 1, LEAVE + 0.6)))
 	once(t, "hatch", now > 1, function()
 		RebirthSound.play("rebirth_hatch")
-		if not t.skip then
+		if not t.skip and not t.dead then
 			Music.moment("ascension") -- cut to the camera from here on
 		end
 	end)
@@ -649,8 +665,10 @@ function step.home(t, now)
 	once(t, "slam", now > 2.45, function()
 		RebirthSound.play("rebirth_shut")
 	end)
-	if now >= HOME or t.skip then
+	if t.skip then
 		Rebirth.leave()
+	elseif now >= HOME then
+		finish()
 	end
 end
 

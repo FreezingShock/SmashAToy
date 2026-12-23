@@ -491,6 +491,25 @@ end
 function methods.GetPersistentPlayers(self)
 	return table.clone(rawget(self, "_persistent") or {})
 end
+function methods.GetScale(self)
+	return rawget(self, "_scale") or 1
+end
+-- every part's size and place about the pivot; joints are left alone
+function methods.ScaleTo(self, scale)
+	local by = scale / methods.GetScale(self)
+	local pivot = methods.GetPivot(self)
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local at = pivot:ToObjectSpace(d.CFrame)
+			d.Size = d.Size * by
+			d.CFrame = pivot * (at.Rotation + at.Position * by)
+		end
+	end
+	rawset(self, "_scale", scale)
+end
+function methods.LoadAnimation()
+	return { Looped = false, Play = function() end, Stop = function() end }
+end
 function methods.PivotTo(self, target)
 	local delta = target * methods.GetPivot(self):Inverse()
 	if isA(self, "BasePart") then
@@ -627,12 +646,17 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	local model = Instance_.new("Model")
 	local head = Instance_.new("Part", model)
 	head.Name = "Head"
+	Instance_.new("Attachment", head).Name = "HatAttachment"
+	local torso = Instance_.new("Part", model)
+	torso.Name = "Torso"
+	Instance_.new("Attachment", torso).Name = "BodyBackAttachment"
 	Instance_.new("Decal", head).Texture = `rbxassetid://{description.Face}`
 	local hat = Instance_.new("Accessory", model)
 	local handle = Instance_.new("Part", hat)
 	handle.Name = "Handle"
 	local weld = Instance_.new("Weld", handle)
 	weld.Part0, weld.Part1 = handle, head
+	weld.C0, weld.C1 = roblox.CFrame.new(), roblox.CFrame.new(0, -0.5, 0)
 	Instance_.new("LocalScript", hat)
 	Instance_.new("Shirt", model)
 	return model
