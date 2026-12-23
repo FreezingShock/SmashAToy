@@ -55,9 +55,11 @@ end
 Drift.color = colorOf
 
 -- the claw's place on the page
+-- where the claw is on the page, held low enough that the whole hoop round it shows
 local function clawAt(): Vector2
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(live.claw())
-	return Vector2.new(seen.X, seen.Y) / live.scale
+	local at = Vector2.new(seen.X, seen.Y) / live.scale
+	return Vector2.new(at.X, math.max(at.Y, (live.hoopSize or 0) * (1 + HOOP) / 2 + 6))
 end
 
 local function centred(name: string, size: number, layer: number, parent: Instance): Frame
