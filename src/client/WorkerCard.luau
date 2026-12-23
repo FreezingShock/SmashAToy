@@ -53,8 +53,8 @@ function WorkerCard.portrait(parent: Instance, worker: Workers.Record, whole: bo
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 24
 	-- its root is at the origin and its feet 3 studs under that; hats and hair arrive later, so they get their room now
-	local look = if whole then Vector3.new(0, -0.1, 0) else Vector3.new(0, 1.4, 0)
-	local far = if whole then 16 else 8.6
+	local look = if whole then Vector3.new(0, -0.1, 0) else Vector3.new(0, 1.65, 0)
+	local far = if whole then 16 else 9.8
 	-- a character looks toward -Z
 	camera.CFrame = CFrame.lookAt(look + Vector3.new(0.38, 0.12, -1).Unit * far, look)
 	camera.Parent = frame
