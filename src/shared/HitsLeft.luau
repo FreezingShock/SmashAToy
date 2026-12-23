@@ -4,6 +4,7 @@
 local Shared = script.Parent
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local Starter = require(Shared.Starter)
 local Store = require(Shared.Store)
 
 local HitsLeft = {}
@@ -36,6 +37,10 @@ function HitsLeft.count(state: any, tool: any?): number?
 	local level = Rules.toolLevel(state, tool.id)
 	local store = state.store
 	local boost = if store then Store.perk("power", store.passes, store.boosts) else 1
+	if toy.first then
+		local core = toy.core or 0
+		return Starter.hits(Rules.toolDamage(Economy, tool, level) * boost, toy.total, toy.left - core, toy.total - core)
+	end
 	-- a double hit is counted by its chance, so one landing does not throw the number off
 	local double = 1 + (Rules.toolPerk(Economy, tool, level))
 	local taken = Rules.voxelsPerSwing(Rules.toolDamage(Economy, tool, level) * boost, toy.power, toy.total) * double

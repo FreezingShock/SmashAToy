@@ -54,7 +54,8 @@ export type Plot = {
 	padLevel: number, -- the room level the pad is centred for
 	spawnCFrame: CFrame, -- arriving with an empty pad: inside the room, facing the claw
 	padSpawnCFrame: CFrame, -- arriving with a toy on the pad: facing it
-	hallCFrame: CFrame, -- the very first visit: by the hall's spawn, facing your own door
+	hallCFrame: CFrame, -- the hall's spawn, facing your own door (Dev's "hall")
+	starterCFrame: CFrame, -- the very first visit: a step from the pad, the free toy straight ahead
 	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
 	clawSign: Model,
@@ -314,6 +315,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		spawnCFrame = standing(start.x, start.z, clawAt.Position),
 		padSpawnCFrame = standing(start.x, start.z, padPosition),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
+		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + Layout.smashBay.padSize / 2 + 3, padPosition),
 		doorCFrame = standing(-2, HALF - 8, (origin * CFrame.new(-34, 0, 8)).Position), -- the machines ahead, the pad still in view
 		machine = machine,
 		clawSign = clawSign,
