@@ -212,7 +212,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Map.update(dt)
 	BeltQueue.update()
 	Collection.update(dt)
-	WorkerView.update()
+	WorkerView.update(ClawGame.playing())
 	ZoneClaws.update()
 	-- your own name stays off while you stand at your toy, which it would cover
 	local own, me = React.toy(), player.Character

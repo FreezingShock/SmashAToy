@@ -76,6 +76,7 @@ type Bot = {
 	target: any, -- the zone toy it is on (StationWork.Job)
 	smashed: number, -- toys since the last stroll
 	strollUntil: number,
+	machine: string?, -- the toy machine it is walking to or playing
 	idleSince: number?, -- since when it has had nothing to pick up
 	-- WorkerFight.Fighter
 	strike: number,
@@ -245,6 +246,17 @@ local function at(bot: Bot, plot: any, to: Vector3, now: number): boolean
 	bot.path, bot.lane = path, lane
 	startLeg(bot, now)
 	return false
+end
+
+-- drops what it is doing and stops where it is; nothing it was working on comes of it
+local function halt(bot: Bot, now: number)
+	if now < bot.arriveAt then
+		local state = bot.state
+		local from, start, seconds = state:GetAttribute("From"), state:GetAttribute("Start"), state:GetAttribute("Time")
+		bot.position = from:Lerp(bot.position, math.clamp((now - start) / seconds, 0, 1))
+	end
+	bot.path, bot.done, bot.machine = {}, nil, nil
+	bot.arriveAt, bot.readyAt = 0, 0
 end
 
 -- does `act` for `seconds`, facing `look`, then `done`
@@ -504,14 +516,15 @@ local function machine(id: string): (Turn) -> ()
 			zone(turn, why)
 			return
 		end
+		bot.machine = id
 		if not at(bot, plot, spot(plot, id, 0, if id == "cannon" then 9 else 6.5), turn.now) then
 			say(bot, "Off to win you a toy")
 			return
 		end
 		say(bot, MACHINES[id])
+		-- the ticket is only used when the go is over, so one that is cut short costs nothing
 		work(bot, "play", K.Play[id] / turn.stats.spin, spot(plot, id, 0, 0), turn.now, function()
-			-- the player may have used the last ticket, or sat down at a machine, meanwhile
-			local prize = if hooks.machineBusy(session, id) then nil else hooks.machine(session, id, turn.stats.luck, bot.state:GetAttribute("Name"))
+			local prize = hooks.machine(session, id, turn.stats.luck, bot.state:GetAttribute("Name"))
 			if prize then
 				bot.state:SetAttribute("Prize", prize.name)
 				bot.state:SetAttribute("PrizeRarity", prize.rarity)
@@ -559,6 +572,10 @@ function Crew.step(session: any)
 		local stats = statsOf(data, record, job.id)
 		bot.speed = K.Walk * stats.speed
 		states[index] = bot
+		-- the player sat down at a machine, or used the last ticket: the worker gets out of the way at once
+		if bot.machine and hooks.machineBusy(session, bot.machine) then
+			halt(bot, now)
+		end
 		if now < bot.arriveAt then
 			continue
 		end
@@ -577,6 +594,7 @@ function Crew.step(session: any)
 				continue -- that led straight to something else, like a cheer
 			end
 		end
+		bot.machine = nil
 		local turn = { session = session, bot = bot, record = record, stats = stats, tool = tool, now = now, zone = index }
 		if double then
 			zone(turn, `{double} has the {job.name}`)

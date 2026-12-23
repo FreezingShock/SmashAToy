@@ -112,6 +112,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Feature | Area | Look for |
 |---|---|---|
 | Heads in the player list, Roblox Plus tickets | hud | A tall crown (an older hat) is whole in its row, and the other heads are not much smaller than before. Layered hair shows and fits. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
+| Workers step aside | workers | With a worker mid-go at the claw, start the claw: it walks off at once, no worker's name is in view, and the tickets go down only by your own play. After your round it comes back. Same at Toy Drop and the Toy Cannon. "Your worker won" never shows while a window is open, comes after it closes, and a long name ("Small Frozen Crab Buccaneer") fits once the ticket has rolled out, about half a second |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 | Worker traits | workers | Each trait's particles and light round a worker, in the reveal: visible, not hiding the face; frame rate with four on a phone |
