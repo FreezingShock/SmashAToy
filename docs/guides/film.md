@@ -4,7 +4,7 @@ The game plays its own shots, OBS records them, and a script cuts them. Rules an
 
 ## 1. Record (the computer with Studio)
 
-Once: `python -m pip install pillow numpy`, and close Studio's side panels.
+Once: `python -m venv <film>/env`, then `<film>/env/Scripts/python -m pip install pillow numpy`; use that Python for the scripts below. Close Studio's side panels.
 
 1. Close OBS. `bash tools/studio/sync.sh integration`, open the dev place.
 2. Before Play, in the edit view: `Kit.arm({ save = "film", skip = "menu" })`. Press Play.
