@@ -4,12 +4,13 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 **Read:** [design](../reference/design.md); skill `change-save` before touching saved data.
 
-**Check:** `bash tools/test.sh rules bags upgrades run tickets` (saves are checked in `rules` and `run`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
+**Check:** `bash tools/test.sh rules bags upgrades run tickets progress` (saves are checked in `rules`, `run` and `progress`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
 
 ## Money
 
 - `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it, and put the new pacing in [design](../reference/design.md).
 - A whole toy pays `Economy.Worth` times its value (the Core's bonus). Use it wherever a toy's worth is shown.
+- The free first toy has its own pacing (`Economy.Start.first`, `shared/Starter`): about 7 hits, whatever Commons are tuned to.
 - `Economy.Start` is what a new player gets. `tests/mock.luau` zeroes it for every suite; `tests/start.luau` covers it.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
 - `Economy.Income` is a price yardstick set below real earnings since the 2026-12-22 payout raise. Raising it raises every upgrade price, so change it only on purpose.
@@ -28,7 +29,6 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 - Bag n is level n-1 of the `bag` upgrade. Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest).
 - `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. A toy put away while nothing else waits stays put (`session.held`).
-- `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the belt, front first: an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. Picking one in ITEMS (`placeToy`) swaps it with the toy on the pad; there is no putting a toy away.
 - `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. Picking one in ITEMS (`placeToy`) swaps it with the toy on the pad; there is no putting a toy away.
 - Every toy has a number while its player is on (`ToyPad.number`), the same on the pad and in the queue. Clients ask by it, never by position: the queue moves by itself, and a late press moved the wrong toy.
 - Move whole records, and change record and pad in one step, never across a wait, or a rejoin loses or doubles a toy.
@@ -43,6 +43,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 | File | Job |
 |---|---|
+| `src/shared/Starter.luau` | Pure: the free first toy's hits |
 | `src/shared/Economy.luau` | Money, health, odds and timing windows: tune here |
 | `src/shared/Config.luau` | Sizes, caps, feel and layout numbers |
 | `src/shared/Rules.luau` | Pure: saved data, buying, selling, grading |

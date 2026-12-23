@@ -18,6 +18,7 @@ Read `docs/guides/saves.md` first.
 - `session.save.data` is the stored table itself: never replace it, and there is no save call to make. Only a purchase waits for the write (`session.save.commit`).
 - In tests, saved data is JSON behind `saves.record`, `saves.edit` and `saves.put` (`tests/saves.luau`); editing a record you read changes nothing.
 - Never save over data that failed to load or came from a newer version.
+- A delayed or timed change to the data checks `session.closing` (docs/guides/saves.md).
 - Studio saves only with API access on, so a mock pass is not proof that saving works.
 
 ## Improve this skill

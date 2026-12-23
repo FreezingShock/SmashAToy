@@ -54,6 +54,17 @@ function Ui.box(props: { [string]: any }, radius: number?): Frame
 	return frame
 end
 
+-- how many screens wide and high a cover is, and how much of that hangs over each edge
+Ui.Cover = 1.5
+Ui.Over = (Ui.Cover - 1) / 2
+
+-- A plain color over the whole glass. The page stops at a phone's safe area, so a cover hangs over its
+-- edges; the ScreenGui has to have ClipToDeviceSafeArea off, or Roblox cuts it there.
+function Ui.cover(props: { [string]: any }): Frame
+	return Ui.box(merge({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(Ui.Cover, Ui.Cover) }, props))
+end
+
 function Ui.clear(props: { [string]: any }): Frame
 	return make("Frame", merge({ BackgroundTransparency = 1, BorderSizePixel = 0 }, props))
 end
@@ -258,6 +269,16 @@ function Ui.button(props: {
 		onClick()
 	end)
 	return { root = root, body = body, label = label, setFace = setFace, setIcon = setIcon }
+end
+
+-- puts a gamepad's selection on `button`, only when one is being played with
+function Ui.select(button: GuiObject)
+	local ok, kind = pcall(function()
+		return game:GetService("UserInputService"):GetLastInputType().Name
+	end)
+	if ok and string.find(kind, "Gamepad") then
+		game:GetService("GuiService").SelectedObject = button
+	end
 end
 
 -- the red number on a button's top right corner; returns what sets it, nil hides it

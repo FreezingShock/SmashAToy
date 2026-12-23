@@ -490,6 +490,10 @@ local function received(value)
 	end
 	return out
 end
+-- strangers, unless a suite says otherwise
+function methods.IsFriendsWithAsync(self, id: number): boolean
+	return Mock.friends ~= nil and Mock.friends(self, id)
+end
 function methods.FireClient(self, player, ...)
 	for _, v in { ... } do
 		checkPayload(v, "arg")
@@ -842,6 +846,7 @@ service("UserInputService", {
 		return roblox.Vector2.zero
 	end,
 	TouchEnabled = false,
+	MouseBehavior = roblox.Enum.MouseBehavior.Default,
 	GetLastInputType = function()
 		return Mock.lastInput
 	end,
@@ -889,6 +894,10 @@ local function datastore(name: string)
 		UpdateAsync = function(_, key, transform)
 			request()
 			assert(not Mock.saveFails, "the store is down")
+			-- a real write is a moment away: what the game changes meanwhile is still in it
+			if Mock.writeDelay then
+				taskLib.wait(Mock.writeDelay)
+			end
 			local value = transform(read(key))
 			if value == nil then
 				return nil

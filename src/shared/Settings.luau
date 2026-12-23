@@ -35,6 +35,13 @@ Settings.List = {
 		},
 	},
 	{
+		id = "coop",
+		name = "Who can help you smash",
+		about = "Visitors in your Arcade. You keep all your parts",
+		default = 1,
+		choices = { { label = "OFF", value = 0 }, { label = "FRIENDS", value = 0.5 }, { label = "ALL", value = 1 } },
+	},
+	{
 		id = "shake",
 		name = "Camera shake",
 		about = "The jolt when a tool lands",

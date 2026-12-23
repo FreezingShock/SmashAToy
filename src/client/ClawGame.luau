@@ -23,6 +23,8 @@ local ClawHud = require(script.Parent.ClawHud)
 local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
 local Drift = require(script.Parent.Drift)
+local CannonGame = require(script.Parent.CannonGame)
+local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
 local Grips = require(script.Parent.Grips)
 local Hud = require(script.Parent.Hud)
@@ -30,8 +32,8 @@ local Highlighter = require(script.Parent.Highlighter)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
+local PlayStage = require(script.Parent.PlayStage)
 local Reveal = require(script.Parent.Reveal)
-local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
 local ToyModel = require(script.Parent.ToyModel)
 
@@ -40,6 +42,9 @@ local OPEN, LOOSE, SHUT = 0.36, 0.2, 0.05 -- prong angles, in radians
 local BEATS = { Perfect = "beat_perfect", Good = "beat_good", Miss = "beat_miss" }
 local OPEN_WAIT = 2 -- seconds a paid game waits for the machine before the coins go back
 local OVER_PIT = 1.4 -- studs of trolley travel per tick of the motor sound
+
+local partsOf, hide, view = PlayStage.partsOf, PlayStage.hide, PlayStage.view
+local hideCharacters, stepCamera = PlayStage.hideCharacters, PlayStage.stepCamera
 
 local ClawGame = {}
 
@@ -69,8 +74,9 @@ local function shape(prize: Claw.Prize): Claw.Shape
 	return Claw.shape(K, ToyModel.data(prize.id), prize.size)
 end
 
+-- true during Toy Drop and the Toy Cannon as well: whatever stays out of the claw's way stays out of theirs
 function ClawGame.playing(): boolean
-	return game_ ~= nil
+	return game_ ~= nil or DropGame.playing() or CannonGame.playing()
 end
 
 -- the pit ------------------------------------------------------------------------
@@ -134,39 +140,6 @@ function ClawGame.showToys(on: boolean)
 end
 
 -- machine parts --------------------------------------------------------------------
-
-local function partsOf(model: Instance, name: string): { BasePart }
-	local out = {}
-	local group = model:FindFirstChild(name)
-	for _, part in if group then group:GetDescendants() else {} do
-		if part:IsA("BasePart") then
-			table.insert(out, part)
-		end
-	end
-	return out
-end
-
--- hidden for this player only, so the camera can look into the pit
-local function hide(objects: { Instance }, hidden: boolean)
-	for _, object in objects do
-		if object:IsA("BasePart") or object:IsA("Decal") then
-			(object :: any).LocalTransparencyModifier = if hidden then 1 else 0
-		elseif object:IsA("SurfaceGui") then
-			object.Enabled = not hidden
-		end
-	end
-end
-
-local function hideCharacters(g: any)
-	for _, other in Players:GetPlayers() do
-		local model = other.Character
-		local root = model and model:FindFirstChild("HumanoidRootPart")
-		if model and root and (root.Position - g.origin.Position).Magnitude < 24 then
-			g.hiddenCharacters[model] = true
-			hide(model:GetDescendants(), true)
-		end
-	end
-end
 
 local function rig(machine: Model, origin: CFrame): any
 	local out = { swing = {}, prongs = {}, stick = {}, button = {}, rest = {}, parts = {}, frames = {} }
@@ -338,23 +311,6 @@ local function stepGuides(g: any)
 end
 
 -- camera -----------------------------------------------------------------------------------
-
--- moves toward a view given in the machine's space; quick to follow and safe to interrupt
-local function view(g: any, eye: Vector3, look: Vector3, fov: number, rate: number)
-	g.want = { eye = eye, look = look, fov = fov, rate = rate }
-end
-
-local function stepCamera(g: any, dt: number)
-	local camera = Workspace.CurrentCamera
-	local want = g.want
-	local f = Motion.follow(want.rate, dt)
-	g.eye, g.look = g.eye:Lerp(want.eye, f), g.look:Lerp(want.look, f)
-	g.fov = Motion.lerp(g.fov, want.fov, f)
-	g.shake *= math.exp(-9 * dt)
-	local jolt = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * g.shake * Settings.get("shake")
-	camera.CFrame = CFrame.lookAt(g.origin * (g.eye + jolt), g.origin * (g.look + jolt))
-	camera.FieldOfView = g.fov
-end
 
 local function viewPit(g: any)
 	view(g, Vector3.new(g.x * 0.1, 17.4, 9.6), Vector3.new(g.x * 0.08, 4.4, 1.35), 50, 6)
@@ -947,11 +903,7 @@ function ClawGame.leave()
 	g.ring:Destroy()
 	Highlighter.set("claw", nil)
 	putBack(g)
-	for model in g.hiddenCharacters do
-		if model.Parent then
-			hide(model:GetDescendants(), false)
-		end
-	end
+	PlayStage.showCharacters(g)
 	-- the won toy's spot is refilled from the server's new list; anything knocked stands up again
 	if g.index and shown[g.index] and (g.result or g.held) then
 		shown[g.index].toy:destroy()

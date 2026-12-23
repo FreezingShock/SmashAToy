@@ -35,30 +35,38 @@ end
 check(Plan.Cover + Plan.watch("pad", false) + Plan.Dim < 1.25 and Plan.Cover + Plan.watch("line", false) + Plan.Dim < 1.4,
 	"the short version takes about a second")
 do
-	local high, _, open, away = QueueLine.lowered(0)
-	check(high > 20 and open == 0 and away == 0, "the claw starts by the ceiling, shut")
-	high, _, open = QueueLine.lowered(Config.Conveyor.Lower)
+	local high, _, open, away = QueueLine.lowered(0, 5)
+	check(high > 15 and open == 0 and away == 0, "the claw starts by the ceiling, shut")
+	high, _, open = QueueLine.lowered(Config.Conveyor.Lower, 5)
 	check(high == 0 and open == 0, "and opens only once the toy is down")
-	high, _, open, away = QueueLine.lowered(QueueLine.Lowered)
+	high, _, open, away = QueueLine.lowered(QueueLine.Lowered, 5)
 	check(high == 0 and open == 1 and away == 1, "then leaves without it")
 end
 
 -- every size fits on screen on the pad, with the claw over it, from inside the room
 do
 	local usual = Plan.Views.pad
-	check(Plan.view("pad", 10) == usual and Plan.view("line", 30) == Plan.Views.line, "an ordinary toy keeps the usual view")
-	for tall = 14, Config.MaxToyHeight do
-		local view = Plan.view("pad", tall)
-		check(view.eye.Z < 44 and view.fov < 75, `the camera stays in the room (z {view.eye.Z}, fov {view.fov})`)
+	check(Plan.view("pad", 10, 2.4) == usual and Plan.view("line", 30, 1) == Plan.Views.line, "an ordinary toy keeps the usual view")
+	-- where a point is on the screen: 1 is the top edge
+	local function up(view, height: number, toward: number): number
 		local away = math.sqrt(view.eye.X ^ 2 + view.eye.Z ^ 2)
-		local pitch = math.deg(math.atan2(view.look.Y - view.eye.Y, away))
-		local top = math.deg(math.atan2(tall - view.eye.Y, away - tall * 0.4)) - pitch
-		local claw = math.deg(math.atan2(tall * 1.45 - view.eye.Y, away)) - pitch
-		check(tall < 22 or claw < view.fov / 2, "and so has the open claw")
-		check(top < view.fov / 2 - 2, `a toy {tall} high has room over it: {top} of {view.fov / 2} degrees`)
+		local pitch = math.atan2(view.look.Y - view.eye.Y, away)
+		return math.tan(math.atan2(height - view.eye.Y, away - toward) - pitch) / math.tan(math.rad(view.fov / 2))
 	end
-	local big = Plan.view("pad", Config.MaxToyHeight)
-	check(big.fov > usual.fov and big.eye.Z > usual.eye.Z, "the biggest is seen from further back")
+	for tall = 4, Config.MaxToyHeight, 2 do
+		for wide = 4, Config.MaxToyWidth, 2 do
+			local claw = math.max(tall, wide) / Config.Conveyor.ToySize
+			local view = Plan.view("pad", tall, claw)
+			local what = `{tall} high, {wide} wide`
+			check(view.eye.Z < 44 and view.fov < 75, `{what}: the camera stays in the room (z {view.eye.Z}, fov {view.fov})`)
+			check(up(view, tall, wide / 2) < 0.95, `{what}: the toy has room over it`)
+			check(up(view, tall + 1.25 * claw, 2.6 * claw) < 0.97, `{what}: so do the claw's open arms`)
+			-- half way through the wall leaving, the toy and the head over it are already in view
+			local high = QueueLine.lowered(Plan.Clear * 0.6, tall + 0.9 * claw)
+			check(up(view, high + tall + 0.9 * claw, claw) < 1, `{what}: and it is seen coming down ({up(view, high + tall + 0.9 * claw, claw)})`)
+			check(up(view, 0, wide / 2) > -1, `{what}: its feet are on screen`)
+		end
+	end
 end
 
 -- whole games ------------------------------------------------------------------
@@ -116,6 +124,19 @@ end
 local function wall()
 	return player:FindFirstChild("PlayerGui"):FindFirstChild("ShaftWall", true)
 end
+-- a phone's notch side is outside the page: a cover hangs over it, and nothing on the way up may cut it
+local function reaches(cover): boolean
+	local at, size, anchor = cover.Position.X.Scale, cover.Size.X.Scale, cover.AnchorPoint and cover.AnchorPoint.X or 0
+	local left = at - size * anchor
+	local above = cover.Parent
+	while above and not above:IsA("ScreenGui") do
+		if above.ClipsDescendants then
+			return false
+		end
+		above = above.Parent
+	end
+	return left <= -0.15 and left + size >= 1.15 and above ~= nil and above.ClipToDeviceSafeArea == false
+end
 -- presses on, and steps until the game is over; returns how long that took and whether the view was the room's
 local function watch(): (number, boolean, boolean)
 	local seconds, room, walled = 0, false, false
@@ -124,6 +145,10 @@ local function watch(): (number, boolean, boolean)
 		Mock.step(1 / 30)
 		seconds += 1 / 30
 		walled = walled or wall() ~= nil
+		if wall() then
+			check(reaches(wall()), "the wall reaches both edges of a phone")
+			check(reaches(player.PlayerGui:FindFirstChild("Flash", true)), "and so do the flash and the fade")
+		end
 		room = room or claw:playing() and camera.CFrame.Position.Y > floor - 1
 	end
 	check(not claw:playing() and camera.CameraType == roblox.Enum.CameraType.Custom, "the game ends and gives the camera back")
@@ -212,9 +237,12 @@ do
 	Mock.step(1)
 	local Input = Mock.game:GetService("UserInputService")
 	local tap = { UserInputType = roblox.Enum.UserInputType.Touch, KeyCode = { Name = "Unknown" }, Position = roblox.Vector3.zero }
+	claw.toServer:FireServer("ready") -- another message just before must not cost the server this one
 	claw:press()
 	Input.InputBegan:Fire(tap, true)
 	check(not claw:playing() and weapon(), "the tap ends the game, and the weapon is back in the hand")
+	Mock.step(0.05)
+	check(not session.unseen, "and the server knows at once")
 	near()
 	for _ = 1, 3 do
 		weapon().Activated:Fire()

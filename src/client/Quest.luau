@@ -28,7 +28,7 @@ local Quest = {}
 local FAR = 120
 
 export type Actions = {
-	show: () -> (), -- point the camera and the trail at the target
+	show: (target: string?) -> (), -- point the camera and the trail at the target, or at `target`
 	home: () -> (), -- back to the player's room
 	open: (window: string, focus: { tab: string, item: string }?) -> (),
 	play: () -> (), -- a turn on the claw, standing at it
@@ -213,7 +213,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			if unlock.focus then
 				actions.open("upgrades", unlock.focus)
 			else
-				actions.show()
+				actions.show("clawUp") -- only the claw machine is not sold in UPGRADES
 			end
 		end
 	end)
@@ -228,6 +228,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			actions.open("items")
 		elseif mode == "MY ARCADE" then
 			actions.home()
+		elseif mode == "UPGRADE" then
+			actions.open("clawpath")
 		else
 			actions.show()
 		end
@@ -243,13 +245,14 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local new = if goal.action == "items" then "ITEMS"
 			elseif goal.action == "home" or d and d > FAR then "MY ARCADE"
 			elseif goal.target == "claw" and d and d <= Config.Claw.PlayRange then "PLAY"
+			elseif goal.action == "upgrade" and d and d <= Config.Claw.PlayRange then "UPGRADE"
 			elseif d and d <= 9 then "HERE!"
 			else "SHOW ME"
 		if new ~= mode then
 			mode = new
 			button.label.Text = new
-			button.setFace(if new == "PLAY" then "lime" elseif new == "HERE!" then "grey" else "yellow")
-			if new == "PLAY" then
+			button.setFace(if new == "PLAY" or new == "UPGRADE" then "lime" elseif new == "HERE!" then "grey" else "yellow")
+			if new == "PLAY" or new == "UPGRADE" then
 				Anim.punch(button.root, 1.1)
 			end
 		end
@@ -305,7 +308,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setBar(new.progress)
 		end
 		local said = new.count or ""
-		setCount(said, if string.match(said, "^PLAY %d") then "coins" elseif string.match(said, "^BAG %d") then "bag" else "")
+		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag" else "")
 		countRow.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
 		for i, pip in pips do
 			local kind = if i == new.step then "now" elseif i < new.step then "done" else "later"

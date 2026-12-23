@@ -162,7 +162,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	tip = Ui.text({ Name = "Tip", FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "", ZIndex = 4, Parent = root })
 	place(false)
 	Theme.outline(tip, nil, 0.14)
-	flash = Ui.box({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, BackgroundTransparency = 1,
+	flash = Ui.cover({ Name = "Flash", BackgroundColor3 = C.text, BackgroundTransparency = 1,
 		ZIndex = 9, Parent = root })
 end
 
