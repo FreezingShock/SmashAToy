@@ -40,7 +40,7 @@ The six gear upgrades also stand in every Arcade (Nate): all on the door wall, t
 1. The client sends `buyRobux` with an item id. `src/server/Checkout.luau` checks `Store.status` and opens Roblox's own window.
 2. Products are given in `ProcessReceipt`, never in a "prompt finished" event. The receipt id is saved with the goods, and Roblox hears PurchaseGranted only after the save worked.
 3. Passes are given only when `UserOwnsGamePassAsync` says so, on joining and after a purchase.
-4. An owned tool in a bundle turns into Double Fizz time, and the card says so first.
+4. An owned tool in a bundle turns into Double Fizz time; the card says so first.
 
 **The cart** holds up to 8 things, one of each, until the player leaves. Roblox sells one pass or product per window ([bulk purchase](https://create.roblox.com/docs/en-us/reference/engine/classes/MarketplaceService#PromptBulkPurchase) is avatar items only), so `Checkout.cart` opens the windows one after another. Closing one stops there: what was paid is theirs, the rest stays in the cart.
 
