@@ -58,6 +58,15 @@ do
 				check(sizes[i].height <= K.ToyMax + 1e-9, "toys stay clear of the hanging claw")
 				check(Claw.reach(K, sizes[i].height) > K.AimLower, "the claw always comes down to a toy")
 			end
+			check(Claw.catch(K, pit, sizes, K.Start.x, K.Start.z), "a grab right at the start takes a toy")
+			-- away from the shaft there is no gap to fall into
+			for gx = -16, 16 do
+				for gz = -10, 10 do
+					local x, z = Claw.limit(K, gx / 3, gz / 3)
+					local shaft = math.abs(x - K.Hole.x) <= K.Hole.w / 2 and math.abs(z - K.Hole.z) <= K.Hole.d / 2
+					check(shaft or Claw.catch(K, pit, sizes, x, z), "nothing to grab away from the shaft")
+				end
+			end
 			local index = math.random(#pit)
 			local before = table.clone(pit)
 			Claw.refill(K, pit, index, pool, math.random, Economy.Qte.freshToys)
@@ -214,6 +223,13 @@ claw:start()
 Mock.step(0.3)
 local cost = Economy.ToyTiers[claw.pit.tier].playCost
 check(coins() == 100 - cost, "the fee is taken up front")
+Mock.step(1)
+do
+	local at = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin"):PointToObjectSpace(claw:find("Trolley").Position)
+	local start = Config.Claw.Start
+	check(math.abs(at.X - start.x) < 0.15 and math.abs(at.Z - start.z) < 0.15, "the claw glides in over the toys by itself")
+end
+claw:steer(Config.Claw.Hole.x, Config.Claw.Hole.z)
 claw:press()
 Mock.step(0.3)
 check(claw.last.empty and not claw.last.grab, "over the hole the claw comes up empty")

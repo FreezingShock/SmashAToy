@@ -170,17 +170,38 @@ check(#toys:GetChildren() == 7, "new toys are dealt")
 local began = Mock.now
 open()
 began = Mock.now
+for _, d in toys:GetChildren() do
+	ball = if d.Name == "Capsule" then d else ball
+end
 press()
 Mock.step(0.25)
 press() -- the cards
 Mock.step(0.25)
-press() -- the fall
-Mock.step(0.25)
+-- a click never ends the fall: the capsule goes on to the bottom, only faster and faster
+local early = ballY()
+press()
+Mock.step(1 / 60)
+check(math.abs(ballY() - early) < 1, "a click in the fall does not jump the capsule")
+local lowest, before, steps = ballY(), ballY(), {}
+local dropped = Mock.now
+while last.dropAim and #steps < 90 and ball.Parent do
+	Mock.step(1 / 60)
+	before, lowest = lowest, math.min(lowest, ballY())
+	table.insert(steps, before - lowest)
+end
+check(lowest < K.Floor + K.ToyTall + 0.6, `it reaches the cup ({lowest})`)
+check(#steps < 60, `soon after ({Mock.now - dropped})`)
+local jump = 0
+for _, step in steps do
+	jump = math.max(jump, step)
+end
+check(jump < 1.6, `every bit of the way down is shown ({jump})`)
+Mock.step(0.15)
 press() -- the toy going down
 untilTrue("the skipped win", 2, function()
 	return last.result and string.find(game.texts(), "If fully smashed", 1, true)
 end)
-check(Mock.now - began < 1.6, `clicking through takes no time ({Mock.now - began})`)
+check(Mock.now - began < 2.2, `clicking through takes no time ({Mock.now - began})`)
 Mock.step(0.9)
 press()
 untilTrue("the end", 6, function()
