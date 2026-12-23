@@ -141,6 +141,31 @@ do
 	check(drawn.t2:FindFirstChild("WorkerTool") and drawn.t2["Right Arm"]:FindFirstChild("RightGrip"), "a lent weapon is in its hand")
 	check(drawn.t2.WorkerTool:GetAttribute("SmashTool") == "bat" and not drawn.t1:FindFirstChild("WorkerTool"), "and others show their fists")
 
+	-- every piece is held by offsets of its own, never by a WeldConstraint, which would leave it behind
+	for _, id in { "t2", "t3" } do
+		local tool = drawn[id].WorkerTool
+		local held = { [tool.Handle] = CF.identity }
+		local joints = {}
+		for _, d in tool:GetDescendants() do
+			check(not d:IsA("WeldConstraint"), "no WeldConstraint in a copied weapon")
+			if d:IsA("JointInstance") then
+				table.insert(joints, d)
+			end
+		end
+		for _ = 1, #joints do
+			for _, joint in joints do
+				if held[joint.Part0] and not held[joint.Part1] then
+					held[joint.Part1] = held[joint.Part0] * (joint.C0 or CF.identity) * (joint.C1 or CF.identity):Inverse()
+				end
+			end
+		end
+		for _, piece in tool:GetChildren() do
+			if piece:IsA("BasePart") then
+				check(held[piece] and held[piece].Position.Magnitude < 15, `{piece.Name} of {id}'s weapon hangs from the handle`)
+			end
+		end
+	end
+
 	-- watching them for a while
 	local Attack, Impact = part("Attack"), part("Impact")
 	local swings, moved, crewNumbers, others = {}, false, 0, 0
