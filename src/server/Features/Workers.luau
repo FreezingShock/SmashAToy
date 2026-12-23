@@ -1,137 +1,164 @@
--- Hired workers: hiring and resting them, and what the crew may do to the pad and the bag.
+-- What the workers may do to the rest of the game (server/Crew asks for it all here), and the two things
+-- a player tells one: its job, and which weapon it is lent. Who works at all: Features/Roster.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
-local Workers = require(Shared.Workers)
+local WorkerJobs = require(Shared.WorkerJobs)
 
 local Server = script.Parent.Parent
+local CannonGame = require(Server.CannonGame)
+local ClawGame = require(Server.ClawGame)
+local ClawUpgrade = require(Server.ClawUpgrade)
 local Crew = require(Server.Crew)
+local DropGame = require(Server.DropGame)
+local Gear = require(Server.Gear)
 local Loose = require(Server.Loose)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local Tickets = require(Server.Tickets)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
+local World = require(Server.World)
 
 type Session = Sessions.Session
 
 local toast = Sessions.toast
-local toys, toysByTier = ToyList.byId, ToyList.byTier
 
 local WorkerDesk = {}
 
--- the ordinary voxels the Basher must leave on the toy
-local function bashFloor(view: any): number
-	return math.ceil((view.grid.total - view.grid.coreTotal) * Workers.SmashFloor)
-end
-
--- the voxels the Basher may still take before it must leave the toy to the player
-local function bashable(session: Session): number
+local function padTarget(session: Session): (any, string?)
 	local view, info = session.pad, session.padInfo
-	if not view or not info or info.softened then
-		return 0
+	if not view or not info then
+		return nil, "Waiting for your next toy"
+	elseif info.first then
+		return nil, "Your first toy is all yours"
+	elseif session.unseen or os.clock() < session.risingUntil then
+		return nil, "Your toy is on its way"
+	elseif World.padDue(session.plot) then
+		return nil, "The pad is moving"
 	end
-	return view.grid.count - view.grid.coreCount - bashFloor(view)
+	return {
+		view = view,
+		power = info.power,
+		worth = info.perVoxel,
+		ring = Layout.smashBay.padSize / 2,
+		alive = function()
+			return session.pad == view
+		end,
+		broke = function(removed, fallen, at, tool)
+			ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = tool.fling, blast = tool.blast })
+			ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = tool.fling, falls = true })
+			-- only players' own hits fill the smash meter
+			local left = view.grid.count - view.grid.coreCount
+			if left <= 0 then
+				ToyPad.finish(session)
+			else
+				if session.mood then
+					session.mood:hit(left / (view.grid.total - view.grid.coreTotal))
+				end
+				ToyPad.save(session)
+			end
+			session.dirty = true
+		end,
+	}, nil
 end
 
--- the toys the Stocker may fetch: the last one on the pad, else the best tier already won
-local function restockToy(session: Session): any
+-- why a worker cannot play this machine now, or nil
+local function machineBusy(session: Session, id: string): string?
 	local data = session.data
-	local last = session.lastToy and toys[session.lastToy]
-	if last and (data.won[last.id] or 0) > 0 then
-		return last
-	end
-	for tier = math.min(data.tier, #toysByTier), 1, -1 do
-		for _, toy in toysByTier[tier] do
-			if (data.won[toy.id] or 0) > 0 then
-				return toy
-			end
-		end
+	if id == "cannon" and not session.range then
+		return "Build the Toy Cannon first"
+	elseif id == "claw" and data.tickets < 1 then
+		return "Out of claw tickets"
+	elseif id == "drop" and (data.capsules < 1 or not session.board) then
+		return "Out of capsules"
+	elseif id == "cannon" and data.fuses < 1 then
+		return "Out of fuses"
+	elseif #data.stash >= Rules.StashMax then
+		return "Your toy line is full"
+	elseif session.game or ClawUpgrade.busy(session) then
+		return "Your turn at the machines"
 	end
 	return nil
 end
 
 function WorkerDesk.init()
 	Crew.init({
-		stationToy = function(tier: number)
-			local list = toysByTier[tier]
+		zoneToy = function(tier: number)
+			local list = ToyList.byTier[tier]
 			return if list and #list > 0 then list[math.random(#list)] else nil
 		end,
-		canBash = function(session: Session)
-			return os.clock() >= session.risingUntil and bashable(session) > 0
-		end,
-		bash = function(session: Session, from: Vector3, power: number, rate: number)
-			local view, info = session.pad, session.padInfo
-			local left = bashable(session)
-			if not view or not info or left <= 0 then
-				return false
-			end
-			-- chips from the top down, so little is left hanging to fall off
-			local px, pz = math.random(0, view.grid.gx), math.random(0, view.grid.gz)
-			local py = view.grid.gy
-			local n = math.min(left, Rules.voxelsPerSwing(Economy.Weapon.damage[Rules.bestLevel(session.data) + 1] * power,
-				info.power, view.grid.total))
-			local at = view:position(px, py, pz, 1, 1, 1).Position
-			-- a hit can drop a whole hanging piece, so shrink it until it stays above the floor
-			local keys = view.grid:nearest(px, py, pz, n)
-			while view.grid:ordinaryAfter(keys) < bashFloor(view) do
-				if #keys <= 1 then
-					-- try elsewhere next swing; after several dead ends the toy is soft enough
-					info.misses = (info.misses or 0) + 1
-					info.softened = info.misses >= 8
-					return false
-				end
-				keys = view.grid:nearest(px, py, pz, #keys // 2)
-			end
-			info.misses = 0
-			local chipped, fallen = view:carve(keys)
-			ToyPad.spill(session, chipped, at, { pieces = 3, fling = 0.6, rate = rate })
-			ToyPad.spill(session, fallen, at, { pieces = 3, fling = 0.6, rate = rate, falls = true })
-			-- the toy minds a worker too, but only the player's own hits fill the smash meter
-			if session.mood then
-				session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
-			end
-			ToyPad.save(session)
+		pay = function(session: Session, coins: number)
+			local paid = math.max(1, math.floor(coins + 0.5))
+			Rules.earn(session.data, paid)
 			session.dirty = true
-			return true
+			return paid
 		end,
-		canStock = function(session: Session)
-			-- the line comes first: the Stocker only fetches when nothing is waiting
-			if session.pad or session.game or ToyPad.queued(session) or not restockToy(session) then
-				return false
-			end
-			-- an uncollected Core waits for its owner, which also stops an idle player farming toys
-			for _, piece in Loose.list(session.player, session.plot.padPosition) do
-				if piece.core then
-					return false
-				end
-			end
-			return true
+		rate = function(session: Session)
+			return 1 + Sales.saleBonus(session)
 		end,
-		stock = function(session: Session, rate: number)
-			local toy = restockToy(session)
-			ToyPad.set(session, toy, rate, 0, nil, nil, true)
-			session.dirty = true
-		end,
-		collect = function(session: Session, voxels: number, value: number)
-			return Rules.collect(session.data, Economy, voxels, value)
-		end,
-		bagFull = function(session: Session)
-			return session.data.bagVoxels >= Rules.stat(session.data, Economy, "bag") - 1
-		end,
-		sell = function(session: Session, share: number)
-			local earned = Rules.sell(session.data, Economy, Sales.saleBonus(session), share)
-			if earned > 0 then
-				toast(session.player, `Your worker sold your bag`, "good", { kind = "sale", amount = earned })
+		smashed = function(session: Session, record: any)
+			if Rules.rollWorkerTicket(session.data, Economy, "worker", math.random()) then
+				toast(session.player, `{record.name} found a worker ticket!`, "good", { kind = "workerTicket" })
 				session.dirty = true
 			end
-			return earned
+		end,
+		padTarget = padTarget,
+		collect = function(session: Session, piece: any, to: Vector3)
+			return Loose.take(session.player, piece, function(voxels, value, taking)
+				local taken, worth = Rules.collect(session.data, Economy, voxels, value)
+				if taking and taking.core and taking.rarity and taken >= voxels - 1e-6 then
+					Tickets.core(session, taking.rarity, taking.id)
+				end
+				if taken > 0 then
+					session.dirty = true
+				end
+				return taken, worth
+			end, to + Vector3.new(0, 2, 0))
+		end,
+		bag = function(session: Session)
+			local data = session.data
+			return data.bagVoxels / math.max(1, Rules.stat(data, Economy, "bag")), data.bagVoxels > 0
+		end,
+		sell = function(session: Session, name: string)
+			local earned = Rules.sell(session.data, Economy, Sales.saleBonus(session))
+			if earned > 0 then
+				toast(session.player, `{name} sold your bag`, "good", { kind = "sale", amount = earned, key = "crewSale" })
+				session.dirty = true
+			end
+		end,
+		machineBusy = machineBusy,
+		machine = function(session: Session, id: string, luck: number, name: string)
+			local won = if id == "claw" then ClawGame.auto(session, luck)
+				elseif id == "drop" then DropGame.auto(session)
+				else CannonGame.auto(session)
+			if won then
+				toast(session.player, `{name} won you a {won.name}!`, "good", { kind = "crewWin", toy = won.toy, trait = won.trait, rarity = won.rarity })
+			end
+			return won
 		end,
 	})
 end
 
 local handlers: { [string]: (Session, any) -> () } = {}
+
+handlers.workerJob = function(session, payload)
+	if type(payload) == "table" and WorkerJobs.setJob(session.data, payload.id, payload.job) then
+		session.dirty = true
+	end
+end
+
+-- `weapon` nil takes it back
+handlers.workerWeapon = function(session, payload)
+	if type(payload) == "table" and WorkerJobs.setWeapon(session.data, payload.id, payload.weapon) then
+		Gear.giveTools(session)
+		session.dirty = true
+	end
+end
 
 WorkerDesk.handlers = handlers
 

@@ -33,11 +33,11 @@ local function clip(address: string): Sound
 	return s
 end
 
-local function start(address: string, volume: number, speed: number)
+local function start(address: string, volume: number, speed: number, share: number?)
 	local level = Settings.get("sound")
 	if level > 0 then
 		local s = clip(address)
-		s.Volume = volume * level
+		s.Volume = volume * level * (share or 1)
 		s.PlaybackSpeed = speed
 		SoundService:PlayLocalSound(s)
 	end
@@ -72,32 +72,32 @@ function Fx.ready(id: string): boolean
 end
 
 -- `name` is from Shared/Sounds.luau. `pitch` 1 is as recorded, 2 twice as high. `step` is which note
--- of a row this is.
-function Fx.play(name: string, pitch: number?, step: number?)
+-- of a row this is. `share` makes it quieter: 0.3 is a third as loud.
+function Fx.play(name: string, pitch: number?, step: number?, share: number?)
 	local speed = pitch or 1
 	local sound = Sounds.get(name)
 	if not sound then
 		warn(`[Fx] no sound called {name}`)
 		return
 	end
-	if Settings.get("sound") > 0 then
+	if Settings.get("sound") > 0 and not share then
 		Music.heard(name) -- big ones push the music down
 	end
 	local new = versionOf(name)
 	if new and new.IsLoaded then
 		if not sound.once then
-			start(new.SoundId, sound.volume, speed)
+			start(new.SoundId, sound.volume, speed, share)
 		elseif (step or 1) == 1 then
-			start(new.SoundId, sound.volume, 1)
+			start(new.SoundId, sound.volume, 1, share)
 		end
 		return
 	end
 	for _, layer in sound.old do
 		local info = Sounds.Clips[layer[1]]
 		if layer[3] then
-			task.delay(layer[3], start, info[1], info[2], layer[2] * speed)
+			task.delay(layer[3], start, info[1], info[2], layer[2] * speed, share)
 		else
-			start(info[1], info[2], layer[2] * speed)
+			start(info[1], info[2], layer[2] * speed, share)
 		end
 	end
 end

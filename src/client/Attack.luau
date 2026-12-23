@@ -11,6 +11,7 @@
 --   Attack.hit(character, tool, position)            the toy broke here
 --   Attack.from(character)                           where the body is, which a blow comes from
 --   Attack.point(character, "muzzle")                where a named point of the held weapon is
+--   Attack.add(model), Attack.remove(model)          a worker, which fights like a player
 --   Attack.hide(character, "bomb", seconds)          takes a group out of the hand for a while
 -- Effect functions get ctx: character, tool, info, own, calm, target, last (a combo's finisher), delay, position, and
 -- ctx.point(name), ctx.hide(group, seconds), ctx.keep(instance or function) to clean up.
@@ -38,6 +39,7 @@ local Attack = {}
 local C = Config.Attack
 local states: { [Model]: any } = {}
 local effects: { [string]: any } = {}
+local workers: { [Model]: boolean } = {} -- avatars nobody plays (client/WorkerView)
 
 local function effectsOf(id: string): any
 	if effects[id] == nil then
@@ -139,9 +141,9 @@ local function trailFor(state: any): Trail?
 end
 
 -- `tool` is nil for the Fists, which hold nothing
-local function newState(character: Model, tool: Tool?, info: any): any
+local function newState(character: Model, tool: Instance?, info: any): any
 	local rig = Rig.new(character)
-	if not rig:ready() or not (info.bare or (tool :: Tool):FindFirstChild("Handle")) then
+	if not rig:ready() or not (info.bare or (tool :: Instance):FindFirstChild("Handle")) then
 		return nil
 	end
 	local data = AttackPose.get(info.id)
@@ -202,7 +204,8 @@ local function current(character: Model?, want: any?): any
 		return nil
 	end
 	local state = states[character]
-	local tool = character:FindFirstChildOfClass("Tool")
+	-- a worker's is a plain model: Roblox would try to equip a real Tool
+	local tool: Instance? = character:FindFirstChildOfClass("Tool") or (if workers[character] then character:FindFirstChild("WorkerTool") else nil)
 	local info = tool and Tools.get(tool:GetAttribute("SmashTool"))
 	if not tool then
 		info = if want and want.bare then want elseif state and state.info.bare then state.info else nil
@@ -658,8 +661,8 @@ function Attack.update(dt: number)
 			drop(state)
 		end
 	end
-	for _, player in Players:GetPlayers() do
-		local state = current(player.Character)
+	local function step(character: Model?)
+		local state = current(character)
 		if state then
 			if (state.rig.root.Position - eye).Magnitude <= C.See then
 				state.away = false
@@ -672,6 +675,23 @@ function Attack.update(dt: number)
 			end
 		end
 	end
+	for _, player in Players:GetPlayers() do
+		step(player.Character)
+	end
+	for worker in workers do
+		step(worker)
+	end
+end
+
+function Attack.add(model: Model)
+	workers[model] = true
+end
+
+function Attack.remove(model: Model)
+	if states[model] then
+		drop(states[model])
+	end
+	workers[model] = nil
 end
 
 function Attack.init()

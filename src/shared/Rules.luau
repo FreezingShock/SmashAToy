@@ -24,7 +24,7 @@ MIGRATIONS[1] = function(saved)
 end
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
-export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
+export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string? }
 -- who a gift is for: Roblox's receipt does not say, so it is written down before paying
 export type Gifting = { to: number, name: string, paid: boolean }
 -- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad

@@ -44,8 +44,10 @@ export type Prize = { name: string, rarity: string }
 export type Hooks = {
 	-- a plain toy of `tier` for a zone
 	zoneToy: (tier: number) -> any,
-	-- coins for a zone's toy, with the player's sale bonuses; returns what was paid
+	-- coins for a zone's toy; returns what was paid
 	pay: (session: any, coins: number) -> number,
+	-- 1 and the player's sale bonuses
+	rate: (session: any) -> number,
 	-- a worker smashed a toy of its own
 	smashed: (session: any, record: any) -> (),
 	-- the toy on the player's pad as something to hit, or nil and why not
@@ -365,10 +367,11 @@ local function zone(turn: Turn, why: string?)
 	bot.target = job
 	local view = job.view
 	say(bot, why or (if job.gold then "A golden toy!" else `Smashing {view.toy.name}`))
+	local worth = job.pay * turn.stats.pay * hooks.rate(session)
 	local target: WorkerFight.Target = {
 		view = view,
 		power = job.power,
-		worth = job.pay * turn.stats.pay / view.grid.total,
+		worth = worth / math.max(1, view.grid.total - view.grid.coreTotal),
 		ring = K.Ring,
 		zone = turn.zone,
 		longest = K.Longest,
@@ -381,7 +384,7 @@ local function zone(turn: Turn, why: string?)
 			end
 			StationWork.remove(session, turn.zone)
 			bot.smashed += 1
-			local coins = hooks.pay(session, job.pay * turn.stats.pay)
+			local coins = hooks.pay(session, worth)
 			hooks.smashed(session, turn.record)
 			bot.state:SetAttribute("Pay", coins)
 			bot.state:SetAttribute("PayAt", Vector3.new(station.lookAt.X, hit.Y + 1, station.lookAt.Z))
@@ -535,18 +538,17 @@ end
 
 -- called about ten times a second for each player
 function Crew.step(session: any)
-	-- workers are records now (shared/Workers); the thread that rebuilds their jobs replaces this file
-	do
-		return
-	end
 	local data, plot = session.data, session.plot
 	local now = Workspace:GetServerTimeNow()
 	local here: { [string]: boolean } = {}
 	local states: { any } = {}
+	local taken: { [string]: string } = {} -- jobs for one, and who has them
 	for index, member in Workers.crew(data) do
 		local record = member.worker
 		here[member.id] = true
 		local job = WorkerJobs.of(record)
+		local double = job.one and taken[job.id]
+		taken[job.id] = record.name or job.name
 		local tool = WorkerJobs.weapon(data, record)
 		local bot: Bot = session.crew[member.id]
 		if not bot then
@@ -575,7 +577,12 @@ function Crew.step(session: any)
 				continue -- that led straight to something else, like a cheer
 			end
 		end
-		JOBS[job.id]({ session = session, bot = bot, record = record, stats = stats, tool = tool, now = now, zone = index })
+		local turn = { session = session, bot = bot, record = record, stats = stats, tool = tool, now = now, zone = index }
+		if double then
+			zone(turn, `{double} has the {job.name}`)
+		else
+			JOBS[job.id](turn)
+		end
 	end
 	for uid, bot in session.crew do
 		if not here[uid] then
