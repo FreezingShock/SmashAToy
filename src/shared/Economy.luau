@@ -14,8 +14,10 @@ Economy.Start = {
 	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
 	-- the free first toy is the first smash of the game, so it lasts: about 7 hits, each a bigger chunk
-	-- than the last (shared/Starter). Commons won from the claw keep ToyTiers[1].health.
+	-- than the last (shared/Starter). Later Commons keep ToyTiers[1].health.
 	first = { toughness = 600, ramp = 1, finish = 0.25 },
+	-- the first Common won from the claw lasts too: about 5 hits, paced the same way (2 without it)
+	prize = { toughness = 400, ramp = 1, finish = 0.25 },
 }
 
 Economy.ToyTiers = {

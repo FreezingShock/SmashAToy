@@ -20,11 +20,16 @@ Goals.Steps = {
 	{ id = "sell", name = "SELL", icon = "coin", face = "lime", tip = "Sell at your counter. Coins buy the next unlock." },
 }
 
+-- no claw play yet: the free first toy's round
+local function unplayed(s: any): boolean
+	return (s.grabs or 0) == 0 and next(s.won or {}) == nil
+end
+Goals.unplayed = unplayed
+
 -- The order the steps are shown in. The free toy comes first, so until the first claw play the claw
 -- is the last step of the round, not one already done.
 function Goals.order(s: any): { number }
-	local first = (s.grabs or 0) == 0 and next(s.won or {}) == nil
-	return if first then { 2, 3, 4, 1 } else { 1, 2, 3, 4 }
+	return if unplayed(s) then { 2, 3, 4, 1 } else { 1, 2, 3, 4 }
 end
 
 export type Goal = {
@@ -100,7 +105,8 @@ local function loop(s: any): Goal
 			target = "pad", count = `{#s.stash} WAITING`, action = "items" }
 	end
 	local _, price = clawStep(s)
-	if price and s.coins >= price then
+	-- play before upgrading: a new player meets the claw first
+	if price and s.coins >= price and not unplayed(s) then
 		return { step = 1, words = "Upgrade your claw at the sign beside it.", short = "Upgrade your claw!",
 			target = "clawUp", progress = 1, count = `UPGRADE {coins(price)}`, action = "upgrade" }
 	end
@@ -116,6 +122,12 @@ local function loop(s: any): Goal
 		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {coins(common)}.` else "Short on coins? Play Common for free.",
 			short = if common > 0 then "Play Common!" else "Play Common free!", target = "claw",
 			count = if common > 0 then `PLAY {coins(common)}` else "FREE PLAY" }
+	end
+	if tier and tier.ticket then
+		-- say it is free, and how many of those they hold; no bar, there is nothing to save for
+		local held = s.tickets or 0
+		return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
+			count = `FREE PLAY, {coins(held)} {if held == 1 then "TICKET" else "TICKETS"}` }
 	end
 	return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 		progress = if cost > 0 then math.clamp(s.coins / cost, 0, 1) else 1,

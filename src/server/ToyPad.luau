@@ -154,6 +154,7 @@ function ToyPad.info(session: Session): { [string]: any }?
 		rarity = pad.toy.rarity,
 		power = info.power,
 		first = info.first,
+		pace = info.pace,
 		number = info.number,
 		mult = info.mult,
 		left = pad.grid.count,
@@ -186,8 +187,9 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	-- bag space per voxel: a whole toy fills its tier's target, however detailed it is; a Colossal one more
 	local unit = Economy.ToyTiers[tier].voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
 		* (if keeper then Economy.Keepers.share else 1) -- a Keeper's parts pay less and take less room
+	local pace = if keeper then nil else Starter.pace(session.data, toy)
 	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, number = number or given,
-		first = Starter.is(session.data, toy.id), keeper = keeper }
+		first = pace == "first", pace = pace, keeper = keeper }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	local paid = removed
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)

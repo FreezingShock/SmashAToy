@@ -313,7 +313,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setBar(new.progress)
 		end
 		local said = new.count or ""
-		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag" else "")
+		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag"
+			elseif string.match(said, "TICKETS?$") then "ticket" else "")
 		-- against the button's side after a bar, at the start of the line without one
 		countLayout.HorizontalAlignment = if new.progress then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left
 		countRow.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
@@ -354,7 +355,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			unlockButton.label.Text = if not unlock.focus then "SHOW ME" elseif unlock.ready then "BUY IT" else "LOOK"
 			unlockButton.setFace(if unlock.ready then "lime" else "grey")
 		end
-		alert(if unlock and unlock.ready then "!" else nil)
+		alert(if unlock and unlock.ready and not Goals.unplayed(s) then "!" else nil)
 		paintButton()
 	end
 

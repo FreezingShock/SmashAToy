@@ -45,13 +45,13 @@ check(survived, "no single hit finishes the first toy")
 -- the free toy has its own pacing: about 7 hits, each chunk bigger, then the rest at once
 local Starter = Arcade.load("Starter")
 local damage = Rules.toolDamage(Economy, Tools.get("hammer"), data.toolLevels.hammer)
-check(Starter.is(data, Economy.Start.toy), "the free toy is the starter")
-for _ = 1, 40 do
-	local grid = Grid.new(toy)
+check(Starter.pace(data, toy) == "first", "the free toy is the starter")
+local function paced(pace: string, which: any): number
+	local grid = Grid.new(which)
 	local ordinary, hits, last = grid.total - grid.coreCount, 0, 0
 	while grid.count > grid.coreCount do
 		local left = grid.count - grid.coreCount
-		local taken = Starter.voxels(damage, grid.total, left, ordinary)
+		local taken = Starter.voxels(pace, damage, grid.total, left, ordinary)
 		check(taken >= last or taken == left, "each hit takes more than the one before")
 		last = taken
 		local aim = { x = math.random() * grid.gx, y = math.random() * grid.gy, z = 0, dx = 0, dy = 0, dz = 1 }
@@ -59,7 +59,33 @@ for _ = 1, 40 do
 		grid:remove(grid:floating())
 		hits += 1
 	end
+	return hits
+end
+for _ = 1, 40 do
+	local hits = paced("first", toy)
 	check(hits >= 5 and hits <= 8, "the first toy takes 6 to 8 hits, got " .. hits)
+end
+
+-- the first Common won from the claw lasts about 5 hits (an ordinary one dies in 2), later ones do not
+data.won = { [toy.id] = 1 }
+check(Starter.pace(data, toy) == "prize", "the first prize is paced")
+check(Starter.pace(data, { id = "x", rarity = "Uncommon" }) == nil, "only a Common")
+data.won = { [toy.id] = 2 }
+check(Starter.pace(data, toy) == nil, "a second win is ordinary")
+data.won = { [toy.id] = 1, x = 1 }
+check(Starter.pace(data, toy) == nil, "and so is a second toy")
+data.won = {}
+for _, module in Arcade.shared:FindFirstChild("Toys"):GetChildren() do
+	local which = Mock.require(module)
+	if which.rarity == "Common" then
+		local sum = 0
+		for _ = 1, 20 do
+			local hits = paced("prize", which)
+			check(hits >= 3 and hits <= 6, `{which.id} as a first prize took {hits} hits`)
+			sum += hits
+		end
+		check(sum / 20 >= 4 and sum / 20 <= 6, `{which.id} as a first prize averages {sum / 20}`)
+	end
 end
 
 -- a new ProfileStore profile is {}, not nil

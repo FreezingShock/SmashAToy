@@ -8,7 +8,7 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, see where 
 
 ## Start
 
-A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain Common takes about two hits), parts magnet level 3 and a paper sack that holds 450 parts, two Common toys (`Economy.Start`, `Economy.Upgrades.bag`). The free first toy is Sir Quackers, which one hit cannot finish. A save below that is raised to the hammer and magnet levels and gets no coins. Starting levels never count toward the store's decorations.
+A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain Common takes about two hits), parts magnet level 3 and a paper sack that holds 450 parts, two Common toys (`Economy.Start`, `Economy.Upgrades.bag`). The free first toy is Sir Quackers, which takes about 7 hits, and the first Common won from the claw about 5 (`shared/Starter`). A save below that is raised to the hammer and magnet levels and gets no coins. Starting levels never count toward the store's decorations.
 
 ## Claw
 
