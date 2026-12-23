@@ -10,6 +10,7 @@ end
 
 return {
 	sign = asset("12187374098"), -- Monoton: window titles, one or two words, 34 px and up
+	grand = asset("12187374765", Enum.FontWeight.Heavy), -- Playfair Display Black: only the words of a rebirth, through RebirthTitle
 	heading = asset("12187370000"), -- Bungee Inline: headers
 	button = asset("113086061264643", Enum.FontWeight.Heavy), -- Londrina Solid: buttons, side labels, small capitals
 	value = asset("12187376174", Enum.FontWeight.Bold), -- Teko, through Ui.text or Ui.value, which fit its size: coins, prices, counts, percentages, seconds

@@ -41,7 +41,7 @@ function Travel.init()
 		end,
 		allowed = function(player)
 			local session = sessions[player]
-			return session ~= nil and not session.game
+			return session ~= nil and not session.game and not session.below
 		end,
 	})
 end

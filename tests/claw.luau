@@ -329,7 +329,7 @@ check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops
 local lighting = Mock.game:GetService("Lighting") :: any
 local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild("ArcadeBloom").Enabled }
 Mock.step(12)
-check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false, "the reveal is lit by its own lamps alone")
+check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false and lighting:FindFirstChild("SceneBloomEffect"), "the reveal is lit by its own lamps alone")
 check(claw.last.result.grade == "Win" and claw:playing(), "the reveal waits to be read")
 check(string.find(claw:texts(), "CLICK", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
 do
@@ -347,7 +347,7 @@ end
 Mock.step(Config.Claw.AutoClose + 4)
 check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
 check(lighting.Brightness == arcade[1] and lighting.Ambient == arcade[2]
-	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and lighting:FindFirstChild("RevealBloom").Enabled == false,
+	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and not lighting:FindFirstChild("SceneBloomEffect"),
 	"and gives the arcade its lighting back")
 check(claw.last.state.toy, "the toy is on the pad")
 local stored = claw:play(1, true)

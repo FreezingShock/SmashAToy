@@ -17,6 +17,7 @@ local GuideTrail = require(script.Parent.GuideTrail)
 local Highlighter = require(script.Parent.Highlighter)
 local Machine = require(script.Parent.Machine)
 local Panorama = require(script.Parent.Panorama)
+local Rebirth = require(script.Parent.Rebirth)
 local Settings = require(script.Parent.Settings)
 local Talk = require(script.Parent.Talk)
 
@@ -236,7 +237,7 @@ function Guide.update(dt: number)
 	local from: Vector3? = nil
 	local lit: Goal? = nil
 	if goal and root and Settings.on("guide") and not Talk.isOpen() and not ClawGame.playing() and not ClawUpgrade.watching()
-		and not Panorama.active() then
+		and not Panorama.active() and not Rebirth.active() then
 		local at = (root :: BasePart).Position
 		findWay(goal, at)
 		local away = Walkways.away(field :: Walkways.Field, at)

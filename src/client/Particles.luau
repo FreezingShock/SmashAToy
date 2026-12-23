@@ -69,6 +69,8 @@ local function texture(sprite: string): string
 	return if entry.id ~= "" then entry.id else entry.fallback
 end
 
+Particles.picture = texture -- for something that is drawn with one but is no particle
+
 local function sequence(values: { number }, scale: number): NumberSequence
 	return NumberSequence.new({
 		NumberSequenceKeypoint.new(0, values[1] * scale),

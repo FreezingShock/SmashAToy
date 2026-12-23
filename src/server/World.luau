@@ -31,6 +31,7 @@ local GearStands = require(script.Parent.GearStands)
 local Lights = require(script.Parent.Lights)
 local Flush = require(Shared.Flush)
 local PixelSign = require(script.Parent.PixelSign)
+local RebirthStand = require(script.Parent.RebirthStand)
 local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
@@ -66,7 +67,7 @@ export type Plot = {
 	toy: Folder,
 	decor: Folder,
 	sign: TextLabel,
-	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
+	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
 	gear: GearStands.Prompts, -- buying each gear where it stands
 }
 
@@ -280,6 +281,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local cannon, cannonSign, cannonPrompt, cannonUpPrompt = machinePair("cannon", "Cannon", "Toy Cannon", "fuse")
 
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
+	local rebirthPrompt = RebirthStand.build(model:FindFirstChild("Bay") :: Model, origin)
 	Stations.build(model, origin, accent)
 	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
 	local _, sellPrompt = SellStand.build(model, itemFrame(origin, item(Layout.items, "sell")))
@@ -316,7 +318,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		padSpawnCFrame = standing(start.x, start.z, padPosition),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
 		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + Layout.smashBay.padSize / 2 + 3, padPosition),
-		doorCFrame = standing(-2, HALF - 8, (origin * CFrame.new(-34, 0, 8)).Position), -- the machines ahead, the pad still in view
+		doorCFrame = standing(2.5, HALF - 19, (origin * CFrame.new(-34, 0, 9.6)).Position), -- far enough in that the camera behind is in the room too: all three boards and the pad in view
 		machine = machine,
 		clawSign = clawSign,
 		drop = drop,
@@ -326,7 +328,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, sell = sellPrompt, shop = shopPrompt },
+		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt },
 		gear = gear,
 	}
 end
@@ -379,12 +381,28 @@ function World.tintSign(sign: Model, afford: boolean?, priced: boolean)
 	end
 end
 
+-- grey button and red price while the coins fall short
+function World.priceFace(prompt: ProximityPrompt, priced: boolean, afford: boolean?)
+	prompt:SetAttribute("PromptAfford", afford ~= false)
+	prompt:SetAttribute("PromptFace", if priced and afford == false then "grey" else nil)
+end
+
+-- a prompt that buys: what you get on its button, the price beside it (nil when nothing is for sale)
+function World.priceButton(prompt: ProximityPrompt, words: string, price: string?, afford: boolean?)
+	World.priceFace(prompt, price ~= nil, afford)
+	prompt:SetAttribute("PromptPriced", true)
+	prompt:SetAttribute("PromptPrice", price)
+	prompt:SetAttribute("PromptIcon", if price then "up" else nil)
+	prompt.ActionText = words
+end
+
 -- shows how far the claw machine is on the sign beside it
 function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
 	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
 		World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
+		World.priceFace(plot.prompts.clawUp, progress.cost ~= nil, progress.afford)
 		return
 	end
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
@@ -398,8 +416,7 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 		end
 	end
 	World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
-	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
-	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
+	World.priceButton(plot.prompts.clawUp, if progress.cost then ClawSign.buys(progress) else "Top stage", if progress.cost then price else nil, progress.afford)
 	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
 end
 
@@ -425,6 +442,7 @@ local function setBoard(board: Model, prompt: ProximityPrompt, models: any, prog
 	local key = `{here} {following} {price} {progress.claw}`
 	if board:GetAttribute("Look") == key then
 		World.tintSign(board, progress.afford, progress.cost ~= nil)
+		World.priceFace(prompt, progress.cost ~= nil, progress.afford)
 		return
 	end
 	ModelLoader.dress(board, models.parts(progress), board:GetAttribute("Origin"))
@@ -437,8 +455,8 @@ local function setBoard(board: Model, prompt: ProximityPrompt, models: any, prog
 		end
 	end
 	World.tintSign(board, progress.afford, progress.cost ~= nil)
-	prompt:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
-	prompt.ActionText = if progress.cost then `{price} coins` elseif progress.tier == 7 then "Top stage" else "Needs a better claw"
+	World.priceButton(prompt, if progress.cost then models.buys(progress) elseif progress.tier == 7 then "Top stage" else "Needs a better claw",
+		if progress.cost then price else nil, progress.afford)
 	prompt.ObjectText = progress.bonus or name
 end
 
