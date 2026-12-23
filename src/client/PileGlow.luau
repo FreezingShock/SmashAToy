@@ -145,6 +145,18 @@ local function outline(one: Lit, frame: CFrame, size: Vector3, eye: Vector3, str
 	GlowBars.draw(cage, eye, 1, strength, colors, 0.4, now, recolor, halo, colors == EDGE) -- a wave of white would turn the dark edge dull
 end
 
+-- a part right in front of the fight camera is see-through (client/Voxels), and so is its light
+local function thin(thing: any, one: Lit): boolean
+	local amount = thing.thin or 0
+	if one.skin.LocalTransparencyModifier ~= amount then
+		one.skin.LocalTransparencyModifier = amount
+	end
+	if amount > 0 then
+		strip(one)
+	end
+	return amount > 0
+end
+
 local function dress(one: Lit)
 	if not one.cage then
 		local cage = GlowBars.cage()
@@ -173,7 +185,7 @@ local function ride(thing: any, eye: Vector3, now: number, recolor: boolean, spa
 	if recolor or one.shade < 0 then
 		paint(one, colors, hurry, now)
 	end
-	if spare > 0 and not one.cage then -- one that had an outline on the floor keeps it, however many fly
+	if not thin(thing, one) and spare > 0 and not one.cage then -- one that had an outline on the floor keeps it, however many fly
 		dress(one)
 		spare -= 1
 	end
@@ -254,6 +266,9 @@ local function rest(piece: any, from: Vector3, now: number)
 	paint(known, if crowd >= 0.5 and not piece.core then quiet(colors) else colors, 0, now)
 	if piece.core then
 		beacon(known, now)
+	end
+	if thin(piece, known) then
+		return
 	end
 	table.insert(near, { one = known, colors = colors, core = piece.core, far = if piece.core then 0 else (piece.at - from).Magnitude })
 end

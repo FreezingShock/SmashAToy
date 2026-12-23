@@ -97,6 +97,7 @@ end
 
 function GlowBars.give(part: Part)
 	used -= 1
+	part.LocalTransparencyModifier = 0
 	table.insert(spare, part)
 end
 

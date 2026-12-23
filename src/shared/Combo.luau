@@ -5,7 +5,6 @@
 -- The weapon's part of it is `combo` in Shared/Attacks/<tool>:
 --   length  strikes in a combo; the last one is the finisher
 --   per     strikes from one place before the player jumps to another part of the toy
---   stay    places on one side of the toy before going on to the next side
 --   touch   the arms and weapon at the moment of the hit
 --   lift, side, coil   degrees the arm draws back up, sideways, and the weapon draws back
 --   twist, lean        degrees the waist turns and bends into it
@@ -73,37 +72,33 @@ end
 
 -- Where the body really goes. It stays on one side of the toy for a few stops, starting with the
 -- side the player is on, then blinks to another: the camera only has to move when the side changes.
-local STAY = 3 -- stops on each side, unless the weapon says otherwise (`stay`)
+-- It goes by time, not by strikes, so clicking for each one has the same rhythm as holding.
+Combo.Stay = 3.6 -- seconds on each side
 local SPREAD, ONWARD = 0.2, 45 -- how much of the way round one side takes; degrees to the next side
 -- The order of the sides: round one way, back past the front and round the other. Each is next to the
 -- one before, and none is far from the player's own side, so letting go is never a big jump home.
 local ORDER = { 0, 1, 2, 1, 0, -1, -2, -1 }
-local function stopsTo(spec: any, n: number): number
-	return n // spec.length * math.ceil(spec.length / spec.per) + n % spec.length // spec.per
+
+-- whether the strike after the one at `now` goes on to the next side. `began` is when this side did,
+-- `gap` the seconds between strikes.
+function Combo.onward(began: number, now: number, gap: number): boolean
+	return now + gap * 1.5 - began > Combo.Stay
 end
 
--- which side strike `n` is on, from 0, when the player began with strike `first`
-function Combo.side(spec: any, n: number, first: number): number
-	return math.max(0, stopsTo(spec, n) - stopsTo(spec, first)) // (spec.stay or STAY)
-end
-
--- degrees round the toy from the player: the strike, and the middle of its side
-function Combo.route(spec: any, n: number, first: number): (number, number)
+-- degrees round the toy from the player: strike `n` on the side numbered `side` from 0, and the middle of that side
+function Combo.route(spec: any, n: number, side: number): (number, number)
 	local _, angle = placeOf(spec, n)
-	local middle = ORDER[Combo.side(spec, n, first) % #ORDER + 1] * ONWARD
+	local middle = ORDER[side % #ORDER + 1] * ONWARD
 	return middle + angle * SPREAD, middle
 end
 
--- degrees from strike `n` to each stop still to come on its side, its own (0) first
-function Combo.coming(spec: any, n: number, first: number): { number }
-	local here, middle = Combo.route(spec, n, first)
+-- degrees from strike `n` to each stop of the `more` strikes after it on its side, its own (0) first
+function Combo.coming(spec: any, n: number, more: number): { number }
+	local here = Combo.route(spec, n, 0)
 	local list = { 0 }
-	for next = n + 1, n + 60 do
-		local angle, side = Combo.route(spec, next, first)
-		if side ~= middle then
-			break
-		elseif next % spec.length % spec.per == 0 then
-			table.insert(list, angle - here)
+	for next = n + 1, n + more do
+		if next % spec.length % spec.per == 0 then
+			table.insert(list, (Combo.route(spec, next, 0)) - here)
 		end
 	end
 	return list

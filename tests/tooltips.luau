@@ -339,5 +339,15 @@ do
 	Tooltip.attach = real
 end
 
+-- a row has the color of a value that says something, else of its icon
+do
+	local StatRow, Theme = load("StatRow"), load("Theme")
+	local C, hues = Theme.Colors, Theme.IconHues
+	check(StatRow.hue({ icon = "coin", name = "", value = "1" }) == hues.coin, "a plain value leaves the row its icon's color")
+	check(StatRow.hue({ icon = "coin", name = "", value = "1", color = C.green }) == C.green, "a green value makes it green")
+	check(StatRow.hue({ icon = "machine", name = "", value = "1", color = C.text }) == hues.machine, "white says nothing")
+	check(StatRow.hue({ icon = "trait_galaxy", name = "", value = "1" }) ~= nil, "a trait has its own color")
+end
+
 print(`OK: {passed} tooltip checks, {drawn} tips drawn`)
 process.exit(0)

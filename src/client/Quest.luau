@@ -129,7 +129,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		Parent = body }))
 	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 15 else 20, Parent = words })
 
-	local countWidth = if compact then 74 else 96
+	-- wide enough for the longest price with its commas and coin, so it never runs under the button
+	local countWidth = if compact then 112 else 150
 	local barTop = height - (if compact then 11 else 18)
 	local track = Ui.clear({ Name = "Track", Position = UDim2.fromOffset(left, barTop),
 		Size = UDim2.fromOffset(textWidth - countWidth - 8, if compact then 7 else 10), ZIndex = 3, Parent = body })
@@ -137,6 +138,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	local countRow, setCount, count = Amount.new(body, { size = if compact then 11 else 14, outline = 0.14,
 		props = { Name = "Tally", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(countWidth, 16), ZIndex = 3 } })
 	count.Name = "Count"
+	local countLayout = countRow:FindFirstChildOfClass("UIListLayout") :: UIListLayout
 	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal, Badges.of({ step = Goals.Steps[1].id }))
 	seal.Position = UDim2.new(0, medal / 2, 0.5, 0)
 	local picture = iconHolder(seal, math.floor(medal * 0.62), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
@@ -312,6 +314,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end
 		local said = new.count or ""
 		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag" else "")
+		-- against the button's side after a bar, at the start of the line without one
+		countLayout.HorizontalAlignment = if new.progress then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left
 		countRow.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
 		local order = Goals.order(s)
 		local rank = table.find(order, new.step) :: number
