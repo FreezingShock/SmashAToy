@@ -63,6 +63,23 @@ press("OpenBook")
 game.findButton("^ ?X$").Activated:Fire()
 Mock.step(0.6)
 
+-- pressing faster than the animations: one window, and the title comes back whole
+local function fire(button: any)
+	button.Activated:Fire()
+	Mock.step(0.03)
+end
+local shop = shown("Title_shop")
+fire(shop)
+check(not shown("Title_book"), "a title button on its way out answers no second press")
+fire(game.findButton("^ ?X$")) -- shut while it is still arriving
+fire(shown("Title_book")) -- and straight into another
+fire(game.findButton("^ ?X$"))
+Mock.step(1)
+for _, name in { "Title_play", "Title_shop", "Title_upgrades", "Title_book", "Title_howto", "Title_changelog" } do
+	check(shown(name), name .. " is back and answers")
+end
+check(not game.findButton("^ ?X$"), "no window is left behind")
+
 press("Title_play")
 check(not shown("Title_play") and not Hud.isPanelOpen(), "PLAY goes into the game")
 

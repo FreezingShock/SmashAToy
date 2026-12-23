@@ -61,7 +61,7 @@ In Studio, `StudioCheck.run("Client")` lists `Seconds_<group>` since joining, `W
 
 ## Title screen
 
-`Menu.luau` draws one centred column: logo, PLAY, the STORE and MY STUFF shelves, then the title's own pages (`PAGES`; builders in `Windows.luau`). All but PLAY open over the title and shut back to it, gamepad B too. `Panorama.luau` flies the camera past the stops in `src/shared/Tour.luau` (tested indoors); reduced motion holds still.
+`Menu.luau` draws a column: logo, PLAY, the STORE and MY STUFF shelves, then the title's own pages (`PAGES`; builders in `Windows.luau`). All but PLAY open over the title and shut back (gamepad B too). `Panorama.luau` flies the camera past the stops in `src/shared/Tour.luau` (tested indoors); reduced motion holds still.
 
 ## Fonts
 

@@ -244,6 +244,8 @@ function Hud.open(name: string, focus: Windows.Focus?)
 	openPanel, openAs = panel, name
 	if menu then
 		menu.show(false)
+		-- the panel comes up over the title as the title's pieces leave
+		Anim.open(panel.root, { from = 0.6, rise = 60, seconds = 0.34 })
 	end
 	showHud()
 	panel.draw(state)

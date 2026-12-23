@@ -36,6 +36,9 @@ local PAGES = {
 	{ id = "changelog", text = "CHANGELOG", short = "NEWS", face = "violet", icon = "quests" },
 }
 
+-- a thing on the title and where it goes while a window is up: `away` in pixels, or `from` to shrink to
+type Piece = { thing: GuiObject, away: Vector2?, from: number?, after: number }
+
 export type Controls = {
 	screen: Panorama.Screen,
 	show: (boolean) -> (), -- false while a window is over the title
@@ -115,7 +118,7 @@ end
 
 -- one shelf: a lit card with its name, holding its picture buttons
 local function shelf(parent: Instance, compact: boolean, order: number, info: any, choose: (string) -> (),
-	badges: { [string]: (string?) -> () }, arriving: { GuiObject })
+	badges: { [string]: (string?) -> () }, arriving: { GuiObject }): GuiObject
 	local width, height = if compact then 84 else 130, if compact then 72 else 118
 	local gap, pad = if compact then 8 else 12, if compact then 8 else 14
 	local head = if compact then 26 else 46
@@ -123,7 +126,9 @@ local function shelf(parent: Instance, compact: boolean, order: number, info: an
 	local color = Theme.Faces[info.face][1]
 	local card = Ui.card({ Name = "Shelf_" .. info.title, LayoutOrder = order, BackgroundTransparency = 0.25,
 		Size = UDim2.fromOffset(count * width + (count - 1) * gap + pad * 2, head + height + pad) }, color)
-	card.Parent = parent
+	-- the row places the holder; the card inside it is free to fly off
+	local holder = Ui.clear({ Name = "Holder", LayoutOrder = order, Size = card.Size, Parent = parent })
+	card.Parent = holder
 	local title = Ui.text({ Position = UDim2.fromOffset(0, if compact then 2 else 5), Size = UDim2.new(1, 0, 0, if compact then 18 else 28),
 		FontFace = Theme.Fonts.heading, TextSize = if compact then 14 else 21, Text = info.title, TextWrapped = false,
 		Parent = card })
@@ -138,6 +143,7 @@ local function shelf(parent: Instance, compact: boolean, order: number, info: an
 		badges[button.id] = badge
 		table.insert(arriving, body)
 	end
+	return card
 end
 
 -- the corner sign that says which part of the arcade is on show
@@ -192,6 +198,11 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	Tooltip.attach(play.root, Tips.play)
 	Anim.sway(play.body, 1, 1.8)
 
+	local logoHolder = column:FindFirstChild("Logo") :: GuiObject
+	local pieces: { Piece } = {
+		{ thing = logoHolder, away = Vector2.new(0, -420), after = 0.02 },
+		{ thing = play.root, from = 0, after = 0 },
+	}
 	local badges: { [string]: (string?) -> () } = {}
 	local arriving: { GuiObject } = { play.body }
 	local shelves = Ui.clear({ Name = "Shelves", Position = UDim2.fromOffset(0, if compact then 178 else 364),
@@ -199,7 +210,8 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 10 else 18), Parent = shelves })
 	for i, info in SHELVES do
-		shelf(shelves, compact, i, info, choose, badges, arriving)
+		local card = shelf(shelves, compact, i, info, choose, badges, arriving)
+		table.insert(pieces, { thing = card, away = Vector2.new(if i == 1 then -900 else 900, 0), after = 0.03 })
 	end
 
 	local pages = Ui.clear({ Name = "Pages", Position = UDim2.fromOffset(0, if compact then 294 else 558),
@@ -207,9 +219,10 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 10 else 14), Parent = pages })
 	for i, info in PAGES do
-		local button = Ui.button({ parent = pages, face = info.face, order = i, icon = info.icon,
-			text = if compact then info.short else info.text,
-			size = if compact then UDim2.fromOffset(150, 44) else UDim2.fromOffset(if info.id == "howto" then 232 else 204, 54),
+		local size = if compact then UDim2.fromOffset(150, 44) else UDim2.fromOffset(if info.id == "howto" then 232 else 204, 54)
+		local holder = Ui.clear({ Name = "Holder", LayoutOrder = i, Size = size, Parent = pages })
+		local button = Ui.button({ parent = holder, face = info.face, icon = info.icon,
+			text = if compact then info.short else info.text, size = size,
 			textSize = if compact then 17 else 24 }, function()
 			choose(info.id)
 		end)
@@ -218,6 +231,7 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 			return if info.id == "settings" then Tips.settings() else Tips.title(info.id, Changelog.Version)
 		end, { side = "top" })
 		table.insert(arriving, button.body)
+		table.insert(pieces, { thing = button.root, away = Vector2.new(0, 300), after = i * 0.02 })
 	end
 
 	-- top right: the coins; under the logo's left, which part of the arcade is on show
@@ -229,18 +243,43 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	Tooltip.attach(pill, Tips.coins, { side = "bottom", tap = true })
 	pill.Visible = false -- until the server says how many
 	local stop = sign(content, compact)
+	table.insert(pieces, { thing = wallet, away = Vector2.new(320, 0), after = 0.04 })
+	table.insert(pieces, { thing = content:FindFirstChild("NowShowing") :: GuiObject, away = Vector2.new(-380, 0), after = 0.04 })
 
 	Anim.stagger(arriving, { delay = 0.25 })
 
+	local up = true
 	local controls: Controls = {
 		screen = { fade = fade, stop = stop },
 		show = function(on: boolean)
-			if content.Visible == on then
+			if up == on then
 				return
 			end
-			content.Visible = on
-			if on then
-				Anim.stagger(arriving, { from = 0.8 })
+			up = on
+			-- a button on its way out answers no second press
+			for _, object in content:GetDescendants() do
+				if object:IsA("GuiButton") then
+					object.Interactable = on
+				end
+			end
+			for _, piece in pieces do
+				local move = { offset = piece.away, from = piece.from, keep = piece.away ~= nil,
+					delay = if on then 0.05 + piece.after else piece.after, seconds = if on then nil else 0.2 }
+				if piece.thing == play.root then -- at once, so a gamepad can be handed it
+					move.delay, move.keep = 0, false
+				end
+				if on then
+					Anim.enter(piece.thing, move)
+				else
+					Anim.exit(piece.thing, move)
+					-- an exit leaves a kept piece off the screen; put it out of sight once it is there
+					local gone = if Anim.reduced() then 0 else piece.after + 0.2
+					task.delay(gone, function()
+						if not up and content.Parent then
+							piece.thing.Visible = false
+						end
+					end)
+				end
 			end
 		end,
 		update = function(state: any, buys: number, rewards: number)
