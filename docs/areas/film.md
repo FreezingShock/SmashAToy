@@ -12,6 +12,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - Show only what the game does. A number on screen comes from the take (`"to": "sale"`), and a card's line from the item's own text.
 - Until launch: "coming soon", never "play now", and no prices or Robux.
 - Words stay below y=150, above y=1450 and out of the right 140 pixels: the apps cover the rest.
+- The British granny reads every video, and the captions are written the way she talks: short, sweet and gleeful about destruction.
 - Voices are written descriptions of made-up characters. Never a recording or an imitation of a real person or a known character, and accents stay warm, not mocking.
 - No password in the repo, a message or a log. `record.py` makes a new one for each run.
 - The recorder puts back all it changes, also after an error. Keep new changes inside its `finally`.
@@ -31,7 +32,6 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 ## Gaps
 
 - Nothing here has run in Studio or with OBS yet. The shots' cameras are set by numbers and need a look.
-- The voices have not been heard yet. English is trained in Qwen3-TTS, a Jamaican accent is not listed.
 - One player is filmed. Several real players in one shot is not built.
 
 ## Files

@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import draw, takes
+import draw, takes, voice
 
 ROOT = draw.ROOT
 W, H, FPS, RATE = 1080, 1920, 60, 48000
@@ -28,12 +28,12 @@ KEYS = {"shot", "take", "film", "from", "len", "speed", "zoom", "x", "y", "push"
 
 # reading a video -------------------------------------------------------------------------------------
 
-def plan(path, folder, voice=None):
-    """`voice` is a folder of spoken lines from voice.py: hook.mp3, 03.mp3 ..., outro.mp3."""
+def plan(path, folder, spoken=None):
+    """`spoken` is a folder of lines from voice.py: hook.mp3, 03.mp3 ..., outro.mp3."""
     spec = json.loads(Path(path).read_text(encoding="utf-8"))
-    said = {p.stem: (str(p), takes.seconds(p)) for p in Path(voice).glob("*.mp3")} if voice else {}
-    if voice and "hook" not in said:
-        raise SystemExit(f"no spoken lines in {voice}; run voice.py")
+    said = {p.stem: (str(p), takes.seconds(p)) for p in Path(spoken).glob("*.mp3")} if spoken else {}
+    if spoken and "hook" not in said:
+        raise SystemExit(f"no spoken lines in {spoken}; run voice.py, or use --voice none")
     have = takes.load(folder)
     half = 60 / BPM.get(spec.get("music"), 94) / 2
     cuts, at = [], 0
@@ -499,14 +499,14 @@ def main():
     args.add_argument("video")
     args.add_argument("--takes", default=os.environ.get("FILM_TAKES"), help="folder of recordings")
     args.add_argument("--out", default=os.environ.get("FILM_CLIPS", "clips"), help="folder of finished videos")
-    args.add_argument("--voice", help="which voice of voices.json reads it")
+    args.add_argument("--voice", default=voice.USUAL, help="which voice of voices.json reads it, or none")
     args.add_argument("--voices", default=os.environ.get("FILM_VOICES", "voices"), help="folder voice.py wrote")
     args.add_argument("--still", type=float, nargs="+", help="draw only these seconds, as one picture")
     args.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2)))
     args = args.parse_args()
     began = time.time()
-    spec = plan(args.video, args.takes, Path(args.voices) / json.loads(Path(args.video).read_text(encoding="utf-8"))["id"] / args.voice if args.voice else None)
-    if args.voice:
+    spec = plan(args.video, args.takes, Path(args.voices) / json.loads(Path(args.video).read_text(encoding="utf-8"))["id"] / args.voice if args.voice != "none" else None)
+    if args.voice not in (voice.USUAL, "none"):
         spec["id"] += f"-{args.voice}"
     seconds = spec["total"] / FPS
     if args.still:
@@ -551,7 +551,7 @@ def main():
     (home / "info.json").write_text(json.dumps({
         "id": spec["id"], "title": spec["title"], "hook": re.sub(r"[*|]|\{\w+\}", "", spec.get("hook", "")).replace("  ", " ").strip(), "seconds": round(seconds, 2),
         "width": W, "height": H, "fps": FPS, "bytes": (home / "video.mp4").stat().st_size, "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "draft": bool(spec.get("draft")), "shots": [c.get("take") or c.get("shot") or c["film"] for c in spec["cuts"]], "music": spec.get("music"), "voice": args.voice,
+        "draft": bool(spec.get("draft")), "shots": [c.get("take") or c.get("shot") or c["film"] for c in spec["cuts"]], "music": spec.get("music"), "voice": None if args.voice == "none" else args.voice,
         "captions": spec["captions"]}, indent=1, ensure_ascii=False), encoding="utf-8")
     index(out)
     print(f"{home}: {seconds:.1f} s, {len(spec['cuts'])} cuts, made in {time.time() - began:.0f} s")

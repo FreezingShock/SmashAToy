@@ -2,24 +2,26 @@
  "id": "how-big",
  "title": "How big is too big?",
  "music": "happy_little_pieces",
- "hook": "how *big* is | *too big?*",
+ "hook": "how *big* is | *too big,* dear?",
+ "hook_read": "How big is too big, dear?",
  "cuts": [
   {"shot": "S6", "from": "big-1.3", "len": 1.6},
   {"shot": "S7", "from": "big-0.2", "len": 1.9, "title": true, "in": "flash"},
-  {"shot": "S1", "from": "hit-0.3", "len": 1.6, "say": "we start *small*", "in": "whip"},
-  {"shot": "S3", "from": "hit2-0.3", "len": 1.6, "say": "slice it like *cheese*", "in": "punch"},
-  {"shot": "S4", "from": "big-0.6", "len": 1.9, "say": "oops, *pancake*", "in": "punch"},
-  {"shot": "S5", "from": "big-0.5", "len": 1.9, "say": "{blackhole} the hole is *hungry*", "in": "whip"},
-  {"shot": "S2", "from": "finish-1.2", "len": 1.9, "say": "nobody saw *that*", "in": "punch"},
-  {"shot": "S8", "from": "finish-0.5", "len": 1.6, "say": "ooh, it had *gold* inside!", "in": "flash"}
+  {"shot": "S1", "from": "hit-0.3", "len": 1.6, "in": "whip", "say": "just a *little* tap"},
+  {"shot": "S3", "from": "hit2-0.3", "len": 1.6, "in": "punch", "say": "thin slices, for the *guests*"},
+  {"shot": "S4", "from": "big-0.6", "len": 1.9, "in": "punch", "say": "oh dear, i *sat* on it"},
+  {"shot": "S5", "from": "big-0.5", "len": 1.9, "in": "whip", "say": "{blackhole} it was *hungry,* bless it"},
+  {"shot": "S2", "from": "finish-1.2", "len": 1.9, "in": "punch", "say": "you saw *nothing*"},
+  {"shot": "S8", "from": "finish-0.5", "len": 1.6, "in": "flash", "say": "ooh, there's *gold* in this one!"}
  ],
  "outro": {
   "line": "coming soon on *Roblox*",
   "search": "Smash a Toy",
-  "read": "Smash a Toy! Coming soon on Roblox."
+  "read": "Smash a Toy, dears! Coming soon on Roblox."
  },
  "cover": {
-  "at": 0.3
+  "at": 0.3,
+  "text": "how *big* is | *too big,* dear?"
  },
  "captions": {
   "tiktok": "how big is too big? #roblox #robloxgames #satisfying #smashatoy",

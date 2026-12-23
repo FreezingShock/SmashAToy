@@ -20,8 +20,8 @@ Once: `python -m venv <film>/env`, then `<film>/env/Scripts/python -m pip instal
 Once, about 15 GB: `powershell -ExecutionPolicy Bypass -File tools/film/voice_setup.ps1 <voice folder>`. It has its own Python and models, so deleting the folder removes it.
 
 ```
-<voice folder>\env\Scripts\python.exe tools/film/voice.py --out <voices> --audition        every voice reads three lines
-<voice folder>\env\Scripts\python.exe tools/film/voice.py --out <voices> --voice island    every line of every video
+<voice folder>\env\Scripts\python.exe tools/film/voice.py --out <voices> --audition --voice all    every voice reads three lines
+<voice folder>\env\Scripts\python.exe tools/film/voice.py --out <voices>        every line of every video, in the usual voice
 ```
 
 It writes `<voices>/<video>/<voice>/<line>.mp3`. A voice is a description in `tools/film/voices.json`; to change one, delete `<voices>/cast/<voice>.wav` and run it with `--again`. Lines are the hook, each `say` and the outro; `read`, `hook_read` and the outro's `read` say it differently from the caption. Don't run it while filming: both want the graphics card.
@@ -33,7 +33,7 @@ python tools/film/edit.py tools/film/videos/how-big.json --takes <folder> --stil
 python tools/film/edit.py tools/film/videos/how-big.json --takes <folder> --out <clips>       the video
 ```
 
-With `--voices <voices> --voice island` the lines are read aloud: a cut waits for its line, the words appear as they are said, and the video's id gets the voice's name.
+Add `--voices <voices>`: the lines are read aloud by the granny, the usual voice (`--voice island` picks another, `--voice none` is silent). With a voice, a cut waits for its line, the words appear as they are said, and a voice other than the usual one is added to the video's id.
 
 `<clips>/<id>/` gets `video.mp4` (1080x1920, 60 fps), `preview.mp4`, `cover.jpg`, a text file for each app and `info.json`; `<clips>/index.json` lists every video. A line that starts with `CHECK` is a fault to fix: a black frame, a magenta one, a wrong length or loudness.
 

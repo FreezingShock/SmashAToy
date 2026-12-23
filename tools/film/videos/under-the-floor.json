@@ -2,22 +2,24 @@
  "id": "under-the-floor",
  "title": "What's under the floor?",
  "music": "neon_after_closing",
- "hook": "what's under | the *floor?*",
+ "hook": "granny, *don't* | open that floor!",
+ "hook_read": "I'm only having a little peek, dear.",
  "cuts": [
   {"shot": "R2", "from": "below-1.2", "len": 1.7},
   {"shot": "P3", "from": 2, "len": 1.7, "title": true, "in": "flash"},
-  {"shot": "R2", "from": "below-0.2", "len": 2.4, "say": "wait, *wait*, where are we going?", "in": "punch"},
+  {"shot": "R2", "from": "below-0.2", "len": 2.4, "in": "punch", "say": "ooh, *wheeee!*"},
   {"shot": "R2", "from": "below+3", "len": 2.4, "in": "punch"},
-  {"shot": "R2", "from": "below+7", "len": 2.4, "say": "okay, you keep the *stars* {star}", "in": "whip"},
-  {"shot": "S7", "from": "big-0.4", "len": 2, "say": "and come back *stronger*", "in": "flash"}
+  {"shot": "R2", "from": "below+7", "len": 2.4, "in": "whip", "say": "i kept the *stars* {star} as a souvenir"},
+  {"shot": "S7", "from": "big-0.4", "len": 2, "in": "flash", "say": "right. *who's* next?"}
  ],
  "outro": {
   "line": "coming soon on *Roblox*",
   "search": "Smash a Toy",
-  "read": "Smash a Toy! Coming soon on Roblox."
+  "read": "Smash a Toy, dears! Coming soon on Roblox."
  },
  "cover": {
-  "at": 0.3
+  "at": 0.3,
+  "text": "granny, *don't* | open that floor!"
  },
  "captions": {
   "tiktok": "rebirth goes a lot deeper than i expected #roblox #robloxgames #satisfying #smashatoy",

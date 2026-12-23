@@ -1,8 +1,8 @@
 """Speaks the lines of the videos in the voices of voices.json, one mp3 a line. Runs on a computer with an
 NVIDIA card, in its own Python (voice_setup.ps1 makes it).
 
-    python tools/film/voice.py --out <folder> --audition              every voice reads the same lines
-    python tools/film/voice.py --out <folder> --voice island          every line of every video
+    python tools/film/voice.py --out <folder> --audition --voice all  every voice reads the same lines
+    python tools/film/voice.py --out <folder>                         every line of every video, in the usual voice
     python tools/film/voice.py --out <folder> --list                  the lines, without a model
 
 The voices are written descriptions, never a recording of a person. Qwen3-TTS (Apache 2.0) draws one clip
@@ -13,6 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MODELS = Path(sys.prefix).parent / "models"  # beside the Python that voice_setup.ps1 made
 DESIGN, READ = "VoiceDesign", "Base"
+USUAL = "granny"  # Nate's pick for all the videos
 AUDITION = ["How big is too big?", "First you win one. Then you smash it.", "Or just drop a nuke. Whoops!"]
 
 
@@ -62,14 +63,14 @@ def model(name):
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--out", type=Path, required=True)
-    args.add_argument("--voice", nargs="+", help="names from voices.json; all of them when left out")
+    args.add_argument("--voice", nargs="+", default=[USUAL], help="names from voices.json, or all")
     args.add_argument("--video", nargs="+", help="ids of videos; all of them when left out")
     args.add_argument("--audition", action="store_true")
     args.add_argument("--list", action="store_true")
     args.add_argument("--again", action="store_true", help="also lines that are there already")
     args = args.parse_args()
     voices = json.loads((HERE / "voices.json").read_text(encoding="utf-8"))
-    chosen = args.voice or list(voices)
+    chosen = list(voices) if args.voice == ["all"] else args.voice
     for name in chosen:
         if name not in voices:
             raise SystemExit(f'no voice "{name}"; there are {", ".join(voices)}')

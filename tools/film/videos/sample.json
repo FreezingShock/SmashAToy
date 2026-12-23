@@ -4,25 +4,26 @@
  "draft": true,
  "films": "/mnt/project-files",
  "music": "happy_little_pieces",
- "hook": "how *big* is | *too big?*",
+ "hook": "how *big* is | *too big,* dear?",
+ "hook_read": "How big is too big, dear?",
  "cuts": [
   {"film": "hits_219.mp4", "from": 1.0, "len": 2.2, "zoom": 1.8, "y": 0.47, "kicks": [0.05, 0.75, 1.4]},
   {"film": "claw284_s.mp4", "from": 1.0, "len": 1.9, "in": "whip", "zoom": 1.15, "title": true, "steps": {"items": [["claw", "Win it"], ["hammer", "Smash it"], ["coin", "Sell it"]], "done": 0, "tick": 0.8}},
-  {"film": "claw284_s.mp4", "from": 11.2, "len": 1.9, "in": "punch", "zoom": 1.3, "x": 0.5, "y": 0.42, "say": "first you *win* one", "point": {"x": 0.55, "y": 0.41, "radius": 190, "at": 0.2}},
-  {"film": "claw284_s.mp4", "from": 16.3, "len": 1.9, "in": "punch", "zoom": 1.1, "y": 0.45, "say": "a *Melon Piglet!* so cute", "say_at": 0.7},
-  {"film": "hits_219.mp4", "from": 7.6, "len": 2.2, "in": "flash", "zoom": 1.8, "y": 0.47, "kicks": [0.1, 0.8, 1.5], "say": "anyway, we *smash* it", "card": {"picture": "saw", "title": "Buzz Saw", "line": "Slices straight through", "tag": "Weapon", "rim": "cyan"}},
-  {"film": "sale275_desktop.mp4", "from": 0.4, "len": 2.2, "in": "punch", "zoom": 1.75, "x": 0.42, "y": 0.47, "say": "then sell *every* piece", "counter": {"to": 43092, "over": 1.3}},
-  {"film": "pr308_ride_to_reveal.mp4", "from": 22.3, "len": 1.9, "in": "whip", "zoom": 1.1, "y": 0.5, "ribbon": {"tag": "New", "text": "Worker Chute"}, "say": "get *workers* to do it for you"},
-  {"film": "hits_219.mp4", "from": 15.7, "len": 1.9, "in": "flash", "zoom": 1.7, "y": 0.47, "kicks": [0.7, 0.9], "say": "or just drop a {nuke} *nuke!*"}
+  {"film": "claw284_s.mp4", "from": 11.2, "len": 1.9, "in": "punch", "zoom": 1.3, "x": 0.5, "y": 0.42, "point": {"x": 0.55, "y": 0.41, "radius": 190, "at": 0.2}, "say": "ooh, i've *got* one!"},
+  {"film": "claw284_s.mp4", "from": 16.3, "len": 1.9, "in": "punch", "zoom": 1.1, "y": 0.45, "say_at": 0.7, "say": "a *Melon Piglet!* isn't he sweet"},
+  {"film": "hits_219.mp4", "from": 7.6, "len": 2.2, "in": "flash", "zoom": 1.8, "y": 0.47, "kicks": [0.1, 0.8, 1.5], "card": {"picture": "saw", "title": "Buzz Saw", "line": "Slices straight through", "tag": "Weapon", "rim": "cyan"}, "say": "anyway, *smash* him"},
+  {"film": "sale275_desktop.mp4", "from": 0.4, "len": 2.2, "in": "punch", "zoom": 1.75, "x": 0.42, "y": 0.47, "counter": {"to": 43092, "over": 1.3}, "say": "that's my *pension* sorted"},
+  {"film": "pr308_ride_to_reveal.mp4", "from": 22.3, "len": 1.9, "in": "whip", "zoom": 1.1, "y": 0.5, "ribbon": {"tag": "New", "text": "Worker Chute"}, "say": "this young man does the *heavy* work"},
+  {"film": "hits_219.mp4", "from": 15.7, "len": 1.9, "in": "flash", "zoom": 1.7, "y": 0.47, "kicks": [0.7, 0.9], "say": "or there's always the {nuke} *nuke*"}
  ],
  "outro": {
   "line": "coming soon on *Roblox*",
   "search": "Smash a Toy",
-  "read": "Smash a Toy! Coming soon on Roblox."
+  "read": "Smash a Toy, dears! Coming soon on Roblox."
  },
  "cover": {
   "at": 0.9,
-  "text": "how *big* is | *too big?*"
+  "text": "how *big* is | *too big,* dear?"
  },
  "captions": {
   "tiktok": "how big is too big? sample cut, not for posting #roblox #robloxgames #satisfying #smashatoy",

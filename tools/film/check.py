@@ -116,7 +116,7 @@ def video(folder):
     path = folder / "t.json"
     path.write_text(json.dumps(spec))
     out = folder / "clips"
-    told = subprocess.run([sys.executable, HERE / "edit.py", path, "--takes", folder / "takes", "--out", out, "--workers", "2"], capture_output=True, text=True)
+    told = subprocess.run([sys.executable, HERE / "edit.py", path, "--takes", folder / "takes", "--out", out, "--workers", "2", "--voice", "none"], capture_output=True, text=True)
     check(told.returncode == 0, told.stdout + told.stderr)
     info = json.loads((out / "index.json").read_text())["videos"][0]
     half = 60 / 94 / 2
