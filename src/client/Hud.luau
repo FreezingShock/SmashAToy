@@ -98,15 +98,17 @@ local layout: HudLayout.Layout
 local resize: () -> ()
 
 local busy = false -- the claw machine has the screen
+local covered: (() -> ())? = nil -- a purchase's reveal has the screen; what a gamepad's B does to it
 local talkEnded = -math.huge -- Q leaves a conversation, and that press is spent
 local scaler: UIScale
 
 -- windows ---------------------------------------------------------------------
 
 local placePopups: () -> ()
+local recentHits: () -> number
 
 local function showHud()
-	local show = not menuOpen and openPanel == nil and not busy and not talking
+	local show = not menuOpen and openPanel == nil and not busy and not talking and not covered
 	if show and not hud.Visible then
 		arriveHud()
 	end
@@ -120,18 +122,36 @@ local function showHud()
 		Purse.settle()
 	end
 	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
-	purse.Visible = show or Purse.flying()
+	purse.Visible = show or (Purse.flying() and not covered)
 	gearRoot.Visible = show
 	Chat.setVisible(show)
 	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
-	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy)
+	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy or covered ~= nil)
 	gui.DisplayOrder = if talking then 6 else 0
 	placePopups()
-	Popups.pause(busy)
+	Popups.pause(busy or covered ~= nil)
 end
 
 function Hud.isPanelOpen(): boolean
-	return openPanel ~= nil or menuOpen or talking
+	return openPanel ~= nil or menuOpen or talking or covered ~= nil
+end
+
+-- Whether a full-screen reveal may open now. A window is fine, also over the title screen, since that is where
+-- things are bought; a machine, a show, a conversation and the bare title screen are not.
+function Hud.canCover(): boolean
+	return state ~= nil and not state.playing and not busy and not talking and not covered and (openPanel ~= nil or not menuOpen)
+end
+
+-- one of your own hits landed in the last few seconds
+function Hud.fighting(): boolean
+	return recentHits() > 0
+end
+
+-- A reveal takes the screen: the play screen steps aside, an open window stays under it. `back` is what a
+-- gamepad's B does meanwhile; nil gives the screen back.
+function Hud.cover(back: (() -> ())?)
+	covered = back
+	showHud()
 end
 
 -- the HUD steps aside for a conversation
@@ -402,6 +422,9 @@ local shownItems = ""
 local PAD_SHOW, PAD_HIDE = 30, 34
 local HIT_SHOWS = 4 -- seconds
 local hits = 0 -- of yours, still recent enough to keep the bar up
+function recentHits()
+	return hits
+end
 local function watchPad(s: any)
 	local character = Players.LocalPlayer.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart")
@@ -593,7 +616,7 @@ end
 
 -- the play screen is there, with no machine, show or conversation over it
 function Hud.free(): boolean
-	return state ~= nil and not state.playing and not busy and not menuOpen and not talking
+	return state ~= nil and not state.playing and not busy and not menuOpen and not talking and not covered
 end
 
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
@@ -894,6 +917,12 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		local key = input.KeyCode.Name
 		-- B on a gamepad shuts whichever window is open, in the hall or over the title screen. Before
 		-- `processed`: with a button of the window selected, Roblox may claim the press
+		if covered then
+			if key == "ButtonB" then
+				covered()
+			end
+			return
+		end
 		if key == "ButtonB" and openPanel and (menuOpen or not (state.playing or busy)) then
 			Hud.closePanel()
 			return

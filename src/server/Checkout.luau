@@ -19,6 +19,8 @@ local PASS_CHECKS = { 0, 2, 5, 10, 20 }
 
 -- how long Roblox's window may stay open before the cart gives up on it
 local ANSWER_WAIT = 180
+-- how long good news waits for Roblox's own window to close; the goods are given before it
+local NEWS_WAIT = 6
 -- Roblox ignores a prompt that comes right behind the last one
 local BETWEEN = 0.6
 
@@ -90,10 +92,34 @@ function Checkout.perk(session: any, kind: string): number
 	return Store.perk(kind, session.passes, session.data.boosts)
 end
 
--- `from` is who gave it, when it was a gift
-local function celebrate(session: any, item: Store.Item, from: string?)
-	host.send(session.player, "purchased", { id = item.id, name = item.name, from = from })
+-- What came in with a purchase, for the reveal on screen. Roblox can confirm a purchase while its window still
+-- covers the game, so the message waits until that closes.
+type News = { id: string, name: string, contents: { Store.Content }?, swapped: { string }?, from: string?, to: string? }
+
+local function tell(session: any, asking: any)
+	local waiting = asking.news
+	asking.news = {}
+	if host.sessions[session.player] == session then
+		for _, news in waiting do
+			host.send(session.player, "purchased", news)
+		end
+	end
+end
+
+local function celebrate(session: any, news: News)
 	session.dirty = true
+	local asking = session.asking
+	if asking and asking.bought == nil and asking.item == news.id and not news.from then
+		table.insert(asking.news, news)
+		task.delay(NEWS_WAIT, tell, session, asking)
+	else
+		host.send(session.player, "purchased", news)
+	end
+end
+
+local function answered(session: any, asking: any, bought: boolean)
+	asking.bought = bought
+	tell(session, asking)
 end
 
 local function givePass(session: any, item: Store.Item)
@@ -102,12 +128,13 @@ local function givePass(session: any, item: Store.Item)
 	end
 	session.passes[item.id] = true
 	host.refresh(session)
-	celebrate(session, item)
+	celebrate(session, { id = item.id, name = item.name })
 end
 
 local function giveProduct(session: any, item: Store.Item)
 	local data = session.data
-	for _, content in (Store.contents(item, data.tools, data.purchases, (Store.scale(data.earned)))) do
+	local contents, swapped = Store.contents(item, data.tools, data.purchases, (Store.scale(data.earned)))
+	for _, content in contents do
 		if content.party then
 			for player, other in host.sessions do
 				Rules.addBoost(other.data, content.party, (content.minutes or 0) * 60)
@@ -122,26 +149,31 @@ local function giveProduct(session: any, item: Store.Item)
 	end
 	data.purchases[item.id] = (data.purchases[item.id] or 0) + 1
 	host.refresh(session)
-	celebrate(session, item)
+	celebrate(session, { id = item.id, name = item.name, contents = contents, swapped = swapped })
 end
 
 -- a gift arriving: the contents are worked out for whoever gets it
 local function receiveGift(session: any, item: Store.Item, from: string?)
 	local data = session.data
+	local contents: { Store.Content }?, swapped: { string } = nil, {}
 	if item.kind == "pass" then
 		if session.passes[item.id] then
-			Rules.give(data, Store.insteadOfPass(item))
+			local instead = Store.insteadOfPass(item)
+			Rules.give(data, instead)
+			contents, swapped = { instead }, { item.name }
 		else
 			data.gifted[item.id] = true
 			session.passes[item.id] = true
 		end
 	else
-		for _, content in (Store.contents(item, data.tools, data.purchases, (Store.scale(data.earned)), true)) do
+		local inside, replaced = Store.contents(item, data.tools, data.purchases, (Store.scale(data.earned)), true)
+		for _, content in inside do
 			Rules.give(data, content)
 		end
+		contents, swapped = inside, replaced
 	end
 	host.refresh(session)
-	celebrate(session, item, from)
+	celebrate(session, { id = item.id, name = item.name, contents = contents, swapped = swapped, from = from })
 end
 
 local function ready(session: any, needsSave: boolean): boolean
@@ -179,7 +211,7 @@ local function ask(session: any, id: any): string?
 	if not ready(session, item.kind == "product") then
 		return nil
 	end
-	session.asking = { pass = item.kind == "pass", id = real }
+	session.asking = { pass = item.kind == "pass", id = real, item = item.id, news = {} }
 	if item.kind == "pass" then
 		MarketplaceService:PromptGamePassPurchase(session.player, real)
 	else
@@ -293,8 +325,9 @@ function Checkout.gift(session: any, wanted: any)
 	local real = StoreIds.gifts[item.id] or 0
 	if real == 0 then
 		-- only a Studio play test gets here
-		host.toast(session.player, `Studio test: no Robux spent. {player.DisplayName} has your gift.`)
+		host.toast(session.player, "Studio test: no Robux spent.")
 		receiveGift(other, item, session.player.DisplayName)
+		celebrate(session, { id = item.id, name = item.name, to = player.DisplayName })
 		return
 	end
 	if not ready(session, true) then
@@ -307,6 +340,7 @@ function Checkout.gift(session: any, wanted: any)
 	end
 	session.cart = nil
 	session.data.gifting[item.id] = { to = player.UserId, name = player.DisplayName, paid = false }
+	session.asking = { pass = false, id = real, item = item.id, news = {} }
 	MarketplaceService:PromptProductPurchase(session.player, real)
 end
 
@@ -325,7 +359,7 @@ local function sendGift(session: any, item: Store.Item, purchase: string): boole
 		return false
 	end
 	session.data.gifting[item.id] = nil
-	host.toast(session.player, `Your {item.name} is on its way to {gift.name}!`, "good", { kind = "bought", item = item.id })
+	celebrate(session, { id = item.id, name = item.name, to = gift.name })
 	return true
 end
 
@@ -446,7 +480,7 @@ function Checkout.init(game_: Game)
 		end
 		local asking = session.asking
 		if asking and not asking.pass and asking.id == productId then
-			asking.bought = bought == true
+			answered(session, asking, bought == true)
 		end
 		local gift = giftOf[productId]
 		local waiting = gift and session.data.gifting[gift.id]
@@ -465,7 +499,7 @@ function Checkout.init(game_: Game)
 		end
 		local asking = session.asking
 		if asking and asking.pass and asking.id == passId then
-			asking.bought = bought == true
+			answered(session, asking, bought == true)
 		end
 		if not bought then
 			return

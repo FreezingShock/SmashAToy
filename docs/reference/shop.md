@@ -51,6 +51,14 @@ The six gear upgrades also stand in every Arcade (Nate): all on the door wall, t
 
 The contents are worked out for the friend: their tools, their growth, no doubled first pack. A gifted pass is kept in `data.gifted`. A pass they came to own meanwhile turns into Double Fizz worth its price. A receipt with nobody written down goes to the buyer. Gifts cost the normal price, also for members.
 
+### The reveal
+
+`Checkout.celebrate` sends `purchased` with what was really given: `{ id, name, contents, swapped, from, to }`. If Roblox's window is still open it is held until that closes, 6 seconds at most. The goods never wait for any of this.
+
+`PurchaseReveal.luau` queues them and plays each with `LootReveal.luau`, the scene the timed chests use: the picture drops in, opens by itself, and the rewards land in the shop's order. A gift is wrapped and waits for a press. It waits for a machine, a show, a conversation, a frenzy, the bare title screen, an open chest and a cart being paid; a gift also waits for a pause in the smashing.
+
+A press opens it, the next lands everything, the next ends it; with one thing inside, one press less. Cards come from `DealCard.benefit` and `ShopItem.perks`, so a new kind of content only needs those. A content with `charge` adds USE NOW, which sends `useCharge`. Something that was not bought joins the queue with `PurchaseReveal.put(function(compact) return show end)`, a `LootReveal.Show`.
+
 Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`. New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
 
 ## Roblox rules (checked 2026-12-22, check again before selling)
