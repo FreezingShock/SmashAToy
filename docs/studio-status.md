@@ -106,12 +106,12 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Pay for time away (f85054b2) | workers | 2026-12-23 | Eight hours away paid for exactly 2; WELCOME BACK said so with four dressed workers; COLLECT added the coins once, on desktop and iPhone 16 Pro. Two minutes away: one line with coins |
 | Four workers, frame rate (97165a6c) | workers | 2026-12-23 | Same spot: 67 fps with four on screen (worst frame 24 ms), 75 with none (22 ms), 59 turned toward more of the hall (29 ms). Workers cost about 1.6 ms a frame, the room is the larger part. In place and posed after a quick turn, zone claws smooth |
 | Characters as Roblox avatars in catalog clothes (#316) | characters | 2026-12-22 | All seven dress as R6 with no warnings, feet on the floor, idle, seven conversations, packs on the back, faces clear, name plates clear of hats, wave on walking up (all but Penny seen waving). Not checked: phone, walking through them |
+| Film kit: all 19 shots of the `videos` set, recorded by OBS | film | 2026-12-23 | Work: 1080x1920 at 60 fps with sound, 0 frames skipped of 39,000 in three runs; menus, name plates and prompts are gone while filming. F1, F2 and M2 not filmed |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
-| Film kit | film | On a test save: `film calibrate` fills the view with magenta; `film test` plays S1 with no menus, name plates or prompts, the hammer swings, `[Film]` lines reach the log, and everything comes back after |
 | Heads in the player list, Roblox Plus tickets | hud | A tall crown (an older hat) is whole in its row, and the other heads are not much smaller than before. Layered hair shows and fits. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |

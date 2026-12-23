@@ -25,6 +25,10 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - OBS's window capture has no picture for a moment after it is made or the window moves, and OBS answers "not ready" while it changes profile. Wait and ask again; never trust the first look.
 - OBS in the tray ignores its window's close; `taskkill /PID` without `/F` closes it cleanly.
 - Roblox's own buttons at the top left stay in every recording. The editor crops the top 60 of 1920 rows off each take.
+- Hired workers finish a toy in about 5 seconds, before the player swings. A shot sends them home unless it says `crew`; then `does` puts the toy down when the camera rolls.
+- Look at the marks before the picture: a weapon shot without a `launch` was still recharging (the nuke needs 25 s), and a `finish` before the first `hit` was not the player.
+- A camera ends up 1.35 to 2 times as far out as its numbers. Keep it within 42 studs of the pad's middle, or it films the inside of a stand.
+- Plan cuts from the half-size copies (`takes.py`); the finals come from the PC and fall on the same moments.
 - The magenta slate gives each take its exact zero. Log times only find the right slate.
 - Hugging Face's normal download makes symbolic links, which Windows refuses without Developer Mode. Download with `local_dir` and load from that folder.
 - The `autosmash` command does not swing the weapon. Film with `Weapons.hold`.
@@ -32,7 +36,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 ## Gaps
 
-- Nothing here has run in Studio or with OBS yet. The shots' cameras are set by numbers and need a look.
+- Not filmed yet: F1, F2 and M2.
 - One player is filmed. Several real players in one shot is not built.
 
 ## Files
