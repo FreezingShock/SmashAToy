@@ -21,6 +21,8 @@ type Session = Sessions.Session
 local sessions, send, toast, near = Sessions.all, Sessions.send, Sessions.toast, Sessions.near
 local toys, toysByTier = ToyList.byId, ToyList.byTier
 
+local REVEAL_SPARE = 16 -- seconds for the lift, a slow connection and the trip to the pad
+
 local Claw = {}
 
 function Claw.init()
@@ -52,6 +54,9 @@ function Claw.init()
 			else
 				ToyPad.set(session, toy, mult, 0, trait, size)
 				ToyPad.deliver(session, 0.2)
+				-- the game is over here, but its owner is still watching the reveal: no worker touches the
+				-- toy until they are done (`seen`), or have had more than enough time to be
+				session.risingUntil, session.unseen = os.clock() + Config.Claw.AutoClose + REVEAL_SPARE, true
 			end
 			Room.refreshTrophies(session)
 			return Rules.sellMultiplier(session.data, Economy, Sales.saleBonus(session))
@@ -104,6 +109,13 @@ end
 handlers.press = function(session, payload)
 	if type(payload) == "table" and pressTime(payload.time) then
 		ClawGame.press(session, payload)
+	end
+end
+
+-- the reveal is over and the toy is on the pad, or dropping onto it
+handlers.seen = function(session)
+	if session.unseen then
+		session.risingUntil, session.unseen = os.clock() + Config.Conveyor.Fall, false
 	end
 end
 

@@ -170,7 +170,7 @@ function ToyPad.deliver(session: Session, after: number, carried: boolean?)
 	view.folder:SetAttribute("Tall", view.grid.gy * view.scale)
 	view.folder:SetAttribute("Carried", carried == true)
 	local seconds = after + (if carried then K.Carry else 0) + K.Fall
-	session.risingUntil = os.clock() + seconds
+	session.risingUntil, session.unseen = os.clock() + seconds, false
 	session.busyUntil = math.max(session.busyUntil, session.risingUntil)
 end
 

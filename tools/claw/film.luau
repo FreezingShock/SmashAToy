@@ -138,12 +138,13 @@ Mock.require(shared:FindFirstChild("Traits")).roll = function()
 	return roll[1], roll[2]
 end
 -- the asked toy stands on the asked spot from the start, as the server sees it
-if args.toy then
+if args.toy or args.size or args.trait then
 	local Claw = Mock.require(shared:FindFirstChild("Claw"))
 	local stock = Claw.stock
 	Claw.stock = function(...)
 		local list = stock(...)
-		list[spot].id = args.toy
+		list[spot].id = args.toy or list[spot].id
+		list[spot].trait, list[spot].size = args.trait, args.size
 		return list
 	end
 end

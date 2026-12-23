@@ -29,8 +29,11 @@ for _, entry in Pictures.list() do
 	groupsOf[entry.image] = entry.groups
 end
 do
-	-- numbers that are not pictures: fonts, and what is sold for Robux
+	-- numbers that are not pictures: fonts, sounds, and what is sold for Robux
 	local other = {}
+	for _, id in load("SoundIds") do
+		other[tostring(id)] = true
+	end
 	for _, font in screen("Theme").Fonts do
 		other[string.match(font.Family, "%d+$") or ""] = true
 	end
