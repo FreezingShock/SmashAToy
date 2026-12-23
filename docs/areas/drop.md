@@ -34,7 +34,7 @@ The server rolls everything as the chute stops and sends it. The client works ou
 
 ## Gaps
 
-- A cheat script can time every push perfectly, as with the claw's beats.
+- A cheat script can time every push perfectly.
 - The cups are not saved: rejoining deals new toys.
 - Prices, card chances and the 10% have not been tuned with real players. Simulated, a win is worth about 2.5 times a plain toy, against 1.6 for the claw before its grade, at one drop for every three toys.
 

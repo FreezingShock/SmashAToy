@@ -90,7 +90,7 @@ Prestige.Tree = {
 
 	-- toys and money, to the right
 	{ id = "lucky_star", name = "Lucky Star", line = "Traits show up 50% more often", icon = "luck", arm = "fortune", cost = 2, x = 1.15, y = -0.15, from = { "big_bang" }, perk = "traits", amount = 0.5 },
-	{ id = "second_orbit", name = "Second Orbit", line = "Your first miss in every claw game counts as Good", icon = "claw", arm = "fortune", cost = 3, x = 2.15, y = 1.4, from = { "lucky_star" }, perk = "forgive", amount = 1 },
+	{ id = "second_orbit", name = "Second Orbit", line = "A toy the claw takes by its edge counts as a Clean grab", icon = "claw", arm = "fortune", cost = 3, x = 2.15, y = 1.4, from = { "lucky_star" }, perk = "forgive", amount = 1 },
 	{ id = "ticket_comet", name = "Ticket Comet", line = "Free tickets arrive twice as fast", icon = "ticket", arm = "fortune", cost = 3, x = 2.05, y = -1.55, from = { "lucky_star" }, perk = "ticketTime", amount = 1 },
 	{ id = "double_grab", name = "Double Grab", line = "1 in 10 wins brings a second toy", icon = "toys", arm = "fortune", cost = 5, x = 3.05, y = 2.6, from = { "second_orbit" }, perk = "secondToy", amount = 0.1 },
 	{ id = "giant_growth", name = "Giant Growth", line = "Special sizes show up 50% more often", icon = "size_huge", arm = "fortune", cost = 5, x = 3.3, y = 0.75, from = { "second_orbit" }, perk = "sizes", amount = 0.5 },

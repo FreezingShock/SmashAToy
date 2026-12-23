@@ -81,7 +81,7 @@ Effects.List = {
 		layer(CUBES, { sprite = "coin", n = 12, size = { 0.9, 0.9, 0.6 }, spread = 180, speed = { 8, 16 }, pull = -30, spin = 200, flip = true }),
 		layer(STARS, { n = 14, tint = "white" }),
 	},
-	brace = { -- a press that held it steady
+	brace = { -- a press in time, or a magnet card
 		layer(RING, { size = { 3.4, 1.6, 0.6 }, life = { 0.25, 0.25 } }),
 		layer(STARS, { n = 7, tint = "main", speed = { 4, 9 } }),
 	},
@@ -387,7 +387,7 @@ Effects.Colors = {
 	poof = { 255, 255, 255 },
 } :: { [string]: { number } }
 
--- flat screen effects, in pixels: for timing games, buttons and popups
+-- flat screen effects, in pixels: for the cards, buttons and popups
 Effects.Screen = {
 	warp = { -- loose voxels off a teleporting player
 		{ sprite = "cube", n = 9, life = 0.5, speed = { 500, 1500 }, size = { 18, 44 }, tint = "main", spin = 320 },

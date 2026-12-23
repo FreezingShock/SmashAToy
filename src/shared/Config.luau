@@ -126,41 +126,26 @@ Config.Claw = {
 
 	-- timing, in seconds
 	DropTime = 0.75, -- press to touching the toy
-	FirstSqueeze = 0.75, -- touching to the first squeeze
-	SqueezeGap = 0.8,
-	RingLead = 0.8, -- how long a ring takes to close
-	EarlyPress = 0.4, -- presses further ahead of the target than this do not count
-	-- the board the other two timing games are played on, in units from its middle (shared/Grip)
-	Board = { x = 1.45, y = 0.92 },
-	BoardUnit = { wide = 225, compact = 160 }, -- pixels in a unit
-	DotSize = 0.18, -- radius of a circle to click
-	DotSlack = 1.35, -- a click this many radii out still counts
-	DotLag = 0.05, -- the two sides may disagree this much about when a circle ran out
-	DotGap = 0.5, -- least distance between circles
-	DotReach = 1.5, -- furthest the next circle likes to be
-	PathPoints = 56,
-	PathWide = 1.3,
-	PathStep = 0.4, -- furthest the handle can jump ahead in one frame
-	PathBack = 0.2,
-	PathHold = 0.42, -- further off the line than this and the handle lets go
-	PathEnd = 0.04, -- close enough to the end of a stretch
-	StickSpeed = 2.3, -- units a second the drag moves with a gamepad stick or keys
-	MaxSamples = 700, -- most places one drag may send
+	Bite = 0.3, -- how long the prongs take to close
+	Answer = 1.5, -- seconds after touching a toy that the server's word may still come
 	LiftTime = 0.95,
 	CarrySpeed = 6.5, -- studs per second
 	Retry = 7, -- least time left after an empty grab
 	LastCall = 0.25, -- a drop this close to the end of the clock takes the nearest toy
-	-- the arrow cards between the drop and the grab, in seconds
+	-- the cards between the drop and the grab, in seconds
 	Drift = {
 		Spin = 0.8, -- all cards spin this long, then stop one by one
 		LockGap = 0.13,
 		Wait = 0.15,
-		Gap = 0.65, -- from one hit to the next arrow's
-		Blank = 0.28, -- the same for an X
-		Fly = 0.45, -- an arrow's flight from its card to the claw
-		Early = 0.3, -- a press further ahead of the hit than this does not count
-		Settle = 0.35, -- after the last hit, before the claw goes down
+		Gap = 0.55, -- from the card before to this one's hit
+		Blank = 0.24, -- the same for an X
+		Fly = 0.42, -- a card's flight from its place to the claw
+		-- how long an effect plays before the next card
+		Show = { big = 0.2, magnet = 0.3, twister = 0.85, twin = 0.7, trait = 1.3, scramble = 1.4 },
+		Settle = 0.35, -- after the last one, before the claw goes down
 		Follow = 11, -- how fast the claw swings to where a push sends it
+		Whirl = 1.7, -- studs across the circles a twister swings it in
+		Hop = 2.6, -- how high toys jump when they trade places
 		Lost = 4, -- with no answer for this long, the player aims again
 	},
 	Latency = 0.6, -- how late a press message may arrive

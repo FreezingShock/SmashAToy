@@ -4,7 +4,7 @@ Numbers live in `src/shared/Economy.luau`. The [design doc](https://claude.ai/ar
 
 ## Loop
 
-Pick a rarity and pay, steer the claw over the toy you want, drop it, brace against the arrows, play the timing game, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
+Pick a rarity and pay, steer the claw over the toy you want, drop it, see where the cards push it, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
 
 ## Start
 
@@ -15,12 +15,11 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - One machine per room. It changes colors and toys to the rarity picked in PRIZES.
 - A play costs coins (`playCost`: 10 for Common to 2,900 for Divine). Someone who cannot afford Common plays it free, so nobody gets stuck: short of the newest rarity's price, the guide card names the Common play and PRIZES opens on Common. Dying or leaving mid-game gives the fee back.
 - Thirteen toys stand in the machine, each with its own trait and size roll. The claw takes the tallest toy under it. It starts over the toys, and over a gap it slides to the nearest one. Only over the shaft does it come up empty, which costs nothing: aim again on the same 20 second clock. When time runs out it takes the nearest toy.
-- Over a toy, the claw does not go straight down. Four cards spin and stop on an arrow (up, down, left, right) or an X, then fly at the claw one by one and push it (`src/shared/Drift.luau`, numbers in `Economy.Drift`). An X does nothing. A press as an arrow hits braces the claw: 80% of the push gone when perfect, 50% when good. Then it goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls the cards and works out where the claw lands.
-  - Less drift: bracing, and 6% per claw upgrade. More drift: 5% per rarity, and gold arrows, which push 1.8 times as far but add 25% to the toy's worth each, braced or not.
-  - SKIP (F, or B on a gamepad) jumps to the drop. Every push still counts, unbraced.
-- Then one of three timing games, picked at random and never the same twice in a row: press as rings close, press circles in order, or drag a knob along a path ahead of a burning fuse. Rarer toys get more of it: 1 to 4 rings, 3 to 9 circles or path stops. Aim and each beat score Perfect (2), Good (1) or Miss (0). The server lays the game out and judges it (`src/shared/Grip.luau`).
+- Over a toy, the claw does not go straight down. Five cards spin, stop and act one by one (`src/shared/Drift.luau`, numbers in `Economy.Drift`): an arrow pushes the claw, a big arrow 2.4 times as far, a gold arrow 1.8 times as far for 25% more worth, an X does nothing. Rarer: a magnet pulls the claw to the middle of the nearest toy, a twister throws it anywhere, a twin card adds the toy beside it, a trait card gives every toy that trait, a scramble (about 1 play in 50) moves every toy to another spot. Then the claw goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls the cards and works out the result.
+  - Less drift: 6% per claw upgrade. More drift: 5% per rarity.
+  - SKIP (F, or B on a gamepad), or a press once the cards have shown, jumps to the drop. Every card still counts.
 - PRIZES shows the chance of every toy, trait and size before paying, behind its ODDS button. Selling coins for Robux depends on that, so keep it.
-- The grade sets the sale multiplier: Mint (all perfect) 1.25, Clean (60%+) 1.1, Win 1.0. What the claw touches is always won; it never drops a toy.
+- How near the middle of the toy the claw comes down is the grade, and it sets the sale multiplier: Mint 1.25, Clean 1.1, Win 1.0 (`Economy.Qte`; claw upgrades widen both). What the claw touches is always won; it never drops a toy.
 - After a win the empty spot and two plain toys get new ones, and all thirteen swap spots. A toy with a trait or size stays until it is won. Every toy of a rarity is in the machine at once if it has 13 or fewer.
 - The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning with its name, odds, worth and grade. A press skips.
 
@@ -47,7 +46,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 1.5 (Uncommon pays about a third more a minute than Common), Rare in about 4, Divine in about 57 (a casual player 55), a weapon at the top level in about 115 and everything in about 123 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 85 minutes, the next ones about 55, the eighth about 78 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 1.5 (Uncommon pays about a third more a minute than Common), Rare in about 4, Divine in about 62, a weapon at the top level in about 115 and everything in about 123 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 85 minutes, the next ones about 55, the eighth about 78 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

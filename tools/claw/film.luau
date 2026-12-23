@@ -1,6 +1,6 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
--- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N] [kind=rings|dots|path]
---   [arrows=up,gold_left,none,right] [ride=brace|half|skip|none] [leave] [line] [again]
+-- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N]
+--   [cards=push_up,gold_left,none,big_right,magnet,twister,twin,trait_golden,scramble] [skip] [leave] [line] [again]
 --   [cannon] a round of the Toy Cannon: a miss, then a hit; its marks are aim, fly, miss, aim2, fly2, land, reveal, shown
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
 -- drop: a round of Toy Drop instead, with those cards and nudges (which bounce, which key); its marks are
@@ -31,11 +31,6 @@ local game_ = Mock.game
 local images = write.images(function(name)
 	return Mock.require(shared:FindFirstChild(name))
 end, true)
-if args.kind then
-	Mock.require(shared:FindFirstChild("Grip")).pick = function()
-		return args.kind
-	end
-end
 if phone then
 	Mock.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
 	rawget(game_:GetService("UserInputService"), "_props").TouchEnabled = true
@@ -146,7 +141,7 @@ Mock.require(shared:FindFirstChild("Traits")).roll = function()
 	return roll[1], roll[2]
 end
 -- and the asked cards come up
-if args.cards then
+if args.cards and args.drop then
 	local Drop = Mock.require(shared:FindFirstChild("Drop"))
 	local real = Drop.roll
 	Drop.roll = function(economy, lit, random)
@@ -199,10 +194,15 @@ for _, model in Mock.workspace.Factories:GetChildren() do
 	plot = if model:GetAttribute("Owner") == 9 then model else plot
 end
 local claw = ClawPlayer.new(player, plot)
-if args.arrows then
+if args.cards and not args.drop then
+	local Drift, K = Mock.require(shared:FindFirstChild("Drift")), Mock.require(shared:FindFirstChild("Config")).Claw
 	claw.cards = {}
-	for word in string.gmatch(args.arrows, "[%w_]+") do
-		table.insert(claw.cards, { way = string.gsub(word, "gold_", ""), gold = string.find(word, "gold_") ~= nil })
+	for word in string.gmatch(args.cards, "[%w_]+") do
+		local id, what = string.match(word, "^(%a+)_?(.*)$")
+		local card = Drift.card(K, id, #K.Cells, math.random)
+		card.way = if card.way and what ~= "" then what else card.way
+		card.trait = if card.trait and what ~= "" then what else card.trait
+		table.insert(claw.cards, card)
 	end
 end
 
@@ -381,10 +381,9 @@ local function filmClaw()
 	claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
 	Mock.step(0.5)
 	mark("drop")
-	claw:drop(args.ride or "brace")
-	Mock.step(0.05)
-	mark("squeeze")
-	claw:squeeze(args.miss == nil)
+	claw:drop(if args.skip then "skip" else nil)
+	mark("grab")
+	Mock.step(1.1)
 	mark("carry")
 	Mock.step(tonumber(args.show or "13") :: number)
 	mark("shown")

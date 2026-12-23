@@ -1,4 +1,4 @@
--- Rules without a running game: judging, grades, selling, settings, the collection book, the smash meter, saves.
+-- Rules without a running game: grades, selling, settings, the collection book, the smash meter, saves.
 local Arcade = require("./arcade")
 local Mock = require("./mock")
 local saves = require("./saves")
@@ -12,12 +12,9 @@ local Config = load("Config")
 -- pure rules ----------------------------------------------------------------
 do
 	local data = Rules.newData()
-	check(Rules.judge(0.02, 0.06, 0.15) == "Perfect", "perfect window")
-	check(Rules.judge(-0.1, 0.06, 0.15) == "Good", "good window")
-	check(Rules.judge(0.3, 0.06, 0.15) == "Miss" and Rules.judge(nil, 0.06, 0.15) == "Miss", "miss")
-	check(Rules.grade(Economy, { "Perfect", "Perfect", "Perfect" }) == "Mint", "mint")
-	check(Rules.grade(Economy, { "Perfect", "Good", "Good" }) == "Clean", "clean")
-	check(Rules.grade(Economy, { "Miss", "Miss", "Miss" }) == "Win", "a grab never loses the toy")
+	check(Rules.grade(Economy, { "Perfect" }) == "Mint", "mint")
+	check(Rules.grade(Economy, { "Good" }) == "Clean", "clean")
+	check(Rules.grade(Economy, { "Miss" }) == "Win", "a grab never loses the toy")
 	check(Rules.playCost(1000, Economy, 2) == Economy.ToyTiers[2].playCost, "a play costs coins")
 	check(Rules.playCost(Economy.ToyTiers[1].playCost - 1, Economy, 1) == 0, "a broke player's Common play is free")
 	check(Rules.playCost(0, Economy, 2) == Economy.ToyTiers[2].playCost, "only Common is ever free")

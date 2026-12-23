@@ -97,16 +97,8 @@ handlers.drop = function(session, payload)
 	end
 end
 
-handlers.settle = function(session, payload)
-	if type(payload) == "table" and Sessions.pressTime(payload.time) then
-		ClawGame.settle(session, payload)
-	end
-end
-
-handlers.press = function(session, payload)
-	if type(payload) == "table" and Sessions.pressTime(payload.time) then
-		ClawGame.press(session, payload)
-	end
+handlers.settle = function(session)
+	ClawGame.settle(session)
 end
 
 -- the reveal is over and the toy is on the pad, or dropping onto it

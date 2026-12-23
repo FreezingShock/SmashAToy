@@ -428,7 +428,7 @@ function Rules.restorePad(data: Data, known: (string) -> boolean)
 	end
 end
 
-local STAT_FIELD = { claw = "perfectWindow", bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
+local STAT_FIELD = { claw = "reach", bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
 Rules.StatField = STAT_FIELD
 
 -- the number of the bag being worn (see Bags.luau)
@@ -462,10 +462,6 @@ function Rules.lifted(data: any, key: string, value: number): number
 	end
 	local perk = LIFTS[key]
 	return if perk then value * (1 + Prestige.perk(data, perk)) else value
-end
-
-function Rules.goodWindow(data: Data, economy: any): number
-	return economy.Upgrades.claw.goodWindow[data.upgrades.claw + 1]
 end
 
 function Rules.nextCost(data: Data, economy: any, key: string): number?
@@ -847,19 +843,6 @@ end
 -- voxels one hit of `damage` removes; `toughness` is the toy's breaking power (shared/Breaking)
 function Rules.voxelsPerSwing(damage: number, toughness: number, total: number): number
 	return math.max(1, math.floor(damage * total / toughness + 0.5))
-end
-
-function Rules.judge(errorSeconds: number?, perfect: number, good: number): string
-	if not errorSeconds then
-		return "Miss"
-	end
-	local off = math.abs(errorSeconds)
-	if off <= perfect then
-		return "Perfect"
-	elseif off <= good then
-		return "Good"
-	end
-	return "Miss"
 end
 
 function Rules.grade(economy: any, results: { string }): (string, number)
