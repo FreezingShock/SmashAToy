@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
@@ -56,10 +57,15 @@ local function pick(phone: any, wide: any): any
 	return if live.compact then phone else wide
 end
 
+-- where a corner card starts: under Roblox's own buttons at the top left
+local function below(top: number): number
+	return math.max(top, HudLayout.underBar(live.scale))
+end
+
 -- the card in the corner: the rarity, the likeliest toy, its chance and worth
 local function drawPrize(setup: Setup)
 	local wide, high = pick(228, 350), pick(62, 102)
-	local card = Ui.card({ Name = "Prize", Position = pick(UDim2.fromOffset(22, 10), UDim2.fromOffset(36, 24)),
+	local card = Ui.card({ Name = "Prize", Position = UDim2.fromOffset(pick(22, 36), below(pick(10, 24))),
 		Size = UDim2.fromOffset(wide, high), BackgroundColor3 = C.text, Parent = live.layer }, setup.color)
 	Ui.make("UIGradient", { Color = ColorSequence.new(setup.color:Lerp(C.window, 0.45), C.window), Parent = card })
 	local icon = Icons.new("capsule", high * 0.8, live.layer)
@@ -256,10 +262,12 @@ function DropHud.cards()
 	end
 	local size, gap = pick(58, 100), pick(8, 14)
 	live.size = size
-	local top = pick(82, 150)
+	local top = pick(82, 150) + below(pick(10, 24)) - pick(10, 24)
 	for i = 1, Economy.Drop.cards do
 		local holder = Ui.clear({ Name = "Card" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = 4,
-			Position = UDim2.fromOffset(pick(22, 36) + size / 2, top + size / 2 + (i - 1) * (size + gap)), Parent = live.layer })
+			-- a phone lays them in a row: a column would run into the nudge button
+			Position = if live.compact then UDim2.fromOffset(22 + size / 2 + (i - 1) * (size + gap), top + size / 2)
+				else UDim2.fromOffset(36 + size / 2, top + size / 2 + (i - 1) * (size + gap)), Parent = live.layer })
 		local plate, rim = Ui.card({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ClipsDescendants = true, Parent = holder }, C.edge)
 		local reel = {}
 		for _, card in Economy.Drop.deck do
