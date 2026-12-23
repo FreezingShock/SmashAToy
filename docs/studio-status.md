@@ -98,6 +98,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | 13 toys of `toys_high2.py` | toys | 2026-12-22 | Work: big pieces fall when cut, the book shows 8 toys in each top rarity. Nebula Serpent (458 parts) 75 to 86 fps on the pad, 58 at the machine's glass |
 | Traits Wooden, Rusty, Inked, Chrome, Ruby, Glitched, Aurora, Celestial | toys | 2026-12-22 | All eight show on a toy; the TRAITS tab lists all 20, and a new card shows in the claw reveal |
 | Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 6e97329: list, hover, card with the waving avatar (a real one too, desktop and phone), VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
+| Heads in the player list | hud | 2026-12-23 | At 37b34ce ten avatars fill their frames with caps, hard hat, wide brim, antlers, glasses and bald; only a tall crown was cut. 20 heads at once: 104 fps against 106 without; no warnings |
 | Worker Chute: the fast ride, the shape's head (#308 at a7ef1a52) | workers | 2026-12-22 | About 7 s from RIDE to the pipe; pictures float to their labels; click skips, a double click on RIDE does not; the fan works in the fall, once; phone layout right |
 | Worker Chute and WORKERS window (#308 at f8f9f707, not merged) | workers | 2026-12-22 | Three rides: door pictures, wind, shift, fan once, funnel, a dressed worker cheering in the reveal, SKIP. Windows on desktop and iPhone 16 Pro. About 140 fps, worst frame 23 ms, no errors |
 | Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 7b5ef91: list, hover, card with the waving avatar (a real one too, desktop and phone), OWNER on the group's owner in all four places, real faces, VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
@@ -110,6 +111,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Heads in the player list, Roblox Plus tickets | hud | A tall crown (an older hat) is whole in its row, and the other heads are not much smaller than before. Layered hair shows and fits. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 | Worker traits | workers | Each trait's particles and light round a worker, in the reveal: visible, not hiding the face; frame rate with four on a phone |
