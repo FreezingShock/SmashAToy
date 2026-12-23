@@ -161,6 +161,8 @@ local function work()
 	FrameCost.record(`trace {tostring(now_.key)}`, slice)
 	if not ok or coroutine.status(now_.thread) == "dead" then
 		now_.light.cost = now_.spent
+		-- for `cost`: one call a finished trace, so its ms a call is what a whole trace takes
+		FrameCost.record(`whole trace {tostring(now_.key)}`, os.clock() - now_.spent)
 		job = nil
 		if not ok then
 			error(problem)
@@ -297,7 +299,17 @@ local order: { Light } = {}
 local names: { [Light]: any } = {}
 local cages: { GlowBars.Cage } = {}
 
+-- Studio only (DevClient's `outlines`): leaves every outline out, to see what they cost in all
+Highlighter.off = false
+
 function Highlighter.update(dt: number)
+	if Highlighter.off then
+		for _, light in lights do
+			GlowBars.clear(light.cage)
+		end
+		GlowBars.flush()
+		return
+	end
 	local now = os.clock()
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	local recolor = now - ticked >= TICK
@@ -369,6 +381,7 @@ function Highlighter.update(dt: number)
 		end
 	end
 	GlowBars.allot(cages)
+	local drawing = os.clock()
 	for _, light in order do
 		local spec, cage, want = light.spec, light.cage, light.want
 		local step = if want then dt / SWEEP else -dt / LEAVE
@@ -402,7 +415,10 @@ function Highlighter.update(dt: number)
 			GlowBars.draw(cage, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not light.small, light.small)
 		end
 	end
+	FrameCost.record("highlighter.draw", drawing)
+	local flushing = os.clock()
 	GlowBars.flush()
+	FrameCost.record("highlighter.flush", flushing)
 end
 
 -- what is lit, for the tests and the Studio check
