@@ -48,6 +48,9 @@ local KINDS: { [string]: { color: Color3, icon: string?, sparkle: boolean? } } =
 	boost = { color = Theme.Faces.cyan[3], icon = "timer" },
 	deal = { color = Theme.Faces.pink[3], icon = "deal", sparkle = true },
 	soon = { color = C.gold, icon = "lock" },
+	-- a player's own (Shared/PlayerTag)
+	owner = { color = Theme.hex("FFB81E"), icon = "key" },
+	rebirth = { color = Theme.hex("8A5CFF"), icon = "star" },
 }
 
 local function rgb(value: { number }): Color3
@@ -213,6 +216,14 @@ local THEMES: { [string]: Theme_ } = {
 		{ rows = { ".X.X.", "XXXXX", "XXXXX", "XXXXX" }, at = { 0.14, 0.5, 0.86 }, color = "FF8CC8" },
 		{ rows = { ".....", ".....", ".XXX.", "....." }, at = { 0.14, 0.5, 0.86 }, color = "FFFFFF" },
 		{ rows = STAR, at = { 0.32, 0.97 }, color = "FFFFFF", top = true } } },
+	-- whoever owns the game: royal pink and gold under a crown
+	owner = { colors = { "8E1470", "F0389C", "FFB03C", "F0389C", "8E1470" }, across = true, stamps = {
+		{ rows = { "X..X..X", "XX.X.XX", "XXXXXXX" }, at = { 0.5 }, color = "FFD93A", top = true },
+		{ rows = STAR, at = { 0.04, 0.96 }, color = "FFF2A8" } } },
+	-- rebirths: the night sky of the rebirth area
+	rebirth = { colors = { "1A0E48", "5230C0", "9A5CFF", "5230C0", "1A0E48" }, across = true, stamps = {
+		{ rows = STAR, at = { 0.06 }, color = "8CE8FF", top = true },
+		{ rows = STAR, at = { 0.94 }, color = "FFE070" } } },
 	size_tiny = ruler({ "70F0C8", "28A882" }, { 0.08, 0.18, 0.29, 0.39, 0.5, 0.61, 0.71, 0.82, 0.92 }, 1),
 	size_small = ruler({ "A8D4FF", "5A8CD0" }, { 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 }, 1),
 	size_large = ruler({ "FFD678", "CC9428" }, { 0.12, 0.31, 0.5, 0.69, 0.88 }, 2),

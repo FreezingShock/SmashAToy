@@ -378,7 +378,18 @@ function methods.HasTag(self, tag)
 	return table.find(tagged[tag] or {}, self) ~= nil
 end
 function methods.SetAttribute(self, name, value)
+	local old = rawget(self, "_attributes")[name]
 	rawget(self, "_attributes")[name] = value
+	local watched = rawget(self, "_attributeSignals")
+	if old ~= value and watched and watched[name] then
+		watched[name]:Fire()
+	end
+end
+function methods.GetAttributeChangedSignal(self, name)
+	local watched = rawget(self, "_attributeSignals") or {}
+	rawset(self, "_attributeSignals", watched)
+	watched[name] = watched[name] or signal()
+	return watched[name]
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
