@@ -1,0 +1,11 @@
+{
+  "seed": 1,
+  "pose": "lunge_swing", "grip": "two_hand", "position": [2.44, 0],
+  "character": {"face": "grin", "outfit": "red", "hair": "pal"},
+  "tool": {"size": 0.5, "length": 5.5},
+  "toy": {"name": "dozer_dino", "at": [-3.2, -1.68, 0.32], "height": 4.3, "turn": [8, -8, 2],
+          "bite": {"side": 1, "across": 0.6, "down": 0.4}, "inner": [120, 9, 27]},
+  "coins": 26,
+  "camera": {"at": [0.3, -14.6, 1.75], "target": [-0.2, 0, 2.95], "lens": 36, "fstop": 0.2},
+  "title": {"size": 200, "ink_width": 13, "depth": 12}
+}
