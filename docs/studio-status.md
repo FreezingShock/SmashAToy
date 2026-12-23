@@ -90,6 +90,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 ## Still to check
 
 | Feature | Area | Look for |
+| Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 |---|---|---|
 | Buy buttons say what you get | shop | In UPGRADES (weapons, gear, workers), ITEMS bags, the claw and Toy Drop upgrade windows, their boards and prompts, and the gear stands: the button reads like "BUY 1 LEVEL" or "BUY 1 TIER", the price sits beside it with the coin, green when you can pay and red when not. Phone too: nothing clipped. On a stand, the wider card fits and both keys still buy |
 | Fists and gloves | smashing | Press the held slot again (or slot 1) for Fists, then hold click on the toy: jabs, hooks, uppercut and a two-fist punch from several sides, standing upright, facing the toy and hitting it at your own height (small toys and Colossal), the toy breaks, the two punch sounds play (uploaded; may stay silent while Roblox reviews them). Upgrade Fists to levels 4, 8, 12, 16, 20 in UPGRADES: each pair of gloves shows on both hands (R6 and R15) without poking through, and are put away while a weapon is held. The pips under a tier not yet reached light in the tier held now. Phone: tap punches, dragging the camera does not. Gamepad R2 |
