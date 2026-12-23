@@ -6,6 +6,7 @@
 --   amount        coins, shown big at the end and added up when the same thing happens again
 --   toy, trait    draws that toy; `rarity` gives the pop-up its color
 --   tool, bag, worker, item, machine, boost    that thing's own icon (a bag by its number in Bags.List)
+--   charm         draws that charm (Charms.luau)
 --   key           messages with the same key share one pop-up; the kind and text when left out
 local Notices = {}
 
@@ -46,6 +47,7 @@ Notices.Kinds = {
 	friendGift = { face = "mint", icon = "friends", label = "FRIEND REWARD", sound = "news_win", effect = "coins", win = true },
 	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true },
 	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good" },
+	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "perfect", win = true, low = true },
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
 	room = { face = "lime", icon = "expand", label = "BIGGER ARCADE", sound = "news_win", effect = "perfect", win = true },
 	hired = { face = "cyan", icon = "friends", label = "NEW WORKER", sound = "news_win", effect = "perfect", win = true },
@@ -54,7 +56,6 @@ Notices.Kinds = {
 	letGo = { face = "yellow", icon = "coins", label = "GOODBYE", sound = "news_coins", effect = "coins", sum = true },
 	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "good" },
 	top = { face = "yellow", icon = "trophy", label = "FULLY UPGRADED", sound = "news_good", effect = "good" },
-	bought = { face = "pink", icon = "gift", label = "THANK YOU", sound = "news_win", effect = "perfect", win = true },
 	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
 	away = { face = "yellow", icon = "coins", label = "WELCOME BACK", sound = "news_coins", effect = "coins" },

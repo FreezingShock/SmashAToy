@@ -37,9 +37,9 @@ function HitsLeft.count(state: any, tool: any?): number?
 	local level = Rules.toolLevel(state, tool.id)
 	local store = state.store
 	local boost = if store then Store.perk("power", store.passes, store.boosts) else 1
-	if toy.first then
+	if toy.pace then
 		local core = toy.core or 0
-		return Starter.hits(Rules.toolDamage(Economy, tool, level) * boost, toy.total, toy.left - core, toy.total - core)
+		return Starter.hits(toy.pace, Rules.toolDamage(Economy, tool, level) * boost, toy.total, toy.left - core, toy.total - core)
 	end
 	-- a double hit is counted by its chance, so one landing does not throw the number off
 	local double = 1 + (Rules.toolPerk(Economy, tool, level))

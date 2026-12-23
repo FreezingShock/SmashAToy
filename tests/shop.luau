@@ -198,7 +198,7 @@ Mock.account.passes[502] = true -- bought on an earlier visit
 Mock.run(server)
 local last: { [string]: any } = {}
 Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
-	last[kind] = payload or true
+	last[kind] = if kind == "state" then Mock.state else payload or true
 end)
 local players = Mock.game:GetService("Players")
 local market = Mock.game:GetService("MarketplaceService")
@@ -298,8 +298,22 @@ for _, d in gui:GetDescendants() do
 end
 
 -- two menus: SHOP is paid with Robux and UPGRADES with coins, and neither holds a part of the other
-local ROBUX, COINS = { "deals", "first", "bundles", "passes", "boosts", "coins" }, { "tools", "gear" }
+local ROBUX, COINS = { "quick", "deals", "first", "bundles", "passes", "boosts", "coins" }, { "tools", "gear" }
+-- what was bought has its reveal over everything (tests/reveal.luau)
+local function dismiss()
+	Mock.step(0.5)
+	for _ = 1, 60 do
+		local reveal = named("Opening")
+		if not reveal then
+			return
+		end
+		reveal:FindFirstChild("Dark").Activated:Fire()
+		Mock.step(0.5)
+	end
+	error("a reveal never ends")
+end
 local function menu(name: string)
+	dismiss()
 	press("Side_" .. name)
 	Mock.step(1.5) -- the shop fills in a row a frame
 	for _, section in ROBUX do
@@ -350,7 +364,7 @@ Mock.step(1)
 check(not state().store.passes.titan_arms, "a faked purchase gives nothing")
 Mock.account.passes[501] = true
 Mock.step(3)
-check(state().store.passes.titan_arms and shows("Titan Arms is yours!"), "the pass works as soon as Roblox confirms it")
+check(state().store.passes.titan_arms and named("Opening") and shows("Titan Arms"), "the pass works as soon as Roblox confirms it")
 
 -- a product: given once per receipt, and only when it was saved
 press("Section_boosts")
@@ -380,7 +394,7 @@ check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal
 local before = state().coins
 buyNow("first_smash")
 local after = state()
-check(after.coins == before + 1000 and after.tools.nunchucks, "a test purchase gives coins and the tool")
+check(after.coins == before + 1000 and after.tools.drill, "a test purchase gives coins and the tool")
 local topped = after.store.boosts.double -- a number, since the mock hands over the server's own table
 check(topped > double, "boost time adds up")
 toServer:FireServer("buyRobux", "first_smash")
@@ -477,6 +491,7 @@ do
 	-- the button follows the coins without being replaced
 	earn(1, 1)
 	check(named("Act") == held and shows("Need "), "the same button stays, and the line over it says what is missing")
+	dismiss()
 	held.Activated:Fire()
 	Mock.step(0.3)
 	check(shows("You still need"), "and pressing it says why nothing was bought")
@@ -528,7 +543,7 @@ buyNow("boost_quick")
 check(state().store.boosts.double < topped, "boost time runs down while playing")
 
 -- drawing limits
-for i, section in { "deals", "first", "bundles", "passes", "boosts", "coins", "tools", "gear" } do
+for i, section in { "quick", "deals", "first", "bundles", "passes", "boosts", "coins", "tools", "gear" } do
 	if i == 1 or i == #ROBUX + 1 then
 		menu(if i == 1 then "shop" else "upgrades")
 	end

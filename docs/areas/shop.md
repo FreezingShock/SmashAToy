@@ -4,7 +4,8 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 **Read:** [shop](../reference/shop.md); [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop gifts upgrades gear_stands buy_words run`
+**Check:** `bash tools/test.sh shop gifts reveal upgrades gear_stands buy_words run`
+**Check:** `bash tools/test.sh shop gifts charges upgrades gear_stands buy_words run`
 
 ## Rules
 
@@ -12,8 +13,11 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Never sell what does not exist: mark it `soon`.
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
 - A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", "BUY 1 TIER + 2 STAGES", never a bare number. A buy that passes a tier and reaches the top says "BUY ALL" (`BuyWords.upTo`). Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford` through `World.priceButton`. A new machine gets the window buttons by adding its `Machine` to `ClawPath`.
+- Every purchase and gift opens the full-screen reveal, never a ticket at the top (Nate). `Checkout.celebrate` starts it; nothing else has to.
 - SHOP is one endless page; a gift only goes through BUY NOW, to someone on the server (Nate).
 - Deals grow by the coins inside, never by price, and only with coins earned by playing.
+- Something bought to use once is a charge (`Store.Charges`): it is spent only when it lands, pays what smashing by hand pays, never fills the smash meter and never gives a fuse.
+- No price buttons on the play screen (Nate): Robux is spent in SHOP. The First Smash Kit card is the one exception, once ever, after the first sale.
 - Recheck Roblox's rules in the reference before each launch.
 
 ## Lessons
@@ -23,13 +27,17 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Every row of the page has a key and a sign. Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
 - `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
 - Roblox can't sell for someone else or sell a cart: gifts have their own products and the cart opens one window at a time.
+- A test that buys something has a reveal over the screen, and pop-ups wait behind it: press it away first (`dismiss` in `tests/shop.luau`).
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
+- `lune run tools/ui-preview/shop_plan <out.json>` draws the quick buys, item pages, USE buttons and the kit card; the `act-` screens want a picture behind them.
+- Uploaded picture sheets must not change: new pictures go on new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
 - To see UPGRADES move, film it: `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`. `tiers` instead of a film draws everything at every tier. It showed boxes floating around a round part and a flat disc seen edge on.
 
 ## Gaps
 
 - The shop waits for the list under "Before it opens" in the reference.
-- Eleven passes and Lucky Fizz wait for their features. Prices are first guesses.
+- Unfinished passes, Lucky Fizz and First Boom Kit are `hidden` until they are built; three more say COMING SOON. Prices are first guesses.
+- A visitor cannot use a Mini Nuke or Frenzy on somebody else's toy: only on their own pad.
 - No real purchase or gift has been made, and gamepad selection has not been tried. Gifts need two players in Studio.
 - The cart icon is drawn in `Icons.luau`; it is not on a sheet yet.
 
@@ -44,6 +52,10 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/shared/StoreIds.luau` | Roblox ids and picture sheets |
 | `src/shared/DealSheet.luau` | Generated: where each picture is |
 | `src/server/Checkout.luau` | The only place Robux turns into things |
+| `src/client/PurchaseReveal.luau` | What was bought, on the whole screen: the queue, and when one may play |
+| `src/server/Features/Charges.luau` | Message: using a Mini Nuke, Frenzy or Confetti Pop that was bought |
+| `src/client/FirstDeal.luau` | The First Smash Kit card, shown once |
+| `src/client/RainbowClaw.luau` | The Rainbow Claw pass: colors on every marked claw |
 | `src/client/Shop.luau` | The SHOP window: the long page, its drawers, what opens over it |
 | `src/client/ShopItem.luau` | An item's page: for me or a friend, buy, cart |
 | `src/client/ShopCart.luau` | The cart and its page |

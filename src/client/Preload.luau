@@ -12,7 +12,7 @@ local Pace = require(script.Parent.Pace)
 
 local Preload = {}
 
-local AT_ONCE = 4 -- downloads at a time
+local AT_ONCE = 10 -- downloads at a time: 4 took 1.5 to 2 s longer on a PC
 local TRIES = 3
 local LOAD_SECONDS = 8 -- how long one try may take to show up after its download
 

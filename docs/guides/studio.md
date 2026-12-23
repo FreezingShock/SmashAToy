@@ -8,15 +8,17 @@ Follow `.claude/skills/studio-check/SKILL.md`: `bash tools/studio/sync.sh <branc
 
 Edit files only: Rojo overwrites script edits made in Studio.
 
-## Test on a throwaway save
+## Studio has its own save
 
-A Studio play test loads Nate's real save, so buying things spends their coins. Before Play, run this in the edit datamodel:
+A Play in Studio never reads or writes a live save: it uses the store `SmashAToy_Studio`, which is kept from one Play to the next. What you earn there does not show in the published game, and the other way round.
+
+A check that buys, resets or needs a known state uses a throwaway save, so Nate's Studio progress is left as it was. Before Play, run this in the edit datamodel:
 
 ```
 game:GetService("ServerStorage"):SetAttribute("TestSave", "check1")
 ```
 
-Output says `[Save] using the throwaway test save`, the game shows a notice, and a TEST SAVE label sits under the menu buttons (Studio only). Each name is its own save: keep a name to test rejoining, use a new one to start as a new player. Once the test session is running, set the attribute to `nil`: that session keeps the test save, and the next Play gets Nate's own, which is what the label tells them. Only Studio reads it, so a live server cannot be switched.
+Output says `[Save] using the throwaway test save`, the game shows a notice, and a TEST SAVE label sits under the menu buttons (Studio only). Each name is its own save: keep a name to test rejoining, use a new one to start as a new player. Once the test session is running, set the attribute to `nil`: that session keeps the test save, and the next Play gets Nate's Studio save. Only Studio reads it, so a live server cannot be switched.
 
 A new feature that can be checked by code adds a file to `src/shared/StudioChecks/`.
 
@@ -67,7 +69,7 @@ To see what each kind of thing in the world costs to draw, stand still and call 
 
 In Edit, `Kit.render({ kind = "toy", id = "...", trait = "golden", turn = 30 })` stands one toy, tool or model on its own and frames it; `Kit.render()` removes it.
 
-It is all dead outside Studio, and on the real save only looking works. Each line is printed as it runs, so a script cut off by Stop still left its results in Output. New command: a function in `commands` in `src/server/Dev.luau` or `src/client/DevClient.luau`.
+It is all dead outside Studio, and without a test save only looking works. Each line is printed as it runs, so a script cut off by Stop still left its results in Output. New command: a function in `commands` in `src/server/Dev.luau` or `src/client/DevClient.luau`.
 
 ## Map preview
 

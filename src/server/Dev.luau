@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Charms = require(Shared.Charms)
 local DevFlags = require(Shared.DevFlags)
 local DevPresets = require(Shared.DevPresets)
 local FrameCost = require(Shared.FrameCost)
@@ -17,6 +18,7 @@ local Workers = require(Shared.Workers)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent
+local CharmFinds = require(Server.CharmFinds)
 local ClawUpgrade = require(Server.ClawUpgrade)
 local Film = require(Server.Film)
 local Join = require(Server.Join)
@@ -110,7 +112,7 @@ local READ_ONLY = { help = true, state = true, pad = true, perf = true, report =
 
 function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
-		.. "queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
+		.. "charm ID (found now, beside the pad), queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
 		.. "advance {toys=}, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
@@ -120,7 +122,7 @@ function commands.state()
 	local data = s.data
 	local view = s.pad
 	return {
-		testSave = Join.testName or "none (real save)",
+		testSave = Join.testName or "none (Studio save)",
 		coins = data.coins,
 		tier = data.tier,
 		clawStage = data.clawStage,
@@ -207,6 +209,15 @@ function commands.clear()
 	table.clear(s.data.vault)
 	s.dirty = true
 	return "cleared"
+end
+
+-- finds a charm as if a Core had held it
+function commands.charm(id: string)
+	local s = session()
+	local charm = assert(Charms.get(id), `no charm "{id}"`)
+	s.data.charms[id] = true
+	CharmFinds.show(s, charm, s.plot.padPosition + Vector3.new(0, 0.6, 0))
+	return `{Charms.count(s.data.charms)} of {Charms.Total} charms`
 end
 
 function commands.queue(ids: { string })
@@ -492,7 +503,7 @@ function Dev.run(name: string, argument: any): any
 		return `ERROR: no command "{name}". {commands.help()}`
 	end
 	if not Join.testName and not READ_ONLY[name] then
-		return "ERROR: this session is on the real save. Stop, set TestSave (StudioKit.arm) and press Play again."
+		return "ERROR: this session is not on a test save. Stop, set TestSave (StudioKit.arm) and press Play again."
 	end
 	local ok, result = pcall(command, argument)
 	return if ok then result else `ERROR: {result}`

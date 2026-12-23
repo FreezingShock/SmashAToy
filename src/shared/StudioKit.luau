@@ -33,7 +33,7 @@ function StudioKit.disarm(): string
 	studioOnly()
 	ServerStorage:SetAttribute("TestSave", nil)
 	ServerStorage:SetAttribute("Dev", nil)
-	return "disarmed: the next Play uses the real save"
+	return "disarmed: the next Play uses the Studio save"
 end
 
 -- Studio's phone preview: a device id such as "iphone_14" (the default), or false to go back. The

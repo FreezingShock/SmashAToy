@@ -35,9 +35,10 @@ function Sales.sell(session: Session, at: Vector3?)
 		return
 	end
 	local full = math.clamp(session.data.bagVoxels / math.max(1, Rules.stat(session.data, Economy, "bag")), 0, 1)
+	local before = session.data.sold
 	local earned = Rules.sell(session.data, Economy, Sales.saleBonus(session))
 	if earned > 0 then
-		send(session.player, "sold", { coins = earned, total = session.data.coins, at = at, full = full })
+		send(session.player, "sold", { coins = earned, total = session.data.coins, at = at, full = full, first = not before and Checkout.sells(session, "first_smash") })
 	else
 		toast(session.player, "Smash a toy and collect the parts.", "warn", { kind = "bagEmpty", bag = Rules.equippedBag(session.data) })
 	end

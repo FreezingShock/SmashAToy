@@ -1,18 +1,32 @@
 -- Messages that open a window or show a pop-up, and the state every screen draws from.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StateDelta"))
+
 local Client = script.Parent.Parent
 local GearStands = require(Client.GearStands)
+local TicketStand = require(Client.TicketStand)
 local Hud = require(Client.Hud)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
 local SoundLab = require(Client.SoundLab)
 local Voxels = require(Client.Voxels)
 
+local held: { [string]: any } = {} -- the state so far: a message only says what changed
+-- ask for a whole one, in case the first was sent before this screen was listening
+(ReplicatedStorage:WaitForChild("ToServer") :: RemoteEvent):FireServer("sync")
+
 return {
-	state = function(data)
+	state = function(message)
+		local data = StateDelta.merge(held, message) :: any
+		if not data then
+			return -- the whole one is on its way
+		end
 		Settings.load(data.settings)
 		SoundLab.load(data.settings)
 		Hud.setState(data)
 		GearStands.setState(data)
+		TicketStand.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)
 	end,

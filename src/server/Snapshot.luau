@@ -10,6 +10,7 @@ local Drop = require(Shared.Drop)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
+local StateDelta = require(Shared.StateDelta)
 
 local Server = script.Parent
 local Checkout = require(Server.Checkout)
@@ -87,7 +88,7 @@ function Snapshot.send(session: Session)
 	local cannonStep = Cannon.upgradePath(data, Economy)[1]
 	World.tintSign(session.plot.cannonSign, cannonStep ~= nil and data.coins >= cannonStep.cost, cannonStep ~= nil)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
-	send(session.player, "state", {
+	local state = {
 		coins = data.coins,
 		tickets = data.tickets,
 		ticketLeft = math.max(0, Rules.ticketEvery(Economy, Tickets.premium(session.player), data) - data.ticketClock),
@@ -122,6 +123,7 @@ function Snapshot.send(session: Session)
 		won = data.won,
 		seen = data.seen,
 		claimed = data.claimed,
+		charms = data.charms,
 		grabs = data.grabs,
 		sold = data.sold,
 		workers = data.workers,
@@ -154,7 +156,11 @@ function Snapshot.send(session: Session)
 		vault = #data.vault, -- toys that come back with a better machine
 		store = Checkout.state(session),
 		rewards = Rewards.state(session),
-	})
+	}
+	local news = StateDelta.pack(session.sent, state)
+	if news then
+		send(session.player, "state", news)
+	end
 end
 
 return Snapshot

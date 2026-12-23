@@ -10,6 +10,7 @@ One page that scrolls (Nate, 2026-12-22). The drawers on the left jump to a sect
 
 | Section | What | Rule |
 |---|---|---|
+| Quick buys | Ten items from 4 to 49 Robux (Nate, 2026-12-23) | First on the page; a pack costs less than its parts, which are sold beside it all year |
 | Growth strip | How much deals have grown for this player | Updated in place |
 | Deals | Two hot deals a week | They change Monday 15:00 UTC; each returns after three weeks away |
 | First time | First-time deals, the member banner | One per player, no timer, never a gift |
@@ -39,19 +40,35 @@ The six gear upgrades also stand in every Arcade (Nate): all on the door wall, t
 1. The client sends `buyRobux` with an item id. `src/server/Checkout.luau` checks `Store.status` and opens Roblox's own window.
 2. Products are given in `ProcessReceipt`, never in a "prompt finished" event. The receipt id is saved with the goods, and Roblox hears PurchaseGranted only after the save worked.
 3. Passes are given only when `UserOwnsGamePassAsync` says so, on joining and after a purchase.
-4. An owned tool in a bundle turns into Double Fizz time. The card says so before paying.
+4. An owned tool in a bundle turns into Double Fizz time; the card says so first.
 
-**The cart** holds up to 8 things, one of each, until the player leaves. Roblox sells one pass or product per window ([PromptBulkPurchase](https://create.roblox.com/docs/en-us/reference/engine/classes/MarketplaceService#PromptBulkPurchase) is for avatar items only), so `Checkout.cart` opens the windows one after another. Closing one stops there: what was paid is theirs, the rest stays in the cart.
+**The cart** holds up to 8 things, one of each, until the player leaves. Roblox sells one pass or product per window ([bulk purchase](https://create.roblox.com/docs/en-us/reference/engine/classes/MarketplaceService#PromptBulkPurchase) is avatar items only), so `Checkout.cart` opens the windows one after another. Closing one stops there: what was paid is theirs, the rest stays in the cart.
 
 **A gift** needs its own developer product (`StoreIds.gifts`): a pass can't be bought for someone else, and a receipt does not say who a product is for. So `Checkout.gift`:
 
 1. checks that the friend is on the server, does not own the pass and may have the item (`Store.canReceive`),
 2. writes who it is for in the buyer's save (`data.gifting`) and opens Roblox's window,
-3. when the receipt comes, leaves a message in the friend's save (`Save.mail`). They get it at once, or when they next join. The message carries the receipt id, so it is given once.
+3. when the receipt comes, leaves a message in the friend's save (`Save.mail`). It arrives at once or on their next join, once only (it carries the receipt id).
 
-The contents are worked out for the friend: their tools, their growth, no doubled first pack. A gifted pass is kept in `data.gifted`. A pass they came to own meanwhile turns into Double Fizz worth its price. A receipt with nobody written down goes to the buyer. Gifts cost the normal price, also for members.
+Contents fit the friend: their tools and growth, no doubled first pack. A gifted pass is kept in `data.gifted`. A pass they came to own meanwhile turns into Double Fizz worth its price. A receipt with nobody written down goes to the buyer. Gifts cost the normal price, also for members.
 
-Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`. New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
+### The reveal
+
+`Checkout.celebrate` sends `purchased` with what was really given: `{ id, name, contents, swapped, from, to }`. If Roblox's window is still open it is held until that closes, 6 seconds at most. The goods never wait.
+
+`PurchaseReveal.luau` queues them and plays each with `LootReveal.luau`, the scene the timed chests use: the picture drops in, opens by itself, and the rewards land in the shop's order. A gift is wrapped and waits for a press. It waits out machines, shows, talk, frenzy, the title screen, chests and cart payments; a gift also waits for a pause in smashing.
+
+A press opens, the next lands everything, the next ends (one less with one thing inside). Cards come from `DealCard.benefit` and `ShopItem.perks`, so a new kind of content only needs those. A content with `charge` adds USE NOW, which sends `useCharge`. Unbought things join with `PurchaseReveal.put(function(compact) return show end)`, a `LootReveal.Show`.
+
+**Charges** are used once, when the player likes: Mini Nuke, Frenzy Now, Confetti Pop (`Store.Charges`). A purchase adds to `data.charges`; the button by the boost rings (`Boosts.luau`) sends `useCharge` to `src/server/Features/Charges.luau`.
+
+- A Mini Nuke takes the whole toy on your pad for the usual parts and Core. Not the very first toy. It is spent only when it lands.
+- A bought Frenzy runs `Store.FrenzySeconds` (15; an earned one starts at 6). It gives no Toy Cannon fuse, because a fuse wins a random toy.
+- Charges can't be gifts, and a rebirth keeps them.
+
+**The First Smash Kit card** comes once, after the first sale ever, when the screen is quiet (`Hud.firstDeal`). No timer; X or a minute closes it. The kit stays in SHOP.
+
+`Store.perk` adds up `sell`, `power`, `recharge`, `reach`, `sign`, and the looks-only `confetti` (`Coop.finish`) and `rainbow` (`Room.paintSign`). New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
 
 ## Roblox rules (checked 2026-12-22, check again before selling)
 

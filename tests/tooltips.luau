@@ -208,7 +208,7 @@ local events = Mock.game:GetService("ReplicatedStorage")
 local state: any = nil
 events:FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
 	if kind == "state" then
-		state = payload
+		state = Mock.state
 	end
 end)
 local Players = Mock.game:GetService("Players")

@@ -53,11 +53,18 @@ local function perks(item: any): { BookParts.Benefit }
 	if perk.sign then
 		table.insert(out, { label = "Arcade sign", value = "Golden", icon = "trophy", hue = "orange" })
 	end
+	if perk.confetti then
+		table.insert(out, { label = "Every finished toy", value = "Confetti", icon = "gift", hue = "pink" })
+	end
+	if perk.rainbow then
+		table.insert(out, { label = "Your claw", value = "Rainbow", icon = "rainbow", hue = "cyan" })
+	end
 	if item.kind == "pass" then
 		table.insert(out, { label = "Yours for", value = "Forever", icon = "star", hue = "lime" })
 	end
 	return out
 end
+ShopItem.perks = perks -- PurchaseReveal shows them too
 
 local CANNOT = { owned = "Has it already", cannot = "Can't get this one" }
 
@@ -209,6 +216,10 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 				table.insert(list, `Boost time only runs {Rich.paint("while you play", C.blue)}.`)
 				break
 			end
+		end
+		if contents[1] and contents[1].charge then
+			table.insert(list, `Use it {Rich.paint("right away", C.green)}, or keep it for later.`)
+			table.insert(list, `Kept ones are {Rich.paint("saved", C.blue)} and wait as a button on the play screen.`)
 		end
 		if Store.holdsCoins(item) then
 			table.insert(list, `Coins can pay for claw plays. Every chance is in {Rich.paint("PRIZES", C.blue)}, under ODDS.`)

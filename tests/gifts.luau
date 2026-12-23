@@ -109,6 +109,15 @@ end
 local function latest(player: any, kind: string): any
 	Mock.step(0.3)
 	local list = inbox[player] or {}
+	if kind == "state" then -- each message only says what changed
+		local held, state = {}, nil
+		for _, message in list do
+			if message.kind == kind then
+				state = load("StateDelta").merge(held, message.data)
+			end
+		end
+		return state
+	end
 	for i = #list, 1, -1 do
 		if list[i].kind == kind then
 			return list[i].data

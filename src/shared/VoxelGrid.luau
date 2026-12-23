@@ -391,6 +391,17 @@ function VoxelGrid.allKeys(self: Grid): { number }
 	return sortedKeys(self.cells)
 end
 
+-- everything but the Core
+function VoxelGrid.ordinary(self: Grid): { number }
+	local keys = {}
+	for _, key in sortedKeys(self.cells) do
+		if not self.cells[key].core then
+			table.insert(keys, key)
+		end
+	end
+	return keys
+end
+
 function VoxelGrid.remove(self: Grid, keys: { number }): { Voxel }
 	local removed = {}
 	for _, key in keys do

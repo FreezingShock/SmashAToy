@@ -61,6 +61,11 @@ local paid = earned - starter + fee
 check(paid >= whole - 1 and paid <= whole * 1.05, "first win pays its value, got " .. paid)
 check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
+-- the First Smash Kit card came after that sale; its X would be found before a window's
+local kit = game.gui:FindFirstChild("CloseDeal", true)
+check(kit, "the First Smash Kit is offered after the first sale")
+kit.Activated:Fire()
+
 -- buy an upgrade through the shop menu
 local shop = find("ShopPoint")
 goTo(shop.Position)

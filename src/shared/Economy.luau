@@ -14,8 +14,10 @@ Economy.Start = {
 	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
 	-- the free first toy is the first smash of the game, so it lasts: about 7 hits, each a bigger chunk
-	-- than the last (shared/Starter). Commons won from the claw keep ToyTiers[1].health.
+	-- than the last (shared/Starter). Later Commons keep ToyTiers[1].health.
 	first = { toughness = 600, ramp = 1, finish = 0.25 },
+	-- the first Common won from the claw lasts too: about 5 hits, paced the same way (2 without it)
+	prize = { toughness = 400, ramp = 1, finish = 0.25 },
 }
 
 Economy.ToyTiers = {
@@ -165,6 +167,12 @@ Economy.CodexRewards = {
 	},
 	tools = { 500, 5000 },
 	machines = { 100, 500 },
+}
+
+-- Charms (Charms.luau): how many Cores hold one, and the coins a full row pays once
+Economy.Charms = {
+	chance = 1 / 8,
+	coins = { Common = 280, Uncommon = 800, Rare = 2900, Epic = 11000, Legendary = 32000, Mythic = 88000, Divine = 340000 },
 }
 
 -- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
