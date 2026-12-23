@@ -355,6 +355,16 @@ local function open(data: Message)
 	endLater(notice)
 end
 
+-- the next message that may be shown now; news that can wait stays while a window is open
+local function nextUp(): number?
+	for i, data in waiting do
+		if not (place.low and Notices.kind(data.kind, data.tone).later) then
+			return i
+		end
+	end
+	return nil
+end
+
 -- shows what is waiting, as far as there is room
 function pump()
 	if paused or not layer then
@@ -368,7 +378,8 @@ function pump()
 		end
 		endNotice(last)
 	end
-	while #waiting > 0 do
+	local at = nextUp()
+	while at do
 		if #live >= limit() then
 			local left = K.Least - (os.clock() - live[1].born)
 			if left > 0 then
@@ -377,7 +388,8 @@ function pump()
 			end
 			endNotice(live[1])
 		end
-		open(table.remove(waiting, 1) :: Message)
+		open(table.remove(waiting, at) :: Message)
+		at = nextUp()
 	end
 end
 
@@ -635,6 +647,15 @@ function Popups.mount(parent: Instance, shape: HudLayout.Layout)
 	layer = Ui.clear({ Name = "Popups", Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = parent })
 end
 
+-- off the screen at once; one nobody had time to read comes back later
+local function putAway(index: number)
+	local notice = table.remove(live, index) :: Notice
+	if os.clock() - notice.born < K.Least then
+		table.insert(waiting, 1, notice.message)
+	end
+	notice.holder:Destroy()
+end
+
 function Popups.place(where: Place)
 	place = where
 	local one = banner
@@ -643,6 +664,13 @@ function Popups.place(where: Place)
 			endBanner(true) -- a window opened: it would cover its title
 		elseif not one.fixed then
 			Anim.moveTo(one.root, UDim2.new(0.5, 0, 0, where.top + one.root.Size.Y.Offset / 2 + 4))
+		end
+	end
+	if where.low then
+		for i = #live, 1, -1 do
+			if live[i].kind.later then
+				putAway(i)
+			end
 		end
 	end
 	arrange()
@@ -654,11 +682,7 @@ function Popups.pause(on: boolean)
 	paused = on
 	if on then
 		for i = #live, 1, -1 do
-			if os.clock() - live[i].born < K.Least then
-				table.insert(waiting, 1, live[i].message)
-			end
-			live[i].holder:Destroy()
-			table.remove(live, i)
+			putAway(i)
 		end
 	else
 		pump()

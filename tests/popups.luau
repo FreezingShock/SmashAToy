@@ -140,6 +140,21 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(#up == 1 and up[1].Position.Y.Scale == 0.5 and up[1].Position.Y.Offset < 0, `{at}: not in the window's header`)
 	Mock.step(20)
 
+	-- a worker's win holds back while a window is open, and leaves when one opens over it
+	Popups.place(where)
+	Popups.notice({ text = "Ada won you a Duck!", kind = "crewWin" })
+	check(#named(page, "Notice") == 1, `{at}: a worker's win is not shown`)
+	Popups.place({ x = 0.5, inset = 0, top = top, low = true, max = 2 })
+	Popups.notice({ text = "Ada won you a Cat!", kind = "crewWin" })
+	check(#named(page, "Notice") == 0, `{at}: a worker's win over a window`)
+	Popups.notice({ text = "You still need", kind = "broke", amount = 45 })
+	check(#named(page, "Notice") == 1, `{at}: a worker's win holds up other news`)
+	Mock.step(10)
+	check(#named(page, "Notice") == 0, `{at}: a worker's win over a window, later`)
+	Popups.place(where)
+	check(#named(page, "Notice") == 2, `{at}: a worker's win is lost with the window`)
+	Mock.step(20)
+
 	-- news that comes during the claw game waits for its end
 	Popups.place(where)
 	Popups.pause(true)

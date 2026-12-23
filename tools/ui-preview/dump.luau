@@ -294,6 +294,21 @@ shoot("chute-notice", function(root, compact)
 	Mock.step(0.5)
 	return { draw = function() end }
 end)
+-- a worker's win at the longest name there is, over PRIZES and over the play screen
+for name, window in { ["prizes-notice"] = true, ["crew-win"] = false } do
+	shoot(name, function(root, compact)
+		local Popups = screen("Popups")
+		local panel = if window then screen("ClawMenu").panel(root, compact, actions) else nil
+		if panel then
+			panel.draw(state)
+		end
+		Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+		Popups.place({ x = 0.5, inset = 0, top = 60, low = window, slot = panel and panel.notices })
+		Popups.notice({ text = "Popcorn Seller won you a Colossal Poisonous Kraken Treasure Galleon!", kind = "crewWin", tone = "good" })
+		Mock.step(0.5)
+		return { draw = function() end }
+	end)
+end
 state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
 shop("live-cart", nil, { "Cart_boom_box", "PageCart", "PageBack", "Cart_double_coins", "PageCart", "PageBack", "Cart_boost_power", "PageCart", "PageBack",

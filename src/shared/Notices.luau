@@ -18,6 +18,7 @@ export type Kind = {
 	win: boolean?, -- rays and confetti, and it stays longer
 	low: boolean?, -- its banner sits above the guide card, clear of the middle of the screen
 	sum: boolean?, -- repeats add their amounts together
+	later: boolean?, -- can wait: while a window is open it holds back, clear of the window
 	no: boolean?, -- shakes its head
 }
 
@@ -55,7 +56,7 @@ Notices.Kinds = {
 	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
 	away = { face = "yellow", icon = "coins", label = "WELCOME BACK", sound = "news_coins", effect = "coins" },
-	crewWin = { face = "cyan", icon = "claw", label = "YOUR WORKER WON", sound = "news_good", effect = "good" },
+	crewWin = { face = "cyan", icon = "claw", label = "YOUR WORKER WON", sound = "news_good", effect = "good", later = true },
 	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "good" },
 
 	coop = { face = "cyan", icon = "friends", label = "SMASH TOGETHER", sound = "news_good", effect = "good" },

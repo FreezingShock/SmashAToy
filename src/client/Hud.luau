@@ -370,9 +370,19 @@ end
 -- the guide card above the tools (Quest.luau); shared/Goals decides what it says
 local away = false -- outside their own room
 local cart = false -- and Rusty's cart is the closer place to sell
+local atPad = true -- set by watchPad, below
+
+-- A phone's view is raised for the first smash (client/FirstView), which puts the character where
+-- the guide card sits, so the card stays off until the toy is broken or they walk away.
+local tucked = false
+local function tuck(s: any): boolean
+	return compact and atPad and s.toy ~= nil and Stages.firstRound(s)
+end
+
 local function drawHint(s: any)
+	tucked = tuck(s)
 	quest.draw(s, away, cart)
-	quest.setVisible(Settings.on("guide"))
+	quest.setVisible(Settings.on("guide") and not tucked)
 end
 
 -- where the trail leads, a point from the server's state
@@ -390,7 +400,6 @@ local shownItems = ""
 -- the bar flickering at the edge.
 local PAD_SHOW, PAD_HIDE = 30, 34
 local HIT_SHOWS = 4 -- seconds
-local atPad = true
 local hits = 0 -- of yours, still recent enough to keep the bar up
 local function watchPad(s: any)
 	local character = Players.LocalPlayer.Character
@@ -417,6 +426,9 @@ function Hud.struck()
 	hits += 1
 	if state then
 		watchPad(atToy(state))
+		if quest and tuck(state) ~= tucked then
+			drawHint(state)
+		end
 	end
 	task.delay(HIT_SHOWS, function()
 		hits -= 1
