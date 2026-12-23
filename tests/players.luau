@@ -376,6 +376,97 @@ do
 	check((rest.CFrame * V3.new(0, -1, 0)).X > -1.8 and rest.Position.Y < torso.Position.Y + 0.2, "R6: the other arm sticks out")
 end
 shut()
+-- the heads in the list: each framed by its own size, with what is worn on it
+do
+	local Stage = client("AvatarStage")
+	local function headFor(id: number, size: any?, hat: any?, up: number?): (any, any, any)
+		body3d = r15("Motor6D")
+		if size then
+			body3d.Head.Size = size
+		end
+		if hat then
+			body3d.Accessory.Handle.Size = hat
+			body3d.Accessory.Handle.AccessoryWeld.C0 = CF.new(0, -(up or 0), 0)
+		else
+			body3d.Accessory:Destroy()
+		end
+		local someone = Mock.Instance.new("Player")
+		rawget(someone, "_props").UserId = id
+		someone.Name, someone.DisplayName = "someone", "Someone"
+		someone.Parent = game.players
+		local box, there = Mock.Instance.new("Frame", root), false
+		Stage.head(box, someone, function()
+			there = true
+		end)
+		Mock.step(0.5)
+		check(there, `head {id} never came`)
+		local before = asked
+		Stage.head(Mock.Instance.new("Frame", root), someone, function() end)
+		Mock.step(0.3)
+		check(asked == before, "a list built again asks Roblox again")
+		someone.Parent = nil
+		game.players.PlayerRemoving:Fire(someone)
+		local view = find(box, "HeadView")
+		return view, view:FindFirstChild("Head", true), view:FindFirstChild("Handle", true)
+	end
+	local function extent(view: any, part: any): (number, number, number)
+		local top, bottom, side = -math.huge, math.huge, 0
+		for x = -0.5, 0.5 do
+			for y = -0.5, 0.5 do
+				for z = -0.5, 0.5 do
+					local at = view.CurrentCamera.CFrame:PointToObjectSpace(part.CFrame * V3.new(part.Size.X * x, part.Size.Y * y, part.Size.Z * z))
+					local tall = math.tan(math.rad(view.CurrentCamera.FieldOfView / 2)) * -at.Z
+					top, bottom, side = math.max(top, at.Y / tall), math.min(bottom, at.Y / tall), math.max(side, math.abs(at.X / tall))
+				end
+			end
+		end
+		return top, bottom, side
+	end
+	local V = V3.new
+	for i, one in {
+		{ "bald" }, { "small head", V(0.6, 0.6, 0.6) }, { "big head", V(2.4, 2.4, 2.4) }, { "cap", V(1.2, 1.2, 1.2), V(1.3, 0.6, 1.4), 0.2 },
+		{ "tall hat", V(1.2, 1.2, 1.2), V(1.6, 1, 1.6), 0.3 }, { "wide brim", V(1.2, 1.2, 1.2), V(2.2, 0.5, 2.2), 0.1 },
+	} :: { any } do
+		local view, head, hat = headFor(900 + i, one[2], one[3], one[4])
+		check(not view:FindFirstChild("UpperTorso", true), one[1] .. ": the body is still there")
+		check((hat ~= nil) == (one[3] ~= nil), one[1] .. ": the hat is lost")
+		local top, bottom, side = extent(view, head)
+		if hat then
+			local a, b, c = extent(view, hat)
+			top, bottom, side = math.max(top, a), math.min(bottom, b), math.max(side, c)
+		end
+		check(top < 1.06 and bottom > -1.06 and side < 1.06, `{one[1]}: cut off ({top}, {bottom}, {side})`)
+		check(math.max((top - bottom) / 2, side) > 0.85, `{one[1]}: small in its frame ({top}, {bottom}, {side})`)
+	end
+	-- an older hat whose mesh is taller than its part: room for a crown, and the face still over half the frame
+	do
+		local build = r15
+		r15 = function(kind: string)
+			local model = build(kind)
+			Mock.Instance.new("SpecialMesh", model.Accessory.Handle)
+			return model
+		end
+		local view, head = headFor(940, V(1.2, 1.2, 1.2), V(1.3, 0.4, 1.3), 0.1)
+		r15 = build
+		local top, bottom = extent(view, head)
+		check((1 - top) / (top - bottom) > 0.55, `a crown is cut off ({top}, {bottom})`)
+		check(top - bottom > 1, `the head under a crown is small ({top}, {bottom})`)
+	end
+	-- horns far beyond the head do not shrink the face away
+	local view, head = headFor(950, V(1.2, 1.2, 1.2), V(8, 8, 1), 3)
+	local top, bottom = extent(view, head)
+	check(top - bottom > 0.8, `the face is lost behind its horns ({top - bottom})`)
+	-- without a head the flat picture stays
+	body3d = nil
+	local box, there = Mock.Instance.new("Frame", root), false
+	local nobody = Mock.Instance.new("Player")
+	rawget(nobody, "_props").UserId = 990
+	Stage.head(box, nobody, function()
+		there = true
+	end)
+	Mock.step(0.5)
+	check(not there and not find(box, "HeadView"), "an empty view covers the flat picture")
+end
 -- Roblox does not answer: a copy of the character in the game, which itself stays as it was
 body3d = nil
 local mine = Cast.build("nova", Mock.workspace, CF.new(0, 0, 0))
