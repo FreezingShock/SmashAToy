@@ -31,7 +31,7 @@ local ARM = 0.4
 local MAX_KEY, MAX_PAD = Enum.KeyCode.R, Enum.KeyCode.ButtonY
 
 local FULL = { w = 440, h = 386, pad = 18, title = 20, name = 38, line = 22, sub = 17, button = 76, max = 66, pips = 12 }
-local SMALL = { w = 620, h = 196, pad = 12, title = 15, name = 24, line = 15, sub = 13, button = 62, max = 62, pips = 8 }
+local SMALL = { w = 516, h = 196, pad = 12, title = 15, name = 24, line = 15, sub = 13, button = 62, max = 62, pips = 8 }
 
 local send: (string, any?) -> () = function() end
 local state: any = nil
@@ -126,7 +126,7 @@ local function draw()
 	local size = if card.compact then SMALL else FULL
 	local body = Ui.window({ Name = "Card", Size = UDim2.fromScale(1, 1), Parent = root }, machine.rim, 16)
 	local pad = size.pad
-	local left = if card.compact then 300 else size.w - pad * 2 -- the words' width
+	local left = if card.compact then 270 else size.w - pad * 2 -- the words' width
 	local y = pad
 	local function line(name: string, said: string, textSize: number, color: Color3, height: number)
 		Ui.text({ Name = name, Position = UDim2.fromOffset(pad, y), Size = UDim2.fromOffset(left, height), TextSize = textSize, TextColor3 = color,

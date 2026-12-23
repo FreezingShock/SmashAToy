@@ -32,7 +32,7 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 	kit.closeAndCoins(header, compact, actions.close)
 
 	local wide, top = if compact then 804 else 1120, if compact then 62 else 108
-	local picture = if compact then 112 else 230
+	local picture = if compact then 112 else 196
 	local function centred(name: string, said: string, y: number, height: number, size: number, color: Color3, x: number?, w: number?): TextLabel
 		local label = Ui.text({ Name = name, Position = UDim2.fromOffset(x or 0, y), Size = UDim2.fromOffset(w or wide, height), TextSize = size,
 			TextColor3 = color, Text = said, Parent = window })

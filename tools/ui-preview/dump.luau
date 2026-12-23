@@ -597,6 +597,39 @@ do
 	Mock.step(0.8)
 	screens.clawpath = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
+	-- the upgrade card beside a machine, one step from a new rarity, and the card that follows it
+	local Card = screen("UpgradeCard")
+	local function upgradeCard(name: string)
+		local part = Mock.Instance.new("Part", Mock.workspace)
+		local prompt = Mock.Instance.new("ProximityPrompt", part)
+		prompt:SetAttribute("UpgradeCard", "claw")
+		prompt.Enabled = true
+		-- the card picks the machine nearest the character
+		local player = Mock.game:GetService("Players").LocalPlayer
+		if not player.Character then
+			local character = Mock.Instance.new("Model", Mock.workspace)
+			Mock.Instance.new("Part", character).Name = "HumanoidRootPart"
+			player.Character = character
+		end
+		local near = table.clone(state)
+		near.tier, near.clawStage, near.coins = 3, 3, 16000
+		Hud.setState(near)
+		Card.setState(near)
+		Mock.game:GetService("ProximityPromptService").PromptShown:Fire(prompt)
+		Card.update()
+		Mock.step(0.8)
+		Card.update()
+		screens[name] = write.gui(gui:FindFirstChild("Root"))
+		Mock.game:GetService("ProximityPromptService").PromptHidden:Fire(prompt)
+		Card.update()
+		part:Destroy()
+	end
+	Card.init(function() end)
+	upgradeCard("upgradecard")
+	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
+	Mock.step(0.8)
+	screens.upgraded = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
 	-- the rebirth console: first run half way, and a later one that is ready
 	local run = table.clone(state)
 	run.rebirths, run.run, run.stars, run.tree, run.vault, run.tier = 0, 8240000, 0, {}, 0, 5
@@ -674,6 +707,11 @@ do
 	Hud.open("clawpath")
 	Mock.step(0.8)
 	screens["clawpath-phone"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	upgradeCard("upgradecard-phone")
+	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
+	Mock.step(0.8)
+	screens["upgraded-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(ready)
 	Hud.open("rebirth")
