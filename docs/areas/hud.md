@@ -6,6 +6,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 **Check:** `bash tools/test.sh hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 **Check:** `bash tools/test.sh hud chat popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh hud stages popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -64,6 +65,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Inventory.luau` | The ITEMS window: toys, bags and tools on the podium of UPGRADES |
 | `src/client/Quest.luau` | The guide card |
 | `src/shared/Goals.luau` | Its words and rules |
+| `src/shared/Stages.luau` | Pure: which parts of the screen a new player has been shown yet |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |

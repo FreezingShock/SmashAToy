@@ -43,6 +43,7 @@ local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
 local Sprint = require(script.Parent.Sprint)
+local Stages = require(Shared:WaitForChild("Stages"))
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -381,6 +382,25 @@ function Hud.struck()
 	end)
 end
 
+-- what a new player has not met yet stays off the screen
+local dockRoot: GuiObject
+local beenOut = false
+
+local function reveal(s: any)
+	local shown = Stages.of(s, beenOut)
+	Purse.show(shown.money)
+	Hotbar.showBag(shown.money)
+	if shown.menu and not dockRoot.Visible then
+		Anim.slide(dockRoot, Vector2.new(-320, 0))
+	end
+	dockRoot.Visible = shown.menu
+	local tickets = Tickets.frame()
+	if tickets then
+		tickets.Visible = shown.tickets
+	end
+	Sprint.show(shown.sprint)
+end
+
 local function paintToy(s: any)
 	local at = atToy(s)
 	watchPad(at)
@@ -410,6 +430,7 @@ local function paint(s: any)
 	Hotbar.setState(s)
 	Tickets.setState(s)
 	Capsules.setState(s)
+	reveal(s)
 	Fuses.setState(s)
 	drawHint(s)
 end
@@ -531,6 +552,10 @@ function Hud.update()
 		local closer = outside and lead > (if cart then -20 else 20)
 		if outside ~= away or closer ~= cart then
 			away, cart = outside, closer
+			if outside and not beenOut then
+				beenOut = true
+				reveal(state)
+			end
 			drawHint(state)
 		end
 	end
@@ -594,6 +619,7 @@ local function build()
 		end
 	end)
 	upgradesBadge, bookBadge = side.badges.upgrades, side.badges.book
+	dockRoot = side.root
 
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()

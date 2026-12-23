@@ -121,6 +121,16 @@ function Sprint.fit(layout: any)
 	end
 end
 
+-- its bar; Shift and L3 sprint either way
+function Sprint.show(on: boolean)
+	if view then
+		if on and not view.button.Visible then
+			Anim.slide(view.button, Vector2.new(320, 0))
+		end
+		view.button.Visible = on
+	end
+end
+
 function Sprint.arrive()
 	if view then
 		Anim.slide(view.button, Vector2.new(320, 0))

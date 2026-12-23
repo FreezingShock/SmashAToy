@@ -313,12 +313,16 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local said = new.count or ""
 		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag" else "")
 		countRow.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
+		local order = Goals.order(s)
+		local rank = table.find(order, new.step) :: number
 		for i, pip in pips do
-			local kind = if i == new.step then "now" elseif i < new.step then "done" else "later"
+			local place = table.find(order, i) :: number
+			local wide = pip.frame.Size.X.Offset
+			pip.frame.Position = UDim2.fromOffset(left + (place - 1) * (wide + 8) + wide / 2, 19)
+			local kind = if i == new.step then "now" elseif place < rank then "done" else "later"
 			pip.face(Theme.Faces[PIP_FACES[kind]])
 			pip.tick.Visible = kind == "done"
 			-- the current one stands taller than its neighbours
-			local wide = pip.frame.Size.X.Offset
 			pip.frame.Size = UDim2.fromOffset(wide, if kind == "now" then 26 else 22)
 			pip.label.TextSize = if kind == "now" then 17 else 15
 			if moved and kind == "now" then
@@ -326,8 +330,10 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			end
 		end
 		for i, tile in tiles do
-			tile.face(Theme.Faces[PIP_FACES[if i == new.step then "now" elseif i < new.step then "done" else "later"]])
-			tile.tick.Visible = i < new.step
+			local place = table.find(order, i) :: number
+			tile.frame.Position = UDim2.fromOffset(8 + (place - 1) * (tileWidth + 6), 8)
+			tile.face(Theme.Faces[PIP_FACES[if i == new.step then "now" elseif place < rank then "done" else "later"]])
+			tile.tick.Visible = place < rank
 			if moved and i == new.step then
 				Anim.punch(tile.frame)
 			end
