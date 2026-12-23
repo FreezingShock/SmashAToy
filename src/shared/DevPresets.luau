@@ -29,6 +29,9 @@ function DevPresets.build(name: string): Rules.Data?
 	data.starter = true
 	data.tier = tier
 	data.clawStage = if name == "max" then #Economy.StageValue else 1
+	if tier >= Economy.Cannon.needs then
+		data.cannonTier, data.cannonStage, data.fuses = if name == "max" then tier else 5, if name == "max" then 3 else 1, 20
+	end
 	data.coins = if name == "max" then 1e9 else Economy.price(tier, 5) -- five minutes of play
 	for key, upgrade in Economy.Upgrades :: any do
 		(data.upgrades :: any)[key] = math.floor(#upgrade.cost * share + 0.5)

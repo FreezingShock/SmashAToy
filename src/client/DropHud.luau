@@ -34,6 +34,7 @@ export type Setup = {
 }
 
 local live: any = nil
+local onPad: boolean? = nil -- whether the last press came from a gamepad; nil before the first
 
 local function onPage(at: Vector3): Vector2
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(at)
@@ -138,6 +139,36 @@ function DropHud.open(setup: Setup)
 	DropHud.phase("chute")
 end
 
+-- the line of help, for the buttons in the player's hands
+local function hint()
+	local name = live.phase
+	local last = UserInputService:GetLastInputType()
+	local pad = if onPad ~= nil then onPad else last ~= nil and string.find(last.Name, "Gamepad") ~= nil
+	local touch = UserInputService.TouchEnabled
+	if name == "chute" then
+		ClawHud.tip(if pad then "Press A to let go" elseif touch then "Tap to let go" else "Click or press SPACE to let go")
+	elseif name == "cards" then
+		ClawHud.tip(if pad then "A for all cards at once, B for the prize" elseif touch then "Tap for all cards at once" else "Click for all cards at once. F skips to the prize.")
+	else
+		ClawHud.tip(if pad then "LB and RB nudge as the ring closes. B skips." elseif touch then "Nudge as the ring closes. Tap the machine to skip."
+			else "A and D nudge as the ring closes. Click to skip.")
+	end
+end
+
+-- a press by key, button, click or tap; moving the mouse or a stick is none, so it cannot flip the hint
+function DropHud.pressed(input: Enum.UserInputType?)
+	if not input then
+		return
+	end
+	local pad = string.find(input.Name, "Gamepad") ~= nil
+	if pad ~= onPad then
+		onPad = pad
+		if live and live.phase and live.phase ~= "land" then
+			hint()
+		end
+	end
+end
+
 function DropHud.phase(name: string)
 	if not live then
 		return
@@ -150,21 +181,12 @@ function DropHud.phase(name: string)
 		button.Visible = name == "fall"
 	end
 	live.hoop.Visible = false
+	live.phase = name
 	if name == "land" then
 		live.layer.Visible = false
 		return
 	end
-	local last = UserInputService:GetLastInputType()
-	local pad = last ~= nil and string.find(last.Name, "Gamepad") ~= nil
-	local touch = UserInputService.TouchEnabled
-	if name == "chute" then
-		ClawHud.tip(if pad then "Press A to let go" elseif touch then "Tap to let go" else "Click or press SPACE to let go")
-	elseif name == "cards" then
-		ClawHud.tip(if pad then "A for all cards at once, B for the prize" elseif touch then "Tap for all cards at once" else "Click for all cards at once. F skips to the prize.")
-	else
-		ClawHud.tip(if pad then "LB and RB nudge as the ring closes. A skips." elseif touch then "Nudge as the ring closes. Tap the machine to skip."
-			else "A and D nudge as the ring closes. Click to skip.")
-	end
+	hint()
 end
 
 function DropHud.clock(seconds: number)

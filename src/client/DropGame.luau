@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -40,7 +41,7 @@ local GOLD = Color3.fromRGB(255, 205, 50)
 local BIGGER = 1.4 -- a gold peg against a plain one
 local OPEN_WAIT = 2 -- seconds a paid drop waits for the machine before the capsule goes back
 local HOP = 0.34 -- how high the capsule jumps off a peg
-local STREAKS = 9 -- lines of wind
+local WIND = { wide = 5, low = 7.2, high = 12.8, z = -0.5 } -- where its lines blow, from the middle
 
 local DropGame = {}
 
@@ -259,30 +260,6 @@ local function moveBall(g: any, x: number, y: number, turn: number)
 	end
 end
 
--- lines of wind across the board, once a card has made some
-local function stepWind(g: any, dt: number)
-	if g.lean == 0 then
-		return
-	end
-	if not g.wind then
-		g.wind = {}
-		for i = 1, STREAKS do
-			local part = Instance.new("Part")
-			part.Name = "Wind"
-			part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-			part.Material, part.Color, part.Transparency = Enum.Material.Neon, C.blue, 0.45
-			part.Size = Vector3.new(0.9 + i % 3 * 0.4, 0.05, 0.05)
-			part.Parent = folder
-			g.wind[i] = { part = part, x = (i * 37 % STREAKS) / STREAKS * 10 - 5, y = 7.2 + (i * 53 % STREAKS) / STREAKS * 5.6 }
-		end
-	end
-	local speed = g.lean * (if Anim.reduced() then 14 else 42)
-	for _, line in g.wind do
-		line.x = (line.x + speed * dt + 5) % 10 - 5
-		line.part.CFrame = g.origin * CFrame.new(line.x, line.y, -0.5)
-	end
-end
-
 -- camera ------------------------------------------------------------------------------------------------
 
 local function viewBoard(g: any)
@@ -488,7 +465,7 @@ local function dive(g: any)
 	local cup, x = g.cup, cupX(g.cup)
 	local slot = g.slots[cup]
 	scene(g, function()
-		ClawHud.tip(if game:GetService("UserInputService").TouchEnabled then "Tap to skip" else "Click to skip")
+		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
 		-- the capsule bursts over the toy
 		g.ball.model.Parent = nil
 		local at = g.origin * Vector3.new(x, K.Floor + slot.toy.height + 0.2, K.Deep)
@@ -817,9 +794,7 @@ function DropGame.leave()
 	ClawHud.close()
 	Hud.setBusy(false)
 	g.ball.model:Destroy()
-	for _, line in g.wind or {} do
-		line.part:Destroy()
-	end
+	PlayStage.clearWind(g)
 	putBack(g)
 	PlayStage.showCharacters(g)
 	unpaint()
@@ -905,7 +880,9 @@ function DropGame.update(dt: number)
 		stepFall(g)
 	end
 	stepSlide(g, dt)
-	stepWind(g, dt)
+	if g.lean ~= 0 then
+		PlayStage.stepWind(g, folder :: Folder, dt, g.lean * 42, WIND)
+	end
 	PlayStage.stepCamera(g, dt)
 	if g.phase == "chute" or g.phase == "cards" or g.phase == "fall" then
 		stepOdds(g)
@@ -914,6 +891,10 @@ end
 
 function DropGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	send, setFrozen = sender, freeze
+	-- the hints name the buttons of whatever was pressed last, in the menu as well
+	UserInputService.InputBegan:Connect(function(input)
+		DropHud.pressed(input.UserInputType)
+	end)
 end
 
 return DropGame

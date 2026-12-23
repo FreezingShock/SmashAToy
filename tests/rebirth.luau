@@ -82,6 +82,8 @@ local function rich()
 	data.workers.stocker = 4
 	data.won.duck, data.seen.x, data.claimed.y = 6, true, true
 	data.tickets = 7
+	data.dropTier, data.dropStage, data.capsules = 7, 2, 9
+	data.cannonTier, data.cannonStage, data.fuses = 7, 3, 8
 	data.boosts.double = 100
 	data.pad = toy("dragon")
 	data.stash = { toy("duck"), toy("frog"), toy("from_the_future") }
@@ -99,6 +101,8 @@ do
 	check(data.stars == 3 and data.rebirths == 1 and data.run == 0, "and counts")
 	check(data.coins == Economy.Start.coins and data.bagValue == 0 and data.bagVoxels == 0 and next(data.bagCores) == nil, "coins and the bag go")
 	check(data.tier == 1 and data.clawStage == 1, "the machine goes")
+	check(data.dropTier == 1 and data.dropStage == 1 and data.cannonTier == 0 and data.cannonStage == 0, "so do the other two, or they would be better than the claw")
+	check(data.capsules == 9 and data.fuses == 8, "their capsules and fuses stay")
 	check(data.upgrades.bag == 0 and data.upgrades.claw == 0 and data.bag == 0, "gear goes")
 	check(data.upgrades.magnet == Rules.newData().upgrades.magnet, "back to what a new player has")
 	check(not data.tools.bat and Rules.toolLevel(data, "hammer") == (Economy.Start.weapons.hammer or 0), "weapons go")

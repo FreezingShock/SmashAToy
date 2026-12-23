@@ -139,8 +139,8 @@ function ClawGame.room(session: any): boolean
 	return true
 end
 
--- Gives a won toy to the player and sends the "result" their screen reveals. Toy Drop wins this way too.
--- `more` adds to the message: the claw's grade, the drop's gold pegs.
+-- Gives a won toy to the player and sends the "result" their screen reveals. Toy Drop and the Toy Cannon win this way too.
+-- `more` adds to the message: the claw's grade, the drop's gold pegs, the cannon's ring.
 function ClawGame.award(session: any, prize: { toy: any, trait: string?, size: string?, tier: number, gradeMult: number, gold: number, bonus: number }, more: { [string]: any })
 	local data = session.data
 	local toy, trait, size = prize.toy, prize.trait, prize.size
@@ -479,6 +479,9 @@ function ClawGame.cancel(session: any)
 		end
 		if (round :: any).capsule then -- a round of Toy Drop (DropGame)
 			session.data.capsules = math.min(session.data.capsules + 1, Economy.Drop.max)
+		end
+		if (round :: any).fuse then -- a round of the Toy Cannon (CannonGame)
+			session.data.fuses = math.min(session.data.fuses + 1, Economy.Cannon.max)
 		end
 		session.dirty = true
 	end
