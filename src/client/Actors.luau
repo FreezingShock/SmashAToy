@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local FrameCost = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("FrameCost"))
 local NameTags = require(script.Parent.NameTags)
 local Tag = require(script.Parent.Tag)
 local WorkerAnim = require(script.Parent.WorkerAnim)
@@ -185,7 +186,7 @@ function Actors.init()
 		add(d)
 	end
 	Workspace.DescendantAdded:Connect(add)
-	RunService.RenderStepped:Connect(function(dt)
+	RunService.RenderStepped:Connect(FrameCost.wrap("actors", function(dt: number)
 		local now = os.clock()
 		local camera = Workspace.CurrentCamera
 		local character = Players.LocalPlayer.Character
@@ -197,7 +198,7 @@ function Actors.init()
 				step(actor, now, dt or 1 / 60, me)
 			end
 		end
-	end)
+	end))
 end
 
 return Actors

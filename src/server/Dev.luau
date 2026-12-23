@@ -10,6 +10,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage.Shared
 local DevFlags = require(Shared.DevFlags)
 local DevPresets = require(Shared.DevPresets)
+local FrameCost = require(Shared.FrameCost)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Workers = require(Shared.Workers)
@@ -105,11 +106,11 @@ end
 
 -- the commands ------------------------------------------------------------------
 local commands: { [string]: (any) -> any } = {}
-local READ_ONLY = { help = true, state = true, pad = true, perf = true, report = true }
+local READ_ONLY = { help = true, state = true, pad = true, perf = true, report = true, cost = true }
 
 function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
-		.. "queue {ids}, clear, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
+		.. "queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
 		.. "advance {toys=}, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
@@ -450,6 +451,13 @@ function commands.perf(info: any)
 		end
 	end
 	return { fps = math.floor(frames / total + 0.5), worstFrameMs = math.floor(worst * 1000 + 0.5), parts = parts }
+end
+
+-- what each timed system costs on the server (shared/FrameCost)
+function commands.cost(info: any)
+	return FrameCost.measure(info and info.seconds or 8, function()
+		return RunService.Heartbeat:Wait()
+	end)
 end
 
 -- which player the next commands act on, by number or name; nothing is the first one

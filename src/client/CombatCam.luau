@@ -23,6 +23,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local AttackPose = require(Shared:WaitForChild("AttackPose"))
 local Combo = require(Shared:WaitForChild("Combo"))
 local CombatShot = require(Shared:WaitForChild("CombatShot"))
@@ -669,8 +670,8 @@ local function after(dt: number)
 end
 
 function CombatCam.init()
-	RunService:BindToRenderStep("CombatCamBefore", Enum.RenderPriority.First.Value, before)
-	RunService:BindToRenderStep("CombatCamAfter", Enum.RenderPriority.Camera.Value + 1, after)
+	RunService:BindToRenderStep("CombatCamBefore", Enum.RenderPriority.First.Value, FrameCost.wrap("combatCamBefore", before))
+	RunService:BindToRenderStep("CombatCamAfter", Enum.RenderPriority.Camera.Value + 1, FrameCost.wrap("combatCam", after))
 end
 
 return CombatCam

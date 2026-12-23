@@ -8,6 +8,8 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
+local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameCost"))
+
 local Actors = require(script.Actors)
 local Attack = require(script.Attack)
 local AutoAim = require(script.AutoAim)
@@ -194,40 +196,62 @@ toClient.OnClientEvent:Connect(function(kind, payload)
 	end
 end)
 
+-- everything that runs each frame, in order, each counted by name (shared/FrameCost)
+local function timed(name: string, fn: (number) -> ()): (number) -> ()
+	return FrameCost.wrap(name, fn)
+end
+local frame = {
+	timed("clawGame", ClawGame.update),
+	timed("dropGame", DropGame.update),
+	timed("cannonGame", CannonGame.update),
+	timed("chuteGame", ChuteGame.update),
+	timed("sprint", Sprint.update),
+	timed("pace", Pace.update),
+	timed("clawIdle", ClawIdle.update),
+	timed("clawUpgrade", ClawUpgrade.update),
+	timed("rebirth", Rebirth.update),
+	timed("gearStands", function()
+		GearStands.update(Hud.isPanelOpen() or Panorama.active())
+	end),
+	timed("hud", function()
+		Hud.update()
+		Guide.setGoal(Hud.goal())
+	end),
+	timed("react", React.update),
+	timed("meter", Meter.update),
+	timed("map", Map.update),
+	timed("beltQueue", BeltQueue.update),
+	timed("collection", Collection.update),
+	timed("workerView", function()
+		WorkerView.update(ClawGame.playing())
+	end),
+	timed("zoneClaws", ZoneClaws.update),
+	timed("playerPlates", function()
+		-- your own name stays off while you stand at your toy, which it would cover
+		local own, me = React.toy(), player.Character
+		local root = me and me:FindFirstChild("HumanoidRootPart")
+		local floor = own and own:GetAttribute("Floor")
+		local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
+		PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+	end),
+	timed("nameTags", NameTags.update),
+	timed("auras", Auras.update),
+	timed("music", function(dt)
+		local diving, below = Rebirth.music()
+		Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
+	end),
+	timed("prompts", function(dt)
+		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
+	end),
+	timed("guide", Guide.update),
+	timed("teleport", Teleport.update), -- after everything that moves the camera
+	timed("highlighter", Highlighter.update), -- last, so outlines sit on where things are now
+}
+
 RunService.RenderStepped:Connect(function(dt)
-	ClawGame.update(dt)
-	DropGame.update(dt)
-	CannonGame.update(dt)
-	ChuteGame.update(dt)
-	Sprint.update(dt)
-	Pace.update(dt)
-	ClawIdle.update()
-	ClawUpgrade.update()
-	Rebirth.update(dt)
-	GearStands.update(Hud.isPanelOpen() or Panorama.active())
-	Hud.update()
-	Guide.setGoal(Hud.goal())
-	React.update()
-	Meter.update()
-	Map.update(dt)
-	BeltQueue.update()
-	Collection.update(dt)
-	WorkerView.update(ClawGame.playing())
-	ZoneClaws.update()
-	-- your own name stays off while you stand at your toy, which it would cover
-	local own, me = React.toy(), player.Character
-	local root = me and me:FindFirstChild("HumanoidRootPart")
-	local floor = own and own:GetAttribute("Floor")
-	local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
-	PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
-	NameTags.update()
-	Auras.update()
-	local diving, below = Rebirth.music()
-	Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
-	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
-	Guide.update(dt)
-	Teleport.update(dt) -- after everything that moves the camera
-	Highlighter.update(dt) -- last, so outlines sit on where things are now
+	for _, update in frame do
+		update(dt)
+	end
 end)
 
 DevClient.start(send) -- Studio only

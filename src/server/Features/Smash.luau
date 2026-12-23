@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local CoopRules = require(Shared.Coop)
 local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
+local FrameCost = require(Shared.FrameCost)
 local Frenzy = require(Shared.Frenzy)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
@@ -178,6 +179,9 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	end
 	host.dirty = true
 end
+
+-- the carving happens after the wind-up, outside the message, so it is counted on its own
+strike = FrameCost.wrap("strike", strike)
 
 -- A close-up weapon jumps round the toy on screen: which side a strike comes from, and which strike
 -- of the combo it is. Neither changes what a hit is worth, so they only have to make sense.
