@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local AttackPose = require(Shared.AttackPose)
+local Cannon = require(Shared.Cannon)
 local Config = require(Shared.Config)
 local CoopRules = require(Shared.Coop)
 local Cuts = require(Shared.Cuts)
@@ -121,6 +122,11 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	local everyone = Coop.crew(host)
 	if not table.find(everyone, session) then
 		table.insert(everyone, session)
+	end
+	-- a fuse for the cannon goes to whoever's pad and meter it is, never to each visitor
+	if started and Cannon.frenzied(host.data, Economy) then
+		host.dirty = true
+		send(host.player, "fuse", { position = host.plot.padPosition + Vector3.new(0, 6, 0), count = host.data.fuses })
 	end
 	local helped = #everyone > 1
 	if not table.find(everyone, host) then

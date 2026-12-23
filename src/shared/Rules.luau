@@ -47,6 +47,10 @@ export type Data = {
 	dropTier: number, -- the Toy Drop machine's rarity, never past the claw's
 	dropStage: number, -- and its stage, 1 to 3
 	drops: number, -- capsules played
+	fuses: number, -- plays of the Toy Cannon (Economy.Cannon)
+	cannonTier: number, -- the Toy Cannon's rarity, 0 until it is built
+	cannonStage: number, -- and its stage, 0 or 1 to 3
+	cannons: number, -- fuses played
 	bagCores: { [string]: number }, -- Cores being carried, by rarity
 	expansion: number, -- how far the room has been expanded, from 0
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
@@ -102,6 +106,10 @@ function Rules.newData(): Data
 		dropTier = 1,
 		dropStage = 1,
 		drops = 0,
+		fuses = Economy.Cannon.start,
+		cannonTier = 0,
+		cannonStage = 0,
+		cannons = 0,
 		bagCores = {},
 		expansion = 0,
 		shelved = {},
@@ -198,7 +206,7 @@ local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
 	.. "won finds tools toolLevels seen claimed pad shelved starter workers resting bag stash expansion settings "
 	.. "purchases boosts boostFull receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
-	.. "capsules dropSmashed dropTier dropStage drops", " ") do
+	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons", " ") do
 	CHECKED[key] = true
 end
 
@@ -231,6 +239,13 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.dropTier = math.clamp(whole(saved.dropTier, 1), 1, data.tier)
 	data.dropStage = math.clamp(whole(saved.dropStage, 1), 1, #economy.StageValue)
 	data.drops = whole(saved.drops, 0)
+	data.fuses = math.min(whole(saved.fuses, economy.Cannon.start), economy.Cannon.max)
+	data.cannonTier = math.min(whole(saved.cannonTier, 0), data.tier)
+	if data.cannonTier < 5 or data.tier < economy.Cannon.needs then
+		data.cannonTier = 0 -- not built: it starts at Legendary (shared/Cannon)
+	end
+	data.cannonStage = if data.cannonTier == 0 then 0 else math.clamp(whole(saved.cannonStage, 1), 1, #economy.StageValue)
+	data.cannons = whole(saved.cannons, 0)
 	if type(saved.upgrades) == "table" then
 		for key, level in saved.upgrades do
 			local upgrade = economy.Upgrades[key]
@@ -919,7 +934,7 @@ end
 
 -- The player starts over: Prestige.ready has to say yes, or nothing changes and this returns nil.
 -- Everything happens in this one step, so no save ever holds half of it. Sell the bag first.
---   goes   coins, the bag, the claw machine, weapons and their levels, gear, worker levels
+--   goes   coins, the bag, all three toy machines, weapons and their levels, gear, worker levels
 --   stays  everything else: the book, stored toys, hired workers, tickets, boosts, settings, and
 --          whatever was paid for with Robux (`kept`, `paidCoins`)
 -- Returns the Stars it paid.
@@ -954,6 +969,9 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 	end
 	data.tier = math.min(1 + Prestige.perk(data, "startTier"), #economy.ToyTiers)
 	data.clawStage = 1
+	-- the other machines are never better than the claw: Toy Drop starts over, the Toy Cannon is covered again
+	data.dropTier, data.dropStage = 1, 1
+	data.cannonTier, data.cannonStage = 0, 0
 	data.tools = {}
 	data.toolLevels = levels
 	for id in data.kept do

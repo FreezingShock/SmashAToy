@@ -71,6 +71,16 @@ lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /
 
 Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for a phone.
 
+## Toy Cannon
+
+```
+lune run tools/claw/film /tmp/can.json cannon tier=6 [phone] [stage=N] [show=8] [leave]    # a few minutes; a miss, then a hit
+node tools/claw/render.mjs /tmp/can.json /tmp/can [aim+40,fly+8,fly2+14,result+30]
+lune run tools/machines/cannons /tmp/c.json && node tools/machines/cannons.mjs /tmp/c.json /tmp/c    # the machines and boards
+```
+
+Its windows are `cannon`, `cannon-odds` and `cannonpath` of `dump`, with `-phone` for a phone.
+
 ## Weapons
 
 ```

@@ -74,6 +74,38 @@ Economy.Drop = {
 	goodChance = 0.75,
 }
 
+-- Toy Cannon, the late machine that gives toys fast (shared/Cannon). It is played with fuses, which only
+-- the player's own frenzies make: never sold and never swapped for coins, and every round wins a toy.
+-- The same rule as the capsules above, for the same reason. Lengths are the field's units.
+Economy.Cannon = {
+	needs = 6, -- the claw machine's rarity before it can be built (Mythic)
+	build = 500000, -- the first step, which builds it as Legendary I
+	priceShare = 1.2, -- later stages and rarities cost this share of the claw machine's
+	start = 3, -- fuses waiting when it is built
+	max = 99,
+	balls = 3, -- for one fuse; the first toy hit ends the round
+	-- front to back, each a step higher, so a ball too far can still land on a toy
+	-- traits = times the usual chance of one; nil: always one
+	rows = {
+		{ z = 7, y = 1, count = 5, speed = 1, size = 1.6, traits = 1 },
+		{ z = 10.5, y = 2, count = 5, speed = 1.3, size = 1.6, traits = 1 },
+		{ z = 14, y = 3, count = 5, speed = 1.7, size = 1.55, traits = 2 },
+		{ z = 17.5, y = 4, count = 4, speed = 2.2, size = 1.55, traits = 3 },
+		{ z = 21, y = 5, count = 4, speed = 2.8, size = 1.5 },
+	} :: { { z: number, y: number, count: number, speed: number, size: number, traits: number? } },
+	reach = 0.4, -- how far beside a toy a ball still counts
+	deep = 0.9, -- and how far in front or behind
+	charge = 1.2, -- seconds from no power to full, and as long back down
+	speed = { 9, 23 }, -- of the ball with no power and with full
+	rise = math.pi / 6, -- the barrel's angle
+	turn = 0.65, -- the furthest it turns to a side
+	gravity = 14,
+	calm = 0.25, -- balls without wind
+	wind = 3.2, -- the hardest it blows
+	ring = 0.7, -- the gold ring's radius
+	ringValue = 0.25, -- what going through it adds to the toy's worth
+}
+
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
 Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015 }
 

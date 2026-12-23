@@ -92,7 +92,7 @@ local function iconFor(data: Message, kind: Notices.Kind): string
 		-- claw_epic_1 has its machine's icon, claw_epic; vending machines share one
 		name = string.gsub(data.machine, "_%d$", "")
 		if not Icons.ready(name :: string) then
-			name = if string.find(data.machine, "vend") then "vending" elseif string.find(data.machine, "^drop_") then "drop" else nil
+			name = if string.find(data.machine, "vend") then "vending" elseif string.find(data.machine, "^drop_") then "drop" elseif string.find(data.machine, "^cannon_") then "cannon" else nil
 		end
 	end
 	return if name and Icons.ready(name) then name else kind.icon

@@ -245,6 +245,31 @@ function Tips.capsule(): Tip?
 		lines = { "Smash toys yourself to make them" } }
 end
 
+function Tips.fuse(): Tip?
+	if not state then
+		return nil
+	end
+	return { title = "Fuses", kicker = "Toy Cannon", icon = "fuse", color = C.orange, glow = 3, count = `x{state.fuses or 0}`,
+		text = `One fuse is one round on your Toy Cannon: {Economy.Cannon.balls} balls, and you always win a toy.`,
+		lines = { "Start a frenzy to make one" } }
+end
+
+-- a step on the Toy Cannon's upgrade board
+function Tips.cannonStep(tier: number, stage: number, total: number?, here: boolean, needs: boolean): Tip?
+	if not state then
+		return nil
+	end
+	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
+	local rows: { Row } = { { icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Economy.StageValue[stage]) } }
+	if total then
+		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
+	end
+	local claw = Rarity.Order[math.max(tier, Economy.Cannon.needs)]
+	return { title = `{rarity} {string.rep("I", stage)}`, kicker = if here then "You are here" elseif total then "Toy Cannon upgrade" elseif needs then "Locked" else "Yours", icon = "fuse", rarity = rarity,
+		text = if needs then `Upgrade your claw machine to {claw} first.` elseif stage == 1 then `Shoot {rarity} toys.` else "Its toys pay more.", rows = rows,
+		hint = if total then Tips.press("PICK IT") else nil }
+end
+
 -- a step on Toy Drop's upgrade board; `needs` is the claw it waits for
 function Tips.dropStep(tier: number, stage: number, total: number?, here: boolean, needs: boolean): Tip?
 	if not state then

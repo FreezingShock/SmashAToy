@@ -28,12 +28,13 @@ export type Session = {
 	data: Rules.Data,
 	save: Save.Session,
 	canSave: boolean,
-	game: any, -- while playing: a ClawGame.Round, or Toy Drop's (DropGame)
-	morphing: boolean, -- while the claw machine or Toy Drop turns into its next stage
+	game: any, -- while playing: a ClawGame.Round, Toy Drop's (DropGame) or the Toy Cannon's (CannonGame)
+	morphing: boolean, -- while the claw machine, Toy Drop or Toy Cannon turns into its next stage
 	pit: { any }, -- the toys in the claw machine
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
 	board: any, -- Toy Drop's cups and gold pegs (DropGame)
+	range: any, -- the Toy Cannon's toys, nil until it is built (CannonGame)
 	pad: any, -- ToyView of the toy being smashed
 	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, stocked: boolean?, softened: boolean?, misses: number? }?,
 	firstVisit: boolean, -- a new player who has not arrived yet: they start in the hall

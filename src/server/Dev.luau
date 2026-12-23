@@ -104,7 +104,7 @@ local commands: { [string]: (any) -> any } = {}
 local READ_ONLY = { help = true, state = true, pad = true, perf = true, report = true }
 
 function commands.help()
-	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
+	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
 		.. "queue {ids}, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
 		.. "advance {toys=}, perf {seconds=}"
@@ -121,6 +121,8 @@ function commands.state()
 		clawStage = data.clawStage,
 		capsules = data.capsules,
 		drop = `{data.dropTier}.{data.dropStage}`,
+		fuses = data.fuses,
+		cannon = `{data.cannonTier}.{data.cannonStage}`,
 		tools = table.clone(data.toolLevels),
 		upgrades = table.clone(data.upgrades),
 		workers = table.clone(data.workers),
