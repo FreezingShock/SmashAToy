@@ -7,6 +7,7 @@
 --   chute, cards, fall, land, reveal, shown. pad: with a gamepad's hints. skip: clicks through every part
 -- [chute] a ride down the Worker Chute, the fan used on its second floor; its marks are floor1.., dive, reveal, shown.
 --   Workers show without their clothes here, which come from Roblox: judge those in Studio
+-- ticket: a ticket flies from its stand into the slot at the start
 -- leave: also the claw taking the toy to the pad; line: to the ceiling line instead; again: not a first win
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
 local fs = require("@lune/fs")
@@ -248,6 +249,10 @@ local function collect(): { any }
 	take(machine)
 	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
+	-- a ticket on its way into the claw machine
+	take(plot:FindFirstChild("TicketStand"))
+	take(Mock.workspace:FindFirstChild("Ticket"))
+	take(Mock.workspace:FindFirstChild("TicketLights"))
 	if args.leave then
 		take(Mock.workspace:FindFirstChild("LineClaws"))
 		take(plot:FindFirstChild("Conveyor"))
@@ -257,7 +262,7 @@ local function collect(): { any }
 end
 local room = {}
 local ownParts = {}
-for _, moving in { machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
+for _, moving in { machine, plot:FindFirstChild("TicketStand"), if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
 	for _, d in moving:GetDescendants() do
 		ownParts[d] = true
 	end
@@ -384,6 +389,9 @@ Mock.step = function(seconds: number)
 end
 local function filmClaw()
 	mark("aim")
+	if args.ticket then -- the start of a game is not recorded, so its ticket goes in again here
+		Mock.require(client:FindFirstChild("TicketStand")).feed()
+	end
 	claw:steer(pit[1].x + 0.6, pit[1].z + 1)
 	claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
 	Mock.step(0.5)
