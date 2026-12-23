@@ -57,7 +57,12 @@ A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by 
 
 ## Coins after a sale
 
-`Hud.sale(earned, total)` throws coins from the middle of the screen into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and counts (40 at most, 22 on phones, half that on slow frames), `src/client/CoinFly.luau` draws them with reused icons under the counter. With Reduce Motion or particles off the counter only rolls up. Opening a window drops the coins and shows the real total.
+A sale is one show in two places. Its size (0 to 1) comes from `CoinFlight.size`: how full the bag was, and the payout. The server sends `at` (where the parts go) and `full` with `sold`.
+
+- **World** (`src/client/SaleShow.luau`, seen by the seller only): parts in the colors picked up last fly from the player to the counter, coins burst out of it and fly back, and coins fall round the player. Its particles are the `sale_*` effects.
+- **Screen** (`Hud.sale(earned, total, size, wait)`): coins burst from the middle, rain over the whole screen, bounce, and fly into the counter, which ticks up as each lands. `src/shared/CoinFlight.luau` is the paths and limits (320 coins in the biggest sale, 170 at once; phones 150 and 80), `src/client/CoinFly.luau` draws them with reused icons under the counter.
+
+Coins wait in a queue. When frames run slow or the limit is reached, a waiting coin hands its worth to the next one, so the show thins out and the total stays exact. Nothing holds the player. Opening a window drops the coins and shows the real total. With Reduce Motion the counter only rolls up, after one burst at the shop; with particles off there is no show.
 
 ## ITEMS
 

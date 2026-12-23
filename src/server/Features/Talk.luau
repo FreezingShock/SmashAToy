@@ -58,10 +58,10 @@ function Talk.open(plots: { any }, hall: any)
 			return root and root.Position
 		end,
 		send = send,
-		sell = function(player)
+		sell = function(player, at)
 			local session = sessions[player]
 			if session then
-				Sales.sell(session)
+				Sales.sell(session, at)
 			end
 		end,
 		actions = {

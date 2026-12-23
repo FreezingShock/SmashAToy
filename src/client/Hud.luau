@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
@@ -468,14 +469,15 @@ end
 
 -- selling -----------------------------------------------------------------------
 
--- A sale of `earned` coins, leaving `total`. With Reduce Motion or particles off, or the counter
+-- A sale of `earned` coins, leaving `total`; `size` is how big a show it gets (CoinFlight.size) and
+-- `wait` the seconds before the first coin. With Reduce Motion or particles off, or the counter
 -- covered, the counter just rolls up when the new total arrives.
-function Hud.sale(earned: number, total: number?)
+function Hud.sale(earned: number, total: number?, size: number?, wait: number?)
 	local amount = Settings.get("particles")
 	if not state or busy or menuOpen or openPanel or Anim.reduced() or amount <= 0 then
 		return
 	end
-	if Purse.throw(earned, total, amount, scaler.Scale) then
+	if Purse.throw(earned, total, { size = size or CoinFlight.size(earned), wait = wait or 0, share = amount, scale = scaler.Scale }) then
 		showHud()
 	end
 end
