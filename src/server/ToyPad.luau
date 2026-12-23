@@ -56,7 +56,6 @@ function ToyPad.save(session: Session)
 			removed = view.grid.total - view.grid.count,
 			trait = info.trait,
 			size = info.size,
-			stocked = info.stocked,
 		}
 		numbers[record] = info.number
 		session.data.pad = record
@@ -149,7 +148,6 @@ function ToyPad.info(session: Session): { [string]: any }?
 		first = info.first,
 		number = info.number,
 		mult = info.mult,
-		stocked = info.stocked,
 		left = pad.grid.count,
 		total = pad.grid.total,
 		core = pad.grid.coreCount, -- the toy is smashed when only these are left
@@ -158,14 +156,13 @@ function ToyPad.info(session: Session): { [string]: any }?
 	}
 end
 
-function ToyPad.set(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?, stocked: boolean?, number: number?)
+function ToyPad.set(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?, number: number?)
 	if session.pad then
 		session.pad:destroy()
 	end
 	if not number then
 		given += 1
 	end
-	session.lastToy = toy.id
 	local tier = Config.Rarity[toy.rarity].tier
 	local sizeInfo = Traits.size(size)
 	local scale = Traits.scale(toy.grid, Config.VoxelSize, if sizeInfo then sizeInfo.scale else 1,
@@ -176,7 +173,7 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	session.pad = view
 	-- bag space per voxel: a whole toy fills its tier's target, however detailed it is; a Colossal one more
 	local unit = Economy.ToyTiers[tier].voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
-	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, stocked = stocked, number = number or given,
+	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, number = number or given,
 		first = Starter.is(session.data, toy.id) }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	local paid = removed
@@ -246,7 +243,7 @@ function ToyPad.feed(session: Session)
 		if toys[record.id] then
 			-- out of the line and onto the pad in one step, so a save never sees it twice or not at all
 			table.remove(session.data.stash, i)
-			ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size, nil, ToyPad.number(record))
+			ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size, ToyPad.number(record))
 			ToyPad.deliver(session, 0, true)
 			session.dirty = true
 			return
@@ -317,9 +314,11 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin, first = info.first,
 		helpers = if helpers and #helpers > 0 then Coop.names(helpers) else nil })
-	-- toys the Stocker fetches do not count, so capsules cannot pile up on their own
-	if not info.stocked and Drop.smashed(session.data, Economy) then
+	if Drop.smashed(session.data, Economy) then
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
+	end
+	if Rules.rollWorkerTicket(session.data, Economy, Config.Rarity[view.toy.rarity].tier, math.random()) then
+		Sessions.toast(session.player, "Ride the Worker Chute for a new worker!", "good", { kind = "workerTicket" })
 	end
 	session.dirty = true
 	view:destroy()

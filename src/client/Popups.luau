@@ -79,7 +79,7 @@ local function iconFor(data: Message, kind: Notices.Kind): string
 	elseif data.bag then
 		name = Icons.bag(data.bag)
 	elseif data.worker then
-		local info = Workers.get(data.worker)
+		local info = Workers.kind(data.worker)
 		name = info and info.icon
 	elseif data.boost then
 		local boost = Store.Boosts[data.boost]

@@ -11,6 +11,7 @@ local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
+local Music = require(script.Parent.Music)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -44,6 +45,7 @@ local function stays(state: any): { Row }
 end
 
 function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	Music.prepare() -- the trip may start in a moment
 	local kit = Panels.kit
 	local gold, pink = Prestige.Arms.core.color, Prestige.Arms.smash.color
 	local window, header = kit.frame(parent, compact, Theme.Faces.violet[1], "REBIRTH", if compact then 220 else 400)

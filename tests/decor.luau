@@ -168,7 +168,7 @@ for level = 0, Rooms.MAX do
 	end
 	for i, station in Layout.stations do
 		local z = station.z - (-48 - back)
-		table.insert(things, { id = `station {i}`, x = station.x, z = z, yaw = 0, w = 10, d = 10 })
+		table.insert(things, { id = `station {i}`, x = station.x, z = z, yaw = 0, w = 13, d = 10 })
 	end
 	local bayX, bayZ = Rooms.padPosition(level)
 	local bay, line = Layout.smashBay, Layout.queueLine

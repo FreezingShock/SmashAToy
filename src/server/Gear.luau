@@ -7,6 +7,7 @@ local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Tiers = require(Shared.Tiers)
 local Tools = require(Shared.Tools)
+local WorkerJobs = require(Shared.WorkerJobs)
 
 local Server = script.Parent
 local BagView = require(Server.BagView)
@@ -18,7 +19,8 @@ type Session = Sessions.Session
 
 local Gear = {}
 
--- puts every unlocked tool in the backpack, in shop order so hotbar numbers stay put
+-- puts every unlocked tool in the backpack, in shop order so hotbar numbers stay put, and takes out
+-- those a worker was lent
 function Gear.giveTools(session: Session)
 	local backpack = session.player:FindFirstChildOfClass("Backpack")
 	if not backpack then
@@ -27,6 +29,12 @@ function Gear.giveTools(session: Session)
 	local model = session.player.Character
 	for _, info in Tools.List do
 		local held = model and model:FindFirstChild(info.name)
+		if WorkerJobs.lent(session.data, info.id) then
+			for _, tool in { held, backpack:FindFirstChild(info.name) } :: { any } do
+				tool:Destroy()
+			end
+			continue
+		end
 		if not info.bare and Rules.ownsTool(session.data, info) and not held and not backpack:FindFirstChild(info.name) then
 			ToolView.new(info, Tiers.of(Rules.toolLevel(session.data, info.id), #Economy.Weapon.cost)).Parent = backpack
 		end

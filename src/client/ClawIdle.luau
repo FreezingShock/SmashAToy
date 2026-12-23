@@ -80,7 +80,7 @@ local function thin(light: boolean)
 	local factories = Workspace:FindFirstChild("Factories")
 	for _, plot in if factories then factories:GetChildren() else {} do
 		local hide = light and plot:GetAttribute("Owner") ~= Players.LocalPlayer.UserId
-		for _, name in { "ClawMachine", "DropMachine", "CannonMachine" } do
+		for _, name in { "ClawMachine", "DropMachine", "CannonMachine", "WorkerChute" } do
 			local machine = plot:FindFirstChild(name)
 			local look = machine and `{machine:GetAttribute("Look")} {hide}`
 			if not machine or thinned[machine] == look then

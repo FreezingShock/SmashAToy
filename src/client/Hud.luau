@@ -274,6 +274,9 @@ function Hud.open(name: string, focus: Windows.Focus?)
 		Inventory.show("bags")
 		name = "items"
 	end
+	if name == "upgrades" and focus and focus.tab == "workers" then
+		name = "workers"
+	end
 	Preload.first(name)
 	if openPanel then
 		Anim.close(openPanel.root)
@@ -397,6 +400,11 @@ local function watchPad(s: any)
 		atPad = flat <= (if atPad then PAD_HIDE else PAD_SHOW)
 	end
 	toyHud.near(atPad or hits > 0)
+end
+
+-- the number of this player's own room
+function Hud.plot(): number?
+	return state and state.plot
 end
 
 function Hud.nearPad(): boolean
@@ -560,6 +568,11 @@ end
 -- until the first sale
 function Hud.firstRound(): boolean
 	return state ~= nil and Stages.firstRound(state)
+end
+
+-- the play screen is there, with no machine, show or conversation over it
+function Hud.free(): boolean
+	return state ~= nil and not state.playing and not busy and not menuOpen and not talking
 end
 
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy

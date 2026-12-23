@@ -7,9 +7,11 @@ local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
+local AwayWindow = require(script.Parent.AwayWindow)
 local Book = require(script.Parent.Book)
 local Changelog = require(script.Parent.Changelog)
 local ClawMenu = require(script.Parent.ClawMenu)
+local ChuteMenu = require(script.Parent.ChuteMenu)
 local ClawPath = require(script.Parent.ClawPath)
 local CannonMenu = require(script.Parent.CannonMenu)
 local DropMenu = require(script.Parent.DropMenu)
@@ -20,6 +22,7 @@ local RebirthWindow = require(script.Parent.RebirthWindow)
 local Shop = require(script.Parent.Shop)
 local TitlePages = require(script.Parent.TitlePages)
 local Upgrades = require(script.Parent.Upgrades)
+local WorkersWindow = require(script.Parent.WorkersWindow)
 
 local Windows = {}
 
@@ -41,6 +44,11 @@ local BUILD: { [string]: Build } = {
 	droppath = ClawPath.drop, -- and its upgrade board
 	cannon = CannonMenu.panel, -- the Toy Cannon
 	cannonpath = ClawPath.cannon,
+	away = AwayWindow.panel, -- what the crew made while the player was away
+	chute = ChuteMenu.panel, -- the Worker Chute
+	workers = function(parent, compact, actions, focus) -- who is at work and on the bench
+		return WorkersWindow.panel(parent, compact, actions, focus and focus.item)
+	end,
 	items = function(parent, compact, actions, focus)
 		if focus then
 			Inventory.show(focus.tab)
@@ -64,6 +72,7 @@ Windows.Buttons = {
 	{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
 	{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
 	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
+	{ text = "WORKERS", face = "blue", icon = "friends", opens = "workers" },
 	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
 	{ text = "MY ARCADE", face = "lime", icon = "room" },
 }
@@ -84,7 +93,9 @@ function Windows.tabs(name: string): { string }
 	elseif name == "upgrades" then
 		local ids = {}
 		for _, section in Upgrades.Sections do
-			table.insert(ids, section.id)
+			if section.list then
+				table.insert(ids, section.id)
+			end
 		end
 		return ids
 	end
@@ -107,10 +118,7 @@ function Windows.shownBy(s: any): string
 	for _, tool in Tools.List do
 		table.insert(parts, if tool.cost == 0 or s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
 	end
-	for _, worker in Workers.List do
-		table.insert(parts, s.workers[worker.id] or 0)
-		table.insert(parts, if s.resting[worker.id] then 1 else 0)
-	end
+	table.insert(parts, Workers.sign(s))
 	for _, tier in s.tiers do
 		for _, toy in tier.toys do
 			table.insert(parts, toy.won)

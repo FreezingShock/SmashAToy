@@ -82,8 +82,8 @@ end
 
 -- `name` is from Shared/Sounds.luau. `pitch` 1 is as recorded, 2 twice as high. `step` is which note
 -- of a row this is.
--- `loud` multiplies the sound's own volume. A sound with `under` plays twice, the second copy lower,
--- which is the weight under a hit.
+-- `loud` multiplies the sound's own volume: 0.3 is a third as loud, and one that quiet leaves the music
+-- be. A sound with `under` plays twice, the second copy lower, which is the weight under a hit.
 function Fx.play(name: string, pitch: number?, step: number?, loud: number?)
 	local speed, louder = pitch or 1, loud or 1
 	local sound = Sounds.get(name)
@@ -92,7 +92,7 @@ function Fx.play(name: string, pitch: number?, step: number?, loud: number?)
 		return
 	end
 	local volume, under = sound.volume * louder, sound.under
-	if Settings.get("sound") > 0 then
+	if Settings.get("sound") > 0 and louder >= 0.5 then
 		Music.heard(name) -- big ones push the music down
 	end
 	local new = versionOf(name)

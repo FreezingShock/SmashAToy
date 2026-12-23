@@ -227,7 +227,7 @@ function DecorLayout.room(level: number): { Place }
 	if corner then
 		put("plant_palm", -edge + 10, back + 6, 25)
 		put("die_blue", -edge + 6, back + 12, 24)
-		put("art_hammer", -36, back, 0, 4.3)
+		put("art_hammer", -38.5, back, 0, 4.3)
 		put("mobile_star", -edge + 10, back + 10, 0, Layout.wall.height - 6)
 	end
 	-- the right wall, between the workers' strip and the trophies
