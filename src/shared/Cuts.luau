@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Which voxels a hit removes. Each cut is a different way of breaking a toy. Pure logic
 -- (no Roblox types), so it can be tested outside Studio. Points are in voxel coordinates.
 
@@ -14,39 +15,73 @@ export type Aim = {
 
 local NEIGHBORS = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }
 
--- the `n` non-core voxels with the lowest score
+-- the `n` non-core voxels with the lowest score, best first; ties go to the lower key. Only the best
+-- `n` are held, in a heap with the worst on top, so a big toy costs no table per voxel and no full sort.
 local function lowest(grid: any, n: number, score: (any) -> number): { number }
-	local list: { { key: number, score: number } } = {}
+	local keys: { number }, scores: { number } = {}, {}
+	local held = 0
+	local function worse(a: number, b: number): boolean
+		return scores[a] > scores[b] or (scores[a] == scores[b] and keys[a] > keys[b])
+	end
+	local function swap(a: number, b: number)
+		keys[a], keys[b] = keys[b], keys[a]
+		scores[a], scores[b] = scores[b], scores[a]
+	end
+	local function sink(at: number, size: number)
+		while true do
+			local child = at * 2
+			if child > size then
+				return
+			end
+			if child < size and worse(child + 1, child) then
+				child += 1
+			end
+			if not worse(child, at) then
+				return
+			end
+			swap(child, at)
+			at = child
+		end
+	end
 	for key, v in grid.cells do
-		if not v.core then
-			table.insert(list, { key = key, score = score(v) })
+		if v.core then
+			continue
+		end
+		local s = score(v)
+		if held < n then
+			held += 1
+			keys[held], scores[held] = key, s
+			local at = held
+			while at > 1 and worse(at, at // 2) do
+				swap(at, at // 2)
+				at //= 2
+			end
+		elseif held > 0 and (s < scores[1] or (s == scores[1] and key < keys[1])) then
+			keys[1], scores[1] = key, s
+			sink(1, held)
 		end
 	end
-	table.sort(list, function(a, b)
-		if a.score == b.score then
-			return a.key < b.key
-		end
-		return a.score < b.score
-	end)
-	local out = {}
-	for i = 1, math.min(n, #list) do
-		table.insert(out, list[i].key)
+	-- the worst goes to the end each time, which leaves the best first
+	for size = held, 2, -1 do
+		swap(1, size)
+		sink(1, size - 1)
 	end
-	return out
+	return keys
 end
 
 -- non-core voxels with an open face, in a fixed order; `facing` keeps those the player can see
 local function surface(grid: any, aim: Aim?): { any }
 	local found = {}
+	local cells, gx, gy, gz = grid.cells, grid.gx, grid.gy, grid.gz
 	for _, key in grid:allKeys() do
-		local v = grid.cells[key]
+		local v = cells[key]
 		if v.core then
 			continue
 		end
 		for _, n in NEIGHBORS do
 			local x, y, z = v.x + n[1], v.y + n[2], v.z + n[3]
-			local inside = x >= 0 and y >= 0 and z >= 0 and x < grid.gx and y < grid.gy and z < grid.gz
-			if inside and grid.cells[grid:key(x, y, z)] then
+			local inside = x >= 0 and y >= 0 and z >= 0 and x < gx and y < gy and z < gz
+			if inside and cells[x + gx * (z + gz * y) + 1] then
 				continue
 			end
 			if aim and n[1] * (aim.fromX - grid.gx / 2) + n[3] * (aim.fromZ - grid.gz / 2) <= 0 and n[2] ~= 1 then
@@ -111,7 +146,14 @@ local Patterns: { [string]: (any, Aim, number, { number }, (number) -> number) -
 
 -- a ball, slice or column around the hit, depending on the tool's shape
 Patterns.ball = function(grid, aim, n, shape)
-	return grid:nearest(aim.x, aim.y, aim.z, n, shape)
+	local wx, wy, wz = 1, 1, 1
+	if shape then
+		wx, wy, wz = shape[1], shape[2], shape[3]
+	end
+	return lowest(grid, n, function(v)
+		local dx, dy, dz = v.x + 0.5 - aim.x, v.y + 0.5 - aim.y, v.z + 0.5 - aim.z
+		return wx * dx * dx + wy * dy * dy + wz * dz * dz
+	end)
 end
 
 -- the hit and its mirror image on the other side of the toy

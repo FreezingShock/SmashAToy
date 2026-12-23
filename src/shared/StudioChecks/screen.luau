@@ -22,9 +22,10 @@ return {
 		local playerGui = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
 		local problems, buttons = {}, 0
 		for _, object in playerGui:GetDescendants() do
-			if object:IsA("GuiButton") and shown(object) then
+			-- a prompt's card is a BillboardGui that moves with the world, so only screens are measured
+			local screen = object:IsA("GuiButton") and object:FindFirstAncestorOfClass("ScreenGui")
+			if screen and shown(object) then
 				buttons += 1
-				local screen = object:FindFirstAncestorOfClass("ScreenGui")
 				local at, size = object.AbsolutePosition, object.AbsoluteSize
 				local view = screen.AbsoluteSize
 				local scrolls = object:FindFirstAncestorOfClass("ScrollingFrame") ~= nil

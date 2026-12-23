@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Tour = require(Shared:WaitForChild("Tour"))
 
 local CamTrace = require(script.Parent.CamTrace)
@@ -32,7 +33,7 @@ local commands: { [string]: (any) -> any } = {}
 function commands.help()
 	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags; a wrong tab lists the right ones), close, title, windows, "
 		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, "
-		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, camtrace start|stop|{from=,count=}"
+		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, camtrace start|stop|{from=,count=}, cost {seconds=}"
 end
 
 function commands.open(what: any)
@@ -281,6 +282,13 @@ function commands.perf(info: any)
 		end
 	end
 	return out
+end
+
+-- what each timed system costs on this screen (shared/FrameCost)
+function commands.cost(info: any)
+	return FrameCost.measure(info and info.seconds or 8, function()
+		return RunService.RenderStepped:Wait()
+	end)
 end
 
 function DevClient.run(name: string, argument: any): any

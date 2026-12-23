@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Aim = require(Shared:WaitForChild("Aim"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
@@ -186,7 +187,7 @@ function AutoAim.hit(count: number)
 end
 
 function AutoAim.init()
-	RunService.Heartbeat:Connect(update)
+	RunService.Heartbeat:Connect(FrameCost.wrap("autoAim", update))
 end
 
 return AutoAim
