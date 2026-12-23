@@ -26,6 +26,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Play screen: health bar, hotbar, guide, pop-ups, prompts | `docs/areas/hud.md` |
 | Design system, title, book, settings, icons | `docs/areas/ui.md` |
 | Sounds, particles and highlights | `docs/areas/effects.md` |
+| Rewards: timed chests, Roblox Plus perks, friends, invites | `docs/areas/rewards.md` |
 | Robux shop, UPGRADES window, deals | `docs/areas/shop.md` |
 | Filming the game, short videos | `docs/areas/film.md` |
 | Running and testing in Roblox Studio | `docs/areas/studio.md` |
@@ -63,9 +64,8 @@ If the Skill tool does not list one (common when a session starts outside the re
 ## Hard rules
 
 - Code lives in `src/`. Edit files only, never synced scripts inside Studio.
-- Toy JSON in `src/shared/Toys/` is generated. Change the generator in `art/source/`, not the JSON.
+- Toy JSON in `src/shared/Toys/` is generated. Change the generator in `art/source/`, not the JSON. Toys are original designs: no LEGO-style branding or other people's characters.
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
-- Toys are original designs. No LEGO-style branding or other people's characters.
 - Never publish the game. Never insert Toolbox assets that contain scripts.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.
 - Nothing is on sale for Robux yet. Nate approves every id, price and upload; `docs/reference/shop.md` has the rules to recheck first.

@@ -10,7 +10,7 @@
 --   top left       the chat: its bar behind Roblox's own button, new messages down to the menu tray (on a phone
 --                  beside the tray). Typing opens it over the tray (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
---   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ARCADE), halfway down; under
+--   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
 --   bottom right   the sprint bar, above Roblox's jump button on touch screens; over it the player list,
@@ -20,6 +20,8 @@
 -- Roblox puts its thumbstick and jump button there. Pop-ups move to the bottom while a window is open.
 
 local HudLayout = {}
+
+HudLayout.Touch = 44 -- real pixels: the smallest thing a thumb hits every time
 
 export type Kind = "desktop" | "tablet" | "phone"
 
@@ -104,12 +106,17 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		gap = pick(12, 14, 10),
 		bag = pick(58, 62, 42),
 	}
-	local button, gap, pad = pick(84, 88, 52), pick(12, 12, 8), pick(12, 12, 7)
-	local dockHeight = button * 3 + gap * 2 + pad * 2
+	-- two columns of four (Windows.Buttons)
+	local gap, pad = pick(10, 10, 6), pick(11, 11, 5)
+	-- under Roblox's buttons, which keep their real size when the screen is scaled down
+	local under = math.max(62, 58 / factor)
+	-- a thumb needs 44 real pixels; on a phone the tray may reach down to just above the tool's name
+	local room = h - under - toolName.bottom - toolName.height - 8 - gap * 3 - pad * 2
+	local button = pick(74, 78, math.max(48, math.min(math.ceil(HudLayout.Touch / factor), math.floor(room / 4))))
+	local dockHeight = button * 4 + gap * 3 + pad * 2
 	local dock = {
 		left = pick(14, 18, 12),
-		-- under Roblox's buttons, which keep their real size when the screen is scaled down
-		top = if compact then math.max(62, 58 / factor) else math.floor((h - dockHeight) / 2),
+		top = if compact then under else math.floor((h - dockHeight) / 2),
 		button = button,
 		gap = gap,
 		pad = pad,
@@ -159,10 +166,10 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		players.bottom = math.max(players.bottom, hintBottom + hintHeight + 8)
 	end
 	-- under the bag meter, and on a phone under the gains that sit there
-	local under = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
-	local cores = { top = under, height = pick(28, 30, 20) }
+	local below = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
+	local cores = { top = below, height = pick(28, 30, 20) }
 	-- `top` is where it sits with no Cores carried; it moves down by the row when there are
-	local ticket = { top = under, width = pick(150, 160, 112), height = pick(42, 46, 26) }
+	local ticket = { top = below, width = pick(150, 160, 112), height = pick(42, 46, 26) }
 	return {
 		sprint = sprint,
 		players = players,

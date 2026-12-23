@@ -19,6 +19,7 @@ local Inventory = require(script.Parent.Inventory)
 local Panels = require(script.Parent.Panels)
 local PlayerCard = require(script.Parent.PlayerCard)
 local RebirthWindow = require(script.Parent.RebirthWindow)
+local RewardsWindow = require(script.Parent.RewardsWindow)
 local Shop = require(script.Parent.Shop)
 local TitlePages = require(script.Parent.TitlePages)
 local Upgrades = require(script.Parent.Upgrades)
@@ -58,6 +59,9 @@ local BUILD: { [string]: Build } = {
 	book = function(parent, compact, actions, focus)
 		return Book.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
+	rewards = function(parent, compact, actions, focus) -- timed, for members, and with friends
+		return RewardsWindow.panel(parent, compact, actions, focus and focus.tab)
+	end,
 	rebirth = RebirthWindow.panel, -- the console at the smash pad
 	settings = Panels.settings,
 	player = PlayerCard.panel, -- another player's card, by their id
@@ -74,6 +78,7 @@ Windows.Buttons = {
 	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
 	{ text = "WORKERS", face = "blue", icon = "friends", opens = "workers" },
 	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
+	{ text = "REWARDS", face = "mint", icon = "gift", opens = "rewards" },
 	{ text = "MY ARCADE", face = "lime", icon = "room" },
 }
 
@@ -88,6 +93,8 @@ function Windows.tabs(name: string): { string }
 		return Shop.tabs()
 	elseif name == "book" then
 		return Book.tabs()
+	elseif name == "rewards" then
+		return RewardsWindow.tabs()
 	elseif name == "items" then
 		return Inventory.tabs()
 	elseif name == "upgrades" then
@@ -104,7 +111,7 @@ end
 
 -- what a window shows; it is only redrawn when this changes
 function Windows.shownBy(s: any): string
-	local parts = { s.coins, s.run or 0, s.tier, s.toyBonus, s.bag, Shop.shownBy(s) }
+	local parts = { s.coins, s.run or 0, s.tier, s.toyBonus, s.bag, Shop.shownBy(s), RewardsWindow.shownBy(s) }
 	for _, found in { s.seen, s.claimed } do
 		local count = 0
 		for _ in found do

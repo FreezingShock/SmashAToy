@@ -89,6 +89,14 @@ export type Data = {
 	paidCoins: number, -- how many of `coins` were paid for with Robux; the others are spent first
 	vault: { Pad }, -- toys too rare for this run's machine, until it can play for them again
 	wins: number, -- toys won at the claw, for Make a Wish
+	playSeconds: number, -- in the game, all time
+	rewardDay: number, -- the day the timed rewards below belong to (Rewards.luau)
+	rewardClock: number, -- seconds in the game toward them
+	rewardClaimed: { [string]: boolean }, -- the ones opened, by id
+	invitedBy: number, -- whose invite brought this player here the first time, 0 for nobody's
+	inviteGift: boolean, -- this player's own gift for that has been paid
+	invitePaid: boolean, -- and the one of whoever invited them
+	friendsBrought: number, -- friends this player has been paid for
 }
 
 function Rules.newData(): Data
@@ -156,6 +164,14 @@ function Rules.newData(): Data
 		paidCoins = 0,
 		vault = {},
 		wins = 0,
+		playSeconds = 0,
+		rewardDay = 0,
+		rewardClock = 0,
+		rewardClaimed = {},
+		invitedBy = 0,
+		inviteGift = false,
+		invitePaid = false,
+		friendsBrought = 0,
 	}
 end
 
@@ -229,7 +245,8 @@ local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
-	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons", " ") do
+	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
+	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought", " ") do
 	CHECKED[key] = true
 end
 
@@ -311,6 +328,11 @@ function Rules.sanitize(saved: any, economy: any): Data
 	for key, level in economy.Start.upgrades do
 		(data.upgrades :: any)[key] = math.max((data.upgrades :: any)[key], level)
 	end
+	data.playSeconds = number(saved.playSeconds, 0)
+	data.rewardDay = whole(saved.rewardDay, 0)
+	data.rewardClock = number(saved.rewardClock, 0)
+	data.rewardClaimed = flags(saved.rewardClaimed)
+	data.friendsBrought = whole(saved.friendsBrought, 0)
 	data.seen = flags(saved.seen)
 	data.claimed = flags(saved.claimed)
 	data.pad = padFrom(saved.pad)
