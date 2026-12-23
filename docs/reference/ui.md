@@ -65,11 +65,12 @@ In Studio, `StudioCheck.run("Client")` lists `Seconds_<group>` since joining, `W
 
 ## Fonts
 
-Nate chose the font for each use on 2026-12-22, after seeing mock-ups. It lives in `src/shared/Fonts.luau` only; screens read it as `Theme.Fonts`, signs in the world directly. Never name a font anywhere else.
+Nate chose these on 2026-12-22 from mock-ups. They live in `src/shared/Fonts.luau` only; screens read it as `Theme.Fonts`, signs in the world directly.
 
 | Use | Role | Font | Asset id |
 |---|---|---|---|
 | Window titles | `sign` | Monoton | 12187374098 |
+| REBIRTH | `grand` | Playfair Display Black | 12187374765 |
 | Headers | `heading` | Bungee Inline | 12187370000 |
 | Coins, prices, counts, percentages, timers | `value` | Teko Bold | 12187376174 |
 | Buttons, side labels | `button` | Londrina Solid Heavy | 113086061264643 |

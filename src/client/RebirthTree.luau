@@ -19,6 +19,8 @@ local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
 local Pixel = require(script.Parent.Pixel)
+local RebirthSound = require(script.Parent.RebirthSound)
+local RebirthTitle = require(script.Parent.RebirthTitle)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -102,11 +104,12 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 	-- the top and the bottom ------------------------------------------------------------------------
 
 	local top = Ui.clear({ Name = "Top", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 6 else 14),
-		Size = UDim2.fromOffset(if compact then 420 else 640, if compact then 50 else 84), ZIndex = 8, Parent = layer })
-	local title = Ui.text({ Size = UDim2.new(1, 0, 0, if compact then 26 else 46), FontFace = Theme.Fonts.sign, TextSize = if compact then 26 else 46,
-		Text = "REBIRTH", TextWrapped = false, ZIndex = 8, Parent = top })
-	Theme.neon(title, C.pink)
-	local purse, row = Ui.pill({ Name = "Stars", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 28 else 50), ZIndex = 8, Parent = top },
+		Size = UDim2.fromOffset(if compact then 420 else 640, if compact then 58 else 98), ZIndex = 8, Parent = layer })
+	-- the words of the dive end up here
+	local titleSize, titleAt = if compact then 48 else 92, if compact then 16 else 32
+	local title: any = nil
+	local words = ""
+	local purse, row = Ui.pill({ Name = "Stars", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 41 else 78), ZIndex = 8, Parent = top },
 		if compact then 24 else 34, Prestige.Arms.core.color, C.window)
 	star(row, if compact then 18 else 26, 1)
 	local stars = Ui.text({ FontFace = Theme.Fonts.value, TextSize = if compact then 16 else 22, TextColor3 = C.cream, Size = UDim2.fromOffset(0, if compact then 16 else 22),
@@ -352,15 +355,26 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 
 	local tree = {}
 
-	-- where the camera belongs, in the room
-	function tree.view(): CFrame
+	-- where the camera belongs, in the room. `x` and `y` carry it round the tree, in studs: the buttons
+	-- stay, and the galaxy behind them moves
+	function tree.view(x: number?, y: number?): CFrame
 		-- a little low, so the tree clears the card at the bottom
-		return CFrame.new(at.X, at.Y - away * (if compact then 0.075 else 0.03), away - shove)
+		local middle = CFrame.new(at.X, at.Y - away * (if compact then 0.075 else 0.03), 0)
+		return middle * CFrame.Angles(-(y or 0) / away, (x or 0) / away, 0) * CFrame.new(0, 0, away - shove)
 	end
 
 	function tree.draw(new: any)
 		state = new
-		title.Text = if new.rebirths > 0 then `REBIRTH {new.rebirths}` else "REBIRTH"
+		local says = if new.rebirths > 0 then `REBIRTH {new.rebirths}` else "REBIRTH"
+		if says ~= words then
+			words = says
+			if title then
+				title.stop()
+				title.root:Destroy()
+			end
+			title = RebirthTitle.new(top, says, titleSize, 8)
+			title.root.Position = UDim2.new(0.5, 0, 0, titleAt)
+		end
 		Anim.count(stars, new.stars, Ui.number)
 		local lit = new
 		if next(busy) then
@@ -384,7 +398,8 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 	end
 
 	-- the buttons pop up from the middle outward
-	function tree.show()
+	-- `flying` is the card of the dive, if it is still on the screen: its words become the title
+	function tree.show(flying: any)
 		shown = true
 		layer.Visible = true
 		seenFrom = nil
@@ -394,7 +409,17 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 			local ring = math.sqrt(knob.node.x ^ 2 + knob.node.y ^ 2)
 			Anim.open(knob.body, { from = 0, rise = 0, seconds = 0.4, delay = ring * 0.09 })
 		end
-		Anim.slide(top, Vector2.new(0, -140))
+		if flying then
+			title.root.Visible = false
+			flying.dock(UDim2.new(0.5, 0, 0, top.Position.Y.Offset + titleAt), titleSize, function()
+				if not gone then
+					title.root.Visible = true
+				end
+			end)
+			Anim.open(purse, { from = 0, rise = 0, delay = 0.7 })
+		else
+			Anim.slide(top, Vector2.new(0, -140))
+		end
 		Anim.slide(card, Vector2.new(0, 160), 0.15)
 		Anim.slide(back.root, Vector2.new(0, 160), 0.25)
 		if UserInputService.GamepadEnabled and picked then
@@ -442,7 +467,7 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 			drawCard()
 		end
 		if Anim.reduced() then
-			Fx.play("bought")
+			RebirthSound.play(RebirthSound.star(node))
 			finish()
 			return
 		end
@@ -470,14 +495,14 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 					end
 					if math.floor(t * 7) > note then
 						note += 1
-						Fx.play("beat_good", 0.8 + note * 0.12)
+						RebirthSound.play("star_run", 0.8 + note * 0.12)
 					end
 				end)
 			end
 			if gone then
 				return
 			end
-			Fx.play("up_swirl", 1.3)
+			RebirthSound.play("star_gather")
 			room:gather(spot, color, GATHER)
 			local scale = Anim.scale(knob.body)
 			Motion.over(GATHER, function(t)
@@ -493,8 +518,7 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 			finish()
 			room:burst(spot, color, node.big == true)
 			room.speed = if node.big then 26 else 14
-			Fx.play("up_built")
-			Fx.play("bought")
+			RebirthSound.play(RebirthSound.star(node))
 			Fx.shake(if node.big then 0.5 else 0.3)
 			scale.Scale = 1.7
 			Anim.tween(scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -509,9 +533,6 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 				flash:Destroy()
 			end)
 			Anim.punch(card, 1.05)
-			if node.big then
-				Fx.play("up_cheer")
-			end
 			-- what it opened wakes up
 			local step = 0
 			for _, child in knobs do
@@ -519,7 +540,7 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 					step += 1
 					task.delay(0.22 + step * 0.13, function()
 						if not gone then
-							Fx.play("arrow_gold", 0.9 + step * 0.15)
+							RebirthSound.play("star_wake", 0.9 + step * 0.15)
 							Anim.punch(child.body, 1.5)
 						end
 					end)

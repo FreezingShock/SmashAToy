@@ -30,12 +30,14 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 ## The trip
 
-- The console by the pad opens the REBIRTH window; its button asks twice. The server resets the save, then sends `below`; after a first rebirth SPEND STARS goes down without a reset.
+- The console by the pad opens the REBIRTH window; its button asks twice (`rebirthAsk`, then `rebirth`). The server wants both, from someone at the console, then resets the save, then sends `below`; after a first rebirth SPEND STARS goes down without a reset.
 - `client/Rebirth` runs one step at a time: open, shaft, fall, arrive, tree, leave, rise, home. A click hurries a step, never skips the server. Reduce Motion fades through black instead.
 - The room (`Cosmos`) exists only on that player's screen, far from the map, and is built a few parts per frame during the dive. Nothing of it is on the server.
 - Both light changes go through `RevealLight` (scene `space`) and `Atmosphere.hold`. Never write to `Lighting` here: leaving, dying and rejoining have to put back exactly what was there.
 - While someone is below, `session.below` is set: the body waits anchored in its Arcade, `Rebirth.allows` turns away every other message, and the pad takes no new toy. Add a new way to act there only through `allows`.
-- On the way up the room and the hatch meet at a cut. Both openings are the same size there and `BELOW` studs away, so the square of light does not jump. Keep them alike.
+- The camera is one move. Every step gives `aim` a target, and `Glide` carries the old speed and turn into it, so a new step never jerks. `tests/rebirth_camera.luau` measures each frame.
+- The place changes twice, unseen: in the dark shaft, whose walls travel on into the room, and on the way up, where both openings are the same size and `BELOW` studs away. A step that ends returns at once, so the next one draws the same frame.
+- Sounds go through `RebirthSound` by the name of the moment. It plays the moment's own sound once `Sounds` has it, and a borrowed one until then.
 
 ## Lessons
 
@@ -48,7 +50,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 ## Gaps
 
 - Glow, fog and frame rate are judged from previews only; Studio has not seen the trip.
-- The trip has sounds borrowed from the claw and the upgrade show, none of its own.
+- The trip borrows its sounds until its own are in `Sounds`, and has no music yet.
 - The simulation plays the upgrades that change sales, damage, the first machine, its price and kept weapons; the others are left out.
 
 ## Files
@@ -60,11 +62,15 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 | `src/server/RebirthStand.luau` | The console by the pad |
 | `src/client/Messages/Rebirth.luau` | What the screen does with the server's answers |
 | `src/client/Rebirth.luau` | The trip, step by step |
+| `src/client/Glide.luau` | Camera hand-over from one move to the next |
+| `src/client/RebirthSound.luau` | Which sound each moment plays |
+| `src/client/RebirthTitle.luau` | The big letters with the gradient |
 | `src/client/Hatch.luau` | The pad splitting open, the shaft under it |
 | `src/client/Cosmos.luau` | The space room: galaxy, towers, toys, stars, its camera |
 | `src/client/RebirthTree.luau` | The upgrade tree over the room |
 | `src/client/RebirthCard.luau` | "REBIRTH 3" and what it paid |
 | `src/client/RebirthWindow.luau` | The console's window |
 | `tests/rebirth_show.luau` | The whole trip, also skipped, dying and leaving halfway |
+| `tests/rebirth_camera.luau` | That the camera never jerks |
 | `tools/ui-preview/cosmos.luau`, `tools/ui-preview/rebirth.luau`, `tools/ui-preview/sky.luau` | Previews: the room, the trip, their lamps |
 | `src/server/Refit.luau` | Puts the room, tools and crew in step with a save that changed at once |

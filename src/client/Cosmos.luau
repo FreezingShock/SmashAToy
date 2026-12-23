@@ -465,7 +465,7 @@ end
 local function tint(self: Room, i: number)
 	local spec = self.swirlAt[i]
 	local share = (1 - (spec.start + self.flow) % 1) ^ 0.72
-	self.swirl[i].Color = galaxyColor(share, spec.pick):Lerp(BLACK, math.min(1, share * 0.12 + self.dark * 0.8))
+	self.swirl[i].Color = galaxyColor(share, spec.pick):Lerp(BLACK, math.min(1, share * 0.12 + self.dark * 0.8 + 0.2 * self.dark ^ 6))
 end
 
 local function twinkle(self: Room, i: number, now: number)
@@ -480,8 +480,9 @@ end
 -- dims every light in the room: 0 is as it was, 1 is black
 function Cosmos.dim(self: Room, amount: number)
 	self.dark = amount
+	local last = math.max(0, amount * 2 - 1) ^ 2 -- what shines through a dimmed room goes too, toward the end
 	for _, entry in self.lights do
-		entry.part.Color = entry.color:Lerp(BLACK, if amount < 1 then amount * (1 - entry.keep) else 1)
+		entry.part.Color = entry.color:Lerp(BLACK, amount * (1 - entry.keep) + entry.keep * last)
 	end
 	for i in self.swirl do
 		tint(self, i)

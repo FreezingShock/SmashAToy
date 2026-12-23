@@ -125,8 +125,9 @@ window.look = (spot, alpha) => {
 };
 
 // the pieces that move from frame to frame (a film such as teleport.mjs), seen from `from`
-window.frame = ({ parts, camera: from, view, fov, space, black = 0 }) => {
+window.frame = ({ parts, camera: from, view, fov, space, glow = 0, black = 0 }) => {
   if (space !== undefined) window.space(space);
+  if (glow) [bloom.strength, bloom.radius, bloom.threshold] = [0.35 + 0.2 * glow, 0.4 + 0.2 * glow, 0.92 - 0.12 * glow]; // what is left of space's
   if (!moving) {
     const kinds = [new THREE.BoxGeometry(1, 1, 1), new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2)];
     moving = kinds.flatMap((shape) => [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(shape, mat, 4000)));

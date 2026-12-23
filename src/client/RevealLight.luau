@@ -47,6 +47,8 @@ local EFFECTS = { BloomEffect = true, ColorCorrectionEffect = true, SunRaysEffec
 local saved: { [string]: any }? = nil
 local muted: { any } = {}
 local made: { Instance } = {}
+local glow: BloomEffect? = nil -- of a scene that is over
+local glowed = 0
 
 local function add(class: string, values: { [string]: any })
 	local effect = Instance.new(class) :: any
@@ -86,7 +88,20 @@ function RevealLight.on(name: string?)
 	end
 end
 
-function RevealLight.off()
+-- how much of the glow is left after `off(true)`: 1 is all of it, 0 ends it
+function RevealLight.linger(amount: number)
+	if glow then
+		glow.Intensity = glowed * math.clamp(amount, 0, 1)
+		if amount <= 0 then
+			glow:Destroy()
+			glow = nil
+		end
+	end
+end
+
+-- `keepGlow` leaves the scene's bloom on for `linger` to fade, so light that is in view does not jump
+function RevealLight.off(keepGlow: boolean?)
+	RevealLight.linger(0)
 	local before = saved
 	if not before then
 		return
@@ -100,7 +115,11 @@ function RevealLight.off()
 	end
 	table.clear(muted)
 	for _, effect in made do
-		effect:Destroy()
+		if keepGlow and effect:IsA("BloomEffect") then
+			glow, glowed = effect, effect.Intensity
+		else
+			effect:Destroy()
+		end
 	end
 	table.clear(made)
 	Atmosphere.hold(false)

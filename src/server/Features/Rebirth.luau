@@ -22,7 +22,8 @@ local send, toast, near = Sessions.send, Sessions.toast, Sessions.near
 
 local Rebirth = {}
 
-local REACH = 40 -- studs from the middle of the pad
+local REACH = 16 -- studs from the console
+local SURE = 10 -- seconds the first press counts for
 local SINK = 0.75 -- seconds until the body is moved: by then it has come apart on every screen
 local UNDER = CFrame.new(21, -14, 0) -- where it waits, from the middle of the bay: under the floor, beside the shaft
 local OUT = CFrame.new(0, 3.5, 26) * CFrame.Angles(0, math.pi, 0) -- where it is put back: in front of the pad, facing the door
@@ -79,12 +80,18 @@ local handlers: { [string]: (Session, any) -> () } = {}
 
 local function canGo(session: Session): boolean
 	return not session.game and not session.below and not ClawUpgrade.busy(session)
-		and near(session.player, session.plot.padPosition, REACH)
+		and near(session.player, session.plot.prompts.rebirth.Parent.Position, REACH)
+end
+
+-- the first press of the button; the second one is `rebirth`
+handlers.rebirthAsk = function(session)
+	session.rebirthAsked = if canGo(session) then os.clock() else nil
 end
 
 handlers.rebirth = function(session)
-	local data = session.data
-	if not canGo(session) then
+	local data, asked = session.data, session.rebirthAsked
+	session.rebirthAsked = nil
+	if not asked or os.clock() - asked > SURE or not canGo(session) then
 		return
 	end
 	local ok, missing = Prestige.ready(data)

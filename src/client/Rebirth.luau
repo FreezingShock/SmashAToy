@@ -1,11 +1,14 @@
 -- The way down to the rebirth area and back, on this player's screen only:
---   open    the camera looks at the smash pad, the body comes apart, the pad splits and swings open
+--   open    the camera circles the smash pad, the body comes apart, the pad splits and swings open
 --   shaft   the dive, past rings of light, for as long as the room below still has to be built
---   fall    through the ceiling of the room (Cosmos) and past its toys, down to the tree
+--   fall    the last rings go by in the room (Cosmos) itself, its lights come up, past its toys to the tree
 --   tree    the upgrades (RebirthTree), until the player wants to go back
 --   leave   the buttons fold away and the room goes dark; a hatch opens far above, the only light left
 --   rise    up through it: the same square of light is the open pad in the player's own room
 --   home    the body is built again from voxels, and the pad shuts
+-- It is one camera move from start to end: each part only says where the camera should be, and Glide
+-- hands it from one to the next with the speed it has. The two changes of place happen where both
+-- places look the same.
 -- The room is made on the way down and destroyed on the way back, so it costs nothing at any other
 -- time. The server only holds the body meanwhile (server/Features/Rebirth). `Rebirth.leave` puts back
 -- the camera, the lighting, the pad and the screen, whatever was going on.
@@ -21,6 +24,7 @@ local Anim = require(script.Parent.Anim)
 local CombatCam = require(script.Parent.CombatCam)
 local Cosmos = require(script.Parent.Cosmos)
 local Fx = require(script.Parent.Fx)
+local Glide = require(script.Parent.Glide)
 local Hatch = require(script.Parent.Hatch)
 local Hud = require(script.Parent.Hud)
 local Map = require(script.Parent.Map)
@@ -29,19 +33,23 @@ local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Prompts = require(script.Parent.Prompts)
 local RebirthCard = require(script.Parent.RebirthCard)
+local RebirthSound = require(script.Parent.RebirthSound)
 local RebirthTree = require(script.Parent.RebirthTree)
 local RevealLight = require(script.Parent.RevealLight)
 local Teleport = require(script.Parent.Teleport)
 
 local Rebirth = {}
 
-local OPEN = 3.3 -- seconds from the start until the camera is in the shaft
-local SHAFT = 1.1 -- in the shaft at least
-local FALL = 4.6
-local LEAVE = 1.7 -- until the room is dark
-local RISE = 2.7
-local HOME = 3.4
+local OPEN = 3.4 -- seconds from the start until the camera is in the shaft
+local SHAFT = 1.3 -- in the shaft at least
+local FALL = 5
+local LANDED = 0.88 -- the share of the fall after which the buttons come and the camera only settles
+local LEAVE = 1.9 -- until the room is dark
+local RISE = 2.9
+local HOME = 3.6
+local DEPTH = 42 -- studs under the pad where the camera waits in the shaft
 local BELOW = 44 -- studs under the hatch where one place becomes the other: the opening looks the same size in both
+local WIDE = 86 -- the field of view at full speed
 local FADE = 0.35 -- the plain version, for reduced motion
 local SKIP = 0.9 -- a click counts this long after something started
 local LATE = 4 -- seconds to wait for the server before going on without it
@@ -53,7 +61,9 @@ local STAR_SEEN = 90 -- studs: the star over a console further away than this st
 type Trip = {
 	phase: string, since: number, at: CFrame, plot: Instance?,
 	from: CFrame, fov: number, -- the camera as it was
-	folder: Folder, builder: thread?, room: any, tree: any, hatch: any, card: any,
+	glide: any, float: number, floated: number, -- how much the camera wanders, and when that last changed
+	folder: Folder, builder: thread?, room: any, tree: any, hatch: any, tail: any, card: any,
+	turned: number, dark: number, -- how far the way down has turned; how dark the room is
 	rushed: number, said: { [string]: boolean }, skip: boolean, plain: boolean,
 	lit: boolean, landed: CFrame?, input: RBXScriptConnection?, gain: any, lastBuilt: number,
 }
@@ -106,12 +116,34 @@ local function once(t: Trip, name: string, when: boolean, run: () -> ())
 	end
 end
 
-local function look(frame: CFrame, eye: Vector3, pitch: number, turn: number?, roll: number?)
-	Workspace.CurrentCamera.CFrame = frame * CFrame.new(eye) * CFrame.Angles(0, turn or 0, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, roll or 0)
+-- from a frame: a place, a turn round the upright, how far up or down it looks, and a lean
+local function pose(eye: Vector3, pitch: number, turn: number?, lean: number?): CFrame
+	return CFrame.new(eye) * CFrame.Angles(0, turn or 0, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, lean or 0)
 end
 
-local function go(t: Trip, phase: string)
+-- where the camera should be; `float` is how much it may wander there
+local function aim(t: Trip, target: CFrame, fov: number, float: number)
+	local camera, now = Workspace.CurrentCamera, os.clock()
+	t.float += (float - t.float) * Motion.follow(1.6, now - t.floated)
+	t.floated = now
+	local frame, wide = t.glide:step(now, target, fov)
+	camera.CFrame, camera.FieldOfView = frame * Glide.float(now, t.float), wide
+end
+
+-- `rate` is how fast the camera forgets the part before, `carry` the move to another place
+local function go(t: Trip, phase: string, rate: number?, carry: CFrame?)
 	t.phase, t.since, t.skip = phase, os.clock(), false
+	t.glide:cut(rate or 4, carry)
+end
+
+-- the room's light follows what is asked of it, so it never jumps
+local function shade(t: Trip, amount: number, rate: number, dt: number)
+	local new = Motion.lerp(t.dark, amount, Motion.follow(rate, dt))
+	new = if math.abs(new - amount) < 0.004 then amount else new
+	if new ~= t.dark then
+		t.dark = new
+		t.room:dim(new)
+	end
 end
 
 -- the room ------------------------------------------------------------------------------------------
@@ -135,9 +167,9 @@ local function build(t: Trip)
 			send("star", id)
 		end, function()
 			if t.phase == "tree" then
-				go(t, "leave")
+				go(t, "leave", 3)
 				t.tree.hide()
-				Fx.play("up_crumble", 0.8)
+				RebirthSound.play("rebirth_fold")
 			end
 		end)
 		t.room = room
@@ -184,7 +216,8 @@ function Rebirth.leave()
 		t.input:Disconnect()
 	end
 	light(t, false)
-	for _, thing in { t.card, t.tree, t.room, t.hatch } do
+	RevealLight.linger(0)
+	for _, thing in { t.card, t.tree, t.room, t.hatch, t.tail } do
 		thing:destroy()
 	end
 	t.folder:Destroy()
@@ -217,9 +250,10 @@ function Rebirth.start(data: { at: CFrame, room: number })
 	local new: Trip = {
 		phase = "open", since = os.clock(), at = data.at, plot = factories and factories:FindFirstChild("Plot" .. data.room) or nil,
 		from = camera.CFrame, fov = camera.FieldOfView, folder = folder, rushed = 0, said = {}, skip = false, plain = Anim.reduced(),
-		lit = false, gain = paid, lastBuilt = 0,
+		glide = Glide.new(camera.CFrame, camera.FieldOfView, os.clock()), float = 0, floated = os.clock(), turned = 0, dark = 0, lit = false, gain = paid, lastBuilt = 0,
 	} :: any
 	trip = new
+	new.glide:cut(3.4)
 	camera.CameraType = Enum.CameraType.Scriptable
 	build(new)
 	if not new.plain and new.plot then
@@ -275,7 +309,15 @@ end
 
 local step: { [string]: (Trip, number, number) -> () } = {}
 
-local ABOVE, OVER = Vector3.new(0, 17, 28), math.rad(-32) -- the first look at the pad, from the door side
+-- the camera circles the pad as it climbs, leans over it and goes in, still turning
+local function swoop(now: number): (CFrame, number)
+	local over, dive = Motion.smooth(part(now, 1.1, 3)), part(now, 2, OPEN) ^ 2.4
+	local turn = Motion.lerp(0.75, -0.35, Motion.smooth(part(now, 0, OPEN + 0.6)))
+	local out = 29 * (1 - over)
+	local eye = Vector3.new(math.sin(turn) * out, 15 + 5 * Motion.smooth(part(now, 0.4, 2.1)) - (20 + DEPTH) * dive, math.cos(turn) * out)
+	local seen = Motion.lerp(1, -80, over) -- the height it looks at
+	return pose(eye, math.max(DOWN, -math.atan2(eye.Y - seen, math.max(out, 0.01))), turn, 0.1 * math.sin(over * math.pi)), dive
+end
 
 function step.open(t, now, dt)
 	if t.plain then
@@ -286,19 +328,17 @@ function step.open(t, now, dt)
 		end
 		return
 	end
-	local camera, hatch = Workspace.CurrentCamera, t.hatch
-	local world = t.at
-	-- to the pad, over it, and in
-	local over, dive = Motion.smooth(part(now, 1.7, 2.75)), part(now, 2.35, OPEN) ^ 2.2
-	look(world, Vector3.new(0, ABOVE.Y + 3 * over - 62 * dive, ABOVE.Z * (1 - over)), OVER + (DOWN - OVER) * over)
-	local arrive = Motion.smooth(part(now, 0, 0.75))
-	if arrive < 1 then
-		camera.CFrame = t.from:Lerp(camera.CFrame, arrive)
+	if now >= OPEN or t.skip then
+		light(t, true)
+		go(t, "shaft", 3.4)
+		return
 	end
-	camera.FieldOfView = Motion.lerp(t.fov, 64, arrive) + 22 * dive
+	local hatch = t.hatch
+	local target, dive = swoop(now)
+	aim(t, t.at * target, Motion.lerp(64, WIDE, dive), 0.7)
 	once(t, "body", now > 0.15, function()
 		Teleport.vanish()
-		Fx.play("up_swirl", 0.7)
+		RebirthSound.play("rebirth_apart")
 	end)
 	if hatch then
 		once(t, "clear", now > 0.35, function()
@@ -306,13 +346,11 @@ function step.open(t, now, dt)
 		end)
 		hatch:crack(Motion.smooth(part(now, 0.7, 1.15)))
 		once(t, "crack", now > 0.7, function()
-			Fx.play("brace_perfect", 0.6)
-			Fx.play("anvil_call", 0.6)
+			RebirthSound.play("rebirth_open")
 		end)
 		once(t, "doors", now > 1.15, function()
-			Fx.play("boom", 0.7)
-			Fx.play("claw_motor", 0.6)
-			Particles.play("levelup", (world * CFrame.new(0, 2, 0)).Position, { color = Color3.fromRGB(176, 110, 255) })
+			RebirthSound.play("rebirth_doors")
+			Particles.play("levelup", (t.at * CFrame.new(0, 2, 0)).Position, { color = Color3.fromRGB(176, 110, 255) })
 		end)
 		-- a jolt, then they fall open
 		local swing = part(now, 1.15, 2.4)
@@ -320,32 +358,43 @@ function step.open(t, now, dt)
 		t.rushed += dt * RUSH * dive
 		hatch:rush(t.rushed)
 	end
-	once(t, "dive", now > 2.4, function()
-		Fx.play("reveal_fall")
+	once(t, "dive", now > 2.3, function()
+		RebirthSound.play("rebirth_dive")
 	end)
-	light(t, now > 2.4 and camera.CFrame.Position.Y < world.Y - 1)
-	if now >= OPEN or t.skip then
-		light(t, true)
-		go(t, "shaft")
-	end
+	-- its chord lands with the words, a moment later
+	once(t, "title", now > OPEN - 0.2 and t.gain ~= nil, function()
+		RebirthSound.play("rebirth_title")
+	end)
+	light(t, now > 2.3 and Workspace.CurrentCamera.CFrame.Position.Y < t.at.Y - 1)
 end
 
+-- a corkscrew that slows down, however long the room takes
 function step.shaft(t, now, dt)
+	if t.room ~= nil and (now > SHAFT or t.skip) then
+		-- the camera and the shaft go on in the room, just under its ceiling
+		local carry = Cosmos.Origin * CFrame.new(Cosmos.Hatch + Vector3.new(0, DEPTH - 3, 0)) * t.at:Inverse()
+		if t.hatch then
+			t.tail = t.hatch:tail(t.folder, carry, t.rushed, Cosmos.Origin.Y + Cosmos.Hatch.Y)
+			t.hatch:destroy()
+			t.hatch = nil
+		end
+		t.rushed = 0
+		go(t, "fall", 2.6, carry)
+		return
+	end
 	t.rushed += dt * RUSH
 	if t.hatch then
 		t.hatch:open(1)
 		t.hatch:rush(t.rushed)
 	end
-	-- slowly turning, until there is a room to fall into
-	look(t.at, Vector3.new(0, -42, 0), DOWN, 0, now * 0.8)
-	Workspace.CurrentCamera.FieldOfView = 86
+	t.turned = -0.35 - 1.1 * (1 - math.exp(-0.6 * now))
+	aim(t, t.at * pose(Vector3.new(0, -DEPTH, 0), DOWN, t.turned), WIDE, 1)
 	once(t, "card", now > 0.1 and t.gain ~= nil, function()
+		once(t, "title", true, function()
+			RebirthSound.play("rebirth_title")
+		end)
 		t.card = RebirthCard.show(t.gain)
 	end)
-	local ready = t.room ~= nil and (now > SHAFT or t.skip)
-	if ready then
-		go(t, "fall")
-	end
 end
 
 -- what the tree shows from the first moment on
@@ -356,46 +405,42 @@ local function drawTree(t: Trip)
 	end
 end
 
+-- down past the toys in one long bend, leaning into it, and level with the galaxy at the end
+local function descend(t: Trip, drop: number): CFrame
+	local view = t.tree.view().Position
+	local left = 1 - drop
+	local bend = drop * left * left
+	local eye = Vector3.new(
+		view.X * drop + 74 * bend,
+		Motion.lerp(view.Y, Cosmos.Hatch.Y - 3, left ^ 2.1),
+		Motion.lerp(Cosmos.Hatch.Z, view.Z, Motion.smooth(drop)) + 40 * bend
+	)
+	local level = Motion.smooth(part(drop, 0, 0.72))
+	local turn = t.turned * (1 - Motion.smooth(part(drop, 0, 0.7))) + 1.1 * bend
+	return pose(eye, DOWN * (1 - level) + 0.09 * math.sin(math.pi * part(drop, 0.45, 1)), turn, -0.24 * math.sin(math.pi * part(drop, 0, 0.8)) * (1 - drop))
+end
+
 function step.fall(t, now, dt)
-	local camera, room = Workspace.CurrentCamera, t.room
+	local room = t.room
 	once(t, "room", true, function()
-		if t.hatch then
-			t.hatch:destroy()
-			t.hatch = nil
+		RebirthSound.play("rebirth_arrive")
+	end)
+	if t.tail then
+		t.rushed += dt * RUSH
+		t.tail.rush(t.rushed)
+		if t.tail.over then
+			t.tail.destroy()
+			t.tail = nil
 		end
-		room:open(1)
-		Fx.play("reveal_dark")
-	end)
-	if t.skip then
-		now = FALL
 	end
-	-- out of the dark of the shaft
-	dark(1 - part(now, 0, 0.4))
-	local view = t.tree.view()
 	local drop = part(now, 0, FALL)
-	local ease = Motion.lerp(drop, Motion.smooth(drop), 0.75)
-	local top = Cosmos.Hatch + Vector3.new(0, 6, 0)
-	local eye = Vector3.new(math.sin(drop * math.pi) * 9, Motion.lerp(top.Y, view.Position.Y, ease), Motion.lerp(top.Z, view.Position.Z, ease))
-	local level = Motion.smooth(part(drop, 0.03, 0.74))
-	look(Cosmos.Origin, eye, DOWN * (1 - level), math.sin(drop * math.pi) * 0.12)
-	camera.FieldOfView = Motion.lerp(86, RebirthTree.Fov, Motion.smooth(drop))
-	once(t, "shut", drop > 0.3, function()
-		room:open(0)
-	end)
-	once(t, "wonder", drop > 0.45, function()
-		Fx.play("reveal_show", 0.8)
-	end)
-	if t.card and drop > 0.5 then
-		t.card.hide()
-		t.card = nil
-	end
-	room:dim(RebirthTree.Dim * Motion.smooth(part(drop, 0.75, 1)))
+	aim(t, Cosmos.Origin * descend(t, drop), Motion.lerp(WIDE, RebirthTree.Fov, Motion.smooth(drop)), 1.1)
 	room:update(os.clock(), dt)
-	if drop >= 1 then
-		go(t, "tree")
-		dark(0)
+	if drop >= LANDED or t.skip then
+		go(t, "tree", 2.6)
 		drawTree(t)
-		t.tree.show()
+		t.tree.show(t.card)
+		t.card = nil
 	end
 end
 
@@ -403,7 +448,8 @@ end
 function step.arrive(t, now, dt)
 	light(t, true)
 	once(t, "tree", true, function()
-		t.room:dim(RebirthTree.Dim)
+		t.dark = RebirthTree.Dim
+		t.room:dim(t.dark)
 		drawTree(t)
 		t.tree.show()
 	end)
@@ -417,17 +463,37 @@ function step.arrive(t, now, dt)
 end
 
 function step.tree(t, _, dt)
-	local camera = Workspace.CurrentCamera
+	local slow = Pace.light()
 	if not t.said.drawn then
 		drawTree(t)
 	end
-	camera.CFrame = Cosmos.Origin * t.tree.view()
-	camera.FieldOfView = RebirthTree.Fov
-	t.room:update(os.clock(), dt, if Pace.light() then 1 / 30 else nil)
+	if t.plain then
+		Workspace.CurrentCamera.CFrame = Cosmos.Origin * t.tree.view()
+		Workspace.CurrentCamera.FieldOfView = RebirthTree.Fov
+	elseif slow then
+		-- still, so the buttons need no new places
+		aim(t, Cosmos.Origin * t.tree.view(), RebirthTree.Fov, 0)
+	else
+		local clock = os.clock()
+		aim(t, Cosmos.Origin * t.tree.view(2.2 * math.sin(clock * 0.31), 1.2 * math.sin(clock * 0.23 + 1)), RebirthTree.Fov, 0)
+	end
+	shade(t, RebirthTree.Dim, 2.2, dt)
+	t.room:update(os.clock(), dt, if slow then 1 / 30 else nil)
 	t.tree.update(dt)
 end
 
 -- the way back --------------------------------------------------------------------------------------------
+
+-- up from the tree to `BELOW` the hatch, `now` seconds after it started: the camera looks up, drifts
+-- under the hatch and is already climbing before it has stopped turning
+local function climb(t: Trip, now: number): (CFrame, number)
+	local view, whole = t.tree.view().Position, LEAVE + RISE
+	local under, rise = Motion.smooth(part(now, 0.2, 3)), part(now, 1, whole) ^ 2.7
+	local way = part(now, 0.6, whole)
+	local swing = math.sin(way * math.pi * 2) * (1 - way)
+	local eye = Vector3.new(view.X * (1 - under) + 9 * swing, Motion.lerp(view.Y, Cosmos.Hatch.Y - BELOW, rise), Motion.lerp(view.Z, Cosmos.Hatch.Z, under) + 5 * swing)
+	return pose(eye, UP * Motion.smooth(part(now, 0.05, 1.9)), 0.55 * Motion.smooth(way)), rise
+end
 
 function step.leave(t, now, dt)
 	local room = t.room
@@ -443,77 +509,84 @@ function step.leave(t, now, dt)
 		return
 	end
 	-- the lights go out while the camera looks up, and one square of light opens above
-	local view = t.tree.view()
-	room:dim(Motion.lerp(RebirthTree.Dim, 1, Motion.smooth(part(now, 0, 1.2))))
+	shade(t, 1, 3.4, dt)
 	room:update(os.clock(), dt)
-	local up = Motion.smooth(part(now, 0.35, LEAVE))
-	look(Cosmos.Origin, view.Position:Lerp(Vector3.new(0, view.Position.Y, Cosmos.Hatch.Z), up), UP * up)
-	Workspace.CurrentCamera.FieldOfView = RebirthTree.Fov
-	room:open(Motion.out(part(now, 1.15, LEAVE + 0.5)))
-	once(t, "hatch", now > 1.15, function()
-		Fx.play("claw_motor", 0.6)
-		Fx.play("up_word", 0.7)
+	aim(t, Cosmos.Origin * climb(t, now), RebirthTree.Fov, 0.8)
+	room:open(Motion.out(part(now, 1, LEAVE + 0.6)))
+	once(t, "hatch", now > 1, function()
+		RebirthSound.play("rebirth_hatch")
 	end)
 	if now >= LEAVE or t.skip then
-		go(t, "rise")
+		go(t, "rise", if t.skip then 4 else 8)
 	end
 end
 
 function step.rise(t, now, dt)
-	local room, low = t.room, t.tree.view().Position.Y
-	room:dim(1)
-	room:open(Motion.out(part(now + LEAVE, 1.15, LEAVE + 0.5)))
-	room:update(os.clock(), dt)
-	local climb = part(now, 0, RISE) ^ 2.4
-	look(Cosmos.Origin, Vector3.new(0, Motion.lerp(low, Cosmos.Hatch.Y - BELOW, climb), Cosmos.Hatch.Z), UP)
-	Workspace.CurrentCamera.FieldOfView = Motion.lerp(RebirthTree.Fov, 86, climb)
-	once(t, "climb", now > 0.3, function()
-		Fx.play("up_swirl", 0.6)
-	end)
-	once(t, "ask", now > RISE - 0.9 or t.skip, function()
-		send("surface")
-	end)
+	local room = t.room
 	-- the same square of light, from as far below: here the room changes
 	if (now >= RISE or t.skip) and (t.landed or now > RISE + LATE) then
 		t.tree:destroy()
 		room:destroy()
 		t.tree, t.room = nil, nil
-		light(t, false)
+		t.lit = false
+		RevealLight.off(true)
 		if t.plot then
 			t.hatch = Hatch.new(t.at, t.plot, true)
 			t.hatch:shroud(1)
 			t.hatch:clear(t.plot:FindFirstChild("Toy"))
 			t.hatch:open(1)
+			t.hatch:dawn(0)
 		end
-		go(t, "home")
+		go(t, "home", 4, t.at * CFrame.Angles(0, math.pi, 0) * CFrame.new(-Cosmos.Hatch) * Cosmos.Origin:Inverse())
+		return
 	end
+	shade(t, 1, 6, dt)
+	room:open(Motion.out(part(now + LEAVE, 1, LEAVE + 0.6)))
+	room:update(os.clock(), dt)
+	local target, rise = climb(t, now + LEAVE)
+	aim(t, Cosmos.Origin * target, Motion.lerp(RebirthTree.Fov, WIDE, rise), 1 - rise)
+	once(t, "climb", true, function()
+		RebirthSound.play("rebirth_rise")
+	end)
+	once(t, "ask", now > RISE - 1.2 or t.skip, function()
+		send("surface")
+	end)
+end
+
+-- out of the pad with the speed of the climb, over the top, and down behind the player in one line
+local function emerge(t: Trip, now: number, spot: CFrame): CFrame
+	local u = part(now, 0, 1.6)
+	local high = Motion.lerp(-BELOW, 15, 1 - (1 - u) ^ 3)
+	local back = 3 * Motion.smooth(part(now, 0.3, 1.5))
+	local tilt = Motion.lerp(UP, math.rad(-24), Motion.smooth(part(now, 0.35, 1.9)))
+	local up = t.at * CFrame.Angles(0, math.pi, 0) * pose(Vector3.new(0, high, back), tilt, 0.55 * (1 - Motion.smooth(part(now, 0, 1.7))))
+	local settle = Motion.smooth(part(now, 1.35, HOME - 0.35))
+	return up:Lerp(Map.behind(spot), settle)
 end
 
 function step.home(t, now)
-	local camera, hatch = Workspace.CurrentCamera, t.hatch
+	local hatch = t.hatch
 	if hatch then
-		hatch:shroud(1 - part(now, 0, 0.28))
-		hatch:open(1 - Motion.smooth(part(now, 1.25, 2.3)))
-		hatch:crack(1 - part(now, 2.3, 2.7))
+		-- the square of light turns into the room it comes from
+		hatch:shroud(1 - Motion.smooth(part(now, 0.22, 0.56)))
+		if now < 1 then
+			hatch:dawn(Motion.smooth(part(now, 0.1, 0.7)))
+		end
+		hatch:open(1 - Motion.smooth(part(now, 1.5, 2.5)))
+		hatch:crack(1 - part(now, 2.5, 2.9))
 	end
-	-- out of the pad, back over it, and down behind the player
-	local climb = Motion.out(part(now, 0, 1.25))
-	local lean = Motion.smooth(part(now, 0.45, 1.45))
-	local eye = Vector3.new(0, Motion.lerp(-BELOW, 13, climb), 2 * lean)
-	look(t.at, eye, Motion.lerp(UP, math.rad(-18), lean), math.pi)
-	camera.FieldOfView = Motion.lerp(86, t.fov, Motion.smooth(part(now, 0.2, 1.6)))
+	RevealLight.linger(1 - part(now, 0.1, 0.9))
 	local spot = t.landed or t.at * CFrame.new(0, 3.5, 26) * CFrame.Angles(0, math.pi, 0)
-	local settle = Motion.smooth(part(now, 2.4, HOME))
-	if settle > 0 then
-		camera.CFrame = camera.CFrame:Lerp(Map.behind(spot), settle)
-	end
+	local target = emerge(t, now, spot)
+	-- it stops wandering well before the player has it back
+	aim(t, target, Motion.lerp(WIDE, t.fov, Motion.smooth(part(now, 0.1, 1.9))), 0)
 	once(t, "whole", now > 1.4, function()
 		Teleport.appear()
-		Fx.play("up_cubes")
+		RebirthSound.play("rebirth_rebuild")
 		Particles.play("levelup", spot.Position, { color = Color3.fromRGB(176, 110, 255) })
 	end)
-	once(t, "slam", now > 2.25, function()
-		Fx.play("anvil_land", 0.8)
+	once(t, "slam", now > 2.45, function()
+		RebirthSound.play("rebirth_shut")
 	end)
 	if now >= HOME or t.skip then
 		Rebirth.leave()
@@ -546,7 +619,12 @@ function Rebirth.update(dt: number)
 	local ok, problem = pcall(function()
 		stepBuild(t)
 		if trip == t then
-			step[t.phase](t, now - t.since, dt)
+			local phase = t.phase
+			step[phase](t, now - t.since, dt)
+			-- the next part starts in the same frame, so no frame shows the place that was just taken down
+			if trip == t and t.phase ~= phase then
+				step[t.phase](t, os.clock() - t.since, 0)
+			end
 		end
 	end)
 	if not ok then

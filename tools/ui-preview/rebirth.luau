@@ -3,7 +3,7 @@
 -- space, one upgrade bought, `stay` seconds in all at the tree, and the way back. Then
 --   node tools/ui-preview/trail.mjs <out>                                   # the places, trail.mp4
 --   node tools/ui-preview/popups.mjs <out>/hud.json <out> "" <out>/trail.mp4    # with the screen over it
--- `at` films only those moments, in seconds since the button was pressed. Particles of the hatch are not drawn.
+-- Prints when each sound of the trip starts. `at` films only those moments, in seconds since the button was pressed. Particles of the hatch are not drawn.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -136,10 +136,12 @@ local function shoot(now: number)
 			end
 		end
 	end
+	local lighting = Mock.game:GetService("Lighting")
+	local lingering = lighting:FindFirstChild("SceneBloomEffect")
 	local curtain = gui:FindFirstChild("RebirthCurtain")
 	local black = if curtain then 1 - curtain.Frame.BackgroundTransparency else 0
 	table.insert(frames, { parts = parts, camera = write.round({ camera.CFrame:GetComponents() }), fov = camera.FieldOfView, black = black,
-		space = Mock.game:GetService("Lighting").Brightness == 0 })
+		space = lighting.Brightness == 0, glow = if lighting.Brightness > 0 and lingering then lingering.Intensity else nil })
 	local screen = Mock.require(Client:FindFirstChild("Hud")).stage()
 	-- only what the trip itself shows; the play screen is off meanwhile
 	for _, child in screen:GetChildren() do
@@ -150,6 +152,16 @@ local function shoot(now: number)
 	table.insert(screens, write.gui(screen))
 end
 
+-- when each sound starts, for whoever makes them
+local Sound = Mock.require(Client:FindFirstChild("RebirthSound"))
+local play = Sound.play
+function Sound.play(id: string)
+	print(`sound {string.format("%.2f", Mock.now - began)} s: {id}`)
+	return play(id)
+end
+
+game.toServer:FireServer("rebirthAsk")
+Mock.step(0.3)
 game.toServer:FireServer("rebirth")
 began = Mock.now
 local presses, left, since = 0, false, nil :: number?

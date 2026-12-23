@@ -160,6 +160,7 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 			return
 		end
 		sure = os.clock() + SURE
+		actions.send("rebirthAsk")
 		Fx.play("news_info")
 		dress()
 		Anim.punch(go.body, 1.08)

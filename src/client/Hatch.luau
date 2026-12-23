@@ -16,7 +16,7 @@ local OPEN = math.rad(91)
 local BLACK, WHITE = Color3.new(), Color3.new(1, 1, 1)
 local HUES = { Color3.fromRGB(255, 82, 206), Color3.fromRGB(138, 78, 255), Color3.fromRGB(70, 200, 255) }
 
-type Leaf = { side: number, parts: { BasePart }, at: { CFrame }, now: { CFrame } }
+type Leaf = { side: number, parts: { BasePart }, at: { CFrame }, now: { CFrame }, colors: { Color3 }? }
 
 local function bar(parent: Instance, size: Vector3, at: CFrame, color: Color3): Part
 	local part = Instance.new("Part")
@@ -66,6 +66,7 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 		cracked = 0,
 		opened = 0,
 		veil = nil :: Part?,
+		walls = {} :: { Part },
 	}, Hatch)
 	for _, side in { -1, 1 } do
 		table.insert(self.leaves, { side = side, parts = {}, at = {}, now = {} })
@@ -121,9 +122,10 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 	end
 
 	-- the shaft: black, with rings of light that rush past
+	self.walls = {}
 	for _, side in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
 		local wide = if side.X ~= 0 then Vector3.new(1, DEEP, HALF * 2 + 2) else Vector3.new(HALF * 2 + 2, DEEP, 1)
-		bar(folder, wide, at * CFrame.new(side * (HALF + 0.55) + Vector3.new(0, -DEEP / 2 - 0.06, 0)), BLACK)
+		table.insert(self.walls, bar(folder, wide, at * CFrame.new(side * (HALF + 0.55) + Vector3.new(0, -DEEP / 2 - 0.06, 0)), BLACK))
 	end
 	bar(folder, Vector3.new(HALF * 2 + 2, 1, HALF * 2 + 2), at * CFrame.new(0, -DEEP, 0), BLACK)
 	local random = Random.new(5)
@@ -219,6 +221,21 @@ function Hatch.shroud(self: any, amount: number)
 	self.veil.Transparency = 1 - math.clamp(amount, 0, 1)
 end
 
+-- the doors come out of the dark: 0 is black, 1 as they are
+function Hatch.dawn(self: any, amount: number)
+	for _, leaf in self.leaves do
+		if not leaf.colors then
+			leaf.colors = {}
+			for i, part in leaf.parts do
+				leaf.colors[i] = part.Color
+			end
+		end
+		for i, part in leaf.parts do
+			part.Color = BLACK:Lerp(leaf.colors[i], amount)
+		end
+	end
+end
+
 -- the doors: 0 is shut, 1 hangs open
 function Hatch.open(self: any, amount: number)
 	for _, leaf in self.leaves do
@@ -244,6 +261,47 @@ function Hatch.rush(self: any, far: number)
 		self.ringNow[i] = self.at * CFrame.new(frame.Position.X, y - low, frame.Position.Z)
 	end
 	Workspace:BulkMoveTo(self.rings, self.ringNow, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- The shaft ends in the room below: its walls and rings leave the hatch and rush up past the camera,
+-- so the room opens up behind their lower end. `carry` is the move from here to there, `top` the
+-- height there where a ring is out of sight. The hatch can be destroyed meanwhile. The result has its
+-- own `rush` and `destroy`, and is `over` when all of it has gone by.
+function Hatch.tail(self: any, parent: Instance, carry: CFrame, far: number, top: number): any
+	local folder = Instance.new("Folder")
+	folder.Name = "ShaftEnd"
+	folder.Parent = parent
+	local at = carry * self.at
+	local parts, frames, now = {}, {}, {}
+	for i, frame in self.ringAt do
+		table.insert(parts, self.rings[i])
+		table.insert(frames, at * CFrame.new(frame.Position.X, (frame.Position.Y + far) % -(RINGS * GAP) - 1.5, frame.Position.Z))
+	end
+	for _, wall in self.walls do
+		table.insert(parts, wall)
+		table.insert(frames, carry * wall.CFrame)
+	end
+	for _, part in parts do
+		part.Parent = folder
+	end
+	self.rings, self.ringAt, self.ringNow, self.walls = {}, {}, {}, {}
+	local tail = { over = false }
+	function tail.rush(more: number)
+		local up = Vector3.new(0, more, 0)
+		for i, frame in frames do
+			now[i] = frame + up
+			if now[i].Y - parts[i].Size.Y / 2 > top then
+				parts[i].Transparency = 1
+			end
+		end
+		Workspace:BulkMoveTo(parts, now, Enum.BulkMoveMode.FireCFrameChanged)
+		tail.over = at.Y - DEEP + more > top
+	end
+	function tail.destroy()
+		folder:Destroy()
+	end
+	tail.rush(0)
+	return tail
 end
 
 function Hatch.destroy(self: any)

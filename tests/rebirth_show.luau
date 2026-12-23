@@ -172,8 +172,9 @@ end, 6)
 check(last.state.toy, "the stored toy comes to the pad afterwards")
 Mock.step(3)
 
--- down again without starting over, with a toy on the pad, and clicking through everything
 local click = Mock.game:GetService("UserInputService").InputBegan
+
+-- down again without starting over, with a toy on the pad, and clicking through everything
 local function skip()
 	click:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.F1, Position = roblox.Vector3.zero }, false)
 end
@@ -223,6 +224,8 @@ goTo(prompt.Parent.Position)
 Mock.step(0.5)
 game.toServer:FireServer("dive")
 check(until_(atTree, 5) < 3, "the plain way is short")
+Mock.step(0.5)
+check(down(), "and the camera is there")
 check(not Mock.workspace:FindFirstChild("Hatch"), "and nothing moves")
 Mock.step(0.5)
 press("GO BACK UP")

@@ -253,7 +253,8 @@ function draw(node, parent, images, dpr) {
     const glow = all(node, 'UIShadow').filter((s) => s.Mode === 'Text').sort((a, b) => (b.ZIndex || 0) - (a.ZIndex || 0)).map((s) => `0 ${(s.Offset || [0, 0, 0, 0])[3]}px ${s.BlurRadius[1]}px ${rgb(s.Color, s.Transparency)}`);
     if (glow.length) el.append(make({ textShadow: glow.join(',') }));
     if (stroke) { const t = stroke.Thickness * (stroke.StrokeSizingMode === 'ScaledSize' ? node.size : 1); el.append(make({ webkitTextStroke: `${t * 2}px ${rgb(stroke.Color, stroke.Transparency)}`, strokeLinejoin: 'round' })); }
-    el.append(make(grad ? { clip: gradientCss(grad) } : {}));
+    // a gradient of see-through alone keeps the text's own color
+    el.append(make(!grad ? {} : Array.isArray(grad.Transparency) ? { webkitMaskImage: maskCss(grad), ...(grad.Color ? { clip: gradientCss(grad) } : {}) } : { clip: gradientCss(grad), opacity: 1 - (node.TextTransparency || 0) }));
   }
   let into = el;
   if (node.class === 'ScrollingFrame' || node.ClipsDescendants) { into = document.createElement('div'); Object.assign(into.style, { position: 'absolute', inset: 0, overflow: 'hidden' }); el.append(into); }
