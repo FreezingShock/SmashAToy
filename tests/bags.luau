@@ -91,13 +91,20 @@ do
 	click("Side_items")
 	Mock.step(0.5)
 	check(#toyTiles() == 3, "one tile for each toy")
-	-- every item lists its numbers, with a picture beside coins, bag space and damage
+	-- every item lists its numbers, with a picture beside each
 	local function stats(): { [string]: { text: string, icon: boolean } }
 		local found = {}
 		for _, line in byName("Stats"):GetChildren() do
 			if line:IsA("Frame") and line.Visible then
-				local amount = line:FindFirstChild("Amount")
-				found[line:FindFirstChild("Name").Text] = { text = amount:FindFirstChild("Value").Text, icon = amount:FindFirstChild("Icon").Visible }
+				local text, icon = "", line:FindFirstChild("Well").Visible
+				for _, part in line:FindFirstChild("Value"):GetChildren() do
+					if part.Name == "Words" then
+						text ..= part.Text
+					elseif part:IsA("GuiObject") then
+						icon = true
+					end
+				end
+				found[line:FindFirstChild("Name").Text] = { text = text, icon = icon }
 			end
 		end
 		return found
@@ -122,10 +129,11 @@ do
 			tile.Activated:Fire()
 			Mock.step(0.1)
 			local shown = stats()
-			for name, icon in WANT[section] do
-				check(shown[name] and shown[name].text ~= "" and shown[name].icon == icon, `{tile.Name} shows {name}`)
+			for title in WANT[section] do
+				local name = string.upper(title)
+				check(shown[name] and shown[name].text ~= "" and shown[name].icon, `{tile.Name} shows {name}`)
 			end
-			check(section == "toys" or shown.Price == nil or shown.Price.icon, tile.Name .. " has a coin by its price")
+			check(section == "toys" or shown.PRICE == nil or shown.PRICE.icon, tile.Name .. " has a coin by its price")
 		end
 	end
 	named("Card_toy" .. onPad.number).Activated:Fire()
