@@ -75,13 +75,16 @@ local function add(model: Instance)
 				Tag.plate(plate, job)
 			end
 		end
+		-- fetched now, so the first wave is not over before Roblox has sent it
+		local anim = WorkerAnim.new(model)
+		anim:track("wave")
 		actors[model] = {
 			model = model,
 			root = root,
 			head = head,
 			joints = joints,
 			rest = rest,
-			anim = WorkerAnim.new(model),
+			anim = anim,
 			offset = count * 1.7,
 			greetAt = -10,
 			near = false,

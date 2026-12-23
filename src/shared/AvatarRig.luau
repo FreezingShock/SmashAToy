@@ -107,6 +107,22 @@ local function keyOf(outfit: WorkerLooks.Outfit): string
 	return `{outfit.shirt},{outfit.pants},{outfit.face},{outfit.hat},{outfit.hair},{table.concat(outfit.faceWear, "+")},{outfit.neck},{outfit.back},{outfit.shoulders},{outfit.aura}`
 end
 
+-- Gives each limb the attachments Roblox's own limbs have. On the server Roblox welds an accessory
+-- again by its attachment, and with none to match it lands on the head: a backpack over the face.
+local function attachments(model: Model, from: Model)
+	for _, spec in LIMBS do
+		local limbOf, own = from:FindFirstChild(spec.name), model:FindFirstChild(spec.name)
+		if not limbOf or not own then
+			continue
+		end
+		for _, child in limbOf:GetChildren() do
+			if child:IsA("Attachment") and not own:FindFirstChild(child.Name) then
+				child:Clone().Parent = own
+			end
+		end
+	end
+end
+
 -- copies what `from` wears onto `model`; the same parts, so everything fits where it was
 local function dress(model: Model, from: Model)
 	-- the clothes are brought to the body's size, never the other way round: scaling a body to 1 and back lost its head
@@ -115,6 +131,7 @@ local function dress(model: Model, from: Model)
 		from = from:Clone()
 		from:ScaleTo(scale)
 	end
+	attachments(model, from) -- before the accessories, which look for them
 	for _, item in from:GetChildren() do
 		if item:IsA("Accessory") then
 			local copy = item:Clone()

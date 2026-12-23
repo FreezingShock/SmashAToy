@@ -54,6 +54,8 @@ do
 			end
 		end
 		check(Dialogue.Trees[id], id .. " has something to say")
+		check(model.Torso:FindFirstChild("BodyBackAttachment") and model.Head:FindFirstChild("HatAttachment"),
+			id .. " has the attachments its accessories sit by")
 	end
 	for id, tree in Dialogue.Trees do
 		check(Cast.List[id] and tree.hello, id .. " is a character with a greeting")
@@ -237,6 +239,23 @@ do
 		Actors.hush()
 		Mock.step(0.5)
 		check(arm().Y > 0.99, "and puts it down again")
+
+		local function waving(): boolean
+			for _, track in Mock.tracks do
+				if track.IsPlaying and string.find(track.Animation.AnimationId, "128777973") then
+					return true
+				end
+			end
+			return false
+		end
+		goTo(gus.PrimaryPart.Position + V.new(0, -3, 25))
+		Mock.step(9)
+		check(not waving(), "no wave from across the hall")
+		goTo(gus.PrimaryPart.Position + V.new(0, -3, 8))
+		Mock.step(0.2)
+		check(waving(), "they wave as you walk up")
+		Mock.step(2)
+		check(not waving(), "and go back to standing")
 	end
 
 	-- an answer that opens a screen; the display by the camera steps out of the shot meanwhile

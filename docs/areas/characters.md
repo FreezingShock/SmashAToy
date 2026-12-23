@@ -15,6 +15,7 @@ The people of the arcade: buyers, shopkeepers, talkers, and their conversations.
 
 ## Lessons
 
+- Give the limbs Roblox's attachments (`AvatarRig` copies them): on the server Roblox welds accessories again by them, and without them a backpack covered the face in Studio.
 - R6 joints have turned frames: write a pose along the parent's axes and apply it as `Actors` does, never `C0 * turn`.
 - A `Humanoid` makes Torso and Head solid again in Studio whatever `CanCollide` says: walk-through characters need the `Extras` collision group. The mock does not do this.
 - The camera ray misses props beside it, so `Talk` hides what stands by the lens.

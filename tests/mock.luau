@@ -627,6 +627,10 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	local model = Instance_.new("Model")
 	local head = Instance_.new("Part", model)
 	head.Name = "Head"
+	Instance_.new("Attachment", head).Name = "HatAttachment"
+	local torso = Instance_.new("Part", model)
+	torso.Name = "Torso"
+	Instance_.new("Attachment", torso).Name = "BodyBackAttachment"
 	Instance_.new("Decal", head).Texture = `rbxassetid://{description.Face}`
 	local hat = Instance_.new("Accessory", model)
 	local handle = Instance_.new("Part", hat)

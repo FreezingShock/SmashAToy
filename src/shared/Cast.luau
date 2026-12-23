@@ -60,6 +60,7 @@ export type Character = {
 	role: string, -- "buyer", "keeper" or "talker"
 	color: Color3, -- name plate and dialogue accent
 	icon: string?, -- the seal on their speech bar
+	tall: number?, -- studs their name plate is raised, to clear a tall hat
 	look: WorkerLooks.Outfit,
 }
 
@@ -85,7 +86,7 @@ Cast.List = {
 		look = outfit({ skin = SKIN.light, torso = PINK, legs = SKIN.light,
 			shirt = 4047884939, pants = 382537806, face = FACE.freckles, hair = 376806770, hat = 64038980, back = 2042023834 }) },
 	-- wizard hat, wild grey hair, purple glasses and bow tie
-	nova = { name = "Professor Nova", title = "Toy collector", role = "talker", color = VIOLET, icon = "book",
+	nova = { name = "Professor Nova", title = "Toy collector", role = "talker", color = VIOLET, icon = "book", tall = 0.9,
 		look = outfit({ skin = SKIN.warm, torso = VIOLET, arms = VIOLET, legs = INK,
 			shirt = 398634295, pants = 129459077, face = FACE.smile, hat = 461493088, hair = 2316755277, faceWear = { 22151904 },
 			neck = 56856817 }) },
