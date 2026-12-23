@@ -47,7 +47,7 @@ Mock.step(1)
 toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
 local latest -- what the screen was last told
 Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
-	latest = if kind == "state" then payload else latest
+	latest = if kind == "state" then Mock.state else latest
 end)
 
 local plot

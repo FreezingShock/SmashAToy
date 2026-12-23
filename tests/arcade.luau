@@ -186,7 +186,7 @@ function Arcade.start()
 	end
 
 	Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
-		last[kind] = payload or true
+		last[kind] = if kind == "state" then Mock.state else payload or true
 	end)
 
 	-- one turn at the claw; returns every message it caused

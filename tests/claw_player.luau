@@ -13,7 +13,7 @@ function ClawPlayer.new(player: any, plot: any)
 	local self = setmetatable({ player = player, plot = plot, last = {}, pit = nil :: any }, ClawPlayer)
 	local storage = Mock.game:GetService("ReplicatedStorage")
 	storage:FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
-		self.last[kind] = payload or true
+		self.last[kind] = if kind == "state" then Mock.state else payload or true
 		if kind == "pit" then
 			self.pit = payload
 		end

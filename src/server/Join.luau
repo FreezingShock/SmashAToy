@@ -270,6 +270,7 @@ local function addPlayer(player: Player)
 		readyAt = {},
 		lastAction = 0,
 		dirty = true,
+		sent = {},
 		hinted = 0,
 		premium = false,
 		waiting = 0,

@@ -155,7 +155,7 @@ local storage = Mock.game:GetService("ReplicatedStorage")
 local toServer = storage:FindFirstChild("ToServer")
 local last: any = {}
 storage:FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
-	last[kind] = payload or true
+	last[kind] = if kind == "state" then Mock.state else payload or true
 end)
 Mock.step(0.5)
 
