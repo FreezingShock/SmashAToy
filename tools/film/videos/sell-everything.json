@@ -6,7 +6,7 @@
  "hook_read": "Granny's having a clear out.",
  "cuts": [
   {"shot": "$2", "from": "sale-0.2", "len": 2.2, "counter": {"to": "sale", "over": 1.5}},
-  {"shot": "S2", "from": "finish-1", "len": 1.9, "title": true, "in": "whip"},
+  {"shot": "S2", "from": "finish-0.7", "len": 1.9, "title": true, "in": "whip"},
   {"shot": "S4", "from": "big-0.6", "len": 1.6, "in": "punch", "say": "this old thing? *gone*"},
   {"shot": "S8", "from": "finish-0.4", "len": 1.6, "in": "flash", "say": "ooh, that's going in my *handbag*"},
   {"shot": "$3", "from": "sale-0.5", "len": 2.5, "in": "whip", "say": "look at all my *pennies!*"},

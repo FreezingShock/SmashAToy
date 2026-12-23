@@ -11,7 +11,7 @@
   {"shot": "S3", "from": "hit2-0.3", "len": 1.6, "in": "punch", "say": "thin slices, for the *guests*"},
   {"shot": "S4", "from": "big-0.6", "len": 1.9, "in": "punch", "say": "oh dear, i *sat* on it"},
   {"shot": "S5", "from": "big-0.5", "len": 1.9, "in": "whip", "say": "{blackhole} it was *hungry,* bless it"},
-  {"shot": "S2", "from": "finish-1.2", "len": 1.9, "in": "punch", "say": "you saw *nothing*"},
+  {"shot": "S2", "from": "finish-0.7", "len": 1.9, "in": "punch", "say": "you saw *nothing*"},
   {"shot": "S8", "from": "finish-0.5", "len": 1.6, "in": "flash", "say": "ooh, there's *gold* in this one!"}
  ],
  "outro": {

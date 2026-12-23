@@ -5,14 +5,14 @@
  "hook": "come to *granny,* | little one",
  "hook_read": "Come to granny, little one.",
  "cuts": [
-  {"shot": "C1", "from": "win-3", "len": 1.9},
-  {"shot": "C1", "from": 1.5, "len": 1.6, "title": true, "in": "whip"},
-  {"shot": "C1", "from": "phase=carry", "len": 2.2, "in": "punch", "say": "don't you *dare* drop him"},
-  {"shot": "C1", "from": "shown-3", "len": 2.5, "in": "flash", "say": "ooh, i can't *look!*"},
+  {"shot": "C1", "from": "phase=drop-0.2", "len": 1.9},
+  {"shot": "C1", "from": 3.2, "len": 1.6, "title": true, "in": "whip"},
+  {"shot": "C1", "from": "phase=carry+0.7", "len": 2.2, "in": "punch", "say": "don't you *dare* drop him"},
+  {"shot": "C1", "from": "shown-3.4", "len": 2.5, "in": "flash", "say": "ooh, i can't *look!*"},
   {"shot": "C5", "from": "win-3", "len": 2.2, "in": "whip", "say": "bounce, bounce, you *silly* thing"},
-  {"shot": "C5", "from": "shown-1.5", "len": 1.6, "in": "punch"},
-  {"shot": "C6", "from": "launch-0.8", "len": 1.9, "in": "whip", "say": "in my day, we used a *cannon*"},
-  {"shot": "C6", "from": "shown-1.5", "len": 1.9, "in": "flash", "say": "he's *lovely.* shall we smash him?"}
+  {"shot": "C5", "from": "shown-2.5", "len": 1.6, "in": "punch"},
+  {"shot": "C6", "from": "phase=fly-1", "len": 1.9, "in": "whip", "say": "in my day, we used a *cannon*"},
+  {"shot": "C6", "from": "shown-2.1", "len": 1.9, "in": "flash", "say": "he's *lovely.* shall we smash him?"}
  ],
  "outro": {
   "line": "coming soon on *Roblox*",
