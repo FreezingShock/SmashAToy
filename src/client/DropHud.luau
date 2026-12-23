@@ -156,7 +156,10 @@ local function hint()
 end
 
 -- a press by key, button, click or tap; moving the mouse or a stick is none, so it cannot flip the hint
-function DropHud.pressed(input: Enum.UserInputType)
+function DropHud.pressed(input: Enum.UserInputType?)
+	if not input then
+		return
+	end
 	local pad = string.find(input.Name, "Gamepad") ~= nil
 	if pad ~= onPad then
 		onPad = pad
