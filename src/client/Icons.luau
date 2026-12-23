@@ -33,6 +33,35 @@ local PALETTE = {
 }
 
 local ART: { [string]: { string } } = {
+	-- the Worker Chute: its ticket, with a worker on it, and the tower
+	worker_ticket = {
+		"cccccccccccc",
+		"ckkkkkkkkkkc",
+		"ck...ee...kc",
+		"ck..eeee..kc",
+		".k..ekke..k.",
+		".k..eeee..k.",
+		".k.yyyyyy.k.",
+		"ck.yyyyyy.kc",
+		"ck.eyyyye.kc",
+		"ck..vvvv..kc",
+		"ckkkkkkkkkkc",
+		"cccccccccccc",
+	},
+	chute = {
+		"...cccccc...",
+		"..c.oooo.c..",
+		"..coooooo.c.",
+		"..c..e...c..",
+		"..c..y...c..",
+		"..cyyy.ppc..",
+		"..c......c..",
+		"..cpp.yyyc..",
+		"..c......c..",
+		"..cccvvccc..",
+		"....vkkv....",
+		"...vkkkkv...",
+	},
 	-- Toy Drop: the capsule, the machine and its cards
 	capsule = {
 		"....pppp....",

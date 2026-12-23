@@ -298,7 +298,7 @@ for _, d in gui:GetDescendants() do
 end
 
 -- two menus: SHOP is paid with Robux and UPGRADES with coins, and neither holds a part of the other
-local ROBUX, COINS = { "deals", "first", "bundles", "passes", "boosts", "coins" }, { "tools", "gear", "workers" }
+local ROBUX, COINS = { "deals", "first", "bundles", "passes", "boosts", "coins" }, { "tools", "gear" }
 local function menu(name: string)
 	press("Side_" .. name)
 	Mock.step(1.5) -- the shop fills in a row a frame
@@ -406,20 +406,8 @@ for _, section in COINS do
 	end
 end
 
--- a worker can be hired, sent on a break and called back from the shop
+-- while a worker earns
 do
-	local session = saves.record(42).Data
-	check(session, "there is a save")
-	press("Card_sweeper")
-	if not shows("HIRE") then
-		-- test purchases bring in enough coins to hire
-		menu("shop")
-		press("Section_coins")
-		buyNow("coins_1")
-		menu("upgrades")
-		press("Section_workers")
-	end
-	press("Card_sweeper")
 	local function pressWords(words: string)
 		for _, d in gui:GetDescendants() do
 			if d.ClassName == "TextButton" and texts(d) == words then
@@ -430,14 +418,6 @@ do
 		end
 		error("no button " .. words)
 	end
-	named("Act").Activated:Fire()
-	Mock.step(0.3)
-	check(state().workers.sweeper == 1, "the sweeper is hired")
-	pressWords("TAKE A BREAK")
-	check(shows("BACK TO WORK"), "the button turns around when a worker rests")
-	pressWords("BACK TO WORK")
-	check(shows("TAKE A BREAK"), "and back again")
-
 	-- A worker earns coins many times a second. A press is lost when its button is replaced between
 	-- finger down and finger up, so every button has to be the same one through all of it.
 	-- What the server sends while that happens, handed to the screen the same way.
@@ -485,13 +465,14 @@ do
 	press("Section_coins")
 	buyNow("coins_2")
 	menu("upgrades")
-	press("Section_workers")
-	press("Card_sweeper")
+	press("Section_gear")
+	press("Card_magnet")
+	local level = state().upgrades.magnet.level
 	local held = named("Act")
 	earn(3)
 	held.Activated:Fire()
 	Mock.step(0.3)
-	check(state().workers.sweeper == 2 and shows("LV 2/10"), "a press that spans four redraws levels the worker up")
+	check(state().upgrades.magnet.level == level + 1 and shows(`LV {level + 1}/10`), "a press that spans four redraws buys the level")
 
 	-- the button follows the coins without being replaced
 	earn(1, 1)
@@ -547,7 +528,7 @@ buyNow("boost_quick")
 check(state().store.boosts.double < topped, "boost time runs down while playing")
 
 -- drawing limits
-for i, section in { "deals", "first", "bundles", "passes", "boosts", "coins", "tools", "gear", "workers" } do
+for i, section in { "deals", "first", "bundles", "passes", "boosts", "coins", "tools", "gear" } do
 	if i == 1 or i == #ROBUX + 1 then
 		menu(if i == 1 then "shop" else "upgrades")
 	end

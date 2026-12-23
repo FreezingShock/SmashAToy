@@ -465,6 +465,10 @@ end
 
 -- called about ten times a second for each player
 function Crew.step(session: any)
+	-- workers are records now (shared/Workers); the thread that rebuilds their jobs replaces this file
+	do
+		return
+	end
 	local data, plot = session.data, session.plot
 	local now = Workspace:GetServerTimeNow()
 	local given = Workers.stations(data, #Stations.get(plot))

@@ -321,6 +321,9 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 	if not info.stocked and Drop.smashed(session.data, Economy) then
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
 	end
+	if not info.stocked and Rules.rollWorkerTicket(session.data, Economy, Config.Rarity[view.toy.rarity].tier, math.random()) then
+		Sessions.toast(session.player, "Ride the Worker Chute for a new worker!", "good", { kind = "workerTicket" })
+	end
 	session.dirty = true
 	view:destroy()
 	session.pad, session.padInfo = nil, nil
