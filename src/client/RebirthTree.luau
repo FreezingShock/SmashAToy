@@ -77,7 +77,7 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> (), rest: 
 	local picked: string? = nil
 	local busy: { [string]: boolean } = {} -- bought, and still being shown
 	local waiting: string? = nil -- asked for, not answered yet
-	local shown = false
+	local shown, left = false, false
 	local gone = false
 
 	-- the camera over the tree ---------------------------------------------------------------------
@@ -205,6 +205,9 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> (), rest: 
 	end
 
 	local function drawKnob(knob: Knob)
+		if left then
+			return -- it is fading out, and a new picture would bring it back
+		end
 		local node = knob.node
 		local color = Prestige.Arms[node.arm].color
 		local now: string = Prestige.stateOf(state, node)
@@ -368,6 +371,9 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> (), rest: 
 
 	function tree.draw(new: any)
 		state = new
+		if left then
+			return
+		end
 		local says = if new.rebirths > 0 then `REBIRTH {new.rebirths}` else "REBIRTH"
 		if says ~= words then
 			words = says
@@ -430,8 +436,9 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> (), rest: 
 		end
 	end
 
+	-- for good: the player is on the way back up
 	function tree.hide()
-		shown = false
+		shown, left = false, true
 		dragging = nil
 		goal, awayGoal = Vector2.zero, home
 		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(layer) then
@@ -444,7 +451,9 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> (), rest: 
 			Anim.close(knob.body, function() end)
 		end
 		for _, object in { top :: GuiObject, card, back.root } do
-			Anim.close(object, function() end)
+			Anim.close(object, function()
+				layer.Visible = false
+			end)
 		end
 	end
 

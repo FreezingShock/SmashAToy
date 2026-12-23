@@ -174,6 +174,10 @@ check(last.state.stars == 2, "and paid")
 
 -- and back
 press("GO BACK UP")
+Mock.step(0.6)
+Rebirth.setState(last.state) -- news from the server while the buttons are gone
+Mock.step(0.2)
+check(Rebirth.active() and not atTree(), "no button stays behind in the dark")
 check(until_(function()
 	return not Rebirth.active()
 end, 14) < 14, "the way back ends")
