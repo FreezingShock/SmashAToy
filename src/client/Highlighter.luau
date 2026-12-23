@@ -65,7 +65,9 @@ local TURNED = 0.02 -- how far the camera goes, as a share of its distance, befo
 -- A shake moves every part as one, and its blocks ride along, so the outline still sits right: it is traced
 -- again only past this share of the distance, or once the whole thing has moved this far
 local RIDE, RIDE_FAR = 0.08, 1.5
-local LIVE = 0.25 -- seconds between traces of a thing whose parts move on their own, like a claw machine's crown
+-- seconds between traces of a thing that keeps changing: a claw machine's swaying parts, a toy being broken.
+-- A line on a part that broke off goes out at once (GlowBars.draw), so only new edges wait.
+local LIVE = 0.25
 local SMALL = 5 -- studs; under this a glow is most of what you see, and bloom would drown the thing itself
 local RECOUNT = 1 -- seconds; parts that were see-through may show by now
 local FAR = 6 -- times its own size away, a thing gets the simpler outline
@@ -181,8 +183,10 @@ end
 -- does it look any different from here than when the outline was traced?
 local function changed(light: Light, eye: Vector3, now: number): boolean
 	local cage = light.cage
-	if light.stale or not cage.traced then
+	if not cage.traced then
 		return true
+	elseif light.stale then
+		return now - light.made >= LIVE
 	end
 	local middle = (cage.low + cage.high) / 2
 	-- how the first part has moved: the others are asked whether they went with it
@@ -192,7 +196,7 @@ local function changed(light: Light, eye: Vector3, now: number): boolean
 	for i, part in light.parts do
 		if not part.Parent or not visible(part) then
 			light.stale = true
-			return true
+			return now - light.made >= LIVE
 		end
 		local was = light.seats[i]
 		if not was then

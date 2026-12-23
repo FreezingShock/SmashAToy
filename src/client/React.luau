@@ -18,10 +18,7 @@ local SQUEAK_AFTER = 0.08
 
 local toy: Instance? = nil
 local rest: { [BasePart]: CFrame } = {}
-local places: { CFrame } = {}
--- the toy's parts, listed once and again only when one comes or goes: a big toy is hundreds of them
-local parts: { BasePart } = {}
-local listed, links = false, {} :: { RBXScriptConnection }
+local shaken: { BasePart }, places: { CFrame } = {}, {}
 local hitAt, strength = -10, 0
 local nextSqueak = 0
 
@@ -73,22 +70,6 @@ local function settle()
 	table.clear(rest)
 end
 
-local function watch(model: Instance?)
-	for _, link in links do
-		link:Disconnect()
-	end
-	table.clear(links)
-	table.clear(parts)
-	listed = false
-	if model then
-		local function changed()
-			listed = false
-		end
-		table.insert(links, model.DescendantAdded:Connect(changed))
-		table.insert(links, model.DescendantRemoving:Connect(changed))
-	end
-end
-
 -- `power` is the tool's screen shake, so bigger tools throw the toy around more; `shove` is how
 -- far, in studs, and which way the blow knocks it
 function React.hit(power: number, shove: Vector3?)
@@ -122,7 +103,6 @@ function React.update()
 	if current ~= toy then
 		settle() -- one walked away from is left standing straight
 		toy = current
-		watch(current)
 	end
 	if not toy or React.rising(toy) then
 		-- a place saved now would be up in the air, on a toy not yet full size
@@ -152,25 +132,20 @@ function React.update()
 	end
 	local turn = CFrame.new(shift) * floor * CFrame.Angles(math.rad(tilt * 0.4), math.rad(shiver), math.rad(tilt)) * floor:Inverse()
 	-- a big toy is hundreds of parts and this is every frame of a wobble, so they move in one call
-	if not listed then
-		listed = true
-		table.clear(parts)
-		for _, part in toy:GetDescendants() do
-			if part:IsA("BasePart") then
-				table.insert(parts, part)
-			end
-		end
-	end
+	table.clear(shaken)
 	table.clear(places)
-	for i, part in parts do
-		local home = rest[part]
-		if not home then
-			home = part.CFrame
-			rest[part] = home
+	for _, part in toy:GetDescendants() do
+		if part:IsA("BasePart") then
+			local home = rest[part]
+			if not home then
+				home = part.CFrame
+				rest[part] = home
+			end
+			table.insert(shaken, part)
+			table.insert(places, turn * home)
 		end
-		places[i] = turn * home
 	end
-	Workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	Workspace:BulkMoveTo(shaken, places, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 return React

@@ -210,8 +210,8 @@ do
 	check(alone >= 1 and alone <= 5, `a part moving by itself is traced a few times a second, got {alone}`)
 	high_:Destroy()
 	before = Highlighter.stats().traces
-	run(0.2)
-	check(Highlighter.stats().traces > before, "a lost part is traced at once")
+	run(0.4)
+	check(Highlighter.stats().traces > before, "a lost part is traced within a quarter of a second")
 	thing:Destroy()
 	run(0.5)
 end

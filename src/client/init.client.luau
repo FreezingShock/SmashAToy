@@ -185,7 +185,8 @@ local handlers: { [string]: (any) -> () } = {}
 for _, module in script.Messages:GetChildren() do
 	for kind, handler in require(module) :: any do
 		assert(not handlers[kind], `two modules handle "{kind}"`)
-		handlers[kind] = handler
+		-- timed too, for `cost`: a long frame in a fight is often one message's work
+		handlers[kind] = FrameCost.wrap(`msg {kind}`, handler)
 	end
 end
 

@@ -301,8 +301,14 @@ function GlowBars.draw(cage: Cage, eye: Vector3, reveal: number, strength: numbe
 		end
 		return
 	end
-	for _, line in cage.live do
-		local frame = line.item.solid.CFrame
+	for key, line in cage.live do
+		local solid: any = line.item.solid
+		if typeof(solid) == "Instance" and not solid.Parent then
+			drop(cage, line) -- it broke off since the last trace
+			cage.live[key] = nil
+			continue
+		end
+		local frame = solid.CFrame
 		local moved = resize or line.frame ~= frame
 		line.frame = frame
 		for _, drawn in line.drawn do
