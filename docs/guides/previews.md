@@ -59,7 +59,7 @@ lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=rings|dots|path] 
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 ```
 
-Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win.
+Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal.
 
 ## Toy Drop
 

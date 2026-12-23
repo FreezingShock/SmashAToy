@@ -2,13 +2,13 @@
 -- down both sides with what it is worth and what the grab added. Reveal owns the scene behind.
 -- The name stays in the top quarter and the cards at the edges, so nothing covers the toy.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
+local ContinuePanel = require(script.Parent.ContinuePanel)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Motion = require(script.Parent.Motion)
@@ -29,9 +29,12 @@ local GRADES = {
 
 -- every size, for a wide screen and for a phone
 local WIDE = { card = Vector2.new(262, 100), badge = 92, lean = 30, title = 16, value = 38, coin = 34, edge = 58, gap = 26,
-	chip = 24, name = 66, ribbon = 88, top = 20, art = 150 }
+	chip = 24, name = 66, ribbon = 88, top = 20, art = 120, page = 1280 }
 local PHONE = { card = Vector2.new(166, 62), badge = 54, lean = 16, title = 11, value = 24, coin = 21, edge = 26, gap = 14,
-	chip = 14, name = 36, ribbon = 46, top = 8, art = 88 }
+	chip = 14, name = 36, ribbon = 46, top = 8, art = 70, page = 844 }
+
+local LETTER = 0.52 -- how wide a letter of the name font is on average, in text sizes, with some to spare
+local CROP = 14 -- pixels of a picture's sheet
 
 -- A card with its picture leaning out over the screen's side of it.
 -- Returns its frame, the picture and the value's label.
@@ -64,10 +67,24 @@ local function card(layer: Instance, L: any, spec: any): (Frame, GuiObject, Text
 	return root, badge, value
 end
 
--- the name between two lit lines that fade out at the ends
-local function ribbon(layer: Instance, L: any, text: string, color: Color3, glow: Color3): Frame
-	local root = Ui.clear({ Name = "Ribbon", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0.78, 0, 0, L.ribbon),
-		Position = UDim2.new(0.5, 0, 0, L.top + L.chip + 18 + L.ribbon / 2), Visible = false, Parent = layer })
+-- a trait's or size's picture in a pixel frame of its color, without the round border drawn on its card
+local function framed(key: string, L: any, parent: Instance, color: Color3): GuiObject?
+	local picture = Icons.card(key, L.art, parent)
+	if picture then
+		picture.ImageRectOffset += Vector2.new(CROP, CROP)
+		picture.ImageRectSize -= Vector2.new(CROP, CROP) * 2
+		Ui.round(9, picture)
+		Ui.rim(picture, color)
+	end
+	return picture
+end
+
+-- The name between two lit lines that fade out at the ends, with the pictures in `won` at either end of it,
+-- all centred on one line. Returns it and the pictures, which are still hidden but have their room.
+local function ribbon(layer: Instance, L: any, text: string, color: Color3, glow: Color3, won: { any }): (Frame, { GuiObject })
+	local middle = L.top + L.chip + (if #won > 0 then 22 + L.art / 2 else 18 + L.ribbon / 2)
+	local root = Ui.clear({ Name = "Ribbon", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0.94, 0, 0, L.ribbon),
+		Position = UDim2.new(0.5, 0, 0, middle), Visible = false, Parent = layer })
 	local function band(position: UDim2, size: UDim2, tint: Color3, clear: number)
 		local strip = Ui.box({ Position = position, Size = size, BackgroundColor3 = tint, Parent = root }, 0)
 		Ui.make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, clear),
@@ -76,12 +93,30 @@ local function ribbon(layer: Instance, L: any, text: string, color: Color3, glow
 	band(UDim2.new(), UDim2.fromScale(1, 1), color:Lerp(C.well, 0.75), 0.12)
 	band(UDim2.new(), UDim2.new(1, 0, 0, 3), glow, 0)
 	band(UDim2.new(0, 0, 1, -3), UDim2.new(1, 0, 0, 3), glow, 0)
-	local name = Ui.text({ Name = "ToyName", Position = UDim2.fromScale(0.08, 0.04), Size = UDim2.fromScale(0.84, 0.92), TextScaled = true,
-		TextWrapped = false, Text = text, ZIndex = 2, Parent = root })
-	Ui.make("UITextSizeConstraint", { MaxTextSize = L.name, Parent = name })
+
+	local gap = math.floor(L.art / 6)
+	local line = Ui.clear({ Name = "Title", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = root })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, gap), Parent = line })
+	local arts = {}
+	for i, one in won do
+		local slot = Ui.clear({ Name = "Slot", Size = UDim2.fromOffset(L.art, L.art), LayoutOrder = if i == 1 then 1 else 3, Parent = line })
+		local picture = framed(one.key, L, slot, one.color)
+		if picture then
+			picture.Visible = false
+			table.insert(arts, picture)
+		else
+			slot:Destroy()
+		end
+	end
+	-- the longest names get smaller letters, so that the pictures always fit beside them
+	local room = L.page - L.edge * 2 - #arts * (L.art + gap)
+	local name = Ui.text({ Name = "ToyName", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
+		TextSize = math.min(L.name, math.floor(room / (utf8.len(text) or #text) / LETTER)), Text = text, LayoutOrder = 2, Parent = line })
 	Theme.outline(name, nil, 0.1)
 	Theme.shadow(name, glow, 16)
-	return root
+	return root, arts
 end
 
 -- Brings the words in one by one; returns when they are all there. `s` is the reveal being shown:
@@ -97,33 +132,22 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	s.layer = layer
 	local isNew = result.won == 1
 
-	-- what the toy is, then what winning it added; only things that really happened. With the size or trait
-	-- picture in a corner there is only room between them for half, so the second half gets its own row.
-	local split = Traits.get(result.trait) ~= nil or Traits.size(result.size) ~= nil
-	local bonus = result.first ~= nil or isNew or (result.stageBonus or 0) > 0
-		or (Traits.get(result.trait) ~= nil and Traits.size(result.size) ~= nil)
+	-- what the toy is, then what winning it added; only things that really happened
 	local tall = L.chip + 12
-	local below = if split and bonus then tall + (if compact then 10 else 16) else 0
 	local chips = Ui.clear({ Name = "Chips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, L.top),
-		Size = UDim2.fromOffset(760, tall + below), Visible = false, Parent = layer })
-	local function row(y: number): Frame
-		local frame = Ui.clear({ Name = "Row", Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall), Parent = chips })
-		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, if compact then 6 else 10), Parent = frame })
-		return frame
-	end
-	local first = row(0)
-	local second = if split and bonus then row(below) else first
+		Size = UDim2.new(1, 0, 0, tall), Visible = false, Parent = layer })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, if compact then 6 else 10), Parent = chips })
 	local order = 0
-	local function chip(spec: any?, into: Frame?)
+	local function chip(spec: any?)
 		if spec then
 			order += 1
-			Tag.new(into or second, spec, L.chip, tall).LayoutOrder = order
+			Tag.new(chips, spec, L.chip, tall).LayoutOrder = order
 		end
 	end
-	chip(Tag.rarity(toy.rarity), first)
-	chip(Tag.trait(result.trait), first)
-	chip(Tag.size(result.size), first)
+	chip(Tag.rarity(toy.rarity))
+	chip(Tag.trait(result.trait))
+	chip(Tag.size(result.size))
 	if Traits.get(result.trait) and Traits.size(result.size) then
 		chip({ tag = "double", text = "Double roll" })
 	end
@@ -137,9 +161,17 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	elseif isNew then
 		chip({ tag = "new", text = "New!" })
 	end
-	local name = ribbon(layer, L, Traits.title(toy.name, result.trait, result.size), s.color,
-		if result.trait or result.size then s.accent else s.color)
-	name.Position += UDim2.fromOffset(0, below)
+	-- in the order the name says them: "Colossal Galaxy ..."
+	local won: { any } = {}
+	local size, trait = Tag.size(result.size), Tag.trait(result.trait)
+	if size then
+		table.insert(won, { key = "size_" .. result.size, color = size.color })
+	end
+	if trait then
+		table.insert(won, { key = "trait_" .. result.trait, color = trait.color })
+	end
+	local name, arts = ribbon(layer, L, Traits.title(toy.name, result.trait, result.size), s.color,
+		if result.trait or result.size then s.accent else s.color, won)
 
 	-- what it is worth on the left, what the grab added on the right
 	local grade = GRADES[result.grade] or GRADES.Win
@@ -168,25 +200,6 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		cards[i] = { frame = frame, badge = badge, value = value, spec = spec }
 	end
 
-	-- the size and trait pictures in the top corners, clear of the toy and the tip
-	local arts = {}
-	local won = {}
-	if Traits.size(result.size) then
-		table.insert(won, "size_" .. result.size)
-	end
-	if Traits.get(result.trait) then
-		table.insert(won, "trait_" .. result.trait)
-	end
-	for i, key in won do
-		local picture = Icons.card(key, L.art, layer)
-		if picture then
-			picture.AnchorPoint = Vector2.new(if i == 1 then 0 else 1, 0)
-			picture.Position = UDim2.new(if i == 1 then 0 else 1, if i == 1 then L.edge else -L.edge, 0, L.top)
-			picture.Visible = false
-			table.insert(arts, picture)
-		end
-	end
-
 	local function finish()
 		s.done = true
 		for _, item in cards do
@@ -195,8 +208,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 			end
 			Anim.shimmer(item.badge, 5, 2.6)
 		end
-		local press = if UserInputService.TouchEnabled then "Tap to continue" else "Click to continue"
-		ClawHud.tip(if result.stored then `Saved in your inventory  •  {press}` else press)
+		ContinuePanel.new(layer, compact, s.color, if result.stored then { text = "Saved in your inventory", icon = "bag" } else nil)
 	end
 	s.finish = function()
 		if s.done then

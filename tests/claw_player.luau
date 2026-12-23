@@ -277,7 +277,7 @@ function ClawPlayer.play(self, tier: number, skill: boolean): any
 	self:squeeze(skill)
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
 	-- skip the flight, then leave. A short reveal may already be over, and then one press would leave.
-	if not string.find(self:texts(), "to continue", 1, true) then
+	if not string.find(self:texts(), "TO CONTINUE", 1, true) then
 		self:press()
 		Mock.step(0.8)
 	end

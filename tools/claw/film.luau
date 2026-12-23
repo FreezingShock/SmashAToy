@@ -3,7 +3,7 @@
 --   [arrows=up,gold_left,none,right] [ride=brace|half|skip|none] [leave] [line] [again]
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
 -- drop: a round of Toy Drop instead, with those cards and nudges (which bounce, which key); its marks are
---   chute, cards, fall, land, reveal, shown. skip: clicks through every part
+--   chute, cards, fall, land, reveal, shown. pad: with a gamepad's hints. skip: clicks through every part
 -- leave: also the claw taking the toy to the pad; line: to the ceiling line instead; again: not a first win
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
 local fs = require("@lune/fs")
@@ -38,6 +38,10 @@ end
 if phone then
 	Mock.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(844, 390)
 	rawget(game_:GetService("UserInputService"), "_props").TouchEnabled = true
+end
+
+if args.pad then
+	Mock.lastInput = { Name = "Gamepad1" }
 end
 
 -- tweens that really move, unlike the test engine's
