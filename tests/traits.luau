@@ -180,7 +180,7 @@ end
 -- the claw is played by its rules here; tests/claw.luau plays it through the screens
 toServer:FireServer("ready")
 Mock.step(0.2)
-goTo(find(plot, "ClawMachine"):FindFirstChild("PromptPoint").Position)
+goTo(find(plot, "TicketStand"):FindFirstChild("PromptPoint").Position)
 -- no cards, so the claw stays over the toy it is dropped on
 Mock.require(shared:FindFirstChild("Drift")).roll = function()
 	return { { id = "none" } }

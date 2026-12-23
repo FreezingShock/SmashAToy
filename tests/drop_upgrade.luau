@@ -59,7 +59,7 @@ check(string.find(sign:GetAttribute("Look"), "UNCOMMON", 1, true), "on the board
 game.toServer:FireServer("dropUp")
 Mock.step(Morph.times(3).total + 0.5)
 check(machine:GetAttribute("Look") == "drop_uncommon_1", "the machine changes rarity")
-standAt(machine, "Drop")
+standAt(plot:FindFirstChild("CapsuleStand"), "Drop")
 Mock.step(0.3)
 game.click("Play")
 Mock.step(0.3)
