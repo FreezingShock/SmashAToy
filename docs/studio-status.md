@@ -160,6 +160,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Feature | Area | Look for |
 |---|---|---|
 | Studio has its own save | economy | Press Play with no `TestSave`: Output says `[Save] using Studio's own save`, you start as a new player, and after Stop and Play again the progress is still there |
+| First 2 minutes: play before upgrade, free play card, first prize | hud | Fresh test save. After the first sale the card says "Win a toy" with FREE PLAY, 3 TICKETS (not "Upgrade your claw") and the ticket counter drops in; the first prize takes about 5 hits and HITS LEFT counts them; after it the upgrade step appears. Check the card's text fits on a phone |
 | Phone touch targets (#342 at e568a42) | hud | 2026-12-23 | Sizes measured by script at iphone_7 and iphone_14: menu, 8 hotbar slots, sprint, players, gear and boosts all 44 px or more, none overlapping; boost times clear of the sprint bar (jump button gap 1.7 px on iphone_14); desktop unchanged. Unseen: a real tap, the second hotbar page, the < > arrows, ten slots across (test save has 8 tools) |
 | Small phone menu buttons | rewards | On the iphone_7 preview every button in the menu tray and REWARDS is at least 44 px (they measured 39.5 before 128d422) |
 | Real invites | rewards | INVITE FRIENDS opens Roblox's window and a friend can be invited. At fc73262e Roblox allowed the invite and INVITE gave no warning, but the window does not show in captures |
