@@ -1,6 +1,6 @@
 """The few Windows calls the recorder needs: finding and moving the Studio window, and turning a screen's
 picture to portrait and back."""
-import ctypes, time
+import ctypes, subprocess, time
 from ctypes import wintypes as w
 
 user = ctypes.WinDLL("user32", use_last_error=True)
@@ -8,7 +8,6 @@ user.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
 user.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))  # real pixels, whatever the screen's scaling
 EACH = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
 user.SetWindowPos.argtypes = [w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.UINT]
-user.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
 QUIET = 0x0004 | 0x0010 | 0x0400  # keep the order, don't take focus, don't ask the window about the size
 
 
@@ -80,9 +79,13 @@ def restore(handle):
 
 
 def close(process):
-    for handle, _, _, owner in windows():
-        if owner == process:
-            user.PostMessageW(handle, 0x0010, 0, 0)
+    """Asks one program to close, its window in the tray included. Never forces it."""
+    subprocess.run(["taskkill", "/PID", str(process)], capture_output=True)
+
+
+def on_top(handle, on):
+    """Above the other windows of its screen without taking the keyboard, so nothing covers the game."""
+    user.SetWindowPos(handle, -1 if on else -2, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
 
 
 def screens():

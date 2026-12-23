@@ -136,10 +136,17 @@ class Recorder:
         self.folder = folder
         self.password = secrets.token_urlsafe(18)
         self.was_on = json.loads(self.config.read_text(encoding="utf-8")).get("server_enabled", False)
-        self.switch(True)
+        self.obs = self.process = None
+        try:
+            self.switch(True)
+            self.open(program)
+        except BaseException:
+            self.close()
+            raise
+
+    def open(self, program):
         self.process = subprocess.Popen([str(program), "--websocket_port", str(PORT), "--websocket_ipv4_only", "--websocket_password", self.password,
                                          "--minimize-to-tray", "--disable-updater"], cwd=program.parent)
-        self.obs = None
         until = time.time() + 45
         while not self.obs:
             try:
@@ -156,15 +163,7 @@ class Recorder:
 
     def set_up(self, title, kind):
         ask = self.obs.ask
-        until = time.time() + 30
-        while True:  # OBS answers before it has finished loading
-            try:
-                self.profiles, self.collections = ask("GetProfileList"), ask("GetSceneCollectionList")
-                break
-            except RuntimeError:
-                if time.time() > until:
-                    raise
-                time.sleep(1)
+        self.profiles, self.collections = ask("GetProfileList"), ask("GetSceneCollectionList")
         ask("SetCurrentProfile", profileName=NAME) if NAME in self.profiles["profiles"] else ask("CreateProfile", profileName=NAME)
         time.sleep(1)
         if NAME in self.collections["sceneCollections"]:
@@ -175,6 +174,13 @@ class Recorder:
         for group, name, value in (("Output", "Mode", "Simple"), ("SimpleOutput", "FilePath", str(self.folder)), ("SimpleOutput", "RecFormat2", "hybrid_mp4"),
                                    ("SimpleOutput", "RecQuality", "HQ"), ("SimpleOutput", "RecEncoder", "nvenc"), ("Output", "FilenameFormatting", "session %CCYY-%MM-%DD %hh-%mm-%ss")):
             ask("SetProfileParameter", parameterCategory=group, parameterName=name, parameterValue=value)
+        # OBS builds its recorder when a profile is chosen, so ours is chosen again now that it is filled in.
+        other = next((p for p in [self.profiles["currentProfileName"], *self.profiles["profiles"]] if p != NAME), None)
+        if other:
+            ask("SetCurrentProfile", profileName=other)
+            time.sleep(1)
+            ask("SetCurrentProfile", profileName=NAME)
+            time.sleep(1)
         # Only Studio is heard: no microphone, no music from the desktop.
         for name in ask("GetSpecialInputs").values():
             if name:
@@ -185,7 +191,7 @@ class Recorder:
             ask("CreateScene", sceneName=self.scene)
         ask("SetCurrentProgramScene", sceneName=self.scene)
         have = [i["inputName"] for i in ask("GetInputList")["inputs"]]
-        for name, what, settings in (("Studio", "window_capture", {"window": window, "method": 2, "cursor": False, "client_area": False, "priority": 0}),
+        for name, what, settings in (("Studio", "window_capture", {"window": window, "method": 2, "cursor": False, "client_area": False, "priority": 1}),
                                      ("Studio sound", "wasapi_process_output_capture", {"window": window, "priority": 2})):
             if name in have:
                 ask("SetInputSettings", inputName=name, inputSettings=settings)
@@ -194,19 +200,28 @@ class Recorder:
         self.item = ask("GetSceneItemId", sceneName=self.scene, sourceName="Studio")["sceneItemId"]
 
     def look(self):
-        got = self.obs.ask("GetSourceScreenshot", sourceName="Studio", imageFormat="png")["imageData"]
+        """The Studio window as OBS sees it, or None while the capture has no picture yet."""
+        try:
+            got = self.obs.ask("GetSourceScreenshot", sourceName="Studio", imageFormat="png")["imageData"]
+        except RuntimeError as why:
+            self.trouble = str(why)
+            return None
+        self.trouble = None
         return Image.open(io.BytesIO(base64.b64decode(got.split(",", 1)[1])))
 
     def find(self, wait=120):
-        """The game's view inside the window, once the magenta screen is up."""
-        until = time.time() + wait
+        """The game's view inside the window, once the magenta screen is up. Two looks in a row must agree,
+        because the first ones after a move can still show the old size."""
+        until, before = time.time() + wait, None
         while time.time() < until:
             picture = self.look()
-            box = view(picture)
-            if box:
-                return box, picture.size
-            time.sleep(0.5)
-        raise SystemExit("never saw the magenta screen: run `film calibrate` in Studio")
+            box = picture and view(picture)
+            now = box and (box, picture.size)
+            if now and now == before:
+                return now
+            before = now
+            time.sleep(0.4)
+        raise SystemExit("never saw a steady magenta screen: run `film calibrate` in Studio" + (f" ({self.trouble})" if self.trouble else ""))
 
     def frame(self, box, size):
         x, y, width, height = tall(box[2], box[3])
@@ -220,11 +235,13 @@ class Recorder:
     def start(self):
         self.obs.ask("StartRecord")
         # Counted back from OBS's own clock, which starts when the file does.
-        while True:
+        until = time.time() + 20
+        while time.time() < until:
             told = self.obs.ask("GetRecordStatus")
             if told["outputActive"] and told["outputDuration"] > 0:
                 return time.time() - told["outputDuration"] / 1000
             time.sleep(0.05)
+        raise RuntimeError("OBS did not start recording; its own log says why (Help, Log Files)")
 
     def stop(self):
         path = Path(self.obs.ask("StopRecord")["outputPath"])
@@ -233,7 +250,13 @@ class Recorder:
             if not self.obs.ask("GetRecordStatus")["outputActive"]:
                 break
             time.sleep(0.5)
-        time.sleep(2)
+        for _ in range(30):  # the file is only whole a moment after OBS lets go of it
+            time.sleep(1)
+            try:
+                takes.probe(path)
+                break
+            except (SystemExit, KeyError, StopIteration):
+                pass
         return path, stats
 
     def close(self):
@@ -251,12 +274,13 @@ class Recorder:
         except (OSError, RuntimeError) as why:
             print(f"OBS could not be put back fully: {why}")
         finally:
-            import win
-            win.close(self.process.pid)
-            try:
-                self.process.wait(20)
-            except subprocess.TimeoutExpired:
-                print("OBS is still open; close it by hand")
+            if self.process:
+                import win
+                win.close(self.process.pid)
+                try:
+                    self.process.wait(20)
+                except subprocess.TimeoutExpired:
+                    print("OBS is still open; close it by hand")
             self.switch(self.was_on)
 
 
@@ -305,6 +329,7 @@ def main():
             before, mode = win.portrait(device)
         win.restore(handle)
         win.place(handle, mode.x, mode.y, mode.width, mode.height)
+        win.on_top(handle, True)
         recorder = Recorder(args.obs, args.takes)
         recorder.set_up(title, kind)
         log = Log(Path(os.environ["LOCALAPPDATA"]) / "Roblox/logs")
@@ -349,7 +374,10 @@ def main():
                 if before:
                     win.show(device, before)
             finally:
+                win.on_top(handle, False)
                 win.put_back(handle, placed)
+    got = takes.probe(session)
+    print(f"recorded {got['width']}x{got['height']}, {got['seconds']:.0f} s, sound {'yes' if got['sound'] else 'NO'}")
     print(f"skipped frames: {stats.get('outputSkippedFrames')} of {stats.get('outputTotalFrames')}")
     results = split(session, began, gather(events), args.takes)
     bad = [r for r in results if r[1]]

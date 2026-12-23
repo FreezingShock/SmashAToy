@@ -1,6 +1,6 @@
 """Checks the film tools without Studio, OBS or Windows: a made-up session is split into takes and cut
 into a video, and the OBS client talks to a pretend OBS.    python tools/film/check.py"""
-import base64, hashlib, json, socket, struct, subprocess, sys, tempfile, threading
+import base64, hashlib, io, json, socket, struct, subprocess, sys, tempfile, threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -47,6 +47,8 @@ def pretend(server, password):
     asked = get()["d"]
     send({"op": 5, "d": {}})
     send({"op": 7, "d": {"requestId": asked["requestId"], "requestStatus": {"result": True, "code": 100}, "responseData": {"long": "x" * 300}}})
+    asked = get()["d"]
+    send({"op": 7, "d": {"requestId": asked["requestId"], "requestStatus": {"result": False, "code": 207}}})
     asked = get()["d"]
     send({"op": 7, "d": {"requestId": asked["requestId"], "requestStatus": {"result": False, "code": 600, "comment": "no such scene"}}})
 
@@ -165,6 +167,22 @@ picture = Image.new("RGB", (1100, 2100), (40, 40, 40))
 picture.paste((255, 0, 255), (10, 150, 1090, 2070))
 check(record.view(picture) == (10, 150, 1080, 1920), "the view is found")
 check(record.view(Image.new("RGB", (500, 500))) is None, "no view in a dark picture")
+waiting = record.Recorder.__new__(record.Recorder)
+seen = ["no picture yet", Image.new("RGB", (500, 500)), picture.resize((900, 1700)), picture, picture]
+
+
+class Slow:
+    def ask(self, *_, **__):
+        one = seen.pop(0)
+        if isinstance(one, str):
+            raise RuntimeError(one)
+        out = io.BytesIO()
+        one.save(out, "png")
+        return {"imageData": "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()}
+
+
+waiting.obs = Slow()
+check(waiting.find(20) == ((10, 150, 1080, 1920), (1100, 2100)) and not seen, "the view, once the capture has settled")
 check(record.tall(1080, 1920) == (0, 0, 1080, 1920) and record.tall(1920, 1080) == (656, 0, 608, 1080), "the tall middle")
 plans()
 with tempfile.TemporaryDirectory() as temp:

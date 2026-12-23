@@ -1,6 +1,6 @@
 """Talks to OBS on this computer through the remote control it comes with (obs-websocket, version 5).
 Standard library only. OBS is opened with a password made for that run; the saved one is never read."""
-import base64, hashlib, json, os, secrets, socket, struct
+import base64, hashlib, json, os, secrets, socket, struct, time
 
 
 class Obs:
@@ -64,15 +64,23 @@ class Obs:
                     return json.loads(whole)
 
     def ask(self, request, **data):
+        """One request. While OBS is changing profile or scenes it answers "not ready" (207), so that waits."""
+        until = time.time() + 30
+        while True:
+            status, answered = self._once(request, data)
+            if status["result"]:
+                return answered
+            if status["code"] != 207 or time.time() > until:
+                raise RuntimeError(f"OBS said no to {request}: {status.get('comment', status['code'])}")
+            time.sleep(0.5)
+
+    def _once(self, request, data):
         mine = secrets.token_hex(6)
         self._send({"op": 6, "d": {"requestType": request, "requestId": mine, "requestData": data}})
         while True:
             got = self._next()
             if got["op"] == 7 and got["d"]["requestId"] == mine:
-                status = got["d"]["requestStatus"]
-                if not status["result"]:
-                    raise RuntimeError(f"OBS said no to {request}: {status.get('comment', status['code'])}")
-                return got["d"].get("responseData") or {}
+                return got["d"]["requestStatus"], got["d"].get("responseData") or {}
 
     def close(self):
         try:

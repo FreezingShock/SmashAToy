@@ -8,3 +8,4 @@ sourcemap.json
 *.rbxl
 *.rbxlx
 build/
+/film/
