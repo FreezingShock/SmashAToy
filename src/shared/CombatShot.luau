@@ -183,15 +183,21 @@ function Views.nuke(s: Scene): View
 end
 
 -- two cuts, both going by where the player stands so they are never in the way: side on to the burst,
--- then high on the other side over everything it dropped
+-- then high on the other side over everything it dropped. The bigger the toy, the bigger its blocks, so
+-- the camera goes up and back to see past the near ones.
 function Views.final(s: Scene): View
-	local reach = math.clamp(math.max(s.half.X, s.half.Z) + 12, 17, 27)
+	local wide = math.max(s.half.X, s.half.Z, s.half.Y * 0.7)
+	local big = math.clamp((wide - 3) / 6, 0, 1)
+	local reach = math.clamp(wide + 12, 17, 27)
+	local high = big * s.half.Y -- the blocks of a tall toy still hang up there when it starts
 	local a = round(s.stand)
 	if s.t < 1 then
-		return view(a + s.side * (1.7 + 0.12 * s.t), 6, reach - s.t, Vector3.new(0, 3, 0), 60 - 6 * s.t, s.side * 0.05)
+		return view(a + s.side * (1.7 + 0.12 * s.t), 7 + 10 * big, reach + 6 * big - s.t, Vector3.new(0, 3 + 0.55 * high, 0),
+			60 + 14 * big - 6 * s.t, s.side * 0.05)
 	end
 	local on = math.min(1, (s.t - 1) / 1.6)
-	return view(a - s.side * (0.9 + 0.2 * on), math.clamp(reach * 0.75, 12, 17), reach - 1 - 2 * on, Vector3.new(0, 1, 0), 68 - 8 * on)
+	return view(a - s.side * (0.9 + 0.2 * on), math.clamp(reach * 0.75, 12, 17) + 3 * big, reach + 3 * big - 1 - 2 * on * (1 - big),
+		Vector3.new(0, 1 + 0.5 * high * (1 - on), 0), 68 + 10 * big - 8 * on)
 end
 
 CombatShot.Views = Views
