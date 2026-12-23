@@ -16,6 +16,7 @@ local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
 local Popups = require(script.Parent.Popups)
 local PriceTag = require(script.Parent.PriceTag)
+local Quest = require(script.Parent.Quest)
 local React = require(script.Parent.React)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
@@ -30,7 +31,7 @@ local RING, PHONE_RING = 14, 8 -- blocks in the ring
 local BLOCKS = 80 -- of both together
 local BOX = 420 -- pixels of the board a number is drawn on, with room for it to jump
 local REACH = 14 -- studs a number hangs in front of its hit, further if the toy is still in the way
-local EDGE = 12 -- pixels a number keeps from the top of the screen
+local EDGE = 12 -- pixels a number keeps from the top of the screen and the guide card
 local JOIN, NEAR = 0.45, 7 -- a held weapon adds to its number within this many seconds and studs
 local FAR = CFrame.new(0, 3000, 0)
 
@@ -249,9 +250,14 @@ local function stepNumber(number: Number, now: number, dt: number)
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(number.spot)
 	if seen.Z > 0 then
 		up = math.min(up, math.max(-number.tall * 1.4, seen.Y - number.tall * 1.1 - EDGE))
+		local half = number.tall * 1.6
+		-- a low one stays above the guide card, which would cover it in a small window
+		local from, to, top = Quest.spot()
+		if from and seen.X > from - half and seen.X < to + half then
+			up = math.max(up, seen.Y + number.tall * 1.1 + EDGE - top)
+		end
 		-- and out from under the SMASHED banner, which comes up with a toy's last hit
 		local left, right, bottom = Popups.bannerSpot()
-		local half = number.tall * 1.6
 		local over = if left and seen.X > left - half and seen.X < right + half
 			then up - (seen.Y - bottom - number.tall * (if number.extra.Visible then 1.3 else 0.8) - EDGE) else 0
 		number.dodge += (math.clamp(over, 0, BOX) - number.dodge) * (if still then 1 else math.min(1, dt * 14))
