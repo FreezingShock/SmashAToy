@@ -10,7 +10,8 @@ local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 local TooltipCard = require(script.Parent.TooltipCard)
 local Ui = require(script.Parent.Ui)
-local WorkerFigure = require(script.Parent.WorkerFigure)
+local WorkerAnim = require(script.Parent.WorkerAnim)
+local WorkerRig = require(script.Parent.WorkerRig)
 local C = Theme.Colors
 
 local WorkerCard = {}
@@ -45,21 +46,23 @@ function WorkerCard.portrait(parent: Instance, worker: Workers.Record, whole: bo
 	frame.Ambient = Color3.fromRGB(170, 166, 190)
 	frame.LightColor = Color3.fromRGB(255, 248, 236)
 	frame.LightDirection = Vector3.new(0.4, -1, 0.8)
-	local model = WorkerFigure.build(worker.kind, worker.look)
+	local model = WorkerRig.build(worker.kind, worker.look)
 	local world = Instance.new("WorldModel") -- a rig keeps its clothes and its pose in one
 	model.Parent = world
 	world.Parent = frame
-	local at, size = model:GetBoundingBox()
-	local head = model:FindFirstChild("Head") :: BasePart?
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 24
-	local look = if whole or not head then at.Position else (head :: BasePart).Position + Vector3.new(0, -0.25, 0)
-	local far = if whole then size.Y * 2.75 else 8.4
+	-- its root is at the origin and its feet 3 studs under that; hats and hair arrive later, so they get their room now
+	local look = if whole then Vector3.new(0, -0.1, 0) else Vector3.new(0, 1.4, 0)
+	local far = if whole then 16 else 8.6
 	-- a character looks toward -Z
 	camera.CFrame = CFrame.lookAt(look + Vector3.new(0.38, 0.12, -1).Unit * far, look)
 	camera.Parent = frame
 	frame.CurrentCamera = camera
 	frame.Parent = parent
+	if whole then
+		WorkerAnim.new(model):play("idle")
+	end
 	return frame
 end
 

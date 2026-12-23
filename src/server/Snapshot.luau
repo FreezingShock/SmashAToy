@@ -141,6 +141,7 @@ function Snapshot.send(session: Session)
 		clawUp = session.plot.prompts.clawUp.Parent and (session.plot.prompts.clawUp.Parent :: BasePart).Position,
 		drop = session.plot.prompts.drop.Parent and (session.plot.prompts.drop.Parent :: BasePart).Position,
 		cannon = session.plot.prompts.cannon.Parent and (session.plot.prompts.cannon.Parent :: BasePart).Position,
+		chute = session.plot.prompts.chute.Parent and (session.plot.prompts.chute.Parent :: BasePart).Position,
 		door = (session.plot.origin * CFrame.new(0, 3, Layout.roomSize / 2)).Position, -- the room's doorway
 		plot = session.plot.index,
 		expansion = Rules.roomLevel(session.data, Economy),

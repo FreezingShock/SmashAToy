@@ -17,7 +17,8 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [toys](areas/toys.md) | Toy design and generation, traits and sizes |
 | [models](areas/models.md) | Machines, held weapons, props, meshes |
 | [map](areas/map.md) | Arcade hall, player rooms, light, teleport |
-| [characters](areas/characters.md) | Characters, conversations, hired workers |
+| [characters](areas/characters.md) | Characters, conversations |
+| [workers](areas/workers.md) | The Worker Chute, rarities, traits, inventory, jobs |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
 | [ui](areas/ui.md) | Design system, title, book, settings, icons |
 | [effects](areas/effects.md) | Sounds, particles and highlights |

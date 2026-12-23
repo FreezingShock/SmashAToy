@@ -10,7 +10,7 @@ WorkerAnim.__index = WorkerAnim
 -- made by Roblox; the ids of the standard R6 Animate script
 local IDS = {
 	idle = 180435571, walk = 180426354, hold = 182393478, sit = 178130996,
-	wave = 128777973, cheer = 129423030, laugh = 129423131, point = 128853357, dance = 182435998, dance2 = 182491037,
+	fall = 180436148, wave = 128777973, cheer = 129423030, laugh = 129423131, point = 128853357, dance = 182435998, dance2 = 182491037,
 }
 local ONCE = { wave = true, cheer = true, laugh = true, point = true } -- short ones: played again after a pause
 local PAUSE = 1.1

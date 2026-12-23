@@ -24,7 +24,12 @@ function Machine.cannon(room: string?): Model?
 	return named(room, "CannonMachine")
 end
 
--- one of those two, once every part of it is here
+-- where new workers are rolled for
+function Machine.chute(room: string?): Model?
+	return named(room, "WorkerChute")
+end
+
+-- one of those, once every part of it is here
 function Machine.complete(machine: Model?): Model?
 	local expected = machine and machine:GetAttribute("Parts")
 	if not machine or not expected then

@@ -26,6 +26,7 @@
     { "id": "drop-sign", "label": "Drop upgrades", "kind": "sign", "x": -44, "z": -6.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },
     { "id": "cannon", "label": "Toy Cannon", "kind": "cannon", "x": -40.9, "z": -38.5, "w": 14, "d": 14, "h": 20, "yaw": 90, "wall": "left" },
     { "id": "cannon-sign", "label": "Cannon upgrades", "kind": "sign", "x": -44, "z": -25.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },
+    { "id": "chute", "label": "Worker Chute", "kind": "chute", "x": 31, "z": -42.8, "w": 14, "d": 9, "h": 22.5, "yaw": 0, "wall": "back" },
     { "id": "sell", "label": "Sell", "kind": "counter", "x": 36.5, "z": 36.5, "w": 20, "d": 12, "h": 22, "yaw": 225, "wall": "front-right" },
     { "id": "upgrades", "label": "Upgrades", "kind": "board", "x": 13.9, "z": 47, "w": 10, "d": 1, "h": 9, "yaw": 180 },
     { "id": "gear-claw", "label": "Claw gear", "kind": "gear", "gear": ["claw"], "x": -31, "z": 45, "w": 5.5, "d": 5, "h": 8, "yaw": 180 },

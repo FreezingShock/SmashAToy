@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local WorkerJobs = require(Shared:WaitForChild("WorkerJobs"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
 local Anim = require(script.Parent.Anim)
@@ -26,15 +27,6 @@ local WorkersWindow = {}
 local picked: string? = nil -- stays while the window is closed
 
 local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
-
-local function jobOf(id: string?): any
-	for _, job in Workers.Jobs do
-		if job.id == id then
-			return job
-		end
-	end
-	return nil
-end
 
 -- One worker's tile: portrait, level, stars and the icon of their job. Returns what updates it.
 local function newTile(parent: Instance, uid: string, worker: Workers.Record, art: number, pick: () -> ()): (Workers.Record, boolean, boolean) -> ()
@@ -79,7 +71,7 @@ local function newTile(parent: Instance, uid: string, worker: Workers.Record, ar
 			rim(if on then C.text else color)
 			shade.Color = ColorSequence.new(color:Lerp(C.window, if on then 0.2 else 0.5), C.card)
 		end
-		local job = if working then jobOf(now.job) else nil
+		local job = if working then WorkerJobs.of(now) else nil
 		local icon = if job then job.icon elseif now.locked then "lock" else ""
 		if changed("badge", icon) then
 			badge:ClearAllChildren()
@@ -268,7 +260,7 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		local size = pickSize(31, 50)
 		if not working then
 			-- on the bench the same place holds goodbye
-			local favorite = jobOf(kind.favorite)
+			local favorite = WorkerJobs.get(kind.favorite)
 			say(`Best at: {favorite.name}, {math.round((Workers.Favorite - 1) * 100)}% better at it`, C.cream)
 			local sure = false
 			local button: Ui.Button
@@ -302,10 +294,10 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 				end
 			end
 		else
-			local job = jobOf(worker.job)
+			local job = WorkerJobs.of(worker)
 			say(if job then `{job.name}: {job.about}` else "Pick a job", C.cream)
-			for _, one in Workers.Jobs do
-				table.insert(options, { id = one.id, icon = one.icon, name = one.name, about = one.about, on = one.id == worker.job, best = one.id == kind.favorite })
+			for _, one in WorkerJobs.List do
+				table.insert(options, { id = one.id, icon = one.icon, name = one.name, about = one.about, on = one.id == job.id, best = one.id == kind.favorite })
 			end
 		end
 		local rowOf = kit.scroller({ Position = UDim2.fromOffset(-8, lineHigh - 6), Size = UDim2.fromOffset(wide - size - pickSize(0, 2), size + 16), ScrollingDirection = Enum.ScrollingDirection.X,

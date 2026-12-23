@@ -69,6 +69,7 @@ function WorkerChute.play(session: Session)
 	end
 	local point = session.plot.prompts.chute.Parent :: BasePart
 	if not Sessions.near(session.player, point.Position, K.PlayRange) then
+		Sessions.toast(session.player, "Walk up to the Worker Chute, at the back of your Arcade.", "info", { kind = "workerTicket" })
 		return
 	end
 	if data.workerTickets < 1 then

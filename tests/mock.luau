@@ -412,8 +412,21 @@ function methods.GetAttributeChangedSignal(self, name)
 	watched[name] = watched[name] or signal()
 	return watched[name]
 end
-function methods.GetScale()
-	return 1
+function methods.GetScale(self)
+	return rawget(self, "_scale") or 1
+end
+-- about the pivot, as in Roblox
+function methods.ScaleTo(self, scale)
+	local by = scale / methods.GetScale(self)
+	rawset(self, "_scale", scale)
+	local pivot = methods.GetPivot(self)
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local offset = pivot:ToObjectSpace(d.CFrame)
+			d.Size *= by
+			d.CFrame = pivot * (offset - offset.Position + offset.Position * by)
+		end
+	end
 end
 function methods.GetAttributes(self)
 	return table.clone(self._attributes)

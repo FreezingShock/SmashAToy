@@ -176,6 +176,7 @@ local function removePlayer(player: Player)
 			plot.machine:RemovePersistentPlayer(player)
 			plot.drop:RemovePersistentPlayer(player)
 			plot.cannon:RemovePersistentPlayer(player)
+			plot.chute:RemovePersistentPlayer(player)
 		end
 	end)
 	leaveStep("sign", function()
@@ -240,6 +241,7 @@ local function addPlayer(player: Player)
 	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
 	plot.drop:AddPersistentPlayer(player)
 	plot.cannon:AddPersistentPlayer(player)
+	plot.chute:AddPersistentPlayer(player)
 	local session: Session = {
 		player = player,
 		plot = plot,
