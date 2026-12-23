@@ -232,9 +232,6 @@ function DecorLayout.room(level: number): { Place }
 	end
 	-- the right wall, between the charm cabinet and the trophies
 	put("plant_cactus", edge - 3.4, back + 21.2, 270)
-	-- the left wall, past Toy Drop's board
-	put("plant_topiary", -edge + 4, -14)
-	put("plant_blades", -edge + 4, -18.5, 90)
 
 	put("art_burst", 36, back, 0, 4.3)
 
