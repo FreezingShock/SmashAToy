@@ -182,5 +182,23 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	Mock.step(20)
 end
 
+-- on a phone, the machines' windows keep pop-ups in their header: ODDS and PLAY are along the foot
+do
+	local phone = HudLayout.get(844, 390, true)
+	local nothing = function() end
+	local actions = { send = nothing, close = nothing, open = nothing, warn = nothing }
+	local ClawPath = Mock.require(client:FindFirstChild("ClawPath"))
+	local windows = { path = ClawPath.panel, dropPath = ClawPath.drop, cannonPath = ClawPath.cannon }
+	for _, name in { "ClawMenu", "DropMenu", "CannonMenu", "ChuteMenu" } do
+		windows[name] = Mock.require(client:FindFirstChild(name)).panel
+	end
+	for name, open in windows do
+		local slot = open(Mock.Instance.new("Frame"), true, actions).notices
+		check(slot, `{name}: a pop-up would lie over the buttons on a phone`)
+		check(slot.Y + phone.pop.height / 2 <= 64 - 175, `{name}: a pop-up reaches out of the header`)
+		check(slot.X - phone.pop.width / 2 > -402 + 130 and slot.X + phone.pop.width / 2 < 402 - 184, `{name}: a pop-up covers the name or the coins`)
+	end
+end
+
 print(`OK: {passed} checks passed`)
 process.exit(0)

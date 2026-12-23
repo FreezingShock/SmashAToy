@@ -386,7 +386,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		play.setFace(if affordable then "lime" else "grey")
 	end
 
-	return { name = "machine", root = window, draw = draw }
+	return { name = "machine", root = window, draw = draw, notices = kit.notices(compact, -50) }
 end
 
 return ClawMenu
