@@ -11,9 +11,9 @@ WorkerActor.__index = WorkerActor
 local TALL = 5 -- an R6 character, without its hat
 local TURN = CFrame.Angles(0, math.pi, 0) -- a character looks along -Z
 
--- `trait` adds what the trait looks like
-function WorkerActor.new(parent: Instance, kind: string, look: number, height: number, at: CFrame, trait: string?): any
-	local model = WorkerRig.build(kind, look)
+-- without a `kind` it is a plain body; `trait` adds what the trait looks like
+function WorkerActor.new(parent: Instance, kind: string?, look: number, height: number, at: CFrame, trait: string?): any
+	local model = if kind then WorkerRig.build(kind, look) else WorkerRig.bare()
 	model:ScaleTo(height / TALL)
 	local self = setmetatable({
 		model = model, height = height, cframe = at,

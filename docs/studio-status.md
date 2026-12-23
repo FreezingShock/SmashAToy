@@ -97,17 +97,17 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | 13 toys of `toys_high2.py` | toys | 2026-12-22 | Work: big pieces fall when cut, the book shows 8 toys in each top rarity. Nebula Serpent (458 parts) 75 to 86 fps on the pad, 58 at the machine's glass |
 | Traits Wooden, Rusty, Inked, Chrome, Ruby, Glitched, Aurora, Celestial | toys | 2026-12-22 | All eight show on a toy; the TRAITS tab lists all 20, and a new card shows in the claw reveal |
 | Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 6e97329: list, hover, card with the waving avatar (a real one too, desktop and phone), VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
+| Worker Chute and WORKERS window (#308 at f8f9f707, not merged) | workers | 2026-12-22 | Three rides: door pictures, wind, shift, fan once, funnel, a dressed worker cheering in the reveal, SKIP. Windows on desktop and iPhone 16 Pro. About 140 fps, worst frame 23 ms, no errors |
 
 ## Still to check
 
 | Feature | Area | Look for |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 |---|---|---|
-| Worker Chute: the ride | workers | Test save (starts with 2 worker tickets). Back wall, right side: the tower, prompt Roll, menu, RIDE. The camera shows one floor at a time; every door has its picture on its front; wind, sliding doors, gold and twin floors read at a glance; F blows the worker up again once. After floor six they fall through the funnel with the camera behind them into the reveal. SKIP and dying halfway still give the worker, and the machine closes up again |
-| Worker Chute: the figure | workers | In the tower the worker is one flat color with no clothes or face showing, falls with Roblox's fall animation and stands still on a door. In the reveal the clothes are on when the lights come up, a hat is not cut off, they cheer and face you |
-| WORKERS window | workers | Dock button WORKERS: portraits are dressed R6 avatars, framed with hats in view; put to work, send home, level up, lock, job and weapon pickers; computer and phone |
 | Worker traits | workers | Each trait's particles and light round a worker, in the reveal: visible, not hiding the face; frame rate with four on a phone |
 | Old saves with hired workers | workers | A save from before with hired workers and levels: they are there as rolled workers with their levels, and nothing else changed |
+| Worker Chute and WORKERS window, the rest | workers | Gold and twin floors; dying halfway still gives the worker. WORKERS: put to work, send home, level up, lock, let go, job and weapon pickers all do what they say |
+| Worker Chute: the falling shape | workers | It has a head on every floor, in every rarity's color, and no face or clothes |
 | A calmer first break | smashing | Test save: smash the first toy. Only about three parts wear a price and the guide's GRAB step shows no count. After the first sale, prices and counts are back as usual |
 | Phones are landscape only | hud | On a real phone held upright, and the emulator: the game stays sideways from the first moment (loading, title, playing), with the toy's whole name and HITS LEFT clear of the settings button |
 | The screen appears in stages | hud | On a test save: at first only the toy's bar, the guide card and the hammer. Coins and bag appear with the first parts, the menu buttons with the first sale, tickets with the first claw game, the sprint bar on first leaving your Arcade. The guide reads SMASH, GRAB, SELL, WIN, and no 0 WAITING. An older save shows everything at once |

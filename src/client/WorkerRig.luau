@@ -3,6 +3,7 @@
 -- clothes, face, hair and hats go on when Roblox has delivered them, a moment later the first time.
 --
 --   WorkerRig.build(kind, look)   the model, unparented; PrimaryPart is its anchored HumanoidRootPart
+--   WorkerRig.bare()              a body without face or clothes, for a secret
 --   WorkerRig.at(floor)           where that root goes for a worker standing on `floor`, facing its look
 --   WorkerRig.ready(kind, look)   whether the clothes have arrived; a dressed model has the attribute "Dressed"
 --
@@ -106,9 +107,11 @@ end
 
 -- copies what `from` wears onto `model`; the same parts, so everything fits where it was
 local function dress(model: Model, from: Model)
+	-- the clothes are brought to the body's size, never the other way round: scaling a body to 1 and back lost its head
 	local scale = model:GetScale()
 	if scale ~= 1 then
-		model:ScaleTo(1) -- clothes come in the ordinary size, and are scaled with the body
+		from = from:Clone()
+		from:ScaleTo(scale)
 	end
 	for _, item in from:GetChildren() do
 		if item:IsA("Accessory") then
@@ -139,7 +142,7 @@ local function dress(model: Model, from: Model)
 		mine.Texture = theirs.Texture
 	end
 	if scale ~= 1 then
-		model:ScaleTo(scale)
+		from:Destroy()
 	end
 	model:SetAttribute("Dressed", true)
 end
@@ -167,6 +170,17 @@ local function fetch(key: string, outfit: WorkerLooks.Outfit)
 			table.clear(wardrobe.waiting) -- they stay in plain colors
 		end
 	end)
+end
+
+-- only the body, without a face or clothes: somebody who is still a secret
+function WorkerRig.bare(): Model
+	local model = body(WorkerLooks.outfit("intern", 1))
+	local face = (model:FindFirstChild("Head") :: BasePart):FindFirstChildOfClass("Decal")
+	if face then
+		face:Destroy()
+	end
+	model.Name = "Somebody"
+	return model
 end
 
 function WorkerRig.build(kind: string, look: number?): Model
