@@ -161,6 +161,15 @@ for section, pages in { tools = 1, gear = 0, workers = 0 } do
 		end)
 	end
 end
+shoot("workers", function(root, compact)
+	return screen("WorkersWindow").panel(root, compact, actions, "w4")
+end)
+shoot("workers-bench", function(root, compact)
+	return screen("WorkersWindow").panel(root, compact, actions, "w7")
+end)
+shoot("chute", function(root, compact)
+	return screen("ChuteMenu").panel(root, compact, actions)
+end)
 local function shop(name: string, start: string?, presses: { string }?, after: (() -> ())?)
 	shoot(name, function(root, compact)
 		for _, item in load("Store").All do

@@ -262,6 +262,9 @@ function Hud.open(name: string, focus: Windows.Focus?)
 		Inventory.show("bags")
 		name = "items"
 	end
+	if name == "upgrades" and focus and focus.tab == "workers" then
+		name = "workers"
+	end
 	Preload.first(name)
 	if openPanel then
 		Anim.close(openPanel.root)
