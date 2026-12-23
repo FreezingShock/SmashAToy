@@ -104,6 +104,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Workers at work: zones, Your Smash Pad, Collect and Sell, machine jobs, lent weapons, strolls, hair (eaf245cd) | workers | 2026-12-22 | All work. Hammer, bat, saw and nunchucks sit in the hand; lending the bat removes and returns it; all 192 looks have hair or a hat; strolling workers can be walked through. Four workers: 63 fps, worst frame 22 ms, against about 140 on the chute ride |
 | Pay for time away (f85054b2) | workers | 2026-12-23 | Eight hours away paid for exactly 2; WELCOME BACK said so with four dressed workers; COLLECT added the coins once, on desktop and iPhone 16 Pro. Two minutes away: one line with coins |
 | Four workers, frame rate (97165a6c) | workers | 2026-12-23 | Same spot: 67 fps with four on screen (worst frame 24 ms), 75 with none (22 ms), 59 turned toward more of the hall (29 ms). Workers cost about 1.6 ms a frame, the room is the larger part. In place and posed after a quick turn, zone claws smooth |
+| Characters as Roblox avatars in catalog clothes (#316) | characters | 2026-12-22 | All seven dress as R6 with no warnings, feet on the floor, idle, seven conversations, packs on the back, faces clear, name plates clear of hats, wave on walking up (all but Penny seen waving). Not checked: phone, walking through them |
 
 ## Still to check
 

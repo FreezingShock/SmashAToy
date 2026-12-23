@@ -1,5 +1,6 @@
--- lune run tools/ui-preview/cast <out.json>    (from the game folder)
+-- lune run tools/ui-preview/cast <out.json>     (from the game folder)
 -- Every character on a plain floor, one shot each from the front and from behind, for world.mjs.
+-- Their catalog clothes come from Roblox, so here they show in their body colors only.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
