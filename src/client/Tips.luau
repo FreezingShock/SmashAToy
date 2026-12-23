@@ -143,6 +143,12 @@ function Tips.play(): Tip
 		rows = rows, hint = Tips.press("START") }
 end
 
+-- the head of the player list
+function Tips.players(): Tip
+	return { title = "Players", kicker = "Leaderboard", icon = "leaderboard", face = "violet",
+		text = "Everyone here, most rebirths first, and the Arcade they are in. Pick a player for their card.", hint = Tips.press("SHOW OR HIDE") }
+end
+
 function Tips.settings(): Tip
 	return { title = "Settings", kicker = "Menu", icon = "gear", face = "violet", text = "Sound, camera, particles and flashing.",
 		hint = Tips.press("OPEN") }

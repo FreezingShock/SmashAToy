@@ -21,15 +21,18 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
+local Chat = require(script.Parent.Chat)
 local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
 local Hotbar = require(script.Parent.Hotbar)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
+local Leaderboard = require(script.Parent.Leaderboard)
 local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
+local PlayerCard = require(script.Parent.PlayerCard)
 local Popups = require(script.Parent.Popups)
 local Prompts = require(script.Parent.Prompts)
 local Purse = require(script.Parent.Purse)
@@ -77,6 +80,7 @@ local gui: ScreenGui
 local root: Frame
 local layer: Frame? = nil -- everything that is rebuilt when the layout changes
 local hud: Frame, windows: Frame
+local overlay: Frame -- what opens over the coins too: a phone's player list
 local purse: Frame -- the top right corner, which also shows while coins fly to it
 local gearRoot: GuiObject
 local menuRoot: Frame?
@@ -105,6 +109,7 @@ local function showHud()
 		arriveHud()
 	end
 	hud.Visible = show
+	overlay.Visible = show
 	if not show and quest then
 		quest.close()
 	end
@@ -115,6 +120,7 @@ local function showHud()
 	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
 	purse.Visible = show or Purse.flying()
 	gearRoot.Visible = show
+	Chat.setVisible(show)
 	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
 	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy)
 	gui.DisplayOrder = if talking then 6 else 0
@@ -597,6 +603,12 @@ local function build()
 	end)
 
 	Sprint.make(hud, layout)
+	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
+	Leaderboard.make(hud, layout, overlay)
+	Chat.onOpen = function(open: boolean)
+		side.root.Visible = not open
+	end
+	Chat.make(hud, layout)
 
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
@@ -645,6 +657,8 @@ local function build()
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Hotbar.arrive()
 		Sprint.arrive()
+		Leaderboard.arrive()
+		Chat.arrive()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	Popups.mount(page, layout)
@@ -671,13 +685,22 @@ resize = function()
 	scaler.Scale = factor
 	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
 	-- not in the middle of a claw game, which keeps the layout it started with
-	if small ~= compact and not busy then
+	if busy then
+		return
+	end
+	local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
+	-- Some phones report a tiny window while joining. The health bar and guide card take their widths
+	-- from it when they are built, so they are built again once those widths change.
+	local narrowed = fitted.toy.width ~= layout.toy.width or fitted.hint.width ~= layout.hint.width
+	-- an open window is not thrown away just because the game's window was dragged narrower
+	if small ~= compact or (narrowed and openPanel == nil) then
 		compact = small
 		build()
-	elseif not busy then
-		local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
+	else
 		Hotbar.fit(fitted)
 		Sprint.fit(fitted)
+		Leaderboard.fit(fitted)
+		Chat.fit(fitted)
 	end
 end
 
@@ -689,6 +712,13 @@ end
 -- `useTool` puts a tool the player owns in their hand
 function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	send, equip = sender, useTool
+	PlayerCard.show = function(userId: number)
+		if not busy and not talking and not (state and state.playing) then
+			Leaderboard.fold()
+			Hud.open("player", { tab = tostring(userId) })
+		end
+	end
+	Leaderboard.init()
 	Hotbar.init({
 		use = function(id: string)
 			held = id
@@ -753,8 +783,12 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		local inItems = openPanel ~= nil and openPanel.name == "items"
 		if inItems and (key == "B" or key == "ButtonY" or key == "ButtonB") then
 			Hud.closePanel()
+		elseif key == "ButtonB" and openPanel ~= nil and openPanel.name == "player" then
+			Hud.closePanel()
 		elseif Hud.isPanelOpen() then
 			return
+		elseif key == "Tab" then
+			Leaderboard.toggle()
 		elseif key == "B" or key == "ButtonY" then
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
