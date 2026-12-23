@@ -10,7 +10,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 - `Economy.luau` is the truth. `design/economy_sim.py` keeps a copy; change both, run it, and put the new pacing in [design](../reference/design.md).
 - A whole toy pays `Economy.Worth` times its value (the Core's bonus). Use it wherever a toy's worth is shown.
-- The free first toy has its own pacing (`Economy.Start.first`, `shared/Starter`): about 7 hits, whatever Commons are tuned to.
+- The first two toys have their own pacing (`shared/Starter`), whatever Commons are tuned to: the free one about 7 hits (`Economy.Start.first`), the first Common won from the claw about 5 (`Economy.Start.prize`; it died in 2). "First won" is read from `data.won` (one win ever), not saved.
 - `Economy.Start` is what a new player gets. `tests/mock.luau` zeroes it for every suite; `tests/start.luau` covers it.
 - New payments go through `saleBonus(session)`, so boosts and passes count.
 - `Economy.Income` is a price yardstick set below real earnings since the 2026-12-22 payout raise. Raising it raises every upgrade price, so change it only on purpose.
@@ -44,7 +44,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 | File | Job |
 |---|---|
-| `src/shared/Starter.luau` | Pure: the free first toy's hits |
+| `src/shared/Starter.luau` | Pure: the hits of the free first toy and the first prize |
 | `src/shared/Economy.luau` | Money, health, odds and timing windows: tune here |
 | `src/shared/Config.luau` | Sizes, caps, feel and layout numbers |
 | `src/shared/Rules.luau` | Pure: saved data, buying, selling, grading |
