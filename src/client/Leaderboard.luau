@@ -64,8 +64,8 @@ local function newRow(player: Player, spot: any, kind: string): Row
 	body.BackgroundTransparency = if me then 0.05 else 0.3
 	Ui.round(4, body)
 	local stripe = Ui.box({ Name = "Stripe", Size = UDim2.new(0, 4, 1, 0), Parent = body }, 0)
-	local face, setFace = PlayerCard.portrait(body, tall - 6, "AvatarHeadShot")
-	face.Position = UDim2.fromOffset(8, 3)
+	local face, setFace = PlayerCard.portrait(body, tall - 2, "AvatarHeadShot")
+	face.Position = UDim2.fromOffset(6, 1)
 	local left = tall + 8
 	local small = kind == "phone"
 	local top = math.floor(tall * 0.54)

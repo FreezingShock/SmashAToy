@@ -56,6 +56,7 @@ function PlayerCard.portrait(parent: Instance, size: number, picture: string): (
 		ZIndex = 2, ClipsDescendants = true, Parent = root }, 0)
 	local letter = Ui.text({ Name = "Letter", Size = UDim2.fromScale(1, 1), TextSize = math.floor(size * 0.5), Text = "", ZIndex = 2, Parent = back })
 	Theme.outline(letter, nil, 0.12)
+	-- shown whole: Roblox frames most heads to the edge, hat included, so any crop cuts into them
 	local image = Ui.make("ImageLabel", { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = back })
 	local function loaded()
 		letter.Visible = not image.IsLoaded
