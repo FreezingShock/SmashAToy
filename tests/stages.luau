@@ -35,12 +35,18 @@ local function seen(name: string): boolean
 end
 check(not seen("Side") and not seen("Coins") and not seen("Tickets"), "nothing extra at the start")
 check(seen("QuestButton"), "but the guide card is there")
+-- the chat tells the tray when it shuts, which must not bring back a tray not yet earned
+Mock.require(Arcade.client:FindFirstChild("Chat")).onOpen(false)
+check(not seen("Side"), "shutting the chat shows the menu too early")
 Mock.step(1)
 local banner = false
 for _, d in game.player.PlayerGui:GetDescendants() do
 	banner = banner or d.ClassName == "TextLabel" and d.Text == "SMASH IT!"
 end
 check(banner, "no SMASH IT! over the first toy")
+-- it sits low, above the guide card, so the toy in the middle of the screen stays in view
+local plate = game.player.PlayerGui:FindFirstChild("Banner", true)
+check(plate and plate.Position.Y.Offset > load("HudLayout").get(1280, 720, false).screen.h / 2, "SMASH IT! covers the toy")
 game.smashAll()
 Mock.step(1)
 game.goTo(game.player.Character.HumanoidRootPart.Position)

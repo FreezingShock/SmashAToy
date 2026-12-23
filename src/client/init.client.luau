@@ -92,7 +92,7 @@ local function arrive()
 		toy:SetAttribute("Arrive", Workspace:GetServerTimeNow() - Config.Conveyor.Carry)
 	end
 	task.delay(Config.Conveyor.Fall + 0.1, function()
-		Hud.banner({ kind = "smashIt", sub = "Click or tap your toy" })
+		Hud.banner({ kind = "smashIt", sub = "Click or tap your toy", seconds = 1.6 })
 	end)
 end
 

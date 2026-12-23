@@ -103,7 +103,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Feature | Area | Look for |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 |---|---|---|
-| The first toy drops in | hud | Test save: press PLAY. The view looks down past your character, the toy drops onto the pad with a thud and dust, then a SMASH IT! banner. It does not happen on a later join. The SMASH ZONE sign is out of that first view |
+| The first toy drops in | hud | Test save: press PLAY. You stand on the pad close to your toy, which drops with a thud; all of it shows between the health bar and your head, on phone too. SMASH IT! sits low, above the guide card, for under 2 s. It does not happen on a later join |
 | A calmer first break | smashing | Test save: smash the first toy. Two price plates only: the Core's, and one that totals all the other parts ("x" count on it). No count on GRAB. After the first sale, plates and counts are as usual |
 | Phones are landscape only | hud | On a real phone held upright, and the emulator: the game stays sideways from the first moment (loading, title, playing), with the toy's whole name and HITS LEFT clear of the settings button |
 | The screen appears in stages | hud | On a test save: at first only the toy's bar, the guide card and the hammer. Coins and bag appear with the first parts, the menu buttons with the first sale, tickets with the first claw game, the sprint bar on first leaving your Arcade. The guide reads SMASH, GRAB, SELL, WIN, and no 0 WAITING. An older save shows everything at once |
