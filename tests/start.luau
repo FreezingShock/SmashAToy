@@ -42,6 +42,26 @@ for x = 0.5, probe.gx do
 end
 check(survived, "no single hit finishes the first toy")
 
+-- the free toy has its own pacing: about 7 hits, each chunk bigger, then the rest at once
+local Starter = Arcade.load("Starter")
+local damage = Rules.toolDamage(Economy, Tools.get("hammer"), data.toolLevels.hammer)
+check(Starter.is(data, Economy.Start.toy), "the free toy is the starter")
+for _ = 1, 40 do
+	local grid = Grid.new(toy)
+	local ordinary, hits, last = grid.total - grid.coreCount, 0, 0
+	while grid.count > grid.coreCount do
+		local left = grid.count - grid.coreCount
+		local taken = Starter.voxels(damage, grid.total, left, ordinary)
+		check(taken >= last or taken == left, "each hit takes more than the one before")
+		last = taken
+		local aim = { x = math.random() * grid.gx, y = math.random() * grid.gy, z = 0, dx = 0, dy = 0, dz = 1 }
+		grid:remove(Cuts.pick(grid, "ball", aim, taken, { 1, 1, 1 }, math.random))
+		grid:remove(grid:floating())
+		hits += 1
+	end
+	check(hits >= 5 and hits <= 8, "the first toy takes 6 to 8 hits, got " .. hits)
+end
+
 -- a new ProfileStore profile is {}, not nil
 local joined = Rules.load({}, Economy)
 check(joined.coins == 50 and Rules.neverPlayed(joined), "an empty profile begins as a new player")

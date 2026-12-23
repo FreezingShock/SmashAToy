@@ -27,7 +27,9 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
 - A goal is reached where its prompt works, not at the nearest side of its fixture: the trail to Rusty ended behind the cart, on the moving belt.
+- A film at 30 fps counts as a slow device to `CoinFly`: step the mock at 1/60, twice a frame, or half the coins are missing.
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
+- A touch screen's follow camera undoes any camera turn a script makes while it is running. Switch it off (Scriptable), turn, then hand back (`Guide.luau`, SHOW ME), or lay the view on after it as `CombatCam.luau` does, which does not stick. Desktop keeps the write, so only a phone shows it.
 
 ## Gaps
 
@@ -65,7 +67,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |
 | `src/client/Ring.luau` | Any limit, as a ring of blocks |
 | `src/client/Boosts.luau` | Running boosts, as rings |
-| `src/client/CoinFly.luau` | Coins flying to the counter after a sale |
+| `src/client/CoinFly.luau` | Coins raining and flying to the counter after a sale |
+| `src/client/SaleShow.luau` | A sale in the world: parts to the shop, coins back |
 | `src/shared/CoinFlight.luau` | Pure: their paths and counts |
 | `src/client/Prompts.luau` | Custom proximity prompts |
 | `src/client/PromptAnim.luau` | Pure: their motion |

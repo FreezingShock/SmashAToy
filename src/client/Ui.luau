@@ -271,6 +271,16 @@ function Ui.button(props: {
 	return { root = root, body = body, label = label, setFace = setFace, setIcon = setIcon }
 end
 
+-- puts a gamepad's selection on `button`, only when one is being played with
+function Ui.select(button: GuiObject)
+	local ok, kind = pcall(function()
+		return game:GetService("UserInputService"):GetLastInputType().Name
+	end)
+	if ok and string.find(kind, "Gamepad") then
+		game:GetService("GuiService").SelectedObject = button
+	end
+end
+
 -- the red number on a button's top right corner; returns what sets it, nil hides it
 function Ui.badge(parent: Instance, dot: number, position: UDim2?): (string?) -> ()
 	local badge = Ui.box({

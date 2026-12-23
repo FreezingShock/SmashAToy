@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
@@ -37,6 +38,7 @@ local Prompts = require(script.Parent.Prompts)
 local Purse = require(script.Parent.Purse)
 local Tickets = require(script.Parent.Tickets)
 local Capsules = require(script.Parent.Capsules)
+local Fuses = require(script.Parent.Fuses)
 local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
@@ -82,6 +84,8 @@ local overlay: Frame -- what opens over the coins too: a phone's player list
 local purse: Frame -- the top right corner, which also shows while coins fly to it
 local gearRoot: GuiObject
 local menuRoot: Frame?
+local menu: Menu.Controls? -- the title screen's own pieces, while it is up
+local openAs = "" -- the name the open window was built by, to build it again
 local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
 local boostRow: Boosts.Boosts
@@ -143,14 +147,15 @@ end
 -- Pop-ups come down the middle, under the toy's health bar. While a window is open they go to the
 -- bottom, clear of its header, or where the window keeps room for them, and on the title screen to the right of the logo.
 function placePopups()
+	local onTitle = menuOpen and openPanel == nil -- a window over the title places them as any window does
 	Popups.place({
-		x = if menuOpen then 1 else 0.5,
-		inset = if menuOpen then (if compact then 24 else 36) else 0,
-		top = if menuOpen then (if compact then 54 else 72)
+		x = if onTitle then 1 else 0.5,
+		inset = if onTitle then (if compact then 16 else 36) else 0,
+		top = if onTitle then (if compact then 66 else 108) -- under the coins
 			elseif talking or busy then layout.toy.top
 			else toyHud.bottom() + 8,
-		low = openPanel ~= nil and not menuOpen,
-		slot = if openPanel and not menuOpen then openPanel.notices else nil,
+		low = openPanel ~= nil,
+		slot = if openPanel then openPanel.notices else nil,
 		-- a conversation fills the lower half of a phone
 		max = if talking or openPanel ~= nil then 2 else nil,
 	})
@@ -164,7 +169,7 @@ local function closeMenu()
 	menuOpen = false
 	if menuRoot then
 		Anim.close(menuRoot)
-		menuRoot = nil
+		menuRoot, menu = nil, nil
 	end
 	showHud()
 end
@@ -175,6 +180,11 @@ function Hud.closePanel()
 	if openPanel then
 		Anim.close(openPanel.root)
 		openPanel = nil
+		-- back to the title screen, if the window was open over it
+		if menu then
+			menu.show(true)
+			menu.select()
+		end
 	end
 	showHud()
 end
@@ -199,8 +209,14 @@ local function actions(): Panels.Actions
 			return held
 		end,
 		play = function(tier: number)
+			-- playing leaves the title screen, and from there it takes the player home first
+			local fromTitle = menuOpen
+			closeMenu()
 			Hud.closePanel()
 			if not atClaw() then
+				if fromTitle then
+					send("goRoom")
+				end
 				Hud.toast("Walk to your claw machine to play.", "warn", { kind = "claw" })
 			elseif clawReady() then
 				send("play", tier)
@@ -219,17 +235,28 @@ local function actions(): Panels.Actions
 	}
 end
 
--- opens a window of Windows.luau by name; "bags" is a page of "items"
+-- opens a window of Windows.luau by name; "bags" is a page of "items". Over the title screen it
+-- stays there: the title steps aside and comes back when the window shuts.
 function Hud.open(name: string, focus: Windows.Focus?)
 	if name == "bags" then
 		Inventory.show("bags")
 		name = "items"
 	end
 	Preload.first(name)
-	closeMenu()
-	Hud.closePanel()
+	if openPanel then
+		Anim.close(openPanel.root)
+		openPanel = nil
+	end
+	if menuOpen and name == "settings" then
+		focus = { tab = "title" } -- its button says BACK
+	end
 	local panel = Windows.build(name, windows, compact, actions(), focus)
-	openPanel = panel
+	openPanel, openAs = panel, name
+	if menu then
+		menu.show(false)
+		-- the panel comes up over the title as the title's pieces leave
+		Anim.open(panel.root, { from = 0.6, rise = 60, seconds = 0.34 })
+	end
 	showHud()
 	panel.draw(state)
 end
@@ -249,24 +276,34 @@ function Hud.openToy(id: string)
 end
 
 function Hud.openMenu()
-	if menuOpen or (state and state.playing) then
+	if state and state.playing then
+		return
+	end
+	if menuOpen then
+		Hud.closePanel() -- a window over it: go back to the title
 		return
 	end
 	Hud.closePanel()
 	menuOpen = true
-	local screen: Panorama.Screen
-	menuRoot, screen = Menu.build(windows, compact, function(choice: string)
-		closeMenu()
-		if choice ~= "play" then
-			Hud.open(if choice == "prizes" then "machine" else choice, if choice == "settings" then { tab = "title" } else nil)
+	local controls: Menu.Controls
+	menuRoot, controls = Menu.build(windows, compact, function(choice: string)
+		if choice == "play" then
+			closeMenu()
+		else
+			Hud.open(if choice == "prizes" then "machine" else choice)
 		end
 	end)
+	menu = controls
 	Hud.onTitle(true)
-	Panorama.start(screen, function()
+	Panorama.start(controls.screen, function()
 		return if state then state.plot else 1, if state then state.expansion else 0
 	end, function(index: number)
 		send("tour", index)
 	end)
+	if state then
+		controls.update(state, Panels.affordable(state), Book.waiting(state))
+	end
+	controls.select()
 	showHud()
 end
 
@@ -367,9 +404,13 @@ local function paint(s: any)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
 	Tips.setState(s, { buys = can, rewards = rewards })
+	if menu then
+		menu.update(s, can, rewards)
+	end
 	Hotbar.setState(s)
 	Tickets.setState(s)
 	Capsules.setState(s)
+	Fuses.setState(s)
 	drawHint(s)
 end
 
@@ -434,14 +475,15 @@ end
 
 -- selling -----------------------------------------------------------------------
 
--- A sale of `earned` coins, leaving `total`. With Reduce Motion or particles off, or the counter
+-- A sale of `earned` coins, leaving `total`; `size` is how big a show it gets (CoinFlight.size) and
+-- `wait` the seconds before the first coin. With Reduce Motion or particles off, or the counter
 -- covered, the counter just rolls up when the new total arrives.
-function Hud.sale(earned: number, total: number?)
+function Hud.sale(earned: number, total: number?, size: number?, wait: number?)
 	local amount = Settings.get("particles")
 	if not state or busy or menuOpen or openPanel or Anim.reduced() or amount <= 0 then
 		return
 	end
-	if Purse.throw(earned, total, amount, scaler.Scale) then
+	if Purse.throw(earned, total, { size = size or CoinFlight.size(earned), wait = wait or 0, share = amount, scale = scaler.Scale }) then
 		showHud()
 	end
 end
@@ -505,8 +547,9 @@ local function build()
 	if layer then
 		layer:Destroy()
 	end
-	local reopenSettings = openPanel ~= nil and openPanel.name == "settings"
-	openPanel, menuRoot, shown = nil, nil, ""
+	-- the settings window comes back, and so does any window that was open over the title
+	local reopen = if openPanel and (menuOpen or openAs == "settings") then openAs else nil
+	openPanel, menuRoot, menu, shown = nil, nil, nil, ""
 	local reopenMenu = menuOpen
 	menuOpen = false
 	local page = Ui.clear({ Name = "Layer", Size = UDim2.fromScale(1, 1), Parent = root })
@@ -572,11 +615,13 @@ local function build()
 	Gains.make(hud, layout)
 	Tickets.make(hud, layout, page)
 	Capsules.make(hud, layout, page)
+	Fuses.make(hud, layout, page)
 	Hotbar.setTool(equipped)
 	if state then
 		Hotbar.setState(state)
 		Tickets.setState(state)
 		Capsules.setState(state)
+		Fuses.setState(state)
 	end
 	quest = Quest.new(hud, layout, {
 		play = function()
@@ -591,8 +636,8 @@ local function build()
 				Hud.open("machine")
 			end
 		end,
-		show = function()
-			local target = state and goalTarget(state)
+		show = function(named: string?)
+			local target = state and (if named then state[named] else goalTarget(state))
 			Hud.onShow(target or (state and state.claw))
 		end,
 		home = function()
@@ -625,8 +670,9 @@ local function build()
 	showHud()
 	if reopenMenu then
 		Hud.openMenu()
-	elseif reopenSettings then
-		Hud.open("settings")
+	end
+	if reopen then
+		Hud.open(reopen)
 	end
 end
 
@@ -718,10 +764,15 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 
 	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar
 	UserInputService.InputBegan:Connect(function(input, processed)
+		local key = input.KeyCode.Name
+		-- B on a gamepad backs out of a window to the title screen, even with a button selected
+		if key == "ButtonB" and menuOpen and openPanel then
+			Hud.closePanel()
+			return
+		end
 		if processed or not state or state.playing or busy then
 			return
 		end
-		local key = input.KeyCode.Name
 		local inItems = openPanel ~= nil and openPanel.name == "items"
 		if inItems and (key == "B" or key == "ButtonY" or key == "ButtonB") then
 			Hud.closePanel()

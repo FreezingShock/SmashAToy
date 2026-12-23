@@ -146,6 +146,35 @@ local ART: { [string]: { string } } = {
 		"VlV.VoV.VyV.",
 		"VVV.VVV.VVV.",
 	},
+	-- the Toy Cannon and its fuse
+	cannon = {
+		"............",
+		"........yy..",
+		".......yooy.",
+		"......vvyoy.",
+		".....vVVvy..",
+		"....vvVvv...",
+		"...yvvvv....",
+		"..yvyvv.....",
+		".rrvvyrr....",
+		"rYYrrrYYr...",
+		"rYYr.rYYr...",
+		".rr...rr....",
+	},
+	fuse = {
+		".........y..",
+		"........yoy.",
+		".........y..",
+		"........w...",
+		"......ww....",
+		"....rww.....",
+		"...rrrr.....",
+		"..ryrrrr....",
+		"..rrrrrr....",
+		"..rrrrrR....",
+		"...rrRR.....",
+		"............",
+	},
 	cart = {
 		"yy..........",
 		".y..........",
@@ -509,6 +538,25 @@ local ART: { [string]: { string } } = {
 		".w..........",
 	},
 }
+
+-- a major update's icon in the changelog, one for each of v0.1.0 to v0.10.0
+local UPDATES = {
+	{ "....gggg....", "..pppppppp..", ".pwwpppppPP.", ".pwkpppkpPP.", ".pppppppppP.", ".ppkkkkkppP.", ".pppppppppP.", ".PPPPPPPPPP.", "............" },
+	{ ".pppppppppp.", ".pyyyyyyyyp.", ".pkkkkkkkkp.", ".pkccccccCp.", ".pkccwccccp.", ".pkkkkkkkkp.", ".vvrvvvyyvv.", ".vvvvvvvvvv.", ".vVVVVVVVVv." },
+	{ ".....gg.....", "...yyyyyy...", "..gg.gg.gg..", ".gg..gg..gg.", ".g..pppp..g.", "...pwpppp...", "...pppppp...", "....pppp....", "............" },
+	{ "r....y....r.", ".r...y...r..", "..rooooor...", "...oyyyyo...", "yyyyywwyyyyy", "...oyyyyo...", "..rooooor...", ".r...y...r..", "r....y....r." },
+	{ "........oo..", ".......ooo..", "......ooo...", ".....ggg....", "....ggg.....", "..ppgg......", ".pppp.......", ".pppp...cc..", "..pp...cccc." },
+	{ "cc..ll..yy..", "cc..ll..yy..", ".cc..ll..yy.", ".cc..ll..yy.", "..cc..ll..yy", ".cc..ll..yy.", ".cc..ll..yy.", "cc..ll..yy..", "cc..ll..yy.." },
+	{ ".....ww.....", "....wwww....", "....wccw....", "....wccw....", "...pwwwwp...", "..ppwwwwpp..", "..p.oooo.p..", ".....yy.....", "............" },
+	{ "............", "y....yy....y", "yy..yyyy..yy", "yyyyyyyyyyyy", "yyyryyccyyry", "yyyyyyyyyyyy", "YYYYYYYYYYYY", "............", "............" },
+	{ "..cccccccc..", ".ccwwcccccc.", "cccwccccccCc", "CCCCCCCCCCCC", ".cccccccCCC.", "..ccccccCC..", "...cccCC....", "....ccC.....", ".....C......" },
+	{ "..yyyyyyyy..", "yyyywyyyyyyy", "y.yywyyyyy.y", "yyyyyyyyyyyy", "...yyyyyy...", ".....YY.....", ".....YY.....", "...oooooo...", "..oooooooo.." },
+}
+for i, rows in UPDATES do
+	ART["update_" .. i] = rows
+end
+-- the first build's, until the icon sheets are in
+ART.star = { ".....yy.....", ".....yy.....", "....yyyy....", "yyyyyyyyyyyy", ".yyyyyyyyyy.", "..yyyyyyyy..", "...YYYYYY...", "..YYYYYYYY..", "..YYY..YYY..", ".YY......YY." }
 
 -- the arrow cards: one arrow, turned
 do

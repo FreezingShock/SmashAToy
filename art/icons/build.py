@@ -16,6 +16,7 @@ import bags  # noqa: F401  (adds its icons to ICONS)
 import claw  # noqa: F401
 import drift  # noqa: F401
 import traits  # noqa: F401
+import updates  # noqa: F401
 from icons import ICONS
 from voxicon import render
 

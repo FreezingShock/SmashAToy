@@ -10,7 +10,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 - Nothing paid for with Robux is ever lost, and nothing resets unless the player chooses to rebirth.
 - `Rules.rebirth` is one step without a wait, so no save holds half of it. It asks `Prestige.ready`: the Divine machine and `Prestige.goal` coins earned this run.
-- Goes: coins, bag, claw machine, weapons and levels, gear, worker levels (they stay hired). Stays: the book, stored toys, tickets, boosts, settings, `earned`, and what Robux paid for.
+- Goes: coins, bag, all three toy machines (the cannon is covered again), weapons and levels, gear, worker levels (they stay hired). Stays: the book, stored toys, tickets, capsules, fuses, boosts, settings, `earned`, and what Robux paid for.
 - A new thing saved with the player is kept by default. If a rebirth should take it, add it to `Rules.rebirth` and to `tests/rebirth.luau`.
 
 ## Saved fields

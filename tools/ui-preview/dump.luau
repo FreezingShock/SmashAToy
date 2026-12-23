@@ -82,13 +82,13 @@ end
 local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
 	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
-	capsules = 2, capsuleToys = 1, dropTier = 3, dropStage = 2, drops = 7,
+	capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
 	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
@@ -258,6 +258,14 @@ Store.Open = false
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)
 end)
+shoot("changelog", function(root, compact)
+	return screen("Changelog").panel(root, compact, actions)
+end)
+for _, page in { "howto", "progress" } do
+	shoot(page, function(root, compact)
+		return screen("TitlePages")[page](root, compact, actions)
+	end)
+end
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
@@ -384,7 +392,9 @@ shoot("items-none", function(root, compact)
 	end }
 end)
 shoot("menu", function(root, compact)
-	local _, view = screen("Menu").build(root, compact, nothing)
+	local _, controls = screen("Menu").build(root, compact, nothing)
+	controls.update(state, 3, 1)
+	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1
 		view.stop(5, 6, "SMASH PAD")
@@ -484,22 +494,28 @@ do
 	screens.clawpath = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(state)
-	-- Toy Drop's menu, its odds and its board's window
+	-- Toy Drop's and the Toy Cannon's menu, odds and board's window
 	local function openDrops(ending: string)
-		for _, name in { "drop", "droppath" } do
+		for _, name in { "drop", "droppath", "cannon", "cannonpath" } do
+			if string.find(name, "cannon") then
+				local late = table.clone(state) -- the cannon needs a later claw machine
+				late.tier, late.cannonTier, late.cannonStage = 7, 6, 1
+				Hud.setState(late)
+			end
 			Hud.open(name)
 			Mock.step(0.8)
 			screens[name .. ending] = write.gui(gui:FindFirstChild("Root"))
-			if name == "drop" then
+			if name == "drop" or name == "cannon" then
 				for _, d in gui:GetDescendants() do
 					if d.ClassName == "TextLabel" and d.Text == "ODDS" and d.Parent.Parent:IsA("TextButton") then
 						d.Parent.Parent.Activated:Fire()
 					end
 				end
 				Mock.step(0.5)
-				screens["drop-odds" .. ending] = write.gui(gui:FindFirstChild("Root"))
+				screens[name .. "-odds" .. ending] = write.gui(gui:FindFirstChild("Root"))
 			end
 			Hud.closePanel()
+			Hud.setState(state)
 		end
 	end
 	openDrops("")

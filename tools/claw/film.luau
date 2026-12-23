@@ -1,6 +1,7 @@
 -- Records a claw game from the real server and client scripts, for a preview outside Roblox.
 -- lune run tools/claw/film <out.json> [spot=8] [toy id] [trait] [size] [phone] [tier=N] [kind=rings|dots|path]
 --   [arrows=up,gold_left,none,right] [ride=brace|half|skip|none] [leave] [line] [again]
+--   [cannon] a round of the Toy Cannon: a miss, then a hit; its marks are aim, fly, miss, aim2, fly2, land, reveal, shown
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
 -- drop: a round of Toy Drop instead, with those cards and nudges (which bounce, which key); its marks are
 --   chute, cards, fall, land, reveal, shown. skip: clicks through every part
@@ -129,7 +130,7 @@ local function loops(seconds: number)
 		end
 	end
 	for _, child in Mock.workspace:GetChildren() do
-		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "DropToys" or child.Name == "PrizeChamber" then
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "DropToys" or child.Name == "CannonToys" or child.Name == "PrizeChamber" then
 			take(child)
 		end
 	end
@@ -182,7 +183,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
 saves.put(9, { Data = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000000, starter = true,
-	tier = tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
+	tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
 	pad = if args.line then { id = "burger_frog", mult = 1, removed = 0 } else nil,
 	stash = if args.line then { { id = "ramen_panda", mult = 1, removed = 0 }, { id = "boba_axolotl", mult = 1, removed = 0 } } else {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
@@ -218,7 +219,7 @@ claw.toServer:FireServer("ready")
 Mock.step(1)
 
 -- recording ------------------------------------------------------------------------
-local machine = claw:find(if args.drop then "DropMachine" else "ClawMachine")
+local machine = claw:find(if args.cannon then "CannonMachine" elseif args.drop then "DropMachine" else "ClawMachine")
 local centre = machine:GetAttribute("Origin").Position
 local ids: { [any]: number } = {}
 local known: { [any]: string } = {}
@@ -239,7 +240,7 @@ local function collect(): { any }
 		end
 	end
 	take(machine)
-	take(Mock.workspace:FindFirstChild(if args.drop then "DropToys" else "ClawToys"))
+	take(Mock.workspace:FindFirstChild(if args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
 	if args.leave then
 		take(Mock.workspace:FindFirstChild("LineClaws"))
@@ -350,7 +351,9 @@ end
 local function press(key: string)
 	Mock.bound.ToyDrop("ToyDrop", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode[key] })
 end
-if args.drop then
+if args.cannon then
+	claw:startCannon()
+elseif args.drop then
 	claw:startDrop()
 else
 	claw:start(tier)
@@ -383,6 +386,68 @@ local function filmClaw()
 	if args.leave then
 		mark("leave")
 		claw:press()
+		Mock.step(4.2)
+	end
+end
+local function filmCannon()
+	local Cannon, Economy = Mock.require(shared:FindFirstChild("Cannon")), Mock.require(shared:FindFirstChild("Economy"))
+	local bound, Enum = Mock.bound, roblox.Enum
+	local function key(name: string, down: boolean)
+		bound.ToyCannon("ToyCannon", if down then Enum.UserInputState.Begin else Enum.UserInputState.End, { KeyCode = Enum.KeyCode[name] })
+	end
+	local aim = claw.last.cannonAim
+	-- turns for a moment, then holds until letting go would hit, or miss
+	local ball = 0
+	local yaw = 0
+	local real = Cannon.fly
+	Cannon.fly = function(economy, toys, shot, wind)
+		yaw = shot.yaw
+		return real(economy, toys, shot, wind)
+	end
+	local function shoot(turn: string, seconds: number, wantRow: (number?) -> boolean)
+		ball += 1
+		key(turn, true)
+		Mock.step(seconds)
+		key(turn, false)
+		Mock.step(0.5)
+		-- the barrel's own turn, as keys make it
+		yaw = yaw + (if turn == "D" then 1 else -1) * 0.8 * seconds
+		key("Space", true)
+		local began = Mock.now
+		for _ = 1, 300 do
+			Mock.step(1 / 30)
+			local held = Mock.now - began
+			local flight = real(Economy, aim.toys, { yaw = yaw, power = Cannon.power(Economy, held), at = Mock.now - aim.start }, aim.winds[ball])
+			if held > 0.9 and wantRow(flight.hit and aim.toys[flight.hit].row) then
+				break
+			end
+		end
+		key("Space", false)
+	end
+	mark("aim")
+	shoot("D", 0.25, function(row)
+		return row == nil
+	end)
+	mark("fly")
+	Mock.step(1.2)
+	mark("miss")
+	Mock.step(1.2)
+	mark("aim2")
+	shoot("A", 0.4, function(row)
+		return row ~= nil and row >= 3
+	end)
+	mark("fly2")
+	for _ = 1, 200 do
+		Mock.step(1 / 30)
+		if claw.last.result then
+			break
+		end
+	end
+	mark("result")
+	Mock.step(tonumber(args.show or "9") :: number)
+	mark("shown")
+	if args.leave then
+		key("Space", true)
 		Mock.step(4.2)
 	end
 end
@@ -424,7 +489,9 @@ local function filmDrop()
 		Mock.step(4.2)
 	end
 end
-if args.drop then
+if args.cannon then
+	filmCannon()
+elseif args.drop then
 	filmDrop()
 else
 	filmClaw()
