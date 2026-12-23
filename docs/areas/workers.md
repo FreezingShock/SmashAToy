@@ -8,7 +8,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 
 ## Rules
 
-- Workers are real Roblox R6 rigs with catalog clothes and Roblox's own animations (Nate, twice). `WorkerRig` is the only builder; never draw one from our own parts, and never show Nate one that is not dressed.
+- Workers are real Roblox R6 rigs with catalog clothes and Roblox's own animations (Nate, twice). `shared/AvatarRig` is the only builder (`WorkerRig` calls it); never draw one from our own parts, and never show Nate one that is not dressed.
 - Worker tickets are found by playing and never sold for Robux. The odds are in the Chute's menu, and every ride ends with a worker.
 - The server rolls one floor at a time (`WorkerChute`), so no client can look ahead. Leaving or skipping finishes the ride; there is no refund.
 - The tenth ride in a row below Rare is sure to reach it, and the tenth Core without a ticket is sure to have one.
@@ -58,7 +58,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/client/WorkerActor.luau` | A worker in the tower and the reveal |
 | `src/client/WorkersWindow.luau` | WORKERS: the four at work, the bench, one worker's card |
 | `src/client/WorkerCard.luau` | Portrait, stars and hover card, shared by the menus |
-| `src/client/WorkerRig.luau` | Builds the R6 body and dresses it; `bare` for a shape |
+| `src/client/WorkerRig.luau` | A worker's kind and look on `AvatarRig`; `bare` for a shape |
 | `src/client/WorkerAnim.luau` | Roblox's R6 animations |
 | `src/client/WorkerAura.luau` | What a trait looks like |
 | `src/client/WorkerView.luau` | Workers in the Arcade |
