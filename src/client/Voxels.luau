@@ -384,11 +384,12 @@ end
 
 -- from the server's state: what parts sell for right now, and whether the bag has room
 function Voxels.setState(state: any)
+	local was = firstRound
 	firstRound = Stages.firstRound(state)
 	local full = state.bagVoxels >= state.capacity - 1e-3
 	PileGlow.setFull(full)
 	local rated, filled = PriceTag.setRate(state.sellRate or 1), PriceTag.setFull(full)
-	if rated or filled then
+	if rated or filled or was ~= firstRound then
 		for _, piece in pileOf(Players.LocalPlayer.UserId) do
 			if piece.tag then
 				PriceTag.set(piece.tag, piece)
@@ -645,7 +646,19 @@ local function label(now: number)
 		return a.far < b.far
 	end)
 	local most = if firstRound then D.FirstLabels elseif phone() then D.PhoneLabels else D.Labels
-	local chosen = {}
+	-- on the first break one part speaks for them all, so they read as worth something
+	local all: any = nil
+	if firstRound then
+		all = { voxels = 0, value = 0, count = 0 }
+		for _, piece in pile do
+			if not piece.core then
+				all.voxels += piece.voxels
+				all.value += piece.value
+				all.count += piece.count
+			end
+		end
+	end
+	local chosen, speaker = {}, false
 	for _, one in near do
 		local piece = one.piece
 		local clear = #chosen < most
@@ -665,6 +678,10 @@ local function label(now: number)
 					break
 				end
 			end
+		end
+		if all and not piece.core then
+			clear = clear and not speaker
+			speaker = speaker or clear
 		end
 		if clear then
 			table.insert(chosen, one)
@@ -691,6 +708,10 @@ local function label(now: number)
 			table.insert(whole, piece)
 		end
 		PriceTag.detail(piece.tag :: PriceTag.Tag, full)
+		if all and not piece.core then
+			PriceTag.set(piece.tag :: PriceTag.Tag,
+				{ voxels = all.voxels, value = all.value, count = all.count, size = piece.size, rarity = piece.rarity })
+		end
 	end
 end
 

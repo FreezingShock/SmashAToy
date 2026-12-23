@@ -4,6 +4,9 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local Actors = require(script.Actors)
 local Attack = require(script.Attack)
@@ -77,6 +80,19 @@ end)
 Fx.init()
 TestLabel.start()
 
+-- the first time past the title, a new player's toy drops onto the pad with a thud
+local arrived = false
+local function arrive()
+	local toy = React.toy()
+	if toy then
+		-- BeltQueue plays the drop; starting after the arm's carry, it falls straight away
+		toy:SetAttribute("Arrive", Workspace:GetServerTimeNow() - Config.Conveyor.Carry)
+	end
+	task.delay(Config.Conveyor.Fall + 0.1, function()
+		Hud.banner({ kind = "smashIt", sub = "Click or tap your toy" })
+	end)
+end
+
 -- the player stands still while the title screen's camera is away
 local function onTitle(showing: boolean)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -85,7 +101,12 @@ local function onTitle(showing: boolean)
 	end
 	local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not showing and body then
-		Map.face((body :: BasePart).CFrame)
+		local fresh = Hud.freshStart()
+		Map.face((body :: BasePart).CFrame, fresh)
+		if fresh and not arrived then
+			arrived = true
+			arrive()
+		end
 	end
 end
 Hud.onTitle = onTitle

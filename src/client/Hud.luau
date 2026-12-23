@@ -511,6 +511,12 @@ end
 
 -- claw machine -------------------------------------------------------------------
 
+-- a new player who has not touched their first toy yet
+function Hud.freshStart(): boolean
+	local toy = state and state.toy
+	return toy ~= nil and Stages.firstRound(state) and toy.left >= toy.total
+end
+
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
 function Hud.meter(share: number?, left: number?, calm: boolean?)
 	toyHud.meter(share, left, calm)
