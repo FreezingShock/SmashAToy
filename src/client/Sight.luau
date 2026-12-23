@@ -100,9 +100,9 @@ function Sight.clear(solids: { Solid }, a: Vector3, b: Vector3): boolean
 end
 
 -- the camera behind someone standing at `at`, drawn in if a wall is behind them
-function Sight.view(at: CFrame, solids: { Solid }?): CFrame
+function Sight.view(at: CFrame, solids: { Solid }?, high: boolean?): CFrame
 	local head = at.Position + Vector3.new(0, 1.5, 0)
-	local eye = at.Position - at.LookVector * 12 + Vector3.new(0, 6, 0)
+	local eye = at.Position - at.LookVector * 12 + Vector3.new(0, if high then 7 else 6, 0)
 	local reach = 1
 	for _, solid in near(solids or Sight.solids(), head, eye) do
 		local met = meets(solid, head, eye)

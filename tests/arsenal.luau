@@ -37,6 +37,7 @@ return function(part: number, of: number)
 
 	if part == 1 then
 		goTo(padPosition + V.new(0, 0, 9))
+		Mock.step(1) -- a new player's toy is still dropping in
 		local whole = voxelsShown()
 		use("nuke")
 		Mock.step(4)

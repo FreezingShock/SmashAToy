@@ -107,6 +107,9 @@ function Fx.burst(position: Vector3, color: Color3, count: number)
 	Particles.play("chips", position, { color = color, amount = math.clamp(count, 6, 30) / 16 })
 end
 
+-- where the view sits between shakes: client/FirstView raises it for a new player on a phone
+Fx.rest = Vector3.zero
+
 function Fx.shake(strength: number)
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -114,8 +117,8 @@ function Fx.shake(strength: number)
 	if not humanoid or strength <= 0 then
 		return
 	end
-	humanoid.CameraOffset = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * strength
-	TweenService:Create(humanoid, TweenInfo.new(0.2), { CameraOffset = Vector3.zero }):Play()
+	humanoid.CameraOffset = Fx.rest + Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * strength
+	TweenService:Create(humanoid, TweenInfo.new(0.2), { CameraOffset = Fx.rest }):Play()
 end
 
 return Fx
