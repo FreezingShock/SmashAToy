@@ -101,7 +101,7 @@ type Wardrobe = { from: Model?, waiting: { Model }, tried: number }
 local wardrobes: { [string]: Wardrobe } = {}
 
 local function keyOf(outfit: WorkerLooks.Outfit): string
-	return `{outfit.shirt},{outfit.pants},{outfit.face},{outfit.hat},{outfit.hair},{table.concat(outfit.faceWear, "+")},{outfit.neck},{outfit.back}`
+	return `{outfit.shirt},{outfit.pants},{outfit.face},{outfit.hat},{outfit.hair},{table.concat(outfit.faceWear, "+")},{outfit.neck},{outfit.back},{outfit.shoulders},{outfit.aura}`
 end
 
 -- copies what `from` wears onto `model`; the same parts, so everything fits where it was

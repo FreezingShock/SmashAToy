@@ -97,6 +97,7 @@ do
 	crew({ made("stocker", { job = "claw" }), made("dj", { job = "drop" }), made("pirate", { job = "cannon" }), made("intern", { job = "claw" }) }, function(data)
 		data.tickets, data.capsules, data.fuses, data.cannonTier = 2, 1, 1, 1
 	end)
+	game.toServer:FireServer("cannonReady") -- the client says so when it has loaded
 	local results = 0
 	local event = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient")
 	event.OnClientEvent:Connect(function(kind)
