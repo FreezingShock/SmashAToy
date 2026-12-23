@@ -112,7 +112,7 @@ for _, tool in Tools.List do
 	-- the whole way round takes too long to play, so the plan is read instead
 	local spec, sidesSeen, before = load("AttackPose").get(tool.id).combo, {}, 0
 	for n = 1, 400 do
-		local _, middle = Combo.route(spec, n, 1)
+		local _, middle = Combo.route(spec, n, n // 8)
 		sidesSeen[middle] = true
 		check(math.abs(middle - before) <= 45 and math.abs(middle) <= 90, `{tool.id} goes only to the next side, {before} to {middle}`)
 		before = middle
@@ -121,6 +121,27 @@ for _, tool in Tools.List do
 	check((last - pad).Magnitude < Config.MaxToyHeight + 8, `{tool.id} hits the toy itself`)
 end
 check(swung == 6, "the fists and all five swung weapons were tried")
+
+-- a side lasts as long whether the button is held or clicked for every strike
+do
+	local Combos = Mock.require(Arcade.client:FindFirstChild("Combos"))
+	for _, case in { { "hammer", 0 }, { "hammer", 0.7 }, { "fists", 0.4 }, { "drill", 0 } } do
+		local tool = Tools.get(case[1])
+		Mock.step(4, 0.5)
+		local gap, began, before = math.max(tool.interval, case[2]), Mock.now, 0
+		local turns = 0
+		for _ = 1, math.ceil(16 / gap) do
+			Combos.take(tool)
+			local side = Combos.side()
+			if side ~= before then
+				check(side == before + 1 and Mock.now - began > 2.8 and Mock.now - began < 4.4, `{tool.id} every {gap} s changes sides after {Mock.now - began} s`)
+				began, before, turns = Mock.now, side, turns + 1
+			end
+			Mock.step(gap, gap)
+		end
+		check(turns >= 3, `{tool.id} every {gap} s changed sides {turns} times in 16 s`)
+	end
+end
 
 -- the toy goes while the body is round the back of it, or the weapon is put away
 local item = hold(Tools.get("hammer"))

@@ -30,7 +30,7 @@ export type Scene = {
 	half: Vector3, -- half the toy's size
 	at: Vector3, -- the flying thing right now
 	seat: Vector3, -- where the camera sits for a combo
-	body: Vector3, -- where the player hits from in it
+	gaze: Vector3, -- and what it looks at
 }
 
 -- rank: a more important shot is not interrupted before it lands. lock: seconds after landing that
@@ -94,12 +94,10 @@ end
 
 local Views: { [string]: (Scene) -> View } = {}
 
--- The camera keeps its seat (CombatShot.seat) while the blows land, and turns its head a little after
--- the player, who stays near the middle of the screen: the still thing the eye can rest on.
+-- The camera keeps its seat (CombatShot.seats) while the blows land, and its head still too, for as
+-- long as the player stays near the middle of the screen (CombatShot.gaze).
 function Views.swing(s: Scene): View
-	local look = s.body:Lerp(s.to, 0.35)
-	look -= Vector3.yAxis * (look.Y - s.seat.Y) * 0.1 -- blows go high and low: the view tilts a little less than they do
-	return view(round(s.seat), s.seat.Y, out(s.seat), look, 70)
+	return view(round(s.seat), s.seat.Y, out(s.seat), s.gaze, 70)
 end
 
 -- over the shoulder while a shot is drawn
@@ -267,6 +265,28 @@ function CombatShot.seats(side: Vector3, half: Vector3, before: Vector3): { Seat
 		end
 	end
 	return list
+end
+
+-- What a combo's camera at `seat` looks at while the player hits `to` from `body`. With `before`, what
+-- it looked at until now, it turns no more than it must: the view rests while the player is near the
+-- middle of the screen, and otherwise follows until they are.
+local REST = Vector2.new(math.rad(11), math.rad(8)) -- how far off the middle they may be, across and up
+function CombatShot.gaze(seat: Vector3, body: Vector3, to: Vector3, before: Vector3?): Vector3
+	local want = body:Lerp(to, 0.35)
+	if not before then
+		return want
+	end
+	local function angles(at: Vector3): (number, number)
+		local way = at - seat
+		return math.atan2(way.X, way.Z), math.atan2(way.Y, out(way))
+	end
+	local yaw, pitch = angles(want)
+	local yaw0, pitch0 = angles(before)
+	local across = (yaw0 - yaw + math.pi) % (2 * math.pi) - math.pi
+	yaw += math.clamp(across, -REST.X, REST.X)
+	pitch += math.clamp(pitch0 - pitch, -REST.Y, REST.Y)
+	local far = (want - seat).Magnitude
+	return seat + Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)) * far
 end
 
 CombatShot.Bounce = 0.5 -- 1 would settle without going past; lower bounces more
