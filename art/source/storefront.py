@@ -530,7 +530,7 @@ def thumb_hit(models):
     free_hammer((20.4, -1, 21.6), (-.72, .1, .5), (-.75, 0, -.66), 2.7)
     LAYERS["player"] = [o.name for o in bpy.data.objects["Hammer"].children_recursive]
     cam = camera((6, 0, 12.6), 78, 0, 8, 62)
-    return wide(cam, {False: (.95, .03, .02), True: (.88, -.17, .02)}, ("hall", "toy", "player"), LOCKUP, lines=burst_at(.6, .2, .24, .17, .01))
+    return wide(cam, {False: (.95, .03, .02), True: (.8, -.125, .01)}, ("hall", "toy", "player"), LOCKUP, lines=burst_at(.6, .2, .24, .115, .02))
 
 
 def thumb_pov(models):
@@ -547,7 +547,7 @@ def thumb_pov(models):
         crumbs([(13, -6, 12, 1.4), (-13, -4, 19, 1.3), (5, -6, 26, 1.1), (18, -2, 18, 1.2)], ((250, 250, 255), RED, (255, 214, 60)), 3)
         star_coins(coins, [(-17, -6, 13, 1.7), (-21, -2, 21, 1.5), (-13, -9, 6, 1.8), (25, 0, 12, 1.6), (30, 2, 21, 1.5), (-27, 0, 8, 1.6)], 4)
     cam = camera((0, 0, 13.4), 56, 0, 15, 40)
-    return wide(cam, {False: (1.03, 0, .01), True: (.98, -.17, 0)}, ("hall", "toy", "player"), LOCKUP, blur=.005, lines=burst_at(.56, .17, .22, .16, .02))
+    return wide(cam, {False: (1.03, 0, .01), True: (.88, -.125, 0)}, ("hall", "toy", "player"), LOCKUP, blur=.005, lines=burst_at(.56, .17, .22, .1, .035))
 
 
 def thumb_giant(models):

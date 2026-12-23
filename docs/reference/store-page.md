@@ -15,7 +15,7 @@ lune run tools/dump_models /tmp/models.json
 python art/source/storefront.py <shot|all> /tmp/models.json <out dir> --library <thumb-kit> --scale .3 --samples 6
 ```
 
-That is a draft, about a minute. Finals: leave out `--scale`, use `--samples 40`; a thumbnail pair takes about 5 minutes on 4 cores.
+That is a draft, about a minute. Finals: leave out `--scale`, use `--samples 40`; a thumbnail pair takes about 10 minutes on 4 cores.
 
 - Each thumbnail tests a different reason to click: the hit, your own hands, a huge toy, winning one, the payoff. Roblox shows each player the active one that suits them (2 to 5 active).
 - Icons show the hammer lifted off the toy, since the rules bar "violent contact"; `icon-4-burst` has no hammer at all.
