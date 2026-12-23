@@ -67,6 +67,16 @@ return {
 		Fx.burst(data.position, data.color, 30)
 		Fx.shake(1.2)
 		Fx.play("core")
+		if data.first then
+			-- the first smash of the game ends bigger: three more bursts in other colors and a harder shake
+			Fx.shake(2.4)
+			for i, color in { Color3.fromRGB(255, 215, 64), Color3.fromRGB(255, 90, 200), Color3.fromRGB(80, 230, 255) } do
+				task.delay(i * 0.12, function()
+					Fx.burst(data.position + Vector3.new((i - 2) * 3, i, 0), color, 30)
+					Fx.play("core", 1 + i * 0.15)
+				end)
+			end
+		end
 		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, size = data.size, rarity = data.rarity, sub = if data.twin then `{data.name}: a Twin Core, worth double` else `{data.name}: grab the Core` })
 	end,
 } :: { [string]: (any) -> () }

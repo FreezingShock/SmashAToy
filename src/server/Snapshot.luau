@@ -124,6 +124,7 @@ function Snapshot.send(session: Session)
 				name = pad.toy.name,
 				rarity = pad.toy.rarity,
 				power = padInfo.power,
+				first = padInfo.first,
 				number = padInfo.number,
 				mult = padInfo.mult,
 				stocked = padInfo.stocked,

@@ -335,7 +335,7 @@ do
 		for _, tool in Tools.List do
 			owned[tool.id] = true
 		end
-		local state = { tools = owned, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
+		local state = { tools = owned, won = { sir_quackers = 1 }, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
 		Hotbar.setState(state)
 		Hotbar.setTool(Tools.get("hammer"))
 		Mock.step(1)
