@@ -4,7 +4,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh hud popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -26,6 +26,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
 - A goal is reached where its prompt works, not at the nearest side of its fixture: the trail to Rusty ended behind the cart, on the moving belt.
+- Phones can report a tiny window while joining. Anything sized from the width at build time needs `resize` in `Hud.luau` to build it again (`tests/hud_grow`).
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
 
 ## Gaps
