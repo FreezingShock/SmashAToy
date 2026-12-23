@@ -19,7 +19,11 @@ For a rename, a new shape or a new meaning:
 1. Raise `Rules.VERSION` by one.
 2. Add `MIGRATIONS[old]`, which turns a save at version `old` into `old + 1`, in place. Change only the saved table it is given.
 3. Never edit or delete a step that has shipped: a player can be any number of versions behind.
-4. Add a case to `tests/saves.luau` with a save as it looked before.
+4. Add a case to a suite such as `tests/progress.luau`, with a save as it looked before. `tests/saves.luau` holds the helpers for it.
+
+## When the server is closing
+
+`Join`'s `onClosing` sets `session.closing`, then returns a claw fee and banks the floor. The write lands a moment later and takes whatever is in the data then, so nothing may change a save once `closing` is set. Client messages and the clock already skip such a session; a new timer, proximity prompt or delayed hit that changes coins, parts or a toy must check it itself. `tests/progress.luau` covers this with a slow write (`Mock.writeDelay`).
 
 ## What `Rules.load` does
 

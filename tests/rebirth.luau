@@ -82,6 +82,8 @@ local function rich()
 	data.workers.stocker = 4
 	data.won.duck, data.seen.x, data.claimed.y = 6, true, true
 	data.tickets = 7
+	data.dropTier, data.dropStage, data.capsules = 7, 2, 9
+	data.cannonTier, data.cannonStage, data.fuses = 7, 3, 8
 	data.boosts.double = 100
 	data.pad = toy("dragon")
 	data.stash = { toy("duck"), toy("frog"), toy("from_the_future") }
@@ -99,6 +101,8 @@ do
 	check(data.stars == 3 and data.rebirths == 1 and data.run == 0, "and counts")
 	check(data.coins == Economy.Start.coins and data.bagValue == 0 and data.bagVoxels == 0 and next(data.bagCores) == nil, "coins and the bag go")
 	check(data.tier == 1 and data.clawStage == 1, "the machine goes")
+	check(data.dropTier == 1 and data.dropStage == 1 and data.cannonTier == 0 and data.cannonStage == 0, "so do the other two, or they would be better than the claw")
+	check(data.capsules == 9 and data.fuses == 8, "their capsules and fuses stay")
 	check(data.upgrades.bag == 0 and data.upgrades.claw == 0 and data.bag == 0, "gear goes")
 	check(data.upgrades.magnet == Rules.newData().upgrades.magnet, "back to what a new player has")
 	check(not data.tools.bat and Rules.toolLevel(data, "hammer") == (Economy.Start.weapons.hammer or 0), "weapons go")
@@ -243,12 +247,18 @@ local game = Arcade.start()
 game.enter()
 local last = game.last
 local pad = game.find("PadTop")
-game.goTo(pad.Position + roblox.Vector3.new(0, 0, 8))
+local console = game.find("RebirthStand"):FindFirstChild("PromptPoint", true).Position + roblox.Vector3.new(0, 0, 3)
+local function rebirth()
+	game.toServer:FireServer("rebirthAsk")
+	Mock.step(0.3)
+	game.toServer:FireServer("rebirth")
+end
+game.goTo(console)
 local function state()
 	Mock.step(0.5)
 	return last.state
 end
-game.toServer:FireServer("rebirth")
+rebirth()
 check(state().rebirths == 0 and not last.rebirthed, "a new player cannot rebirth")
 game.toServer:FireServer("star", "big_bang")
 check(next(state().tree) == nil and last.star.no, "or buy with no Stars")
@@ -257,20 +267,26 @@ game.rejoin(function(data)
 	data.tier, data.clawStage, data.run, data.earned, data.coins = 7, 3, GOAL, GOAL, 12345
 	data.bagValue, data.bagVoxels = 100, 5
 	data.tools.bat, data.toolLevels.bat = true, 6
+	data.tools.drill = true
 	data.purchases = { arcade_starter = 1 }
 	data.workers.stocker = 3
 	data.stash = { { id = "sir_quackers", mult = 1, removed = 0 } }
 end)
 check(state().run >= GOAL and state().tier == 7, "a player at the goal")
-game.goTo(pad.Position + roblox.Vector3.new(500, 0, 0))
-game.toServer:FireServer("rebirth")
-check(state().rebirths == 0, "not from across the map")
 game.goTo(pad.Position + roblox.Vector3.new(0, 0, 8))
+rebirth()
+check(state().rebirths == 0, "not from across the room")
+game.goTo(console)
 Mock.step(0.5)
 game.toServer:FireServer("rebirth")
+check(state().rebirths == 0, "not without being asked twice")
+rebirth()
 local after = state()
-check(after.rebirths == 1 and after.stars == last.rebirthed.stars and after.run == 0, "at the pad it happens")
+check(after.rebirths == 1 and after.stars == last.rebirthed.stars and after.run == 0, "at the console it happens")
 check(after.tier == 1 and after.coins == Economy.Start.coins and after.bagVoxels == 0, "the screen shows the new start")
+check(game.character:FindFirstChild("Pogo Driller") or game.backpack:FindFirstChild("Pogo Driller"), "the Arcade is still the old one while it is in view")
+Mock.step(6)
+check(not game.character:FindFirstChild("Pogo Driller") and not game.backpack:FindFirstChild("Pogo Driller"), "and starts over once the player is far away")
 check(game.character:FindFirstChild("Hammer") or game.backpack:FindFirstChild("Hammer"), "the hammer is still there")
 game.toServer:FireServer("star", "big_bang")
 check(state().tree.big_bang and after.stars - last.state.stars == 1, "the first upgrade can be bought")

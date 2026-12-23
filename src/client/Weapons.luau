@@ -15,6 +15,7 @@ local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
 local CollectionArrows = require(script.Parent.CollectionArrows)
 local CombatCam = require(script.Parent.CombatCam)
+local Coop = require(script.Parent.Coop)
 local Combos = require(script.Parent.Combos)
 local Delivery = require(script.Parent.Delivery)
 local Facing = require(script.Parent.Facing)
@@ -119,6 +120,9 @@ local function swing(info: any)
 		return
 	end
 	local target, from = targetOf(info)
+	if CombatCam.trace and not target then
+		CombatCam.trace("no target", { toy = React.toy() ~= nil, root = root.Position })
+	end
 	local far = AttackPose.get(info.id).far
 	if target and not far then
 		PadEdge.keep(React.toy() :: Instance, info.interval + 0.3) -- off the pad, also as a toy comes up
@@ -159,7 +163,7 @@ local function swing(info: any)
 	if info.kind == "swing" and info.interval > 0.25 or info.id == "nunchucks" then
 		Fx.play("swing", 0.92 + math.random() * 0.16)
 	end
-	send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike })
+	send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike, host = Coop.owner() })
 end
 local function hookTool(tool: Instance)
 	local info = Tools.get(tool:GetAttribute("SmashTool"))
@@ -178,10 +182,14 @@ local function hookTool(tool: Instance)
 		-- holding the button keeps swinging
 		while swinging == tool and tool.Parent == player.Character do
 			swing(info)
-			task.wait(0.05)
+			-- wake as soon as the weapon is ready: a flat 0.05 lands late on frame steps and can slow a fast one
+			task.wait(math.clamp(busyUntil - os.clock(), 0, 0.05))
 		end
 	end)
 	tool.Deactivated:Connect(function()
+		if CombatCam.trace then
+			CombatCam.trace("button released")
+		end
 		swinging = nil
 	end)
 	tool.Equipped:Connect(function()
@@ -242,7 +250,7 @@ local function watchFists()
 					return
 				end
 				swing(info)
-				task.wait(0.05)
+				task.wait(math.clamp(busyUntil - os.clock(), 0, 0.05))
 			end
 		end)
 	end)

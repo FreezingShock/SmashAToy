@@ -45,6 +45,8 @@ local function steady(n: number): number
 	return (n + 1) // 2
 end
 
+Aim.Reach = 17 -- studs over the pad: the highest spot a combo goes for while anything lower is left
+
 -- up to `count` spots spread over the outside the player can see, none higher than `maxY`
 function Aim.candidates(grid: any, fromX: number, fromZ: number, maxY: number, count: number): { Spot }
 	local from = { x = 0, y = 0, z = 0, fromX = fromX, fromZ = fromZ }
@@ -81,7 +83,7 @@ function Aim.candidates(grid: any, fromX: number, fromZ: number, maxY: number, c
 end
 
 -- How much of the toy is in the way of a body standing `near` to `far` voxels out from the spot, on
--- the side it is hit from: 0 for clear, 1 for a body that would be deep inside.
+-- the side it is hit from: 0 for clear, 1 for a body that would be deep inside, or beyond it.
 function Aim.blocked(grid: any, spot: Spot, fromX: number, fromZ: number, near: number, far: number): number
 	local dx, dz = fromX - grid.gx / 2, fromZ - grid.gz / 2
 	local length = math.max(1e-3, math.sqrt(dx * dx + dz * dz))
@@ -96,7 +98,9 @@ function Aim.blocked(grid: any, spot: Spot, fromX: number, fromZ: number, near: 
 			end
 		end
 	end
-	return math.min(1, solid / looked * 3)
+	-- near the middle of the toy or past it, the player would be behind part of it for the fight camera
+	local past = -((spot.x - grid.gx / 2) * dx + (spot.z - grid.gz / 2) * dz) / (math.min(grid.gx, grid.gz) / 4) + 0.55
+	return math.min(1, solid / looked * 3 + math.max(0, past))
 end
 
 -- Higher is better. What comes off counts first; between equals, a tight bite out of the thick

@@ -31,6 +31,7 @@ Config.Debris = {
 	PhoneFlyOutlines = 12,
 	Labels = 44, -- price tags at once, for the nearest pieces
 	PhoneLabels = 14,
+	FirstLabels = 3, -- price tags before the first sale, one of them whole
 	Cards = 10, -- of those, the most that show the whole card; the rest show the coins only
 	PhoneCards = 4,
 	PhoneScale = 1.7, -- how much bigger a card is on a phone, where its numbers were too small to read
@@ -65,6 +66,24 @@ Config.Attack = {
 	Face = 0.7, -- seconds it keeps facing that way after a shot
 }
 
+-- smashing together in somebody's Arcade (shared/Coop, server/Coop)
+Config.Coop = {
+	Near = 42, -- studs from the pad within which a visitor joins in, and the further point where they stop
+	Leave = 47,
+	Pause = 1.2, -- seconds inside before the visitor is told they can help
+	Greet = 180, -- seconds before the same Arcade says so again
+	Active = 4, -- seconds after a hit that a player still counts as smashing
+	Boost = 0.2, -- every hit is this much stronger for each extra player smashing the toy
+	MaxBoost = 0.8,
+	Together = 0.4, -- seconds between two players' hits that make them a team hit
+	TeamHit = 1.5, -- which is this much stronger
+	Again = 1.2, -- seconds between team hits
+	Share = 0.4, -- of what a helper breaks off, dropped again as parts of their own
+	TiersAbove = 1, -- a helper's parts pay at most like a toy this many rarities over their own claw
+	CoreShare = 0.25, -- of the Core's worth, to a helper who smashed enough, on top
+	Least = 0.05, -- of the toy: enough for that
+}
+
 Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land
 
 -- The claw machine. Positions are studs from the machine's floor centre, front toward +Z.
@@ -94,6 +113,10 @@ Config.Claw = {
 	TipBelow = 2.35, -- hub centre to the prong tips
 	Range = { x = 4.9, z = 3 }, -- how far the claw travels from the centre
 	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
+	Assist = 1.5, -- and slides over to one this much further off; only over the shaft is there nothing
+	-- where a game starts: over the middle toy, a little off its centre so lining it up is still up to you
+	Start = { x = 0.6, z = -0.7 },
+	Glide = 7, -- how fast the claw gets there from over the shaft
 
 	-- control
 	Speed = 5.4, -- studs per second at full stick
@@ -168,6 +191,8 @@ Config.Drop = {
 	ToyTall = 1.75,
 
 	-- seconds
+	Rush = 13, -- how much faster the capsule falls each second once the player hurries it, times its own speed
+	RushMost = 7,
 	First = 0.4, -- from the chute to the first peg
 	Beat = 0.3, -- from one row to the next
 	Last = 0.36, -- from the last peg into the cup
@@ -184,6 +209,29 @@ Config.Drop = {
 	PlayRange = 16, -- studs from the machine a drop can start
 }
 
+-- Toy Cannon. Studs from the machine's floor centre, front toward +Z. The rules (shared/Cannon) count in
+-- the field's own units; Scale turns those into studs, and Deck and Mouth say where the field begins.
+Config.Cannon = {
+	Scale = { 0.75, 0.88, 0.52 }, -- across, up and away
+	Deck = 3.2, -- height of the field's floor
+	Mouth = 5, -- how far in front of the middle the muzzle is
+	ToySize = 1.3, -- longest side of a toy
+	ToyWide = 1.5, -- the most a big size can stretch that
+	ToyTall = 1.5,
+	Ball = 0.5,
+	Hatch = { z = 3.1, w = 2.4, d = 1.5 }, -- the trapdoor between the cannon and the first row
+
+	-- seconds
+	Aim = 20, -- for each ball; the cannon fires by itself after this
+	Between = 0.7, -- from a miss to the next ball
+	Open = 0.62, -- the toy flying from its row to the trapdoor
+	Dive = 0.48, -- falling through it, with the camera behind
+	Skip = 0.12, -- a click this soon after a phase starts is left over from the last one
+	Tap = 0.1, -- a hold shorter than this was a click, not a shot
+	PlayRange = 16, -- studs from the machine a round can start
+	IdleRange = 48, -- studs from you or your camera within which its toys are drawn: there are many
+}
+
 -- player saves
 Config.Save = {
 	-- changing this name starts everyone over. Changed 2026-12-22 to drop all progress from before
@@ -194,6 +242,8 @@ Config.Save = {
 	LoadTimeout = 90, -- seconds; long enough to take over from a server that still holds the save
 	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry
 }
+-- a press that lands this soon after HIRE is the second half of a double click, not a level
+Config.HireAgain = 0.5 -- seconds; as long as a double click can be
 
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
 Config.StoreStages = { 3, 7, 12, 18 }

@@ -1,9 +1,11 @@
 -- The claw machine's screen: the clock, what the claw is over, the drop button and touch stick,
 -- the timing game's title (the game itself is in Grips), and full-screen flashes. The joystick
 -- itself is on the machine. Layout keeps the middle of the screen clear.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
+local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Tag = require(script.Parent.Tag)
@@ -94,7 +96,8 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	aimLayer = Ui.clear({ Name = "Aim", Size = UDim2.fromScale(1, 1), Parent = root })
 	-- in the corner, since the claw hangs across the top middle: the machine's picture, then its prize
 	local wide, high = if compact then 236 else 356, if compact then 66 else 102
-	prize = Ui.clear({ Name = "Prize", Position = if compact then UDim2.fromOffset(22, 12) else UDim2.fromOffset(36, 24),
+	local under = HudLayout.underBar(scale.Scale) -- Roblox's buttons are in this corner
+	prize = Ui.clear({ Name = "Prize", Position = if compact then UDim2.fromOffset(22, math.max(12, under)) else UDim2.fromOffset(36, math.max(24, under)),
 		Size = UDim2.fromOffset(wide, high), Parent = aimLayer })
 	tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, 0, 1, if compact then 12 else 16), Size = UDim2.new(1, 0, 0, if compact then 25 else 30),
 		Parent = prize })
@@ -162,8 +165,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	tip = Ui.text({ Name = "Tip", FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "", ZIndex = 4, Parent = root })
 	place(false)
 	Theme.outline(tip, nil, 0.14)
-	-- wider than the page, which stops at a phone's safe area
-	flash = Ui.box({ Name = "Flash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5), BackgroundColor3 = C.text, BackgroundTransparency = 1,
+	flash = Ui.cover({ Name = "Flash", BackgroundColor3 = C.text, BackgroundTransparency = 1,
 		ZIndex = 9, Parent = root })
 end
 

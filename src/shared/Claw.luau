@@ -126,6 +126,23 @@ function Claw.touch(config: any, pit: { Prize }, shapes: { Shape }, x: number, z
 	return best, bestDistance
 end
 
+-- What the claw comes up with when it is let go here: the toy under it, or one so close to it that it
+-- slides over. Nil only over the shaft.
+function Claw.catch(config: any, pit: { Prize }, shapes: { Shape }, x: number, z: number): number?
+	local index = Claw.touch(config, pit, shapes, x, z)
+	if index then
+		return index
+	end
+	local best: number?, least = nil, config.TouchRadius + config.Assist
+	for i, prize in pit do
+		local off = math.sqrt((prize.x - x) ^ 2 + (prize.z - z) ^ 2) - shapes[i].radius
+		if off < least then
+			best, least = i, off
+		end
+	end
+	return best
+end
+
 function Claw.nearest(pit: { Prize }, x: number, z: number): number
 	local best, bestDistance = 1, math.huge
 	for i, prize in pit do

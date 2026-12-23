@@ -25,6 +25,7 @@ local UNFOUND = Color3.fromRGB(70, 60, 112) -- a toy not won yet is a dim silhou
 local ACROSS = 5 -- toys on a shelf board
 
 local chosen: number? = nil -- the rarity last looked at, kept between visits
+local fellBack = false -- Common was picked for a player short of coins, not by them
 
 local function rgb(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
@@ -103,8 +104,13 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 				Icons.new("check", if compact then 18 else 28, spot).Position = UDim2.new(0.78, 0, 0, 8)
 			end
 			local label = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -3 else -5),
-				Size = UDim2.new(1, -4, 0, if compact then 15 else 22), TextSize = if compact then 10 else 15, TextWrapped = false, Text = toy.name,
+				Size = UDim2.new(1, -4, 0, if compact then 18 else 22), TextSize = if compact then 13 else 15, TextWrapped = false, Text = toy.name,
 				TextColor3 = if toy.won > 0 then C.text else C.muted, ZIndex = 3, Parent = spot })
+			if compact then
+				-- as large as fits: a long name shrinks, never below what a phone can read
+				label.TextScaled = true
+				Ui.make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 10, Parent = label })
+			end
 			Theme.outline(label, nil, 0.12)
 			Tooltip.attach(spot, function()
 				return Tips.prize(toy, tier.rarity)
@@ -163,16 +169,16 @@ function ClawMenu.oddsList(stage: Frame, compact: boolean): ((string, Color3, nu
 				spec.value, spec.icon = nil, "" -- the picture is beside it already
 				Tag.new(chip, spec, if compact then 10 else 14, if compact then 16 else 22).Position = UDim2.fromOffset(left, if compact then 2 else 4)
 			else
-				Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 11 else 15,
+				Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 12 else 15,
 					TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.25), TextXAlignment = Enum.TextXAlignment.Left, Text = entry.name, Parent = chip })
 			end
 			if entry.id then
 				Ui.text({ Position = UDim2.new(0, left, if spec then 0.65 else 0.55, 0), Size = UDim2.new(1, -left - 6, if spec then 0.3 else 0.4, 0), FontFace = Theme.Fonts.body,
-					TextSize = if compact then 9 else 13, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+					TextSize = if compact then 11 else 13, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 					Text = `1 in {Ui.number(entry.oneIn :: number)}{if entry.value ~= 1 then `  •  x{entry.value} value` else ""}`, Parent = chip })
 			end
 			Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, wide, if entry.id then 0.58 else 1, 0),
-				FontFace = Theme.Fonts.value, TextSize = if compact then 10 else 14, TextColor3 = C.cream, TextWrapped = false,
+				FontFace = Theme.Fonts.value, TextSize = if compact then 12 else 14, TextColor3 = C.cream, TextWrapped = false,
 				TextXAlignment = Enum.TextXAlignment.Right, Text = Odds.text(entry.percent), Parent = chip })
 		end
 	end
@@ -218,6 +224,7 @@ end
 -- the window ----------------------------------------------------------------------------------------
 
 function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	local opening = true -- the first state drawn picks the shelf
 	local kit = Panels.kit
 	local window, header = kit.frame(parent, compact, C.blue, "PRIZES")
 	local coins = kit.closeAndCoins(header, compact, actions.close)
@@ -277,7 +284,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				return Tips.shelf(tier)
 			end)
 			button.Activated:Connect(function()
-				chosen = i
+				chosen, fellBack = i, false
 				draw(last)
 			end)
 		end
@@ -335,6 +342,17 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			return
 		end
 		last = state
+		if opening then
+			opening = false
+			if fellBack then
+				chosen, fellBack = nil, false
+			end
+			-- short for the newest rarity (a ticket would make it free): open on Common instead
+			local newest = state.tiers[state.tier]
+			if (not chosen or chosen == state.tier) and state.tier > 1 and state.coins < newest.playCost then
+				chosen, fellBack = 1, true
+			end
+		end
 		if not chosen or chosen > #state.tiers then
 			chosen = state.tier
 		end

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
+local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
@@ -38,6 +39,12 @@ local more: { buys: number, rewards: number } = { buys = 0, rewards = 0 }
 function Tips.setState(s: any, counted: { buys: number, rewards: number }?)
 	state = s
 	more = counted or more
+end
+
+-- while helping in somebody's Arcade the health bar shows their toy
+local visited: any = nil
+function Tips.setToy(s: any?)
+	visited = s
 end
 
 -- words ------------------------------------------------------------------------------
@@ -136,9 +143,28 @@ function Tips.play(): Tip
 		rows = rows, hint = Tips.press("START") }
 end
 
+-- the head of the player list
+function Tips.players(): Tip
+	return { title = "Players", kicker = "Leaderboard", icon = "leaderboard", face = "violet",
+		text = "Everyone here, most rebirths first, and the Arcade they are in. Pick a player for their card.", hint = Tips.press("SHOW OR HIDE") }
+end
+
 function Tips.settings(): Tip
-	return { title = "Settings", kicker = "Menu", icon = "gear", face = "violet", text = "Sound, camera, particles and flashing. The title screen is in here too.",
+	return { title = "Settings", kicker = "Menu", icon = "gear", face = "violet", text = "Sound, camera, particles and flashing.",
 		hint = Tips.press("OPEN") }
+end
+
+-- the title screen's own pages
+local TITLE = {
+	howto = { title = "How to play", icon = "help", face = "cyan", text = "The loop in four steps, and the controls for what you are holding." },
+	progress = { title = "Progress", icon = "trophy", face = "lime", text = "Toys found, weapons owned and everything else you have so far." },
+	changelog = { title = "Changelog", icon = "quests", face = "violet", text = "What changed in each update." },
+}
+
+function Tips.title(id: string, version: string?): Tip
+	local page = TITLE[id]
+	return { title = page.title, kicker = if id == "changelog" and version then "v" .. version else "Menu", icon = page.icon,
+		face = page.face, text = page.text, hint = Tips.press("OPEN") }
 end
 
 -- the top right corner --------------------------------------------------------------------
@@ -238,6 +264,31 @@ function Tips.capsule(): Tip?
 		lines = { "Smash toys yourself to make them" } }
 end
 
+function Tips.fuse(): Tip?
+	if not state then
+		return nil
+	end
+	return { title = "Fuses", kicker = "Toy Cannon", icon = "fuse", color = C.orange, glow = 3, count = `x{state.fuses or 0}`,
+		text = `One fuse is one round on your Toy Cannon: {Economy.Cannon.balls} balls, and you always win a toy.`,
+		lines = { "Start a frenzy to make one" } }
+end
+
+-- a step on the Toy Cannon's upgrade board
+function Tips.cannonStep(tier: number, stage: number, total: number?, here: boolean, needs: boolean): Tip?
+	if not state then
+		return nil
+	end
+	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
+	local rows: { Row } = { { icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Economy.StageValue[stage]) } }
+	if total then
+		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
+	end
+	local claw = Rarity.Order[math.max(tier, Economy.Cannon.needs)]
+	return { title = `{rarity} {string.rep("I", stage)}`, kicker = if here then "You are here" elseif total then "Toy Cannon upgrade" elseif needs then "Locked" else "Yours", icon = "fuse", rarity = rarity,
+		text = if needs then `Upgrade your claw machine to {claw} first.` elseif stage == 1 then `Shoot {rarity} toys.` else "Its toys pay more.", rows = rows,
+		hint = if total then Tips.press("PICK IT") else nil }
+end
+
 -- a step on Toy Drop's upgrade board; `needs` is the claw it waits for
 function Tips.dropStep(tier: number, stage: number, total: number?, here: boolean, needs: boolean): Tip?
 	if not state then
@@ -334,7 +385,7 @@ end
 
 -- the toy on the smash pad
 function Tips.toy(): Tip?
-	local toy = state and state.toy
+	local toy = (visited or state) and (visited or state).toy
 	if not toy then
 		return nil
 	end
@@ -460,6 +511,16 @@ function Tips.meter(): Tip?
 		text = `Hits fill it. A full one starts a {Rich.paint("FRENZY", C.gold)}: every weapon swings much faster.`,
 		rows = { { icon = "timer", name = "A frenzy lasts", value = seconds((state.stats and state.stats.frenzy) or Economy.Upgrades.frenzy.seconds[1]) } },
 		lines = { "{up} Frenzy battery in UPGRADES adds time" } }
+end
+
+-- the TEAM label under the health bar
+function Tips.team(): Tip?
+	return { title = "Smashing Together", kicker = "Team", icon = "friends", face = "lime",
+		text = `Every hit is stronger while more of you smash this toy. Land two hits at the same moment for a {Rich.paint("TEAM HIT", C.green)}!`,
+		rows = { { icon = "power", name = "Each extra smasher", value = `+{math.floor(Config.Coop.Boost * 100 + 0.5)}%` },
+			{ icon = "hammer", name = "A team hit", value = `x{Config.Coop.TeamHit}` },
+			{ icon = "bag", name = "A helper's own parts", value = `{math.floor(Config.Coop.Share * 100 + 0.5)}%` } },
+		lines = { "The owner keeps all their parts and the Core" } }
 end
 
 -- a step of the loop on the guide card

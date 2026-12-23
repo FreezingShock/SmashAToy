@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuyWords = require(Shared:WaitForChild("BuyWords"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -184,11 +185,17 @@ local function writePrompts(at: Instance, view: View)
 	end
 	local name = `{GearInfo.name(view.id, step.level)} LV {step.level}`
 	one.ObjectText, all.ObjectText = name, name
-	one.ActionText = `Buy {Ui.number(price)}`
-	all.ActionText = `Buy all +{count} · {Ui.number(total)}`
-	local face = if state.coins >= price then nil else "grey"
-	one:SetAttribute("PromptFace", face)
-	all:SetAttribute("PromptFace", face)
+	one.ActionText = BuyWords.levels(step.level, step.level + 1, step.max)
+	local every = BuyWords.upTo(BuyWords.levels(step.level, step.level + count, step.max),
+		count > 1 and step.level + count == step.max)
+	-- with only one level in reach the two rows would read the same
+	all.ActionText = if count > 1 then every else (string.gsub(every, "^BUY ", "BUY ALL: "))
+	local can = state.coins >= price
+	for prompt, cost in { [one] = price, [all] = total } do
+		prompt:SetAttribute("PromptPrice", Ui.number(cost))
+		prompt:SetAttribute("PromptAfford", can)
+		prompt:SetAttribute("PromptFace", if can then nil else "grey")
+	end
 end
 
 function GearStands.setState(new: any)

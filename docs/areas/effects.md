@@ -1,20 +1,21 @@
-# Sound, particles and highlights
+# Sound, music, particles and highlights
 
-Every sound, particle, highlight, camera shake, and the upgrade animation. Other areas call these by name.
+Every sound, song, particle, highlight, camera shake, and the upgrade animation. Other areas call these by name.
 
-**Read:** [sounds](../reference/sounds.md), [particles](../reference/particles.md), [highlights](../reference/highlights.md), targets in [game-feel](../reference/game-feel.md).
+**Read:** [sounds](../reference/sounds.md), [music](../reference/music.md), [particles](../reference/particles.md), [highlights](../reference/highlights.md), targets in [game-feel](../reference/game-feel.md).
 
-**Check:** `bash tools/test.sh sounds highlights morph run`
-**Check:** `bash tools/test.sh sounds highlights outlines run`
+**Check:** `bash tools/test.sh sounds highlights outlines morph run`
+**Check:** `bash tools/test.sh sounds music highlights outlines morph run`
 
 ## Rules
 
 - Call by name: `Fx.play("hit_hammer")`, `Particles.play("grab", ...)`. Never make a `Sound` or `ParticleEmitter` elsewhere.
+- A loud new sound gets a line in `Songs.Ducks`, so the music makes way for it.
 - To light something up, call `Highlighter.set`. Never make a Roblox `Highlight`.
 - Neon close to the camera blooms to white in Studio. Keep outlines on small things thin and dim, and leave white out of their colors.
 - Everything here reads the player's settings (sound, shake, particles, reduce flashing). Callers do not check them.
 - Nate's taste in sounds: punchy and wooden, few chip or silly ones.
-- Uploading audio puts it on Nate's Roblox account: it waits for Nate's yes.
+- Uploading audio waits for Nate's yes to the exact files. Upload to the group that owns the game: sounds on a personal account stay silent in it.
 
 ## Two voxel systems, never mixed
 
@@ -28,13 +29,14 @@ Every sound, particle, highlight, camera shake, and the upgrade animation. Other
 
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
 - An outline made of cells round a model floats off it or crosses its front, because big models force big cells. Put the line on the parts' own edges, and ask a flat picture of the whole model which edges are the outer ones.
+- Mix a scene as one recording and read its loudness over time: sounds set by ear for smashing buried the music by 13 dB.
 - Tests on a few boxes passed while real toys looked wrong. Judge every model, by a method that shares no code with what it judges.
 
 ## Gaps
 
 - Nate's picks are in `Sounds.Picks`; only the two Fists sounds are uploaded (`SoundIds`), so live servers play the old built-in clips for the rest. When uploaded, take the picker out.
 - Trait auras and dust motes still make their own emitters.
-- No music yet, so settings has no music volume.
+- No song and none of the rebirth sounds are uploaded, so live servers have no music and play old clips on that trip.
 
 ## Files
 
@@ -43,6 +45,9 @@ Every sound, particle, highlight, camera shake, and the upgrade animation. Other
 | `src/client/Fx.luau` | Plays a sound by name; shake |
 | `src/shared/Sounds.luau` | Every sound, and the version Nate picked |
 | `src/shared/SoundIds.luau` | Uploaded audio |
+| `src/client/Music.luau` | Plays the background music: fades, ducking, the setting |
+| `src/shared/Songs.luau` | Pure: every song, where it plays, what it makes way for |
+| `src/shared/SongIds.luau` | Uploaded music |
 | `src/client/SoundLab.luau` | TEMPORARY, Studio only: the sound picker |
 | `src/client/Particles.luau` | The one place particles are made |
 | `src/shared/Effects.luau` | Every particle effect, as data |
@@ -60,4 +65,6 @@ Every sound, particle, highlight, camera shake, and the upgrade animation. Other
 | `tools/highlights/` | Films highlights |
 | `art/sounds/` | Four versions of each sound |
 | `art/particles/` | Draws the particle pictures |
+| `art/music/` | The songs, made by `tools/music/` |
+| `tools/music/` | Composes, plays and records the songs |
 | `tools/sounds/` | Makes the sounds and a listening page |

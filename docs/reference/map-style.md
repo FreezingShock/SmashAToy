@@ -1,6 +1,6 @@
 # Map style
 
-Nate liked it; match it: [map style](../reference/map-style.md).
+Nate liked this look; match it.
 
 ## Signs
 

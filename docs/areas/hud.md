@@ -2,9 +2,9 @@
 
 Everything on screen while playing: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and proximity prompts.
 
-**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), and [ui](../reference/ui.md) for the shared pieces.
+**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh hud popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -15,8 +15,9 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 ## Lessons
 
+- Roblox changes chat in 2027 (May, perhaps February): read [chat](../reference/chat.md) before touching it, and recheck its links.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing itself, which may be bumping or scrolling. Hide with `Visible`, not a fade: an interrupted fade stays see-through.
-- Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
+- Preview floating numbers mid-flight with the longest toy name: overlaps only show so.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
 - Text placed by its drawn width: wait until a bump or entrance ends (scale is 1), or every hit restarts it.
 - A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
@@ -25,8 +26,12 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
-- A goal is reached where its prompt works, not at the nearest side of its fixture: the trail to Rusty ended behind the cart, on the moving belt.
+- A goal is reached where its prompt works, not at its fixture's nearest side.
+- A film at 30 fps counts as a slow device to `CoinFly`: step the mock at 1/60, twice a frame, or half the coins are missing.
+- Phones can join with a tiny window: width-sized parts must be rebuilt (`tests/hud_grow`).
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
+- A touch screen's follow camera undoes a script's camera turn. Go Scriptable, turn, hand back (`Guide.luau`, SHOW ME), or lay the view on after it (`CombatCam.luau`). Only a phone shows it.
+- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
 
 ## Gaps
 
@@ -38,6 +43,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 |---|---|
 | `src/client/Walk.luau` | Stops and frees the player's feet |
 | `src/client/Windows.luau` | Every window: its builder and its side button. A new window is a row here |
+| `src/client/Chat.luau` | The chat: its bar, text box and messages |
+| `src/shared/ChatLog.luau` | Pure: what was said, grouping, tidying, refusals |
 | `src/client/Dock.luau` | The menu tray on the left |
 | `src/client/Purse.luau` | The coin counter, and coins landing on it |
 | `src/client/Guide.luau` | Where the goal trail leads and when it shows, and SHOW ME |
@@ -57,12 +64,14 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Inventory.luau` | The ITEMS window: toys, bags and tools on the podium of UPGRADES |
 | `src/client/Quest.luau` | The guide card |
 | `src/shared/Goals.luau` | Its words and rules |
+| `src/shared/Stages.luau` | Pure: what a new player sees yet |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |
 | `src/client/Ring.luau` | Any limit, as a ring of blocks |
 | `src/client/Boosts.luau` | Running boosts, as rings |
-| `src/client/CoinFly.luau` | Coins flying to the counter after a sale |
+| `src/client/CoinFly.luau` | Coins raining and flying to the counter after a sale |
+| `src/client/SaleShow.luau` | A sale in the world: parts to the shop, coins back |
 | `src/shared/CoinFlight.luau` | Pure: their paths and counts |
 | `src/client/Prompts.luau` | Custom proximity prompts |
 | `src/client/PromptAnim.luau` | Pure: their motion |
@@ -70,5 +79,11 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/KeyCap.luau` | The key that clicks down |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
 | `src/client/Sprint.luau` | Sprinting and its bar |
+| `src/shared/PlayerTag.luau` | Who a player is: name, OWNER, rebirth, where they stand. Anything that shows a player reads it |
+| `src/server/Features/People.luau` | Decides that on the server, and sends visitors to an Arcade |
+| `src/client/Leaderboard.luau` | The player list |
+| `src/client/PlayerCard.luau` | A player's hover card and window, with Roblox's friend and block prompts |
+| `src/client/AvatarStage.luau` | A player's own avatar in 3D, waving, on that card |
+| `src/client/PlayerPlates.luau` | The name plates over heads |
 | `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
 | `src/client/init.client.luau` | Starts every screen, collects Messages, runs the frame clock |

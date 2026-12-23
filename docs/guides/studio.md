@@ -16,7 +16,7 @@ A Studio play test loads Nate's real save, so buying things spends their coins. 
 game:GetService("ServerStorage"):SetAttribute("TestSave", "check1")
 ```
 
-Output says `[Save] using the throwaway test save` the game shows a notice, and a TEST SAVE label sits under the menu buttons (Studio only). Each name is its own save: keep a name to test rejoining, use a new one to start as a new player. Once the test session is running, set the attribute to `nil`: that session keeps the test save, and the next Play gets Nate's own, which is what the label tells them. Only Studio reads it, so a live server cannot be switched.
+Output says `[Save] using the throwaway test save`, the game shows a notice, and a TEST SAVE label sits under the menu buttons (Studio only). Each name is its own save: keep a name to test rejoining, use a new one to start as a new player. Once the test session is running, set the attribute to `nil`: that session keeps the test save, and the next Play gets Nate's own, which is what the label tells them. Only Studio reads it, so a live server cannot be switched.
 
 A new feature that can be checked by code adds a file to `src/shared/StudioChecks/`.
 
@@ -49,6 +49,14 @@ return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", 
 -- Client: phone size, check the windows, back to the desktop. Kit.run makes the switch itself,
 -- because the game's scripts cannot reach Studio's device simulator
 return Kit.run({ { "phone" }, { "windows" }, { "phone", false } })
+```
+
+When the fight camera shows the wrong thing, record it (`client/CamTrace`), always on the client: start, hold left click for 10 seconds, stop, then read the lines in pages into a file. `stop` also counts where the player's body was on screen and who moved the camera last; the lines say why it reset or jumped.
+
+```lua
+return Kit.run({ { "camtrace", "start" } })
+return Kit.run({ { "camtrace", "stop" } })
+return Kit.run({ { "camtrace", { from = 1, count = 200 } } })
 ```
 
 Camera arguments on `screen_capture` move the camera in the very moment of the picture, so outlines, which are worked out for where the camera is, show lines for the old place. Put the camera there first (`Dev shot`), wait a second, then capture without arguments. The tool can also leave the camera on `Scriptable`, which looks like a frozen camera in the game. After a capture in Play, run `workspace.CurrentCamera.CameraType = Enum.CameraType.Custom` on the client, and do not report a frozen camera until it happens without a capture before it.

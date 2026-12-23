@@ -1,6 +1,6 @@
 # Smash a Toy
 
-Win a toy from the claw machine, smash it to pieces, sell the parts and grow your arcade room. A Roblox game in Luau, built from files with Rojo.
+Win a toy from a machine, smash it to pieces, sell the parts and grow your arcade room. A Roblox game in Luau, built from files with Rojo.
 
 ## Play it
 
@@ -20,6 +20,13 @@ Saving needs **Game Settings > Security > Enable Studio Access to API Services**
 4. Walk over the parts to bag them, and sell them at the bank in your room.
 5. Buy upgrades, weapons, bags and workers, and take the claw machine from Common to Divine.
 
+Also in the game:
+
+- **[Toy Drop](docs/areas/drop.md):** smashing toys earns capsules, and each one drops through a peg board to win a toy.
+- **[Toy Cannon](docs/areas/cannon.md):** late in the game, fuses buy rounds of shooting toys off five shelves.
+- **[Co-op](docs/reference/coop.md):** walk into another player's Arcade and help smash their toy.
+- **[Rebirth](docs/areas/rebirth.md):** at the Divine machine, start over for Stars and spend them on upgrades in a space room under the pad.
+
 ## Controls
 
 | Action | Mouse and keyboard | Phone | Gamepad |
@@ -28,7 +35,7 @@ Saving needs **Game Settings > Security > Enable Studio Access to API Services**
 | Drop the claw, hit a beat | Space or the red button | red button | A |
 | Swing (hold to repeat) | click | tap | R2 |
 | Sprint | hold Shift | tap the sprint bar | L3 |
-| Pick a weapon | 1 to 9 and 0, `-` and `=` turn the page | tap, swipe | L1, R1 |
+| Pick a weapon | 1 to 9 and 0; Q and E turn the page | tap, swipe | L1, R1 |
 | Open the backpack | B | tap the bag | Y |
 
 ## Where things are
@@ -38,7 +45,7 @@ Saving needs **Game Settings > Security > Enable Studio Access to API Services**
 | `src/shared/` | Numbers, data and rules both sides use. Tune in `src/shared/Economy.luau` and `src/shared/Config.luau` |
 | `src/server/` | Every decision: wins, cash, breaks, saves |
 | `src/client/` | Drawing, input, camera, sound |
-| `tests/` | One suite per file, on a stand-in for the engine. Needs [Lune](https://github.com/lune-org/lune) 0.11.2 |
+| `tests/` | One suite per file, on a stand-in for the engine. `bash tools/test.sh` runs them all; needs [Lune](https://github.com/lune-org/lune) 0.11.2 |
 | `art/` | Scripts that draw every toy, icon, picture and sound ([art/README.md](art/README.md)) |
 | `design/` | The economy simulation |
 | `tools/` | Previews without Studio, the Studio sync, the docs check |

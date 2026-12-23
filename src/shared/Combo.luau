@@ -70,6 +70,40 @@ function Combo.place(spec: any, n: number): (number, boolean)
 	return angle, final
 end
 
+-- Where the body really goes. It stays on one side of the toy for a few stops, starting with the
+-- side the player is on, then blinks to another: the camera only has to move when the side changes.
+-- It goes by time, not by strikes, so clicking for each one has the same rhythm as holding.
+Combo.Stay = 3.6 -- seconds on each side
+local SPREAD, ONWARD = 0.2, 45 -- how much of the way round one side takes; degrees to the next side
+-- The order of the sides: round one way, back past the front and round the other. Each is next to the
+-- one before, and none is far from the player's own side, so letting go is never a big jump home.
+local ORDER = { 0, 1, 2, 1, 0, -1, -2, -1 }
+
+-- whether the strike after the one at `now` goes on to the next side. `began` is when this side did,
+-- `gap` the seconds between strikes.
+function Combo.onward(began: number, now: number, gap: number): boolean
+	return now + gap * 1.5 - began > Combo.Stay
+end
+
+-- degrees round the toy from the player: strike `n` on the side numbered `side` from 0, and the middle of that side
+function Combo.route(spec: any, n: number, side: number): (number, number)
+	local _, angle = placeOf(spec, n)
+	local middle = ORDER[side % #ORDER + 1] * ONWARD
+	return middle + angle * SPREAD, middle
+end
+
+-- degrees from strike `n` to each stop of the `more` strikes after it on its side, its own (0) first
+function Combo.coming(spec: any, n: number, more: number): { number }
+	local here = Combo.route(spec, n, 0)
+	local list = { 0 }
+	for next = n + 1, n + more do
+		if next % spec.length % spec.per == 0 then
+			table.insert(list, (Combo.route(spec, next, 0)) - here)
+		end
+	end
+	return list
+end
+
 -- each kind: the way the weapon travels (degrees: 0 from the right, 90 from above, 180 from the
 -- left, -90 from below), the lean of the body and the turns it makes when it has room for them
 local Kinds: { [string]: { path: number, lean: Turn, flip: Turn } } = {
@@ -332,6 +366,13 @@ end
 -- Back to where the player stands: how the body turns on the way down (undone by the landing), and
 -- the pose, which ends standing still. `Combo.Home` is how long it takes.
 Combo.Home = 0.5
+
+-- Seconds from the start of a strike until a combo on a toy is over, if nothing follows. Someone who
+-- clicks for every strike leaves gaps; the body, the camera and the combo wait for them, so that
+-- clicking looks as calm as holding. `interval` is the weapon's, as fast as it swings right now.
+function Combo.wait(interval: number): number
+	return math.max(0.9, interval + 0.45)
+end
 Combo.Lands = 0.3 -- seconds until the feet are down
 
 -- `punching` walks back upright, with no flip.

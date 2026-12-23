@@ -26,12 +26,14 @@ local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
+local BuyButton = require(script.Parent.BuyButton)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Particles = require(script.Parent.Particles)
 local Rich = require(script.Parent.Rich)
 local SectionWindow = require(script.Parent.SectionWindow)
 local Tag = require(script.Parent.Tag)
+local StatRow = require(script.Parent.StatRow)
 local Theme = require(script.Parent.Theme)
 local Tooltip = require(script.Parent.Tooltip)
 local Tips = require(script.Parent.Tips)
@@ -46,7 +48,7 @@ local Inventory = {}
 -- `gain` is how it differs from the one in use, already written; `good` is its color. `unit` puts the
 -- picture of coins, bag space or damage beside the number (Amount.luau).
 type Row = { name: string, value: string, gain: string?, good: boolean?, unit: string? }
-type Press = { label: string, face: string, icon: string?, act: () -> () }
+type Press = { label: string, face: string, icon: string?, act: () -> (), price: number?, afford: boolean? } -- with a price it is bought (BuyButton)
 type Entry = {
 	key: string, -- stays the same for as long as the player has it
 	name: string,
@@ -301,13 +303,14 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 			main = { label = "LOCKED", face = "grey", icon = "lock", act = function()
 				actions.warn("Buy the bags before it first.", { kind = "locked" })
 			end }
-		elseif state.coins >= bag.cost then
-			main = { label = `BUY {Ui.number(bag.cost)}`, face = "lime", icon = "coin", act = function()
-				actions.send("buy", "bag")
-			end }
 		else
-			main = { label = "NEED " .. Ui.number(bag.cost - state.coins), face = "grey", icon = "coin", act = function()
-				actions.warn("You still need", { kind = "broke", amount = math.ceil(bag.cost - state.coins) })
+			local can = state.coins >= bag.cost
+			main = { label = "BUY BAG", face = if can then "lime" else "grey", price = bag.cost, afford = can, act = function()
+				if can then
+					actions.send("buy", "bag")
+				else
+					actions.warn("You still need", { kind = "broke", amount = math.ceil(bag.cost - state.coins) })
+				end
 			end }
 		end
 		local other = if used then nil else worn
@@ -451,17 +454,23 @@ Inventory.Sections = {
 -- the pieces of the window -------------------------------------------------------------------
 
 -- the first few lines of what its page says; the picture of each is by its name, or by what it counts
-local ROW_ICONS = { ["Its Core"] = "core", ["Hits to smash"] = "hammer", Toughness = "power", ["Left to smash"] = "heart", Reach = "magnet", ["With magnet"] = "magnet",
-	["Per second"] = "speed", Level = "level", ["Hits for this toy"] = "toys", Recharge = "timer", ["Double hits"] = "double", Speed = "speed", ["Room left"] = "bag" }
+local ROW_ICONS = { ["Its Core"] = "core", ["Hits to smash"] = "hammer", Toughness = "power", ["Left to smash"] = "heart", ["Grip bonus"] = "brace",
+	["Ticket chance"] = "ticket", ["Sell bonus"] = "deal", ["Times won"] = "trophy", ["Full load"] = "coin", Bag = "level", Reach = "magnet", ["With magnet"] = "magnet",
+	["Per second"] = "speed", Level = "level", ["Hits for this toy"] = "toys", Recharge = "timer", ["Double hits"] = "double", Speed = "speed", ["Room left"] = "bag",
+	["Lands after"] = "timer", ["Breaks off"] = "scrap", Special = "star", ["Next level"] = "up", ["It adds"] = "plus", ["Starts at level"] = "level", ["Works from"] = "map" }
 local UNIT_ICONS = { coins = "coin", bag = "bag", damage = "power" }
 local TIP_ROWS = 5
 local TIP_ROOM = 18 -- letters beside a row's name; a comparison that is too long is left to the page
+
+local function iconOf(info: Row): string
+	return ROW_ICONS[info.name] or UNIT_ICONS[info.unit or ""] or "info"
+end
 
 local function tipOf(entry: Entry): TooltipCard.Tip
 	local rows: { TooltipCard.Row } = {}
 	for i = 1, math.min(TIP_ROWS, #entry.rows) do
 		local info = entry.rows[i]
-		rows[i] = { icon = ROW_ICONS[info.name] or UNIT_ICONS[info.unit or ""] or "info", name = info.name, value = info.value,
+		rows[i] = { icon = iconOf(info), name = info.name, value = info.value,
 			gain = if info.gain and #info.value + #info.gain <= TIP_ROOM then info.gain else nil, good = info.good }
 	end
 	local rarity = if entry.toy and entry.tags[1] then table.find(Rarity.Order, entry.tags[1].text) else nil
@@ -531,20 +540,14 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 16, TextColor3 = C.soft, RichText = true, Text = "", Parent = parent })
 	local small, big = if compact then 30 else 46, if compact then 44 else 64
 	-- as many rows as the entry has, in a list that scrolls when they do not fit
-	local top, height, gap = if compact then 44 else 76, if compact then 21 else 30, if compact then 3 else 4
+	local top, height, gap = if compact then 44 else 76, if compact then 21 else 33, if compact then 2 else 3
 	local bottom = pad + big + (if compact then 5 else 8) + (if extras then small + (if compact then 5 else 9) else 0)
 	local list = Panels.scroller({ Name = "Stats", Position = UDim2.fromOffset(pad - 8, top - 8), Size = UDim2.new(1, -pad * 2 + 16, 1, -top - bottom + 8), Parent = parent })
 	list.ScrollBarThickness = if compact then 3 else 5
 	Ui.make("UIListLayout", { Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-	local rows: { any } = {}
-	local function newRow(i: number): any
-		local line = Ui.box({ Name = "Row" .. i, LayoutOrder = i, Size = UDim2.new(1, 0, 0, height), BackgroundColor3 = C.card, Parent = list }, 6)
-		local size = if compact then 11 else 15
-		local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(7, 0), Size = UDim2.new(0.6, -7, 1, 0), FontFace = Theme.Fonts.body, TextSize = size,
-			TextColor3 = C.muted, TextWrapped = false, Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = line })
-		local _row, set = Amount.new(line, { size = size + 1, color = C.gold, align = Enum.HorizontalAlignment.Right,
-			props = { Name = "Amount", Size = UDim2.new(1, -7, 1, 0) } })
-		return { line = line, name = name, set = set }
+	local rows: { StatRow.Line } = {}
+	local function newRow(i: number): StatRow.Line
+		return StatRow.new(list, { height = height, width = (if compact then 202 else 276) - pad * 2, color = C.edge, props = { Name = "Row" .. i, LayoutOrder = i } })
 	end
 	local extra = Ui.button({ parent = parent, face = "grey", text = "", glow = false, size = UDim2.new(1, -pad * 2, 0, small), anchor = Vector2.new(0, 1),
 		position = UDim2.new(0, pad, 1, -pad), textSize = if compact then 14 else 20 }, function()
@@ -558,6 +561,12 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		current.main.act()
 	end)
 	act.root.Name = "Act"
+	-- the same place, for what costs coins
+	local buy = BuyButton.new({ parent = parent, face = "lime", size = act.root.Size, anchor = act.root.AnchorPoint,
+		position = act.root.Position, textSize = if compact then 18 else 27 }, function()
+		current.main.act()
+	end)
+	buy.root.Name, buy.root.Visible = "Buy", false
 	local shown = ""
 	return function(entry)
 		current = entry
@@ -567,19 +576,23 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		end
 		for i, one in rows do
 			local info = entry.rows[i]
-			one.line.Visible = info ~= nil
+			one.root.Visible = info ~= nil
 			if info then
-				one.name.Text = info.name
-				one.set(if info.gain then `{info.value} {Rich.paint(info.gain, if info.good then C.green else C.red)}` else info.value, info.unit or "")
+				one.write({ icon = iconOf(info), name = info.name, value = info.value, unit = info.unit, gain = info.gain, good = info.good == true })
 			end
 		end
 		if shown ~= entry.key then -- another one starts at its first row again
 			shown = entry.key
 			list.CanvasPosition = Vector2.zero
 		end
-		act.label.Text = entry.main.label
-		act.setFace(entry.main.face)
-		if entry.main.icon then
+		local priced = entry.main.price ~= nil
+		act.root.Visible, buy.root.Visible = not priced, priced
+		local shows = if priced then buy else act
+		shows.label.Text = entry.main.label
+		shows.setFace(entry.main.face)
+		if priced then
+			buy.price(entry.main.price, entry.main.afford)
+		elseif entry.main.icon then
 			act.setIcon(entry.main.icon)
 		end
 		extra.root.Visible = entry.extra ~= nil

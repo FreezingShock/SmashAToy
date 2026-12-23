@@ -19,7 +19,7 @@ local Goals, Economy, Tools, HudLayout = load("Goals"), load("Economy"), load("T
 
 local function state(over: { [string]: any }?): any
 	local s: any = {
-		coins = 0, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
+		coins = 0, sold = true, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
 		tiers = { { playCost = 20 } }, tools = { hammer = true }, toolLevels = {}, workers = {},
 		upgrades = { claw = { level = 0, cost = 45 }, bag = { level = 0, cost = 35 },
 			buyer = { level = 0, cost = 80 }, room = { level = 0, cost = 600 } },
@@ -41,6 +41,8 @@ id, goal = step({ toy = { name = "Biscuit Bot", left = 600, total = 1000, core =
 check(id == "smash" and goal.target == "pad" and goal.count == "50%", "smashing does not count the Core out")
 id, goal = step({ loose = 12 })
 check(id == "grab" and goal.count == "12 LEFT" and not goal.progress, "loose parts")
+id, goal = step({ loose = 12, grabs = 0, sold = false })
+check(id == "grab" and goal.count == nil, "the first round counts no parts")
 local function left(over: { [string]: any }): string
 	local s = { loose = 3, looseVoxels = 24, coins = 500 }
 	for key, value in over do
@@ -71,17 +73,39 @@ check(hall(false).target == "sell", "the counter is closer")
 check(Goals.now(state({ bagValue = 40, cart = "cart" }), false, true).target == "sell", "at home it is always the counter")
 check(Goals.now(state({ playing = true })) == nil, "shows during the claw game")
 
--- what to save for: the cheapest thing left, wherever it is sold
+-- short on coins for the newest rarity: the card names the Common play that is in reach
+local two = { { playCost = 0 }, { playCost = 25 } }
+id, goal = step({ tier = 2, coins = 4, tiers = two })
+check(goal.target == "claw" and goal.count == "FREE PLAY" and string.find(goal.words, "Common for free"), "no free play offered: " .. goal.words)
+id, goal = step({ tier = 2, coins = 20, tiers = { { playCost = 10 }, { playCost = 25 } } })
+check(goal.count == "PLAY 10" and string.find(goal.words, "Common for 10"), "the cheaper play: " .. goal.words)
+id, goal = step({ tier = 2, coins = 0, tiers = { { playCost = 0 }, { playCost = 0 } } })
+check(goal.count == "FREE PLAY" and not string.find(goal.words, "Common"), "a ticket needs no fallback")
+
+-- the claw machine's next step, once it can be paid for, comes before another play
+local stage = Economy.ToyTiers[1].stageCost[1]
+id, goal = step({ coins = stage })
+check(goal.target == "clawUp" and goal.action == "upgrade" and goal.count == `UPGRADE {stage}`, "no upgrade step")
+check(step({ coins = stage, toy = { name = "x", left = 1, total = 2 } }) == "smash", "not while there is a toy to smash")
+id, goal = step({ coins = stage - 1 })
+check(goal.target == "claw", "not before it can be paid")
+
+-- what to save for: the next claw machine, however cheap the rest is
 local unlock = Goals.unlock(state({ coins = 15 }))
-check(unlock.name == "Hammer level 1" and unlock.focus.tab == "tools" and unlock.focus.item == "hammer" and unlock.progress == 15 / Economy.Weapon.cost[1] and not unlock.ready, "cheapest: " .. unlock.name)
+check(unlock.name == "Claw machine stage 2" and not unlock.focus and unlock.progress == 15 / stage and not unlock.ready, "next: " .. unlock.name)
+unlock = Goals.unlock(state({ clawStage = #Economy.ToyTiers[1].stageCost + 1 }))
+check(unlock.name == "Uncommon claw machine" and unlock.cost == Economy.ToyTiers[2].unlockCost, "next rarity: " .. unlock.name)
 local all, maxed = {}, {}
 for _, tool in Tools.List do
 	all[tool.id], maxed[tool.id] = true, #Economy.Weapon.cost
 end
-unlock = Goals.unlock(state({ coins = 1e9, tools = all, upgrades = {} }))
-check(unlock ~= nil and unlock.ready, "nothing left though the claw machine can grow")
-unlock = Goals.unlock(state({ tools = all, toolLevels = maxed, upgrades = {}, tier = #Economy.ToyTiers,
-	clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1, workers = { sweeper = 10, basher = 10, stocker = 10, cashier = 10 } }))
+-- at the top of the claw, the cheapest thing left
+local top = { tier = #Economy.ToyTiers, clawStage = #Economy.ToyTiers[#Economy.ToyTiers].stageCost + 1 }
+unlock = Goals.unlock(state(top))
+check(unlock.name == "Hammer level 1" and unlock.focus.tab == "tools" and unlock.focus.item == "hammer", "cheapest: " .. unlock.name)
+top.tools, top.toolLevels, top.upgrades = all, maxed, {}
+top.workers = { sweeper = 10, basher = 10, stocker = 10, cashier = 10 }
+unlock = Goals.unlock(state(top))
 check(unlock == nil or unlock.focus.tab == "workers", "offers something already maxed")
 
 -- the card ---------------------------------------------------------------------------
@@ -129,12 +153,15 @@ for _, view in { { 1280, 720 }, { 844, 390 }, { 667, 375 } } do
 	find("Card").Activated:Fire()
 	Mock.step(1)
 	check(find("Drawer").Visible, "tapping does not open the drawer")
-	check(string.find(find("UnlockName").Text, "Hammer level 1", 1, true), "no next unlock")
+	check(string.find(find("UnlockName").Text, "Claw machine stage 2", 1, true), "no next unlock")
 	quest.draw(state({ coins = 50 }))
 	check(find("UnlockPrice").Text == "READY!" and find("Badge").Visible, "an affordable unlock is not flagged")
 	find("UnlockButton").Activated:Fire()
 	Mock.step(1)
-	check(opened[1] == "upgrades" and not find("Drawer").Visible, "BUY IT does not open UPGRADES")
+	check(shown == 2 and #opened == 0 and not find("Drawer").Visible, "the claw's row does not point at the sign")
+	check(press(40) == "SHOW ME", "far from the sign")
+	check(press(8) == "UPGRADE" and opened[1] == "clawpath", "no UPGRADE at the sign")
+	quest.draw(state())
 
 	quest.draw(state({ toy = { name = "Biscuit Bot", left = 900, total = 1000 } }))
 	check(find("Done") ~= nil, "no celebration for winning a toy")

@@ -11,6 +11,7 @@ local Sounds = require(Shared:WaitForChild("Sounds"))
 
 local Anim = require(script.Parent.Anim)
 
+local Music = require(script.Parent.Music)
 local Particles = require(script.Parent.Particles)
 local Settings = require(script.Parent.Settings)
 
@@ -91,6 +92,9 @@ function Fx.play(name: string, pitch: number?, step: number?, loud: number?)
 		return
 	end
 	local volume, under = sound.volume * louder, sound.under
+	if Settings.get("sound") > 0 then
+		Music.heard(name) -- big ones push the music down
+	end
 	local new = versionOf(name)
 	if new and new.IsLoaded then
 		if not sound.once then
@@ -141,10 +145,10 @@ function Fx.shake(strength: number)
 end
 
 -- One of the player's own blows landing on a toy: the kick and the sound. `share` is how much of the
--- toy came off, `big` a double hit, `watched` while the fight camera has the view. It moves the view
--- enough by itself then: no kick at all in a close-up combo (it made Nate sick), a smaller one else.
-function Fx.hit(info: any, share: number?, big: boolean?, watched: boolean?)
-	if not (watched and info.kind == "swing") then
+-- toy came off, `big` a double hit. `calm` is CombatCam.calm(): no kick, because a jolt with every
+-- blow of a combo the camera is showing made Nate sick. `watched` is any other fight camera: less.
+function Fx.hit(info: any, share: number?, big: boolean?, calm: boolean?, watched: boolean?)
+	if not calm then
 		Fx.shake(info.shake * (if big then 1.3 else 1) * (if watched then 0.6 else 1))
 	end
 	local name = if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy"

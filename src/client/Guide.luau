@@ -12,10 +12,12 @@ local Walkways = require(Shared:WaitForChild("Walkways"))
 
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
+local CombatCam = require(script.Parent.CombatCam)
 local GuideTrail = require(script.Parent.GuideTrail)
 local Highlighter = require(script.Parent.Highlighter)
 local Machine = require(script.Parent.Machine)
 local Panorama = require(script.Parent.Panorama)
+local Rebirth = require(script.Parent.Rebirth)
 local Settings = require(script.Parent.Settings)
 local Talk = require(script.Parent.Talk)
 
@@ -43,27 +45,75 @@ local kept = 0
 local SHOW_SECONDS, TURN_SECONDS = 2.5, 0.5
 local shownAt = -math.huge
 local turnTo: Vector3? = nil
+type Turning = { began: number, body: Instance?, put: CFrame, focus: Vector3, far: number, heading: number, y: number }
+local turning: Turning? = nil
+
+-- hands the camera back to Roblox, unless another scene has taken it meanwhile
+local function release()
+	local t = turning
+	if not t then
+		return
+	end
+	turning = nil
+	local camera = Workspace.CurrentCamera
+	if camera.CameraType == Enum.CameraType.Scriptable and (camera.CFrame.Position - t.put.Position).Magnitude < 0.05
+		and not (Talk.isOpen() or ClawGame.playing() or ClawUpgrade.watching() or Panorama.active()) then
+		camera.CameraType = Enum.CameraType.Custom
+	else
+		turnTo = nil
+	end
+end
 
 function Guide.show(spot: Vector3?)
+	release() -- a second press starts again from wherever the first one got to
 	shownAt, turnTo = os.clock(), spot
 end
 
+-- The turn is made with Roblox's camera switched off. A touch screen's follow camera undoes any
+-- turn it did not make itself, and switched back on it starts from wherever it is.
 local function stepShow()
 	local age = os.clock() - shownAt
 	GuideTrail.swell(age < SHOW_SECONDS)
 	local camera = Workspace.CurrentCamera
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if turnTo and root and age < TURN_SECONDS and camera.CameraType == Enum.CameraType.Custom then
-		-- turn about the player, keeping the camera's distance and height
-		local look = camera.CFrame.LookVector
-		local to = turnTo - (root :: BasePart).Position
-		local flat = Vector3.new(to.X, 0, to.Z)
-		if flat.Magnitude > 1 then
-			local heading = flat.Unit * math.sqrt(1 - look.Y * look.Y)
-			local wanted = look:Lerp(Vector3.new(heading.X, look.Y, heading.Z), 0.2).Unit
-			local focus = camera.Focus.Position
-			camera.CFrame = CFrame.lookAt(focus - wanted * (camera.CFrame.Position - focus).Magnitude, focus)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local mine = turning
+	if mine and (not root or root.Parent ~= mine.body or camera.CameraType ~= Enum.CameraType.Scriptable
+		or (camera.CFrame.Position - mine.put.Position).Magnitude > 0.05
+		or Talk.isOpen() or ClawGame.playing() or ClawUpgrade.watching() or Panorama.active()) then
+		release()
+		turnTo = nil
+	end
+	if not turnTo or not root then
+		return
+	end
+	if not turning then
+		if age >= TURN_SECONDS or camera.CameraType ~= Enum.CameraType.Custom then
+			turnTo = nil
+			return
 		end
+		CombatCam.stop() -- turn the player's own view, not a fight's
+		local focus, look = camera.Focus.Position, camera.CFrame.LookVector
+		turning = {
+			began = os.clock(), body = root.Parent, put = camera.CFrame,
+			focus = focus - root.Position, far = (camera.CFrame.Position - focus).Magnitude,
+			heading = math.atan2(look.Z, look.X), y = look.Y,
+		}
+		camera.CameraType = Enum.CameraType.Scriptable
+	end
+	local t = turning :: Turning
+	local p = math.clamp((os.clock() - t.began) / TURN_SECONDS, 0, 1)
+	local to = turnTo - root.Position
+	-- turn the heading only: blending look vectors tipped the camera down on turns past 90 degrees
+	local turn = if Vector3.new(to.X, 0, to.Z).Magnitude > 1 then math.atan2(to.Z, to.X) - t.heading else 0
+	local heading = t.heading + math.atan2(math.sin(turn), math.cos(turn)) * p * p * (3 - 2 * p)
+	local level = math.sqrt(math.max(0, 1 - t.y * t.y))
+	local look = Vector3.new(math.cos(heading) * level, t.y, math.sin(heading) * level)
+	local focus = root.Position + t.focus -- goes with the player if they walk
+	camera.CFrame, camera.Focus = CFrame.lookAt(focus - look * t.far, focus), CFrame.new(focus)
+	t.put = camera.CFrame
+	if p >= 1 then
+		release()
+		turnTo = nil
 	end
 end
 
@@ -138,6 +188,8 @@ local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 	local plot = map and map:FindFirstChild(`Plot{to.room}`)
 	if to.target == "claw" then
 		return Machine.find(`Plot{to.room}`)
+	elseif to.target == "clawUp" then
+		return plot and plot:FindFirstChild("ClawSign")
 	elseif to.target == "sell" then
 		return plot and plot:FindFirstChild("Sell")
 	end
@@ -185,7 +237,7 @@ function Guide.update(dt: number)
 	local from: Vector3? = nil
 	local lit: Goal? = nil
 	if goal and root and Settings.on("guide") and not Talk.isOpen() and not ClawGame.playing() and not ClawUpgrade.watching()
-		and not Panorama.active() then
+		and not Panorama.active() and not Rebirth.active() then
 		local at = (root :: BasePart).Position
 		findWay(goal, at)
 		local away = Walkways.away(field :: Walkways.Field, at)

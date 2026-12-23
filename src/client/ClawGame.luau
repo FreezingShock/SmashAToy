@@ -23,6 +23,7 @@ local ClawHud = require(script.Parent.ClawHud)
 local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
 local Drift = require(script.Parent.Drift)
+local CannonGame = require(script.Parent.CannonGame)
 local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
 local Grips = require(script.Parent.Grips)
@@ -73,9 +74,9 @@ local function shape(prize: Claw.Prize): Claw.Shape
 	return Claw.shape(K, ToyModel.data(prize.id), prize.size)
 end
 
--- true during Toy Drop as well: whatever stays out of the claw's way stays out of its way too
+-- true during Toy Drop and the Toy Cannon as well: whatever stays out of the claw's way stays out of theirs
 function ClawGame.playing(): boolean
-	return game_ ~= nil or DropGame.playing()
+	return game_ ~= nil or DropGame.playing() or CannonGame.playing()
 end
 
 -- the pit ------------------------------------------------------------------------
@@ -120,7 +121,7 @@ local function fillPit(limit: number)
 			end
 			shown[i] = {
 				prize = prize,
-				toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label"),
+				toy = ToyModel.new(folder :: Folder, prize.id, shape(prize).scale, standing(prize), prize.trait, prize.size, "label", 2.1, true),
 			}
 		end
 	end
@@ -286,12 +287,20 @@ end
 
 local function stepGuides(g: any)
 	local index, distance = Claw.touch(K, pit.toys, g.shapes, g.x, g.z)
-	local prize = index and pit.toys[index]
 	local height = if index then g.shapes[index].height else 0
+	local touching = index ~= nil
+	-- over a gap the claw still takes the toy beside it, so that one lights up
+	index = index or Claw.catch(K, pit.toys, g.shapes, g.x, g.z)
+	local prize = index and pit.toys[index]
 	g.ring.CFrame = g.origin * CFrame.new(g.x, K.Floor + height + 0.12, g.z)
-	local aim = if index then Claw.aim(Economy, distance, g.level) else nil
-	g.ringStroke.Color = if not aim then Theme.Colors.text elseif aim == "Perfect" then Theme.Colors.gold else Theme.Colors.green
+	local aim = if index and touching then Claw.aim(Economy, distance, g.level) else nil
+	g.ringStroke.Color = if not index then Theme.Colors.red elseif not aim then Theme.Colors.text elseif aim == "Perfect" then Theme.Colors.gold else Theme.Colors.green
 	if index ~= g.over then
+		for _, i in { g.over or false, index or false } :: { any } do
+			if i and shown[i] then
+				shown[i].toy:focus(i == index)
+			end
+		end
 		g.over = index
 		Highlighter.set("claw", if index and shown[index]
 			then { model = shown[index].toy.body, colors = g.glow, priority = Highlighter.Priority.claw, speed = 0.6, strength = 0.3 }
@@ -584,6 +593,10 @@ end
 -- the claw goes down at x, z, onto toy `index` or onto nothing
 local function plunge(g: any, x: number, z: number, index: number?, at: number)
 	g.index = index
+	if g.over and shown[g.over] then
+		shown[g.over].toy:focus(false)
+	end
+	g.over = nil
 	phase(g, "drop")
 	Highlighter.set("claw", nil)
 	g.ring.Parent = nil
@@ -702,9 +715,12 @@ local function drop(g: any)
 	if g.phase ~= "aim" or at < g.freeAt then
 		return
 	end
+	if g.homing then
+		g.homing, g.x, g.z = false, K.Start.x, K.Start.z -- let go on the way there: from there
+	end
 	local x, z = Claw.limit(K, g.x, g.z)
 	send("drop", { x = x, z = z, time = at })
-	local index = Claw.touch(K, pit.toys, g.shapes, x, z)
+	local index = Claw.catch(K, pit.toys, g.shapes, x, z)
 	if not index and at >= g.deadline - K.LastCall then
 		index = Claw.nearest(pit.toys, x, z)
 		x, z = pit.toys[index].x, pit.toys[index].z
@@ -769,6 +785,12 @@ local function stepAim(g: any, dt: number)
 		return
 	end
 	local input = steer()
+	if g.homing then
+		-- from over the shaft to the toys, unless the player takes over
+		local f = Motion.follow(K.Glide, dt)
+		g.x, g.z = Motion.lerp(g.x, K.Start.x, f), Motion.lerp(g.z, K.Start.z, f)
+		g.homing = input.Magnitude < 0.05 and math.abs(g.x - K.Start.x) > 0.03
+	end
 	g.stick = g.stick:Lerp(input, Motion.follow(18, dt))
 	local f = Motion.follow(K.Response, dt)
 	g.vx = Motion.lerp(g.vx, input.X * K.Speed, f)
@@ -823,7 +845,7 @@ local function open(data: any, machine: Model)
 		tier = data.tier, level = data.level, bonus = data.bonus or 1, perfect = data.perfect, good = data.good,
 		color = rgb(info.trim), theme = machineTheme, deadline = data.deadline, freeAt = 0,
 		shapes = shapes(), rocking = {},
-		x = K.Hole.x, z = K.Hole.z, vx = 0, vz = 0, lower = K.AimLower, prong = OPEN, travel = 0,
+		homing = true, x = K.Hole.x, z = K.Hole.z, vx = 0, vz = 0, lower = K.AimLower, prong = OPEN, travel = 0,
 		lastX = K.Hole.x, lastZ = K.Hole.z, lastVx = 0, lastVz = 0, ax = 0, az = 0, sx = 0, sz = 0,
 		stick = Vector2.zero, pressed = 0, shake = 0, weak = 0, grip = LOOSE, punch = 0, sag = 0, tipX = 0, tipZ = 0,
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = look, fov = camera.FieldOfView or 70,

@@ -2,47 +2,46 @@
 
 Weapons, shots, breaking, loose parts, reactions, frenzy.
 
-**Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback.
+**Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback, [coop](../reference/coop.md) for co-op.
 
-**Check:** `bash tools/test.sh attacks attacks_seen combos combat_cam pad_edge free_shots shots impacts breaking loose aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen combos combat_cam pad_edge free_shots shots impacts breaking loose coop coop_play aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
 - Ask `Breaking.power` how tough a toy is. Never multiply health anywhere else.
 - Weapons change break speed only, never what parts sell for. Weak is slow, never useless.
+- Dearer weapons never do less a second (`tests/breaking`); compare with `design/tool_balance`.
 - A new weapon needs its own `cut` and attack.
 - Fists (`bare`) have no Tool: empty hands are `fists`.
-- The server decides the break; the client's jumps round the toy are only on screen.
-- Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight, `client/Voxels` draws it. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
-- Pieces bounce off and rest on the toy (`shared/VoxelBounce`): low and near the sides only; they drop when support breaks.
-- The fight camera (`client/CombatCam`) only looks: it never aims, delays or blocks an attack. Never set `CameraType` there. A scene that takes the camera calls `CombatCam.stop()` first.
-- Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece, so nothing is lost.
-- Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
-- Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time: one go cost a 70 ms frame. Cores never do.
-- A big break is placed `PerFrame` pieces a frame (server/Loose `queue`); a piece counts at once but cannot be picked up until it is placed.
-- No Highlight, light, script or loop per piece. Glow is `PileGlow`; tags go to the nearest only.
+- The server decides the break; client jumps are screen-only.
+- Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight, `client/Voxels` draws it. All that breaks off goes through `ToyPad.spill` or `Loose.add`.
+- Pieces bounce off and rest on the toy (`shared/VoxelBounce`), low and near the sides only.
+- The fight camera (`client/CombatCam`) only looks: it never aims, delays or blocks an attack. Never set `CameraType` there. Other scenes call `CombatCam.stop()` first.
+- Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past it, voxels and value fold into a piece already there.
+- Pieces scale with what broke off (`VoxelsPerPiece`); `tool.pieces` only counts for light hits. Value and bag space never change.
+- Old pieces join into piles (`merge`), `PilesAtOnce` at a time: one go cost a 70 ms frame. Cores never do.
+- A big break is placed `PerFrame` pieces a frame (`queue`); a piece can be picked up once placed.
+- No Highlight, light, script or loop per piece. Glow is `PileGlow`.
 - Every hit on the pad toy shows through `client/Impact`. A new weapon needs a line in `shared/Impacts`.
-- Picking up fills the bag; coins are paid at the sale. Coin numbers on tags and the bag are what parts will sell for.
+- The toy being hit may be another player's: `host` on the server, `React.toy()` on the client. Helping takes nothing from its owner.
+- Picking up fills the bag; coins are paid at the sale. Tags and bag show sale value.
 
 ## Lessons
 
 - A click must always show something.
-- R6 adds arm and elbow angles: keep a punch's elbow low at the hit.
+- R6 adds elbow angles: keep a punch's elbow low at the hit.
+- Before posing a body or placing a hit's burst, read [posing](../reference/posing.md).
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
-
-- Keep most piece cards coins-only, or they hide the pile.
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
-- Count pieces from voxels, not hits; a far fling lines them up at the edge.
-- A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
-- Put a hit's burst a stud toward the camera, and its number above the spot, or it hides the hit.
-- Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
-- Film pickup with the play screen on top, or overlaps hide.
+- Count pieces from voxels, not hits.
 - A key written twice in Config keeps the last.
 
 ## Gaps
 
-- Glass, rubber and metal breaking differently: designed, not built.
+- Glass, rubber and metal breaking differently: not built.
 - 20 of 50 toys change eyes; the rest get a mood bubble.
+- Glass, rubber and metal breaking differently: designed, not built.
+- Only toys with the shared face change eyes; the rest get a mood bubble.
 - A stored half-smashed toy is cut from the top, not to its exact shape.
 
 ## Files
@@ -55,9 +54,9 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 | `src/server/Features/Smash.luau` | Messages: a swing, and what a hit does |
 | `src/server/Pickup.luau` | Loose parts going into the bag |
 | `src/shared/Tools.luau` | Every weapon: price, power, timing, kind, cut |
-| `src/shared/Cuts.luau` | Pure: which voxels each hit takes |
+| `src/shared/Cuts.luau` | Pure: the voxels each hit takes |
 | `src/shared/Aim.luau` | Pure: the best spot for a weapon to attack |
-| `src/client/AutoAim.luau` | Keeps that spot worked out for the weapon in hand, a little each frame |
+| `src/client/AutoAim.luau` | Keeps that spot worked out, a little each frame |
 | `src/shared/Breaking.luau` | Breaking power: the one place toughness is worked out |
 | `src/shared/VoxelGrid.luau` | Pure: carving, merging, falling parts |
 | `src/shared/AttackPose.luau` | Reads attack data; its header is the format |
@@ -65,11 +64,15 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 | `src/shared/Combo.luau` | Pure: makes up every strike of a close-up weapon, and the landing |
 | `src/client/Combos.luau` | Which strike is next, and from which side |
 | `src/shared/CombatShot.luau` | Pure: the camera angle of every weapon, moment by moment |
-| `src/client/CombatCam.luau` | The fight camera: which shot plays, snaps, and staying out of things |
+| `src/client/CamTrace.luau` | Studio recorder for it |
+| `src/client/CombatCam.luau` | The fight camera |
 | `src/client/Ghost.luau` | The shape left behind by a blink |
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
 | `src/shared/Frenzy.luau` | Pure: the smash meter and its frenzy |
+| `src/shared/Coop.luau` | Pure: team boost, team hits, a helper's share |
+| `src/server/Coop.luau` | Who visits whom, who may help, the team on each toy |
+| `src/client/Coop.luau` | Whose toy this player is smashing |
 | `src/server/ToolView.luau` | Builds the held weapon and its moving groups |
 | `src/server/GloveView.luau` | Welds the Fists' gloves to both hands |
 | `src/shared/Models/Gloves.luau` | The six pairs of gloves, one for each tier |

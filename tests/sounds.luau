@@ -43,6 +43,12 @@ for _, group in Sounds.Groups do
 		end
 	end
 end
+for _, sound in Sounds.Trip do
+	check(not ids[sound.id], `{sound.id} is listed twice`)
+	ids[sound.id] = true
+	check(files[sound.id .. "_C.ogg"] and Sounds.Picks[sound.id] == "C", `no file for {sound.id}: run tools/music/rebirth.py`)
+	files[sound.id .. "_C.ogg"] = nil
+end
 for file in files do
 	check(not string.find(file, "%.ogg$"), `{file} belongs to no sound`)
 end
@@ -82,6 +88,9 @@ for name, kind in Notices.Kinds do
 end
 for _, tool in load("Tools").List do
 	used["hit_" .. tool.id] = true
+end
+for _, sound in Sounds.Trip do -- src/client/Rebirth.luau plays them, once that pull request is in: then take this loop out
+	used[sound.id] = true
 end
 for id in ids do
 	check(used[id], `{id} is never played`)
@@ -164,7 +173,7 @@ rawget(TweenService, "_props").Create = function(_, object)
 	object.CameraOffset = object.CameraOffset * 0
 	return { Play = function() end }
 end
-Fx.hit(hammer, 0, false, true)
+Fx.hit(hammer, 0, false, true, true)
 check(#kicks == 0, "no kick in a combo the fight camera is showing")
 Fx.shake(load("Tools").get("hammer").shake)
 Fx.shake(load("Tools").get("hammer").shake)

@@ -8,7 +8,9 @@ const rgb = (c, t = 0) => `rgba(${c[0]},${c[1]},${c[2]},${1 - t})`;
 const ruler = document.createElement('canvas').getContext('2d');
 const find = (n, c) => n.children.find((k) => k.class === c);
 const all = (n, c) => n.children.filter((k) => k.class === c);
-const visible = (n) => n.children.filter((k) => /^(Frame|TextLabel|TextButton|ImageLabel|ImageButton|ScrollingFrame|ViewportFrame|CanvasGroup)$/.test(k.class) && k.Visible !== false);
+// an empty text box shows its hint
+const boxed = (k) => { if (k.class === 'TextBox' && !k.Text) { k.Text = k.PlaceholderText || ''; k.TextColor3 = k.PlaceholderColor3 || k.TextColor3; } return true; };
+const visible = (n) => n.children.filter((k) => /^(Frame|TextLabel|TextBox|TextButton|ImageLabel|ImageButton|ScrollingFrame|ViewportFrame|CanvasGroup)$/.test(k.class) && k.Visible !== false && boxed(k));
 const cssFont = (n, size) => { const [f, w] = face(n); return `${nearest(f[2], w)} ${size * (f[3] || 1)}px "${f[0]}"`; };
 
 // what a row measures: without rich text tags, and with a wide letter for the private one Roblox draws as its Robux sign
@@ -86,7 +88,7 @@ function layout(node, pw, ph, given) {
     if (auto !== 'None' && kids.length) { const [gw, gh] = [cw, ch]; place(auto.includes('X') ? Math.max(iw, gw) : iw, auto.includes('Y') ? Math.max(ih, gh) : ih); [cw, ch] = [gw, gh]; }
   }
   if (node.Text !== undefined && /^Text/.test(node.class)) {
-    let size = node.TextSize || 14;
+    let size = Math.min(node.TextSize || 14, 100); // Roblox draws no text above 100
     if (node.TextScaled) { size = Math.min(find(node, 'UITextSizeConstraint')?.MaxTextSize || 100, 100, h); while (size > 6 && (lines(node, size, w).length * size > h || textWidth(node, size, lines(node, size, w)) > w)) size -= 1; }
     node.size = size;
     if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size); }
@@ -253,7 +255,8 @@ function draw(node, parent, images, dpr) {
     const glow = all(node, 'UIShadow').filter((s) => s.Mode === 'Text').sort((a, b) => (b.ZIndex || 0) - (a.ZIndex || 0)).map((s) => `0 ${(s.Offset || [0, 0, 0, 0])[3]}px ${s.BlurRadius[1]}px ${rgb(s.Color, s.Transparency)}`);
     if (glow.length) el.append(make({ textShadow: glow.join(',') }));
     if (stroke) { const t = stroke.Thickness * (stroke.StrokeSizingMode === 'ScaledSize' ? node.size : 1); el.append(make({ webkitTextStroke: `${t * 2}px ${rgb(stroke.Color, stroke.Transparency)}`, strokeLinejoin: 'round' })); }
-    el.append(make(grad ? { clip: gradientCss(grad) } : {}));
+    // a gradient of see-through alone keeps the text's own color
+    el.append(make(!grad ? {} : Array.isArray(grad.Transparency) ? { webkitMaskImage: maskCss(grad), ...(grad.Color ? { clip: gradientCss(grad) } : {}) } : { clip: gradientCss(grad), opacity: 1 - (node.TextTransparency || 0) }));
   }
   let into = el;
   if (node.class === 'ScrollingFrame' || node.ClipsDescendants) { into = document.createElement('div'); Object.assign(into.style, { position: 'absolute', inset: 0, overflow: 'hidden' }); el.append(into); }

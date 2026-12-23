@@ -7,11 +7,14 @@
 --
 --   top right      the coin counter with the settings gear beside it, the bag count under it with "+12" beside it
 --                  while parts fly in, then boost timers
+--   top left       the chat: its bar behind Roblox's own button, new messages down to the menu tray (on a phone
+--                  beside the tray). Typing opens it over the tray (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
 --   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
---   bottom right   the sprint bar, above Roblox's jump button on touch screens
+--   bottom right   the sprint bar, above Roblox's jump button on touch screens; over it the player list,
+--                  which on a phone is one button beside the sprint bar until it is pressed
 --
 -- Roblox's own buttons are at the top left. On touch screens the bottom corners stay empty too:
 -- Roblox puts its thumbstick and jump button there. Pop-ups move to the bottom while a window is open.
@@ -34,6 +37,9 @@ export type Layout = {
 	capsule: { gap: number, width: number }, -- the capsules, on the left of the tickets and moving with them
 	-- the running boosts' badges, right-aligned under the coins and bag count; `size` is a badge's ring
 	boost: { top: number, size: number },
+	-- `bar` is the strip along the top, as tall as Roblox's; `news` is where messages show while playing, `open`
+	-- is how far the open chat reaches under the bar
+	chat: { width: number, bar: number, open: number, news: { left: number, top: number, width: number, height: number } },
 	-- `top` is only where a phone's tray starts; taller screens centre it
 	dock: { left: number, top: number, button: number, gap: number, pad: number, width: number, height: number },
 	toy: { top: number, width: number, height: number, medal: number, meter: number, tag: number },
@@ -42,9 +48,29 @@ export type Layout = {
 	toolName: { bottom: number, height: number },
 	-- the sprint bar's button, from the bottom right corner
 	sprint: { right: number, bottom: number, width: number, height: number },
+	-- the player list, from the bottom right corner up; `row` is one player and `most` how many it holds.
+	-- On a phone `chip` is the button that opens it, and `head` is 0: the button says how many are here
+	players: { right: number, bottom: number, width: number, head: number, row: number, gap: number, pad: number, most: number,
+		chip: { right: number, bottom: number, width: number, height: number }? },
 	hint: { bottom: number, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
 }
+
+-- How far down, in design units, Roblox's own top-left buttons reach. They keep their real size, so a
+-- screen scaled down needs more of its own units to get under them.
+function HudLayout.underBar(factor: number): number
+	return math.ceil(60 / factor)
+end
+
+-- How far down a phone moves a window (`height` design units tall, plus the cabinet round it) from the
+-- middle, to show under Roblox's buttons without leaving the bottom of the screen.
+function HudLayout.windowDip(layout: Layout, height: number): number
+	if not layout.compact then
+		return 0
+	end
+	local above = (layout.screen.h - height) / 2 - 8 -- 8 is the cabinet's reach past the window
+	return math.floor(math.clamp(HudLayout.underBar(layout.factor) - above, 0, math.max(0, above)))
+end
 
 -- `width` and `height` are the camera's ViewportSize; `touch` is UserInputService.TouchEnabled
 function HudLayout.get(width: number, height: number, touch: boolean): Layout
@@ -63,7 +89,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local slot = pick(66, 72, 46)
 	local bar = {
 		bottom = pick(16, 20, 8),
-		maxWidth = math.min(pick(940, 860, 540), w - side * 2),
+		maxWidth = math.min(pick(940, 860, 600), w - side * 2),
 		slot = slot,
 		gap = pick(8, 10, 6),
 		height = slot + 12,
@@ -90,6 +116,23 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		width = button * 2 + gap + pad * 2,
 		height = dockHeight,
 	}
+	local toyWidth = math.min(pick(636, 590, 362), w - 320)
+	local hintWidth = math.min(pick(620, 620, 440), w - 24)
+	local hintHeight = pick(80, 84, 38)
+	local hintBottom = toolName.bottom + toolName.height + 2
+	-- the strip is as tall as Roblox's own bar, which keeps its real size
+	local strip = math.ceil(58 / factor)
+	local chatWidth = math.min(pick(340, 340, 260), math.floor((w - toyWidth) / 2) - 12)
+	local floor = if chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight else toolName.bottom + toolName.height
+	local chat = {
+		width = chatWidth,
+		bar = strip,
+		open = math.min(pick(440, 460, 260), math.floor(h - floor - 8) - strip),
+		news = if compact
+			-- between the pop-ups and the guide card
+			then { left = dock.left + dock.width + 8, top = h - hintBottom - hintHeight - 66, width = 236, height = 62 }
+			else { left = 0, top = strip, width = chatWidth, height = dock.top - strip - 8 },
+	}
 	-- bottom right; on touch screens above Roblox's jump button, which keeps its real size (it
 	-- reaches 90 pixels up on a phone and 210 on a tablet)
 	local sprint = {
@@ -98,6 +141,23 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		width = pick(170, 150, if touch then 92 else 118),
 		height = pick(56, 62, 46),
 	}
+	local players = {
+		right = sprint.right,
+		bottom = sprint.bottom + sprint.height + pick(10, 10, 6),
+		width = pick(250, 250, 214),
+		head = pick(32, 30, 0),
+		row = pick(40, 36, 32),
+		gap = pick(3, 2, 3),
+		pad = 4,
+		most = 6, -- as many as there are Arcades
+		chip = if compact
+			then { right = sprint.right + sprint.width + 6, bottom = sprint.bottom, width = 48, height = sprint.height }
+			else nil,
+	}
+	-- a narrow window has the guide card reaching under the list
+	if not compact and w - players.right - players.width < (w + hintWidth) / 2 + 8 then
+		players.bottom = math.max(players.bottom, hintBottom + hintHeight + 8)
+	end
 	-- under the bag meter, and on a phone under the gains that sit there
 	local under = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
 	local cores = { top = under, height = pick(28, 30, 20) }
@@ -105,6 +165,8 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local ticket = { top = under, width = pick(150, 160, 112), height = pick(42, 46, 26) }
 	return {
 		sprint = sprint,
+		players = players,
+		chat = chat,
 		corner = corner,
 		gain = if compact
 			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right + 8, width = corner.width - 8, height = 20 }
@@ -123,7 +185,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		-- the smash meter adds under it, and the `tag` row (toys waiting, trait) hangs under it all
 		toy = {
 			top = pick(14, 18, 8),
-			width = math.min(pick(636, 590, 362), w - 320),
+			width = toyWidth,
 			height = pick(96, 104, 66),
 			medal = pick(114, 124, 78),
 			meter = pick(32, 34, 20),
@@ -132,9 +194,9 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		bar = bar,
 		toolName = toolName,
 		hint = {
-			bottom = toolName.bottom + toolName.height + 2,
-			width = math.min(pick(620, 620, 440), w - 24),
-			height = pick(80, 84, 38),
+			bottom = hintBottom,
+			width = hintWidth,
+			height = hintHeight,
 		},
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up

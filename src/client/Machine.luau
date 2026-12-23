@@ -1,4 +1,4 @@
--- Finds a room's claw machine or Toy Drop on this client. Rooms load in as the player comes near, so the
+-- Finds a room's claw machine, Toy Drop or Toy Cannon on this client. Rooms load in as the player comes near, so the
 -- machine can arrive long after the server first spoke of it, or in pieces after an upgrade.
 -- The server names the room instead of sending the model, which would arrive as nil.
 local Workspace = game:GetService("Workspace")
@@ -20,9 +20,12 @@ function Machine.drop(room: string?): Model?
 	return named(room, "DropMachine")
 end
 
--- the same, once every part of it is here
-function Machine.wholeDrop(room: string?): Model?
-	local machine = Machine.drop(room)
+function Machine.cannon(room: string?): Model?
+	return named(room, "CannonMachine")
+end
+
+-- one of those two, once every part of it is here
+function Machine.complete(machine: Model?): Model?
 	local expected = machine and machine:GetAttribute("Parts")
 	if not machine or not expected then
 		return nil
@@ -32,6 +35,10 @@ function Machine.wholeDrop(room: string?): Model?
 		count += if part:IsA("BasePart") then 1 else 0
 	end
 	return if count >= expected then machine else nil
+end
+
+function Machine.wholeDrop(room: string?): Model?
+	return Machine.complete(Machine.drop(room))
 end
 
 -- the machine, once every part that the claw game moves is here

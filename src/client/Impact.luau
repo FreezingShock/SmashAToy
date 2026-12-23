@@ -16,6 +16,7 @@ local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
 local Popups = require(script.Parent.Popups)
 local PriceTag = require(script.Parent.PriceTag)
+local Quest = require(script.Parent.Quest)
 local React = require(script.Parent.React)
 local Settings = require(script.Parent.Settings)
 local Theme = require(script.Parent.Theme)
@@ -30,7 +31,7 @@ local RING, PHONE_RING = 14, 8 -- blocks in the ring
 local BLOCKS = 80 -- of both together
 local BOX = 420 -- pixels of the board a number is drawn on, with room for it to jump
 local REACH = 14 -- studs a number hangs in front of its hit, further if the toy is still in the way
-local EDGE = 12 -- pixels a number keeps from the top of the screen
+local EDGE = 12 -- pixels a number keeps from the top of the screen and the guide card
 local JOIN, NEAR = 0.45, 7 -- a held weapon adds to its number within this many seconds and studs
 local FAR = CFrame.new(0, 3000, 0)
 
@@ -147,7 +148,7 @@ local function free(number: Number)
 	number.gui.Enabled = false
 end
 
-local function write(number: Number, big: boolean)
+local function write(number: Number, big: boolean, team: boolean)
 	local force, compact = number.force, phone()
 	local tall = Impacts.textSize(force, compact)
 	local coin = math.floor(tall * 0.56 + 0.5)
@@ -156,7 +157,9 @@ local function write(number: Number, big: boolean)
 	number.percent.Text, number.percent.TextSize = Impacts.percent(number.share), tall
 	number.percent.Size, number.percent.Position = UDim2.fromOffset(BOX, tall), UDim2.fromScale(0.5, 0.5)
 	number.heat.Color = ColorSequence.new(top, bottom)
-	number.extra.Visible = big
+	number.extra.Visible = big or team
+	number.extra.Text = if team then "TEAM HIT!" else "DOUBLE HIT!"
+	number.extra.TextColor3 = if team then Theme.Colors.green else Theme.Colors.blue
 	number.extra.TextSize, number.extra.Size = coin, UDim2.fromOffset(BOX, coin)
 	number.extra.Position = UDim2.new(0.5, 0, 0.5, -math.floor(tall * 0.72))
 	-- the coin and its amount, centered together under the percentage
@@ -172,7 +175,7 @@ local function write(number: Number, big: boolean)
 	number.coins.Position = UDim2.new(0.5, math.floor((coin - wide) / 2) + 4, 0.5, 0)
 end
 
-local function show(tool: string, look: Impacts.Look, position: Vector3, share: number, worth: number, force: number, big: boolean)
+local function show(tool: string, look: Impacts.Look, position: Vector3, share: number, worth: number, force: number, big: boolean, team: boolean)
 	local now = os.clock()
 	home()
 	local number: Number? = nil
@@ -225,7 +228,7 @@ local function show(tool: string, look: Impacts.Look, position: Vector3, share: 
 	new.spot, new.box = position, boxOf(React.toy()) or new.box
 	new.at.WorldPosition = inFront(position, new.box)
 	new.gui.Enabled = true
-	write(new, big)
+	write(new, big, team)
 end
 
 local function stepNumber(number: Number, now: number, dt: number)
@@ -247,9 +250,14 @@ local function stepNumber(number: Number, now: number, dt: number)
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(number.spot)
 	if seen.Z > 0 then
 		up = math.min(up, math.max(-number.tall * 1.4, seen.Y - number.tall * 1.1 - EDGE))
+		local half = number.tall * 1.6
+		-- a low one stays above the guide card, which would cover it in a small window
+		local from, to, top = Quest.spot()
+		if from and seen.X > from - half and seen.X < to + half then
+			up = math.max(up, seen.Y + number.tall * 1.1 + EDGE - top)
+		end
 		-- and out from under the SMASHED banner, which comes up with a toy's last hit
 		local left, right, bottom = Popups.bannerSpot()
-		local half = number.tall * 1.6
 		local over = if left and seen.X > left - half and seen.X < right + half
 			then up - (seen.Y - bottom - number.tall * (if number.extra.Visible then 1.3 else 0.8) - EDGE) else 0
 		number.dodge += (math.clamp(over, 0, BOX) - number.dodge) * (if still then 1 else math.min(1, dt * 14))
@@ -398,11 +406,13 @@ export type Hit = {
 	position: Vector3, color: Color3, count: number, -- voxels
 	share: number?, worth: number?, big: boolean?, -- of the toy, 0 to 1; raw coins; a double hit
 	who: Player?, -- somebody else's hit: a smaller burst and no number
+	team: boolean?, -- two players' hits landed together; the partner's screen shows the number too
 }
 
 function Impact.hit(info: any, hit: Hit)
 	local look = Impacts.look(info.id)
-	local own = hit.who == nil
+	local team = hit.team == true
+	local own = hit.who == nil or team
 	local share = hit.share or 0
 	local force = Impacts.force(share, info.shake, hit.big)
 	local color = Color3.fromRGB(look.color[1], look.color[2], look.color[3])
@@ -429,7 +439,7 @@ function Impact.hit(info: any, hit: Hit)
 		end
 	end
 	if own and hit.count > 0 then
-		show(info.id, look, hit.position, share, hit.worth or 0, force, hit.big == true)
+		show(info.id, look, hit.position, share, if hit.who then 0 else hit.worth or 0, force, hit.big == true, team)
 	end
 	if not stepping and (#blocks > 0 or own) then
 		stepping = RunService.RenderStepped:Connect(Impact.update)

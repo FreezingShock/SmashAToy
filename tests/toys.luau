@@ -81,4 +81,48 @@ do
 	check(high[1] - low[1] >= 4, "scatter is spread out")
 end
 
+-- the lighter build for shelves (VoxelGrid.display): fewer boxes, and every voxel in sight still shows its
+-- own color, as the box standing out furthest over it
+local plainBoxes, shelfBoxes = 0, 0
+for _, module in shared:FindFirstChild("Toys"):GetChildren() do
+	local toy = Mock.run(module)
+	local grid = VoxelGrid.new(toy)
+	local slabs = VoxelGrid.display(grid, toy.palette)
+	plainBoxes += #VoxelGrid.shell(grid, toy.palette)
+	shelfBoxes += #slabs
+	local top: { [number]: { p: number, out: number } } = {}
+	for _, slab in slabs do
+		local out = math.max(table.unpack(slab.grow))
+		for x = slab.x, slab.x + slab.w - 1 do
+			for y = slab.y, slab.y + slab.h - 1 do
+				for z = slab.z, slab.z + slab.d - 1 do
+					local key = grid:key(x, y, z)
+					if not grid.cells[key] then
+						error(`{toy.id}: a shelf box reaches into the air`)
+					end
+					local had = top[key]
+					if not had or out > had.out or (out == had.out and slab.p == grid.cells[key].p) then
+						top[key] = { p = slab.p, out = out }
+					end
+				end
+			end
+		end
+	end
+	local wrong = 0
+	for key, v in grid.cells do
+		local open = false
+		for _, n in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
+			local x, y, z = v.x + n[1], v.y + n[2], v.z + n[3]
+			local inside = x >= 0 and y >= 0 and z >= 0 and x < toy.grid[1] and y < toy.grid[2] and z < toy.grid[3]
+			open = open or not inside or not grid.cells[grid:key(x, y, z)]
+		end
+		if open and (not top[key] or top[key].p ~= v.p) then
+			wrong += 1
+		end
+	end
+	check(wrong == 0, `{toy.id}: {wrong} voxels show another color on a shelf`)
+end
+check(shelfBoxes < plainBoxes * 0.85, `shelf toys take fewer parts ({shelfBoxes} against {plainBoxes})`)
+print(`shelf toys: {shelfBoxes} parts instead of {plainBoxes}`)
+
 Arcade.done("toy")

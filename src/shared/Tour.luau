@@ -10,9 +10,6 @@ local Tour = {}
 Tour.Seconds = 9 -- on each spot
 Tour.Fade = 0.5
 
--- turned a little left, so what is on show stands right of the title buttons
-local ASIDE = CFrame.Angles(0, math.rad(17), 0)
-
 export type Spot = {
 	name: string, -- the caption on the title screen
 	from: CFrame,
@@ -45,7 +42,7 @@ local function around(name: string, frame: CFrame, distance: number, a: number, 
 	local target = (frame * CFrame.new(0, look, 0)).Position
 	local function view(angle: number): CFrame
 		local turn = math.rad(angle)
-		return CFrame.lookAt((frame * CFrame.new(math.sin(turn) * distance, eye, math.cos(turn) * distance)).Position, target) * ASIDE
+		return CFrame.lookAt((frame * CFrame.new(math.sin(turn) * distance, eye, math.cos(turn) * distance)).Position, target)
 	end
 	return { name = name, from = view(a), to = view(b), focus = target }
 end

@@ -1,6 +1,7 @@
 -- Toy Drop as the player sees it: toys in the cups, the chute, the cards, the fall through the pegs with
 -- its nudges, then the toy dropping through its trapdoor with the camera behind it, into the claw
--- machine's own reveal. Any phase ends early on a click.
+-- machine's own reveal. A click hurries whatever is going on; the fall is never cut short, the capsule
+-- only gets heavier and heavier until it is down.
 --
 -- The server sends every random number before the capsule falls, so this plays the fall at once by the
 -- shared rules (Shared/Drop) and only sends the nudges back; the server's answer is what counts.
@@ -9,6 +10,7 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -40,7 +42,7 @@ local GOLD = Color3.fromRGB(255, 205, 50)
 local BIGGER = 1.4 -- a gold peg against a plain one
 local OPEN_WAIT = 2 -- seconds a paid drop waits for the machine before the capsule goes back
 local HOP = 0.34 -- how high the capsule jumps off a peg
-local STREAKS = 9 -- lines of wind
+local WIND = { wide = 5, low = 7.2, high = 12.8, z = -0.5 } -- where its lines blow, from the middle
 
 local DropGame = {}
 
@@ -107,7 +109,7 @@ end
 
 local function makeToy(cup: Drop.Cup, at: CFrame): any
 	local scale = Drop.size(K, ToyModel.data(cup.id), cup.size)
-	return ToyModel.new(folder :: Folder, cup.id, scale, at, cup.trait, cup.size, "aura")
+	return ToyModel.new(folder :: Folder, cup.id, scale, at, cup.trait, cup.size, "aura", nil, true)
 end
 
 -- brings the toys on show in line with the server's list, `limit` toys at a time
@@ -214,9 +216,11 @@ end
 
 local function moveChute(g: any, column: number)
 	g.chuteX = columnX(column)
-	for _, item in g.rig.chute do
-		item.part.CFrame = g.origin * CFrame.new(g.chuteX, 0, 0) * item.offset
+	local at = g.origin * CFrame.new(g.chuteX, 0, 0)
+	for i, item in g.rig.chute do
+		g.chuteParts[i], g.chuteFrames[i] = item.part, at * item.offset
 	end
+	Workspace:BulkMoveTo(g.chuteParts, g.chuteFrames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- `open` 0 to 1: the two halves of a cup's floor swing down from its walls
@@ -246,6 +250,18 @@ local function capsule(parent: Instance, color: Color3, glow: Color3): any
 	part(Enum.PartType.Ball, Vector3.one * d * 0.95, CFrame.new(0, 0.045, 0), color, Enum.Material.SmoothPlastic)
 	part(Enum.PartType.Ball, Vector3.one * d * 0.95, CFrame.new(0, -0.045, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
 	part(Enum.PartType.Cylinder, Vector3.new(0.12, d * 1.02, d * 1.02), CFrame.Angles(0, 0, math.pi / 2), glow, Enum.Material.Neon)
+	-- a ribbon behind it, for the fall
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.Position, b.Position = Vector3.new(-d * 0.36, 0, 0), Vector3.new(d * 0.36, 0, 0)
+	a.Parent, b.Parent = out.parts[1], out.parts[1]
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a, b
+	trail.Lifetime, trail.LightEmission, trail.FaceCamera = 0.18, 0.7, true
+	trail.Color = ColorSequence.new(glow, color)
+	trail.Transparency = NumberSequence.new(0.45, 1)
+	trail.Enabled = false
+	trail.Parent = out.parts[1]
+	out.trail = trail
 	model.Parent = parent
 	out.model = model
 	return out
@@ -259,34 +275,10 @@ local function moveBall(g: any, x: number, y: number, turn: number)
 	end
 end
 
--- lines of wind across the board, once a card has made some
-local function stepWind(g: any, dt: number)
-	if g.lean == 0 then
-		return
-	end
-	if not g.wind then
-		g.wind = {}
-		for i = 1, STREAKS do
-			local part = Instance.new("Part")
-			part.Name = "Wind"
-			part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-			part.Material, part.Color, part.Transparency = Enum.Material.Neon, C.blue, 0.45
-			part.Size = Vector3.new(0.9 + i % 3 * 0.4, 0.05, 0.05)
-			part.Parent = folder
-			g.wind[i] = { part = part, x = (i * 37 % STREAKS) / STREAKS * 10 - 5, y = 7.2 + (i * 53 % STREAKS) / STREAKS * 5.6 }
-		end
-	end
-	local speed = g.lean * (if Anim.reduced() then 14 else 42)
-	for _, line in g.wind do
-		line.x = (line.x + speed * dt + 5) % 10 - 5
-		line.part.CFrame = g.origin * CFrame.new(line.x, line.y, -0.5)
-	end
-end
-
 -- camera ------------------------------------------------------------------------------------------------
 
 local function viewBoard(g: any)
-	PlayStage.view(g, Vector3.new(0, 10, 17.6), Vector3.new(0, 9.2, 0), 50, 7)
+	PlayStage.view(g, Vector3.new(0, 9.9, 17.6), Vector3.new(0, 9.1, 0), 50, 7)
 end
 
 local function viewFall(g: any)
@@ -443,7 +435,21 @@ local function startFall(g: any)
 	DropHud.nudged(Economy.Drop.nudges)
 	g.row, g.columns, g.touched = 1, { g.column }, 0
 	g.nudges, g.left = table.create(Drop.Rows, 0), Economy.Drop.nudges
+	g.fell, g.rush = 0, 1
+	g.ball.trail.Enabled = true
 	Fx.play("claw_open", 1.2)
+end
+
+-- The player will not wait: the fall as it stands, heavier with every moment until the capsule is down.
+-- `toPrize` also leaves out the toy's own fall after it.
+local function hurry(g: any, toPrize: boolean)
+	g.toPrize = g.toPrize or toPrize
+	if not g.hurried then
+		g.hurried = true
+		settle(g)
+		DropHud.phase("hurry")
+		Fx.play("arrow_fly", 0.8)
+	end
 end
 
 local function deal(g: any)
@@ -480,15 +486,22 @@ local function stop(g: any)
 	deal(g)
 end
 
+local skipToPrize: (any) -> ()
+
 -- the toy goes down through the floor of its cup, and the camera after it
 local function dive(g: any)
 	settle(g)
+	g.ball.trail.Enabled = false
+	if g.toPrize then
+		skipToPrize(g)
+		return
+	end
 	phase(g, "land")
 	DropHud.phase("land")
 	local cup, x = g.cup, cupX(g.cup)
 	local slot = g.slots[cup]
 	scene(g, function()
-		ClawHud.tip(if game:GetService("UserInputService").TouchEnabled then "Tap to skip" else "Click to skip")
+		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
 		-- the capsule bursts over the toy
 		g.ball.model.Parent = nil
 		local at = g.origin * Vector3.new(x, K.Floor + slot.toy.height + 0.2, K.Deep)
@@ -532,19 +545,29 @@ local function dive(g: any)
 	end)
 end
 
--- straight to the finished reveal, from anywhere after the chute
-local function skipToPrize(g: any)
+-- the cards that are left all at once, then the fall
+local function dealOut(g: any)
+	for i = (g.played or 0) + 1, #g.rolls.cards do
+		playCard(g, i, true)
+	end
+	startFall(g)
+end
+
+-- To the finished reveal, from anywhere after the chute. The capsule still falls all the way first.
+function skipToPrize(g: any)
 	if not g.rolls then
 		return -- the server has not said what happens yet
 	end
 	if g.phase == "cards" then
-		for i = (g.played or 0) + 1, #g.rolls.cards do
-			playCard(g, i, true)
-		end
-		startFall(g)
+		scene(g, function()
+			dealOut(g)
+			hurry(g, true)
+		end)
+		return
+	elseif g.phase == "fall" and g.fell < LANDS then
+		hurry(g, true)
+		return
 	end
-	settle(g)
-	finishSlide(g)
 	phase(g, "skip")
 	DropHud.phase("land")
 	scene(g, function()
@@ -559,11 +582,11 @@ local function skipToPrize(g: any)
 end
 
 local function nudge(g: any, way: number)
-	if g.phase ~= "fall" or g.left <= 0 or g.row > Drop.Rows or g.nudges[g.row] ~= 0 then
+	if g.phase ~= "fall" or g.hurried or g.left <= 0 or g.row > Drop.Rows or g.nudges[g.row] ~= 0 then
 		return
 	end
 	local row = g.row
-	local early = math.max(1e-3, bounceAt(row) - (os.clock() - g.since))
+	local early = math.max(1e-3, bounceAt(row) - g.fell)
 	g.nudges[row] = way * early
 	g.left -= 1
 	DropHud.nudged(g.left)
@@ -607,21 +630,22 @@ local function bounce(g: any, row: number)
 	end
 end
 
-local function stepFall(g: any)
-	local t = os.clock() - g.since
+local function stepFall(g: any, dt: number)
+	if g.hurried then
+		g.rush = math.min(K.RushMost, g.rush + K.Rush * dt)
+	end
+	g.fell = math.min(LANDS, g.fell + dt * g.rush)
+	local t = g.fell
 	while g.row <= Drop.Rows and t >= bounceAt(g.row) do
 		bounce(g, g.row)
-	end
-	if t >= LANDS then
-		dive(g)
-		return
 	end
 	local row = g.row -- the one it is on its way to; one past the last is the cup
 	local x1 = columnX(g.columns[row])
 	local turn = t * 5
 	if row == 1 then
 		local s = t / K.First
-		moveBall(g, x1, Motion.lerp(K.Mouth, restY(1), s * s), turn)
+		-- it leaves the chute wherever that hangs, and slants a little toward the nearest peg or wall
+		moveBall(g, Motion.lerp(g.chuteX, x1, s), Motion.lerp(K.Mouth, restY(1), s * s), turn)
 	else
 		local last = row > Drop.Rows
 		local s = (t - bounceAt(row - 1)) / (if last then K.Last else K.Beat)
@@ -629,7 +653,11 @@ local function stepFall(g: any)
 		local y1 = if last then K.Floor + g.slots[Drop.cupAt(g.columns[row])].toy.height + 0.3 else restY(row)
 		moveBall(g, Motion.lerp(columnX(g.columns[row - 1]), x1, s), Motion.lerp(y0, y1, if last then s * s else s) + 4 * HOP * s * (1 - s), turn)
 	end
-	local ringed = row <= Drop.Rows and g.left > 0 and g.nudges[row] == 0
+	if t >= LANDS then
+		dive(g)
+		return
+	end
+	local ringed = not g.hurried and row <= Drop.Rows and g.left > 0 and g.nudges[row] == 0
 	local left = if ringed then bounceAt(row) - t else 0
 	DropHud.hoop(if ringed then g.origin * g.ballAt else nil, math.clamp(left / K.Beat, 0, 1), left <= Economy.Drop.good)
 	viewFall(g)
@@ -662,20 +690,10 @@ local function press()
 		stop(g)
 	elseif g.phase == "cards" and g.rolls then
 		scene(g, function()
-			for i = (g.played or 0) + 1, #g.rolls.cards do
-				playCard(g, i, true)
-			end
-			startFall(g)
+			dealOut(g)
 		end)
 	elseif g.phase == "fall" then
-		-- to the end of the fall as it stands
-		settle(g)
-		for row = g.row, Drop.Rows do
-			g.columns[row + 1] = g.path[row + 1]
-			g.touched += if g.lit[Drop.peg(row, g.path[row])] then 1 else 0
-		end
-		moveBall(g, cupX(g.cup), K.Floor + 2, 0)
-		dive(g)
+		hurry(g, g.hurried) -- a second click also skips the toy's fall
 	elseif g.phase == "land" or g.phase == "reveal" then
 		skipToPrize(g)
 	elseif g.phase == "done" then
@@ -712,7 +730,7 @@ local function open(data: any, machine: Model)
 		origin = origin, machine = machine, rig = rig(machine, origin), hidden = hidden, hiddenCharacters = {}, nextHide = 0,
 		tier = data.tier, stage = data.stage, start = data.start, deadline = data.deadline,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme, pegColor = Color3.fromRGB(theme.glow[1], theme.glow[2], theme.glow[3]),
-		cups = data.cups, lit = table.clone(data.lit), lean = 0, slots = {}, places = {}, below = origin:VectorToWorldSpace(Vector3.new(0, -0.55, 0)),
+		cups = data.cups, lit = table.clone(data.lit), lean = 0, chuteParts = {}, chuteFrames = {}, slots = {}, places = {}, below = origin:VectorToWorldSpace(Vector3.new(0, -0.55, 0)),
 		shake = 0, eye = origin:PointToObjectSpace(camera.CFrame.Position),
 		look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12), fov = camera.FieldOfView or 70,
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,
@@ -817,9 +835,7 @@ function DropGame.leave()
 	ClawHud.close()
 	Hud.setBusy(false)
 	g.ball.model:Destroy()
-	for _, line in g.wind or {} do
-		line.part:Destroy()
-	end
+	PlayStage.clearWind(g)
 	putBack(g)
 	PlayStage.showCharacters(g)
 	unpaint()
@@ -896,16 +912,15 @@ function DropGame.update(dt: number)
 			DropHud.clock(g.deadline - now())
 		end
 	elseif g.phase == "cards" then
-		-- the chute settles over its hole
-		local x = Motion.lerp(g.chuteX, columnX(g.column), Motion.follow(16, dt))
-		moveChute(g, x / K.Step + Drop.Edge / 2)
-		moveBall(g, g.chuteX, K.Mouth, 0)
+		moveBall(g, g.chuteX, K.Mouth, 0) -- the chute stays right where it was stopped
 		DropHud.spin()
 	elseif g.phase == "fall" then
-		stepFall(g)
+		stepFall(g, dt)
 	end
 	stepSlide(g, dt)
-	stepWind(g, dt)
+	if g.lean ~= 0 then
+		PlayStage.stepWind(g, folder :: Folder, dt, g.lean * 42, WIND)
+	end
 	PlayStage.stepCamera(g, dt)
 	if g.phase == "chute" or g.phase == "cards" or g.phase == "fall" then
 		stepOdds(g)
@@ -914,6 +929,10 @@ end
 
 function DropGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	send, setFrozen = sender, freeze
+	-- the hints name the buttons of whatever was pressed last, in the menu as well
+	UserInputService.InputBegan:Connect(function(input)
+		DropHud.pressed(input.UserInputType)
+	end)
 end
 
 return DropGame
