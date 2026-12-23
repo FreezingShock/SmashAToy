@@ -272,12 +272,6 @@ local function finish(session: any, round: Round)
 	data.grabs += 1
 	session.game = nil
 	ClawGame.award(session, {
-		toy = host.toys[prize.id],
-		trait = prize.trait,
-		size = prize.size,
-		tier = round.tier,
-		gradeMult = gradeMult,
-	ClawGame.award(session, {
 		toy = toy,
 		trait = trait,
 		size = size,
