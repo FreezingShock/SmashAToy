@@ -4,7 +4,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 **Read:** [style and light](../reference/map-style.md) first; `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map collection decor gear_stands conveyor queue_line rise sell_stand sunlight`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map belts collection decor gear_stands conveyor queue_line rise sell_stand sunlight`.
 
 ## Rooms
 
@@ -21,6 +21,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 ## Lessons
 
+- To skip moving an unseen part, test where it stands now as well as where it is going (`tests/belts`).
 - Before touching a door front, the hall or a teleport, read [the hall](../reference/hall.md).
 - A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
@@ -32,6 +33,10 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Keep the mock from walking the whole map each frame.
 - Animate each part from its true place, not `PivotTo` nudges.
 - A swinging model needs a `PrimaryPart` at its hinge.
+
+## Draw cost limits
+
+`ablate`, Nate's PC, 2026-12-23: 9.4 ms a frame, 7.4 with the world hidden; no real phone yet. Within noise: back-facing signs, small-part and character shadows, humanoid states, lamps, particles, beams, neon, decor. Sun shadows .75 ms. A sign is about a draw call.
 
 ## Gaps
 

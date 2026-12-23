@@ -34,6 +34,7 @@ Running and testing the game in real Roblox Studio. One thread at a time, the on
 | `src/shared/FrameCost.luau` | Times each system, for `cost` on either side |
 | `src/shared/StudioKit.luau` | The test kit's one entry point ([recipes](../guides/studio.md)) |
 | `src/server/Dev.luau` | Server commands: presets, toys, autosmash, advance |
+| `src/client/Ablate.luau` | What each kind of thing in the world costs to draw (`ablate`) |
 | `src/client/DevClient.luau` | Screen commands: windows, camera, frames, buttons |
 | `src/shared/DevFlags.luau` | Skip the title screen or cutscenes, Studio only |
 | `src/shared/DevPresets.luau` | Ready-made progress |

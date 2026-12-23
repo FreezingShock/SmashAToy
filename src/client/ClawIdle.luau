@@ -15,6 +15,7 @@ local ClawIdle = {}
 
 local NEAR, LIGHT_NEAR = 110, 45 -- studs from the camera; the second on a slow device
 local TICK, LIGHT_TICK, SCAN = 1 / 30, 1 / 12, 0.5
+local BEHIND = 30 -- studs past the camera's own plane before a whole machine counts as out of sight
 local CALM_SPEED = 0.15 -- most blinks per second when the player turns flashing down
 local DARK = 0.3 -- how much of its color a light keeps when it is off
 
@@ -111,7 +112,8 @@ function ClawIdle.update()
 		thin(light)
 	end
 	local near = if light then LIGHT_NEAR else NEAR
-	local eye = Workspace.CurrentCamera.CFrame.Position
+	local camera = Workspace.CurrentCamera.CFrame
+	local eye, look = camera.Position, camera.LookVector
 	local calm = Settings.on("calm")
 	local server = Workspace:GetServerTimeNow()
 	local time = server % 3600
@@ -121,7 +123,7 @@ function ClawIdle.update()
 		local origin = origins[m.model]
 		if origin == nil then
 			local at = m.model:GetAttribute("Origin")
-			origin = if at and (at.Position - eye).Magnitude < near then at else false
+			origin = if at and (at.Position - eye).Magnitude < near and (at.Position - eye):Dot(look) > -BEHIND then at else false
 			origins[m.model] = origin
 		end
 		-- a clock must be right from across the hall, and it is only a few parts

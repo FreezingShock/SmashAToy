@@ -63,6 +63,8 @@ Camera arguments on `screen_capture` move the camera in the very moment of the p
 
 Performance runs need weak weapons, or the toy is gone before there is anything to measure (a top rocket ends a Colossal Divine toy in under a second). After a preset, lower the weapon first: `{ "set", { tools = { rocket = 1 } } }`, then `autosmash`.
 
+To see what each kind of thing in the world costs to draw, stand still and call the client with `Kit.run({ { "ablate" } })`. It switches one kind off at a time on this screen, twice over, in about two minutes (`client/Ablate`).
+
 In Edit, `Kit.render({ kind = "toy", id = "...", trait = "golden", turn = 30 })` stands one toy, tool or model on its own and frames it; `Kit.render()` removes it.
 
 It is all dead outside Studio, and on the real save only looking works. Each line is printed as it runs, so a script cut off by Stop still left its results in Output. New command: a function in `commands` in `src/server/Dev.luau` or `src/client/DevClient.luau`.

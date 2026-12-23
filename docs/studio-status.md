@@ -150,13 +150,15 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | The speed-up (#334 at 84c5d650) | studio | 2026-12-23 | Against c2b203d4 on one PC, phone figures from Studio's simulator. Hall: desktop 67/65 to 74 fps, phone 68/78 to 85. Hammering a colossal toy: desktop 60/63 to 74, phone 70/75 to 79, server 64/67 to 75. One 41 ms worst frame against 25. An outline followed a moved sign, parts wobbled, 1,920 seeded hits cut the same |
 | Uploaded songs and sound effects (#302 at 68fea4d) | effects | 2026-12-23 | With the local copies moved aside all 112 ids loaded with no permission or load errors, and the two old punch errors are gone. A punch, a hammer hit, a claw round, a sale and a purchase played the new ids. Loudness judged from files and volumes, not by ear (loudest effect 4.5 dB over the median). Joining loaded pictures in 7.46 and 6.85 s (6.95 before); audio was cached, so a first-ever join was not measured |
 | REWARDS window (#336 at 418823e) | rewards | 2026-12-23 | Passed on desktop and the iphone_14 preview. On iphone_7 the only failure was 39.5 px buttons, fixed in 128d422 and not looked at again |
+| Combined build (integration at fc73262e) | integration | 2026-12-23 | On the test save: no new game errors at start. One full loop: a toy won with a ticket, hammered, broken with autosmash, 4,801 voxels collected and sold for 17,032. All 112 Sound instances use uploaded ids with no local copies, and the song playing was an uploaded one |
+| Belt pieces behind the camera hold still (#337) | map | 2026-12-23 | Works at 5acd165: none in view stands still or snaps, turning fast too. Saves about 0.16 ms of script time a frame on the PC; no frame-rate change beyond the noise |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
 | Small phone menu buttons | rewards | On the iphone_7 preview every button in the menu tray and REWARDS is at least 44 px (they measured 39.5 before 128d422) |
-| Real invites | rewards | INVITE FRIENDS opens Roblox's window and a friend can be invited |
+| Real invites | rewards | INVITE FRIENDS opens Roblox's window and a friend can be invited. At fc73262e Roblox allowed the invite and INVITE gave no warning, but the window does not show in captures |
 | Friends' faces | rewards | With two real accounts that are friends, their faces load on FRIENDS and the +10% per friend shows on a sale |
 | REWARDS window: timed chests, member perks, friends, invites | rewards | The mint REWARDS button in the menu tray (now four even rows) on desktop and phone, with a number when one waits. Open it: home, TIMED, PREMIUM and FRIENDS pages, models lit well and turning on home. Play 5 minutes (or set `rewardClock` on the test save), press the reward, press the coins or chest: it rattles, opens, coins rain and count up. Frame rate on TIMED with eleven models. INVITE FRIENDS opens Roblox's window. Friends' faces load with two accounts |
 | Roblox Plus tickets, layered hair, chat on a narrow window | hud | Layered hair shows and fits in the player list. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
