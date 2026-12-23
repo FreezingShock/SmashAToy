@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local PlayerTag = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlayerTag"))
 
 local Anim = require(script.Parent.Anim)
@@ -237,6 +238,8 @@ function Leaderboard.make(parent: Frame, layout: any, over: Frame?)
 		local place = spot.chip
 		local button, body = Anim.tile({ Name = "PlayersButton", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -place.right, 1, -place.bottom),
 			Size = UDim2.fromOffset(place.width, place.height), Selectable = false, Parent = parent }, { hover = 1.04, press = 0.94 })
+		local reach = HudLayout.reach(layout)
+		Ui.reach(button, body, reach, reach)
 		body.BackgroundColor3, body.BackgroundTransparency = C.window, 0.1
 		Ui.round(9, body)
 		Ui.rim(body, Theme.Faces.violet[1])

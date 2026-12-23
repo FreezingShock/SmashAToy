@@ -6,6 +6,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Seen | Result |
 |---|---|---|---|
+| Main loop speed-up: prompt cards, outlines, window close (#338) | ui | 2026-12-23 | Prompts 0.75 to 0.17 ms a frame. Closing the SHOP: worst frame about 137 to 25 ms, one of about 55 ms still follows as it is destroyed. No clear fps change while hitting. Not tried on a real phone |
 | Win, smash, collect, sell, upgrade | economy | 2026-12-22 | Works. Uncommon in about 1.5 minutes, Rare in about 6 |
 | Claw game, arrows, reveal, odds page | claw | 2026-12-22 | Works; Nate: "absolutely amazing" |
 | Claw machine stages to Divine, upgrade animation | models | 2026-12-22 | Works, about 107 fps or better on the desktop |
@@ -157,6 +158,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Phone touch targets (#342 at e568a42) | hud | 2026-12-23 | Sizes measured by script at iphone_7 and iphone_14: menu, 8 hotbar slots, sprint, players, gear and boosts all 44 px or more, none overlapping; boost times clear of the sprint bar (jump button gap 1.7 px on iphone_14); desktop unchanged. Unseen: a real tap, the second hotbar page, the < > arrows, ten slots across (test save has 8 tools) |
 | Small phone menu buttons | rewards | On the iphone_7 preview every button in the menu tray and REWARDS is at least 44 px (they measured 39.5 before 128d422) |
 | Real invites | rewards | INVITE FRIENDS opens Roblox's window and a friend can be invited. At fc73262e Roblox allowed the invite and INVITE gave no warning, but the window does not show in captures |
 | Friends' faces | rewards | With two real accounts that are friends, their faces load on FRIENDS and the +10% per friend shows on a sale |

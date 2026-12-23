@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -446,7 +447,8 @@ local function measure(count: number, paged: boolean): (number, number, number, 
 	local arrow = if not paged then 0 elseif layout.kind == "phone" then 22 else 28
 	local room = bar.maxWidth - 12 - (if paged then (arrow + 4) * 2 else 0)
 	local fit = math.floor((room - gap * (count - 1)) / count)
-	local slot = math.min(bar.slot, fit)
+	-- a small phone draws them a little bigger, so a slot and its half of each gap make a thumb's width
+	local slot = math.min(math.max(bar.slot, HudLayout.reach(layout) - gap), fit)
 	return slot, gap, count * (slot + gap) - gap, arrow
 end
 
@@ -477,6 +479,9 @@ local function addSlot(tool: any, order: number, at: number, parent: Frame, on: 
 				Anim.stop(slot.icon)
 			end
 		end })
+	-- sideways only as far as the next slot's own
+	local reach = HudLayout.reach(layout)
+	Ui.reach(button, body, math.min(reach, step), reach)
 	body.BackgroundTransparency = 1
 	local face = Ui.box({ Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, Parent = body }, 9)
@@ -597,6 +602,16 @@ local function build()
 				shift(way)
 			end)
 			arrows[i] = button
+			local reach = HudLayout.reach(layout)
+			if reach > arrow then
+				-- thin to look at: a thumb may also land outward of it, past the tray's edge
+				local wider = Ui.make("TextButton", { Name = "Reach", BackgroundTransparency = 1, Text = "",
+					AnchorPoint = Vector2.new(if way < 0 then 1 else 0, 0.5), Position = UDim2.fromScale(if way < 0 then 1 else 0, 0.5),
+					Size = UDim2.fromOffset(reach, bar.height), ZIndex = 4, Parent = button })
+				wider.Activated:Connect(function()
+					shift(way)
+				end)
+			end
 			-- not bound to its key: E belongs to a prompt while one is up, so it clicks when the page turns
 			if layout.kind == "desktop" or UserInputService.KeyboardEnabled then
 				turnCaps[i] = KeyCap.new({ parent = button, text = if way < 0 then "Q" else "E", size = 20,

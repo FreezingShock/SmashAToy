@@ -23,6 +23,11 @@ local HudLayout = {}
 
 HudLayout.Touch = 44 -- real pixels: the smallest thing a thumb hits every time
 
+-- that in layout units, for a button drawn smaller on a phone; 0 where nothing needs help
+function HudLayout.reach(layout: any): number
+	return if layout.compact then math.ceil(HudLayout.Touch / layout.factor) else 0
+end
+
 export type Kind = "desktop" | "tablet" | "phone"
 
 export type Layout = {
@@ -91,7 +96,8 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local slot = pick(66, 72, 46)
 	local bar = {
 		bottom = pick(16, 20, 8),
-		maxWidth = math.min(pick(940, 860, 600), w - side * 2),
+		-- (a phone's reaches a little further than its sides, so ten slots are each a thumb wide)
+		maxWidth = math.min(pick(940, 860, 600), w - (if compact then math.max(130, math.ceil(95 / factor)) else side) * 2),
 		slot = slot,
 		gap = pick(8, 10, 6),
 		height = slot + 12,
@@ -144,7 +150,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	-- reaches 90 pixels up on a phone and 210 on a tablet)
 	local sprint = {
 		right = if touch then pick(16, 40, 14) / factor else corner.right,
-		bottom = if touch then pick(226, 226, 100) / factor else bar.bottom,
+		bottom = if touch then pick(226, 226, 94) / factor else bar.bottom,
 		width = pick(170, 150, if touch then 92 else 118),
 		height = pick(56, 62, 46),
 	}
