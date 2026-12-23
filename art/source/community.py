@@ -1,4 +1,5 @@
-"""Roblox community art for FreezingNexus, the studio behind the games: the emblem and the cover photo.
+"""Roblox community art for FreezingNexus, the studio behind the games: the emblem, the group cover
+and the YouTube banner.
   python art/source/community.py <out dir> [scale] [samples]
 Needs bpy, numpy and Pillow. Scale and samples are for quick drafts."""
 import math, os, random, sys
@@ -243,6 +244,66 @@ def make(out, scale, samples):
     d.rounded_rectangle((tx - 7 * s, ty - 4 * s, tx + tw + 7 * s, ty + 11 * s), 6 * s, fill=INK, outline=(150, 226, 255), width=s)
     pixels(d, TAGLINE, tx, ty, s, (226, 250, 255))
     bloom(cov, w * .008, .3).convert("RGB").save(f"{out}/freezingnexus-cover-1440x456.png")
+    banner(out, hero, name, scale)
+
+
+def banner(out, hero, name, scale):
+    """YouTube channel art. Only the middle 1235x338 shows on every screen, so everything that
+    matters stays in it; the frost around it is for desktops and TVs."""
+    w, h = int(2048 * scale), int(1152 * scale)
+    inner, outer, ray = BACK
+    im = sunburst(w, h, w * .5, h * .5, inner, outer, ray, 20)
+    d = ImageDraw.Draw(im, "RGBA")
+    rnd = random.Random(21)
+    safe = (w * .19, h * .34, w * .81, h * .66)
+    def clear(x, y):
+        return not (safe[0] < x < safe[2] and safe[1] < y < safe[3])
+    for _ in range(150):
+        x, y, size = rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(5, 20) * scale
+        if clear(x, y):
+            d.rounded_rectangle((x, y, x + size, y + size), size * .2,
+                                fill=(*rnd.choice(((90, 180, 255), inner, (255, 255, 255))), rnd.randint(50, 130)))
+    for _ in range(46):
+        x, y = rnd.uniform(0, w), rnd.uniform(0, h)
+        if clear(x, y):
+            flake(d, x, y, rnd.uniform(10, 40) * scale, (225, 246, 255, rnd.randint(100, 210)))
+    step = int(32 * scale)  # voxel icicles from the top, a snowdrift along the bottom
+    for i in range(w // step + 1):
+        x = i * step
+        for top, long in ((True, rnd.choice((1, 1, 1, 2, 2, 3))), (False, rnd.choice((1, 2, 2, 3)))):
+            for j in range(long):
+                y = j * step if top else h - (j + 1) * step
+                edge = j == long - 1
+                color = (236, 250, 255) if edge != top else ((150, 214, 255) if top else (196, 232, 255))
+                if top and edge:
+                    color = (236, 250, 255)
+                d.rounded_rectangle((x + 1, y + 1, x + step - 1, y + step - 1), step * .16, fill=(*color, 235 if edge else 150))
+
+    def fit(picture, wide, tall):
+        part = picture.crop(picture.getbbox())
+        k = min(wide / part.width, tall / part.height)
+        return part.resize((int(part.width * k), int(part.height * k)), Image.LANCZOS)
+
+    def place(part, x, y, line, soft):
+        layer = Image.new("RGBA", (w, h))
+        layer.alpha_composite(part, (int(x - part.width / 2), int(y)))
+        im.alpha_composite(cut_out(layer, line * scale, soft * scale, GLOW))
+
+    cx, cy = w * .722, h * .5
+    im.alpha_composite(spikes((w, h), cx, cy, 140 * scale, 220 * scale, 16, (170, 226, 255, 255), 3))
+    im.alpha_composite(flare((w, h), cx, cy, 270 * scale, (170, 245, 255)))
+    emblem = fit(hero, 340 * scale, 320 * scale)
+    place(emblem, cx, cy - emblem.height / 2, 4, 8)
+    title = fit(name, 800 * scale, 256 * scale)
+    place(title, w * .405, 411 * scale, 7, 10)
+
+    s = max(1, int(5 * scale))
+    tw = width(TAGLINE) * s
+    tx, ty = int(w * .405 - tw / 2), int(688 * scale)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((tx - 5 * s, ty - 2 * s, tx + tw + 5 * s, ty + 9 * s), 5 * s, fill=INK, outline=(150, 226, 255), width=s)
+    pixels(d, TAGLINE, tx, ty, s, (226, 250, 255))
+    bloom(im, w * .006, .25).convert("RGB").save(f"{out}/freezingnexus-youtube-2048x1152.png")
 
 
 if __name__ == "__main__":
