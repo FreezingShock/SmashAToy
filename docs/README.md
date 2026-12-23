@@ -60,6 +60,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [icons](reference/icons.md) | Icon look, names, how to upload |
 | [particles](reference/particles.md) | Effect names and how to call them |
 | [highlights](reference/highlights.md) | Lighting up a machine, toy, character or loose part |
+| [music](reference/music.md) | The songs, where each plays, how to make one |
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
 | [hall](reference/hall.md) | Arcade entrances, the hall's rules, teleport |
 | [posing](reference/posing.md) | Lessons on posing bodies and placing hits |

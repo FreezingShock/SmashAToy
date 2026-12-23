@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local Sounds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sounds"))
 
+local Music = require(script.Parent.Music)
 local Particles = require(script.Parent.Particles)
 local Settings = require(script.Parent.Settings)
 
@@ -78,6 +79,9 @@ function Fx.play(name: string, pitch: number?, step: number?)
 	if not sound then
 		warn(`[Fx] no sound called {name}`)
 		return
+	end
+	if Settings.get("sound") > 0 then
+		Music.heard(name) -- big ones push the music down
 	end
 	local new = versionOf(name)
 	if new and new.IsLoaded then
