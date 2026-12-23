@@ -4,7 +4,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 **Read:** [design](../reference/design.md) for pacing; skill `change-save` before touching what is saved.
 
-**Check:** `bash tools/test.sh rebirth rebirth_show rebirth_ends rebirth_camera rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
+**Check:** `bash tools/test.sh rebirth rebirth_show rebirth_ends rebirth_plain rebirth_camera rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
 
 ## Rules
 
@@ -38,7 +38,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 - The camera is one move. Every step gives `aim` a target, and `Glide` carries the old speed and turn into it, so a new step never jerks. `tests/rebirth_camera.luau` measures each frame.
 - The place changes twice, unseen: in the dark shaft, whose walls travel on into the room, and on the way up, where both openings are the same size and `BELOW` studs away. A step that ends returns at once, so the next one draws the same frame.
 - Sounds go through `RebirthSound` by the name of the moment. It plays the moment's own sound once that has loaded, and a borrowed one until then.
-- `Rebirth.music` tells `Music.update` to be quiet during the dive and to play the galaxy's song below. `step.leave` starts the ascension piece with the hatch; a skip ends it. It is cut to the camera: a changed time there means new `CUES` in `tools/music/rebirth.py`.
+- `Rebirth.music` tells `Music.update` to be quiet during the dive and to play the galaxy's song below. `step.leave` starts the ascension piece with the hatch; a skip or a death ends it. It is cut to the camera: a changed time there means new `CUES` in `tools/music/rebirth.py`.
 
 ## Lessons
 
@@ -47,7 +47,6 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 - Studio showed what previews had not: an `Atmosphere` mixes daylight into black fog, text stops growing at 100 (scale it with a `UIScale`), and neon glows about twice as strongly. The goal trail and the camera of a new body need switching by hand.
 - Stills hid a blank second in the film. Check every join frame by frame; give a `UIScale` its starting `Scale`.
 - The slowest frame of the fall (100 ms) was the server changing the whole Arcade upstairs at once, not the room being built.
-- The simulation caught goals outgrowing income.
 - `Arcade.load` gives a private copy whose `Economy.Start` differs from the one `Rules` reads. To compare them, use `Mock.require`.
 
 ## Gaps
@@ -73,7 +72,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 | `src/client/RebirthTree.luau` | The upgrade tree over the room |
 | `src/client/RebirthCard.luau` | "REBIRTH 3" and what it paid |
 | `src/client/RebirthWindow.luau` | The console's window |
-| `tests/rebirth_show.luau`, `rebirth_ends.luau`, `trip.luau` | The whole trip, also skipped; every early end; what both share |
+| `tests/rebirth_show.luau`, `rebirth_ends.luau`, `rebirth_plain.luau`, `trip.luau` | The whole trip, also skipped; every early end; what both share |
 | `tests/rebirth_camera.luau` | That the camera never jerks |
 | `tools/ui-preview/cosmos.luau`, `tools/ui-preview/rebirth.luau`, `tools/ui-preview/sky.luau` | Previews: the room, the trip, their lamps |
 | `src/server/Refit.luau` | Puts the room, tools and crew in step with a save that changed at once |
