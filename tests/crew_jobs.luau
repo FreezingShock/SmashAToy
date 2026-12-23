@@ -95,7 +95,8 @@ end
 -- the machines --------------------------------------------------------------------------
 do
 	crew({ made("stocker", { job = "claw" }), made("dj", { job = "drop" }), made("pirate", { job = "cannon" }), made("intern", { job = "claw" }) }, function(data)
-		data.tickets, data.capsules, data.fuses, data.cannonTier = 2, 1, 1, 1
+		data.tier, data.cannonTier, data.cannonStage = 7, 5, 1
+		data.tickets, data.capsules, data.fuses = 2, 1, 1
 	end)
 	game.toServer:FireServer("cannonReady") -- the client says so when it has loaded
 	local results = 0

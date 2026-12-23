@@ -30,6 +30,7 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 - Keep the screen's top middle empty: the gold row is there.
 - Film it on an advanced save. Things that only appear at later stages (`World.setStage`) can stand where the machine is.
 - 23 toys are drawn, up to 3,300 parts: they only slide during a round, everything that moves goes in one `BulkMoveTo` (`moveAll`), and a slow device moves half of them each frame. Shelf toys are built lighter (`VoxelGrid.display`).
+- Sliding toys wear no trait outline (`ToyModel.restless`): it was traced again all the time and trailed behind.
 - The camera stands far back with a narrow view: big toys and no row over another. Lower than about 12 studs, the front rows hide the back ones. The row plates match the power bar.
 
 ## Gaps

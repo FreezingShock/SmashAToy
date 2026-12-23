@@ -851,6 +851,11 @@ function DropGame.onRolls(data: any)
 	local g = game_
 	if g then
 		g.column, g.rolls = data.column, data.rolls
+		if g.phase == "chute" then
+			-- the server let go by itself while this screen stood still: from the hole it chose
+			moveChute(g, g.column)
+			deal(g)
+		end
 	end
 end
 

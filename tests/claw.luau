@@ -318,6 +318,35 @@ do
 	end)
 end
 
+-- the server lets go by itself while the screen still aims (a phone in the background): the screen goes
+-- along with it and does not get stuck
+claw:start()
+Mock.step(0.5)
+table.clear(claw.last)
+do
+	local sessions = Mock.require(server:FindFirstChild("Sessions")).all
+	local spot_ = claw.pit.toys[6]
+	Mock.require(server:FindFirstChild("ClawGame")).drop(sessions[player], { x = spot_.x, z = spot_.z, time = Mock.now })
+	Mock.step(0.8)
+	check(claw.last.drift, "the arrows are out")
+	claw:press("F")
+	Mock.step(1)
+	check(claw.last.grab and claw.last.grab.index == 6, "and can be skipped")
+	Mock.step(25)
+	check(claw.last.result, "the round ends")
+	for _ = 1, 40 do
+		if not claw:playing() then
+			break
+		end
+		claw:press()
+		Mock.step(0.5)
+	end
+	check(not claw:playing(), "and closes")
+end
+rejoin(function(data)
+	data.coins, data.pad, data.stash, data.won = 3, nil, {}, {}
+end)
+
 -- broke: the Common play is free, and the clock running out drops the claw
 claw:start()
 check(coins() == 3 and claw.last.aim.fee == 0, "a broke player plays for free")

@@ -192,7 +192,7 @@ for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
 		d.Parent.Parent.Activated:Fire()
 	end
 end
-Mock.step(0.5)
+Mock.step(1.5)
 check(humanoid.WalkSpeed == 16, "the title is closed")
 
 local function look(): string

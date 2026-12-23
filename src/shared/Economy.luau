@@ -37,7 +37,7 @@ Economy.CoreBonus = 2.5 -- and pays this much extra on it, so a Core is 50% of t
 Economy.Worth = 1 + Economy.CoreShare * (Economy.CoreBonus - 1) -- what a whole toy pays, x its value
 
 -- Claw tickets: one is one free play on the highest rarity unlocked. A new save starts with `start`,
--- one more arrives every `every` seconds in the game (`premium` for Roblox Premium members), and a
+-- one more arrives every `every` seconds in the game (`premium` for Roblox Plus and Premium members), and a
 -- smashed toy's Core drops one by chance, Common to Divine.
 Economy.Tickets = {
 	start = 3,

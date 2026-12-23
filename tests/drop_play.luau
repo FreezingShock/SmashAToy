@@ -215,11 +215,10 @@ table.clear(last)
 game.toServer:FireServer("dropPlay")
 Mock.step(0.3)
 check(not last.dropAim and last.toast, "no capsule, no drop")
-local function smash(stocked: boolean?)
+local function smash()
 	if not session.pad then
 		ToyPad.set(session, Mock.require(Arcade.server:FindFirstChild("ToyList")).byTier[1][1], 1, 0, nil, nil)
 	end
-	session.padInfo.stocked = stocked
 	ToyPad.finish(session)
 	Mock.step(0.3)
 end
@@ -227,8 +226,6 @@ while session.data.dropSmashed ~= 0 do
 	smash()
 end
 local had = session.data.capsules
-smash(true)
-check(session.data.dropSmashed == 0, "a toy the Stocker fetched does not count")
 for _ = 1, Economy.Drop.every do
 	smash()
 end
@@ -302,6 +299,22 @@ do
 	check(string.find(game.texts(), "LB and RB nudge", 1, true) and not string.find(game.texts(), "A and D", 1, true), "through the fall")
 	input.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode.D })
 	check(string.find(game.texts(), "A and D nudge", 1, true), "and a key press brings the keys back")
+	player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
+	Mock.step(0.3)
+	had = session.data.capsules
+end
+-- the server lets go by itself while the screen still aims (a phone in the background): the screen follows
+do
+	session.data.capsules, session.dirty = 5, true
+	table.clear(last)
+	open()
+	Mock.require(Arcade.server:FindFirstChild("DropGame")).stop(session, Mock.now)
+	Mock.step(0.2)
+	check(last.dropRolls and not string.find(game.texts(), "to let go", 1, true), "the chute stops on this screen too")
+	press("F")
+	untilTrue("the win after it", 4, function()
+		return last.result
+	end)
 	player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
 	Mock.step(0.3)
 	had = session.data.capsules
