@@ -459,7 +459,7 @@ function commands.film(what: any)
 		act = function(name: string, argument: any)
 			return commands[name](argument)
 		end,
-		send = send,
+		press = send,
 	})
 end
 

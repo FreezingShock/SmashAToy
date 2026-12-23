@@ -21,7 +21,7 @@ local Sessions = require(Server.Sessions)
 local Film = {}
 
 -- what Dev lends: its commands, the player acting, and the real handlers of a screen's messages
-export type Kit = { session: () -> any, act: (string, any?) -> any, send: (any, string, any?) -> () }
+export type Kit = { session: () -> any, act: (string, any?) -> any, press: (any, string, any?) -> () }
 
 Film.Settle = 2 -- seconds for a new state to stand still before recording
 Film.Lead = 3 -- seconds between "roll" and the action: the log is read and OBS starts in this time
@@ -54,7 +54,7 @@ function Film.start()
 	channel = made
 end
 
-local function tell(player: Player, message: any)
+local function show(player: Player, message: any)
 	(channel :: RemoteEvent):FireClient(player, message)
 end
 
@@ -86,7 +86,7 @@ local function prepare(kit: Kit, id: string, shot: FilmShots.Shot)
 	local s = kit.session()
 	local state = FilmShots.States[shot.state]
 	if s.below then
-		kit.send(s, "surface") -- the shot before this one was a rebirth
+		kit.press(s, "surface") -- the shot before this one was a rebirth
 		task.wait(5)
 	end
 	local gaveUp = os.clock() + 20
@@ -129,11 +129,11 @@ end
 local act: { [string]: (Kit, any, any) -> () } = {
 	play = function(kit, s, machine)
 		if machine == "drop" then
-			kit.send(s, "dropPlay")
+			kit.press(s, "dropPlay")
 		elseif machine == "cannon" then
-			kit.send(s, "cannonPlay")
+			kit.press(s, "cannonPlay")
 		else
-			kit.send(s, "play", s.data.tier)
+			kit.press(s, "play", s.data.tier)
 		end
 	end,
 	sell = function(kit)
@@ -150,7 +150,7 @@ local function film(kit: Kit, id: string, number: number)
 	local take = `{id}-{number}`
 	local s, anchor = prepare(kit, id, shot)
 	table.clear(heard)
-	tell(s.player, { op = "ready", take = take, shot = id, anchor = anchor })
+	show(s.player, { op = "ready", take = take, shot = id, anchor = anchor })
 	local gaveUp = os.clock() + 20
 	while not heard.ready and os.clock() < gaveUp do
 		task.wait(0.1)
@@ -159,7 +159,7 @@ local function film(kit: Kit, id: string, number: number)
 	task.wait(Film.Settle)
 	say(`roll take={take} shot={id}`)
 	task.wait(Film.Lead)
-	tell(s.player, { op = "action", take = take, slate = Film.Slate })
+	show(s.player, { op = "action", take = take, slate = Film.Slate })
 	local began = os.clock() + Film.Slate
 	local steps = {}
 	for _, step in shot.does or {} do
@@ -182,10 +182,10 @@ local function film(kit: Kit, id: string, number: number)
 		end
 		RunService.Heartbeat:Wait()
 	end
-	tell(s.player, { op = "end", take = take })
+	show(s.player, { op = "end", take = take })
 	task.wait(Film.Tail)
 	say(`stop take={take}`)
-	tell(s.player, { op = "leave" })
+	show(s.player, { op = "leave" })
 	if shot.untilMark and not found and not me.stopped then
 		say(`drop take={take} why=never reached "{shot.untilMark}"`)
 		return false
@@ -219,7 +219,7 @@ local function direct(kit: Kit, ids: { string }, takes: number, from: number)
 		end
 	end
 	for _, player in Players:GetPlayers() do
-		tell(player, { op = "leave" })
+		show(player, { op = "leave" })
 	end
 	say(`done takes={me.done}{if #me.failed > 0 then ` failed={table.concat(me.failed, ",")}` else ""}`)
 	if run == me then
@@ -238,7 +238,7 @@ function Film.command(what: any, kit: Kit): any
 		end
 		return "stopping after this take"
 	elseif what == "calibrate" then
-		tell(kit.session().player, { op = "calibrate", seconds = 20 })
+		show(kit.session().player, { op = "calibrate", seconds = 20 })
 		task.wait(0.5)
 		say("calibrate")
 		return "the screen shows the calibration color for 20 seconds"
