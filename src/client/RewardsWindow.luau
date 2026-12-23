@@ -16,9 +16,9 @@ local BookParts = require(script.Parent.BookParts)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Invite = require(script.Parent.Invite)
+local LootReveal = require(script.Parent.LootReveal)
 local Panels = require(script.Parent.Panels)
 local Pixel = require(script.Parent.Pixel)
-local RewardOpening = require(script.Parent.RewardOpening)
 local RewardParts = require(script.Parent.RewardParts)
 local RewardStage = require(script.Parent.RewardStage)
 local Rich = require(script.Parent.Rich)
@@ -91,11 +91,21 @@ function RewardsWindow.shownBy(s: any): string
 end
 
 -- a chest was pressed and the server paid
-local scene: RewardOpening.Scene? = nil
+local scene: LootReveal.Scene? = nil
+local sceneOf = "" -- the reward it opens
 function RewardsWindow.opened(id: string, rows: { Rewards.Row })
-	if scene and scene.id == id then
-		scene.give(rows)
+	if scene and sceneOf == id then
+		local prizes = {}
+		for i, row in rows do
+			prizes[i] = RewardParts.words(row)
+		end
+		scene.give(prizes)
 	end
+end
+
+-- a chest is being opened right now
+function RewardsWindow.opening(): boolean
+	return scene ~= nil and scene.root.Parent ~= nil
 end
 
 -- how much less a member pays for the small items in the shop, at most
@@ -176,16 +186,31 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 			return
 		end
 		Tooltip.hide()
-		scene = RewardOpening.new(window, compact, stage, function()
-			actions.send("openReward", stage.id)
-		end, function()
-			say("That took too long. Try it again.")
-		end, function()
-			scene = nil
-			if last and window.Parent then
-				draw(last)
-			end
-		end)
+		sceneOf = stage.id
+		scene = LootReveal.new(window, compact, {
+			name = stage.name,
+			color = RewardParts.color(stage),
+			strength = place(stage) / #Rewards.Stages,
+			tag = if stage.rarity then Tag.rarity(stage.rarity) else nil,
+			opens = if stage.rarity then "OPEN" else "COLLECT",
+			thing = function(holder)
+				local chest = RewardStage.new(holder, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1) }, stage.id,
+					{ room = if stage.id == "divine" then 1 elseif stage.rarity then 1.16 else 1.05 })
+				return { lid = chest.open }
+			end,
+			ask = function()
+				actions.send("openReward", stage.id)
+			end,
+			failed = function()
+				say("That took too long. Try it again.")
+			end,
+			done = function()
+				scene = nil
+				if last and window.Parent then
+					draw(last)
+				end
+			end,
+		})
 	end
 
 	-- home ------------------------------------------------------------------------------------------------
@@ -571,7 +596,7 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 		local prizes = Rewards.rows(rules.invite, state.tier)
 		local prizeWide, prizeHigh = (room - space * (#prizes - 1)) / #prizes, if compact then 44 else 78
 		for i, row in prizes do
-			local prize = RewardParts.prize(gifts.body, (i - 1) * (prizeWide + space), 0, prizeWide, prizeHigh, row, compact)
+			local prize = RewardParts.prize(gifts.body, (i - 1) * (prizeWide + space), 0, prizeWide, prizeHigh, RewardParts.words(row), compact)
 			shine.glint(prize, { every = 4, delay = i * 0.4 })
 		end
 		local y = prizeHigh + (if compact then 7 else 16)

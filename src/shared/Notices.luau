@@ -56,7 +56,6 @@ Notices.Kinds = {
 	letGo = { face = "yellow", icon = "coins", label = "GOODBYE", sound = "news_coins", effect = "coins", sum = true },
 	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "good" },
 	top = { face = "yellow", icon = "trophy", label = "FULLY UPGRADED", sound = "news_good", effect = "good" },
-	bought = { face = "pink", icon = "gift", label = "THANK YOU", sound = "news_win", effect = "perfect", win = true },
 	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
 	away = { face = "yellow", icon = "coins", label = "WELCOME BACK", sound = "news_coins", effect = "coins" },

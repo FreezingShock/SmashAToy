@@ -19,6 +19,7 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 
 ## Lessons
 
+- `LootReveal` is shared with purchases ([shop](../reference/shop.md#the-reveal)): after a change film a chest and a purchase, on a phone too, and run `tests/reveal` and `tests/rewards`.
 - A `StatRow` given a `ZIndex` paints its frame over its own words. Put the `ZIndex` on a frame around it.
 - Membership is `Checkout.isMember`: Roblox Plus, or the older Premium. Never ask for only one of the two.
 - Studio's light washes out white and pale faces that the preview shows fine. Keep model colors below full white and the ViewportFrame's `Ambient` near 138.
@@ -40,6 +41,6 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 | `src/client/RewardsWindow.luau` | The window and its four pages |
 | `src/client/RewardParts.luau` | Its cards, prizes and rows, and how a reward is written |
 | `src/client/RewardStage.luau` | A model in a ViewportFrame, with a lid that opens |
-| `src/client/RewardOpening.luau` | The chest scene with the coin rain |
+| `src/client/LootReveal.luau` | The full-screen reveal: chests here, Robux purchases in `PurchaseReveal.luau` |
 | `src/client/Invite.luau` | Roblox's invite window |
 | `src/client/Messages/Rewards.luau` | Server message: a reward was opened |

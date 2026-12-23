@@ -44,6 +44,7 @@ local Rebirth = require(script.Rebirth)
 local Panorama = require(script.Panorama)
 local Preload = require(script.Preload)
 local PlayerPlates = require(script.PlayerPlates)
+local PurchaseReveal = require(script.PurchaseReveal)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
@@ -165,6 +166,7 @@ ClawUpgrade.init(freeze)
 Rebirth.init(send, freeze)
 
 Weapons.init(send)
+PurchaseReveal.init(send)
 
 player.CharacterAdded:Connect(Talk.leave)
 player.CharacterAdded:Connect(ClawGame.leave)
@@ -222,6 +224,7 @@ local frame = {
 		Hud.update()
 		Guide.setGoal(Hud.goal())
 	end),
+	timed("purchaseReveal", PurchaseReveal.update),
 	timed("react", React.update),
 	timed("meter", Meter.update),
 	timed("map", Map.update),
