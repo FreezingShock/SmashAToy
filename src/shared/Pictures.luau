@@ -18,8 +18,8 @@ Pictures.Groups = {
 	{ id = "frame", art = { "cabinet", "tube", "tube_core", "cap", "bulbs", "carpet", "rays" }, shared = true },
 	{ id = "upgrades", window = "upgrades", art = { "stage" }, icons = { "hammer", "up", "anvil" } },
 	{ id = "items", window = "items", art = { "stage" }, icons = { "bag_1", "plus", "lock", "hammer" }, cards = true },
-	-- the shop opens on DEALS, then BUNDLES, PASSES and BOOSTS
-	{ id = "shop", window = "shop", deals = { "first_smash", "hot_combo", "arcade_starter", "double_coins", "vip", "boost_double" } },
+	-- the shop opens on QUICK BUYS, then DEALS, BUNDLES, PASSES and BOOSTS
+	{ id = "shop", window = "shop", deals = { "confetti_pop", "mini_nuke", "first_smash", "hot_combo", "arcade_starter", "double_coins", "vip", "boost_double" } },
 	{ id = "effects", particles = true },
 	{ id = "machine", window = "machine", art = { "stage", "shelf" }, icons = { "claw_common", "lock" }, cards = true },
 	{ id = "claw", icons = { "drift_none", "drift_up" } },

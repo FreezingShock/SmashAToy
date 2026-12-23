@@ -26,6 +26,7 @@ export type Piece = {
 	value: number,
 	core: boolean,
 	rarity: string?, -- of the toy it came out of
+	charm: boolean?, -- a Core that may hold a charm (server/CharmFinds.luau)
 	position: Vector3, -- where it lies, or will once it lands
 	size: Vector3,
 	color: Color3,
@@ -38,7 +39,7 @@ export type Piece = {
 }
 export type Spec = {
 	cframe: CFrame, size: Vector3, color: Color3, material: Enum.Material, reflectance: number?,
-	voxels: number, value: number, core: boolean?, rarity: string?,
+	voxels: number, value: number, core: boolean?, rarity: string?, charm: boolean?,
 	from: Vector3, -- the hit it flies away from
 	fling: number, -- how hard
 	falls: boolean?, -- it lost its support, so it drops instead of flying
@@ -275,7 +276,7 @@ function Loose.add(player: Player, spec: Spec)
 	end
 	nextId += 1
 	local piece: Piece = {
-		id = nextId, voxels = spec.voxels, value = spec.value, core = spec.core == true, rarity = spec.rarity,
+		id = nextId, voxels = spec.voxels, value = spec.value, core = spec.core == true, rarity = spec.rarity, charm = spec.charm,
 		position = spec.cframe.Position, size = spec.size, color = spec.color, material = spec.material,
 		reflectance = spec.reflectance or 0, lands = math.huge, count = 1, area = spec.area,
 	}
@@ -593,17 +594,17 @@ function Loose.take(player: Player, piece: Piece, take: Take, to: Vector3?): boo
 	return line ~= nil
 end
 
--- Removes all of a player's pieces and returns their total voxels and value.
-function Loose.drain(player: Player): (number, number, { string })
+-- Removes all of a player's pieces and returns their total voxels and value, and the Cores among them.
+function Loose.drain(player: Player): (number, number, { Piece })
 	local voxels, value = 0, 0
-	local cores: { string } = {}
+	local cores: { Piece } = {}
 	local pile = piles[player]
 	if pile then
 		for _, piece in pile.list do
 			voxels += piece.voxels
 			value += piece.value
 			if piece.core and piece.rarity then
-				table.insert(cores, piece.rarity)
+				table.insert(cores, piece)
 			end
 		end
 		pile.box = nil

@@ -29,4 +29,13 @@ function Frenzy.add(state: State, rules: Rules, share: number, now: number): boo
 	return true
 end
 
+-- A bought one, `seconds` long: the meter keeps what is in it. False while one is running.
+function Frenzy.start(state: State, seconds: number, now: number): boolean
+	if Frenzy.left(state, now) > 0 then
+		return false
+	end
+	state.ends = now + seconds
+	return true
+end
+
 return Frenzy

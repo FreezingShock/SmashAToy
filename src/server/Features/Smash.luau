@@ -26,7 +26,7 @@ local ToyPad = require(Server.ToyPad)
 
 type Session = Sessions.Session
 
-local sessions, send, character, near = Sessions.all, Sessions.send, Sessions.character, Sessions.near
+local sessions, send, character = Sessions.all, Sessions.send, Sessions.character
 
 local Smash = {}
 
@@ -44,19 +44,7 @@ local function pullSpot(session: Session, host: Session): Vector3?
 	return pad + offset
 end
 
--- shows an attack to everyone close enough to see it, except whoever made it
-local function tellNearby(session: Session, kind: string, payload: { [string]: any })
-	local _, root = character(session.player)
-	if not root then
-		return
-	end
-	payload.who = session.player
-	for player in sessions do
-		if player ~= session.player and near(player, root.Position, Config.Attack.Tell) then
-			send(player, kind, payload)
-		end
-	end
-end
+local tellNearby = Coop.tell
 
 -- the part of a hit that changes the toy
 local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
@@ -133,48 +121,18 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	-- one meter for the pad: everyone there fills it, and everyone gets the frenzy
 	-- a Keeper fills nothing, or it would make fuses for ever
 	local started = not info.keeper and Frenzy.add(host.frenzy, rules, (#removed + #fallen) / view.grid.total * (1 + Prestige.perk(data, "frenzyFill")), now)
-	local everyone = Coop.crew(host)
-	if not table.find(everyone, session) then
-		table.insert(everyone, session)
-	end
 	if started and Cannon.frenzied(session.data, Economy) then
 		-- one fuse a frenzy, for whoever set it off
 		session.dirty = true
 		send(session.player, "fuse", { position = host.plot.padPosition + Vector3.new(0, 6, 0), count = session.data.fuses })
 	end
-	local helped = #everyone > 1
-	if not table.find(everyone, host) then
-		table.insert(everyone, host) -- away in the hall: their meter fills, without the banner
-	end
-	for _, one in everyone do
-		local away = one == host and host ~= session and not near(host.player, host.plot.padPosition, Config.Coop.Leave)
-		if started then
-			-- everything is ready at once, to open the frenzy with a bang
-			table.clear(one.readyAt)
-		end
-		send(one.player, "frenzy", {
-			meter = host.frenzy.meter,
-			full = Config.Frenzy.Full,
-			seconds = if started then rules.Seconds else 0,
-			team = helped,
-			quiet = away or one.game ~= nil,
-		})
-	end
+	Coop.meter(host, if started then rules.Seconds else 0, session)
 	if view.grid.count > view.grid.coreCount and host.mood then
 		host.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
 	end
 
 	if view.grid.count - view.grid.coreCount <= 0 then
-		local helpers = {}
-		for player, part in CoopRules.shares(crew) do
-			local one = sessions[player]
-			if one and one ~= host and part >= Config.Coop.Least then
-				local value, voxels = CoopRules.cut(Economy, info.tier, one.data.tier)
-				local bonus = Config.Coop.CoreShare / Config.Coop.Share
-				table.insert(helpers, { player = player, name = player.DisplayName, share = part, value = value * bonus, voxels = voxels * bonus })
-			end
-		end
-		ToyPad.finish(host, helpers)
+		Coop.finish(host)
 	else
 		ToyPad.save(host)
 	end
