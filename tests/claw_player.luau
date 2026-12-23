@@ -141,6 +141,17 @@ function ClawPlayer.startDrop(self)
 	assert(self.last.dropAim, "the drop starts")
 end
 
+function ClawPlayer.startCannon(self)
+	self.last = {}
+	local point = self:find("CannonMachine"):FindFirstChild("PromptPoint", true)
+	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
+	point:FindFirstChild("Cannon").Triggered:Fire(self.player)
+	Mock.step(0.3)
+	self:gui("Play").Activated:Fire()
+	Mock.step(0.3)
+	assert(self.last.cannonAim, "the round starts")
+end
+
 -- holds the keys until the claw hangs over a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
 	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")

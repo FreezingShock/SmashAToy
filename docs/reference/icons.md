@@ -1,6 +1,6 @@
 # Icons
 
-One set, one look, 168 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
+One set, one look, 179 icons. Picture of all of them: [preview.png](../../art/icons/preview.png). In code: `Icons.new("ticket", size, parent)`.
 
 ## The look
 
@@ -30,6 +30,7 @@ Rules:
 | Menu | `play`, `shop`, `book`, `gear`, `quests`, `trophy`, `leaderboard`, `friends`, `gift`, `map`, `teleport`, `lock`, `unlock`, `star`, `heart`, `bell`, `timer`, `daily`, `sound`, `mute`, `music`, `search`, `photo` |
 | Buttons | `check`, `close`, `plus`, `minus`, `back`, `next`, `info`, `help`, `edit`, `trash` |
 | Pets & maker | `paw`, `treat`, `pet`, `maker`, `palette`, `blueprint`, `toys`, `badge`, `shiny`, `rainbow` |
+| Updates | `update_1` to `update_10`: the changelog's major updates, v0.1.0 to v0.10.0, repeating after that |
 | Bags | `bag_1` to `bag_11`, in the order of `src/shared/Bags.luau` |
 | Traits | `trait_poisonous`, `trait_zombified`, `trait_frozen`, `trait_candied`, `trait_fiery`, `trait_electric`, `trait_shadow`, `trait_golden`, `trait_emerald`, `trait_diamond`, `trait_rainbow`, `trait_galaxy` |
 | Traits 2 (own sheet, 11) | `trait_wooden`, `trait_rusty`, `trait_inked`, `trait_chrome`, `trait_ruby`, `trait_glitched`, `trait_aurora`, `trait_celestial` |
@@ -54,8 +55,8 @@ The game loads eleven sheets of up to 25 icons, not one file each.
 2. When they pass moderation, set the filter to Image, right-click each and choose Copy Asset ID.
 3. Put the numbers in `src/shared/IconIds.luau`, in order. Use the Image id, not the Decal id.
 
-Until a sheet has an id, `Icons.luau` draws 32 icons from pixel art with no upload: the nine arrow cards, the 14 tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
+Until a sheet has an id, `Icons.luau` draws 43 icons from pixel art with no upload: the ten update icons, `star`, the nine arrow cards, the 14 tools, coin, bag, claw, deal, book, gear, machine, up and lock. Every other name draws nothing.
 
 ## Adding or changing one
 
-Add a function to `art/icons/icons.py` (bags are in `bags.py`, traits and sizes in `traits.py`, the claw's in `claw.py` and `drift.py`), run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell of a sheet that is not uploaded yet, or start a new sheet, so uploaded sheets keep their ids. A new sheet needs a `0` line in `IconIds.luau`. Single 512 px pictures land in a `png` folder beside it, which Git ignores.
+Add a function to `art/icons/icons.py` (bags are in `bags.py`, traits and sizes in `traits.py`, the claw's in `claw.py` and `drift.py`, the changelog's in `updates.py`), run `python3 art/icons/build.py` (needs numpy and Pillow, about 10 seconds), look at it at 28 px, then upload the changed sheet again. New icons go in the next free cell of a sheet that is not uploaded yet, or start a new sheet, so uploaded sheets keep their ids. A new sheet needs a `0` line in `IconIds.luau`. Single 512 px pictures land in a `png` folder beside it, which Git ignores.

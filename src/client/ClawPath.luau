@@ -1,12 +1,13 @@
 -- The upgrade sign's window: the whole path as seven columns of three stages. Tap any step ahead to
 -- skip to it, or buy as far as the coins reach. The price of a skip is the sum of its steps.
--- Toy Drop's board opens the same window on its own path (`Drop` below).
+-- Toy Drop's and the Toy Cannon's boards open the same window on their own paths (DROP and CANNON below).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
+local Cannon = require(Shared:WaitForChild("Cannon"))
 local Drop = require(Shared:WaitForChild("Drop"))
 
 local Amount = require(script.Parent.Amount)
@@ -32,13 +33,15 @@ local function nameOf(tier: number, stage: number): string
 	return `{string.upper(Rarity.Order[tier])} {ROMAN[stage]}`
 end
 
--- what differs between the two machines
+-- what differs between the machines
 type Machine = {
 	name: string, -- of the window
 	title: string,
 	rim: Color3,
 	wide: { number }, -- of the title: on a phone, elsewhere
 	buys: string, -- the message that buys a step
+	first: number, -- its first rarity
+	needs: (string) -> string, -- the claw machine a locked rarity waits for
 	path: (any) -> { Rules.ClawStop },
 	reach: (any) -> Rules.ClawStop?,
 	here: (any) -> (number, number), -- tier and stage
@@ -51,8 +54,12 @@ local function bonus(stop: Rules.ClawStop): number
 	return math.round((Economy.StageValue[stop.stage] - 1) * 100)
 end
 
+local function same(rarity: string): string
+	return rarity
+end
+
 local CLAW: Machine = {
-	name = "clawpath", title = "CLAW", rim = C.blue, wide = { 130, 230 }, buys = "clawUp",
+	name = "clawpath", title = "CLAW", rim = C.blue, wide = { 130, 230 }, buys = "clawUp", first = 1, needs = same,
 	path = function(state)
 		return Rules.clawPath(state, Economy)
 	end,
@@ -72,7 +79,7 @@ local CLAW: Machine = {
 }
 
 local DROP: Machine = {
-	name = "droppath", title = "TOY DROP", rim = C.pink, wide = { 210, 360 }, buys = "dropUp",
+	name = "droppath", title = "TOY DROP", rim = C.pink, wide = { 210, 360 }, buys = "dropUp", first = 1, needs = same,
 	path = function(state)
 		return Drop.upgradePath(state, Economy)
 	end,
@@ -92,6 +99,33 @@ local DROP: Machine = {
 	end,
 }
 
+local CANNON: Machine = {
+	name = "cannonpath", title = "TOY CANNON", rim = C.orange, wide = { 260, 440 }, buys = "cannonUp", first = Cannon.First,
+	needs = function(rarity)
+		return if rarity == Rarity.Order[Cannon.First] then Rarity.Order[Economy.Cannon.needs] else rarity
+	end,
+	path = function(state)
+		return Cannon.upgradePath(state, Economy)
+	end,
+	reach = function(state)
+		return Cannon.upgradeReach(state, Economy)
+	end,
+	here = function(state)
+		local view = Cannon.view(state)
+		return view.tier, view.clawStage
+	end,
+	tip = Tips.cannonStep,
+	ended = function(state)
+		local following = Rarity.Order[math.max(state.cannonTier + 1, Economy.Cannon.needs)]
+		return if state.cannonTier == #Rarity.Order then "Every cannon is yours. This is the top!"
+			elseif Cannon.built(state) then `Upgrade your claw machine to {following} to go on.`
+			else `Upgrade your claw machine to {following} to build the Toy Cannon.`
+	end,
+	extra = function(stop)
+		return if bonus(stop) > 0 then `Toys pay +{bonus(stop)}%` elseif stop.tier == Cannon.First then "Three balls for one toy, every round" else `New toys: {Rarity.Order[stop.tier]}`
+	end,
+}
+
 local function build(machine: Machine, parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	local kit = Panels.kit
 	local window, header = kit.frame(parent, compact, machine.rim, machine.title, machine.wide[if compact then 1 else 2])
@@ -99,7 +133,8 @@ local function build(machine: Machine, parent: Instance, compact: boolean, actio
 
 	local wide, pad, top = if compact then 804 else 1120, if compact then 16 else 28, if compact then 64 else 108
 	local gap = if compact then 6 else 10
-	local column = (wide - pad * 2 - gap * 6) / 7
+	local columns = #Rarity.Order - machine.first + 1
+	local column = (wide - pad * 2 - gap * (columns - 1)) / columns
 	local block = if compact then 48 else 92
 	local grid = Ui.clear({ Name = "Path", Position = UDim2.fromOffset(pad, top),
 		Size = UDim2.fromOffset(wide - pad * 2, block * 3 + gap * 2 + (if compact then 24 else 40)), Parent = window })
@@ -119,9 +154,10 @@ local function build(machine: Machine, parent: Instance, compact: boolean, actio
 			stops[stop.index] = stop
 		end
 		local head = if compact then 20 else 34
-		for tier, rarity in Rarity.Order do
+		for tier = machine.first, #Rarity.Order do
+			local rarity = Rarity.Order[tier]
 			local color = colorOf(rarity)
-			local x = (tier - 1) * (column + gap)
+			local x = (tier - machine.first) * (column + gap)
 			-- the rarity tag every other screen uses: its solid plate keeps the dark colors readable
 			local tag = Tag.new(grid, Tag.rarity(rarity), if compact then 11 else 17, head)
 			tag.AnchorPoint, tag.Position = Vector2.new(0.5, 0), UDim2.fromOffset(x + column / 2, 0)
@@ -152,7 +188,7 @@ local function build(machine: Machine, parent: Instance, compact: boolean, actio
 						draw(last)
 					elseif needs then
 						Anim.shake(body)
-						actions.warn(`Upgrade your claw machine to {rarity} first.`, { kind = "locked" })
+						actions.warn(`Upgrade your claw machine to {machine.needs(rarity)} first.`, { kind = "locked" })
 					end
 				end)
 			end
@@ -235,6 +271,10 @@ end
 
 function ClawPath.drop(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	return build(DROP, parent, compact, actions)
+end
+
+function ClawPath.cannon(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	return build(CANNON, parent, compact, actions)
 end
 
 return ClawPath

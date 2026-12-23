@@ -8,12 +8,15 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
 local Book = require(script.Parent.Book)
+local Changelog = require(script.Parent.Changelog)
 local ClawMenu = require(script.Parent.ClawMenu)
 local ClawPath = require(script.Parent.ClawPath)
+local CannonMenu = require(script.Parent.CannonMenu)
 local DropMenu = require(script.Parent.DropMenu)
 local Inventory = require(script.Parent.Inventory)
 local Panels = require(script.Parent.Panels)
 local Shop = require(script.Parent.Shop)
+local TitlePages = require(script.Parent.TitlePages)
 local Upgrades = require(script.Parent.Upgrades)
 
 local Windows = {}
@@ -34,6 +37,8 @@ local BUILD: { [string]: Build } = {
 	clawpath = ClawPath.panel, -- the claw machine's sign
 	drop = DropMenu.panel, -- Toy Drop
 	droppath = ClawPath.drop, -- and its upgrade board
+	cannon = CannonMenu.panel, -- the Toy Cannon
+	cannonpath = ClawPath.cannon,
 	items = function(parent, compact, actions, focus)
 		if focus then
 			Inventory.show(focus.tab)
@@ -44,6 +49,9 @@ local BUILD: { [string]: Build } = {
 		return Book.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
 	settings = Panels.settings,
+	howto = TitlePages.howto, -- from the title screen
+	progress = TitlePages.progress,
+	changelog = Changelog.panel, -- from the title screen
 }
 
 -- the menu tray, in order; a button without `opens` takes the player home

@@ -67,10 +67,17 @@ local bag: any = {}
 
 local function mine(): { any }
 	local list = {}
+	local bare = nil
 	for _, tool in Tools.List do
-		if tool.cost == 0 or (state and state.tools[tool.id]) then
+		if tool.bare then
+			bare = tool
+		elseif tool.cost == 0 or (state and state.tools[tool.id]) then
 			table.insert(list, tool)
 		end
+	end
+	-- the hammer is slot 1; the fists take slot 2 once the player has won a toy of their own
+	if bare and state and state.won and next(state.won) then
+		table.insert(list, 2, bare)
 	end
 	return list
 end
