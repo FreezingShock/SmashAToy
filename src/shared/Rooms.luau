@@ -58,6 +58,9 @@ function Rooms.position(spec: any, level: number): (number, number)
 	elseif spec.wall == "front-right" then
 		-- a corner by the door: only the side wall moves away from it
 		x += (w - BASE) / 2
+	elseif spec.wall == "back-right" then
+		x += (w - BASE) / 2
+		z -= d - BASE
 	elseif spec.wall == "right" then
 		x += (w - BASE) / 2
 		-- the shelves keep their front end and grow toward the back

@@ -30,13 +30,16 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **A sale:** `lune run tools/ui-preview/sale /tmp/s [small|huge] [phone]`, `trail.mjs /tmp/s`, then `popups.mjs /tmp/s/screen.json /tmp/s/ui "" /tmp/s/trail.mp4`.
 - **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
 - **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`. `W=844 H=390` in front gives a phone's shape. To judge what a player sees, put the camera 12.5 studs behind them and 3 above their head, not at their eyes.
+- **Loading screen:** `lune run tools/ui-preview/loading /tmp/l.json [phone|tablet|tall|2560x1080] [slow|empty] [still]`, then `popups.mjs`; a picture of the title as its last argument shows behind the lift.
 - **A title window opening and closing:** `lune run tools/ui-preview/title /tmp/t.json [phone]`, then `popups.mjs`.
 - **Sun rays:** `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold]`, then `world.mjs` the same way.
 - **UPGRADES moving:** `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws everything at every tier.
 - **Gear in the Arcade:** `lune run tools/ui-preview/gear /tmp/gear`, then `world.mjs /tmp/gear/world.json /tmp/gear/s`; add `magnet 4 6` for a film of it going from level 4 to 6, then `trail.mjs /tmp/gear`.
+- **Keepers:** `lune run tools/ui-preview/keepers /tmp/kf`, `render.mjs /tmp/kf/sign.json /tmp/kf/signs`, then `trail.mjs /tmp/kf` (0 and 1 are the shelf, 75 on the rebuild). The window: `ONLY=upgrades-keepers` with `dump`.
 - **ITEMS moving:** `lune run tools/ui-preview/items <out.json> [phone]`, then `popups.mjs`. `upgrades <out.json> bags` draws every bag.
 - **Tooltips:** `lune run tools/ui-preview/tooltips <out.json>`, then `render.mjs`; add `film` and use `popups.mjs` to see them open and close. The `tip-` screens of `dump` show them on the play screen.
 - **A timed reward:** `lune run tools/ui-preview/rewards <out.json>` draws every model; `film [phone] [stage id]` after it films a chest being opened, for `popups.mjs`.
+- **Charms:** `lune run tools/ui-preview/charms /tmp/ch [charm id]`, then `world.mjs /tmp/ch/world.json /tmp/ch` for the cabinet and `trail.mjs /tmp/ch` for one being found.
 - **A purchase:** `lune run tools/ui-preview/reveal <out.json> [phone] [item id] [from=NAME] [to=NAME] [more=item id]`, then `popups.mjs`: the full-screen reveal, a gift, two in a row.
 - **SHOP moving:** `lune run tools/ui-preview/shop <out.json>`, then `popups.mjs`: the shine, scrolling, an item's page, a gift.
 - **Goal trail:** `lune run tools/ui-preview/trail /tmp/trail [still]`, then `node tools/ui-preview/trail.mjs /tmp/trail [20,60]` (no list makes `trail.mp4`).

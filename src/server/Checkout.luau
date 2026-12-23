@@ -73,6 +73,11 @@ function Checkout.buyer(session: any): Store.Buyer
 	}
 end
 
+-- whether this player could buy an item right now
+function Checkout.sells(session: any, id: string): boolean
+	return Store.status(Store.get(id) :: any, Checkout.buyer(session), StoreIds, Workspace:GetServerTimeNow()) == "ok"
+end
+
 -- what the shop screen needs to know
 function Checkout.state(session: any): any
 	return {
@@ -80,6 +85,7 @@ function Checkout.state(session: any): any
 		purchases = session.data.purchases,
 		boosts = session.data.boosts,
 		full = session.data.boostFull,
+		charges = session.data.charges,
 		restricted = session.restricted,
 		testing = TESTING,
 		member = Checkout.isMember(session.player),

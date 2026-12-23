@@ -1,4 +1,4 @@
--- The collection book: every toy, tool and machine on lit shelves, a showcase to turn them over in,
+-- The collection book: every toy, tool and machine on lit shelves, the charms (BookCharms), a showcase to turn them over in,
 -- set rewards and the next one to aim for, and the traits and sizes with their odds.
 -- It only draws what the server says the player has; claiming is a request.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModel
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
+local BookCharms = require(script.Parent.BookCharms)
 local BookParts = require(script.Parent.BookParts)
 local BookStage = require(script.Parent.BookStage)
 local Icons = require(script.Parent.Icons)
@@ -49,7 +50,7 @@ for _, module in Shared:WaitForChild("Toys"):GetChildren() do
 end
 local sets = Codex.build(Economy, toyList, Tools.List, Catalog.List)
 
-local TABS = { { "toys", "TOYS", "violet", "toys" }, { "tools", "TOOLS", "orange", "hammer" }, { "machines", "MACHINES", "cyan", "machine" } }
+local TABS = { { "toys", "TOYS", "violet", "toys" }, { "tools", "TOOLS", "orange", "hammer" }, { "machines", "MACHINES", "cyan", "machine" }, { "charms", "CHARMS", "yellow", "star" } }
 
 -- What the book has shown the player as found, so a new find can be celebrated the next time they
 -- look. Kept for this visit only: the first state seen is what they already had.
@@ -408,6 +409,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	-- found since the last visit, and rewards this window has already seen paid
 	local fresh: { [string]: boolean } = {}
 	local paid: { [string]: boolean }? = nil
+	local seenCharms: { [string]: boolean } = {}
 
 	local shown = shownTabs()
 	if start and table.find(Book.tabs(), start) then
@@ -485,6 +487,12 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		end
 	end)
 	claimAll.root.Name = "ClaimAll"
+
+	-- the charms have the whole window under the header to themselves
+	local charmAt = Vector2.new(L.pad - 3, L.top)
+	local charms = BookCharms.new(window, compact, UDim2.fromOffset(charmAt.X, charmAt.Y), Vector2.new(L.width - L.pad * 2 + 6, bodyHeight), function(id: string)
+		actions.send("claim", id)
+	end)
 
 	local function pickSet(id: string)
 		tab, setId = string.match(id, "^%a+") :: string, id
@@ -1014,7 +1022,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 							then midLeft + mid - (#group.milestones - i) * (L.button.X + 10) - L.button.X / 2
 							else L.width - L.pad - claimAllWidth / 2
 						local y = if group.id == setId then L.top + L.button.Y / 2 else L.height - 30
-						burst(Vector2.new(x, y))
+						local row = if tab == "charms" then charms.spot(group.id) else nil
+						burst(if row then charmAt + row else Vector2.new(x, y))
 					end
 				end
 			end
@@ -1057,7 +1066,23 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		local next = Codex.next(state, sets, state.tier)
 		nextLine.Text = if next then goal(next) else ""
 
-		rewards.Visible = tab ~= "traits"
+		rewards.Visible = tab ~= "traits" and tab ~= "charms"
+		grid.Visible, rail.Visible, detailBox.Visible, charms.root.Visible = tab ~= "charms", tab ~= "charms", tab ~= "charms", tab == "charms"
+		if tab == "charms" then
+			nextLine.Text = `1 in {math.round(1 / Economy.Charms.chance)} Cores of toys you win holds a charm. Its rarity picks the row.`
+			charms.draw(state, fresh)
+			for key in fresh do -- seen now: the tags stay until the page is drawn again
+				if string.sub(key, 1, 7) == "charms:" then
+					seenCharms[key] = true
+				end
+			end
+			shownGroup = ""
+			celebrate(state)
+			return
+		end
+		for key in seenCharms do
+			fresh[key] = nil
+		end
 		if tab == "traits" then
 			shownGroup, fresh = "", {}
 			grid.Position = UDim2.fromOffset(midLeft - 8, L.top - 8)

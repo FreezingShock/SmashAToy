@@ -22,6 +22,7 @@ local Sunlight = require(Shared.Sunlight)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Cabinet = require(script.Parent.Cabinet)
+local CharmCabinet = require(script.Parent.CharmCabinet)
 local Canopy = require(script.Parent.Canopy)
 local Ceiling = require(script.Parent.Ceiling)
 local Conveyor = require(script.Parent.Conveyor)
@@ -33,6 +34,8 @@ local Flush = require(Shared.Flush)
 local PixelSign = require(script.Parent.PixelSign)
 local RebirthStand = require(script.Parent.RebirthStand)
 local SellStand = require(script.Parent.SellStand)
+local TicketStand = require(script.Parent.TicketStand)
+local KeeperShelf = require(script.Parent.KeeperShelf)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
 local Shops = require(script.Parent.Shops)
@@ -298,8 +301,13 @@ local function buildPlot(root: Folder, index: number): Plot
 	local gear = GearStands.build(model, function(spec)
 		return itemFrame(origin, spec)
 	end, accent)
+	TicketStand.build(model, function(spec)
+		return itemFrame(origin, spec)
+	end)
+	local keeperPrompt = KeeperShelf.build(model, itemFrame(origin, item(Layout.items, "keepers")))
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
+	CharmCabinet.build(model, itemFrame(origin, item(Layout.items, "charms")))
 	Decor.room(folder(model, "Dressing"), origin, 0)
 	machineSign(folder(model, "MachineSign"), origin, accent)
 
@@ -336,7 +344,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt },
+		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
 		gear = gear,
 	}
 end
@@ -344,7 +352,7 @@ end
 -- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
 local function settle(plot: Plot)
 	local parts = {}
-	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear" } do
+	for _, name in { "Front", "Shell", "Shelves", "Charms", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear" } do
 		local folderOf = plot.model:FindFirstChild(name)
 		for _, part in if folderOf then folderOf:GetDescendants() else {} do
 			table.insert(parts, part)
@@ -511,7 +519,10 @@ function World.setSize(plot: Plot, level: number)
 		model:PivotTo(shiftOf(spec) * model:GetPivot())
 	end
 	GearStands.shift(plot.model, shiftOf)
+	TicketStand.shift(plot.model, shiftOf)
+	KeeperShelf.shift(plot.model, shiftOf(item(Layout.items, "keepers")))
 	Stations.setLevel(plot, level)
+	move(plot.model:FindFirstChild("Charms") :: Model, item(Layout.items, "charms"))
 	move(plot.machine, item(Layout.items, "claw"))
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
 	move(plot.clawSign, item(Layout.items, "claw-sign"))
