@@ -34,3 +34,11 @@ Draft at `0.4 12` (four scenes at once with `THREADS=1` take about 45 seconds). 
 - The scene's units are voxels, about 40 from the camera, so real lens blur needs an f-stop near 0.05.
 - Mark every subject with `star_of`, or it gets no bright edge.
 - A hand meets its handle or post by math, not by eye: `placed` and `swing`.
+
+## Recipe thumbnails (thumbkit)
+
+`art/blender/thumbkit/` makes Blender pictures from a recipe and an asset library kept off the repo (its README says why). Skill: `make-thumbnail`. Finished pictures, all 1920x1080, in `art/store/thumbnails/`:
+
+- `smash-toys-1.png`: hammer and dino, the chosen style (white player line, red toy line, SMASH TOYS!). `-bright` has a brighter break, `-nowords` no title.
+
+They show Roblox-published avatar items. Roblox's terms (section 9) limit its content to use on Roblox, so upload them as the game's page art and do not reuse them elsewhere without checking.
