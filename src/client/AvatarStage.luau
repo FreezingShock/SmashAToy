@@ -25,16 +25,24 @@ local function turn(x: number, y: number, z: number): CFrame
 	return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
 end
 
+-- an arm lifted forward and up, then leaned `out` degrees away from the head. Swung up sideways instead, a
+-- blocky arm turns about its inner edge and goes through the shoulder and behind the head. The shoulder comes
+-- up by `lift` studs, as a real one does.
+local function raised(out: number, lift: number): CFrame
+	return CFrame.new(0, lift, 0) * turn(0, 0, -out) * turn(172, 0, 0)
+end
+
 -- A big wave with one hand, the other on the hip. Turns are about the body's own axes: it faces -Z and
--- its right hand is on +X. R6 has no elbows, knees or waist.
+-- its right hand is on +X. R6 has no elbows, knees or waist, so its other arm hangs easily at the side:
+-- a straight arm that reaches for the hip only sticks out.
 local R15: Turns = {
 	body = turn(0, -10, 0), waist = turn(0, 0, -4), head = turn(4, 6, 8),
-	right = turn(8, 0, 118), rightElbow = turn(0, 0, 44), rightWrist = turn(0, 0, -10),
+	right = raised(42, 0.2), rightElbow = turn(0, 0, -46), rightWrist = turn(0, 0, 10),
 	left = turn(-14, 0, -34), leftElbow = turn(20, 0, 66), leftWrist = turn(0, 0, 10),
 	rightLeg = turn(0, 0, 6), leftLeg = turn(4, 0, -10), leftKnee = turn(-6, 0, 6),
 }
 local R6: Turns = {
-	body = turn(0, -10, -3), head = turn(4, 6, 8), right = turn(8, 0, 126), left = turn(-10, 0, -26),
+	body = turn(0, -10, -3), head = turn(4, 6, 8), right = raised(20, 0.45), left = turn(-8, 0, -3),
 	rightLeg = turn(0, 0, 7), leftLeg = turn(5, 0, -7),
 }
 

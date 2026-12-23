@@ -68,10 +68,14 @@ Mock.service("StarterGui", {
 		return calls[name]
 	end,
 })
-local ranks = { [7] = 255, [8] = 254 }
-Mock.rankInGroup = function(player, group)
-	return if group == 99 then ranks[player.UserId] or 0 else 255
-end
+local asked = 0
+Mock.service("GroupService", {
+	GetGroupInfoAsync = function(_, group)
+		asked += 1
+		assert(asked > 1, "Roblox does not answer the first time")
+		return { Id = group, Owner = if group == 99 then { Id = 7, Name = "boss" } else nil }
+	end,
+})
 
 local game = Arcade.start()
 game.enter()
@@ -93,9 +97,11 @@ local function join(id: number, name: string): any
 	return player
 end
 local boss, other = join(7, "Boss"), join(8, "Admin")
+Mock.step(3)
 
 -- what the server says --------------------------------------------------------------------
 check(boss:GetAttribute("GameOwner") == true, "the group's owner has no OWNER tag")
+check(asked >= 2 and asked <= 4, `asked for the group {asked} times`)
 check(not other:GetAttribute("GameOwner") and not game.player:GetAttribute("GameOwner"), "someone else has the OWNER tag")
 check(boss:GetAttribute("Room") ~= other:GetAttribute("Room") and boss:GetAttribute("Room") >= 1, "two players share a room number")
 check(type(boss:GetAttribute("Coins")) == "number" and boss:GetAttribute("Tier") == 1 and boss:GetAttribute("Rebirth") == 0, "the numbers of the card are missing")
@@ -296,6 +302,20 @@ local function shut()
 	press("Close")
 	Mock.step(0.5)
 end
+-- whether a point of one part is inside another
+local function through(a: any, b: any): boolean
+	for x = -0.5, 0.5, 0.25 do
+		for y = -0.5, 0.5, 0.125 do
+			for z = -0.5, 0.5, 0.25 do
+				local at = b.CFrame:PointToObjectSpace(a.CFrame * V3.new(a.Size.X * x, a.Size.Y * y, a.Size.Z * z))
+				if math.abs(at.X) < b.Size.X / 2 and math.abs(at.Y) < b.Size.Y / 2 and math.abs(at.Z) < b.Size.Z / 2 then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
 for _, kind in { "Motor6D", "AnimationConstraint" } do
 	body3d = r15(kind)
 	local view, world = avatar()
@@ -304,6 +324,9 @@ for _, kind in { "Motor6D", "AnimationConstraint" } do
 	check(b.RightHand.Position.Y > b.Head.Position.Y and b.RightHand.Position.X > 1.4, `{kind}: the hand does not wave ({b.RightHand.Position})`)
 	check(math.abs(b.LeftHand.Position.Y - b.LowerTorso.Position.Y) < 0.9 and b.LeftHand.Position.X < -0.7 and b.LeftHand.Position.X > -2,
 		`{kind}: the other hand is not on the hip ({b.LeftHand.Position})`)
+	for _, name in { "RightUpperArm", "RightLowerArm", "RightHand" } do
+		check(not through(b[name], b.Head), `{kind}: {name} goes through the head`)
+	end
 	check((b.Accessory.Handle.Position - b.Head.Position).Magnitude < 1.1, kind .. ": the hat is left behind")
 	check(not find(card(), "Flat").Visible, kind .. ": the flat picture is still in front")
 	local camera = view.CurrentCamera
@@ -318,10 +341,40 @@ for _, kind in { "Motor6D", "AnimationConstraint" } do
 	check(b.Head.CFrame.LookVector:Dot((camera.CFrame.Position - b.Head.Position).Unit) > 0.85, kind .. ": looks away from the camera")
 	shut()
 end
--- the classic body
-body3d = Cast.build("pip", nil, CF.new())
+-- the classic body, with the shoulders where Roblox has them
+local function r6(): any
+	local model = Mock.Instance.new("Model")
+	local made: { [string]: any } = {}
+	for name, size in { HumanoidRootPart = V3.new(2, 2, 1), Torso = V3.new(2, 2, 1), Head = V3.new(1.2, 1.2, 1.2), ["Right Arm"] = V3.new(1, 2, 1),
+		["Left Arm"] = V3.new(1, 2, 1), ["Right Leg"] = V3.new(1, 2, 1), ["Left Leg"] = V3.new(1, 2, 1) } do
+		local p = Mock.Instance.new("Part")
+		p.Name, p.Size, p.Transparency, p.CFrame, p.Parent = name, size, if name == "HumanoidRootPart" then 1 else 0, CF.new(), model
+		made[name] = p
+	end
+	local function joint(name: string, from: string, to: string, c0: any, c1: any)
+		local j = Mock.Instance.new("Motor6D")
+		j.Name, j.Part0, j.Part1, j.C0, j.C1, j.Parent = name, made[from], made[to], c0, c1, made[from]
+	end
+	joint("RootJoint", "HumanoidRootPart", "Torso", CF.new(), CF.new())
+	joint("Neck", "Torso", "Head", CF.new(0, 1, 0), CF.new(0, -0.6, 0))
+	for side, x in { Right = 1, Left = -1 } do
+		local out = CF.Angles(0, x * math.pi / 2, 0)
+		joint(side .. " Shoulder", "Torso", side .. " Arm", CF.new(x, 0.5, 0) * out, CF.new(-0.5 * x, 0.5, 0) * out)
+		joint(side .. " Hip", "Torso", side .. " Leg", CF.new(x, -1, 0) * out, CF.new(0.5 * x, 1, 0) * out)
+	end
+	Mock.Instance.new("Humanoid", model)
+	return model
+end
+body3d = r6()
 avatar()
-check(body3d["Right Arm"].Position.Y > body3d.Torso.Position.Y + 0.5 and body3d["Right Arm"].Position.X > 0.9, "R6: the arm does not wave")
+do
+	local arm, rest, torso = body3d["Right Arm"], body3d["Left Arm"], body3d.Torso
+	local hand = arm.CFrame * V3.new(0, -1, 0)
+	check(hand.Y > body3d.Head.Position.Y and hand.X > 1.4, `R6: the arm does not wave ({hand})`)
+	check(not through(arm, body3d.Head), "R6: the raised arm goes through the head")
+	check(arm.Position.X > 1 and math.abs(arm.Position.Z) < 0.8, "R6: the raised arm is behind the shoulder")
+	check((rest.CFrame * V3.new(0, -1, 0)).X > -1.8 and rest.Position.Y < torso.Position.Y + 0.2, "R6: the other arm sticks out")
+end
 shut()
 -- Roblox does not answer: a copy of the character in the game, which itself stays as it was
 body3d = nil
@@ -413,5 +466,9 @@ find(board, "Player_admin").Activated:Fire()
 Mock.step(0.6)
 check(card() and card().Size.X.Offset < 844 and card().Size.Y.Offset < 390, "the card does not fit a phone")
 check(board.Visible == false, "the list stays open behind the card")
+-- Roblox refuses a whole batch of pictures when one of them has a type it does not know
+for where, name in { [board] = "AvatarHeadShot", [find(card(), "Flat")] = "Avatar" } do
+	check(string.match(find(where, "Face").Image, "^rbxthumb://type=(%a+)&") == name, `{where.Name}: the wrong kind of avatar picture`)
+end
 
 Arcade.done("player list")

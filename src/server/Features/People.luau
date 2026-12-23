@@ -1,5 +1,6 @@
 -- What everyone may know about a player, kept as attributes on the Player: who they are
 -- (Shared/PlayerTag) and the numbers on their card (client/PlayerCard). And going to see their Arcade.
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,31 +18,34 @@ local Teleport = require(Server.Teleport)
 type Session = Sessions.Session
 
 local EVERY = 0.5 -- seconds between looks
-local OWNER_RANK = 255 -- in a Roblox group only its owner has it
 local TRIES = 4
 
 local People = {}
 
 local handlers: { [string]: (Session, any) -> () } = {}
 
--- The game belongs to a person or to a group; then its owner is the group's. Never decided by name.
-local function ownsGame(player: Player): boolean
+local gameOwner: number? -- read once a server; 0 for a group without an owner
+
+-- The UserId the game belongs to: its creator, or the owner of the group that made it. Not the rank in
+-- the group: Studio answers 0 for the owner's. Nil while Roblox does not answer, and the next join asks again.
+local function ownerId(): number?
 	if game.CreatorType ~= Enum.CreatorType.Group then
-		return player.UserId == game.CreatorId
+		return game.CreatorId
 	end
 	for try = 1, TRIES do
-		local ok, rank = pcall(function()
-			return player:GetRankInGroupAsync(game.CreatorId)
-		end)
-		if ok then
-			return rank == OWNER_RANK
+		if gameOwner then
+			break
 		end
-		task.wait(try * 2)
-		if not player.Parent then
-			return false
+		local ok, info = pcall(function()
+			return GroupService:GetGroupInfoAsync(game.CreatorId)
+		end)
+		if ok and info then
+			gameOwner = if info.Owner then info.Owner.Id else 0
+		elseif try < TRIES then
+			task.wait(try * 2)
 		end
 	end
-	return false
+	return gameOwner
 end
 
 -- the Arcade a point is in, 0 for the hall
@@ -79,7 +83,7 @@ end
 
 function People.init()
 	local function joined(player: Player)
-		if ownsGame(player) then
+		if player.UserId == ownerId() then
 			player:SetAttribute("GameOwner", true)
 		end
 	end

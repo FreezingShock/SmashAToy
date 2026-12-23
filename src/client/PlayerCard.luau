@@ -170,7 +170,7 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 	Ui.button({ parent = page, face = "red", text = "X", size = UDim2.fromOffset(58, 58), anchor = Vector2.new(1, 0),
 		position = UDim2.fromOffset(WIDTH - 24, 22), textSize = 32 }, actions.close).root.Name = "Close"
 
-	local face, setFace = PlayerCard.portrait(page, STAGE_WIDTH, "AvatarThumbnail")
+	local face, setFace = PlayerCard.portrait(page, STAGE_WIDTH, "Avatar")
 	face.Position, face.Size = UDim2.fromOffset(28, 26), UDim2.fromOffset(STAGE_WIDTH, STAGE_HEIGHT)
 	-- the flat picture holds the place until the body is there
 	local back = face:FindFirstChild("Back") :: Frame
