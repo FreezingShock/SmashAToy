@@ -35,6 +35,7 @@
     { "id": "gear-buyer", "label": "Buyer deal", "kind": "gear", "gear": ["buyer"], "x": 22.1, "z": 45, "w": 5.5, "d": 5, "h": 8, "yaw": 180 },
     { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 45.5, "z": 0, "w": 48, "d": 5, "h": 22, "yaw": 270, "wall": "right" }
   ],
+  "statuePedestals": { "note": "one per room, at its x, this far from the hall's middle on its side: inside the belt, facing the Arcade", "z": 18.5, "size": 9 },
   "hallItems": [
     {"id": "centerpiece", "label": "The big smash", "kind": "centerpiece", "x": 44, "z": 0, "w": 24, "d": 32, "h": 22, "yaw": 0},
     {"id": "shop-tools", "label": "Tool shop", "kind": "shop", "stock": "tools", "x": -73, "z": 10, "w": 34, "d": 20, "h": 18, "yaw": 0},

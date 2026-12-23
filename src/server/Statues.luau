@@ -1,0 +1,287 @@
+-- Across the belt from each Arcade's path: a pedestal in the Arcade's colour, and on it a giant statue of
+-- whoever owns that Arcade, their own avatar playing its idle animation. An empty Arcade keeps its pedestal.
+--
+-- The statue is a real character model, so the idle is the real one: only its root is anchored and the
+-- server's Animator moves the rest. It is built from what the player wears, without their bag or tool.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local ArcadeColors = require(Shared.ArcadeColors)
+local Fonts = require(Shared.Fonts)
+local Layout = require(Shared.MapLayout)
+local Build = require(script.Parent.Build)
+local Lights = require(script.Parent.Lights)
+
+local Statues = {}
+
+local SPEC = Layout.statuePedestals
+local TOP = 4 -- the pedestal's height, where the statue's feet are
+local BODY = 14.5 -- how tall the body stands; hats go above it
+local MOST = 18.5 -- and with the tallest hat, to stay under the hall's roof
+local EMPTY = "OPEN ARCADE"
+
+local IDLE = {
+	[Enum.HumanoidRigType.R15] = "rbxassetid://507766388",
+	[Enum.HumanoidRigType.R6] = "rbxassetid://180435571",
+}
+
+type Stand = { frame: CFrame, plate: TextLabel, statue: Model?, turn: number }
+
+local stands: { [number]: Stand } = {}
+
+-- the middle of pedestal `room` on the floor, +Z toward its Arcade
+function Statues.frame(room: number): CFrame
+	local lot = Layout.rooms[room]
+	local side = math.sign(lot.z)
+	return CFrame.new(lot.x, 0, side * SPEC.z) * CFrame.Angles(0, if side < 0 then math.pi else 0, 0)
+end
+
+local function pedestal(parent: Instance, room: number)
+	local frame = Statues.frame(room)
+	local accent = ArcadeColors.of(room)
+	local deep = accent:Lerp(Color3.new(0, 0, 0), 0.72)
+	local black = Color3.fromRGB(14, 13, 24)
+	local steel = Color3.fromRGB(154, 167, 184)
+	local model = Build.model(parent, "Pedestal" .. room)
+	local w = SPEC.size
+
+	local function part(name: string, size: Vector3, x: number, y: number, z: number, color: Color3, material: Enum.Material?): Part
+		return Build.part(model, {
+			Name = name,
+			Size = size,
+			CFrame = frame * CFrame.new(x, y, z),
+			Color = color,
+			Material = material or Enum.Material.SmoothPlastic,
+			CastShadow = material ~= Enum.Material.Neon,
+		})
+	end
+	local neon = Enum.Material.Neon
+
+	part("Step", Vector3.new(w, 0.6, w), 0, 0.3, 0, black, Enum.Material.Metal)
+	part("StepGlow", Vector3.new(w - 0.5, 0.25, w - 0.5), 0, 0.72, 0, accent, neon)
+	part("Foot", Vector3.new(w - 1, 0.55, w - 1), 0, 1.12, 0, steel, Enum.Material.Metal)
+	part("Column", Vector3.new(w - 2, 1.9, w - 2), 0, 2.34, 0, deep, Enum.Material.Marble)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			part("Corner", Vector3.new(0.45, 1.9, 0.45), x * (w / 2 - 1), 2.34, z * (w / 2 - 1), accent, neon)
+		end
+	end
+	part("Lip", Vector3.new(w - 0.8, 0.3, w - 0.8), 0, 3.44, 0, accent, neon)
+	local top = part("Top", Vector3.new(w - 1.4, TOP - 3.59, w - 1.4), 0, (TOP + 3.59) / 2, 0, black, Enum.Material.Marble)
+
+	local plate = part("Plate", Vector3.new(w - 3.2, 1.5, 0.2), 0, 2.34, (w - 2) / 2 + 0.1, black)
+	local label = Build.label(plate, EMPTY, accent:Lerp(Color3.new(1, 1, 1), 0.55))
+	label.FontFace = Fonts.heading
+
+	local glow = Instance.new("SurfaceLight")
+	glow.Face = Enum.NormalId.Top
+	glow.Angle = 60
+	glow.Range = 18
+	glow.Brightness = 1.4 * Lights.LAMPS
+	glow.Color = accent
+	glow.Shadows = false
+	glow.Parent = top
+
+	stands[room] = { frame = frame, plate = label, statue = nil, turn = 0 }
+end
+
+function Statues.build(hall: Instance)
+	local folder = Instance.new("Folder")
+	folder.Name = "Pedestals"
+	folder.Parent = hall
+	for room = 1, #Layout.rooms do
+		pedestal(folder, room)
+	end
+end
+
+local function folder(): Instance
+	local found = workspace:FindFirstChild("Statues")
+	if found then
+		return found
+	end
+	local made = Instance.new("Folder")
+	made.Name = "Statues"
+	made.Parent = workspace
+	return made
+end
+
+-- the player's character once their avatar is on it, waiting a while for both
+local function dressed(player: Player): Model?
+	for _ = 1, 40 do
+		local character = player.Character
+		if character and character:FindFirstChildOfClass("Humanoid") then
+			local ok, ready = pcall(function()
+				return player:HasAppearanceLoaded()
+			end)
+			if not ok or ready then
+				return character
+			end
+		end
+		task.wait(0.25)
+	end
+	return player.Character
+end
+
+local function idleOf(model: Instance?): string?
+	local animate = model and model:FindFirstChild("Animate")
+	local idle = animate and animate:FindFirstChild("idle")
+	local first = idle and (idle:FindFirstChild("Animation1") or idle:FindFirstChildOfClass("Animation"))
+	local id = first and (first :: any).AnimationId
+	return if id and id ~= "" then id else nil
+end
+
+-- A fresh body in the player's clothes; a copy of their character if Roblox won't make one (Studio's
+-- test players have no real user id).
+local function body(player: Player, character: Model?): Model?
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local model: Model? = nil
+	if humanoid then
+		pcall(function()
+			model = (Players :: any):CreateHumanoidModelFromDescriptionAsync(humanoid:GetAppliedDescription(), humanoid.RigType)
+		end)
+	end
+	if not model and player.UserId > 0 then
+		pcall(function()
+			model = (Players :: any):CreateHumanoidModelFromUserIdAsync(player.UserId)
+		end)
+	end
+	if not model and character then
+		local was = character.Archivable
+		character.Archivable = true
+		model = character:Clone()
+		character.Archivable = was
+	end
+	return model
+end
+
+-- the lowest and highest the model's visible parts reach: the body alone, then with everything worn
+local function reach(model: Model): (number, number, number)
+	local low, high, hat = math.huge, -math.huge, -math.huge
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 and d.Name ~= "HumanoidRootPart" then
+			local half = d.Size / 2
+			local tall = math.abs(d.CFrame.RightVector.Y) * half.X + math.abs(d.CFrame.UpVector.Y) * half.Y
+				+ math.abs(d.CFrame.LookVector.Y) * half.Z
+			if d.Parent == model then
+				low, high = math.min(low, d.Position.Y - tall), math.max(high, d.Position.Y + tall)
+			end
+			hat = math.max(hat, d.Position.Y + tall)
+		end
+	end
+	return low, high, math.max(high, hat)
+end
+
+-- takes off what only a living character needs, and leaves the joints free to animate
+local function still(model: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("ForceField") or d:IsA("Highlight") or d:IsA("Tool")
+			or d:IsA("LayerCollector") or d:IsA("ProximityPrompt") then
+			d:Destroy()
+		elseif d:IsA("Humanoid") then
+			d.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			d.EvaluateStateMachine = false
+			d.BreakJointsOnDeath = false
+			d.RequiresNeck = false
+		elseif d:IsA("BasePart") then
+			d.Anchored = d.Name == "HumanoidRootPart"
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.Massless = true
+		end
+	end
+end
+
+local function animate(model: Model, id: string)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		animator = Instance.new("Animator")
+		animator.Parent = humanoid
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = id
+	local ok, problem = pcall(function()
+		local track = (animator :: Animator):LoadAnimation(animation)
+		track.Looped = true
+		track:Play()
+	end)
+	if not ok then
+		warn(`[Statue] idle {id}: {problem}`)
+	end
+end
+
+local function make(room: number, player: Player, turn: number)
+	local stand = stands[room]
+	local character = dressed(player)
+	if stand.turn ~= turn then
+		return
+	end
+	local idle = idleOf(character)
+	local model = body(player, character)
+	if stand.turn ~= turn or not model then
+		return -- they left while Roblox was answering
+	end
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid then
+		model:Destroy()
+		return
+	end
+	idle = idle or idleOf(model) or IDLE[humanoid.RigType] or IDLE[Enum.HumanoidRigType.R15]
+	still(model)
+	model.Name = "AvatarStatue" .. room
+	model.PrimaryPart = root
+
+	local low, high, hat = reach(model)
+	if high <= low then
+		model:Destroy()
+		return
+	end
+	model:ScaleTo(model:GetScale() * math.min(BODY / (high - low), MOST / (hat - low)))
+	low = reach(model)
+	-- a character faces its -Z, and the pedestal's +Z is toward the Arcade
+	local above = root.Position.Y - low
+	model:PivotTo(stand.frame * CFrame.new(0, TOP + above, 0) * CFrame.Angles(0, math.pi, 0))
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model.Parent = folder()
+	stand.statue = model
+	animate(model, idle :: string)
+end
+
+-- empties a room's pedestal
+function Statues.clear(room: number)
+	local stand = stands[room]
+	if not stand then
+		return
+	end
+	stand.turn += 1
+	stand.plate.Text = EMPTY
+	if stand.statue then
+		stand.statue:Destroy()
+		stand.statue = nil
+	end
+end
+
+-- puts `player` on their room's pedestal; the avatar follows when Roblox has made it
+function Statues.show(room: number, player: Player)
+	local stand = stands[room]
+	if not stand then
+		return
+	end
+	Statues.clear(room)
+	stand.plate.Text = player.DisplayName
+	local turn = stand.turn
+	task.spawn(function()
+		local ok, problem = pcall(make, room, player, turn)
+		if not ok then
+			warn(`[Statue] {problem}`)
+		end
+	end)
+end
+
+return Statues
