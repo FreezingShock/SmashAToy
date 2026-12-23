@@ -4,7 +4,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 
 **Read:** `src/shared/Workers.luau` (kinds, traits, stats), `src/shared/WorkerRoll.luau` (one ride's rules)
 
-**Check:** `bash tools/test.sh roster chute_play crew crew_jobs workers`. Film a ride: `lune run tools/claw/film /tmp/ride.json chute`, then `tools/claw/render.mjs` ([previews](../guides/previews.md)).
+**Check:** `bash tools/test.sh roster chute_play crew crew_jobs workers away`. Film a ride: `lune run tools/claw/film /tmp/ride.json chute`, then `tools/claw/render.mjs` ([previews](../guides/previews.md)).
 
 ## Rules
 
@@ -21,6 +21,8 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - The server decides every hit, coin and win. It sends walk legs, actions and one message a swing to those within `Config.Workers.Tell` studs.
 - A zone's toy pays coins, not loose parts: `Config.Workers.Pay` of a minute's income at the player's rarity. `tests/crew.luau` checks a level 1 crew against playing by hand.
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never on coins, and stands aside when the player steps up.
+- Time away is paid in full, at the rate the crew makes in its zones, with no limit (Nate chose full pay). `WorkerPay` is the one sum for it, `Away` pays it once. Claude's choice: those coins count toward no rebirth and no shop deal.
+- A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
 - A worker visibly acts within seconds (Nate: "the workers do nothing").
 
 ## Lessons
@@ -45,11 +47,13 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/shared/WorkerRoll.luau` | A ride's rules and exact odds |
 | `src/shared/WorkerJobs.luau` | Jobs, and which weapon is lent to whom |
 | `src/shared/WorkerLooks.luau` | Catalog clothes of each kind |
+| `src/shared/WorkerPay.luau` | How hard and how often a worker hits, and what a crew makes while the player is away |
 | `src/shared/ZoneLift.luau` | The small smash zones' claw, as timing |
 | `src/server/WorkerChute.luau` | Runs a ride |
 | `src/server/Features/Roster.luau` | Messages: ride, equip, train, lock, let go, more room |
 | `src/server/Features/Workers.luau` | Messages: jobs and weapons |
 | `src/server/Crew.luau` | What each worker does; publishes walk legs and actions |
+| `src/server/Away.luau` | Pays for the time away, once, after joining |
 | `src/server/WorkerFight.luau` | A worker's attacks |
 | `src/server/StationWork.luau` | What a worker breaks in its small smash zone |
 | `src/client/ChuteMenu.luau` | The machine's menu and odds |
@@ -64,4 +68,6 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/client/WorkerAura.luau` | What a trait looks like |
 | `src/client/WorkerView.luau` | Workers in the Arcade |
 | `src/client/ZoneClaws.luau` | Draws the small zones' claws |
+| `src/client/AwayWindow.luau` | WELCOME BACK: what each worker made |
+| `src/client/Messages/Away.luau` | Opens it once the player stands in the game with nothing open |
 | `src/client/Messages/Workers.luau` | Server messages about workers in the Arcade |

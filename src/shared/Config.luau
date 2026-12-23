@@ -82,6 +82,11 @@ Config.Workers = {
 	GoldPay = 4,
 	Toys = 5, -- toys smashed between two strolls round the Arcade
 	Stroll = 14, -- seconds one lasts
+	Walks = 9, -- and the walking there and back at ordinary speed, for what they earn while nobody watches
+	Falls = 0.75, -- share of a toy that has to be hit off; the rest drops by itself (same sum)
+	-- pay for the time the player was away: seconds it takes at least, seconds from which it gets a screen of
+	-- its own instead of a line, and seconds it waits for Roblox to name the player's passes
+	Away = { Least = 60, Show = 600, Wait = 12 },
 	-- working a machine: seconds for one go, before the worker's spin speed
 	Play = { claw = 14, drop = 16, cannon = 18 },
 	Reach = 4, -- studs round the worker that it sweeps parts up from, times its reach

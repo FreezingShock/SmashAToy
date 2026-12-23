@@ -72,6 +72,7 @@ export type Data = {
 	workerDry: number, -- Cores broken since the last ticket
 	workerRolls: number, -- rides taken
 	workerSince: number, -- rides since one ended Rare or better
+	lastSeen: number, -- when the player was last here, in os.time seconds; 0 before the first time
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
 	boosts: { [string]: number }, -- seconds left of each boost, by boost id
@@ -138,6 +139,7 @@ function Rules.newData(): Data
 		workerDry = 0,
 		workerRolls = 0,
 		workerSince = 0,
+		lastSeen = 0,
 		settings = {},
 		purchases = {},
 		boosts = {},
@@ -225,7 +227,7 @@ end
 -- matches the default's, so a plain new field needs nothing here.
 local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
-	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince bag stash expansion settings "
+	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons", " ") do
 	CHECKED[key] = true
@@ -332,6 +334,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.workerDry = whole(saved.workerDry, 0)
 	data.workerRolls = whole(saved.workerRolls, 0)
 	data.workerSince = whole(saved.workerSince, 0)
+	data.lastSeen = whole(saved.lastSeen, 0)
 	data.bag = whole(saved.bag, 0)
 	if data.bag > data.upgrades.bag + 1 then
 		data.bag = 0
@@ -414,7 +417,8 @@ function Rules.earn(data: Data, coins: number)
 	data.run += coins
 end
 
--- coins that come back for something let go: they are not earnings, so no goal counts them
+-- coins that come back for something let go, or that workers made while the player was away: they are not
+-- earnings, so no goal counts them
 function Rules.refund(data: Data, coins: number)
 	settlePaid(data)
 	data.coins += coins

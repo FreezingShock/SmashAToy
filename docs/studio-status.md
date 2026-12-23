@@ -99,18 +99,15 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 6e97329: list, hover, card with the waving avatar (a real one too, desktop and phone), VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
 | Worker Chute and WORKERS window (#308 at f8f9f707, not merged) | workers | 2026-12-22 | Three rides: door pictures, wind, shift, fan once, funnel, a dressed worker cheering in the reveal, SKIP. Windows on desktop and iPhone 16 Pro. About 140 fps, worst frame 23 ms, no errors |
 | Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 7b5ef91: list, hover, card with the waving avatar (a real one too, desktop and phone), OWNER on the group's owner in all four places, real faces, VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
+| Workers at work: zones, Your Smash Pad, Collect and Sell, machine jobs, lent weapons, strolls, hair (eaf245cd) | workers | 2026-12-22 | All work. Hammer, bat, saw and nunchucks sit in the hand; lending the bat removes and returns it; all 192 looks have hair or a hat; strolling workers can be walked through. Four workers: 63 fps, worst frame 22 ms, against about 140 on the chute ride |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
-| Workers fight in their own smash zones | workers | Back wall of an Arcade with four at work: each zone's small claw rises with a toy, the worker walks up, swings, blinks round the toy and breaks it; coins float up. Weapon sits right in the hand. Shoulders and capes do not cut into each other while walking or swinging |
-| Workers on your pad and collecting | workers | Set one to YOUR SMASH PAD: it hits your toy with you, smaller numbers, and your camera does not move for it. Set one to COLLECT AND SELL: it picks up parts and walks full bags to the bank |
-| Workers play the machines | workers | With a claw ticket, a capsule or a fuse and that job set: the worker walks to the machine and plays, the count drops by one, a pop-up says what it won and the toy joins the line. Step up to the machine: it is yours |
-| Lending a weapon | workers | Lend the bat: it leaves your hotbar and hand, the worker swings it, and it comes back when taken off or when the worker goes home |
+| Four workers run lighter | workers | An Arcade with four at work, same spot as before: frame rate against the 63 fps of eaf245cd, with the crew on screen and behind you. Turning round shows them in the right place and pose at once; the zone claw still carries the toy smoothly |
+| Pay for time away | workers | On a throwaway save with four at work: leave, wait two minutes, rejoin, press PLAY: a line says what they made. With `lastSeen` set eight hours back on the server: WELCOME BACK opens with four dressed workers, COLLECT throws coins into the counter, and the coins were added once. Phone too |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
-| Workers strolling | workers | Every few toys one walks round the Arcade, stops and waves or dances, then goes back. You can walk through them |
-| New worker hair | workers | Salesclerk, cashier, mechanic and magnet with looks 1 to 48: nobody is bald |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 | Worker traits | workers | Each trait's particles and light round a worker, in the reveal: visible, not hiding the face; frame rate with four on a phone |
 | Old saves with hired workers | workers | A save from before with hired workers and levels: they are there as rolled workers with their levels, and nothing else changed |

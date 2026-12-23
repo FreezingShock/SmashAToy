@@ -7,6 +7,7 @@ local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
 
+local AwayWindow = require(script.Parent.AwayWindow)
 local Book = require(script.Parent.Book)
 local Changelog = require(script.Parent.Changelog)
 local ClawMenu = require(script.Parent.ClawMenu)
@@ -43,6 +44,7 @@ local BUILD: { [string]: Build } = {
 	droppath = ClawPath.drop, -- and its upgrade board
 	cannon = CannonMenu.panel, -- the Toy Cannon
 	cannonpath = ClawPath.cannon,
+	away = AwayWindow.panel, -- what the crew made while the player was away
 	chute = ChuteMenu.panel, -- the Worker Chute
 	workers = function(parent, compact, actions, focus) -- who is at work and on the bench
 		return WorkersWindow.panel(parent, compact, actions, focus and focus.item)

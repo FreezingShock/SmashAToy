@@ -15,6 +15,7 @@ local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local WorkerPay = require(Shared.WorkerPay)
 
 local Sessions = require(script.Parent.Sessions)
 
@@ -51,21 +52,11 @@ function WorkerFight.tell(session: any, position: Vector3, kind: string, payload
 	end
 end
 
--- seconds between two uses of a weapon in a worker's hand, and how much harder each one hits than a
--- player's because of it: very fast weapons are used less often, to send less
-function WorkerFight.pace(tool: any, swing: number): (number, number)
-	local gap = tool.interval * K.Slower / swing
-	local real = math.max(gap, K.Least)
-	return math.max(real, tool.cooldown / swing), real / gap
-end
-
 -- voxels one use takes off
 function WorkerFight.voxels(data: any, tool: any, target: Target, strength: number, swing: number): number
-	local gap, harder = WorkerFight.pace(tool, swing)
+	local gap = WorkerPay.pace(tool, swing)
 	local total = target.view.grid.total
-	-- a worker is as well trained as the player's best weapon, whichever one it was given
-	local damage = Economy.Weapon.damage[Rules.bestLevel(data) + 1] * tool.power * strength * K.Power * harder
-	local n = Rules.voxelsPerSwing(damage, target.power, total)
+	local n = Rules.voxelsPerSwing(WorkerPay.damage(data, tool, strength, swing), target.power, total)
 	if target.longest then
 		n = math.max(n, math.ceil(total * gap / target.longest / (tool.bites or 1)))
 	end
@@ -76,7 +67,7 @@ end
 function WorkerFight.swing(session: any, fighter: Fighter, tool: any, target: Target, stats: any): number
 	local view = target.view
 	local attack = AttackPose.get(tool.id)
-	local gap = WorkerFight.pace(tool, stats.swing)
+	local gap = WorkerPay.pace(tool, stats.swing)
 	local now = os.clock()
 	fighter.strike += 1
 	local floor = view.cframe.Position

@@ -1,0 +1,156 @@
+-- lune run tests/away   (from the game folder)
+-- What workers earn while the player is away: the sum, against a real crew; that it is paid once; and
+-- the WELCOME BACK window.
+local Arcade = require("./arcade")
+local Mock = require("./mock")
+
+local server, client, check, load = Arcade.server, Arcade.client, Arcade.check, Arcade.load
+local Config, Economy, Rules, WorkerPay = load("Config"), load("Economy"), load("Rules"), load("WorkerPay")
+local K = Config.Workers
+
+-- the test engine's own os.time
+local function clock(): number
+	return 1800000000 + math.floor(Mock.now)
+end
+
+local function made(kind: string, more: any?): any
+	local record: any = { kind = kind, name = kind, level = 1, stars = 1, look = 1, job = "smash" }
+	for key, value in more or {} do
+		record[key] = value
+	end
+	return record
+end
+
+-- the sum ----------------------------------------------------------------------------------
+do
+	local data = Rules.newData()
+	data.tools.bat = true
+	data.workers = { a = made("basher"), b = made("ninja", { level = 6, weapon = "bat" }), c = made("chef") }
+	data.crew = { "a", "b" }
+	local shares, total = WorkerPay.away(data, 3600, 100, 1)
+	check(#shares == 2 and total == shares[1].coins + shares[2].coins and shares[1].coins > 0, "the ones at work earn, the bench does not")
+	check(shares[2].coins > shares[1].coins, "a better worker makes more")
+	local _, long = WorkerPay.away(data, 36000, 100, 1)
+	check(math.abs(long / total - 10) < 0.01, "ten times as long pays ten times as much, with no limit")
+	local _, rich = WorkerPay.away(data, 3600, 100, 2)
+	check(math.abs(rich / total - 2) < 0.01, "the sale bonus counts")
+	for _, seconds in { K.Away.Least - 1, 0, -500 } do
+		check(select(2, WorkerPay.away(data, seconds, 100, 1)) == 0, "a moment away, or a clock that ran back, pays nothing")
+	end
+	data.crew = {}
+	check(select(2, WorkerPay.away(data, 3600, 100, 1)) == 0, "nobody at work, nothing made")
+	data.lastSeen = 12345.7
+	check(Rules.sanitize(data, Economy).lastSeen == 12345, "the time is saved")
+	check(Rules.sanitize({ lastSeen = "yesterday" }, Economy).lastSeen == 0, "a broken time is no time")
+end
+
+-- a real crew, and coming back ------------------------------------------------------------------
+local game = Arcade.start()
+game.enter()
+local player, rejoin = game.player, game.rejoin
+local Sessions = Mock.require(server:FindFirstChild("Sessions"))
+local Away = Mock.require(server:FindFirstChild("Away"))
+local function session(): any
+	return Sessions.all[player]
+end
+local function crew(seconds: number?)
+	rejoin(function(data)
+		data.tier, data.coins, data.run, data.earned = 3, 0, 0, 0
+		data.toolLevels = { hammer = 6 }
+		data.tools = { bat = true }
+		data.pad, data.stash, data.bagVoxels, data.bagValue = nil, {}, 0, 0
+		data.workers = { t1 = made("basher"), t2 = made("ninja", { weapon = "bat" }), t3 = made("popcorn"), t4 = made("mechanic") }
+		data.crew = { "t1", "t2", "t3", "t4" }
+		data.lastSeen = if seconds then clock() - seconds else 0
+	end)
+end
+
+local heard: any = {}
+local real = Sessions.send
+Sessions.send = function(to, kind, payload)
+	if kind == "away" then
+		table.insert(heard, payload)
+	end
+	return real(to, kind, payload)
+end
+
+crew(nil)
+Mock.step(K.Away.Wait + 1)
+check(#heard == 0 and session().data.lastSeen >= clock() - 5, "a first visit is not a return, and starts the clock")
+do
+	-- what this crew makes while its player stands there, against the sum
+	local gold = K.Gold
+	K.Gold = 0
+	local data = session().data
+	local before = data.coins
+	for _ = 1, 4 * 60 do
+		Mock.step(0.25)
+	end
+	local seen = (data.coins - before)
+	local sum = 0
+	for _, uid in data.crew do
+		sum += WorkerPay.minute(data, data.workers[uid], Away.power(3), 1 + Mock.require(server:FindFirstChild("Sales")).saleBonus(session()))
+	end
+	print(string.format("  a crew makes %.0f a minute, the sum says %.0f", seen, sum))
+	check(sum / seen > 0.75 and sum / seen < 1.25, "away pays what the same crew makes while you play")
+	K.Gold = gold
+end
+
+crew(8 * 3600)
+Mock.step(K.Away.Wait + 1)
+check(#heard == 1 and #heard[1].workers == 4 and heard[1].coins > 0, "a return is paid, and says who made what")
+check(math.abs(heard[1].seconds - 8 * 3600) < 30, "for the time that passed, not " .. heard[1].seconds)
+local data = session().data
+check(data.coins >= heard[1].coins, "the coins are there")
+check(data.run <= data.coins - heard[1].coins and data.earned <= data.coins - heard[1].coins, "but count toward no rebirth and no deal")
+print(string.format("  8 hours at Rare: %d coins", heard[1].coins))
+rejoin()
+Mock.step(K.Away.Wait + 1)
+check(#heard == 1, "and nothing is paid twice")
+
+-- leaving before the pay arrived loses nothing
+do
+	local wait = K.Away.Wait
+	local join = Mock.require(server:FindFirstChild("Checkout"))
+	local ask = join.join
+	join.join = function() end -- Roblox has not answered yet
+	crew(8 * 3600)
+	check(#heard == 1 and session().awayIn, "it waits for the passes")
+	local since = session().data.lastSeen
+	rejoin()
+	check(session().data.lastSeen == since, "and the clock with it")
+	Mock.step(wait + 1)
+	check(#heard == 2 and heard[2].coins > 0, "but not for ever")
+	join.join = ask
+end
+
+-- the window ----------------------------------------------------------------------------------------
+do
+	local AwayWindow = Mock.require(client:FindFirstChild("AwayWindow"))
+	check(AwayWindow.span(60) == "1 minute" and AwayWindow.span(8 * 3600 + 120) == "8 hours 2 minutes" and AwayWindow.span(86400 * 2 + 3700) == "2 days 1 hour",
+		"it says how long in words")
+	for _, compact in { false, true } do
+		local closed, collected = 0, nil
+		local collect = AwayWindow.onCollect
+		AwayWindow.onCollect = function(report)
+			collected = report
+		end
+		AwayWindow.set(heard[1])
+		local root = Mock.Instance.new("Frame")
+		local panel = AwayWindow.panel(root, compact, { close = function()
+			closed += 1
+		end })
+		panel.draw({ workers = data.workers })
+		panel.draw({ workers = data.workers })
+		local cards = 0
+		for _, d in root:GetDescendants() do
+			cards += if d.Name == "Card" then 1 else 0
+		end
+		check(cards == 4, "a card for each worker, drawn once")
+		Mock.step(2)
+		root:FindFirstChild("Collect", true).Activated:Fire()
+		check(closed == 1 and collected == heard[1], "COLLECT shuts it and throws the coins")
+		AwayWindow.onCollect = collect
+	end
+end
+Arcade.done("away")
