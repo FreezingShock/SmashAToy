@@ -6,7 +6,7 @@ return {
 	tip = { 0, 1.75, -1.3 },
 	carry = { right = { 25, 0, -6 }, rightElbow = { 75 }, tool = { 35, 0, 0 } },
 	trail = { a = { 0, 1.2, -1.2 }, b = { 0, 2.4, -1.2 }, from = 0.11, to = 0.26, color = { 255, 214, 90 } },
-	freeze = 0.05,
+	freeze = 0.07,
 	jolt = { 0.35, 0.5 },
 	combo = {
 		length = 5, per = 1, lift = 84, side = 52, coil = 112, twist = 44, lean = 16,
