@@ -34,6 +34,7 @@ local Popups = require(script.Parent.Popups)
 local Prompts = require(script.Parent.Prompts)
 local Purse = require(script.Parent.Purse)
 local Tickets = require(script.Parent.Tickets)
+local Capsules = require(script.Parent.Capsules)
 local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
@@ -342,6 +343,7 @@ local function paint(s: any)
 	Tips.setState(s, { buys = can, rewards = rewards })
 	Hotbar.setState(s)
 	Tickets.setState(s)
+	Capsules.setState(s)
 	drawHint(s)
 end
 
@@ -539,10 +541,12 @@ local function build()
 	Hotbar.make(hud, layout)
 	Gains.make(hud, layout)
 	Tickets.make(hud, layout, page)
+	Capsules.make(hud, layout, page)
 	Hotbar.setTool(equipped)
 	if state then
 		Hotbar.setState(state)
 		Tickets.setState(state)
+		Capsules.setState(state)
 	end
 	quest = Quest.new(hud, layout, {
 		play = function()

@@ -48,6 +48,9 @@ for _, module in script.Features:GetChildren() do
 	end
 end
 
+-- these come in close together and are limited by the state of the game itself
+local UNGUARDED = { press = true, drop = true, settle = true, swing = true, noshow = true, dropStop = true, dropLand = true, dropNoshow = true, dropReady = true }
+
 Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	local session = sessions[player]
 	local handler = type(kind) == "string" and handlers[kind]
@@ -55,8 +58,12 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
+	if kind == "seen" then
+		handler(session, payload) -- goes out as a game closes: a lost one would lock the won toy, and it must not cost the next message
+		return
+	end
 	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and kind ~= "noshow" and now - session.lastAction < 0.08 then
+	if not UNGUARDED[kind] and now - session.lastAction < 0.08 then
 		return
 	end
 	session.lastAction = now

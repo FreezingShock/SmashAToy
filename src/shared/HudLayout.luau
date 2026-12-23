@@ -32,6 +32,7 @@ export type Layout = {
 	-- under the bag count: the Cores being carried (only while there are any), then the claw tickets
 	cores: { top: number, height: number },
 	ticket: { top: number, width: number, height: number },
+	capsule: { gap: number, width: number }, -- the capsules, on the left of the tickets and moving with them
 	-- the running boosts' badges, right-aligned under the coins and bag count; `size` is a badge's ring
 	boost: { top: number, size: number },
 	-- `top` is only where a phone's tray starts; taller screens centre it
@@ -129,6 +130,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			else { top = corner.top + corner.height + 8, right = corner.right + corner.width + 26, width = 128, height = corner.bag },
 		cores = cores,
 		ticket = ticket,
+		capsule = { gap = pick(8, 8, 5), width = pick(118, 124, 76) },
 		boost = { top = ticket.top + cores.height + 4 + ticket.height + pick(8, 8, 4), size = pick(56, 62, 36) },
 		dock = dock,
 		test = { left = dock.left, top = dock.top + dock.height + pick(8, 8, 6), width = math.min(dock.width, (w - bar.maxWidth) / 2 - dock.left), height = pick(58, 62, 40) },
