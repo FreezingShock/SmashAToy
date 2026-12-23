@@ -8,21 +8,22 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 
 ## Rules
 
-- Ask `Breaking.power` how tough a toy is. Never multiply health anywhere else.
-- Weapons change break speed only, never what parts sell for. Weak is slow, never useless.
+- Ask `Breaking.power` how tough a toy is; never multiply health elsewhere.
+- Weapons change break speed, never sale value. Weak is slow, never useless.
+- A dearer weapon never does less a second (`tests/breaking`). After changing power, interval or cooldown run `design/tool_balance` (lune) and `design/economy_sim.py`.
 - A new weapon needs its own `cut` and attack.
 - Fists (`bare`) have no Tool: empty hands are `fists`.
-- The server decides the break; the client's jumps round the toy are only on screen.
+- The server decides the break; client jumps round the toy are screen-only.
 - Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight, `client/Voxels` draws it. Anything that breaks off, from any toy or feature, goes through `ToyPad.spill` or `Loose.add`.
 - Pieces bounce off and rest on the toy (`shared/VoxelBounce`): low and near the sides only; they drop when support breaks.
-- The fight camera (`client/CombatCam`) only looks: it never aims, delays or blocks an attack. Never set `CameraType` there. A scene that takes the camera calls `CombatCam.stop()` first.
-- Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece, so nothing is lost.
-- Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` only counts for light hits. More pieces never changes a toy's value or bag space.
-- Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time: one go cost a 70 ms frame. Cores never do.
+- The fight camera (`client/CombatCam`) only looks: never aims. Never set `CameraType` there. A scene that takes the camera calls `CombatCam.stop()` first.
+- Merge small voxels into blocks; cap per player (`Config.Debris`). Past the cap, voxels and value fold into an existing piece (nothing lost).
+- Pieces scale with what broke off (`VoxelsPerPiece`, more on a bigger toy); `tool.pieces` is for light hits. Value and bag space never change.
+- Pieces left lying `GroupAfter` seconds join into piles (server/Loose `merge`), `PilesAtOnce` at a time (one go cost 70 ms). Cores never do.
 - A big break is placed `PerFrame` pieces a frame (server/Loose `queue`); a piece counts at once but cannot be picked up until it is placed.
-- No Highlight, light, script or loop per piece. Glow is `PileGlow`; tags go to the nearest only.
-- Every hit on the pad toy shows through `client/Impact`. A new weapon needs a line in `shared/Impacts`.
-- Picking up fills the bag; coins are paid at the sale. Coin numbers on tags and the bag are what parts will sell for.
+- No Highlight, light, script or loop per piece. Glow is `PileGlow`; nearest get tags.
+- Every pad-toy hit shows through `client/Impact`; a new weapon needs a line in `shared/Impacts`.
+- Pickup fills the bag; coins are paid at the sale. Tags and bag show the sale value.
 
 ## Lessons
 
