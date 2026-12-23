@@ -110,7 +110,7 @@ AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, before claw upgrades
 STUDS=4      # how many studs off a player aims per second they press off the beat
 MULT={1:1.0,2:1.10,3:1.25}
 # arrow drift, between the drop and the grab. Same numbers as Economy.Drift
-DRIFT=dict(cards=4,blank=.25,gold=.08,goldValue=.25,push=1,goldPush=1.8,tierGrow=.05,steady=.06,bracePerfect=.8,braceGood=.5,perfect=.08,good=.18)
+DRIFT=dict(cards=4,blank=.12,gold=.1,goldValue=.25,push=1,goldPush=1.8,tierGrow=.05,steady=.06,bracePerfect=.8,braceGood=.5,perfect=.08,good=.18)
 DRIFTS='--still' not in sys.argv
 CELLS=[(x,z) for z in (-2.5,-.25) for x in (-4.4,-2.2,0,2.2,4.4)]+[(0,2.05),(2.2,2.05),(4.4,2.05)] # Config.Claw.Cells
 RAILS=(4.9,3) # Config.Claw.Range

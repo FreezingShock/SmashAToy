@@ -182,11 +182,11 @@ local function newStand(parent: Instance, id: string, frame: CFrame, x: number, 
 	-- two rows of one card (docs/reference/prompts.md); the owner's client writes the prices on them
 	local info = GearInfo.List[id]
 	local function prompt(name: string, action: string, row: number, hold: number): ProximityPrompt
-		local made = Build.prompt(point, name, action, info.name, "gear", { PromptIcon = info.icon, PromptGroup = "gear_" .. id, PromptRow = row, PromptRowIcon = "coin" })
+		local made = Build.prompt(point, name, action, info.name, "gear", { PromptIcon = info.icon, PromptGroup = "gear_" .. id, PromptRow = row, PromptRowIcon = "up", PromptPriced = true })
 		made.HoldDuration = hold -- it spends coins, so a stray tap does nothing
 		return made
 	end
-	local one = prompt("GearBuy", "Buy", 1, 0.3)
+	local one = prompt("GearBuy", "Buy 1 level", 1, 0.3)
 	one:SetAttribute("PromptCard", true)
 	local all = prompt("GearBuyAll", "Buy all", 2, 0.5)
 	all.KeyboardKeyCode, all.GamepadKeyCode = Enum.KeyCode.F, Enum.KeyCode.ButtonY

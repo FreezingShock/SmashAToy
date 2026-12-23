@@ -8,7 +8,7 @@ The second machine that gives toys: a capsule falls through a board of pegs into
 
 ## Rules
 
-- Nate: faster than the mock-up, every part skippable with a click, the capsule starts well above the first pegs, and the toy drops out of the bottom with the camera behind it into the claw's reveal. Keep all four.
+- Nate: faster than the mock-up, every part skippable with a click, the capsule starts well above the first pegs, it can be dropped anywhere from wall to wall, the fall is never cut short, a click only makes the capsule fall faster and faster, and the toy drops out of the bottom with the camera behind it into the claw's reveal. Keep all of these.
 - Paid with capsules only. They come from smashing toys (`Economy.Drop.every`), are never sold, and no coins go in or come out. Every drop wins a toy. Roblox bans or age-limits [simulated gambling](https://create.roblox.com/docs/production/promotion/content-ratings), so keep it that way, never call it Plinko in the game, and ask Roblox before launch.
 - Every chance is shown before a capsule is spent (ODDS, from `Odds.luau`), and the live chance of each cup stands under it.
 - The board can never be a better rarity than the claw machine.
@@ -16,7 +16,7 @@ The second machine that gives toys: a capsule falls through a board of pegs into
 
 ## How a drop works
 
-1. The chute sweeps over five holes. A click, or 14 seconds, lets go.
+1. The chute sweeps from wall to wall. A click, or 14 seconds, lets go right there; the first bounce is on the nearest peg or wall.
 2. Three cards turn over: wind, all toys one cup over, three more gold pegs, or nothing.
 3. Eight bounces, three seconds. A push left or right as the ring closes decides that bounce; three pushes a drop.
 4. A gold peg touched adds 10% to the toy's worth. The two end cups are star cups: their toy always has a trait.
@@ -26,7 +26,7 @@ The server rolls everything as the chute stops and sends it. The client works ou
 
 ## Lessons
 
-- A click ends the phase it is in, whichever that is. A test or a film that clicks early must wait `Config.Drop.Skip` first.
+- A click ends the phase it is in, except the fall: there it hurries (`hurry`, `Config.Drop.Rush`), and pushes are over. The fall runs on its own clock, `g.fell`. A test or a film that clicks early must wait `Config.Drop.Skip` first.
 - To look straight down the shaft the camera goes in over the front of the cup. A straight line from the view of the board goes through the desk.
 - Star cups are on the walls, so the toys and the boards behind them move together when a card moves the cups.
 - Leaving, dying or a shutdown after the cards are known lands the capsule without pushes (`DropGame.leave`). A refund there was a free new draw.

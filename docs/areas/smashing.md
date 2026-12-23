@@ -30,19 +30,18 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 
 - A click must always show something.
 - R6 adds elbow angles: keep a punch's elbow low at the hit.
+- Before posing a body or placing a hit's burst, read [posing](../reference/posing.md).
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
-
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from voxels, not hits.
-- A joint turns the body about the hips, not the root part: solve positions from there, or an R15 body misses by a stud.
-- Put a hit's burst a stud toward the camera and its number above, or it hides the hit.
-- Pose with angles about the body, not the joint: R6 joints are turned on their sides, and `Rig.luau` already converts. Film both bodies.
 - A key written twice in Config keeps the last.
 
 ## Gaps
 
 - Glass, rubber and metal breaking differently: not built.
 - 20 of 50 toys change eyes; the rest get a mood bubble.
+- Glass, rubber and metal breaking differently: designed, not built.
+- Only toys with the shared face change eyes; the rest get a mood bubble.
 - A stored half-smashed toy is cut from the top, not to its exact shape.
 
 ## Files

@@ -22,6 +22,8 @@ local Gear = require(Server.Gear)
 local GearStands = require(Server.GearStands)
 local Npcs = require(Server.Npcs)
 local Pickup = require(Server.Pickup)
+local RebirthStand = require(Server.RebirthStand)
+local Refit = require(Server.Refit)
 local Room = require(Server.Room)
 local Save = require(Server.Save)
 local Sessions = require(Server.Sessions)
@@ -69,6 +71,7 @@ local function giveStarter(session: Session)
 end
 
 local function onCharacter(session: Session, model: Model)
+	session.below = false -- a new body stands in the room
 	local root = model:WaitForChild("HumanoidRootPart", 10)
 	if not root then
 		return
@@ -90,6 +93,7 @@ local function onCharacter(session: Session, model: Model)
 			model:PivotTo(at)
 			-- turning the character does not turn the camera, so the client does that
 			send(session.player, "face", at)
+			Refit.settle(session)
 			Gear.giveTools(session)
 			Gear.wearBag(session)
 			Teleport.stand(session.player, at)
@@ -176,6 +180,7 @@ local function removePlayer(player: Player)
 	end)
 	leaveStep("sign", function()
 		Room.clearSign(plot)
+		RebirthStand.reset(plot)
 	end)
 	plot.owner = nil -- last, so nobody moves into a room that is still being cleared
 end
@@ -242,6 +247,7 @@ local function addPlayer(player: Player)
 		save = save,
 		canSave = save.persists(),
 		game = nil,
+		below = false,
 		morphing = false,
 		pit = {},
 		pitTier = 0,
