@@ -345,7 +345,7 @@ function GuideTrail.update(dt: number, from: Vector3?, to: Walkways.Field?, dres
 	table.clear(frames)
 	-- stops at walls, like every highlight; what it points at comes first when a phone runs out of bars
 	Highlighter.set("goalArrow", if fade == 1 and look
-		then { model = arrowModel, colors = look.colors, strength = 0.6, range = 400, priority = Highlighter.Priority.prompt }
+		then { model = arrowModel, colors = look.colors, strength = 0.6, range = 400, every = 0.2, priority = Highlighter.Priority.prompt }
 		else nil)
 end
 

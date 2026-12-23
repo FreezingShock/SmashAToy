@@ -3,6 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameCost"))
+
 local Atmosphere = require(script.Parent.Atmosphere)
 local Belts = require(script.Parent.Belts)
 local GodRays = require(script.Parent.GodRays)
@@ -42,12 +44,19 @@ function Map.face(at: CFrame)
 	end)
 end
 
+-- each counted on its own (shared/FrameCost), inside the frame's "map"
+local belts = FrameCost.wrap("map.belts", Belts.update)
+local marquee = FrameCost.wrap("map.marquee", Marquee.update)
+local roofs = FrameCost.wrap("map.roofs", Roofs.update)
+local atmosphere = FrameCost.wrap("map.atmosphere", Atmosphere.update)
+local godRays = FrameCost.wrap("map.godRays", GodRays.update)
+
 function Map.update(dt: number)
-	Belts.update(Workspace:GetServerTimeNow())
-	Marquee.update(Workspace:GetServerTimeNow())
-	Roofs.update()
-	Atmosphere.update()
-	GodRays.update(dt)
+	belts(Workspace:GetServerTimeNow())
+	marquee(Workspace:GetServerTimeNow())
+	roofs()
+	atmosphere()
+	godRays(dt)
 end
 
 return Map

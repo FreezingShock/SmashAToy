@@ -6,6 +6,7 @@ local AttackPose = require(Shared.AttackPose)
 local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
+local FrameCost = require(Shared.FrameCost)
 local Frenzy = require(Shared.Frenzy)
 local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
@@ -116,6 +117,9 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	end
 	session.dirty = true
 end
+
+-- the carving happens after the wind-up, outside the message, so it is counted on its own
+strike = FrameCost.wrap("strike", strike)
 
 -- A close-up weapon jumps round the toy on screen: which side a strike comes from, and which strike
 -- of the combo it is. Neither changes what a hit is worth, so they only have to make sense.

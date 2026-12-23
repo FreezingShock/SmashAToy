@@ -13,6 +13,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GlowLooks = require(Shared:WaitForChild("GlowLooks"))
 local Outline = require(Shared:WaitForChild("Outline"))
 
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
+
 local Anim = require(script.Parent.Anim)
 local GlowBars = require(script.Parent.GlowBars)
 local PileGlow = require(script.Parent.PileGlow)
@@ -31,6 +33,7 @@ export type Spec = {
 	speed: number?, -- runs of the colors a second; 0.35 if left out
 	priority: number?,
 	range: number?, -- studs from the camera it can be seen from
+	every: number?, -- at least this many seconds between traces, for a thing that never stops moving
 }
 
 type Light = {
@@ -45,6 +48,7 @@ type Light = {
 	stale: boolean, -- parts came or went
 	counted: number, -- when the parts were last looked up
 	made: number, -- when the outline was last traced
+	looked: number, -- and when it was last checked for a change
 	cost: number, -- the seconds that took
 	small: boolean,
 	links: { RBXScriptConnection },
@@ -131,7 +135,7 @@ end
 
 -- One outline is traced at a time, a slice each frame, so lighting up something big never makes a hitch.
 -- Until the new one is ready the old one stays up.
-local job: { light: Light, thread: thread, spent: number }? = nil
+local job: { light: Light, key: any, thread: thread, spent: number }? = nil
 local slice, most = 0, SLICE
 
 local function breathe()
@@ -148,6 +152,7 @@ local function work()
 	slice, most = os.clock(), if GlowBars.phone() then PHONE_SLICE else SLICE
 	local ok, problem = coroutine.resume(now_.thread)
 	now_.spent += os.clock() - slice
+	FrameCost.record(`trace {tostring(now_.key)}`, slice)
 	if not ok or coroutine.status(now_.thread) == "dead" then
 		now_.light.cost = now_.spent
 		job = nil
@@ -157,8 +162,8 @@ local function work()
 	end
 end
 
-local function start(light: Light, eye: Vector3, now: number)
-	job = { light = light, thread = coroutine.create(function()
+local function start(light: Light, key: any, eye: Vector3, now: number)
+	job = { light = light, key = key, thread = coroutine.create(function()
 		trace(light, eye, now, breathe)
 	end), spent = 0 }
 	work()
@@ -220,7 +225,7 @@ function Highlighter.set(key: any, spec: Spec?)
 	end
 	local new: Light = {
 		spec = spec, gone = false, shown = 0, cage = GlowBars.cage(true), parts = {}, seats = {}, eye = Vector3.zero,
-		want = false, stale = true, counted = -math.huge, made = -math.huge, cost = 0, small = false, links = {},
+		want = false, stale = true, counted = -math.huge, made = -math.huge, looked = -math.huge, cost = 0, small = false, links = {},
 	}
 	if spec.model then
 		local function stale(d: Instance)
@@ -261,6 +266,7 @@ end
 -- every frame, after everything that moves things and the camera ----------------------------------------------------------------------------------------
 
 local order: { Light } = {}
+local names: { [Light]: any } = {}
 local cages: { GlowBars.Cage } = {}
 
 function Highlighter.update(dt: number)
@@ -273,6 +279,7 @@ function Highlighter.update(dt: number)
 	local halo = not GlowBars.phone()
 
 	table.clear(order)
+	table.clear(names)
 	for key, light in lights do
 		local model = light.spec.model
 		if model and not model:IsDescendantOf(Workspace) then
@@ -282,6 +289,7 @@ function Highlighter.update(dt: number)
 			GlowBars.clear(light.cage)
 		else
 			table.insert(order, light)
+			names[light] = key
 		end
 	end
 	-- what matters most is drawn first, then what is nearest
@@ -319,8 +327,13 @@ function Highlighter.update(dt: number)
 		end
 		-- whoever has waited longest is traced next
 		local since = now - light.made
-		if want and not job and since > waited and since >= math.max(GAP, light.cost / share) and changed(light, eye) then
-			next_, waited = light, since
+		-- checking reads every part, so a thing that sat still is not asked again for a moment
+		if want and not job and since > waited and since >= math.max(GAP, spec.every or 0, light.cost / share)
+			and (light.stale or now - light.looked >= GAP) then
+			light.looked = now
+			if changed(light, eye) then
+				next_, waited = light, since
+			end
 		end
 		light.want = want
 		if light.shown > 0 or want then
@@ -342,7 +355,7 @@ function Highlighter.update(dt: number)
 		end
 	end
 	if next_ then
-		start(next_, eye, now)
+		start(next_, names[next_], eye, now)
 		if next_.cage.traced and next_.shown > 0 then
 			local spec = next_.spec
 			GlowBars.draw(next_.cage, eye, next_.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not next_.small, next_.small)

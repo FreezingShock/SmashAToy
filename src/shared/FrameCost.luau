@@ -7,7 +7,8 @@ type Entry = { calls: number, total: number, worst: number }
 
 local entries: { [string]: Entry }? = nil
 
-local function record(name: string, began: number)
+-- counts time already spent, for work that cannot be wrapped: `began` is an os.clock reading
+function FrameCost.record(name: string, began: number)
 	local book = entries
 	if not book then
 		return
@@ -31,7 +32,7 @@ function FrameCost.wrap<T...>(name: string, fn: (T...) -> ()): (T...) -> ()
 		end
 		local began = os.clock()
 		fn(...)
-		record(name, began)
+		FrameCost.record(name, began)
 	end
 end
 
