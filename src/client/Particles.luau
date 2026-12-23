@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Effects = require(Shared:WaitForChild("Effects"))
 local ParticleIds = require(Shared:WaitForChild("ParticleIds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
@@ -442,7 +443,7 @@ function Particles.screen(name: string, parent: Instance, at: UDim2, options: Op
 		end
 	end
 	if not stepping and #bits > 0 then
-		stepping = RunService.RenderStepped:Connect(step)
+		stepping = RunService.RenderStepped:Connect(FrameCost.wrap("particles", step))
 	end
 	step(0)
 end

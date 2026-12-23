@@ -14,7 +14,7 @@ A sound with `under = { pitch, loudness }` plays twice, the second copy lower: t
 2. Press Play, then L, or OPEN on the Sound picks row at the bottom of the settings window. Pressing a version plays it, and the game uses it straight away. Column heads set a whole group; PLAY ALL runs through it.
 3. Shutting it prints the choices to Output as `[Sounds] hit_hammer=C ...`. The box at the bottom holds the same text to copy, and takes pasted text. With Studio's API access on, they are also saved with the player.
 
-Not confirmed: that current Studio plays files from its `content/sounds` folder. Forum reports disagree ([how-to](https://devforum.roblox.com/t/how-to-test-unfinished-custom-sounds-in-studio-from-local-files/738185), with a 2023 reply that it failed). If the picker says the files were not found, listen on the page made by `tools/sounds/page.py` instead.
+Studio plays files from its `content/sounds` folder (seen 2026-12-23 with the music). If the picker says the files were not found, listen on the page made by `tools/sounds/page.py` instead.
 
 ## Making the choices final
 

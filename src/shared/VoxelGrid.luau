@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Pure voxel logic (no Roblox types), so it can be tested outside Studio.
 -- Toy format v1: blocks = { {x, y, z, w, h, d, paletteIndex} }, min corner, y up, 1-based palette.
 
@@ -408,31 +409,51 @@ end
 
 -- Voxels no longer face-connected to the ground layer. The core is held in place until the end.
 function VoxelGrid.floating(self: Grid): { number }
+	-- every hit on the server runs this over the whole toy, so neighbours are plain key offsets
+	local cells = self.cells
+	local lastX, lastY, lastZ = self.gx - 1, self.gy - 1, self.gz - 1
+	local row, layer = self.gx, self.gx * self.gz
 	local seen: { [number]: boolean } = {}
 	local queue: { number } = {}
-	for key, v in self.cells do
-		if v.y == 0 or v.core then
+	local found = 0
+	local function reach(key: number)
+		if cells[key] and not seen[key] then
 			seen[key] = true
-			table.insert(queue, key)
+			found += 1
+			queue[found] = key
+		end
+	end
+	for key, v in cells do
+		if v.y == 0 or v.core then
+			reach(key)
 		end
 	end
 	local head = 1
-	while head <= #queue do
-		local v = self.cells[queue[head]]
+	while head <= found do
+		local key = queue[head]
+		local v = cells[key]
 		head += 1
-		for _, n in NEIGHBORS do
-			local x, y, z = v.x + n[1], v.y + n[2], v.z + n[3]
-			if x >= 0 and y >= 0 and z >= 0 and x < self.gx and y < self.gy and z < self.gz then
-				local key = self:key(x, y, z)
-				if self.cells[key] and not seen[key] then
-					seen[key] = true
-					table.insert(queue, key)
-				end
-			end
+		if v.x < lastX then
+			reach(key + 1)
+		end
+		if v.x > 0 then
+			reach(key - 1)
+		end
+		if v.y < lastY then
+			reach(key + layer)
+		end
+		if v.y > 0 then
+			reach(key - layer)
+		end
+		if v.z < lastZ then
+			reach(key + row)
+		end
+		if v.z > 0 then
+			reach(key - row)
 		end
 	end
 	local loose = {}
-	for key in self.cells do
+	for key in cells do
 		if not seen[key] then
 			table.insert(loose, key)
 		end

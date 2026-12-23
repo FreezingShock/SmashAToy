@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local FrameCost = require(ReplicatedStorage.Shared.FrameCost)
 local VoxelBounce = require(ReplicatedStorage.Shared.VoxelBounce)
 local VoxelFlight = require(ReplicatedStorage.Shared.VoxelFlight)
 
@@ -222,15 +223,19 @@ end
 
 -- A piece counts from the moment it is added, but finding it a place to lie is the costly part, so a
 -- big break is spread over a few frames. Until then it cannot be picked up.
+local placeWaiting = FrameCost.wrap("loosePlace", function(pile: Pile)
+	while #pile.waiting > 0 and pile.placed < D.PerFrame do
+		pile.placed += 1
+		table.remove(pile.waiting, 1)()
+	end
+end)
+
 local function pump(player: Player, pile: Pile)
 	pile.pumping, pile.placed = false, 0
 	if piles[player] ~= pile then
 		return -- gone, and what was waiting went with the rest
 	end
-	while #pile.waiting > 0 and pile.placed < D.PerFrame do
-		pile.placed += 1
-		table.remove(pile.waiting, 1)()
-	end
+	placeWaiting(pile)
 	if pile.placed > 0 then
 		pile.pumping = true
 		task.delay(0, pump, player, pile)

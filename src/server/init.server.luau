@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameCost"))
 local Flush = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Flush"))
 local Server = script
 local Away = require(Server.Away)
@@ -45,7 +46,7 @@ for _, module in script.Features:GetChildren() do
 	local feature = require(module) :: any
 	for kind, handler in feature.handlers or {} do
 		assert(not handlers[kind], `two features handle "{kind}"`)
-		handlers[kind] = handler
+		handlers[kind] = FrameCost.wrap("on " .. kind, handler)
 	end
 	if feature.init then
 		feature.init()
@@ -83,7 +84,7 @@ Join.start(plots)
 
 -- pickup and state updates, 10 times a second
 local elapsed = 0
-RunService.Heartbeat:Connect(function(dt)
+RunService.Heartbeat:Connect(FrameCost.wrap("serverTick", function(dt: number)
 	elapsed += dt
 	if elapsed < 0.1 then
 		return
@@ -121,7 +122,7 @@ RunService.Heartbeat:Connect(function(dt)
 			RebirthStand.show(session.plot, session.data)
 		end
 	end
-end)
+end))
 
 Talk.open(plots, hall)
 Doors.open(plots, hall)
