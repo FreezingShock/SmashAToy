@@ -57,7 +57,8 @@ function PlayerCard.portrait(parent: Instance, size: number, picture: string): (
 		ZIndex = 2, ClipsDescendants = true, Parent = root }, 0)
 	local letter = Ui.text({ Name = "Letter", Size = UDim2.fromScale(1, 1), TextSize = math.floor(size * 0.5), Text = "", ZIndex = 2, Parent = back })
 	Theme.outline(letter, nil, 0.12)
-	-- shown whole: Roblox frames most heads to the edge, hat included, so any crop cuts into them
+	-- shown whole: Roblox frames most heads to the edge, hat included, and a few from far away, so no one crop
+	-- fits. AvatarStage.head frames each by its own size.
 	local image = Ui.make("ImageLabel", { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = back })
 	local function loaded()
 		letter.Visible = not image.IsLoaded
@@ -71,6 +72,16 @@ function PlayerCard.portrait(parent: Instance, size: number, picture: string): (
 		image.Image = if info.userId > 0 then `rbxthumb://type={picture}&id={info.userId}&w=150&h=150` else ""
 		loaded()
 	end
+end
+
+-- Room in a portrait for a 3D one. The flat picture holds the place, in the second frame, until it is there.
+function PlayerCard.stage(portrait: Frame): (Frame, Frame)
+	local back = portrait:FindFirstChild("Back") :: Frame
+	local flat = Ui.clear({ Name = "Flat", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = back })
+	for _, name in { "Letter", "Face" } do
+		(back:FindFirstChild(name) :: GuiObject).Parent = flat
+	end
+	return back, flat
 end
 
 local function stats(player: Player, info: PlayerTag.Info): { Stat }
@@ -178,13 +189,9 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 
 	local face, setFace = PlayerCard.portrait(page, STAGE_WIDTH, "Avatar")
 	face.Position, face.Size = UDim2.fromOffset(28, 26), UDim2.fromOffset(STAGE_WIDTH, STAGE_HEIGHT)
-	-- the flat picture holds the place until the body is there
-	local back = face:FindFirstChild("Back") :: Frame
-	local flat = Ui.clear({ Name = "Flat", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = back })
-	for _, name in { "Letter", "Face" } do
-		(back:FindFirstChild(name) :: GuiObject).Parent = flat
-	end
-	(flat:FindFirstChild("Face") :: ImageLabel).ScaleType = Enum.ScaleType.Fit
+	local back, flat = PlayerCard.stage(face)
+	local picture = flat:FindFirstChild("Face") :: ImageLabel
+	picture.ScaleType = Enum.ScaleType.Fit
 	AvatarStage.new(back, player, info.color, STAGE_WIDTH - 16, STAGE_HEIGHT - 16, function()
 		flat.Visible = false
 	end)

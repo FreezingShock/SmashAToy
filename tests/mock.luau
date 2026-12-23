@@ -358,6 +358,16 @@ function methods.Clone(self)
 	end
 	return copy
 end
+function methods.FindFirstAncestorWhichIsA(self, class: string)
+	local at = self.Parent
+	while at do
+		if at:IsA(class) then
+			return at
+		end
+		at = at.Parent
+	end
+	return nil
+end
 function methods.FindFirstAncestorOfClass(self, class: string)
 	local node = rawget(self, "_parent")
 	while node and node.ClassName ~= class do
