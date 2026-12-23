@@ -88,7 +88,7 @@ local state = {
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
@@ -258,6 +258,14 @@ Store.Open = false
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)
 end)
+shoot("changelog", function(root, compact)
+	return screen("Changelog").panel(root, compact, actions)
+end)
+for _, page in { "howto", "progress" } do
+	shoot(page, function(root, compact)
+		return screen("TitlePages")[page](root, compact, actions)
+	end)
+end
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
@@ -384,7 +392,9 @@ shoot("items-none", function(root, compact)
 	end }
 end)
 shoot("menu", function(root, compact)
-	local _, view = screen("Menu").build(root, compact, nothing)
+	local _, controls = screen("Menu").build(root, compact, nothing)
+	controls.update(state, 3, 1)
+	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1
 		view.stop(5, 6, "SMASH PAD")
