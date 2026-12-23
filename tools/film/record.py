@@ -318,6 +318,7 @@ def main():
         raise SystemExit("--takes says where the recordings go")
     if any("OBS" in title and "Qt" in kind for _, title, kind, _ in win.windows()):
         raise SystemExit("OBS is open. Close it first; this opens it with its own profile.")
+    args.takes, args.obs = args.takes.resolve(), args.obs.resolve()  # OBS reads a short path from its own folder
     args.takes.mkdir(parents=True, exist_ok=True)
     handle, title, kind, _ = win.studio()
     placed = win.remember(handle)
