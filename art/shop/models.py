@@ -681,3 +681,66 @@ def plus_badge(i):
 @model('orange')
 def fire(i):
     flames(i, 0, -16, 16, 32, (-4, 2))
+
+
+# ---------------------------------------------------------------- used once, looks, the smallest pack
+@model('orange')
+def frenzy_now(i):
+    # a furious hammer; deals.py sets it on fire
+    a, b = i.spin(-24, 0, 0)
+    i.add((abs(a) < 2.1) & (b > -18) & (b < 5) & (abs(Z) < 2.1), 'yellow').paint((abs(a) < 2.1) & (b < -13), 'violet')
+    i.add((abs(a) < 11) & (b > 3) & (b < 14) & (abs(Z) < 5.4), 'red').add((abs(a) > 8.4) & (abs(a) < 13) & (b > 2) & (b < 15) & (abs(Z) < 6.2), 'white')
+    for s in (-1, 1):
+        i.front((abs(a - s * 3.4) < 1.5) & (abs(b - 8.8) < 2), 'white').front((abs(a - s * 3.1) < .8) & (abs(b - 8.4) < 1.2), 'ink')
+        i.front((abs(a - s * 3.4) < 2.2) & (abs(b - 11.4 - abs(a) * .28 + .9) < .7), 'ink')
+    i.front((abs(a) < 2.6) & (abs(b - 5.2) < .7), 'ink')
+    i.poly(bolt(13.6, -6, .62), 'cyan', z=(1, 4), neon=True).poly(bolt(-13.4, -11, .5), 'cyan', z=(1, 4), neon=True)
+
+
+@model('pink')
+def confetti_smash(i):
+    # a party popper going off
+    a, b = i.spin(38, -5, -7)
+    wide = 3.2 + (b + 11) * .36
+    r = np.sqrt(a * a + Z * Z)
+    i.add((r < wide) & (b > -11) & (b < 8), 'violet').paint((r < wide) & (np.floor((b + 12) / 3.4) % 2 == 0), 'pink')
+    i.add((r < 11.4) & (r > 7.6) & (b > 7) & (b < 10), 'yellow').add((r < 7.8) & (b > 7) & (b < 8.6), 'orange', True)
+    palette = ('yellow', 'cyan', 'lime', 'pink', 'orange', 'white', 'red')
+    rng = np.random.default_rng(11)
+    for n in range(26):
+        t, d = math.radians(38 + rng.uniform(-46, 46)), rng.uniform(12, 25)
+        x, y, z, s = -5 + d * math.sin(t), -7 + d * math.cos(t), rng.uniform(-6, 7), rng.uniform(.9, 1.7)
+        if abs(x) < 16.5 and y < 16.5:
+            i.add((abs(X - x) < s) & (abs(Y - y) < s) & (abs(Z - z) < s), palette[n % 7], n % 2 == 0)
+    i.poly(i.star(12.4, 3.4, 4.2), 'yellow', z=(5, 8), neon=True).poly(i.star(1, 14, 3.6), 'cyan', z=(5, 8), neon=True)
+
+
+@model('cyan')
+def rainbow_claw(i):
+    # one claw, every color, hugging a star
+    bands = ('red', 'orange', 'yellow', 'lime', 'cyan', 'violet')
+    i.rbox(-9, 14, 9, 18, 1.4, 'violet', z=(-4, 4)).front((abs(Y - 16) < .7) & ((X + 40) % 4 < 2), 'yellow', True).tube(0, 0, 1.2, 10, 14, 'steel')
+    dome = (X / 9) ** 2 + ((Y - 6) / 6) ** 2 + (Z / 8) ** 2 < 1
+    i.add(dome, 'white')
+    for n, c in enumerate(bands):
+        i.paint(dome & (Y > 11 - (n + 1) * 1.9) & (Y <= 11 - n * 1.9), c, True)
+    i.eyes(0, 6, 3, 2)
+    for s in (-1, 1):
+        path = [(s * 7, 2.6), (s * 12, -1), (s * 14.4, -5), (s * 13.4, -9.4), (s * 10, -13), (s * 5.4, -15)]
+        for n in range(5):
+            i.line(*path[n], *path[n + 1], 1.9, bands[n], z=(-2.4, 2.4), neon=True)
+        i.ell(s * 5, -15, 0, 2.2, color='white')
+    i.poly(i.star(0, -7.6, 7), 'yellow', z=(-3, 3), neon=True).eyes(0, -7, 2, 2)
+    smile(i, 0, -9.6, 1.4)
+
+
+@model('yellow')
+def coins_0(i):
+    # a big glove, palm up, with a few coins on it
+    i.rbox(-12, -10, 11, -3, 3, 'white', z=(-8, 9)).rbox(-9, -18, 5, -9, 2, 'pink', z=(-6, 6)).paint((Y < -10) & (abs(Y + 12) < 1), 'yellow')
+    for k in range(4):
+        i.rbox(9, -7, 16.6, -2.4, 2, 'white', z=(-8 + k * 4.4, -4.4 + k * 4.4))
+    i.rbox(-15, -6, -9, 5, 2.6, 'white', z=(1, 7))
+    flat_coins(i, [(-3, -3, 0, 6), (5, -3, 3, 5.4), (-2, -1, 1, 5.6), (4, -1, -2, 5), (0, 1, 1, 5.4)])
+    coin_mark(i, 1, 10, 6.4, (0, 3))
+    i.poly(i.star(12.6, 9, 3, .4, 4), 'white', z=(1, 3), neon=True).poly(i.star(-9.6, 14, 2.6, .4, 4), 'white', z=(1, 3), neon=True)

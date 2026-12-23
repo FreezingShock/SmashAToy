@@ -22,6 +22,7 @@ local Sunlight = require(Shared.Sunlight)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Cabinet = require(script.Parent.Cabinet)
+local CharmCabinet = require(script.Parent.CharmCabinet)
 local Canopy = require(script.Parent.Canopy)
 local Ceiling = require(script.Parent.Ceiling)
 local Conveyor = require(script.Parent.Conveyor)
@@ -305,6 +306,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	end)
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
+	CharmCabinet.build(model, itemFrame(origin, item(Layout.items, "charms")))
 	Decor.room(folder(model, "Dressing"), origin, 0)
 	machineSign(folder(model, "MachineSign"), origin, accent)
 	WallSigns.build(model, function(spec)
@@ -352,7 +354,11 @@ end
 -- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
 local function settle(plot: Plot)
 	local parts = {}
+<<<<<<< HEAD
 	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear", "WallSigns" } do
+=======
+	for _, name in { "Front", "Shell", "Shelves", "Charms", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear" } do
+>>>>>>> origin/integration
 		local folderOf = plot.model:FindFirstChild(name)
 		for _, part in if folderOf then folderOf:GetDescendants() else {} do
 			table.insert(parts, part)
@@ -522,6 +528,7 @@ function World.setSize(plot: Plot, level: number)
 	TicketStand.shift(plot.model, shiftOf)
 	WallSigns.shift(plot.model, shiftOf)
 	Stations.setLevel(plot, level)
+	move(plot.model:FindFirstChild("Charms") :: Model, item(Layout.items, "charms"))
 	move(plot.machine, item(Layout.items, "claw"))
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
 	move(plot.clawSign, item(Layout.items, "claw-sign"))

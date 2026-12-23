@@ -2,7 +2,7 @@
 -- How to make them, and what must be true first: docs/reference/shop.md.
 return {
 	-- image id of each sheet in art/shop/sheets, in order (the Image id, not the Decal id)
-	sheets = { 113962380096903, 116040955557705, 129848277396757, 94286177658138, 93778210806504, 72226303467770 },
+	sheets = { 113962380096903, 116040955557705, 129848277396757, 94286177658138, 93778210806504, 72226303467770, 0, 0, 0 },
 
 	passes = {
 		double_coins = 0,
@@ -10,6 +10,8 @@ return {
 		titan_arms = 0,
 		quick_fuse = 0,
 		mega_magnet = 0,
+		confetti_smash = 0,
+		rainbow_claw = 0,
 		unlimited_bag = 0,
 		auto_smash = 0,
 		pocket_counter = 0,
@@ -24,6 +26,17 @@ return {
 	},
 
 	products = {
+		confetti_pop = 0,
+		loose_change = 0,
+		fizz_sip = 0,
+		pepper_bite = 0,
+		smash_snack = 0,
+		frenzy_now = 0,
+		mini_nuke = 0,
+		boom_combo = 0,
+		frenzy_three = 0,
+		nuke_three = 0,
+		coins_0 = 0,
 		coins_1 = 0,
 		coins_2 = 0,
 		coins_3 = 0,
@@ -79,6 +92,8 @@ return {
 		titan_arms = 0,
 		quick_fuse = 0,
 		mega_magnet = 0,
+		confetti_smash = 0,
+		rainbow_claw = 0,
 		unlimited_bag = 0,
 		auto_smash = 0,
 		pocket_counter = 0,
@@ -90,6 +105,11 @@ return {
 		golden_tools = 0,
 		pet_pal = 0,
 		toy_lab = 0,
+		loose_change = 0,
+		fizz_sip = 0,
+		pepper_bite = 0,
+		smash_snack = 0,
+		coins_0 = 0,
 		coins_1 = 0,
 		coins_2 = 0,
 		coins_3 = 0,

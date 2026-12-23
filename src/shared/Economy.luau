@@ -169,6 +169,12 @@ Economy.CodexRewards = {
 	machines = { 100, 500 },
 }
 
+-- Charms (Charms.luau): how many Cores hold one, and the coins a full row pays once
+Economy.Charms = {
+	chance = 1 / 8,
+	coins = { Common = 280, Uncommon = 800, Rare = 2900, Epic = 11000, Legendary = 32000, Mythic = 88000, Divine = 340000 },
+}
+
 -- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
 -- toys, without traits, boosts or workers (design/economy_sim.py prints it). Upgrade prices are
 -- written as { rarity, minutes } of this. It is a price yardstick, set below what players now earn

@@ -1166,8 +1166,8 @@ local function run(script: any)
 			end,
 		},
 		TweenInfo = {
-			new = function(time, style, direction)
-				return { Time = time or 1, EasingStyle = style, EasingDirection = direction }
+			new = function(time, style, direction, _, _, delay)
+				return { Time = time or 1, EasingStyle = style, EasingDirection = direction, DelayTime = delay or 0 }
 			end,
 		},
 		typeof = function(v)

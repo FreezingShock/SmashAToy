@@ -157,6 +157,10 @@ function DealCard.benefit(content: any): BookParts.Benefit
 		return { label = "Coins", value = Ui.number(content.coins), icon = "coins", hue = "yellow" }
 	elseif content.tool then
 		return { label = "Weapon", value = Store.describe(content), icon = Store.contentIcon(content), hue = "orange" }
+	elseif content.charge then
+		local charge = Store.Charges[content.charge]
+		return { label = charge.name, value = if content.count == 1 then "1 use" else `{content.count} uses`, icon = Store.contentIcon(content),
+			hue = (Store.get(charge.item) :: any).hue }
 	end
 	local boost = Store.Boosts[content.party or content.boost]
 	local item = Store.get(boost.item) :: any
@@ -276,7 +280,7 @@ local function dress(item: any, view: View, body: Frame, art: GuiObject, width: 
 		shine.chase(body, width, height, { count = 2, color = C.gold, block = if view.compact then 4 else 6 })
 	elseif item.section == "coins" then
 		shine.sparkles(art, { count = if view.compact then 1 else 3, color = C.gold, size = if view.compact then 12 else 20 })
-	elseif item.section == "boosts" then
+	elseif item.section == "boosts" or item.section == "quick" then
 		shine.motes(art, { count = if view.compact then 2 else 5, color = color, size = if view.compact then 4 else 6 })
 	else
 		shine.sparkles(art, { count = if view.compact then 1 else 3, color = color, size = if view.compact then 12 else 20 })
@@ -361,8 +365,14 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 
 	local first = Store.firstDoubles(item, view.store.purchases)
 	if not compact then
-		if item.section == "boosts" then
-			DealCard.badge(art, Store.minutes(item.contents[1].minutes), "boost", 14, UDim2.fromOffset(8, 8))
+		local inside = DealCard.contents(item, view)[1]
+		local _, _, saving = DealCard.note(item, view)
+		if saving > 0 then
+			DealCard.badge(art, `Save {saving}%`, "deal", 14, UDim2.fromOffset(8, 8))
+		elseif inside and (inside.boost or inside.party) then
+			DealCard.badge(art, Store.minutes(inside.minutes :: number), "boost", 14, UDim2.fromOffset(8, 8))
+		elseif inside and inside.charge then
+			DealCard.badge(art, "1 use", "boost", 14, UDim2.fromOffset(8, 8))
 		elseif first then
 			DealCard.badge(art, "First one x2", "deal", 14, UDim2.fromOffset(8, 8))
 		end
@@ -398,7 +408,15 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		local small = if first then `{Ui.number(coins / 2)} after your first` else note
 		words(if compact then 14 else 20, if compact then 11 else 14, if first then C.soft else noteColor, small, { FontFace = Theme.Fonts.body, RichText = true })
 	else
-		words(if compact then 27 else 38, if compact then 11 else 14, C.soft, Rich.marks(item.about, C.green), { FontFace = Theme.Fonts.body,
+		local about = if item.section == "quick" and Store.holdsCoins(item) then `{Store.describe(DealCard.contents(item, view)[1])} to finish an upgrade` else item.about
+		if compact and item.section == "quick" then
+			-- a phone's picture is too small for the badge that says this on a computer
+			local _, _, saving = DealCard.note(item, view)
+			local one = DealCard.contents(item, view)[1]
+			local extra = if saving > 0 then `save {saving}%` elseif one.charge then "1 use" elseif one.boost then Store.minutes(one.minutes :: number) else nil
+			about, note = if extra then `{about}, {extra}` else about, ""
+		end
+		words(if compact then 27 else 38, if compact then 11 else 14, C.soft, Rich.marks(about, C.green), { FontFace = Theme.Fonts.body,
 			RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None })
 		words(if compact then 12 else 18, if compact then 10 else 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
 	end

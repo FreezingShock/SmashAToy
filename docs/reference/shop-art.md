@@ -20,7 +20,7 @@ The [icon](icons.md) look, larger: the same camera, candy shading, ink outline a
 | `art/shop/deals.py` | Which models make up each picture, and its color |
 | `art/shop/build.py` | Draws everything (about 11 s) |
 | `art/shop/products/` | 512 px pictures to upload with each pass or product |
-| `art/shop/sheets/` | Six 1024 px sheets the game loads |
+| `art/shop/sheets/` | 1024 px sheets the game loads; a name starting with `_` in `deals.py` keeps an old cell, so uploaded sheets never change |
 | `src/shared/DealSheet.luau` | Generated: where each picture is on the sheets |
 
 Model offsets must be whole numbers; half a voxel draws nothing.

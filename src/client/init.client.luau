@@ -25,6 +25,7 @@ local DropGame = require(script.DropGame)
 local ClawIdle = require(script.ClawIdle)
 local ClawUpgrade = require(script.ClawUpgrade)
 local CombatCam = require(script.CombatCam)
+local CharmShelf = require(script.CharmShelf)
 local Collection = require(script.Collection)
 local DevClient = require(script.DevClient)
 local FirstView = require(script.FirstView)
@@ -40,6 +41,7 @@ local Music = require(script.Music)
 local NameTags = require(script.NameTags)
 local Pace = require(script.Pace)
 local React = require(script.React)
+local RainbowClaw = require(script.RainbowClaw)
 local Rebirth = require(script.Rebirth)
 local Panorama = require(script.Panorama)
 local Preload = require(script.Preload)
@@ -135,6 +137,7 @@ TicketStand.init()
 Collection.init(function(id: string)
 	Hud.openToy(id)
 end)
+CharmShelf.init(Hud.openCharms)
 Attack.init()
 CombatCam.init()
 Voxels.init()
@@ -216,6 +219,7 @@ local frame = {
 	timed("pace", Pace.update),
 	timed("clawIdle", ClawIdle.update),
 	timed("clawUpgrade", ClawUpgrade.update),
+	timed("rainbowClaw", RainbowClaw.update),
 	timed("rebirth", Rebirth.update),
 	timed("gearStands", function()
 		GearStands.update(Hud.isPanelOpen() or Panorama.active())
@@ -230,6 +234,7 @@ local frame = {
 	timed("map", Map.update),
 	timed("beltQueue", BeltQueue.update),
 	timed("collection", Collection.update),
+	timed("charms", CharmShelf.update),
 	timed("workerView", function()
 		WorkerView.update(ClawGame.playing())
 	end),
