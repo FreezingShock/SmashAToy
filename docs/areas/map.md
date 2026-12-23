@@ -33,6 +33,14 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Animate each part from its true place, not `PivotTo` nudges.
 - A swinging model needs a `PrimaryPart` at its hinge.
 
+## Draw cost limits
+
+Measured with `ablate` on Nate's PC, 2026-12-23 (a frame is about 9.4 ms, about 7.4 ms with the whole world hidden). No real phone yet.
+
+- No saving beyond the noise: signs facing away (Roblox already skips them), shadows of small parts or of characters, character state machines, lamps, lamp shadows, particles, beams, neon, decor.
+- Sun shadows cost about 0.75 ms, the most of anything. Turning them off changes the look, so it is Nate's choice.
+- Signs are about one draw call each (hall: 680 draws, 258 with no signs). Leaving out signs past 150 studs saved about 190 draws and at most 0.44 ms (phone preview, hall), and blank boards would show.
+
 ## Gaps
 
 - Before publishing set max players to 6, not 30.

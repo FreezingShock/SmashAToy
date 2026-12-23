@@ -233,8 +233,20 @@ local function census(): string
 		.. `camera {at.Position} looking {at.LookVector}, screen {Workspace.CurrentCamera.ViewportSize}`
 end
 
--- `info.only` names the kinds to run; all of them without it
+-- `info.only` names the kinds to run; all of them without it. `info.hold` names one kind to leave
+-- switched off for `info.seconds`, long enough to take a picture of what it looks like.
 function Ablate.run(info: any): string
+	if info and info.hold then
+		for _, kind in KINDS do
+			if kind[1] == info.hold then
+				local back = kind[2]()
+				task.wait(info.seconds or 20)
+				back()
+				return `held {info.hold}, now put back`
+			end
+		end
+		return `no kind "{info.hold}"`
+	end
 	local seconds = info and info.seconds or 3
 	local out = { census() }
 	local function say(text: string)

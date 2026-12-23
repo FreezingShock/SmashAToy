@@ -34,7 +34,7 @@ local commands: { [string]: (any) -> any } = {}
 function commands.help()
 	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags; a wrong tab lists the right ones), close, title, windows, "
 		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, "
-		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, ablate {seconds=,rounds=,only={}}, camtrace start|stop|{from=,count=}, cost {seconds=}"
+		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, ablate {seconds=,rounds=,only={},hold=}, camtrace start|stop|{from=,count=}, cost {seconds=}"
 end
 
 function commands.open(what: any)
