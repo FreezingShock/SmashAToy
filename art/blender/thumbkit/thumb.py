@@ -344,6 +344,8 @@ def be_polite():
         if os.name == "nt":
             import ctypes
             k = ctypes.windll.kernel32
+            k.GetCurrentProcess.restype = ctypes.c_void_p  # a handle is pointer sized
+            k.SetPriorityClass.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
             k.SetPriorityClass(k.GetCurrentProcess(), 0x4000)  # below normal
         else:
             os.nice(5)
