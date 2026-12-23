@@ -10,7 +10,9 @@
 --   keep     parts of the HUD that stay: health, coins, popups. The claw game's own screen always does
 --   seconds  how long it runs. A shot that waits for something (`untilMark`) ends 2.5 s after it, or here
 --   does     what the player does: { seconds, action, argument }. Screen: hold SECONDS, walk {x,z},
---            open WINDOW, close, rebirth. Server: play MACHINE, sell, smash SHARE
+--            open WINDOW, close, rebirth. Server: play MACHINE, sell, smash SHARE, toy { id, ... }
+--   crew     the hired workers stay. Otherwise they are sent home, because they finish a toy in seconds;
+--            a shot with a crew puts its toy down with `does`, so that there is something left to see
 --   fill     smash a big toy first and bag all of it, so there is something to sell
 local FilmShots = {}
 
@@ -28,6 +30,7 @@ export type Shot = {
 	does: { { any } }?,
 	set: { [string]: any }?,
 	fill: boolean?,
+	crew: boolean?,
 }
 
 -- How much farther back every camera stands than its path says, so that the toy, the player and the
@@ -51,20 +54,23 @@ local function shoulder(near: number, far: number, seconds: number): any
 	} }
 end
 
-local WIDE_ROOM = { fov = 70, keys = { { t = 0, eye = { 34, 19, 40 }, look = { -8, 2, -6 } } } }
+local WIDE_ROOM = { fov = 74, keys = {
+	{ t = 0, eye = { 23, 12, 33 }, look = { -9, 5, -4 } },
+	{ t = 6, eye = { 20, 11, 31 }, look = { -9, 5, -4 } },
+} }
 
 FilmShots.List = {
 	S1 = { about = "first hammer hits on a small toy", state = "new", toy = { id = "sir_quackers" }, tool = "hammer",
 		anchor = "pad", stand = { 0, 8 }, path = shoulder(13, 17, 5), seconds = 6, does = { { 0.6, "hold", 5 } } },
-	S2 = { about = "the last hit, and it bursts", state = "mid", toy = { id = "boombox_bulldog", smashed = 0.8 }, tool = "bat",
+	S2 = { about = "the last hit, and it bursts", state = "mid", toy = { id = "boombox_bulldog", size = "large", smashed = 0.3 }, tool = "bat",
 		anchor = "pad", stand = { 0, 8 }, keep = { "popups" }, seconds = 12, untilMark = "finish",
 		path = { fov = 60, keys = { { t = 0, eye = { -9, 2.2, 15 }, look = { 0, 4.5, 0 } }, { t = 6, eye = { -6, 2, 12 }, look = { 0, 4, 0 } } } },
 		does = { { 0.5, "hold", 11 } } },
-	S3 = { about = "the buzz saw carves a toy", state = "mid", toy = { id = "jukebox_croc" }, tool = "saw",
+	S3 = { about = "the buzz saw carves a toy", state = "mid", toy = { id = "gumdrop_hydra", size = "large" }, tool = "saw",
 		anchor = "pad", stand = { 0, 7 }, seconds = 7, does = { { 0.5, "hold", 6 } },
 		path = { fov = 55, keys = { { t = 0, eye = { 17, 6, 7 }, look = { 0, 4, 1 } }, { t = 7, eye = { 12, 4.5, 5 }, look = { 0, 4, 1 } } } } },
 	S4 = { about = "an anvil lands on a big toy", state = "late", toy = { id = "volcano_tortoise", size = "large" }, tool = "anvil",
-		anchor = "pad", stand = { 0, 11 }, seconds = 7, does = { { 0.6, "hold", 5 } }, set = { tools = { anvil = 4 } },
+		anchor = "pad", stand = { 0, 11 }, seconds = 7, does = { { 0.6, "hold", 5 } }, set = { tools = { anvil = 7 } },
 		path = { fov = 66, keys = { { t = 0, eye = { -13, 2, 19 }, look = { 0, 6, 0 } }, { t = 7, eye = { -11, 2, 17 }, look = { 0, 5, 0 } } } } },
 	S5 = { about = "a black hole eats the pieces", state = "late", toy = COLOSSAL, tool = "blackhole",
 		anchor = "pad", stand = { 0, 14 }, seconds = 8, does = { { 0.6, "hold", 6 } }, set = { tools = { blackhole = 3 } },
@@ -75,7 +81,7 @@ FilmShots.List = {
 	S7 = { about = "the same blast, wide", state = "late", toy = COLOSSAL, tool = "nuke",
 		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
 		path = { fov = 66, keys = { { t = 0, eye = { 17, 13, 32 }, look = { 0, 6, 0 } }, { t = 7, eye = { 21, 15, 36 }, look = { 0, 5, 0 } } } } },
-	S8 = { about = "a Gold Core comes out and is picked up", state = "mid", toy = { id = "koi_pagoda", smashed = 0.93 }, tool = "bat",
+	S8 = { about = "a Gold Core comes out and is picked up", state = "mid", toy = { id = "koi_pagoda", size = "large", smashed = 0.5 }, tool = "bat",
 		anchor = "pad", stand = { 0, 8 }, seconds = 12, untilMark = "finish",
 		path = { fov = 50, keys = { { t = 0, eye = { 6, 4, 13 }, look = { 0, 3, 0 } }, { t = 5, eye = { 3, 3.5, 10 }, look = { 0, 3, 0 } } } },
 		does = { { 0.4, "hold", 9 } } },
@@ -93,9 +99,9 @@ FilmShots.List = {
 	C6 = { about = "a whole Toy Cannon game, to the reveal", state = "late", anchor = "cannon", stand = { 0, 11 }, seconds = 60,
 		untilMark = "shown", does = { { 0.5, "play", "cannon" } }, set = { fuses = 20 } },
 
-	W2 = { about = "the crew at work, player walking past", state = "late", toy = { id = "gumdrop_hydra", size = "huge" }, tool = "hammer",
-		anchor = "room", stand = { 14, 8 }, seconds = 14, does = { { 0.5, "walk", { -14, 14 } } },
-		path = { fov = 60, keys = { { t = 0, eye = { 22, 7, 2 }, look = { 4, 3, -36 } }, { t = 14, eye = { -20, 7, 2 }, look = { -4, 3, -36 } } } } },
+	W2 = { about = "the crew at work, player walking past", state = "late", tool = "hammer", crew = true,
+		anchor = "pad", stand = { -11, 17 }, seconds = 9, does = { { 0.1, "toy", { id = "gumdrop_hydra", size = "colossal" } }, { 1.5, "walk", { 11, 17 } } },
+		path = { fov = 64, keys = { { t = 0, eye = { 13, 8, 31 }, look = { 0, 7, 0 } }, { t = 9, eye = { 8, 7, 28 }, look = { 0, 6, 0 } } } } },
 
 	["$2"] = { about = "a full bag sold: the coin rain", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9, keep = { "coins", "popups" },
 		path = { fov = 60, keys = { { t = 0, eye = { 7, 5, 19 }, look = { 0, 6, 0 } }, { t = 8, eye = { 5, 5, 16 }, look = { 0, 6, 0 } } } },
@@ -106,9 +112,9 @@ FilmShots.List = {
 	R2 = { about = "a rebirth: the floor opens, the dive, the galaxy", state = "late", anchor = "rebirth", stand = { 0, 5 }, seconds = 24,
 		does = { { 0.5, "rebirth" } } },
 
-	P1 = { about = "the room, new player", state = "new", anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, seconds = 5, does = { { 0.4, "walk", { 0, 8 } } } },
-	P2 = { about = "the same view, later", state = "mid", anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, seconds = 5, does = { { 0.4, "walk", { 0, 8 } } } },
-	P3 = { about = "the same view, after a rebirth", state = "late", anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, seconds = 6, does = { { 0.4, "walk", { 0, 8 } } } },
+	P1 = { about = "the room, new player", state = "new", toy = { id = "sir_quackers" }, anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, seconds = 5, does = { { 0.4, "walk", { 0, 8 } } } },
+	P2 = { about = "the same view, later", state = "mid", toy = { id = "boombox_bulldog", size = "large" }, anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, seconds = 5, does = { { 0.4, "walk", { 0, 8 } } } },
+	P3 = { about = "the same view, after a rebirth", state = "late", anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, crew = true, seconds = 6, does = { { 0.1, "toy", COLOSSAL }, { 0.4, "walk", { 0, 8 } } } },
 
 	M1 = { about = "the UPGRADES window, on purpose", state = "late", anchor = "room", stand = { 0, 14 }, seconds = 6, does = { { 0.5, "open", "upgrades" }, { 5, "close" } } },
 	M2 = { about = "the toy BOOK, on purpose", state = "late", anchor = "room", stand = { 0, 14 }, seconds = 6, does = { { 0.5, "open", "book" }, { 5, "close" } } },

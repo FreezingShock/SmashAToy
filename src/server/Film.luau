@@ -94,14 +94,19 @@ local function prepare(kit: Kit, id: string, shot: FilmShots.Shot)
 		task.wait(0.2) -- a machine's game closes by itself
 	end
 	-- a shot that changes the save leaves it unfit for the next one
-	if lastState[s] ~= shot.state then
+	local wanted = shot.state .. if shot.crew then " with crew" else ""
+	if lastState[s] ~= wanted then
 		kit.act("preset", state.preset)
 		if next(state.set) then
 			kit.act("set", state.set)
 		end
+		if not shot.crew then
+			kit.act("set", { crew = {} })
+		end
 		task.wait(1)
 	end
-	lastState[s] = if shot.set or shot.fill or shot.anchor ~= "pad" then "used" else shot.state
+	kit.act("clear") -- what the shot before left on the pad, in the line and on the floor
+	lastState[s] = if shot.set or shot.fill or shot.anchor ~= "pad" then "used" else wanted
 	if shot.set then
 		kit.act("set", shot.set)
 	end
@@ -138,6 +143,9 @@ local act: { [string]: (Kit, any, any) -> () } = {
 	end,
 	sell = function(kit)
 		kit.act("sell")
+	end,
+	toy = function(kit, _, info)
+		kit.act("toy", info)
 	end,
 	smash = function(kit, _, share)
 		kit.act("smash", share)

@@ -258,6 +258,7 @@ end
 function methods.Pause(self)
 	self.Playing = false
 end
+function methods.MoveTo() end -- a Humanoid walks nowhere here
 function methods.SetTextureOffset() end -- where a Beam's picture starts
 -- toward the sun, close to Roblox's own: up at noon, sinking toward -X
 function methods.GetSunDirection(self)

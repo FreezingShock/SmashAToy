@@ -109,7 +109,7 @@ local READ_ONLY = { help = true, state = true, pad = true, perf = true, report =
 
 function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
-		.. "queue {ids}, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
+		.. "queue {ids}, clear, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
 		.. "advance {toys=}, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
@@ -194,6 +194,18 @@ end
 function commands.toy(info: any)
 	local s = session()
 	return setToy(s, info or {}).id
+end
+
+-- an empty pad, line and floor
+function commands.clear()
+	local s = session()
+	ToyPad.clear(s)
+	Loose.drain(s.player)
+	s.data.pad = nil
+	table.clear(s.data.stash)
+	table.clear(s.data.vault)
+	s.dirty = true
+	return "cleared"
 end
 
 function commands.queue(ids: { string })

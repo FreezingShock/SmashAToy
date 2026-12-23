@@ -34,15 +34,21 @@ def magenta(r, g, b):
 
 
 def slate(path, rate=60, size=16):
-    """(second the slate ends, or None; first frame that shows it)."""
+    """(second the slate ends, or None; first frame that shows it). The first time the whole picture is
+    that color for a moment: a pink toy in the middle of the screen later on is not a slate."""
     raw = run("ffmpeg", "-v", "error", "-i", path, "-vf", f"fps={rate},scale={size}:{size}:flags=area",
               "-pix_fmt", "rgb24", "-f", "rawvideo", "-").stdout
     step = size * size * 3
     seen = []
-    middle = (size // 2 * size + size // 2) * 3
-    for i in range(len(raw) // step):
-        if magenta(*raw[i * step + middle:i * step + middle + 3]):
+    near, far = size // 4, size * 3 // 4
+    spots = [(y * size + x) * 3 for y in (near, size // 2, far) for x in (near, size // 2, far)]
+    for i in range(len(raw) // step + 1):
+        if len(raw) >= (i + 1) * step and all(magenta(*raw[i * step + s:i * step + s + 3]) for s in spots):
             seen.append(i)
+        elif len(seen) >= rate // 10:
+            break
+        else:
+            seen = []
     return ((seen[-1] + 1) / rate, seen[0]) if seen else (None, None)
 
 
@@ -61,7 +67,7 @@ def plain(value):
 
 
 def moment(take, words):
-    """"hit-0.4", "hit2+1", "big-0.5" (the mark worth most), "last-1", "phase=carry" (a mark by its
+    """"hit-0.4", "hit2+1", "big-0.5" (the hit that broke most, or the finish), "last-1", "phase=carry" (a mark by its
     value), or plain seconds after the slate."""
     if isinstance(words, (int, float)):
         return float(words)
@@ -71,7 +77,7 @@ def moment(take, words):
     name, value, nth, shift = found.groups()
     marks = take["marks"]
     if name == "big":
-        chosen = max((m for m in marks if isinstance(m.get("value"), (int, float))), key=lambda m: m["value"], default=None)
+        chosen = max((m for m in marks if m["name"] == "hit"), key=lambda m: m["value"] or 0, default=None) or next((m for m in marks if m["name"] == "finish"), None)
     elif name == "last":
         chosen = next((m for m in reversed(marks) if m["name"] != "end"), None)
     else:

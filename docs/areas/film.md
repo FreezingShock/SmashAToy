@@ -4,7 +4,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 **Read:** [film guide](../guides/film.md).
 
-**Check:** `lune run tests/film`, `lune run tests/film_claw`, `python3 tools/film/check.py` (needs ffmpeg, Pillow, NumPy; not in CI), then `edit.py --still` on what you changed.
+**Check:** `lune run tests/film`, `lune run tests/film_claw`, `lune run tests/film_crew`, `python3 tools/film/check.py` (needs ffmpeg, Pillow, NumPy; not in CI), then `edit.py --still` on what you changed.
 
 ## Rules
 
@@ -48,4 +48,4 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 | `tools/film/edit.py`, `draw.py`, `tools/film/fonts/` | The editor and everything it draws |
 | `tools/film/voice.py`, `voices.json`, `voice_setup.ps1` | Reading the lines aloud with a local model |
 | `tools/film/videos/` | One file per video |
-| `tools/film/check.py`, `tests/film.luau`, `tests/film_claw.luau` | Checks |
+| `tools/film/check.py`, `tests/film.luau`, `tests/film_claw.luau`, `tests/film_crew.luau` | Checks |

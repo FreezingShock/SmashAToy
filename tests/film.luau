@@ -31,7 +31,7 @@ end
 for _, one in Traits.Sizes do
 	sizes[one.id] = true
 end
-local SERVER = { play = true, sell = true, smash = true }
+local SERVER = { play = true, toy = true, sell = true, smash = true }
 local count = 0
 for id, shot in FilmShots.List do
 	count += 1
