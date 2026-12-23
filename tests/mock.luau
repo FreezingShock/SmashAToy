@@ -629,6 +629,7 @@ function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
 	handle.Name = "Handle"
 	local weld = Instance_.new("Weld", handle)
 	weld.Part0, weld.Part1 = handle, head
+	weld.C0, weld.C1 = roblox.CFrame.new(), roblox.CFrame.new(0, -0.5, 0)
 	Instance_.new("LocalScript", hat)
 	Instance_.new("Shirt", model)
 	return model
