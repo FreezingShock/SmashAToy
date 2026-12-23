@@ -3,7 +3,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Sounds = require(Shared:WaitForChild("Sounds"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Client = script.Parent.Parent
@@ -42,10 +41,9 @@ return {
 			return -- no shaking for somebody else's hits
 		end
 		Hud.struck()
-		Fx.shake(info.shake)
+		Fx.hit(info, data.share, data.big, CombatCam.active())
 		CombatCam.hit(info)
 		React.hit(info.shake, Weapons.shoveOf(info, data.position))
-		Fx.play(if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy", 0.92 + math.random() * 0.16)
 	end,
 	frenzy = function(data)
 		Meter.set(data)
@@ -65,8 +63,8 @@ return {
 	clear = Voxels.clear,
 	core = function(data)
 		Fx.burst(data.position, data.color, 30)
-		Fx.shake(1.2)
-		Fx.play("core")
+		Attack.hold(Players.LocalPlayer.Character, 0.09)
+		Fx.finish()
 		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, size = data.size, rarity = data.rarity, sub = `{data.name}: grab the Core` })
 	end,
 } :: { [string]: (any) -> () }

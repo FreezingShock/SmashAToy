@@ -57,6 +57,12 @@ The server's `hit` carries `share` (how much of the whole toy came off, 0 to 1),
 - **Brightness:** `Impacts.glare` turns all of it down close to the camera and on big breaks, and only 24 pieces out of a blast glow at once: together they were a white blur in Studio.
 - **Settings:** Reduce Motion stops the jump and the ring, Reduce flashing the glow, and Particles off leaves only the number. Other players' hits get a smaller burst and no number. Phones show 3 numbers instead of 5.
 
+## Weight
+
+- **Hold:** the swing stops on the blow for the weapon's `freeze`. The last strike of a combo holds 35 ms longer, never more than 110 ms in all. The blow that finishes a toy holds again (`Attack.hold`).
+- **Kick:** `Fx.shake` is one short dip to the side and down, alternating sides, never more than half a stud, and none with Reduce Motion. A double hit kicks harder; while the fight camera is moving it kicks 40% less. `CombatCam` has its own zoom punch.
+- **Sound:** `Fx.hit` plays the weapon, lower for a double hit, and the toy breaking under it when a real chunk comes off.
+
 ## Camera
 
 `client/CombatCam` moves the view while a player attacks their toy: quick moves when it is near, and past `SNAP` studs an instant cut that bounces into place, because long sweeps make people motion sick; the angles are `Shared/CombatShot`.

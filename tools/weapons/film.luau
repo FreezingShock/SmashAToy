@@ -6,6 +6,7 @@
 -- `inside` starts in the middle of the toy and slides to the edge of the pad; `colossal` is that with
 -- the biggest size of the toy.
 -- `player` is what the player sees: their own camera behind them, and client/CombatCam over it.
+-- SOUNDS=<json> also writes what was heard: python3 tools/weapons/sound.py <json> <film.mp4> <out.mp4>
 -- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
@@ -215,6 +216,11 @@ end
 local Attack, React, Particles, Fx = get(client, "Attack"), get(client, "React"), get(client, "Particles"), get(client, "Fx")
 local CombatCam, Impact, Theme = get(client, "CombatCam"), get(client, "Impact"), get(client, "Theme")
 local stepTweens = require("../ui-preview/tweens")(Mock)
+local soundsOut = process.env.SOUNDS -- where to write what was heard, for tools/weapons/sound.py
+if soundsOut then
+	Mock.studio = true -- so the picked versions play, from art/sounds
+end
+local heard: { any } = {}
 local Voxels, Loose, ToyPad, Rules = get(client, "Voxels"), get(server, "Loose"), get(server, "ToyPad"), get(shared, "Rules")
 Fx.init()
 Attack.init()
@@ -317,6 +323,12 @@ local function strike(target, from)
 		color = if first then toyView:style({ x = first.x, y = first.y, z = first.z, w = 1, h = 1, d = 1, p = first.p }).color else Color3.new(1, 1, 1) })
 	local jolt = AttackPose.get(id).jolt
 	CombatCam.hit(info)
+	if Fx.hit then
+		Fx.hit(info, (#removed + #fallen) / whole, struckTimes % 4 == 0, CombatCam.active())
+	else
+		Fx.shake(info.shake)
+		Fx.play("hit_" .. id)
+	end
 	React.hit(info.shake, if jolt then V.new(0, -jolt[2], jolt[1]) else nil)
 	Attack.hit(character, info, shown)
 end
@@ -419,7 +431,8 @@ if seen then
 	lens.CFrame = CF.lookAt(V.new(3, 6.5, 0) + start * 1.75, start + V.new(0, 1.5, 0))
 	Mock.game:GetService("RunService"):BindToRenderStep("Player", 200, function()
 		local way = lens.CFrame.LookVector
-		local head = made.HumanoidRootPart.Position + V.new(0, 1.5, 0)
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local head = made.HumanoidRootPart.Position + V.new(0, 1.5, 0) + humanoid.CameraOffset
 		lens.CFrame = CF.lookAt(head - way * 13, head)
 	end)
 	CombatCam.init()
@@ -495,6 +508,10 @@ for frame = 1, math.floor(seconds * FPS) do
 		settle()
 		followTrail()
 	end
+	for _, one in Mock.heard do
+		table.insert(heard, { (frame - 1) / FPS, one.id, one.speed, one.volume or 1 })
+	end
+	table.clear(Mock.heard)
 	parts = {}
 	for _, p in character:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -585,6 +602,9 @@ for frame = 1, math.floor(seconds * FPS) do
 	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp, tags = tags, numbers = hitNumbers }))
 end
 fs.writeFile(out, table.concat(lines, "\n"))
+if soundsOut then
+	fs.writeFile(soundsOut, serde.encode("json", heard))
+end
 if hudOut then
 	local size = Mock.workspace.CurrentCamera.ViewportSize
 	fs.writeFile(hudOut, serde.encode("json", { images = images, size = { size.X, size.Y }, fps = FPS, frames = screens }))

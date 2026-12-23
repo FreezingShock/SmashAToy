@@ -15,6 +15,7 @@ export type Sound = {
 	old: { Layer }, -- none: it was silent
 	volume: number, -- of the new versions
 	once: boolean?, -- played as a row of notes before; a new version is the whole row in one file
+	under: { number }?, -- { pitch, loudness } of a second, lower copy played with it, as shares of the first
 }
 export type Group = { id: string, name: string, icon: string, list: { Sound } }
 
@@ -123,15 +124,15 @@ Sounds.Picks = {
 Sounds.Groups = {
 	{ id = "smash", name = "SMASHING", icon = "hammer", list = {
 		{ id = "swing", name = "Tool swing", about = "Hammer, bat and nunchucks cutting the air", old = {}, volume = 0.45 },
-		{ id = "hit_hammer", name = "Hammer hit", about = "The hammer lands on a toy", old = { { "smash", 0.65 } }, volume = 1 },
-		{ id = "hit_fists", name = "Punch", about = "Knuckles on a toy", old = { { "smash", 1.2 } }, volume = 0.75 },
-		{ id = "fist_slam", name = "Double fist slam", about = "The punching combo's last blow", old = { { "smash", 0.4 } }, volume = 1 },
-		{ id = "hit_nunchucks", name = "Nunchucks hit", about = "One quick whack", old = { { "smash", 0.65 } }, volume = 0.8 },
-		{ id = "bat_crack", name = "Bat hit", about = "The crack of the bat", old = { { "smash", 1.5 } }, volume = 1 },
+		{ id = "hit_hammer", name = "Hammer hit", about = "The hammer lands on a toy", old = { { "smash", 0.65 } }, volume = 1, under = { 0.6, 0.6 } },
+		{ id = "hit_fists", name = "Punch", about = "Knuckles on a toy", old = { { "smash", 1.2 } }, volume = 0.75, under = { 0.7, 0.45 } },
+		{ id = "fist_slam", name = "Double fist slam", about = "The punching combo's last blow", old = { { "smash", 0.4 } }, volume = 1, under = { 0.65, 0.55 } },
+		{ id = "hit_nunchucks", name = "Nunchucks hit", about = "One quick whack", old = { { "smash", 0.65 } }, volume = 0.8, under = { 0.75, 0.35 } },
+		{ id = "bat_crack", name = "Bat hit", about = "The crack of the bat", old = { { "smash", 1.5 } }, volume = 1, under = { 0.65, 0.45 } },
 		{ id = "hit_drill", name = "Drill bite", about = "Each bite while you hold it", old = { { "smash", 0.65 } }, volume = 0.6 },
 		{ id = "hit_saw", name = "Saw bite", about = "Each slice while you hold it", old = { { "smash", 0.65 } }, volume = 0.55 },
-		{ id = "hit_toy", name = "Toy breaks", about = "Blocks come off after a bat or a shot", old = { { "smash", 0.65 } }, volume = 0.9 },
-		{ id = "squeak", name = "Scared squeak", about = "The toy squeaks when hit, higher as it breaks", old = { { "ping", 1.9 } }, volume = 0.5 },
+		{ id = "hit_toy", name = "Toy breaks", about = "Blocks come off after a bat or a shot", old = { { "smash", 0.65 } }, volume = 0.9, under = { 0.7, 0.45 } },
+		{ id = "squeak", name = "Scared squeak", about = "The toy squeaks when hit, higher as it breaks", old = { { "ping", 1.9 } }, volume = 0.4 },
 		{ id = "pickup", name = "Pick up a part", about = "A loose part goes in the bag", old = { { "pickup", 1.8 } }, volume = 0.4 },
 		{ id = "core", name = "Core drops", about = "The toy is finished and its Core pops out", old = { { "ping", 0.7 } }, volume = 0.8 },
 	} },
@@ -141,10 +142,10 @@ Sounds.Groups = {
 		{ id = "dynamite_throw", name = "Boom Bundle thrown", about = "", old = { { "ping", 0.6 } }, volume = 0.6 },
 		{ id = "dynamite_stick", name = "Boom Bundle lands", about = "It sticks to the toy", old = { { "smash", 0.9 } }, volume = 0.7 },
 		{ id = "dynamite_fuse", name = "Fuse ticking", about = "Ticks that close up before the bang", old = { { "pickup", 1.4 } }, volume = 0.6, once = true },
-		{ id = "boom", name = "Explosion", about = "Boom Bundle and Pocket Rocket go off", old = { { "smash", 0.25 }, { "smash", 0.16, 0.06 } }, volume = 1 },
+		{ id = "boom", name = "Explosion", about = "Boom Bundle and Pocket Rocket go off", old = { { "smash", 0.25 }, { "smash", 0.16, 0.06 } }, volume = 1, under = { 0.7, 0.55 } },
 		{ id = "anvil_call", name = "Anvil called", about = "", old = { { "ping", 0.5 } }, volume = 0.6 },
 		{ id = "anvil_fall", name = "Anvil falling", about = "A whistle on the way down", old = { { "ping", 2.2 } }, volume = 0.5, once = true },
-		{ id = "anvil_land", name = "Anvil lands", about = "", old = { { "smash", 0.2 }, { "ping", 0.32, 0.02 }, { "ping", 0.45, 0.09 } }, volume = 1 },
+		{ id = "anvil_land", name = "Anvil lands", about = "", old = { { "smash", 0.2 }, { "ping", 0.32, 0.02 }, { "ping", 0.45, 0.09 } }, volume = 1, under = { 0.7, 0.5 } },
 		{ id = "zapper_charge", name = "Zap Rod charges", about = "", old = { { "ping", 0.7 } }, volume = 0.6, once = true },
 		{ id = "zapper_strike", name = "Lightning strikes", about = "", old = { { "smash", 2.2 }, { "smash", 0.5, 0.04 } }, volume = 1 },
 		{ id = "zapper_crawl", name = "Sparks crawl", about = "Little zaps running over the toy", old = { { "pickup", 2 } }, volume = 0.4 },
@@ -160,7 +161,7 @@ Sounds.Groups = {
 		{ id = "nuke_call", name = "Mini Nuke called", about = "", old = { { "ping", 0.5 } }, volume = 0.6 },
 		{ id = "nuke_alarm", name = "Nuke alarm", about = "", old = { { "ping", 1.1 } }, volume = 0.6, once = true },
 		{ id = "nuke_fall", name = "Nuke falling", about = "", old = { { "ping", 2.4 } }, volume = 0.5, once = true },
-		{ id = "nuke_boom", name = "Nuke explosion", about = "", old = { { "smash", 0.25 }, { "smash", 0.16, 0.06 } }, volume = 1 },
+		{ id = "nuke_boom", name = "Nuke explosion", about = "", old = { { "smash", 0.25 }, { "smash", 0.16, 0.06 } }, volume = 1, under = { 0.65, 0.6 } },
 	} },
 	{ id = "claw", name = "CLAW MACHINE", icon = "claw", list = {
 		{ id = "claw_start", name = "Game starts", about = "", old = { { "ping", 1.5 } }, volume = 0.6 },

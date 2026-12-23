@@ -13,6 +13,8 @@ local Settings = require(script.Parent.Settings)
 
 local React = {}
 
+local SQUEAK_AFTER = 0.08
+
 local toy: Instance? = nil
 local rest: { [BasePart]: CFrame } = {}
 local hitAt, strength = -10, 0
@@ -55,7 +57,8 @@ function React.hit(power: number, shove: Vector3?)
 		nextSqueak = now + Config.SqueakGap
 		local left = current:GetAttribute("Left") or 1
 		-- higher and higher as it gets scared
-		Fx.play("squeak", 1 + (1 - left) * 0.47 + math.random() * 0.13)
+		-- a beat after the blow, so the thud is heard first
+		task.delay(SQUEAK_AFTER, Fx.play, "squeak", 1 + (1 - left) * 0.47 + math.random() * 0.13)
 	end
 end
 

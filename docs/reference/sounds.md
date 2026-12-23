@@ -6,6 +6,8 @@ Each sound has four new versions, all drawn by `tools/sounds/make.py` from sines
 
 A sound with no pick, or whose file did not load, plays `old`. So nothing changes for players until a version is picked and uploaded.
 
+A sound with `under = { pitch, loudness }` plays twice, the second copy lower: the weight under a hit. It works on the old sound and the picked one. `Fx.hit` (a blow on a toy) and `Fx.finish` (the last one) layer the sounds.
+
 ## The picker (temporary, Studio only)
 
 1. `bash tools/studio/sync.sh integration` also copies the files into Studio on Windows (`tools/studio/sounds.sh`). Restart Studio if it was open.
