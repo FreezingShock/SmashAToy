@@ -15,6 +15,7 @@ local React = {}
 
 local toy: Instance? = nil
 local rest: { [BasePart]: CFrame } = {}
+local shaken: { BasePart }, places: { CFrame } = {}, {}
 local hitAt, strength = -10, 0
 local nextSqueak = 0
 
@@ -102,6 +103,9 @@ function React.update()
 		return
 	end
 	local turn = CFrame.new(shift) * floor * CFrame.Angles(math.rad(tilt * 0.4), math.rad(shiver), math.rad(tilt)) * floor:Inverse()
+	-- a big toy is hundreds of parts and this is every frame of a wobble, so they move in one call
+	table.clear(shaken)
+	table.clear(places)
 	for _, part in toy:GetDescendants() do
 		if part:IsA("BasePart") then
 			local home = rest[part]
@@ -109,9 +113,11 @@ function React.update()
 				home = part.CFrame
 				rest[part] = home
 			end
-			part.CFrame = turn * home
+			table.insert(shaken, part)
+			table.insert(places, turn * home)
 		end
 	end
+	Workspace:BulkMoveTo(shaken, places, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 return React
