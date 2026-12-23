@@ -27,7 +27,6 @@ local Hotbar = require(script.Parent.Hotbar)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
-local Map = require(script.Parent.Map)
 local Menu = require(script.Parent.Menu)
 local Panorama = require(script.Parent.Panorama)
 local Panels = require(script.Parent.Panels)
@@ -156,17 +155,13 @@ function placePopups()
 	})
 end
 
-local FLIGHT = 1 -- seconds from the title's camera into the character
-
 -- `flight` flies the camera into the character (PLAY); everything else cuts
 local function closeMenu(flight: boolean?)
-	local fly = flight == true and menuOpen and not Anim.reduced()
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	local fly = flight == true and menuOpen and body ~= nil and not Anim.reduced()
 	if fly then
-		Panorama.fly(function()
-			local character = Players.LocalPlayer.Character
-			local body = character and character:FindFirstChild("HumanoidRootPart")
-			return if body then Map.view((body :: BasePart).CFrame) else nil
-		end, FLIGHT, function()
+		Panorama.fly((body :: BasePart).CFrame, function()
 			Hud.onTitle(false)
 		end)
 	elseif menuOpen then

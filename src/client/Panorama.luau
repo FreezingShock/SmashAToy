@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Tour = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Tour"))
 
 local Anim = require(script.Parent.Anim)
+local Sight = require(script.Parent.Sight)
 
 local Panorama = {}
 
@@ -22,6 +23,37 @@ local lamp: PointLight? = nil -- lights the stops that ask for it
 local touring = false
 local nameDistance = 100
 local landing: (() -> ())? = nil -- what a flight does when it ends, however it ends
+local cover: ScreenGui? = nil -- darkens the world, under the HUD, for a flight that must cut
+
+local FLIGHT = 1 -- seconds from the title's camera into the character
+local DIP = 0.18 -- of them, going dark
+
+local function uncover()
+	if cover then
+		cover:Destroy()
+		cover = nil
+	end
+end
+
+local function darken(): Frame
+	uncover()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Dip"
+	gui.DisplayOrder = -1
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	local shade = Instance.new("Frame")
+	shade.Name = "Shade"
+	shade.BackgroundColor3 = Color3.fromRGB(18, 13, 38)
+	shade.BackgroundTransparency = 1
+	shade.BorderSizePixel = 0
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.Parent = gui
+	gui.Parent = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	cover = gui
+	return shade
+end
 
 function Panorama.active(): boolean
 	return touring
@@ -52,6 +84,7 @@ end
 function Panorama.start(screen: Screen, room: () -> (number, number), load: (number) -> ())
 	token += 1
 	landing = nil -- the title is back before the flight out of it landed
+	uncover()
 	local mine = token
 	local player = Players.LocalPlayer
 	local camera = Workspace.CurrentCamera
@@ -115,9 +148,10 @@ function Panorama.start(screen: Screen, room: () -> (number, number), load: (num
 	end)
 end
 
--- flies the camera from where the tour has it to `target` (asked every frame, so it can move),
--- then gives it back to the player and calls `landed`. Panorama.stop cuts it short.
-function Panorama.fly(target: () -> CFrame?, seconds: number, landed: () -> ())
+-- flies the camera from where the tour has it to behind someone standing at `at`, then gives it
+-- back to the player and calls `landed`. With something in the way it dips to dark and runs in
+-- from close by (Sight.plan). Panorama.stop cuts it short.
+function Panorama.fly(at: CFrame, landed: () -> ())
 	if not touring then
 		landed()
 		return
@@ -126,23 +160,40 @@ function Panorama.fly(target: () -> CFrame?, seconds: number, landed: () -> ())
 	local mine = token
 	landing = landed
 	local camera = Workspace.CurrentCamera
-	local from = camera.CFrame
-	task.spawn(function()
+	local flight = Sight.plan(camera.CFrame, at)
+
+	-- a frame of the flight every frame, until `seconds` are up; false if it was cut short
+	local function run(seconds: number, view: (number) -> CFrame): boolean
 		local started = os.clock()
 		while token == mine do
-			local to = target()
-			if not to then
-				break
-			end
 			local alpha = math.min(1, (os.clock() - started) / seconds)
 			camera.CameraType = Enum.CameraType.Scriptable
-			camera.CFrame = from:Lerp(to, alpha * alpha * (3 - 2 * alpha))
+			camera.CFrame = view(alpha)
 			if alpha >= 1 then
-				break
+				return true
 			end
 			RunService.RenderStepped:Wait()
 		end
-		if token == mine then
+		return false
+	end
+
+	task.spawn(function()
+		local seconds = FLIGHT
+		if flight.dip then
+			local shade = darken()
+			local held = camera.CFrame
+			Anim.tween(shade, DIP, { BackgroundTransparency = 0 })
+			if not run(DIP, function()
+				return held
+			end) then
+				return
+			end
+			Anim.tween(shade, DIP * 1.5, { BackgroundTransparency = 1 })
+			seconds = FLIGHT - DIP
+		end
+		if run(seconds, function(alpha)
+			return flight.from:Lerp(flight.to, alpha * alpha * (3 - 2 * alpha))
+		end) then
 			Panorama.stop()
 		end
 	end)
@@ -155,6 +206,7 @@ function Panorama.stop()
 	end
 	token += 1
 	touring = false
+	uncover()
 	if lamp then
 		(lamp.Parent :: Part):Destroy()
 		lamp = nil

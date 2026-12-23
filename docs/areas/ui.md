@@ -1,10 +1,10 @@
 # UI system and windows
 
-The shared look, and every window that is not the play screen: title, settings, the book, preloading, icons and drawn frames.
+Every window but the play screen: title, settings, book, preloading, icons, frames.
 
-**Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using one. The play screen is the [hud](hud.md) card; SHOP and UPGRADES are [shop](shop.md).
+**Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using one. The play screen is the [hud](hud.md) card; SHOP, UPGRADES: [shop](shop.md).
 
-**Check:** `bash tools/test.sh run title loading changelog art animations bags book preload shop tooltips` (`shop` opens every window; `tooltips` draws every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh run title loading flight changelog art animations bags book preload shop tooltips` (`shop` opens windows, `tooltips` every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -12,6 +12,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 - Every screen works with mouse, touch and gamepad, at desktop and phone size.
 - A window wears its dock button's color: SHOP pink, UPGRADES gold, PRIZES cyan, BOOK and SETTINGS violet, ITEMS orange.
 - A window opened over the title shuts back to it (`Hud.open`, `Hud.closePanel`); only PLAY leaves the title (Nate).
+- Never lerp a camera across the map: `Sight.plan` flies straight only past nothing (part boxes, not raycasts), else dips.
 - The loading screen stays until `Hud.setState` sets the player's `TitleReady` (20 s at most). It can use nothing from the game at start.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does, in its own file.
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
@@ -21,7 +22,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 ## Lessons
 
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
-- A mock player is a newcomer (0 coins), so the title is slim until a suite sells something.
+- A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
 - Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`). The previews do not show this either.
@@ -65,6 +66,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 | `src/client/Pixel.luau` | Stepped boxes built from frames |
 | `src/client/Panels.luau` | Window pieces every window is built from; the settings window |
 | `src/client/Menu.luau` | Title screen |
+| `src/client/Sight.luau` | PLAY's flight, clear of walls |
 | `src/first/Loading.client.luau` | The loading screen, from ReplicatedFirst |
 | `src/client/TitlePages.luau` | HOW TO PLAY and PROGRESS, the title screen's own pages |
 | `src/client/Panorama.luau` | The camera tour behind it |
