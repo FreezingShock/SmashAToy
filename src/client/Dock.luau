@@ -14,6 +14,7 @@ local Windows = require(script.Parent.Windows)
 local Dock = {}
 
 export type Dock = {
+	root: GuiObject,
 	badges: { [string]: (string?) -> () }, -- by the window it opens: what its badge says, nil for none
 	arrive: () -> (), -- the buttons pop in
 	root: GuiObject,

@@ -15,6 +15,7 @@ local CannonMenu = require(script.Parent.CannonMenu)
 local DropMenu = require(script.Parent.DropMenu)
 local Inventory = require(script.Parent.Inventory)
 local Panels = require(script.Parent.Panels)
+local PlayerCard = require(script.Parent.PlayerCard)
 local Shop = require(script.Parent.Shop)
 local TitlePages = require(script.Parent.TitlePages)
 local Upgrades = require(script.Parent.Upgrades)
@@ -49,6 +50,7 @@ local BUILD: { [string]: Build } = {
 		return Book.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
 	settings = Panels.settings,
+	player = PlayerCard.panel, -- another player's card, by their id
 	howto = TitlePages.howto, -- from the title screen
 	progress = TitlePages.progress,
 	changelog = Changelog.panel, -- from the title screen
