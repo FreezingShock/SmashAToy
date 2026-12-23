@@ -287,10 +287,9 @@ check(after.rebirths == 1 and after.stars == last.rebirthed.stars and after.run 
 check(after.tier == 1 and after.coins == Economy.Start.coins and after.bagVoxels == 0, "the screen shows the new start")
 check(game.character:FindFirstChild("Pogo Driller") or game.backpack:FindFirstChild("Pogo Driller"), "the Arcade is still the old one while it is in view")
 -- a little at a time: the whole room in one frame is one everybody feels
-local plot = Mock.workspace:FindFirstChild("Factories")
 local function things(): { [any]: boolean }
 	local set = {}
-	for _, object in plot:GetDescendants() do
+	for _, object in game.plot:GetDescendants() do
 		set[object] = true
 	end
 	return set

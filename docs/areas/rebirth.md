@@ -4,7 +4,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 **Read:** [design](../reference/design.md) for pacing; skill `change-save` before touching what is saved.
 
-**Check:** `bash tools/test.sh rebirth rebirth_show rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
+**Check:** `bash tools/test.sh rebirth rebirth_show rebirth_ends rebirth_camera rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
 
 ## Rules
 
@@ -71,7 +71,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 | `src/client/RebirthTree.luau` | The upgrade tree over the room |
 | `src/client/RebirthCard.luau` | "REBIRTH 3" and what it paid |
 | `src/client/RebirthWindow.luau` | The console's window |
-| `tests/rebirth_show.luau` | The whole trip, also skipped, dying and leaving halfway |
+| `tests/rebirth_show.luau`, `rebirth_ends.luau`, `trip.luau` | The whole trip, also skipped; every early end; what both share |
 | `tests/rebirth_camera.luau` | That the camera never jerks |
 | `tools/ui-preview/cosmos.luau`, `tools/ui-preview/rebirth.luau`, `tools/ui-preview/sky.luau` | Previews: the room, the trip, their lamps |
 | `src/server/Refit.luau` | Puts the room, tools and crew in step with a save that changed at once |
