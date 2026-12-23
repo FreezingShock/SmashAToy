@@ -146,25 +146,6 @@ function Fx.shake(strength: number)
 	humanoid.CameraOffset = Fx.rest + Vector3.new(side * 0.5, -0.866, 0) * far
 	TweenService:Create(humanoid, TweenInfo.new(BACK, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CameraOffset = Fx.rest }):Play()
 end
-function Fx.shake(strength: number)
-	local character = Players.LocalPlayer.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local far = math.min(strength * KICK, MOST) * Settings.get("shake")
-	if not humanoid or far <= 0 or Anim.reduced() then
-		return
-	end
-<<<<<<< HEAD
-	humanoid.CameraOffset = Fx.rest + Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * strength
-	TweenService:Create(humanoid, TweenInfo.new(0.2), { CameraOffset = Fx.rest }):Play()
-=======
-	local now = humanoid.CameraOffset
-	if now and now.Magnitude > far then
-		return
-	end
-	side = -side
-	humanoid.CameraOffset = Vector3.new(side * 0.5, -0.866, 0) * far
-	TweenService:Create(humanoid, TweenInfo.new(BACK, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CameraOffset = Vector3.zero }):Play()
-end
 
 -- One of the player's own blows landing on a toy: the kick and the sound. `share` is how much of the
 -- toy came off, `big` a double hit. `calm` is CombatCam.calm(): no kick, because a jolt with every
@@ -188,7 +169,6 @@ function Fx.finish()
 	Fx.shake(1.2)
 	Fx.play("hit_toy", 0.72, nil, LAST * 2)
 	Fx.play("core")
->>>>>>> 9d1802d
 end
 
 return Fx
