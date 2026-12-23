@@ -97,6 +97,7 @@ export type Data = {
 	inviteGift: boolean, -- this player's own gift for that has been paid
 	invitePaid: boolean, -- and the one of whoever invited them
 	friendsBrought: number, -- friends this player has been paid for
+	charms: { [string]: boolean }, -- the ones found, by id (Charms.luau); a rebirth keeps them
 }
 
 function Rules.newData(): Data
@@ -172,6 +173,7 @@ function Rules.newData(): Data
 		inviteGift = false,
 		invitePaid = false,
 		friendsBrought = 0,
+		charms = {},
 	}
 end
 

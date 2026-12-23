@@ -3,6 +3,8 @@
 -- Pure data and rules, shared by the server (which pays) and the client (which draws).
 -- A new kind of thing to collect (pets, say) is one more set in Codex.build.
 
+local Charms = require(script.Parent.Charms)
+
 local Codex = {}
 
 export type Entry = {
@@ -19,7 +21,7 @@ export type Milestone = {
 
 export type Set = {
 	id: string,
-	category: string, -- "toys", "tools" or "machines"
+	category: string, -- "toys", "tools", "machines" or "charms"
 	name: string, -- reads after a number: "2 more Rare toys"
 	rarity: string?,
 	tier: number, -- the claw shelf that has to be open, 1 for everything else
@@ -33,6 +35,7 @@ export type Progress = {
 	tools: { [string]: boolean },
 	seen: { [string]: boolean },
 	claimed: { [string]: boolean },
+	charms: { [string]: boolean }?,
 }
 
 export type Next = { set: Set, milestone: Milestone, missing: number }
@@ -87,6 +90,17 @@ function Codex.build(economy: any, toys: { any }, tools: { any }, models: { any 
 		end
 	end
 	table.insert(out, set("machines", "machines", "machines", 1, machines, economy.CodexRewards.machines))
+
+	-- a row of charms pays once, when it is full
+	for tier, row in Charms.Rows do
+		local entries: { Entry } = {}
+		for i, charm in row.charms do
+			entries[i] = { id = charm.id, name = charm.name, rarity = row.rarity }
+		end
+		local id = "charms:" .. row.rarity
+		table.insert(out, { id = id, category = "charms", name = row.name .. " charms", rarity = row.rarity, tier = tier, entries = entries,
+			milestones = { { id = id .. ":full", need = #entries, coins = economy.Charms.coins[row.rarity] } } })
+	end
 	return out
 end
 
@@ -96,6 +110,9 @@ function Codex.has(progress: Progress, category: string, id: string): boolean
 	elseif category == "tools" then
 		-- everyone has their hands and starts with the hammer; neither is written to the save
 		return id == "fists" or id == "hammer" or progress.tools[id] == true
+	end
+	if category == "charms" then
+		return progress.charms ~= nil and progress.charms[id] == true
 	end
 	return progress.seen[id] == true
 end
@@ -144,7 +161,7 @@ function Codex.claim(progress: Progress, sets: { Set }, id: string): number?
 end
 
 -- The reward to point the player at: a waiting one first, then whichever needs the fewest
--- finds among the sets they can work on now. nil once everything is collected.
+-- finds among the sets they can work on now. Charms turn up by luck, so they are never a goal. nil once everything is collected.
 function Codex.next(progress: Progress, sets: { Set }, tier: number): Next?
 	local best: Next? = nil
 	for _, group in sets do
@@ -154,7 +171,7 @@ function Codex.next(progress: Progress, sets: { Set }, tier: number): Next?
 				continue
 			end
 			local missing = math.max(0, milestone.need - found)
-			if missing > 0 and group.tier > tier then
+			if missing > 0 and (group.tier > tier or group.category == "charms") then
 				continue
 			end
 			if not best or missing < best.missing then

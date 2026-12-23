@@ -115,7 +115,7 @@ Mock.task.spawn(function()
 	refused = client:Invoke("open", { name = "book", tab = "nope" })
 end)
 Mock.step(0.2)
-check(string.find(refused, "toys, tools, machines, traits", 1, true), "a wrong tab says which there are")
+check(string.find(refused, "toys, tools, machines, charms, traits", 1, true), "a wrong tab says which there are")
 
 local timed = run(client, "windows")
 for _, name in { "upgrades", "settings", "bags" } do

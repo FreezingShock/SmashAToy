@@ -313,6 +313,13 @@ function Hud.openToy(id: string)
 	end
 end
 
+-- and on its charms: the charm cabinet's
+function Hud.openCharms()
+	if not (state and state.playing) then
+		Hud.open("book", { tab = "charms" })
+	end
+end
+
 function Hud.openMenu()
 	if state and state.playing then
 		return
