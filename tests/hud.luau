@@ -335,7 +335,7 @@ do
 		for _, tool in Tools.List do
 			owned[tool.id] = true
 		end
-		local state = { tools = owned, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
+		local state = { tools = owned, won = { sir_quackers = 1 }, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
 		Hotbar.setState(state)
 		Hotbar.setTool(Tools.get("hammer"))
 		Mock.step(1)
@@ -411,7 +411,7 @@ do
 		press("ButtonL1")
 		check(picked == Tools.List[#Tools.List].id and find("Page2").Visible, `{at}: stepping back did not show the last page`)
 		press("ButtonR1")
-		check(picked == Tools.List[1].id and find("Page1").Visible, `{at}: stepping on did not come back`)
+		check(picked == "hammer" and find("Page1").Visible, `{at}: stepping on did not come back`)
 		-- ten or fewer: one row and no arrows
 		state.tools = { [Tools.List[2].id] = true }
 		Hotbar.setState(state)

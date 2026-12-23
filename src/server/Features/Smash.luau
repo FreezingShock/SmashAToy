@@ -9,6 +9,7 @@ local Economy = require(Shared.Economy)
 local Frenzy = require(Shared.Frenzy)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
+local Starter = require(Shared.Starter)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent.Parent
@@ -67,11 +68,21 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	local first = if view.grid.count == view.grid.total then math.max(1, Prestige.perk(data, "firstHit")) else 1
 	local n = Rules.voxelsPerSwing(Rules.shownDamage(Economy, data, tool) * Checkout.perk(session, "power") * (if big then 2 else 1) * first,
 		info.power, view.grid.total)
+	local fling = tool.fling
+	if info.first then
+		-- its own pacing, with no lucky double hits
+		local ordinary = view.grid.total - view.grid.coreTotal
+		local left = view.grid.count - view.grid.coreCount
+		n = Starter.voxels(Rules.shownDamage(Economy, data, tool) * Checkout.perk(session, "power"), view.grid.total, left, ordinary)
+		if n >= left then
+			fling *= 2.2 -- the last hit throws what is left across the pad
+		end
+	end
 	local rate = if Frenzy.left(session.frenzy, os.clock()) > 0 then 1 + Prestige.perk(data, "frenzyValue") else 1
 	local before = view.grid.count - view.grid.coreCount
 	local removed, fallen = view:carve(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
-	ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, blast = tool.blast, rate = rate })
-	ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, falls = true, rate = rate })
+	ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = fling, toward = toward, blast = tool.blast, rate = rate })
+	ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = fling, toward = toward, falls = true, rate = rate })
 
 	local chip = removed[1]
 	-- where the weapon touched: teeth wander, and an anvil lands on top

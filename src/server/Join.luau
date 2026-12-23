@@ -43,11 +43,11 @@ ReplicatedStorage:SetAttribute("TestSave", saves.test)
 
 local plots: { World.Plot } = {}
 
--- everyone starts in their own room, and comes back to it after dying; only the very first arrival is in the hall
+-- everyone starts in their own room, and comes back to it after dying; a new player starts by their first toy
 local function arrival(session: Session): CFrame
 	local plot = session.plot
 	if session.firstVisit then
-		return plot.hallCFrame
+		return if session.pad then plot.starterCFrame else plot.spawnCFrame
 	end
 	return if session.pad then plot.padSpawnCFrame else plot.spawnCFrame
 end
