@@ -15,13 +15,14 @@ Saving needs **Game Settings > Security > Enable Studio Access to API Services**
 ## Loop
 
 1. Pick a rarity at the claw machine and pay. Steer the claw over a toy and drop it.
-2. Four arrows push the claw: press as each hits to brace. Then play one of three timing games. The better you do, the more the toy sells for, and what the claw touches is always won.
+2. Five wild cards roll, one after another, and move the claw or the toys. What the claw touches is always won.
 3. The toy lands on your smash pad. Break it until only the hidden Core is left.
 4. Walk over the parts to bag them, and sell them at the bank in your room.
-5. Buy upgrades, weapons, bags and workers, and take the claw machine from Common to Divine.
+5. Buy upgrades, weapons and bags, and take the claw machine from Common to Divine.
 
 Also in the game:
 
+- **[Workers](docs/areas/workers.md):** ride the Worker Chute to roll for helpers, who smash, collect, sell and play the machines, and earn for up to 2 hours while you are away.
 - **[Toy Drop](docs/areas/drop.md):** smashing toys earns capsules, and each one drops through a peg board to win a toy.
 - **[Toy Cannon](docs/areas/cannon.md):** late in the game, fuses buy rounds of shooting toys off five shelves.
 - **[Co-op](docs/reference/coop.md):** walk into another player's Arcade and help smash their toy.
@@ -32,7 +33,7 @@ Also in the game:
 | Action | Mouse and keyboard | Phone | Gamepad |
 |---|---|---|---|
 | Use what you stand at | the key on its card | tap the card | the button on its card |
-| Drop the claw, hit a beat | Space or the red button | red button | A |
+| Drop the claw, skip a card | Space or the red button | red button | A |
 | Swing (hold to repeat) | click | tap | R2 |
 | Sprint | hold Shift | tap the sprint bar | L3 |
 | Pick a weapon | 1 to 9 and 0; Q and E turn the page | tap, swipe | L1, R1 |
