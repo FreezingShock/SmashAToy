@@ -26,7 +26,7 @@ Badges.Kinds = {
 	broke = "coin", bagFull = "bag", bagEmpty = "bag", shelfFull = "crate", claw = "cabinet", capsule = "cabinet", fuse = "cabinet", locked = "warning", save = "disk",
 	sale = "coin", prize = "gift", reward = "book", found = "book", tool = "toolbox", room = "house", hired = "rosette", coop = "impact", coopShut = "warning",
 	trained = "rosette", top = "trophy", bought = "gift", party = "impact", boostOver = "screen", luckyWin = "rosette",
-	sold = "coin", smashed = "impact", frenzy = "impact", upgraded = "cabinet",
+	sold = "coin", smashed = "impact", smashIt = "impact", frenzy = "impact", upgraded = "cabinet",
 } :: { [string]: string }
 
 -- by id in Goals.Steps

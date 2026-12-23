@@ -800,7 +800,7 @@ Mock.heard = {} :: { { id: string, speed: number } }
 Mock.noSounds = false
 service("SoundService", { PlayLocalSound = function(_, played)
 	Mock.sounds += 1
-	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed })
+	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed, volume = played.Volume })
 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)

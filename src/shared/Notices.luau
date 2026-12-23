@@ -16,6 +16,7 @@ export type Kind = {
 	sound: string?, -- from Sounds.luau; none is silent
 	effect: string?, -- a flat effect of Effects.Screen as it lands
 	win: boolean?, -- rays and confetti, and it stays longer
+	low: boolean?, -- its banner sits above the guide card, clear of the middle of the screen
 	sum: boolean?, -- repeats add their amounts together
 	no: boolean?, -- shakes its head
 }
@@ -57,6 +58,7 @@ Notices.Kinds = {
 
 	-- the big banner's
 	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", win = true, sum = true }, -- its coins are the sale animation's
+	smashIt = { face = "orange", icon = "hammer", label = "SMASH IT!", sound = "news_good", effect = "good", win = true, low = true },
 	smashed = { face = "lime", icon = "core", label = "SMASHED!", effect = "perfect", win = true },
 	frenzy = { face = "orange", icon = "power", label = "FRENZY!", sound = "news_frenzy", effect = "perfect", win = true },
 	upgraded = { face = "cyan", icon = "claw", label = "UPGRADED!", effect = "perfect", win = true },

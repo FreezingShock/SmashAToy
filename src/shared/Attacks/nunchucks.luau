@@ -13,7 +13,7 @@ return {
 	chain = { "link1", "link2", "link3", "stick" },
 	carry = { right = { 10, 0, 6 }, rightElbow = { 80 }, tool = { -20, 0, 0 }, left = { 35, 0, -4 }, leftElbow = { 85 } },
 	trail = { a = { 0, 2.4, 0 }, b = { 0, 3.75, 0 }, on = "stick", from = 0.03, to = 0.2, color = { 140, 255, 170 }, life = 0.13 },
-	freeze = 0.02,
+	freeze = 0.025,
 	jolt = { 0.2, 0.05 },
 	combo = {
 		length = 12, per = 3, whip = true, lift = 66, side = 44, coil = 60, twist = 30, lean = 11,
