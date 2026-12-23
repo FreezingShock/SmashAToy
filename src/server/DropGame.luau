@@ -147,6 +147,18 @@ function DropGame.land(session: any, given: any)
 	sendCups(session)
 end
 
+-- Ends whatever machine the player is at, as they leave or die. Once the capsule's rolls are out it lands
+-- as it would have without pushes, and the toy is theirs: a refund there would be a free new draw.
+-- Anything earlier gives back what was paid.
+function DropGame.leave(session: any)
+	local round = session.game
+	if round and round.machine == "drop" and round.phase == "fall" then
+		DropGame.land(session, nil)
+	else
+		ClawGame.cancel(session)
+	end
+end
+
 -- the player's screen could not open the game, so the round never happened
 function DropGame.refuse(session: any)
 	local round = session.game

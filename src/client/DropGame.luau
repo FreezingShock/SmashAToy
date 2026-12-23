@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -464,7 +465,7 @@ local function dive(g: any)
 	local cup, x = g.cup, cupX(g.cup)
 	local slot = g.slots[cup]
 	scene(g, function()
-		ClawHud.tip(if game:GetService("UserInputService").TouchEnabled then "Tap to skip" else "Click to skip")
+		ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
 		-- the capsule bursts over the toy
 		g.ball.model.Parent = nil
 		local at = g.origin * Vector3.new(x, K.Floor + slot.toy.height + 0.2, K.Deep)
@@ -890,6 +891,10 @@ end
 
 function DropGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	send, setFrozen = sender, freeze
+	-- the hints name the buttons of whatever was pressed last, in the menu as well
+	UserInputService.InputBegan:Connect(function(input)
+		DropHud.pressed(input.UserInputType)
+	end)
 end
 
 return DropGame

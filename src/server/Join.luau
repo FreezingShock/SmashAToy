@@ -98,7 +98,7 @@ local function onCharacter(session: Session, model: Model)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Connect(function()
-			ClawGame.cancel(session)
+			DropGame.leave(session)
 			send(session.player, "cancel")
 			if sessions[session.player] == session then -- not while leaving
 				Teleport.died(session.player)
@@ -126,8 +126,8 @@ local function removePlayer(player: Player)
 	leaveStep("conversation", function()
 		Npcs.forget(player)
 	end)
-	leaveStep("claw game", function()
-		ClawGame.cancel(session)
+	leaveStep("game", function()
+		DropGame.leave(session)
 	end)
 	leaveStep("loose parts", function()
 		Pickup.bank(player, session.data)
@@ -191,8 +191,8 @@ local function addPlayer(player: Player)
 		onClosing = function(data)
 			local session = sessions[player]
 			if session then
-				leaveStep("claw game", function()
-					ClawGame.cancel(session) -- shutting down mid-game gives the fee back
+				leaveStep("game", function()
+					DropGame.leave(session) -- shutting down mid-game costs nothing
 				end)
 			end
 			leaveStep("loose parts", function()
