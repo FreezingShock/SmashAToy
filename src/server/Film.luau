@@ -73,7 +73,8 @@ function Film.anchor(plot: any, name: string): CFrame
 		return facing(Vector3.new(at.X, middle.Y, at.Z), middle)
 	end
 	if name == "pad" then
-		return facing(plot.padPosition, plot.doorCFrame.Position)
+		-- just inside the door, a little to the right of its middle: the side the player plays from
+		return facing(plot.padPosition, (plot.origin * CFrame.new(2.5, 0, 29)).Position)
 	elseif name == "room" then
 		return plot.origin
 	end
