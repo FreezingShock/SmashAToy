@@ -102,8 +102,15 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 ## Still to check
 
 | Feature | Area | Look for |
-| Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 |---|---|---|
+| Workers fight in their own smash zones | workers | Back wall of an Arcade with four at work: each zone's small claw rises with a toy, the worker walks up, swings, blinks round the toy and breaks it; coins float up. Weapon sits right in the hand. Shoulders and capes do not cut into each other while walking or swinging |
+| Workers on your pad and collecting | workers | Set one to YOUR SMASH PAD: it hits your toy with you, smaller numbers, and your camera does not move for it. Set one to COLLECT AND SELL: it picks up parts and walks full bags to the bank |
+| Workers play the machines | workers | With a claw ticket, a capsule or a fuse and that job set: the worker walks to the machine and plays, the count drops by one, a pop-up says what it won and the toy joins the line. Step up to the machine: it is yours |
+| Lending a weapon | workers | Lend the bat: it leaves your hotbar and hand, the worker swings it, and it comes back when taken off or when the worker goes home |
+| Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
+| Workers strolling | workers | Every few toys one walks round the Arcade, stops and waves or dances, then goes back. You can walk through them |
+| New worker hair | workers | Salesclerk, cashier, mechanic and magnet with looks 1 to 48: nobody is bald |
+| Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 | Worker traits | workers | Each trait's particles and light round a worker, in the reveal: visible, not hiding the face; frame rate with four on a phone |
 | Old saves with hired workers | workers | A save from before with hired workers and levels: they are there as rolled workers with their levels, and nothing else changed |
 | Worker Chute and WORKERS window, the rest | workers | Gold and twin floors; dying halfway still gives the worker. WORKERS: put to work, send home, level up, lock, let go, job and weapon pickers all do what they say |
@@ -195,7 +202,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Touch controls | hud | Thumbstick and jump button leave while a window is open and come back |
 | Ceiling line: the arm dropping the next toy, the hatch, SEND NEXT spots, SMASH ZONE sign, TOY LINE sign with stepped border | map | Smash a toy with 3 waiting; win one with the pad full; stand on a yellow ring; a Colossal toy; a second player's screen; frame rate |
 | Signs with stepped borders everywhere | map | SMASH ZONE from both sides, SELL PARTS and SMASH BANK, TOY COLLECTION, WORKER and LOCKED, gear plates, both shops with name and price tags, PARTS BOUGHT, FIZZ BAR, TOY SHOWCASE, NEXT, the hall entrance, RICHEST SMASHERS: titles centered beside their icons, sharp, no flicker, edges and backs in color |
-| Workers and stations, the rest | characters | Walking, lamps, toy size |
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
 | Roblox's own purchase window | shop | Studio gives the test item at once instead of showing it. With real items: the green price on a card opens it with no page before it; closing it buys nothing. Also the card's buttons with a controller |

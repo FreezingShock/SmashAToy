@@ -16,6 +16,11 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - A stat is kind x level x stars x trait. Add an effect as a stat, so the card and hover card show it by themselves.
 - A trait has an effect in `Workers.Traits` and a look, the `worker_<id>` particles in `src/shared/Effects.luau`.
 - A weapon lent to a worker cannot be used by the player meanwhile (`WorkerJobs.lent`).
+- Clothes come from Roblox's own catalog items only (creator 1), worn through a `HumanoidDescription`, never uploaded or sold. The ids live in `WorkerLooks`; `WorkerLooks.assets()` lists them all. Scripts inside an item are removed.
+- Workers fight with the player's code: `Combos`, `Attack`, `Ghost` and `Impact`. Change a weapon there and they follow. Their hits never touch the player's camera or screen, use a small number pool of their own, and sound quieter.
+- The server decides every hit, coin and win. It sends walk legs, actions and one message a swing to those within `Config.Workers.Tell` studs.
+- A zone's toy pays coins, not loose parts: `Config.Workers.Pay` of a minute's income at the player's rarity. `tests/crew.luau` checks a level 1 crew against playing by hand.
+- One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never on coins, and stands aside when the player steps up.
 - A worker visibly acts within seconds (Nate: "the workers do nothing").
 
 ## Lessons
@@ -25,6 +30,11 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - In the reveal somebody who spins shows their back half the time: `Reveal` sways an actor and spins a toy.
 - `Reveal` and `RevealCards.present` take any prize: pass an `actor` and `cards`. Do not copy them.
 - The film draws workers undressed and without the pictures on the doors. Judge both in Studio.
+
+- Hair made for R15 (Roblox's own from about 2020 on, ids in the billions) loads without an error and does not show on an R6 head. Use the older items, and look at every new one in Studio.
+- A hat that hides the face makes a worker read as a prop. Cover it only when the mask is the character (robot, knight, ninja).
+- `CreateHumanoidModelFromDescriptionAsync` yields and can fail: show the bare body at once, dress it when the clothes arrive (`Dressed`).
+- A station prop on the back wall must clear x -33.5 to 21.5 at every room level; `tests/decor.luau` finds what does not.
 
 ## Files
 

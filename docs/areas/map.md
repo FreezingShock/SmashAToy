@@ -58,7 +58,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
-| `src/server/Stations.luau` | Worker smash stations |
+| `src/server/Stations.luau` | The workers' four small smash zones; what happens in them is in [workers](workers.md) |
 | `src/server/Conveyor.luau` | The waiting toys' ceiling line |
 | `src/server/PixelSign.luau` | A lit sign with stepped corners, a title and a plate |
 | `src/shared/QueueLine.luau` | Pure: its path, places and times |

@@ -41,4 +41,3 @@ The people of the arcade: buyers, shopkeepers, talkers, and their conversations.
 | `src/client/Talk.luau` | The conversation screen, keys and camera |
 | `src/client/Actors.luau` | Character animation, from the `CastAct` attribute |
 | `src/client/NameTags.luau` | Keeps overhead tags from growing up close |
-| `src/shared/Outfit.luau` | What workers hold and wear at each tier |
