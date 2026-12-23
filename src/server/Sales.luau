@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Economy = require(Shared.Economy)
+local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
@@ -21,9 +22,9 @@ function Sales.toyBonus(session: Session): number
 	return Rules.toyBonus(session.data, Economy, toys)
 end
 
--- the toy bonus with passes and boosts on top: what every sale is paid with
+-- the toy bonus with rebirths, passes and boosts on top: what every sale is paid with
 function Sales.saleBonus(session: Session): number
-	return (1 + Sales.toyBonus(session)) * Checkout.perk(session, "sell") - 1
+	return (1 + Sales.toyBonus(session)) * Prestige.sales(session.data) * Checkout.perk(session, "sell") - 1
 end
 
 -- Selling, at the counter, the hall cart or in a conversation. `at` is where the parts go, and `full`

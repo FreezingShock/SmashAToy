@@ -3,6 +3,7 @@
 local Server = script.Parent
 local ClawUpgrade = require(Server.ClawUpgrade)
 local Conveyor = require(Server.Conveyor)
+local DropUpgrade = require(Server.DropUpgrade)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
 local ToyPad = require(Server.ToyPad)
@@ -19,6 +20,7 @@ function Doors.open(plots: { World.Plot }, hall: any)
 	-- what each room's prompts do
 	for _, plot in plots do
 		ClawUpgrade.reset(plot)
+		DropUpgrade.reset(plot)
 		local function owner(player: Player): Session?
 			local session = sessions[player]
 			return if session and session.plot == plot then session else nil
@@ -45,6 +47,18 @@ function Doors.open(plots: { World.Plot }, hall: any)
 			local session = owner(player)
 			if session and not session.game and not ClawUpgrade.busy(session) then
 				send(player, "openClawPath") -- the window buys with "clawUp"
+			end
+		end)
+		plot.prompts.drop.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openDrop")
+			end
+		end)
+		plot.prompts.dropUp.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game and not ClawUpgrade.busy(session) then
+				send(player, "openDropPath") -- the window buys with "dropUp"
 			end
 		end)
 		plot.prompts.shop.Triggered:Connect(function(player)

@@ -27,6 +27,10 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	pad.Name = "Bay"
 	pad.Parent = model
 
+	local deck = Instance.new("Model") -- its big solid parts, which light up when the pad is the goal
+	deck.Name = "Deck"
+	deck.Parent = pad
+
 	local function part(
 		name: string,
 		dims: Vector3,
@@ -41,7 +45,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		for key, value in extra or {} do
 			props[key] = value
 		end
-		return Build.part(pad, props)
+		return Build.part(props.Parent or pad, props)
 	end
 	local function trim(
 		name: string,
@@ -83,7 +87,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	end
 
 	-- the deck: a plinth, a glowing seam, a steel step and the plate the toy stands on
-	part("PadBase", Vector3.new(size, 0.5, size), 0, 0.25, 0, DARK)
+	part("PadBase", Vector3.new(size, 0.5, size), 0, 0.25, 0, DARK, { Parent = deck })
 	part(
 		"PadGlow",
 		Vector3.new(size - 0.3, 0.15, size - 0.3),
@@ -91,7 +95,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		0.575,
 		0,
 		accent,
-		{ Material = Enum.Material.Neon, CastShadow = false }
+		{ Material = Enum.Material.Neon, CastShadow = false, Parent = deck }
 	)
 	local rim = 1.1
 	local inner = size - 1.6 - rim * 2
@@ -102,7 +106,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		0.65 + (top - 0.85) / 2,
 		0,
 		STEEL,
-		{ Material = Enum.Material.Metal }
+		{ Material = Enum.Material.Metal, Parent = deck }
 	)
 	part("PadTop", Vector3.new(inner, 0.2, inner), 0, top - 0.1, 0, DECK, { Material = Enum.Material.DiamondPlate })
 
@@ -142,7 +146,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	local corner = size / 2 - 0.45
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			part("Bollard", Vector3.new(0.9, 2.4, 0.9), sx * corner, 1.2, sz * corner, DARK)
+			part("Bollard", Vector3.new(0.9, 2.4, 0.9), sx * corner, 1.2, sz * corner, DARK, { Parent = deck })
 			part("BollardBand", Vector3.new(1, 0.3, 1), sx * corner, 2.1, sz * corner, YELLOW, { CastShadow = false })
 			trim("BollardCap", Vector3.new(0.7, 0.35, 0.7), sx * corner, 2.55, sz * corner, accent)
 		end

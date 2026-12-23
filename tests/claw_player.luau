@@ -129,6 +129,18 @@ function ClawPlayer.start(self, tier: number?)
 	assert(self.player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 0, "character is held still while playing")
 end
 
+-- walks up to Toy Drop and drops a capsule; the chute sweeps after it
+function ClawPlayer.startDrop(self)
+	self.last = {}
+	local point = self:find("DropMachine"):FindFirstChild("PromptPoint", true)
+	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
+	point:FindFirstChild("Drop").Triggered:Fire(self.player)
+	Mock.step(0.3)
+	self:gui("Play").Activated:Fire()
+	Mock.step(0.3)
+	assert(self.last.dropAim, "the drop starts")
+end
+
 -- holds the keys until the claw hangs over a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
 	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")

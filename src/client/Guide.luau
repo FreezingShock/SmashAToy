@@ -100,8 +100,26 @@ local function findWay(to: Goal, from: Vector3)
 	end
 end
 
--- What to light up at the goal: the claw machine, the toy, the counter with Penny, Rusty, or the way
--- into the Arcade. Loose parts glow stronger as a pile instead.
+-- the voxels only, so it takes the place of a trait's own light
+local function toyOf(plot: Instance?): Model?
+	local pad = plot and plot:FindFirstChild("Toy")
+	local toy = pad and pad:FindFirstChildOfClass("Model")
+	return toy and toy:FindFirstChild("Body") :: Model?
+end
+
+-- how high the toy on the pad reaches, measured again now and then as it loses voxels
+local measured: Model?, measuredAt, toyTop = nil, 0, 0
+local function topOf(toy: Model): number
+	local now = os.clock()
+	if toy ~= measured or now - measuredAt > 0.5 then
+		local frame, size = toy:GetBoundingBox()
+		measured, measuredAt, toyTop = toy, now, frame.Position.Y + size.Y / 2
+	end
+	return toyTop
+end
+
+-- What to light up at the goal: the claw machine, the counter with Penny, Rusty, or the way into the
+-- Arcade. The smash pad's deck shows the way to it, and its toy takes over once the player is there. Loose parts glow stronger as a pile instead.
 local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 	if to.kind == "grab" then
 		return nil
@@ -123,10 +141,11 @@ local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 	elseif to.target == "sell" then
 		return plot and plot:FindFirstChild("Sell")
 	end
-	local pad = plot and plot:FindFirstChild("Toy")
-	local toy = pad and pad:FindFirstChildOfClass("Model")
-	-- the voxels only, so it takes the place of a trait's own light
-	return toy and toy:FindFirstChild("Body")
+	if near then
+		return toyOf(plot)
+	end
+	local bay = plot and plot:FindFirstChild("Bay")
+	return bay and bay:FindFirstChild("Deck")
 end
 
 local TAG_ROOM = 3.5 -- studs over a character's head for the name tag
@@ -150,6 +169,12 @@ local function light(to: Goal?): Vector3?
 	local top = Highlighter.top("goal")
 	if to and to.target == "door" then
 		return nil -- the arrow stays in the doorway, clear of the sign with the player's name
+	end
+	if top and to and to.target == "pad" and not near then
+		-- the deck is lit, but the arrow hangs over the toy on it
+		local map = Workspace:FindFirstChild("Factories")
+		local toy = toyOf(map and map:FindFirstChild(`Plot{to.room}`))
+		return if toy then Vector3.new(top.X, math.max(top.Y, topOf(toy)), top.Z) else top
 	end
 	return top and top + Vector3.new(0, if to and to.target == "cart" then TAG_ROOM else 0, 0)
 end
