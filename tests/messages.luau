@@ -18,6 +18,7 @@ local VARIABLE: { [string]: { string } } = {
 	["Loose.luau send(viewer, kind"] = {}, -- tell(player, pile, "...")
 	["Teleport.luau send(player, kind"] = {}, -- tell("...")
 	["Features/Smash.luau send(player, kind, payload"] = {}, -- tellNearby(session, "...")
+	["WorkerFight.luau send(player, kind, payload"] = { "workerSwing", "workerLaunch", "workerHit" },
 	["Features/Talk.luau send(player, kind)"] = {}, -- screen("...")
 	["Features/Rebirth.luau send(other, kind"] = {}, -- tellOthers(player, "...")
 	["Doors.luau send(player, message"] = { "openBags", "openTools" },

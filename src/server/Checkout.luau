@@ -405,6 +405,7 @@ function Checkout.join(session: any)
 			session.passes[item.id] = true
 		end
 	end
+	session.passesRead = true
 	if host.sessions[session.player] == session then
 		host.refresh(session)
 		session.dirty = true

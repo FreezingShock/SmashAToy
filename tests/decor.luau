@@ -97,7 +97,7 @@ do
 	local r = loop.width / 2 + 0.5
 	local spawn = Layout.atrium.spawnSize / 2
 	-- people who stand in the hall, and the parts cart (server/Npcs)
-	local people = { { -4.5, 4.5, 17, 24 }, { -14, -10, 10, 14 }, { 170, 174, 7, 11 }, { -166, -162, 1, 5 } }
+	local people = { { -23.5, -14.5, 13.5, 22.5 }, { -14, -10, 10, 14 }, { 170, 174, 7, 11 }, { -166, -162, 1, 5 } }
 	for _, b in all do
 		local where = `({math.round((b.x0 + b.x1) / 2)}, {math.round((b.z0 + b.z1) / 2)})`
 		check(b.x0 >= -212.5 and b.x1 <= 212.5 and b.z0 >= -52 and b.z1 <= 52, `{b.id} {where} stays inside the hall`)
@@ -121,6 +121,13 @@ do
 		for _, room in Layout.rooms do
 			local s = if room.z < 0 then -1 else 1
 			check(not over(b, room.x - 22, room.x + 22, math.min(s * 40, s * 52), math.max(s * 40, s * 52)), `{b.id} {where} keeps the Arcade door at x {room.x} clear`)
+		end
+		for _, room in Layout.rooms do
+			local pedestal = Layout.statuePedestals
+			local x0, x1, z0, z1 = footprint({ x = room.x, z = math.sign(room.z) * pedestal.z, w = pedestal.size, d = pedestal.size })
+			if not flat then
+				check(not over(b, x0, x1, z0, z1), `{b.id} {where} is clear of the pedestal at x {room.x}`)
+			end
 		end
 		for _, spec in Layout.hallItems do
 			if spec.kind == "shop" or spec.kind == "display" or spec.kind == "statue" then
@@ -168,7 +175,7 @@ for level = 0, Rooms.MAX do
 	end
 	for i, station in Layout.stations do
 		local z = station.z - (-48 - back)
-		table.insert(things, { id = `station {i}`, x = station.x, z = z, yaw = 0, w = 10, d = 10 })
+		table.insert(things, { id = `station {i}`, x = station.x, z = z, yaw = 0, w = 13, d = 10 })
 	end
 	local bayX, bayZ = Rooms.padPosition(level)
 	local bay, line = Layout.smashBay, Layout.queueLine

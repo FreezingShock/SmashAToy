@@ -63,10 +63,9 @@ function Panels.affordable(state: any): (number, { [string]: number })
 			counts.gear += 1
 		end
 	end
-	for _, info in Workers.List do
-		local at = state.workers[info.id] or 0
-		local cost = Workers.cost(info.id, at)
-		if cost and state.coins >= cost and (at > 0 or state.tier >= info.tier) then
+	for _, entry in Workers.crew(state) do
+		local cost = Workers.cost(entry.worker.kind, entry.worker.level)
+		if cost and state.coins >= cost then
 			counts.workers += 1
 		end
 	end

@@ -119,30 +119,20 @@ local function ribbon(layer: Instance, L: any, text: string, color: Color3, glow
 	return root, arts
 end
 
--- Brings the words in one by one; returns when they are all there. `s` is the reveal being shown:
--- its `finish` puts everything in place at once, and `done` says that has happened.
+-- What a reveal says: the labels at the top, the name, the pictures beside it, four cards (left, left, right,
+-- right) and the line over the panel at the end.
+export type Sheet = { chips: { Tag.Spec }, name: string, glow: Color3, won: { any }, cards: { any }, note: { text: string, icon: string }? }
+
+-- the words for a toy
 function RevealCards.show(s: any, result: any, current: () -> boolean)
-	local page, compact = ClawHud.page()
-	if not page then
-		return
-	end
-	local L = if compact then PHONE else WIDE
 	local toy = ToyModel.data(result.id)
-	local layer = Ui.clear({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
-	s.layer = layer
 	local isNew = result.won == 1
 
 	-- what the toy is, then what winning it added; only things that really happened
-	local tall = L.chip + 12
-	local chips = Ui.clear({ Name = "Chips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, L.top),
-		Size = UDim2.new(1, 0, 0, tall), Visible = false, Parent = layer })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, if compact then 6 else 10), Parent = chips })
-	local order = 0
+	local chips: { Tag.Spec } = {}
 	local function chip(spec: any?)
 		if spec then
-			order += 1
-			Tag.new(chips, spec, L.chip, tall).LayoutOrder = order
+			table.insert(chips, spec)
 		end
 	end
 	chip(Tag.rarity(toy.rarity))
@@ -170,14 +160,11 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	if trait then
 		table.insert(won, { key = "trait_" .. result.trait, color = trait.color })
 	end
-	local name, arts = ribbon(layer, L, Traits.title(toy.name, result.trait, result.size), s.color,
-		if result.trait or result.size then s.accent else s.color, won)
-
 	-- what it is worth on the left, what the grab added on the right
 	local grade = GRADES[result.grade] or GRADES.Win
 	local gold = if (result.gold or 1) > 1 then `, gold x{result.gold}` else ""
 	local grab: any = { title = if (result.gradeMult or 1) > 1 then `Your grab: x{result.gradeMult}{gold}` else `Your grab{gold}`, icon = grade.icon, color = grade.color,
-		text = string.upper(result.grade or "Win"), tint = grade.color, right = true, stamp = true }
+		text = string.upper(result.grade or "Win"), tint = grade.color, right = true, stamp = true, perfect = result.grade == "Mint" }
 	if result.machine == "drop" then
 		-- Toy Drop has no grab to grade: the gold pegs are its extra
 		grab = { title = if result.pegs > 0 then `{result.pegs} gold {if result.pegs == 1 then "peg" else "pegs"} hit` else "Gold pegs hit", icon = "star", color = C.gold,
@@ -197,8 +184,33 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 				tint = C.green, right = true }
 			else { title = "In your book", icon = "book", color = C.blue, text = `{Ui.number(result.won)} WON`, right = true },
 	}
+	RevealCards.present(s, {
+		chips = chips, name = Traits.title(toy.name, result.trait, result.size), glow = if result.trait or result.size then s.accent else s.color, won = won, cards = specs,
+		note = if result.stored then { text = "Saved in your inventory", icon = "bag" } else nil,
+	}, current)
+end
+
+-- Brings the words in one by one; returns when they are all there. `s` is the reveal being shown:
+-- its `finish` puts everything in place at once, and `done` says that has happened.
+function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
+	local page, compact = ClawHud.page()
+	if not page then
+		return
+	end
+	local L = if compact then PHONE else WIDE
+	local layer = Ui.clear({ Name = "Reveal", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
+	s.layer = layer
+	local tall = L.chip + 12
+	local chips = Ui.clear({ Name = "Chips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, L.top),
+		Size = UDim2.new(1, 0, 0, tall), Visible = false, Parent = layer })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, if compact then 6 else 10), Parent = chips })
+	for i, spec in sheet.chips do
+		Tag.new(chips, spec, L.chip, tall).LayoutOrder = i
+	end
+	local name, arts = ribbon(layer, L, sheet.name, s.color, sheet.glow, sheet.won)
 	local cards = {}
-	for i, spec in specs :: { any } do
+	for i, spec in sheet.cards do
 		local frame, badge, value = card(layer, L, spec)
 		local side = if spec.right then 1 else 0
 		frame.Position = UDim2.new(side, if spec.right then -L.edge else L.edge, 0.6, ((i - 1) % 2 - 0.5) * (L.card.Y + L.gap))
@@ -213,7 +225,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 			end
 			Anim.shimmer(item.badge, 5, 2.6)
 		end
-		ContinuePanel.new(layer, compact, s.color, if result.stored then { text = "Saved in your inventory", icon = "bag" } else nil)
+		ContinuePanel.new(layer, compact, s.color, sheet.note)
 	end
 	s.finish = function()
 		if s.done then
@@ -232,7 +244,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		return current() and not s.done
 	end
 	local function pause(seconds: number)
-		Motion.over(seconds, function() end)
+		Motion.over(seconds / (s.pace or 1), function() end)
 	end
 
 	-- the name slams down, the plates drop in over it
@@ -259,7 +271,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		Fx.play("card_in", 1 + i * 0.11)
 		if spec.total then
 			local tick = 0
-			Motion.over(if i == 1 then 0.65 else 0.4, function(t)
+			Motion.over((if i == 1 then 0.65 else 0.4) / (s.pace or 1), function(t)
 				if live() then
 					item.value.Text = Ui.number(math.floor(spec.total * Motion.out(t)))
 					if math.floor(t * 10) ~= tick then
@@ -282,7 +294,7 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 			if live() then
 				Fx.play("card_stamp")
 				Anim.punch(item.value, 1.35)
-				Particles.screen(if result.grade == "Mint" then "perfect" else "good", item.frame, item.badge.Position, { color = spec.color })
+				Particles.screen(if spec.perfect then "perfect" else "good", item.frame, item.badge.Position, { color = spec.color })
 				pause(0.16)
 			end
 		else

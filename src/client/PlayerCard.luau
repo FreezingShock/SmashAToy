@@ -11,6 +11,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
@@ -173,13 +174,17 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 	local info = PlayerTag.of(player)
 
 	local scale = if compact then PHONE else 1
-	local window = Ui.window({ Name = "PlayerCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	-- a phone's card sits a little low, under Roblox's buttons, as the other windows do
+	local view = game:GetService("Workspace").CurrentCamera.ViewportSize
+	local dip = if compact then HudLayout.windowDip(HudLayout.get(view.X, view.Y, true), HEIGHT * scale + 8) else 0
+	local window = Ui.window({ Name = "PlayerCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, dip),
 		Size = UDim2.fromOffset(WIDTH * scale, HEIGHT * scale), Active = true, ZIndex = 10, Parent = parent }, info.color, if compact then 20 else 30)
 	-- one drawing for both sizes; the window's own scale belongs to its entrance
 	local page = Ui.clear({ Name = "Page", Size = UDim2.fromOffset(WIDTH, HEIGHT), Parent = window })
 	Ui.make("UIScale", { Scale = scale, Parent = page })
 
-	Ui.button({ parent = page, face = "red", text = "X", size = UDim2.fromOffset(58, 58), anchor = Vector2.new(1, 0),
+	local close = if compact then 68 else 58 -- 50 across once a phone's card is scaled down
+	Ui.button({ parent = page, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
 		position = UDim2.fromOffset(WIDTH - 24, 22), textSize = 32 }, actions.close).root.Name = "Close"
 
 	local face, setFace = PlayerCard.portrait(page, STAGE_WIDTH, "Avatar")

@@ -1,117 +1,221 @@
--- lune run tests/workers        (from the game folder)
--- The worker smash stations: who gets one, what is broken there, what it is worth and clean-up.
-local process = require("@lune/process")
-local fs = require("@lune/fs")
+-- Workers on screen: Roblox avatars dressed from the catalog, their animations, weapons in hand, attacks,
+-- numbers, and the claw that brings a zone its toys. What they earn: tests/crew.
 local roblox = require("@lune/roblox")
+local Arcade = require("./arcade")
 local Mock = require("./mock")
 
-local root = if fs.isFile("default.project.json") then "." else ".."
-local V = roblox.Vector3
-local passed = 0
-local function check(condition: any, message: string)
-	assert(condition, "FAILED: " .. message)
-	passed += 1
-end
+local V, CF = roblox.Vector3, roblox.CFrame
+local server, check, load = Arcade.server, Arcade.check, Arcade.load
+local Config, Rules = load("Config"), load("Rules")
+local Workers, WorkerLooks, ZoneLift = load("Workers"), load("WorkerLooks"), load("ZoneLift")
 
-math.randomseed(3)
-local server, client, shared = Mock.loadProject(root)
-local function load(name)
-	return Mock.require(shared:FindFirstChild(name))
-end
-local Workers, Rules, Economy = load("Workers"), load("Rules"), load("Economy")
-
+-- outfits ------------------------------------------------------------------------
 do
-	local data = Rules.newData()
-	check(next(Workers.stations(data, 3)) == nil, "nobody hired, no stations")
-	data.workers = { sweeper = 1, cashier = 1, basher = 1, stocker = 1 }
-	local given = Workers.stations(data, 3)
-	check(given.basher == 1 and given.cashier == 2 and given.stocker == 3 and not given.sweeper, "three stations, the Sweeper waits")
-	data.resting.basher = true
-	given = Workers.stations(data, 3)
-	check(given.cashier == 1 and given.sweeper == 3 and not given.basher, "a resting worker gives up its station")
-	for level = 1, Workers.MaxLevel do
-		check(Workers.Station.share[level] <= 0.5 and Workers.Station.swing[level] > 1, "stations pay under half, level " .. level)
+	for _, kind in Workers.List do
+		check(WorkerLooks.Kinds[kind.id], kind.id .. " has something to wear")
+		local seen = {}
+		for look = 1, 12 do
+			local outfit = WorkerLooks.outfit(kind.id, look)
+			seen[tostring(outfit.skin) .. outfit.face .. outfit.hair] = true
+			check(outfit.hat == 0 or outfit.hair == 0 or kind.id == "cashier", kind.id .. " wears no hair through a hat")
+		end
+		local count = 0
+		for _ in seen do
+			count += 1
+		end
+		check(count >= 3 or WorkerLooks.Kinds[kind.id].skin, kind.id .. " does not always look the same")
+	end
+	for _, id in WorkerLooks.assets() do
+		check(id % 1 == 0 and id > 0, "a catalog id")
 	end
 end
 
-Mock.run(server)
-local players = Mock.game:GetService("Players")
-local player = Mock.Instance.new("Player")
-player.Name = "Tester"
-rawget(player, "_props").UserId = 42
-player.DisplayName = "Tester"
-Mock.Instance.new("PlayerGui", player)
-Mock.Instance.new("Backpack", player)
-Mock.localPlayer = player
-rawget(players, "_props").LocalPlayer = player
-local character = Mock.Instance.new("Model", Mock.workspace)
-local rootPart = Mock.Instance.new("Part", character)
-rootPart.Name = "HumanoidRootPart"
-Mock.Instance.new("Humanoid", character)
-player.Character = character
-
--- join once to make a save, then change it and come back
-local saves = require("./saves")
-player.Parent = players
-players.PlayerAdded:Fire(player)
-Mock.step(1)
-players.PlayerRemoving:Fire(player)
-Mock.step(1)
-saves.edit(42, function(data)
-	data.coins, data.tier, data.starter, data.pad = 100, 3, true, nil
-	data.bagValue, data.bagVoxels = 0, 0
-	data.workers = { basher = 1 }
-end)
-players.PlayerAdded:Fire(player)
-Mock.step(1)
-
-local plot
-for _, model in Mock.workspace.Factories:GetChildren() do
-	if model:GetAttribute("Owner") == 42 then
-		plot = model
+-- the zone's claw -----------------------------------------------------------------
+do
+	for _, tall in { 1.5, 3, 5.4 } do
+		local before = ZoneLift.at(0, tall)
+		for i = 1, 320 do
+			local now = ZoneLift.at(ZoneLift.Seconds * i / 320, tall)
+			check(math.abs(now.x - before.x) < 0.5 and math.abs(now.head - before.head) < 0.7, "the claw never jumps")
+			check(not now.seen or not before.seen or math.abs(now.floor - before.floor) < 0.7, "nor does the toy")
+			before = now
+		end
+		check(before.x == ZoneLift.Pit.X and before.floor == ZoneLift.Pad.Y and before.scale == 1, "it ends over the pit, the toy full size on the pad")
 	end
 end
-check(plot, "player was given a plot")
-rootPart.CFrame = roblox.CFrame.new(0, 3, 0) -- out in the hall, collecting nothing
-local stations = plot:FindFirstChild("Stations")
-local function toyOn(i: number)
-	return stations:FindFirstChild("Station" .. i):FindFirstChild("StationToy")
+
+local client = Arcade.client
+local function made(kind: string, more: any?): any
+	local record: any = { kind = kind, name = kind, level = 1, stars = 1, look = 1 }
+	for key, value in more or {} do
+		record[key] = value
+	end
+	return record
 end
-local function bot()
-	for _, room in Mock.game:GetService("ReplicatedStorage"):FindFirstChild("WorkerState"):GetChildren() do
-		local found = room:FindFirstChild("basher")
-		if found then
-			return found
+
+local game = Arcade.start()
+game.enter()
+local player, goTo, coins, rejoin = game.player, game.goTo, game.coins, game.rejoin
+local stateRoot = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("WorkerState")
+
+local function bots(): { [string]: any }
+	local out = {}
+	for _, room in stateRoot:GetChildren() do
+		for _, bot in room:GetChildren() do
+			out[bot.Name] = bot
 		end
 	end
-	return nil
+	return out
 end
 
--- walks to the station, gets a toy and is paid as it breaks it
-local function coins(): number
-	return Mock.game:GetService("ReplicatedStorage"):FindFirstChild("WorkerState") and bot():GetAttribute("Pay") or 0
+-- steps until `ready` says so; returns whether it did
+local function within(seconds: number, ready: () -> any): boolean
+	for _ = 1, seconds * 4 do
+		if ready() then
+			return true
+		end
+		Mock.step(0.25)
+	end
+	return false
 end
-local sawToy, sawWork, first = false, false, nil
-for step = 1, 400 do
-	Mock.step(0.25)
-	sawToy = sawToy or #toyOn(1):GetChildren() > 0
-	sawWork = sawWork or bot():GetAttribute("Act") == "work"
-	first = first or (coins() > 0 and step * 0.25)
+
+local function session(): any
+	return Mock.require(server:FindFirstChild("Sessions")).all[player]
 end
-check(sawToy and sawWork, "the worker breaks a toy at its station")
-check(first and first < 15, "coins arrive within seconds of being hired: " .. tostring(first))
-check((bot():GetAttribute("PaySeq") or 0) > 20, "it keeps being paid: the station never stalls")
-check(bot():GetAttribute("Status") == "No toy on your pad", "it says why it is not at your pad")
-check(Mock.require(server:FindFirstChild("Loose")).count(player) == 0, "stations leave nothing on the floor")
-check(#toyOn(2):GetChildren() == 0, "a station without a worker stays empty")
 
--- leaving empties the stations
-players.PlayerRemoving:Fire(player)
-Mock.step(0.5)
-check(#toyOn(1):GetChildren() == 0, "the station is cleared when the room is freed")
-local left = saves.record(42).Data
-check(left.coins > 100, "the station paid coins")
-check(left.bagValue == 0, "station toys never fill the bag")
+-- away from everything, doing nothing
+local function idle()
+	goTo(session().plot.padPosition + V.new(200, 0, 0))
+end
 
-print(`OK: {passed} checks passed`)
-process.exit(0)
+local function crew(workers: { any }, more: ((any) -> ())?)
+	rejoin(function(data)
+		data.coins, data.tier, data.pad, data.stash, data.vault = 0, 3, nil, {}, {}
+		data.workers, data.crew, data.starter = {}, {}, true
+		data.tickets, data.capsules, data.fuses, data.bagVoxels, data.bagValue = 0, 0, 0, 0, 0
+		for i, record in workers do
+			data.workers["t" .. i] = record
+			data.crew[i] = "t" .. i
+		end
+		if more then
+			more(data)
+		end
+	end)
+	idle()
+end
+
+
+local function part(name: string): any
+	return Mock.require(client:FindFirstChild(name))
+end
+
+do
+	crew({ made("basher", { job = "smash" }), made("ninja", { job = "smash", weapon = "bat" }), made("wizard", { job = "smash", weapon = "blaster" }) }, function(data)
+		for id in { bat = true, blaster = true } do
+			data.tools[id] = true
+		end
+	end)
+	local plot = session().plot
+	goTo(plot.padPosition + V.new(0, 3, 25)) -- close enough to be told about the fighting
+	local camera = Mock.workspace.CurrentCamera
+	camera.CFrame = CF.new(plot.bayCFrame.Position + V.new(0, 15, 0))
+	Mock.step(0.5)
+	local drawn = Mock.workspace:FindFirstChild("WorkerViews")
+	check(#drawn:GetChildren() == 3, "every worker is drawn")
+	for _, model in drawn:GetChildren() do
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		check(humanoid and humanoid.RigType == roblox.Enum.HumanoidRigType.R6 and humanoid:FindFirstChildOfClass("Animator"), "as a Roblox R6 avatar")
+		for _, name in { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
+			check(model:FindFirstChild(name), "with a " .. name)
+		end
+		check(model:GetAttribute("Dressed") and model:FindFirstChildOfClass("Shirt"), "dressed by Roblox")
+		local hat = model:FindFirstChildOfClass("Accessory")
+		check(hat and not hat:FindFirstChildOfClass("LocalScript"), "with no scripts in what it wears")
+		check(hat.Handle:FindFirstChildOfClass("Weld").Part1 == model.Head, "its hat is on its own head")
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				check(d.Anchored == (d == model.PrimaryPart) and not d.CanCollide and not d.CanQuery, d.Name .. " stays out of the way")
+			end
+		end
+	end
+	check(drawn.t2:FindFirstChild("WorkerTool") and drawn.t2["Right Arm"]:FindFirstChild("RightGrip"), "a lent weapon is in its hand")
+	check(drawn.t2.WorkerTool:GetAttribute("SmashTool") == "bat" and not drawn.t1:FindFirstChild("WorkerTool"), "and others show their fists")
+
+	-- every piece is held by offsets of its own, never by a WeldConstraint, which would leave it behind
+	for _, id in { "t2", "t3" } do
+		local tool = drawn[id].WorkerTool
+		local held = { [tool.Handle] = CF.identity }
+		local joints = {}
+		for _, d in tool:GetDescendants() do
+			check(not d:IsA("WeldConstraint"), "no WeldConstraint in a copied weapon")
+			if d:IsA("JointInstance") then
+				table.insert(joints, d)
+			end
+		end
+		for _ = 1, #joints do
+			for _, joint in joints do
+				if held[joint.Part0] and not held[joint.Part1] then
+					held[joint.Part1] = held[joint.Part0] * (joint.C0 or CF.identity) * (joint.C1 or CF.identity):Inverse()
+				end
+			end
+		end
+		for _, piece in tool:GetChildren() do
+			if piece:IsA("BasePart") then
+				check(held[piece] and held[piece].Position.Magnitude < 15, `{piece.Name} of {id}'s weapon hangs from the handle`)
+			end
+		end
+	end
+
+	-- watching them for a while
+	local Attack, Impact = part("Attack"), part("Impact")
+	local swings, moved, crewNumbers, others = {}, false, 0, 0
+	local real = Attack.play
+	Attack.play = function(model, tool, ...)
+		if model then
+			swings[model.Name] = tool.id
+		end
+		return real(model, tool, ...)
+	end
+	local toys = {}
+	for _ = 1, 20 * 24 do
+		Mock.step(0.05)
+		for _, number in Impact.shown() do
+			if number.crew then
+				crewNumbers += 1
+				check(number.coinsWorth > 0, "a zone's hit shows its coins")
+			else
+				others += 1
+			end
+		end
+		local shift = drawn:FindFirstChild("t1") and Attack.from(drawn.t1)
+		moved = moved or (shift and (shift - drawn.t1.HumanoidRootPart.Position).Magnitude > 3)
+		for _, station in plot.model.Stations:GetChildren() do
+			local toy = station.StationToy:FindFirstChildOfClass("Model")
+			if toy and Mock.now - toy:GetAttribute("Lift") > ZoneLift.Seconds + 0.2 and not toys[toy] then
+				toys[toy] = true
+			end
+		end
+	end
+	check(swings.t1 == "fists" and swings.t2 == "bat" and swings.t3 == "blaster", "they attack with what they hold")
+	check(moved, "and blink round the toy like a player")
+	check(crewNumbers > 0 and others == 0, "their hits show numbers of their own")
+	check(next(toys), "the claw brings toys")
+	Attack.play = real
+	local names = {}
+	for _, track in Mock.tracks do
+		names[track.Animation.AnimationId] = true
+	end
+	check(names["rbxassetid://180426354"] and names["rbxassetid://180435571"], "Roblox's own walk and idle are played")
+
+	-- far away nobody is drawn, and it costs nothing
+	camera.CFrame = CF.new(plot.bayCFrame.Position + V.new(0, 15, 900))
+	Mock.step(0.3)
+	check(#drawn:GetChildren() == 0, "workers far from the camera are put away")
+	check(not Mock.workspace:FindFirstChild("ZoneClaw"), "and so are their claws")
+	camera.CFrame = CF.new(plot.bayCFrame.Position + V.new(0, 15, 0))
+	Mock.step(0.3)
+	check(#drawn:GetChildren() == 3, "they are back when the camera is")
+	check(Mock.game:GetService("Players").LocalPlayer == player, "")
+end
+
+Arcade.done("workers")

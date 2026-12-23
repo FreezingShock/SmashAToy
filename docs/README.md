@@ -17,7 +17,8 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [toys](areas/toys.md) | Toy design and generation, traits and sizes |
 | [models](areas/models.md) | Machines, held weapons, props, meshes |
 | [map](areas/map.md) | Arcade hall, player rooms, light, teleport |
-| [characters](areas/characters.md) | Characters, conversations, hired workers |
+| [characters](areas/characters.md) | Characters, conversations |
+| [workers](areas/workers.md) | The Worker Chute, rarities, traits, inventory, jobs |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
 | [ui](areas/ui.md) | Design system, title, book, settings, icons |
 | [effects](areas/effects.md) | Sounds, particles and highlights |
@@ -65,6 +66,9 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
 | [hall](reference/hall.md) | Arcade entrances, the hall's rules, teleport |
 | [posing](reference/posing.md) | Lessons on posing bodies and placing hits |
+| [loose-parts](reference/loose-parts.md) | Rules for the parts that break off a toy, and piles |
+| [goal-trail](reference/goal-trail.md) | The neon trail to the next goal |
+| [preload](reference/preload.md) | Loading pictures before they are needed |
 | [ceiling-line](reference/ceiling-line.md) | The waiting toys: rail, arm, hatch, sending one next |
 | [map-style](reference/map-style.md) | The look of walls and floors that Nate approved |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |
