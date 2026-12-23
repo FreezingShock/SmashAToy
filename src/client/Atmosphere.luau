@@ -57,6 +57,7 @@ local function moodAt(position: Vector3): Mood
 end
 
 local haze: any, grade: any, dust: any, emitter: any
+local held = false -- a place with a fog of its own is on screen
 
 local function lights(on: boolean)
 	for _, light in CollectionService:GetTagged("MoodLight") do
@@ -78,7 +79,7 @@ local function apply()
 		bloom.Enabled = on
 	end
 	grade.Enabled = on
-	haze.Parent = if on then Lighting else nil
+	haze.Parent = if on and not held then Lighting else nil
 	emitter.Rate = if on then 14 * Settings.get("particles") else 0
 	lights(on)
 end
@@ -142,6 +143,14 @@ function Atmosphere.init()
 	end)
 	apply()
 	shadows()
+end
+
+-- The haze leaves the screen while another place brings its own: two of them would fight.
+function Atmosphere.hold(on: boolean)
+	held = on
+	if haze then
+		haze.Parent = if Settings.on("mood") and not held then Lighting else nil
+	end
 end
 
 local last = os.clock()

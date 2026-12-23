@@ -51,6 +51,8 @@ local function barrel(k: any, look: any)
 	if s >= 2 then
 		tube("BarrelBand", 0.5, 0.72, 1.28, Kit.Gold, METAL)
 	end
+	-- a bead on the muzzle to aim over
+	k.ball("BarrelSight", pivot.X, pivot.Y + 1.62 * up + 0.7 * out, pivot.Z - 1.62 * out + 0.7 * up, 0.24, Kit.Gold, { group = "Barrel", collide = false, material = "Neon" })
 	k.ball("Breech", pivot.X, pivot.Y - 0.34 * up, pivot.Z + 0.5 * out, 1.14, t.body, { group = "Barrel", collide = false })
 	k.cyl("FuseHole", "y", pivot.X, pivot.Y + 0.5, pivot.Z + 0.42, 0.4, 0.26, Kit.Steel, { group = "Barrel", collide = false })
 	k.ball("FuseSpark", pivot.X, pivot.Y + 0.76, pivot.Z + 0.42, 0.26, { 255, 176, 60 }, { group = "Barrel", collide = false, material = "Neon", anim = Kit.blink(0, 3) })
@@ -59,6 +61,9 @@ local function barrel(k: any, look: any)
 		k.box("Cheek", side * 0.74, D + 0.36, pivot.Z + 0.05, 0.22, 0.9, 1.5, t.body, { group = "Barrel", collide = false })
 		k.cyl("Wheel", "x", side * 1.02, D + 0.42, pivot.Z + 0.1, 0.24, 1.14, Kit.Dark, { group = "Barrel", collide = false })
 		k.cyl("WheelRim", "x", side * 1.1, D + 0.42, pivot.Z + 0.1, 0.16, 0.86, look.frame, Kit.with(if look.metal then METAL else nil, { group = "Barrel", collide = false }))
+		for _, tilt in { 0, 90 } do
+			k.box("WheelSpoke", side * 1.19, D + 0.42, pivot.Z + 0.1, 0.06, 0.84, 0.14, Kit.Dark, { group = "Barrel", collide = false, rot = { tilt, 0, 0 } })
+		end
 		k.cyl("WheelHub", "x", side * 1.17, D + 0.42, pivot.Z + 0.1, 0.14, 0.34, t.glow, { group = "Barrel", collide = false, material = "Neon" })
 	end)
 end
@@ -110,8 +115,11 @@ function Booth.draw(k: any, look: any)
 		box("Shelf", 0, y - 0.11, z, INNER * 2, 0.22, 1.1, hue)
 		neon("ShelfGlow", 0, y - 0.11, z + 0.58, INNER * 2 - 0.1, 0.1, 0.08, if row.traits then t.glow else { 255, 224, 90 }, { anim = if s >= 2 then Kit.blink(i / 5, 0.5) else nil })
 		k.sides(function(side)
-			box("Tunnel", side * 5.7, y + 0.72, z, 1, 1.44, 1.02, deep, wall)
-			neon("TunnelEdge", side * 5.17, y + 0.72, z + 0.53, 0.1, 1.44, 0.08, t.glow)
+			box("Tunnel", side * 5.7, y + 0.8, z, 1, 1.6, 1.02, deep, wall)
+			neon("TunnelEdge", side * 5.17, y + 0.8, z + 0.53, 0.1, 1.6, 0.08, t.glow)
+			-- the row's number, the same as on the power bar
+			box("RowPlate", side * 5.74, y + 0.8, z + 0.54, 0.74, 0.74, 0.1, Kit.Dark,
+				{ text = tostring(i), textColor = if row.traits then t.glow else Kit.Gold, font = "heading", collide = false })
 			if y - 0.22 > D then
 				box("ShelfLeg", side * 5.9, (D + y - 0.22) / 2, z, 0.3, y - 0.22 - D, 0.3, Kit.Steel, METAL)
 			end
@@ -143,6 +151,24 @@ function Booth.draw(k: any, look: any)
 	for i = 0, 11 do
 		neon("BackStar", ((i * 37) % 23) / 2 - 5.5, 7.3 + ((i * 53) % 13) / 2, BACK + 0.44, 0.16, 0.16, 0.08, t.glow, { transparency = 0.4, anim = Kit.blink(i / 7, 0.4) })
 	end
+
+	-- targets either side of the picture, and an awning under the marquee
+	k.sides(function(side)
+		for i, wide in { 1.9, 1.3, 0.66 } do
+			cyl("Target", "z", side * 4.7, 12.3, BACK + 0.42 + i * 0.05, 0.1, wide, if i % 2 == 0 then Kit.White else Kit.Red, { collide = false })
+		end
+	end)
+	for i = 0, 10 do
+		local x = (i - 5) * 1.16
+		box("Awning", x, TOP - 0.24, BACK + 1.5, 1.16, 0.12, 1.6, if i % 2 == 0 then look.frame else Kit.White, { rot = { 24, 0, 0 }, collide = false })
+	end
+
+	-- lines across the floor beside the trapdoor
+	k.sides(function(side)
+		for i = 0, 2 do
+			box("FloorStripe", side * (2.3 + i * 1.3), D + 0.02, HATCH.z, 0.55, 0.05, 1.5, Kit.mix(t.floor, t.trim, 0.45), { rot = { 0, side * 24, 0 }, collide = false })
+		end
+	end)
 
 	-- the bumper and the gold ring, on a rail each
 	for _, rail in { { "BumperRail", 3.9, 8.8 }, { "RingRail", 4, 5 } } do

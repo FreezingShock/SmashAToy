@@ -16,7 +16,10 @@ A prompt made any other way needs `Style = Custom` and the `SmashPrompt` tag (wi
 | Preset | Face | Icon | Arrives by | While waiting |
 |---|---|---|---|---|
 | claw | cyan | claw | drop | swing |
+| capsule (Toy Drop) | pink | capsule | drop | bob |
+| fuse (Toy Cannon) | orange | fuse | drop | wiggle |
 | sell | yellow | bag | toss | wiggle |
+| collection | violet | book | pop | bob |
 | upgrades | lime | up | rise | pulse |
 | gear | lime | the gear's own | rise | pulse |
 | toolShop | orange | hammer | spin | bob |

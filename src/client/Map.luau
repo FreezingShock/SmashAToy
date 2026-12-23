@@ -22,6 +22,12 @@ end
 
 local turn = 0
 
+-- where the camera stands behind a player at `at`
+function Map.behind(at: CFrame, high: boolean?): CFrame
+	local eye = at.Position - at.LookVector * 12 + Vector3.new(0, if high then 10 else 6, 0)
+	return CFrame.lookAt(eye, at.Position + Vector3.new(0, 1.5, 0))
+end
+
 -- puts the camera behind a spot the server has just stood the player on, looking the same way.
 -- It is held for a moment, because Roblox's own camera script may still be settling after a spawn.
 -- `high` looks down over the character, so a new player sees their first toy past their own back
@@ -29,9 +35,7 @@ function Map.face(at: CFrame, high: boolean?)
 	turn += 1
 	local mine = turn
 	local camera = Workspace.CurrentCamera
-	local look = at.LookVector
-	local eye = at.Position - look * 12 + Vector3.new(0, if high then 10 else 6, 0)
-	local view = CFrame.lookAt(eye, at.Position + Vector3.new(0, 1.5, 0))
+	local view = Map.behind(at, high)
 	task.spawn(function()
 		local started = os.clock()
 		repeat

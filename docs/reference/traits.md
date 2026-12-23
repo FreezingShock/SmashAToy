@@ -14,7 +14,7 @@ Every toy in the claw machine rolls at most one trait and, separately, at most o
 
 `art/traits/cards.py` draws a square picture for each trait and size (`python3 art/traits/cards.py`, needs numpy and Pillow). It reads looks and colors from `Traits.luau` and toys from `src/shared/Toys`, so rerun it after changing either. `art/traits/preview.png` shows them all. No text is baked in.
 
-The claw reveal, the claw odds list, the inventory and a TRAITS page in the book draw them through `src/shared/CardPicture.luau`, with the ids in `src/shared/CardIds.luau`. Not yet seen in Studio. `art/traits/sheets/cards_1.png` and `cards_2.png` hold 3 x 3 cells of 340 px, left to right and top to bottom, in the order of `CardPicture.Names`; `cards_3.png` holds the 8 traits added later. Only add names to the end, or every uploaded card after it shows the wrong picture. 512 px singles land in a `png` folder beside the script, which Git ignores.
+The claw reveal, the claw odds list, the inventory and a TRAITS page in the book draw them through `src/shared/CardPicture.luau`, with the ids in `src/shared/CardIds.luau`. What Studio has seen: [studio-status](../studio-status.md). `art/traits/sheets/cards_1.png` and `cards_2.png` hold 3 x 3 cells of 340 px, left to right and top to bottom, in the order of `CardPicture.Names`; `cards_3.png` holds the 8 traits added later. Only add names to the end, or every uploaded card after it shows the wrong picture. 512 px singles land in a `png` folder beside the script, which Git ignores.
 
 ## How a look works
 

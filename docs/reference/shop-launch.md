@@ -18,7 +18,7 @@ Nate decides this step; prices and sales are on Nate's account.
 | Id | Name | Robux | Members | Description to paste | Can go on sale |
 |---|---|---|---|---|---|
 | `double_coins` | Double Coins | 399 |  | Every sale pays double, forever. | yes |
-| `vip` | VIP Smasher | 249 |  | +25% on every sale and a golden room sign. | yes |
+| `vip` | VIP Smasher | 249 |  | +25% on every sale and a golden Arcade sign. | yes |
 | `titan_arms` | Titan Arms | 299 |  | Every hit breaks 50% more. | yes |
 | `quick_fuse` | Quick Fuse | 199 |  | Big tools recharge 40% faster. | yes |
 | `mega_magnet` | Mega Magnet | 149 |  | Pick up parts from three times as far. | yes |
@@ -28,8 +28,8 @@ Nate decides this step; prices and sales are on Nate's account.
 | `twin_claw` | Twin Claw | 449 |  | Two claws, two toys, one play. | wait |
 | `lucky_star` | Lucky Star | 299 |  | Better odds for traits and sizes, always shown. | wait |
 | `crew_boss` | Crew Boss | 249 |  | Room for one more worker. | wait |
-| `penthouse` | Penthouse | 349 |  | An extra floor for your room. | wait |
-| `jukebox` | Jukebox | 99 |  | Pick the music in your room. | wait |
+| `penthouse` | Penthouse | 349 |  | An extra floor for your Arcade. | wait |
+| `jukebox` | Jukebox | 99 |  | Pick the music in your Arcade. | wait |
 | `golden_tools` | Golden Tools | 149 |  | All your tools, in gold. | wait |
 | `pet_pal` | Pet Pal | 249 |  | Two more pets can follow you. | wait |
 | `toy_lab` | Toy Lab Pro | 299 |  | More blocks and colors in the toy maker. | wait |

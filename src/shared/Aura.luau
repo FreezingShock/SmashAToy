@@ -16,7 +16,9 @@ Aura.SIGN = "ToySign"
 -- The floating name of a toy's trait and size. The client dresses it in their labels (client/Tag.sign);
 -- the words underneath are what shows until it has.
 -- It stands in the world like the toy: walls and the goal arrow cover it.
-function Aura.sign(anchor: BasePart, traitId: string?, sizeId: string?, distance: number)
+-- `wide` is the room it has, in studs: a shelf of small toys needs small labels. It sits right on top of
+-- the anchor however many lines it has, so it is plain whose it is.
+function Aura.sign(anchor: BasePart, traitId: string?, sizeId: string?, distance: number, wide: number?)
 	if not Traits.get(traitId) and not Traits.size(sizeId) then
 		return
 	end
@@ -25,9 +27,11 @@ function Aura.sign(anchor: BasePart, traitId: string?, sizeId: string?, distance
 	-- one label a line, narrow enough that neighbours in the claw machine never overlap
 	local words = string.gsub(string.upper(Traits.prefix(traitId, sizeId)), " ", "\n")
 	local lines = select(2, string.gsub(words, "\n", "")) + 1
-	gui.Size = UDim2.fromScale(2.4, 0.56 * lines)
+	local across = wide or 2.4
+	local tall = across * 0.233 * lines
+	gui.Size = UDim2.fromScale(across, tall)
 	gui.ExtentsOffsetWorldSpace = Vector3.new(0, 1, 0)
-	gui.StudsOffset = Vector3.new(0, 0.6, 0)
+	gui.StudsOffset = Vector3.new(0, if wide then tall / 2 + 0.08 else 0.6, 0)
 	gui.LightInfluence = 0
 	gui.MaxDistance = distance
 	gui:SetAttribute("Trait", traitId)
@@ -47,7 +51,7 @@ end
 
 -- Returns an invisible part the caller keeps sized to the toy. `body` holds only the toy's voxels
 -- and is what gets the outline.
-function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: string?, label: boolean): Part
+function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: string?, label: boolean, wide: number?): Part
 	local anchor = Instance.new("Part")
 	anchor.Name = "Aura"
 	anchor.Transparency = 1
@@ -87,7 +91,7 @@ function Aura.new(parent: Instance, body: Model, traitId: string?, sizeId: strin
 		light.Parent = anchor
 	end
 	if label then
-		Aura.sign(anchor, traitId, sizeId, 60)
+		Aura.sign(anchor, traitId, sizeId, 60, wide)
 	end
 	return anchor
 end

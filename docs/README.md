@@ -47,7 +47,6 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
 | [coop](reference/coop.md) | Smashing together in another player's Arcade |
 | [traits](reference/traits.md) | Random toy traits and sizes |
-| [map-style](reference/map-style.md) | The wall, neon and material style Nate approved |
 | [collection](reference/collection.md) | The toy collection shelves in each room |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
 | [modelling](reference/modelling.md) | Making a toy that smashes well |
@@ -62,6 +61,8 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [particles](reference/particles.md) | Effect names and how to call them |
 | [highlights](reference/highlights.md) | Lighting up a machine, toy, character or loose part |
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
+| [hall](reference/hall.md) | Arcade entrances, the hall's rules, teleport |
+| [posing](reference/posing.md) | Lessons on posing bodies and placing hits |
 | [ceiling-line](reference/ceiling-line.md) | The waiting toys: rail, arm, hatch, sending one next |
 | [map-style](reference/map-style.md) | The look of walls and floors that Nate approved |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |

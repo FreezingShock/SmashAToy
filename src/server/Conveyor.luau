@@ -146,8 +146,9 @@ local function build(model: Model, frame: CFrame, accent: Color3): (TextLabel, {
 		door:SetAttribute("Hinge", dock * CFrame.new(hinge + Vector3.new(-s * 0.08, -0.16, 0))) -- its pivot, shut
 	end
 	part("HatchLift", Vector3.new(inner - 0.5, 0.2, inner - 0.5), dock * CFrame.new(0, 0.3, 0), YELLOW, Enum.Material.DiamondPlate)
-	-- how many more wait than the line can hold, on a screen turned to the room's middle
-	local screen = dock * CFrame.new(-size / 2 - 0.4, 0, -size / 2 - 0.4) * CFrame.Angles(0, math.rad(45), 0)
+	-- how many more wait than the line can hold, on a screen turned to the room's middle. It stands on the
+	-- workers' side of the hatch: on the other side it covers the Toy Cannon and its board (tests/map).
+	local screen = dock * CFrame.new(size / 2 + 7.2, 0, -size / 2 - 1.7) * CFrame.Angles(0, math.rad(36), 0)
 	part("ScreenPost", Vector3.new(0.5, 4.6, 0.5), screen * CFrame.new(0, 2.3, 0), DARK, nil, true)
 	local count = PixelSign.new(model, { name = "Screen", at = frame * screen * CFrame.new(0, 6.2, 0), size = Vector3.new(6.4, 3.2, 0.5),
 		title = "TOY LINE", rim = accent, plate = YELLOW, back = "panel" }).says :: TextLabel

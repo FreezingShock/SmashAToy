@@ -430,7 +430,8 @@ do
 		end
 		error("no button " .. words)
 	end
-	pressWords("HIRE")
+	named("Act").Activated:Fire()
+	Mock.step(0.3)
 	check(state().workers.sweeper == 1, "the sweeper is hired")
 	pressWords("TAKE A BREAK")
 	check(shows("BACK TO WORK"), "the button turns around when a worker rests")
@@ -494,7 +495,7 @@ do
 
 	-- the button follows the coins without being replaced
 	earn(1, 1)
-	check(named("Act") == held and string.find(texts(held), "NEED "), "the same button now says what is missing")
+	check(named("Act") == held and shows("Need "), "the same button stays, and the line over it says what is missing")
 	held.Activated:Fire()
 	Mock.step(0.3)
 	check(shows("You still need"), "and pressing it says why nothing was bought")

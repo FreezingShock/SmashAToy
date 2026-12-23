@@ -14,7 +14,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 
 - One machine per room. It changes colors and toys to the rarity picked in PRIZES.
 - A play costs coins (`playCost`: 10 for Common to 2,900 for Divine). Someone who cannot afford Common plays it free, so nobody gets stuck: short of the newest rarity's price, the guide card names the Common play and PRIZES opens on Common. Dying or leaving mid-game gives the fee back.
-- Thirteen toys stand in the machine, each with its own trait and size roll. The claw takes the tallest toy under it. Dropping on a gap costs nothing: aim again on the same 20 second clock. When time runs out it takes the nearest toy.
+- Thirteen toys stand in the machine, each with its own trait and size roll. The claw takes the tallest toy under it. It starts over the toys, and over a gap it slides to the nearest one. Only over the shaft does it come up empty, which costs nothing: aim again on the same 20 second clock. When time runs out it takes the nearest toy.
 - Over a toy, the claw does not go straight down. Four cards spin and stop on an arrow (up, down, left, right) or an X, then fly at the claw one by one and push it (`src/shared/Drift.luau`, numbers in `Economy.Drift`). An X does nothing. A press as an arrow hits braces the claw: 80% of the push gone when perfect, 50% when good. Then it goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls the cards and works out where the claw lands.
   - Less drift: bracing, and 6% per claw upgrade. More drift: 5% per rarity, and gold arrows, which push 1.8 times as far but add 25% to the toy's worth each, braced or not.
   - SKIP (F, or B on a gamepad) jumps to the drop. Every push still counts, unbraced.
@@ -53,7 +53,7 @@ The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Unc
 
 ## Collection book
 
-Sets are the toys of one rarity, the tools, and the machines (claw and vending). Each set pays coins once at half and once when complete (`Economy.CodexRewards`), claimed in the book. Coins only, so sets never stack onto the sell bonus.
+Sets are the toys of one rarity, the tools, and the claw machines. Each set pays coins once at half and once when complete (`Economy.CodexRewards`), claimed in the book. Coins only, so sets never stack onto the sell bonus.
 
 ## Why it is different
 
