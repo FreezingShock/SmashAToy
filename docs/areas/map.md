@@ -15,6 +15,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
+- Everyone starts, respawns and teleports into a room centred, facing straight in from the door (Nate; `Layout.spawn`). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`), also centred.
 - Across the belt from each door stands a pedestal in the Arcade's colour with a giant idling statue of its owner (Nate). The spot (`statuePedestals` in the JSON) stays clear.
 - Everyone starts and respawns in their own room (Nate). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`).
 
@@ -24,7 +25,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Re-pressable animations run on one reversible number (`Warp`).
-- Turn cameras: `Map.face`.
+- Turn cameras: `Map.face`. It takes the camera Scriptable, because a phone's follow camera undoes a turn set on it.
 - Keep folder names unique: tests find them by name.
 - Keep animated avatars out of `Factories`: `Flush.separate` nudges its parts and would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).

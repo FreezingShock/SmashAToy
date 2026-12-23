@@ -4,7 +4,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 **Read:** [design](../reference/design.md) for pacing; skill `change-save` before touching what is saved.
 
-**Check:** `bash tools/test.sh rebirth rebirth_show rebirth_ends rebirth_plain rebirth_camera rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
+**Check:** `bash tools/test.sh rebirth rebirth_show rebirth_ends rebirth_plain rebirth_home rebirth_camera rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
 
 ## Rules
 
@@ -43,10 +43,10 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 ## Lessons
 
 - Large floor slabs run under the pad. `Hatch` cuts every flat layer it finds, and `tests/rebirth_show.luau` fails when something covers the hole.
-- Dark materials reflect the sun. The walls are black neon, which takes no light.
-- Studio showed what previews had not: an `Atmosphere` mixes daylight into black fog, text stops growing at 100 (scale it with a `UIScale`), and neon glows about twice as strongly. The goal trail and the camera of a new body need switching by hand.
-- Stills hid a blank second in the film. Check every join frame by frame; give a `UIScale` its starting `Scale`.
-- The slowest frame of the fall (100 ms) was the server changing the whole Arcade upstairs at once, not the room being built.
+- Dark materials reflect the sun; the walls are black neon.
+- Studio showed what previews had not: an `Atmosphere` mixes daylight into black fog, text stops growing at 100 (scale it with a `UIScale`), and neon glows about twice as strongly.
+- Stills hid a blank second in the film: check every join frame by frame.
+- Slow frames were never the room being built, but the Arcade doing everything at once: starting over; and on the way home its ceilings, crew and next toy (`rebirth_home`).
 - `Arcade.load` gives a private copy whose `Economy.Start` differs from the one `Rules` reads. To compare them, use `Mock.require`.
 
 ## Gaps
@@ -72,7 +72,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 | `src/client/RebirthTree.luau` | The upgrade tree over the room |
 | `src/client/RebirthCard.luau` | "REBIRTH 3" and what it paid |
 | `src/client/RebirthWindow.luau` | The console's window |
-| `tests/rebirth_show.luau`, `rebirth_ends.luau`, `rebirth_plain.luau`, `trip.luau` | The whole trip, also skipped; every early end; what both share |
+| `tests/rebirth_show.luau`, `rebirth_ends.luau`, `rebirth_plain.luau`, `rebirth_home.luau`, `trip.luau` | The whole trip, also skipped; every early end; no pile-up on the way home; what they share |
 | `tests/rebirth_camera.luau` | That the camera never jerks |
 | `tools/ui-preview/cosmos.luau`, `tools/ui-preview/rebirth.luau`, `tools/ui-preview/sky.luau` | Previews: the room, the trip, their lamps |
 | `src/server/Refit.luau` | Puts the room, tools and crew in step with a save that changed at once |

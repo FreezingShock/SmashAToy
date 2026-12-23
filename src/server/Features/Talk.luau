@@ -72,7 +72,7 @@ function Talk.open(plots: { any }, hall: any)
 			goRoom = function(player)
 				local session = sessions[player]
 				if session then
-					Teleport.go(session.player, session.plot.doorCFrame)
+					Teleport.go(session.player, session.plot.spawnCFrame)
 				end
 			end,
 		},

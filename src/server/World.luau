@@ -54,11 +54,9 @@ export type Plot = {
 	padPosition: Vector3,
 	bayCFrame: CFrame, -- floor centre of the smash bay; moves with World.movePad
 	padLevel: number, -- the room level the pad is centred for
-	spawnCFrame: CFrame, -- arriving with an empty pad: inside the room, facing the claw
-	padSpawnCFrame: CFrame, -- arriving with a toy on the pad: facing it
+	spawnCFrame: CFrame, -- every arrival but the first, teleports too: inside the door, centred, facing the back wall
 	hallCFrame: CFrame, -- the hall's spawn, facing your own door (Dev's "hall")
 	starterCFrame: CFrame, -- the very first visit: on the pad, the free toy straight ahead
-	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
 	clawSign: Model,
 	drop: Model, -- Toy Drop, the peg board machine
@@ -222,13 +220,15 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 end
 
 -- The machines stand along the wall beside the door, out of sight from it: this hangs from the ceiling in
--- the corner of the view, clear of the toys' rail, and points at them.
+-- the corner of the view, clear of the toys' rail, and points at them. It hangs low enough to be on a
+-- desktop screen from the arrival spot, under the toy's bar.
+local SIGN_Y = 11.5
 local function machineSign(parent: Instance, origin: CFrame, accent: Color3)
-	local at = origin * CFrame.new(-17.5, 16.8, 16) * CFrame.Angles(0, math.rad(24), 0)
+	local at = origin * CFrame.new(-17.5, SIGN_Y, 8) * CFrame.Angles(0, math.rad(24), 0)
 	PixelSign.new(parent, { name = "MachineSign", at = at, size = Vector3.new(15, 2.9, 0.5), title = "< TOY MACHINES", rim = accent, color = Color3.fromRGB(255, 221, 51),
 		step = 0.25, back = "panel" })
 	for _, x in { -5.5, 5.5 } do
-		block(parent, at, "SignRod", Vector3.new(0.4, HEIGHT - 18.2, 0.4), Vector3.new(x, (HEIGHT - 15) / 2, 0), Color3.fromRGB(46, 40, 84), { CanCollide = false })
+		block(parent, at, "SignRod", Vector3.new(0.4, HEIGHT - SIGN_Y - 1.4, 0.4), Vector3.new(x, (HEIGHT - SIGN_Y + 1.4) / 2, 0), Color3.fromRGB(46, 40, 84), { CanCollide = false })
 	end
 end
 
@@ -307,7 +307,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
 		return CFrame.lookAt(position, Vector3.new(lookAt.X, position.Y, lookAt.Z))
 	end
-	local start = Layout.firstSpawn
+	local start = Layout.spawn
 	local bayCFrame = origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z)
 	local zSide = if room.z < 0 then -1 else 1
 	local hallAt = Vector3.new(room.x / 8, 3.5, zSide * 8)
@@ -323,11 +323,9 @@ local function buildPlot(root: Folder, index: number): Plot
 		padPosition = padPosition,
 		bayCFrame = bayCFrame,
 		padLevel = 0,
-		spawnCFrame = standing(start.x, start.z, clawAt.Position),
-		padSpawnCFrame = standing(start.x, start.z, padPosition),
+		spawnCFrame = standing(start.x, start.z, (origin * CFrame.new(start.x, 0, -HALF)).Position),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
 		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + 11, padPosition), -- close, so the toy is big on a phone
-		doorCFrame = standing(2.5, HALF - 19, (origin * CFrame.new(-34, 0, 9.6)).Position), -- far enough in that the camera behind is in the room too: all three boards and the pad in view
 		machine = machine,
 		clawSign = clawSign,
 		drop = drop,
@@ -549,8 +547,6 @@ function World.movePad(plot: Plot): Vector3
 	plot.bayCFrame += delta
 	plot.padCFrame += delta
 	plot.padPosition += delta
-	local at = plot.padSpawnCFrame.Position
-	plot.padSpawnCFrame = CFrame.lookAt(at, Vector3.new(plot.padPosition.X, at.Y, plot.padPosition.Z))
 	return delta
 end
 
