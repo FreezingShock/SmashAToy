@@ -155,6 +155,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Feature | Area | Look for |
 |---|---|---|
 | Roblox Plus tickets, layered hair, chat on a narrow window | hud | Layered hair shows and fits in the player list. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
+| Faster outlines, prompt cards and toy shake | effects | Frame cost of `highlighter`, `trace goal`, `prompts` and `react` against the build before. While a toy wobbles or trembles its outline stays on it; a claw machine's outline still follows its swaying parts; prompt cards update their price colour and rarity as before |
 | Spawn centered | map | Test save that has played before: press PLAY, then die once, then walk out and press My Arcade. Each time you stand on the Arcade centre line just inside the door, with the camera behind you looking straight at the back wall, never at an angle. Also join on a phone |
 | Heads in the player list, Roblox Plus tickets | hud | A tall crown (an older hat) is whole in its row, and the other heads are not much smaller than before. Layered hair shows and fits. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |

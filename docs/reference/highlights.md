@@ -1,6 +1,6 @@
 # Highlights
 
-One system lights things up: a voxel outline in gradient colors that move in steps. `src/client/Highlighter.luau` decides what is lit, `src/shared/Outline.luau` works out where the line runs, `src/client/GlowBars.luau` draws it. Never make a Roblox `Highlight`.
+One system lights things up: a voxel outline in gradient colors that move in steps. `src/client/Highlighter.luau` decides what is lit, `src/shared/Outline.luau` works out where the line runs, `src/client/GlowBars.luau` draws it. Never make a Roblox `Highlight`. A thing is traced again when parts come or go or the camera moves round it; a shake of the whole thing is carried by its blocks, and parts moving on their own (a machine's crown) are traced at most four times a second.
 
 ```lua
 local Highlighter = require(script.Parent.Highlighter)

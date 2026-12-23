@@ -29,6 +29,7 @@ local C = Theme.Colors
 
 local Prompts = {}
 
+local REPAINT = 0.1 -- seconds between looks at what a card says
 local MAX_BEACONS = 4 -- the nearest ones only, so a wall of machines stays readable
 local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
 local CARD_W, CARD_H = 330, 94
@@ -82,6 +83,8 @@ type View = {
 	holding: number?, -- when the hold began
 	punch: number, -- time of the last trigger
 	age: number,
+	painted: number, -- the age when the words and colors were last read
+	input: string?, -- and the input its keys were drawn for
 }
 
 local tracked: { [ProximityPrompt]: boolean } = {}
@@ -571,6 +574,7 @@ local function build(prompt: ProximityPrompt): View
 		pose = Anim.enter(style.enter, 0),
 		holding = nil,
 		punch = -10,
+		painted = -math.huge,
 		faceW = FACE_W + extra,
 		age = 0,
 	}
@@ -643,10 +647,15 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 	view.near = math.clamp(view.near + if wantNear then dt / 0.35 else -dt / 0.22, 0, 1)
 
 	view.card.Visible = view.open > 0
-	-- a rarity machine can be reskinned while its prompt is on screen
-	local faceNow = looks(prompt, style)
-	view.paintRim(rimOf(prompt, style, faceNow))
-	if view.open > 0 then
+	-- A rarity machine can be reskinned while its prompt is on screen. Looking a few times a second is
+	-- enough for that, and every frame cost more than the rest of the card together.
+	local input = shownIn(view) or "Keyboard"
+	local repaint = before <= 0 or input ~= view.input or view.age - view.painted >= REPAINT
+	if repaint then
+		view.painted, view.input = view.age, input
+		view.paintRim(rimOf(prompt, style, (looks(prompt, style))))
+	end
+	if view.open > 0 and repaint then
 		local faceName, iconName, actionText = looks(prompt, style)
 		if iconName ~= view.iconName then
 			if view.icon then
@@ -671,7 +680,6 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		view.rarity.LayoutOrder = if rarity then 1 else 3
 		view.rarity.Visible = rarity ~= nil or label ~= nil
 		view.title.Text = prompt.ObjectText
-		local input = shownIn(view) or "Keyboard"
 		for _, row in view.rows do
 			local rowFace = faceName
 			local rowText = actionText
@@ -705,7 +713,9 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 				if #view.rows > 1 then Theme.Faces[rowFace][1] else rim
 			)
 		end
+	end
 
+	if view.open > 0 then
 		local target
 		if wantOpen then
 			target = Anim.enter(style.enter, view.open)
@@ -840,6 +850,19 @@ local function behindWall(prompt: ProximityPrompt, position: Vector3): boolean
 	return blocked
 end
 
+-- how near you have to be for a prompt's beacon, read again now and then
+local NOTICE_KEEP = 0.5
+local notices: { [ProximityPrompt]: { at: number, notice: number } } = setmetatable({}, { __mode = "k" }) :: any
+local function noticeOf(prompt: ProximityPrompt): number
+	local known = notices[prompt]
+	if not known or os.clock() - known.at >= NOTICE_KEEP then
+		local view = views[leadOf(prompt)]
+		known = { at = os.clock(), notice = if view then view.style.notice else Styles.resolve(prompt).notice }
+		notices[prompt] = known
+	end
+	return known.notice
+end
+
 -- called every frame. `quiet` is true while a window or the claw game has the screen
 function Prompts.update(dt: number, quiet: boolean)
 	quiet = quiet or next(hidden) ~= nil
@@ -850,15 +873,19 @@ function Prompts.update(dt: number, quiet: boolean)
 	local nearby = {}
 	if root and not quiet then
 		for prompt in tracked do
+			if shown[prompt] or not prompt.Enabled then
+				continue
+			end
 			local position = positionOf(prompt)
-			if position and prompt.Enabled and not shown[prompt] and ownership(prompt) == "mine" then
-				local view = views[leadOf(prompt)]
-				local notice = if view then view.style.notice else Styles.resolve(prompt).notice
-				local distance = ((root :: BasePart).Position - position).Magnitude
-				-- a little slack on the way out, so the beacon does not flicker at the edge
-				if distance <= notice + (if view then 2 else 0) then
-					table.insert(nearby, { prompt = prompt, distance = distance, at = position })
-				end
+			if not position then
+				continue
+			end
+			-- most prompts are across the hall, so the distance is asked first and the rest only up close
+			local distance = ((root :: BasePart).Position - position).Magnitude
+			local notice = noticeOf(prompt)
+			-- a little slack on the way out, so the beacon does not flicker at the edge
+			if distance <= notice + 2 and ownership(prompt) == "mine" and (distance <= notice or views[leadOf(prompt)]) then
+				table.insert(nearby, { prompt = prompt, distance = distance, at = position })
 			end
 		end
 		table.sort(nearby, function(a, b)
@@ -889,7 +916,7 @@ function Prompts.update(dt: number, quiet: boolean)
 	settleKeys()
 	for prompt, view in views do
 		-- a row that streamed in after its card was built: build it again with both
-		if #view.rows ~= #membersOf(prompt) then
+		if view.age - view.painted >= REPAINT and #view.rows ~= #membersOf(prompt) then
 			drop(prompt)
 			if shownIn(view) then
 				build(leadOf(view.rows[1].prompt))

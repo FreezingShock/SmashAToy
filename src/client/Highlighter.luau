@@ -62,6 +62,10 @@ local BIGGEST = 34 -- studs; a whole shop or room is not a thing to outline
 local MOST_PARTS = 900
 local MOVED = 0.04
 local TURNED = 0.02 -- how far the camera goes, as a share of its distance, before the outline is traced again
+-- A shake moves every part as one, and its blocks ride along, so the outline still sits right: it is traced
+-- again only past this share of the distance, or once the whole thing has moved this far
+local RIDE, RIDE_FAR = 0.08, 1.5
+local LIVE = 0.25 -- seconds between traces of a thing whose parts move on their own, like a claw machine's crown
 local SMALL = 5 -- studs; under this a glow is most of what you see, and bloom would drown the thing itself
 local RECOUNT = 1 -- seconds; parts that were see-through may show by now
 local FAR = 6 -- times its own size away, a thing gets the simpler outline
@@ -72,6 +76,7 @@ local GAP = 0.06 -- at least this between two traces of one thing
 local lights: { [any]: Light } = {}
 local leaving: { Light } = {}
 local ticked = 0
+local traces = 0 -- started since the game did, for the tests and the Studio check
 
 -- tracing --------------------------------------------------------------------------------------
 
@@ -162,32 +167,52 @@ local function work()
 end
 
 local function start(light: Light, key: any, eye: Vector3, now: number)
+	traces += 1
 	job = { light = light, key = key, thread = coroutine.create(function()
 		trace(light, eye, now, breathe)
 	end), spent = 0 }
 	work()
 end
 
+local function moved(now: CFrame, was: CFrame): boolean
+	return (now.Position - was.Position).Magnitude > MOVED or (now.LookVector - was.LookVector).Magnitude > 0.06
+end
+
 -- does it look any different from here than when the outline was traced?
-local function changed(light: Light, eye: Vector3): boolean
+local function changed(light: Light, eye: Vector3, now: number): boolean
 	local cage = light.cage
 	if light.stale or not cage.traced then
 		return true
 	end
-	if (eye - light.eye).Magnitude > ((cage.low + cage.high) / 2 - eye).Magnitude * TURNED then
-		return true
-	end
+	local middle = (cage.low + cage.high) / 2
+	-- how the first part has moved: the others are asked whether they went with it
+	local first, seat = light.parts[1], light.seats[1]
+	local ride = if first and seat then first.CFrame * seat:Inverse() else CFrame.identity
+	local shaken, apart = false, false
 	for i, part in light.parts do
 		if not part.Parent or not visible(part) then
 			light.stale = true
 			return true
 		end
-		local seat, was = part.CFrame, light.seats[i]
-		if not was or (seat.Position - was.Position).Magnitude > MOVED or (seat.LookVector - was.LookVector).Magnitude > 0.06 then
+		local was = light.seats[i]
+		if not was then
 			return true
 		end
+		local place = part.CFrame
+		if moved(place, was) then
+			shaken = true
+			apart = apart or moved(place, ride * was)
+		end
 	end
-	return false
+	if shaken then
+		local far = (ride * middle - middle).Magnitude > RIDE_FAR
+		if apart then
+			return far or now - light.made >= LIVE
+		end
+		-- the camera as the thing sees it, now that it has turned
+		return far or (ride:Inverse() * eye - light.eye).Magnitude > (middle - eye).Magnitude * RIDE
+	end
+	return (eye - light.eye).Magnitude > (middle - eye).Magnitude * TURNED
 end
 
 -- asking for light -------------------------------------------------------------------------------
@@ -330,7 +355,7 @@ function Highlighter.update(dt: number)
 		if want and not job and since > waited and since >= math.max(GAP, light.cost / share)
 			and (light.stale or now - light.looked >= GAP) then
 			light.looked = now
-			if changed(light, eye) then
+			if changed(light, eye, now) then
 				next_, waited = light, since
 			end
 		end
@@ -383,7 +408,7 @@ function Highlighter.stats(): { [string]: number }
 		count += 1
 	end
 	local bars = GlowBars.stats()
-	return { lights = count, leaving = #leaving, used = bars.used, made = bars.made }
+	return { lights = count, leaving = #leaving, used = bars.used, made = bars.made, traces = traces }
 end
 
 return Highlighter
