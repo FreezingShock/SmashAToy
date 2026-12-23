@@ -431,7 +431,7 @@ def mix(spec, path):
             lay(talk, heard(cut["voice"][0]), cut["first"] / FPS + cut.get("say_at", 0) + 0.04, VOICE)
     if spec.get("outro_voice"):
         lay(talk, heard(spec["outro_voice"][0]), spec["body"] / FPS + 0.25, VOICE)
-    whole = (game + extra) * under(talk, 0.55) + talk
+    whole = (game + extra) * under(talk, 0.72) + talk
     if spec.get("music"):
         song = heard(ROOT / f"art/music/{spec['music']}.ogg", spec.get("music_from", 0), size / RATE)
         gain = under(whole, 0.6)
