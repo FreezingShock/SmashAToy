@@ -328,6 +328,14 @@ function Tips.boost(id: string, left: number, whole: number): Tip?
 		lines = { "{bell} It only runs down while you play" } }
 end
 
+-- something bought that is used once
+function Tips.charge(id: string, count: number): Tip
+	local charge = Store.Charges[id]
+	local item = Store.get(charge.item) :: any
+	return { title = charge.name, kicker = if count == 1 then "1 use" else `{count} uses`, icon = item.icon, face = item.hue, glow = 4,
+		text = Rich.marks(charge.about, C.green), lines = { "{check} Yours until you use it" }, hint = Tips.press("USE IT") }
+end
+
 function Tips.sprint(): Tip
 	local faster = SprintRules.Speed / StarterPlayer.CharacterWalkSpeed - 1
 	return { title = "Sprint", kicker = "Stamina", icon = "speed", face = "cyan",

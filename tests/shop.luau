@@ -298,7 +298,7 @@ for _, d in gui:GetDescendants() do
 end
 
 -- two menus: SHOP is paid with Robux and UPGRADES with coins, and neither holds a part of the other
-local ROBUX, COINS = { "deals", "first", "bundles", "passes", "boosts", "coins" }, { "tools", "gear" }
+local ROBUX, COINS = { "quick", "deals", "first", "bundles", "passes", "boosts", "coins" }, { "tools", "gear" }
 -- what was bought has its reveal over everything (tests/reveal.luau)
 local function dismiss()
 	Mock.step(0.5)
@@ -394,7 +394,7 @@ check(not named("Deal_first_warmup") and named("Deal_first_smash"), "a used deal
 local before = state().coins
 buyNow("first_smash")
 local after = state()
-check(after.coins == before + 1000 and after.tools.nunchucks, "a test purchase gives coins and the tool")
+check(after.coins == before + 1000 and after.tools.drill, "a test purchase gives coins and the tool")
 local topped = after.store.boosts.double -- a number, since the mock hands over the server's own table
 check(topped > double, "boost time adds up")
 toServer:FireServer("buyRobux", "first_smash")
@@ -543,7 +543,7 @@ buyNow("boost_quick")
 check(state().store.boosts.double < topped, "boost time runs down while playing")
 
 -- drawing limits
-for i, section in { "deals", "first", "bundles", "passes", "boosts", "coins", "tools", "gear" } do
+for i, section in { "quick", "deals", "first", "bundles", "passes", "boosts", "coins", "tools", "gear" } do
 	if i == 1 or i == #ROBUX + 1 then
 		menu(if i == 1 then "shop" else "upgrades")
 	end
