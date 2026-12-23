@@ -22,6 +22,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - OBS shows the part of a window that hangs off the screen as white. The view has to fit on a screen, so a tall view needs a screen in portrait.
 - Studio's log gets a `print` within seconds, not at once. Record the whole session and cut it by the log's own times; never start a recording on a log line.
 - The magenta slate gives each take its exact zero. Log times only find the right slate.
+- Hugging Face's normal download makes symbolic links, which Windows refuses without Developer Mode. Download with `local_dir` and load from that folder.
 - The `autosmash` command does not swing the weapon. Film with `Weapons.hold`.
 - Player code can't be stepped while a test waits: the mock runs the director by time, in 1/30 s steps.
 

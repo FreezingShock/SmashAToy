@@ -7,11 +7,12 @@ NVIDIA card, in its own Python (voice_setup.ps1 makes it).
 
 The voices are written descriptions, never a recording of a person. Qwen3-TTS (Apache 2.0) draws one clip
 from the description, and each line is then read in the voice of that clip, so a character stays the same."""
-import argparse, json, re, subprocess, sys, time
+import argparse, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DESIGN, READ = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+MODELS = Path(sys.prefix).parent / "models"  # beside the Python that voice_setup.ps1 made
+DESIGN, READ = "VoiceDesign", "Base"
 AUDITION = ["How big is too big?", "First you win one. Then you smash it.", "Or just drop a nuke. Whoops!"]
 
 
@@ -48,11 +49,14 @@ def save(sound, rate, path):
 
 
 def model(name):
+    if not (MODELS / name / "config.json").exists():
+        raise SystemExit(f"no model in {MODELS / name}; run voice_setup.ps1, and this with the Python it made")
+    os.environ["HF_HUB_OFFLINE"] = "1"  # all of it is in the folder; nothing is fetched here
     import torch
     from qwen_tts import Qwen3TTSModel
     if not torch.cuda.is_available():
         raise SystemExit("this Python does not see the graphics card; run voice_setup.ps1 again")
-    return Qwen3TTSModel.from_pretrained(name, device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+    return Qwen3TTSModel.from_pretrained(str(MODELS / name), device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
 
 
 def main():

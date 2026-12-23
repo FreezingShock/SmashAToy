@@ -20,7 +20,6 @@ Once: `python -m venv <film>/env`, then `<film>/env/Scripts/python -m pip instal
 Once, about 15 GB: `powershell -ExecutionPolicy Bypass -File tools/film/voice_setup.ps1 <voice folder>`. It has its own Python and models, so deleting the folder removes it.
 
 ```
-$env:HF_HOME = "<voice folder>\models"
 <voice folder>\env\Scripts\python.exe tools/film/voice.py --out <voices> --audition        every voice reads three lines
 <voice folder>\env\Scripts\python.exe tools/film/voice.py --out <voices> --voice island    every line of every video
 ```
