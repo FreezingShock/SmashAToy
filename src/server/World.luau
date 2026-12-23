@@ -366,14 +366,28 @@ function World.tintSign(sign: Model, afford: boolean?, priced: boolean)
 	end
 end
 
+-- grey button and red price while the coins fall short
+function World.priceFace(prompt: ProximityPrompt, priced: boolean, afford: boolean?)
+	prompt:SetAttribute("PromptAfford", afford ~= false)
+	prompt:SetAttribute("PromptFace", if priced and afford == false then "grey" else nil)
+end
+
+-- a prompt that buys: what you get on its button, the price beside it (nil when nothing is for sale)
+function World.priceButton(prompt: ProximityPrompt, words: string, price: string?, afford: boolean?)
+	World.priceFace(prompt, price ~= nil, afford)
+	prompt:SetAttribute("PromptPriced", true)
+	prompt:SetAttribute("PromptPrice", price)
+	prompt:SetAttribute("PromptIcon", if price then "up" else nil)
+	prompt.ActionText = words
+end
+
 -- shows how far the claw machine is on the sign beside it
 function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
-	plot.prompts.clawUp:SetAttribute("PromptAfford", progress.afford ~= false)
-	plot.prompts.clawUp:SetAttribute("PromptFace", if progress.cost and progress.afford == false then "grey" else nil)
 	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
 		World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
+		World.priceFace(plot.prompts.clawUp, progress.cost ~= nil, progress.afford)
 		return
 	end
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
@@ -387,10 +401,7 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 		end
 	end
 	World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
-	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "up" else nil)
-	plot.prompts.clawUp:SetAttribute("PromptPriced", true)
-	plot.prompts.clawUp:SetAttribute("PromptPrice", if progress.cost then price else nil)
-	plot.prompts.clawUp.ActionText = if progress.cost then ClawSign.buys(progress) else "Top stage"
+	World.priceButton(plot.prompts.clawUp, if progress.cost then ClawSign.buys(progress) else "Top stage", if progress.cost then price else nil, progress.afford)
 	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
 end
 
@@ -413,11 +424,10 @@ end
 -- shows how far Toy Drop is on the board beside it
 function World.setDropSign(plot: Plot, progress: DropSign.Progress)
 	local here, following, price = DropSign.words(progress)
-	plot.prompts.dropUp:SetAttribute("PromptAfford", progress.afford ~= false)
-	plot.prompts.dropUp:SetAttribute("PromptFace", if progress.cost and progress.afford == false then "grey" else nil)
 	local key = `{here} {following} {price} {progress.claw}`
 	if plot.dropSign:GetAttribute("Look") == key then
 		World.tintSign(plot.dropSign, progress.afford, progress.cost ~= nil)
+		World.priceFace(plot.prompts.dropUp, progress.cost ~= nil, progress.afford)
 		return
 	end
 	ModelLoader.dress(plot.dropSign, DropSign.parts(progress), plot.dropSign:GetAttribute("Origin"))
@@ -430,10 +440,8 @@ function World.setDropSign(plot: Plot, progress: DropSign.Progress)
 		end
 	end
 	World.tintSign(plot.dropSign, progress.afford, progress.cost ~= nil)
-	plot.prompts.dropUp:SetAttribute("PromptIcon", if progress.cost then "up" else nil)
-	plot.prompts.dropUp:SetAttribute("PromptPriced", true)
-	plot.prompts.dropUp:SetAttribute("PromptPrice", if progress.cost then price else nil)
-	plot.prompts.dropUp.ActionText = if progress.cost then DropSign.buys(progress) elseif progress.tier == 7 then "Top stage" else "Needs a better claw"
+	World.priceButton(plot.prompts.dropUp, if progress.cost then DropSign.buys(progress) elseif progress.tier == 7 then "Top stage" else "Needs a better claw",
+		if progress.cost then price else nil, progress.afford)
 	plot.prompts.dropUp.ObjectText = progress.bonus or "Toy Drop"
 end
 

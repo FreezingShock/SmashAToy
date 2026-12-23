@@ -11,7 +11,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Nate approves anything that goes on sale, gets a price or is uploaded to Roblox. Nothing is on sale while `Store.Open` is false.
 - Never sell what does not exist: mark it `soon`.
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
-- A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", "BUY 1 TIER + 2 STAGES", never a bare number. Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford`.
+- A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", "BUY 1 TIER + 2 STAGES", never a bare number. Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford` through `World.priceButton`. A new machine gets the window buttons by adding its `Machine` to `ClawPath`.
 - SHOP is one endless page; a gift only goes through BUY NOW, to someone on the server (Nate).
 - Deals grow by the coins inside, never by price, and only with coins earned by playing.
 - Recheck Roblox's rules in the reference before each launch.

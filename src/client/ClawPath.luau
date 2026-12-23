@@ -179,7 +179,7 @@ local function build(machine: Machine, parent: Instance, compact: boolean, actio
 			return
 		end
 		line(0.05, if steps == 1 then `Next: {nameOf(pick.tier, pick.stage)}` else `Skip to {nameOf(pick.tier, pick.stage)}: {steps} upgrades`, C.text)
-		line(0.5, if reach then `Buy all ends at {nameOf(reach.tier, reach.stage)}` else machine.extra(pick), C.soft)
+		line(0.5, if reach and reach.index ~= pick.index then `Buy all ends at {nameOf(reach.tier, reach.stage)}` else machine.extra(pick), C.soft)
 		local function buy(index: number)
 			actions.close() -- the camera shows the machine
 			actions.send(machine.buys, index)
