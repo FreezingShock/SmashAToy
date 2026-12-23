@@ -101,13 +101,13 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Worker Chute and WORKERS window (#308 at f8f9f707, not merged) | workers | 2026-12-22 | Three rides: door pictures, wind, shift, fan once, funnel, a dressed worker cheering in the reveal, SKIP. Windows on desktop and iPhone 16 Pro. About 140 fps, worst frame 23 ms, no errors |
 | Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 7b5ef91: list, hover, card with the waving avatar (a real one too, desktop and phone), OWNER on the group's owner in all four places, real faces, VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
 | Workers at work: zones, Your Smash Pad, Collect and Sell, machine jobs, lent weapons, strolls, hair (eaf245cd) | workers | 2026-12-22 | All work. Hammer, bat, saw and nunchucks sit in the hand; lending the bat removes and returns it; all 192 looks have hair or a hat; strolling workers can be walked through. Four workers: 63 fps, worst frame 22 ms, against about 140 on the chute ride |
+| Pay for time away (f85054b2) | workers | 2026-12-23 | Eight hours away paid for exactly 2; WELCOME BACK said so with four dressed workers; COLLECT added the coins once, on desktop and iPhone 16 Pro. Two minutes away: one line with coins |
+| Four workers, frame rate (97165a6c) | workers | 2026-12-23 | Same spot: 67 fps with four on screen (worst frame 24 ms), 75 with none (22 ms), 59 turned toward more of the hall (29 ms). Workers cost about 1.6 ms a frame, the room is the larger part. In place and posed after a quick turn, zone claws smooth |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
-| Four workers run lighter | workers | An Arcade with four at work, same spot as before: frame rate against the 63 fps of eaf245cd, with the crew on screen and behind you. Turning round shows them in the right place and pose at once; the zone claw still carries the toy smoothly |
-| Pay for time away | workers | On a throwaway save with four at work: leave, wait two minutes, rejoin, press PLAY: a line says what they made. With `lastSeen` set eight hours back on the server: WELCOME BACK says the crew smashed for the first 2 hours and shows four dressed workers, COLLECT throws coins into the counter, and the coins were added once. Phone too |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 | Worker traits | workers | Each trait's particles and light round a worker, in the reveal: visible, not hiding the face; frame rate with four on a phone |
