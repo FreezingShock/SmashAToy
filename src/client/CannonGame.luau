@@ -45,6 +45,7 @@ local WIND = { wide = 5.4, low = K.Deck + 1.5, high = K.Deck + 6.5, z = -1 } -- 
 local OPEN_WAIT = 2 -- seconds a paid round waits for the machine before the fuse goes back
 local DOTS = 14 -- of the aiming line
 local FAR = 0.55 -- how much of the way the line shows; the rest is up to the player
+local LABEL_ROOM, LABEL_LEAN = 4.25, 0.8 -- a label stays this near the middle, clear of the tunnels, by moving this far at most
 local KEY_TURN = 0.8 -- radians a second with keys or a stick
 local LAZY = 0.55 -- charge of a ball that fires itself because nobody held
 -- from further back with a narrow view: the toys are big, no row hides the one behind it, and little of the deck shows
@@ -210,6 +211,8 @@ local function slide(g: any, seconds: number)
 	for i, slot in g.slots do
 		-- a slow device moves half of the toys each frame
 		if i ~= g.taken and not (light and (i + g.frame) % 2 == 0) then
+			local x = place(Cannon.toyAt(Economy, slot.toy, seconds)).X
+			slot.model:lean(math.clamp(math.clamp(x, -LABEL_ROOM, LABEL_ROOM) - x, -LABEL_LEAN, LABEL_LEAN))
 			local hop = math.abs(math.sin(seconds * 5 + i * 1.7)) * 0.07
 			g.count = slot.model:gather(standing(slot.toy, seconds) * CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, math.sin(seconds * 5 + i * 1.7) * 0.05),
 				g.parts, g.frames, g.count)
@@ -657,6 +660,9 @@ local function open(data: any, machine: Model)
 		g.dots[i] = round("AimDot", 0.2, C.text)
 	end
 	g.shot = makeBall(g.color)
+	for _, slot in shown do
+		slot.model:restless(true)
+	end
 	game_ = g
 	Delivery.hold()
 	setFrozen(true)

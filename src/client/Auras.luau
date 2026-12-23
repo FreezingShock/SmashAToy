@@ -49,10 +49,10 @@ function Auras.update()
 		if trait then
 			-- keyed by the aura, so it goes out by itself with its toy
 			local body = anchor.Parent and anchor.Parent:FindFirstChild("Body")
-			Highlighter.set(anchor, body and {
+			Highlighter.set(anchor, if body and not anchor:GetAttribute("Restless") then {
 				model = body, colors = colors(trait), speed = trait.look.aura.speed, strength = 0.6,
 				priority = Highlighter.Priority.trait, range = 70,
-			})
+			} else nil)
 			local emitter = anchor:FindFirstChildOfClass("ParticleEmitter")
 			if emitter then
 				baseRate[emitter] = baseRate[emitter] or emitter.Rate
