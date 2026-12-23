@@ -209,7 +209,7 @@ local function facing(x: number, z: number, atX: number, atZ: number): CFrame
 end
 
 -- Rusty's cart, facing the spawn, and the spot in front of it that buys parts
-local CART = facing(0, 21, 0, 0)
+local CART = facing(-19, 18, 0, 0)
 Npcs.CartSpot = (CART * CFrame.new(0, 3.3, -3.8)).Position
 
 local function itemFrame(origin: CFrame, id: string): CFrame
@@ -306,7 +306,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	end
 	hall.model.DescendantAdded:Connect(staff)
 	-- the hall's cast: beside the spawn, by the statue and by the benches
-	-- close beside the spawn, so it never stands in front of the claw machine gallery
+	-- close beside the spawn, clear of the statues' pedestals
 	local cartAt = CART
 	-- a model of its own, so the highlight has something to go round
 	local stand = Build.model(hall.model, "Cart")
