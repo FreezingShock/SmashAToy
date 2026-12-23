@@ -94,6 +94,7 @@ for id in ids do
 end
 
 table.clear(Sounds.Picks) -- the rest starts from nothing picked
+table.clear(SoundIds) -- and nothing uploaded, so the files' names show which one plays
 
 -- playing ----------------------------------------------------------------------------
 local Fx = Mock.require(client:FindFirstChild("Fx"))
