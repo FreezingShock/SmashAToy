@@ -677,7 +677,7 @@ local function build()
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0), ZIndex = 3,
 		Position = UDim2.new(1, -corner.right, 0, layout.boost.top), Size = UDim2.fromOffset(300, layout.boost.size), Parent = hud })
-	boostRow = Boosts.new(boosts, layout.boost.size, compact, if compact then math.ceil(HudLayout.Touch / layout.factor) else 0)
+	boostRow = Boosts.new(boosts, layout.boost.size, compact, HudLayout.reach(layout))
 
 	local gearSize = corner.gear
 	local gearButton = Ui.button({ parent = purse, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
@@ -690,6 +690,7 @@ local function build()
 				toggle("settings")
 			end
 		end)
+	Ui.reach(gearButton.root, gearButton.body, HudLayout.reach(layout), HudLayout.reach(layout))
 	gearButton.root.Name = "SettingsButton"
 	gearRoot = gearButton.root
 	Tooltip.attach(gearButton.root, Tips.settings, { side = "bottom" })
