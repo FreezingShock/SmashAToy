@@ -834,6 +834,7 @@ service("UserInputService", {
 		return roblox.Vector2.zero
 	end,
 	TouchEnabled = false,
+	MouseBehavior = roblox.Enum.MouseBehavior.Default,
 	GetLastInputType = function()
 		return Mock.lastInput
 	end,

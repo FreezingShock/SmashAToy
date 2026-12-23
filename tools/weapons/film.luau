@@ -421,11 +421,14 @@ Mock.workspace.CurrentCamera.CFrame = CF.lookAt(V.new(table.unpack(cam.at)), V.n
 local lens = Mock.workspace.CurrentCamera
 if seen then
 	-- Roblox's own camera, roughly: it stays behind the player and keeps looking the way it looked
+	local filmed = Mock.now
 	lens.CFrame = CF.lookAt(V.new(3, 6.5, 0) + start * 1.75, start + V.new(0, 1.5, 0))
 	Mock.game:GetService("RunService"):BindToRenderStep("Player", 200, function()
 		local way = lens.CFrame.LookVector
 		local head = made.HumanoidRootPart.Position + V.new(0, 1.5, 0)
-		lens.CFrame = CF.lookAt(head - way * 13, head)
+		-- SQUEEZE=1: from 2 to 5 seconds something behind the player pulls Roblox's camera in to their head
+		local squeezed = process.env.SQUEEZE and Mock.now - filmed > 2 and Mock.now - filmed < 5
+		lens.CFrame = CF.lookAt(head - way * (if squeezed then 0.6 else 13), head)
 	end)
 	CombatCam.init()
 end

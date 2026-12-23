@@ -19,6 +19,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -135,55 +136,6 @@ local function measure(toy: Model)
 	box = at.Position - pad
 end
 
--- gets ready to show this pad; false if the camera should stay with the player
-local function enter(): boolean
-	local root = rootOf()
-	local toy = root and React.toy()
-	local floor = toy and toy:GetAttribute("Floor")
-	local camera = Workspace.CurrentCamera
-	if not floor or not root or Anim.reduced() or not Settings.on("cinema") or camera.CameraType == Enum.CameraType.Scriptable then
-		return false
-	end
-	pad, floorAt = floor.Position, floor
-	measure(toy :: Model)
-	if on then
-		return true
-	end
-	local head = root.Position + Vector3.new(0, 1.5, 0)
-	local zoom = (camera.CFrame.Position - head).Magnitude
-	if zoom < CLOSE then
-		return false
-	end
-	reset()
-	on, body, own, ownFov = true, root.Parent, camera.CFrame, camera.FieldOfView
-	yaw0, pitch0 = turnOf(own)
-	zoom0 = zoom
-	return true
-end
-
--- a big shot keeps the camera until it has landed; whatever comes meanwhile waits its turn
-local function take(new: Playing)
-	local now = os.clock()
-	if playing and new.plan.rank < playing.plan.rank and now < playing.began + playing.delay + playing.plan.lock then
-		waiting = new
-	else
-		playing, waiting = new, nil
-	end
-end
-
-local function sceneOf(play: Playing, now: number): CombatShot.Scene
-	local root = rootOf() :: BasePart
-	local stand = root.Position - pad
-	local t = now - play.began
-	local to = play.to
-	local at = if play.at then play.at(play.shot, t) - pad else to
-	return {
-		t = t, delay = play.delay, side = play.side, stand = stand, me = (Attack.from(root.Parent :: Model) or root.Position) - pad,
-		from = if play.shot then play.shot.from - pad else stand, to = to, half = half, at = at,
-		seat = play.seat or Vector3.zero, body = play.body or stand,
-	}
-end
-
 local function solid(part: BasePart): boolean
 	return part.Transparency < 0.5
 end
@@ -218,6 +170,68 @@ local function inside(spot: Vector3, reach: number, skip: { Instance }): boolean
 		end
 	end
 	return false
+end
+
+-- Roblox pulls its camera in to the player's head when something stands close behind them, which
+-- happens a lot beside a big toy. That is no first person: only a view they zoomed in themselves is.
+local function firstPerson(camera: Camera, head: Vector3): boolean
+	if (camera.CFrame.Position - head).Magnitude >= CLOSE then
+		return false
+	end
+	local last = UserInputService:GetLastInputType()
+	if last ~= Enum.UserInputType.Touch and last ~= Enum.UserInputType.Gamepad1 then
+		return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter -- as Roblox does with a mouse in first person
+	end
+	return not inside(head - camera.CFrame.LookVector * CLOSE, BODY, people())
+end
+
+-- gets ready to show this pad; false if the camera should stay with the player
+local function enter(): boolean
+	local root = rootOf()
+	local toy = root and React.toy()
+	local floor = toy and toy:GetAttribute("Floor")
+	local camera = Workspace.CurrentCamera
+	if not floor or not root or Anim.reduced() or not Settings.on("cinema") or camera.CameraType == Enum.CameraType.Scriptable then
+		return false
+	end
+	pad, floorAt = floor.Position, floor
+	measure(toy :: Model)
+	if on then
+		return true
+	end
+	local head = root.Position + Vector3.new(0, 1.5, 0)
+	local zoom = (camera.CFrame.Position - head).Magnitude
+	if firstPerson(camera, head) then
+		return false
+	end
+	reset()
+	on, body, own, ownFov = true, root.Parent, camera.CFrame, camera.FieldOfView
+	yaw0, pitch0 = turnOf(own)
+	zoom0 = zoom
+	return true
+end
+
+-- a big shot keeps the camera until it has landed; whatever comes meanwhile waits its turn
+local function take(new: Playing)
+	local now = os.clock()
+	if playing and new.plan.rank < playing.plan.rank and now < playing.began + playing.delay + playing.plan.lock then
+		waiting = new
+	else
+		playing, waiting = new, nil
+	end
+end
+
+local function sceneOf(play: Playing, now: number): CombatShot.Scene
+	local root = rootOf() :: BasePart
+	local stand = root.Position - pad
+	local t = now - play.began
+	local to = play.to
+	local at = if play.at then play.at(play.shot, t) - pad else to
+	return {
+		t = t, delay = play.delay, side = play.side, stand = stand, me = (Attack.from(root.Parent :: Model) or root.Position) - pad,
+		from = if play.shot then play.shot.from - pad else stand, to = to, half = half, at = at,
+		seat = play.seat or Vector3.zero, body = play.body or stand,
+	}
 end
 
 -- how far along `way` the first thing stands that hides what is behind it; small loose things do not
@@ -411,7 +425,7 @@ local function after(dt: number)
 	own, ownFov = camera.CFrame, camera.FieldOfView
 	local head = root.Position + Vector3.new(0, 1.5, 0)
 	local zoom = (own.Position - head).Magnitude
-	if zoom < CLOSE or Anim.reduced() or not Settings.on("cinema") then
+	if firstPerson(camera, head) or Anim.reduced() or not Settings.on("cinema") then
 		CombatCam.stop() -- they went into first person, or switched it off
 		return
 	end
@@ -551,7 +565,12 @@ local function after(dt: number)
 			end
 		end
 		if not found then
-			shown = own
+			-- better to stay a moment where it was than to show the player's own view, which may be squeezed
+			if shown then
+				camera.CFrame = shown
+			else
+				shown = own
+			end
 			return
 		end
 	end

@@ -114,10 +114,10 @@ for _, tool in Tools.List do
 	for n = 1, 400 do
 		local _, middle = Combo.route(spec, n, 1)
 		sidesSeen[middle] = true
-		check(math.abs(middle - before) <= 60 and math.abs(middle) <= 120, `{tool.id} goes only to the next side, {before} to {middle}`)
+		check(math.abs(middle - before) <= 45 and math.abs(middle) <= 90, `{tool.id} goes only to the next side, {before} to {middle}`)
 		before = middle
 	end
-	check(sidesSeen[60] and sidesSeen[120] and sidesSeen[-60], `{tool.id} goes round both ways if held`)
+	check(sidesSeen[45] and sidesSeen[90] and sidesSeen[-45], `{tool.id} goes round both ways if held`)
 	check((last - pad).Magnitude < Config.MaxToyHeight + 8, `{tool.id} hits the toy itself`)
 end
 check(swung == 6, "the fists and all five swung weapons were tried")

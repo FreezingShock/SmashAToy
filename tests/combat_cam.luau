@@ -321,10 +321,16 @@ Settings.set("cinema", 0)
 still("switched off")
 Settings.set("cinema", 1)
 stand()
-zoom = 0.5
+local keys = Mock.game:GetService("UserInputService")
+zoom, keys.MouseBehavior = 0.5, roblox.Enum.MouseBehavior.LockCenter
 Mock.step(0.2, 1 / 60)
 furthest, home = 0, lens.CFrame.Position
 still("first person")
+-- something close behind the player squeezes Roblox's camera in just as near: the fight is still shown
+keys.MouseBehavior = roblox.Enum.MouseBehavior.Default
+hits = 0
+press(hammer, 1.5)
+check(hits > 0 and Cam.active() and (lens.CFrame.Position - root.Position).Magnitude > 8, "a squeezed camera does not end it")
 zoom = 13
 stand()
 Anim.reduced = function()

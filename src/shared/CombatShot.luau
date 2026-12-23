@@ -263,7 +263,7 @@ function CombatShot.seats(side: Vector3, half: Vector3, before: Vector3): { Seat
 			local at = Vector3.new(math.sin(a) * far, high, math.cos(a) * far)
 			local way = (face.Unit * (size + 2) - at) * flat
 			local turn = math.acos(math.clamp(way.Unit:Dot((before * flat + Vector3.new(0, 0, 1e-4)).Unit), -1, 1))
-			table.insert(list, { at = at, cost = turn * 8 + math.max(0, turn - 1) * 25 + (19 - more) * 0.4 })
+			table.insert(list, { at = at, cost = turn * 8 + math.max(0, turn - 0.7) * 45 + (19 - more) * 0.4 })
 		end
 	end
 	return list
