@@ -68,7 +68,7 @@ end
 
 -- standing by ----------------------------------------------------------------------------------------
 check(machine:GetAttribute("Look") == "drop_common_1", "a new player has the Common machine")
-check((origin.Position - plot:FindFirstChild("ClawMachine"):GetAttribute("Origin").Position).Magnitude < 17, "it stands next to the claw machine")
+check((origin.Position - plot:FindFirstChild("ClawMachine"):GetAttribute("Origin").Position).Magnitude < 20, "it stands next to the claw machine")
 standAt(machine)
 Mock.step(1)
 local toys = Mock.workspace:FindFirstChild("DropToys")

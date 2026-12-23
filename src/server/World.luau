@@ -213,6 +213,17 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 	return Build.prompt(point, "Shop", "Browse", "Upgrades", "upgrades")
 end
 
+-- The machines stand along the wall beside the door, out of sight from it: this hangs from the ceiling in
+-- the corner of the view, clear of the toys' rail, and points at them.
+local function machineSign(parent: Instance, origin: CFrame, accent: Color3)
+	local at = origin * CFrame.new(-17.5, 16.8, 16) * CFrame.Angles(0, math.rad(24), 0)
+	PixelSign.new(parent, { name = "MachineSign", at = at, size = Vector3.new(15, 2.9, 0.5), title = "< TOY MACHINES", rim = accent, color = Color3.fromRGB(255, 221, 51),
+		step = 0.25, back = "panel" })
+	for _, x in { -5.5, 5.5 } do
+		block(parent, at, "SignRod", Vector3.new(0.4, HEIGHT - 18.2, 0.4), Vector3.new(x, (HEIGHT - 15) / 2, 0), Color3.fromRGB(46, 40, 84), { CanCollide = false })
+	end
+end
+
 local function buildShelves(shelves: Folder, origin: CFrame, level: number)
 	local spec = item(Layout.items, "trophies")
 	Cabinet.build(shelves, fixtureFrame(origin, spec, level), Rooms.shelfWidth(spec, level))
@@ -269,6 +280,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
 	Decor.room(folder(model, "Dressing"), origin, 0)
+	machineSign(folder(model, "MachineSign"), origin, accent)
 
 	local function standing(x: number, z: number, lookAt: Vector3): CFrame
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
@@ -293,7 +305,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		spawnCFrame = standing(start.x, start.z, clawAt.Position),
 		padSpawnCFrame = standing(start.x, start.z, padPosition),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
-		doorCFrame = standing(0, HALF - 8, (origin * CFrame.new(0, 0, 0)).Position),
+		doorCFrame = standing(0, HALF - 8, (origin * CFrame.new(-29, 0, 3)).Position), -- the machines ahead, the pad still in view
 		machine = machine,
 		clawSign = clawSign,
 		drop = drop,
