@@ -41,11 +41,15 @@ function Boosts.short(seconds: number): string
 	return `{hours}h {minutes % 60}m`
 end
 
-function Boosts.new(parent: Instance, size: number, compact: boolean): Boosts
+-- `touch` is the smallest a thumb can hit: a badge drawn smaller answers around itself
+function Boosts.new(parent: Instance, size: number, compact: boolean, touch: number?): Boosts
 	local tag = if compact then 14 else 18
-	local row = Ui.clear({ Name = "Row", Size = UDim2.new(1, 0, 0, size + tag - 4), Parent = parent })
+	local drawn = size + tag - 4
+	local reach = touch or 0
+	local wide, tall = math.max(size, reach), math.max(drawn, reach)
+	local row = Ui.clear({ Name = "Row", Position = UDim2.fromOffset(0, drawn - tall), Size = UDim2.new(1, 0, 0, tall), Parent = parent })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, if compact then 6 else 10), Parent = row })
+		HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, if wide > size then 0 elseif compact then 6 else 10), Parent = row })
 
 	local badges = {}
 	local store: any, boosts, wholes, since = nil, {}, {}, 0
@@ -82,17 +86,17 @@ function Boosts.new(parent: Instance, size: number, compact: boolean): Boosts
 	for i, id in Store.BoostOrder do
 		local item = Store.get(Store.Boosts[id].item) :: any
 		local button, body = Anim.tile({ Name = "Boost_" .. id, LayoutOrder = i, Visible = false,
-			Size = UDim2.fromOffset(size, size + tag - 4), Parent = row }, { hover = 1.08 })
+			Size = UDim2.fromOffset(wide, tall), Parent = row }, { hover = 1.08 })
 		body.BackgroundTransparency = 1
 		local ring = Ring.new(body, size, Theme.Faces[item.hue][1])
 		ring.root.AnchorPoint = Vector2.new(0.5, 0)
-		ring.root.Position = UDim2.fromScale(0.5, 0)
+		ring.root.Position = UDim2.new(0.5, 0, 0, tall - drawn)
 		local icon = Icons.new(item.icon, math.floor(size * 0.58), ring.root) :: any
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.48)
 		icon.ZIndex = 4
 		local plate = Ui.box({ Name = "Time", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -tag / 2),
-			Size = UDim2.new(1, 0, 0, tag), BackgroundColor3 = C.ink, ZIndex = 2, Parent = body }, 4)
+			Size = UDim2.fromOffset(size, tag), BackgroundColor3 = C.ink, ZIndex = 2, Parent = body }, 4)
 		local label = Ui.text({ Name = "Left", Size = UDim2.fromScale(1, 1), TextSize = if compact then 11 else 14, TextWrapped = false,
 			Text = "", Parent = plate })
 		badges[id] = { button = button, ring = ring, time = label }

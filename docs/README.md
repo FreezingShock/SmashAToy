@@ -22,6 +22,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
 | [ui](areas/ui.md) | Design system, title, book, settings, icons |
 | [effects](areas/effects.md) | Sounds, particles and highlights |
+| [rewards](areas/rewards.md) | Timed rewards, member perks, friends and invites |
 | [shop](areas/shop.md) | Robux shop, UPGRADES window, receipts |
 | [film](areas/film.md) | Filming the game and cutting short videos |
 | [studio](areas/studio.md) | Running and testing in Roblox Studio |

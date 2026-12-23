@@ -18,7 +18,7 @@ local HudLayout = Mock.require(shared:FindFirstChild("HudLayout"))
 for _, view in {
 	{ 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, false }, { 1440, 900, false }, { 800, 600, false },
 	{ 1024, 768, true }, { 1366, 1024, true }, { 2732, 2048, true },
-	{ 844, 390, true }, { 667, 375, true }, { 932, 430, true }, { 568, 320, true },
+	{ 844, 390, true }, { 667, 375, true }, { 666, 374, true }, { 932, 430, true }, { 568, 320, true },
 } do
 	local at = `{view[1]}x{view[2]}`
 	local l = HudLayout.get(view[1], view[2], view[3])
@@ -43,7 +43,8 @@ for _, view in {
 	check(not view[3] or h - l.sprint.bottom - l.sprint.height >= l.boost.top + l.boost.size + 14, `{at}: boost times under the sprint bar`)
 	check(l.boost.top + l.boost.size + 18 <= h - l.bar.bottom - l.bar.height - 40, `{at}: boost rings reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
-	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)
+	check(dock.top + dock.height <= h - l.toolName.bottom - l.toolName.height - 8, `{at}: menu tray reaches the bottom`)
+	check(dock.button * l.factor >= 44 or l.kind ~= "phone", `{at}: menu buttons are too small for a thumb: {dock.button * l.factor}`)
 	local label = l.test
 	check(label.top >= dock.top + dock.height and label.top + label.height <= h, `{at}: test save label over the tray or off screen`)
 	check(label.left + label.width <= left - 8 and label.left + label.width <= (w - l.bar.maxWidth) / 2, `{at}: test save label over the health bar or hotbar`)

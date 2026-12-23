@@ -115,6 +115,11 @@ local MENU: { [string]: { text: string, rows: ((any) -> { Row })? } } = {
 		return { { icon = "toys", name = "Toys found", value = `{found} of {all}` },
 			{ icon = "gift", name = "Rewards waiting", value = tostring(more.rewards), color = if more.rewards > 0 then C.green else C.muted } }
 	end },
+	rewards = { text = "Chests for time played, perks for members and gifts for bringing friends.", rows = function(s)
+		local r = s.rewards or { ready = 0, friends = {} }
+		return { { icon = "gift", name = "Ready to open", value = tostring(r.ready), color = if r.ready > 0 then C.green else C.muted },
+			{ icon = "friends", name = "Friends here", value = tostring(#r.friends), color = if #r.friends > 0 then C.green else C.muted } }
+	end },
 	items = { text = "Pick the toy, the bag and the weapon you want to use.", rows = function(s)
 		return { { icon = "toys", name = "Toys in line", value = `{#s.stash} of {s.stashMax}` },
 			{ icon = "bag", name = "Bag space used", value = `{Ui.number(math.floor(s.bagVoxels))} / {Ui.number(s.capacity)}` } }
