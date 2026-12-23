@@ -1,7 +1,7 @@
 -- Directs the film kit: sets each shot of shared/FilmShots up on a test save, tells the player's screen
 -- to act and film it (client/Film.luau), and says in the Output when to record. The recorder on the
 -- computer (tools/film/record.py) reads those lines out of Studio's log, so nobody has to press anything.
--- Reached only through server/Dev.luau, which is dead outside Studio and refuses a real save.
+-- Reached only through server/Dev.luau, which is dead outside Studio and refuses anything but a test save.
 --
 --   [Film] calibrate                      the screen is one color: find it in the picture
 --   [Film] roll take=S1-2 shot=S1         start recording
