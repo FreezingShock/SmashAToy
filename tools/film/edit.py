@@ -450,7 +450,8 @@ def mix(spec, path):
     whole.tofile(raw)
     give = ["-f", "f32le", "-ar", RATE, "-ac", 2, "-i", raw]
     told = takes.run("ffmpeg", "-hide_banner", *give, "-af", "loudnorm=I=-14:TP=-1:print_format=json", "-f", "null", "-").stderr.decode()
-    now = float(json.loads(told[told.rindex("{"):])["input_i"])
+    # Some versions of ffmpeg print more after the numbers.
+    now = float(json.JSONDecoder().raw_decode(told[told.rindex("{"):])[0]["input_i"])
     lift = min(24, -14 - now) if math.isfinite(now) else 0
     takes.run("ffmpeg", "-v", "error", "-y", *give, "-af", f"volume={lift:.2f}dB,alimiter=limit=0.89:level=false", "-c:a", "aac", "-b:a", "256k", "-ar", RATE, path)
     return now + lift
@@ -507,7 +508,8 @@ def main():
     args.add_argument("--voice", default=voice.USUAL, help="which voice of voices.json reads it, or none")
     args.add_argument("--voices", default=os.environ.get("FILM_VOICES", "voices"), help="folder voice.py wrote")
     args.add_argument("--still", type=float, nargs="+", help="draw only these seconds, as one picture")
-    args.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2)))
+    args.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 2),
+                      help="pieces made at once; a graphics card only encodes a few videos at a time")
     args = args.parse_args()
     videos = args.video or [p for p in sorted((ROOT / "tools/film/videos").glob("*.json")) if not json.loads(p.read_text(encoding="utf-8")).get("draft")]
     bad = 0
