@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cannon = require(Shared:WaitForChild("Cannon"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Anim = require(script.Parent.Anim)
 local ClawHud = require(script.Parent.ClawHud)
@@ -25,10 +26,15 @@ local function pick(phone: any, wide: any): any
 	return if live.compact then phone else wide
 end
 
+-- where a corner card starts: under Roblox's own buttons at the top left
+local function below(top: number): number
+	return math.max(top, HudLayout.underBar(live.scale))
+end
+
 -- the corner card: the rarity and a ball for every shot
 local function drawBalls(rarity: string, color: Color3)
 	local wide, high = pick(190, 300), pick(58, 92)
-	local card = Ui.card({ Name = "Balls", Position = pick(UDim2.fromOffset(22, 10), UDim2.fromOffset(36, 24)),
+	local card = Ui.card({ Name = "Balls", Position = UDim2.fromOffset(pick(22, 36), below(pick(10, 24))),
 		Size = UDim2.fromOffset(wide, high), BackgroundColor3 = C.text, Parent = live.layer }, color)
 	Ui.make("UIGradient", { Color = ColorSequence.new(color:Lerp(C.window, 0.45), C.window), Parent = card })
 	local icon = Icons.new("cannon", high * 0.8, live.layer)
@@ -48,7 +54,7 @@ end
 
 -- the wind, under the balls and clear of the back row: a word, and up to three arrows the way it blows
 local function drawWind()
-	local box, rim = Ui.card({ Name = "WindBox", Position = pick(UDim2.fromOffset(22, 80), UDim2.fromOffset(36, 134)),
+	local box, rim = Ui.card({ Name = "WindBox", Position = UDim2.fromOffset(pick(22, 36), pick(80, 134) + below(pick(10, 24)) - pick(10, 24)),
 		Size = pick(UDim2.fromOffset(130, 46), UDim2.fromOffset(200, 74)), BackgroundColor3 = C.window, Parent = live.layer }, C.blue)
 	live.windBox, live.windRim = box, rim
 	live.windWord = Ui.text({ Position = UDim2.fromScale(0, 0.08), Size = UDim2.fromScale(1, 0.32), FontFace = Theme.Fonts.button, TextWrapped = false,

@@ -177,7 +177,26 @@ end
 
 Hud.closeMenu = closeMenu
 
+-- A dim over the whole glass behind a window: under a phone's notch, Dynamic Island and home bar
+-- too, where nothing else goes. It takes the presses that miss the window, so none swings a weapon.
+local shade: GuiButton? = nil
+
+local function shadeOn(on: boolean)
+	local old = shade
+	if on and not (old and old.Parent) then
+		local made = Ui.make("TextButton", { Name = "Shade", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(Ui.Cover, Ui.Cover), BackgroundColor3 = Theme.Colors.dark, BackgroundTransparency = 1,
+			BorderSizePixel = 0, AutoButtonColor = false, Selectable = false, Text = "", ZIndex = 1, Parent = windows })
+		Anim.tween(made, 0.2, { BackgroundTransparency = 0.45 })
+		shade = made
+	elseif not on and old then
+		shade = nil
+		old:Destroy()
+	end
+end
+
 function Hud.closePanel()
+	shadeOn(false)
 	if openPanel then
 		Anim.close(openPanel.root)
 		openPanel = nil
@@ -253,6 +272,7 @@ function Hud.open(name: string, focus: Windows.Focus?)
 	end
 	local panel = Windows.build(name, windows, compact, actions(), focus)
 	openPanel, openAs = panel, name
+	shadeOn(not menuOpen) -- the title screen has its own
 	if menu then
 		menu.show(false)
 		-- the panel comes up over the title as the title's pieces leave
@@ -592,7 +612,7 @@ local function build()
 	end
 	-- the settings window comes back, and so does any window that was open over the title
 	local reopen = if openPanel and (menuOpen or openAs == "settings") then openAs else nil
-	openPanel, menuRoot, menu, shown = nil, nil, nil, ""
+	openPanel, menuRoot, menu, shown, shade = nil, nil, nil, "", nil
 	local reopenMenu = menuOpen
 	menuOpen = false
 	local page = Ui.clear({ Name = "Layer", Size = UDim2.fromScale(1, 1), Parent = root })
