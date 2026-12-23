@@ -268,7 +268,7 @@ local function build(machine: Machine, parent: Instance, compact: boolean, actio
 		end
 	end
 
-	return { name = machine.name, root = window, draw = draw }
+	return { name = machine.name, root = window, draw = draw, notices = kit.notices(compact, 36) }
 end
 
 function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel

@@ -27,7 +27,7 @@ end
 function Changelog.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	local rim = Theme.Faces.violet[1]
 	local window, header = Panels.kit.frame(parent, compact, rim, "CHANGELOG", if compact then 250 else 430)
-	local size = if compact then 44 else 58
+	local size = if compact then 50 else 58
 	-- it is opened from the title screen, so shutting it goes back there
 	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.menu)

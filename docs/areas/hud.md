@@ -23,6 +23,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
 - Phones keep a 42 px slot and scroll. Slots shrunk to fit are too small to tap.
 - On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after any change to the bar's height.
+- On a phone a window's own buttons are where pop-ups would go. A window with buttons along its foot returns `notices = kit.notices(compact, x)`, room in its header.
 - Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
@@ -30,7 +31,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - A film at 30 fps counts as a slow device to `CoinFly`: step the mock at 1/60, twice a frame, or half the coins are missing.
 - Phones can join with a tiny window: width-sized parts must be rebuilt (`tests/hud_grow`).
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
-- A touch screen's follow camera undoes any camera turn a script makes while it is running. Switch it off (Scriptable), turn, then hand back (`Guide.luau`, SHOW ME), or lay the view on after it as `CombatCam.luau` does, which does not stick. Desktop keeps the write, so only a phone shows it.
+- A touch screen's follow camera undoes a script's camera turn. Go Scriptable, turn, hand back (`Guide.luau`, SHOW ME), or lay the view on after it (`CombatCam.luau`). Only a phone shows it.
+- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
 
 ## Gaps
 
@@ -64,6 +66,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Quest.luau` | The guide card |
 | `src/shared/Goals.luau` | Its words and rules |
 | `src/shared/Stages.luau` | Pure: what a new player sees yet |
+| `src/client/FirstView.luau` | A new player's toy dropping in, and the phone view of it |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |
@@ -82,7 +85,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/server/Features/People.luau` | Decides that on the server, and sends visitors to an Arcade |
 | `src/client/Leaderboard.luau` | The player list |
 | `src/client/PlayerCard.luau` | A player's hover card and window, with Roblox's friend and block prompts |
-| `src/client/AvatarStage.luau` | A player's own avatar in 3D, waving, on that card |
+| `src/client/AvatarStage.luau` | A player's own avatar in 3D: waving on that card, and its head in the list |
 | `src/client/PlayerPlates.luau` | The name plates over heads |
 | `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
 | `src/client/init.client.luau` | Starts every screen, collects Messages, runs the frame clock |

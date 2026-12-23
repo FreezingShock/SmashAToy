@@ -156,20 +156,33 @@ function placePopups()
 			elseif talking or busy then layout.toy.top
 			else toyHud.bottom() + 8,
 		low = openPanel ~= nil,
-		slot = if openPanel then openPanel.notices else nil,
+		-- a phone's window sits a little lower than the middle
+		slot = if openPanel and openPanel.notices then openPanel.notices + Vector2.new(0, HudLayout.windowDip(layout, 350)) else nil,
 		-- a conversation fills the lower half of a phone
 		max = if talking or openPanel ~= nil then 2 else nil,
 	})
 end
 
-local function closeMenu()
-	if menuOpen then
+-- `flight` flies the camera into the character (PLAY); everything else cuts
+local function closeMenu(flight: boolean?)
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	local fly = flight == true and menuOpen and body ~= nil and not Anim.reduced()
+	if fly then
+		Panorama.fly((body :: BasePart).CFrame, function()
+			Hud.onTitle(false)
+		end)
+	elseif menuOpen then
 		Panorama.stop()
 		Hud.onTitle(false)
 	end
 	menuOpen = false
 	if menuRoot then
-		Anim.close(menuRoot)
+		if fly and menu then
+			menu.leave()
+		else
+			Anim.close(menuRoot)
+		end
 		menuRoot, menu = nil, nil
 	end
 	showHud()
@@ -177,7 +190,26 @@ end
 
 Hud.closeMenu = closeMenu
 
+-- A dim over the whole glass behind a window: under a phone's notch, Dynamic Island and home bar
+-- too, where nothing else goes. It takes the presses that miss the window, so none swings a weapon.
+local shade: GuiButton? = nil
+
+local function shadeOn(on: boolean)
+	local old = shade
+	if on and not (old and old.Parent) then
+		local made = Ui.make("TextButton", { Name = "Shade", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(Ui.Cover, Ui.Cover), BackgroundColor3 = Theme.Colors.dark, BackgroundTransparency = 1,
+			BorderSizePixel = 0, AutoButtonColor = false, Selectable = false, Text = "", ZIndex = 1, Parent = windows })
+		Anim.tween(made, 0.2, { BackgroundTransparency = 0.45 })
+		shade = made
+	elseif not on and old then
+		shade = nil
+		old:Destroy()
+	end
+end
+
 function Hud.closePanel()
+	shadeOn(false)
 	if openPanel then
 		Anim.close(openPanel.root)
 		openPanel = nil
@@ -243,6 +275,9 @@ function Hud.open(name: string, focus: Windows.Focus?)
 		Inventory.show("bags")
 		name = "items"
 	end
+	if name == "upgrades" and focus and focus.tab == "workers" then
+		name = "workers"
+	end
 	Preload.first(name)
 	if openPanel then
 		Anim.close(openPanel.root)
@@ -253,6 +288,7 @@ function Hud.open(name: string, focus: Windows.Focus?)
 	end
 	local panel = Windows.build(name, windows, compact, actions(), focus)
 	openPanel, openAs = panel, name
+	shadeOn(not menuOpen) -- the title screen has its own
 	if menu then
 		menu.show(false)
 		-- the panel comes up over the title as the title's pieces leave
@@ -289,7 +325,7 @@ function Hud.openMenu()
 	local controls: Menu.Controls
 	menuRoot, controls = Menu.build(windows, compact, function(choice: string)
 		if choice == "play" then
-			closeMenu()
+			closeMenu(true)
 		else
 			Hud.open(if choice == "prizes" then "machine" else choice)
 		end
@@ -334,9 +370,19 @@ end
 -- the guide card above the tools (Quest.luau); shared/Goals decides what it says
 local away = false -- outside their own room
 local cart = false -- and Rusty's cart is the closer place to sell
+local atPad = true -- set by watchPad, below
+
+-- A phone's view is raised for the first smash (client/FirstView), which puts the character where
+-- the guide card sits, so the card stays off until the toy is broken or they walk away.
+local tucked = false
+local function tuck(s: any): boolean
+	return compact and atPad and s.toy ~= nil and Stages.firstRound(s)
+end
+
 local function drawHint(s: any)
+	tucked = tuck(s)
 	quest.draw(s, away, cart)
-	quest.setVisible(Settings.on("guide"))
+	quest.setVisible(Settings.on("guide") and not tucked)
 end
 
 -- where the trail leads, a point from the server's state
@@ -354,7 +400,6 @@ local shownItems = ""
 -- the bar flickering at the edge.
 local PAD_SHOW, PAD_HIDE = 30, 34
 local HIT_SHOWS = 4 -- seconds
-local atPad = true
 local hits = 0 -- of yours, still recent enough to keep the bar up
 local function watchPad(s: any)
 	local character = Players.LocalPlayer.Character
@@ -367,6 +412,11 @@ local function watchPad(s: any)
 	toyHud.near(atPad or hits > 0)
 end
 
+-- the number of this player's own room
+function Hud.plot(): number?
+	return state and state.plot
+end
+
 function Hud.nearPad(): boolean
 	return atPad
 end
@@ -376,6 +426,9 @@ function Hud.struck()
 	hits += 1
 	if state then
 		watchPad(atToy(state))
+		if quest and tuck(state) ~= tucked then
+			drawHint(state)
+		end
 	end
 	task.delay(HIT_SHOWS, function()
 		hits -= 1
@@ -385,6 +438,7 @@ end
 -- what a new player has not met yet stays off the screen
 local dockRoot: GuiObject
 local beenOut = false
+local menuShown = true
 
 local function reveal(s: any)
 	local shown = Stages.of(s, beenOut)
@@ -393,7 +447,7 @@ local function reveal(s: any)
 	if shown.menu and not dockRoot.Visible then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
-	dockRoot.Visible = shown.menu
+	menuShown, dockRoot.Visible = shown.menu, shown.menu
 	local tickets = Tickets.frame()
 	if tickets then
 		tickets.Visible = shown.tickets
@@ -441,8 +495,10 @@ function Hud.setState(s: any)
 		ToyPreview.warm(toy.id, toy.trait)
 	end
 	paint(s)
+	Players.LocalPlayer:SetAttribute("TitleReady", true) -- the loading screen (src/first) lifts
 	if s.playing then
 		closeMenu()
+		Panorama.stop() -- the claw machine wants the camera: end a flight now
 	end
 	local now = Windows.shownBy(s)
 	-- the inventory also follows toys and parts; the others are left alone while you smash
@@ -479,9 +535,14 @@ function Hud.toast(message: string, tone: string?, info: { [string]: any }?)
 end
 
 -- A big moment on the marquee: Hud.banner({ kind = "sold", amount = 120, sub = "coins for your parts" }).
--- Shown as a ticket instead while a window is open, whose title it would cover.
+-- Shown as a ticket instead while a window is open, whose title it would cover. During a round at a machine
+-- (a worker or a friend can smash your toy meanwhile) that ticket waits for the end; a frenzy would be over by then.
 function Hud.banner(data: { [string]: any })
-	if openPanel or menuOpen then
+	local playing = busy and data.kind ~= "upgraded" -- the machine's own show has one too
+	if playing and data.kind == "frenzy" then
+		return
+	end
+	if openPanel or menuOpen or playing then
 		local line = table.clone(data)
 		line.text = if data.sub and data.text then `{data.text} {data.sub}` else data.text or data.sub or ""
 		Popups.notice(line)
@@ -511,6 +572,27 @@ end
 
 -- claw machine -------------------------------------------------------------------
 
+-- a new player who has not touched their first toy yet
+function Hud.freshStart(): boolean
+	local toy = state and state.toy
+	return toy ~= nil and Stages.firstRound(state) and toy.left >= toy.total
+end
+
+-- the lowest pixel of the toy's health bar and smash meter
+function Hud.barBottom(): number
+	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
+end
+
+-- until the first sale
+function Hud.firstRound(): boolean
+	return state ~= nil and Stages.firstRound(state)
+end
+
+-- the play screen is there, with no machine, show or conversation over it
+function Hud.free(): boolean
+	return state ~= nil and not state.playing and not busy and not menuOpen and not talking
+end
+
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
 function Hud.meter(share: number?, left: number?, calm: boolean?)
 	toyHud.meter(share, left, calm)
@@ -520,6 +602,7 @@ end
 function Hud.setBusy(on: boolean)
 	if on then
 		closeMenu()
+		Panorama.stop()
 		Hud.closePanel()
 		Popups.closeBanner()
 	end
@@ -552,11 +635,12 @@ function Hud.update()
 		local closer = outside and lead > (if cart then -20 else 20)
 		if outside ~= away or closer ~= cart then
 			away, cart = outside, closer
-			if outside and not beenOut then
-				beenOut = true
-				reveal(state)
-			end
 			drawHint(state)
+		end
+		-- not behind the title, where the character may not have been stood in their Arcade yet
+		if outside and not beenOut and not menuOpen then
+			beenOut = true
+			reveal(state)
 		end
 	end
 	if quest and hud.Visible and quest.root.Visible then
@@ -574,7 +658,7 @@ local function build()
 	end
 	-- the settings window comes back, and so does any window that was open over the title
 	local reopen = if openPanel and (menuOpen or openAs == "settings") then openAs else nil
-	openPanel, menuRoot, menu, shown = nil, nil, nil, ""
+	openPanel, menuRoot, menu, shown, shade = nil, nil, nil, "", nil
 	local reopenMenu = menuOpen
 	menuOpen = false
 	local page = Ui.clear({ Name = "Layer", Size = UDim2.fromScale(1, 1), Parent = root })
@@ -632,7 +716,7 @@ local function build()
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
 	Leaderboard.make(hud, layout, overlay)
 	Chat.onOpen = function(open: boolean)
-		side.root.Visible = not open
+		side.root.Visible = menuShown and not open
 	end
 	Chat.make(hud, layout)
 

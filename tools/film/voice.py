@@ -1,0 +1,126 @@
+"""Speaks the lines of the videos in the voices of voices.json, one mp3 a line. Runs on a computer with an
+NVIDIA card, in its own Python (voice_setup.ps1 makes it).
+
+    python tools/film/voice.py --out <folder> --audition --voice all  every voice reads the same lines
+    python tools/film/voice.py --out <folder>                         every line of every video, in the usual voice
+    python tools/film/voice.py --out <folder> --list                  the lines, without a model
+
+The voices are written descriptions, never a recording of a person. Qwen3-TTS (Apache 2.0) draws one clip
+from the description, and each line is then read in the voice of that clip, so a character stays the same."""
+import argparse, json, os, re, subprocess, sys, time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MODELS = Path(sys.prefix).parent / "models"  # beside the Python that voice_setup.ps1 made
+DESIGN, READ = "VoiceDesign", "Base"
+USUAL = "granny"  # Nate's pick for all the videos
+AUDITION = ["How big is too big?", "First you win one. Then you smash it.", "Or just drop a nuke. Whoops!"]
+
+
+def spoken(text):
+    """A caption as it is said: no marks, no pictures."""
+    text = re.sub(r"\{\w+\}|[*|]", " ", text)
+    return re.sub(r"\s+([,.!?])", r"\1", re.sub(r"\s+", " ", text)).strip()
+
+
+def lines(spec):
+    """[(name, words)]: the hook, each cut with a caption, the outro. `read` says it differently from the caption."""
+    out = [("hook", spec.get("hook_read") or spoken(spec["hook"]))]
+    for i, cut in enumerate(spec["cuts"], 1):
+        words = cut.get("read") or spoken(cut.get("say", ""))
+        if words:
+            out.append((f"{i:02}", words))
+    tail = spec.get("outro") or {}
+    if tail:
+        out.append(("outro", tail.get("read") or spoken(tail.get("line", "coming soon on Roblox"))))
+    return out
+
+
+def save(sound, rate, path):
+    """Trims the silence round a line and evens out how loud it is."""
+    import soundfile
+    wav = path.with_suffix(".wav")
+    soundfile.write(wav, sound, rate)
+    quiet = "silenceremove=start_periods=1:start_threshold=-45dB"
+    done = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-af", f"{quiet},areverse,{quiet},areverse,loudnorm=I=-16:TP=-1.5,aresample=48000",
+                           "-c:a", "libmp3lame", "-b:a", "192k", str(path)], capture_output=True, text=True)
+    if done.returncode:
+        raise SystemExit(done.stderr)
+    wav.unlink()
+
+
+def model(name):
+    if not (MODELS / name / "config.json").exists():
+        raise SystemExit(f"no model in {MODELS / name}; run voice_setup.ps1, and this with the Python it made")
+    os.environ["HF_HUB_OFFLINE"] = "1"  # all of it is in the folder; nothing is fetched here
+    import torch
+    from qwen_tts import Qwen3TTSModel
+    if not torch.cuda.is_available():
+        raise SystemExit("this Python does not see the graphics card; run voice_setup.ps1 again")
+    return Qwen3TTSModel.from_pretrained(str(MODELS / name), device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+
+
+def main():
+    args = argparse.ArgumentParser()
+    args.add_argument("--out", type=Path, required=True)
+    args.add_argument("--voice", nargs="+", default=[USUAL], help="names from voices.json, or all")
+    args.add_argument("--video", nargs="+", help="ids of videos; all of them when left out")
+    args.add_argument("--audition", action="store_true")
+    args.add_argument("--list", action="store_true")
+    args.add_argument("--again", action="store_true", help="also lines that are there already")
+    args = args.parse_args()
+    voices = json.loads((HERE / "voices.json").read_text(encoding="utf-8"))
+    chosen = list(voices) if args.voice == ["all"] else args.voice
+    for name in chosen:
+        if name not in voices:
+            raise SystemExit(f'no voice "{name}"; there are {", ".join(voices)}')
+    if args.audition:
+        work = [("audition", [(f"{i:02}", t) for i, t in enumerate(AUDITION, 1)])]
+    else:
+        work = []
+        for path in sorted((HERE / "videos").glob("*.json")):
+            spec = json.loads(path.read_text(encoding="utf-8"))
+            if not args.video or spec["id"] in args.video:
+                work.append((spec["id"], lines(spec)))
+    if args.list:
+        for video, said in work:
+            print(video, *(f"  {name}: {text}" for name, text in said), sep="\n")
+        return
+    import torch
+    began = time.time()
+    cast = args.out / "cast"
+    cast.mkdir(parents=True, exist_ok=True)
+    new = [n for n in chosen if not (cast / f"{n}.wav").exists()]
+    if new:
+        import soundfile
+        maker = model(DESIGN)
+        for name in new:
+            torch.manual_seed(voices[name].get("seed", 7))
+            sound, rate = maker.generate_voice_design(text=voices[name]["says"], language="English", instruct=voices[name]["like"])
+            soundfile.write(cast / f"{name}.wav", sound[0], rate)
+            print(f"cast {name}, {time.time() - began:.0f} s", flush=True)
+        del maker  # one model at a time fits an 8 GB card
+        torch.cuda.empty_cache()
+    reader = model(READ)
+    count = 0
+    for name in chosen:
+        prompt = reader.create_voice_clone_prompt(ref_audio=str(cast / f"{name}.wav"), ref_text=voices[name]["says"])
+        for video, said in work:
+            home = args.out / video / name
+            home.mkdir(parents=True, exist_ok=True)
+            book = home / "lines.json"
+            had = json.loads(book.read_text(encoding="utf-8")) if book.exists() else {}
+            todo = [(n, t) for n, t in said if args.again or had.get(n) != t or not (home / f"{n}.mp3").exists()]
+            for line, text in todo:
+                torch.manual_seed(voices[name].get("seed", 7))
+                sound, rate = reader.generate_voice_clone(text=text, language="English", voice_clone_prompt=prompt, max_new_tokens=400)
+                save(sound[0], rate, home / f"{line}.mp3")
+                had[line] = text
+                book.write_text(json.dumps(had, indent=1, ensure_ascii=False), encoding="utf-8")
+                count += 1
+            print(f"{name} / {video}: {len(todo)} lines, {time.time() - began:.0f} s", flush=True)
+    print(f"{count} lines in {args.out}, most memory used {torch.cuda.max_memory_allocated() / 1e9:.1f} GB")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

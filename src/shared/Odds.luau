@@ -40,15 +40,16 @@ function Odds.sizes(): { Line }
 	return extras(Traits.Sizes, "Normal size")
 end
 
--- each of the four arrow cards that push the claw before it goes down. A gold one raises the toy's worth.
--- The arrows change where the claw lands, not the chances of the toys, traits and sizes above.
-function Odds.arrows(): { Line }
-	local rules = Economy.Drift
-	return {
-		{ name = "X, no push", percent = rules.blank * 100, value = 1 },
-		{ name = "Arrow", percent = (1 - rules.blank - rules.gold) * 100, value = 1 },
-		{ name = "Gold arrow", percent = rules.gold * 100, value = 1 + rules.goldValue, color = { 255, 217, 46 } },
-	}
+-- each of the cards rolled before the claw goes down. A gold arrow raises the toy's worth. A trait for all
+-- picks its trait with the chances of `starTraits`; the rest change where the claw lands, or bring a second toy.
+function Odds.cards(): { Line }
+	local rules, out = Economy.Drift, {}
+	for _, card in rules.deck do
+		local gold = card.id == "gold"
+		table.insert(out, { name = card.name, percent = card.chance * 100, value = if gold then 1 + rules.goldValue else 1,
+			color = if gold then { 255, 217, 46 } else nil })
+	end
+	return out
 end
 
 -- Toy Drop: each of its cards, and the trait of a toy in a star cup, which always has one

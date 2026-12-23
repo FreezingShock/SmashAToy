@@ -333,7 +333,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	end
 
 	-- the cart's button and its number
-	local size = if compact then 44 else 58
+	local size = if compact then 50 else 58
 	local cartButton = Ui.button({ parent = header, face = "cyan", text = "", icon = "cart", size = UDim2.fromOffset(size + (if compact then 8 else 12), size),
 		anchor = Vector2.new(1, 0), position = UDim2.new(1, -size - 14, 0, 0) }, function()
 		if last and not cartPage then

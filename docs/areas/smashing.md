@@ -14,14 +14,8 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 - A new weapon needs its own `cut` and attack.
 - Fists (`bare`) have no Tool: empty hands are `fists`.
 - The server decides the break; client jumps are screen-only.
-- Loose pieces are not parts on the server and have no physics. `server/Loose` keeps the list (what each holds, where it lies, when it lands), `shared/VoxelFlight` is the flight, `client/Voxels` draws it. All that breaks off goes through `ToyPad.spill` or `Loose.add`.
-- Pieces bounce off and rest on the toy (`shared/VoxelBounce`), low and near the sides only.
 - The fight camera (`client/CombatCam`) only looks: it never aims, delays or blocks an attack. Never set `CameraType` there. Other scenes call `CombatCam.stop()` first.
-- Merge small voxels into blocks and keep the cap per player (`Config.Debris`). Past it, voxels and value fold into a piece already there.
-- Pieces scale with what broke off (`VoxelsPerPiece`); `tool.pieces` only counts for light hits. Value and bag space never change.
-- Old pieces join into piles (`merge`), `PilesAtOnce` at a time: one go cost a 70 ms frame. Cores never do.
-- A big break is placed `PerFrame` pieces a frame (`queue`); a piece can be picked up once placed.
-- No Highlight, light, script or loop per piece. Glow is `PileGlow`.
+- Anything that breaks off a toy goes through `ToyPad.spill` or `Loose.add`. Before touching loose parts, read [their rules](../reference/loose-parts.md).
 - Every hit on the pad toy shows through `client/Impact`. A new weapon needs a line in `shared/Impacts`.
 - The toy being hit may be another player's: `host` on the server, `React.toy()` on the client. Helping takes nothing from its owner.
 - Picking up fills the bag; coins are paid at the sale. Tags and bag show sale value.
@@ -38,8 +32,6 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 
 ## Gaps
 
-- Glass, rubber and metal breaking differently: not built.
-- 20 of 50 toys change eyes; the rest get a mood bubble.
 - Glass, rubber and metal breaking differently: designed, not built.
 - Only toys with the shared face change eyes; the rest get a mood bubble.
 - A stored half-smashed toy is cut from the top, not to its exact shape.

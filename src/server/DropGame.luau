@@ -13,6 +13,7 @@ local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Server = script.Parent
 local ClawGame = require(Server.ClawGame)
+local WorkerChute = require(Server.WorkerChute)
 local World = require(Server.World)
 
 local K = Config.Drop
@@ -147,12 +148,34 @@ function DropGame.land(session: any, given: any)
 	sendCups(session)
 end
 
+-- a worker's go with one of the player's capsules (server/Crew): the fall as it is, without nudges
+function DropGame.auto(session: any): any
+	local data, board = session.data, session.board
+	if data.capsules < 1 or not board then
+		return nil
+	end
+	data.capsules -= 1
+	local rolls = Drop.roll(Economy, board.lit, math.random)
+	local cups, lean, lit = Drop.deal(Economy, board.cups, board.lit, rolls.cards)
+	local start = Drop.hole(Economy, Drop.chute(Economy, math.random() * K.Aim))
+	local path = Drop.path(Economy, start, lean, rolls, Drop.nudges(Economy, nil))
+	local cup = cups[Drop.cupAt(path[#path])]
+	data.drops += 1
+	local won = ClawGame.keep(session, { toy = host.toys[cup.id], trait = cup.trait, size = cup.size, tier = board.tier, gradeMult = 1,
+		gold = Drop.gold(Economy, Drop.touched(path, lit)), bonus = Economy.StageValue[board.stage] })
+	deal(session)
+	sendCups(session)
+	return won
+end
+
 -- Ends whatever machine the player is at, as they leave or die. Once the capsule's rolls are out it lands
 -- as it would have without pushes, and the toy is theirs: a refund there would be a free new draw.
 -- Anything earlier gives back what was paid.
 function DropGame.leave(session: any)
 	local round = session.game
-	if round and round.machine == "drop" and round.phase == "fall" then
+	if round and round.machine == "worker" then
+		WorkerChute.finish(session) -- the same goes for the Worker Chute
+	elseif round and round.machine == "drop" and round.phase == "fall" then
 		DropGame.land(session, nil)
 	else
 		ClawGame.cancel(session)

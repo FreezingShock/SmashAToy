@@ -27,6 +27,7 @@ local Refit = require(Server.Refit)
 local Room = require(Server.Room)
 local Save = require(Server.Save)
 local Sessions = require(Server.Sessions)
+local Statues = require(Server.Statues)
 local Teleport = require(Server.Teleport)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
@@ -47,13 +48,11 @@ ReplicatedStorage:SetAttribute("TestSave", saves.test)
 
 local plots: { World.Plot } = {}
 
--- everyone starts in their own room, and comes back to it after dying; a new player starts by their first toy
+-- everyone starts in their own room, and comes back to it after dying, centred and looking straight in;
+-- a new player starts further in, by their first toy
 local function arrival(session: Session): CFrame
 	local plot = session.plot
-	if session.firstVisit then
-		return if session.pad then plot.starterCFrame else plot.spawnCFrame
-	end
-	return if session.pad then plot.padSpawnCFrame else plot.spawnCFrame
+	return if session.firstVisit and session.pad then plot.starterCFrame else plot.spawnCFrame
 end
 
 -- a free first toy, once, so a new player can smash before learning the claw
@@ -176,7 +175,11 @@ local function removePlayer(player: Player)
 			plot.machine:RemovePersistentPlayer(player)
 			plot.drop:RemovePersistentPlayer(player)
 			plot.cannon:RemovePersistentPlayer(player)
+			plot.chute:RemovePersistentPlayer(player)
 		end
+	end)
+	leaveStep("statue", function()
+		Statues.clear(plot.index)
 	end)
 	leaveStep("sign", function()
 		Room.clearSign(plot)
@@ -240,6 +243,7 @@ local function addPlayer(player: Player)
 	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
 	plot.drop:AddPersistentPlayer(player)
 	plot.cannon:AddPersistentPlayer(player)
+	plot.chute:AddPersistentPlayer(player)
 	local session: Session = {
 		player = player,
 		plot = plot,
@@ -262,7 +266,6 @@ local function addPlayer(player: Player)
 		risingUntil = 0,
 		feedAt = nil,
 		crew = {},
-		hiredAt = {},
 		stations = {},
 		readyAt = {},
 		lastAction = 0,
@@ -272,17 +275,19 @@ local function addPlayer(player: Player)
 		waiting = 0,
 		passes = {},
 		restricted = true,
+		awayIn = Config.Workers.Away.Wait,
 		firstVisit = Rules.neverPlayed(save.data), -- read before the free toy marks the save as played
 	}
 	sessions[player] = session
 	Room.paintSign(session)
+	Statues.show(plot.index, player)
 	task.spawn(Checkout.join, session)
 	Rules.restorePad(session.data, function(id)
 		return toys[id] ~= nil
 	end)
 	local pad = session.data.pad
 	if pad then
-		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size, pad.stocked)
+		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size)
 	end
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine

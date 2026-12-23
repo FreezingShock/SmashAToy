@@ -23,8 +23,11 @@ check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptab
 check(humanoid.WalkSpeed == 0, "the player stands still during the tour")
 buttonNamed("^ PLAY$").Activated:Fire()
 check(not findButton("^ PLAY$"), "a closing screen stops answering at once")
-Mock.step(0.4)
+Mock.step(0.5)
 check(not string.find(texts(), "NOW SHOWING", 1, true), "PLAY closes the main menu")
+check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptable, "the camera is still flying into the character")
+check(humanoid.WalkSpeed == 0, "who stands still until it lands")
+Mock.step(0.8)
 check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Custom, "PLAY gives the camera back")
 check(humanoid.WalkSpeed == 16, "PLAY lets the player walk")
 
@@ -45,7 +48,7 @@ check(starter >= whole - 1 and starter <= whole + 1, "starter toy pays its value
 local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
 check(first.state.toy.power > 0, "the toy on the pad carries its breaking power")
-check(first.result.grade == "Win", "a grab wins even with no presses, got " .. first.result.grade)
+check(first.result.grade == "Win", "a grab by the edge still wins, got " .. first.result.grade)
 check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
 check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
@@ -149,9 +152,9 @@ buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
--- a skilled round grades higher
+-- a centred grab grades higher
 local second = play(1, true)
-check(second.result.grade == "Mint", "on-target presses give Mint, got " .. second.result.grade)
+check(second.result.grade == "Mint", "dead centre is Mint, got " .. second.result.grade)
 smashAll()
 collectAll()
 

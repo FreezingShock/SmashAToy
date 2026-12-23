@@ -22,8 +22,8 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | Stages 2 and 3 add 5% and 10% toy value | Decision card | Nate |
 | Plays cost coins; the claw takes what it touches and drops it in the hole; the reveal stays inside the machine | Nate's request | Nate; prices and the free play for broke players are Claude's |
 | A grab never loses the toy | A paid play always wins something | Claude |
-| Three timing games: rings, circles in order, drag along a path | Nate's request | Nate; random pick, never twice in a row, is Claude's |
-| Four arrows (or an X) push the claw before it drops; they can be reduced and skipped. Cards in one row along the bottom | So winning is not just picking a toy | Nate; bracing, gold arrows and numbers are Claude's |
+| No timing games in the claw: five rolled cards move it, some big, some rare (scramble, a trait for all) | Nate's request, instead of the three timing games and the brace | Nate; magnet, twister, twin, the odds, and the grade by how centred the grab is are Claude's |
+| Arrows (or an X) push the claw before it drops; they can be reduced and skipped. Cards in one row along the bottom | So winning is not just picking a toy | Nate; gold arrows and numbers are Claude's |
 | Every toy, trait and size chance shows before paying | Roblox requires it once coins are sold | Nate |
 | Keep the feel of the claw as it is; only fix bugs and speed | Nate played it: "absolutely amazing" | Nate |
 | Trait toys stay in the pit until won; two plain ones swap after a win | Something to hunt for, and it keeps the pacing | Claude |
@@ -108,3 +108,5 @@ What was chosen, by whom. **Nate** rows are settled: change them only when Nate 
 | The rebirth trip is one camera move, and its title is Playfair Display Black with a gradient from white gold to blue | Nate wanted seamless transitions, organic camera movement and a grander REBIRTH | Nate asked; Claude chose the font, the colors and that the words become the tree's title |
 | Toy machines are generous: the claw takes the nearest toy over a gap, X cards are half as common, and a cannonball counts a little further from a toy | Coming up empty is no fun | Nate asked for fewer empty results; the numbers are Claude's |
 | Helpers in another Arcade get extra parts of their own; the owner keeps everything, Core included; anyone may help unless the owner says otherwise | Nobody loses by being visited, so visitors are welcome | Nate asked for co-op smashing and co-op hits; the shares, team boost, team hits, shared frenzy and the setting are Claude's |
+| Short videos are filmed by the game itself on a test save, recorded by OBS and cut by a script; cameras stand far back so the toy, the player and the Arcade are all in the picture | It can run while nobody is at the computer | Nate asked for autonomous filming, the overlays and the wider view; how it is built is Claude's |
+| Voice-overs come from Qwen3-TTS on Nate's computer, with voices made from written descriptions | Free, Apache 2.0, and no real person's voice is copied | Nate asked for a free local model, one mp3 a line and funny voices, a Jamaican one among them, and picked the British granny for the videos; the model and the characters are Claude's |

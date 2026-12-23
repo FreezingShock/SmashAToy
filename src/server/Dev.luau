@@ -12,10 +12,12 @@ local DevFlags = require(Shared.DevFlags)
 local DevPresets = require(Shared.DevPresets)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local Workers = require(Shared.Workers)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent
 local ClawUpgrade = require(Server.ClawUpgrade)
+local Film = require(Server.Film)
 local Join = require(Server.Join)
 local Loose = require(Server.Loose)
 local Refit = require(Server.Refit)
@@ -36,8 +38,10 @@ Dev.Bridge = "DevBridge"
 local handlers: Handlers = {}
 local smashing: { [Session]: any } = {} -- the running or last autosmash
 
+local acting: Player? = nil -- who the commands act on; nil is the first player
+
 local function session(): Session
-	local player = Players:GetPlayers()[1]
+	local player = if acting and acting.Parent then acting else Players:GetPlayers()[1]
 	local found = player and Sessions.all[player]
 	assert(found, "no player has joined yet: wait a moment after Play")
 	return found
@@ -69,7 +73,7 @@ end
 
 local function padSpot(s: Session): CFrame
 	local pad = s.plot.padPosition
-	local door = s.plot.doorCFrame.Position
+	local door = s.plot.spawnCFrame.Position
 	local out = Vector3.new(door.X - pad.X, 0, door.Z - pad.Z)
 	local from = pad + (if out.Magnitude > 1 then out.Unit else Vector3.zAxis) * 8 + Vector3.new(0, 3, 0)
 	return CFrame.lookAt(from, Vector3.new(pad.X, from.Y, pad.Z))
@@ -105,9 +109,9 @@ local READ_ONLY = { help = true, state = true, pad = true, perf = true, report =
 
 function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
-		.. "queue {ids}, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
+		.. "queue {ids}, clear, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
-		.. "advance {toys=}, perf {seconds=}"
+		.. "advance {toys=}, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
 
 function commands.state()
@@ -125,7 +129,8 @@ function commands.state()
 		cannon = `{data.cannonTier}.{data.cannonStage}`,
 		tools = table.clone(data.toolLevels),
 		upgrades = table.clone(data.upgrades),
-		workers = table.clone(data.workers),
+		workers = Workers.count(data),
+		workerTickets = data.workerTickets,
 		pad = if view then `{view.toy.id} {view.grid.count - view.grid.coreCount}/{view.grid.total - view.grid.coreTotal} voxels left` else "empty",
 		stash = #data.stash,
 		bag = `{math.floor(data.bagVoxels)}/{Rules.stat(data, Economy, "bag")} worth {math.floor(data.bagValue)}`,
@@ -162,7 +167,7 @@ function commands.set(values: any)
 				data.tools[id] = true
 				data.toolLevels[id] = level
 			end
-		elseif key == "upgrades" or key == "workers" then
+		elseif key == "upgrades" then
 			for id, level in value do
 				data[key][id] = level
 			end
@@ -189,6 +194,18 @@ end
 function commands.toy(info: any)
 	local s = session()
 	return setToy(s, info or {}).id
+end
+
+-- an empty pad, line and floor
+function commands.clear()
+	local s = session()
+	ToyPad.clear(s)
+	Loose.drain(s.player)
+	s.data.pad = nil
+	table.clear(s.data.stash)
+	table.clear(s.data.vault)
+	s.dirty = true
+	return "cleared"
 end
 
 function commands.queue(ids: { string })
@@ -273,7 +290,7 @@ function commands.goto(spot: any)
 	elseif spot == "room" then
 		at = plot.spawnCFrame
 	elseif spot == "door" then
-		at = plot.doorCFrame
+		at = plot.spawnCFrame
 	else
 		local found = plot.model:FindFirstChild(spot, true) or workspace:FindFirstChild(spot, true)
 		assert(found and (found:IsA("BasePart") or found:IsA("Model")), `no part or model "{spot}"`)
@@ -281,6 +298,12 @@ function commands.goto(spot: any)
 		at = CFrame.new(pivot.Position + Vector3.new(0, 3, 0)) * pivot.Rotation
 	end
 	stand(s, at)
+	return tostring(at.Position)
+end
+
+-- an exact place, for the film kit
+function commands.stand(at: CFrame)
+	stand(session(), at)
 	return tostring(at.Position)
 end
 
@@ -429,6 +452,31 @@ function commands.perf(info: any)
 	return { fps = math.floor(frames / total + 0.5), worstFrameMs = math.floor(worst * 1000 + 0.5), parts = parts }
 end
 
+-- which player the next commands act on, by number or name; nothing is the first one
+function commands.player(who: any?)
+	local list = Players:GetPlayers()
+	local found: Player? = nil
+	for i, player in list do
+		if who == i or who == player.Name then
+			found = player
+		end
+	end
+	assert(found or who == nil, `no player "{who}": there are {#list}`)
+	acting = found
+	return session().player.Name
+end
+
+-- films shots by themselves: { film = "first" }, or ids; "stop" and "status" (docs/guides/film.md)
+function commands.film(what: any)
+	return Film.command(what, {
+		session = session,
+		act = function(name: string, argument: any)
+			return commands[name](argument)
+		end,
+		press = send,
+	})
+end
+
 -- runs one command; errors come back as text
 function Dev.run(name: string, argument: any): any
 	local command = commands[name]
@@ -454,6 +502,9 @@ function Dev.start(featureHandlers: Handlers)
 		return
 	end
 	handlers = featureHandlers
+	if Join.testName then
+		Film.start()
+	end
 	local switches = Dev.switches()
 	local skip = {}
 	for _, name in DevFlags.Names do

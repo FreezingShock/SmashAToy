@@ -4,13 +4,13 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 **Read:** [design](../reference/design.md) for pacing; skill `change-save` before touching what is saved.
 
-**Check:** `bash tools/test.sh rebirth rebirth_show rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
+**Check:** `bash tools/test.sh rebirth rebirth_show rebirth_ends rebirth_plain rebirth_home rebirth_camera rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
 
 ## Rules
 
 - Nothing paid for with Robux is ever lost, and nothing resets unless the player chooses to rebirth.
 - `Rules.rebirth` is one step without a wait, so no save holds half of it. It asks `Prestige.ready`: the Divine machine and `Prestige.goal` coins earned this run.
-- Goes: coins, bag, all three toy machines (the cannon is covered again), weapons and levels, gear, worker levels (they stay hired). Stays: the book, stored toys, tickets, capsules, fuses, boosts, settings, `earned`, and what Robux paid for.
+- Goes: coins, bag, all three toy machines (the cannon is covered again), weapons and levels, gear, worker levels (the workers stay). Stays: the book, stored toys, tickets, capsules, fuses, boosts, settings, `earned`, and what Robux paid for.
 - A new thing saved with the player is kept by default. If a rebirth should take it, add it to `Rules.rebirth` and to `tests/rebirth.luau`.
 
 ## Saved fields
@@ -32,26 +32,27 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 - The console by the pad opens the REBIRTH window; its button asks twice (`rebirthAsk`, then `rebirth`). The server wants both, from someone at the console, then resets the save, then sends `below`; after a first rebirth SPEND STARS goes down without a reset.
 - `client/Rebirth` runs one step at a time: open, shaft, fall, arrive, tree, leave, rise, home. A click hurries a step, never skips the server. Reduce Motion fades through black instead.
-- The room (`Cosmos`) exists only on that player's screen, far from the map, and is built a few parts per frame during the dive, like the hatch before it (`Rebirth.Share`) and the second hatch before the way out. `Refit.later` puts the Arcade back to its start once the player cannot see it. Nothing of it is on the server.
+- The room (`Cosmos`) exists only on that player's screen, far from the map, and is built a few parts per frame during the dive, like the hatch before it (`Rebirth.Share`) and the second hatch before the way out. `Refit.later` puts the Arcade back to its start once the player cannot see it, one part of the room at a time. Nothing of it is on the server.
 - Both light changes go through `RevealLight` (scene `space`, with Lighting's own black fog) and `Atmosphere.hold`. Never write to `Lighting` here: leaving, dying and rejoining have to put back exactly what was there.
-- While someone is below, `session.below` is set: the body waits anchored in its Arcade, `Rebirth.allows` turns away every other message, and the pad takes no new toy. Add a new way to act there only through `allows`.
+- While someone is below, `session.below` is set: the body waits anchored in its Arcade, `Rebirth.allows` turns away every other message, and the pad takes no new toy.
 - The camera is one move. Every step gives `aim` a target, and `Glide` carries the old speed and turn into it, so a new step never jerks. `tests/rebirth_camera.luau` measures each frame.
 - The place changes twice, unseen: in the dark shaft, whose walls travel on into the room, and on the way up, where both openings are the same size and `BELOW` studs away. A step that ends returns at once, so the next one draws the same frame.
-- Sounds go through `RebirthSound` by the name of the moment. It plays the moment's own sound once `Sounds` has it, and a borrowed one until then.
+- Sounds go through `RebirthSound` by the name of the moment. It plays the moment's own sound once that has loaded, and a borrowed one until then.
+- `Rebirth.music` tells `Music.update` to be quiet during the dive and to play the galaxy's song below. `step.leave` starts the ascension piece with the hatch; a skip or a death ends it. It is cut to the camera: a changed time there means new `CUES` in `tools/music/rebirth.py`.
 
 ## Lessons
 
-- A preview of the hole showed it filled: large floor slabs run under the pad. `Hatch` cuts every flat layer it finds, and `tests/rebirth_show.luau` fails when something covers the hole. Film the opening after changing the pad.
-- Reflective dark materials show the sun in a black room. The walls are black neon, which takes no light at all.
-- Studio showed what previews had not: an `Atmosphere` mixes daylight into black fog, text stops growing at 100 (scale it with a `UIScale`), and neon glows about twice as strongly. The goal trail and the camera of a new body need switching by hand.
-- Stills hid a blank second in the film: the title shrank from nothing. Look at every join frame by frame, and give a `UIScale` its starting `Scale`.
-- The simulation caught goals that grew far faster than income: the eighth run took five hours. Run it before believing a table of numbers.
-- `Arcade.load` gives a private copy whose `Economy.Start` differs from the one `Rules` reads. A suite that compares the two uses `Mock.require`.
+- Large floor slabs run under the pad. `Hatch` cuts every flat layer it finds, and `tests/rebirth_show.luau` fails when something covers the hole.
+- Dark materials reflect the sun; the walls are black neon.
+- Studio showed what previews had not: an `Atmosphere` mixes daylight into black fog, text stops growing at 100 (scale it with a `UIScale`), and neon glows about twice as strongly.
+- Stills hid a blank second in the film: check every join frame by frame.
+- Slow frames were never the room being built, but the Arcade doing everything at once: starting over; and on the way home its ceilings, crew and next toy (`rebirth_home`).
+- `Arcade.load` gives a private copy whose `Economy.Start` differs from the one `Rules` reads. To compare them, use `Mock.require`.
 
 ## Gaps
 
-- Studio saw the trip on 2026-12-23. The fog, glow and letter size changed after that and are judged from previews. In Studio the output names every frame of the trip over 50 ms.
-- The trip borrows its sounds until its own are in `Sounds`, and has no music yet.
+- Studio saw the whole trip on 2026-12-23. Not since: the Arcade starting over a part at a time, and the music. Never: a second player, Reduce Motion. In Studio the output names every frame of the trip over 50 ms.
+- Live servers have no music here until its files are uploaded ([music](../reference/music.md)).
 - The simulation plays the upgrades that change sales, damage, the first machine, its price and kept weapons; the others are left out.
 
 ## Files
@@ -71,7 +72,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 | `src/client/RebirthTree.luau` | The upgrade tree over the room |
 | `src/client/RebirthCard.luau` | "REBIRTH 3" and what it paid |
 | `src/client/RebirthWindow.luau` | The console's window |
-| `tests/rebirth_show.luau` | The whole trip, also skipped, dying and leaving halfway |
+| `tests/rebirth_show.luau`, `rebirth_ends.luau`, `rebirth_plain.luau`, `rebirth_home.luau`, `trip.luau` | The whole trip, also skipped; every early end; no pile-up on the way home; what they share |
 | `tests/rebirth_camera.luau` | That the camera never jerks |
 | `tools/ui-preview/cosmos.luau`, `tools/ui-preview/rebirth.luau`, `tools/ui-preview/sky.luau` | Previews: the room, the trip, their lamps |
 | `src/server/Refit.luau` | Puts the room, tools and crew in step with a save that changed at once |

@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tour = require(Shared:WaitForChild("Tour"))
 
 local CamTrace = require(script.Parent.CamTrace)
+local Film = require(script.Parent.Film)
 local Hud = require(script.Parent.Hud)
 local Windows = require(script.Parent.Windows)
 
@@ -307,6 +308,7 @@ function DevClient.start(sender: (string, any?) -> ())
 			moves, lastInput = moves + 1, os.clock()
 		end
 	end)
+	Film.start()
 	local bridge = Instance.new("BindableFunction")
 	bridge.Name = DevClient.Bridge
 	bridge.OnInvoke = DevClient.run

@@ -192,7 +192,7 @@ for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
 		d.Parent.Parent.Activated:Fire()
 	end
 end
-Mock.step(0.5)
+Mock.step(1.5)
 check(humanoid.WalkSpeed == 16, "the title is closed")
 
 local function look(): string
@@ -261,7 +261,7 @@ check(sign:GetAttribute("Look") ~= signBefore, "the sign shows the next step")
 -- a click gives the camera back early, and the machine still finishes
 buyNext()
 Mock.step(1.5)
-Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A })
+Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A, Position = V.zero })
 Mock.step(0.8)
 check(tostring(camera.CameraType):find("Custom") and cubes(), "a click ends the camera move only")
 Mock.step(6)

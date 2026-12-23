@@ -30,7 +30,7 @@ end
 
 -- the "My room" button, the guide card and characters who offer the way home
 handlers.goRoom = function(session)
-	Teleport.go(session.player, session.plot.doorCFrame)
+	Teleport.go(session.player, session.plot.spawnCFrame)
 end
 
 function Travel.init()

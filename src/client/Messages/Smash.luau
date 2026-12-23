@@ -3,7 +3,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Sounds = require(Shared:WaitForChild("Sounds"))
 local Tools = require(Shared:WaitForChild("Tools"))
 
 local Client = script.Parent.Parent
@@ -54,12 +53,9 @@ return {
 		end
 		Hud.struck()
 		Music.hit()
-		if not CombatCam.calm() then
-			Fx.shake(info.shake)
-		end
+		Fx.hit(info, data.share, data.big, CombatCam.calm(), CombatCam.active())
 		CombatCam.hit(info)
 		React.hit(info.shake, Weapons.shoveOf(info, data.position))
-		Fx.play(if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy", 0.92 + math.random() * 0.16)
 	end,
 	frenzy = function(data)
 		Meter.set(data)
@@ -89,8 +85,8 @@ return {
 	end,
 	core = function(data)
 		Fx.burst(data.position, data.color, 30)
-		Fx.shake(1.2)
-		Fx.play("core")
+		Attack.hold(Players.LocalPlayer.Character, 0.09)
+		Fx.finish()
 		if data.first then
 			-- the first smash of the game ends bigger: three more bursts in other colors and a harder shake
 			Fx.shake(2.4)

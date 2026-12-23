@@ -8,7 +8,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 
 | Card | Covers |
 |---|---|
-| [claw](areas/claw.md) | Playing the claw, arrows, timing games, reveal, odds, upgrade sign |
+| [claw](areas/claw.md) | Playing the claw, its cards, reveal, odds, upgrade sign |
 | [drop](areas/drop.md) | Toy Drop: capsules, the peg board, its upgrade board |
 | [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows, its upgrade board |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
@@ -17,11 +17,13 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [toys](areas/toys.md) | Toy design and generation, traits and sizes |
 | [models](areas/models.md) | Machines, held weapons, props, meshes |
 | [map](areas/map.md) | Arcade hall, player rooms, light, teleport |
-| [characters](areas/characters.md) | Characters, conversations, hired workers |
+| [characters](areas/characters.md) | Characters, conversations |
+| [workers](areas/workers.md) | The Worker Chute, rarities, traits, inventory, jobs |
 | [hud](areas/hud.md) | The play screen, pop-ups, prompts |
 | [ui](areas/ui.md) | Design system, title, book, settings, icons |
 | [effects](areas/effects.md) | Sounds, particles and highlights |
 | [shop](areas/shop.md) | Robux shop, UPGRADES window, receipts |
+| [film](areas/film.md) | Filming the game and cutting short videos |
 | [studio](areas/studio.md) | Running and testing in Roblox Studio |
 | [integration](areas/integration.md) | Merging, docs, checks, repo tooling |
 
@@ -31,6 +33,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 |---|---|
 | [previews](guides/previews.md) | Drawing or filming anything without Studio |
 | [studio](guides/studio.md) | The sync, playtest and report loop |
+| [film](guides/film.md) | Recording takes and cutting a video |
 | [threads](guides/threads.md) | Splitting work across parallel threads |
 | [setup](guides/setup.md) | Installing Rojo, Studio MCP and Blender on a computer |
 | [blender](guides/blender.md) | When to use Blender and how to get a mesh into the game |
@@ -53,6 +56,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [models](reference/models.md) | Model catalog and swap-in |
 | [ui](reference/ui.md) | The look, fonts, colors, motion, preloading, Roblox text limits |
+| [changelog](reference/changelog.md) | The changelog window and how version numbers are made |
 | [tooltips](reference/tooltips.md) | The one hover card: attaching it, what it holds, rarity colors, pictures in text |
 | [hud](reference/hud.md) | Each piece of the play screen |
 | [prompts](reference/prompts.md) | Proximity prompts and the keycap |
@@ -64,6 +68,9 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
 | [hall](reference/hall.md) | Arcade entrances, the hall's rules, teleport |
 | [posing](reference/posing.md) | Lessons on posing bodies and placing hits |
+| [loose-parts](reference/loose-parts.md) | Rules for the parts that break off a toy, and piles |
+| [goal-trail](reference/goal-trail.md) | The neon trail to the next goal |
+| [preload](reference/preload.md) | Loading pictures before they are needed |
 | [ceiling-line](reference/ceiling-line.md) | The waiting toys: rail, arm, hatch, sending one next |
 | [map-style](reference/map-style.md) | The look of walls and floors that Nate approved |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |

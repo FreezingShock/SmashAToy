@@ -33,6 +33,35 @@ local PALETTE = {
 }
 
 local ART: { [string]: { string } } = {
+	-- the Worker Chute: its ticket, with a worker on it, and the tower
+	worker_ticket = {
+		"cccccccccccc",
+		"ckkkkkkkkkkc",
+		"ck...ee...kc",
+		"ck..eeee..kc",
+		".k..ekke..k.",
+		".k..eeee..k.",
+		".k.yyyyyy.k.",
+		"ck.yyyyyy.kc",
+		"ck.eyyyye.kc",
+		"ck..vvvv..kc",
+		"ckkkkkkkkkkc",
+		"cccccccccccc",
+	},
+	chute = {
+		"...cccccc...",
+		"..c.oooo.c..",
+		"..coooooo.c.",
+		"..c..e...c..",
+		"..c..y...c..",
+		"..cyyy.ppc..",
+		"..c......c..",
+		"..cpp.yyyc..",
+		"..c......c..",
+		"..cccvvccc..",
+		"....vkkv....",
+		"...vkkkkv...",
+	},
 	-- Toy Drop: the capsule, the machine and its cards
 	capsule = {
 		"....pppp....",
@@ -61,6 +90,35 @@ local ART: { [string]: { string } } = {
 		"vyVl.V.rVyVv",
 		"vyVl.V.rVyVv",
 		"vvvvvvvvvvvv",
+	},
+	-- the Worker Chute's fan, and going back from a list
+	fan = {
+		"............",
+		"....ccc.....",
+		"...cccc..cc.",
+		"...ccc..cccc",
+		"....cc.ccccc",
+		"......ww.ccc",
+		".ccc.ww.....",
+		".ccccc.cc...",
+		".cccc..ccc..",
+		"..cc..cccc..",
+		".....ccc....",
+		"............",
+	},
+	back = {
+		"............",
+		"....ww......",
+		"...www......",
+		"..wwww......",
+		".wwwwwwwwww.",
+		"wwwwwwwwwww.",
+		".wwwwwwwwww.",
+		"..wwww......",
+		"...www......",
+		"....ww......",
+		"............",
+		"............",
 	},
 	drop_wind_left = {
 		"............",

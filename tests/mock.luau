@@ -7,7 +7,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, lastInput = nil :: any }
+local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, onPrint = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -109,7 +109,7 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, TouchPinch = true, LastInputTypeChanged = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
@@ -258,6 +258,7 @@ end
 function methods.Pause(self)
 	self.Playing = false
 end
+function methods.MoveTo() end -- a Humanoid walks nowhere here
 function methods.SetTextureOffset() end -- where a Beam's picture starts
 -- toward the sun, close to Roblox's own: up at noon, sinking toward -X
 function methods.GetSunDirection(self)
@@ -358,6 +359,16 @@ function methods.Clone(self)
 	end
 	return copy
 end
+function methods.FindFirstAncestorWhichIsA(self, class: string)
+	local at = self.Parent
+	while at do
+		if at:IsA(class) then
+			return at
+		end
+		at = at.Parent
+	end
+	return nil
+end
 function methods.FindFirstAncestorOfClass(self, class: string)
 	local node = rawget(self, "_parent")
 	while node and node.ClassName ~= class do
@@ -405,12 +416,35 @@ function methods.SetAttribute(self, name, value)
 	if old ~= value and watched and watched[name] then
 		watched[name]:Fire()
 	end
+	local changed = rawget(self, "_props").AttributeChanged
+	if old ~= value and changed then
+		changed:Fire(name)
+	end
 end
 function methods.GetAttributeChangedSignal(self, name)
 	local watched = rawget(self, "_attributeSignals") or {}
 	rawset(self, "_attributeSignals", watched)
 	watched[name] = watched[name] or signal()
 	return watched[name]
+end
+function methods.GetScale(self)
+	return rawget(self, "_scale") or 1
+end
+-- about the pivot, as in Roblox
+function methods.ScaleTo(self, scale)
+	local by = scale / methods.GetScale(self)
+	rawset(self, "_scale", scale)
+	local pivot = methods.GetPivot(self)
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local offset = pivot:ToObjectSpace(d.CFrame)
+			d.Size *= by
+			d.CFrame = pivot * (offset - offset.Position + offset.Position * by)
+		end
+	end
+end
+function methods.GetAttributes(self)
+	return table.clone(self._attributes)
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
@@ -467,6 +501,25 @@ function methods.RemovePersistentPlayer(self, player)
 end
 function methods.GetPersistentPlayers(self)
 	return table.clone(rawget(self, "_persistent") or {})
+end
+function methods.GetScale(self)
+	return rawget(self, "_scale") or 1
+end
+-- every part's size and place about the pivot; joints are left alone
+function methods.ScaleTo(self, scale)
+	local by = scale / methods.GetScale(self)
+	local pivot = methods.GetPivot(self)
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local at = pivot:ToObjectSpace(d.CFrame)
+			d.Size = d.Size * by
+			d.CFrame = pivot * (at.Rotation + at.Position * by)
+		end
+	end
+	rawset(self, "_scale", scale)
+end
+function methods.LoadAnimation()
+	return { Looped = false, Play = function() end, Stop = function() end }
 end
 function methods.PivotTo(self, target)
 	local delta = target * methods.GetPivot(self):Inverse()
@@ -583,6 +636,42 @@ function methods.Kick(self, reason)
 	end
 end
 function methods.SetExperimentalFeatures() end
+-- a track that plays for a second
+function methods.LoadAnimation(self, animation)
+	local track: any = { Animation = animation, IsPlaying = false, Length = 1, Looped = false, Speed = 1 }
+	function track.Play(it, _fade, _weight, speed)
+		it.IsPlaying, it.Speed = true, speed or 1
+	end
+	function track.Stop(it)
+		it.IsPlaying = false
+	end
+	function track.AdjustSpeed(it, speed)
+		it.Speed = speed
+	end
+	table.insert(Mock.tracks, track)
+	return track
+end
+-- a stand-in for the avatar Roblox dresses: a hat on the head, a shirt and a face
+function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
+	table.insert(Mock.dressed, description)
+	local model = Instance_.new("Model")
+	local head = Instance_.new("Part", model)
+	head.Name = "Head"
+	Instance_.new("Attachment", head).Name = "HatAttachment"
+	local torso = Instance_.new("Part", model)
+	torso.Name = "Torso"
+	Instance_.new("Attachment", torso).Name = "BodyBackAttachment"
+	Instance_.new("Decal", head).Texture = `rbxassetid://{description.Face}`
+	local hat = Instance_.new("Accessory", model)
+	local handle = Instance_.new("Part", hat)
+	handle.Name = "Handle"
+	local weld = Instance_.new("Weld", handle)
+	weld.Part0, weld.Part1 = handle, head
+	weld.C0, weld.C1 = roblox.CFrame.new(), roblox.CFrame.new(0, -0.5, 0)
+	Instance_.new("LocalScript", hat)
+	Instance_.new("Shirt", model)
+	return model
+end
 function methods.Emit(self, count)
 	if Mock.onEmit then
 		Mock.onEmit(self, count)
@@ -800,7 +889,7 @@ Mock.heard = {} :: { { id: string, speed: number } }
 Mock.noSounds = false
 service("SoundService", { PlayLocalSound = function(_, played)
 	Mock.sounds += 1
-	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed })
+	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed, volume = played.Volume })
 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -902,6 +991,10 @@ do
 	end
 end
 service("StarterGui", { SetCoreGuiEnabled = function() end })
+service("ReplicatedFirst", { RemoveDefaultLoadingScreen = function() end })
+rawget(game, "_props").IsLoaded = function() -- on `game` alone: sounds and pictures have their own
+	return true
+end
 service("PhysicsService", {
 	RegisterCollisionGroup = function() end,
 	CollisionGroupSetCollidable = function() end,
@@ -1056,6 +1149,12 @@ local function run(script: any)
 			end
 			return typeof(v)
 		end,
+		print = function(...)
+			if Mock.onPrint then
+				Mock.onPrint(tostring((...))) -- a suite that reads what the game prints (tests/film.luau)
+			end
+			print(...)
+		end,
 		warn = function(...)
 			table.insert(Mock.warnings, table.concat({ ... }, " "))
 		end,
@@ -1123,6 +1222,7 @@ function Mock.loadProject(root: string)
 	addFolder(server, root .. "/src/server")
 	local client = add(nil, "LocalScript", "Client", root .. "/src/client/init.client.luau")
 	addFolder(client, root .. "/src/client")
+	add(service("ReplicatedFirst"), "LocalScript", "Loading", root .. "/src/first/Loading.client.luau")
 	-- suites count coins and levels from nothing; tests/start.luau puts Economy.Start back and covers it
 	local start = Mock.require(shared:FindFirstChild("Economy")).Start
 	Mock.newPlayer = table.clone(start)
@@ -1144,7 +1244,9 @@ function Mock.step(seconds: number, frame: number?)
 			end
 		end
 		for _, t in due do
-			resume(t.thread, table.unpack(t.args))
+			if coroutine.status(t.thread) ~= "dead" then -- cancelled by one that ran just before it
+				resume(t.thread, table.unpack(t.args))
+			end
 		end
 		services.RunService.Heartbeat:Fire(dt)
 		services.RunService.PreSimulation:Fire(dt)

@@ -171,15 +171,10 @@ for _, entry in Catalog.List do
 	report(entry.id, scan(holder))
 end
 
--- the cast, and the workers in what each tier wears (their parts hang on motors)
-local Cast, Outfit, Tiers = Arcade.load("Cast"), Arcade.load("Outfit"), Arcade.load("Tiers")
-for id, info in Cast.List do
+-- the cast
+local Cast, Tiers = Arcade.load("Cast"), Arcade.load("Tiers")
+for id in Cast.List do
 	report(id, scan(Cast.build(id, nil, CF.new()), true))
-	if info.role == "worker" then
-		for tier = 0, Tiers.Top do
-			report(`{id} tier {tier}`, scan(Outfit.build(id, tier, CF.new()), true))
-		end
-	end
 end
 
 -- every weapon at every tier

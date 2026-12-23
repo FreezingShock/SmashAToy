@@ -22,7 +22,7 @@ Pictures.Groups = {
 	{ id = "shop", window = "shop", deals = { "first_smash", "hot_combo", "arcade_starter", "double_coins", "vip", "boost_double" } },
 	{ id = "effects", particles = true },
 	{ id = "machine", window = "machine", art = { "stage", "shelf" }, icons = { "claw_common", "lock" }, cards = true },
-	{ id = "claw", icons = { "grip_rings", "drift_up" } },
+	{ id = "claw", icons = { "drift_none", "drift_up" } },
 	{ id = "book", window = "book", art = { "burst" }, icons = { "badge" }, cards = true },
 	{ id = "changelog", window = "changelog", icons = { "update_1" } },
 } :: { any }

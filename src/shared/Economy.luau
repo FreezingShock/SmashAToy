@@ -19,17 +19,17 @@ Economy.Start = {
 }
 
 Economy.ToyTiers = {
-	-- playCost = coins for one go on the claw, squeezes = timing beats once it has the toy
+	-- playCost = coins for one go on the claw
 	-- the claw machine goes stage 1, 2, 3, then the next rarity: stageCost = price of stages 2 and 3,
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
-	{ value = 120, health = 75, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
-	{ value = 420, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 300, stageCost = { 250, 400 }, playCost = 25 },
-	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
-	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
-	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 52000, stageCost = { 75000, 110000 }, playCost = 450 },
-	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", squeezes = 3, unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
-	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", squeezes = 4, unlockCost = 600000, stageCost = { 450000, 670000 }, playCost = 2900 },
+	{ value = 120, health = 75, voxels = 200, rarity = "Common", unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
+	{ value = 420, health = 190, voxels = 300, rarity = "Uncommon", unlockCost = 300, stageCost = { 250, 400 }, playCost = 25 },
+	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
+	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
+	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", unlockCost = 52000, stageCost = { 75000, 110000 }, playCost = 450 },
+	{ value = 22000, health = 16000, voxels = 1100, rarity = "Mythic", unlockCost = 220000, stageCost = { 280000, 420000 }, playCost = 1150 },
+	{ value = 60000, health = 48000, voxels = 1400, rarity = "Divine", unlockCost = 600000, stageCost = { 450000, 670000 }, playCost = 2900 },
 }
 Economy.StageValue = { 1, 1.05, 1.1 } -- multiplier on toys won from a machine at stage 1, 2, 3
 Economy.CoreShare = 0.2 -- the last piece, the Core, holds 20% of the toy's value
@@ -37,7 +37,7 @@ Economy.CoreBonus = 2.5 -- and pays this much extra on it, so a Core is 50% of t
 Economy.Worth = 1 + Economy.CoreShare * (Economy.CoreBonus - 1) -- what a whole toy pays, x its value
 
 -- Claw tickets: one is one free play on the highest rarity unlocked. A new save starts with `start`,
--- one more arrives every `every` seconds in the game (`premium` for Roblox Premium members), and a
+-- one more arrives every `every` seconds in the game (`premium` for Roblox Plus and Premium members), and a
 -- smashed toy's Core drops one by chance, Common to Divine.
 Economy.Tickets = {
 	start = 3,
@@ -204,8 +204,7 @@ Economy.GearOrder = { "claw", "bag", "buyer", "magnet", "core", "frenzy" }
 Economy.Upgrades = {
 	claw = {
 		price = { { 1, 0.18 }, { 1, 0.34 }, { 2, 0.29 }, { 2, 0.56 }, { 3, 0.5 }, { 3, 0.8 }, { 5, 0.7 }, { 6, 0.8 }, { 7, 1.2 }, { 7, 3 } },
-		perfectWindow = { 0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.096, 0.1, 0.104, 0.108, 0.112 }, -- +/- seconds
-		goodWindow = { 0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24, 0.25, 0.26, 0.27, 0.28 },
+		reach = { 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.67, 1.73, 1.8, 1.87 }, -- times how far off a toy's middle still counts (Economy.Qte)
 	},
 	bag = {
 		price = { { 1, 0.14 }, { 1, 0.26 }, { 2, 0.21 }, { 2, 0.37 }, { 3, 0.23 }, { 3, 0.6 }, { 4, 0.25 }, { 4, 0.4 }, { 4, 0.7 }, { 5, 1 } },
@@ -242,8 +241,43 @@ for _, upgrade in Economy.Upgrades :: any do
 end
 (Economy.Weapon :: any).cost = costs(Economy.Weapon.price)
 
--- what levels 2 to 10 of a worker cost, for a worker of weight 1 (Workers.luau has the weights)
+-- what levels 2 to 10 of a worker cost, times Workers.weight below
 Economy.WorkerPrice = { { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }, { 5, 1 }, { 6, 1 }, { 7, 0.7 }, { 7, 1.5 } }
+
+-- Rolling for workers at the Worker Chute (shared/WorkerRoll) and keeping them (shared/Workers).
+-- Worker tickets only come from playing: never sold and never swapped for coins, and every ride brings
+-- a worker. The same rule as Toy Drop's capsules, for the same reason.
+Economy.Workers = {
+	start = 2, -- tickets of a new save
+	max = 99,
+	-- chance of a ticket from a Core the player breaks, Common to Divine, and from a worker's own toy
+	core = { 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.24 },
+	toy = 0.02,
+	dry = 10, -- the tenth Core in a row without one is sure to have it
+	weight = { 0.6, 0.8, 1, 1.3, 1.7, 2.2, 3 }, -- of a level's price, by rarity
+	farewell = { 60, 200, 700, 2500, 8000, 24000, 90000 }, -- coins for letting one go, before its levels
+	room = { 20, 25, 30, 40, 50, 60 }, -- workers a player can keep
+	roomCost = { Economy.price(2, 1), Economy.price(3, 1.5), Economy.price(4, 2), Economy.price(5, 3), Economy.price(7, 2) },
+	roll = {
+		floors = 6,
+		up = { 0.16, 0.17, 0.17, 0.15, 0.12, 0.1 }, -- chance of a rarer door on each floor, by the rarity so far
+		-- the other doors share the rest: a star, a trait, or else a level
+		star = 0.35,
+		spark = 0.1,
+		gust = 0.3, -- how far wind blows, as a share of the row
+		sure = 10, -- the tenth ride in a row below this rarity reaches it
+		sureRarity = 3,
+		-- up = times the chance of a rarer door, times = how often the door counts
+		events = {
+			{ id = "calm", name = "Calm", about = "Straight down", chance = 0.42, icon = "check" },
+			{ id = "wind_left", name = "Wind", about = "Blown to the left", chance = 0.13, icon = "drop_wind_left", wind = -1 },
+			{ id = "wind_right", name = "Wind", about = "Blown to the right", chance = 0.13, icon = "drop_wind_right", wind = 1 },
+			{ id = "shift", name = "Shift", about = "The doors slide over", chance = 0.12, icon = "drop_cups_right" },
+			{ id = "gold", name = "Gold floor", about = "Twice the chance to go up", chance = 0.12, icon = "star", up = 2 },
+			{ id = "twin", name = "Twin floor", about = "This door counts twice", chance = 0.08, icon = "double", times = 2 },
+		} :: { { id: string, name: string, about: string, chance: number, icon: string, wind: number?, up: number?, times: number? } },
+	},
+}
 
 -- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3.
 -- Switched off for now (Nate 2026-12-22): every room is the level 0 size and nothing offers a
@@ -251,41 +285,41 @@ Economy.WorkerPrice = { { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }
 Economy.RoomExpansions = { open = false, cost = { 600, 6000, 45000 } }
 
 Economy.Qte = {
-	-- scored once for how centred the claw is on the toy, then once per squeeze
-	points = { Perfect = 2, Good = 1, Miss = 0 },
 	aimTime = 20, -- the claw drops by itself after this
 	freshToys = 2, -- plain toys swapped for new ones after a win, besides the one won
-	-- studs from the toy's centre, before claw upgrades (they grow with the timing windows)
+	-- How centred the claw comes down on the toy is the grade: studs from the toy's centre, before claw
+	-- upgrades (`reach`). The claw always keeps what it touches, so the lowest grade is still a win.
 	aimPerfect = 0.32,
 	aimGood = 0.7,
-	-- One of three games tightens the claw, picked for each grab (shared/Grip). The rings use the claw
-	-- upgrade's own windows; these two grow by the same share. Sized so an average player gets
-	-- about the same grades from each (design/economy_sim.py).
-	dots = { perSqueeze = 2, extra = 1, perfect = 0.72, good = 1.15, limit = 1.5 }, -- circles, and seconds per circle
-	-- stretches graded, board units off the line, seconds before the fuse is lit, and its speed in units a second
-	path = { perSqueeze = 2, extra = 1, perfect = 0.1, good = 0.2, head = 1.2, fuse = 1.35 },
-	-- share of the maximum score needed, and the multiplier on part value.
-	-- The claw always keeps what it touches, so the lowest grade is still a win.
+	points = { Perfect = 2, Good = 1, Miss = 0 },
+	-- share of the points needed, and the multiplier on part value
 	grades = {
 		{ name = "Mint", minShare = 1, multiplier = 1.25 },
-		{ name = "Clean", minShare = 0.6, multiplier = 1.1 },
+		{ name = "Clean", minShare = 0.5, multiplier = 1.1 },
 		{ name = "Win", minShare = 0, multiplier = 1 },
 	},
 }
 
--- Arrows that push the claw between the drop and the grab (shared/Drift). Each card is rolled on its own.
+-- The cards rolled between the drop and the grab (shared/Drift). Each one is rolled on its own from the deck.
 Economy.Drift = {
-	cards = 4,
-	blank = 0.12, -- chance of an X, which does nothing
-	gold = 0.1, -- chance of a gold arrow: it pushes goldPush times as far and adds goldValue to the toy's worth
-	goldPush = 1.8,
-	goldValue = 0.25,
+	cards = 5,
 	push = 1, -- studs one arrow moves the claw; toys stand 2.2 apart
+	bigPush = 2.4, -- a big arrow pushes this many times as far
+	goldPush = 1.8, -- a gold one this many times, and adds goldValue to the toy's worth
+	goldValue = 0.25,
 	tierGrow = 0.05, -- pushes grow this much with each rarity
 	steady = 0.06, -- and shrink this much with each claw upgrade
-	perfect = 0.08, -- +/- seconds around the hit to brace, before claw upgrades
-	good = 0.18,
-	brace = { Perfect = 0.8, Good = 0.5 }, -- share of the push a brace takes away
+	deck = {
+		{ id = "push", name = "Arrow", chance = 0.606 },
+		{ id = "none", name = "X, nothing", chance = 0.1 },
+		{ id = "big", name = "Big arrow", chance = 0.12 },
+		{ id = "gold", name = "Gold arrow", chance = 0.1 },
+		{ id = "magnet", name = "Magnet", chance = 0.03 }, -- pulls the claw right over the nearest toy
+		{ id = "twister", name = "Twister", chance = 0.03 }, -- throws the claw anywhere
+		{ id = "twin", name = "Twin grab", chance = 0.006 }, -- the toy beside it comes along
+		{ id = "trait", name = "Trait for all", chance = 0.004 }, -- one trait on every toy, for this play
+		{ id = "scramble", name = "Scramble", chance = 0.004 }, -- all toys trade places
+	},
 }
 
 -- one swing removes damage * voxels / health voxels (before merging leftovers)

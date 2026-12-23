@@ -45,7 +45,7 @@ type Notice = {
 	text: TextLabel, value: TextLabel?, worth: Frame?, born: number, token: number, kind: Notices.Kind, face: { Color3 },
 }
 type Banner = {
-	id: string, root: Frame, sign: Frame, words: Frame, medal: Frame, main: TextLabel, amount: number?, token: number, seconds: number, level: number,
+	id: string, root: Frame, sign: Frame, words: Frame, medal: Frame, main: TextLabel, amount: number?, token: number, seconds: number, level: number, fixed: boolean?,
 }
 
 local layer: Frame? = nil
@@ -79,7 +79,7 @@ local function iconFor(data: Message, kind: Notices.Kind): string
 	elseif data.bag then
 		name = Icons.bag(data.bag)
 	elseif data.worker then
-		local info = Workers.get(data.worker)
+		local info = Workers.kind(data.worker)
 		name = info and info.icon
 	elseif data.boost then
 		local boost = Store.Boosts[data.boost]
@@ -157,7 +157,7 @@ local function limit(): number
 end
 
 local function bannerRoom(): number
-	return if banner then banner.root.Size.Y.Offset + layout.pop.gap else 0
+	return if banner and not banner.fixed then banner.root.Size.Y.Offset + layout.pop.gap else 0
 end
 
 local function spot(index: number): UDim2
@@ -292,9 +292,14 @@ local function open(data: Message)
 		FontFace = Theme.Fonts.button, TextSize = small, TextColor3 = face[2], TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
 		Text = kind.label, Parent = words })
 	Theme.outline(label, nil, 0.16)
-	-- long sentences shrink into two lines
-	local text = Ui.text({ Name = "Message", Position = UDim2.fromOffset(0, top + small + 1),
-		Size = UDim2.fromOffset(words.Size.X.Offset, height - top * 2 - small - 1 + (if compact then 3 else 4)), TextScaled = true,
+	-- Long sentences shrink into two lines. A phone's ticket is too low for those and a heading, so there the
+	-- heading goes: the seal and the color already say it.
+	local space = words.Size.X.Offset - (if data.amount then 80 else 0) -- the coins' end of the ticket
+	local long = compact and (utf8.len(data.text) or 0) * big * 0.52 > space
+	label.Visible = not long
+	local from = if long then math.floor(height * 0.1) else top + small + 1
+	local text = Ui.text({ Name = "Message", Position = UDim2.fromOffset(0, from),
+		Size = UDim2.fromOffset(words.Size.X.Offset, if long then height - from * 2 else height - top * 2 - small - 1 + (if compact then 3 else 4)), TextScaled = true,
 		FontFace = Theme.Fonts.body, TextXAlignment = Enum.TextXAlignment.Left, Text = data.text, Parent = words })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = big, Parent = text })
 	Theme.outline(text, nil, 0.12)
@@ -350,6 +355,16 @@ local function open(data: Message)
 	endLater(notice)
 end
 
+-- the next message that may be shown now; news that can wait stays while a window is open
+local function nextUp(): number?
+	for i, data in waiting do
+		if not (place.low and Notices.kind(data.kind, data.tone).later) then
+			return i
+		end
+	end
+	return nil
+end
+
 -- shows what is waiting, as far as there is room
 function pump()
 	if paused or not layer then
@@ -363,7 +378,8 @@ function pump()
 		end
 		endNotice(last)
 	end
-	while #waiting > 0 do
+	local at = nextUp()
+	while at do
 		if #live >= limit() then
 			local left = K.Least - (os.clock() - live[1].born)
 			if left > 0 then
@@ -372,7 +388,8 @@ function pump()
 			end
 			endNotice(live[1])
 		end
-		open(table.remove(waiting, 1) :: Message)
+		open(table.remove(waiting, at) :: Message)
+		at = nextUp()
 	end
 end
 
@@ -501,6 +518,11 @@ function Popups.banner(data: Message)
 	local width, height = math.floor(pop.bannerWidth * size), math.floor(pop.bannerHeight * size)
 	local seconds = data.seconds or (K.Banner + (level - 1) * 0.4)
 	local top = if place.low then layout.toy.top else place.top
+	-- a call to hit the thing in the middle of the screen sits low, above the guide card
+	local fixed = kind.low and not place.low
+	if fixed then
+		top = layout.screen.h - layout.hint.bottom - layout.hint.height - height - 8
+	end
 	local root = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, top + height / 2 + 4),
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = parent })
 	local medalSize = math.floor(height * 1.16)
@@ -572,7 +594,7 @@ function Popups.banner(data: Message)
 		end
 	end
 
-	local one: Banner = { id = id, root = root, sign = sign, words = words, medal = medal, main = main, amount = data.amount, token = 0,
+	local one: Banner = { id = id, root = root, sign = sign, words = words, medal = medal, main = main, amount = data.amount, token = 0, fixed = fixed == true,
 		seconds = seconds, level = level }
 	banner = one
 	if Anim.reduced() then
@@ -625,14 +647,30 @@ function Popups.mount(parent: Instance, shape: HudLayout.Layout)
 	layer = Ui.clear({ Name = "Popups", Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = parent })
 end
 
+-- off the screen at once; one nobody had time to read comes back later
+local function putAway(index: number)
+	local notice = table.remove(live, index) :: Notice
+	if os.clock() - notice.born < K.Least then
+		table.insert(waiting, 1, notice.message)
+	end
+	notice.holder:Destroy()
+end
+
 function Popups.place(where: Place)
 	place = where
 	local one = banner
 	if one then
 		if where.low then
 			endBanner(true) -- a window opened: it would cover its title
-		else
+		elseif not one.fixed then
 			Anim.moveTo(one.root, UDim2.new(0.5, 0, 0, where.top + one.root.Size.Y.Offset / 2 + 4))
+		end
+	end
+	if where.low then
+		for i = #live, 1, -1 do
+			if live[i].kind.later then
+				putAway(i)
+			end
 		end
 	end
 	arrange()
@@ -644,11 +682,7 @@ function Popups.pause(on: boolean)
 	paused = on
 	if on then
 		for i = #live, 1, -1 do
-			if os.clock() - live[i].born < K.Least then
-				table.insert(waiting, 1, live[i].message)
-			end
-			live[i].holder:Destroy()
-			table.remove(live, i)
+			putAway(i)
 		end
 	else
 		pump()

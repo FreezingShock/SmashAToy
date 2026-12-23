@@ -2,13 +2,13 @@ import math,random,json,pathlib,re,statistics as st
 # --- economy under test ---
 import sys
 TOYS=[
- dict(tier=1,value=120,hp=75,chunks=25,squeezes=1,play=10),
- dict(tier=2,value=420,hp=190,chunks=37,squeezes=1,play=25),
- dict(tier=3,value=1100,hp=600,chunks=53,squeezes=2,play=65),
- dict(tier=4,value=3100,hp=1800,chunks=80,squeezes=2,play=170),
- dict(tier=5,value=8400,hp=5400,chunks=106,squeezes=3,play=450),
- dict(tier=6,value=22000,hp=16000,chunks=137,squeezes=3,play=1150),
- dict(tier=7,value=60000,hp=48000,chunks=175,squeezes=4,play=2900),
+ dict(tier=1,value=120,hp=75,chunks=25,play=10),
+ dict(tier=2,value=420,hp=190,chunks=37,play=25),
+ dict(tier=3,value=1100,hp=600,chunks=53,play=65),
+ dict(tier=4,value=3100,hp=1800,chunks=80,play=170),
+ dict(tier=5,value=8400,hp=5400,chunks=106,play=450),
+ dict(tier=6,value=22000,hp=16000,chunks=137,play=1150),
+ dict(tier=7,value=60000,hp=48000,chunks=175,play=2900),
 ]
 # upgrade prices and weapon damage are read from the game, so there is no second copy to keep
 LUAU=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Economy.luau').read_text()
@@ -80,6 +80,7 @@ _all=[prize(VR,_pit) for _ in range(100000)]
 MEAN=(sum(v for v,_ in _all)/len(_all),sum(h for _,h in _all)/len(_all)) # for judging what to buy
 _any=[roll(VR) for _ in range(100000)]
 ANY=(sum(v for v,_ in _any)/1e5,sum(h for _,h in _any)/1e5) # a toy nobody chose
+_w=sum(1/n for n,_,_ in TRAITS.values()); TRAIT=[sum(e[k]/e[0] for e in TRAITS.values())/_w for k in (1,2)] # what a trait for all is worth, and its breaking power
 # smash tools a player also buys, read from Tools.luau: (cost, power, interval, cooldown), cheapest first
 TOOLS=[]
 for body in re.split(r'\{ id = "',(LUAU_TOOLS:=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Tools.luau').read_text()))[1:]:
@@ -98,57 +99,49 @@ def dps(levels,frenzy=0): # the best weapon to spam, plus the big ones. A longer
 WALK=dict(claw=6,pad=4,parts=4)
 HUMAN=1.25 # assumption: reading, missed pickups. Correct it once real timings are recorded
 SWING=.55
-CAPACITY,SELL,PERFECT,GOOD,PULL,CORE=(values(k) for k in ('capacity','sellMultiplier','perfectWindow','goodWindow','pull','coreValue'))
+CAPACITY,SELL,REACH,PULL,CORE=(values(k) for k in ('capacity','sellMultiplier','reach','pull','coreValue'))
 bag=lambda l:CAPACITY[l]/8 # in chunks of 8 voxels
 buyer=lambda l:SELL[l]
-perfect=lambda l:PERFECT[l]
-good=lambda l:GOOD[l]
-DOTS=(.72,1.15) # seconds per circle
-PATH=(.1,.2) # board units off the line
-GAMES=True # False: rings only, as before 2026-12-22
 AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, before claw upgrades
-STUDS=4      # how many studs off a player aims per second they press off the beat
+STUDS=4      # how many studs off a player aims, for each second of `sd`
 MULT={1:1.0,2:1.10,3:1.25}
-# arrow drift, between the drop and the grab. Same numbers as Economy.Drift
-DRIFT=dict(cards=4,blank=.12,gold=.1,goldValue=.25,push=1,goldPush=1.8,tierGrow=.05,steady=.06,bracePerfect=.8,braceGood=.5,perfect=.08,good=.18)
+# the cards between the drop and the grab. Same numbers as Economy.Drift; the deck is read from the game
+DRIFT=dict(cards=5,push=1,bigPush=2.4,goldPush=1.8,goldValue=.25,tierGrow=.05,steady=.06)
+DECK={i:float(c) for i,c in re.findall(r'\{ id = "(\w+)", name = "[^"]*", chance = ([\d.]+) \}',(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Economy.luau').read_text().split('Economy.Drift = {')[1])}
+# a trait for all is worth its average value, against what a random toy has anyway; a twin adds a random toy
 DRIFTS='--still' not in sys.argv
 CELLS=[(x,z) for z in (-2.5,-.25) for x in (-4.4,-2.2,0,2.2,4.4)]+[(0,2.05),(2.2,2.05),(4.4,2.05)] # Config.Claw.Cells
 RAILS=(4.9,3) # Config.Claw.Range
-def drift(t,claw,sd,r,off):
-  # returns how far off a toy the claw lands, whether it is still the toy aimed at, and the gold arrows' multiplier
-  D=DRIFT; grow=perfect(claw)/perfect(0); i=r.randrange(len(CELLS)); a=r.random()*math.tau; v=1
+def drift(t,claw,r,off):
+  # returns how far off a toy the claw lands, whether it is still the toy aimed at, and what the cards multiply the pay by
+  D=DRIFT; i=r.randrange(len(CELLS)); a=r.random()*math.tau; gold,more,trait=1,0,False; kept=True
   x,z=CELLS[i][0]+math.cos(a)*off,CELLS[i][1]+math.sin(a)*off
-  for _ in range(D['cards']):
-    c=r.random()
-    if c<D['blank']: continue
-    s=D['push']*(1+D['tierGrow']*(t['tier']-1))*(1-D['steady']*claw)
-    if c<D['blank']+D['gold']: s*=D['goldPush']; v+=D['goldValue']
-    e=abs(r.gauss(0,sd)); s*=1-(D['bracePerfect'] if e<=D['perfect']*grow else D['braceGood'] if e<=D['good']*grow else 0)
-    dx,dz=r.choice(((1,0),(-1,0),(0,1),(0,-1)))
-    x,z=max(-RAILS[0],min(RAILS[0],x+dx*s)),max(-RAILS[1],min(RAILS[1],z+dz*s))
-  j=min(range(len(CELLS)),key=lambda j:math.dist(CELLS[j],(x,z)))
-  return math.dist(CELLS[j],(x,z)),j==i,v
+  near=lambda:min(range(len(CELLS)),key=lambda j:math.dist(CELLS[j],(x,z)))
+  for k in r.choices(list(DECK),list(DECK.values()),k=D['cards']):
+    if k in ('push','big','gold'):
+      s=D['push']*(1+D['tierGrow']*(t['tier']-1))*(1-D['steady']*claw)*{'big':D['bigPush'],'gold':D['goldPush']}.get(k,1)
+      if k=='gold': gold+=D['goldValue']
+      dx,dz=r.choice(((1,0),(-1,0),(0,1),(0,-1)))
+      x,z=max(-RAILS[0],min(RAILS[0],x+dx*s)),max(-RAILS[1],min(RAILS[1],z+dz*s))
+    elif k=='magnet': x,z=CELLS[near()]
+    elif k=='twister': x,z=r.uniform(-RAILS[0],RAILS[0]),r.uniform(-RAILS[1],RAILS[1])
+    elif k=='scramble': kept=False
+    elif k=='trait': trait=True
+    elif k=='twin': more=1
+  j=near()
+  return math.dist(CELLS[j],(x,z)),kept and j==i,gold,more,trait
 CACHE={}
 def grab(t,claw,sd,r):
-  grow=perfect(claw)/perfect(0)
-  off,kept,gold=abs(r.gauss(0,sd*STUDS)),True,1
-  if DRIFTS: off,kept,gold=drift(t,claw,sd,r,off)
-  pts=2 if off<=AIM_PERFECT*grow else 1 if off<=AIM_GOOD*grow else 0
-  # one of three timing games, equally often (never twice running, which evens out the same)
-  game=r.choice(('rings','dots','path')) if GAMES else 'rings'
-  n=t['squeezes'] if game=='rings' else t['squeezes']*2+1
-  for _ in range(n):
-    if game=='rings': e,p,g=abs(r.gauss(0,sd)),perfect(claw),good(claw)
-    # guesses until people have played them: seconds per circle, and units off the line per stretch
-    elif game=='dots': e,p,g=r.gauss(.36+3.3*sd,1.7*sd),DOTS[0]*grow,DOTS[1]*grow
-    else: e,p,g=abs(r.gauss(.03+.4*sd,.4*sd)),PATH[0]*grow,PATH[1]*grow
-    pts+=2 if e<=p else 1 if e<=g else 0
-  f=pts/(2*(1+n))
-  return (3 if f==1 else 2 if f>=.6 else 1),kept,gold
+  # the grade, whether it is the toy aimed at, what gold multiplies by, toys more, whether all had a trait
+  off,kept,gold,more,trait=abs(r.gauss(0,sd*STUDS)),True,1,0,False
+  if DRIFTS: off,kept,gold,more,trait=drift(t,claw,r,off)
+  return (3 if off<=AIM_PERFECT*REACH[claw] else 2 if off<=AIM_GOOD*REACH[claw] else 1),kept,gold,more,trait
 def cycle(t,u,sd,r,pit=None,stage=1):
-  T=WALK['claw']+7+(3.6 if DRIFTS else 0)+1.5+.8*(t['squeezes']-1)+8 # walk, aim, arrows, drop and squeezes, reveal
-  q,kept,gold=grab(t,u['claw'],sd,r)
+  T=WALK['claw']+7+(4.6 if DRIFTS else 0)+1+8 # walk, aim, cards, drop and grab, reveal
+  q,kept,gold,more,trait=grab(t,u['claw'],sd,r)
   v,h=prize(r,pit,kept) if pit else MEAN if kept else ANY
+  if trait: v,h=max(v,TRAIT[0]),max(h,TRAIT[1])
+  v+=more*ANY[0]; h+=more*ANY[1]
   hits=-(-t['hp']*HARD[t['tier']-1]*h//(u['dps']*SWING)); T+=WALK['pad']+hits*SWING*1.25
   trips=-(-t['chunks']//bag(u['bag'])); T+=WALK['parts']+trips*10+t['chunks']*.15/PULL[u['magnet']]**.5
   T*=HUMAN
@@ -258,7 +251,7 @@ def report(who):
   rr=random.Random(5);n=3000
   for t,c in ((0,0),(6,0),(6,len(UP['claw']))):
     d=[grab(TOYS[t],c,sd,rr) for _ in range(n)]
-    out.append('   T%d claw%d lands on the toy aimed at %.0f%%, win/clean/mint %s'%(t+1,c,100*sum(k for _,k,_ in d)/n,[round(sum(q==i for q,_,_ in d)/n,2) for i in (1,2,3)]))
+    out.append('   T%d claw%d lands on the toy aimed at %.0f%%, win/clean/mint %s'%(t+1,c,100*sum(e[1] for e in d)/n,[round(sum(e[0]==i for e in d)/n,2) for i in (1,2,3)]))
   return '\n'.join(out)
 if __name__=='__main__':
   from multiprocessing import Pool

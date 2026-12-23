@@ -140,6 +140,21 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(#up == 1 and up[1].Position.Y.Scale == 0.5 and up[1].Position.Y.Offset < 0, `{at}: not in the window's header`)
 	Mock.step(20)
 
+	-- a worker's win holds back while a window is open, and leaves when one opens over it
+	Popups.place(where)
+	Popups.notice({ text = "Ada won you a Duck!", kind = "crewWin" })
+	check(#named(page, "Notice") == 1, `{at}: a worker's win is not shown`)
+	Popups.place({ x = 0.5, inset = 0, top = top, low = true, max = 2 })
+	Popups.notice({ text = "Ada won you a Cat!", kind = "crewWin" })
+	check(#named(page, "Notice") == 0, `{at}: a worker's win over a window`)
+	Popups.notice({ text = "You still need", kind = "broke", amount = 45 })
+	check(#named(page, "Notice") == 1, `{at}: a worker's win holds up other news`)
+	Mock.step(10)
+	check(#named(page, "Notice") == 0, `{at}: a worker's win over a window, later`)
+	Popups.place(where)
+	check(#named(page, "Notice") == 2, `{at}: a worker's win is lost with the window`)
+	Mock.step(20)
+
 	-- news that comes during the claw game waits for its end
 	Popups.place(where)
 	Popups.pause(true)
@@ -162,9 +177,34 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	Popups.notice({ text = "toy", kind = "luckyWin", toy = "biscuit_bot", trait = "golden", rarity = "Rare" })
 	check(#named(page, "Toy_biscuit_bot") == 1, `{at}: the toy is not drawn`)
 	Mock.step(20)
+	-- a sentence too long for one line has room for two that can be read
+	local long = "Sleepy Stocker won you a Celestial Lantern Koi Pagoda!"
+	Popups.notice({ text = long, kind = "crewWin", toy = "biscuit_bot", rarity = "Rare" })
+	local message, heading = named(page, "Message")[1], named(page, "Kind")[1]
+	check(message.Text == long and message.Size.Y.Offset >= 2 * 13, `{at}: a long sentence is squeezed small`)
+	check(not heading.Visible or heading.Position.Y.Offset + heading.Size.Y.Offset <= message.Position.Y.Offset + 1, `{at}: the heading lies on the words`)
+	Mock.step(20)
 	Popups.notice({ text = "claw", kind = "found", machine = "claw_epic_1" })
 	check(#named(page, "Icon_claw_epic") == 1, `{at}: the machine is not drawn`)
 	Mock.step(20)
+end
+
+-- on a phone, the machines' windows keep pop-ups in their header: ODDS and PLAY are along the foot
+do
+	local phone = HudLayout.get(844, 390, true)
+	local nothing = function() end
+	local actions = { send = nothing, close = nothing, open = nothing, warn = nothing }
+	local ClawPath = Mock.require(client:FindFirstChild("ClawPath"))
+	local windows = { path = ClawPath.panel, dropPath = ClawPath.drop, cannonPath = ClawPath.cannon }
+	for _, name in { "ClawMenu", "DropMenu", "CannonMenu", "ChuteMenu" } do
+		windows[name] = Mock.require(client:FindFirstChild(name)).panel
+	end
+	for name, open in windows do
+		local slot = open(Mock.Instance.new("Frame"), true, actions).notices
+		check(slot, `{name}: a pop-up would lie over the buttons on a phone`)
+		check(slot.Y + phone.pop.height / 2 <= 64 - 175, `{name}: a pop-up reaches out of the header`)
+		check(slot.X - phone.pop.width / 2 > -402 + 130 and slot.X + phone.pop.width / 2 < 402 - 184, `{name}: a pop-up covers the name or the coins`)
+	end
 end
 
 print(`OK: {passed} checks passed`)

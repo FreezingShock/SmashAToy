@@ -26,6 +26,7 @@
     { "id": "drop-sign", "label": "Drop upgrades", "kind": "sign", "x": -44, "z": -6.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },
     { "id": "cannon", "label": "Toy Cannon", "kind": "cannon", "x": -40.9, "z": -38.5, "w": 14, "d": 14, "h": 20, "yaw": 90, "wall": "left" },
     { "id": "cannon-sign", "label": "Cannon upgrades", "kind": "sign", "x": -44, "z": -25.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },
+    { "id": "chute", "label": "Worker Chute", "kind": "chute", "x": 31, "z": -42.8, "w": 14, "d": 9, "h": 22.5, "yaw": 0, "wall": "back" },
     { "id": "sell", "label": "Sell", "kind": "counter", "x": 36.5, "z": 36.5, "w": 20, "d": 12, "h": 22, "yaw": 225, "wall": "front-right" },
     { "id": "upgrades", "label": "Upgrades", "kind": "board", "x": 13.9, "z": 47, "w": 10, "d": 1, "h": 9, "yaw": 180 },
     { "id": "gear-claw", "label": "Claw gear", "kind": "gear", "gear": ["claw"], "x": -31, "z": 45, "w": 5.5, "d": 5, "h": 8, "yaw": 180 },
@@ -34,6 +35,7 @@
     { "id": "gear-buyer", "label": "Buyer deal", "kind": "gear", "gear": ["buyer"], "x": 22.1, "z": 45, "w": 5.5, "d": 5, "h": 8, "yaw": 180 },
     { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 45.5, "z": 0, "w": 48, "d": 5, "h": 22, "yaw": 270, "wall": "right" }
   ],
+  "statuePedestals": { "note": "one per room, at its x, this far from the hall's middle on its side: inside the belt, facing the Arcade", "z": 18.5, "size": 9 },
   "hallItems": [
     {"id": "centerpiece", "label": "The big smash", "kind": "centerpiece", "x": 44, "z": 0, "w": 24, "d": 32, "h": 22, "yaw": 0},
     {"id": "shop-tools", "label": "Tool shop", "kind": "shop", "stock": "tools", "x": -73, "z": 10, "w": 34, "d": 20, "h": 18, "yaw": 0},
@@ -50,10 +52,11 @@
   "rebirthStand": { "note": "the console at the smash pad that opens the way down to the rebirth area", "x": 22, "z": -14, "w": 6, "d": 5, "yaw": 50 },
   "queueLine": { "dockX": -30, "dockZ": -25, "dockTop": 1.4, "dockSize": 6.6, "rail": 21.3, "hang": 6.7, "x": -17.8, "first": 0, "spacing": 5.4, "shown": 5, "corner": 3, "path": [[-35.4, 27], [-30, 27], [-30, -31], [-17.8, -31], [-17.8, 2.6]] },
   "stations": [
-    { "x": -16, "z": -43, "yaw": 0, "wall": "back" },
-    { "x": 0, "z": -43, "yaw": 0, "wall": "back" },
-    { "x": 16, "z": -43, "yaw": 0, "wall": "back" }
+    { "x": -27, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": -13, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": 1, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": 15, "z": -43, "yaw": 0, "wall": "back" }
   ],
-  "firstSpawn": { "x": -24, "z": 34, "face": "claw" },
+  "spawn": { "x": 0, "z": 26 },
   "atrium": { "spawnSize": 8 }
 }

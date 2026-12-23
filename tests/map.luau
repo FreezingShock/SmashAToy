@@ -41,17 +41,15 @@ do
 			end
 		end
 	end
-	-- MY ARCADE: the camera is 12.5 studs behind the player, and all the boards are in front of it
+	-- MY ARCADE: centred and looking straight in, the camera 12.5 studs behind and the pad ahead
 	table.clear(last)
 	toServer:FireServer("goRoom")
 	Mock.step(3)
 	local here = rootPart.CFrame
 	local eye = (here * CF.new(0, 4.7, 12)).Position
 	check(frame:PointToObjectSpace(eye).Z < half - 9, "arriving by MY ARCADE, the camera is inside the room")
-	for name, at in faces do
-		local seen = here:VectorToObjectSpace(at - eye)
-		check(seen.Z < 0 and math.abs(seen.X / seen.Z) < math.tan(math.rad(52)), `and sees {name}`)
-	end
+	local own, look = frame:PointToObjectSpace(here.Position), frame:VectorToObjectSpace(here.LookVector)
+	check(math.abs(own.X) < 0.5 and look.Z < -0.99, "on the room's centre line, looking straight at the back wall")
 end
 
 -- the title screen's camera tour ----------------------------------------------
@@ -519,11 +517,9 @@ do
 			end
 		end
 		Stations.setState(plotStub, i, "locked")
-		Stations.setActive(plotStub, i, true)
-		check(station.state == "locked", "a locked station stays dark")
-		Stations.setState(plotStub, i, "idle")
-		Stations.setActive(plotStub, i, true)
-		check(station.state == "working", "an open station lights up")
+		check(station.state == "locked" and not station.owner, "a zone nobody works in stays dark")
+		Stations.setState(plotStub, i, "working", "Dot")
+		check(station.state == "working" and station.owner == "Dot", "a worker's zone lights up in its name")
 	end
 	-- the pad is centred, and the stations keep to the back wall as the room grows
 	check(Layout.smashBay.x == 0 and Layout.smashBay.z == 0, "the smash zone is in the middle of the room")
@@ -534,7 +530,7 @@ do
 		for i, station in list do
 			local at = station.toyCFrame.Position
 			check(at.Z - back > 0 and at.Z - back < 6, `station {i} stands against the back wall at level {level}`)
-			check(math.abs(station.standPosition.Z - at.Z) < 0.01, "the worker's spot moves with its station")
+			check(math.abs(station.standPosition.Z - at.Z - 5) < 0.01, "the worker's spot moves with its station")
 			local mat = station.model:FindFirstChild("Mat")
 			check(math.abs(mat.Position.Z - (back + 5)) < 0.01, "the station's parts move with it")
 			check(station.toyCFrame.LookVector.Z > 0.99, "toys on the stations face into the room")
@@ -543,7 +539,7 @@ do
 	Stations.setLevel(plotStub, 0)
 	Stations.reset(plotStub)
 	for _, station in list do
-		check(station.state == "idle" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
+		check(station.state == "locked" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
 	end
 end
 

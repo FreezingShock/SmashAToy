@@ -130,7 +130,7 @@ function MachineMenu.panel(kind: Kind, parent: Instance, compact: boolean, actio
 		end
 	end
 
-	return { name = kind.name, root = window, draw = draw }
+	return { name = kind.name, root = window, draw = draw, notices = kit.notices(compact, 36) }
 end
 
 return MachineMenu

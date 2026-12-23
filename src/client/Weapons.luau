@@ -45,6 +45,9 @@ function Weapons.equipSelected()
 	local backpack = player:FindFirstChildOfClass("Backpack")
 	local info = Tools.get(selected)
 	local tool = info and backpack and backpack:FindFirstChild(info.name)
+	if backpack and not tool and not (player.Character and player.Character:FindFirstChildOfClass("Tool")) then
+		tool = backpack:FindFirstChildOfClass("Tool") -- the one picked last is in a worker's hands
+	end
 	if humanoid and tool then
 		humanoid:EquipTool(tool :: Tool)
 	end
@@ -165,6 +168,26 @@ local function swing(info: any)
 	end
 	send("swing", { tool = info.id, aim = aim, free = free, from = from, strike = strike, host = Coop.owner() })
 end
+
+-- For the film kit (Film.luau): the attack button held down, or let go, with whatever is in hand.
+local filming = 0
+function Weapons.hold(on: boolean)
+	filming += 1
+	local mine = filming
+	if not on then
+		return
+	end
+	task.spawn(function()
+		while filming == mine do
+			local info = Tools.get(selected)
+			if info then
+				swing(info)
+			end
+			task.wait(math.clamp(busyUntil - os.clock(), 0, 0.05))
+		end
+	end)
+end
+
 local function hookTool(tool: Instance)
 	local info = Tools.get(tool:GetAttribute("SmashTool"))
 	if not tool:IsA("Tool") or not info or tool:GetAttribute("Hooked") then

@@ -39,6 +39,7 @@ local Shops = require(script.Parent.Shops)
 local Showcase = require(script.Parent.Showcase)
 local SmashPad = require(script.Parent.SmashPad)
 local Stations = require(script.Parent.Stations)
+local Statues = require(script.Parent.Statues)
 local Surfaces = require(script.Parent.Surfaces)
 
 local World = {}
@@ -53,21 +54,20 @@ export type Plot = {
 	padPosition: Vector3,
 	bayCFrame: CFrame, -- floor centre of the smash bay; moves with World.movePad
 	padLevel: number, -- the room level the pad is centred for
-	spawnCFrame: CFrame, -- arriving with an empty pad: inside the room, facing the claw
-	padSpawnCFrame: CFrame, -- arriving with a toy on the pad: facing it
+	spawnCFrame: CFrame, -- every arrival but the first, teleports too: inside the door, centred, facing the back wall
 	hallCFrame: CFrame, -- the hall's spawn, facing your own door (Dev's "hall")
-	starterCFrame: CFrame, -- the very first visit: a step from the pad, the free toy straight ahead
-	doorCFrame: CFrame, -- "My room" button: just inside the door
+	starterCFrame: CFrame, -- the very first visit: on the pad, the free toy straight ahead
 	machine: Model,
 	clawSign: Model,
 	drop: Model, -- Toy Drop, the peg board machine
 	dropSign: Model,
 	cannon: Model, -- the Toy Cannon, covered until it is built
 	cannonSign: Model,
+	chute: Model, -- the Worker Chute, where new workers are rolled for
 	toy: Folder,
 	decor: Folder,
 	sign: TextLabel,
-	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
+	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, chute: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
 	gear: GearStands.Prompts, -- buying each gear where it stands
 }
 
@@ -220,13 +220,15 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 end
 
 -- The machines stand along the wall beside the door, out of sight from it: this hangs from the ceiling in
--- the corner of the view, clear of the toys' rail, and points at them.
+-- the corner of the view, clear of the toys' rail, and points at them. It hangs low enough to be on a
+-- desktop screen from the arrival spot, under the toy's bar.
+local SIGN_Y = 11.5
 local function machineSign(parent: Instance, origin: CFrame, accent: Color3)
-	local at = origin * CFrame.new(-17.5, 16.8, 16) * CFrame.Angles(0, math.rad(24), 0)
+	local at = origin * CFrame.new(-17.5, SIGN_Y, 8) * CFrame.Angles(0, math.rad(24), 0)
 	PixelSign.new(parent, { name = "MachineSign", at = at, size = Vector3.new(15, 2.9, 0.5), title = "< TOY MACHINES", rim = accent, color = Color3.fromRGB(255, 221, 51),
 		step = 0.25, back = "panel" })
 	for _, x in { -5.5, 5.5 } do
-		block(parent, at, "SignRod", Vector3.new(0.4, HEIGHT - 18.2, 0.4), Vector3.new(x, (HEIGHT - 15) / 2, 0), Color3.fromRGB(46, 40, 84), { CanCollide = false })
+		block(parent, at, "SignRod", Vector3.new(0.4, HEIGHT - SIGN_Y - 1.4, 0.4), Vector3.new(x, (HEIGHT - SIGN_Y + 1.4) / 2, 0), Color3.fromRGB(46, 40, 84), { CanCollide = false })
 	end
 end
 
@@ -280,6 +282,13 @@ local function buildPlot(root: Folder, index: number): Plot
 	local drop, dropSign, dropPrompt, dropUpPrompt = machinePair("drop", "Drop", "Toy Drop", "capsule")
 	local cannon, cannonSign, cannonPrompt, cannonUpPrompt = machinePair("cannon", "Cannon", "Toy Cannon", "fuse")
 
+	local chuteAt = itemFrame(origin, item(Layout.items, "chute"))
+	local chute = spawnModel(model, "worker_chute", chuteAt)
+	chute.Name = "WorkerChute"
+	chute:SetAttribute("Origin", chuteAt)
+	chute.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+	local chutePrompt = Build.prompt(chute:FindFirstChild("PromptPoint", true) :: BasePart, "Chute", "Roll", "Worker Chute", "chute")
+
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
 	local rebirthPrompt = RebirthStand.build(model:FindFirstChild("Bay") :: Model, origin)
 	Stations.build(model, origin, accent)
@@ -298,7 +307,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
 		return CFrame.lookAt(position, Vector3.new(lookAt.X, position.Y, lookAt.Z))
 	end
-	local start = Layout.firstSpawn
+	local start = Layout.spawn
 	local bayCFrame = origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z)
 	local zSide = if room.z < 0 then -1 else 1
 	local hallAt = Vector3.new(room.x / 8, 3.5, zSide * 8)
@@ -314,21 +323,20 @@ local function buildPlot(root: Folder, index: number): Plot
 		padPosition = padPosition,
 		bayCFrame = bayCFrame,
 		padLevel = 0,
-		spawnCFrame = standing(start.x, start.z, clawAt.Position),
-		padSpawnCFrame = standing(start.x, start.z, padPosition),
+		spawnCFrame = standing(start.x, start.z, (origin * CFrame.new(start.x, 0, -HALF)).Position),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
-		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + Layout.smashBay.padSize / 2 + 3, padPosition),
-		doorCFrame = standing(2.5, HALF - 19, (origin * CFrame.new(-34, 0, 9.6)).Position), -- far enough in that the camera behind is in the room too: all three boards and the pad in view
+		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + 11, padPosition), -- close, so the toy is big on a phone
 		machine = machine,
 		clawSign = clawSign,
 		drop = drop,
 		dropSign = dropSign,
 		cannon = cannon,
 		cannonSign = cannonSign,
+		chute = chute,
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt },
+		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt },
 		gear = gear,
 	}
 end
@@ -336,7 +344,7 @@ end
 -- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
 local function settle(plot: Plot)
 	local parts = {}
-	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "Gear" } do
+	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear" } do
 		local folderOf = plot.model:FindFirstChild(name)
 		for _, part in if folderOf then folderOf:GetDescendants() else {} do
 			table.insert(parts, part)
@@ -508,7 +516,7 @@ function World.setSize(plot: Plot, level: number)
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
 	move(plot.clawSign, item(Layout.items, "claw-sign"))
 	plot.clawSign:SetAttribute("Origin", World.itemCFrame(plot, "claw-sign"))
-	for id, made in { drop = plot.drop, ["drop-sign"] = plot.dropSign, cannon = plot.cannon, ["cannon-sign"] = plot.cannonSign } do
+	for id, made in { drop = plot.drop, ["drop-sign"] = plot.dropSign, cannon = plot.cannon, ["cannon-sign"] = plot.cannonSign, chute = plot.chute } do
 		move(made, item(Layout.items, id))
 		made:SetAttribute("Origin", World.itemCFrame(plot, id))
 	end
@@ -539,8 +547,6 @@ function World.movePad(plot: Plot): Vector3
 	plot.bayCFrame += delta
 	plot.padCFrame += delta
 	plot.padPosition += delta
-	local at = plot.padSpawnCFrame.Position
-	plot.padSpawnCFrame = CFrame.lookAt(at, Vector3.new(plot.padPosition.X, at.Y, plot.padPosition.Z))
 	return delta
 end
 
@@ -664,6 +670,7 @@ local function buildHall(root: Folder): Hall
 	})
 	block(hall, statueFrame, "PlinthGlow", Vector3.new(statueSpec.w + 0.4, 0.4, statueSpec.d + 0.4), Vector3.new(0, 3, 0), COLORS.gold, NEON)
 
+	Statues.build(hall)
 	Decor.hall(hall)
 	Belts.build(hall)
 	Showcase.hall(hall)

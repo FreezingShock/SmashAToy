@@ -11,12 +11,13 @@ local Drops = require(Models.DropMachines)
 local DropSign = require(Models.Drops.Sign)
 local Cannons = require(Models.CannonMachines)
 local CannonSign = require(Models.Cannons.Sign)
+local WorkerChute = require(Models.WorkerChute)
 local Economy = require(Models.Parent.Economy)
 local Rarity = require(Models.Parent.Rarity)
 
 export type Entry = {
 	id: string,
-	kind: string, -- "claw", "clawstage", "clawsign", "drop", "dropstage", "dropsign", "cannon", "cannonstage", "cannonsign", "vending" or "prop" (decoration, see Props)
+	kind: string, -- "claw", "clawstage", "clawsign", "drop", "dropstage", "dropsign", "cannon", "cannonstage", "cannonsign", "workerchute", "vending" or "prop" (decoration, see Props)
 	name: string,
 	rarity: string?,
 	variant: string?, -- vending type; each rarity gets "drop" first
@@ -42,6 +43,14 @@ table.insert(list, {
 	name = "Claw upgrade sign",
 	parts = Sign.parts({ tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1] }),
 	required = { "PromptPoint" },
+})
+
+table.insert(list, {
+	id = "worker_chute",
+	kind = "workerchute",
+	name = "Worker Chute",
+	parts = WorkerChute.parts(),
+	required = WorkerChute.Required,
 })
 
 -- the same machine in each rarity and stage; the collection book counts it once

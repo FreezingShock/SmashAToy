@@ -155,14 +155,11 @@ twice("buyTool", "bat")
 local Tools = Mock.require(shared:FindFirstChild("Tools"))
 check(coins - data().coins == Tools.get("bat").cost, "a weapon is charged once")
 
-local worker = Workers.List[1]
+local uid = Workers.add(data(), { kind = "sweeper", name = "Dot", level = 1, stars = 1, look = 1 })
 coins = data().coins
-twice("hire", worker.id)
-check(data().workers[worker.id] == 1, "a double click on HIRE hires, and does not buy a level on top")
-check(coins - data().coins == worker.cost, "and charges the hire alone")
-Mock.step(1)
-send("hire", worker.id)
-check(data().workers[worker.id] == 2, "a later press still levels them up")
+local trained = Workers.cost("sweeper", 1)
+send("trainWorker", uid)
+check(data().workers[uid].level == 2 and coins - data().coins == trained, "a worker's level is charged once")
 
 local step = Rules.nextClawStep(data(), Economy)
 coins = data().coins
@@ -338,7 +335,7 @@ fresh(function(saved)
 	saved.stash = { { id = "not_a_toy", mult = 3, removed = 2 }, { id = Economy.Start.toy, mult = 2, removed = 0, trait = "from_the_future" } }
 	saved.won = { not_a_toy = 2, [Economy.Start.toy] = 1 }
 	saved.finds = { [Economy.Start.toy] = { ["from_the_future:enormous"] = 1 } }
-	saved.workers = { robot = 3 }
+	saved.workers = { w9 = { kind = "from_the_future", level = 3, name = "Zed", job = "juggle", trait = "sticky" } }
 	saved.tools = { laser = true }
 	saved.toolLevels = { laser = 4 }
 	saved.boosts = { from_the_future = 30 }
@@ -352,7 +349,7 @@ check(#Mock.errors == 0, "without an error")
 players.PlayerRemoving:Fire(player)
 Mock.step(0.5)
 local kept = record()
-check(kept.won.not_a_toy == 2 and kept.tools.laser and kept.workers.robot == 3, "and all of it is still saved")
+check(kept.won.not_a_toy == 2 and kept.tools.laser and kept.workers.w9.kind == "from_the_future" and kept.workers.w9.trait == "sticky", "and all of it is still saved")
 check(kept.pad.trait == "from_the_future" and kept.pad.size == "enormous", "the toy keeps its unknown trait")
 local unknown = false
 for _, entry in kept.stash do
@@ -383,7 +380,8 @@ local closed = shutdownWith(function()
 		toyFor(saved)
 		saved.coins, saved.tickets = 500, 0
 		saved.bagValue, saved.bagVoxels = 40, 4
-		saved.workers = { [Workers.List[1].id] = 1 }
+		saved.workers = { w1 = { kind = "sweeper", name = "Dot", level = 1, stars = 1, look = 1 } }
+		saved.crew = { "w1" }
 	end)
 	Mock.step(3)
 	swing()

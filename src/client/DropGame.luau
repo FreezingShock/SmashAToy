@@ -707,6 +707,12 @@ local function press()
 	end
 end
 
+-- for the film kit (Film.luau): the button, and what the game is doing
+DropGame.press = press
+function DropGame.phase(): string?
+	return game_ and game_.phase
+end
+
 local LEFT = { [Enum.KeyCode.A] = true, [Enum.KeyCode.Left] = true, [Enum.KeyCode.ButtonL1] = true, [Enum.KeyCode.DPadLeft] = true }
 local RIGHT = { [Enum.KeyCode.D] = true, [Enum.KeyCode.Right] = true, [Enum.KeyCode.ButtonR1] = true, [Enum.KeyCode.DPadRight] = true }
 
@@ -851,6 +857,11 @@ function DropGame.onRolls(data: any)
 	local g = game_
 	if g then
 		g.column, g.rolls = data.column, data.rolls
+		if g.phase == "chute" then
+			-- the server let go by itself while this screen stood still: from the hole it chose
+			moveChute(g, g.column)
+			deal(g)
+		end
 	end
 end
 

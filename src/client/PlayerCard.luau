@@ -11,6 +11,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
@@ -56,6 +57,8 @@ function PlayerCard.portrait(parent: Instance, size: number, picture: string): (
 		ZIndex = 2, ClipsDescendants = true, Parent = root }, 0)
 	local letter = Ui.text({ Name = "Letter", Size = UDim2.fromScale(1, 1), TextSize = math.floor(size * 0.5), Text = "", ZIndex = 2, Parent = back })
 	Theme.outline(letter, nil, 0.12)
+	-- shown whole: Roblox frames most heads to the edge, hat included, and a few from far away, so no one crop
+	-- fits. AvatarStage.head frames each by its own size.
 	local image = Ui.make("ImageLabel", { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = back })
 	local function loaded()
 		letter.Visible = not image.IsLoaded
@@ -69,6 +72,16 @@ function PlayerCard.portrait(parent: Instance, size: number, picture: string): (
 		image.Image = if info.userId > 0 then `rbxthumb://type={picture}&id={info.userId}&w=150&h=150` else ""
 		loaded()
 	end
+end
+
+-- Room in a portrait for a 3D one. The flat picture holds the place, in the second frame, until it is there.
+function PlayerCard.stage(portrait: Frame): (Frame, Frame)
+	local back = portrait:FindFirstChild("Back") :: Frame
+	local flat = Ui.clear({ Name = "Flat", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = back })
+	for _, name in { "Letter", "Face" } do
+		(back:FindFirstChild(name) :: GuiObject).Parent = flat
+	end
+	return back, flat
 end
 
 local function stats(player: Player, info: PlayerTag.Info): { Stat }
@@ -161,24 +174,24 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 	local info = PlayerTag.of(player)
 
 	local scale = if compact then PHONE else 1
-	local window = Ui.window({ Name = "PlayerCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	-- a phone's card sits a little low, under Roblox's buttons, as the other windows do
+	local view = game:GetService("Workspace").CurrentCamera.ViewportSize
+	local dip = if compact then HudLayout.windowDip(HudLayout.get(view.X, view.Y, true), HEIGHT * scale + 8) else 0
+	local window = Ui.window({ Name = "PlayerCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, dip),
 		Size = UDim2.fromOffset(WIDTH * scale, HEIGHT * scale), Active = true, ZIndex = 10, Parent = parent }, info.color, if compact then 20 else 30)
 	-- one drawing for both sizes; the window's own scale belongs to its entrance
 	local page = Ui.clear({ Name = "Page", Size = UDim2.fromOffset(WIDTH, HEIGHT), Parent = window })
 	Ui.make("UIScale", { Scale = scale, Parent = page })
 
-	Ui.button({ parent = page, face = "red", text = "X", size = UDim2.fromOffset(58, 58), anchor = Vector2.new(1, 0),
+	local close = if compact then 68 else 58 -- 50 across once a phone's card is scaled down
+	Ui.button({ parent = page, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
 		position = UDim2.fromOffset(WIDTH - 24, 22), textSize = 32 }, actions.close).root.Name = "Close"
 
 	local face, setFace = PlayerCard.portrait(page, STAGE_WIDTH, "Avatar")
 	face.Position, face.Size = UDim2.fromOffset(28, 26), UDim2.fromOffset(STAGE_WIDTH, STAGE_HEIGHT)
-	-- the flat picture holds the place until the body is there
-	local back = face:FindFirstChild("Back") :: Frame
-	local flat = Ui.clear({ Name = "Flat", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = back })
-	for _, name in { "Letter", "Face" } do
-		(back:FindFirstChild(name) :: GuiObject).Parent = flat
-	end
-	(flat:FindFirstChild("Face") :: ImageLabel).ScaleType = Enum.ScaleType.Fit
+	local back, flat = PlayerCard.stage(face)
+	local picture = flat:FindFirstChild("Face") :: ImageLabel
+	picture.ScaleType = Enum.ScaleType.Fit
 	AvatarStage.new(back, player, info.color, STAGE_WIDTH - 16, STAGE_HEIGHT - 16, function()
 		flat.Visible = false
 	end)

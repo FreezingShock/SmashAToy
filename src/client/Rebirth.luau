@@ -30,6 +30,7 @@ local Hatch = require(script.Parent.Hatch)
 local Hud = require(script.Parent.Hud)
 local Map = require(script.Parent.Map)
 local Motion = require(script.Parent.Motion)
+local Music = require(script.Parent.Music)
 local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Prompts = require(script.Parent.Prompts)
@@ -56,7 +57,7 @@ local WIDE = 86 -- the field of view at full speed
 local FADE = 0.35 -- the plain version, for reduced motion
 local SKIP = 0.9 -- a click counts this long after something started
 local LATE = 4 -- seconds to wait for the server before going on without it
-local SHED = 90 -- of its parts taken away in one frame, once it is out of sight
+local SHED = 16 -- of its things taken away in one frame, once it is out of sight
 local CRACK = 0.7 -- when light shows between the doors
 local SLOW = 0.05 -- seconds: a frame of the trip that takes longer is written to the output in Studio
 local RUSH = 95 -- studs a second the rings go by
@@ -72,6 +73,7 @@ type Trip = {
 	turned: number, dark: number, -- how far the way down has turned; how dark the room is
 	rushed: number, said: { [string]: boolean }, skip: boolean, plain: boolean,
 	lit: boolean, landed: CFrame?, input: RBXScriptConnection?, gain: any, lastBuilt: number,
+	died: RBXScriptConnection?, dead: boolean?, -- the body it started with
 }
 
 local send: (string, any?) -> () = function() end
@@ -150,6 +152,17 @@ local function shade(t: Trip, amount: number, rate: number, dt: number)
 		t.dark = new
 		t.room:dim(new)
 	end
+end
+
+-- What the background music does: `hush` from the dive until the galaxy is there, `below` from then until
+-- the Arcade is back. The piece for the way up plays over both (Music.moment in `step.leave`).
+function Rebirth.music(): (boolean, boolean)
+	local t = trip
+	if not t then
+		return false, false
+	end
+	local diving = t.phase == "shaft" or t.phase == "open" and (t.plain or t.said.dive == true)
+	return diving, not diving and t.phase ~= "open" and t.phase ~= "home"
 end
 
 -- the room ------------------------------------------------------------------------------------------
@@ -231,8 +244,8 @@ end
 
 -- start and end ---------------------------------------------------------------------------------------
 
--- everything as it was before; safe to call at any moment
-function Rebirth.leave()
+-- everything as it was before, but the piece for the way up may ring out in the Arcade
+local function finish()
 	local t = trip
 	gain = nil
 	if not t then
@@ -241,6 +254,9 @@ function Rebirth.leave()
 	trip = nil
 	if t.input then
 		t.input:Disconnect()
+	end
+	if t.died then
+		t.died:Disconnect()
 	end
 	light(t, false)
 	RevealLight.linger(0)
@@ -264,6 +280,12 @@ function Rebirth.leave()
 	Hud.setBusy(false)
 	setFrozen(false)
 	Teleport.appear()
+end
+
+-- the trip is cut short, or its player has a new body; safe to call at any moment
+function Rebirth.leave()
+	Music.moment(nil)
+	finish()
 end
 
 -- the server has the body: down we go
@@ -290,6 +312,15 @@ function Rebirth.start(data: { at: CFrame, room: number })
 	build(new)
 	if not new.plain and new.plot then
 		new.coming = Hatch.new(data.at, new.plot)
+	end
+	-- the new body comes later (Rebirth.leave), and the music does not wait for it
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		new.died = humanoid.Died:Connect(function()
+			new.dead = true
+			Music.moment(nil)
+		end)
 	end
 	new.input = UserInputService.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
@@ -548,11 +579,17 @@ function step.leave(t, now, dt)
 	room:open(Motion.out(part(now, 1, LEAVE + 0.6)))
 	once(t, "hatch", now > 1, function()
 		RebirthSound.play("rebirth_hatch")
+		if not t.skip and not t.dead then
+			Music.moment("ascension") -- cut to the camera from here on
+		end
 	end)
 	once(t, "above", now > 0.6 and t.plot ~= nil, function()
 		t.coming = Hatch.new(t.at, t.plot, true) -- out of sight, for the way out
 	end)
 	if now >= LEAVE or t.skip then
+		if t.skip then
+			Music.moment(nil)
+		end
 		go(t, "rise", if t.skip then 4 else 8)
 	end
 end
@@ -560,6 +597,9 @@ end
 function step.rise(t, now, dt)
 	local room = t.room
 	-- the same square of light, from as far below: here the room changes
+	if t.skip then
+		Music.moment(nil)
+	end
 	if (now >= RISE or t.skip) and (t.landed or now > RISE + LATE) then
 		t.tree:destroy()
 		t.tree, t.room, t.old = nil, nil, room
@@ -586,7 +626,7 @@ function step.rise(t, now, dt)
 		RebirthSound.play("rebirth_rise")
 	end)
 	once(t, "ask", now > RISE - 1.2 or t.skip, function()
-		send("surface")
+		send("surface", if t.skip then nil else "show")
 	end)
 end
 
@@ -625,8 +665,10 @@ function step.home(t, now)
 	once(t, "slam", now > 2.45, function()
 		RebirthSound.play("rebirth_shut")
 	end)
-	if now >= HOME or t.skip then
+	if t.skip then
 		Rebirth.leave()
+	elseif now >= HOME then
+		finish()
 	end
 end
 

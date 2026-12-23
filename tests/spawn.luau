@@ -84,8 +84,29 @@ game.click("QuestButton")
 Mock.step(3)
 check(roomAt(game.rootPart) == mine, "the card's button takes them there")
 
+-- every later arrival: on the room's centre line, inside the door, looking straight at the back wall
+local function straight(body: any, room: number, what: string)
+	local floor = rooms["Plot" .. room]:FindFirstChild("PadTop", true)
+	local off, look = body.Position - floor.Position, body.CFrame.LookVector
+	check(math.abs(off.X) < 0.5, what .. " is centred, off by " .. off.X)
+	check(math.abs(look.X) < 0.01 and look.Z * off.Z < 0, what .. " looks straight in, got " .. tostring(look))
+end
+
 -- dying, even on the first visit
-check(roomAt(respawn(game.player)) == mine, "a respawn is in their own room")
+local again = respawn(game.player)
+check(roomAt(again) == mine, "a respawn is in their own room")
+straight(again, mine, "a respawn")
+
+-- on a phone Roblox's camera is off while it is turned (its follow camera would undo the turn)
+local camera, input = Mock.workspace.CurrentCamera, Mock.game:GetService("UserInputService")
+input.TouchEnabled = true
+local Scriptable, Custom = roblox.Enum.CameraType.Scriptable, roblox.Enum.CameraType.Custom
+camera.CameraType, camera.CFrame = Custom, roblox.CFrame.new(0, 50, 0)
+again = respawn(game.player)
+Mock.step(1)
+check(camera.CameraType == Custom, "and on again afterwards")
+check(camera.CFrame.LookVector:Dot(again.CFrame.LookVector) > 0.8, "looking the way they face")
+input.TouchEnabled = false
 
 -- the next visit, with nothing done but the free toy
 game.players.PlayerRemoving:Fire(game.player)
@@ -95,6 +116,7 @@ game.players.PlayerAdded:Fire(game.player)
 Mock.step(1)
 mine = roomOf(Arcade.USER)
 check(roomAt(game.player.Character.HumanoidRootPart) == mine, "the second visit starts in their room")
+straight(game.player.Character.HumanoidRootPart, mine, "the second visit")
 
 -- two more players at once: one with an old save, one new
 local function join(id: number): any

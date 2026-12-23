@@ -30,11 +30,11 @@ The server rolls everything as the chute stops and sends it. The client works ou
 - To look straight down the shaft the camera goes in over the front of the cup. A straight line from the view of the board goes through the desk.
 - Star cups are on the walls, so the toys and the boards behind them move together when a card moves the cups.
 - Leaving, dying or a shutdown after the cards are known lands the capsule without pushes (`DropGame.leave`). A refund there was a free new draw.
-- Toys the Stocker fetches make no capsules, or they would pile up while nobody plays.
+- Toys a worker breaks in its own zone make no capsules, or they would pile up while nobody plays.
 
 ## Gaps
 
-- A cheat script can time every push perfectly, as with the claw's beats.
+- A cheat script can time every push perfectly.
 - The cups are not saved: rejoining deals new toys.
 - Prices, card chances and the 10% have not been tuned with real players. Simulated, a win is worth about 2.5 times a plain toy, against 1.6 for the claw before its grade, at one drop for every three toys.
 

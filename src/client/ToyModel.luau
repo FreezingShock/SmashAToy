@@ -129,6 +129,22 @@ function ToyModel.label(self, on: boolean)
 	end
 end
 
+-- moves the label this many studs to the right on screen, off whatever would cut it
+function ToyModel.lean(self, right: number)
+	local gui = self.aura and self.aura:FindFirstChild("Label") :: BillboardGui?
+	if gui and math.abs(gui.StudsOffset.X - right) > 0.01 then
+		gui.StudsOffset = Vector3.new(right, gui.StudsOffset.Y, gui.StudsOffset.Z)
+	end
+end
+
+-- A toy that keeps moving goes without the outline of its trait (client/Auras): it would be traced again
+-- every few frames, for every toy, and trail behind them all the same.
+function ToyModel.restless(self, on: boolean)
+	if self.aura then
+		self.aura:SetAttribute("Restless", on or nil)
+	end
+end
+
 -- the toy that is being aimed at wears its label bigger, in front of the others
 function ToyModel.focus(self, on: boolean)
 	local gui = self.aura and self.aura:FindFirstChild("Label") :: BillboardGui?

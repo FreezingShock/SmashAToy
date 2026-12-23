@@ -37,6 +37,9 @@ return {
 	openCannonPath = function()
 		Hud.open("cannonpath")
 	end,
+	openChute = function()
+		Hud.open("chute")
+	end,
 	openUpgrades = function()
 		Hud.open("upgrades", { tab = "gear" })
 	end,

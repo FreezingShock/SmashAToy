@@ -25,6 +25,11 @@ for _, view in {
 	local w, h = l.screen.w, l.screen.h
 	local left, right = (w - l.toy.width) / 2, (w + l.toy.width) / 2
 	local corner, dock = l.corner, l.dock
+	-- a window (and the 8 its cabinet reaches past it) stays on screen, lowered under Roblox's buttons
+	local tall = if l.compact then 350 else 620
+	local top = (h - tall) / 2 + HudLayout.windowDip(l, tall)
+	check(top >= 0 and top + tall + 8 <= h + 0.5 or h < tall, `{at}: a window leaves the screen`)
+	check(HudLayout.underBar(l.factor) * l.factor >= 58, `{at}: corner cards still under Roblox's buttons`)
 	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
 	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
 	-- four badges in a row, with their gaps, stay under the coins and above the bottom group
@@ -338,7 +343,7 @@ do
 		for _, tool in Tools.List do
 			owned[tool.id] = true
 		end
-		local state = { tools = owned, won = { sir_quackers = 1 }, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
+		local state = { tools = owned, won = { sir_quackers = 1 }, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0, crew = {}, workers = {} }
 		Hotbar.setState(state)
 		Hotbar.setTool(Tools.get("hammer"))
 		Mock.step(1)

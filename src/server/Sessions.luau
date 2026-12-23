@@ -30,7 +30,7 @@ export type Session = {
 	canSave: boolean,
 	game: any, -- while playing: a ClawGame.Round, Toy Drop's (DropGame) or the Toy Cannon's (CannonGame)
 	below: boolean, -- down in the rebirth area: the body waits under the pad (Features/Rebirth)
-	refit: boolean?, -- the room does not match the save yet, after a rebirth (Refit.later)
+	refit: number?, -- after a rebirth: the first part of the room that does not match the save yet (Refit.later)
 	rebirthAsked: number?, -- when the player first pressed REBIRTH at the console; a second press does it
 	morphing: boolean, -- while the claw machine, Toy Drop or Toy Cannon turns into its next stage
 	pit: { any }, -- the toys in the claw machine
@@ -39,13 +39,12 @@ export type Session = {
 	board: any, -- Toy Drop's cups and gold pegs (DropGame)
 	range: any, -- the Toy Cannon's toys, nil until it is built (CannonGame)
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, stocked: boolean?, softened: boolean?, misses: number? }?,
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, first: boolean? }?,
 	firstVisit: boolean, -- a new player who has not arrived yet: they start by their first toy
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
-	crew: { [string]: any }, -- hired workers on the floor (see Crew)
-	stations: { [number]: any }, -- the toys on the worker stations (see StationWork)
-	lastToy: string?, -- what the Stocker fetches again
+	crew: { [string]: any }, -- the equipped workers on the floor, by id (see Crew)
+	stations: { [number]: any }, -- the toys in the workers' smash zones (see StationWork)
 	busyUntil: number, -- no tool can be used before this
 	freeAt: number, -- no tool can be used away from the toy before this
 	risingUntil: number, -- the toy on its way to the pad cannot be hit yet
@@ -54,13 +53,14 @@ export type Session = {
 	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,
-	hiredAt: { [string]: number }, -- when each worker was hired this visit
 	closing: boolean?, -- the server is shutting down and this save is being written: nothing changes now
 	dirty: boolean,
 	hinted: number,
-	premium: boolean, -- Roblox Premium when last looked, for the ticket timer
+	premium: boolean, -- Roblox Plus or Premium when last looked, for the ticket timer
 	waiting: number, -- codex rewards ready, to announce new ones
 	passes: { [string]: boolean }, -- owned game passes, by Store id
+	passesRead: boolean?, -- Roblox has said which passes they own
+	awayIn: number?, -- seconds the pay for the time away still waits at most (server/Away)
 	restricted: boolean, -- Roblox does not allow this player paid random items
 }
 

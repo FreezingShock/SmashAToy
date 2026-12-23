@@ -198,12 +198,10 @@ function Goals.unlock(s: any): Unlock?
 			offer(name, icon, upgrade.cost, { tab = "gear", item = key })
 		end
 	end
-	for _, worker in Workers.List do
-		local level = s.workers[worker.id] or 0
-		if level > 0 or s.tier >= worker.tier then
-			offer(if level > 0 then `{worker.name} level {level + 1}` else `Hire {worker.name}`, worker.icon,
-				Workers.cost(worker.id, level), { tab = "workers", item = worker.id })
-		end
+	for _, entry in Workers.crew(s) do
+		local worker = entry.worker
+		offer(`{worker.name} level {worker.level + 1}`, (Workers.kind(worker.kind) :: Workers.Kind).icon,
+			Workers.cost(worker.kind, worker.level), { tab = "workers", item = entry.id })
 	end
 	if not best then
 		return nil

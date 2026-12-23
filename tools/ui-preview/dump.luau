@@ -35,7 +35,10 @@ local data = Rules.newData()
 data.coins, data.tier = 4250, 3
 data.upgrades = { claw = 4, bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 0 }
 data.toolLevels = { hammer = 13, nunchucks = 6, bat = 9, saw = 4 }
-data.workers = { sweeper = 6 }
+for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do
+	Mock.require(shared:FindFirstChild("Workers")).add(data, { kind = kind, name = ({ "Dot", "Bo", "Jinx", "Echo", "Juno", "Sol", "Rex" })[i], level = i, stars = (i - 1) % 5 + 1, look = i,
+		trait = ({ [2] = "fiery", [4] = "ghostly", [7] = "cosmic" })[i] })
+end
 data.tools = { nunchucks = true, bat = true, saw = true }
 local toys, tiers = {}, {}
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -89,7 +92,7 @@ local state = {
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
-	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
+	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
@@ -158,6 +161,24 @@ for section, pages in { tools = 1, gear = 0, workers = 0 } do
 		end)
 	end
 end
+shoot("workers", function(root, compact)
+	return screen("WorkersWindow").panel(root, compact, actions, "w4")
+end)
+shoot("workers-bench", function(root, compact)
+	return screen("WorkersWindow").panel(root, compact, actions, "w7")
+end)
+shoot("away", function(root, compact)
+	local AwayWindow = screen("AwayWindow")
+	local shares, total = load("WorkerPay").away(data, 31500, 300, 1.3)
+	AwayWindow.set({ seconds = 31500, coins = total, workers = shares })
+	local panel = AwayWindow.panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1.5)
+	return panel
+end)
+shoot("chute", function(root, compact)
+	return screen("ChuteMenu").panel(root, compact, actions)
+end)
 local function shop(name: string, start: string?, presses: { string }?, after: (() -> ())?)
 	shoot(name, function(root, compact)
 		for _, item in load("Store").All do
@@ -247,6 +268,47 @@ shoot("live-bought", function(root, compact)
 	Popups.notice({ text = "Boom Box is yours. Have fun!", tone = "good" })
 	return { draw = function() end }
 end)
+-- news from the book over the machines' windows, clear of ODDS and PLAY
+for name, open in { ["claw-notice"] = screen("ClawMenu").panel, ["cannon-notice"] = screen("CannonMenu").panel, ["clawpath-notice"] = screen("ClawPath").panel } do
+	shoot(name, function(root, compact)
+		local Popups = screen("Popups")
+		local panel = open(root, compact, actions)
+		local at = table.clone(state)
+		at.tier, at.clawStage, at.cannonTier, at.cannonStage = 6, 1, 6, 1
+		panel.draw(at)
+		Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+		Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
+		Popups.notice({ text = "New in your book: Boba Axolotl", tone = "good" })
+		Mock.step(0.5)
+		return { draw = function() end }
+	end)
+end
+-- a toy won by a worker, the longest kind of news, while the machine's menu is open
+shoot("chute-notice", function(root, compact)
+	local Popups = screen("Popups")
+	local panel = screen("ChuteMenu").panel(root, compact, actions)
+	panel.draw(state)
+	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+	Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
+	Popups.notice({ text = "Sleepy Stocker won you a Celestial Lantern Koi Pagoda!", kind = "crewWin", toy = "ramen_panda", rarity = "Rare", tone = "good" })
+	Mock.step(0.5)
+	return { draw = function() end }
+end)
+-- a worker's win at the longest name there is, over PRIZES and over the play screen
+for name, window in { ["prizes-notice"] = true, ["crew-win"] = false } do
+	shoot(name, function(root, compact)
+		local Popups = screen("Popups")
+		local panel = if window then screen("ClawMenu").panel(root, compact, actions) else nil
+		if panel then
+			panel.draw(state)
+		end
+		Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+		Popups.place({ x = 0.5, inset = 0, top = 60, low = window, slot = panel and panel.notices })
+		Popups.notice({ text = "Popcorn Seller won you a Colossal Poisonous Kraken Treasure Galleon!", kind = "crewWin", tone = "good" })
+		Mock.step(0.5)
+		return { draw = function() end }
+	end)
+end
 state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
 shop("live-cart", nil, { "Cart_boom_box", "PageCart", "PageBack", "Cart_double_coins", "PageCart", "PageBack", "Cart_boost_power", "PageCart", "PageBack",
@@ -390,6 +452,19 @@ shoot("items-none", function(root, compact)
 		none.toy, none.stash = nil, {}
 		panel.draw(none)
 	end }
+end)
+shoot("menu-new", function(root, compact)
+	local _, controls = screen("Menu").build(root, compact, nothing)
+	controls.screen.fade.BackgroundTransparency = 1
+	controls.screen.stop(5, 6, "SMASH PAD")
+end)
+shoot("loading", function(root, compact)
+	Mock.workspace.CurrentCamera.ViewportSize = require("@lune/roblox").Vector2.new(if compact then 844 else 1280, if compact then 390 else 720)
+	Mock.run(Mock.game:GetService("ReplicatedFirst"):FindFirstChild("Loading"))
+	Mock.step(1.5)
+	local gui = Mock.localPlayer:FindFirstChildOfClass("PlayerGui"):FindFirstChild("Loading")
+	gui:FindFirstChild("Back").Parent = root
+	gui:Destroy()
 end)
 shoot("menu", function(root, compact)
 	local _, controls = screen("Menu").build(root, compact, nothing)

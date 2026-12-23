@@ -79,7 +79,8 @@ local function rich()
 	data.upgrades.bag, data.upgrades.claw = 4, 3
 	Rules.addTool(data, "bat")
 	data.toolLevels.bat, data.toolLevels.hammer = 9, 8
-	data.workers.stocker = 4
+	data.workers.w1 = { kind = "stocker", name = "Kit", level = 4, stars = 3, look = 1, weapon = "bat", job = "claw" }
+	data.crew = { "w1" }
 	data.won.duck, data.seen.x, data.claimed.y = 6, true, true
 	data.tickets = 7
 	data.dropTier, data.dropStage, data.capsules = 7, 2, 9
@@ -106,7 +107,8 @@ do
 	check(data.upgrades.bag == 0 and data.upgrades.claw == 0 and data.bag == 0, "gear goes")
 	check(data.upgrades.magnet == Rules.newData().upgrades.magnet, "back to what a new player has")
 	check(not data.tools.bat and Rules.toolLevel(data, "hammer") == (Economy.Start.weapons.hammer or 0), "weapons go")
-	check(data.workers.stocker == 1, "workers stay hired, at level 1")
+	check(data.workers.w1.level == 1 and data.workers.w1.stars == 3 and data.crew[1] == "w1", "workers stay, at level 1")
+	check(data.workers.w1.weapon == nil and data.workers.w1.job == "claw", "without the weapon that is gone")
 	check(data.won.duck == 6 and data.seen.x and data.claimed.y and data.tickets == 7 and data.boosts.double == 100, "the book, tickets and boosts stay")
 	check(data.earned == GOAL * 2, "and so does what was ever earned")
 	check(#data.stash == 1 and data.stash[1].id == "duck" and data.pad == nil, "a toy of the first machine stays in line")
@@ -238,7 +240,7 @@ do
 	local more, bigger = rolls({ trait = 1.5, size = 1.5 })
 	check(math.abs(more / traits - 1.5) < 0.12 and math.abs(bigger / sizes - 1.5) < 0.12, "luck brings half as many traits and sizes again")
 	check(Traits.get(Traits.sure(math.random)), "a wish always has a trait")
-	check(Drift.value(Economy, { { gold = true } }, 1) == 1 + 2 * Economy.Drift.goldValue, "gold arrows pay twice as much")
+	check(Drift.value(Economy, { { id = "gold" } }, 1) == 1 + 2 * Economy.Drift.goldValue, "gold arrows pay twice as much")
 end
 
 -- in the game ----------------------------------------------------------------
@@ -269,7 +271,8 @@ game.rejoin(function(data)
 	data.tools.bat, data.toolLevels.bat = true, 6
 	data.tools.drill = true
 	data.purchases = { arcade_starter = 1 }
-	data.workers.stocker = 3
+	data.workers = { w1 = { kind = "stocker", name = "Kit", level = 3, stars = 3, look = 1 } }
+	data.dropTier, data.dropStage, data.cannonTier, data.cannonStage = 7, 3, 7, 3
 	data.stash = { { id = "sir_quackers", mult = 1, removed = 0 } }
 end)
 check(state().run >= GOAL and state().tier == 7, "a player at the goal")
@@ -285,7 +288,29 @@ local after = state()
 check(after.rebirths == 1 and after.stars == last.rebirthed.stars and after.run == 0, "at the console it happens")
 check(after.tier == 1 and after.coins == Economy.Start.coins and after.bagVoxels == 0, "the screen shows the new start")
 check(game.character:FindFirstChild("Pogo Driller") or game.backpack:FindFirstChild("Pogo Driller"), "the Arcade is still the old one while it is in view")
-Mock.step(6)
+-- a little at a time: the whole room in one frame is one everybody feels
+local function things(): { [any]: boolean }
+	local set = {}
+	for _, object in game.plot:GetDescendants() do
+		set[object] = true
+	end
+	return set
+end
+Mock.step(4.4)
+local had, most, frames = things(), 0, 0
+for _ = 1, 90 do
+	Mock.step(0.05)
+	local has, changed = things(), 0
+	for object in has do
+		changed += if had[object] then 0 else 1
+	end
+	for object in had do
+		changed += if has[object] then 0 else 1
+	end
+	most, had = math.max(most, changed), has
+	frames += if changed > 0 then 1 else 0
+end
+check(frames >= 6 and most < 1500, `the Arcade starts over in small parts: {most} things in one frame, over {frames}`)
 check(not game.character:FindFirstChild("Pogo Driller") and not game.backpack:FindFirstChild("Pogo Driller"), "and starts over once the player is far away")
 check(game.character:FindFirstChild("Hammer") or game.backpack:FindFirstChild("Hammer"), "the hammer is still there")
 game.toServer:FireServer("star", "big_bang")

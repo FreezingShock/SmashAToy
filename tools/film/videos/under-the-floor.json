@@ -1,0 +1,32 @@
+{
+ "id": "under-the-floor",
+ "title": "What's under the floor?",
+ "music": "neon_after_closing",
+ "hook": "granny, *don't* | open that floor!",
+ "hook_read": "I'm only having a little peek, dear.",
+ "cuts": [
+  {"shot": "R2", "from": "below+0.6", "len": 1.7},
+  {"shot": "P3", "from": 0.6, "len": 1.7, "title": true, "in": "flash"},
+  {"shot": "R2", "from": "below+2.6", "len": 2.4, "in": "punch", "say": "ooh, *wheeee!*"},
+  {"shot": "R2", "from": "below+5.5", "len": 2.4, "in": "punch"},
+  {"shot": "R2", "from": "below+8.3", "len": 2.4, "in": "whip", "say": "i kept the *stars* {star} as a souvenir"},
+  {"shot": "S7", "from": "big-0.4", "len": 2, "in": "flash", "say": "right. *who's* next?"}
+ ],
+ "outro": {
+  "line": "coming soon on *Roblox*",
+  "search": "Smash a Toy",
+  "read": "Smash a Toy, dears! Coming soon on Roblox."
+ },
+ "cover": {
+  "at": 0.3,
+  "text": "granny, *don't* | open that floor!"
+ },
+ "captions": {
+  "tiktok": "rebirth goes a lot deeper than i expected #roblox #robloxgames #satisfying #smashatoy",
+  "instagram": "rebirth goes a lot deeper than i expected\n\nSmash a Toy is coming soon on Roblox.\n#roblox #robloxgames #satisfying #smashatoy",
+  "youtube": {
+   "title": "What's under the arcade floor? #shorts",
+   "description": "rebirth goes a lot deeper than i expected\nSmash a Toy is coming soon on Roblox. #roblox #shorts"
+  }
+ }
+}

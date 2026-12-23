@@ -1,55 +1,77 @@
--- Draws every room's workers. The server publishes where each one is going (see server/Crew);
--- here each one is built from Shared/Cast and walked locally. client/Actors swings the joints from
--- the CastAct attribute, so only the root moves, and all of them move in one bulk move a frame.
+-- Draws every Arcade's workers. The server publishes who each one is and where it is going (attributes,
+-- see server/Crew); here each one is a Roblox avatar (client/WorkerRig) moved along the way locally, with
+-- Roblox's animations (client/WorkerAnim), and client/Attack fights with it as with any player.
+-- Workers further than Config.Workers.See from the camera are not there at all.
+--
+--   WorkerView.model(plot, id)   the avatar of a worker, or nil while it is not drawn
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Cast = require(ReplicatedStorage.Shared.Cast)
-local Outfit = require(ReplicatedStorage.Shared.Outfit)
-local Tiers = require(ReplicatedStorage.Shared.Tiers)
-local Workers = require(ReplicatedStorage.Shared.Workers)
-local NameTags = require(script.Parent.NameTags)
-local Settings = require(script.Parent.Settings)
-local Theme = require(script.Parent.Theme)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
+local Workers = require(Shared:WaitForChild("Workers"))
 
-local FAR = 170 -- studs from the camera past which a worker is not moved
+local Attack = require(script.Parent.Attack)
+local NameTags = require(script.Parent.NameTags)
+local Particles = require(script.Parent.Particles)
+local Theme = require(script.Parent.Theme)
+local WorkerAnim = require(script.Parent.WorkerAnim)
+local WorkerRig = require(script.Parent.WorkerRig)
+
+local K = Config.Workers
+local LEAVE = 15 -- studs past See before one is put away, so it does not flicker at the edge
+local TURN = 12 -- how fast it turns round
+local POP, PRIZE = 1.2, 3 -- seconds a pay or a prize floats up over it
+local INK = Color3.fromRGB(23, 16, 46)
 
 local WorkerView = {}
 
 type View = {
 	model: Model,
-	tier: number, -- dressed for this one (Shared/Outfit)
 	root: BasePart,
+	anim: any,
 	heading: Vector3,
-	still: boolean, -- already standing where it belongs, so it can be skipped
-	pose: string,
-	status: TextLabel,
-	paid: number, -- the last PaySeq shown
+	at: CFrame?, -- where it was last put
+	weapon: string, -- what is in its hand
+	plate: BillboardGui, name: TextLabel, status: TextLabel,
+	watch: RBXScriptConnection?,
+	changed: boolean, -- the server said something new about it
+	unseen: boolean, -- off the screen: it moves in steps and its fighting is not posed
+	paid: number, won: number, -- the last PaySeq and PrizeSeq shown
 }
-
--- coin amounts and toy chips that fly off a station; gone within a second
-type Bit = { part: BasePart, from: Vector3, velocity: Vector3, gravity: number, born: number, life: number }
-local bits: { Bit } = {}
+type Pop = { on: Attachment, label: TextLabel, from: Vector3, born: number, life: number }
 
 local views: { [Instance]: View } = {}
+local pops: { Pop } = {}
 local folder: Folder
+local anchor: Part -- what the pop-ups hang on
 local moveParts: { BasePart } = {}
 local moveFrames: { CFrame } = {}
+local last, frame = 0, 0
+local SKIP = 8 -- a worker off the screen is moved once in so many frames
+local BESIDE = 0.15 -- how far past the edge of the screen still counts as on it, as a share of it
+local CLOSE = 14 -- studs from the camera within which one always does: its weapon or shadow may be in view
 
 function WorkerView.init()
 	folder = Instance.new("Folder")
 	folder.Name = "WorkerViews"
 	folder.Parent = Workspace
+	anchor = Instance.new("Part")
+	anchor.Name = "WorkerPops"
+	anchor.Anchored = true
+	anchor.CanCollide, anchor.CanQuery, anchor.CanTouch, anchor.CastShadow = false, false, false, false
+	anchor.Transparency, anchor.Size = 1, Vector3.one
+	anchor.Parent = Workspace
 end
 
-local INK = Color3.fromRGB(23, 16, 46)
-
-local function label(parent: Instance, text: string, color: Color3, top: number, height: number): TextLabel
+local function label(parent: Instance, text: string, color: Color3, top: number, height: number, font: Font?): TextLabel
 	local out = Instance.new("TextLabel")
 	out.BackgroundTransparency = 1
 	out.Position = UDim2.fromScale(0, top)
 	out.Size = UDim2.fromScale(1, height)
-	out.FontFace = Theme.Fonts.name
+	out.FontFace = font or Theme.Fonts.name
 	out.TextScaled = true
 	out.Text = text
 	out.TextColor3 = color
@@ -59,174 +81,265 @@ local function label(parent: Instance, text: string, color: Color3, top: number,
 	return out
 end
 
-local function billboard(parent: BasePart, width: number, height: number, lift: number, distance: number): BillboardGui
+local function billboard(parent: Instance, width: number, height: number, distance: number): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(width, height)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, lift, 0)
 	gui.MaxDistance = distance
 	gui.LightInfluence = 0
 	gui.Parent = parent
-	NameTags.add(gui, parent)
 	return gui
 end
 
-local function loosePart(size: number, at: Vector3, color: Color3): Part
-	local part = Instance.new("Part")
-	part.Name = "Chip"
-	part.Size = Vector3.one * size
-	part.CFrame = CFrame.new(at)
-	part.Color = color
-	part.Material = Enum.Material.SmoothPlastic
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Parent = folder
-	return part
+-- words that float up from a spot: what a toy paid, what a machine gave
+local function pop(text: string, at: Vector3, color: Color3, wide: number, life: number)
+	local on = Instance.new("Attachment")
+	on.Parent = anchor
+	on.WorldPosition = at
+	local gui = billboard(on, wide, 1.5, 90)
+	table.insert(pops, { on = on, label = label(gui, text, color, 0, 1, Theme.Fonts.value), from = at, born = os.clock(), life = life })
 end
 
-local function throw(part: BasePart, velocity: Vector3, gravity: number, life: number, now: number)
-	table.insert(bits, { part = part, from = part.Position, velocity = velocity, gravity = gravity, born = now, life = life })
-end
-
-local function payOut(state: Instance, now: number)
-	local at = state:GetAttribute("PayAt")
-	local anchor = loosePart(0.2, at, INK)
-	anchor.Name = "Coins"
-	anchor.Transparency = 1
-	label(billboard(anchor, 4, 1.2, 0.5, 90), `+{state:GetAttribute("Pay")}`, Color3.fromRGB(255, 214, 70), 0, 1)
-	throw(anchor, Vector3.new(0, 3, 0), 0, 1, now)
-	for _ = 1, math.floor(6 * (Settings.get("particles") :: number) + 0.5) do
-		local velocity = Vector3.new(math.random(-60, 60) / 10, math.random(80, 160) / 10, math.random(-60, 60) / 10)
-		throw(loosePart(0.45, at - Vector3.new(0, 1.5, 0), state:GetAttribute("PayColor")), velocity, 45, 0.7, now)
-	end
-end
-
-local function fly(now: number)
-	for i = #bits, 1, -1 do
-		local bit = bits[i]
-		local t = now - bit.born
-		if t >= bit.life then
-			bit.part:Destroy()
-			table.remove(bits, i)
+local function float()
+	local now = os.clock()
+	for i = #pops, 1, -1 do
+		local one = pops[i]
+		local t = (now - one.born) / one.life
+		if t >= 1 then
+			one.on:Destroy()
+			table.remove(pops, i)
 		else
-			bit.part.CFrame = CFrame.new(bit.from + bit.velocity * t - Vector3.new(0, bit.gravity * t * t / 2, 0))
+			one.on.WorldPosition = one.from + Vector3.new(0, 3.2 * (1 - (1 - t) ^ 3), 0)
+			local clear = math.clamp((t - 0.7) / 0.3, 0, 1)
+			one.label.TextTransparency, one.label.TextStrokeTransparency = clear, clear
 		end
 	end
 end
 
-local function tierOf(state: Instance): number
-	return Tiers.of(state:GetAttribute("Level") or 0, Workers.MaxLevel)
+local function rarityColor(name: any): Color3
+	local info = Config.Rarity[name]
+	return if info then info.color else Color3.new(1, 1, 1)
 end
 
-local function build(state: Instance): View?
-	local id = state:GetAttribute("Model")
-	if not Cast.List[id] then
-		return nil
+-- the tool a player would hold, as a plain model welded into the hand the way Roblox welds a tool
+local function arm(view: View, id: string, tier: number)
+	local old = view.model:FindFirstChild("WorkerTool")
+	local hand = view.model:FindFirstChild("Right Arm") :: BasePart
+	local grip = hand:FindFirstChild("RightGrip")
+	if old then
+		old:Destroy()
 	end
-	local tier = tierOf(state)
-	local model = Outfit.build(id, tier, CFrame.new(state:GetAttribute("To")))
-	model.Name = state.Name
-	local plate = billboard(model:FindFirstChild("Head") :: BasePart, 7, 1.6, 2.4, 55)
-	label(plate, Cast.List[id].name, Cast.List[id].color, 0, 0.55)
-	local status = label(plate, "", Color3.new(1, 1, 1), 0.55, 0.45)
-	model.Parent = folder
-	return {
-		model = model,
-		tier = tier,
-		root = model.PrimaryPart :: BasePart,
-		heading = Vector3.zAxis,
-		still = false,
-		pose = "",
-		status = status,
-		paid = state:GetAttribute("PaySeq") or 0,
-	}
+	if grip then
+		grip:Destroy()
+	end
+	view.weapon = `{id}_{tier}`
+	view.anim:hold(id ~= "fists")
+	if id == "fists" then
+		return
+	end
+	local stock = ReplicatedStorage:FindFirstChild("WorkerWeapons")
+	local from = stock and stock:FindFirstChild(view.weapon)
+	if not from then
+		view.weapon = "" -- not here yet: looked for again
+		return
+	end
+	local tool = Instance.new("Model")
+	tool.Name = "WorkerTool"
+	for name, value in from:GetAttributes() do
+		tool:SetAttribute(name, value)
+	end
+	local copy = from:Clone()
+	local handle: BasePart? = copy:FindFirstChild("Handle") :: BasePart?
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch, d.CollisionGroup = false, false, false, "Extras"
+			d.CastShadow = false -- dozens of little pieces; the body casts the shadow
+		end
+	end
+	local weld = Instance.new("Weld")
+	weld.Name = "RightGrip"
+	weld.Part0, weld.Part1 = hand, handle
+	weld.C0 = CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+	weld.C1 = (copy :: any).Grip
+	for _, child in copy:GetChildren() do
+		child.Parent = tool
+	end
+	copy:Destroy()
+	weld.Parent = hand
+	tool.Parent = view.model
 end
 
-local function place(view: View, state: Instance, now: number, eye: Vector3)
+local function build(state: Instance): View
+	local model = WorkerRig.build(state:GetAttribute("Kind"), state:GetAttribute("Outfit"))
+	model.Name = state.Name
+	local root = model.PrimaryPart :: BasePart
+	root.CFrame = WorkerRig.at(CFrame.new(state:GetAttribute("To")))
+	local plate = billboard(model:FindFirstChild("Head") :: BasePart, 7, 1.7, 55)
+	plate.Name = "WorkerPlate"
+	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.5, 0)
+	NameTags.add(plate, model:FindFirstChild("Head") :: BasePart)
+	local name = label(plate, "", Color3.new(1, 1, 1), 0, 0.55)
+	local status = label(plate, "", Color3.new(1, 1, 1), 0.57, 0.43)
+	model.Parent = folder
+	Attack.add(model)
+	local aura = script.Parent:FindFirstChild("WorkerAura")
+	if aura and state:GetAttribute("Trait") then
+		(require(aura) :: any).add(model, state:GetAttribute("Trait"))
+	end
+	return { model = model, root = root, anim = WorkerAnim.new(model), heading = Vector3.zAxis, at = nil, weapon = "", plate = plate, name = name, status = status, changed = true, unseen = false,
+		paid = state:GetAttribute("PaySeq") or 0, won = state:GetAttribute("PrizeSeq") or 0 }
+end
+
+local function remove(state: Instance, view: View)
+	if view.watch then
+		view.watch:Disconnect()
+	end
+	NameTags.cover(view.plate, false)
+	Attack.remove(view.model)
+	view.model:Destroy()
+	views[state] = nil
+end
+
+-- what is written over its head, and what it holds
+local function dress(view: View, state: Instance)
+	local tier = Economy.ToyTiers[state:GetAttribute("Rarity") or 1]
+	view.name.Text = `{state:GetAttribute("Name")}  Lv {state:GetAttribute("Level")}`
+	view.name.TextColor3 = rarityColor(tier.rarity)
+	view.status.Text = state:GetAttribute("Status") or ""
+	local weapon, level = state:GetAttribute("Weapon") or "fists", state:GetAttribute("WeaponTier") or 0
+	if view.weapon ~= `{weapon}_{level}` then
+		arm(view, weapon, level)
+	end
+	local paid, won = state:GetAttribute("PaySeq") or 0, state:GetAttribute("PrizeSeq") or 0
+	if paid ~= view.paid then
+		view.paid = paid
+		local at = state:GetAttribute("PayAt") + Vector3.new(0, 2, 0)
+		pop(`+{state:GetAttribute("Pay")}`, at, Theme.Colors.gold, 6, POP)
+		Particles.play("coins", at, { scale = 0.7 })
+	end
+	if won ~= view.won then
+		view.won = won
+		pop(`Won {state:GetAttribute("Prize")}!`, view.root.Position + Vector3.new(0, 4.6, 0), rarityColor(state:GetAttribute("PrizeRarity")), 11, PRIZE)
+	end
+end
+
+local function place(view: View, state: Instance, now: number, dt: number)
 	local from, to = state:GetAttribute("From"), state:GetAttribute("To")
 	local act = state:GetAttribute("Act")
 	local position, facing = to, nil
+	local pace: number? = nil
 	if act == "walk" then
-		local alpha = math.clamp((now - state:GetAttribute("Start")) / math.max(0.05, state:GetAttribute("Time")), 0, 1)
+		local seconds = math.max(0.05, state:GetAttribute("Time"))
+		local alpha = math.clamp((now - state:GetAttribute("Start")) / seconds, 0, 1)
 		position = from:Lerp(to, alpha)
 		facing = to - from
+		pace = (to - from).Magnitude / seconds / WorkerAnim.Walk
 		if alpha >= 1 then
 			act = "idle"
 		end
 	else
-		local look = state:GetAttribute("Look")
+		local look = state:GetAttribute("LookAt")
 		facing = if look then look - to else nil
-	end
-	view.status.Text = state:GetAttribute("Status") or ""
-	local paid = state:GetAttribute("PaySeq") or 0
-	if paid ~= view.paid then
-		view.paid = paid
-		if (position - eye).Magnitude <= FAR then
-			payOut(state, now)
-		end
-	end
-	if view.model:GetAttribute("CastAct") ~= act then
-		view.model:SetAttribute("CastAct", act)
-	end
-	if (position - eye).Magnitude > FAR then
-		view.still = false
-		return
 	end
 	if facing then
 		local flat = Vector3.new(facing.X, 0, facing.Z)
 		if flat.Magnitude > 0.2 then
-			view.heading = flat.Unit
+			-- turns round instead of snapping, the short way
+			local turned = view.heading:Lerp(flat.Unit, math.min(1, dt * TURN))
+			view.heading = if turned.Magnitude > 0.1 and (view.heading - flat.Unit).Magnitude > 0.02 then turned.Unit else flat.Unit
 		end
 	end
-	local pose = `{act}{position}{view.heading}`
-	if act ~= "walk" and view.still and view.pose == pose then
-		return
+	view.anim:play(act, pace)
+	if act == "sit" then
+		position -= Vector3.new(0, 1.5, 0) -- down on the floor
 	end
-	view.still = act ~= "walk"
-	view.pose = pose
-	table.insert(moveParts, view.root)
-	table.insert(moveFrames, Cast.rootAt(CFrame.lookAt(position, position + view.heading)))
+	local at = WorkerRig.at(CFrame.lookAt(position, position + view.heading))
+	if view.at ~= at then
+		view.at = at
+		table.insert(moveParts, view.root)
+		table.insert(moveFrames, at)
+	end
 end
 
-function WorkerView.update()
+function WorkerView.model(plot: number, id: string): Model?
+	local states = ReplicatedStorage:FindFirstChild("WorkerState")
+	local room = states and states:FindFirstChild("Plot" .. plot)
+	local state = room and room:FindFirstChild(id)
+	return if state and views[state] then views[state].model else nil
+end
+
+local function onScreen(camera: Camera, at: Vector3): boolean
+	if (at - camera.CFrame.Position).Magnitude < CLOSE then
+		return true
+	end
+	local spot = camera:WorldToViewportPoint(at + Vector3.new(0, 3, 0))
+	local size = camera.ViewportSize
+	local x, y = spot.X / math.max(1, size.X), spot.Y / math.max(1, size.Y)
+	return spot.Z > 0 and x > -BESIDE and x < 1 + BESIDE and y > -BESIDE * 2 and y < 1 + BESIDE * 2
+end
+
+-- `clear` puts the names away: the player is at a machine, and one could hang in front of it
+function WorkerView.update(clear: boolean?)
 	local root = ReplicatedStorage:FindFirstChild("WorkerState")
 	if not root then
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
+	local dt = math.clamp(now - last, 0, 0.1)
+	last = now
 	local camera = Workspace.CurrentCamera
 	local eye = camera.CFrame.Position
+	frame += 1
 	local seen: { [Instance]: boolean } = {}
+	local built = false -- one new worker in a frame: a whole crew at once is a long one
 	table.clear(moveParts)
 	table.clear(moveFrames)
 	for _, room in root:GetChildren() do
 		for _, state in room:GetChildren() do
 			local view: View? = views[state]
-			if view and view.tier ~= tierOf(state) then
-				local old, heading = view, view.heading
-				view = build(state)
-				if view then
-					view.heading, view.paid = heading, old.paid
-				end
-				old.model:Destroy()
+			local far = (state:GetAttribute("To") - eye).Magnitude
+			if far > K.See + (if view then LEAVE else 0) or not Workers.kind(state:GetAttribute("Kind")) then
+				continue
 			end
-			view = view or build(state)
-			if view then
-				views[state] = view
-				seen[state] = true
-				place(view, state, now, eye)
+			if view and view.model:GetAttribute("Look") ~= state:GetAttribute("Outfit") then
+				remove(state, view)
+				view = nil
+			end
+			if not view then
+				if built then
+					continue
+				end
+				built = true
+				local new = build(state)
+				new.model:SetAttribute("Look", state:GetAttribute("Outfit"))
+				views[state] = new
+				view = new
+				new.watch = state.AttributeChanged:Connect(function()
+					new.changed = true
+				end)
+			end
+			seen[state] = true
+			local one = view :: View
+			if one.changed or one.weapon == "" then
+				one.changed = false
+				dress(one, state)
+			end
+			NameTags.cover(one.plate, clear == true)
+			local unseen = not onScreen(camera, one.root.Position)
+			if unseen ~= one.unseen then
+				one.unseen = unseen
+				Attack.watched(one.model, not unseen)
+			end
+			if not unseen or frame % SKIP == 0 then
+				place(one, state, now, if unseen then 1 else dt)
 			end
 		end
 	end
 	for state, view in views do
 		if not seen[state] then
-			view.model:Destroy()
-			views[state] = nil
+			remove(state, view)
 		end
 	end
-	fly(now)
+	float()
 	if #moveParts > 0 then
 		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end

@@ -31,7 +31,7 @@ Config.Debris = {
 	PhoneFlyOutlines = 12,
 	Labels = 44, -- price tags at once, for the nearest pieces
 	PhoneLabels = 14,
-	FirstLabels = 3, -- price tags before the first sale, one of them whole
+	FirstLabels = 2, -- price tags before the first sale: the Core's, and one for all the other parts together
 	Cards = 10, -- of those, the most that show the whole card; the rest show the coins only
 	PhoneCards = 4,
 	PhoneScale = 1.7, -- how much bigger a card is on a phone, where its numbers were too small to read
@@ -64,6 +64,39 @@ Config.Attack = {
 	Near = 9, -- and at least, so a click at your own feet still shoots ahead
 	Turn = 20, -- how fast the character turns to what it shoots at
 	Face = 0.7, -- seconds it keeps facing that way after a shot
+}
+
+-- hired workers on the floor (server/Crew, server/WorkerFight, client/WorkerView)
+Config.Workers = {
+	Walk = 9, -- studs a second, times the worker's speed
+	Slower = 1.5, -- a worker swings this much slower than a player holding the same weapon
+	Power = 0.6, -- and its hits are this strong, before what the worker itself adds
+	Least = 0.4, -- seconds between two swings at least: faster weapons hit harder instead, to send less
+	Quickest = 2, -- an attack is never played faster than this
+	Tell = 95, -- studs within which players are told what a worker does
+	Ring = 9, -- studs from the middle of a zone's toy that a strike comes from
+	-- its own smash zone. A toy pays this share of a minute's Economy.Income at the player's rarity
+	Pay = 0.015,
+	Longest = 14, -- seconds a zone's toy lasts at most, however weak the crew is
+	Gold = 0.04, -- chance of a golden toy, times the worker's luck
+	GoldPay = 4,
+	Toys = 5, -- toys smashed between two strolls round the Arcade
+	Stroll = 14, -- seconds one lasts
+	Walks = 9, -- and the walking there and back at ordinary speed, for what they earn while nobody watches
+	Falls = 0.75, -- share of a toy that has to be hit off; the rest drops by itself (same sum)
+	-- pay for the time the player was away: seconds it takes at least, seconds from which it gets a screen of
+	-- its own instead of a line, seconds that are paid at most (Nate: full pay for the first 2
+	-- hours), and seconds it waits for Roblox to name the player's passes
+	Away = { Least = 60, Show = 600, Most = 7200, Wait = 12 },
+	-- working a machine: seconds for one go, before the worker's spin speed
+	Play = { claw = 14, drop = 16, cannon = 18 },
+	Reach = 4, -- studs round the worker that it sweeps parts up from, times its reach
+	Sweep = 0.45, -- seconds a pick-up takes
+	CoreWait = 5, -- seconds a Core is left for the player before a worker takes it
+	SellAt = 0.9, -- how full the bag is when it goes to sell
+	SellWait = 12, -- or this long after the last part was picked up, with anything in it
+	See = 120, -- studs from the camera within which workers move and are animated
+	Numbers = 55, -- and within which their hits show numbers
 }
 
 -- smashing together in somebody's Arcade (shared/Coop, server/Coop)
@@ -126,41 +159,26 @@ Config.Claw = {
 
 	-- timing, in seconds
 	DropTime = 0.75, -- press to touching the toy
-	FirstSqueeze = 0.75, -- touching to the first squeeze
-	SqueezeGap = 0.8,
-	RingLead = 0.8, -- how long a ring takes to close
-	EarlyPress = 0.4, -- presses further ahead of the target than this do not count
-	-- the board the other two timing games are played on, in units from its middle (shared/Grip)
-	Board = { x = 1.45, y = 0.92 },
-	BoardUnit = { wide = 225, compact = 160 }, -- pixels in a unit
-	DotSize = 0.18, -- radius of a circle to click
-	DotSlack = 1.35, -- a click this many radii out still counts
-	DotLag = 0.05, -- the two sides may disagree this much about when a circle ran out
-	DotGap = 0.5, -- least distance between circles
-	DotReach = 1.5, -- furthest the next circle likes to be
-	PathPoints = 56,
-	PathWide = 1.3,
-	PathStep = 0.4, -- furthest the handle can jump ahead in one frame
-	PathBack = 0.2,
-	PathHold = 0.42, -- further off the line than this and the handle lets go
-	PathEnd = 0.04, -- close enough to the end of a stretch
-	StickSpeed = 2.3, -- units a second the drag moves with a gamepad stick or keys
-	MaxSamples = 700, -- most places one drag may send
+	Bite = 0.3, -- how long the prongs take to close
+	Answer = 1.5, -- seconds after touching a toy that the server's word may still come
 	LiftTime = 0.95,
 	CarrySpeed = 6.5, -- studs per second
 	Retry = 7, -- least time left after an empty grab
 	LastCall = 0.25, -- a drop this close to the end of the clock takes the nearest toy
-	-- the arrow cards between the drop and the grab, in seconds
+	-- the cards between the drop and the grab, in seconds
 	Drift = {
 		Spin = 0.8, -- all cards spin this long, then stop one by one
 		LockGap = 0.13,
 		Wait = 0.15,
-		Gap = 0.65, -- from one hit to the next arrow's
-		Blank = 0.28, -- the same for an X
-		Fly = 0.45, -- an arrow's flight from its card to the claw
-		Early = 0.3, -- a press further ahead of the hit than this does not count
-		Settle = 0.35, -- after the last hit, before the claw goes down
+		Gap = 0.55, -- from the card before to this one's hit
+		Blank = 0.24, -- the same for an X
+		Fly = 0.42, -- a card's flight from its place to the claw
+		-- how long an effect plays before the next card
+		Show = { big = 0.2, magnet = 0.3, twister = 0.85, twin = 0.7, trait = 1.3, scramble = 1.4 },
+		Settle = 0.35, -- after the last one, before the claw goes down
 		Follow = 11, -- how fast the claw swings to where a push sends it
+		Whirl = 1.7, -- studs across the circles a twister swings it in
+		Hop = 2.6, -- how high toys jump when they trade places
 		Lost = 4, -- with no answer for this long, the player aims again
 	},
 	Latency = 0.6, -- how late a press message may arrive
@@ -243,7 +261,25 @@ Config.Save = {
 	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry
 }
 -- a press that lands this soon after HIRE is the second half of a double click, not a level
-Config.HireAgain = 0.5 -- seconds; as long as a double click can be
+-- The Worker Chute (client/ChuteGame, server/WorkerChute); times are seconds, lengths studs in the machine's space
+Config.Chute = {
+	PlayRange = 18,
+	Idle = 25, -- without an answer the server finishes the ride
+	Floors = 6,
+	Top = 16.6, -- the highest row of doors
+	Step = 2.35, -- and from one row to the next
+	Half = 3.9, -- half a row's width
+	Deep = 0.2,
+	Card = 0.22, -- to read what a floor brings; a calm one has nothing to read
+	Drift = 0.4, -- floating down to the doors, wind and shift included
+	Choose = 0.35, -- over the door, while the fan can still be used
+	Stand = 0.1, -- and once it is used
+	Through = 0.2,
+	Tally = 0.09, -- between two labels of a skipped ride
+	Fan = 0.4,
+	Dive = 0.7, -- down the pipe at the bottom
+	AutoClose = 12,
+}
 
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
 Config.StoreStages = { 3, 7, 12, 18 }

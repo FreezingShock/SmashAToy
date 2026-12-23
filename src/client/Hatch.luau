@@ -64,7 +64,7 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 		loop = nil :: any,
 		listener = nil :: RBXScriptConnection?,
 		cracked = 0,
-		opened = 0,
+		opened = -1, -- not placed yet
 		veil = nil :: Part?,
 		walls = {} :: { Part },
 		work = nil :: thread?,
@@ -273,6 +273,9 @@ end
 
 -- the doors: 0 is shut, 1 hangs open
 function Hatch.open(self: any, amount: number)
+	if amount == self.opened then
+		return -- they hang still, and there are many parts to them
+	end
 	for _, leaf in self.leaves do
 		local hinge = self.at * CFrame.new(leaf.side * HALF, 0, 0) * CFrame.Angles(0, 0, leaf.side * OPEN * amount)
 		for i, frame in leaf.at do

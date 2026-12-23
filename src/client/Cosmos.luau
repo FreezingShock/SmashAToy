@@ -582,16 +582,30 @@ function Cosmos.update(self: Room, now: number, dt: number, step: number?)
 	end
 end
 
--- takes the room down a little at a time, `count` things in one call, where nobody sees it any more
+-- destroys up to `count` things from the inside out, `top` itself last, and says how many are left to do
+local function take(top: Instance, count: number, whole: boolean): number
+	local inside = top:GetChildren()
+	for i = #inside, 1, -1 do
+		if count <= 0 then
+			return 0
+		end
+		count = take(inside[i], count, true)
+	end
+	if whole and count > 0 then
+		top:Destroy()
+		count -= 1
+	end
+	return count
+end
+
+-- Takes the room down a little at a time, `count` things in one call, where nobody sees it any more.
+-- A toy is hundreds of things, not one.
 function Cosmos.shed(self: Room, count: number)
 	for _, loop in self.loops do
 		loop.stop()
 	end
 	table.clear(self.loops)
-	local all = self.folder:GetChildren()
-	for i = #all, math.max(1, #all - count + 1), -1 do
-		all[i]:Destroy()
-	end
+	take(self.folder, count, false)
 end
 
 function Cosmos.destroy(self: Room)
