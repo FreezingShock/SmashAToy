@@ -10,7 +10,7 @@ description: Make a game thumbnail or ad picture in Blender from the asset libra
 4. Copy the closest recipe in `art/blender/thumbkit/recipes/`. Change data, not code: pose, grip, face, outfit, toy, bite, camera, words.
 5. Run `preview`. For a choice between looks, put the recipes in one `sheet`. Fix faults: floating feet, hand off the handle, limbs cutting, covered face, a bite that does not read, hidden letters.
 6. Run `check`, then look at it at full size and at 300 px wide.
-7. One `final` render. It runs at low priority; other work may be measuring frame rate.
+7. One `final` render. It runs at low priority. If Studio is being filmed or timed on the same computer, render nothing until it is over.
 8. Show it with the earlier picture side by side. Add the user's verdict to the log.
 
 ## Add to the library, so the next picture is faster
@@ -24,6 +24,7 @@ description: Make a game thumbnail or ad picture in Blender from the asset libra
 
 - Approved look: thick white line on the player, huge yellow words in the two top corners, a red line on the toy, dark red filling.
 - A white toy reads far better than a yellow or busy one; try four in one `sheet` before choosing.
+- A wide bite on a narrow-headed toy removes what names it. Keep the face; lower `across` and `down`.
 - Words go behind the player and toy only. Keep flying pieces below them, or the word cannot be read.
 - Never commit `.blend`, mesh, texture or clothing files; the repo is public and the items are Roblox's.
 

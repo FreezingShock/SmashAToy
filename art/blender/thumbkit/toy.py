@@ -107,6 +107,9 @@ def build(path, at, height, turn=(0, 0, 0), bite=None, inner=CRIMSON, group=2):
     for i, j, k in cells:
         front[i, j] = min(k, front.get((i, j), k))
     rnd = random.Random(4)
+    # eyes and teeth keep their colour; white does not count on a toy that is mostly white
+    white = sum(tuple(d["palette"][c - 1]["color"]) == (255, 255, 255) for c in cells.values()) / len(cells)
+    keep = DARK if white < .15 else DARK[:1]
     mouth = []
     for (i, j, k), c in cells.items():
         if (i, j, k) in gone:
@@ -117,7 +120,7 @@ def build(path, at, height, turn=(0, 0, 0), bite=None, inner=CRIMSON, group=2):
             continue
         look = d["palette"][c - 1]
         cut_face = k == front[i, j] and any((i + a, j + b) in columns for a, b in ((1, 0), (-1, 0), (0, 1), (1, 1), (-1, 1)))
-        if (broken or cut_face) and tuple(look["color"]) not in DARK:
+        if (broken or cut_face) and tuple(look["color"]) not in keep:
             m = filling(inner, (.87, 1.0, 1.13)[rnd.randrange(3)])
             mouth.append(local(i, j, k))
         else:
