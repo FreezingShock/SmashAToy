@@ -1,7 +1,8 @@
 """Cuts one social video from a list of cuts. How to write one: docs/guides/film.md.
 
     python tools/film/edit.py tools/film/videos/smash_everything.json --takes D:/takes --out D:/clips
-    python tools/film/edit.py <video>.json --still 0 1.5 4     only those moments, as pictures
+    python tools/film/edit.py --takes D:/takes --out D:/clips      every video that is not a draft
+    python tools/film/edit.py <video>.json --still 0 1.5 4         only those moments, as pictures
 
 Needs ffmpeg, Pillow and numpy. Everything drawn on top is in draw.py."""
 import argparse, json, math, os, re, subprocess, sys, tempfile, time
@@ -496,7 +497,7 @@ def index(out):
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument("video")
+    args.add_argument("video", nargs="*", help="files from videos/; all that are not drafts when left out")
     args.add_argument("--takes", default=os.environ.get("FILM_TAKES"), help="folder of recordings")
     args.add_argument("--out", default=os.environ.get("FILM_CLIPS", "clips"), help="folder of finished videos")
     args.add_argument("--voice", default=voice.USUAL, help="which voice of voices.json reads it, or none")
@@ -504,8 +505,23 @@ def main():
     args.add_argument("--still", type=float, nargs="+", help="draw only these seconds, as one picture")
     args.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2)))
     args = args.parse_args()
+    videos = args.video or [p for p in sorted((ROOT / "tools/film/videos").glob("*.json")) if not json.loads(p.read_text(encoding="utf-8")).get("draft")]
+    bad = 0
+    for path in videos:
+        # One video that lacks a take does not stop the others.
+        try:
+            bad += make(path, args) or 0
+        except SystemExit as why:
+            if len(videos) == 1:
+                raise
+            print(f"{path}: NOT MADE, {why}", flush=True)
+            bad += 1
+    return 1 if bad else 0
+
+
+def make(path, args):
     began = time.time()
-    spec = plan(args.video, args.takes, Path(args.voices) / json.loads(Path(args.video).read_text(encoding="utf-8"))["id"] / args.voice if args.voice != "none" else None)
+    spec = plan(path, args.takes, Path(args.voices) / json.loads(Path(path).read_text(encoding="utf-8"))["id"] / args.voice if args.voice != "none" else None)
     if args.voice not in (voice.USUAL, "none"):
         spec["id"] += f"-{args.voice}"
     seconds = spec["total"] / FPS
@@ -516,7 +532,8 @@ def main():
         for i, frame in enumerate(shown):
             sheet.paste(frame, (i % columns * 366, i // columns * 646))
         sheet.save("stills.jpg", quality=88)
-        return print(f"stills.jpg: {len(shown)} moments of a {seconds:.1f} s video")
+        print(f"stills.jpg: {len(shown)} moments of a {seconds:.1f} s video")
+        return 0
     out = Path(args.out)
     home = out / spec["id"]
     home.mkdir(parents=True, exist_ok=True)
@@ -554,7 +571,7 @@ def main():
         "draft": bool(spec.get("draft")), "shots": [c.get("take") or c.get("shot") or c["film"] for c in spec["cuts"]], "music": spec.get("music"), "voice": None if args.voice == "none" else args.voice,
         "captions": spec["captions"]}, indent=1, ensure_ascii=False), encoding="utf-8")
     index(out)
-    print(f"{home}: {seconds:.1f} s, {len(spec['cuts'])} cuts, made in {time.time() - began:.0f} s")
+    print(f"{home}: {seconds:.1f} s, {len(spec['cuts'])} cuts, made in {time.time() - began:.0f} s", flush=True)
     for n, what in wrong:
         print(f"  CHECK {n / FPS:.2f} s: {what}")
     return 1 if wrong else 0

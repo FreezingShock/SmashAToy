@@ -10,7 +10,7 @@ Once: `python -m venv <film>/env`, then `<film>/env/Scripts/python -m pip instal
 2. Before Play, in the edit view: `Kit.arm({ save = "film", skip = "menu" })`. Press Play.
 3. In a terminal, left running: `python tools/film/record.py --takes <folder>`. It turns the second screen's picture to portrait and moves Studio there. With `--wide` it touches no screen and crops the middle; that is softer.
 4. At `READY`, on the Server: `Kit.run({{"film", "calibrate"}})`. The magenta screen shows where the game's view is.
-5. At `ROLLING`: `Kit.run({{"film", "first"}})`. A set (`first`, `smash`, `machines`, `test`), `{ "S1", "C1" }`, or `{ shots = "smash", takes = 2, from = "S4" }`.
+5. At `ROLLING`: `Kit.run({{"film", "first"}})`. A set (`videos` has every shot the videos use, about 15 minutes; `first`, `smash`, `machines`, `test`), `{ "S1", "C1" }`, or `{ shots = "smash", takes = 2, from = "S4" }`.
 6. It ends by itself after `[Film] done`, puts everything back and lists the takes. `{"film", "stop"}` ends the shots early.
 
 `python tools/film/record.py --try-screen` turns the second screen for 5 seconds and back, and does nothing else.
@@ -31,6 +31,8 @@ It writes `<voices>/<video>/<voice>/<line>.mp3`. A voice is a description in `to
 ```
 python tools/film/edit.py tools/film/videos/how-big.json --takes <folder> --still 0 1 3 6     a sheet of moments
 python tools/film/edit.py tools/film/videos/how-big.json --takes <folder> --out <clips>       the video
+python tools/film/edit.py --takes <folder> --voices <voices> --out <clips>                       every video
+python tools/film/takes.py <folder> <small>     half-size copies, to plan cuts on another computer
 ```
 
 Add `--voices <voices>`: the lines are read aloud by the granny, the usual voice (`--voice island` picks another, `--voice none` is silent). With a voice, a cut waits for its line, the words appear as they are said, and a voice other than the usual one is added to the video's id.

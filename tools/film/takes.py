@@ -3,8 +3,11 @@
 {"take": "S1-1", "shot": "S1", "slate": 1.52, "crop": [x, y, w, h],
  "marks": [{"name": "hit", "t": 2.31, "value": 45}, ...]}
 
-`slate` is the second at which the magenta screen went away. A mark's `t` counts from there."""
-import json, re, subprocess
+`slate` is the second at which the magenta screen went away. A mark's `t` counts from there.
+
+    python tools/film/takes.py <takes> <folder>      small copies, to look at and to plan cuts from elsewhere"""
+import json, re, shutil, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -77,3 +80,21 @@ def moment(take, words):
     if not chosen:
         raise SystemExit(f'take {take["take"]} has no "{words}"; it has {sorted({m["name"] for m in marks})}')
     return chosen["t"] + float((shift or "0").replace(" ", ""))
+
+
+def copies(folder, out):
+    """Every take at half size. The cuts fall in the same places, so a plan made with these fits the real ones."""
+    out.mkdir(parents=True, exist_ok=True)
+
+    def one(take):
+        path = take["file"]
+        run("ffmpeg", "-v", "error", "-y", "-i", path, "-vf", "scale=540:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", 26,
+            "-c:a", "aac", "-b:a", "96k", out / path.name)
+        shutil.copy(path.with_suffix(".json"), out)
+        print(path.name, flush=True)
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(one, load(folder).values()))
+
+
+if __name__ == "__main__":
+    copies(Path(sys.argv[1]), Path(sys.argv[2]))

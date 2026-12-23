@@ -119,6 +119,8 @@ FilmShots.Sets = {
 	first = { "S7", "S6", "$2", "C1", "P1", "P2", "P3", "W2", "R2" },
 	smash = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "F1", "F2" },
 	machines = { "C1", "C5", "C6" },
+	-- every shot that tools/film/videos/ uses: one night of filming
+	videos = { "S1", "P1", "S2", "S3", "S8", "P2", "S4", "S5", "S6", "S7", "W2", "P3", "M1", "$2", "$3", "C1", "C5", "C6", "R2" },
 	test = { "S1" },
 }
 

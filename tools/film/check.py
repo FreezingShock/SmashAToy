@@ -126,6 +126,15 @@ def video(folder):
     check(Image.open(out / "t/cover.jpg").size == (1080, 1920), "the cover's size")
 
 
+def small(folder):
+    """Half-size copies hold the same moments."""
+    takes.copies(folder / "takes", folder / "small")
+    real, copy = takes.load(folder / "takes"), takes.load(folder / "small")
+    check(list(real) == list(copy), "a copy of every take")
+    for name in real:
+        check(abs(takes.slate(copy[name]["file"])[0] - real[name]["slate"]) < 0.02, f"{name}: the slate ends at the same time in the copy")
+
+
 def spoken(folder):
     """The same video read aloud (by beeps): the cuts wait for the lines."""
     spec = json.loads((folder / "t.json").read_text())
@@ -187,6 +196,7 @@ check(record.tall(1080, 1920) == (0, 0, 1080, 1920) and record.tall(1920, 1080) 
 plans()
 with tempfile.TemporaryDirectory() as temp:
     session(Path(temp))
+    small(Path(temp))
     video(Path(temp))
     spoken(Path(temp))
 print(f"OK: {done} film tool checks")
