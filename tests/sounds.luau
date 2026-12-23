@@ -111,7 +111,8 @@ end
 local list = heard(function()
 	Fx.play("anvil_land")
 end)
-check(#list == 3 and string.find(list[1].id, "clickfast"), "with nothing picked the old sound plays, every layer of it")
+check(#list == 4 and string.find(list[1].id, "clickfast"), "with nothing picked the old sound plays, every layer of it and the low one under it")
+check(list[1].speed < list[2].speed, "the layer under a blow is lower than the blow")
 check(#heard(function()
 	Fx.play("button")
 end) == 0, "a sound that was silent stays silent until one is picked")
@@ -120,7 +121,8 @@ Mock.step(0.1)
 list = heard(function()
 	Fx.play("anvil_land", 1.2)
 end)
-check(#list == 1 and list[1].id == "rbxasset://sounds/smashatoy/anvil_land_B.ogg" and list[1].speed == 1.2, "a picked version plays alone, from Studio's folder")
+check(#list == 2 and list[2].id == "rbxasset://sounds/smashatoy/anvil_land_B.ogg" and list[2].speed == 1.2, "a picked version plays from Studio's folder")
+check(list[1].id == list[2].id and list[1].speed < 1.2, "and a sound with weight plays a lower copy of itself under it")
 Fx.pick("nuke_fall", "C")
 Mock.step(0.1)
 check(#heard(function()
@@ -138,6 +140,52 @@ check(not Fx.ready("core") and string.find(list[1].id, "electronicping"), "a fil
 Mock.noSounds = false
 Mock.game:GetService("SoundService"):FindFirstChild("core_D.ogg").IsLoaded = true -- found after all
 check(Sounds.address("core", "A", false) == nil, "live servers never look for a file on the player's computer")
+
+-- a blow on a toy: the weapon, then the toy breaking under it when a real chunk comes off
+local hammer = load("Tools").get("hammer")
+Fx.pick("hit_hammer", "C")
+Fx.pick("hit_toy", "B")
+Mock.step(0.1)
+local function ids(run: () -> ()): string
+	local all = {}
+	for _, one in heard(run) do
+		table.insert(all, one.id)
+	end
+	return table.concat(all, " ")
+end
+local light, heavy = ids(function()
+	Fx.hit(hammer, 0.005)
+end), ids(function()
+	Fx.hit(hammer, 0.1)
+end)
+check(string.find(light, "hit_hammer_C") and not string.find(light, "hit_toy"), "a small hit is only the weapon: " .. light)
+check(string.find(heavy, "hit_hammer_C") and string.find(heavy, "hit_toy_B"), "a chunk coming off is heard too: " .. heavy)
+
+-- the kick: short, small, to alternate sides, and none with Reduce Motion
+local character = Mock.Instance.new("Model", Mock.workspace)
+local humanoid = Mock.Instance.new("Humanoid", character)
+player.Character = character
+local TweenService = Mock.game:GetService("TweenService")
+local Create = rawget(TweenService, "_props").Create
+local kicks = {}
+rawget(TweenService, "_props").Create = function(_, object)
+	table.insert(kicks, object.CameraOffset)
+	object.CameraOffset = object.CameraOffset * 0
+	return { Play = function() end }
+end
+Fx.hit(hammer, 0, false, true, true)
+check(#kicks == 0, "no kick in a combo the fight camera is showing")
+Fx.shake(load("Tools").get("hammer").shake)
+Fx.shake(load("Tools").get("hammer").shake)
+Fx.shake(load("Tools").get("nuke").shake)
+check(#kicks == 3 and kicks[1].X * kicks[2].X < 0, "kicks take turns left and right")
+check(kicks[1].Y < 0 and kicks[1].Magnitude < 0.3, "a hammer blow is a small kick downward")
+check(kicks[3].Magnitude <= 0.501, "nothing kicks further than half a stud")
+Mock.require(client:FindFirstChild("Anim")).setReducedMotion(true)
+Fx.shake(3)
+check(#kicks == 3, "no shake with Reduce Motion")
+Mock.require(client:FindFirstChild("Anim")).setReducedMotion(false)
+rawget(TweenService, "_props").Create = Create
 
 -- the text form
 local text = Sounds.encode({ core = "A", swing = "old" })

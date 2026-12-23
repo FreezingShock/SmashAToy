@@ -56,7 +56,7 @@ export type Plot = {
 	spawnCFrame: CFrame, -- arriving with an empty pad: inside the room, facing the claw
 	padSpawnCFrame: CFrame, -- arriving with a toy on the pad: facing it
 	hallCFrame: CFrame, -- the hall's spawn, facing your own door (Dev's "hall")
-	starterCFrame: CFrame, -- the very first visit: a step from the pad, the free toy straight ahead
+	starterCFrame: CFrame, -- the very first visit: on the pad, the free toy straight ahead
 	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
 	clawSign: Model,
@@ -325,7 +325,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		spawnCFrame = standing(start.x, start.z, clawAt.Position),
 		padSpawnCFrame = standing(start.x, start.z, padPosition),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
-		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + Layout.smashBay.padSize / 2 + 3, padPosition),
+		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + 11, padPosition), -- close, so the toy is big on a phone
 		doorCFrame = standing(2.5, HALF - 19, (origin * CFrame.new(-34, 0, 9.6)).Position), -- far enough in that the camera behind is in the room too: all three boards and the pad in view
 		machine = machine,
 		clawSign = clawSign,

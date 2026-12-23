@@ -4,6 +4,9 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local Actors = require(script.Actors)
 local Attack = require(script.Attack)
@@ -21,6 +24,7 @@ local ClawUpgrade = require(script.ClawUpgrade)
 local CombatCam = require(script.CombatCam)
 local Collection = require(script.Collection)
 local DevClient = require(script.DevClient)
+local FirstView = require(script.FirstView)
 local Fx = require(script.Fx)
 local GearStands = require(script.GearStands)
 local Guide = require(script.Guide)
@@ -90,7 +94,11 @@ local function onTitle(showing: boolean)
 	end
 	local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not showing and body then
-		Map.face((body :: BasePart).CFrame)
+		local fresh = Hud.freshStart()
+		Map.face((body :: BasePart).CFrame, fresh)
+		if fresh then
+			FirstView.arrive()
+		end
 	end
 end
 Hud.onTitle = onTitle
@@ -206,7 +214,12 @@ RunService.RenderStepped:Connect(function(dt)
 	Collection.update(dt)
 	WorkerView.update()
 	ZoneClaws.update()
-	PlayerPlates.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+	-- your own name stays off while you stand at your toy, which it would cover
+	local own, me = React.toy(), player.Character
+	local root = me and me:FindFirstChild("HumanoidRootPart")
+	local floor = own and own:GetAttribute("Floor")
+	local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
+	PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	NameTags.update()
 	Auras.update()
 	Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() })

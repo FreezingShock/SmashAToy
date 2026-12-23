@@ -37,6 +37,8 @@ local Settings = require(script.Parent.Settings)
 local Attack = {}
 
 local C = Config.Attack
+local FINISH, HOLD = 0.035, 0.11 -- seconds a finisher holds on top of its weapon's, and the longest hold
+
 local states: { [Model]: any } = {}
 local effects: { [string]: any } = {}
 local workers: { [Model]: string } = {} -- avatars nobody plays (client/WorkerView): "seen" or "unseen"
@@ -480,7 +482,9 @@ local function update(state: any, dt: number)
 		if not state.struck and state.time >= data.hit then
 			state.struck = true
 			if state.target and not state.calm then
-				state.frozen = data.freeze or 0
+				-- the last blow of a combo holds longest
+				local finisher = if data.freeze and state.strike and state.strike.last then FINISH else 0
+				state.frozen = math.min(HOLD, (data.freeze or 0) + finisher)
 			end
 			call(state.character, state.info, "hit")
 		end
@@ -591,6 +595,14 @@ local function update(state: any, dt: number)
 	for side, trail in state.fists or {} do
 		local hand = state.strike and state.strike.hand
 		trail.Enabled = streaking and (hand == side or hand == "both")
+	end
+end
+
+-- stops a swing where it is for a moment, for the blow that finishes a toy
+function Attack.hold(character: Model?, seconds: number)
+	local state = character and states[character]
+	if state and state.move and state.struck and not state.calm then
+		state.frozen = math.max(state.frozen, math.min(HOLD, seconds))
 	end
 end
 

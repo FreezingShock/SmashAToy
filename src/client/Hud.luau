@@ -425,6 +425,7 @@ end
 -- what a new player has not met yet stays off the screen
 local dockRoot: GuiObject
 local beenOut = false
+local menuShown = true
 
 local function reveal(s: any)
 	local shown = Stages.of(s, beenOut)
@@ -433,7 +434,7 @@ local function reveal(s: any)
 	if shown.menu and not dockRoot.Visible then
 		Anim.slide(dockRoot, Vector2.new(-320, 0))
 	end
-	dockRoot.Visible = shown.menu
+	menuShown, dockRoot.Visible = shown.menu, shown.menu
 	local tickets = Tickets.frame()
 	if tickets then
 		tickets.Visible = shown.tickets
@@ -558,6 +559,22 @@ function Hud.free(): boolean
 	return state ~= nil and not state.playing and not busy and not menuOpen and not talking
 end
 
+-- a new player who has not touched their first toy yet
+function Hud.freshStart(): boolean
+	local toy = state and state.toy
+	return toy ~= nil and Stages.firstRound(state) and toy.left >= toy.total
+end
+
+-- the lowest pixel of the toy's health bar and smash meter
+function Hud.barBottom(): number
+	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
+end
+
+-- until the first sale
+function Hud.firstRound(): boolean
+	return state ~= nil and Stages.firstRound(state)
+end
+
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
 function Hud.meter(share: number?, left: number?, calm: boolean?)
 	toyHud.meter(share, left, calm)
@@ -600,11 +617,12 @@ function Hud.update()
 		local closer = outside and lead > (if cart then -20 else 20)
 		if outside ~= away or closer ~= cart then
 			away, cart = outside, closer
-			if outside and not beenOut then
-				beenOut = true
-				reveal(state)
-			end
 			drawHint(state)
+		end
+		-- not behind the title, where the character may not have been stood in their Arcade yet
+		if outside and not beenOut and not menuOpen then
+			beenOut = true
+			reveal(state)
 		end
 	end
 	if quest and hud.Visible and quest.root.Visible then
@@ -680,7 +698,7 @@ local function build()
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
 	Leaderboard.make(hud, layout, overlay)
 	Chat.onOpen = function(open: boolean)
-		side.root.Visible = not open
+		side.root.Visible = menuShown and not open
 	end
 	Chat.make(hud, layout)
 
