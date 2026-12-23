@@ -23,5 +23,9 @@ check(BuyWords.stages(1, 3, 3), "BUY 2 STAGES")
 check(BuyWords.stages(3, 4, 3), "BUY 1 TIER")
 check(BuyWords.stages(2, 5, 3), "BUY 1 TIER + 1 STAGE")
 check(BuyWords.stages(1, 9, 3), "BUY 2 TIERS + 2 STAGES")
+-- all the way to the top, past a tier: no count that reads the same from two different starts
+check(BuyWords.upTo(BuyWords.stages(2, 21, 3), true), "BUY ALL")
+check(BuyWords.upTo(BuyWords.stages(19, 21, 3), true), "BUY 2 STAGES")
+check(BuyWords.upTo(BuyWords.stages(1, 9, 3), false), "BUY 2 TIERS + 2 STAGES")
 
 print(`buy words: {checks} checks passed`)
