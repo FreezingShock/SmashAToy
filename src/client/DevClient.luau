@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tour = require(Shared:WaitForChild("Tour"))
 
+local CamTrace = require(script.Parent.CamTrace)
 local Hud = require(script.Parent.Hud)
 local Windows = require(script.Parent.Windows)
 
@@ -30,7 +31,7 @@ local commands: { [string]: (any) -> any } = {}
 function commands.help()
 	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags; a wrong tab lists the right ones), close, title, windows, "
 		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, "
-		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}"
+		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, camtrace start|stop|{from=,count=}"
 end
 
 function commands.open(what: any)
@@ -140,6 +141,16 @@ local function view(info: any): CFrame
 	local room = tonumber(string.match(plot().Name, "%d+")) or 1
 	local spots = Tour.spots(room, 0)
 	return assert(spots[index], `hall views are 1 to {#spots}`).from
+end
+
+-- records the fight camera frame by frame: "start", then "stop", then { from = 1, count = 200 } for the lines
+function commands.camtrace(what: any)
+	if what == "stop" then
+		return CamTrace.stop()
+	elseif type(what) == "table" then
+		return CamTrace.read(what.from or 1, what.count or 200)
+	end
+	return `{CamTrace.start()}\n{CamTrace.Legend}`
 end
 
 -- holds the camera until `free`, for screen_capture
