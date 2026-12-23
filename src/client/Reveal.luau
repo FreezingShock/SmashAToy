@@ -260,12 +260,18 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 	end
 	RevealLight.on()
 	-- a trait shines in its own color beside the rarity's
-	local special = Traits.color(prize.trait, prize.size)
-	local accent = rgb(special or theme.glow)
+	local special = if prize.actor then nil else Traits.color(prize.trait, prize.size)
+	local accent = prize.accent or rgb(special or theme.glow)
 	dress(theme, color, accent)
-	local g = ToyModel.data(prize.id).grid
-	local toy = ToyModel.new(room.folder, prize.id, K.RevealSize / math.max(g[1], g[2], g[3]), HOME * CFrame.new(0, 50, 0),
-		prize.trait, prize.size, "glow")
+	-- `actor` puts something else than a toy in the show: it moves, hides in the dark and leaves as a toy does
+	local toy: any
+	if prize.actor then
+		toy = prize.actor(room.folder, HOME * CFrame.new(0, 50, 0))
+	else
+		local g = ToyModel.data(prize.id).grid
+		toy = ToyModel.new(room.folder, prize.id, K.RevealSize / math.max(g[1], g[2], g[3]), HOME * CFrame.new(0, 50, 0),
+			prize.trait, prize.size, "glow")
+	end
 	now_ = { color = color, accent = accent, theme = theme, tier = tier, toy = toy, y = 50, spin = 0, spinSpeed = 0, tumble = 0, lit = 0,
 		rays = 0, orbit = 0, ring = 5.6, lift = 0, turn = 0, shake = 0, eye = Vector3.new(0, 58, 1.2), look = Vector3.new(0, 40, 0), fov = 82, whirl = 0.7, stage = "fall", done = false }
 	return now_
@@ -511,15 +517,16 @@ function Reveal.show(result: any, quick: boolean)
 			s.fov = FOV
 		end)
 	end)
+	local cards = result.cards or RevealCards.show -- its own words, for what is not a toy
 	local function current(): boolean
 		return now_ == s
 	end
 	if quick then
-		task.spawn(RevealCards.show, s, result, current)
+		task.spawn(cards, s, result, current)
 		Reveal.finish()
 	else
 		Motion.over(0.22, function() end)
-		RevealCards.show(s, result, current)
+		cards(s, result, current)
 	end
 end
 
