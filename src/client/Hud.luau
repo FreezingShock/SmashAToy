@@ -803,8 +803,10 @@ resize = function()
 	end
 	local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
 	-- Some phones report a tiny window while joining. The health bar and guide card take their widths
-	-- from it when they are built, so they are built again once those widths change.
+	-- from it when they are built, so they are built again once those widths change. So are the menu buttons,
+	-- which are more units wide on a smaller phone to stay as big as a thumb.
 	local narrowed = fitted.toy.width ~= layout.toy.width or fitted.hint.width ~= layout.hint.width
+		or fitted.dock.button ~= layout.dock.button
 	-- an open window is not thrown away just because the game's window was dragged narrower
 	if small ~= compact or (narrowed and openPanel == nil) then
 		compact = small

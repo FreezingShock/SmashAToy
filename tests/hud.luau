@@ -18,7 +18,7 @@ local HudLayout = Mock.require(shared:FindFirstChild("HudLayout"))
 for _, view in {
 	{ 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, false }, { 1440, 900, false }, { 800, 600, false },
 	{ 1024, 768, true }, { 1366, 1024, true }, { 2732, 2048, true },
-	{ 844, 390, true }, { 667, 375, true }, { 932, 430, true }, { 568, 320, true },
+	{ 844, 390, true }, { 667, 375, true }, { 666, 374, true }, { 932, 430, true }, { 568, 320, true },
 } do
 	local at = `{view[1]}x{view[2]}`
 	local l = HudLayout.get(view[1], view[2], view[3])
