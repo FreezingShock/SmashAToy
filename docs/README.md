@@ -10,6 +10,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 |---|---|
 | [claw](areas/claw.md) | Playing the claw, arrows, timing games, reveal, odds, upgrade sign |
 | [drop](areas/drop.md) | Toy Drop: capsules, the peg board, its upgrade board |
+| [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows, its upgrade board |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
 | [rebirth](areas/rebirth.md) | Starting over for Stars, the upgrade tree, the space room |
@@ -44,6 +45,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [design](reference/design.md) | Loop, claw, smashing, progression, monetization |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
+| [coop](reference/coop.md) | Smashing together in another player's Arcade |
 | [traits](reference/traits.md) | Random toy traits and sizes |
 | [map-style](reference/map-style.md) | The wall, neon and material style Nate approved |
 | [collection](reference/collection.md) | The toy collection shelves in each room |

@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
+local Cannon = require(Shared.Cannon)
 local Drop = require(Shared.Drop)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
@@ -56,8 +57,7 @@ function Snapshot.send(session: Session)
 		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
 			playCost = fee, ticket = ticket, toys = names }
 	end
-	local pad, padInfo = session.pad, session.padInfo
-	local looseVoxels, looseCore = Loose.left(session.player)
+	local looseVoxels, looseCore = Loose.left(session.player, session.plot.padPosition)
 	local stash = {}
 	for i, record in data.stash do
 		local toy = toys[record.id]
@@ -83,6 +83,8 @@ function Snapshot.send(session: Session)
 	World.tintSign(session.plot.clawSign, step ~= nil and data.coins >= step.cost, step ~= nil)
 	local dropStep = Drop.upgradePath(data, Economy)[1]
 	World.tintSign(session.plot.dropSign, dropStep ~= nil and data.coins >= dropStep.cost, dropStep ~= nil)
+	local cannonStep = Cannon.upgradePath(data, Economy)[1]
+	World.tintSign(session.plot.cannonSign, cannonStep ~= nil and data.coins >= cannonStep.cost, cannonStep ~= nil)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	send(session.player, "state", {
 		coins = data.coins,
@@ -94,6 +96,10 @@ function Snapshot.send(session: Session)
 		dropTier = data.dropTier,
 		dropStage = data.dropStage,
 		drops = data.drops,
+		fuses = data.fuses,
+		cannonTier = data.cannonTier, -- 0 until it is built
+		cannonStage = data.cannonStage,
+		cannons = data.cannons,
 		bagCores = data.bagCores,
 		bagValue = data.bagValue * sellRate,
 		sellRate = sellRate, -- for the price tags on loose parts
@@ -119,24 +125,8 @@ function Snapshot.send(session: Session)
 		sold = data.sold,
 		workers = data.workers,
 		resting = data.resting,
-		toy = if pad and padInfo
-			then {
-				id = pad.toy.id,
-				name = pad.toy.name,
-				rarity = pad.toy.rarity,
-				power = padInfo.power,
-				first = padInfo.first,
-				number = padInfo.number,
-				mult = padInfo.mult,
-				stocked = padInfo.stocked,
-				left = pad.grid.count,
-				total = pad.grid.total,
-				core = pad.grid.coreCount, -- the toy is smashed when only these are left
-				trait = padInfo.trait,
-				size = padInfo.size,
-			}
-			else nil,
-		loose = Loose.count(session.player),
+		toy = ToyPad.info(session),
+		loose = Loose.count(session.player, session.plot.padPosition),
 		looseVoxels = looseVoxels,
 		looseCore = looseCore,
 		pad = session.plot.padPosition,
@@ -145,6 +135,7 @@ function Snapshot.send(session: Session)
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
 		clawUp = session.plot.prompts.clawUp.Parent and (session.plot.prompts.clawUp.Parent :: BasePart).Position,
 		drop = session.plot.prompts.drop.Parent and (session.plot.prompts.drop.Parent :: BasePart).Position,
+		cannon = session.plot.prompts.cannon.Parent and (session.plot.prompts.cannon.Parent :: BasePart).Position,
 		door = (session.plot.origin * CFrame.new(0, 3, Layout.roomSize / 2)).Position, -- the room's doorway
 		plot = session.plot.index,
 		expansion = Rules.roomLevel(session.data, Economy),

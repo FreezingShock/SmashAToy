@@ -11,7 +11,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - One server, 6 rooms, 3 a side, every one 96×96. Bigger rooms are switched off (Nate, "for now"): `Economy.RoomExpansions.open = true` brings them back. Keep the code, JSON `roomLevels` and saved `data.expansion`. Read a size through `Rules.roomLevel`, never the save.
 - Each lot is reserved at full size. The door wall never moves; items marked `"wall"` or `"front-right"` in the JSON move with their wall.
 - Ask `World.itemCFrame(plot, id)` where something is now. Never cache it.
-- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Walls (Nate): left, toy machines with their boards; back, workers (x -34 to 38, 11 deep, is theirs); right, collection; door wall, gear and UPGRADES. Back left corner: kept for the third machine.
+- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Walls (Nate): left, toy machines with their boards; back, workers (x -34 to 38, 11 deep, is theirs); right, collection; door wall, gear and UPGRADES. Back left corner: the Toy Cannon; nothing else may stand there at any room stage.
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).

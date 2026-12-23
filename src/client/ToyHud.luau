@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Badges = require(Shared:WaitForChild("Badges"))
+local CoopRules = require(Shared:WaitForChild("Coop"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -55,7 +56,8 @@ end
 export type ToyHud = {
 	root: Frame,
 	-- `waiting` is how many more toys the player has to smash, `hits` about how many this one takes
-	draw: (toy: any?, waiting: number?, hits: number?) -> (),
+	-- `team` is how many players are smashing it; no `waiting` for a toy in somebody else's Arcade
+	draw: (toy: any?, waiting: number?, hits: number?, team: number?) -> (),
 	-- another weapon in hand
 	hits: (count: number?) -> (),
 	-- the smash meter: `share` 0 to 1, or nil to put it away; `left` is the seconds left of a frenzy
@@ -251,9 +253,12 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local tagSize, tagTall = if phone then 14 else 23, size.tag - (if phone then 6 else 7)
 	local queue = group("Waiting", 1)
 	local _, setQueue = Tag.new(queue, nil, tagSize, tagTall)
+	local crew = group("Team", 0)
+	crew.Visible = false
 	local variant = group("Variant", 2)
 	Tooltip.attach(ticket, Tips.toy, { side = "bottom", tap = true })
 	Tooltip.attach(meter.root, Tips.meter, { side = "bottom", tap = true })
+	Tooltip.attach(crew, Tips.team, { side = "bottom", tap = true })
 	Tooltip.attach(queue, Tips.queue, { side = "bottom", tap = true })
 
 	local shown: string? = nil -- which toy is drawn
@@ -284,9 +289,33 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		waitingShown = count
 		-- short, so that a long trait still fits beside it; the icon says "toys"
 		setQueue({ tag = "waiting", color = Theme.Faces[if count == 0 then "grey" else "cyan"][1], text = `{count} waiting` })
-		queue.Visible = count > 0 -- nothing waiting is nothing to say
 		if before and root.Visible then
 			Anim.punch(queue, 1.12)
+		end
+	end
+
+	-- two or more at it: how many, and how much stronger that makes every hit
+	local teamShown = 0
+	local setTeam: ((any) -> ())? = nil
+	local function showTeam(count: number)
+		if count == teamShown then
+			return
+		end
+		local grew = count > teamShown
+		teamShown = count
+		crew.Visible = count > 1
+		if count < 2 then
+			return
+		end
+		local spec = { tag = "team", text = if phone then `x{count}` else `Team of {count}`, value = `+{math.floor((CoopRules.boost(count) - 1) * 100 + 0.5)}%` }
+		if setTeam then
+			setTeam(spec)
+		else
+			local _, set = Tag.new(crew, spec, tagSize, tagTall)
+			setTeam = set
+		end
+		if grew and root.Visible then
+			Anim.punch(crew, 1.3)
 		end
 	end
 
@@ -434,7 +463,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	-- the trait, size and worth labels, and how many are waiting, left to right
 	local function labels(): { GuiObject }
 		local list = {}
-		for _, group in { queue, variant } do
+		for _, group in { crew, queue, variant } do
 			if group.Visible then
 				local mine = {}
 				for _, child in group:GetChildren() do
@@ -623,8 +652,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		later(0.68, gone)
 	end
 
-	local function draw(toy: any?, waiting: number?, count: number?)
+	local function draw(toy: any?, waiting: number?, count: number?, team: number?)
+		queue.Visible = (waiting or 0) > 0 -- nothing waiting is nothing to say
 		setWaiting(waiting or 0)
+		showTeam(team or 0)
 		if toy then
 			closing += 1
 			local key = `{toy.id}:{toy.trait or ""}:{toy.size or ""}`

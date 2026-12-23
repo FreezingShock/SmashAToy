@@ -31,6 +31,7 @@ Theme.Colors = {
 	red = hex("FF4D5E"),
 	blue = hex("35D9FF"),
 	pink = hex("FF4FD8"),
+	orange = hex("FF9A2E"),
 }
 
 -- button faces: base, light top and dark lip

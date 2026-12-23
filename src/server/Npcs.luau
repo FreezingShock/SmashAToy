@@ -21,7 +21,7 @@ export type Host = {
 	context: (Player) -> Dialogue.Context?, -- nil when this player cannot talk right now
 	position: (Player) -> Vector3?,
 	send: (Player, string, any?) -> (),
-	sell: (Player) -> (),
+	sell: (Player, Vector3) -> (), -- and where the parts go
 	actions: { [string]: (Player) -> () },
 }
 
@@ -107,7 +107,7 @@ function Npcs.choose(player: Player, payload: any)
 		return
 	end
 	if choice.action == "sell" then
-		host.sell(player)
+		host.sell(player, talk.model:GetPivot().Position)
 	elseif choice.action then
 		local act = host.actions[choice.action]
 		if act then
@@ -314,7 +314,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	local rusty, talk = place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
 	local sell = sellPrompts(stand, CFrame.new(Npcs.CartSpot) * cartAt.Rotation, function(player)
 		if host.context(player) then
-			host.sell(player)
+			host.sell(player, Npcs.CartSpot)
 		end
 	end)
 	shareCard(talk, sell, rusty, "coin")

@@ -151,6 +151,11 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 		grab = { title = if result.pegs > 0 then `{result.pegs} gold {if result.pegs == 1 then "peg" else "pegs"} hit` else "Gold pegs hit", icon = "star", color = C.gold,
 			text = if result.pegs > 0 then `VALUE x{result.gold}` else "NONE", tint = C.gold, right = true, stamp = true }
 	end
+	if result.machine == "cannon" then
+		-- neither has the Toy Cannon: the gold ring is its extra
+		grab = { title = if result.ring then "Through the gold ring" else "Gold ring", icon = "star", color = C.gold,
+			text = if result.ring then `VALUE x{result.gold}` else "MISSED", tint = C.gold, right = true, stamp = true }
+	end
 	local specs = {
 		{ title = "If fully smashed", icon = "worth", color = C.gold, coins = true, text = "0", total = result.value },
 		{ title = "In its Core", icon = "core", color = s.color, coins = true, text = "0", total = result.core },

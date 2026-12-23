@@ -3,6 +3,7 @@ local Server = script.Parent.Parent
 local ClawUpgrade = require(Server.ClawUpgrade)
 local DropGame = require(Server.DropGame)
 local DropUpgrade = require(Server.DropUpgrade)
+local MachineUpgrade = require(Server.MachineUpgrade)
 local Sessions = require(Server.Sessions)
 local ToyList = require(Server.ToyList)
 
@@ -23,7 +24,8 @@ function DropFeature.init()
 		near = Sessions.near,
 		alive = alive,
 	})
-	DropUpgrade.init({ send = Sessions.send, toast = Sessions.toast, alive = alive })
+	-- for the Toy Cannon's board as well
+	MachineUpgrade.init({ send = Sessions.send, toast = Sessions.toast, alive = alive })
 end
 
 DropFeature.handlers = {

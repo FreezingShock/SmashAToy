@@ -125,6 +125,9 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 		return false
 	end
 	check(waiting(0, "0 WAITING") and waiting(1, "1 WAITING") and waiting(3, "3 WAITING"), "wrong count of toys waiting")
+	bar.draw(toy, 0)
+	bar.draw(toy, 0)
+	check(not find("Waiting").Visible, "nothing waiting is still shown")
 	local marks = 0
 	for _, child in find("Health"):GetChildren() do
 		marks += if child.Name == "Mark" then 1 else 0

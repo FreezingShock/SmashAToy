@@ -9,6 +9,7 @@ local Anim = require(script.Parent.Anim)
 local CoinFly = require(script.Parent.CoinFly)
 local Fx = require(script.Parent.Fx)
 local HudParts = require(script.Parent.HudParts)
+local Particles = require(script.Parent.Particles)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
 local Ui = require(script.Parent.Ui)
@@ -23,7 +24,20 @@ local compact = false
 local landed: () -> () = function() end
 local known = 0 -- the coins the server last told us about
 local pending = 0 -- of those, the coins still in the air, not on the counter yet
-local lastTick = 0
+local thrown = 0 -- what the running show started with, to know how far it is
+local show = 0 -- how big it is, 0 to 1
+local lastTick, lastSpark = 0, 0
+
+-- the counter's coin pile, worked out from the layout so a sliding counter does not matter
+local function pileAt(width: number): Vector2
+	local corner = layout.corner
+	return Vector2.new(width - corner.right - corner.width + corner.height * 0.7, corner.top + corner.height / 2)
+end
+
+local function spark(name: string, scale: number)
+	local at = pileAt(0)
+	Particles.screen(name, page, UDim2.new(1, at.X, 0, at.Y), { scale = scale })
+end
 
 -- coins reaching the counter: it ticks up, bumps and clinks, higher as the shower goes on
 local function onCoins(worth: number, last: boolean)
@@ -37,11 +51,17 @@ local function onCoins(worth: number, last: boolean)
 			Anim.wiggle(pile)
 		end
 		Fx.play("coin_total")
+		spark("purse_full", 0.7 + 0.8 * show)
+		thrown = 0
 		landed()
 	elseif now - lastTick >= 0.06 then
 		lastTick = now
 		Anim.punch(wallet, 1.07)
-		Fx.play("coin_tick", 1 + 0.47 * (1 - pending / math.max(1, known)))
+		Fx.play("coin_tick", 1 + 0.6 * (1 - pending / math.max(1, thrown)))
+		if now - lastSpark >= 0.18 then
+			lastSpark = now
+			spark("purse_coin", 1)
+		end
 	end
 end
 
@@ -77,7 +97,7 @@ end
 -- drops the coins in the air: before the screen is rebuilt
 function Purse.reset()
 	CoinFly.cancel()
-	pending = 0
+	pending, thrown = 0, 0
 end
 
 -- the counter is about to be covered, so flying coins count at once
@@ -92,21 +112,26 @@ function Purse.flying(): boolean
 	return CoinFly.flying() > 0
 end
 
--- Coins burst from the middle of the screen and the counter ticks up as they land.
--- `scale` is the screen's UIScale. Returns true if any coins were thrown.
-function Purse.throw(earned: number, total: number?, amount: number, scale: number): boolean
+export type Sale = {
+	size: number, -- how big a show, 0 to 1 (CoinFlight.size)
+	wait: number, -- seconds before the first coin
+	share: number, -- the Particles setting
+	scale: number, -- the screen's UIScale
+}
+
+-- Coins burst from the middle of the screen, rain down, and the counter ticks up as they land.
+-- Returns true if any coins were thrown.
+function Purse.throw(earned: number, total: number?, sale: Sale): boolean
 	local camera = Workspace.CurrentCamera.ViewportSize
 	local real = if page.AbsoluteSize.X > 0 then page.AbsoluteSize else camera
-	local width, height = real.X / scale, real.Y / scale
-	local corner = layout.corner
-	-- the counter's coin pile, worked out from the layout so a sliding counter does not matter
-	local to = Vector2.new(width - corner.right - corner.width + corner.height * 0.7, corner.top + corner.height / 2)
-	local thrown = CoinFly.throw(earned, Vector2.new(width / 2, height / 2), to, compact, height * 0.42, amount)
-	if thrown <= 0 then
+	local screen = Vector2.new(real.X / sale.scale, real.Y / sale.scale)
+	local worth = CoinFly.throw(earned, { screen = screen, to = pileAt(screen.X), phone = compact, size = sale.size, share = sale.share, wait = sale.wait })
+	if worth <= 0 then
 		return false
 	end
 	known = total or known + earned
-	pending += thrown
+	pending += worth
+	thrown, show = pending, sale.size
 	Anim.set(coins, math.max(0, known - pending), Ui.number)
 	return true
 end

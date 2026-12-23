@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Flush = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Flush"))
 local Server = script
 local Checkout = require(Server.Checkout)
+local Coop = require(Server.Coop)
 local Crew = require(Server.Crew)
 local Dev = require(Server.Dev)
 local Doors = require(Server.Doors)
@@ -49,12 +50,13 @@ for _, module in script.Features:GetChildren() do
 end
 
 -- these come in close together and are limited by the state of the game itself
-local UNGUARDED = { press = true, drop = true, settle = true, swing = true, noshow = true, dropStop = true, dropLand = true, dropNoshow = true, dropReady = true }
+local UNGUARDED = { press = true, drop = true, settle = true, swing = true, noshow = true, dropStop = true, dropLand = true, dropNoshow = true, dropReady = true,
+	cannonFire = true, cannonNoshow = true, cannonReady = true }
 
 Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	local session = sessions[player]
 	local handler = type(kind) == "string" and handlers[kind]
-	if not session or not handler then
+	if not session or session.closing or not handler then
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
@@ -84,6 +86,9 @@ RunService.Heartbeat:Connect(function(dt)
 	elapsed = 0
 	Npcs.step()
 	for player, session in sessions do
+		if session.closing then
+			continue
+		end
 		local _, root = character(player)
 		local before = Loose.count(player)
 		if root then
@@ -95,6 +100,8 @@ RunService.Heartbeat:Connect(function(dt)
 		Tickets.step(session, step)
 		local full = Pickup.step(session, root)
 		Crew.step(session)
+		Coop.step(session)
+		Coop.arrivals(session)
 		if Loose.count(player) ~= before then
 			session.dirty = true
 		end

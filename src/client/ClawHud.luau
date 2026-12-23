@@ -162,8 +162,7 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	tip = Ui.text({ Name = "Tip", FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "", ZIndex = 4, Parent = root })
 	place(false)
 	Theme.outline(tip, nil, 0.14)
-	-- wider than the page, which stops at a phone's safe area
-	flash = Ui.box({ Name = "Flash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5), BackgroundColor3 = C.text, BackgroundTransparency = 1,
+	flash = Ui.cover({ Name = "Flash", BackgroundColor3 = C.text, BackgroundTransparency = 1,
 		ZIndex = 9, Parent = root })
 end
 
