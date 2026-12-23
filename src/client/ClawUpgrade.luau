@@ -1,6 +1,7 @@
 -- Shows a claw machine, or a Toy Drop or Toy Cannon (`machine = "drop"` or `"cannon"`), turning into its next stage or rarity, with the animation everything shares
 -- (Shared/Morph, drawn by MorphShow). This gives it the machine's parts, and gives the owner a short
--- camera move that a click ends early. The server has already done the upgrade.
+-- camera move for a new rarity, which a click ends early, and then the result card. A stage just rebuilds,
+-- quickly and with no camera. The server has already done the upgrade.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -129,12 +130,20 @@ local function track(show: MorphShow.Show, origin: CFrame, object: Instance, fre
 	end
 end
 
+-- after a new rarity: what changed, in one card (UpgradeResult)
+local function result(data: any)
+	Hud.open("upgraded", { tab = data.machine or "claw", item = `{data.fromTier} {data.from.stage} {data.tier}` })
+end
+
 function ClawUpgrade.start(data: any)
 	local kind = KINDS[data.machine or "claw"]
 	local machine = kind.find(data.room)
 	local models, owner = kind.models, kind.owner
-	if machine and shows[machine] then
-		return
+	local old = machine and shows[machine]
+	if machine and old then
+		old.show.destroy()
+		old.listener:Disconnect()
+		shows[machine] = nil
 	end
 	local origin: CFrame = data.origin
 	if not data.mine and (origin.Position - Workspace.CurrentCamera.CFrame.Position).Magnitude > FAR then
@@ -164,6 +173,7 @@ function ClawUpgrade.start(data: any)
 		to = models.parts(rarity, data.to.stage),
 		word = if data.newRarity then rarity else `Stage {data.to.stage}`,
 		grand = data.grand,
+		quick = not data.newRarity,
 		glow = Color3.fromRGB(table.unpack(Rarity.Info[rarity].trim)),
 		limit = MorphShow.budget(if mine then "machine" else "far"),
 		sound = if mine then Fx.play else nil, -- other players only see the sparks
@@ -181,13 +191,16 @@ function ClawUpgrade.start(data: any)
 			listener:Disconnect()
 			if mine then
 				owner.showToys(true)
+				if data.newRarity and Hud.free() and not Hud.isPanelOpen() then
+					result(data)
+				end
 			end
 		end,
 	})
 	shows[machine] = entry
 	if mine then
 		owner.showToys(false)
-		if not Panorama.active() and not watch then
+		if data.newRarity and not Panorama.active() and not watch then
 			beginWatch(entry)
 		end
 	end

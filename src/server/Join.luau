@@ -293,11 +293,8 @@ local function addPlayer(player: Player)
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
-	ClawUpgrade.sign(session)
 	DropGame.stock(session)
-	DropUpgrade.sign(session)
 	CannonGame.stock(session)
-	CannonUpgrade.sign(session)
 	Room.refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)

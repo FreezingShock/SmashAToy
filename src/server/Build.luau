@@ -130,7 +130,9 @@ function Build.prompt(
 		prompt:SetAttribute(key, value)
 	end
 	prompt.Parent = part
-	prompt:AddTag(PromptStyles.Tag)
+	if not prompt:GetAttribute("UpgradeCard") then -- UpgradeCard draws those, not Prompts
+		prompt:AddTag(PromptStyles.Tag)
+	end
 	return prompt
 end
 

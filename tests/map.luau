@@ -13,16 +13,15 @@ game.enter()
 local players, player, rootPart, plot, toServer, last = game.players, game.player, game.rootPart, game.plot, game.toServer, game.last
 local coins, rejoin = game.coins, game.rejoin
 
--- the machines' boards: nothing stands between them and a player's camera -------------------------------------
+-- the machines: nothing stands between them and a player's camera -------------------------------------
 do
 	local origin = load("MapLayout").rooms[tonumber(string.match(plot.Name, "%d+"))]
 	local frame = CF.new(origin.x, 0, origin.z) * CF.Angles(0, math.rad(origin.yaw), 0)
 	local half = load("MapLayout").roomSize / 2
-	local function board(name: string): any
-		return plot:FindFirstChild(name):FindFirstChild("Screen", true).Position
+	local function machine(name: string): any
+		return plot:FindFirstChild(name):GetAttribute("Origin").Position + V.new(0, 5, 0)
 	end
-	local faces = { ["the claw's board"] = board("ClawSign"), ["Toy Drop's board"] = board("DropSign"), ["the cannon's board"] = board("CannonSign"),
-		["the cannon"] = plot:FindFirstChild("CannonMachine"):GetAttribute("Origin").Position + V.new(0, 5, 0) }
+	local faces = { ["the claw machine"] = machine("ClawMachine"), ["Toy Drop"] = machine("DropMachine"), ["the cannon"] = machine("CannonMachine") }
 	local line = plot:FindFirstChild("ScreenPost", true).Parent:FindFirstChild("Screen", true)
 	-- does the straight line from a to b go through the TOY LINE sign, with half a board to spare?
 	local function covered(a: any, b: any): boolean

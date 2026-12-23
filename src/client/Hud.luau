@@ -939,7 +939,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			return
 		elseif key == "Tab" then
 			Leaderboard.toggle()
-		elseif key == "B" or key == "ButtonY" then
+		elseif key == "B" or (key == "ButtonY" and not Prompts.upgrading()) then
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
 			return -- the prompt in reach, or the conversation just left, has this press

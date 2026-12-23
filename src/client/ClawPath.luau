@@ -271,6 +271,10 @@ local function build(machine: Machine, parent: Instance, compact: boolean, actio
 	return { name = machine.name, root = window, draw = draw, notices = kit.notices(compact, 36) }
 end
 
+-- what differs between the machines, and how a step is named, for the upgrade card too
+ClawPath.Machines = { claw = CLAW, drop = DROP, cannon = CANNON }
+ClawPath.nameOf = nameOf
+
 function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	return build(CLAW, parent, compact, actions)
 end

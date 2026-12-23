@@ -9,8 +9,6 @@ local Rules = require(Shared.Rules)
 local Server = script.Parent.Parent
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
-local CannonUpgrade = require(Server.CannonUpgrade)
-local DropUpgrade = require(Server.DropUpgrade)
 local Room = require(Server.Room)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -72,9 +70,6 @@ function Claw.init()
 		end,
 		refresh = function(session: Session)
 			Room.refresh(session)
-			-- a better claw opens more of the other machines' paths
-			DropUpgrade.sign(session)
-			CannonUpgrade.sign(session)
 		end,
 	})
 end

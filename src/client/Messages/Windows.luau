@@ -6,6 +6,7 @@ local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Client = script.Parent.Parent
 local GearStands = require(Client.GearStands)
 local TicketStand = require(Client.TicketStand)
+local UpgradeCard = require(Client.UpgradeCard)
 local Hud = require(Client.Hud)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
@@ -27,6 +28,7 @@ return {
 		Hud.setState(data)
 		GearStands.setState(data)
 		TicketStand.setState(data)
+		UpgradeCard.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)
 	end,
