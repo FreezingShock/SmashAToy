@@ -21,6 +21,7 @@ local token = 0
 local lamp: PointLight? = nil -- lights the stops that ask for it
 local touring = false
 local nameDistance = 100
+local landing: (() -> ())? = nil -- what a flight does when it ends, however it ends
 
 function Panorama.active(): boolean
 	return touring
@@ -50,6 +51,7 @@ end
 -- `load` asks the server to send the map around a stop
 function Panorama.start(screen: Screen, room: () -> (number, number), load: (number) -> ())
 	token += 1
+	landing = nil -- the title is back before the flight out of it landed
 	local mine = token
 	local player = Players.LocalPlayer
 	local camera = Workspace.CurrentCamera
@@ -113,6 +115,39 @@ function Panorama.start(screen: Screen, room: () -> (number, number), load: (num
 	end)
 end
 
+-- flies the camera from where the tour has it to `target` (asked every frame, so it can move),
+-- then gives it back to the player and calls `landed`. Panorama.stop cuts it short.
+function Panorama.fly(target: () -> CFrame?, seconds: number, landed: () -> ())
+	if not touring then
+		landed()
+		return
+	end
+	token += 1
+	local mine = token
+	landing = landed
+	local camera = Workspace.CurrentCamera
+	local from = camera.CFrame
+	task.spawn(function()
+		local started = os.clock()
+		while token == mine do
+			local to = target()
+			if not to then
+				break
+			end
+			local alpha = math.min(1, (os.clock() - started) / seconds)
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = from:Lerp(to, alpha * alpha * (3 - 2 * alpha))
+			if alpha >= 1 then
+				break
+			end
+			RunService.RenderStepped:Wait()
+		end
+		if token == mine then
+			Panorama.stop()
+		end
+	end)
+end
+
 -- gives the camera back to the player
 function Panorama.stop()
 	if not touring then
@@ -127,6 +162,11 @@ function Panorama.stop()
 	Players.LocalPlayer.NameDisplayDistance = nameDistance
 	ProximityPromptService.Enabled = true
 	Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	local landed = landing
+	landing = nil
+	if landed then
+		landed()
+	end
 end
 
 return Panorama

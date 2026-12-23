@@ -7,6 +7,10 @@
       "Shared": { "$path": "src/shared" },
       "Assets": { "$path": "assets/models" }
     },
+    "ReplicatedFirst": {
+      "$ignoreUnknownInstances": true,
+      "First": { "$path": "src/first" }
+    },
     "ServerScriptService": {
       "$ignoreUnknownInstances": true,
       "Game": { "$path": "src/server" }

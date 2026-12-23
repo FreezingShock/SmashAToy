@@ -31,6 +31,40 @@ end
 local Hud = Mock.require(Arcade.client:FindFirstChild("Hud"))
 check(shown("Title_play"), "joining lands on the title screen")
 
+-- someone who has not played yet gets PLAY and SETTINGS alone
+check(shown("Title_settings"), "a new player has SETTINGS")
+for _, id in { "shop", "upgrades", "prizes", "items", "book", "howto", "progress", "changelog" } do
+	check(not shown("Title_" .. id), "a new player is not shown " .. id)
+end
+press("Title_settings")
+game.findButton("^ ?X$").Activated:Fire()
+Mock.step(0.6)
+check(shown("Title_play") and not shown("Title_shop"), "a window shutting keeps the slim title")
+
+-- once they have smashed and sold, the rest of the title is there
+press("Title_play")
+Mock.step(1.2)
+game.smashAll()
+game.collectAll()
+check(game.coins() > 0, "the starter toy sold")
+Hud.openMenu()
+Mock.step(0.6)
+check(shown("Title_shop") and shown("Title_howto"), "a returning player has the whole title")
+
+-- PLAY flies; the title or the claw machine can cut the flight short
+local Panorama = Mock.require(Arcade.client:FindFirstChild("Panorama"))
+press("Title_play")
+check(Panorama.active(), "the camera is on its way")
+Hud.openMenu()
+Mock.step(1.5)
+check(Panorama.active() and shown("Title_play"), "the title comes back mid-flight and the tour resumes")
+press("Title_play")
+Hud.setBusy(true)
+check(not Panorama.active() and game.humanoid.WalkSpeed == 16, "the claw machine lands the camera at once")
+Hud.setBusy(false)
+Hud.openMenu()
+Mock.step(0.6)
+
 for _, id in { "shop", "upgrades", "prizes", "items", "book", "settings", "howto", "progress", "changelog" } do
 	press("Title_" .. id)
 	check(Hud.isPanelOpen() and not shown("Title_play"), id .. " opens over the title")
