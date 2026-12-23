@@ -191,6 +191,48 @@ local function shownIn(view: View): string?
 	return nil
 end
 
+-- Roblox offers the nearest prompt for each key by itself, so between two things a card can win one of
+-- its keys (F) and lose another (E) to its neighbor. Two cards would then both ask for E: the one that
+-- lost a key closes, and its other keys rest until the key is free again.
+local resting: { [ProximityPrompt]: ProximityPrompt } = {} -- a prompt put to rest, and the one that lost its key
+local function lostKey(view: View): ProximityPrompt?
+	if #view.rows < 2 then
+		return nil
+	end
+	for _, row in view.rows do
+		if row.prompt.Enabled and not shown[row.prompt] then
+			for other in shown do
+				if other.KeyboardKeyCode == row.prompt.KeyboardKeyCode and leadOf(other) ~= view.prompt then
+					return row.prompt
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function settleKeys()
+	for _, view in views do
+		local lost = lostKey(view)
+		for _, row in if lost then view.rows else {} do
+			if shown[row.prompt] then
+				resting[row.prompt] = lost
+				shown[row.prompt], offered[row.prompt] = nil, nil -- at once, so the other card is not judged by it
+			end
+		end
+	end
+	for prompt, lost in resting do
+		local taken = false
+		for other in shown do
+			taken = taken or (other ~= lost and other.KeyboardKeyCode == lost.KeyboardKeyCode)
+		end
+		if not taken or not lost.Parent then
+			resting[prompt] = nil
+		end
+		prompt.Enabled = not taken
+	end
+end
+
 -- the overhead name of a character the card already names steps aside (PromptCovers: its model)
 local function cover(prompt: ProximityPrompt, covered: boolean)
 	-- the character may stand beside the prompt's model instead of inside it (Rusty at his cart)
@@ -801,6 +843,7 @@ function Prompts.update(dt: number, quiet: boolean)
 		end
 	end
 
+	settleKeys()
 	for prompt, view in views do
 		-- a row that streamed in after its card was built: build it again with both
 		if #view.rows ~= #membersOf(prompt) then
@@ -838,7 +881,7 @@ function Prompts.init(triggered: (() -> ())?)
 		end
 	end
 	local function remove(prompt: any)
-		tracked[prompt] = nil
+		tracked[prompt], resting[prompt] = nil, nil
 		shown[prompt], offered[prompt] = nil, nil
 		local view = viewOf(prompt)
 		if view then

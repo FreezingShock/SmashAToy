@@ -12,12 +12,14 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
+local DropGame = require(Server.DropGame)
+local DropUpgrade = require(Server.DropUpgrade)
 local Conveyor = require(Server.Conveyor)
 local Crew = require(Server.Crew)
 local Gear = require(Server.Gear)
 local GearStands = require(Server.GearStands)
-local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
+local Pickup = require(Server.Pickup)
 local Room = require(Server.Room)
 local Save = require(Server.Save)
 local Sessions = require(Server.Sessions)
@@ -103,17 +105,6 @@ local function onCharacter(session: Session, model: Model)
 	end
 end
 
--- loose parts still on the floor go into the bag, so leaving never costs money
-local function bankLoose(player: Player, data: Rules.Data)
-	local voxels, value, cores = Loose.drain(player)
-	Rules.bank(data, Economy, voxels, value)
-	-- a Core left lying still counts, ticket chance and all
-	for _, rarity in cores do
-		Rules.addCore(data, rarity)
-		Rules.rollTicket(data, Economy, Config.Rarity[rarity].tier, math.random())
-	end
-end
-
 -- one step of a player leaving: a step that fails is reported, and the save and the room still get their turn
 local function leaveStep(name: string, run: () -> ())
 	local ok, problem = pcall(run)
@@ -137,7 +128,7 @@ local function removePlayer(player: Player)
 		ClawGame.cancel(session)
 	end)
 	leaveStep("loose parts", function()
-		bankLoose(player, session.data)
+		Pickup.bank(player, session.data)
 	end)
 	leaveStep("save", session.save.close)
 	leaveStep("workers", function()
@@ -167,10 +158,14 @@ local function removePlayer(player: Player)
 	leaveStep("claw machine", function()
 		ClawUpgrade.reset(plot)
 	end)
+	leaveStep("toy drop", function()
+		DropUpgrade.reset(plot)
+	end)
 	leaveStep("streaming", function()
 		-- Roblox forgets a player who has left, and errors when asked to; one whose save moved away is still here
 		if player:IsDescendantOf(game) then
 			plot.machine:RemovePersistentPlayer(player)
+			plot.drop:RemovePersistentPlayer(player)
 		end
 	end)
 	leaveStep("sign", function()
@@ -195,7 +190,7 @@ local function addPlayer(player: Player)
 				end)
 			end
 			leaveStep("loose parts", function()
-				bankLoose(player, data)
+				Pickup.bank(player, data)
 			end)
 		end,
 		onLost = function()
@@ -231,6 +226,7 @@ local function addPlayer(player: Player)
 	plot.owner = player
 	plot.model:SetAttribute("Owner", player.UserId)
 	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
+	plot.drop:AddPersistentPlayer(player)
 	local session: Session = {
 		player = player,
 		plot = plot,
@@ -277,6 +273,8 @@ local function addPlayer(player: Player)
 	Room.refresh(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
 	ClawUpgrade.sign(session)
+	DropGame.stock(session)
+	DropUpgrade.sign(session)
 	Room.refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)
