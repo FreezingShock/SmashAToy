@@ -217,7 +217,7 @@ function ChuteMenu.panel(parent: Instance, compact: boolean, actions: Panels.Act
 	end
 
 	-- on a phone pop-ups fit in the header between the name and the coins, clear of the buttons
-	return { name = "chute", root = window, draw = draw, notices = if compact then Vector2.new(36, 33 - 175) else nil }
+	return { name = "chute", root = window, draw = draw, notices = Panels.kit.notices(compact, 36) }
 end
 
 return ChuteMenu
