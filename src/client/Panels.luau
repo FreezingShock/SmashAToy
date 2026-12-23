@@ -1,8 +1,10 @@
 -- The settings window, and the window pieces that the shop, the prizes, the book and the bag are built from.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local Workers = require(Shared:WaitForChild("Workers"))
@@ -19,7 +21,7 @@ local C = Theme.Colors
 
 local Panels = {}
 
-local SETTING_ICONS = { sound = "sound", shake = "hammer", cinema = "rocket", particles = "shiny", calm = "bell", shadows = "photo", glow = "skill", guide = "map", mood = "rainbow", coop = "friends" }
+local SETTING_ICONS = { sound = "sound", music = "music", shake = "hammer", cinema = "rocket", particles = "shiny", calm = "bell", shadows = "photo", glow = "skill", guide = "map", mood = "rainbow", coop = "friends" }
 
 export type Actions = {
 	send: (string, any?) -> (),
@@ -71,10 +73,16 @@ function Panels.affordable(state: any): (number, { [string]: number })
 	return counts.tools + counts.gear + counts.workers, counts
 end
 
+-- a phone's window sits a little low, under Roblox's buttons
+local function dip(compact: boolean): number
+	local view = Workspace.CurrentCamera.ViewportSize
+	return if compact then HudLayout.windowDip(HudLayout.get(view.X, view.Y, true), 350) else 0
+end
+
 local function frame(parent: Instance, compact: boolean, rim: Color3, title: string, signWidth: number?): (Frame, Frame)
 	local window = Ui.window({
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, dip(compact)),
 		Size = if compact then UDim2.fromOffset(804, 350) else UDim2.fromOffset(1120, 620),
 		Active = true,
 		ZIndex = 10,
@@ -97,7 +105,7 @@ local function frame(parent: Instance, compact: boolean, rim: Color3, title: str
 end
 
 local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): (TextLabel, Frame)
-	local size = if compact then 44 else 58
+	local size = if compact then 50 else 58 -- a thumb's width, even on the smallest phones
 	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, close)
 	local wallet = Ui.clear({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -size - 18, 0, 4),
@@ -146,7 +154,7 @@ Panels.extras = {} :: { { id: string, text: string, button: string, press: () ->
 function Panels.settings(parent: Instance, compact: boolean, actions: Actions, focus: { tab: string }?): Panel
 	local violet = Theme.Faces.violet[1]
 	local window, header = frame(parent, compact, violet, "SETTINGS", if compact then 200 else 350)
-	local close = if compact then 44 else 58
+	local close = if compact then 50 else 58
 	Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(close, close), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
 	-- opened from the title screen, this is the way back to it

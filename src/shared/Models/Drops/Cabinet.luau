@@ -71,6 +71,9 @@ function Cabinet.draw(k: any, look: any)
 	end)
 	span("Lip", -6.6, 6.6, F - 0.5, F, FRONT, 2.7, t.trim)
 	span("Lip", -6.6, 6.6, F - 0.5, F, -3.7, BACK, t.floor)
+	-- a dark strip before the cups, where their chances are shown
+	box("ChanceStrip", 0, F + 0.02, 1.86, EDGE * 2, 0.06, 1.3, Kit.Dark, { collide = false })
+	neon("ChanceEdge", 0, F + 0.03, 2.56, EDGE * 2, 0.07, 0.08, t.glow, { collide = false })
 	neon("LipGlow", 0, F - 0.25, 2.74, 12.6, 0.16, 0.08, t.glow)
 
 	-- the shaft under the cups: dark walls with rungs of light, as in the prize chamber it leads to
@@ -111,13 +114,23 @@ function Cabinet.draw(k: any, look: any)
 	span("Back", -6.5, 6.5, F, ROOF, -3.6, -1.25, t.body, wall)
 	span("Board", -EDGE - 0.2, EDGE + 0.2, F, ROOF, -1.25, BOARD, t.floor)
 	k.pixels("BoardArt", 0, 6.75, BOARD, 0.88, 0.1, look.art, { ["#"] = Kit.mix(t.floor, t.trim, 0.2) })
+	-- every second lane a shade lighter, so the eye can follow the capsule down to a cup
+	for cup = 2, CUPS - 1, 2 do
+		box("BoardLane", (cup - (CUPS + 1) / 2) * CUP, (K.Wall + ROOF) / 2, BOARD + 0.02, CUP - 0.1, ROOF - K.Wall, 0.04, Kit.mix(t.floor, t.trim, 0.1), { collide = false })
+	end
 	for i = 0, 9 do
 		neon("BoardStar", ((i * 37) % 23) / 2 - 5.4, 6.8 + ((i * 53) % 17) / 2, BOARD + 0.02, 0.14, 0.14, 0.08, t.glow, { transparency = 0.45, anim = Kit.blink(i / 7, 0.4) })
 	end
 	k.sides(function(side)
 		box("Post", side * 6.3, (F + ROOF) / 2, 0.15, 1.0, ROOF - F, 2.6, t.body, wall)
 		box("PostTrim", side * 6.3, (F + ROOF) / 2, 1.5, 0.6, ROOF - F, 0.14, t.trim)
-		neon("PostGlow", side * 6.3, (F + ROOF) / 2, 1.6, 0.18, ROOF - F - 0.3, 0.1, t.glow)
+		-- lights that run up both posts
+		for i = 0, 4 do
+			neon("PostGlow", side * 6.3, F + 1.25 + i * 2.25, 1.6, 0.2, 2.05, 0.1, t.glow, { anim = Kit.blink(-i / 5, 0.8) })
+		end
+		for _, y in { F + 0.12, ROOF - 0.12 } do
+			box("PostCap", side * 6.3, y, 0.2, 1.16, 0.24, 2.86, look.frame, if look.metal then METAL else nil)
+		end
 		for i = 0, 5 do
 			box("SideStripe", side * 6.84, 5.4 + i * 1.8, 0, 0.1, 0.9, 2, if i % 2 == 0 then t.trim else deep)
 		end
@@ -146,11 +159,17 @@ function Cabinet.draw(k: any, look: any)
 		box("Rail", 0, ROOF - 0.18, z, EDGE * 2, 0.16, 0.16, Kit.Steel, METAL)
 	end
 	local loose = { group = "Chute", collide = false }
-	box("ChuteTop", 0, K.Mouth + 0.62, 0.1, 1.5, 0.26, 1.5, t.trim, loose)
-	neon("ChuteGlow", 0, K.Mouth + 0.62, 0.9, 1.1, 0.14, 0.1, t.glow, loose)
+	box("ChuteTop", 0, K.Mouth + 0.62, 0.1, 1.6, 0.24, 1.5, look.frame, Kit.with(loose, if look.metal then METAL else nil))
+	box("ChuteBody", 0, K.Mouth + 0.42, 0.1, 1.42, 0.2, 1.36, t.trim, loose)
+	neon("ChuteGlow", 0, K.Mouth + 0.62, 0.88, 1.1, 0.12, 0.08, t.glow, loose)
+	k.ball("ChuteLamp", 0, K.Mouth + 0.42, 0.82, 0.24, Kit.Gold, Kit.with(loose, { material = "Neon" }))
 	k.sides(function(side)
-		box("ChuteJaw", side * 0.58, K.Mouth + 0.1, 0.1, 0.18, 0.78, 1.1, Kit.Steel, Kit.with(METAL, loose))
-		neon("ChuteTip", side * 0.58, K.Mouth - 0.36, 0.1, 0.22, 0.12, 1.14, t.glow, loose)
+		cyl("ChuteWheel", "z", side * 0.5, K.Mouth + 0.7, 0.96, 0.12, 0.34, Kit.Dark, loose)
+		cyl("ChuteHub", "z", side * 0.5, K.Mouth + 0.7, 1.03, 0.06, 0.14, t.glow, loose)
+		-- the jaws reach round the capsule: shoulder, arm and a lit tip
+		box("ChuteJaw", side * 0.64, K.Mouth + 0.2, 0.1, 0.2, 0.5, 1.2, Kit.Steel, Kit.with(METAL, loose))
+		box("ChuteJaw", side * 0.58, K.Mouth - 0.14, 0.1, 0.16, 0.36, 1.1, t.trim, loose)
+		neon("ChuteTip", side * 0.55, K.Mouth - 0.36, 0.1, 0.22, 0.1, 1.14, t.glow, loose)
 	end)
 
 	box("GlassFront", 0, (F + ROOF) / 2, 1.4, EDGE * 2, ROOF - F, 0.08, Kit.Glass, { transparency = 0.9, group = "Front" })
@@ -179,6 +198,7 @@ function Cabinet.draw(k: any, look: any)
 	box("PlayPlate", -2.9, 1.9, 3.46, 1.9, 0.9, 0.14, Kit.Dark, { text = "1 CAPSULE", textColor = t.glow, font = "heading" })
 	k.sides(function(side)
 		box("Vent", side * 5.4, 1.75, 2.66, 1.3, 1.9, 0.14, Kit.Dark)
+		k.ball("VentLamp", side * 5.4, 2.95, 2.62, 0.3, t.glow, { material = "Neon", collide = false, anim = Kit.blink(if side < 0 then 0 else 0.5, 1) })
 		for i = 0, 2 do
 			box("VentBar", side * 5.4, 1.2 + i * 0.55, 2.74, 1.1, 0.16, 0.12, t.trim)
 		end

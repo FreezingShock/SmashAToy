@@ -182,7 +182,8 @@ local function hookTool(tool: Instance)
 		-- holding the button keeps swinging
 		while swinging == tool and tool.Parent == player.Character do
 			swing(info)
-			task.wait(0.05)
+			-- wake as soon as the weapon is ready: a flat 0.05 lands late on frame steps and can slow a fast one
+			task.wait(math.clamp(busyUntil - os.clock(), 0, 0.05))
 		end
 	end)
 	tool.Deactivated:Connect(function()
@@ -249,7 +250,7 @@ local function watchFists()
 					return
 				end
 				swing(info)
-				task.wait(0.05)
+				task.wait(math.clamp(busyUntil - os.clock(), 0, 0.05))
 			end
 		end)
 	end)

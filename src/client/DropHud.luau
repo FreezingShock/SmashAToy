@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Drop = require(Shared:WaitForChild("Drop"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
@@ -15,6 +16,7 @@ local ClawHud = require(script.Parent.ClawHud)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -55,10 +57,15 @@ local function pick(phone: any, wide: any): any
 	return if live.compact then phone else wide
 end
 
+-- where a corner card starts: under Roblox's own buttons at the top left
+local function below(top: number): number
+	return math.max(top, HudLayout.underBar(live.scale))
+end
+
 -- the card in the corner: the rarity, the likeliest toy, its chance and worth
 local function drawPrize(setup: Setup)
 	local wide, high = pick(228, 350), pick(62, 102)
-	local card = Ui.card({ Name = "Prize", Position = pick(UDim2.fromOffset(22, 10), UDim2.fromOffset(36, 24)),
+	local card = Ui.card({ Name = "Prize", Position = UDim2.fromOffset(pick(22, 36), below(pick(10, 24))),
 		Size = UDim2.fromOffset(wide, high), BackgroundColor3 = C.text, Parent = live.layer }, setup.color)
 	Ui.make("UIGradient", { Color = ColorSequence.new(setup.color:Lerp(C.window, 0.45), C.window), Parent = card })
 	local icon = Icons.new("capsule", high * 0.8, live.layer)
@@ -125,10 +132,11 @@ function DropHud.open(setup: Setup)
 		local label = Ui.text({ Name = "Chance" .. cup, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(pick(50, 80), pick(18, 28)),
 			FontFace = Theme.Fonts.value, TextSize = pick(13, 21), TextWrapped = false, TextColor3 = C.text, Text = "", ZIndex = 4, Parent = live.layer })
 		Theme.outline(label, nil, 0.16)
-		local tag = Ui.text({ Name = "Trait" .. cup, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(pick(66, 110), pick(14, 22)),
-			FontFace = Theme.Fonts.button, TextSize = pick(9, 14), TextWrapped = false, TextColor3 = C.gold, Text = "", ZIndex = 4, Parent = live.layer })
-		Theme.outline(tag, nil, 0.16)
-		live.chances[cup] = { label = label, tag = tag }
+		-- the trait's own label, shrunk until it keeps to its cup
+		local holder = Ui.clear({ Name = "Trait" .. cup, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(200, 28), ZIndex = 4, Parent = live.layer })
+		Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = holder })
+		local tag, set = Tag.new(holder, nil, 16, 26)
+		live.chances[cup] = { label = label, holder = holder, tag = tag, set = set, zoom = Ui.make("UIScale", { Parent = holder }) }
 	end
 
 	local width = pick(46, 82)
@@ -149,9 +157,11 @@ local function hint()
 		ClawHud.tip(if pad then "Press A to let go" elseif touch then "Tap to let go" else "Click or press SPACE to let go")
 	elseif name == "cards" then
 		ClawHud.tip(if pad then "A for all cards at once, B for the prize" elseif touch then "Tap for all cards at once" else "Click for all cards at once. F skips to the prize.")
+	elseif name == "hurry" then
+		ClawHud.tip(if pad then "Press A to skip to the prize" elseif touch then "Tap to skip to the prize" else "Click to skip to the prize")
 	else
-		ClawHud.tip(if pad then "LB and RB nudge as the ring closes. B skips." elseif touch then "Nudge as the ring closes. Tap the machine to skip."
-			else "A and D nudge as the ring closes. Click to skip.")
+		ClawHud.tip(if pad then "LB and RB nudge as the ring closes. A speeds up." elseif touch then "Nudge as the ring closes. Tap the machine to speed up."
+			else "A and D nudge as the ring closes. Click to speed up.")
 	end
 end
 
@@ -175,7 +185,7 @@ function DropHud.phase(name: string)
 	end
 	live.stop.Visible = name == "chute"
 	live.clockBox.Visible = name == "chute"
-	live.skip.Visible = name == "cards" or name == "fall"
+	live.skip.Visible = name == "cards" or name == "fall" or name == "hurry"
 	live.pips.Visible = name == "fall"
 	for _, button in live.pushes do
 		button.Visible = name == "fall"
@@ -211,25 +221,37 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 			best = cup
 		end
 	end
+	local room = (onPage(places[2]).X - onPage(places[1]).X) * 0.96
 	for cup, slot in live.chances do
 		put(slot.label, onPage(places[cup]))
-		put(slot.tag, onPage(places[cup] + below))
+		put(slot.holder, onPage(places[cup] + below))
 		local chance = odds[cup]
 		local text = if chance <= 0 then "0%" elseif chance < 0.01 then "<1%" else `{math.floor(chance * 100 + 0.5)}%`
 		if slot.text ~= text then
 			slot.text, slot.label.Text = text, text
 		end
 		slot.label.TextColor3 = if cup == best then C.gold elseif chance <= 0 then C.muted else C.text
-		local trait = Traits.get(cups[cup].trait)
-		local word = if trait then string.upper(trait.name) else ""
-		if slot.tag.Text ~= word then
-			slot.tag.Text = word
+		local trait = cups[cup].trait
+		slot.holder.Visible = trait ~= nil
+		if trait and slot.trait ~= trait then
+			local spec = Tag.trait(trait) :: Tag.Spec
+			spec.value = nil -- there is only room for the name
+			slot.trait = trait
+			slot.set(spec)
 		end
+		slot.zoom.Scale = math.clamp(room / math.max(1, slot.tag.Size.X.Offset), 0.3, pick(0.5, 1))
 	end
+	-- the corner card only when something in it changed
+	local percent = math.floor(odds[best] * 100 + 0.5)
+	local key = `{best} {percent} {gold} {cups[best].id} {cups[best].trait} {cups[best].size}`
+	if live.prize == key then
+		return
+	end
+	live.prize = key
 	local held = cups[best]
 	live.kicker.Text = `{string.upper(live.setup.rarity)}{if gold > 1 then `  •  GOLD x{gold}` else ""}`
 	live.name.Text = Traits.title(names(held.id), held.trait, held.size)
-	live.worth.Text = `{math.floor(odds[best] * 100 + 0.5)}%  •  Worth {Ui.number(math.floor(value * gold * stage * Traits.value(held.trait, held.size) + 0.5))}`
+	live.worth.Text = `{percent}%  •  Worth {Ui.number(math.floor(value * gold * stage * Traits.value(held.trait, held.size) + 0.5))}`
 end
 
 -- the cards ----------------------------------------------------------------------------------------
@@ -240,10 +262,12 @@ function DropHud.cards()
 	end
 	local size, gap = pick(58, 100), pick(8, 14)
 	live.size = size
-	local top = pick(82, 150)
+	local top = pick(82, 150) + below(pick(10, 24)) - pick(10, 24)
 	for i = 1, Economy.Drop.cards do
 		local holder = Ui.clear({ Name = "Card" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = 4,
-			Position = UDim2.fromOffset(pick(22, 36) + size / 2, top + size / 2 + (i - 1) * (size + gap)), Parent = live.layer })
+			-- a phone lays them in a row: a column would run into the nudge button
+			Position = if live.compact then UDim2.fromOffset(22 + size / 2 + (i - 1) * (size + gap), top + size / 2)
+				else UDim2.fromOffset(36 + size / 2, top + size / 2 + (i - 1) * (size + gap)), Parent = live.layer })
 		local plate, rim = Ui.card({ Name = "Plate", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.window, ClipsDescendants = true, Parent = holder }, C.edge)
 		local reel = {}
 		for _, card in Economy.Drop.deck do

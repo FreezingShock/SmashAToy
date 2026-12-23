@@ -56,6 +56,22 @@ export type Layout = {
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
 }
 
+-- How far down, in design units, Roblox's own top-left buttons reach. They keep their real size, so a
+-- screen scaled down needs more of its own units to get under them.
+function HudLayout.underBar(factor: number): number
+	return math.ceil(60 / factor)
+end
+
+-- How far down a phone moves a window (`height` design units tall, plus the cabinet round it) from the
+-- middle, to show under Roblox's buttons without leaving the bottom of the screen.
+function HudLayout.windowDip(layout: Layout, height: number): number
+	if not layout.compact then
+		return 0
+	end
+	local above = (layout.screen.h - height) / 2 - 8 -- 8 is the cabinet's reach past the window
+	return math.floor(math.clamp(HudLayout.underBar(layout.factor) - above, 0, math.max(0, above)))
+end
+
 -- `width` and `height` are the camera's ViewportSize; `touch` is UserInputService.TouchEnabled
 function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local compact = height < 500
@@ -73,7 +89,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local slot = pick(66, 72, 46)
 	local bar = {
 		bottom = pick(16, 20, 8),
-		maxWidth = math.min(pick(940, 860, 540), w - side * 2),
+		maxWidth = math.min(pick(940, 860, 600), w - side * 2),
 		slot = slot,
 		gap = pick(8, 10, 6),
 		height = slot + 12,

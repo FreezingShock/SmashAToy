@@ -21,7 +21,7 @@ local TitlePages = {}
 
 local function frame(parent: Instance, compact: boolean, actions: Panels.Actions, face: string, title: string, wide: number): Frame
 	local window, header = Panels.kit.frame(parent, compact, Theme.Faces[face][1], title, wide)
-	local size = if compact then 44 else 58
+	local size = if compact then 50 else 58
 	local shut = Ui.button({ parent = header, face = "red", text = "X", size = UDim2.fromOffset(size, size), anchor = Vector2.new(1, 0),
 		position = UDim2.fromScale(1, 0), textSize = if compact then 24 else 32 }, actions.close)
 	shut.root.Name = "Close"

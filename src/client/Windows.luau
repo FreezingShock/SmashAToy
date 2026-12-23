@@ -16,6 +16,7 @@ local DropMenu = require(script.Parent.DropMenu)
 local Inventory = require(script.Parent.Inventory)
 local Panels = require(script.Parent.Panels)
 local PlayerCard = require(script.Parent.PlayerCard)
+local RebirthWindow = require(script.Parent.RebirthWindow)
 local Shop = require(script.Parent.Shop)
 local TitlePages = require(script.Parent.TitlePages)
 local Upgrades = require(script.Parent.Upgrades)
@@ -49,6 +50,7 @@ local BUILD: { [string]: Build } = {
 	book = function(parent, compact, actions, focus)
 		return Book.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
+	rebirth = RebirthWindow.panel, -- the console at the smash pad
 	settings = Panels.settings,
 	player = PlayerCard.panel, -- another player's card, by their id
 	howto = TitlePages.howto, -- from the title screen
@@ -91,7 +93,7 @@ end
 
 -- what a window shows; it is only redrawn when this changes
 function Windows.shownBy(s: any): string
-	local parts = { s.coins, s.tier, s.toyBonus, s.bag, Shop.shownBy(s) }
+	local parts = { s.coins, s.run or 0, s.tier, s.toyBonus, s.bag, Shop.shownBy(s) }
 	for _, found in { s.seen, s.claimed } do
 		local count = 0
 		for _ in found do

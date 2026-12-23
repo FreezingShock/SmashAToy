@@ -31,6 +31,7 @@ Config.Debris = {
 	PhoneFlyOutlines = 12,
 	Labels = 44, -- price tags at once, for the nearest pieces
 	PhoneLabels = 14,
+	FirstLabels = 3, -- price tags before the first sale, one of them whole
 	Cards = 10, -- of those, the most that show the whole card; the rest show the coins only
 	PhoneCards = 4,
 	PhoneScale = 1.7, -- how much bigger a card is on a phone, where its numbers were too small to read
@@ -112,6 +113,10 @@ Config.Claw = {
 	TipBelow = 2.35, -- hub centre to the prong tips
 	Range = { x = 4.9, z = 3 }, -- how far the claw travels from the centre
 	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
+	Assist = 1.5, -- and slides over to one this much further off; only over the shaft is there nothing
+	-- where a game starts: over the middle toy, a little off its centre so lining it up is still up to you
+	Start = { x = 0.6, z = -0.7 },
+	Glide = 7, -- how fast the claw gets there from over the shaft
 
 	-- control
 	Speed = 5.4, -- studs per second at full stick
@@ -186,6 +191,8 @@ Config.Drop = {
 	ToyTall = 1.75,
 
 	-- seconds
+	Rush = 13, -- how much faster the capsule falls each second once the player hurries it, times its own speed
+	RushMost = 7,
 	First = 0.4, -- from the chute to the first peg
 	Beat = 0.3, -- from one row to the next
 	Last = 0.36, -- from the last peg into the cup
@@ -205,12 +212,12 @@ Config.Drop = {
 -- Toy Cannon. Studs from the machine's floor centre, front toward +Z. The rules (shared/Cannon) count in
 -- the field's own units; Scale turns those into studs, and Deck and Mouth say where the field begins.
 Config.Cannon = {
-	Scale = { 0.75, 0.68, 0.52 }, -- across, up and away
+	Scale = { 0.75, 0.88, 0.52 }, -- across, up and away
 	Deck = 3.2, -- height of the field's floor
 	Mouth = 5, -- how far in front of the middle the muzzle is
-	ToySize = 1.12, -- longest side of a toy
-	ToyWide = 1.3, -- the most a big size can stretch that
-	ToyTall = 1.35,
+	ToySize = 1.3, -- longest side of a toy
+	ToyWide = 1.5, -- the most a big size can stretch that
+	ToyTall = 1.5,
 	Ball = 0.5,
 	Hatch = { z = 3.1, w = 2.4, d = 1.5 }, -- the trapdoor between the cannon and the first row
 

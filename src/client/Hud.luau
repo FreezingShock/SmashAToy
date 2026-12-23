@@ -43,6 +43,7 @@ local Quest = require(script.Parent.Quest)
 local Preload = require(script.Parent.Preload)
 local Settings = require(script.Parent.Settings)
 local Sprint = require(script.Parent.Sprint)
+local Stages = require(Shared:WaitForChild("Stages"))
 local Theme = require(script.Parent.Theme)
 local ToyHud = require(script.Parent.ToyHud)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -176,7 +177,26 @@ end
 
 Hud.closeMenu = closeMenu
 
+-- A dim over the whole glass behind a window: under a phone's notch, Dynamic Island and home bar
+-- too, where nothing else goes. It takes the presses that miss the window, so none swings a weapon.
+local shade: GuiButton? = nil
+
+local function shadeOn(on: boolean)
+	local old = shade
+	if on and not (old and old.Parent) then
+		local made = Ui.make("TextButton", { Name = "Shade", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(Ui.Cover, Ui.Cover), BackgroundColor3 = Theme.Colors.dark, BackgroundTransparency = 1,
+			BorderSizePixel = 0, AutoButtonColor = false, Selectable = false, Text = "", ZIndex = 1, Parent = windows })
+		Anim.tween(made, 0.2, { BackgroundTransparency = 0.45 })
+		shade = made
+	elseif not on and old then
+		shade = nil
+		old:Destroy()
+	end
+end
+
 function Hud.closePanel()
+	shadeOn(false)
 	if openPanel then
 		Anim.close(openPanel.root)
 		openPanel = nil
@@ -252,6 +272,7 @@ function Hud.open(name: string, focus: Windows.Focus?)
 	end
 	local panel = Windows.build(name, windows, compact, actions(), focus)
 	openPanel, openAs = panel, name
+	shadeOn(not menuOpen) -- the title screen has its own
 	if menu then
 		menu.show(false)
 		-- the panel comes up over the title as the title's pieces leave
@@ -381,6 +402,25 @@ function Hud.struck()
 	end)
 end
 
+-- what a new player has not met yet stays off the screen
+local dockRoot: GuiObject
+local beenOut = false
+
+local function reveal(s: any)
+	local shown = Stages.of(s, beenOut)
+	Purse.show(shown.money)
+	Hotbar.showBag(shown.money)
+	if shown.menu and not dockRoot.Visible then
+		Anim.slide(dockRoot, Vector2.new(-320, 0))
+	end
+	dockRoot.Visible = shown.menu
+	local tickets = Tickets.frame()
+	if tickets then
+		tickets.Visible = shown.tickets
+	end
+	Sprint.show(shown.sprint)
+end
+
 local function paintToy(s: any)
 	local at = atToy(s)
 	watchPad(at)
@@ -410,6 +450,7 @@ local function paint(s: any)
 	Hotbar.setState(s)
 	Tickets.setState(s)
 	Capsules.setState(s)
+	reveal(s)
 	Fuses.setState(s)
 	drawHint(s)
 end
@@ -531,6 +572,10 @@ function Hud.update()
 		local closer = outside and lead > (if cart then -20 else 20)
 		if outside ~= away or closer ~= cart then
 			away, cart = outside, closer
+			if outside and not beenOut then
+				beenOut = true
+				reveal(state)
+			end
 			drawHint(state)
 		end
 	end
@@ -549,7 +594,7 @@ local function build()
 	end
 	-- the settings window comes back, and so does any window that was open over the title
 	local reopen = if openPanel and (menuOpen or openAs == "settings") then openAs else nil
-	openPanel, menuRoot, menu, shown = nil, nil, nil, ""
+	openPanel, menuRoot, menu, shown, shade = nil, nil, nil, "", nil
 	local reopenMenu = menuOpen
 	menuOpen = false
 	local page = Ui.clear({ Name = "Layer", Size = UDim2.fromScale(1, 1), Parent = root })
@@ -594,6 +639,7 @@ local function build()
 		end
 	end)
 	upgradesBadge, bookBadge = side.badges.upgrades, side.badges.book
+	dockRoot = side.root
 
 	-- the toy being smashed
 	toyHud = ToyHud.new(hud, layout, function()
@@ -769,19 +815,24 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	Hud.resize = resize -- for the previewer (tools/ui-preview)
 	resize()
 
-	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar
+	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar.
+	-- The gamepad's B shuts whichever window is open.
 	UserInputService.InputBegan:Connect(function(input, processed)
+		if not state then
+			return
+		end
 		local key = input.KeyCode.Name
-		-- B on a gamepad backs out of a window to the title screen, even with a button selected
-		if key == "ButtonB" and menuOpen and openPanel then
+		-- B on a gamepad shuts whichever window is open, in the hall or over the title screen. Before
+		-- `processed`: with a button of the window selected, Roblox may claim the press
+		if key == "ButtonB" and openPanel and (menuOpen or not (state.playing or busy)) then
 			Hud.closePanel()
 			return
 		end
-		if processed or not state or state.playing or busy then
+		if processed or state.playing or busy then
 			return
 		end
 		local inItems = openPanel ~= nil and openPanel.name == "items"
-		if inItems and (key == "B" or key == "ButtonY" or key == "ButtonB") then
+		if inItems and (key == "B" or key == "ButtonY") then
 			Hud.closePanel()
 		elseif key == "ButtonB" and openPanel ~= nil and openPanel.name == "player" then
 			Hud.closePanel()

@@ -3,7 +3,7 @@
 Toys waiting for the pad hang from a rail in claws. Nate chose it from films, and placed its parts: the next toy level with the middle of the pad so the arm goes straight out, and the hatch in the corner by the workers.
 
 1. A won toy that has to wait joins the back of `data.stash`. `Conveyor.show` builds it with `Enters`.
-2. The hatch opens, a lift brings it up, a claw takes it to the back of the line. Five hang. The TOY LINE sign (`PixelSign`, asked for by Nate) says how many wait: `3 WAITING`, or `+2 WAITING` for those beyond the five.
+2. The hatch opens, a lift brings it up, a claw takes it to the back of the line. Five hang. The TOY LINE sign (`PixelSign`, asked for by Nate), on the workers' side of the hatch so it never covers the cannon, says how many wait: `3 WAITING`, or `+2 WAITING` for those beyond the five.
 3. An empty pad takes the first after `Config.Conveyor.Wait`: the arm carries it out and lets go, and it grows to full size as it falls (`ToyPad.deliver`, attributes `Arrive`, `Small`, `Carried`).
 4. Standing on a yellow ring under a waiting toy sends it next (`ToyPad.sendNext`).
 

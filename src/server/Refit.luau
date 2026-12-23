@@ -37,4 +37,18 @@ function Refit.all(session: Sessions.Session)
 	session.dirty = true
 end
 
+-- Does it `seconds` from now, or at the first `settle` before that: the player goes down to the rebirth
+-- area first, and does not see the room change.
+function Refit.later(session: Sessions.Session, seconds: number)
+	session.refit = true
+	task.delay(seconds, Refit.settle, session)
+end
+
+function Refit.settle(session: Sessions.Session)
+	if session.refit and Sessions.all[session.player] == session then
+		session.refit = false
+		Refit.all(session)
+	end
+end
+
 return Refit

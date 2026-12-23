@@ -6,6 +6,7 @@ local ArcadeColors = require(script.Parent.ArcadeColors)
 local Bags = require(script.Parent.Bags)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
+local Stages = require(script.Parent.Stages)
 local Tools = require(script.Parent.Tools)
 local Workers = require(script.Parent.Workers)
 
@@ -19,6 +20,13 @@ Goals.Steps = {
 	{ id = "sell", name = "SELL", icon = "coin", face = "lime", tip = "Sell at your counter. Coins buy the next unlock." },
 }
 
+-- The order the steps are shown in. The free toy comes first, so until the first claw play the claw
+-- is the last step of the round, not one already done.
+function Goals.order(s: any): { number }
+	local first = (s.grabs or 0) == 0 and next(s.won or {}) == nil
+	return if first then { 2, 3, 4, 1 } else { 1, 2, 3, 4 }
+end
+
 export type Goal = {
 	step: number, -- which of Goals.Steps
 	words: string,
@@ -31,6 +39,16 @@ export type Goal = {
 
 local function percent(share: number): string
 	return `{math.floor(share * 100 + 1e-6)}%`
+end
+
+-- coins with commas, as on every other price
+local function coins(n: number): string
+	local text = tostring(n)
+	local count
+	repeat
+		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
+	until count == 0
+	return text
 end
 
 local FEW, SCRAPS = 5, 0.25 -- pieces, and share of the bag
@@ -71,7 +89,7 @@ local function loop(s: any): Goal
 	end
 	if s.loose > 0 and not scraps(s) then
 		return { step = 3, words = "Grab the loose parts before you sell.", short = "Grab the parts!",
-			target = "pad", count = `{s.loose} LEFT` }
+			target = "pad", count = if Stages.firstRound(s) then nil else `{s.loose} LEFT` }
 	end
 	if s.bagValue >= 1 then
 		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",
@@ -84,20 +102,20 @@ local function loop(s: any): Goal
 	local _, price = clawStep(s)
 	if price and s.coins >= price then
 		return { step = 1, words = "Upgrade your claw at the sign beside it.", short = "Upgrade your claw!",
-			target = "clawUp", progress = 1, count = `UPGRADE {price}`, action = "upgrade" }
+			target = "clawUp", progress = 1, count = `UPGRADE {coins(price)}`, action = "upgrade" }
 	end
 	local tier = s.tiers and s.tiers[s.tier]
 	local cost = if tier then tier.playCost else 0
 	if s.tier > 1 and s.coins < cost then
 		-- short for the newest rarity: a Common play is cheaper, and free when even that is too dear
 		local common = s.tiers[1].playCost
-		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {common}.` else "Short on coins? Play Common for free.",
+		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {coins(common)}.` else "Short on coins? Play Common for free.",
 			short = if common > 0 then "Play Common!" else "Play Common free!", target = "claw",
-			count = if common > 0 then `PLAY {common}` else "FREE PLAY" }
+			count = if common > 0 then `PLAY {coins(common)}` else "FREE PLAY" }
 	end
 	return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 		progress = if cost > 0 then math.clamp(s.coins / cost, 0, 1) else 1,
-		count = if cost > 0 then `PLAY {cost}` else "FREE PLAY" }
+		count = if cost > 0 then `PLAY {coins(cost)}` else "FREE PLAY" }
 end
 
 -- `away`: outside their own room; `cart`: Rusty's cart in the hall is closer than their counter.

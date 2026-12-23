@@ -27,9 +27,11 @@ local Highlighter = require(script.Highlighter)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
 local Meter = require(script.Meter)
+local Music = require(script.Music)
 local NameTags = require(script.NameTags)
 local Pace = require(script.Pace)
 local React = require(script.React)
+local Rebirth = require(script.Rebirth)
 local Panorama = require(script.Panorama)
 local Preload = require(script.Preload)
 local PlayerPlates = require(script.PlayerPlates)
@@ -74,6 +76,7 @@ Settings.changed(function(id)
 		Lighting.GlobalShadows = Settings.on("shadows")
 	end
 end)
+Music.init()
 Fx.init()
 TestLabel.start()
 
@@ -142,6 +145,7 @@ ClawGame.init(send, freeze)
 DropGame.init(send, freeze)
 CannonGame.init(send, freeze)
 ClawUpgrade.init(freeze)
+Rebirth.init(send, freeze)
 
 Weapons.init(send)
 
@@ -150,8 +154,13 @@ player.CharacterAdded:Connect(ClawGame.leave)
 player.CharacterAdded:Connect(DropGame.leave)
 player.CharacterAdded:Connect(CannonGame.leave)
 player.CharacterAdded:Connect(ClawUpgrade.leave)
+player.CharacterAdded:Connect(Rebirth.leave)
 player.CharacterAdded:Connect(function(character)
-	character:WaitForChild("Humanoid", 10)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	-- Roblox does not hand the camera to a new body that stood up while a show had the camera
+	if humanoid and player.Character == character then
+		workspace.CurrentCamera.CameraSubject = humanoid :: Humanoid
+	end
 	if Panorama.active() then
 		onTitle(true)
 	end
@@ -181,6 +190,7 @@ RunService.RenderStepped:Connect(function(dt)
 	Pace.update(dt)
 	ClawIdle.update()
 	ClawUpgrade.update()
+	Rebirth.update(dt)
 	GearStands.update(Hud.isPanelOpen() or Panorama.active())
 	Hud.update()
 	Guide.setGoal(Hud.goal())
@@ -193,6 +203,7 @@ RunService.RenderStepped:Connect(function(dt)
 	PlayerPlates.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	NameTags.update()
 	Auras.update()
+	Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() })
 	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	Guide.update(dt)
 	Teleport.update(dt) -- after everything that moves the camera

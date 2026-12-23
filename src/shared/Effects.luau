@@ -149,6 +149,21 @@ Effects.List = {
 		layer(GLINT, { radius = 2.5, speed = { 0.01, 0.01 }, rate = 9 }),
 	},
 
+	-- the rebirth area: stars that swell and fade by themselves, far off and between the camera and the tree
+	cosmos_sky = {
+		layer(GLINT, { box = { 760, 300, 120 }, rate = 46, life = { 2.5, 7 }, speed = { 0, 0 }, size = { 0, 6, 0 }, pull = 0, drag = 0, spin = 0, tint = "white" }),
+		layer(GLINT, { box = { 760, 300, 120 }, rate = 22, life = { 2.5, 6 }, speed = { 0, 0 }, size = { 0, 8, 0 }, pull = 0, drag = 0, spin = 0, tint = { 150, 190, 255 } }),
+		layer(GLINT, { box = { 760, 300, 120 }, rate = 14, life = { 2.5, 6 }, speed = { 0, 0 }, size = { 0, 8, 0 }, pull = 0, drag = 0, spin = 0, tint = { 255, 150, 230 } }),
+	},
+	hatch_glow = { -- light and voxels rising out of the open smash pad (client/Hatch)
+		layer(GLINT, { sprite = "streak", rate = 34, box = { 22, 1, 22 }, spread = 0, speed = { 14, 26 }, life = { 0.7, 1.2 }, size = { 0, 3.4, 0 }, fade = { 0.6, 0.35, 1 }, pull = 0, drag = 0, spin = 0, tint = { 176, 110, 255 }, along = true }),
+		layer(GLINT, { rate = 26, box = { 22, 1, 22 }, spread = 12, speed = { 6, 16 }, life = { 1, 1.8 }, size = { 0, 0.9, 0 }, pull = 0, drag = 0, spin = 60, tint = { 255, 150, 236 } }),
+	},
+	cosmos_dust = {
+		layer(GLINT, { box = { 190, 110, 90 }, rate = 18, life = { 3, 7 }, speed = { 0.2, 1 }, size = { 0, 1.1, 0 }, pull = 0, drag = 0, spin = 20, tint = "white" }),
+		layer(GLINT, { box = { 190, 110, 90 }, rate = 10, life = { 3, 6 }, speed = { 0.2, 1 }, size = { 0, 1.5, 0 }, pull = 0, drag = 0, spin = 20, tint = { 205, 150, 255 } }),
+	},
+
 	-- smashing and the rest of the game
 	chips = {
 		layer(CUBES, { n = 16 }),

@@ -769,6 +769,17 @@ function Hotbar.key(key: Enum.KeyCode): boolean
 	return true
 end
 
+-- the bag meter stays away until there is something in it (shared/Stages)
+function Hotbar.showBag(on: boolean)
+	local button = bag.body and bag.body.Parent
+	if button then
+		if on and not button.Visible then
+			Anim.slide(button, Vector2.new(320, 0))
+		end
+		button.Visible = on
+	end
+end
+
 function Hotbar.arrive()
 	if bag.body then
 		Anim.slide(bag.body.Parent, Vector2.new(320, 0))

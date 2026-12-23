@@ -11,8 +11,8 @@ local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Pixel = require(script.Parent.Pixel)
-local Rich = require(script.Parent.Rich)
 local Shine = require(script.Parent.Shine)
+local StatRow = require(script.Parent.StatRow)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
@@ -21,14 +21,7 @@ local C = Theme.Colors
 
 local TooltipCard = {}
 
-export type Row = {
-	icon: string?,
-	name: string,
-	value: string, -- may hold pictures and rich text; with none, the name has the row and its color
-	color: Color3?, -- of the value, cream when left out
-	gain: string?, -- how it changes or compares, green, or red when `good` is false
-	good: boolean?,
-}
+export type Row = StatRow.Row
 export type Tip = {
 	title: string,
 	kicker: string?, -- the small words over the title: what kind of thing it is
@@ -57,11 +50,9 @@ export type Card = {
 }
 
 type Measures = { width: number, block: number, pad: number, header: number, icon: number, title: number, kicker: number, count: number,
-	body: number, row: number, value: number, tag: number, gap: number, hint: number }
-local DESKTOP: Measures = { width = 306, block = 3, pad = 11, header = 60, icon = 50, title = 22, kicker = 14, count = 26, body = 15, row = 27,
-	value = 16, tag = 13, gap = 8, hint = 24 }
-local PHONE: Measures = { width = 218, block = 2, pad = 7, header = 40, icon = 34, title = 15, kicker = 10, count = 18, body = 11, row = 19,
-	value = 11, tag = 9, gap = 5, hint = 17 }
+	body: number, tag: number, gap: number, hint: number }
+local DESKTOP: Measures = { width = 306, block = 3, pad = 11, header = 60, icon = 50, title = 22, kicker = 14, count = 26, body = 15, tag = 13, gap = 8, hint = 24 }
+local PHONE: Measures = { width = 218, block = 2, pad = 7, header = 40, icon = 34, title = 15, kicker = 10, count = 18, body = 11, tag = 9, gap = 5, hint = 17 }
 
 local function colorOf(tip: Tip): Color3
 	local info = if tip.rarity then Rarity.Info[tip.rarity] else nil
@@ -89,48 +80,6 @@ local function shapeOf(tip: Tip): string
 		table.insert(parts, `{tag.text}={tag.value or ""}`)
 	end
 	return table.concat(parts, "|")
-end
-
--- One line of words and pictures. Returns what writes it; the same words again do nothing.
-local function flow(parent: Instance, props: { [string]: any }, size: number, font: Font, align: Enum.HorizontalAlignment): (string, Color3) -> ()
-	local holder = Ui.clear(props)
-	holder.Parent = parent
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = align,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.max(2, math.floor(size / 4))), Parent = holder })
-	local said = ""
-	return function(text, color)
-		local key = text .. color:ToHex()
-		if key == said then
-			return
-		end
-		said = key
-		for _, child in holder:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-		local order = 0
-		local function words(piece: string)
-			local trimmed = string.match(piece, "^%s*(.-)%s*$") :: string
-			if trimmed ~= "" then
-				order += 1
-				Ui.text({ Name = "Words", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false, RichText = true,
-					FontFace = font, TextSize = size, TextColor3 = color, Text = trimmed, LayoutOrder = order, Parent = holder })
-			end
-		end
-		local from = 1
-		while true do
-			local first, last, name = string.find(text, "{([%w_]+)}", from)
-			if not first then
-				break
-			end
-			words(string.sub(text, from, first - 1))
-			order += 1
-			Icons.new(name :: any, math.floor(size * 1.35), holder).LayoutOrder = order
-			from = last :: number + 1
-		end
-		words(string.sub(text, from))
-	end
 end
 
 -- how tall a sentence is before Roblox has drawn it; the true height replaces it
@@ -295,33 +244,22 @@ function TooltipCard.new(parent: Instance, tip: Tip, compact: boolean, resized: 
 	end
 	local writeRows: { (Row) -> () } = {}
 	if tip.rows and #tip.rows > 0 then
-		local between = if compact then 2 else 3
-		add(#tip.rows * (M.row + between) - between)
-		local list = Ui.clear({ Name = "Rows", Size = UDim2.new(1, 0, 0, #tip.rows * (M.row + between) - between), LayoutOrder = order, Parent = column })
+		local size = if compact then "phone" else "desktop"
+		local each, between = StatRow.Height[size], StatRow.Gap[size]
+		local high = #tip.rows * (each + between) - between
+		add(high)
+		local list = Ui.clear({ Name = "Rows", Size = UDim2.new(1, 0, 0, high), LayoutOrder = order, Parent = column })
 		for i, row in tip.rows do
-			local body = Ui.box({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, (i - 1) * (M.row + between) + M.row / 2),
-				Size = UDim2.new(1, 0, 0, M.row), BackgroundColor3 = C.card:Lerp(color, 0.1), Parent = list }, 0)
-			Ui.box({ Name = "Mark", Size = UDim2.new(0, block, 1, 0), BackgroundColor3 = color, Parent = body }, 0)
-			table.insert(bodies, body)
-			local x = block + (if compact then 4 else 7)
-			if row.icon then
-				local art = M.row - (if compact then 3 else 5)
-				Icons.new(row.icon, art, body).Position = UDim2.new(0, x, 0.5, -art / 2)
-				x += art + (if compact then 4 else 6)
-			end
-			Ui.text({ Name = "Name", Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 1, 0), FontFace = Theme.Fonts.body, TextSize = M.body - 1,
-				TextColor3 = if row.value == "" then row.color or C.text else C.muted, TextWrapped = false, Text = row.name, TextXAlignment = Enum.TextXAlignment.Left, Parent = body })
-			local write = flow(body, { Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(if compact then 5 else 8), 0, 0), Size = UDim2.fromScale(0.7, 1), ZIndex = 2 },
-				M.value, Theme.Fonts.value, Enum.HorizontalAlignment.Right)
-			writeRows[i] = function(now)
-				write(if now.gain then `{now.value} {Rich.paint(now.gain, if now.good == false then C.red else C.green)}` else now.value, now.color or C.cream)
-			end
-			writeRows[i](row)
+			local line = StatRow.new(list, { height = each, width = inner, color = color, props = { AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0, (i - 1) * (each + between) + each / 2) } })
+			table.insert(bodies, line.root)
+			line.write(row)
+			writeRows[i] = line.write
 		end
 	end
 	local writeLines: { (string) -> () } = {}
 	for i, line in tip.lines or {} do
-		local write = flow(slot("Line", M.body + 4), { Size = UDim2.fromScale(1, 1) }, M.body, Theme.Fonts.body, Enum.HorizontalAlignment.Left)
+		local write = StatRow.flow(slot("Line", M.body + 4), { Size = UDim2.fromScale(1, 1) }, M.body, Theme.Fonts.body, Enum.HorizontalAlignment.Left)
 		writeLines[i] = function(now)
 			write(now, C.soft)
 		end
@@ -334,7 +272,7 @@ function TooltipCard.new(parent: Instance, tip: Tip, compact: boolean, resized: 
 	if tip.hint then
 		local strip = Ui.box({ Name = "Hint", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, M.hint),
 			BackgroundColor3 = C.ink, ZIndex = 3, Parent = face }, 0)
-		flow(strip, { Size = UDim2.fromScale(1, 1) }, if compact then 8 else 11, Theme.Fonts.hint, Enum.HorizontalAlignment.Center)(tip.hint, light)
+		StatRow.flow(strip, { Size = UDim2.fromScale(1, 1) }, if compact then 8 else 11, Theme.Fonts.hint, Enum.HorizontalAlignment.Center)(tip.hint, light)
 	end
 
 	local function size(): Vector2
