@@ -2,7 +2,7 @@
 
 Everything on screen while playing: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and proximity prompts.
 
-**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, and [ui](../reference/ui.md) for the shared pieces.
+**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
 **Check:** `bash tools/test.sh hud chat popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 

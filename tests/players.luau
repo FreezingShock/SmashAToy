@@ -323,10 +323,15 @@ check(body3d["Right Arm"].Position.Y > body3d.Torso.Position.Y + 0.5 and body3d[
 shut()
 -- Roblox does not answer: a copy of the character in the game, which itself stays as it was
 body3d = nil
-local mine = other.Character
+local mine = Cast.build("nova", Mock.workspace, CF.new(0, 0, 0))
+other.Character.Parent = nil
+other.Character = mine
+other.CharacterAdded:Fire(mine)
+Mock.step(0.3)
 local before = #mine:GetDescendants()
 local _, world = avatar()
-check(world and world:FindFirstChildOfClass("Model") ~= mine and mine.Parent == Mock.workspace, "no copy of the character stands in")
+check(world and world:FindFirstChildOfClass("Model"):FindFirstChild("PlayerPlate", true) == nil, "the copy carries its name plate")
+check(world:FindFirstChildOfClass("Model") ~= mine and mine.Parent == Mock.workspace, "no copy of the character stands in")
 check(#mine:GetDescendants() == before and mine.Head:FindFirstChild("PlayerPlate"), "making the copy took something off the character")
 shut()
 -- nobody at all: the flat picture stays

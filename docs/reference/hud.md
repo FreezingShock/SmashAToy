@@ -4,7 +4,7 @@ How each piece on the play screen works. Shared looks (tickets, buttons, fonts, 
 
 ## What sits where
 
-Coin counter, gear and bag count top right, with "+12" bag space and "+340" worth beside the bag count while parts fly in (`Gains.luau`; the meter holds back what is still in the air), the boost rings under them, the toy's health bar top centre, the [chat](chat.md) top left, the menu tray under it, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open; a window that sets `notices` (the shop, in its header) keeps its own spot for them. `HudParts.luau` draws the counter and tray. Roblox's player list is off; the game's own is in the bottom right (Players, below).
+Coin counter, gear and bag count top right, with "+12" bag space and "+340" worth beside the bag count while parts fly in (`Gains.luau`; the meter holds back what is still in the air), the boost rings under them, the toy's health bar top centre, the [chat](chat.md) top left, the menu tray under it, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open; a window that sets `notices` (the shop, in its header) keeps its own spot for them. `HudParts.luau` draws the counter and tray. Roblox's player list is off; the game's own is in the bottom right ([players](players.md)).
 
 ## The toy's health bar
 
@@ -64,11 +64,3 @@ A new shape is one drawing in `art/ui/badges.py`: 24 x 24 blocks, told apart by 
 `Inventory.luau`, laid out like UPGRADES on the same `SectionWindow` and `UpgradeStage`. A kind of item is one entry in `Inventory.Sections` whose `list` turns the server's state into entries: tile, podium, rows, button. Choosing a tile only looks (`stage.turn`, a quick change of voxels); the button uses it, and once the server's state says so the voxels spell where it went (`stage.celebrate`). Words can only use the letters in `Morph`'s `FONT`.
 
 Every entry lists all its real numbers as `rows`, as many as it has; the list scrolls. `compare` adds the difference from the one in use, green when better. A weapon that is not owned shows the level it would arrive at, as UPGRADES does. A row or tile that counts coins, bag space or damage sets `unit`, and `Amount.luau` draws the shared icon (`coin`, `bag`, `power`) beside the number. Use `Amount.new` for those numbers in any window.
-
-## Players
-
-`People.luau` alone sets each Player's attributes (Rebirth, Room, At, Coins, Found, Tier, GameOwner). Read them with `PlayerTag.of`, and redraw with `PlayerTag.changed`. OWNER is rank 255 of the game's group, or its creator when no group owns it.
-
-- **List:** above the sprint bar, most rebirths first, you always on it. Tab or its header folds it. A phone gets a button, and its list opens over the coins.
-- **Card:** `PlayerCard.open(userId)`. Friend, block, avatar and invite open Roblox's windows. No game can open Roblox's report window, so REPORT explains the way; never build a form that looks like one. MESSAGE shows once `PlayerCard.onMessage` is set.
-- **Plates:** replace Roblox's names. Yours hides when the camera is close; all hide behind windows, the title and the claw and fight cameras.

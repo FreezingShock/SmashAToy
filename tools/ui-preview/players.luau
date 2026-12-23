@@ -166,6 +166,10 @@ end
 
 size(1280, 720, false)
 Mock.step(4)
+for i, line in { { 104, "who wants to help me smash a Colossal?" }, { 101, "omw" }, { 105, "just got my first rebirth!!" }, { Arcade.USER, "nice, come see my Arcade" } } do
+	Mock.game:GetService("TextChatService").MessageReceived:Fire({ MessageId = "chat" .. i, Text = line[2], TextSource = { UserId = line[1] },
+		Status = roblox.Enum.TextChatMessageStatus.Success })
+end
 shoot("list")
 hover("Player_clawqueen_2041", { 1018, 398, 242, 40 })
 shoot("hover")
