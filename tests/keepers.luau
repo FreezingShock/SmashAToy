@@ -67,8 +67,7 @@ local ToyPad = Mock.require(server:FindFirstChild("ToyPad"))
 game.buttonNamed("^ PLAY$").Activated:Fire()
 Mock.step(0.4)
 if session.pad then
-	game.smashAll()
-	game.collectAll()
+	ToyPad.clear(session) -- smashing the free toy by hand takes a minute; tests/start does that
 end
 Mock.step(1)
 check(not session.pad, "the pad starts empty")
