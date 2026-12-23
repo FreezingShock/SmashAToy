@@ -58,10 +58,10 @@ function ChuteHud.open(actions: { fan: () -> (), skip: () -> () })
 	end
 	live.skip = Ui.button({ parent = layer, face = "violet", text = "SKIP", size = pick(UDim2.fromOffset(96, 46), UDim2.fromOffset(150, 66)), anchor = Vector2.new(1, 0),
 		position = pick(UDim2.new(1, -20, 0, 12), UDim2.new(1, -34, 0, 28)), textSize = pick(21, 32) }, actions.skip)
-	live.fan = Ui.button({ parent = layer, face = "cyan", text = "FAN", icon = "fan", size = pick(UDim2.fromOffset(150, 70), UDim2.fromOffset(250, 104)), anchor = Vector2.new(1, 1),
+	live.fan = Ui.button({ parent = layer, face = "yellow", text = "FAN", icon = "fan", size = pick(UDim2.fromOffset(150, 70), UDim2.fromOffset(250, 104)), anchor = Vector2.new(1, 1),
 		position = UDim2.new(1, pick(-26, -44), 1, pick(-22, -44)), textSize = pick(28, 46) }, actions.fan)
 	live.fan.root.Name = "Fan"
-	local _, set = Ui.bar(live.fan.body, UDim2.new(0, 10, 0, pick(-14, -22)), UDim2.new(1, -20, 0, pick(8, 14)), "yellow")
+	local _, set = Ui.bar(live.fan.body, UDim2.new(0, 10, 0, pick(-14, -22)), UDim2.new(1, -20, 0, pick(8, 14)), "cyan")
 	live.time = set
 	live.fan.root.Visible = false
 end
@@ -150,7 +150,7 @@ end
 
 function ChuteHud.hint(fan: boolean)
 	local last = UserInputService:GetLastInputType()
-	local pad = string.find(last.Name, "Gamepad") ~= nil
+	local pad = last ~= nil and string.find(last.Name, "Gamepad") ~= nil
 	if fan then
 		ClawHud.tip(if pad then "X for the fan: up again, once a ride. A goes on." elseif UserInputService.TouchEnabled then "FAN rolls this floor again, once a ride. Tap to go on."
 			else "F for the fan: up again, once a ride. Click to go on.")

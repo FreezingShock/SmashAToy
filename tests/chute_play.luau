@@ -45,7 +45,7 @@ local function ride()
 	machine:FindFirstChild("PromptPoint", true):FindFirstChild("Chute").Triggered:Fire(player)
 	Mock.step(0.3)
 	check(last.openChute, "the prompt opens the menu")
-	game.click("Ride")
+	game.click("Play")
 	Mock.step(0.1)
 end
 local function folder(): any
@@ -77,9 +77,9 @@ local seen, fanned, lowest = {}, 0, math.huge
 while not last.rideDone do
 	check(Mock.now - began < 30, "a ride ends")
 	local floor = last.rideFloor
-	if not seen[floor.number] then
+	-- the answer is here while the last door still opens, so the card comes a moment later
+	if not seen[floor.number] and says(`FLOOR {floor.number} OF {WorkerRoll.Floors}`) then
 		seen[floor.number] = true
-		check(says(`FLOOR {floor.number} OF {WorkerRoll.Floors}`), "the card names floor " .. floor.number)
 		local doors = 0
 		for _, part in folder():GetChildren() do
 			doors += if part.Name == "Door" then 1 else 0
@@ -87,17 +87,16 @@ while not last.rideDone do
 		check(doors == #floor.floor.doors, "every door is there")
 	end
 	if fanned == 0 and floor.fan and Mock.now - began > 1 then
-		press("F")
-		if last.rideFloor.again then
-			fanned = 1
-		end
+		press("F") -- counts only while they stand on the door
 	end
+	fanned = if floor.again then 1 else fanned
 	if folder() then
 		lowest = math.min(lowest, workerY())
 	end
 	Mock.step(1 / 60)
 end
-check(fanned == 1 and #seen == WorkerRoll.Floors, "the fan rolled a floor again")
+check(fanned == 1, "the fan blew them up again")
+check( #seen == WorkerRoll.Floors, "every floor had its card")
 check(Mock.now - began < 16, `all floors take a moment ({Mock.now - began})`)
 check(Workers.count(session.data) == before + 1, "the worker is on the team")
 untilTrue("the dive", 4, function()

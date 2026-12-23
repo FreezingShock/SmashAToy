@@ -33,6 +33,7 @@ local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
 local WorkerActor = require(script.Parent.WorkerActor)
 local WorkerCard = require(script.Parent.WorkerCard)
+local WorkerRig = require(script.Parent.WorkerRig)
 local WorkerReveal = require(script.Parent.WorkerReveal)
 local C = Theme.Colors
 
@@ -191,7 +192,7 @@ local function waitFor(g: any, ready: () -> boolean): boolean
 end
 
 local function shade(g: any, rarity: number)
-	g.actor:paint(ChuteHud.rarityColor(rarity):Lerp(Color3.new(1, 1, 1), 0.12))
+	g.actor:paint(ChuteHud.rarityColor(rarity):Lerp(Color3.new(1, 1, 1), 0.3))
 end
 
 -- one floor: the card, the way down, the landing. Ends standing on the door.
@@ -208,6 +209,7 @@ local function float(g: any, data: any)
 	local from = K.Half * (if floor.x > 0.5 then 1.1 else -1.1)
 	placeRow(g, if slides then from else 0)
 	follow(g, y)
+	g.actor:play("fall")
 	ChuteHud.event(floor.event, data.number, data.sure)
 	ChuteHud.pip(data.number)
 	ChuteHud.hint(false)
@@ -244,6 +246,7 @@ local function float(g: any, data: any)
 	end)
 	g.gust = nil
 	place(g, endX, y)
+	g.actor:play("idle")
 	g.shake = 0.14
 	Fx.play("claw_touch", 1 + data.number * 0.08)
 	Particles.play("drop", g.origin * Vector3.new(endX, y + 0.1, 0.4), { color = g.row.landed.color, scale = 0.6 })
@@ -307,13 +310,16 @@ end
 
 -- the reveal ---------------------------------------------------------------------------------------------
 
-local function prizeOf(worker: any): (Color3, any, number, any)
+local function prizeOf(g: any, worker: any): (Color3, any, number, any)
 	local kind = Workers.kind(worker.kind) :: any
 	local trait = Workers.trait(worker.trait)
 	return WorkerCard.color(worker.kind), ClawThemes[Workers.rarityName(kind)], kind.rarity, {
 		accent = if trait then WorkerCard.rgb(trait.color) else nil,
 		actor = function(parent: Instance, at: CFrame)
-			return WorkerActor.new(parent, worker.kind, worker.look, Config.Claw.RevealSize, at, worker.trait)
+			local actor = WorkerActor.new(parent, worker.kind, worker.look, Config.Claw.RevealSize, at, worker.trait)
+			actor:play("fall")
+			g.star = actor
+			return actor
 		end,
 	}
 end
@@ -321,6 +327,7 @@ end
 local function present(g: any, quick: boolean)
 	phase(g, "done")
 	local data = g.done
+	g.star:play("cheer")
 	Reveal.show({ cards = function(s: any, _: any, current: () -> boolean)
 		WorkerReveal.show(s, data, current)
 	end }, quick)
@@ -338,8 +345,9 @@ local function dive(g: any)
 	end
 	ChuteHud.hide()
 	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
-	local color, theme, tier, prize = prizeOf(g.done.worker)
+	local color, theme, tier, prize = prizeOf(g, g.done.worker)
 	local x, y = g.at.X, g.at.Y
+	g.actor:play("fall")
 	Fx.play("reveal_fall")
 	over(g, K.Dive * 0.45, function(t)
 		place(g, Motion.lerp(x, 0, Motion.smooth(t)), Motion.lerp(y, 3.1, t * t), (1 - t) * math.sin(t * math.pi) * 0.8)
@@ -375,7 +383,7 @@ local function skip(g: any)
 		if waitFor(g, function()
 			return g.done ~= nil
 		end) then
-			local color, theme, tier, prize = prizeOf(g.done.worker)
+			local color, theme, tier, prize = prizeOf(g, g.done.worker)
 			ClawHud.cover(color, 0)
 			g.actor.model.Parent = nil
 			Reveal.jump(color, theme, tier, prize)
@@ -518,6 +526,7 @@ function ChuteGame.onDone(data: any)
 	local g = g_
 	if g then
 		g.done = data
+		WorkerRig.build(data.worker.kind, data.worker.look):Destroy() -- asks for the clothes now, so they are here in time
 	else
 		local kind = Workers.kind(data.worker.kind) :: any
 		Hud.toast(`{data.worker.name} the {kind.name} joined you`, "good", { kind = "workerTicket" })

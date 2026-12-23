@@ -272,7 +272,7 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 		toy = ToyModel.new(room.folder, prize.id, K.RevealSize / math.max(g[1], g[2], g[3]), HOME * CFrame.new(0, 50, 0),
 			prize.trait, prize.size, "glow")
 	end
-	now_ = { color = color, accent = accent, theme = theme, tier = tier, toy = toy, y = 50, spin = 0, spinSpeed = 0, tumble = 0, lit = 0,
+	now_ = { color = color, accent = accent, theme = theme, tier = tier, toy = toy, faces = prize.actor ~= nil, y = 50, spin = 0, spinSpeed = 0, tumble = 0, lit = 0,
 		rays = 0, orbit = 0, ring = 5.6, lift = 0, turn = 0, shake = 0, eye = Vector3.new(0, 58, 1.2), look = Vector3.new(0, 40, 0), fov = 82, whirl = 0.7, stage = "fall", done = false }
 	return now_
 end
@@ -283,8 +283,13 @@ function Reveal.update(dt: number)
 		return
 	end
 	if s.stage == "show" and s.settled then
-		-- slows while its face is to the front, hurries round the back
-		s.spin += dt * (0.3 + 1.25 * (1 - math.cos(s.spin)) / 2)
+		if s.faces then
+			-- somebody looks at you: they only turn a little from side to side
+			s.spin += (math.sin(os.clock() * 0.9) * 0.4 - s.spin) * math.min(1, dt * 3)
+		else
+			-- slows while its face is to the front, hurries round the back
+			s.spin += dt * (0.3 + 1.25 * (1 - math.cos(s.spin)) / 2)
+		end
 	else
 		s.spin += s.spinSpeed * dt
 	end

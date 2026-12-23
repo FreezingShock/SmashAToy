@@ -67,16 +67,6 @@ Workers.StatInfo = {
 	pay = { name = "Pay", icon = "coins", about = "Coins it brings in" },
 } :: { [string]: { name: string, icon: string, about: string } }
 
--- what a worker can be put on; doing it is server/Crew
-Workers.Jobs = {
-	{ id = "smash", name = "Smash", icon = "hammer", about = "Smashes toys of its own in a small smash zone" },
-	{ id = "pad", name = "Help you", icon = "friends", about = "Fights beside you on the big smash pad" },
-	{ id = "collect", name = "Collect", icon = "bag", about = "Picks up loose parts and sells them" },
-	{ id = "claw", name = "Claw", icon = "claw", about = "Plays the claw machine with your tickets" },
-	{ id = "drop", name = "Toy Drop", icon = "capsule", about = "Plays Toy Drop with your capsules" },
-	{ id = "cannon", name = "Toy Cannon", icon = "fuse", about = "Fires the Toy Cannon with your fuses" },
-} :: { { id: string, name: string, icon: string, about: string } }
-
 Workers.List = {
 	{ id = "sweeper", name = "Sweeper", rarity = 1, about = "Never met a mess they didn't like", favorite = "collect", icon = "bag", good = { reach = 1.3 } },
 	{ id = "intern", name = "Intern", rarity = 1, about = "Runs everywhere, coffee in hand", favorite = "claw", icon = "speed", good = { speed = 1.3 } },

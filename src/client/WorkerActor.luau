@@ -1,44 +1,38 @@
 -- A worker in a show: the Worker Chute's tower and the prize chamber of the reveal. It has what a toy has
 -- there (ToyModel): `move`, `paint`, `height`, `cframe`, `model` and `destroy`, so the reveal needs no
 -- second way of doing things. `move` takes the middle of its floor, its face looking along +Z.
+local WorkerAnim = require(script.Parent.WorkerAnim)
 local WorkerAura = require(script.Parent.WorkerAura)
-local WorkerFigure = require(script.Parent.WorkerFigure)
+local WorkerRig = require(script.Parent.WorkerRig)
 
 local WorkerActor = {}
 WorkerActor.__index = WorkerActor
 
+local TALL = 5 -- an R6 character, without its hat
 local TURN = CFrame.Angles(0, math.pi, 0) -- a character looks along -Z
 
 -- `trait` adds what the trait looks like
 function WorkerActor.new(parent: Instance, kind: string, look: number, height: number, at: CFrame, trait: string?): any
-	local model = WorkerFigure.build(kind, look)
-	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
-		end
-	end
-	root.Anchored = true
-	-- hats and hair count, so that nobody's head leaves the picture
-	local _, size = model:GetBoundingBox()
-	model:ScaleTo(model:GetScale() * height / size.Y)
-	local low = math.huge
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") and part.Transparency < 1 then
-			low = math.min(low, part.Position.Y - part.Size.Y / 2)
-		end
-	end
+	local model = WorkerRig.build(kind, look)
+	model:ScaleTo(height / TALL)
 	local self = setmetatable({
 		model = model, height = height, cframe = at,
-		-- from the middle of its floor to its pivot
-		foot = CFrame.new(0, model:GetPivot().Position.Y - low, 0) * TURN,
+		-- from the middle of its floor to its root
+		foot = CFrame.new(0, height * 0.6, 0) * TURN,
 		plain = nil :: { [BasePart]: { color: Color3, material: Enum.Material } }?,
 		cover = nil :: Highlight?,
+		anim = nil :: any,
 		aura = if trait then WorkerAura.add(model, trait) else nil,
 	}, WorkerActor)
 	self:move(at)
 	model.Parent = parent
+	self.anim = WorkerAnim.new(model)
 	return self
+end
+
+-- one of WorkerAnim's: "fall" in the air, "idle", "cheer"
+function WorkerActor.play(self: any, act: string)
+	self.anim:play(act)
 end
 
 function WorkerActor.move(self: any, at: CFrame)
