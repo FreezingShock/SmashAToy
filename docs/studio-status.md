@@ -102,6 +102,11 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | UPGRADES sign arrows (#244, not merged) | claw | 2026-12-22 | Arrows light upward and the top one bobs; claw machine and claw sign still move after walking away and back |
 | Price card icons (#245, not merged) | hud | 2026-12-22 | Coin and backpack keep their shape on small, full, stacked, Core and bag-full cards, desktop and phone preview |
 | Calmer outlines on piles (#249, not merged) | effects | 2026-12-22 | 97-part pile much calmer; 8 parts clearly outlined; claw goal outline lit; a gold Core's own outline is hard to see against its beam |
+| Merged round (#293 head dbe2620, not merged): new and developed saves | integration | 2026-12-22 | Passed: title, staged screen, one round on each machine, a buy at each board, rebirth down and back, rejoin, no new errors. A half-smashed toy and the toy line carry through a rebirth (check that is wanted) |
+| Cannon board, TOY LINE sign, MY ARCADE (#284, #289, not merged) | map | 2026-12-22 | Pass: exact prices, B closes windows, sign reads well, board in view. The guide card shows UPGRADE 280000 without commas and runs under SHOW ME |
+| Loading screen, PLAY, new player screen (#287, #291, not merged) | hud | 2026-12-22 | Pass on desktop and iPhone landscape. The PLAY camera flight goes through walls from the Tool Shop view |
+| Music (#256, not merged) | effects | 2026-12-22 | Songs load, crossfade, dip for the nuke, muffle behind windows, and the setting is kept. Phone settings row and listening by ear not checked |
+| Fight camera (ea51144, not merged) | smashing | 2026-12-22 | Camtrace on a colossal Solar Lion: a new side every 3.5 to 3.8 s clicked and held, mostly 26 to 46 degrees (some 15 to 25); hammer hides the player about 6%, fists 0%; the hammer fades near the camera and comes back. No pictures: Studio window was minimized |
 
 ## Still to check
 
