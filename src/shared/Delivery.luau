@@ -15,6 +15,26 @@ Delivery.Views = {
 	pad = { eye = Vector3.new(-18, 8, 33), look = Vector3.new(0, 8.3, 0), fov = 46 },
 }
 
+-- The view for a toy `tall` studs high. On the pad a big one is seen from further back, wide enough for
+-- its top and the claw over it, with some room to spare for a phone's top bar.
+local PLAIN, TALLEST = 14, Config.MaxToyHeight -- up to PLAIN the usual view has room
+function Delivery.view(place: string, tall: number): { eye: Vector3, look: Vector3, fov: number }
+	local view = Delivery.Views[place]
+	local big = math.clamp((tall - PLAIN) / (TALLEST - PLAIN), 0, 1)
+	if place ~= "pad" or big == 0 then
+		return view
+	end
+	local eye = view.eye * (1 + 0.25 * big)
+	local away = Vector3.new(eye.X, 0, eye.Z).Magnitude
+	local near = away - tall * 0.4 -- its front is closer than its middle
+	local up = math.max(math.atan2(tall - eye.Y, near), math.atan2(tall * 1.5 - eye.Y, away)) + math.rad(5)
+	local down = math.atan2(eye.Y, near) + math.rad(2)
+	local fov = math.max(view.fov, math.deg(up + down))
+	-- too small a toy to need all of it: only as far from the usual view as it is big
+	local pitch = math.tan((up - down) / 2) * away * big
+	return { eye = eye, look = Vector3.new(0, eye.Y + pitch, 0), fov = view.fov + (fov - view.fov) * big }
+end
+
 -- seconds the room is watched, from the moment the toy is let go
 function Delivery.watch(place: string, full: boolean): number
 	if place == "pad" then

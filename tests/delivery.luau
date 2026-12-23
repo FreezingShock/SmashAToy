@@ -43,6 +43,24 @@ do
 	check(high == 0 and open == 1 and away == 1, "then leaves without it")
 end
 
+-- every size fits on screen on the pad, with the claw over it, from inside the room
+do
+	local usual = Plan.Views.pad
+	check(Plan.view("pad", 10) == usual and Plan.view("line", 30) == Plan.Views.line, "an ordinary toy keeps the usual view")
+	for tall = 14, Config.MaxToyHeight do
+		local view = Plan.view("pad", tall)
+		check(view.eye.Z < 44 and view.fov < 75, `the camera stays in the room (z {view.eye.Z}, fov {view.fov})`)
+		local away = math.sqrt(view.eye.X ^ 2 + view.eye.Z ^ 2)
+		local pitch = math.deg(math.atan2(view.look.Y - view.eye.Y, away))
+		local top = math.deg(math.atan2(tall - view.eye.Y, away - tall * 0.4)) - pitch
+		local claw = math.deg(math.atan2(tall * 1.45 - view.eye.Y, away)) - pitch
+		check(tall < 22 or claw < view.fov / 2, "and so has the open claw")
+		check(top < view.fov / 2 - 2, `a toy {tall} high has room over it: {top} of {view.fov / 2} degrees`)
+	end
+	local big = Plan.view("pad", Config.MaxToyHeight)
+	check(big.fov > usual.fov and big.eye.Z > usual.eye.Z, "the biggest is seen from further back")
+end
+
 -- whole games ------------------------------------------------------------------
 Mock.run(server)
 local players = Mock.game:GetService("Players")
@@ -116,10 +134,19 @@ end
 winning(6)
 local onPad = plot:FindFirstChild("Toy"):GetChildren()[1]
 check(onPad and lowest(onPad) < floor - 20, "the won toy is out of sight while its reveal is up")
+local Sessions
+for _, d in server:GetDescendants() do
+	Sessions = Sessions or (d.Name == "Sessions" and Mock.require(d))
+end
+local session = Sessions.all[player]
+Mock.step(8)
+check(claw:playing() and Mock.now < session.risingUntil, "no worker may hit it while its owner reads the reveal")
 local seconds, room, walled = watch()
 check(room and walled and seconds > 2.5 and seconds < 4, `a first win is carried to the pad in full ({seconds})`)
 Mock.step(0.5)
 check(lowest(onPad) > floor and not onPad:GetAttribute("Arrive"), "and stands on the pad")
+Mock.step(0.1)
+check(Mock.now >= session.risingUntil and session.pad.grid.count == session.pad.grid.total, "whole, and workers may start now")
 local settled = lowest(onPad)
 
 -- the next one waits in line; clicking during the trip skips it
@@ -147,16 +174,67 @@ check(math.abs(lowest(onPad) - settled) < 0.01, "the one on the pad did not move
 -- a toy won before gets the short version, and the camera goes back to the machine
 local home = roblox.CFrame.new(claw.pit.origin.Position + roblox.Vector3.new(14, 7, 0))
 camera.CFrame = home
-local Sessions
-for _, d in server:GetDescendants() do
-	Sessions = Sessions or (d.Name == "Sessions" and Mock.require(d))
-end
-Sessions.all[player].data.won[claw.pit.toys[4].id] = 3
+session.data.won[claw.pit.toys[4].id] = 3
 winning(4)
 check(claw.last.result.won == 4 and claw.last.result.tier < Plan.FullFrom, "a repeat win of a common toy")
 seconds, room, walled = watch()
 check(room and walled and seconds < 1.7, `is quick, but the toy is still seen arriving ({seconds})`)
 check((camera.CFrame.Position - home.Position).Magnitude < 0.01, "after a toy for the line the view is back at the machine")
+
+-- the tap that ends the game never swings at the toy just won
+do
+	local ToyPad
+	for _, d in server:GetDescendants() do
+		ToyPad = ToyPad or (d.Name == "ToyPad" and Mock.require(d))
+	end
+	ToyPad.clear(session)
+	table.clear(session.data.stash)
+	winning(10)
+	local view = session.pad
+	local whole = view.grid.total
+	local function near()
+		rootPart.CFrame = roblox.CFrame.new(session.plot.padPosition + roblox.Vector3.new(0, 3, 9))
+	end
+	local function weapon()
+		return character:FindFirstChildOfClass("Tool")
+	end
+	near()
+	local hammer
+	for _, tool in player:FindFirstChildOfClass("Backpack"):GetChildren() do
+		hammer = if tool:GetAttribute("SmashTool") == "hammer" then tool else hammer
+	end
+	hammer.Parent = character
+	claw.toServer:FireServer("swing", { tool = "hammer", aim = session.plot.padPosition })
+	Mock.step(1)
+	check(view.grid.count == whole, "the server takes no hit during the reveal")
+	hammer.Parent = player:FindFirstChildOfClass("Backpack")
+	claw:press()
+	Mock.step(1)
+	local Input = Mock.game:GetService("UserInputService")
+	local tap = { UserInputType = roblox.Enum.UserInputType.Touch, KeyCode = { Name = "Unknown" }, Position = roblox.Vector3.zero }
+	claw:press()
+	Input.InputBegan:Fire(tap, true)
+	check(not claw:playing() and weapon(), "the tap ends the game, and the weapon is back in the hand")
+	near()
+	for _ = 1, 3 do
+		weapon().Activated:Fire()
+		Mock.step(0.5)
+	end
+	check(view.grid.count == whole, "the finger still down does not swing")
+	Input.InputEnded:Fire(tap, true)
+	weapon().Activated:Fire()
+	Mock.step(0.1)
+	weapon().Deactivated:Fire()
+	Mock.step(0.5)
+	check(view.grid.count == whole, "nor does lifting it")
+	near()
+	Input.InputBegan:Fire(tap, false)
+	weapon().Activated:Fire()
+	Mock.step(0.1)
+	weapon().Deactivated:Fire()
+	Mock.step(1)
+	check(view.grid.count < whole, "the next tap does")
+end
 
 print(`OK: {passed} checks passed`)
 process.exit(0)
