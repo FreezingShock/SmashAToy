@@ -50,9 +50,10 @@
   "rebirthStand": { "note": "the console at the smash pad that opens the way down to the rebirth area", "x": 22, "z": -14, "w": 6, "d": 5, "yaw": 50 },
   "queueLine": { "dockX": -30, "dockZ": -25, "dockTop": 1.4, "dockSize": 6.6, "rail": 21.3, "hang": 6.7, "x": -17.8, "first": 0, "spacing": 5.4, "shown": 5, "corner": 3, "path": [[-35.4, 27], [-30, 27], [-30, -31], [-17.8, -31], [-17.8, 2.6]] },
   "stations": [
-    { "x": -16, "z": -43, "yaw": 0, "wall": "back" },
-    { "x": 0, "z": -43, "yaw": 0, "wall": "back" },
-    { "x": 16, "z": -43, "yaw": 0, "wall": "back" }
+    { "x": -27, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": -13, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": 1, "z": -43, "yaw": 0, "wall": "back" },
+    { "x": 15, "z": -43, "yaw": 0, "wall": "back" }
   ],
   "firstSpawn": { "x": -24, "z": 34, "face": "claw" },
   "atrium": { "spawnSize": 8 }

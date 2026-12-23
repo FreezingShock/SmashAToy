@@ -66,6 +66,33 @@ Config.Attack = {
 	Face = 0.7, -- seconds it keeps facing that way after a shot
 }
 
+-- hired workers on the floor (server/Crew, server/WorkerFight, client/WorkerView)
+Config.Workers = {
+	Walk = 9, -- studs a second, times the worker's speed
+	Slower = 1.5, -- a worker swings this much slower than a player holding the same weapon
+	Power = 0.6, -- and its hits are this strong, before what the worker itself adds
+	Least = 0.4, -- seconds between two swings at least: faster weapons hit harder instead, to send less
+	Quickest = 2, -- an attack is never played faster than this
+	Tell = 95, -- studs within which players are told what a worker does
+	Ring = 9, -- studs from the middle of a zone's toy that a strike comes from
+	-- its own smash zone. A toy pays this share of a minute's Economy.Income at the player's rarity
+	Pay = 0.035,
+	Longest = 24, -- seconds a zone's toy lasts at most, however weak the crew is
+	Gold = 0.04, -- chance of a golden toy, times the worker's luck
+	GoldPay = 4,
+	Toys = 5, -- toys smashed between two strolls round the Arcade
+	Stroll = 14, -- seconds one lasts
+	-- working a machine: seconds for one go, before the worker's spin speed
+	Play = { claw = 14, drop = 16, cannon = 18 },
+	Reach = 4, -- studs round the worker that it sweeps parts up from, times its reach
+	Sweep = 0.45, -- seconds a pick-up takes
+	CoreWait = 5, -- seconds a Core is left for the player before a worker takes it
+	SellAt = 0.9, -- how full the bag is when it goes to sell
+	SellWait = 12, -- or this long after the last part was picked up, with anything in it
+	See = 120, -- studs from the camera within which workers move and are animated
+	Numbers = 55, -- and within which their hits show numbers
+}
+
 -- smashing together in somebody's Arcade (shared/Coop, server/Coop)
 Config.Coop = {
 	Near = 42, -- studs from the pad within which a visitor joins in, and the further point where they stop

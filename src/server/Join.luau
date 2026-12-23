@@ -262,7 +262,6 @@ local function addPlayer(player: Player)
 		risingUntil = 0,
 		feedAt = nil,
 		crew = {},
-		hiredAt = {},
 		stations = {},
 		readyAt = {},
 		lastAction = 0,
@@ -282,7 +281,7 @@ local function addPlayer(player: Player)
 	end)
 	local pad = session.data.pad
 	if pad then
-		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size, pad.stocked)
+		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size)
 	end
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine
