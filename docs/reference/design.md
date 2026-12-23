@@ -4,7 +4,7 @@ Numbers live in `src/shared/Economy.luau`. The [design doc](https://claude.ai/ar
 
 ## Loop
 
-Pick a rarity and pay, steer the claw over the toy you want, drop it, time the squeezes, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
+Pick a rarity and pay, steer the claw over the toy you want, drop it, brace against the arrows, play the timing game, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
 
 ## Start
 
