@@ -164,7 +164,7 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 	local scale = if compact then PHONE else 1
 	-- a phone's card sits a little low, under Roblox's buttons, as the other windows do
 	local view = game:GetService("Workspace").CurrentCamera.ViewportSize
-	local dip = if compact then HudLayout.windowDip(HudLayout.get(view.X, view.Y, true), HEIGHT * scale) else 0
+	local dip = if compact then HudLayout.windowDip(HudLayout.get(view.X, view.Y, true), HEIGHT * scale + 8) else 0
 	local window = Ui.window({ Name = "PlayerCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, dip),
 		Size = UDim2.fromOffset(WIDTH * scale, HEIGHT * scale), Active = true, ZIndex = 10, Parent = parent }, info.color, if compact then 20 else 30)
 	-- one drawing for both sizes; the window's own scale belongs to its entrance
