@@ -55,7 +55,7 @@ local UNGUARDED = { press = true, drop = true, settle = true, swing = true, nosh
 Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	local session = sessions[player]
 	local handler = type(kind) == "string" and handlers[kind]
-	if not session or not handler then
+	if not session or session.closing or not handler then
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
@@ -85,6 +85,9 @@ RunService.Heartbeat:Connect(function(dt)
 	elapsed = 0
 	Npcs.step()
 	for player, session in sessions do
+		if session.closing then
+			continue
+		end
 		local _, root = character(player)
 		local before = Loose.count(player)
 		if root then

@@ -212,6 +212,8 @@ Config.Save = {
 	LoadTimeout = 90, -- seconds; long enough to take over from a server that still holds the save
 	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry
 }
+-- a press that lands this soon after HIRE is the second half of a double click, not a level
+Config.HireAgain = 0.5 -- seconds; as long as a double click can be
 
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
 Config.StoreStages = { 3, 7, 12, 18 }
