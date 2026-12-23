@@ -159,28 +159,6 @@ for i, id in Economy.GearOrder do
 	end
 end
 
--- a worker's face is too fine for cubes, so it is drawn on them, in front of every one
-local Outfit, Workers = load("Outfit"), load("Workers")
-for _, worker in Workers.List do
-	local parts = UpgradeShow.fit(UpgradeShow.fromModel(Outfit.build(worker.cast, 2, roblox.CFrame.identity)))
-	for _, limit in { 760, 320 } do
-		local lod = MorphLod.of(parts, limit)
-		local eyes = 0
-		for _, part in MorphLod.drawn(parts, lod) do
-			if part.face and part.size[1] < part.size[2] then
-				eyes += 1
-				local hidden = 0
-				for _, voxel in lod.voxels do
-					local to = part.cf:PointToObjectSpace(voxel.at)
-					hidden += if math.abs(to.X) < 0.1 and math.abs(to.Y) < 0.1 and (voxel.at - part.cf.Position):Dot(part.face) > lod.cell * 0.5 then 1 else 0
-				end
-				check(hidden == 0, `{worker.id}'s eyes are not behind a cube ({limit})`)
-			end
-		end
-		check(eyes >= 2, `{worker.id} looks at you with {limit} cubes`)
-	end
-end
-
 -- colors come from the model: a red box gives red voxels
 local red = MorphLod.of({ { cf = roblox.CFrame.new(0, 5, 0), size = { 8, 8, 8 }, color = { 255, 0, 0 }, material = "SmoothPlastic" } }, 200)
 for _, voxel in red.voxels do

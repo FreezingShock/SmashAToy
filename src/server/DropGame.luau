@@ -13,6 +13,7 @@ local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Server = script.Parent
 local ClawGame = require(Server.ClawGame)
+local WorkerChute = require(Server.WorkerChute)
 local World = require(Server.World)
 
 local K = Config.Drop
@@ -172,7 +173,9 @@ end
 -- Anything earlier gives back what was paid.
 function DropGame.leave(session: any)
 	local round = session.game
-	if round and round.machine == "drop" and round.phase == "fall" then
+	if round and round.machine == "worker" then
+		WorkerChute.finish(session) -- the same goes for the Worker Chute
+	elseif round and round.machine == "drop" and round.phase == "fall" then
 		DropGame.land(session, nil)
 	else
 		ClawGame.cancel(session)

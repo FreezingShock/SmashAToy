@@ -35,7 +35,10 @@ local data = Rules.newData()
 data.coins, data.tier = 4250, 3
 data.upgrades = { claw = 4, bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 0 }
 data.toolLevels = { hammer = 13, nunchucks = 6, bat = 9, saw = 4 }
-data.workers = { sweeper = 6 }
+for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do
+	Mock.require(shared:FindFirstChild("Workers")).add(data, { kind = kind, name = ({ "Dot", "Bo", "Jinx", "Echo", "Juno", "Sol", "Rex" })[i], level = i, stars = (i - 1) % 5 + 1, look = i,
+		trait = ({ [2] = "fiery", [4] = "ghostly", [7] = "cosmic" })[i] })
+end
 data.tools = { nunchucks = true, bat = true, saw = true }
 local toys, tiers = {}, {}
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -89,7 +92,7 @@ local state = {
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
-	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
+	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket

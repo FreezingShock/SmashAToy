@@ -5,16 +5,23 @@ local Economy = require(script.Parent.Economy)
 local Prestige = require(script.Parent.Prestige)
 local Settings = require(script.Parent.Settings)
 local Tiers = require(script.Parent.Tiers)
+local Workers = require(script.Parent.Workers)
 
 local Rules = {}
 
 -- The save format. How to add a field or a version: docs/guides/saves.md.
-Rules.VERSION = 1
+Rules.VERSION = 2
 
 -- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place. Never edit or remove a
 -- step once it is in the game. Add one only when a field is renamed, reshaped or changes meaning.
 local MIGRATIONS: { [number]: (any) -> () } = {}
 Rules.MIGRATIONS = MIGRATIONS
+
+-- 1 to 2: the four hired workers, { id = level }, become workers of their own among any number
+MIGRATIONS[1] = function(saved)
+	saved.workers, saved.crew, saved.workerNext = Workers.fromHired(saved.workers)
+	saved.resting = nil
+end
 
 -- trait and size are ids from Traits.luau, nil for a plain toy
 export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
@@ -57,8 +64,14 @@ export type Data = {
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
-	workers: { [string]: number }, -- hired worker levels, by id
-	resting: { [string]: boolean }, -- hired workers told to take a break
+	workers: { [string]: Workers.Record }, -- everyone who works for the player, by their own id (Workers.luau)
+	crew: { string }, -- the ones at work, at most Workers.Slots
+	workerNext: number, -- the last id given out
+	workerRoom: number, -- how often the room for workers was made bigger
+	workerTickets: number, -- rides of the Worker Chute (Economy.Workers)
+	workerDry: number, -- Cores broken since the last ticket
+	workerRolls: number, -- rides taken
+	workerSince: number, -- rides since one ended Rare or better
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
 	boosts: { [string]: number }, -- seconds left of each boost, by boost id
@@ -118,7 +131,13 @@ function Rules.newData(): Data
 		seen = {},
 		claimed = {},
 		workers = {},
-		resting = {},
+		crew = {},
+		workerNext = 0,
+		workerRoom = 0,
+		workerTickets = Economy.Workers.start,
+		workerDry = 0,
+		workerRolls = 0,
+		workerSince = 0,
 		settings = {},
 		purchases = {},
 		boosts = {},
@@ -206,7 +225,7 @@ end
 -- matches the default's, so a plain new field needs nothing here.
 local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
-	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers resting bag stash expansion settings "
+	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince bag stash expansion settings "
 	.. "purchases boosts boostFull receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons", " ") do
 	CHECKED[key] = true
@@ -300,15 +319,19 @@ function Rules.sanitize(saved: any, economy: any): Data
 	end
 	data.starter = saved.starter == true
 	data.sold = saved.sold == true
-	-- unknown ids are kept, so a worker is not lost if it leaves the game for a while
-	if type(saved.workers) == "table" then
-		for id, level in saved.workers do
-			if type(id) == "string" then
-				data.workers[id] = math.clamp(whole(level, 0), 0, #economy.WorkerPrice + 1)
-			end
-		end
+	data.workers = Workers.sanitize(saved.workers)
+	data.crew = Workers.sanitizeCrew(saved.crew, data.workers)
+	data.workerNext = whole(saved.workerNext, 0)
+	for uid in data.workers do
+		-- never give out an id again
+		data.workerNext = math.max(data.workerNext, tonumber(string.match(uid, "^w(%d+)$")) or 0)
 	end
-	data.resting = flags(saved.resting)
+	data.workerRoom = math.clamp(whole(saved.workerRoom, 0), 0, #economy.Workers.roomCost)
+	-- a save from before the Worker Chute starts it with what a new player gets
+	data.workerTickets = math.min(whole(saved.workerTickets, economy.Workers.start), economy.Workers.max)
+	data.workerDry = whole(saved.workerDry, 0)
+	data.workerRolls = whole(saved.workerRolls, 0)
+	data.workerSince = whole(saved.workerSince, 0)
 	data.bag = whole(saved.bag, 0)
 	if data.bag > data.upgrades.bag + 1 then
 		data.bag = 0
@@ -389,6 +412,12 @@ function Rules.earn(data: Data, coins: number)
 	data.coins += coins
 	data.earned += coins
 	data.run += coins
+end
+
+-- coins that come back for something let go: they are not earnings, so no goal counts them
+function Rules.refund(data: Data, coins: number)
+	settlePaid(data)
+	data.coins += coins
 end
 
 -- Turns whatever was stored into current data. A save written by a newer version returns nil:
@@ -653,6 +682,40 @@ end
 -- whether this Core drops a ticket; `roll` is 0 to 1
 function Rules.rollTicket(data: Data, economy: any, tier: number, roll: number): boolean
 	return roll < economy.Tickets.chance[tier] and addTicket(data, economy, 1) == 1
+end
+
+-- Whether a worker ticket turns up. `from` is the rarity of a Core the player broke, or "worker" for a toy
+-- a worker broke on its own; `roll` is 0 to 1. Never while the player has all they can hold.
+function Rules.rollWorkerTicket(data: Data, economy: any, from: number | string, roll: number): boolean
+	local W = economy.Workers
+	if data.workerTickets >= W.max then
+		return false
+	end
+	local found
+	if type(from) == "number" then
+		data.workerDry += 1
+		found = roll < (W.core[from] or 0) or data.workerDry >= W.dry
+		if found then
+			data.workerDry = 0
+		end
+	else
+		found = roll < W.toy
+	end
+	if found then
+		data.workerTickets += 1
+	end
+	return found
+end
+
+-- Makes room for more workers, or changes nothing.
+function Rules.buyWorkerRoom(data: Data): boolean
+	local cost = Workers.roomCost(data)
+	if not cost or data.coins < cost then
+		return false
+	end
+	data.coins -= cost
+	data.workerRoom += 1
+	return true
 end
 
 -- a Core of this rarity went into the bag
@@ -981,8 +1044,12 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 	for id in data.kept do
 		Rules.addTool(data, id)
 	end
-	for id, level in data.workers do
-		data.workers[id] = math.min(level, 1)
+	for _, worker in data.workers do
+		worker.level = 1
+		-- the weapons are gone with the run
+		if worker.weapon and not data.kept[worker.weapon] then
+			worker.weapon = nil
+		end
 	end
 
 	-- the pad and the line keep only what the new machine could have won

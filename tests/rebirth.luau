@@ -79,7 +79,8 @@ local function rich()
 	data.upgrades.bag, data.upgrades.claw = 4, 3
 	Rules.addTool(data, "bat")
 	data.toolLevels.bat, data.toolLevels.hammer = 9, 8
-	data.workers.stocker = 4
+	data.workers.w1 = { kind = "stocker", name = "Kit", level = 4, stars = 3, look = 1, weapon = "bat", job = "claw" }
+	data.crew = { "w1" }
 	data.won.duck, data.seen.x, data.claimed.y = 6, true, true
 	data.tickets = 7
 	data.dropTier, data.dropStage, data.capsules = 7, 2, 9
@@ -106,7 +107,8 @@ do
 	check(data.upgrades.bag == 0 and data.upgrades.claw == 0 and data.bag == 0, "gear goes")
 	check(data.upgrades.magnet == Rules.newData().upgrades.magnet, "back to what a new player has")
 	check(not data.tools.bat and Rules.toolLevel(data, "hammer") == (Economy.Start.weapons.hammer or 0), "weapons go")
-	check(data.workers.stocker == 1, "workers stay hired, at level 1")
+	check(data.workers.w1.level == 1 and data.workers.w1.stars == 3 and data.crew[1] == "w1", "workers stay, at level 1")
+	check(data.workers.w1.weapon == nil and data.workers.w1.job == "claw", "without the weapon that is gone")
 	check(data.won.duck == 6 and data.seen.x and data.claimed.y and data.tickets == 7 and data.boosts.double == 100, "the book, tickets and boosts stay")
 	check(data.earned == GOAL * 2, "and so does what was ever earned")
 	check(#data.stash == 1 and data.stash[1].id == "duck" and data.pad == nil, "a toy of the first machine stays in line")
@@ -269,7 +271,7 @@ game.rejoin(function(data)
 	data.tools.bat, data.toolLevels.bat = true, 6
 	data.tools.drill = true
 	data.purchases = { arcade_starter = 1 }
-	data.workers.stocker = 3
+	data.workers = { w1 = { kind = "stocker", name = "Kit", level = 3, stars = 3, look = 1 } }
 	data.stash = { { id = "sir_quackers", mult = 1, removed = 0 } }
 end)
 check(state().run >= GOAL and state().tier == 7, "a player at the goal")

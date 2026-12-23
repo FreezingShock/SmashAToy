@@ -270,7 +270,23 @@ Config.Save = {
 	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry
 }
 -- a press that lands this soon after HIRE is the second half of a double click, not a level
-Config.HireAgain = 0.5 -- seconds; as long as a double click can be
+-- The Worker Chute (client/ChuteGame, server/WorkerChute); times are seconds, lengths studs in the machine's space
+Config.Chute = {
+	PlayRange = 18,
+	Idle = 25, -- without an answer the server finishes the ride
+	Floors = 6,
+	Top = 16.6, -- the highest row of doors
+	Step = 2.35, -- and from one row to the next
+	Half = 3.9, -- half a row's width
+	Deep = 0.2,
+	Card = 0.55, -- the floor's card turning over
+	Drift = 0.75, -- floating down to the doors, wind and shift included
+	Choose = 1.5, -- over the door, while the fan can still be used
+	Through = 0.28,
+	Fan = 0.7,
+	Dive = 1.15, -- down the pipe at the bottom
+	AutoClose = 12,
+}
 
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
 Config.StoreStages = { 3, 7, 12, 18 }

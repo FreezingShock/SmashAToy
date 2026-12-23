@@ -84,7 +84,9 @@ function Windows.tabs(name: string): { string }
 	elseif name == "upgrades" then
 		local ids = {}
 		for _, section in Upgrades.Sections do
-			table.insert(ids, section.id)
+			if section.list then
+				table.insert(ids, section.id)
+			end
 		end
 		return ids
 	end
@@ -107,10 +109,7 @@ function Windows.shownBy(s: any): string
 	for _, tool in Tools.List do
 		table.insert(parts, if tool.cost == 0 or s.tools[tool.id] then 1 + Rules.toolLevel(s, tool.id) else 0)
 	end
-	for _, worker in Workers.List do
-		table.insert(parts, s.workers[worker.id] or 0)
-		table.insert(parts, if s.resting[worker.id] then 1 else 0)
-	end
+	table.insert(parts, Workers.sign(s))
 	for _, tier in s.tiers do
 		for _, toy in tier.toys do
 			table.insert(parts, toy.won)

@@ -2,13 +2,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
-local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Workers = require(Shared.Workers)
 
 local Server = script.Parent.Parent
-local Buying = require(Server.Buying)
 local Crew = require(Server.Crew)
 local Loose = require(Server.Loose)
 local Sales = require(Server.Sales)
@@ -125,7 +123,7 @@ function WorkerDesk.init()
 		sell = function(session: Session, share: number)
 			local earned = Rules.sell(session.data, Economy, Sales.saleBonus(session), share)
 			if earned > 0 then
-				toast(session.player, `{Workers.List[2].name} sold your bag`, "good", { kind = "sale", amount = earned })
+				toast(session.player, `Your worker sold your bag`, "good", { kind = "sale", amount = earned })
 				session.dirty = true
 			end
 			return earned
@@ -134,36 +132,6 @@ function WorkerDesk.init()
 end
 
 local handlers: { [string]: (Session, any) -> () } = {}
-
-handlers.hire = function(session, payload)
-	local id, reach = Buying.wanted(payload)
-	local info = Workers.get(id)
-	if not info or Buying.playing(session) then
-		return
-	end
-	local hired = Workers.level(session.data, info.id) > 0
-	if hired and os.clock() - (session.hiredAt[info.id] or -math.huge) < Config.HireAgain then
-		return -- the second half of a double click on HIRE
-	end
-	if not hired and session.data.tier < info.tier then
-		Buying.short(session, nil)
-		return
-	end
-	local done = Buying.climb(session, "worker", info.id, Workers.step(session.data, info.id), if hired then reach else "one")
-	if done and not hired then
-		session.hiredAt[info.id] = os.clock()
-		toast(session.player, `{info.name} joined your crew!`, "good", { kind = "hired", worker = info.id })
-	end
-end
-
-handlers.restWorker = function(session, id)
-	local info = Workers.get(id)
-	if not info or Workers.level(session.data, info.id) == 0 then
-		return
-	end
-	session.data.resting[info.id] = if session.data.resting[info.id] then nil else true
-	session.dirty = true
-end
 
 WorkerDesk.handlers = handlers
 
