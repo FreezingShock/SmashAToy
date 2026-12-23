@@ -135,7 +135,7 @@ end
 
 function commands.outlines(on: boolean)
 	Highlighter.off = not on
-	return if on then "outlines on" else "outlines off"
+	return `outlines {if on then "on" else "off"}, {Highlighter.stats().lights} things asking for one`
 end
 
 -- What each part of the play screen costs to draw: hides them one at a time, down to `depth` under

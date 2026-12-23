@@ -172,6 +172,8 @@ end
 
 local function start(light: Light, key: any, eye: Vector3, now: number)
 	traces += 1
+	-- only the count matters here: traces begun, by what asked for them
+	FrameCost.record(`why {tostring(key)}: {why}`, os.clock())
 	job = { light = light, key = key, thread = coroutine.create(function()
 		trace(light, eye, now, breathe)
 	end), spent = 0 }
@@ -183,11 +185,16 @@ local function moved(now: CFrame, was: CFrame): boolean
 end
 
 -- does it look any different from here than when the outline was traced?
+-- why the last yes was said, for `cost` (a `why` line counts traces by cause)
+local why = ""
+
 local function changed(light: Light, eye: Vector3, now: number): boolean
 	local cage = light.cage
 	if not cage.traced then
+		why = "new"
 		return true
 	elseif light.stale then
+		why = "parts came or went"
 		return now - light.made >= LIVE
 	end
 	local middle = (cage.low + cage.high) / 2
@@ -198,10 +205,12 @@ local function changed(light: Light, eye: Vector3, now: number): boolean
 	for i, part in light.parts do
 		if not part.Parent or not visible(part) then
 			light.stale = true
+			why = "parts came or went"
 			return now - light.made >= LIVE
 		end
 		local was = light.seats[i]
 		if not was then
+			why = "new"
 			return true
 		end
 		local place = part.CFrame
@@ -213,11 +222,14 @@ local function changed(light: Light, eye: Vector3, now: number): boolean
 	if shaken then
 		local far = (ride * middle - middle).Magnitude > RIDE_FAR
 		if apart then
+			why = if far then "moved far" else "parts moved apart"
 			return far or now - light.made >= LIVE
 		end
 		-- the camera as the thing sees it, now that it has turned
+		why = if far then "moved far" else "shake or turn"
 		return far or (ride:Inverse() * eye - light.eye).Magnitude > (middle - eye).Magnitude * RIDE
 	end
+	why = "camera"
 	return (eye - light.eye).Magnitude > (middle - eye).Magnitude * TURNED
 end
 
@@ -346,7 +358,7 @@ function Highlighter.update(dt: number)
 		table.insert(cages, light.cage)
 	end
 	local taken: { [Instance]: boolean } = {}
-	local next_: Light?, waited = nil, 0
+	local next_: Light?, waited, cause = nil, 0, ""
 	local share = if halo then SHARE else PHONE_SHARE
 	work()
 	for _, light in order do
@@ -372,7 +384,7 @@ function Highlighter.update(dt: number)
 			and (light.stale or now - light.looked >= GAP) then
 			light.looked = now
 			if changed(light, eye, now) then
-				next_, waited = light, since
+				next_, waited, cause = light, since, why
 			end
 		end
 		light.want = want
@@ -396,6 +408,7 @@ function Highlighter.update(dt: number)
 		end
 	end
 	if next_ then
+		why = cause
 		start(next_, names[next_], eye, now)
 		if next_.cage.traced and next_.shown > 0 then
 			local spec = next_.spec
