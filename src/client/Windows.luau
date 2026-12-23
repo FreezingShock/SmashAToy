@@ -10,6 +10,7 @@ local Workers = require(Shared:WaitForChild("Workers"))
 local Book = require(script.Parent.Book)
 local ClawMenu = require(script.Parent.ClawMenu)
 local ClawPath = require(script.Parent.ClawPath)
+local DropMenu = require(script.Parent.DropMenu)
 local Inventory = require(script.Parent.Inventory)
 local Panels = require(script.Parent.Panels)
 local Shop = require(script.Parent.Shop)
@@ -31,6 +32,8 @@ local BUILD: { [string]: Build } = {
 	end,
 	machine = ClawMenu.panel,
 	clawpath = ClawPath.panel, -- the claw machine's sign
+	drop = DropMenu.panel, -- Toy Drop
+	droppath = ClawPath.drop, -- and its upgrade board
 	items = function(parent, compact, actions, focus)
 		if focus then
 			Inventory.show(focus.tab)

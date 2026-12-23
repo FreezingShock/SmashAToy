@@ -82,6 +82,7 @@ end
 local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
 	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
+	capsules = 2, capsuleToys = 1, dropTier = 3, dropStage = 2, drops = 7,
 	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
@@ -483,6 +484,25 @@ do
 	screens.clawpath = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(state)
+	-- Toy Drop's menu, its odds and its board's window
+	local function openDrops(ending: string)
+		for _, name in { "drop", "droppath" } do
+			Hud.open(name)
+			Mock.step(0.8)
+			screens[name .. ending] = write.gui(gui:FindFirstChild("Root"))
+			if name == "drop" then
+				for _, d in gui:GetDescendants() do
+					if d.ClassName == "TextLabel" and d.Text == "ODDS" and d.Parent.Parent:IsA("TextButton") then
+						d.Parent.Parent.Activated:Fire()
+					end
+				end
+				Mock.step(0.5)
+				screens["drop-odds" .. ending] = write.gui(gui:FindFirstChild("Root"))
+			end
+			Hud.closePanel()
+		end
+	end
+	openDrops("")
 	Hud.open("shop")
 	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
@@ -521,6 +541,8 @@ do
 	screens["clawpath-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(state)
+	openDrops("-phone")
+	Mock.step(0.5)
 	screens["hud-phone"] = write.gui(gui:FindFirstChild("Root"))
 	openGuide("guide-phone")
 	-- the health bar with everything on it: a trait, the smash meter and low health

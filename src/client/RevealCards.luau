@@ -144,11 +144,17 @@ function RevealCards.show(s: any, result: any, current: () -> boolean)
 	-- what it is worth on the left, what the grab added on the right
 	local grade = GRADES[result.grade] or GRADES.Win
 	local gold = if (result.gold or 1) > 1 then `, gold x{result.gold}` else ""
+	local grab: any = { title = if (result.gradeMult or 1) > 1 then `Your grab: x{result.gradeMult}{gold}` else `Your grab{gold}`, icon = grade.icon, color = grade.color,
+		text = string.upper(result.grade or "Win"), tint = grade.color, right = true, stamp = true }
+	if result.machine == "drop" then
+		-- Toy Drop has no grab to grade: the gold pegs are its extra
+		grab = { title = if result.pegs > 0 then `{result.pegs} gold {if result.pegs == 1 then "peg" else "pegs"} hit` else "Gold pegs hit", icon = "star", color = C.gold,
+			text = if result.pegs > 0 then `VALUE x{result.gold}` else "NONE", tint = C.gold, right = true, stamp = true }
+	end
 	local specs = {
 		{ title = "If fully smashed", icon = "worth", color = C.gold, coins = true, text = "0", total = result.value },
 		{ title = "In its Core", icon = "core", color = s.color, coins = true, text = "0", total = result.core },
-		{ title = if (result.gradeMult or 1) > 1 then `Your grab: x{result.gradeMult}{gold}` else `Your grab{gold}`, icon = grade.icon, color = grade.color, text = string.upper(result.grade),
-			tint = grade.color, right = true, stamp = true },
+		grab,
 		if isNew
 			then { title = "Every sale, forever", icon = "bonus", color = C.green, text = `+{math.round(result.bonus * 1000) / 10}%`,
 				tint = C.green, right = true }

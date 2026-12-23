@@ -172,9 +172,9 @@ end
 
 -- rolling ---------------------------------------------------------------------
 
-local function pick(list: { any }, roll: number): string?
+local function pick(list: { any }, roll: number, luck: number): string?
 	for _, entry in list do
-		roll -= 1 / entry.oneIn
+		roll -= luck / entry.oneIn
 		if roll < 0 then
 			return entry.id
 		end
@@ -182,9 +182,21 @@ local function pick(list: { any }, roll: number): string?
 	return nil
 end
 
+-- how many times more often than usual each comes up; 1 without it
+export type Luck = { trait: number, size: number }
+
 -- `random` returns 0 to 1. The trait and the size are separate rolls.
-function Traits.roll(random: () -> number): (string?, string?)
-	return pick(Traits.List, random()), pick(Traits.Sizes, random())
+function Traits.roll(random: () -> number, luck: Luck?): (string?, string?)
+	return pick(Traits.List, random(), if luck then luck.trait else 1), pick(Traits.Sizes, random(), if luck then luck.size else 1)
+end
+
+-- a trait for certain, each as likely against the others as ever
+function Traits.sure(random: () -> number): string
+	local all = 0
+	for _, trait in Traits.List do
+		all += 1 / trait.oneIn
+	end
+	return pick(Traits.List, random() * all, 1) or Traits.List[1].id
 end
 
 function Traits.value(traitId: string?, sizeId: string?): number

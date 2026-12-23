@@ -11,6 +11,7 @@ local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local Outfit = require(Shared:WaitForChild("Outfit"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
+local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
@@ -138,6 +139,7 @@ end
 local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()): { Entry }
 	local out = {}
 	local max = #Economy.Weapon.cost
+	local harder = 1 + Prestige.perk(state, "damage")
 	for _, tool in Tools.List do
 		local mine = Panels.owns(state, tool)
 		local level = Rules.toolLevel(state, tool.id)
@@ -147,10 +149,10 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 		local tier = Tiers.of(level, max)
 		local after = if mine and level < max then level + 1 else level
 		local function damage(at: number): string
-			return Ui.number(Rules.toolDamage(Economy, tool, at))
+			return Ui.number(Rules.toolDamage(Economy, tool, at) * harder)
 		end
 		local function speed(at: number): string
-			return Ui.number(Rules.toolDamage(Economy, tool, at) / tool.interval)
+			return Ui.number(Rules.toolDamage(Economy, tool, at) * harder / tool.interval)
 		end
 		local double, recharge = Rules.toolPerk(Economy, tool, level)
 		local doubleAfter, rechargeAfter = Rules.toolPerk(Economy, tool, after)
@@ -196,27 +198,27 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 end
 
 -- the lines beside each gear upgrade at a level; names and icons are in Shared/GearInfo
-local GEAR_ROWS: { [string]: (number) -> { { string } } } = {
+local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
 	claw = function(at)
 		local info = Economy.Upgrades.claw
 		return { { "Perfect", seconds(info.perfectWindow[at + 1] * 2) }, { "Good", seconds(info.goodWindow[at + 1] * 2) },
 			{ "Arrow push", percent(1 - Economy.Drift.steady * at) } }
 	end,
-	bag = function(at)
+	bag = function(at, state)
 		local bag = Bags.List[at + 1]
-		return { { "Holds", Ui.number(bag.capacity) .. " parts" }, { "Reach", bag.reach .. " studs" } }
+		return { { "Holds", Ui.number(Rules.lifted(state, "bag", bag.capacity)) .. " parts" }, { "Reach", bag.reach .. " studs" } }
 	end,
 	buyer = function(at)
 		return { { "Prices", times(Economy.Upgrades.buyer.sellMultiplier[at + 1]) } }
 	end,
-	magnet = function(at)
-		return { { "Pull", times(Economy.Upgrades.magnet.pull[at + 1]) } }
+	magnet = function(at, state)
+		return { { "Pull", times(Rules.lifted(state, "magnet", Economy.Upgrades.magnet.pull[at + 1])) } }
 	end,
-	core = function(at)
-		return { { "Core value", times(Economy.Upgrades.core.coreValue[at + 1]) } }
+	core = function(at, state)
+		return { { "Core value", times(Rules.lifted(state, "core", Economy.Upgrades.core.coreValue[at + 1])) } }
 	end,
-	frenzy = function(at)
-		return { { "Frenzy", seconds(Economy.Upgrades.frenzy.seconds[at + 1]) } }
+	frenzy = function(at, state)
+		return { { "Frenzy", seconds(Rules.lifted(state, "frenzy", Economy.Upgrades.frenzy.seconds[at + 1])) } }
 	end,
 }
 
@@ -232,7 +234,7 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 		local main, bulk, price = climbing(state, actions, { level = level, max = #cost, cost = function(at)
 			return cost[at + 1]
 		end, set = nothing }, "buy", id)
-		local rows, now, after = {}, GEAR_ROWS[id](level), GEAR_ROWS[id](math.min(level + 1, #cost))
+		local rows, now, after = {}, GEAR_ROWS[id](level, state), GEAR_ROWS[id](math.min(level + 1, #cost), state)
 		for i, value in now do
 			rows[i] = row(value[1], value[2], after[i][2])
 		end

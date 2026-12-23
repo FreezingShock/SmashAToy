@@ -215,6 +215,8 @@ end
 
 -- One player room's dressing at an expansion level. Everything keeps to the walls and corners:
 -- the side walls stay open to walk along, and the pad, belt and stations keep their room.
+-- The strip along the back wall (x -34 to 38, 11 deep) stays empty: it belongs to the workers. The
+-- back left corner is only dressed until the third machine stands there.
 function DecorLayout.room(level: number): { Place }
 	local list: { Place } = {}
 	local put = placer(list)
@@ -222,20 +224,20 @@ function DecorLayout.room(level: number): { Place }
 	local front = Layout.roomSize / 2
 
 	put("plant_palm", -edge + 10, back + 6, 25)
-	put("plant_leafy", edge - 10, back + 4, 160)
-	put("plant_topiary", -36, front - 3.5)
-	-- clear of the gold arch a grown Arcade has at x 9.5
-	put("plant_cactus", 13.5, front - 3.5, 180)
-	put("plant_blades", -13.5, front - 3, 180)
+	-- the right wall, between the workers' strip and the trophies
+	put("plant_leafy", edge - 4, back + 14, 250)
+	put("plant_cactus", edge - 4, back + 20, 270)
+	-- the left wall, past Toy Drop's board
+	put("plant_topiary", -edge + 4, -14)
+	put("plant_blades", -edge + 4, -18.5, 90)
 	put("die_blue", -edge + 6, back + 12, 24)
-	put("tokens", edge - 15, back + 7, 50)
+	put("tokens", edge - 10, back + 14, 50)
 
 	for i, x in { -36, 36 } do
 		put(({ "art_hammer", "art_burst" })[i], x, back, 0, 4.3)
 	end
 	put("neon_smash", -edge, back + 12, 90, 5.8)
 	put("art_coin", edge, back + 12, 270, 4.3)
-	put("art_rocket", -36, front, 180, 4.3)
 
 	put("rug_small", -34, 27)
 	put("mosaic_star", -edge + 11, back + 34)

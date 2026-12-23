@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Drift = require(Shared.Drift)
 local Grip = require(Shared.Grip)
+local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Traits = require(Shared.Traits)
 local World = require(script.Parent.World)
@@ -23,6 +24,7 @@ export type Round = {
 	freeAt: number, -- no drop before this (an empty grab is still coming up)
 	fee: number,
 	ticket: boolean, -- a claw ticket paid for this go
+	lucky: boolean, -- a ticket paid and was not used up
 	x: number, -- where the claw was let go
 	z: number,
 	cards: { Drift.Card },
@@ -103,6 +105,10 @@ local function sendPit(session: any)
 	})
 end
 
+local function luckOf(session: any): Traits.Luck
+	return { trait = 1 + Prestige.perk(session.data, "traits"), size = 1 + Prestige.perk(session.data, "sizes") }
+end
+
 -- fills the machine with toys of one rarity and dresses it in that rarity's colors
 function ClawGame.stock(session: any, tier: number)
 	if #pools[tier] == 0 then
@@ -110,7 +116,7 @@ function ClawGame.stock(session: any, tier: number)
 	end
 	if session.pitTier ~= tier then
 		session.pitTier = tier
-		session.pits[tier] = session.pits[tier] or Claw.stock(K, pools[tier], math.random)
+		session.pits[tier] = session.pits[tier] or Claw.stock(K, pools[tier], math.random, luckOf(session))
 		session.pit = session.pits[tier]
 	end
 	World.skinClaw(session.plot, Economy.ToyTiers[tier].rarity, Rules.clawStage(session.data, Economy, tier))
@@ -122,17 +128,60 @@ local function stageValue(session: any, tier: number): number
 	return Economy.StageValue[Rules.clawStage(session.data, Economy, tier)]
 end
 
-function ClawGame.play(session: any, tier: any)
-	if type(tier) ~= "number" or tier % 1 ~= 0 or tier < 1 or tier > session.data.tier then
-		return
-	end
-	if session.game or #pools[tier] == 0 then
-		return
-	end
+-- whether there is a place for one more toy; tells the player when there is not
+function ClawGame.room(session: any): boolean
 	-- a toy the Stocker fetched never stands in the way of the claw
 	local fetched = session.padInfo ~= nil and session.padInfo.stocked == true
 	if session.pad and not fetched and #session.data.stash >= Rules.StashMax then
 		host.toast(session.player, "Smash a toy to make room.", "warn", { kind = "shelfFull" })
+		return false
+	end
+	return true
+end
+
+-- Gives a won toy to the player and sends the "result" their screen reveals. Toy Drop wins this way too.
+-- `more` adds to the message: the claw's grade, the drop's gold pegs.
+function ClawGame.award(session: any, prize: { toy: any, trait: string?, size: string?, tier: number, gradeMult: number, gold: number, bonus: number }, more: { [string]: any })
+	local data = session.data
+	local toy, trait, size = prize.toy, prize.trait, prize.size
+	Rules.recordWin(data, toy.id, if trait or size then Traits.key(trait, size) else nil)
+	session.dirty = true
+	if Traits.oneIn(trait, size) >= Economy.AnnounceOneIn then
+		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`,
+			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity })
+	end
+	local rolled = prize.gradeMult * prize.gold * prize.bonus
+	local mult = rolled * Traits.value(trait, size)
+	local before = #data.stash
+	local rate = host.win(session, toy, rolled, trait, size)
+	local value = Economy.ToyTiers[prize.tier].value * Economy.Worth * mult * rate
+	local result: { [string]: any } = {
+		id = toy.id,
+		stored = #data.stash > before, -- the pad is taken or has a line, so it waits its turn
+		trait = trait,
+		size = size,
+		tier = prize.tier,
+		gradeMult = prize.gradeMult,
+		gold = prize.gold, -- what the gold arrows or pegs multiplied it by
+		mult = mult,
+		value = math.floor(value + 1e-6),
+		core = math.floor(value * Economy.CoreShare + 1e-6),
+		won = data.won[toy.id],
+		first = firstOf(data, host.toysByTier[prize.tier], toy),
+		bonus = Economy.ToyBonus[toy.rarity],
+		stageBonus = prize.bonus - 1,
+	}
+	for key, value in more do
+		result[key] = value
+	end
+	host.send(session.player, "result", result)
+end
+
+function ClawGame.play(session: any, tier: any)
+	if type(tier) ~= "number" or tier % 1 ~= 0 or tier < 1 or tier > session.data.tier then
+		return
+	end
+	if session.game or #pools[tier] == 0 or not ClawGame.room(session) then
 		return
 	end
 	local prompt = session.plot.prompts.claw.Parent :: BasePart
@@ -145,7 +194,9 @@ function ClawGame.play(session: any, tier: any)
 		return
 	end
 	session.data.coins -= fee
-	if ticket then
+	-- a lucky ticket pays and stays
+	local lucky = ticket and math.random() < Prestige.perk(session.data, "ticketKeep")
+	if ticket and not lucky then
 		session.data.tickets -= 1
 	end
 	if session.pitTier ~= tier then
@@ -159,7 +210,8 @@ function ClawGame.play(session: any, tier: any)
 		deadline = now + Economy.Qte.aimTime,
 		freeAt = now,
 		fee = fee,
-		ticket = ticket,
+		ticket = ticket and not lucky,
+		lucky = lucky,
 		x = 0,
 		z = 0,
 		cards = {},
@@ -198,48 +250,46 @@ local function finish(session: any, round: Round)
 	if session.game ~= round then
 		return
 	end
-	local data = session.data
 	local index = round.index :: number
 	local prize: Claw.Prize = session.pit[index]
+	local data = session.data
 	local toy, trait, size = host.toys[prize.id], prize.trait, prize.size
+	data.wins += 1
+	local wish = Prestige.perk(data, "wish")
+	if wish > 0 and data.wins % wish == 0 and not trait then
+		trait = Traits.sure(math.random)
+	end
 	local results = { round.aim :: string }
 	for i = 1, round.count do
 		table.insert(results, round.results[i] or "Miss")
 	end
-	local grade, gradeMult = Rules.grade(Economy, results)
-	local gold = Drift.value(Economy, round.cards)
-	data.grabs += 1
-	Rules.recordWin(data, toy.id, if trait or size then Traits.key(trait, size) else nil)
-	session.game = nil
-	session.dirty = true
-	if Traits.oneIn(trait, size) >= Economy.AnnounceOneIn then
-		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`,
-			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity })
+	local missed = table.find(results, "Miss")
+	if missed and Prestige.perk(data, "forgive") > 0 then
+		results[missed] = "Good"
 	end
-	local bonus = stageValue(session, round.tier)
-	local mult = gradeMult * gold * bonus * Traits.value(trait, size)
-	local before = #data.stash
-	local rate = host.win(session, toy, gradeMult * gold * bonus, trait, size)
-	local stored = #data.stash > before -- the pad is taken or has a line, so it waits its turn
-	local value = Economy.ToyTiers[round.tier].value * Economy.Worth * mult * rate
-	host.send(session.player, "result", {
-		id = toy.id,
-		stored = stored,
+	local grade, gradeMult = Rules.grade(Economy, results)
+	local gold = Drift.value(Economy, round.cards, Prestige.perk(data, "gold"))
+	data.grabs += 1
+	session.game = nil
+	ClawGame.award(session, {
+		toy = toy,
 		trait = trait,
 		size = size,
 		tier = round.tier,
-		grade = grade,
 		gradeMult = gradeMult,
 		gold = gold, -- what the gold arrows multiplied it by
-		mult = mult,
-		value = math.floor(value + 1e-6),
-		core = math.floor(value * Economy.CoreShare + 1e-6),
-		won = data.won[toy.id],
-		first = firstOf(data, pools[round.tier], toy),
-		bonus = Economy.ToyBonus[toy.rarity],
-		stageBonus = bonus - 1,
-	})
-	Claw.refill(K, session.pit, index, pools[round.tier], math.random, Economy.Qte.freshToys)
+		bonus = stageValue(session, round.tier),
+	}, { grade = grade })
+	if round.lucky then
+		host.toast(session.player, "Lucky Ticket! That one is still yours.", "good")
+	end
+	if math.random() < Prestige.perk(data, "secondToy") and #data.stash < Rules.StashMax then
+		local second = host.toys[pools[round.tier][math.random(#pools[round.tier])]]
+		Rules.recordWin(data, second.id, nil)
+		host.win(session, second, 1, nil, nil)
+		host.toast(session.player, `Double Grab! {second.name} came along too.`, "good")
+	end
+	Claw.refill(K, session.pit, index, pools[round.tier], math.random, Economy.Qte.freshToys, luckOf(session))
 	Claw.shuffle(session.pit, math.random)
 	sendPit(session)
 end
@@ -426,6 +476,9 @@ function ClawGame.cancel(session: any)
 		session.data.coins += round.fee
 		if round.ticket then
 			Rules.refundTicket(session.data, Economy)
+		end
+		if (round :: any).capsule then -- a round of Toy Drop (DropGame)
+			session.data.capsules = math.min(session.data.capsules + 1, Economy.Drop.max)
 		end
 		session.dirty = true
 	end
