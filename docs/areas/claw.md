@@ -1,10 +1,10 @@
 # Claw machine
 
-Playing the claw, the cards that move it, the prize reveal, the odds and the upgrade sign.
+Playing the claw, the cards that move it, the prize reveal, the odds and upgrading at the machine.
 
 **Read:** [design](../reference/design.md#claw), [traits](../reference/traits.md) for rolls. How the machines are built is the [models](models.md) card.
 
-**Check:** `bash tools/test.sh claw claw_machines delivery traits run`. Then film it and look: [previews](../guides/previews.md#claw).
+**Check:** `bash tools/test.sh claw claw_machines drop_upgrade cannon_upgrade delivery traits run`. Then film it and look: [previews](../guides/previews.md#claw).
 
 ## Rules
 
@@ -30,7 +30,9 @@ Playing the claw, the cards that move it, the prize reveal, the odds and the upg
 - The server ends a claw game at the grade, long before the reveal closes. Whatever may touch the won toy waits for the client's `seen` (`session.unseen`), with a time limit. The press that ends the game must not swing either (`Delivery.spent`).
 - The camera cuts once, behind the shaft's wall, then stands still (Nate: moving cameras are sickening).
 - The server moves a round on by itself when a screen goes quiet (a phone in the background). A message for a later step than the screen is in must bring the screen there, never be ignored: it waited forever (`onDrift`, `DropGame.onRolls`).
-- The upgrade board stands among hall columns: a plinth wider than 8 studs was cut through (`tests/flicker`).
+- Upgrading is at the machine, with no board (Nate): a stand is how you play, the machine is how you upgrade. `UpgradeCard` draws the card for all three from `ClawPath.Machines`; a new fact about a step goes there once.
+- A step is bought in the data at once and the rebuild plays when the taps stop (`MachineUpgrade.Idle`), so repeat taps never wait for an animation. A new rarity rebuilds at once and ends on the result card.
+- The mock engine has no character or prompt `Enabled`: a test or preview of the card sets both.
 
 ## Gaps
 
@@ -49,14 +51,16 @@ Playing the claw, the cards that move it, the prize reveal, the odds and the upg
 | `src/shared/Models/TicketModels.luau` | The four tickets on the podium of ITEMS |
 | `src/client/Messages/Tickets.luau` | The server message for a ticket a Core dropped |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |
-| `src/server/ClawUpgrade.luau` | Buying at the sign: one step, a skip, or all you can pay for |
+| `src/server/ClawUpgrade.luau` | The claw's steps: one, a skip, or all you can pay for |
+| `src/client/UpgradeCard.luau` | The card beside a machine that upgrades it, all three |
+| `src/client/UpgradeResult.luau` | The window after a new rarity: before, after, what changed |
 | `src/shared/Claw.luau` | Pure: what is in the pit, what the claw touches, aim |
 | `src/shared/Drift.luau` | Pure: the cards: the deck, the pushes, the scramble, the trait for all |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
 | `src/client/ClawGame.luau` | The claw as played: steering, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
 | `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |
-| `src/client/ClawPath.luau` | The sign's window: the path, skip and upgrade all |
+| `src/client/ClawPath.luau` | SEE EVERY STEP: the path, skip and upgrade all, and each machine's rules |
 | `src/client/Drift.luau` | The cards as they spin, stop and fly |
 | `src/client/Reveal.luau` | The reveal scene |
 | `src/client/ContinuePanel.luau` | "To continue" at the bottom of every reveal |

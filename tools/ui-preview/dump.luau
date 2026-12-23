@@ -583,7 +583,7 @@ do
 		end
 	end
 	openGuide("guide")
-	-- the upgrade sign's window, skipping two rarities
+	-- the claw's path window, skipping two rarities
 	local path = table.clone(state)
 	path.tier, path.clawStage, path.coins = 2, 1, 40000
 	Hud.setState(path)

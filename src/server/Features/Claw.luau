@@ -1,4 +1,4 @@
--- The claw game and the machine's upgrade sign, joined to the room, the pad and the queue.
+-- The claw game and the machine's upgrades, joined to the room, the pad and the queue.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared

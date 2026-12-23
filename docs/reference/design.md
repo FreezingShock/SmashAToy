@@ -35,7 +35,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 
 ## Progression
 
-Seven tiers, one per rarity from Common to Divine. The sign beside the claw machine sells one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. The plot gains decorations as you upgrade.
+Seven tiers, one per rarity from Common to Divine. The claw machine is upgraded at the machine itself, along one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. The plot gains decorations as you upgrade.
 
 Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
 

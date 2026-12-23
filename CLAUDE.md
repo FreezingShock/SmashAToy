@@ -12,9 +12,9 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 
 | Area | Card |
 |---|---|
-| Playing the claw, its cards, reveal, odds, upgrade sign | `docs/areas/claw.md` |
-| Toy Drop, the peg board machine, and its upgrade board | `docs/areas/drop.md` |
-| Toy Cannon, the late shooting machine, and its upgrade board | `docs/areas/cannon.md` |
+| Playing the claw, its cards, reveal, odds, upgrading at the machine | `docs/areas/claw.md` |
+| Toy Drop, the peg board machine | `docs/areas/drop.md` |
+| Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
 | Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |

@@ -8,9 +8,9 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 
 | Card | Covers |
 |---|---|
-| [claw](areas/claw.md) | Playing the claw, its cards, reveal, odds, upgrade sign |
-| [drop](areas/drop.md) | Toy Drop: capsules, the peg board, its upgrade board |
-| [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows, its upgrade board |
+| [claw](areas/claw.md) | Playing the claw, its cards, reveal, odds, upgrading at the machine |
+| [drop](areas/drop.md) | Toy Drop: capsules, the peg board |
+| [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
 | [rebirth](areas/rebirth.md) | Starting over for Stars, the upgrade tree, the space room |

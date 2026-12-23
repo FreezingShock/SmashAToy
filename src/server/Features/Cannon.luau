@@ -1,4 +1,4 @@
--- The Toy Cannon and its upgrade board, joined to the room and the player's screen.
+-- The Toy Cannon and its upgrades, joined to the room and the player's screen.
 local Server = script.Parent.Parent
 local CannonGame = require(Server.CannonGame)
 local CannonUpgrade = require(Server.CannonUpgrade)

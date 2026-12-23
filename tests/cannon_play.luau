@@ -1,7 +1,7 @@
 -- lune run tests/cannon_play   (from the game folder)
 -- The Toy Cannon played through the real client: the menu, holding and letting go, misses, a hit, the toy
 -- going down the trapdoor into the claw's reveal, skipping, fuses, and nonsense from a client.
--- Its upgrade board is in tests/cannon_upgrade.luau, the rules in tests/cannon.luau.
+-- Its upgrades are in tests/cannon_upgrade.luau, the rules in tests/cannon.luau.
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")

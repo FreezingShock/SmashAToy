@@ -1,7 +1,7 @@
 -- lune run tests/drop_play   (from the game folder)
 -- Toy Drop played through the real client: the menu, the chute, the cards, a nudged fall, the toy going
 -- down with the camera into the claw's reveal, skipping every part of it, and capsules.
--- Its upgrade board is in tests/drop_upgrade.luau.
+-- Its upgrades are in tests/drop_upgrade.luau.
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")

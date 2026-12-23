@@ -59,7 +59,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 
 ## Claw
 
-The upgrade board, front, back and beside its machine: `lune run tools/machines/sign /tmp/sign.json && node tools/machines/sign.mjs /tmp/sign.json /tmp/signs`.
+The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone.
 
 ```
 lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left,big_right,gold_up,magnet,twister]
@@ -73,7 +73,7 @@ Other cards: `twin`, `scramble`, `trait_golden` (any trait), `none`. Add `leave`
 ```
 lune run tools/claw/film /tmp/drop.json drop [phone] [tier=N] [stage=N] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip] [leave]
 node tools/claw/render.mjs /tmp/drop.json /tmp/drop [chute+30,fall+20,land+12,shown+0]
-lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /tmp/drops.json /tmp/drops    # the machines and the board
+lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /tmp/drops.json /tmp/drops    # the machines
 ```
 
 Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for a phone.
@@ -83,7 +83,7 @@ Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for 
 ```
 lune run tools/claw/film /tmp/can.json cannon tier=6 [phone] [stage=N] [show=8] [leave]    # a few minutes; a miss, then a hit
 node tools/claw/render.mjs /tmp/can.json /tmp/can [aim+40,fly+8,fly2+14,result+30]
-lune run tools/machines/cannons /tmp/c.json && node tools/machines/cannons.mjs /tmp/c.json /tmp/c    # the machines and boards
+lune run tools/machines/cannons /tmp/c.json && node tools/machines/cannons.mjs /tmp/c.json /tmp/c    # the machines
 ```
 
 Its windows are `cannon`, `cannon-odds` and `cannonpath` of `dump`, with `-phone` for a phone.

@@ -39,5 +39,5 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 | `art/source/storefront.py` | The page set: four icons, five thumbnails, with and without the title |
 | `art/source/thumbs.py`, `art/source/rig.py` | Click-test thumbnails and the posable dummy in them |
 | `art/blender/thumbkit/` | Recipe-driven Blender thumbnails; assets stay off the repo |
-| `tools/machines/` | Renders claw machines and the upgrade board, and films upgrades |
+| `tools/machines/` | Renders claw machines, and films upgrades |
 | `src/shared/Models/UpgradeBoard.luau` | UPGRADES sign |
