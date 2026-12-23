@@ -350,7 +350,9 @@ function DropHud.hoop(at: Vector3?, left: number, ready: boolean)
 	live.hoop.Visible = at ~= nil
 	if at then
 		local wide = live.hoopSize * (1 + HOOP * left)
-		put(live.hoop, onPage(at))
+		-- never off the top of the glass, however high the capsule hangs
+		local spot = onPage(at)
+		put(live.hoop, Vector2.new(spot.X, math.max(spot.Y, live.hoopSize * (1 + HOOP) / 2 + 6)))
 		live.hoop.Size = UDim2.fromOffset(wide, wide)
 		live.hoopStroke.Color = if ready then C.gold else C.text
 	end
