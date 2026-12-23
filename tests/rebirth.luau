@@ -240,7 +240,7 @@ do
 	local more, bigger = rolls({ trait = 1.5, size = 1.5 })
 	check(math.abs(more / traits - 1.5) < 0.12 and math.abs(bigger / sizes - 1.5) < 0.12, "luck brings half as many traits and sizes again")
 	check(Traits.get(Traits.sure(math.random)), "a wish always has a trait")
-	check(Drift.value(Economy, { { gold = true } }, 1) == 1 + 2 * Economy.Drift.goldValue, "gold arrows pay twice as much")
+	check(Drift.value(Economy, { { id = "gold" } }, 1) == 1 + 2 * Economy.Drift.goldValue, "gold arrows pay twice as much")
 end
 
 -- in the game ----------------------------------------------------------------

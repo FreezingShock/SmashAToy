@@ -156,7 +156,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 	local plate = Instance.new("BillboardGui")
 	plate.Name = "NamePlate"
 	plate.Size = UDim2.fromScale(6, 1.7)
-	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
+	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.4 + (info.tall or 0), 0)
 	plate.MaxDistance = 55
 	plate.LightInfluence = 0
 	for i, line in { { info.name, info.color, 0, 0.62 }, { info.title, Color3.fromRGB(255, 255, 255), 0.62, 0.38 } } do

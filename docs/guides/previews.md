@@ -60,11 +60,11 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 The upgrade board, front, back and beside its machine: `lune run tools/machines/sign /tmp/sign.json && node tools/machines/sign.mjs /tmp/sign.json /tmp/signs`.
 
 ```
-lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=rings|dots|path] [arrows=up,gold_left,none,right]
+lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left,big_right,gold_up,magnet,twister]
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 ```
 
-Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal.
+Other cards: `twin`, `scramble`, `trait_golden` (any trait), `none`. Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal.
 
 ## Toy Drop
 

@@ -45,9 +45,6 @@ do
 		for name, size in r6 do
 			check(model:FindFirstChild(name).Size == size, `{id} has a standard {name}`)
 		end
-		for _, name in info.look.wear do
-			check(load("CastWear").Names[name], `{id} wears a real thing, not {name}`)
-		end
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
 				check(d.CollisionGroup == "Extras", id .. " is walked through when not solid: " .. d.Name)
@@ -56,9 +53,9 @@ do
 				check(d.Position.Y - d.Size.Y / 2 > -0.1, id .. " keeps above the floor: " .. d.Name)
 			end
 		end
-		if info.role ~= "worker" then
-			check(Dialogue.Trees[id], id .. " has something to say")
-		end
+		check(Dialogue.Trees[id], id .. " has something to say")
+		check(model.Torso:FindFirstChild("BodyBackAttachment") and model.Head:FindFirstChild("HatAttachment"),
+			id .. " has the attachments its accessories sit by")
 	end
 	for id, tree in Dialogue.Trees do
 		check(Cast.List[id] and tree.hello, id .. " is a character with a greeting")
@@ -219,26 +216,46 @@ do
 	Mock.step(0.3)
 	check(not last.talk, "cannot talk from across the map")
 
-	-- poses turn about the parent's axes, whatever way the R6 joint frames face
+	-- they stand on Roblox's own idle, and talking turns the arm about the torso's axes
 	do
 		local gus = hall:FindFirstChild("Character_gus")
+		local Actors = Mock.require(client:FindFirstChild("Actors"))
 		goTo(gus.PrimaryPart.Position + V.new(0, -3, 25))
 		camera.CFrame = CF.new(gus.PrimaryPart.Position + V.new(0, 2, 12))
-		local function leg(): (any, any) -- the right leg, seen from the torso
-			local hip = gus.Torso:FindFirstChild("Right Hip")
-			local at = hip.C0 * hip.C1:Inverse()
-			return at.Position, at.UpVector
+		local function arm(): any -- which way the right arm hangs, seen from the torso
+			local shoulder = gus.Torso:FindFirstChild("Right Shoulder")
+			return (shoulder.C0 * shoulder.C1:Inverse()).UpVector
 		end
-		gus:SetAttribute("CastAct", "idle")
 		Mock.step(0.2)
-		local at, up = leg()
-		check((at - V.new(0.5, -2, 0)).Magnitude < 0.01 and up.Y > 0.99, "a leg hangs under its hip")
-		gus:SetAttribute("CastAct", "rest")
+		check(arm().Y > 0.99, "an arm hangs from its shoulder")
+		local idle = false
+		for _, track in Mock.tracks do
+			idle = idle or (track.IsPlaying and string.find(track.Animation.AnimationId, "180435571") ~= nil)
+		end
+		check(idle, "characters play Roblox's idle")
+		Actors.speak(gus, 5)
 		Mock.step(0.2)
-		at, up = leg()
-		check(at.Z < -0.9 and math.abs(at.X - 0.5) < 0.01 and up.Z > 0.99, "sitting puts the legs out in front")
-		gus:SetAttribute("CastAct", "idle")
+		check(arm().Z > 0.3, "talking lifts a hand out in front")
+		Actors.hush()
+		Mock.step(0.5)
+		check(arm().Y > 0.99, "and puts it down again")
+
+		local function waving(): boolean
+			for _, track in Mock.tracks do
+				if track.IsPlaying and string.find(track.Animation.AnimationId, "128777973") then
+					return true
+				end
+			end
+			return false
+		end
+		goTo(gus.PrimaryPart.Position + V.new(0, -3, 25))
+		Mock.step(9)
+		check(not waving(), "no wave from across the hall")
+		goTo(gus.PrimaryPart.Position + V.new(0, -3, 8))
 		Mock.step(0.2)
+		check(waving(), "they wave as you walk up")
+		Mock.step(2)
+		check(not waving(), "and go back to standing")
 	end
 
 	-- an answer that opens a screen; the display by the camera steps out of the shot meanwhile

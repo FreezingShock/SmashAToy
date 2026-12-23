@@ -116,7 +116,7 @@ local function winning(spot: number)
 	local prize = claw.pit.toys[spot]
 	claw:steer(prize.x, prize.z)
 	claw:drop()
-	claw:squeeze(true)
+	claw:lift()
 	claw:press()
 	Mock.step(0.9)
 	check(string.find(claw:texts(), "If fully smashed", 1, true), "the reveal is up")

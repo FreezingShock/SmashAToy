@@ -28,8 +28,8 @@ Most features have the same three pieces. Build new ones this way, because the m
 | Piece | Example |
 |---|---|
 | Data: one line or one file per thing | `src/shared/Tools.luau`, `src/shared/Dialogue.luau`, `src/shared/Notices.luau` |
-| Pure rules or math, no services or Instances | `src/shared/Grip.luau`, `src/shared/CoinFlight.luau`, `src/shared/Warp.luau` |
-| A thin module that plays it | `src/client/Grips.luau`, `src/client/CoinFly.luau`, `src/client/Teleport.luau` |
+| Pure rules or math, no services or Instances | `src/shared/Drift.luau`, `src/shared/CoinFlight.luau`, `src/shared/Warp.luau` |
+| A thin module that plays it | `src/client/Drift.luau`, `src/client/CoinFly.luau`, `src/client/Teleport.luau` |
 
 ## One place for each thing
 
