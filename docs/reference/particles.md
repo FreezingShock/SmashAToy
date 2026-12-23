@@ -17,6 +17,9 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 | Rest of the game | chips, explosion, poof, coins, collect, unlock, levelup, zap, frenzy* |
 | A sale | sale_part, sale_burst, sale_fountain, sale_catch, sale_rain* |
 | Every hit | impact, impact_quick, impact_blast, impact_shock |
+| One weapon's hit | punch, slam, pound, crack, whack, sawdust, shavings, crumbs |
+| Blasts and pieces | blast, thud |
+| Hall | sunmotes |
 | Weapons | muzzle, marble_hit, fuse*, rocket_fire*, backblast, zap_charge*, zap_hit, slam, saw_sparks, void_open, void_pull*, void_snap |
 | Screen | warp, tap, perfect, good, miss, trail, fuse, coins, confetti, purse_coin, purse_full |
 

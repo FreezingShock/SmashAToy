@@ -139,6 +139,8 @@ local function roomBoxes(index: number, level: number): { Box }
 	local line = Layout.queueLine
 	add(box(padX, padZ, Layout.smashBay.padSize, Layout.smashBay.padSize))
 	add(box(padX + line.dockX, padZ + line.dockZ, line.dockSize + 1, line.dockSize + 1))
+	local stand = Layout.rebirthStand
+	add(box(padX + stand.x, padZ + stand.z, stand.w, stand.d, stand.yaw))
 	for _, station in Layout.stations do
 		add(box(station.x, station.z + back + Layout.roomSize / 2, 10, 10))
 	end

@@ -653,7 +653,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	end
 
 	local function draw(toy: any?, waiting: number?, count: number?, team: number?)
-		queue.Visible = waiting ~= nil
+		queue.Visible = (waiting or 0) > 0 -- nothing waiting is nothing to say
 		setWaiting(waiting or 0)
 		showTeam(team or 0)
 		if toy then

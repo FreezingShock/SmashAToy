@@ -229,6 +229,163 @@ function VoxelGrid.shell(self: Grid, palette: { { kind: string } }): { Box }
 	return boxes
 end
 
+export type Slab = Box & { grow: { number } } -- voxels it stands out by: left, down, back, right, up, front
+
+local LAYERS = 2 -- how many boxes may lie on top of each other
+local STEP = 0.15 -- voxels each one stands out from the one under it
+
+-- About a quarter fewer boxes than `shell`, for toys seen small: a box may run on under spots of other
+-- colors, and those lie on top of it, a hair higher where they can be seen. The biggest colors go first.
+function VoxelGrid.display(self: Grid, palette: { { kind: string } }): { Slab }
+	local cells = self.cells
+	local function clear(v: Voxel): boolean
+		return palette[v.p].kind == "Glass"
+	end
+	local function at(x: number, y: number, z: number): (number?, Voxel?)
+		if x < 0 or y < 0 or z < 0 or x >= self.gx or y >= self.gy or z >= self.gz then
+			return nil, nil
+		end
+		local key = self:key(x, y, z)
+		return key, cells[key]
+	end
+	local function solid(x: number, y: number, z: number): boolean
+		local _, v = at(x, y, z)
+		return v ~= nil and not clear(v)
+	end
+	local open, count, order = {}, {}, {}
+	for key, v in cells do
+		for _, n in NEIGHBORS do
+			if not solid(v.x + n[1], v.y + n[2], v.z + n[3]) then
+				open[key] = true
+				count[v.p] = (count[v.p] or 0) + 1
+				table.insert(order, key)
+				break
+			end
+		end
+	end
+	table.sort(order, function(a, b)
+		local p, q = cells[a].p, cells[b].p
+		if p == q then
+			return a < b
+		elseif count[p] ~= count[q] then
+			return count[p] > count[q]
+		end
+		return p < q
+	end)
+
+	local done: { [number]: boolean } = {}
+	local level: { [number]: number } = {}
+	local slabs: { Slab } = {}
+	for _, start in order do
+		if done[start] then
+			continue
+		end
+		local v = cells[start]
+		local see = clear(v)
+		-- how many voxels of its own a layer of the box would show, or nil if the box may not go there
+		local function gain(a: { number }, b: { number }): number?
+			local own = 0
+			for x = a[1], b[1] do
+				for y = a[2], b[2] do
+					for z = a[3], b[3] do
+						local key, c = at(x, y, z)
+						if not key or not c or done[key] then
+							return nil
+						end
+						local mine = c.p == v.p and open[key] == true
+						if see and not mine then
+							return nil
+						elseif not mine and (clear(c) or (open[key] and (level[key] or 0) >= LAYERS)) then
+							return nil
+						end
+						own += if mine then 1 else 0
+					end
+				end
+			end
+			return own
+		end
+		local low, high = { v.x, v.y, v.z }, { v.x, v.y, v.z }
+		local grew = true
+		while grew do
+			grew = false
+			for axis = 1, 3 do
+				for _, way in { 1, -1 } do
+					local far, step = 0, 0
+					while true do
+						step += 1
+						local a, b = table.clone(low), table.clone(high)
+						local place = if way > 0 then high[axis] + step else low[axis] - step
+						a[axis], b[axis] = place, place
+						local own = gain(a, b)
+						if not own then
+							break
+						elseif own > 0 then
+							far = step -- it never ends on somebody else's color
+						end
+					end
+					if far > 0 then
+						grew = true
+						if way > 0 then
+							high[axis] += far
+						else
+							low[axis] -= far
+						end
+					end
+				end
+			end
+		end
+		local top = 0
+		local covered = {}
+		for x = low[1], high[1] do
+			for y = low[2], high[2] do
+				for z = low[3], high[3] do
+					local key = self:key(x, y, z)
+					if open[key] and cells[key].p == v.p then
+						done[key] = true
+						top = math.max(top, level[key] or 0)
+					elseif open[key] then
+						table.insert(covered, key)
+					end
+				end
+			end
+		end
+		for _, key in covered do
+			level[key] = math.max(level[key] or 0, top + 1)
+		end
+		local grow = { 0, 0, 0, 0, 0, 0 }
+		if top > 0 then
+			-- only the sides that look out on open air: the others would cover the neighbours
+			for x = low[1], high[1] do
+				for y = low[2], high[2] do
+					for z = low[3], high[3] do
+						if x == low[1] and not solid(x - 1, y, z) then
+							grow[1] = top * STEP
+						end
+						if y == low[2] and not solid(x, y - 1, z) then
+							grow[2] = top * STEP
+						end
+						if z == low[3] and not solid(x, y, z - 1) then
+							grow[3] = top * STEP
+						end
+						if x == high[1] and not solid(x + 1, y, z) then
+							grow[4] = top * STEP
+						end
+						if y == high[2] and not solid(x, y + 1, z) then
+							grow[5] = top * STEP
+						end
+						if z == high[3] and not solid(x, y, z + 1) then
+							grow[6] = top * STEP
+						end
+					end
+				end
+			end
+		end
+		table.insert(slabs, { x = low[1], y = low[2], z = low[3], w = high[1] - low[1] + 1, h = high[2] - low[2] + 1,
+			d = high[3] - low[3] + 1, p = v.p, keys = {}, grow = grow })
+	end
+	return slabs
+end
+
 function VoxelGrid.allKeys(self: Grid): { number }
 	return sortedKeys(self.cells)
 end
