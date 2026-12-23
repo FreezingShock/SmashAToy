@@ -23,6 +23,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
 - Phones keep a 42 px slot and scroll. Slots shrunk to fit are too small to tap.
 - On phones the pop-ups stack under the toy bar with no spare room: 28 units of tag height already pushes the big banner into the guide. Run `tests/popups` after any change to the bar's height.
+- On a phone a window's own buttons are where pop-ups would go. A window with buttons along its foot returns `notices = kit.notices(compact, x)`, room in its header.
 - Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
