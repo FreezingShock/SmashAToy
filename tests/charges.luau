@@ -176,23 +176,11 @@ Mock.step(9, 0.1)
 check(card(), "it comes when the screen is quiet")
 Hud.open("shop")
 Mock.step(1)
+check(not card(), "a window sends it away")
 Hud.closePanel()
-Mock.step(1)
-check(card(), "a window only hides it")
-for _, d in card():GetDescendants() do
-	if d.Name == "CloseDeal" then
-		for _, b in d:GetDescendants() do
-			if b:IsA("GuiButton") then
-				b.Activated:Fire()
-				break
-			end
-		end
-		if d:IsA("GuiButton") then
-			d.Activated:Fire()
-		end
-		break
-	end
-end
+Mock.step(3)
+check(card(), "and it comes back after")
+card():FindFirstChild("CloseDeal", true).Activated:Fire()
 Mock.step(1)
 check(not card(), "X closes it")
 data.bagValue, data.bagVoxels = 50, 10

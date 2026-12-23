@@ -26,6 +26,8 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
 - Roblox can't sell for someone else or sell a cart: gifts have their own products and the cart opens one window at a time.
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
+- `lune run tools/ui-preview/shop_plan <out.json>` draws the quick buys, item pages, USE buttons and the kit card; the `act-` screens want a picture behind them.
+- Uploaded picture sheets must not change: new pictures go on new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
 - To see UPGRADES move, film it: `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`. `tiers` instead of a film draws everything at every tier. It showed boxes floating around a round part and a flat disc seen edge on.
 
 ## Gaps

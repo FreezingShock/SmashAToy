@@ -672,13 +672,17 @@ local function watchDeal()
 	if deal.root then
 		if state.store.purchases[FirstDeal.Id] or now > (deal.ends :: number) then
 			closeDeal()
+		elseif not hud.Visible then
+			-- away with the play screen; it comes back when that has been quiet again
+			deal.root:Destroy()
+			deal.root, deal.clear = nil, nil
 		end
 	elseif not hud.Visible or Purse.flying() or Popups.bannerSpot() then
 		deal.clear = nil
 	else
 		deal.clear = deal.clear or now + DEAL_CALM
 		if now >= (deal.clear :: number) then
-			deal.ends = now + DEAL_STAYS
+			deal.ends = deal.ends or now + DEAL_STAYS
 			drawDeal()
 		end
 	end
@@ -849,8 +853,8 @@ local function build()
 	if state then
 		paint(state)
 	end
-	if deal and deal.root then
-		drawDeal()
+	if deal then
+		deal.root = nil -- it went with the old layout
 	end
 	showHud()
 	if reopenMenu then
