@@ -464,7 +464,9 @@ end
 
 -- Offers landed pieces near the character to `take`, which returns how many voxels and how much
 -- value the bag accepted. Returns how many pieces gave something.
-function Loose.step(player: Player, position: Vector3?, take: Take, reach: number?): number
+-- `old`: pieces that have lain this many seconds come from anywhere in the room
+local ROOM = 80
+function Loose.step(player: Player, position: Vector3?, take: Take, reach: number?, old: number?): number
 	local pile = piles[player]
 	if not pile then
 		return 0
@@ -485,7 +487,7 @@ function Loose.step(player: Player, position: Vector3?, take: Take, reach: numbe
 	local far = reach or D.CollectRadius
 	for _, piece in pile.list do
 		local distance = (piece.position - position).Magnitude
-		if distance < far and now >= piece.lands then
+		if (distance < far or old and distance < ROOM and now > piece.lands + old) and now >= piece.lands then
 			table.insert(near, { piece = piece, distance = distance })
 		end
 	end

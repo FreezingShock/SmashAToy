@@ -87,8 +87,8 @@ function Snapshot.send(session: Session)
 	send(session.player, "state", {
 		coins = data.coins,
 		tickets = data.tickets,
-		ticketLeft = math.max(0, Rules.ticketEvery(Economy, Tickets.premium(session.player)) - data.ticketClock),
-		ticketEvery = Rules.ticketEvery(Economy, Tickets.premium(session.player)),
+		ticketLeft = math.max(0, Rules.ticketEvery(Economy, Tickets.premium(session.player), data) - data.ticketClock),
+		ticketEvery = Rules.ticketEvery(Economy, Tickets.premium(session.player), data),
 		capsules = data.capsules,
 		capsuleToys = data.dropSmashed, -- toys smashed toward the next one
 		dropTier = data.dropTier,
@@ -146,6 +146,11 @@ function Snapshot.send(session: Session)
 		plot = session.plot.index,
 		expansion = Rules.roomLevel(session.data, Economy),
 		playing = session.game ~= nil,
+		rebirths = data.rebirths,
+		run = data.run,
+		stars = data.stars,
+		tree = data.tree,
+		vault = #data.vault, -- toys that come back with a better machine
 		store = Checkout.state(session),
 	})
 end

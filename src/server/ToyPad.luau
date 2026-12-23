@@ -8,6 +8,7 @@ local Config = require(Shared.Config)
 local Drop = require(Shared.Drop)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
+local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Traits = require(Shared.Traits)
 local VoxelFlight = require(Shared.VoxelFlight)
@@ -185,8 +186,16 @@ function ToyPad.queued(session: Session): boolean
 	return false
 end
 
+local function tierOf(id: string): number?
+	return if toys[id] then Config.Rarity[toys[id].rarity].tier else nil
+end
+ToyPad.tierOf = tierOf
+
 -- an empty pad takes the toy at the front of the queue, after a moment to grab the Core
 function ToyPad.feed(session: Session)
+	if #session.data.vault > 0 and #session.data.stash < Rules.StashMax and Rules.openVault(session.data, tierOf) > 0 then
+		session.dirty = true
+	end
 	if session.pad or session.game or World.padDue(session.plot) or not ToyPad.queued(session) then
 		session.feedAt = nil
 		return
@@ -244,13 +253,14 @@ function ToyPad.finish(session: Session)
 		color = view:style({ x = first.x, y = first.y, z = first.z, w = 1, h = 1, d = 1, p = first.p }).color
 		position = view:position(first.x, first.y, first.z, 1, 1, 1)
 	end
+	local twin = math.random() < Prestige.perk(session.data, "twinCore")
 	Loose.add(session.player, {
 		cframe = position,
 		size = Vector3.new(1.3, 1.3, 1.3),
 		color = color,
 		material = Enum.Material.Neon,
 		voxels = math.max(1, #coreVoxels) * info.unit,
-		value = info.core * Rules.stat(session.data, Economy, "core"),
+		value = info.core * Rules.stat(session.data, Economy, "core") * (if twin then 2 else 1),
 		core = true,
 		rarity = view.toy.rarity,
 		from = position.Position,
@@ -258,7 +268,7 @@ function ToyPad.finish(session: Session)
 		area = area(session),
 	})
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
-		name = Traits.title(view.toy.name, info.trait, info.size) })
+		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin })
 	-- toys the Stocker fetches do not count, so capsules cannot pile up on their own
 	if not info.stocked and Drop.smashed(session.data, Economy) then
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
