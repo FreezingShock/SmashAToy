@@ -97,6 +97,7 @@ export type Data = {
 	inviteGift: boolean, -- this player's own gift for that has been paid
 	invitePaid: boolean, -- and the one of whoever invited them
 	friendsBrought: number, -- friends this player has been paid for
+	stayGift: number, -- when the last free gift of the leaving offer was taken, in os.time seconds (Stay.luau)
 }
 
 function Rules.newData(): Data
@@ -172,6 +173,7 @@ function Rules.newData(): Data
 		inviteGift = false,
 		invitePaid = false,
 		friendsBrought = 0,
+		stayGift = 0,
 	}
 end
 

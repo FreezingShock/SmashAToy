@@ -58,6 +58,38 @@ local function tellNearby(session: Session, kind: string, payload: { [string]: a
 	end
 end
 
+-- the toy is all broken: the visitors who helped get their piece of the Core
+local function finish(host: Session)
+	local view, info = host.pad, host.padInfo
+	if not view or not info then
+		return
+	end
+	local helpers = {}
+	for player, part in CoopRules.shares(Coop.of(view)) do
+		local one = sessions[player]
+		if one and one ~= host and part >= Config.Coop.Least then
+			local value, voxels = CoopRules.cut(Economy, info.tier, one.data.tier)
+			local bonus = Config.Coop.CoreShare / Config.Coop.Share
+			table.insert(helpers, { player = player, name = player.DisplayName, share = part, value = value * bonus, voxels = voxels * bonus })
+		end
+	end
+	ToyPad.finish(host, helpers)
+end
+
+-- Breaks all that is left of the player's toy at once (the free gift of server/Features/Stay). The parts
+-- and the Core drop as they would from a hit.
+function Smash.burst(session: Session)
+	local view = session.pad
+	if not view then
+		return
+	end
+	local grid = view.grid
+	local keys = grid:nearest(grid.gx / 2, grid.gy, grid.gz / 2, grid.total)
+	ToyPad.spill(session, view:remove(keys), view.cframe.Position, { pieces = 40, fling = 1.6 })
+	finish(session)
+	session.dirty = true
+end
+
 -- the part of a hit that changes the toy
 local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
 	local view, info = host.pad, host.padInfo
@@ -164,16 +196,7 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	end
 
 	if view.grid.count - view.grid.coreCount <= 0 then
-		local helpers = {}
-		for player, part in CoopRules.shares(crew) do
-			local one = sessions[player]
-			if one and one ~= host and part >= Config.Coop.Least then
-				local value, voxels = CoopRules.cut(Economy, info.tier, one.data.tier)
-				local bonus = Config.Coop.CoreShare / Config.Coop.Share
-				table.insert(helpers, { player = player, name = player.DisplayName, share = part, value = value * bonus, voxels = voxels * bonus })
-			end
-		end
-		ToyPad.finish(host, helpers)
+		finish(host)
 	else
 		ToyPad.save(host)
 	end
