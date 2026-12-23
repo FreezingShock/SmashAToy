@@ -341,7 +341,7 @@ end
 local function nextPiece(session: any, from: Vector3): any
 	local best, bestDistance = nil, math.huge
 	local now = os.clock()
-	for _, piece in Loose.list(session.player) do
+	for _, piece in Loose.list(session.player, session.plot.padPosition) do
 		if not piece.core and now > piece.lands + 0.6 then
 			local distance = (piece.position - from).Magnitude
 			if distance < bestDistance then

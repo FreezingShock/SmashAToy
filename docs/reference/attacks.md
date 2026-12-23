@@ -55,7 +55,7 @@ The server's `hit` carries `share` (how much of the whole toy came off, 0 to 1),
 - **Burst:** the `impact...` effect of the weapon in its own color and the toy's, a ring of blocks facing the camera, and bits of the toy.
 - **Struck blocks** glow for 0.2 s with boxes laid over them, so the toy's own parts are never recolored.
 - **Brightness:** `Impacts.glare` turns all of it down close to the camera and on big breaks, and only 24 pieces out of a blast glow at once: together they were a white blur in Studio.
-- **Settings:** Reduce Motion stops the jump and the ring, Reduce flashing the glow, and Particles off leaves only the number. Other players' hits get a smaller burst and no number. Phones show 3 numbers instead of 5.
+- **Settings:** Reduce Motion stops the jump and the ring, Reduce flashing the glow, and Particles off leaves only the number. Other players' hits get a smaller burst and no number, except a team hit ([coop](coop.md)). Phones show 3 numbers instead of 5.
 
 ## Camera
 

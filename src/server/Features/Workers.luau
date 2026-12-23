@@ -103,7 +103,7 @@ function WorkerDesk.init()
 				return false
 			end
 			-- an uncollected Core waits for its owner, which also stops an idle player farming toys
-			for _, piece in Loose.list(session.player) do
+			for _, piece in Loose.list(session.player, session.plot.padPosition) do
 				if piece.core then
 					return false
 				end

@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Flush = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Flush"))
 local Server = script
 local Checkout = require(Server.Checkout)
+local Coop = require(Server.Coop)
 local Crew = require(Server.Crew)
 local Dev = require(Server.Dev)
 local Doors = require(Server.Doors)
@@ -95,6 +96,8 @@ RunService.Heartbeat:Connect(function(dt)
 		Tickets.step(session, step)
 		local full = Pickup.step(session, root)
 		Crew.step(session)
+		Coop.step(session)
+		Coop.arrivals(session)
 		if Loose.count(player) ~= before then
 			session.dirty = true
 		end
