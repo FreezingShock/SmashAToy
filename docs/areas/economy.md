@@ -23,6 +23,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 - A new ProfileStore profile is `{}`, not nil. Test a new player through a join with `Economy.Start` intact.
 - How to add a field or a version: [saves](../guides/saves.md). A plain new field needs only `Rules.newData`.
 - The screen gets only the keys of the state that changed (`shared/StateDelta`), so a client must not change a state table in place. A test that fires a made-up "state" marks it `whole`.
+- Studio plays on its own store (`Config.Save.StudioStore`), never the live one: a Studio test once upgraded Nate's live save to a format the published game could not read.
 - `session.data` is the stored table. Change it and the next autosave has it; never replace it.
 - Refer to things by string id and keep ids you do not know. A new store name in `Config.Save.Store` starts every player over.
 
