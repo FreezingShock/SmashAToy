@@ -6,7 +6,25 @@ The files Nate uploads by hand are in `art/store/`: `icon-1024.png`, `icon-512.p
 - **Limits on the form (2026-12-22):** jpeg, png or bmp under 3 MB; icon 1:1, thumbnail 16:9; description 1,000 characters. Emoji can count as more than one, so the text stays under 1,000 bytes too.
 - **Rules:** show only what players will find. No hashtags or control lists in the description. Keep the thumbnail's bottom edge clear, the player count covers it. Sources: [icons](https://create.roblox.com/docs/production/publishing/experience-icons), [thumbnails](https://create.roblox.com/docs/production/publishing/thumbnails), [descriptions](https://create.roblox.com/docs/production/publishing/descriptions), [genres](https://create.roblox.com/docs/production/publishing/experience-genres).
 
-## Rendering again
+## The page set (icons and thumbnails)
+
+`art/source/storefront.py` makes four icons and five thumbnails, each with the SMASH A TOY words and without. The words are the game logo's own letters, rebuilt as 3D blocks. The player and hammer come from the thumb-kit library (off the repo, see [thumbkit](../../art/blender/thumbkit/README.md)); `pip install bpy` renders it all without Blender or a graphics card.
+
+```
+lune run tools/dump_models /tmp/models.json
+python art/source/storefront.py <shot|all> /tmp/models.json <out dir> --library <thumb-kit> --scale .3 --samples 6
+```
+
+That is a draft, about a minute. Finals: leave out `--scale`, use `--samples 40`; a thumbnail pair takes about 10 minutes on 4 cores.
+
+- Each thumbnail tests a different reason to click: the hit, your own hands, a huge toy, winning one, the payoff. Roblox shows each player the active one that suits them (2 to 5 active).
+- Icons show the hammer lifted off the toy, since the rules bar "violent contact"; `icon-4-burst` has no hammer at all.
+- The hall may only hold machines that stand in the game. Vending machines do not.
+- Hall, toy and player are separate layers. That is what lets the hall blur and each subject keep its own line. A text object (a machine's sign) must be in a layer too, or it shows through everything.
+- Drop the kit's player from the scene when a shot does not use it: it stood inside the toy and left black slits.
+- First person works with plain square arms, both hands on the grip and in the frame. Hands off the edge read as red slabs.
+
+## Rendering again (the 12-21 pictures)
 
 ```
 lune run tools/dump_models /tmp/models.json
