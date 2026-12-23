@@ -270,6 +270,7 @@ game.rejoin(function(data)
 	data.tools.drill = true
 	data.purchases = { arcade_starter = 1 }
 	data.workers.stocker = 3
+	data.dropTier, data.dropStage, data.cannonTier, data.cannonStage = 7, 3, 7, 3
 	data.stash = { { id = "sir_quackers", mult = 1, removed = 0 } }
 end)
 check(state().run >= GOAL and state().tier == 7, "a player at the goal")
@@ -285,7 +286,29 @@ local after = state()
 check(after.rebirths == 1 and after.stars == last.rebirthed.stars and after.run == 0, "at the console it happens")
 check(after.tier == 1 and after.coins == Economy.Start.coins and after.bagVoxels == 0, "the screen shows the new start")
 check(game.character:FindFirstChild("Pogo Driller") or game.backpack:FindFirstChild("Pogo Driller"), "the Arcade is still the old one while it is in view")
-Mock.step(6)
+-- a little at a time: the whole room in one frame is one everybody feels
+local function things(): { [any]: boolean }
+	local set = {}
+	for _, object in game.plot:GetDescendants() do
+		set[object] = true
+	end
+	return set
+end
+Mock.step(4.4)
+local had, most, frames = things(), 0, 0
+for _ = 1, 90 do
+	Mock.step(0.05)
+	local has, changed = things(), 0
+	for object in has do
+		changed += if had[object] then 0 else 1
+	end
+	for object in had do
+		changed += if has[object] then 0 else 1
+	end
+	most, had = math.max(most, changed), has
+	frames += if changed > 0 then 1 else 0
+end
+check(frames >= 6 and most < 1500, `the Arcade starts over in small parts: {most} things in one frame, over {frames}`)
 check(not game.character:FindFirstChild("Pogo Driller") and not game.backpack:FindFirstChild("Pogo Driller"), "and starts over once the player is far away")
 check(game.character:FindFirstChild("Hammer") or game.backpack:FindFirstChild("Hammer"), "the hammer is still there")
 game.toServer:FireServer("star", "big_bang")

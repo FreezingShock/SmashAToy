@@ -4,7 +4,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 **Read:** [design](../reference/design.md) for pacing; skill `change-save` before touching what is saved.
 
-**Check:** `bash tools/test.sh rebirth rebirth_show rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
+**Check:** `bash tools/test.sh rebirth rebirth_show rebirth_ends rebirth_camera rules saves run`, a film of the trip (`docs/guides/previews.md`), `python design/economy_sim.py --rebirths` after any number (minutes to each rebirth), `python3 tools/check_docs.py`.
 
 ## Rules
 
@@ -32,7 +32,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 - The console by the pad opens the REBIRTH window; its button asks twice (`rebirthAsk`, then `rebirth`). The server wants both, from someone at the console, then resets the save, then sends `below`; after a first rebirth SPEND STARS goes down without a reset.
 - `client/Rebirth` runs one step at a time: open, shaft, fall, arrive, tree, leave, rise, home. A click hurries a step, never skips the server. Reduce Motion fades through black instead.
-- The room (`Cosmos`) exists only on that player's screen, far from the map, and is built a few parts per frame during the dive, like the hatch before it (`Rebirth.Share`) and the second hatch before the way out. `Refit.later` puts the Arcade back to its start once the player cannot see it. Nothing of it is on the server.
+- The room (`Cosmos`) exists only on that player's screen, far from the map, and is built a few parts per frame during the dive, like the hatch before it (`Rebirth.Share`) and the second hatch before the way out. `Refit.later` puts the Arcade back to its start once the player cannot see it, one part of the room at a time: all at once was a freeze of 100 ms in the middle of the fall. Nothing of it is on the server.
 - Both light changes go through `RevealLight` (scene `space`, with Lighting's own black fog) and `Atmosphere.hold`. Never write to `Lighting` here: leaving, dying and rejoining have to put back exactly what was there.
 - While someone is below, `session.below` is set: the body waits anchored in its Arcade, `Rebirth.allows` turns away every other message, and the pad takes no new toy. Add a new way to act there only through `allows`.
 - The camera is one move. Every step gives `aim` a target, and `Glide` carries the old speed and turn into it, so a new step never jerks. `tests/rebirth_camera.luau` measures each frame.
@@ -71,7 +71,7 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 | `src/client/RebirthTree.luau` | The upgrade tree over the room |
 | `src/client/RebirthCard.luau` | "REBIRTH 3" and what it paid |
 | `src/client/RebirthWindow.luau` | The console's window |
-| `tests/rebirth_show.luau` | The whole trip, also skipped, dying and leaving halfway |
+| `tests/rebirth_show.luau`, `rebirth_ends.luau`, `trip.luau` | The whole trip, also skipped; every early end; what both share |
 | `tests/rebirth_camera.luau` | That the camera never jerks |
 | `tools/ui-preview/cosmos.luau`, `tools/ui-preview/rebirth.luau`, `tools/ui-preview/sky.luau` | Previews: the room, the trip, their lamps |
 | `src/server/Refit.luau` | Puts the room, tools and crew in step with a save that changed at once |
