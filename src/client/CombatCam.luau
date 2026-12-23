@@ -82,6 +82,7 @@ local box = Vector3.zero -- the middle of the toy, from the pad
 local clear, open, nextLook = 1, 1, 0 -- share of the way to the camera that is free of walls
 local under: { number }? = nil -- the player's own view in the last frame, in the same six numbers
 local looked, snapped = Vector3.zero, 0
+local lastStrike = 0
 local cut, faced = 0, 0 -- when a combo last got a new view, and the side it was for
 
 local function rootOf(): BasePart?
@@ -99,7 +100,21 @@ local function turnOf(view: CFrame): (number, number)
 	return math.atan2(-look.X, -look.Z), math.asin(math.clamp(look.Y, -1, 1))
 end
 
-local function reset()
+-- Studio's recorder (client/CamTrace) listens here; nil in the game
+CombatCam.trace = nil :: ((string, { [string]: any }?) -> ())?
+local wanted: Vector3?, aimed: Vector3? = nil, nil -- the camera's place and what it looks at in the last frame, from the pad
+
+local function tell(name: string, details: { [string]: any }?)
+	if CombatCam.trace then
+		CombatCam.trace(name, details)
+	end
+end
+
+local function reset(why: string)
+	if on then
+		tell("reset", { why = why })
+	end
+	wanted, aimed = nil, nil
 	on, playing, waiting, shown, strikes = false, nil, nil, nil, 0
 	for i = 1, 8 do
 		off[i], speed[i] = 0, 0
@@ -111,13 +126,19 @@ function CombatCam.active(): boolean
 	return on
 end
 
-function CombatCam.stop()
+-- what the camera is doing, for the recorder
+function CombatCam.look(): { phase: string, shown: CFrame?, own: CFrame?, wanted: Vector3?, focus: Vector3? }
+	return { phase = if not on then "off" elseif playing then playing.name else "home", shown = if on then shown else nil,
+		own = if on then own else nil, wanted = wanted, focus = aimed }
+end
+
+function CombatCam.stop(why: string?)
 	if on then
 		local camera = Workspace.CurrentCamera
 		if shown and camera.CameraType ~= Enum.CameraType.Scriptable then
 			camera.CFrame, camera.FieldOfView = own, ownFov
 		end
-		reset()
+		reset(why or "stopped")
 	end
 end
 
@@ -204,7 +225,7 @@ local function enter(): boolean
 	if firstPerson(camera, head) then
 		return false
 	end
-	reset()
+	reset("enter")
 	on, body, own, ownFov = true, root.Parent, camera.CFrame, camera.FieldOfView
 	yaw0, pitch0 = turnOf(own)
 	zoom0 = zoom
@@ -265,6 +286,7 @@ end
 
 function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: number?, pace: number?)
 	if not enter() then
+		tell("not entered")
 		return
 	end
 	local now, data = os.clock(), AttackPose.get(info.id)
@@ -339,6 +361,9 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 			end
 		end
 	end
+	tell("strike", { n = strike, face = face, body = here, target = target - pad, seat = seat, seen = seen, held = held, gap = now - lastStrike,
+		new = cut == now, ends = ends - now })
+	lastStrike = now
 	take({ name = "swing", plan = CombatShot.Plans.swing, began = now, delay = data.hit, ends = ends, side = side,
 		to = target - pad, seat = seat, body = here })
 end
@@ -401,12 +426,13 @@ local function before()
 	end
 	local camera, root = Workspace.CurrentCamera, rootOf()
 	if camera.CameraType == Enum.CameraType.Scriptable then
-		reset() -- another scene has it
+		reset("another scene has it")
 	elseif shown and ((camera.CFrame.Position - shown.Position).Magnitude > 0.01 or camera.CFrame.LookVector:Dot(shown.LookVector) < 0.9999) then
 		camera.FieldOfView = ownFov
-		reset() -- something turned the player's view, which is theirs to keep
+		tell("moved", { by = camera.CFrame.Position - shown.Position, turn = (camera.CFrame.LookVector - shown.LookVector).Magnitude })
+		reset("someone turned the view") -- something turned the player's view, which is theirs to keep
 	elseif not root or root.Parent ~= body or (root.Position - pad).Magnitude > AWAY then
-		CombatCam.stop()
+		CombatCam.stop("away")
 	elseif shown then
 		camera.CFrame, camera.FieldOfView = own, ownFov
 	end
@@ -426,7 +452,7 @@ local function after(dt: number)
 	local head = root.Position + Vector3.new(0, 1.5, 0)
 	local zoom = (own.Position - head).Magnitude
 	if firstPerson(camera, head) or Anim.reduced() or not Settings.on("cinema") then
-		CombatCam.stop() -- they went into first person, or switched it off
+		CombatCam.stop("first person") -- they went into first person, or switched it off
 		return
 	end
 
@@ -453,6 +479,7 @@ local function after(dt: number)
 	end
 	if playing and hasEnded(playing, now, walking) then
 		playing = nil
+		tell("ended", { late = now - lastStrike })
 	end
 	local play = playing
 	local goal, rate = { 0, 0, 0, 0, 0, 0, 0, 0 }, HOME
@@ -492,6 +519,7 @@ local function after(dt: number)
 	local leap = Vector3.new(math.sin(a1) * r1 - math.sin(a0) * r0, goal[HEIGHT] - off[HEIGHT], math.cos(a1) * r1 - math.cos(a0) * r0)
 	if leap.Magnitude > SNAP and now - snapped > AGAIN then
 		snapped, nextLook = now, 0
+		tell("snap", { studs = leap.Magnitude, turn = math.deg(math.abs(wrap(a1 - a0))), phase = if play then play.name else "home" })
 		for i = 1, 8 do
 			local short = if i == ANGLE then TURN elseif i == ROLL then 0 elseif i == FOV then 5 else SHORT
 			short *= if calm then 0.3 else 1
@@ -505,7 +533,7 @@ local function after(dt: number)
 		moving = math.max(moving, (math.abs(off[i]) + math.abs(speed[i]) * 0.1) * studs)
 	end
 	if not play and moving < 0.03 then
-		reset() -- home: what is on screen is the player's own view again
+		reset("home") -- home: what is on screen is the player's own view again
 		return
 	end
 
@@ -553,7 +581,7 @@ local function after(dt: number)
 	local skip = ignored()
 	if inside(pad + at, LENS, skip) then
 		if not play then
-			reset() -- nearly home, and Roblox keeps the player's own view out of things
+			reset("no room near home") -- nearly home, and Roblox keeps the player's own view out of things
 			return
 		end
 		local found = false
@@ -565,6 +593,7 @@ local function after(dt: number)
 			end
 		end
 		if not found then
+			tell("no room", { at = at })
 			-- better to stay a moment where it was than to show the player's own view, which may be squeezed
 			if shown then
 				camera.CFrame = shown
@@ -574,6 +603,7 @@ local function after(dt: number)
 			return
 		end
 	end
+	wanted, aimed = at, focus
 	if (at - focus).Magnitude < 0.5 then
 		shown = own
 		return

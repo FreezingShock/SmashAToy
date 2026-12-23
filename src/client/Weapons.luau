@@ -119,6 +119,9 @@ local function swing(info: any)
 		return
 	end
 	local target, from = targetOf(info)
+	if CombatCam.trace and not target then
+		CombatCam.trace("no target", { toy = React.toy() ~= nil, root = root.Position })
+	end
 	local far = AttackPose.get(info.id).far
 	if target and not far then
 		PadEdge.keep(React.toy() :: Instance, info.interval + 0.3) -- off the pad, also as a toy comes up
@@ -182,6 +185,9 @@ local function hookTool(tool: Instance)
 		end
 	end)
 	tool.Deactivated:Connect(function()
+		if CombatCam.trace then
+			CombatCam.trace("button released")
+		end
 		swinging = nil
 	end)
 	tool.Equipped:Connect(function()

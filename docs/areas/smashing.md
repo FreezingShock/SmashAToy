@@ -65,7 +65,8 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 | `src/shared/Combo.luau` | Pure: makes up every strike of a close-up weapon, and the landing |
 | `src/client/Combos.luau` | Which strike is next, and from which side |
 | `src/shared/CombatShot.luau` | Pure: the camera angle of every weapon, moment by moment |
-| `src/client/CombatCam.luau` | The fight camera: which shot plays, snaps, and staying out of things |
+| `src/client/CamTrace.luau` | Studio recorder for it |
+| `src/client/CombatCam.luau` | The fight camera |
 | `src/client/Ghost.luau` | The shape left behind by a blink |
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
