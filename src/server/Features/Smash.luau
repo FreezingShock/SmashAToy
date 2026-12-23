@@ -14,6 +14,7 @@ local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Starter = require(Shared.Starter)
 local Tools = require(Shared.Tools)
+local WorkerJobs = require(Shared.WorkerJobs)
 
 local Server = script.Parent.Parent
 local Checkout = require(Server.Checkout)
@@ -229,7 +230,7 @@ local function swing(session: Session, payload: any)
 		return
 	end
 	local tool = Tools.get(payload.tool)
-	if not tool or not Rules.ownsTool(session.data, tool) then
+	if not tool or not Rules.ownsTool(session.data, tool) or WorkerJobs.lent(session.data, tool.id) then
 		return
 	end
 	if payload.free then

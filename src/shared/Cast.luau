@@ -43,7 +43,7 @@ export type Character = {
 	name: string,
 	title: string,
 	job: string?, -- its custom label in client/Tag, shown in place of the title
-	role: string, -- "buyer", "keeper", "talker" or "worker"
+	role: string, -- "buyer", "keeper" or "talker"
 	color: Color3, -- name plate and dialogue accent
 	icon: string?, -- the seal on their speech bar, for the ones you can talk to
 	look: CastWear.Look,
@@ -74,20 +74,6 @@ Cast.List = {
 	gus = { name = "Old Gus", title = "Retired champion", role = "talker", color = GOLD, icon = "trophy",
 		look = { skin = SKIN.tan, shirt = rgb(228, 214, 182), pants = GREY, shoes = BROWN, hair = WHITE, style = "bald",
 			brows = 12, accent = rgb(150, 74, 56), wear = { "collar", "buttons", "suspenders", "medal", "patches", "beard", "glasses", "watch" } } },
-	worker_collector = { name = "Dot", title = "Collector", role = "worker", color = CYAN,
-		look = { skin = SKIN.light, shirt = WHITE, pants = NAVY, shoes = INK, hair = INK, style = "bob",
-			hat = "cap", hatColor = CYAN, sleeve = "short", accent = CYAN, trim = rgb(255, 204, 60),
-			wear = { "overalls", "backpack", "gloves" } } },
-	worker_seller = { name = "Sol", title = "Seller", role = "worker", color = LIME,
-		look = { skin = SKIN.deep, shirt = WHITE, pants = NAVY, shoes = BROWN, hair = INK, style = "curly",
-			mouth = "grin", accent = GREEN, wear = { "buttons", "vest", "tie", "badge", "coins", "headset", "watch" } } },
-	worker_smasher = { name = "Bo", title = "Smasher", role = "worker", color = ORANGE,
-		look = { skin = SKIN.tan, shirt = ORANGE, pants = INK, shoes = BROWN, hair = BROWN, style = "short",
-			hat = "hardhat", hatColor = RED, sleeve = "none", feet = "boots", brows = -10, accent = GOLD,
-			wear = { "belt", "wristbands", "gloves", "kneepads", "goggles" } } },
-	worker_stocker = { name = "Kit", title = "Stocker", role = "worker", color = VIOLET,
-		look = { skin = SKIN.warm, shirt = TEAL, pants = BROWN, shoes = INK, hair = RED, style = "spiky",
-			sleeve = "short", accent = VIOLET, trim = VIOLET, wear = { "apron", "headphones", "scarf", "patches" } } },
 } :: { [string]: Character }
 
 -- the root's centre is this far above the floor; the hips are at 2 studs, the head top near 5.1

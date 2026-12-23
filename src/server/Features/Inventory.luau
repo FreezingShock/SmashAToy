@@ -52,13 +52,12 @@ handlers.placeToy = function(session, number)
 	end
 	local record, current = stash[slot], session.data.pad
 	ToyPad.clear(session)
-	-- a fetched toy is a loan: it is never kept in the queue
-	if current and not current.stocked then
+	if current then
 		stash[slot] = current
 	else
 		table.remove(stash, slot)
 	end
-	ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size, nil, number)
+	ToyPad.set(session, toys[record.id], record.mult, record.removed, record.trait, record.size, number)
 	ToyPad.deliver(session, 0.2)
 	session.dirty = true
 end

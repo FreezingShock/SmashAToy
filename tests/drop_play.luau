@@ -215,11 +215,10 @@ table.clear(last)
 game.toServer:FireServer("dropPlay")
 Mock.step(0.3)
 check(not last.dropAim and last.toast, "no capsule, no drop")
-local function smash(stocked: boolean?)
+local function smash()
 	if not session.pad then
 		ToyPad.set(session, Mock.require(Arcade.server:FindFirstChild("ToyList")).byTier[1][1], 1, 0, nil, nil)
 	end
-	session.padInfo.stocked = stocked
 	ToyPad.finish(session)
 	Mock.step(0.3)
 end
@@ -227,8 +226,6 @@ while session.data.dropSmashed ~= 0 do
 	smash()
 end
 local had = session.data.capsules
-smash(true)
-check(session.data.dropSmashed == 0, "a toy the Stocker fetched does not count")
 for _ = 1, Economy.Drop.every do
 	smash()
 end

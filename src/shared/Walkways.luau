@@ -142,7 +142,7 @@ local function roomBoxes(index: number, level: number): { Box }
 	local stand = Layout.rebirthStand
 	add(box(padX + stand.x, padZ + stand.z, stand.w, stand.d, stand.yaw))
 	for _, station in Layout.stations do
-		add(box(station.x, station.z + back + Layout.roomSize / 2, 10, 10))
+		add(box(station.x, station.z + back + Layout.roomSize / 2, 13, 10))
 	end
 	return out
 end

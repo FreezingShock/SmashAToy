@@ -45,7 +45,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 
 ## Characters
 
-`lune run tools/ui-preview/cast /tmp/cast.json [tier]`, then `node tools/ui-preview/world.mjs /tmp/cast.json /tmp/cast`: everyone from the front and back.
+`lune run tools/ui-preview/cast /tmp/cast.json`, then `node tools/ui-preview/world.mjs /tmp/cast.json /tmp/cast`: everyone from the front and back.
 
 ## Conversations
 

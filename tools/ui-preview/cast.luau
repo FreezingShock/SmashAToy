@@ -1,6 +1,5 @@
--- lune run tools/ui-preview/cast <out.json> [tier]     (from the game folder)
+-- lune run tools/ui-preview/cast <out.json>    (from the game folder)
 -- Every character on a plain floor, one shot each from the front and from behind, for world.mjs.
--- `tier` dresses the workers in what that tier wears.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -10,9 +9,7 @@ local write = require("./write")
 
 local _, _, shared = Mock.loadProject(".")
 local Cast = Mock.require(shared:FindFirstChild("Cast"))
-local Outfit = Mock.require(shared:FindFirstChild("Outfit"))
 local V, CF = roblox.Vector3, roblox.CFrame
-local tier = tonumber(process.args[2]) or 0
 
 local ids = {}
 for id in Cast.List do
@@ -24,11 +21,7 @@ local spots = {}
 for i, id in ids do
 	local x = i * 40
 	local floor = CF.new(x, 0, 0)
-	if Cast.List[id].role == "worker" then
-		Outfit.build(id, tier, floor).Parent = Mock.workspace
-	else
-		Cast.build(id, Mock.workspace, floor)
-	end
+	Cast.build(id, Mock.workspace, floor)
 	local ground = Mock.Instance.new("Part", Mock.workspace)
 	ground.Size, ground.CFrame, ground.Color = V.new(30, 1, 30), CF.new(x, -0.5, 0), roblox.Color3.fromRGB(70, 62, 104)
 	for _, shot in { { "front", -28 }, { "back", 152 } } do

@@ -45,6 +45,9 @@ function Weapons.equipSelected()
 	local backpack = player:FindFirstChildOfClass("Backpack")
 	local info = Tools.get(selected)
 	local tool = info and backpack and backpack:FindFirstChild(info.name)
+	if backpack and not tool and not (player.Character and player.Character:FindFirstChildOfClass("Tool")) then
+		tool = backpack:FindFirstChildOfClass("Tool") -- the one picked last is in a worker's hands
+	end
 	if humanoid and tool then
 		humanoid:EquipTool(tool :: Tool)
 	end
