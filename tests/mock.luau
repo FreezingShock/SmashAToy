@@ -800,7 +800,7 @@ Mock.heard = {} :: { { id: string, speed: number } }
 Mock.noSounds = false
 service("SoundService", { PlayLocalSound = function(_, played)
 	Mock.sounds += 1
-	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed })
+	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed, volume = played.Volume })
 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -902,6 +902,10 @@ do
 	end
 end
 service("StarterGui", { SetCoreGuiEnabled = function() end })
+service("ReplicatedFirst", { RemoveDefaultLoadingScreen = function() end })
+rawget(game, "_props").IsLoaded = function() -- on `game` alone: sounds and pictures have their own
+	return true
+end
 service("PhysicsService", {
 	RegisterCollisionGroup = function() end,
 	CollisionGroupSetCollidable = function() end,
@@ -1123,6 +1127,7 @@ function Mock.loadProject(root: string)
 	addFolder(server, root .. "/src/server")
 	local client = add(nil, "LocalScript", "Client", root .. "/src/client/init.client.luau")
 	addFolder(client, root .. "/src/client")
+	add(service("ReplicatedFirst"), "LocalScript", "Loading", root .. "/src/first/Loading.client.luau")
 	-- suites count coins and levels from nothing; tests/start.luau puts Economy.Start back and covers it
 	local start = Mock.require(shared:FindFirstChild("Economy")).Start
 	Mock.newPlayer = table.clone(start)

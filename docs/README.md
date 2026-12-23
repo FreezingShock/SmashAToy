@@ -53,6 +53,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [toy-format](reference/toy-format.md) | Toy JSON fields and limits |
 | [models](reference/models.md) | Model catalog and swap-in |
 | [ui](reference/ui.md) | The look, fonts, colors, motion, preloading, Roblox text limits |
+| [changelog](reference/changelog.md) | The changelog window and how version numbers are made |
 | [tooltips](reference/tooltips.md) | The one hover card: attaching it, what it holds, rarity colors, pictures in text |
 | [hud](reference/hud.md) | Each piece of the play screen |
 | [prompts](reference/prompts.md) | Proximity prompts and the keycap |
@@ -64,6 +65,9 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [sounds](reference/sounds.md) | Every sound, its versions, the picker |
 | [hall](reference/hall.md) | Arcade entrances, the hall's rules, teleport |
 | [posing](reference/posing.md) | Lessons on posing bodies and placing hits |
+| [loose-parts](reference/loose-parts.md) | Rules for the parts that break off a toy, and piles |
+| [goal-trail](reference/goal-trail.md) | The neon trail to the next goal |
+| [preload](reference/preload.md) | Loading pictures before they are needed |
 | [ceiling-line](reference/ceiling-line.md) | The waiting toys: rail, arm, hatch, sending one next |
 | [map-style](reference/map-style.md) | The look of walls and floors that Nate approved |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |

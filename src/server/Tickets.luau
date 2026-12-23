@@ -6,22 +6,23 @@ local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 
+local Checkout = require(script.Parent.Checkout)
 local Sessions = require(script.Parent.Sessions)
 
 type Session = Sessions.Session
 
 local Tickets = {}
 
--- Roblox Premium members get tickets faster
+-- Roblox Plus members, and those with the older Premium, get tickets faster
 function Tickets.premium(player: Player): boolean
-	return player.MembershipType == Enum.MembershipType.Premium
+	return Checkout.isMember(player)
 end
 
 -- `dt` seconds of being in the game
 function Tickets.step(session: Session, dt: number)
 	local premium = Tickets.premium(session.player)
 	local arrived = Rules.tickTickets(session.data, Economy, dt, premium)
-	-- joining or leaving Premium changes the countdown the screen is showing
+	-- joining or leaving changes the countdown the screen is showing
 	if arrived > 0 or premium ~= session.premium then
 		session.premium = premium
 		session.dirty = true

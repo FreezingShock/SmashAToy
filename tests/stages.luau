@@ -38,7 +38,7 @@ check(seen("QuestButton"), "but the guide card is there")
 -- the chat tells the tray when it shuts, which must not bring back a tray not yet earned
 Mock.require(Arcade.client:FindFirstChild("Chat")).onOpen(false)
 check(not seen("Side"), "shutting the chat shows the menu too early")
-Mock.step(1)
+Mock.step(2) -- the title fades out first, then the toy drops in
 local banner = false
 for _, d in game.player.PlayerGui:GetDescendants() do
 	banner = banner or d.ClassName == "TextLabel" and d.Text == "SMASH IT!"

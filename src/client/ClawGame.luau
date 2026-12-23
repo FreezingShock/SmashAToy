@@ -655,7 +655,9 @@ local function settle(g: any)
 	send("settle", { braces = braces, time = at })
 	Drift.close()
 	local index, _, slid = Claw.settle(K, pit.toys, g.shapes, x, z)
-	if slid then
+	if g.answer then
+		index, x, z = g.answer.index, g.answer.x, g.answer.z -- the server did not wait for this screen
+	elseif slid then
 		x, z = pit.toys[index].x, pit.toys[index].z
 	end
 	plunge(g, x, z, index, at)
@@ -947,7 +949,20 @@ end
 
 function ClawGame.onDrift(data: any)
 	local g = game_
-	if g and g.phase == "drift" then
+	if not g or g.phase == "drift" and g.dealt then
+		return
+	end
+	if g.phase == "aim" or g.phase == "drop" and not g.index then
+		-- The server let go by itself while this screen stood still (a phone in the background): go along
+		-- with it. Aiming again would wait forever for an answer to a second drop.
+		if g.thread then
+			task.cancel(g.thread)
+			g.thread = nil
+		end
+		g.homing, g.lower, g.prong = false, K.AimLower, OPEN
+		drift(g, data.x, data.z)
+	end
+	if g.phase == "drift" then
 		g.dealt = true
 		Drift.deal(data.cards, data.hits)
 	end

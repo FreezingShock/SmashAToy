@@ -4,7 +4,7 @@ Targets for smashing and feedback. The numbers come from the [Orvale handoff](..
 
 | Area | Target | Today |
 |---|---|---|
-| Hit freeze | 30 ms, +30 critical, +40 last hit, 90 cap | Per weapon: hammer 50 ms, bat 70, nunchucks 20 (`freeze` in `src/shared/Attacks/`). Nothing extra for a last hit |
+| Hit freeze | 30 ms, +30 critical, +40 last hit, 90 cap | Per weapon: hammer 70 ms, bat 85, fists 45, nunchucks 25 (`freeze` in `src/shared/Attacks/`), +35 on a combo's last strike, 90 on the hit that finishes a toy |
 | Sound variety | Pitch ±4%, volume down to 92%, never the same clip twice running | Each moment has its own [sound](sounds.md); random pitch on hits |
 | Sound limits | 32 at once, 2 of one sound, 0.03 s between breaks, drop if 0.15 s late | No limits |
 | Pickup chime | Steps up (3 times at most) while pickups are within 0.9 s | Climbs a scale for 14 pickups while they are within 0.9 s (`Config.Debris.Streak`) |
@@ -23,4 +23,4 @@ Targets for smashing and feedback. The numbers come from the [Orvale handoff](..
 ## Priority
 
 1. Real hit sounds with variation and limits.
-2. A longer hit freeze on the last hit.
+2. Judge the hit freeze, kick and layered sounds in Studio.

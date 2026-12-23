@@ -80,10 +80,11 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 		local tall = 1 / math.max(rows, 2)
 		local top = (if rows == 1 then 0.25 else 0) + (row - 1) * tall
 		local band = Ui.clear({ Position = UDim2.fromScale(0, top), Size = UDim2.fromScale(1, tall), ZIndex = 2, Parent = stage })
-		local lift = if compact then 22 else 34 -- the board and the names on it
-		if Art.ready("shelf") then
+		local lift = 34 -- the board and the names on it, two lines of them on a phone
+		-- a phone's two lines of name need a plain plate: the lit shelf's edge would run through them
+		if Art.ready("shelf") and not compact then
 			Art.new("shelf", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -20, 0, lift),
-				ImageColor3 = color:Lerp(C.text, 0.25), Parent = band }, if compact then 0.6 else 0.9)
+				ImageColor3 = color:Lerp(C.text, 0.25), Parent = band }, 0.9)
 		else
 			Ui.box({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -20, 0, lift),
 				BackgroundColor3 = color:Lerp(C.ink, 0.55), Parent = band }, 6)
@@ -104,12 +105,12 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 				Icons.new("check", if compact then 18 else 28, spot).Position = UDim2.new(0.78, 0, 0, 8)
 			end
 			local label = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -3 else -5),
-				Size = UDim2.new(1, -4, 0, if compact then 18 else 22), TextSize = if compact then 13 else 15, TextWrapped = false, Text = toy.name,
+				Size = UDim2.new(1, -4, 0, if compact then 34 else 22), TextSize = if compact then 16 else 15, TextWrapped = compact, Text = toy.name,
 				TextColor3 = if toy.won > 0 then C.text else C.muted, ZIndex = 3, Parent = spot })
 			if compact then
-				-- as large as fits: a long name shrinks, never below what a phone can read
-				label.TextScaled = true
-				Ui.make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 10, Parent = label })
+				-- a long name takes a second line, and shrinks only if that is not enough
+				label.TextScaled, label.TextYAlignment = true, Enum.TextYAlignment.Bottom
+				Ui.make("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 12, Parent = label })
 			end
 			Theme.outline(label, nil, 0.12)
 			Tooltip.attach(spot, function()
@@ -213,7 +214,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 		table.insert(cores, { name = `{info.rarity} Core`, percent = Economy.Tickets.chance[i] * 100, color = look.trim })
 	end
 	chips(cores, nil, C.edge)
-	line(`Bag a toy's Core for this chance of a claw ticket. A ticket is a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Premium).`,
+	line(`Bag a toy's Core for this chance of a claw ticket. A ticket is a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`,
 		C.soft, note)
 	local stageBonus = math.round((Economy.StageValue[tier.stage or 1] - 1) * 100)
 	if stageBonus > 0 then

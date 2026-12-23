@@ -57,6 +57,10 @@ The server's `hit` carries `share` (how much of the whole toy came off, 0 to 1),
 - **Brightness:** `Impacts.glare` turns all of it down close to the camera and on big breaks, and only 24 pieces out of a blast glow at once: together they were a white blur in Studio.
 - **Settings:** Reduce Motion stops the jump and the ring, Reduce flashing the glow, and Particles off leaves only the number. Other players' hits get a smaller burst and no number, except a team hit ([coop](coop.md)). Phones show 3 numbers instead of 5.
 
+## Weight
+
+A swing holds on the blow (`freeze`; longer on a combo's last strike and the toy's last hit, `Attack.hold`). `Fx.hit` layers the sounds and kicks the view: under half a stud, none while `CombatCam.calm`, smaller with other fight views, none with Reduce Motion.
+
 ## Camera
 
 `client/CombatCam` moves the view while a player attacks their toy: quick moves when it is near, and past `SNAP` studs an instant cut that bounces into place, because long sweeps make people motion sick; the angles are `Shared/CombatShot`.

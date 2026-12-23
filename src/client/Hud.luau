@@ -162,14 +162,26 @@ function placePopups()
 	})
 end
 
-local function closeMenu()
-	if menuOpen then
+-- `flight` flies the camera into the character (PLAY); everything else cuts
+local function closeMenu(flight: boolean?)
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	local fly = flight == true and menuOpen and body ~= nil and not Anim.reduced()
+	if fly then
+		Panorama.fly((body :: BasePart).CFrame, function()
+			Hud.onTitle(false)
+		end)
+	elseif menuOpen then
 		Panorama.stop()
 		Hud.onTitle(false)
 	end
 	menuOpen = false
 	if menuRoot then
-		Anim.close(menuRoot)
+		if fly and menu then
+			menu.leave()
+		else
+			Anim.close(menuRoot)
+		end
 		menuRoot, menu = nil, nil
 	end
 	showHud()
@@ -309,7 +321,7 @@ function Hud.openMenu()
 	local controls: Menu.Controls
 	menuRoot, controls = Menu.build(windows, compact, function(choice: string)
 		if choice == "play" then
-			closeMenu()
+			closeMenu(true)
 		else
 			Hud.open(if choice == "prizes" then "machine" else choice)
 		end
@@ -474,8 +486,10 @@ function Hud.setState(s: any)
 		ToyPreview.warm(toy.id, toy.trait)
 	end
 	paint(s)
+	Players.LocalPlayer:SetAttribute("TitleReady", true) -- the loading screen (src/first) lifts
 	if s.playing then
 		closeMenu()
+		Panorama.stop() -- the claw machine wants the camera: end a flight now
 	end
 	local now = Windows.shownBy(s)
 	-- the inventory also follows toys and parts; the others are left alone while you smash
@@ -569,6 +583,7 @@ end
 function Hud.setBusy(on: boolean)
 	if on then
 		closeMenu()
+		Panorama.stop()
 		Hud.closePanel()
 		Popups.closeBanner()
 	end
