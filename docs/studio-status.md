@@ -102,6 +102,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| The cannon's narrower ball card | cannon | Aim in a window about 1189x804: a label at the left end of row 5 is whole, beside the card and not under it |
 | Faces in the player list, Roblox Plus tickets | hud | With real accounts, each small face in the list shows the whole Roblox head shot, hat included, in a frame as tall as the row. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
 | Chat and labels with real accounts | hud | Needs two real accounts, not Studio's test players: messages and whispers reach the other player, PREMIUM on a Roblox Plus or Premium account, avatars and friend and block prompts for real players |
 | A calmer first break | smashing | Test save: smash the first toy. Only about three parts wear a price and the guide's GRAB step shows no count. After the first sale, prices and counts are back as usual |
