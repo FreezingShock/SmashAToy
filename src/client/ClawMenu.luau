@@ -203,10 +203,13 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	line("Size, rolled for each toy", C.cream, heading)
 	chips(Odds.sizes(), "size_", C.edge)
 	line("Trait and size values multiply.", C.soft, note)
-	line(`Each of the {Economy.Drift.cards} arrow cards`, C.cream, heading)
-	chips(Odds.arrows(), nil, C.edge)
-	line(`Arrows push the claw before it goes down, each way as often as the others. Every gold arrow adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth.`,
+	line(`Each of the {Economy.Drift.cards} cards rolled before the claw goes down`, C.cream, heading)
+	chips(Odds.cards(), nil, C.edge)
+	line(`Arrows push the claw, each way as often as the others. A gold one adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth. A magnet lines the claw up with the nearest toy, a twister throws it anywhere, and a scramble makes all toys trade places. A twin grab brings the toy beside yours along, if you have room for it.`,
 		C.soft, note)
+	line("Trait for all: which trait every toy gets for that play", C.cream, heading)
+	chips(Odds.starTraits(), "trait_", C.edge)
+	line("A toy whose own trait is worth more keeps it.", C.soft, note)
 	line("Claw tickets from Cores", C.cream, heading)
 	local cores = {}
 	for i, info in Economy.ToyTiers do

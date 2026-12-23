@@ -199,8 +199,7 @@ end
 local GEAR_ROWS: { [string]: (number, any) -> { { string } } } = {
 	claw = function(at)
 		local info = Economy.Upgrades.claw
-		return { { "Perfect", seconds(info.perfectWindow[at + 1] * 2) }, { "Good", seconds(info.goodWindow[at + 1] * 2) },
-			{ "Arrow push", percent(1 - Economy.Drift.steady * at) } }
+		return { { "Dead center", times(info.reach[at + 1]) }, { "Arrow push", percent(1 - Economy.Drift.steady * at) } }
 	end,
 	bag = function(at, state)
 		local bag = Bags.List[at + 1]

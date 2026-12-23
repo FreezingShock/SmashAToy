@@ -173,23 +173,13 @@ function Claw.reach(config: any, height: number): number
 end
 
 function Claw.aim(economy: any, distance: number, level: number): string
-	local windows = economy.Upgrades.claw.perfectWindow
-	local grow = windows[level + 1] / windows[1]
+	local grow = economy.Upgrades.claw.reach[level + 1]
 	if distance <= economy.Qte.aimPerfect * grow then
 		return "Perfect"
 	elseif distance <= economy.Qte.aimGood * grow then
 		return "Good"
 	end
 	return "Miss"
-end
-
--- when each squeeze should land, for a claw let go at `start`
-function Claw.targets(config: any, start: number, count: number): { number }
-	local out = {}
-	for i = 1, count do
-		out[i] = start + config.DropTime + config.FirstSqueeze + (i - 1) * config.SqueezeGap
-	end
-	return out
 end
 
 return Claw

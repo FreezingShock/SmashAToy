@@ -8,7 +8,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 
 | Card | Covers |
 |---|---|
-| [claw](areas/claw.md) | Playing the claw, arrows, timing games, reveal, odds, upgrade sign |
+| [claw](areas/claw.md) | Playing the claw, its cards, reveal, odds, upgrade sign |
 | [drop](areas/drop.md) | Toy Drop: capsules, the peg board, its upgrade board |
 | [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows, its upgrade board |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |

@@ -323,7 +323,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		benefit("You have", `{have} of {inside}`, "book", "lime"),
 		benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "coin", "cyan"),
 		benefit("Toy pays", Ui.number(worth(tier)), "coin_bag", "yellow"),
-		benefit("Grab presses", Ui.number(Economy.ToyTiers[tier].squeezes), "brace", "orange"),
+		benefit("Arrow push", `x{1 + Economy.Drift.tierGrow * (tier - 1)}`, "drift_right", "orange"),
 		benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
 	}
 	local line = if found then "You have seen this one up close." else "Walk up to it out in the arcade hall."
