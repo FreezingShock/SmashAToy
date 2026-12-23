@@ -398,6 +398,26 @@ do
 	Guide.setGoal = set
 end
 
+-- SHOW ME with the sign straight behind: the camera swings round and keeps its pitch
+do
+	local Guide = module(Arcade.client, "Guide")
+	local camera, root = Mock.workspace.CurrentCamera, game.character.HumanoidRootPart
+	local spot = state.clawUp
+	root.CFrame = roblox.CFrame.new(V.new(spot.X + 20, 3, spot.Z))
+	local focus = root.Position
+	camera.CameraType = roblox.Enum.CameraType.Custom
+	camera.Focus = roblox.CFrame.new(focus)
+	camera.CFrame = roblox.CFrame.lookAt(focus + V.new(-12, 5, 0), focus) -- facing +X, away from the sign
+	local pitch = camera.CFrame.LookVector.Y
+	Guide.show(spot)
+	for _ = 1, 40 do
+		Mock.step(0.02)
+		check(math.abs(camera.CFrame.LookVector.Y - pitch) < 0.01, `SHOW ME tipped the camera to {camera.CFrame.LookVector.Y}`)
+	end
+	local look = camera.CFrame.LookVector
+	check(look.X < -0.85, `SHOW ME did not turn round: {look}`)
+end
+
 module(Arcade.client, "Settings").set("guide", 0)
 Mock.step(0.6)
 check(not trail(), "the guide switch turns it off")

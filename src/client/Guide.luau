@@ -57,10 +57,13 @@ local function stepShow()
 		-- turn about the player, keeping the camera's distance and height
 		local look = camera.CFrame.LookVector
 		local to = turnTo - (root :: BasePart).Position
-		local flat = Vector3.new(to.X, 0, to.Z)
-		if flat.Magnitude > 1 then
-			local heading = flat.Unit * math.sqrt(1 - look.Y * look.Y)
-			local wanted = look:Lerp(Vector3.new(heading.X, look.Y, heading.Z), 0.2).Unit
+		if Vector3.new(to.X, 0, to.Z).Magnitude > 1 then
+			-- turn the heading only: blending look vectors tipped the camera down on turns past 90 degrees
+			local from = math.atan2(look.Z, look.X)
+			local turn = math.atan2(to.Z, to.X) - from
+			local heading = from + math.atan2(math.sin(turn), math.cos(turn)) * 0.2
+			local level = math.sqrt(math.max(0, 1 - look.Y * look.Y))
+			local wanted = Vector3.new(math.cos(heading) * level, look.Y, math.sin(heading) * level)
 			local focus = camera.Focus.Position
 			camera.CFrame = CFrame.lookAt(focus - wanted * (camera.CFrame.Position - focus).Magnitude, focus)
 		end
