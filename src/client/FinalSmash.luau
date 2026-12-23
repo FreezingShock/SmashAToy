@@ -1,11 +1,14 @@
--- The blow that finishes a toy: the screen slows down, the fight camera cuts to the burst and then to
--- the drops, black bars close in, and every drop stands in a column of its own light.
+-- The blow that finishes a toy. For a player's first smash, a Rare toy or better and a Huge or Colossal
+-- one: the screen slows down, the fight camera cuts to the burst and then to the drops, black bars close
+-- in, and every drop stands in a column of its own light. For any other toy, a catch in the drops and a
+-- flash of the columns, with nothing held up.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CombatShot = require(Shared:WaitForChild("CombatShot"))
+local Config = require(Shared:WaitForChild("Config"))
 local FrameCost = require(Shared:WaitForChild("FrameCost"))
 
 local Anim = require(script.Parent.Anim)
@@ -19,7 +22,9 @@ local FinalSmash = {}
 
 local NEAR = 70 -- studs: from further off the break is not watched
 local OWN = 12 -- seconds since the player's last attack; a toy a worker finishes alone is no scene
-local SHINE = 3.5 -- seconds the drops stay lit
+local SHINE, FLASH = 3.5, 0.9 -- seconds the drops stay lit: the whole scene, and the short one
+local RARE = Config.Rarity.Rare.tier
+local BIG = { huge = true, colossal = true }
 local BAR, SLIDE = 0.085, 0.18 -- of the screen's height, and seconds to close in
 
 local running: RBXScriptConnection? = nil
@@ -66,15 +71,33 @@ local function finish()
 	close(0)
 end
 
--- `position` is where the Core popped out. False when there is nothing to show.
-function FinalSmash.play(position: Vector3): boolean
+-- whether the toy of a "core" message gets the whole scene
+function FinalSmash.worth(data: any): boolean
+	local rarity = (Config.Rarity :: any)[data.rarity]
+	return data.first == true or BIG[data.size] == true or rarity ~= nil and rarity.tier >= RARE
+end
+
+-- `data` is the "core" message. False when there is nothing to show.
+function FinalSmash.play(data: any): boolean
+	local position: Vector3 = data.position
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root or (root.Position - position).Magnitude > NEAR or CombatCam.quiet() > OWN then
 		return false
 	end
 	finish()
-	SlowMo.start()
+	local full = FinalSmash.worth(data)
+	SlowMo.start(not full)
+	if not full then
+		PileGlow.blaze(FLASH, 0)
+		running = RunService.RenderStepped:Connect(FrameCost.wrap("finalSmash", function()
+			Particles.pace(SlowMo.rate())
+			if SlowMo.rate() >= 1 then
+				finish()
+			end
+		end))
+		return true
+	end
 	PileGlow.blaze(SHINE)
 	Fx.play("core", 0.45) -- a deep boom that goes with the slow motion
 	local filmed = CombatCam.final(position)

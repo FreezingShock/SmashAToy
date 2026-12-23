@@ -462,7 +462,7 @@ for frame = 1, math.floor(seconds * FPS) do
 			local at = toyView.cframe * V.new(0, toy.grid[2] * SCALE / 2, 0)
 			session.padInfo.core, session.padInfo.unit = session.padInfo.core or 400, session.padInfo.unit or 1
 			ToyPad.finish(session)
-			get(client, "FinalSmash").play(at)
+			get(client, "FinalSmash").play({ position = at, first = true })
 		end
 		if Mock.now >= ready and not finished and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
 			ready = Mock.now + (if view == "free" then Tools.freeGap(info) + (if combo then 0 else 0.5) else math.max(info.interval, info.cooldown))

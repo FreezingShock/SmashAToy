@@ -104,8 +104,9 @@ local function unbeam(one: Lit)
 	end
 end
 
-function PileGlow.blaze(seconds: number)
-	rises = os.clock() + WAIT
+-- `wait_` is how long the burst is seen bare first
+function PileGlow.blaze(seconds: number, wait_: number?)
+	rises = os.clock() + (wait_ or WAIT)
 	shine = os.clock() + seconds
 end
 

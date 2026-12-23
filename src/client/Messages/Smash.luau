@@ -88,7 +88,7 @@ return {
 		Fx.burst(data.position, data.color, 30)
 		Attack.hold(Players.LocalPlayer.Character, 0.09)
 		Fx.finish()
-		FinalSmash.play(data.position)
+		FinalSmash.play(data)
 		if data.first then
 			-- the first smash of the game ends bigger: three more bursts in other colors and a harder shake
 			Fx.shake(2.4)

@@ -86,9 +86,9 @@ local function hold(id: string)
 	return item
 end
 local hammer = hold("hammer")
-local function stand()
+local function stand(size: string?)
 	Mock.step(6, 1 / 60)
-	ToyPad.set(session, worldTree, 1, 0, nil, "tiny")
+	ToyPad.set(session, worldTree, 1, 0, nil, size or "tiny")
 	root.CFrame = CF.lookAt(pad + V.new(0, 1.8, 16.5), pad + V.new(0, 1.8, 0))
 	lens.CameraType, lens.FieldOfView = Type.Custom, 70
 	lens.CFrame = CF.lookAt(root.Position + V.new(3, 7, 11), root.Position + V.new(0, 1.5, 0))
@@ -149,6 +149,31 @@ check(Voxels.stats().pieces < lying and Voxels.stats().pulls == 0, "and then the
 check(not Cam.active() and barHeight() == 0, "the view is the player's own again, with no bars")
 check((lens.CFrame.Position - ownView().Position).Magnitude < 0.05, "and it is where they left it")
 check(PileGlow.stats().beams == 0, "the light sinks away")
+
+-- an everyday toy: a catch in the drops and nothing held up
+stand()
+swing()
+worldTree = Mock.require(Arcade.shared:FindFirstChild("Toys"):FindFirstChild("burger_frog"))
+stand()
+swing()
+ToyPad.finish(session)
+Mock.step(0.1, 1 / 60)
+check(SlowMo.rate() < 1 and SlowMo.body() == 1 and SlowMo.wait() == 0, "the short one slows only what flies")
+check(not Cam.active() or Cam.look().phase ~= "final", "no camera cut")
+check(barHeight() == 0 and PileGlow.stats().beams > 0, "no bars, and the drops flash")
+Loose.step(game.player, root.Position, function(voxels: number, value: number)
+	return voxels, value
+end, 200)
+Mock.step(0.05, 1 / 60)
+check(Voxels.stats().pulls > 0 or Voxels.stats().pieces < 2, "a pickup is not held")
+Mock.step(2, 1 / 60)
+check(SlowMo.rate() == 1 and PileGlow.stats().beams == 0, "and it is over at once")
+local FinalSmash = Mock.require(Client:FindFirstChild("FinalSmash"))
+check(FinalSmash.worth({ first = true, rarity = "Common" }), "the first smash gets the whole scene")
+check(FinalSmash.worth({ rarity = "Rare" }) and FinalSmash.worth({ rarity = "Divine" }), "so do Rare toys and better")
+check(FinalSmash.worth({ rarity = "Common", size = "huge" }) and FinalSmash.worth({ rarity = "Common", size = "colossal" }), "and Huge and Colossal")
+check(not FinalSmash.worth({ rarity = "Common" }) and not FinalSmash.worth({ rarity = "Uncommon", size = "tiny" }), "the rest do not")
+worldTree = Mock.require(Arcade.shared:FindFirstChild("Toys"):FindFirstChild("world_tree"))
 
 -- a toy finished while the player was not attacking (a worker's doing) is no scene
 stand()

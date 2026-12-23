@@ -471,7 +471,7 @@ function Voxels.taken(data: any)
 		end
 	end
 	-- in the slow motion of a finishing blow they stay to be seen, and fly to the bag after it
-	local wait_ = SlowMo.left()
+	local wait_ = SlowMo.wait()
 	if own and wait_ > 0 then
 		task.delay(wait_, fetch, data)
 	else

@@ -472,7 +472,7 @@ end
 
 local function update(state: any, dt: number)
 	if state.own then
-		dt *= SlowMo.rate() -- the last swing is seen slowly too
+		dt *= SlowMo.body() -- the last swing is seen slowly too
 	end
 	local data = state.data
 	local pose = data.carry
