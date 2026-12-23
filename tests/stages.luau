@@ -47,8 +47,16 @@ check(banner, "no SMASH IT! over the first toy")
 -- it sits low, above the guide card, so the toy in the middle of the screen stays in view
 local plate = game.player.PlayerGui:FindFirstChild("Banner", true)
 check(plate and plate.Position.Y.Offset > load("HudLayout").get(1280, 720, false).screen.h / 2, "SMASH IT! covers the toy")
+-- on a phone the raised view puts the character where the guide card is, so the card waits
+local screen = Mock.workspace.CurrentCamera
+local wide = screen.ViewportSize
+screen.ViewportSize = require("@lune/roblox").Vector2.new(844, 390)
+Mock.step(0.5)
+check(not seen("QuestButton"), "the guide card covers the character at the first toy")
 game.smashAll()
 Mock.step(1)
+check(seen("QuestButton"), "and it is back once the toy is broken")
+screen.ViewportSize = wide
 game.goTo(game.player.Character.HumanoidRootPart.Position)
 local tags = 0
 for _, d in Mock.workspace:GetDescendants() do
