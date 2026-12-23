@@ -134,10 +134,10 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	if not table.find(everyone, session) then
 		table.insert(everyone, session)
 	end
-	-- a fuse for the cannon goes to whoever's pad and meter it is, never to each visitor
-	if started and Cannon.frenzied(host.data, Economy) then
-		host.dirty = true
-		send(host.player, "fuse", { position = host.plot.padPosition + Vector3.new(0, 6, 0), count = host.data.fuses })
+	if started and Cannon.frenzied(session.data, Economy) then
+		-- one fuse a frenzy, for whoever set it off
+		session.dirty = true
+		send(session.player, "fuse", { position = host.plot.padPosition + Vector3.new(0, 6, 0), count = session.data.fuses })
 	end
 	local helped = #everyone > 1
 	if not table.find(everyone, host) then

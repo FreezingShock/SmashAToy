@@ -24,6 +24,8 @@ local C = Theme.Colors
 
 local Quest = {}
 
+local current: Frame? = nil -- the one on the screen, for Quest.spot
+
 -- further than this from the target, the button offers the way home instead of pointing
 local FAR = 120
 
@@ -88,6 +90,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 
 	local root = Ui.clear({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
 		Size = UDim2.fromOffset(width, height), Visible = false, Parent = parent })
+	current = root
 
 	-- the card -----------------------------------------------------------------
 	local card, body = Anim.tile({ Name = "Card", Position = UDim2.fromOffset(medal / 2, 0), Size = UDim2.new(1, -medal / 2, 1, 0),
@@ -370,6 +373,18 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setOpen(false)
 		end,
 	}
+end
+
+-- Where the card is, in pixels from the very top of the screen: its left, right and top. nil while it is hidden.
+function Quest.spot(): (number?, number, number)
+	local root = current
+	local gui = root and root:FindFirstAncestorOfClass("ScreenGui")
+	local hud = root and root.Parent
+	if not root or not gui or not root.Visible or (hud and hud:IsA("GuiObject") and not hud.Visible) then
+		return nil, 0, 0
+	end
+	local at = root.AbsolutePosition - gui.AbsolutePosition
+	return at.X, at.X + root.AbsoluteSize.X, at.Y
 end
 
 return Quest

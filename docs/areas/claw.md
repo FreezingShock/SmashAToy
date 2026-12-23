@@ -57,6 +57,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 | `src/client/Drift.luau` | The arrow cards, their flights and the brace |
 | `src/client/Grips.luau` | The timing games as drawn and pressed |
 | `src/client/Reveal.luau` | The reveal scene |
+| `src/client/ContinuePanel.luau` | "To continue" at the bottom of every reveal |
 | `src/client/Delivery.luau` | A won toy's trip from the reveal to the pad or the ceiling line: the wall, the camera |
 | `src/shared/Delivery.luau` | Pure: which wins get the whole trip to the room, and the shaft wall that hides the cut |
 | `src/client/RevealCards.luau` | Its name ribbon and side cards |
