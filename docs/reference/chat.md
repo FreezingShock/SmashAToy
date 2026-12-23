@@ -1,0 +1,27 @@
+# Chat
+
+`src/client/Chat.luau` draws it, `src/shared/ChatLog.luau` keeps what was said, `HudLayout.chat` places it, `tests/chat.luau` checks it.
+
+## What it does
+
+- **Bar:** see-through blocks along the top left, behind Roblox's own menu button, crumbling at the edge. It starts where `GuiService.TopbarInset` says Roblox's buttons end. A new message lights some of its blocks in the sender's color.
+- **Messages:** newest on top, right under the text box, older ones below. Each run of one player shares one name with their labels from `PlayerTag` (OWNER, rebirth). Rebirth 0 shows no number.
+- **Playing:** a message fades 7 seconds after it came. Phones show the last two beside the menu tray, because the tray fills the left side, and count the rest on the button.
+- **Open** (`/`, the text box or the button): covers the menu tray, which hides. Pointing at the chat with a mouse brings messages back without opening it.
+- **Scrolling** draws 30 more at a time; closing drops them. The last 5,000 messages since joining are kept.
+- **Clicking a name** opens that player's card. `Chat.whisper(player)` starts a private message with Roblox's `/w` command; Enter on an empty box ends it.
+
+## Rules (checked 2026-12-23)
+
+- Everything players write to each other goes through `TextChatService`. Roblox may take a game down that lets them talk any other way ([guidelines](https://create.roblox.com/docs/chat/guidelines)). It filters, blocks, mutes and applies age limits; the chat only draws the result. Never send chat through a remote.
+- Draw players' words as plain text (`ChatLog.plain`), never rich text.
+- Someone who may not chat (`CanUserChatAsync`) sees the box say so.
+- Roblox's menu button cannot be removed. Its chat window and player list can.
+
+## The 2027 change
+
+Roblox is moving to [platform-integrated chat](https://create.roblox.com/docs/chat/platform-integrated-chat): scripts no longer get the words and only Roblox's `TextChannelWindow` can show them. From its [announcement](https://devforum.roblox.com/t/important-textchatservice-updates-how-to-test-and-what%E2%80%99s-next/4948433): games are switched over in February 2027 with a way to opt out, and it is required from May 2027.
+
+- `TextChatService.PlatformIntegratedChat` can only be set in Studio. Keep it **Disabled** to keep this chat until May 2027.
+- When words arrive empty, `handOver` puts a `TextChannelWindow` in our frame. The bar and place stay; our names, labels, order and fading do not. Not tried in Studio.
+- Roblox plans role badges in chat for February 2027: look at them for OWNER and rebirth before the switch.

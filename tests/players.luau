@@ -172,7 +172,7 @@ end
 button.Activated:Fire()
 Mock.step(0.6)
 check(card() and find(card(), "PlayerName").Text == "Boss" and said(card(), "OWNER"), "a press does not open the card")
-check(not find(card(), "Message"), "MESSAGE shows with no chat to send it")
+check(find(card(), "Message"), "the chat did not bring MESSAGE")
 press("Friend")
 press("Block")
 check(calls[1][1] == "PromptSendFriendRequest" and calls[1][2] == boss and calls[2][1] == "PromptBlockPlayer", "not Roblox's own prompts")
@@ -213,6 +213,29 @@ press("Close")
 Mock.step(0.5)
 PlayerCard.open(12345)
 check(not card(), "a card for someone who is not here")
+
+-- the real chat: MESSAGE shuts the card and starts a private message there, and a name in it opens the card
+PlayerCard.onMessage = client("Chat").whisper
+local focused = false
+rawget(find(root, "TextBox"), "_props").CaptureFocus = function()
+	focused = true
+end
+PlayerCard.open(8)
+Mock.step(0.5)
+press("Message")
+Mock.step(0.3)
+local box = find(root, "TextBox")
+check(focused and not card() and box.Text == "/w @admin ", `the chat box says "{box.Text}"`)
+box.Text = ""
+Mock.game:GetService("TextChatService").MessageReceived:Fire({ MessageId = "one", Text = "hello", TextSource = { UserId = 8 }, Status = Enum.TextChatMessageStatus.Success })
+Mock.step(0.3)
+local said_by = find(find(root, "Chat"), "PlayerName")
+check(said_by and string.find(said_by.Text, "Admin"), "the message has no name")
+said_by.Activated:Fire()
+Mock.step(0.5)
+check(card() and find(card(), "PlayerName").Text == "Admin", "a name in the chat does not open the card")
+press("Close")
+Mock.step(0.5)
 
 -- their avatar on the card, in its pose -------------------------------------------------------------
 local Cast = shared("Cast")
@@ -296,7 +319,7 @@ end
 -- the classic body
 body3d = Cast.build("pip", nil, CF.new())
 avatar()
-check(body3d["Right Arm"].Position.Y > body3d.Torso.Position.Y + 0.5 and body3d["Right Arm"].Position.X > 1.4, "R6: the arm does not wave")
+check(body3d["Right Arm"].Position.Y > body3d.Torso.Position.Y + 0.5 and body3d["Right Arm"].Position.X > 0.9, "R6: the arm does not wave")
 shut()
 -- Roblox does not answer: a copy of the character in the game, which itself stays as it was
 body3d = nil

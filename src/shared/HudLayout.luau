@@ -7,6 +7,8 @@
 --
 --   top right      the coin counter with the settings gear beside it, the bag count under it with "+12" beside it
 --                  while parts fly in, then boost timers
+--   top left       the chat: its bar behind Roblox's own button, new messages down to the menu tray (on a phone
+--                  beside the tray). Typing opens it over the tray (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
 --   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
@@ -35,6 +37,9 @@ export type Layout = {
 	capsule: { gap: number, width: number }, -- the capsules, on the left of the tickets and moving with them
 	-- the running boosts' badges, right-aligned under the coins and bag count; `size` is a badge's ring
 	boost: { top: number, size: number },
+	-- `bar` is the strip along the top, as tall as Roblox's; `news` is where messages show while playing, `open`
+	-- is how far the open chat reaches under the bar
+	chat: { width: number, bar: number, open: number, news: { left: number, top: number, width: number, height: number } },
 	-- `top` is only where a phone's tray starts; taller screens centre it
 	dock: { left: number, top: number, button: number, gap: number, pad: number, width: number, height: number },
 	toy: { top: number, width: number, height: number, medal: number, meter: number, tag: number },
@@ -95,6 +100,23 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		width = button * 2 + gap + pad * 2,
 		height = dockHeight,
 	}
+	local toyWidth = math.min(pick(636, 590, 362), w - 320)
+	local hintWidth = math.min(pick(620, 620, 440), w - 24)
+	local hintHeight = pick(80, 84, 38)
+	local hintBottom = toolName.bottom + toolName.height + 2
+	-- the strip is as tall as Roblox's own bar, which keeps its real size
+	local strip = math.ceil(58 / factor)
+	local chatWidth = math.min(pick(340, 340, 260), math.floor((w - toyWidth) / 2) - 12)
+	local floor = if chatWidth > (w - hintWidth) / 2 - 8 then hintBottom + hintHeight else toolName.bottom + toolName.height
+	local chat = {
+		width = chatWidth,
+		bar = strip,
+		open = math.min(pick(440, 460, 260), math.floor(h - floor - 8) - strip),
+		news = if compact
+			-- between the pop-ups and the guide card
+			then { left = dock.left + dock.width + 8, top = h - hintBottom - hintHeight - 66, width = 236, height = 62 }
+			else { left = 0, top = strip, width = chatWidth, height = dock.top - strip - 8 },
+	}
 	-- bottom right; on touch screens above Roblox's jump button, which keeps its real size (it
 	-- reaches 90 pixels up on a phone and 210 on a tablet)
 	local sprint = {
@@ -124,6 +146,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	return {
 		sprint = sprint,
 		players = players,
+		chat = chat,
 		corner = corner,
 		gain = if compact
 			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right + 8, width = corner.width - 8, height = 20 }
@@ -142,7 +165,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		-- the smash meter adds under it, and the `tag` row (toys waiting, trait) hangs under it all
 		toy = {
 			top = pick(14, 18, 8),
-			width = math.min(pick(636, 590, 362), w - 320),
+			width = toyWidth,
 			height = pick(96, 104, 66),
 			medal = pick(114, 124, 78),
 			meter = pick(32, 34, 20),
@@ -151,9 +174,9 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		bar = bar,
 		toolName = toolName,
 		hint = {
-			bottom = toolName.bottom + toolName.height + 2,
-			width = math.min(pick(620, 620, 440), w - 24),
-			height = pick(80, 84, 38),
+			bottom = hintBottom,
+			width = hintWidth,
+			height = hintHeight,
 		},
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up

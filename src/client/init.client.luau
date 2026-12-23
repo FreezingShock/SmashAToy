@@ -11,6 +11,7 @@ local AutoAim = require(script.AutoAim)
 local Auras = require(script.Auras)
 local BeltQueue = require(script.BeltQueue)
 local Book = require(script.Book)
+local Chat = require(script.Chat)
 local ClawGame = require(script.ClawGame)
 local DropGame = require(script.DropGame)
 local ClawIdle = require(script.ClawIdle)
@@ -116,6 +117,7 @@ CombatCam.init()
 Voxels.init()
 AutoAim.init()
 Sprint.init()
+Chat.init()
 
 -- claw machine --------------------------------------------------------------
 

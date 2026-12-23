@@ -20,6 +20,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
+local Chat = require(script.Parent.Chat)
 local Dock = require(script.Parent.Dock)
 local Hotbar = require(script.Parent.Hotbar)
 local Gains = require(script.Parent.Gains)
@@ -114,6 +115,7 @@ local function showHud()
 	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
 	purse.Visible = show or Purse.flying()
 	gearRoot.Visible = show
+	Chat.setVisible(show)
 	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
 	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy)
 	gui.DisplayOrder = if talking then 6 else 0
@@ -536,6 +538,10 @@ local function build()
 	Sprint.make(hud, layout)
 	overlay = Ui.clear({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 29, Parent = page })
 	Leaderboard.make(hud, layout, overlay)
+	Chat.onOpen = function(open: boolean)
+		side.root.Visible = not open
+	end
+	Chat.make(hud, layout)
 
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
@@ -583,6 +589,7 @@ local function build()
 		Hotbar.arrive()
 		Sprint.arrive()
 		Leaderboard.arrive()
+		Chat.arrive()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	Popups.mount(page, layout)
@@ -616,6 +623,7 @@ resize = function()
 		Hotbar.fit(fitted)
 		Sprint.fit(fitted)
 		Leaderboard.fit(fitted)
+		Chat.fit(fitted)
 	end
 end
 
