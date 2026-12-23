@@ -44,10 +44,10 @@ function TrailLooks.ramp(colors: { Color3 }): { Color3 }
 	return out
 end
 
--- The trail is a quiet hint, not a show: Nate found the first one too busy and too big.
-TrailLooks.CUBE = 0.6 -- studs along a cube's side
-TrailLooks.STEP = 0.62 -- from one cube to the next: a hairline shows, and the arrow stays one piece
-TrailLooks.BIG = 0.95 -- the cubes of the arrow over the goal, times those on the floor
+-- The trail is a quiet hint, not a show. Nate found cubes of 0.84 too busy and 0.6 too small.
+TrailLooks.CUBE = 0.72 -- studs along a cube's side
+TrailLooks.STEP = 0.74 -- from one cube to the next: a hairline shows, and the arrow stays one piece
+TrailLooks.BIG = 0.98 -- the cubes of the arrow over the goal, times those on the floor
 
 -- one arrowhead: cubes across (x) and along the way (z), in steps
 TrailLooks.Chevron = { { 0, 1 }, { -1, 0 }, { 0, 0 }, { 1, 0 }, { -2, -1 }, { -1, -1 }, { 1, -1 }, { 2, -1 } }
