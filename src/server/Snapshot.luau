@@ -14,6 +14,7 @@ local Rules = require(Shared.Rules)
 local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local Conveyor = require(Server.Conveyor)
+local Rewards = require(Server.Features.Rewards)
 local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
 local Sales = require(Server.Sales)
@@ -152,6 +153,7 @@ function Snapshot.send(session: Session)
 		tree = data.tree,
 		vault = #data.vault, -- toys that come back with a better machine
 		store = Checkout.state(session),
+		rewards = Rewards.state(session),
 	})
 end
 

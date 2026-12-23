@@ -24,6 +24,7 @@ Pictures.Groups = {
 	{ id = "machine", window = "machine", art = { "stage", "shelf" }, icons = { "claw_common", "lock" }, cards = true },
 	{ id = "claw", icons = { "drift_none", "drift_up" } },
 	{ id = "book", window = "book", art = { "burst" }, icons = { "badge" }, cards = true },
+	{ id = "rewards", window = "rewards", art = { "burst", "stripes" }, icons = { "gift", "timer", "gem", "ticket", "deal", "friends", "plus", "check" } },
 	{ id = "changelog", window = "changelog", icons = { "update_1" } },
 } :: { any }
 

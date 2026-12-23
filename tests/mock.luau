@@ -568,6 +568,19 @@ local function received(value)
 	return out
 end
 -- strangers, unless a suite says otherwise
+-- a suite sets `Mock.joinData[userId]` for a player who came through an invite
+Mock.joinData = {} :: { [number]: any }
+function methods.GetJoinData(self): any
+	return Mock.joinData[self.UserId] or {}
+end
+-- how often Roblox's invite window was opened
+Mock.invites = 0
+function methods.CanSendGameInviteAsync(_self, _player): boolean
+	return true
+end
+function methods.PromptGameInvite(_self, _player)
+	Mock.invites += 1
+end
 function methods.IsFriendsWithAsync(self, id: number): boolean
 	return Mock.friends ~= nil and Mock.friends(self, id)
 end

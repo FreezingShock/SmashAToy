@@ -42,6 +42,8 @@ Notices.Kinds = {
 	-- something good
 	sale = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", effect = "coins", sum = true },
 	prize = { face = "violet", icon = "gift", label = "BOOK REWARD", sound = "news_coins", effect = "coins", win = true, sum = true },
+	timed = { face = "mint", icon = "gift", label = "REWARD READY", sound = "news_win", effect = "good", win = true, later = true },
+	friendGift = { face = "mint", icon = "friends", label = "FRIEND REWARD", sound = "news_win", effect = "coins", win = true },
 	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true },
 	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good" },
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
