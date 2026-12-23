@@ -17,26 +17,9 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
 - Everyone starts and respawns in their own room (Nate). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`).
 
-## Entrances
-
-- `Entrance` owns the door wall within 22 studs of each door: nothing else goes there, or within 8 studs out into the hall. Trusses and door spots stay clear too.
-- Arcade colours come from `ArcadeColors.of(room)`, not `rooms[].color` (greybox only).
-- Preview: `tools/ui-preview/arcades`, then `world.mjs` ([previews](../guides/previews.md)).
-
-## Hall
-
-- Ceilings are non-colliding, tagged `Roof`. Fittings stay above y 22. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
-- Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
-- Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Art goes between pilasters, y 3.5 to 12.
-- The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
-- Waiting toys: [the ceiling line](../reference/ceiling-line.md).
-
-## Teleport
-
-Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel cover hides the move, and respawning uses it too. Pictures: `WarpArt.List`.
-
 ## Lessons
 
+- Before touching a door front, the hall or a teleport, read [the hall](../reference/hall.md).
 - A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Re-pressable animations run on one reversible number (`Warp`).

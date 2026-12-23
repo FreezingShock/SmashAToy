@@ -35,7 +35,7 @@ Also in the game:
 | Drop the claw, hit a beat | Space or the red button | red button | A |
 | Swing (hold to repeat) | click | tap | R2 |
 | Sprint | hold Shift | tap the sprint bar | L3 |
-| Pick a weapon | 1 to 9 and 0, `-` and `=` turn the page | tap, swipe | L1, R1 |
+| Pick a weapon | 1 to 9 and 0; Q and E turn the page | tap, swipe | L1, R1 |
 | Open the backpack | B | tap the bag | Y |
 
 ## Where things are
