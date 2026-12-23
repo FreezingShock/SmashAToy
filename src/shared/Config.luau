@@ -65,6 +65,24 @@ Config.Attack = {
 	Face = 0.7, -- seconds it keeps facing that way after a shot
 }
 
+-- smashing together in somebody's Arcade (shared/Coop, server/Coop)
+Config.Coop = {
+	Near = 42, -- studs from the pad within which a visitor joins in, and the further point where they stop
+	Leave = 47,
+	Pause = 1.2, -- seconds inside before the visitor is told they can help
+	Greet = 180, -- seconds before the same Arcade says so again
+	Active = 4, -- seconds after a hit that a player still counts as smashing
+	Boost = 0.2, -- every hit is this much stronger for each extra player smashing the toy
+	MaxBoost = 0.8,
+	Together = 0.4, -- seconds between two players' hits that make them a team hit
+	TeamHit = 1.5, -- which is this much stronger
+	Again = 1.2, -- seconds between team hits
+	Share = 0.4, -- of what a helper breaks off, dropped again as parts of their own
+	TiersAbove = 1, -- a helper's parts pay at most like a toy this many rarities over their own claw
+	CoreShare = 0.25, -- of the Core's worth, to a helper who smashed enough, on top
+	Least = 0.05, -- of the toy: enough for that
+}
+
 Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land
 
 -- The claw machine. Positions are studs from the machine's floor centre, front toward +Z.
@@ -223,6 +241,8 @@ Config.Save = {
 	LoadTimeout = 90, -- seconds; long enough to take over from a server that still holds the save
 	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry
 }
+-- a press that lands this soon after HIRE is the second half of a double click, not a level
+Config.HireAgain = 0.5 -- seconds; as long as a double click can be
 
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
 Config.StoreStages = { 3, 7, 12, 18 }

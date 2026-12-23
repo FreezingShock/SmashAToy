@@ -43,6 +43,7 @@ local KINDS: { [string]: { color: Color3, icon: string?, sparkle: boolean? } } =
 	first = { color = C.pink, icon = "trophy", sparkle = true },
 	double = { color = Theme.Faces.violet[1], icon = "double", sparkle = true },
 	worth = { color = C.gold, icon = "coin" },
+	team = { color = C.green, icon = "friends", sparkle = true },
 	waiting = { color = C.blue, icon = "toys" },
 	best = { color = C.gold, icon = "trophy", sparkle = true },
 	boost = { color = Theme.Faces.cyan[3], icon = "timer" },

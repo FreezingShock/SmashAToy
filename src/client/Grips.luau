@@ -535,7 +535,7 @@ function Grips.start(setup: Setup)
 	live.layer = Ui.clear({ Name = "Grip", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = page })
 	if kind ~= "rings" then
 		-- quietens the machine behind the board
-		local shade = Ui.box({ Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.well, BackgroundTransparency = 1, Parent = live.layer })
+		local shade = Ui.cover({ Name = "Shade", BackgroundColor3 = C.well, BackgroundTransparency = 1, Parent = live.layer })
 		tween(shade, 0.3, { BackgroundTransparency = 0.45 })
 	end
 	live.game = GAMES[kind]()

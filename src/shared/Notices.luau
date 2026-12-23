@@ -52,6 +52,9 @@ Notices.Kinds = {
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
 	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "good" },
 
+	coop = { face = "cyan", icon = "friends", label = "SMASH TOGETHER", sound = "news_good", effect = "good" },
+	coopShut = { face = "grey", icon = "lock", label = "LOOK AROUND", sound = "news_info" },
+
 	-- the big banner's
 	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", win = true, sum = true }, -- its coins are the sale animation's
 	smashed = { face = "lime", icon = "core", label = "SMASHED!", effect = "perfect", win = true },

@@ -16,6 +16,7 @@ end
 local models = shared:FindFirstChild("Models")
 local Bags, Economy, Rules, Tiers, Tools, Workers = load("Bags"), load("Economy"), load("Rules"), load("Tiers"), load("Tools"), load("Workers")
 local Outfit, UpgradeShow = load("Outfit"), load("UpgradeShow")
+local Config = load("Config")
 local TierLook, GearModels, ToolModels = Mock.require(models:FindFirstChild("TierLook")), Mock.require(models:FindFirstChild("GearModels")),
 	Mock.require(models:FindFirstChild("ToolModels"))
 local WEAPON = #Economy.Weapon.cost
@@ -218,6 +219,7 @@ press("Section_workers")
 press("Card_basher")
 press("Act")
 check(state.workers.basher == 1 and bought.key == "worker", "Bo is hired")
+Mock.step(Config.HireAgain) -- sooner is a double click on HIRE, which buys nothing more
 press("Act")
 check(state.workers.basher == 2, "and reaches the next tier")
 Mock.step(1)
@@ -235,7 +237,7 @@ end
 check(state.coins == coins, "nonsense buys nothing")
 Mock.step(1.5) -- so many requests at once are held back
 toServer:FireServer("hire", { id = "stocker" })
-Mock.step(0.1)
+Mock.step(0.3) -- long enough for the next state to arrive
 check(state.workers.stocker == 1, "a request may name the thing in a table")
 
 -- closing in the middle of a show leaves nothing running
