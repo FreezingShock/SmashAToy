@@ -677,7 +677,9 @@ local function build()
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0), ZIndex = 3,
 		Position = UDim2.new(1, -corner.right, 0, layout.boost.top), Size = UDim2.fromOffset(300, layout.boost.size), Parent = hud })
-	boostRow = Boosts.new(boosts, layout.boost.size, compact, HudLayout.reach(layout))
+	boostRow = Boosts.new(boosts, layout.boost.size, compact, HudLayout.reach(layout), function(id: string)
+		send("useCharge", id)
+	end)
 
 	local gearSize = corner.gear
 	local gearButton = Ui.button({ parent = purse, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),

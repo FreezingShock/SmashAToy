@@ -25,6 +25,7 @@ local C = Theme.Colors
 local Shop = {}
 
 local SECTIONS = {
+	{ id = "quick", label = "QUICK BUYS", title = "QUICK BUYS", face = "orange", icon = "speed" },
 	{ id = "deals", label = "DEALS", title = "HOT DEALS", face = "yellow", icon = "deal" },
 	{ id = "first", label = "FIRST TIME", title = "FIRST TIME DEALS", face = "pink", icon = "gift" },
 	{ id = "bundles", label = "BUNDLES", title = "BUNDLES", face = "orange", icon = "machine" },
@@ -37,6 +38,7 @@ local NOTES = {
 	first = `{Rich.paint("One of each", C.pink)}, no rush`,
 	bundles = `Open {Rich.paint("everything inside", C.cream)} right away`,
 	passes = `Buy once, keep {Rich.paint("forever", C.green)}`,
+	quick = `Little things from {Rich.paint(DealCard.robux(4), C.green)} to {Rich.paint(DealCard.robux(49), C.green)}`,
 	boosts = `Time only runs {Rich.paint("while you play", C.blue)}`,
 	coins = `Your first of each pack is {Rich.paint("doubled", C.gold)}`,
 }
@@ -138,11 +140,6 @@ local function plan(view: DealCard.View, width: number, top: () -> ()): { Row }
 	local gap = if compact then 8 else 14
 	local rows: { Row } = {}
 	local store = view.store
-	if not store.restricted then
-		table.insert(rows, { key = "growth", sign = "", section = "deals", height = ShopParts.growthHeight(compact), build = function(holder, shine)
-			return ShopParts.growth(holder, compact, width, view.store, shine)
-		end })
-	end
 	local function cards(section: string, list: { any }, across: number, wide: boolean)
 		for start = 1, #list, across do
 			local last = math.min(#list, start + across - 1)
@@ -171,6 +168,11 @@ local function plan(view: DealCard.View, width: number, top: () -> ()): { Row }
 	end
 	for _, section in SECTIONS do
 		local list = listed(section.id, view)
+		if section.id == "deals" and not store.restricted then
+			table.insert(rows, { key = "growth", sign = "", section = "deals", height = ShopParts.growthHeight(compact), build = function(holder, shine)
+				return ShopParts.growth(holder, compact, width, view.store, shine)
+			end })
+		end
 		if #list > 0 then
 			local note = (NOTES :: any)[section.id]
 			if section.id == "deals" then
@@ -187,7 +189,7 @@ local function plan(view: DealCard.View, width: number, top: () -> ()): { Row }
 			elseif id == "first" then
 				cards(id, list, if compact then 2 else math.clamp(#list, 2, 3), true)
 			else
-				cards(id, list, if compact then 2 elseif id == "coins" then 3 else 4, false)
+				cards(id, list, if compact then 2 elseif id == "coins" then 3 elseif id == "quick" then 5 else 4, false)
 			end
 		end
 		if section.id == "first" then
@@ -271,7 +273,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local function look()
 		local at = list.CanvasPosition.Y / pixels()
 		local covered = over.Visible
-		local section = "deals"
+		local section = SECTIONS[1].id
 		for _, row in rows do
 			local y = row.y :: number
 			local near = y + row.height > at - windowHeight and y < at + windowHeight * 2
@@ -310,8 +312,8 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		look()
 	end
 	local function jump(id: string, glide: boolean)
-		if id == "deals" then
-			goTo(0, id, glide) -- what is above them is worth seeing too
+		if id == SECTIONS[1].id then
+			goTo(0, id, glide)
 			return
 		end
 		for _, row in rows do
@@ -474,7 +476,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		-- A row that shows nothing new keeps its buttons: coins come in many times a second while a worker
 		-- earns them, and a press on a button that is replaced meanwhile is lost
 		local wanted = plan(view, width, function()
-			jump("deals", true)
+			jump(SECTIONS[1].id, true)
 		end)
 		local kept: { [string]: Row } = {}
 		local y = 0
