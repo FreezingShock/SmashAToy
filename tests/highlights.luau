@@ -186,6 +186,36 @@ end
 run(1)
 check(GlowBars.stats().used == 0 and GlowBars.stats().made == made, "and every block goes back to be used again")
 
+-- a shake moves every part as one and its blocks ride along, so nothing is traced again
+do
+	Highlighter.set("goal", nil)
+	run(1)
+	local thing = Mock.Instance.new("Model", Mock.workspace)
+	local low_, high_ = block(thing, V.new(0, 1, 0), V.new(4, 2, 4)), block(thing, V.new(0, 3, 0), V.new(2, 2, 2))
+	Highlighter.set("goal", { model = thing, colors = WARM })
+	run(1)
+	local before = Highlighter.stats().traces
+	local homes = { low_.CFrame, high_.CFrame }
+	for i = 1, 60 do
+		local turn = CF.Angles(0, 0, math.rad(math.sin(i / 3)))
+		low_.CFrame, high_.CFrame = turn * homes[1], turn * homes[2]
+		run(1 / 60)
+	end
+	check(Highlighter.stats().traces == before, `a shake costs no traces, got {Highlighter.stats().traces - before}`)
+	for i = 1, 60 do
+		high_.CFrame = homes[2] + V.new(math.sin(i / 3), 0, 0)
+		run(1 / 60)
+	end
+	local alone = Highlighter.stats().traces - before
+	check(alone >= 1 and alone <= 5, `a part moving by itself is traced a few times a second, got {alone}`)
+	high_:Destroy()
+	before = Highlighter.stats().traces
+	run(0.4)
+	check(Highlighter.stats().traces > before, "a lost part is traced within a quarter of a second")
+	thing:Destroy()
+	run(0.5)
+end
+
 -- a place with no model
 Highlighter.set("goal", { frame = CF.new(0, 5, 0), size = V.new(8, 10, 2), colors = WARM })
 run(1)

@@ -8,6 +8,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Tour = require(Shared:WaitForChild("Tour"))
 
+local Ablate = require(script.Parent.Ablate)
+local Anim = require(script.Parent.Anim)
 local CamTrace = require(script.Parent.CamTrace)
 local Film = require(script.Parent.Film)
 local Hud = require(script.Parent.Hud)
@@ -33,7 +35,7 @@ local commands: { [string]: (any) -> any } = {}
 function commands.help()
 	return "open NAME or {name=,tab=,item=} (shop, upgrades, machine, book, items, settings, bags; a wrong tab lists the right ones), close, title, windows, "
 		.. "shot {view=pad|claw|1..n} or {from=,at=,fov=}, cut=HEIGHT hides what is above, free, hud true|false, "
-		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, camtrace start|stop|{from=,count=}, cost {seconds=}"
+		.. "phone [id|false] (Kit.run does this one itself), where TEXT, pad, input RESET, send {kind,payload}, perf {seconds=}, ablate {seconds=,rounds=,only={},hold=}, frames {name=,hide={}}, closing {name=,without={}}, camtrace start|stop|{from=,count=}, cost {seconds=}"
 end
 
 function commands.open(what: any)
@@ -85,6 +87,49 @@ function commands.windows()
 		Hud.closePanel()
 	end
 	return table.concat(out, "\n")
+end
+
+-- Why is opening a window slow? Each of the first frames after it, in ms. `hide` names things in the
+-- window to leave undrawn (GuiObject names, such as "View" or "Cards"), to find the one that costs.
+function commands.frames(info: any)
+	Hud.closePanel()
+	task.wait(1)
+	local began = os.clock()
+	Hud.open(info.name)
+	local built = os.clock() - began
+	local hidden_ = 0
+	for _, d in (Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") :: PlayerGui):GetDescendants() do
+		if d:IsA("GuiObject") and table.find(info.hide or {}, d.Name) then
+			d.Visible = false
+			hidden_ += 1
+		end
+	end
+	local times = {}
+	for i = 1, 20 do
+		times[i] = math.floor(RunService.RenderStepped:Wait() * 1000 + 0.5)
+	end
+	Hud.closePanel()
+	return `{info.name}: {math.floor(built * 1000 + 0.5)} ms to build, {hidden_} hidden, frames {table.concat(times, " ")}`
+end
+
+-- The same for closing one: the first frames after it, in ms. `without` leaves out steps of the close
+-- ("fade", "scale", "buttons", "destroy").
+function commands.closing(info: any)
+	Hud.closePanel()
+	Hud.open(info.name)
+	task.wait(1.5)
+	for _, step in info.without or {} do
+		Anim.without[step] = true
+	end
+	local began = os.clock()
+	Hud.closePanel()
+	local called = os.clock() - began
+	local times = {}
+	for i = 1, 20 do
+		times[i] = math.floor(RunService.RenderStepped:Wait() * 1000 + 0.5)
+	end
+	table.clear(Anim.without)
+	return `close {info.name}: {math.floor(called * 1000 + 0.5)} ms in the call, frames {table.concat(times, " ")}`
 end
 
 function commands.hud(show: boolean)
@@ -283,6 +328,8 @@ function commands.perf(info: any)
 	end
 	return out
 end
+
+commands.ablate = Ablate.run
 
 -- what each timed system costs on this screen (shared/FrameCost)
 function commands.cost(info: any)

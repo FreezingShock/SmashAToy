@@ -9,6 +9,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Rules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sprint"))
 
 local Anim = require(script.Parent.Anim)
@@ -69,6 +70,8 @@ function Sprint.make(parent: Frame, layout: any)
 	local button, body = Anim.tile({ Name = "SprintBar", AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -spot.right, 1, -spot.bottom), Size = UDim2.fromOffset(spot.width, spot.height),
 		Selectable = false, Parent = parent }, { hover = 1.04, press = 0.94 })
+	local reach = HudLayout.reach(layout)
+	Ui.reach(button, body, reach, reach)
 	body.BackgroundColor3 = C.window
 	body.BackgroundTransparency = 0.1
 	Ui.round(9, body)

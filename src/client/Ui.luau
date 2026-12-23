@@ -159,6 +159,16 @@ local function faceColors(gradient: UIGradient, face: string, lip: number?)
 	})
 end
 
+-- a bigger touch area round a button whose picture stays where it was and as big as it was
+function Ui.reach(button: GuiObject, body: GuiObject, wide: number, tall: number)
+	local drawn = button.Size
+	wide, tall = math.max(wide, drawn.X.Offset), math.max(tall, drawn.Y.Offset)
+	local x, y = wide - drawn.X.Offset, tall - drawn.Y.Offset
+	button.Size = UDim2.fromOffset(wide, tall)
+	button.Position += UDim2.fromOffset(x * (button.AnchorPoint.X - 0.5), y * (button.AnchorPoint.Y - 0.5))
+	body.Size = drawn
+end
+
 function Ui.button(props: {
 	parent: Instance,
 	face: string,

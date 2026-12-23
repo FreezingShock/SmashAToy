@@ -223,10 +223,59 @@ local function transparencyOf(object: Instance): { string }
 	return list
 end
 
+local EDGE = 40 -- pixels round a clip: rims and glows stick out of their objects
+
+-- whether any of `object` can show inside the box from `low` to `high`; true when there is no telling
+local function within(object: any, low: Vector2?, high: Vector2?): boolean
+	if not low or not high then
+		return true
+	end
+	local at, size = object.AbsolutePosition, object.AbsoluteSize
+	if not at or not size or size.X == 0 and size.Y == 0 then
+		return true
+	end
+	return at.X < high.X + EDGE and at.Y < high.Y + EDGE and at.X + size.X > low.X - EDGE and at.Y + size.Y > low.Y - EDGE
+end
+
+-- What would be seen to fade: not what is hidden, nor scrolled out of its window. A long page like the
+-- SHOP is thousands of objects, and a tween for each of them froze the frame it closed on.
+local function seen(root: Instance): { Instance }
+	local out: { Instance } = {}
+	local function walk(object: any, low: Vector2?, high: Vector2?)
+		local gui = object:IsA("GuiObject")
+		if gui and object ~= root and not object.Visible then
+			return
+		end
+		local shows = not gui or within(object, low, high)
+		if shows then
+			table.insert(out, object)
+		end
+		if gui and (object.ClipsDescendants or object:IsA("ScrollingFrame")) then
+			if not shows then
+				return
+			end
+			local at, size = object.AbsolutePosition, object.AbsoluteSize
+			if at and size and size.X > 0 then
+				low, high = if low then low:Max(at) else at, if high then high:Min(at + size) else at + size
+			end
+		end
+		for _, child in object:GetChildren() do
+			-- a stroke or a shadow goes with what it is round
+			if child:IsA("GuiObject") or shows then
+				walk(child, low, high)
+			end
+		end
+	end
+	walk(root, nil, nil)
+	return out
+end
+
 -- fades an object and everything in it out, or back to how it was
 function Anim.fade(root: Instance, show: boolean, seconds: number)
-	local all = root:GetDescendants()
-	table.insert(all, root)
+	local all = if show then root:GetDescendants() else seen(root)
+	if show then
+		table.insert(all, root)
+	end
 	for _, object in all do
 		local goal = {}
 		local original = faded[object]
@@ -236,7 +285,10 @@ function Anim.fade(root: Instance, show: boolean, seconds: number)
 			end
 			original = {}
 			for _, property in transparencyOf(object) do
-				original[property] = (object :: any)[property] or 0
+				local value = (object :: any)[property] or 0
+				if value < 1 then -- what is clear already needs no tween
+					original[property] = value
+				end
 			end
 			faded[object] = original
 			watched[object] = object.Destroying:Connect(function()
@@ -311,14 +363,21 @@ end
 
 -- shrinks and fades an object away, then calls `done` (which destroys it unless given).
 -- Its buttons stop answering at once, so a new screen can be used straight away.
+-- Studio only (DevClient's `closing`): steps of a close to leave out, to find the one that costs
+Anim.without = {} :: { [string]: boolean }
+
 function Anim.close(object: GuiObject, done: (() -> ())?)
 	local token = nextToken(object)
 	local finish = done or function()
-		object:Destroy()
+		if not Anim.without.destroy then
+			object:Destroy()
+		else
+			object.Visible = false
+		end
 	end
 	local off = disabled[object] or {}
 	disabled[object] = off
-	local all = object:GetDescendants()
+	local all = if Anim.without.buttons then {} else object:GetDescendants()
 	table.insert(all, object)
 	for _, child in all do
 		if child:IsA("GuiButton") and child.Interactable ~= false then
@@ -327,13 +386,15 @@ function Anim.close(object: GuiObject, done: (() -> ())?)
 		end
 	end
 	local seconds = if Anim.reduced() then 0.08 else Anim.Time.close
-	if not Anim.reduced() then
+	if not Anim.reduced() and not Anim.without.scale then
 		homes[object] = homes[object] or object.Position
 		Anim.tween(Anim.scale(object), seconds, { Scale = 0.92 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		Anim.tween(object, seconds, { Position = homes[object] + UDim2.fromOffset(0, 14) }, Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In)
 	end
-	Anim.fade(object, false, seconds)
+	if not Anim.without.fade then
+		Anim.fade(object, false, seconds)
+	end
 	task.delay(seconds, function()
 		if tokens[object] == token then
 			finish()
