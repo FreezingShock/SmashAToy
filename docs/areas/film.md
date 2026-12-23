@@ -24,6 +24,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - Studio's log gets a `print` within seconds, not at once. Record the whole session and cut it by the log's own times; never start a recording on a log line.
 - OBS's window capture has no picture for a moment after it is made or the window moves, and OBS answers "not ready" while it changes profile. Wait and ask again; never trust the first look.
 - OBS in the tray ignores its window's close; `taskkill /PID` without `/F` closes it cleanly.
+- Roblox's own buttons at the top left stay in every recording. The editor crops the top 60 of 1920 rows off each take.
 - The magenta slate gives each take its exact zero. Log times only find the right slate.
 - Hugging Face's normal download makes symbolic links, which Windows refuses without Developer Mode. Download with `local_dir` and load from that folder.
 - The `autosmash` command does not swing the weapon. Film with `Weapons.hold`.

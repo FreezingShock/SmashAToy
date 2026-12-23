@@ -20,6 +20,7 @@ ROOT = draw.ROOT
 W, H, FPS, RATE = 1080, 1920, 60, 48000
 # The apps cover the top 150, the bottom 470 and the right 140 pixels.
 MIDDLE, HOOK_Y, TITLE_Y, SAY_Y, CARD_Y, BADGE = (W - 90) // 2, 410, 640, 1130, 1310, (36, 160)
+BAR = 60 / 1920  # Roblox's own buttons sit in the top of the game's view, and no script can hide them
 BPM = {"neon_after_closing": 88, "slow_quarters": 88}  # the others are 94
 VOICE = 1.5  # the lines come at -16 LUFS
 SONG = 0.6  # how loud the music sits under the game's own sounds
@@ -59,7 +60,7 @@ def plan(path, folder, spoken=None):
                 if not isinstance(value, (int, float)):
                     raise SystemExit(f'cut {i + 1}: {take["take"]} has no number for "{cut["counter"]["to"]}"')
                 cut["counter"] = dict(cut["counter"], to=value)
-            marks, crop = [dict(m, t=m["t"] + take["slate"]) for m in take["marks"]], take.get("crop")
+            marks, crop = [dict(m, t=m["t"] + take["slate"]) for m in take["marks"]], take.get("crop") or "bar"
         speed = cut.get("speed", 1)
         # Every cut lands on a half beat of the song.
         line = said.get(f"{i + 1:02}") if cut.get("say") or cut.get("read") else None
@@ -71,6 +72,9 @@ def plan(path, folder, spoken=None):
         beats = max(1, round(cut["len"] / half), math.ceil(need / half - 0.05))
         end = round((at / FPS + beats * half) * FPS) if spec.get("music") else at + round(need * FPS)
         info = takes.probe(source)
+        if crop == "bar":
+            top = round(info["height"] * BAR)
+            crop = (0, top, info["width"], info["height"] - top)
         if start + (end - at) / FPS * speed > info["seconds"] + 0.05:
             raise SystemExit(f'cut {i + 1}: {source.name} is {info["seconds"]:.1f} s long, too short for this cut')
         kicks = cut.get("kicks") or [(m["t"] - start) / speed for m in marks if m["name"] in ("hit", "finish")]
