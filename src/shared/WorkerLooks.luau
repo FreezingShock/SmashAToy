@@ -26,9 +26,9 @@ export type Outfit = {
 local SKINS = { { 255, 219, 172 }, { 241, 194, 125 }, { 224, 172, 105 }, { 198, 134, 66 }, { 141, 85, 36 }, { 92, 58, 34 } }
 -- Smile, Chill, Silly Fun, Skeptic, Know-It-All Grin, Check It, Freckles, Alright, Heeeeeey, Glee
 local FACES = { 144075659, 7074764, 7699174, 31117267, 26424808, 7074786, 12145366, 7131541, 21635565, 7074729 }
--- side part, spiked, pony tail, straight, dreads, wavy, afro, top knot, short fringe, braids, surfer, bed hair
-local HAIR = { 9244021842, 376524487, 7193442167, 376526888, 9174355709, 7193448258, 7193450455, 9174354743, 7193401217, 7193454569, 9244033194, 26658141,
-	9244095135, 7193444640, 7193405096, 63690008 }
+-- classic hair only: the newer hair is made for R15 and an R6 head stays bald in it
+local HAIR = { 15913837, 376524487, 376527350, 376526888, 80922374, 62743701, 16630147, 62724852, 32278814, 14815761, 376548738, 26658141,
+	46302558, 451221329, 20573078, 63690008 }
 
 local WHITE, INK, STEEL = { 242, 243, 243 }, { 27, 42, 53 }, { 163, 162, 165 }
 local STITCH, MAN, DARING = 8329679, 86487700, 209994783 -- faces
