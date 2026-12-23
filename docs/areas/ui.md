@@ -13,7 +13,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - A window wears its dock button's color: SHOP pink, UPGRADES gold, PRIZES cyan, BOOK and SETTINGS violet, ITEMS orange, REWARDS mint.
 - A window opened over the title shuts back to it (`Hud.open`, `Hud.closePanel`); only PLAY leaves the title (Nate).
 - Never lerp a camera across the map: `Sight.plan` dips unless the way is clear (part boxes; skip Terrain).
-- The loading screen stays until `Hud.setState` sets the player's `TitleReady` (20 s at most). It can use nothing from the game at start.
+- The loading screen (FreezingNexus, frost) stays until `Hud.setState` sets the player's `TitleReady`: 20 s at most, 45 s while the game itself has not arrived. Only parts, frames and `Enum.Font.Arcade`, never a picture or module. Its bar looks for `Shared` and `FactoryHud` by name.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does, in its own file.
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
 - A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
@@ -22,6 +22,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Lessons
 
+- Fade a voxel picture with its ViewportFrame's `ImageTransparency`: one property for hundreds of cubes.
 - 2026-12-23: fade only what is on screen, because a tween for each of the SHOP's thousands of objects froze the frame it closed on, and it showed up as the next window opening slowly.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
@@ -31,7 +32,6 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
 - An `Anim.tile` body is white until you set its transparency.
 - Grey art times yellow turns olive. Leave the face see-through in the picture and put a gradient from `Theme.Faces` behind it.
-- A screen that is animating shut is still in the tree: tests skip buttons with `Interactable` off.
 - Check icons at 28 px and on colored buttons. Things side by side in a list need one icon each.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
 
@@ -41,8 +41,8 @@ Built from git history, so a pull request's title is what players read. How vers
 
 ## Gaps
 
-- `icons_9.png` (the update icons) is uploaded but not yet seen drawing: it may still be in Roblox's moderation, and pixel stand-ins show until it loads.
-- No page for pets in the book; add a set in `src/shared/Codex.luau` when pets exist.
+- `icons_9.png` (the update icons) is uploaded but not yet seen drawing.
+- No page for pets in the book until pets exist.
 - `Icons.luau` still carries pixel art for icons whose sheets are now uploaded.
 
 ## Files

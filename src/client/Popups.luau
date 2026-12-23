@@ -16,6 +16,7 @@ local Workers = require(Shared:WaitForChild("Workers"))
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
+local CharmArt = require(script.Parent.CharmArt)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
@@ -107,6 +108,8 @@ local function seal(parent: Instance, data: Message, kind: Notices.Kind, face: {
 	if data.toy then
 		picture = ToyPreview.new(data.toy, medal, data.trait)
 		picture.Size = UDim2.fromScale(0.72, 0.72)
+	elseif data.charm then
+		picture = CharmArt.picture(medal, data.charm, math.floor(size * 0.58))
 	else
 		picture = Icons.new(iconFor(data, kind), math.floor(size * 0.62), medal)
 	end

@@ -17,6 +17,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
+| Charms: found in Cores, their cabinet and BOOK page | `docs/areas/charms.md` |
 | Rebirth, Stars, the upgrade tree, the space room | `docs/areas/rebirth.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |
 | Machines, props, Blender, meshes | `docs/areas/models.md` |
@@ -59,12 +60,11 @@ If the Skill tool does not list one (common when a session starts outside the re
 - `python3 tools/check_docs.py`: broken paths, files without an owner, oversized docs, economy drift
 - `docs/guides/previews.md`: draw or film anything without Studio
 - `rojo build -o SmashAToy.rbxlx` / `rojo serve`; `bash tools/studio/sync.sh integration` before a Studio test
-- `python art/source/toys.py src/shared/Toys`: regenerate toys (needs NumPy)
 
 ## Hard rules
 
 - Code lives in `src/`. Edit files only, never synced scripts inside Studio.
-- Toy JSON in `src/shared/Toys/` is generated. Change the generator in `art/source/`, not the JSON. Toys are original designs: no LEGO-style branding or other people's characters.
+- Toy JSON in `src/shared/Toys/` is generated. Change the generator in `art/source/`, not the JSON, then run `python art/source/toys.py src/shared/Toys` (needs NumPy). Toys are original designs: no LEGO-style branding or other people's characters.
 - The server decides wins, cash and breaks. Loose parts have a per-player cap.
 - Never publish the game. Never insert Toolbox assets that contain scripts.
 - Studio MCP: call `list_roblox_studios` and confirm the dev place before changing anything.

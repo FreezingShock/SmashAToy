@@ -9,6 +9,7 @@ local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
+local CharmFinds = require(Server.CharmFinds)
 local Checkout = require(Server.Checkout)
 local Loose = require(Server.Loose)
 local Sessions = require(Server.Sessions)
@@ -33,6 +34,7 @@ function Pickup.step(session: Session, root: BasePart?): boolean
 		-- counted once, when the last of it is in: a nearly full bag takes a Core in parts
 		if piece and piece.core and piece.rarity and taken >= voxels - 1e-6 then
 			Tickets.core(session, piece.rarity, piece.id)
+			CharmFinds.core(session, piece)
 		end
 		return taken, takenValue
 	end, Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"), if old > 0 then old else nil)
@@ -46,10 +48,12 @@ end
 function Pickup.bank(player: Player, data: Rules.Data)
 	local voxels, value, cores = Loose.drain(player)
 	Rules.bank(data, Economy, voxels, value)
-	-- a Core left lying still counts, ticket chance and all
-	for _, rarity in cores do
+	-- a Core left lying still counts, ticket and charm chance and all
+	for _, core in cores do
+		local rarity = core.rarity :: string
 		Rules.addCore(data, rarity)
 		Rules.rollTicket(data, Economy, Config.Rarity[rarity].tier, math.random())
+		CharmFinds.roll(data, core)
 	end
 end
 

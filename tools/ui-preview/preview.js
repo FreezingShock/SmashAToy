@@ -158,9 +158,10 @@ function viewport(node, w, h, dpr) {
   const view = (q) => { const d = [q[0] - m[0], q[1] - m[1], q[2] - m[2]]; return [d[0] * m[3] + d[1] * m[6] + d[2] * m[9], d[0] * m[4] + d[1] * m[7] + d[2] * m[10], -(d[0] * m[5] + d[1] * m[8] + d[2] * m[11])]; };
   const k = c.height / 2 / Math.tan(((node.fov / 2) * Math.PI) / 180), tint = node.ImageColor3 || [255, 255, 255];
   const light = [0.26, 0.86, -0.43], faces = [];
-  for (const q of node.parts) {
+  for (const q of Object.values(node.parts)) { // an empty list is written as an object
     if (q.t > 0.95) continue;
-    const shade = (normal) => rgb(q.color.map((x, i) => Math.min(255, (x * (q.lit ? 1.05 : 0.68 + 0.36 * Math.max(-0.2, normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2])) * tint[i]) / 255)), q.t);
+    // `lamp` ([ambient, light, direction], 0 to 1) is a viewport's own light; only the loading film writes it
+    const shade = node.lamp && !q.lit ? (normal) => rgb(q.color.map((x, i) => Math.min(255, x * (node.lamp[0][i] + node.lamp[1][i] * Math.max(0, -normal.reduce((a, e, j) => a + e * node.lamp[2][j], 0))))), q.t) : (normal) => rgb(q.color.map((x, i) => Math.min(255, (x * (q.lit ? 1.05 : 0.68 + 0.36 * Math.max(-0.2, normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2])) * tint[i]) / 255)), q.t);
     if (q.s === 'Cylinder' || q.s === 'Ball') {
       // slices along X: a cylinder has two rings, a ball has nine that close at the ends
       const N = 20, rings = q.s === 'Ball' ? 9 : 2, ring = (i) => { const u = i / (rings - 1), a = Math.PI * u; return q.s === 'Ball' ? [-Math.cos(a) / 2, Math.sin(a) / 2] : [u - 0.5, 0.5]; };
@@ -175,6 +176,19 @@ function viewport(node, w, h, dpr) {
       };
       for (let i = 0; i + 1 < rings; i++) for (let j = 0; j < N; j++) add([point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)]);
       if (q.s === 'Cylinder') for (const i of [0, 1]) for (let j = 0; j < N; j++) { const c = at(q.cf, (i - 0.5) * q.size[0], 0, 0); add([c, point(i, j), point(i, j + 1)]); }
+      continue;
+    }
+    if (q.s === 'Wedge') { // upright at the back (+Z), sloping down to the front
+      const v = (x, y, z) => at(q.cf, x * q.size[0], y * q.size[1], z * q.size[2]), h = 0.5;
+      const [a, b, c1, d1, e1, f1] = [v(-h, -h, -h), v(h, -h, -h), v(h, -h, h), v(-h, -h, h), v(-h, h, h), v(h, h, h)];
+      const mid = v(0, -0.17, 0.17);
+      for (const pts of [[a, b, c1, d1], [d1, c1, f1, e1], [a, b, f1, e1], [a, d1, e1], [b, c1, f1]]) {
+        const d = (p, r) => [0, 1, 2].map((i) => p[i] - r[i]), e = d(pts[1], pts[0]), g2 = d(pts[2], pts[0]), centre = [0, 1, 2].map((i) => pts.reduce((x, y) => x + y[i], 0) / pts.length);
+        let n = [e[1] * g2[2] - e[2] * g2[1], e[2] * g2[0] - e[0] * g2[2], e[0] * g2[1] - e[1] * g2[0]]; const len = Math.hypot(...n) || 1, o = d(centre, mid);
+        n = n.map((x) => (x / len) * (n[0] * o[0] + n[1] * o[1] + n[2] * o[2] < 0 ? -1 : 1));
+        if (n[0] * (m[0] - centre[0]) + n[1] * (m[1] - centre[1]) + n[2] * (m[2] - centre[2]) <= 0) continue;
+        const seen = pts.map(view); faces.push([seen.reduce((x, y) => x + y[2], 0) / seen.length * 4, seen, shade(n)]);
+      }
       continue;
     }
     for (const axis of [0, 1, 2]) for (const s of [-1, 1]) {
@@ -241,7 +255,7 @@ function draw(node, parent, images, dpr) {
   back.style.boxShadow = shadows.join(',');
   el.append(back);
   if (/^Image/.test(node.class) && node.Image) el.append(picture(node, images, w, h, dpr));
-  if (node.class === 'ViewportFrame') el.append(viewport(node, w, h, dpr));
+  if (node.class === 'ViewportFrame') { const c = viewport(node, w, h, dpr); c.style.opacity = 1 - (node.ImageTransparency || 0); el.append(c); }
   if (text) {
     const rows = lines(node, node.size, w), stroke = all(node, 'UIStroke').find((s) => s.ApplyStrokeMode !== 'Border');
     if (node.TextTruncate === 'AtEnd') { const fit = Math.max(1, Math.floor(h / node.size)); if (rows.length > fit) { rows.length = fit; rows[fit - 1] += '...'; } while (rows[0].length > 4 && rows.length === 1 && textWidth(node, node.size, rows) > w) rows[0] = rows[0].replace(/(\.\.\.)?$/, '').slice(0, -1) + '...'; }

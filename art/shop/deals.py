@@ -3,6 +3,7 @@
 SQUARE pictures show one hero model. WIDE ones (bundles, first-time deals, hot deals) are little
 scenes: a list of (model, x, y, size, turn), back to front, where the picture is 1 high, y runs
 down and x = 0 is the middle. A model can be one from models.py or any icon.
+A name that starts with _ only keeps its place on a sheet.
 """
 # id: (hue, model)
 SQUARE = {
@@ -26,7 +27,8 @@ WIDE = {
     'big_bang': ('blue', [('blast', 0, .46, 1.02, 0), ('coins', -.52, .76, .46, 0), ('coin', .56, .82, .28, 14), ('nuke_big', .04, .58, .74, 0), ('boost_power', .48, .5, .5, 12)]),
     'arcade_mogul': ('purple', [('coins_4', -.46, .62, .64, 0), ('zapper', .32, .26, .46, 10), ('golden_claw_machine', -.02, .47, .96, 0), ('nuke', .5, .4, .46, 12), ('rocket', .34, .74, .46, 20), ('coin', .6, .84, .24, -10)]),
     # one per player
-    'first_smash': ('cyan', [('nunchucks', -.46, .42, .66, -14), ('gift_box', .06, .5, .94, 0), ('coins', -.42, .8, .38, 0), ('boost_double', .48, .62, .56, 10)]),
+    # its place on the uploaded sheet; the kit holds something else now, so its picture is in LATER_WIDE
+    '_first_smash': ('cyan', [('nunchucks', -.46, .42, .66, -14), ('gift_box', .06, .5, .94, 0), ('coins', -.42, .8, .38, 0), ('boost_double', .48, .62, .56, 10)]),
     'first_warmup': ('pink', [('boost_double', -.48, .46, .6, -12), ('boost_double', .5, .44, .6, 12), ('toaster', 0, .54, .92, 0)]),
     'first_boom': ('yellow', [('cannon', -.18, .54, .92, 0), ('dynamite', .4, .3, .54, 22), ('coins', .44, .78, .42, 0)]),
     # hot deals
@@ -40,5 +42,19 @@ WIDE = {
     'hot_boom_box': ('red', [('fire', -.42, .44, .82, 0), ('fire', .42, .44, .82, 0), ('fire', 0, .34, .84, 0), ('boombox', 0, .6, .86, 0), ('dynamite', -.52, .74, .4, -10), ('rocket', .52, .7, .44, 16)]),
     # the member price banner
     'member': ('violet', [('coins_1', -.48, .56, .56, -8), ('boost_quick', .5, .56, .56, 8), ('plus_badge', 0, .5, .9, 0)]),
+}
+# Added after the first six sheets were uploaded. They get sheets of their own, so the uploaded ones stay right.
+LATER_SQUARE = {
+    'coins_0': ('teal', 'coins_0'), 'mini_nuke': ('orange', 'nuke_big'), 'frenzy_now': ('violet', [('fire', -.2, .36, .66, -8), ('fire', .2, .34, .66, 8), ('fire', 0, .3, .7, 0), ('frenzy_now', 0, .55, .84, 0)]),
+    'confetti_pop': ('pink', [('confetti_smash', 0, .52, .74, 0)]), 'loose_change': ('teal', [('coin', -.2, .62, .5, -14), ('coin', .2, .6, .5, 12), ('coin', 0, .38, .54, 0)]),
+    'fizz_sip': ('yellow', [('boost_double', 0, .52, .74, -14)]), 'pepper_bite': ('orange', [('boost_power', 0, .52, .74, 10)]),
+    'smash_snack': ('blue', [('boost_double', -.2, .46, .74, -12), ('boost_power', .2, .56, .74, 8)]),
+    'boom_combo': ('red', [('frenzy_now', .18, .4, .7, 12), ('nuke_big', -.16, .58, .72, -8)]),
+    'frenzy_three': ('violet', [('frenzy_now', -.22, .36, .56, -10), ('frenzy_now', .24, .38, .56, 10), ('frenzy_now', 0, .62, .66, 0)]),
+    'nuke_three': ('orange', [('nuke_big', -.24, .4, .58, -12), ('nuke_big', .24, .4, .58, 12), ('nuke_big', 0, .6, .68, 0)]),
+    'confetti_smash': ('blue', 'confetti_smash'), 'rainbow_claw': ('purple', 'rainbow_claw'),
+}
+LATER_WIDE = {
+    'first_smash': ('cyan', [('gift_box', .1, .5, .94, 0), ('drill', -.4, .4, .78, 58), ('coins', -.5, .82, .34, 0), ('boost_double', .54, .62, .54, 10)]),
 }
 HOT = 'hot_'  # these get embers in the background instead of confetti
