@@ -39,6 +39,7 @@ local Shops = require(script.Parent.Shops)
 local Showcase = require(script.Parent.Showcase)
 local SmashPad = require(script.Parent.SmashPad)
 local Stations = require(script.Parent.Stations)
+local Statues = require(script.Parent.Statues)
 local Surfaces = require(script.Parent.Surfaces)
 
 local World = {}
@@ -664,6 +665,7 @@ local function buildHall(root: Folder): Hall
 	})
 	block(hall, statueFrame, "PlinthGlow", Vector3.new(statueSpec.w + 0.4, 0.4, statueSpec.d + 0.4), Vector3.new(0, 3, 0), COLORS.gold, NEON)
 
+	Statues.build(hall)
 	Decor.hall(hall)
 	Belts.build(hall)
 	Showcase.hall(hall)
