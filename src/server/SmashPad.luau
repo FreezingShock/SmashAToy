@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 
 local SmashPad = {}
 
@@ -149,12 +150,10 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 
 	-- the sign hangs from the ceiling behind the pad, with a lamp at each end looking down at the middle
 	local wide, y, z = 22, 20.2, -15.8
-	local banner = part("Banner", Vector3.new(wide, 2.4, 0.6), 0, y, z, DARK, DECOR)
-	Build.label(banner, "SMASH ZONE", YELLOW)
+	PixelSign.new(pad, { name = "Banner", at = frame * CFrame.new(0, y, z), size = Vector3.new(wide, 3.2, 0.6), title = "SMASH ZONE", rim = accent, color = YELLOW,
+		step = 0.25, back = "words" })
 	for _, s in { -1, 1 } do
-		trim("BannerGlow", Vector3.new(wide + 0.4, 0.2, 0.7), 0, y + s * 1.3, z, accent)
-		trim("BannerGlow", Vector3.new(0.2, 2.4, 0.7), s * (wide / 2 + 0.1), y, z, accent)
-		part("BannerRod", Vector3.new(0.5, 2.6, 0.5), s * 8, y + 2.7, z, DARK, DECOR)
+		part("BannerRod", Vector3.new(0.5, 2.4, 0.5), s * 8, y + 2.8, z, DARK, DECOR)
 		part("LampArm", Vector3.new(1.2, 0.35, 0.35), s * (wide / 2 + 0.8), y, z, STEEL, DECOR)
 		local head = frame:PointToWorldSpace(Vector3.new(s * (wide / 2 + 1.9), y, z + 0.4))
 		local aim = CFrame.lookAt(head, frame:PointToWorldSpace(Vector3.new(0, 6, 0)))
@@ -172,7 +171,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		spot.Parent = lens
 	end
 	for i = 0, 8 do
-		local bulb = trim("BannerBulb", Vector3.one * 0.5, (i - 4) * wide / 9.5, y + 1.65, z, if i % 2 == 0 then YELLOW else Color3.fromRGB(255, 241, 196))
+		local bulb = trim("BannerBulb", Vector3.one * 0.5, (i - 4) * wide / 9.5, y + 1.86, z, if i % 2 == 0 then YELLOW else Color3.fromRGB(255, 241, 196))
 		bulb.Shape = Enum.PartType.Ball
 	end
 

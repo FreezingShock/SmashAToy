@@ -33,6 +33,16 @@ local function percent(share: number): string
 	return `{math.floor(share * 100 + 1e-6)}%`
 end
 
+local FEW, SCRAPS = 5, 0.25 -- pieces, and share of the bag
+
+-- A few parts missed before a sale are not worth going back for: they stay on the floor and are
+-- picked up in passing. A Core always is, and so is anything while the next toy cannot be had.
+local function scraps(s: any): boolean
+	local tier = s.tiers and s.tiers[s.tier]
+	local onward = s.stash and #s.stash > 0 or s.coins >= (if tier then tier.playCost else 0)
+	return onward and s.loose <= FEW and not s.looseCore and s.bagVoxels + (s.looseVoxels or math.huge) < s.capacity * SCRAPS
+end
+
 -- What the loop asks for, wherever the player is.
 local function loop(s: any): Goal
 	local bag = math.clamp(s.bagVoxels / math.max(1, s.capacity), 0, 1)
@@ -46,7 +56,7 @@ local function loop(s: any): Goal
 		return { step = 2, words = `Smash {s.toy.name}! Click or tap to swing.`, short = "Smash the toy!",
 			target = "pad", progress = done, count = percent(done) }
 	end
-	if s.loose > 0 then
+	if s.loose > 0 and not scraps(s) then
 		return { step = 3, words = "Grab the loose parts before you sell.", short = "Grab the parts!",
 			target = "pad", count = `{s.loose} LEFT` }
 	end
@@ -120,7 +130,7 @@ function Goals.unlock(s: any): Unlock?
 		end
 	end
 	-- the weapon you rely on: the best one, not all fourteen
-	local strongest = Tools.List[1]
+	local strongest = Tools.get("hammer") :: any
 	for _, tool in Tools.List do
 		if s.tools[tool.id] and Rules.toolLevel(s, tool.id) >= Rules.toolLevel(s, strongest.id) then
 			strongest = tool

@@ -301,6 +301,44 @@ do
 	camera.CFrame = was
 end
 
+-- the big arrow keeps off the SMASH ZONE sign, from wherever a player looks at the pad
+do
+	local sign = game.plot:FindFirstChild("Banner", true)
+	local lowest, highest = math.huge, -math.huge
+	for _, d in if sign:IsA("BasePart") then { sign } else sign:GetDescendants() do
+		if d:IsA("BasePart") then
+			lowest, highest = math.min(lowest, d.Position.Y - d.Size.Y / 2), math.max(highest, d.Position.Y + d.Size.Y / 2)
+		end
+	end
+	local face = if sign:IsA("BasePart") then sign.Position else sign:GetPivot().Position
+	local s = if room.yaw == 180 then -1 else 1
+	local plane, hidden, looks = s * (face.Z - room.z), 0, 0
+	for _, top in { 3, 6, 9, 12, 14.9 } do -- a toy's height
+		for _, ex in { -20, 0, 12 } do
+			for ez = 12, 44, 8 do
+				for _, ey in { 3, 8, 14, 20 } do
+					for _, big in { 1, 1.4 } do
+						local eye = V.new(room.x + s * ex, ey, room.z + s * ez)
+						local y = Walkways.offSign(1, eye, V.new(room.x, top + 1.8 + 3 * big, room.z), 3.1 * big, 1.5, top)
+						looks += 1
+						if not y then
+							hidden += 1
+							continue
+						end
+						check(y - 3.1 * big >= top - 0.01, "the arrow is inside the toy")
+						local k = (ez - plane) / ez
+						local low, high = ey + (y - 3.1 * big - ey) * k, ey + (y + 3.1 * big + 1.5 - ey) * k
+						check(high <= lowest + 0.01 or low >= highest - 0.01 or math.abs(ex - ex * k) > 11 + 3 * big * k,
+							`the arrow covers the sign from ({ex}, {ey}, {ez}) over a toy {top} high`)
+					end
+				end
+			end
+		end
+	end
+	print(`the arrow gives way to the sign altogether from {hidden} of {looks} places`)
+	check(hidden < looks * 0.1, "the arrow is hardly ever given up")
+end
+
 -- held still
 local Anim = module(Arcade.client, "Anim")
 Anim.setReducedMotion(true)

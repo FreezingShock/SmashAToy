@@ -6,7 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-await Promise.all(['40px "Fredoka One"', '40px "Bungee Inline"', '700 40px "Teko"'].map(f => document.fonts.load(f)))
+await Promise.all(['40px "Fredoka One"', '40px "Bungee Inline"', '700 40px "Teko"', '900 40px "Londrina Solid"'].map(f => document.fonts.load(f)))
 const query = new URLSearchParams(location.search), W = +query.get('w'), H = +query.get('h'), ratio = +query.get('ratio') || 1
 const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true })
 renderer.setPixelRatio(ratio); renderer.setSize(W, H); renderer.shadowMap.enabled = true
@@ -30,14 +30,19 @@ function matter(p) {
   const metal = p.material === 'Metal'
   return new THREE.MeshStandardMaterial({ ...props, roughness: metal ? .35 : .6, metalness: metal ? .08 : 0 })
 }
+const pictures = new Map()
 function text(p) {
   const w = Math.round(p.size[0] * 80), h = Math.round(p.size[1] * 80), c = document.createElement('canvas'); c.width = w; c.height = h
   const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = `rgb(${p.textColor || [255, 255, 255]})`
   const lines = p.text.split('\n'); let size = h / lines.length * .95
-  const face = { heading: 'Bungee Inline', value: 'Teko' }[p.font] || 'Fredoka One', weight = p.font === 'value' ? 700 : 400
+  const face = { heading: 'Bungee Inline', value: 'Teko', button: 'Londrina Solid' }[p.font] || 'Fredoka One', weight = p.font === 'value' ? 700 : p.font === 'button' ? 900 : 400
   do g.font = `${weight} ${--size}px "${face}"`; while (Math.max(...lines.map(l => g.measureText(l).width)) > w * .98 && size > 6)
   if (p.font) { g.strokeStyle = '#0a0618'; g.lineWidth = 8; g.lineJoin = 'round'; lines.forEach((l, i) => g.strokeText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.05)) }
-  lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.05))
+  if (p.icon) { // Build.price: the icon and the number as one centred pair
+    const art = h * 0.8, wide = g.measureText(p.text).width, left = (w - art - 8 - wide) / 2
+    g.clearRect(0, 0, w, h); g.textAlign = 'left'; g.strokeText(p.text, left + art + 8, h / 2 + 4); g.fillText(p.text, left + art + 8, h / 2 + 4)
+    g.drawImage(pictures.get(p.icon), left, (h - art) / 2, art, art)
+  } else lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.05))
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
   const m = new THREE.Mesh(new THREE.PlaneGeometry(p.size[0], p.size[1]), new THREE.MeshBasicMaterial({ map, transparent: true }))
   m.position.z = p.size[2] / 2 + .012; return m
@@ -63,6 +68,7 @@ function build(parts) {
 }
 let shown = []
 // models: [{ parts, x, z, turn }], cam: { at, look, fov }
+window.load = async models => { for (const m of models) for (const p of m.parts) if (p.icon && !pictures.has(p.icon)) { const i = new Image(); i.src = p.icon; await i.decode(); pictures.set(p.icon, i) } }
 window.draw = (models, cam) => {
   for (const g of shown) { scene.remove(g); g.traverse(o => { o.material?.map?.dispose(); o.material?.dispose(); if (o.dispose) o.dispose() }) }
   shown = models.map(m => { const g = build(m.parts); g.position.set(m.x || 0, m.y || 0, m.z || 0); g.rotation.y = (m.turn || 0) * Math.PI / 180; scene.add(g); return g })

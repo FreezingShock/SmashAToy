@@ -15,6 +15,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 ## Lessons
 
+- An entrance moves a cell around a thing (`Anim.cell`), never the thing itself, which may be bumping or scrolling. Hide with `Visible`, not a fade: an interrupted fade stays see-through.
 - Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
 - Text placed by its drawn width: wait until a bump or entrance ends (scale is 1), or every hit restarts it.

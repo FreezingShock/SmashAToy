@@ -58,6 +58,9 @@ do
 	local Tools = load("Tools")
 	local tools, bags = root.Hall["shop-tools"], root.Hall["shop-bags"]
 	for _, tool in Tools.List do
+		if tool.bare then
+			continue -- hands are not for sale
+		end
 		local stand = tools:FindFirstChild("Stand_" .. tool.id)
 		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), tool.id .. " is on a stand")
 		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")

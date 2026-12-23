@@ -23,7 +23,14 @@ return function(workspace: any, skip: any): (any, any) -> any
 			end)
 		end
 	end
+	-- the same few hundred rays are asked over and over, so each is worked out once per copy
+	local answers: { [string]: any } = {}
 	return function(from, along)
+		local asked = `{from} {along}`
+		local answer = answers[asked]
+		if answer ~= nil then
+			return answer or nil
+		end
 		local best, found, to = 1, nil, from + along
 		each(math.min(from.X, to.X), math.max(from.X, to.X), math.min(from.Z, to.Z), math.max(from.Z, to.Z), function(key)
 			for _, entry in squares[key] or {} do
@@ -45,6 +52,8 @@ return function(workspace: any, skip: any): (any, any) -> any
 				end
 			end
 		end)
-		return if found then { Instance = found, Position = from + along * best, Distance = along.Magnitude * best } else nil
+		answer = if found then { Instance = found, Position = from + along * best, Distance = along.Magnitude * best } else false
+		answers[asked] = answer
+		return answer or nil
 	end
 end

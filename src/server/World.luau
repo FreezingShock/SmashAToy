@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local ArcadeColors = require(Shared.ArcadeColors)
 local ClawMachines = require(Shared.Models.ClawMachines)
 local ClawSign = require(Shared.Models.Claws.Sign)
+local UpgradeBoard = require(Shared.Models.UpgradeBoard)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
@@ -25,6 +26,7 @@ local Entrance = require(script.Parent.Entrance)
 local GearStands = require(script.Parent.GearStands)
 local Lights = require(script.Parent.Lights)
 local Flush = require(Shared.Flush)
+local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
@@ -198,20 +200,12 @@ end
 local function buildBoard(model: Model, origin: CFrame, accent: Color3): ProximityPrompt
 	local frame = itemFrame(origin, item(Layout.items, "upgrades"))
 	local upgrades = folder(model, "Upgrades")
-	local function part(name, size, offset, color, extra)
-		return block(upgrades, frame, name, size, offset, color, extra)
-	end
-	local board = part("UpgradeBoard", Vector3.new(10, 7, 0.6), Vector3.new(0, 5.5, 0), DARK)
-	Build.icon(board, Build.label(board, "UPGRADES", accent), "up")
-	-- it hangs flat on the door wall, framed in the Arcade's colour, so the camera cannot get behind it
-	part("BoardFrame", Vector3.new(10.8, 7.8, 0.3), Vector3.new(0, 5.5, -0.3), accent)
-	for _, y in { 2.3, 8.7 } do
-		part("BoardGlow", Vector3.new(9.2, 0.16, 0.12), Vector3.new(0, y, 0.34), accent, { Material = Enum.Material.Neon, CanCollide = false })
-	end
-	for _, sx in { -4, 4 } do
-		part("BoardLeg", Vector3.new(0.6, 2, 0.6), Vector3.new(sx, 1, 0), DARK)
-	end
-	local point = part("ShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 1.6), DARK, { Transparency = 1, CanCollide = false })
+	local sign = Build.model(upgrades, "UpgradesSign")
+	sign.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local rgb = { math.round(accent.R * 255), math.round(accent.G * 255), math.round(accent.B * 255) }
+	ModelLoader.dress(sign, UpgradeBoard.parts(rgb), frame)
+	sign:SetAttribute("Origin", frame) -- client/ClawIdle moves nothing on a model without it
+	local point = block(sign, frame, "ShopPoint", Vector3.new(1, 1, 1), Vector3.new(0, 3, 1.6), DARK, { Transparency = 1, CanCollide = false })
 	return Build.prompt(point, "Shop", "Browse", "Upgrades", "upgrades")
 end
 
@@ -323,22 +317,41 @@ function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.machine:SetAttribute("Look", id) -- last: clients look at the new parts when it changes
 end
 
+-- turns the sign's price button green or red as the owner's coins change; the top stage stays gold
+function World.tintClawSign(plot: Plot, afford: boolean?, priced: boolean)
+	-- this runs with every state sent, so the parts are only walked when the answer changes
+	if not priced or plot.clawSign:GetAttribute("Afford") == (afford ~= false) then
+		return
+	end
+	plot.clawSign:SetAttribute("Afford", afford ~= false)
+	local face, glow = ClawSign.button(afford)
+	for _, part in plot.clawSign:GetDescendants() do
+		local rgb = if part.Name == "Price" then face elseif part.Name == "PriceGlow" then glow else nil
+		if rgb and part:IsA("BasePart") then
+			part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		end
+	end
+end
+
 -- shows how far the claw machine is on the sign beside it
 function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
 	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
+		World.tintClawSign(plot, progress.afford, progress.cost ~= nil)
 		return
 	end
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
+	plot.clawSign:SetAttribute("Afford", nil) -- the new parts have their own colors
 	plot.clawSign:SetAttribute("Look", key)
 	-- the price on the sign and on its prompt both wear the coin
 	local tag = plot.clawSign:FindFirstChild("Price", true)
 	for _, label in if tag and progress.cost then tag:GetDescendants() else {} do
 		if label:IsA("TextLabel") then
-			Build.icon(tag :: BasePart, label, "coin")
+			Build.price(tag :: BasePart, label, "coin")
 		end
 	end
+	World.tintClawSign(plot, progress.afford, progress.cost ~= nil)
 	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
 	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
 	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
@@ -504,18 +517,15 @@ local function buildHall(root: Folder): Hall
 		block(hall, west, "EntryPillar", Vector3.new(3, 18, 3), Vector3.new(x, 9, 1.5), WALL_TRIM)
 		block(hall, west, "PillarGlow", Vector3.new(0.6, 18, 0.2), Vector3.new(x, 9, 3.1), COLORS.aqua, NEON)
 	end
-	local name = block(hall, west, "Welcome", Vector3.new(35, 7, 1), Vector3.new(0, 20, 2), DARK)
-	Build.label(name, "SMASH A TOY", COLORS.yellow)
-	local doors = block(hall, west, "EntryDoors", Vector3.new(29, 17, 0.4), Vector3.new(0, 8.5, 0.3), Color3.fromRGB(90, 170, 220), {
+	PixelSign.new(hall, { name = "Welcome", at = west * CFrame.new(0, 20, 2), size = Vector3.new(35, 7, 1), title = "SMASH A TOY", color = COLORS.yellow, rim = COLORS.aqua, step = 0.5 })
+	block(hall, west, "EntryDoors", Vector3.new(29, 17, 0.4), Vector3.new(0, 8.5, 0.3), Color3.fromRGB(90, 170, 220), {
 		Material = Enum.Material.Glass,
 	})
-	Build.label(doors, "ARCADE", COLORS.white)
+	PixelSign.new(hall, { name = "DoorSign", at = west * CFrame.new(0, 13.6, 0.75), size = Vector3.new(15, 3.4, 0.4), title = "ARCADE", rim = COLORS["light-purple"], step = 0.25 })
 
 	local east = CFrame.new(maxX, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
-	block(hall, east, "BoardFrame", Vector3.new(42, 18, 0.6), Vector3.new(0, 13, 0.4), COLORS.gold)
-	local board = block(hall, east, "Leaderboard", Vector3.new(40, 16, 0.4), Vector3.new(0, 13, 0.9), DARK)
-	local leaderboard = Build.label(board, "RICHEST SMASHERS", COLORS.gold)
-	Build.icon(board, leaderboard, "trophy")
+	local leaderboard = PixelSign.new(hall, { name = "Leaderboard", at = east * CFrame.new(0, 13, 0.6), size = Vector3.new(42, 18, 1), title = "RICHEST SMASHERS", icon = "trophy",
+		color = COLORS.yellow, rim = COLORS.gold, step = 0.5, list = true }).says :: TextLabel
 
 	Landmarks.build(hall)
 

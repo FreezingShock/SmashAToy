@@ -58,7 +58,8 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 |---|---|
 | `src/server/Entrance.luau` | Each Arcade's front: wall, marquee, logo |
 | `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
-| `src/server/Room.luau` | A room as it changes |
+| `src/server/Room.luau` | A room as it changes: size, stage, collection, sign |
+| `src/client/CollectionArrows.luau` | Arrows |
 | `src/server/Doors.luau` | What prompts open |
 | `src/server/Cabinet.luau` | Collection shelves |
 | `src/client/Collection.luau` | Their toys and prompts |

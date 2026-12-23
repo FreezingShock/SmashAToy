@@ -1,0 +1,162 @@
+-- lune run tests/delivery            (from the game folder)
+-- A won toy's trip from the reveal to the ceiling line or the pad, played by the real client.
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local ClawPlayer = require("./claw_player")
+local Mock = require("./mock")
+local saves = require("./saves")
+
+local root = if fs.isFile("default.project.json") then "." else ".."
+local passed = 0
+local function check(condition: any, message: string)
+	assert(condition, "FAILED: " .. message)
+	passed += 1
+end
+
+math.randomseed(5)
+local server, client, shared = Mock.loadProject(root)
+local function load(name)
+	return Mock.require(shared:FindFirstChild(name))
+end
+local Config, Plan, QueueLine = load("Config"), load("Delivery"), load("QueueLine")
+
+-- the numbers ------------------------------------------------------------------
+check(Plan.full(1, 1) and not Plan.full(1, 2), "a first win gets the whole show, a repeat does not")
+check(Plan.full(4, 9) and not Plan.full(3, 9), "Epic or rarer always gets it")
+check(Plan.wall(0) + Plan.WallHigh <= 1e-9 and Plan.wall(2) >= 1 - 1e-9, "the wall starts above the screen and ends below it")
+check(Plan.wall(1) <= 0 and Plan.wall(1) + Plan.WallHigh >= 1, "and covers all of it in between")
+local before = -math.huge
+for i = 0, 40 do
+	local top = Plan.wall(i / 20)
+	check(top > before, "it only ever moves down")
+	before = top
+end
+check(Plan.Cover + Plan.watch("pad", false) + Plan.Dim < 1.25 and Plan.Cover + Plan.watch("line", false) + Plan.Dim < 1.4,
+	"the short version takes about a second")
+do
+	local high, _, open, away = QueueLine.lowered(0)
+	check(high > 20 and open == 0 and away == 0, "the claw starts by the ceiling, shut")
+	high, _, open = QueueLine.lowered(Config.Conveyor.Lower)
+	check(high == 0 and open == 0, "and opens only once the toy is down")
+	high, _, open, away = QueueLine.lowered(QueueLine.Lowered)
+	check(high == 0 and open == 1 and away == 1, "then leaves without it")
+end
+
+-- whole games ------------------------------------------------------------------
+Mock.run(server)
+local players = Mock.game:GetService("Players")
+local player = Mock.Instance.new("Player")
+rawget(player, "_props").UserId = 9
+player.Name, player.DisplayName = "Tester", "Tester"
+Mock.Instance.new("PlayerGui", player)
+Mock.Instance.new("Backpack", player)
+Mock.localPlayer = player
+rawget(players, "_props").LocalPlayer = player
+Mock.mouse = { Hit = roblox.CFrame.new() }
+local character = Mock.Instance.new("Model", Mock.workspace)
+local rootPart = Mock.Instance.new("Part", character)
+rootPart.Name = "HumanoidRootPart"
+Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
+Mock.Instance.new("Humanoid", character)
+player.Character = character
+saves.put(9, { Data = { version = load("Rules").VERSION, coins = 1000, starter = true, tier = 1, won = {}, upgrades = {} },
+	MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
+player.Parent = players
+players.PlayerAdded:Fire(player)
+Mock.run(client)
+Mock.step(1)
+local plot
+for _, model in Mock.workspace.Factories:GetChildren() do
+	if model:GetAttribute("Owner") == 9 then
+		plot = model
+	end
+end
+local claw = ClawPlayer.new(player, plot)
+local camera = Mock.workspace.CurrentCamera
+local floor = plot:FindFirstChild("Conveyor"):GetAttribute("Frame").Position.Y
+
+local function lowest(model): number
+	local low = math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			low = math.min(low, part.Position.Y)
+		end
+	end
+	return low
+end
+local function winning(spot: number)
+	claw:start()
+	local prize = claw.pit.toys[spot]
+	claw:steer(prize.x, prize.z)
+	claw:drop()
+	claw:squeeze(true)
+	claw:press()
+	Mock.step(0.9)
+	check(string.find(claw:texts(), "If fully smashed", 1, true), "the reveal is up")
+end
+local function wall()
+	return player:FindFirstChild("PlayerGui"):FindFirstChild("ShaftWall", true)
+end
+-- presses on, and steps until the game is over; returns how long that took and whether the view was the room's
+local function watch(): (number, boolean, boolean)
+	local seconds, room, walled = 0, false, false
+	claw:press()
+	while claw:playing() and seconds < 8 do
+		Mock.step(1 / 30)
+		seconds += 1 / 30
+		walled = walled or wall() ~= nil
+		room = room or claw:playing() and camera.CFrame.Position.Y > floor - 1
+	end
+	check(not claw:playing() and camera.CameraType == roblox.Enum.CameraType.Custom, "the game ends and gives the camera back")
+	return seconds, room, walled
+end
+
+-- the first win, with an empty pad
+winning(6)
+local onPad = plot:FindFirstChild("Toy"):GetChildren()[1]
+check(onPad and lowest(onPad) < floor - 20, "the won toy is out of sight while its reveal is up")
+local seconds, room, walled = watch()
+check(room and walled and seconds > 2.5 and seconds < 4, `a first win is carried to the pad in full ({seconds})`)
+Mock.step(0.5)
+check(lowest(onPad) > floor and not onPad:GetAttribute("Arrive"), "and stands on the pad")
+local settled = lowest(onPad)
+
+-- the next one waits in line; clicking during the trip skips it
+winning(8)
+local queue = plot:FindFirstChild("Conveyor"):FindFirstChild("Queue")
+local waiting = queue:GetChildren()[1]
+check(waiting and lowest(waiting) < floor, "a toy for the line is under the hatch until then")
+claw:press()
+Mock.step(2.2)
+check(claw:playing(), "the trip is on")
+local head = 0
+for _, part in Mock.workspace:FindFirstChild("LineClaws"):GetChildren() do
+	if part.Name == "Head" and (part.Position - waiting:GetPivot().Position).Magnitude < 8 then
+		head = part.Position.Y
+	end
+end
+check(lowest(waiting) > floor - 8 and head > floor and head < lowest(waiting) + 8, "the claw comes up holding it")
+claw:press()
+Mock.step(0.1)
+check(not claw:playing(), "a click ends it")
+Mock.step(6)
+check(lowest(waiting) > floor + 12, "and the toy still gets to the rail by itself")
+check(math.abs(lowest(onPad) - settled) < 0.01, "the one on the pad did not move")
+
+-- a toy won before gets the short version, and the camera goes back to the machine
+local home = roblox.CFrame.new(claw.pit.origin.Position + roblox.Vector3.new(14, 7, 0))
+camera.CFrame = home
+local Sessions
+for _, d in server:GetDescendants() do
+	Sessions = Sessions or (d.Name == "Sessions" and Mock.require(d))
+end
+Sessions.all[player].data.won[claw.pit.toys[4].id] = 3
+winning(4)
+check(claw.last.result.won == 4 and claw.last.result.tier < Plan.FullFrom, "a repeat win of a common toy")
+seconds, room, walled = watch()
+check(room and walled and seconds < 1.7, `is quick, but the toy is still seen arriving ({seconds})`)
+check((camera.CFrame.Position - home.Position).Magnitude < 0.01, "after a toy for the line the view is back at the machine")
+
+print(`OK: {passed} checks passed`)
+process.exit(0)

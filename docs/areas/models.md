@@ -36,3 +36,4 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 | `art/meshes/` | The first claw machine mesh, unused |
 | `art/source/machines.py` | Renders the game's own model specs |
 | `tools/machines/` | Renders claw machines and the upgrade board, and films upgrades |
+| `src/shared/Models/UpgradeBoard.luau` | UPGRADES sign |

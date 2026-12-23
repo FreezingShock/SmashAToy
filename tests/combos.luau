@@ -52,6 +52,9 @@ local function hold(tool)
 			held.Parent = backpack
 		end
 	end
+	if tool.bare then
+		return Arcade.fists()
+	end
 	local item = backpack:FindFirstChild(tool.name)
 	item.Parent = character
 	return item
@@ -117,7 +120,7 @@ for _, tool in Tools.List do
 	check(sidesSeen[60] and sidesSeen[120] and sidesSeen[-60], `{tool.id} goes round both ways if held`)
 	check((last - pad).Magnitude < Config.MaxToyHeight + 8, `{tool.id} hits the toy itself`)
 end
-check(swung == 5, "all five swung weapons were tried")
+check(swung == 6, "the fists and all five swung weapons were tried")
 
 -- the toy goes while the body is round the back of it, or the weapon is put away
 local item = hold(Tools.get("hammer"))

@@ -137,9 +137,9 @@ check(count("Flying") == 0, "and are gone afterwards")
 
 -- a toy of yours can be tried on in every trait and size
 press("TRY TRAITS")
-check(shows("1 in 60"), "trait odds are shown")
+check(shows("1 in 80"), "trait odds are shown")
 press("Entry_trait_galaxy")
-check(shows(`1 in 3,000`) and shows("x22"), "the picked trait's chance and worth")
+check(shows(`1 in 4,000`) and shows("x22"), "the picked trait's chance and worth")
 press("Page_SIZES")
 check(shows("1 in 500"), "size odds are shown")
 press("Entry_size_colossal")

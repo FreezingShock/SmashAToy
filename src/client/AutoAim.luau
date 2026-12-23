@@ -34,7 +34,10 @@ local seen: any = nil -- how the toy and player were when last looked at
 local function info(): any
 	local character = Players.LocalPlayer.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
-	return tool and Tools.get(tool:GetAttribute("SmashTool"))
+	if not tool then
+		return character and Tools.get("fists") -- empty hands
+	end
+	return Tools.get(tool:GetAttribute("SmashTool"))
 end
 
 -- the toy's voxels that are still on it, or nil while it cannot be read
@@ -101,10 +104,13 @@ local function start(toy: Instance, tool: any): any
 	local fromX, fromZ = from.X + grid.gx / 2, from.Z + grid.gz / 2
 	-- whoever jumps higher than this in a combo is above the room's ceiling, where nobody sees them
 	local top = if source then math.min(grid.gy, Aim.Reach / scale) else grid.gy
+	-- punches land level with the player's chest, or on top of a toy shorter than that
+	local level = if tool.bare then (floor:PointToObjectSpace(root.Position).Y + 0.8) / scale else nil
 	return {
+		level = level,
 		bite = math.max(2, math.floor(bite * grid.count / full.count + 0.5)),
 		toy = toy, tool = tool, grid = grid, floor = floor, scale = scale, fromX = fromX, fromZ = fromZ,
-		source = source, high = high, top = top, spots = Aim.candidates(grid, fromX, fromZ, top, SPOTS), next = 1, score = -math.huge,
+		source = source, high = high, top = top, spots = Aim.candidates(grid, fromX, fromZ, level or top, SPOTS), next = 1, score = -math.huge,
 	}
 end
 
@@ -141,11 +147,14 @@ local function update()
 		end
 		local score = Aim.score(round.grid, tool.cut, tool.shape, round.bite, spot, round.fromX, round.fromZ)
 		if round.source then -- nobody swings from inside the toy
-			score -= round.bite * Aim.blocked(round.grid, spot, round.fromX, round.fromZ, 1.5 / round.scale, 4.5 / round.scale)
+			score -= round.bite * 2.25 * Aim.blocked(round.grid, spot, round.fromX, round.fromZ, 1.5 / round.scale, 4.5 / round.scale)
 		end
 		-- a finisher comes down on top, unless somewhere lower breaks off much more
 		if round.high and spot.y > round.top * 0.55 then
 			score += round.bite * 0.5
+		end
+		if round.level then
+			score -= round.bite * 0.3 * math.abs(spot.y - round.level) * round.scale
 		end
 		if score > round.score then
 			round.score, round.spot = score, spot

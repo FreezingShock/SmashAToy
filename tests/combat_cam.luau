@@ -54,17 +54,14 @@ local Cam, Settings, Anim = Mock.require(Client:FindFirstChild("CombatCam")), Mo
 local lens = Mock.workspace.CurrentCamera
 local Type = roblox.Enum.CameraType
 
--- a cast through the whole mock map is slow, so walls are made up below
+-- rays are the real ones, unless a check below makes up a wall
 local cast = rawget(Mock.workspace, "_props").Raycast
 local wall = nil
--- and the toy is one block, a little smaller than it: a ray through all its parts is slow too
-local shell = Mock.Instance.new("Folder")
-local bulk = Mock.Instance.new("Part", shell)
-rawget(Mock.workspace, "_props").Raycast = function(_, from, along, params)
+rawget(Mock.workspace, "_props").Raycast = function(self, from, along, params)
 	if wall then
 		return wall(from, along)
 	end
-	return cast(shell, from, along, nil)
+	return cast(self, from, along, params)
 end
 
 -- Roblox's camera, near enough: it turns from wherever the camera looks now, and follows the player
@@ -116,6 +113,9 @@ local function hold(id: string)
 			held.Parent = backpack
 		end
 	end
+	if Tools.get(id).bare then
+		return Arcade.fists()
+	end
 	local item = backpack:FindFirstChild(Tools.get(id).name)
 	item.Parent = character
 	return item
@@ -124,8 +124,6 @@ end
 local function stand(size: string?)
 	Mock.step(2, 1 / 60)
 	ToyPad.set(session, worldTree, 1, 0, nil, size or "colossal")
-	local middle, span = game.toyFolder:GetChildren()[1]:GetBoundingBox()
-	bulk.CFrame, bulk.Size = middle, span * 0.9
 	root.CFrame = CF.lookAt(pad + V.new(0, 1.8, 16.5), pad + V.new(0, 1.8, 0))
 	lens.CameraType, lens.FieldOfView = Type.Custom, 70
 	lens.CFrame = CF.lookAt(root.Position + V.new(3, 7, 11), root.Position + V.new(0, 1.5, 0))

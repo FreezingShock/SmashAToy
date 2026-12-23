@@ -1,5 +1,6 @@
 -- lune run tools/ui-preview/collection <out.json>     (from the game folder)
 -- A room's toy collection shelves with most of it won, some in traits and sizes. Draw it with world.mjs.
+-- A second argument is the page.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -42,13 +43,17 @@ for _, spec in Layout.items do
 end
 game.goTo((centre * CFrame.new(0, 1, 5)).Position)
 Mock.step(6)
+for _ = 2, tonumber(process.args[2]) or 1 do
+	Mock.workspace.CollectionView.Arrows.Next.CollectionPage.Triggered:Fire(game.player)
+	Mock.step(6)
+end
 
 local spots = {}
 local function shot(name: string, from: any, at: any, view: { number }?, fov: number?)
 	local c = write.round({ CFrame.lookAt((centre * from).Position, (centre * at).Position):GetComponents() })
 	table.insert(spots, { name = name, from = c, to = c, view = view, fov = fov or 70 })
 end
-shot("wall", CFrame.new(0, 11, 36), CFrame.new(0, 10, 0))
+shot("wall", CFrame.new(0, 11, 36), CFrame.new(0, 11, 0))
 shot("angle", CFrame.new(-28, 12, 24), CFrame.new(-2, 8, 0))
 shot("close", CFrame.new(-6, 7, 13), CFrame.new(-6, 5, 0))
 shot("phone", CFrame.new(5, 8, 17), CFrame.new(3, 7, 0), { 844, 390 })

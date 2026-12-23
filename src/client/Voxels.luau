@@ -381,8 +381,10 @@ end
 
 -- from the server's state: what parts sell for right now, and whether the bag has room
 function Voxels.setState(state: any)
-	PileGlow.setFull(state.bagVoxels >= state.capacity - 1e-3)
-	if PriceTag.setRate(state.sellRate or 1) then
+	local full = state.bagVoxels >= state.capacity - 1e-3
+	PileGlow.setFull(full)
+	local rated, filled = PriceTag.setRate(state.sellRate or 1), PriceTag.setFull(full)
+	if rated or filled then
 		for _, piece in pileOf(Players.LocalPlayer.UserId) do
 			if piece.tag then
 				PriceTag.set(piece.tag, piece)
@@ -618,6 +620,7 @@ local function label(now: number)
 	if not pile then
 		return
 	end
+	PriceTag.setScale(if phone() then D.PhoneScale else 1)
 	local view = Workspace.CurrentCamera.CFrame
 	local eye = view.Position
 	local near = {}
@@ -665,12 +668,24 @@ local function label(now: number)
 			piece.tag = nil
 		end
 	end
+	-- the nearest few wear the whole card, as long as no two of those lie over each other on screen
+	local cards, whole = if phone() then D.PhoneCards else D.Cards, {}
 	for _, one in chosen do
 		local piece = one.piece
 		if not piece.tag then
 			piece.tag = PriceTag.take(home(), piece.part, piece)
 		end
-		PriceTag.detail(piece.tag :: PriceTag.Tag, one.far < D.FullLabel)
+		local full = #whole < cards
+		for _, other in whole do
+			if not full then
+				break
+			end
+			full = not PriceTag.touches(view, piece, piece.at, other, other.at)
+		end
+		if full then
+			table.insert(whole, piece)
+		end
+		PriceTag.detail(piece.tag :: PriceTag.Tag, full)
 	end
 end
 

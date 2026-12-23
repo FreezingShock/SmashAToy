@@ -98,7 +98,11 @@ def paint(look, color, kind, x, y, z, volume):
         if noise % 1 < spark['share']:
             return spark['color'], True
     if 'wave' in look:
-        hue = cycle(look['wave'], x * .7 + y * 1.1 + z * .4 + .12 * math.sin(x * 9 + z * 7))
+        if 'slices' in look:
+            torn = math.sin(math.floor(y * look['slices']) * 12.9898) * 43758.5453 % 1
+            hue = look['wave'][math.floor((torn + math.floor(x * 3) * .2) * len(look['wave'])) % len(look['wave'])]
+        else:
+            hue = cycle(look['wave'], x * .7 + y * 1.1 + z * .4 + .12 * math.sin(x * 9 + z * 7))
         out = [c * (.22 + .88 * math.sqrt(light)) for c in hue]
     else:
         ramp = look['ramp']
@@ -345,6 +349,118 @@ def galaxy(i, rng):
         cube(i, rng.uniform(-28, 28), rng.uniform(-4, 29), rng.uniform(-20, -14), .9, [255, 220, 255], True)
 
 
+def wooden(i, rng):
+    # on a tree stump, between two leafy saplings
+    platform(i, [150, 92, 48], 22)
+    for r in (17, 11, 5):
+        i.add((abs(np.hypot(X, Z) - r) < 1) & (Y > FLOOR - 1) & (Y < FLOOR), col([214, 160, 98]))
+    for s, top in ((-1, 8), (1, 15)):
+        x = s * 22
+        i.tube(x, -7, 1.8, FLOOR, top, col([134, 80, 40]))
+        for dx, dy, r in ((0, 0, 6), (-4, -4, 4), (4, -3, 4.4)):
+            i.ell(x + dx * s, top + dy, -7, r, color=col([110, 200, 70] if dy else [140, 226, 80]))
+    for _ in range(14):
+        cube(i, rng.choice((-1, 1)) * rng.uniform(15, 27), rng.uniform(-14, 24), rng.uniform(-4, 9), 1, rng.choice(([140, 226, 80], [240, 160, 60])))
+
+
+def rusty(i, rng):
+    # a scrapyard: cogs, a pipe and bolts
+    platform(i, [96, 60, 50], 22, [230, 120, 50])
+    for x, y, r, c in ((-20, 6, 9, [190, 100, 50]), (21, 15, 8, [126, 200, 180]), (22, -9, 6, [150, 72, 36])):
+        a, d = np.arctan2(Y - y, X - x), np.hypot(X - x, Y - y)
+        behind(i, (d < r + 2 * ((a / math.tau * 8) % 1 < .5)) & (d > r * .35) & (Z > -13) & (Z < -9), c)
+    i.tube(-20, 6, 3.6, FLOOR, -6, col([130, 56, 28]))
+    i.tube(-20, 6, 4.8, -9, -6, col([212, 112, 50]))
+    i.ell(-20, -5, 6, 2.6, color=col([126, 220, 200]), neon=True)
+    for x, z in ((14, 15), (-8, 19), (20, 7)):
+        i.tube(x, z, 3, FLOOR, FLOOR + 2, col([174, 185, 199])).tube(x, z, 1.4, FLOOR + 2, FLOOR + 5, col([130, 140, 160]))
+
+
+def inked(i, rng):
+    # a page of a comic: spilled ink and splats
+    platform(i, [244, 242, 232], 23, [30, 30, 42])
+    i.ell(3, FLOOR, 12, 17, 1.4, 9, col([24, 24, 34]))
+    i.rbox(15, FLOOR, 27, -10, 2, col([40, 40, 56]), z=(-4, 8))
+    i.box(18, -10, 24, -6, col([244, 242, 232]), z=(-1, 5))
+    i.front((X > 16) & (X < 26) & (Y > -19) & (Y < -13) & (Z > 5), col([255, 60, 70]))
+    i.line(-24, -14, -15, 25, 1.5, col([250, 250, 244]), z=(-10, -7)).line(-25, -19, -24, -14, 1, col([24, 24, 34]), z=(-10, -7))
+    for x, y, r in ((22, 18, 6), (-24, 12, 4), (13, 27, 3)):
+        behind(i, i.m_disc(x, y, r) & (Z > -14) & (Z < -11), [24, 24, 34])
+        for k in range(7):
+            a = k * math.tau / 7 + x
+            behind(i, i.m_disc(x + 1.45 * r * math.cos(a), y + 1.45 * r * math.sin(a), r * .28) & (Z > -14) & (Z < -11), [24, 24, 34])
+
+
+def chrome(i, rng):
+    platform(i, [70, 80, 104], 22, [220, 236, 255])
+    for x, y, z, r in ((-20, -12, 4, 6.5), (21, -14, 3, 5.5), (-22, 8, -7, 5), (22, 12, -7, 6.5), (-13, 24, -8, 3), (14, -18, 15, 3)):
+        i.ell(x, y, z, r, color=col([150, 164, 190]))
+        i.paint(i.m_ell(x, y, z, r + .5) & (Y > y + r * .15), col([228, 238, 252]))
+        i.paint(i.m_ell(x, y, z, r + .5) & (Y < y - r * .5), col([96, 110, 142]))
+        cube(i, x - r * .35, y + r * .5, z + r * .8, 1, [255, 255, 255], True)
+    for x, y, r in ((-24, 20, 5), (20, 25, 4), (27, -1, 3)):
+        star(i, x, y, r, [255, 255, 255])
+
+
+def ruby(i, rng):
+    platform(i, [96, 8, 34], 22, [255, 110, 140])
+    for x, y, r in ((-20, 11, 8), (21, 18, 7)):
+        for g, z, c in ((0, -8, [170, 10, 50]), (2, -7, [240, 40, 84]), (4, -6, [255, 170, 190])):
+            a = [(x + (r - g) * math.cos(k * math.tau / 8 + .39), y + (r - g) * math.sin(k * math.tau / 8 + .39)) for k in range(8)]
+            i.poly(a, col(c), z=(-10, z))
+    for x, h, r, lean, z in ((-18, 20, 5, -6, -4), (19, 25, 5.5, 5, -6), (-23, 11, 3.5, -4, 6), (23, 12, 4, 5, 5), (13, 9, 3, 2, 15), (-13, 10, 3, -2, 15)):
+        crystal(i, x, h, r, [236, 28, 72], lean, z)
+    for x, y, r in ((-12, 26, 4), (26, 4, 3), (-27, -2, 3)):
+        star(i, x, y, r, [255, 226, 234])
+
+
+def glitched(i, rng):
+    platform(i, [40, 24, 84], 21, [20, 236, 255])
+    colors = ([255, 40, 150], [20, 236, 255], [130, 255, 70], [240, 240, 255])
+    for k in range(26):
+        x, y, w = rng.uniform(-27, 27), rng.uniform(-18, 28), rng.uniform(2, 7)
+        behind(i, (abs(X - x) < w) & (abs(Y - y) < 1) & (Z > -15) & (Z < -12), colors[k % 4], True)
+    # slices of the picture slip sideways
+    for y in (-13, -3, 7, 16):
+        j, s = 32 + y, rng.choice((-3, 3))
+        for grid in (i.v, i.neon):
+            grid[:, j:j + 2] = np.roll(grid[:, j:j + 2], s, axis=0)
+    for x, y, c in ((-23, 20, 0), (23, 24, 1), (25, -8, 2), (-25, -7, 1)):
+        for dx, dy in ((0, 0), (2, 2), (4, 0), (2, -2)):
+            cube(i, x + dx, y + dy, 2, 1, colors[c], True)
+
+
+def aurora(i, rng):
+    # curtains of light over a frozen lake
+    for k, c in enumerate(([20, 210, 150], [110, 255, 180], [60, 140, 250], [160, 70, 230])):
+        wave = np.sin(X * .19 + k * 1.5) * 4
+        behind(i, (abs(Z + 12 + k + wave * .4) < .8) & (Y > -8 + k * 7 + wave) & (Y < 8 + k * 7 + wave), c, True)
+    platform(i, [20, 60, 110], 22, [110, 255, 190])
+    for x, h, z in ((-20, 17, 2), (-25, 11, 8), (21, 20, 1), (25, 12, 9)):
+        for n in range(3):
+            i.tube(x, z, 5 - n, FLOOR + n * h / 4, FLOOR + (n + 1.8) * h / 4, col([16, 110, 100]), r2=.5)
+    for x, y, r in ((-14, 27, 3), (26, 14, 3), (-27, 6, 2)):
+        star(i, x, y, r, [236, 255, 246])
+
+
+def celestial(i, rng):
+    # a marble temple in the clouds
+    platform(i, [246, 238, 222], 21, [255, 214, 90])
+    for s in (-1, 1):
+        x = s * 21
+        i.tube(x, -6, 4.6, FLOOR, FLOOR + 3, col([222, 162, 50]))
+        i.tube(x, -6, 3.2, FLOOR + 3, 10, col([250, 246, 236]))
+        i.tube(x, -6, 4.8, 10, 13, col([222, 162, 50]))
+        i.ell(x, 16, -6, 2.8, color=col([255, 226, 120]), neon=True)
+        for dx, z, r in ((0, 8, 6), (-5, 13, 5), (5, 4, 4.6)):
+            i.ell(x + dx * s, FLOOR, z, r, r * .7, r, col([240, 244, 255]))
+    d = np.hypot(X, Y - 14)
+    behind(i, (d < 17) & (d > 14.6) & (Z > -15) & (Z < -12), [255, 220, 100], True)
+    for k in range(12):
+        a, b = i.spin(k * 30, 0, 14)
+        behind(i, (abs(a) < 1) & (b > 18) & (b < (23 if k % 2 else 26)) & (Z > -15) & (Z < -12), [255, 236, 160], True)
+
+
 # trait: (scene, toy that stars in it, backdrop pattern)
 CAST = {
     'poisonous': (poisonous, 'burger_frog', 'bubbles'), 'zombified': (zombified, 'toaster_pup', 'fog'),
@@ -353,6 +469,10 @@ CAST = {
     'shadow': (shadow, 'cauldron_cat', 'fog'), 'golden': (golden, 'ramen_panda', 'glints'),
     'emerald': (emerald, 'cactus_cowboy', 'facets'), 'diamond': (diamond, 'milk_cat', 'facets'),
     'rainbow': (rainbow, 'moonpop_rocket', 'glints'), 'galaxy': (galaxy, 'moon_whale', 'stars'),
+    'wooden': (wooden, 'toaster_pup', 'embers'), 'rusty': (rusty, 'stormforge_titan', 'fog'),
+    'inked': (inked, 'penguin_cart', 'bubbles'), 'chrome': (chrome, 'deepcore_mole', 'glints'),
+    'ruby': (ruby, 'honey_queen', 'facets'), 'glitched': (glitched, 'infinity_arcade', 'embers'),
+    'aurora': (aurora, 'celestial_stag', 'stars'), 'celestial': (celestial, 'solar_lion', 'glints'),
 }
 
 
@@ -626,30 +746,34 @@ def draw(name):
 def main():
     for sub in ('png', 'sheets'):
         (HERE / sub).mkdir(exist_ok=True)
-    names = [f'trait_{k}' for k in TRAITS] + [f'size_{k}' for k in ('tiny', 'small', 'large', 'huge', 'colossal')]
+    # the order the game cuts them in; '' is an empty cell
+    names = re.findall(r'"((?:trait|size)_\w+|)"', re.search(r'Names = \{(.*?)\n\}', (ROOT / 'src/shared/CardPicture.luau').read_text(), re.S)[1])
+    drawn = [n for n in names if n]
+    assert {n[6:] for n in drawn if n[0] == 't'} == set(TRAITS), 'CardPicture.Names and Traits.luau differ'
     with ProcessPoolExecutor() as pool:
-        images = dict(zip(names, pool.map(draw, names)))
+        images = dict(zip(drawn, pool.map(draw, drawn)))
     # upload sheets: 3 x 3 cells of 340, in the order of `names`
     for n in range(0, len(names), 9):
         sheet = Image.new('RGBA', (1020, 1020))
         for k, name in enumerate(names[n:n + 9]):
-            sheet.paste(images[name].resize((340, 340), Image.LANCZOS), (k % 3 * 340, k // 3 * 340))
+            if name:
+                sheet.paste(images[name].resize((340, 340), Image.LANCZOS), (k % 3 * 340, k // 3 * 340))
         sheet.save(HERE / 'sheets' / f'cards_{n // 9 + 1}.png')
     # labelled preview for people
     cell, cols = 320, 6
-    out = Image.new('RGB', (cols * (cell + 20) + 20, 4 * (cell + 52) + 20), (24, 17, 50))
+    out = Image.new('RGB', (cols * (cell + 20) + 20, 5 * (cell + 52) + 20), (24, 17, 50))
     d = ImageDraw.Draw(out)
     try:
         font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 24)
     except OSError:
         font = ImageFont.load_default(24)
-    for n, name in enumerate(names):
-        k = n  # twelve traits, then the sizes
+    shown = [f'trait_{k}' for k in TRAITS] + [n for n in drawn if n[0] == 's']
+    for k, name in enumerate(shown):
         x, y = 20 + k % cols * (cell + 20), 20 + k // cols * (cell + 52)
         im = images[name].resize((cell, cell), Image.LANCZOS)
         out.paste(im, (x, y), im)
         d.text((x + cell / 2, y + cell + 20), name.split('_', 1)[1].title(), font=font, fill=(235, 228, 255), anchor='mm')
-    out.crop((0, 0, out.width, 3 * (cell + 52) + 20)).save(HERE / 'preview.png')
+    out.crop((0, 0, out.width, 5 * (cell + 52) + 20)).save(HERE / 'preview.png')
 
 
 if __name__ == '__main__':
