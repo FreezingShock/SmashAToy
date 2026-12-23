@@ -30,8 +30,10 @@ do
 	local shares, total = WorkerPay.away(data, 3600, 100, 1)
 	check(#shares == 2 and total == shares[1].coins + shares[2].coins and shares[1].coins > 0, "the ones at work earn, the bench does not")
 	check(shares[2].coins > shares[1].coins, "a better worker makes more")
-	local _, long = WorkerPay.away(data, 36000, 100, 1)
-	check(math.abs(long / total - 10) < 0.01, "ten times as long pays ten times as much, with no limit")
+	local _, long = WorkerPay.away(data, 7200, 100, 1)
+	local _, night = WorkerPay.away(data, 36000, 100, 1)
+	check(math.abs(long / total - 2) < 0.01, "twice as long pays twice as much")
+	check(K.Away.Most == 7200 and night == long, "up to two hours, and a night pays no more")
 	local _, rich = WorkerPay.away(data, 3600, 100, 2)
 	check(math.abs(rich / total - 2) < 0.01, "the sale bonus counts")
 	for _, seconds in { K.Away.Least - 1, 0, -500 } do
@@ -129,6 +131,7 @@ do
 	local AwayWindow = Mock.require(client:FindFirstChild("AwayWindow"))
 	check(AwayWindow.span(60) == "1 minute" and AwayWindow.span(8 * 3600 + 120) == "8 hours 2 minutes" and AwayWindow.span(86400 * 2 + 3700) == "2 days 1 hour",
 		"it says how long in words")
+	check(string.find(AwayWindow.line(30000), "first 2 hours", 1, true) and not string.find(AwayWindow.line(7200), "first", 1, true), "and that the crew stopped after two hours")
 	for _, compact in { false, true } do
 		local closed, collected = 0, nil
 		local collect = AwayWindow.onCollect

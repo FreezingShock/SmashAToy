@@ -106,7 +106,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Feature | Area | Look for |
 |---|---|---|
 | Four workers run lighter | workers | An Arcade with four at work, same spot as before: frame rate against the 63 fps of eaf245cd, with the crew on screen and behind you. Turning round shows them in the right place and pose at once; the zone claw still carries the toy smoothly |
-| Pay for time away | workers | On a throwaway save with four at work: leave, wait two minutes, rejoin, press PLAY: a line says what they made. With `lastSeen` set eight hours back on the server: WELCOME BACK opens with four dressed workers, COLLECT throws coins into the counter, and the coins were added once. Phone too |
+| Pay for time away | workers | On a throwaway save with four at work: leave, wait two minutes, rejoin, press PLAY: a line says what they made. With `lastSeen` set eight hours back on the server: WELCOME BACK says the crew smashed for the first 2 hours and shows four dressed workers, COLLECT throws coins into the counter, and the coins were added once. Phone too |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 | Worker traits | workers | Each trait's particles and light round a worker, in the reveal: visible, not hiding the face; frame rate with four on a phone |

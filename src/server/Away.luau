@@ -1,5 +1,5 @@
 -- Pays for the time a player was away: the crew went on working in its smash zones at the rate it has
--- while they play, with no limit on the time (Nate asked for full pay). The coins can be spent like any
+-- while they play, for the first Config.Workers.Away.Most seconds (Nate chose 2 hours). The coins can be spent like any
 -- other, but count toward no rebirth and no deal, or waiting would beat playing.
 --
 -- `data.lastSeen` is the time the player was last here. It stands still from joining until the pay is in

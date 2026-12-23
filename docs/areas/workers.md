@@ -22,7 +22,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - The server decides every hit, coin and win. It sends walk legs, actions and one message a swing to those within `Config.Workers.Tell` studs.
 - A zone's toy pays coins, not loose parts: `Config.Workers.Pay` of a minute's income at the player's rarity. `tests/crew.luau` checks a level 1 crew against playing by hand.
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never on coins, and stands aside when the player steps up.
-- Time away is paid in full, at the rate the crew makes in its zones, with no limit (Nate chose full pay). `WorkerPay` is the one sum for it, `Away` pays it once. Claude's choice: those coins count toward no rebirth and no shop deal.
+- Time away is paid in full, at the rate the crew makes in its zones, for the first 2 hours (Nate chose this over a whole night, which skipped rarities). `WorkerPay` is the one sum for it, `Away` pays it once. Claude's choice: those coins count toward no rebirth and no shop deal.
 - A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
 - A worker visibly acts within seconds (Nate: "the workers do nothing").
 

@@ -3,7 +3,9 @@
 -- client/Messages/Away says what to show and when.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Workers = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Workers"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Workers = require(Shared:WaitForChild("Workers"))
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
@@ -36,6 +38,13 @@ function AwayWindow.span(seconds: number): string
 	return string.sub(text, 1, -2)
 end
 
+-- what the crew did, and that it stopped when the player was away for longer than it is paid for
+function AwayWindow.line(seconds: number): string
+	local most = Config.Workers.Away.Most
+	return if seconds > most then `You were away for {AwayWindow.span(seconds)}. Your crew smashed for the first {AwayWindow.span(most)}!`
+		else `Your crew kept smashing for {AwayWindow.span(seconds)}`
+end
+
 function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	local now = report or { seconds = 0, coins = 0, workers = {} }
 	local window, header = Panels.kit.frame(parent, compact, C.gold, "WELCOME BACK", if compact then 340 else 620)
@@ -50,7 +59,7 @@ function AwayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 	-- how long, and how much
 	local top = if compact then 64 else 100
 	Ui.text({ Name = "Span", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 0, if compact then 20 else 30), FontFace = Theme.Fonts.body,
-		TextSize = if compact then 15 else 24, TextColor3 = C.cream, Text = `Your crew kept smashing for {AwayWindow.span(now.seconds)}`, ZIndex = 2, Parent = window })
+		TextSize = if compact then 15 else 24, TextColor3 = C.cream, Text = AwayWindow.line(now.seconds), ZIndex = 2, Parent = window })
 	local line = Ui.clear({ Name = "Total", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, top + (if compact then 20 else 32)),
 		Size = UDim2.new(1, 0, 0, if compact then 50 else 92), ZIndex = 2, Parent = window })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,

@@ -57,8 +57,9 @@ function WorkerPay.away(data: any, seconds: number, power: number, rate: number)
 	if seconds < K.Away.Least then
 		return shares, 0
 	end
+	local paid = math.min(seconds, K.Away.Most)
 	for _, one in Workers.crew(data) do
-		local coins = math.floor(WorkerPay.minute(data, one.worker, power, rate) * seconds / 60)
+		local coins = math.floor(WorkerPay.minute(data, one.worker, power, rate) * paid / 60)
 		table.insert(shares, { id = one.id, coins = coins })
 		total += coins
 	end
