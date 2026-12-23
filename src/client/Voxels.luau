@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Config = require(Shared:WaitForChild("Config"))
 local VoxelFlight = require(Shared:WaitForChild("VoxelFlight"))
 
@@ -725,7 +726,7 @@ end
 
 function Voxels.init()
 	home()
-	RunService.RenderStepped:Connect(Voxels.update)
+	RunService.RenderStepped:Connect(FrameCost.wrap("voxels", Voxels.update))
 end
 
 return Voxels

@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Badges = require(Shared:WaitForChild("Badges"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local TalkShot = require(Shared:WaitForChild("TalkShot"))
@@ -621,7 +622,7 @@ function Talk.init(sender: (string, any?) -> (), busy: (boolean) -> ())
 		end
 	end)
 	-- after the character animation, so the shot never trails a frame
-	RunService.RenderStepped:Connect(Talk.update)
+	RunService.RenderStepped:Connect(FrameCost.wrap("talk", Talk.update))
 end
 
 return Talk

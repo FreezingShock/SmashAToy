@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
@@ -236,7 +237,7 @@ local function step(dt: number)
 	end
 end
 
-RunService.RenderStepped:Connect(step)
+RunService.RenderStepped:Connect(FrameCost.wrap("tickets", step))
 
 -- for the tests
 function Tickets.shown(): (number, number, string)

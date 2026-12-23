@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Impacts = require(Shared:WaitForChild("Impacts"))
 
 local Anim = require(script.Parent.Anim)
@@ -432,7 +433,7 @@ function Impact.hit(info: any, hit: Hit)
 		show(info.id, look, hit.position, share, hit.worth or 0, force, hit.big == true)
 	end
 	if not stepping and (#blocks > 0 or own) then
-		stepping = RunService.RenderStepped:Connect(Impact.update)
+		stepping = RunService.RenderStepped:Connect(FrameCost.wrap("impact", Impact.update))
 	end
 end
 

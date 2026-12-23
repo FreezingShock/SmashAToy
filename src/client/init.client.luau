@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local FrameCost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FrameCost"))
+
 local Actors = require(script.Actors)
 local Attack = require(script.Attack)
 local AutoAim = require(script.AutoAim)
@@ -161,27 +163,43 @@ toClient.OnClientEvent:Connect(function(kind, payload)
 	end
 end)
 
+-- everything that runs each frame, in order, each counted by name (shared/FrameCost)
+local function timed(name: string, fn: (number) -> ()): (number) -> ()
+	return FrameCost.wrap(name, fn)
+end
+local frame = {
+	timed("clawGame", ClawGame.update),
+	timed("sprint", Sprint.update),
+	timed("pace", Pace.update),
+	timed("clawIdle", ClawIdle.update),
+	timed("clawUpgrade", ClawUpgrade.update),
+	timed("gearStands", function()
+		GearStands.update(Hud.isPanelOpen() or Panorama.active())
+	end),
+	timed("hud", function()
+		Hud.update()
+		Guide.setGoal(Hud.goal())
+	end),
+	timed("react", React.update),
+	timed("meter", Meter.update),
+	timed("map", Map.update),
+	timed("beltQueue", BeltQueue.update),
+	timed("collection", Collection.update),
+	timed("workerView", WorkerView.update),
+	timed("nameTags", NameTags.update),
+	timed("auras", Auras.update),
+	timed("prompts", function(dt)
+		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
+	end),
+	timed("guide", Guide.update),
+	timed("teleport", Teleport.update), -- after everything that moves the camera
+	timed("highlighter", Highlighter.update), -- last, so outlines sit on where things are now
+}
+
 RunService.RenderStepped:Connect(function(dt)
-	ClawGame.update(dt)
-	Sprint.update(dt)
-	Pace.update(dt)
-	ClawIdle.update()
-	ClawUpgrade.update()
-	GearStands.update(Hud.isPanelOpen() or Panorama.active())
-	Hud.update()
-	Guide.setGoal(Hud.goal())
-	React.update()
-	Meter.update()
-	Map.update(dt)
-	BeltQueue.update()
-	Collection.update(dt)
-	WorkerView.update()
-	NameTags.update()
-	Auras.update()
-	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
-	Guide.update(dt)
-	Teleport.update(dt) -- after everything that moves the camera
-	Highlighter.update(dt) -- last, so outlines sit on where things are now
+	for _, update in frame do
+		update(dt)
+	end
 end)
 
 DevClient.start(send) -- Studio only

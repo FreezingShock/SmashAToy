@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Config = require(Shared:WaitForChild("Config"))
 local Folder = Shared:WaitForChild("Shots")
 local Kit = require(Folder:WaitForChild("Kit"))
@@ -264,7 +265,7 @@ function Shots.launch(id: string, from: Vector3, to: Vector3, delay: number, toy
 		CombatCam.shot(id, shot, module.at)
 	end
 	if not loop then
-		loop = RunService.RenderStepped:Connect(update)
+		loop = RunService.RenderStepped:Connect(FrameCost.wrap("shots", update))
 	end
 	return function()
 		local i = table.find(playing, play)

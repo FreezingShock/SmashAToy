@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local AttackPose = require(Shared:WaitForChild("AttackPose"))
 local Combo = require(Shared:WaitForChild("Combo"))
 local Config = require(Shared:WaitForChild("Config"))
@@ -665,7 +666,7 @@ end
 
 function Attack.init()
 	-- after the walking animation has been worked out, before it is shown
-	RunService.PreSimulation:Connect(Attack.update)
+	RunService.PreSimulation:Connect(FrameCost.wrap("attack", Attack.update))
 end
 
 return Attack
