@@ -13,7 +13,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - The server rolls one floor at a time (`WorkerChute`), so no client can look ahead. Leaving or skipping finishes the ride; there is no refund.
 - The tenth ride in a row below Rare is sure to reach it, and the tenth Core without a ticket is sure to have one.
 - Four work at once; the rest wait on the bench. Room for 20, up to 60 for coins.
-- A ride is fast: about 6 seconds, the fan included, and a click, tap or A skips it (Nate). Whatever a door gives floats up to its label in the row at the top middle, and only then counts there. A door has the color of its label.
+- A ride is fast: about 6 seconds, the fan included, and a click, tap or A skips it (Nate). The reveal is quicker the more common the worker (`PACE` in `ChuteGame`). Whatever a door gives floats up to its label in the row at the top middle, and only then counts there. A door has the color of its label.
 - A stat is kind x level x stars x trait. Add an effect as a stat, so the card and hover card show it by themselves.
 - A trait has an effect in `Workers.Traits` and a look, the `worker_<id>` particles in `src/shared/Effects.luau`.
 - A weapon lent to a worker cannot be used by the player meanwhile (`WorkerJobs.lent`).

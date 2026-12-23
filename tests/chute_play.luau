@@ -124,8 +124,14 @@ end
 untilTrue("the dive", 4, function()
 	return Mock.workspace:FindFirstChild("PrizeChamber")
 end)
-Mock.step(4)
+local chamber = Mock.now
+local Reveal = Mock.require(Arcade.client:FindFirstChild("Reveal"))
+untilTrue("the last card", 6, Reveal.finished)
 local worker = last.rideDone.worker
+do
+	local rarity = Workers.kind(worker.kind).rarity
+	check(Mock.now - chamber < (if rarity <= 3 then 2.8 else 6), `the reveal is quick for a common face ({Mock.now - chamber}, rarity {rarity})`)
+end
 check(says(`{worker.name} the {Workers.kind(worker.kind).name}`) and says(`{worker.stars} OF {Workers.MaxStars}`), "the reveal says who it is")
 untilTrue("the end", 12, function()
 	press()

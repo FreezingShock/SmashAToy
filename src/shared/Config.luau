@@ -292,7 +292,7 @@ Config.Chute = {
 	Through = 0.2,
 	Tally = 0.09, -- between two labels of a skipped ride
 	Fan = 0.4,
-	Dive = 0.85, -- down the pipe at the bottom
+	Dive = 0.7, -- down the pipe at the bottom
 	AutoClose = 12,
 }
 
