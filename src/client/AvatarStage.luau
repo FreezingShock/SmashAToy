@@ -46,14 +46,14 @@ local R6: Turns = {
 	rightLeg = turn(0, 0, 7), leftLeg = turn(5, 0, -7),
 }
 
--- where each part ends up, following the joints and welds out from the root
-local function pose(model: Model)
+-- where each part ends up, following the joints and welds out from the root. Without `straight` it waves.
+local function pose(model: Model, straight: boolean?)
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
 		return
 	end
 	local rig = Rig.new(model)
-	local turns = if rig.joints.rightElbow then R15 else R6
+	local turns: Turns = if straight then {} elseif rig.joints.rightElbow then R15 else R6
 	local turnOf: { [Instance]: CFrame } = {}
 	for name, joint in rig.joints do
 		if turns[name] then
@@ -139,15 +139,28 @@ local function copy(player: Player): Model?
 	return model
 end
 
--- may wait for Roblox
-local function fetch(player: Player): Model?
+-- may wait for Roblox. Also says whether it is Roblox's own, not a copy.
+local function fetch(player: Player): (Model?, boolean)
 	local model: Model? = nil
 	if player.UserId > 0 then
 		pcall(function()
 			model = (Players :: any):CreateHumanoidModelFromUserIdAsync(player.UserId)
 		end)
 	end
-	return model or copy(player)
+	if model then
+		return model, true
+	end
+	return copy(player), false
+end
+
+-- how far a part reaches from its middle along the world's axes
+local function reachOf(d: BasePart): Vector3
+	local x, y, z = d.CFrame.RightVector, d.CFrame.UpVector, d.CFrame.LookVector
+	local half = d.Size / 2
+	return Vector3.new(
+		math.abs(x.X) * half.X + math.abs(y.X) * half.Y + math.abs(z.X) * half.Z,
+		math.abs(x.Y) * half.X + math.abs(y.Y) * half.Y + math.abs(z.Y) * half.Z,
+		math.abs(x.Z) * half.X + math.abs(y.Z) * half.Y + math.abs(z.Z) * half.Z)
 end
 
 -- the box the body fills, seen from the front
@@ -156,12 +169,7 @@ local function bounds(model: Model): (Vector3, Vector3)
 	local hatLow, hatHigh = low, high
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 1 and d.Name ~= "HumanoidRootPart" then
-			local x, y, z = d.CFrame.RightVector, d.CFrame.UpVector, d.CFrame.LookVector
-			local half = d.Size / 2
-			local reach = Vector3.new(
-				math.abs(x.X) * half.X + math.abs(y.X) * half.Y + math.abs(z.X) * half.Z,
-				math.abs(x.Y) * half.X + math.abs(y.Y) * half.Y + math.abs(z.Y) * half.Z,
-				math.abs(x.Z) * half.X + math.abs(y.Z) * half.Y + math.abs(z.Z) * half.Z)
+			local reach = reachOf(d)
 			hatLow, hatHigh = hatLow:Min(d.Position - reach), hatHigh:Max(d.Position + reach)
 			if d.Parent == model then
 				low, high = low:Min(d.Position - reach), high:Max(d.Position + reach)
@@ -187,10 +195,10 @@ local function stand(parent: Instance, floor: number, color: Color3)
 	end
 end
 
--- Fills `parent`, which is `width` by `height`, once the avatar is there; then calls `ready`.
-function AvatarStage.new(parent: GuiObject, player: Player, color: Color3, width: number, height: number, ready: () -> ())
+-- an empty view that fills `parent`, and its camera
+local function window(parent: GuiObject, name: string): (ViewportFrame, Camera)
 	local frame = Instance.new("ViewportFrame")
-	frame.Name = "Avatar"
+	frame.Name = name
 	frame.BackgroundTransparency = 1
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
@@ -204,7 +212,12 @@ function AvatarStage.new(parent: GuiObject, player: Player, color: Color3, width
 	camera.FieldOfView = FOV
 	camera.Parent = frame
 	frame.CurrentCamera = camera
+	return frame, camera
+end
 
+-- Fills `parent`, which is `width` by `height`, once the avatar is there; then calls `ready`.
+function AvatarStage.new(parent: GuiObject, player: Player, color: Color3, width: number, height: number, ready: () -> ())
+	local frame, camera = window(parent, "Avatar")
 	task.spawn(function()
 		local model = fetch(player)
 		if not model then
@@ -248,6 +261,110 @@ function AvatarStage.new(parent: GuiObject, player: Player, color: Color3, width
 		frame.Destroying:Connect(function()
 			drift:Disconnect()
 		end)
+	end)
+end
+
+-- Just the head and what is worn on it. Every other part goes.
+local function behead(model: Model): BasePart?
+	local head = model:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return nil
+	end
+	local worn: { [Instance]: boolean } = { [head] = true }
+	for _, d in model:GetDescendants() do
+		if d:IsA("JointInstance") or d:IsA("WeldConstraint") then
+			local a, b = (d :: any).Part0, (d :: any).Part1
+			local other = if a == head then b elseif b == head then a else nil
+			if other and other:FindFirstAncestorWhichIsA("Accoutrement") then
+				worn[other] = true
+			end
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not worn[d] then
+			d:Destroy()
+		end
+	end
+	return head
+end
+
+-- The square in front of a head that holds it with its hat and hair, in studs: where its middle is, half its
+-- side, and how far before the middle of the head it stands. Counted in heads, so a big head is not cut and a small one is not lost. Horns and brims beyond
+-- the limits are cut off, or the face would be lost behind them.
+local ABOVE, BESIDE, BELOW, BEFORE = 0.9, 0.95, 0.2, 0.9
+local function square(model: Model, head: BasePart): (Vector3, number, number)
+	-- a classic head is a wide part with a mesh a quarter larger than the part is tall
+	local tall = if head:FindFirstChildOfClass("SpecialMesh") then head.Size.Y * 1.25 else head.Size.Y
+	local wide = if head:FindFirstChildOfClass("SpecialMesh") then tall else head.Size.X
+	local top, bottom, side, front = tall / 2, -tall / 2, wide / 2, head.Size.Z / 2
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= head and d.Transparency < 1 then
+			local at, reach = d.Position - head.Position, reachOf(d)
+			top = math.max(top, math.min(at.Y + reach.Y, tall * (0.5 + ABOVE)))
+			bottom = math.min(bottom, math.max(at.Y - reach.Y, -tall * (0.5 + BELOW)))
+			side = math.max(side, math.min(math.abs(at.X) + reach.X, tall * BESIDE))
+			front = math.max(front, math.min(reach.Z - at.Z, tall * BEFORE))
+		end
+	end
+	return head.Position + Vector3.new(0, (top + bottom) / 2, 0), math.max(side, (top - bottom) / 2) * 1.1, front
+end
+
+local heads: { [Player]: Model } = {} -- so a list that is built again asks Roblox nothing
+local asking = false -- one player at a time
+
+local function headOf(player: Player): Model?
+	while asking do
+		task.wait(0.1)
+	end
+	if heads[player] then
+		return heads[player]:Clone()
+	end
+	asking = true
+	local ok, model, real = pcall(fetch, player)
+	asking = false
+	if not ok or not model then
+		return nil
+	end
+	strip(model)
+	pose(model, true)
+	if not behead(model) then
+		model:Destroy()
+		return nil
+	end
+	if real and player.Parent then
+		heads[player] = model:Clone()
+	end
+	return model
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	if heads[player] then
+		heads[player]:Destroy()
+		heads[player] = nil
+	end
+end)
+
+-- Fills `parent`, a square, with the player's head, hat and hair, each framed by its own size; then calls
+-- `ready`. Nothing in it moves, so Roblox draws it once. Never calls `ready` when there is no head to show.
+function AvatarStage.head(parent: GuiObject, player: Player, ready: () -> ())
+	local frame, camera = window(parent, "HeadView")
+	task.spawn(function()
+		local model = headOf(player)
+		if not model then
+			frame:Destroy()
+			return
+		elseif not frame.Parent then
+			model:Destroy() -- the row was built again meanwhile
+			return
+		end
+		local head = model:FindFirstChild("Head") :: BasePart
+		local middle, half, front = square(model, head)
+		local world = Instance.new("WorldModel")
+		model.Parent = world
+		world.Parent = frame
+		local away = half / math.tan(math.rad(FOV / 2)) + front
+		camera.CFrame = CFrame.lookAt(middle + CFrame.Angles(0, math.rad(5), 0) * Vector3.new(0, 0, -away), middle)
+		ready()
 	end)
 end
 

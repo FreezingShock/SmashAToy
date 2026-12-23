@@ -102,7 +102,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
-| Faces in the player list, Roblox Plus tickets | hud | With real accounts, each small face in the list shows the whole Roblox head shot, hat included, in a frame as tall as the row. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
+| Heads in the player list, Roblox Plus tickets | hud | Each row shows the player's own head in 3D with hat and hair, filling its frame: small classic head with a cap, tall hat, wide brim, horns, bald, R15, layered hair. The flat picture shows until it arrives, frame rate is unchanged with a full list, and the console has no warning. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
 | Chat and labels with real accounts | hud | Needs two real accounts, not Studio's test players: messages and whispers reach the other player, PREMIUM on a Roblox Plus or Premium account, avatars and friend and block prompts for real players |
 | A calmer first break | smashing | Test save: smash the first toy. Only about three parts wear a price and the guide's GRAB step shows no count. After the first sale, prices and counts are back as usual |
 | Phones are landscape only | hud | On a real phone held upright, and the emulator: the game stays sideways from the first moment (loading, title, playing), with the toy's whole name and HITS LEFT clear of the settings button |

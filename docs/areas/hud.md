@@ -83,7 +83,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/server/Features/People.luau` | Decides that on the server, and sends visitors to an Arcade |
 | `src/client/Leaderboard.luau` | The player list |
 | `src/client/PlayerCard.luau` | A player's hover card and window, with Roblox's friend and block prompts |
-| `src/client/AvatarStage.luau` | A player's own avatar in 3D, waving, on that card |
+| `src/client/AvatarStage.luau` | A player's own avatar in 3D: waving on that card, and its head in the list |
 | `src/client/PlayerPlates.luau` | The name plates over heads |
 | `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
 | `src/client/init.client.luau` | Starts every screen, collects Messages, runs the frame clock |
