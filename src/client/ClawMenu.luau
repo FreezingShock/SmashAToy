@@ -208,7 +208,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 		table.insert(cores, { name = `{info.rarity} Core`, percent = Economy.Tickets.chance[i] * 100, color = look.trim })
 	end
 	chips(cores, nil, C.edge)
-	line(`Bag a toy's Core for this chance of a claw ticket. A ticket is a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Premium).`,
+	line(`Bag a toy's Core for this chance of a claw ticket. A ticket is a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`,
 		C.soft, note)
 	local stageBonus = math.round((Economy.StageValue[tier.stage or 1] - 1) * 100)
 	if stageBonus > 0 then
