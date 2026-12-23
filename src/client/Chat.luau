@@ -41,6 +41,8 @@ type Row = { root: Frame, head: Frame, label: TextLabel, entry: ChatLog.Entry, s
 local log = ChatLog.new()
 local tags: { [number]: PlayerTag.Info } = {} -- by UserId, so a name stays when its player has left
 local rows: { [string]: Row } = {}
+local raised = 0 -- studs that the bubbles over heads sit higher
+local bubbles: any = nil -- Roblox's settings for them
 local drawn = 0 -- how many of the newest messages have a row
 local view: any = nil
 local at: HudLayout.Layout? = nil
@@ -69,6 +71,18 @@ end
 local function general(): TextChannel?
 	local channels = TextChatService:FindFirstChild("TextChannels")
 	return channels and channels:FindFirstChild("RBXGeneral") :: TextChannel?
+end
+
+-- The bar shares its line with Roblox's own buttons, whose number and real size change. Returns where they
+-- end, and how far everything moves down when the text box has to go on a line of its own under them.
+local ROOM = 90 -- the least a text box can do with
+local function beside(layout: HudLayout.Layout): (number, number, number)
+	local small = layout.compact
+	local box = math.min(layout.chat.bar - 16, if small then 34 else 38)
+	local inset = GuiService.TopbarInset
+	local taken = (if inset and inset.Min.X > 0 then inset.Min.X else 64) / layout.factor + 6
+	local tight = layout.chat.width - taken - box - 22 < ROOM
+	return taken, box, if tight then box + 10 else 0
 end
 
 -- the bar ---------------------------------------------------------------------------
@@ -322,6 +336,20 @@ local function arrange()
 		left, top, width, height = 0, chat.bar, chat.width, chat.open
 		unread = 0
 	end
+	local small = (at :: HudLayout.Layout).compact
+	if open or not small then
+		top += view.drop
+		height -= view.drop
+	end
+	-- on a phone the menu tray is where the second line goes, so it is there only while open
+	local second = view.drop == 0 or not small or open
+	view.well.Visible = second and not native
+	for _, piece in view.second do
+		piece.Visible = second
+	end
+	for _, bit in view.bits do
+		bit.Visible = second
+	end
 	view.area.Position, view.area.Size = UDim2.fromOffset(left, top), UDim2.fromOffset(width, height)
 	view.back.Visible = open
 	-- clear of the bar's crumbling edge, which a phone's messages only meet while open
@@ -471,9 +499,10 @@ local function hint()
 	end
 	local small = (at :: HudLayout.Layout).compact
 	view.box.TextEditable = allowed
-	view.box.PlaceholderText = if not allowed then "Chat is off for you"
-		elseif whisperTo then "Private message..."
-		elseif small then "Chat" else "Say something..."
+	local short = small or view.well.Size.X.Offset < 190
+	view.box.PlaceholderText = if not allowed then (if short then "Chat is off" else "Chat is off for you")
+		elseif whisperTo then (if short then "Private..." else "Private message...")
+		elseif short then "Chat" else "Say something..."
 	view.box.PlaceholderColor3 = if whisperTo then C.pink else C.muted
 	if view.cap then
 		view.cap.Visible = allowed and not typing and view.box.Text == ""
@@ -508,6 +537,7 @@ function Chat.focus(start: string?)
 	if start then
 		view.box.Text = start
 	end
+	view.well.Visible = true -- a hidden box takes no focus
 	view.box:CaptureFocus()
 end
 
@@ -529,19 +559,26 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 	-- the bar: solid at the left edge, crumbling to the right and downward
 	local strip = Ui.clear({ Name = "Bar", Size = UDim2.fromOffset(chat.width, chat.bar), ZIndex = 2, Parent = root })
 	local solid = {}
-	local lines = math.floor(chat.bar / BLOCK)
+	local taken, boxHeight, drop = beside(layout)
+	local deep = chat.bar + drop
+	local lines = math.floor(deep / BLOCK)
+	local second = {} -- the lines under Roblox's buttons
 	for i = 1, lines do
 		local short = math.floor(speck(i, 40) * 4) * BLOCK
 		local top = (i - 1) * BLOCK
-		table.insert(solid, Ui.box({ Name = "Line", Position = UDim2.fromOffset(0, top),
-			Size = UDim2.fromOffset(chat.width - short, if i == lines then chat.bar - top else BLOCK), BackgroundColor3 = C.window,
-			BackgroundTransparency = clear, Parent = strip }))
+		local line = Ui.box({ Name = "Line", Position = UDim2.fromOffset(0, top),
+			Size = UDim2.fromOffset(chat.width - short, if i == lines then deep - top else BLOCK), BackgroundColor3 = C.window,
+			BackgroundTransparency = clear, Parent = strip })
+		table.insert(solid, line)
+		if top >= chat.bar then
+			table.insert(second, line)
+		end
 	end
-	local bits = crumble(strip, chat.width - BLOCK * 2, chat.bar, if small then { 0.6, 0.25 } else { 0.7, 0.35 }, C.window, clear)
+	local bits = crumble(strip, chat.width - BLOCK * 2, deep, if small then { 0.6, 0.25 } else { 0.7, 0.35 }, C.window, clear)
 	-- loose lighter blocks, so the whole bar reads as pixels and not as a grey strip
 	for i, color in { Theme.Faces.violet[1], C.blue, C.pink } do
 		for x = 0, math.floor(chat.width / BLOCK) - 4 do
-			for y = 0, lines do
+			for y = 0, math.floor(chat.bar / BLOCK) do
 				if speck(x + i * 31, y + i * 17) < 0.05 then
 					Ui.box({ Name = "Fleck", Position = UDim2.fromOffset(x * BLOCK, y * BLOCK), Size = UDim2.fromOffset(BLOCK, BLOCK),
 						BackgroundColor3 = color, BackgroundTransparency = 0.62, Parent = strip })
@@ -551,18 +588,15 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 	end
 
 	-- the text box starts after whatever Roblox has at the left of its bar
-	local boxHeight = math.min(chat.bar - 16, if small then 34 else 38)
 	local side = boxHeight
 	local well, setWell = Pixel.box({ Name = "Well", ZIndex = 2, Parent = strip }, C.well, 3)
-	local function placeWell()
-		local inset = GuiService.TopbarInset
-		local taken = (if inset and inset.Min.X > 0 then inset.Min.X else 64) / layout.factor + 6
-		-- never squeezed away by a long row of Roblox's buttons
-		taken = math.min(taken, chat.width - side - 110)
+	if drop > 0 then
+		well.Position = UDim2.fromOffset(8, chat.bar)
+		well.Size = UDim2.fromOffset(chat.width - 16 - (if small then 0 else side + 14), boxHeight)
+	else
 		well.Position = UDim2.fromOffset(taken, math.floor((chat.bar - boxHeight) / 2))
 		well.Size = UDim2.fromOffset(chat.width - taken - side - 22, boxHeight)
 	end
-	placeWell()
 	local box = Ui.make("TextBox", { Name = "TextBox", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0),
 		BackgroundTransparency = 1, ClearTextOnFocus = false, TextWrapped = false, MultiLine = false, ClipsDescendants = true, FontFace = Theme.Fonts.body,
 		TextSize = if small then 14 else 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = draft, ZIndex = 4,
@@ -574,8 +608,15 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 		key.bind({ Enum.KeyCode.Slash })
 		cap = key.root
 	end
+	-- the button ends the text box's line; on a phone without room it stays up, next to Roblox's
+	local buttonX, buttonY = chat.width - 12, math.floor(chat.bar / 2)
+	if drop > 0 and small then
+		buttonX = math.max(buttonX, taken + side)
+	elseif drop > 0 then
+		buttonY = chat.bar + math.floor(boxHeight / 2)
+	end
 	local toggle, body = Anim.tile({ Name = "ChatButton", AnchorPoint = Vector2.new(1, 0.5), Selectable = false,
-		Position = UDim2.new(1, -12, 0, math.floor(chat.bar / 2)), Size = UDim2.fromOffset(side, side), ZIndex = 3, Parent = strip },
+		Position = UDim2.fromOffset(buttonX, buttonY), Size = UDim2.fromOffset(side, side), ZIndex = 3, Parent = strip },
 		{ hover = 1.08, press = 0.9 })
 	body.BackgroundTransparency = 1
 	Pixel.box({ Size = UDim2.fromScale(1, 1), Parent = body }, Theme.Faces.violet[3], 3)
@@ -594,7 +635,7 @@ function Chat.make(parent: Frame, layout: HudLayout.Layout)
 	local stack = Ui.make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2), Parent = list })
 
 	view = { root = root, area = area, back = back, list = list, stack = stack, well = well, setWell = setWell, box = box, cap = cap,
-		bits = bits, solid = solid, clear = clear, badge = Ui.badge(toggle, if small then 18 else 20, UDim2.fromScale(0.95, 0.08)), place = placeWell }
+		bits = bits, solid = solid, clear = clear, badge = Ui.badge(toggle, if small then 18 else 20, UDim2.fromScale(0.95, 0.08)), drop = drop, second = second, taken = taken }
 	local mine = view
 
 	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
@@ -665,7 +706,7 @@ function Chat.fit(layout: HudLayout.Layout)
 		return
 	end
 	local a, b = old.chat, layout.chat
-	if old.factor ~= layout.factor or a.width ~= b.width or a.open ~= b.open or a.news.height ~= b.news.height or a.news.top ~= b.news.top then
+	if view.taken ~= beside(layout) or old.factor ~= layout.factor or a.width ~= b.width or a.open ~= b.open or a.news.height ~= b.news.height or a.news.top ~= b.news.top then
 		draft = view.box.Text
 		view.root:Destroy()
 		Chat.make(holder, layout)
@@ -693,6 +734,14 @@ function Chat.arrive()
 	end
 end
 
+-- lifts the bubbles over heads clear of the name plates, which are `studs` tall
+function Chat.raise(studs: number)
+	raised = studs
+	if bubbles then
+		bubbles.VerticalStudsOffset = studs
+	end
+end
+
 function Chat.init()
 	local card = playerCard()
 	if card then
@@ -713,6 +762,8 @@ function Chat.init()
 		if look then
 			look.BackgroundColor3, look.BackgroundTransparency = C.window, 0.1
 			look.TextColor3, look.FontFace = C.text, Theme.Fonts.body
+			bubbles = look
+			Chat.raise(raised)
 		end
 	end)
 	-- the /w command points Roblox's text box at the private channel; ours follows
@@ -735,8 +786,8 @@ function Chat.init()
 	end)
 	TextChatService.MessageReceived:Connect(received)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
-		if view then
-			view.place()
+		if at then
+			Chat.fit(at)
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)

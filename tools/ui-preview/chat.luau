@@ -76,21 +76,27 @@ local function talk()
 	say(2, "save me a hammer spot")
 end
 local screens = {}
+local ends = 64
 local function shoot(name: string)
 	local scale = root:FindFirstChildOfClass("UIScale").Scale
-	local fake = Ui.box({ Name = "RobloxButton", Position = roblox.UDim2.fromOffset(16 / scale, 12 / scale), Size = roblox.UDim2.fromOffset(44 / scale, 44 / scale),
+	local fake = Ui.box({ Name = "RobloxButton", Position = roblox.UDim2.fromOffset(16 / scale, 12 / scale), Size = roblox.UDim2.fromOffset((ends - 20) / scale, 44 / scale),
 		BackgroundColor3 = roblox.Color3.fromRGB(18, 18, 21), BackgroundTransparency = 0.1, ZIndex = 50, Parent = root }, 30)
 	Ui.box({ AnchorPoint = roblox.Vector2.new(0.5, 0.5), Position = roblox.UDim2.fromScale(0.5, 0.5), Size = roblox.UDim2.fromOffset(16 / scale, 16 / scale),
 		BackgroundColor3 = roblox.Color3.new(1, 1, 1), Rotation = 15, Parent = fake }, 2)
 	screens[name] = write.gui(root)
+	screens[name].view = { camera.ViewportSize.X, camera.ViewportSize.Y }
 	fake:Destroy()
 end
 local function find(name: string): any
 	return root:FindFirstChild(name, true)
 end
-for _, kind in { { "", 1280, 720, false }, { "-tablet", 1024, 768, true }, { "-phone", 844, 390, true } } do
+-- the last number is where Roblox's own buttons end: with voice chat there are more of them
+for _, kind in { { "", 1280, 720, false, 64 }, { "-tablet", 1024, 768, true, 64 }, { "-phone", 844, 390, true, 64 },
+	{ "-voice", 1920, 1080, false, 160 }, { "-narrow", 549, 700, false, 160 }, { "-voice-phone", 844, 390, true, 160 } } do
+	ends = kind[5]
+	rawget(Mock.game:GetService("GuiService"), "_props").TopbarInset = { Min = roblox.Vector2.new(ends, 0), Max = roblox.Vector2.new(kind[2], 58) }
 	input.TouchEnabled = kind[4]
-	if kind[2] == 1024 then
+	if kind[2] ~= 1280 then
 		-- the layout is only rebuilt by a change of kind
 		camera.ViewportSize = roblox.Vector2.new(844, 390)
 		Hud.resize()

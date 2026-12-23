@@ -19,8 +19,24 @@ local LIFT = 1.1 -- studs from the middle of the head to the plate's bottom edge
 local FAR = 90
 local OWN = 7 -- studs: your own is put away when the camera is closer than this, first person too
 
-type Plate = { gui: BillboardGui, head: BasePart, stop: () -> () }
+type Plate = { gui: BillboardGui, head: BasePart, lines: number, stop: () -> () }
 local plates: { [Player]: Plate } = {}
+
+-- told how tall the tallest plate is, in studs. Roblox keeps one height for everybody's chat bubbles.
+PlayerPlates.onTall = function(_studs: number) end
+local tallest = -1
+
+local function measure()
+	local most = 0
+	for _, plate in plates do
+		most = math.max(most, plate.lines)
+	end
+	if most ~= tallest then
+		tallest = most
+		-- the name's line, and 35 for each line of labels
+		PlayerPlates.onTall(if most == 0 then 0 else (42 + (most - 1) * 35) * STUDS / PY)
+	end
+end
 
 local function remove(player: Player)
 	local plate = plates[player]
@@ -28,6 +44,7 @@ local function remove(player: Player)
 		plates[player] = nil
 		plate.stop()
 		plate.gui:Destroy()
+		measure()
 	end
 end
 
@@ -75,11 +92,16 @@ local function build(player: Player, head: BasePart)
 			end
 			Tag.new(home, spec :: any, 17, 30).LayoutOrder = i
 		end
+		local plate = plates[player]
+		if plate then
+			plate.lines = 1 + (if info.owner then 1 else 0) + (if under then 1 else 0)
+			measure()
+		end
 		Tag.new(page, { text = info.name, color = info.color, upper = false }, 26, 42).LayoutOrder = 2
 	end
-	draw()
 	NameTags.add(gui, head)
-	plates[player] = { gui = gui, head = head, stop = PlayerTag.changed(player, draw) }
+	plates[player] = { gui = gui, head = head, lines = 0, stop = PlayerTag.changed(player, draw) }
+	draw()
 end
 
 -- A body far away is unloaded and comes back later, so its pieces are watched for, not waited for.

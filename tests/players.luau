@@ -26,7 +26,7 @@ end
 -- where it goes: clear of everything else, on every screen -------------------------------
 local HudLayout = shared("HudLayout")
 for _, view in {
-	{ 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, false }, { 1440, 900, false }, { 800, 600, false },
+	{ 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, false }, { 1440, 900, false }, { 800, 600, false }, { 549, 700, false }, { 700, 700, false },
 	{ 1024, 768, true }, { 1366, 1024, true }, { 2732, 2048, true }, { 844, 390, true }, { 667, 375, true }, { 932, 430, true }, { 568, 320, true },
 } do
 	local at = `{view[1]}x{view[2]}`
@@ -52,9 +52,11 @@ end
 
 -- the game belongs to a group; user 7 owns it
 rawget(Mock.game, "_props").CreatorType, rawget(Mock.game, "_props").CreatorId = Enum.CreatorType.Group, 99
-local calls = {}
+local calls, hidden = {}, {}
 Mock.service("StarterGui", {
-	SetCoreGuiEnabled = function() end,
+	SetCoreGuiEnabled = function(_, part, on)
+		hidden[part.Name] = not on
+	end,
 	SetCore = function(_, name, value)
 		table.insert(calls, { name, value })
 	end,
@@ -369,6 +371,11 @@ check(boss.Character.Humanoid.DisplayDistanceType == Enum.HumanoidDisplayDistanc
 check(not rawget(plate, "_props").AlwaysOnTop, "the plate shows through walls")
 set(boss, "rebirths", 13)
 check(said(plate, "13") and not said(plate, "12"), "the plate keeps the old rebirths")
+-- Roblox's chat bubbles sit over the tallest plate, and its own chat button is off
+local bubbles = Mock.game:GetService("TextChatService"):FindFirstChild("BubbleChatConfiguration")
+local over = bubbles.VerticalStudsOffset
+check(over > 2.9 and over < 3.2, `bubbles sit {over} studs up, over three lines`)
+check(hidden.Chat and hidden.PlayerList and hidden.Backpack, "something of Roblox's is still on screen")
 head.LocalTransparencyModifier = 1
 Mock.step(0.1)
 check(plate.Enabled == false, "the name hangs in the air during a teleport")
@@ -388,6 +395,7 @@ check(head:FindFirstChild("PlayerPlate"), "a body that comes back has no name")
 boss.Parent = nil
 game.players.PlayerRemoving:Fire(boss)
 Mock.step(0.5)
+check(bubbles.VerticalStudsOffset < 1.2, "bubbles stay high after the tall plate has left")
 check(not find(board, "Player_boss") and find(board, "Count").Text == "2", "someone who left stays on the list")
 
 -- a phone: one button, and the list over it ---------------------------------------------------------

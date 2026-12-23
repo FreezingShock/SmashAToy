@@ -4,7 +4,7 @@
 
 ## What it does
 
-- **Bar:** see-through blocks along the top left, behind Roblox's own menu button, crumbling at the edge. It starts where `GuiService.TopbarInset` says Roblox's buttons end. A new message lights some of its blocks in the sender's color.
+- **Bar:** see-through blocks along the top left, behind Roblox's own menu button, crumbling at the edge. It starts where `GuiService.TopbarInset` says Roblox's buttons end. With too little room left the text box gets its own line under them; on a phone that line shows only while the chat is open. A new message lights some of its blocks in the sender's color.
 - **Messages:** newest on top, right under the text box, older ones below. Each run of one player shares one name with their labels from `PlayerTag` (OWNER, rebirth). Rebirth 0 shows no number.
 - **Playing:** a message fades 7 seconds after it came. Phones show the last two beside the menu tray, because the tray fills the left side, and count the rest on the button.
 - **Open** (`/`, the text box or the button): covers the menu tray, which hides. Pointing at the chat with a mouse brings messages back without opening it.
@@ -16,7 +16,8 @@
 - Everything players write to each other goes through `TextChatService`. Roblox may take a game down that lets them talk any other way ([guidelines](https://create.roblox.com/docs/chat/guidelines)). It filters, blocks, mutes and applies age limits; the chat only draws the result. Never send chat through a remote.
 - Draw players' words as plain text (`ChatLog.plain`), never rich text.
 - Someone who may not chat (`CanUserChatAsync`) sees the box say so.
-- Roblox's menu button cannot be removed. Its chat window and player list can.
+- Roblox's menu button cannot be removed. Its chat window, chat button (`CoreGuiType.Chat`, in init.client) and player list can.
+- Bubbles over heads are Roblox's. `PlayerPlates.onTall` lifts them over the tallest name plate; Roblox has one height for everybody.
 
 ## The 2027 change
 

@@ -138,6 +138,10 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			then { right = sprint.right + sprint.width + 6, bottom = sprint.bottom, width = 48, height = sprint.height }
 			else nil,
 	}
+	-- a narrow window has the guide card reaching under the list
+	if not compact and w - players.right - players.width < (w + hintWidth) / 2 + 8 then
+		players.bottom = math.max(players.bottom, hintBottom + hintHeight + 8)
+	end
 	-- under the bag meter, and on a phone under the gains that sit there
 	local under = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
 	local cores = { top = under, height = pick(28, 30, 20) }

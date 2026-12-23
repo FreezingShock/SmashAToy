@@ -38,12 +38,12 @@ do
 end
 
 -- the place -------------------------------------------------------------------------------
-for _, screen in { { 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, false }, { 800, 600, false }, { 1024, 768, true }, { 2732, 2048, true },
+for _, screen in { { 1280, 720, false }, { 1920, 1080, false }, { 2560, 1080, false }, { 800, 600, false }, { 549, 700, false }, { 1024, 768, true }, { 2732, 2048, true },
 	{ 844, 390, true }, { 667, 375, true }, { 932, 430, true }, { 568, 320, true } } do
 	local at = `{screen[1]}x{screen[2]}`
 	local l = HudLayout.get(screen[1], screen[2], screen[3])
 	local w, h, chat, news = l.screen.w, l.screen.h, l.chat, l.chat.news
-	check(chat.width <= (w - l.toy.width) / 2 - 8 and chat.width >= 220, `{at}: chat {chat.width} wide meets the health bar`)
+	check(chat.width <= (w - l.toy.width) / 2 - 8 and chat.width >= 210, `{at}: chat {chat.width} wide meets the health bar`)
 	check(chat.bar * l.factor >= 56, `{at}: the bar is lower than Roblox's`)
 	check(news.height >= 60, `{at}: {news.height} left for messages`)
 	local bottom = news.top + news.height
@@ -181,6 +181,41 @@ for _, screen in { { 1280, 720, false }, { 844, 390, true } } do
 	check(drawnRows() == 30, `{at}: old rows are kept after closing`)
 	page:ClearAllChildren()
 end
+
+-- beside Roblox's buttons, however many there are: never under them, never cut short
+local Gui = Mock.game:GetService("GuiService")
+local inset = rawget(Gui, "_props").TopbarInset
+for _, screen in { { 549, 700, false }, { 800, 600, false }, { 1280, 720, false }, { 1920, 1080, false }, { 1024, 768, true }, { 844, 390, true }, { 568, 320, true } } do
+	input.TouchEnabled = screen[3]
+	for _, taken in { 60, 110, 160, 212 } do
+		local at = `{screen[1]}x{screen[2]} with Roblox's buttons to {taken}`
+		rawget(Gui, "_props").TopbarInset = { Min = Roblox.Vector2.new(taken, 0), Max = Roblox.Vector2.new(screen[1], 58) }
+		local layout = HudLayout.get(screen[1], screen[2], screen[3])
+		Chat.make(page, layout)
+		local well, button, box = find("Well"), find("ChatButton"), find("TextBox")
+		local function clear(x: number, y: number): boolean
+			return x * layout.factor >= taken or y * layout.factor >= 57
+		end
+		check(clear(button.Position.X.Offset - button.Size.X.Offset, button.Position.Y.Offset - button.Size.Y.Offset / 2), `{at}: the button is behind them`)
+		if well.Visible == false then
+			check(layout.compact, `{at}: no text box`)
+			button.Activated:Fire()
+			Mock.step(0.3)
+			check(well.Visible, `{at}: no text box in the open chat`)
+		end
+		check(clear(well.Position.X.Offset, well.Position.Y.Offset), `{at}: the text box is behind them`)
+		check(well.Size.X.Offset >= 90, `{at}: the text box is {well.Size.X.Offset} wide`)
+		-- about half the letter's height a letter, and the / key
+		local room = well.Size.X.Offset - 20 - (if layout.compact or screen[3] then 0 else 30)
+		check(#box.PlaceholderText * box.TextSize * 0.5 <= room, `{at}: "{box.PlaceholderText}" does not fit`)
+		local area = find("Area")
+		check(area.Position.Y.Offset >= well.Position.Y.Offset + well.Size.Y.Offset or area.Position.X.Offset > 0, `{at}: messages over the text box`)
+		check(area.Size.Y.Offset >= 60, `{at}: {area.Size.Y.Offset} left for messages`)
+		page:ClearAllChildren()
+	end
+end
+rawget(Gui, "_props").TopbarInset = inset
+input.TouchEnabled = false
 
 -- when Roblox keeps the words to itself, its window takes over in our frame
 Chat.make(page, HudLayout.get(1280, 720, false))

@@ -57,8 +57,9 @@ local function send(kind: string, payload: any?)
 	toServer:FireServer(kind, payload)
 end
 
--- our tool slots replace Roblox's backpack bar, and Leaderboard.luau its player list
-for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList } do
+-- our tool slots replace Roblox's backpack bar, Leaderboard.luau its player list and Chat.luau its chat.
+-- Without Chat off here, Roblox's chat button stays in the top bar with nothing to open.
+for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat } do
 	pcall(function()
 		game:GetService("StarterGui"):SetCoreGuiEnabled(part, false)
 	end)
@@ -100,6 +101,7 @@ SoundLab.init(send)
 BeltQueue.init()
 Book.warm(game:GetService("UserInputService").TouchEnabled)
 Actors.init()
+PlayerPlates.onTall = Chat.raise
 PlayerPlates.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
