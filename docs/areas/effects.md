@@ -33,9 +33,9 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 
 ## Gaps
 
-- Nate's picks are in `Sounds.Picks`; only the two Fists sounds are uploaded (`SoundIds`), so live servers play the old built-in clips for the rest. When uploaded, take the picker out.
+- Nate's picks are in `Sounds.Picks`; only the two Fists sounds and the rebirth trip's are uploaded (`SoundIds`), so live servers play the old built-in clips for the rest. When uploaded, take the picker out.
 - Trait auras and dust motes still make their own emitters.
-- No song and none of the rebirth sounds are uploaded, so live servers have no music and play old clips on that trip.
+- The two Fists sounds are on Nate's own account, so they stay silent in the game until it gets permission or they are uploaded to the group.
 
 ## Files
 

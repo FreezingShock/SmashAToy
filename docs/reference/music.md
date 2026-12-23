@@ -63,4 +63,4 @@ Nate's reference is the day themes of the Roblox game 3008 (uglyburger0). We tak
 
 ## Into the game
 
-Studio plays local copies that `tools/studio/sounds.sh` makes (`sync.sh` runs it). Studio plays them (seen 2026-12-23, no restart needed). Live servers are silent until the files are uploaded, with Nate's yes and to the group that owns the game, and the ids are in `src/shared/SongIds.luau` as `token_lounge = id`.
+All nine songs and the rebirth sounds are uploaded to the group that owns the game (2026-12-23); the ids are in `src/shared/SongIds.luau` and `SoundIds.luau`. A file made again needs Nate's yes, a new upload and its new id, or everyone keeps hearing the old one. To hear a new version first, take its id out: Studio then plays the local copy that `tools/studio/sounds.sh` makes (`sync.sh` runs it).
