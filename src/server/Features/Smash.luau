@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local AttackPose = require(Shared.AttackPose)
+local Cannon = require(Shared.Cannon)
 local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
@@ -103,6 +104,10 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	if started then
 		-- everything is ready at once, to open the frenzy with a bang
 		table.clear(session.readyAt)
+		if Cannon.frenzied(session.data, Economy) then
+			session.dirty = true
+			send(session.player, "fuse", { position = session.plot.padPosition + Vector3.new(0, 6, 0), count = session.data.fuses })
+		end
 	end
 	send(session.player, "frenzy", {
 		meter = session.frenzy.meter,

@@ -49,4 +49,4 @@ The server rolls everything as the chute stops and sends it. The client works ou
 | `src/client/DropHud.luau` | Its screen: chances, cards, ring, push buttons |
 | `src/client/DropMenu.luau` | Its window: toys, how to play, odds, PLAY |
 | `src/client/Capsules.luau` | The capsule counter beside the tickets |
-| `src/client/PlayStage.luau` | What the two machines' games share: hiding things, the camera |
+| `src/client/PlayStage.luau` | What the three machines' games share: hiding things, the camera |

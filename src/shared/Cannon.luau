@@ -1,0 +1,269 @@
+--!strict
+-- Toy Cannon, the third toy machine: five rows of toys slide past, and the first toy a ball touches is
+-- won. Pure rules, shared so the client can play a shot at once with the same answer the server gives:
+-- both work out where everything is from the server's clock, and fly the ball in the same fixed steps.
+--
+-- Places are in the field's own units: x to the right, y up from the deck, z away from the player, with
+-- the muzzle at (0, 1.5, 0). Config.Cannon says how those become studs.
+local Drop = require(script.Parent.Drop)
+local Rules = require(script.Parent.Rules)
+local Traits = require(script.Parent.Traits)
+
+local Cannon = {}
+
+Cannon.Half = 7.5 -- a row slides from -Half to Half and comes back in on the other side
+Cannon.Muzzle = Vector3.new(0, 1.5, 0)
+local STEP = 1 / 120
+local LONGEST = 5 -- seconds a ball can fly
+local BACK, FRONT = 24.5, -1
+
+export type Toy = { id: string, trait: string?, size: string?, row: number, x: number } -- x: where it stands at the start
+export type Shot = { yaw: number, power: number, at: number } -- at: seconds into the round
+export type Flight = {
+	path: { Vector3 }, -- the ball, one place for every Cannon.Step
+	seconds: number,
+	hit: number?, -- the toy, by its place in the list
+	ring: number?, -- when it went through the gold ring
+	bump: number?, -- when it struck the bumper
+}
+
+Cannon.Step = STEP
+
+-- the toys ------------------------------------------------------------------------------------------
+
+local anyTrait = 0
+for _, trait in Traits.List do
+	anyTrait += 1 / trait.oneIn
+end
+
+-- the chance that a toy in this row has a trait
+function Cannon.traitChance(economy: any, row: number): number
+	local times = economy.Cannon.rows[row].traits
+	return if times then anyTrait * times else 1
+end
+
+-- a trait for a toy in this row, or none
+local function rollTrait(economy: any, row: number, roll: number): string?
+	local share = Cannon.traitChance(economy, row)
+	for _, trait in Traits.List do
+		roll -= share * Drop.starChance(trait)
+		if roll < 0 then
+			return trait.id
+		end
+	end
+	return if share == 1 then Traits.List[1].id else nil
+end
+
+-- a toy for every place, none twice while the pool lasts. `random` returns 0 to 1, never 1.
+function Cannon.fill(economy: any, pool: { string }, random: () -> number): { Toy }
+	local bag: { string } = {}
+	local out: { Toy } = {}
+	for index, row in economy.Cannon.rows do
+		for i = 1, row.count do
+			if #bag == 0 then
+				bag = table.clone(pool)
+			end
+			local id = table.remove(bag, math.floor(random() * #bag) + 1) :: string
+			local _, size = Traits.roll(random)
+			local first = if index % 2 == 1 then 0.25 else 0.75
+			table.insert(out, { id = id, trait = rollTrait(economy, index, random()), size = size, row = index,
+				x = Cannon.Half * (2 * (i - 1 + first) / row.count - 1) })
+		end
+	end
+	return out
+end
+
+-- where a toy is `seconds` into the round. Every other row slides the other way.
+function Cannon.toyAt(economy: any, toy: Toy, seconds: number): Vector3
+	local row = economy.Cannon.rows[toy.row]
+	local way = if toy.row % 2 == 1 then 1 else -1
+	local x = (toy.x + Cannon.Half + way * row.speed * seconds) % (Cannon.Half * 2) - Cannon.Half
+	return Vector3.new(x, row.y, row.z)
+end
+
+-- the bumper and the gold ring, which sweep in front of the rows
+function Cannon.bumperAt(seconds: number): Vector3
+	return Vector3.new(math.sin(seconds * 0.9) * 4.5, 3.9, 8.8)
+end
+
+function Cannon.ringAt(seconds: number): Vector3
+	return Vector3.new(math.sin(seconds * 0.7 + 2) * 3.5, 4, 5)
+end
+
+-- a shot --------------------------------------------------------------------------------------------
+
+-- 0 to 1 after holding for `seconds`: up, down, up again
+function Cannon.power(economy: any, seconds: number): number
+	local u = math.max(0, seconds) / economy.Cannon.charge % 2
+	return if u < 1 then u else 2 - u
+end
+
+function Cannon.aim(economy: any, yaw: any): number
+	local most = economy.Cannon.turn
+	return if type(yaw) == "number" and yaw == yaw then math.clamp(yaw, -most, most) else 0
+end
+
+function Cannon.velocity(economy: any, yaw: number, power: number): Vector3
+	local rules = economy.Cannon
+	local speed = rules.speed[1] + (rules.speed[2] - rules.speed[1]) * power
+	local flat = math.cos(rules.rise) * speed
+	return Vector3.new(math.sin(yaw) * flat, math.sin(rules.rise) * speed, math.cos(yaw) * flat)
+end
+
+-- the power that carries a ball without wind straight to a row, for the marks on the power bar
+function Cannon.powerFor(economy: any, row: number): number
+	local rules, goal = economy.Cannon, economy.Cannon.rows[row]
+	local flat = goal.z / math.cos(rules.rise)
+	local speed = math.sqrt(rules.gravity / 2 * flat * flat / (Cannon.Muzzle.Y + goal.z * math.tan(rules.rise) - goal.y))
+	return math.clamp((speed - rules.speed[1]) / (rules.speed[2] - rules.speed[1]), 0, 1)
+end
+
+-- a new wind for every ball: none at times, otherwise a push to the right (positive) or left
+function Cannon.winds(economy: any, random: () -> number): { number }
+	local out = {}
+	for i = 1, economy.Cannon.balls do
+		out[i] = if random() < economy.Cannon.calm then 0 else (random() * 2 - 1) * economy.Cannon.wind
+	end
+	return out
+end
+
+-- flies a ball until it touches a toy, or lands without one
+function Cannon.fly(economy: any, toys: { Toy }, shot: Shot, wind: number): Flight
+	local rules = economy.Cannon
+	local at, v = Cannon.Muzzle, Cannon.velocity(economy, shot.yaw, shot.power)
+	local out: Flight = { path = { at }, seconds = 0 }
+	local t = 0
+	while t < LONGEST do
+		local before = at.Z
+		v += Vector3.new(wind, -rules.gravity, 0) * STEP
+		at += v * STEP
+		t += STEP
+		-- the walls of the booth send it back in
+		if math.abs(at.X) > Cannon.Half then
+			at = Vector3.new(math.clamp(at.X, -Cannon.Half, Cannon.Half), at.Y, at.Z)
+			v = Vector3.new(-v.X * 0.6, v.Y, v.Z)
+		end
+		local now = shot.at + t
+		if not out.ring then
+			local ring = Cannon.ringAt(now)
+			if before < ring.Z and at.Z >= ring.Z and Vector3.new(at.X - ring.X, at.Y - ring.Y, 0).Magnitude < rules.ring then
+				out.ring = t
+			end
+		end
+		if not out.bump then
+			local away = at - Cannon.bumperAt(now)
+			if math.abs(away.X) < 1 and math.abs(away.Y) < 0.65 and math.abs(away.Z) < 0.5 then
+				out.bump = t
+				v = Vector3.new(v.X + away.X * 3, math.abs(v.Y) * 0.5 + 2, v.Z * -0.4)
+			end
+		end
+		table.insert(out.path, at)
+		out.seconds = t
+		for i, toy in toys do
+			local away = at - Cannon.toyAt(economy, toy, now)
+			local reach = rules.rows[toy.row].size / 2 + rules.reach
+			if math.abs(away.Z) < rules.deep and math.abs(away.X) < reach and math.abs(away.Y) < reach then
+				out.hit = i
+				return out
+			end
+		end
+		if at.Y < 0 or at.Z > BACK or at.Z < FRONT then
+			return out
+		end
+	end
+	return out
+end
+
+-- where the ball is `seconds` after the shot
+function Cannon.along(flight: Flight, seconds: number): Vector3
+	local i = math.clamp(seconds / STEP, 0, #flight.path - 1)
+	local low = math.floor(i)
+	return flight.path[low + 1]:Lerp(flight.path[math.min(low + 2, #flight.path)], i - low)
+end
+
+-- with every ball gone: the toy of the front row nearest the middle, without its trait
+function Cannon.consolation(economy: any, toys: { Toy }, seconds: number): (number, Toy)
+	local best, least = 1, math.huge
+	for i, toy in toys do
+		local off = math.abs(Cannon.toyAt(economy, toy, seconds).X)
+		if toy.row == 1 and off < least then
+			best, least = i, off
+		end
+	end
+	local plain = table.clone(toys[best])
+	plain.trait = nil
+	return best, plain
+end
+
+function Cannon.gold(economy: any, ringed: boolean): number
+	return if ringed then 1 + economy.Cannon.ringValue else 1
+end
+
+-- fuses ---------------------------------------------------------------------------------------------
+
+function Cannon.built(data: any): boolean
+	return data.cannonTier > 0
+end
+
+-- the player started a frenzy; returns whether that made a fuse
+function Cannon.frenzied(data: any, economy: any): boolean
+	if not Cannon.built(data) or data.fuses >= economy.Cannon.max then
+		return false
+	end
+	data.fuses += 1
+	return true
+end
+
+-- the upgrade path ----------------------------------------------------------------------------------
+-- The claw's own path rules (Rules.luau) again, as for Toy Drop. The first step builds the machine, as
+-- Legendary I; before it the cannon counts as standing on the last step below that.
+
+local ladders: { [number]: any } = {}
+local FIRST = 5 -- Legendary
+Cannon.First = FIRST
+
+function Cannon.economy(economy: any, clawTier: number): any
+	if not ladders[clawTier] then
+		local rules = economy.Cannon
+		local tiers = {}
+		for tier = 1, if clawTier >= rules.needs then clawTier else FIRST - 1 do
+			local info = economy.ToyTiers[tier]
+			local function price(cost: number): number
+				return math.floor(cost * rules.priceShare / 1000 + 0.5) * 1000
+			end
+			tiers[tier] = { rarity = info.rarity, unlockCost = if tier == FIRST then rules.build else price(info.unlockCost),
+				stageCost = { price(info.stageCost[1]), price(info.stageCost[2]) } }
+		end
+		ladders[clawTier] = { ToyTiers = tiers, StageValue = economy.StageValue }
+	end
+	return ladders[clawTier]
+end
+
+-- the cannon's place on its path, in the words the claw's rules use
+function Cannon.view(data: any): any
+	if data.cannonTier == 0 then
+		return { tier = FIRST - 1, clawStage = 3, coins = data.coins }
+	end
+	return { tier = data.cannonTier, clawStage = data.cannonStage, coins = data.coins }
+end
+
+function Cannon.upgradePath(data: any, economy: any): { Rules.ClawStop }
+	return Rules.clawPath(Cannon.view(data), Cannon.economy(economy, data.tier))
+end
+
+-- the furthest step the coins reach, if any
+function Cannon.upgradeReach(data: any, economy: any): Rules.ClawStop?
+	return Rules.clawReach(Cannon.view(data), Cannon.economy(economy, data.tier))
+end
+
+-- buys every step up to `index` at the sum of their prices, or nothing at all
+function Cannon.upgradeTo(data: any, economy: any, index: number): Rules.ClawStop?
+	local view = Cannon.view(data)
+	local stop = Rules.upgradeClawTo(view, Cannon.economy(economy, data.tier), index)
+	if stop then
+		data.coins, data.cannonTier, data.cannonStage = view.coins, view.tier, view.clawStage
+	end
+	return stop
+end
+
+return Cannon

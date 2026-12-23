@@ -33,6 +33,7 @@ Notices.Kinds = {
 	shelfFull = { face = "orange", icon = "toys", label = "SHELF FULL", sound = "news_no", no = true },
 	claw = { face = "orange", icon = "claw", label = "CLAW MACHINE", sound = "news_no", no = true },
 	capsule = { face = "pink", icon = "capsule", label = "TOY DROP", sound = "news_no", no = true },
+	fuse = { face = "orange", icon = "fuse", label = "TOY CANNON", sound = "news_no", no = true },
 	locked = { face = "grey", icon = "lock", label = "LOCKED", sound = "news_no", no = true },
 	save = { face = "violet", icon = "info", label = "YOUR SAVE", sound = "news_info" },
 

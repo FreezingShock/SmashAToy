@@ -23,6 +23,7 @@ local ClawHud = require(script.Parent.ClawHud)
 local Delivery = require(script.Parent.Delivery)
 local CombatCam = require(script.Parent.CombatCam)
 local Drift = require(script.Parent.Drift)
+local CannonGame = require(script.Parent.CannonGame)
 local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
 local Grips = require(script.Parent.Grips)
@@ -73,9 +74,9 @@ local function shape(prize: Claw.Prize): Claw.Shape
 	return Claw.shape(K, ToyModel.data(prize.id), prize.size)
 end
 
--- true during Toy Drop as well: whatever stays out of the claw's way stays out of its way too
+-- true during Toy Drop and the Toy Cannon as well: whatever stays out of the claw's way stays out of theirs
 function ClawGame.playing(): boolean
-	return game_ ~= nil or DropGame.playing()
+	return game_ ~= nil or DropGame.playing() or CannonGame.playing()
 end
 
 -- the pit ------------------------------------------------------------------------
