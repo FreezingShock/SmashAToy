@@ -21,6 +21,7 @@
   ],
   "items": [
     { "id": "claw", "label": "Claw", "kind": "claw", "x": -44, "z": 27, "w": 12, "d": 8, "h": 17, "yaw": 90, "wall": "left" },
+    { "id": "tickets", "label": "Ticket stand", "kind": "tickets", "x": -41.6, "z": 18.3, "w": 3.6, "d": 3.6, "h": 6, "yaw": 90 },
     { "id": "claw-sign", "label": "Claw upgrades", "kind": "sign", "x": -44, "z": 41, "w": 8, "d": 3, "h": 14, "yaw": 90, "wall": "left" },
     { "id": "drop", "label": "Toy Drop", "kind": "drop", "x": -44, "z": 8, "w": 15, "d": 8, "h": 23, "yaw": 90, "wall": "left" },
     { "id": "drop-sign", "label": "Drop upgrades", "kind": "sign", "x": -44, "z": -6.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },

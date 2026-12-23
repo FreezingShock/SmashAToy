@@ -159,6 +159,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Ticket stand and the TICKETS page of ITEMS | claw | Your tickets lie in stacks on a stand between the claw and Toy Drop, a star ticket turning over them. Play with a ticket: it flies into the gold slot, gold cubes, bulbs chase along the desk, one stub fewer. Reduce flashing: bulbs glow steadily. ITEMS, TICKETS: four kinds, PLAY opens PRIZES; desktop and phone |
 | Studio has its own save | economy | Press Play with no `TestSave`: Output says `[Save] using Studio's own save`, you start as a new player, and after Stop and Play again the progress is still there |
 | Phone touch targets (#342 at e568a42) | hud | 2026-12-23 | Sizes measured by script at iphone_7 and iphone_14: menu, 8 hotbar slots, sprint, players, gear and boosts all 44 px or more, none overlapping; boost times clear of the sprint bar (jump button gap 1.7 px on iphone_14); desktop unchanged. Unseen: a real tap, the second hotbar page, the < > arrows, ten slots across (test save has 8 tools) |
 | Small phone menu buttons | rewards | On the iphone_7 preview every button in the menu tray and REWARDS is at least 44 px (they measured 39.5 before 128d422) |
