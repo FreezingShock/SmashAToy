@@ -4,7 +4,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 **Read:** [style and light](../reference/map-style.md) first; `tools/greybox/README.md`; the [layout plan](https://claude.ai/artifact/UBKriWnq4qAuRS2Txo1WbJ) and the [walkable greybox](https://claude.ai/artifact/TLmk2b8J7RzVwfDzkraTxH).
 
-**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map collection decor gear_stands conveyor queue_line rise sell_stand sunlight`.
+**Check:** `python3 tools/greybox/check.py`, `bash tools/test.sh map belts collection decor gear_stands conveyor queue_line rise sell_stand sunlight`.
 
 ## Rooms
 
