@@ -68,7 +68,7 @@ for i = 1, 26 do
 	local c, core = colors[i % 5 + 1], i == 9
 	local size = V.new(0.9 + math.random() * 0.6, 0.8 + math.random() * 0.4, 0.9 + math.random() * 0.6)
 	table.insert(lines, { i, V.new(3 + (i % 7) * 2.1 + math.random() * 0.4, size.Y / 2, -7.5 - (i // 7) * 2.1 + math.random() * 0.4), size,
-		if core then roblox.Color3.fromRGB(180, 255, 240) else roblox.Color3.fromRGB(c[1], c[2], c[3]), roblox.Enum.Material.SmoothPlastic, 0, 3, 10, core, 1, "", nil })
+		if core then roblox.Color3.fromRGB(255, 214, 40) else roblox.Color3.fromRGB(c[1], c[2], c[3]), roblox.Enum.Material.SmoothPlastic, 0, 3, 10, core, 1, "", nil })
 end
 if show == "crowd" or show == "few" then
 	-- what a big break leaves behind, all Common: the brightest colors, so the worst case

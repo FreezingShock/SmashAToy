@@ -17,6 +17,7 @@ local PileGlow = {}
 local hex = Color3.fromHex
 local PLAIN = GlowLooks.of(hex("#BEC4CC")) -- a piece nobody named a rarity for
 local GOLD = { hex("#A85F00"), hex("#FFC21A"), hex("#FFF3B0"), hex("#FFC21A") }
+local EDGE = { hex("#5E2400"), hex("#B84A00"), hex("#FF8A1A"), hex("#B84A00") } -- a Core's outline: gold on a gold Core cannot be seen
 local BRIGHT = { hex("#FFB800"), hex("#FFD84A") } -- the beam over a Core
 local RED = { hex("#8A0F1E"), hex("#FF2B3B"), hex("#FF9A80"), hex("#FF2B3B") }
 
@@ -141,7 +142,7 @@ local function outline(one: Lit, frame: CFrame, size: Vector3, eye: Vector3, str
 			GlowBars.follow(cage, traced)
 		end
 	end
-	GlowBars.draw(cage, eye, 1, strength, colors, 0.4, now, recolor, halo)
+	GlowBars.draw(cage, eye, 1, strength, colors, 0.4, now, recolor, halo, colors == EDGE) -- a wave of white would turn the dark edge dull
 end
 
 local function dress(one: Lit)
@@ -179,7 +180,7 @@ local function ride(thing: any, eye: Vector3, now: number, recolor: boolean, spa
 	if one.cage then
 		-- in steps, so its blocks are not all resized every frame
 		local scale = math.max(0.25, math.round(size.Magnitude / one.size.Magnitude * 8) / 8)
-		outline(one, frame, one.size * scale, eye, if thing.core then CORE_BOLD else strength, colors, now, recolor, thing.core and not GlowBars.phone())
+		outline(one, frame, one.size * scale, eye, if thing.core then CORE_BOLD else strength, if thing.core then EDGE else colors, now, recolor, thing.core and not GlowBars.phone())
 	end
 	return spare
 end
@@ -329,7 +330,7 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 		if i <= most or one.cage and i <= most + 6 then
 			dress(one)
 			if one.cage then
-				outline(one, one.frame, one.size, eye, if entry.core then CORE_BOLD else strength, entry.colors, now, true, entry.core and not GlowBars.phone())
+				outline(one, one.frame, one.size, eye, if entry.core then CORE_BOLD else strength, if entry.core then EDGE else entry.colors, now, true, entry.core and not GlowBars.phone())
 			end
 		else
 			strip(one)

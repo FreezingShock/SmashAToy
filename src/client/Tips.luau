@@ -237,6 +237,38 @@ function Tips.ticket(left: number): Tip?
 		lines = { "{core} Toy Cores can drop one too" } }
 end
 
+function Tips.capsule(): Tip?
+	if not state then
+		return nil
+	end
+	local every, done = Economy.Drop.every, state.capsuleToys or 0
+	return { title = "Capsules", kicker = "Toy Drop", icon = "capsule", color = C.pink, glow = 3, count = `x{state.capsules or 0}`,
+		text = "One capsule is one drop on your Toy Drop machine. Every drop wins a toy.",
+		bar = { share = done / every, face = "pink" },
+		rows = {
+			{ icon = "hammer", name = "Next one", value = `{done} of {every} toys` },
+		},
+		lines = { "Smash toys yourself to make them" } }
+end
+
+-- a step on Toy Drop's upgrade board; `needs` is the claw it waits for
+function Tips.dropStep(tier: number, stage: number, total: number?, here: boolean, needs: boolean): Tip?
+	if not state then
+		return nil
+	end
+	local info, rarity = Economy.ToyTiers[tier], Rarity.Order[tier]
+	local rows: { Row } = {
+		{ icon = "coin_bag", name = "Toys pay about", value = coins(info.value * Economy.Worth * Economy.StageValue[stage]) },
+		{ icon = "star", name = "Gold pegs", value = tostring(Economy.Drop.litPegs[stage]) },
+	}
+	if total then
+		table.insert(rows, { icon = "up", name = "To get here", value = coins(total), color = if state.coins >= total then C.green else C.red })
+	end
+	return { title = `{rarity} {string.rep("I", stage)}`, kicker = if here then "You are here" elseif total then "Toy Drop upgrade" elseif needs then "Locked" else "Yours", icon = "capsule", rarity = rarity,
+		text = if needs then `Upgrade your claw machine to {rarity} first.` elseif stage == 1 then `Drops {rarity} toys.` else `Its toys pay more, with more gold pegs.`, rows = rows,
+		hint = if total then Tips.press("PICK IT") else nil }
+end
+
 -- `left` and `whole` are seconds
 function Tips.boost(id: string, left: number, whole: number): Tip?
 	if left <= 0 then
