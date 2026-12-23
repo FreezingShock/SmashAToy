@@ -116,6 +116,7 @@ function Snapshot.send(session: Session)
 		seen = data.seen,
 		claimed = data.claimed,
 		grabs = data.grabs,
+		sold = data.sold,
 		workers = data.workers,
 		resting = data.resting,
 		toy = if pad and padInfo

@@ -16,6 +16,7 @@ local Dock = {}
 export type Dock = {
 	badges: { [string]: (string?) -> () }, -- by the window it opens: what its badge says, nil for none
 	arrive: () -> (), -- the buttons pop in
+	root: GuiObject,
 }
 
 function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, press: (opens: string?) -> ()): Dock
@@ -51,6 +52,7 @@ function Dock.new(parent: Frame, layout: HudLayout.Layout, compact: boolean, pre
 	end
 
 	return {
+		root = tray,
 		badges = badges,
 		arrive = function()
 			Anim.stagger(bodies, { from = 0.4 })

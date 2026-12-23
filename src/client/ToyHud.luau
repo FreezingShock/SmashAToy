@@ -284,6 +284,7 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		waitingShown = count
 		-- short, so that a long trait still fits beside it; the icon says "toys"
 		setQueue({ tag = "waiting", color = Theme.Faces[if count == 0 then "grey" else "cyan"][1], text = `{count} waiting` })
+		queue.Visible = count > 0 -- nothing waiting is nothing to say
 		if before and root.Visible then
 			Anim.punch(queue, 1.12)
 		end

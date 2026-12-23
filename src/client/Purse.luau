@@ -60,6 +60,11 @@ function Purse.make(parent: Frame, fitted: HudLayout.Layout, small: boolean, onL
 	return purse
 end
 
+-- the coin counter itself; the settings gear beside it always shows
+function Purse.show(on: boolean)
+	wallet.Visible = on
+end
+
 function Purse.draw(total: number)
 	known = total
 	if CoinFly.flying() > 0 then

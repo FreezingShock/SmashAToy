@@ -40,6 +40,7 @@ export type Data = {
 	bag: number, -- which owned bag is worn; 0 means the biggest
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
+	sold: boolean,
 	tickets: number, -- free claw plays (Economy.Tickets)
 	ticketClock: number, -- seconds in the game toward the next one
 	capsules: number, -- plays of the Toy Drop machine (Economy.Drop)
@@ -95,6 +96,7 @@ function Rules.newData(): Data
 		bag = 0,
 		tools = {},
 		starter = false,
+		sold = false, -- has sold parts at least once
 		tickets = Economy.Tickets.start,
 		ticketClock = 0,
 		capsules = Economy.Drop.start,
@@ -196,7 +198,7 @@ end
 -- matches the default's, so a plain new field needs nothing here.
 local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
-	.. "won finds tools toolLevels seen claimed pad shelved starter workers resting bag stash expansion settings "
+	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers resting bag stash expansion settings "
 	.. "purchases boosts boostFull receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops", " ") do
 	CHECKED[key] = true
@@ -282,6 +284,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
+	data.sold = saved.sold == true
 	-- unknown ids are kept, so a worker is not lost if it leaves the game for a while
 	if type(saved.workers) == "table" then
 		for id, level in saved.workers do
@@ -598,6 +601,7 @@ function Rules.sell(data: Data, economy: any, bonus: number?, share: number?): n
 	local multiplier = Rules.sellMultiplier(data, economy, bonus) * (share or 1)
 	local earned = math.floor(data.bagValue * multiplier + 1e-6)
 	Rules.earn(data, earned)
+	data.sold = data.sold or earned > 0
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)
 	data.bagVoxels = 0
 	table.clear(data.bagCores)
