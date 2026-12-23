@@ -318,10 +318,12 @@ function methods.Destroy(self)
 		methods.Destroy(child)
 	end
 end
-function methods.Clone(self)
+-- as in Roblox: listeners stay with the original, and joints inside the copy join the copy's parts
+local function clone(self, twins)
 	local copy = Instance_.new(self.ClassName)
+	twins[self] = copy
 	for key, value in rawget(self, "_props") do
-		if key ~= "PrimaryPart" then
+		if key ~= "PrimaryPart" and not (type(value) == "table" and rawget(value, "Connect") and rawget(value, "Fire")) then
 			rawget(copy, "_props")[key] = value
 		end
 	end
@@ -329,10 +331,21 @@ function methods.Clone(self)
 		rawget(copy, "_attributes")[name] = value
 	end
 	for _, child in rawget(self, "_children") do
-		local twin = methods.Clone(child)
+		local twin = clone(child, twins)
 		twin.Parent = copy
 		if child == rawget(self, "_props").PrimaryPart then
 			copy.PrimaryPart = twin
+		end
+	end
+	return copy
+end
+function methods.Clone(self)
+	local twins = {}
+	local copy = clone(self, twins)
+	for _, twin in twins do
+		local props = rawget(twin, "_props")
+		for _, key in { "Part0", "Part1", "Attachment0", "Attachment1", "Adornee" } do
+			props[key] = twins[props[key]] or props[key]
 		end
 	end
 	return copy
@@ -378,7 +391,18 @@ function methods.HasTag(self, tag)
 	return table.find(tagged[tag] or {}, self) ~= nil
 end
 function methods.SetAttribute(self, name, value)
+	local old = rawget(self, "_attributes")[name]
 	rawget(self, "_attributes")[name] = value
+	local watched = rawget(self, "_attributeSignals")
+	if old ~= value and watched and watched[name] then
+		watched[name]:Fire()
+	end
+end
+function methods.GetAttributeChangedSignal(self, name)
+	local watched = rawget(self, "_attributeSignals") or {}
+	rawset(self, "_attributeSignals", watched)
+	watched[name] = watched[name] or signal()
+	return watched[name]
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
@@ -849,6 +873,26 @@ service("UserInputService", {
 		return Mock.keys[key.Name] == true
 	end,
 })
+do
+	local chat = service("TextChatService", {
+		CanUserChatAsync = function()
+			return true
+		end,
+	})
+	rawget(chat, "_props").MessageReceived = signal()
+	for _, name in { "ChatWindowConfiguration", "ChatInputBarConfiguration", "BubbleChatConfiguration" } do
+		Instance_.new(name, chat)
+	end
+	local channels = Instance_.new("Folder", chat)
+	channels.Name = "TextChannels"
+	-- what was sent to the public channel; a suite answers with MessageReceived
+	Mock.sent = {}
+	local general = Instance_.new("TextChannel", channels)
+	general.Name = "RBXGeneral"
+	rawget(general, "_props").SendAsync = function(_, text)
+		table.insert(Mock.sent, text)
+	end
+end
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {
 	RegisterCollisionGroup = function() end,
