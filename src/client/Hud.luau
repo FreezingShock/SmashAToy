@@ -551,8 +551,8 @@ local function build()
 				Hud.open("machine")
 			end
 		end,
-		show = function()
-			local target = state and goalTarget(state)
+		show = function(named: string?)
+			local target = state and (if named then state[named] else goalTarget(state))
 			Hud.onShow(target or (state and state.claw))
 		end,
 		home = function()

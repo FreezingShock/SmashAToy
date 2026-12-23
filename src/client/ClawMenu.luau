@@ -25,6 +25,7 @@ local UNFOUND = Color3.fromRGB(70, 60, 112) -- a toy not won yet is a dim silhou
 local ACROSS = 5 -- toys on a shelf board
 
 local chosen: number? = nil -- the rarity last looked at, kept between visits
+local fellBack = false -- Common was picked for a player short of coins, not by them
 
 local function rgb(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
@@ -210,6 +211,7 @@ end
 -- the window ----------------------------------------------------------------------------------------
 
 function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	local opening = true -- the first state drawn picks the shelf
 	local kit = Panels.kit
 	local window, header = kit.frame(parent, compact, C.blue, "PRIZES")
 	local coins = kit.closeAndCoins(header, compact, actions.close)
@@ -269,7 +271,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				return Tips.shelf(tier)
 			end)
 			button.Activated:Connect(function()
-				chosen = i
+				chosen, fellBack = i, false
 				draw(last)
 			end)
 		end
@@ -327,6 +329,17 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			return
 		end
 		last = state
+		if opening then
+			opening = false
+			if fellBack then
+				chosen, fellBack = nil, false
+			end
+			-- short for the newest rarity (a ticket would make it free): open on Common instead
+			local newest = state.tiers[state.tier]
+			if (not chosen or chosen == state.tier) and state.tier > 1 and state.coins < newest.playCost then
+				chosen, fellBack = 1, true
+			end
+		end
 		if not chosen or chosen > #state.tiers then
 			chosen = state.tier
 		end
