@@ -23,7 +23,7 @@ Badges.Characters = {
 Badges.Kinds = {
 	info = "screen", good = "rosette", warn = "warning",
 	broke = "coin", bagFull = "bag", bagEmpty = "bag", shelfFull = "crate", claw = "cabinet", capsule = "cabinet", fuse = "cabinet", locked = "warning", save = "disk",
-	sale = "coin", prize = "gift", reward = "book", found = "book", tool = "toolbox", room = "house", hired = "rosette", coop = "impact", coopShut = "warning",
+	sale = "coin", prize = "gift", timed = "gift", friendGift = "gift", reward = "book", found = "book", tool = "toolbox", room = "house", hired = "rosette", coop = "impact", coopShut = "warning",
 	trained = "rosette", top = "trophy", bought = "gift", party = "impact", boostOver = "screen", luckyWin = "rosette",
 	workerTicket = "gift", crewWin = "gift", away = "coin", crewFull = "warning", letGo = "coin",
 	sold = "coin", smashed = "impact", smashIt = "impact", frenzy = "impact", upgraded = "cabinet",

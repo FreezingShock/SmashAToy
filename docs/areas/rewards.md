@@ -4,7 +4,7 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 
 **Read:** [ui](../reference/ui.md) for screens; [economy](economy.md) before changing an amount; [shop](../reference/shop.md) before writing about member prices.
 
-**Check:** `bash tools/test.sh rewards coop tickets hud run`. Then draw it: `ONLY=rewards` with `dump`, and `tools/ui-preview/rewards.luau` for the models and a chest being opened ([previews](../guides/previews.md)).
+**Check:** `bash tools/test.sh rewards coop tickets hud badges run`. Then draw it: `ONLY=rewards` with `dump`, and `tools/ui-preview/rewards.luau` for the models and a chest being opened ([previews](../guides/previews.md)).
 
 ## Rules
 
