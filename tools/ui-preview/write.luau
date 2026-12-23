@@ -27,6 +27,9 @@ function Write.images(load: (string) -> any, art: boolean): { [string]: string }
 	for i, id in load("CardIds") do
 		images[`rbxassetid://{id}`] = `art/traits/sheets/cards_{i}.png`
 	end
+	for name, picture in load("ParticleIds") do
+		images[picture.id] = `art/particles/png/{name}.png`
+	end
 	return images
 end
 

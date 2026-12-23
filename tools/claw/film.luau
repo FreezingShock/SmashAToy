@@ -101,7 +101,8 @@ local function keys(sequence): { any }
 end
 local function burst(emitter, count)
 	local at = emitter.Parent
-	local where = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
+	local turned = if at.ClassName == "Attachment" then rawget(at, "_props").WorldCFrame else nil
+	local where = if turned then turned.Position elseif at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
 	local box = if at.ClassName == "Attachment" then nil else at.Size
 	local one = roblox.NumberSequence.new(1, 0)
 	table.insert(events, {
@@ -113,6 +114,7 @@ local function burst(emitter, count)
 		sprite = sprites[emitter.Texture or ""] or "star", light = emitter.LightEmission or 0, z = emitter.ZOffset or 0,
 		spin = emitter.RotSpeed and emitter.RotSpeed.Max or 0, along = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityParallel,
 		flat = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityPerpendicular,
+		up = turned and { turned.UpVector.X, turned.UpVector.Y, turned.UpVector.Z },
 		box = box and { box.X, box.Y, box.Z }, inward = emitter.ShapeInOut == roblox.Enum.ParticleEmitterShapeInOut.Inward,
 	})
 end
@@ -354,6 +356,15 @@ game_:GetService("RunService").RenderStepped:Connect(stepTweens)
 local marks = {}
 local function mark(label: string)
 	marks[label] = #frames
+end
+-- `burst` is the moment the prize goes off in its rarity's way
+local Particles = Mock.require(client:FindFirstChild("Particles"))
+local playEffect = Particles.play
+function Particles.play(name: string, ...)
+	if string.sub(name, 1, 7) == "reveal_" then
+		mark("burst")
+	end
+	playEffect(name, ...)
 end
 local function press(key: string)
 	Mock.bound.ToyDrop("ToyDrop", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode[key] })

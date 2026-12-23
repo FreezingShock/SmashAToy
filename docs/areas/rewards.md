@@ -19,6 +19,7 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 
 ## Lessons
 
+- Give `LootReveal` a `rarity` and it goes off in that rarity's way ([particles](../reference/particles.md#a-raritys-reveal)); without one it is a plain burst.
 - `LootReveal` is shared with purchases ([shop](../reference/shop.md#the-reveal)): after a change film a chest and a purchase, on a phone too, and run `tests/reveal` and `tests/rewards`.
 - A `StatRow` given a `ZIndex` paints its frame over its own words. Put the `ZIndex` on a frame around it.
 - Membership is `Checkout.isMember`: Roblox Plus, or the older Premium. Never ask for only one of the two.

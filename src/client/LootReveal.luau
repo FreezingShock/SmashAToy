@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
+local Effects = require(Shared:WaitForChild("Effects"))
 
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
@@ -45,6 +46,7 @@ export type Show = {
 	hidden: string?, -- shown as its name until it opens: "A gift!"
 	color: Color3,
 	strength: number,
+	rarity: string?, -- goes off in this rarity's own way; without one it is a plain burst
 	thing: (holder: Frame, side: number) -> Thing,
 	tag: Tag.Spec?, -- a label under the name
 	opens: string?, -- what a press does, in words: "OPEN"
@@ -282,9 +284,14 @@ function LootReveal.new(parent: Instance, compact: boolean, show: Show): Scene
 		Anim.stop(hint)
 		hint.Visible = false
 		Fx.play("news_win")
-		Particles.screen("tierup", root, at, { color = color, accent = C.gold, scale = if compact then 0.5 else 0.8 + strength * 0.3 })
-		if strength >= 0.45 then
-			Particles.screen("confetti", root, at, { color = color, accent = C.gold, scale = if compact then 0.6 else 1 })
+		if show.rarity then
+			-- behind the thing, as in the claw's prize chamber
+			Particles.screen(Effects.reveal(show.rarity), root, at, { color = color, scale = if compact then 0.56 else 1, amount = if compact then 0.7 else 1, z = 3 })
+		else
+			Particles.screen("tierup", root, at, { color = color, accent = C.gold, scale = if compact then 0.5 else 0.8 + strength * 0.3 })
+			if strength >= 0.45 then
+				Particles.screen("confetti", root, at, { color = color, accent = C.gold, scale = if compact then 0.6 else 1 })
+			end
 		end
 		if Shine.on() then -- a blink of light, never with Reduce flashing
 			local flash = Ui.box({ Name = "Flash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = color:Lerp(C.text, 0.6),
