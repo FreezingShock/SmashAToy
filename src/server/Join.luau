@@ -174,6 +174,7 @@ local function removePlayer(player: Player)
 			plot.machine:RemovePersistentPlayer(player)
 			plot.drop:RemovePersistentPlayer(player)
 			plot.cannon:RemovePersistentPlayer(player)
+			plot.chute:RemovePersistentPlayer(player)
 		end
 	end)
 	leaveStep("sign", function()
@@ -238,6 +239,7 @@ local function addPlayer(player: Player)
 	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
 	plot.drop:AddPersistentPlayer(player)
 	plot.cannon:AddPersistentPlayer(player)
+	plot.chute:AddPersistentPlayer(player)
 	local session: Session = {
 		player = player,
 		plot = plot,
@@ -260,7 +262,6 @@ local function addPlayer(player: Player)
 		risingUntil = 0,
 		feedAt = nil,
 		crew = {},
-		hiredAt = {},
 		stations = {},
 		readyAt = {},
 		lastAction = 0,
@@ -270,6 +271,7 @@ local function addPlayer(player: Player)
 		waiting = 0,
 		passes = {},
 		restricted = true,
+		awayIn = Config.Workers.Away.Wait,
 		firstVisit = Rules.neverPlayed(save.data), -- read before the free toy marks the save as played
 	}
 	sessions[player] = session
@@ -280,7 +282,7 @@ local function addPlayer(player: Player)
 	end)
 	local pad = session.data.pad
 	if pad then
-		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size, pad.stocked)
+		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size)
 	end
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine

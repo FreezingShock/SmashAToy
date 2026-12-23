@@ -31,9 +31,9 @@ local function below(top: number): number
 	return math.max(top, HudLayout.underBar(live.scale))
 end
 
--- the corner card: the rarity and a ball for every shot
+-- the corner card: the rarity and a ball for every shot, no wider than that, or it covers the back row's labels
 local function drawBalls(rarity: string, color: Color3)
-	local wide, high = pick(190, 300), pick(58, 92)
+	local wide, high = pick(150, 232), pick(58, 92)
 	local card = Ui.card({ Name = "Balls", Position = UDim2.fromOffset(pick(22, 36), below(pick(10, 24))),
 		Size = UDim2.fromOffset(wide, high), BackgroundColor3 = C.text, Parent = live.layer }, color)
 	Ui.make("UIGradient", { Color = ColorSequence.new(color:Lerp(C.window, 0.45), C.window), Parent = card })

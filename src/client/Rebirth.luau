@@ -30,6 +30,7 @@ local Hatch = require(script.Parent.Hatch)
 local Hud = require(script.Parent.Hud)
 local Map = require(script.Parent.Map)
 local Motion = require(script.Parent.Motion)
+local Music = require(script.Parent.Music)
 local Pace = require(script.Parent.Pace)
 local Particles = require(script.Parent.Particles)
 local Prompts = require(script.Parent.Prompts)
@@ -152,6 +153,17 @@ local function shade(t: Trip, amount: number, rate: number, dt: number)
 	end
 end
 
+-- What the background music does: `hush` from the dive until the galaxy is there, `below` from then until
+-- the Arcade is back. The piece for the way up plays over both (Music.moment in `step.leave`).
+function Rebirth.music(): (boolean, boolean)
+	local t = trip
+	if not t then
+		return false, false
+	end
+	local diving = t.phase == "shaft" or t.phase == "open" and (t.plain or t.said.dive == true)
+	return diving, not diving and t.phase ~= "open" and t.phase ~= "home"
+end
+
 -- the room ------------------------------------------------------------------------------------------
 
 local function budget(): any
@@ -239,6 +251,9 @@ function Rebirth.leave()
 		return
 	end
 	trip = nil
+	if t.phase ~= "home" or t.skip then
+		Music.moment(nil) -- cut short; otherwise its last chord rings out in the Arcade
+	end
 	if t.input then
 		t.input:Disconnect()
 	end
@@ -548,11 +563,17 @@ function step.leave(t, now, dt)
 	room:open(Motion.out(part(now, 1, LEAVE + 0.6)))
 	once(t, "hatch", now > 1, function()
 		RebirthSound.play("rebirth_hatch")
+		if not t.skip then
+			Music.moment("ascension") -- cut to the camera from here on
+		end
 	end)
 	once(t, "above", now > 0.6 and t.plot ~= nil, function()
 		t.coming = Hatch.new(t.at, t.plot, true) -- out of sight, for the way out
 	end)
 	if now >= LEAVE or t.skip then
+		if t.skip then
+			Music.moment(nil)
+		end
 		go(t, "rise", if t.skip then 4 else 8)
 	end
 end
@@ -560,6 +581,9 @@ end
 function step.rise(t, now, dt)
 	local room = t.room
 	-- the same square of light, from as far below: here the room changes
+	if t.skip then
+		Music.moment(nil)
+	end
 	if (now >= RISE or t.skip) and (t.landed or now > RISE + LATE) then
 		t.tree:destroy()
 		t.tree, t.room, t.old = nil, nil, room

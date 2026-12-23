@@ -7,7 +7,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, lastInput = nil :: any }
+local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -109,7 +109,7 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, TouchPinch = true, LastInputTypeChanged = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
@@ -405,12 +405,35 @@ function methods.SetAttribute(self, name, value)
 	if old ~= value and watched and watched[name] then
 		watched[name]:Fire()
 	end
+	local changed = rawget(self, "_props").AttributeChanged
+	if old ~= value and changed then
+		changed:Fire(name)
+	end
 end
 function methods.GetAttributeChangedSignal(self, name)
 	local watched = rawget(self, "_attributeSignals") or {}
 	rawset(self, "_attributeSignals", watched)
 	watched[name] = watched[name] or signal()
 	return watched[name]
+end
+function methods.GetScale(self)
+	return rawget(self, "_scale") or 1
+end
+-- about the pivot, as in Roblox
+function methods.ScaleTo(self, scale)
+	local by = scale / methods.GetScale(self)
+	rawset(self, "_scale", scale)
+	local pivot = methods.GetPivot(self)
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local offset = pivot:ToObjectSpace(d.CFrame)
+			d.Size *= by
+			d.CFrame = pivot * (offset - offset.Position + offset.Position * by)
+		end
+	end
+end
+function methods.GetAttributes(self)
+	return table.clone(self._attributes)
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
@@ -583,6 +606,37 @@ function methods.Kick(self, reason)
 	end
 end
 function methods.SetExperimentalFeatures() end
+-- a track that plays for a second
+function methods.LoadAnimation(self, animation)
+	local track: any = { Animation = animation, IsPlaying = false, Length = 1, Looped = false, Speed = 1 }
+	function track.Play(it, _fade, _weight, speed)
+		it.IsPlaying, it.Speed = true, speed or 1
+	end
+	function track.Stop(it)
+		it.IsPlaying = false
+	end
+	function track.AdjustSpeed(it, speed)
+		it.Speed = speed
+	end
+	table.insert(Mock.tracks, track)
+	return track
+end
+-- a stand-in for the avatar Roblox dresses: a hat on the head, a shirt and a face
+function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
+	table.insert(Mock.dressed, description)
+	local model = Instance_.new("Model")
+	local head = Instance_.new("Part", model)
+	head.Name = "Head"
+	Instance_.new("Decal", head).Texture = `rbxassetid://{description.Face}`
+	local hat = Instance_.new("Accessory", model)
+	local handle = Instance_.new("Part", hat)
+	handle.Name = "Handle"
+	local weld = Instance_.new("Weld", handle)
+	weld.Part0, weld.Part1 = handle, head
+	Instance_.new("LocalScript", hat)
+	Instance_.new("Shirt", model)
+	return model
+end
 function methods.Emit(self, count)
 	if Mock.onEmit then
 		Mock.onEmit(self, count)

@@ -46,11 +46,12 @@ function DevPresets.build(name: string): Rules.Data?
 			data.toolLevels[tool.id] = level
 		end
 	end
-	for _, worker in Workers.List do
-		if worker.tier <= tier then
-			data.workers[worker.id] = math.max(1, math.floor(Workers.MaxLevel * share + 0.5))
-		end
+	-- one worker of each rarity up to this one, the best four at work
+	for rarity = 1, tier do
+		Workers.add(data, { kind = Workers.ByRarity[rarity][1].id, name = Workers.Names[rarity], look = rarity,
+			level = math.max(1, math.floor(Workers.MaxLevel * share + 0.5)), stars = math.clamp(rarity, 1, Workers.MaxStars) })
 	end
+	Workers.equipBest(data)
 	return data
 end
 

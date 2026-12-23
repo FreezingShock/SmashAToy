@@ -12,6 +12,7 @@ local DevFlags = require(Shared.DevFlags)
 local DevPresets = require(Shared.DevPresets)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
+local Workers = require(Shared.Workers)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent
@@ -125,7 +126,8 @@ function commands.state()
 		cannon = `{data.cannonTier}.{data.cannonStage}`,
 		tools = table.clone(data.toolLevels),
 		upgrades = table.clone(data.upgrades),
-		workers = table.clone(data.workers),
+		workers = Workers.count(data),
+		workerTickets = data.workerTickets,
 		pad = if view then `{view.toy.id} {view.grid.count - view.grid.coreCount}/{view.grid.total - view.grid.coreTotal} voxels left` else "empty",
 		stash = #data.stash,
 		bag = `{math.floor(data.bagVoxels)}/{Rules.stat(data, Economy, "bag")} worth {math.floor(data.bagValue)}`,
@@ -162,7 +164,7 @@ function commands.set(values: any)
 				data.tools[id] = true
 				data.toolLevels[id] = level
 			end
-		elseif key == "upgrades" or key == "workers" then
+		elseif key == "upgrades" then
 			for id, level in value do
 				data[key][id] = level
 			end

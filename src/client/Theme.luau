@@ -45,6 +45,7 @@ Theme.Faces = {
 	orange = { hex("FF9A2E"), hex("FFD595"), hex("C24E08") },
 	red = { hex("FF4D5E"), hex("FFA0A8"), hex("AD1430") },
 	violet = { hex("8F6BFF"), hex("CDBEFF"), hex("4726BD") },
+	blue = { hex("4F8DFF"), hex("B5D0FF"), hex("1C48C4") },
 	grey = { hex("68638F"), hex("8A85B0"), hex("37325C") },
 }
 

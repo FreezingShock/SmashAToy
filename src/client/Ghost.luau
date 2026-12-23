@@ -10,7 +10,7 @@ local Ghost = {}
 
 local LIFE = 0.28
 local CLEAR = 0.6 -- how see-through it starts
-local MOST = 6 -- ghosts on screen at once
+local MOST = 12 -- ghosts on screen at once: a player's, and those of the workers round them
 local LIMBS = {
 	Torso = true, Head = true, ["Right Arm"] = true, ["Left Arm"] = true, ["Right Leg"] = true, ["Left Leg"] = true,
 	UpperTorso = true, LowerTorso = true, RightUpperArm = true, RightLowerArm = true, LeftUpperArm = true, LeftLowerArm = true,
