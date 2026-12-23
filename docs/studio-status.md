@@ -6,6 +6,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Seen | Result |
 |---|---|---|---|
+| Ticket, coin, capsule and fuse going into the machine (#360 at 118af7d2) | claw | 2026-12-23 | Works at all three machines: each goes into its opening in under a second, a click skips it, and dying in the middle gave the ticket back. Reduce Motion not tried |
 | Main loop speed-up: prompt cards, outlines, window close (#338) | ui | 2026-12-23 | Prompts 0.75 to 0.17 ms a frame. Closing the SHOP: worst frame about 137 to 25 ms, one of about 55 ms still follows as it is destroyed. No clear fps change while hitting. Not tried on a real phone |
 | State sent only when changed, ten pictures loading at once (#341) | economy | 2026-12-23 | One player, desktop: data sent while hammering Colossal toys fell from about 52 to 18 KB/s; all pictures loaded in about 5.2 s against 6.8; coins, bag, queue and upgrades kept updating; no memory growth over 10 minutes. No fps change. Not tried with several players or on a phone |
 | Win, smash, collect, sell, upgrade | economy | 2026-12-22 | Works. Uncommon in about 1.5 minutes, Rare in about 6 |
@@ -159,7 +160,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
-| Ticket, coin, capsule and fuse going into the machine | claw | Press PLAY at each stand. In under a second the big one flies over and goes into its opening: ticket into the gold reader, coin into the slot on top (no tickets left), capsule into the tube, fuse into the cannon, where it stays. A gold light runs along the front and the camera ends in the game without a jump. A click skips it. The clock starts full. Leave in the middle: the item is back and nothing floats in the room. Reduce Motion: the game starts at once. Phone and gamepad too |
+| What pays going into the machine, the rest | claw | Reduce Motion: the game starts at once (it could not be switched on in Studio). Phone and gamepad |
 | Keepers | toys | On a test save with 400,000 coins and a Rare machine: the KEEPERS shelf on the left wall shows four toys with prices. UPGRADES, KEEPERS, buy Pinata Pal: its blocks fly in on the empty pad and it can be smashed; a countdown of 60 s stands over the pad and it comes back. Win a toy: it takes the pad and the Keeper returns after it. The one on the pad is a hologram in the shelf. PUT AWAY empties the pad. Reduce Motion: it appears at once. Phone too |
 | Ticket stand and the TICKETS page of ITEMS | claw | Your tickets lie in stacks on a stand between the claw and Toy Drop, a star ticket turning over them. ITEMS, TICKETS: four kinds, PLAY opens PRIZES; desktop and phone |
 | Studio has its own save | economy | Press Play with no `TestSave`: Output says `[Save] using Studio's own save`, you start as a new player, and after Stop and Play again the progress is still there |
