@@ -238,7 +238,7 @@ function Leaderboard.make(parent: Frame, layout: any, over: Frame?)
 			ZIndex = 3, Parent = frame }, { hover = 1.02, press = 0.97 })
 		body.BackgroundTransparency = 1
 		Icons.new("leaderboard", spot.head - 6, body).Position = UDim2.fromOffset(4, 2)
-		local title = Ui.text({ Name = "Title", Position = UDim2.fromOffset(spot.head + 4, 0), Size = UDim2.new(0, 88, 1, -2), FontFace = Theme.Fonts.button, TextSize = 19,
+		local title = Ui.text({ Name = "PlayersTitle", Position = UDim2.fromOffset(spot.head + 4, 0), Size = UDim2.new(0, 88, 1, -2), FontFace = Theme.Fonts.button, TextSize = 19,
 			TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = "PLAYERS", Parent = body })
 		Theme.outline(title, nil, 0.12)
 		count = countOn(body, { Position = UDim2.fromOffset(spot.head + 70, 0), Size = UDim2.new(0, 30, 1, -2), TextSize = Ui.valueSize(17), TextColor3 = C.gold,

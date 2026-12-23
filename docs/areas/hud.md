@@ -70,5 +70,10 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/KeyCap.luau` | The key that clicks down |
 | `src/shared/Sprint.luau` | Sprint speed, bar and refill numbers |
 | `src/client/Sprint.luau` | Sprinting and its bar |
+| `src/shared/PlayerTag.luau` | Who a player is: name, OWNER, rebirth, where they stand. Anything that shows a player reads it |
+| `src/server/Features/People.luau` | Decides that on the server, and sends visitors to an Arcade |
+| `src/client/Leaderboard.luau` | The player list |
+| `src/client/PlayerCard.luau` | A player's hover card and window, with Roblox's friend and block prompts |
+| `src/client/PlayerPlates.luau` | The name plates over heads |
 | `src/client/TestLabel.luau` | The TEST SAVE label, Studio only |
 | `src/client/init.client.luau` | Starts every screen, collects Messages, runs the frame clock |
