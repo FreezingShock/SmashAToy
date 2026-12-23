@@ -46,7 +46,7 @@ Notices.Kinds = {
 	timed = { face = "mint", icon = "gift", label = "REWARD READY", sound = "news_win", effect = "good", win = true, later = true },
 	friendGift = { face = "mint", icon = "friends", label = "FRIEND REWARD", sound = "news_win", effect = "coins", win = true },
 	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true },
-	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good" },
+	found = { face = "violet", icon = "book", label = "NEW IN YOUR BOOK", sound = "news_good", effect = "good", later = true },
 	charm = { face = "yellow", icon = "star", label = "NEW CHARM", sound = "news_win", effect = "perfect", win = true, low = true },
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
 	room = { face = "lime", icon = "expand", label = "BIGGER ARCADE", sound = "news_win", effect = "perfect", win = true },

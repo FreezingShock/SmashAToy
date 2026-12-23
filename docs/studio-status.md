@@ -154,6 +154,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | REWARDS window (#336 at 418823e) | rewards | 2026-12-23 | Passed on desktop and the iphone_14 preview. On iphone_7 the only failure was 39.5 px buttons, fixed in 128d422 and not looked at again |
 | Combined build (integration at fc73262e) | integration | 2026-12-23 | On the test save: no new game errors at start. One full loop: a toy won with a ticket, hammered, broken with autosmash, 4,801 voxels collected and sold for 17,032. All 112 Sound instances use uploaded ids with no local copies, and the song playing was an uploaded one |
 | Belt pieces behind the camera hold still (#337) | map | 2026-12-23 | Works at 5acd165: none in view stands still or snaps, turning fast too. Saves about 0.16 ms of script time a frame on the PC; no frame-rate change beyond the noise |
+| Charms (#355) | charms | 2026-12-23 | Banner, cabinet count, prompt into the BOOK and claiming a row (280) work, no game errors. Failed: missing charms nearly vanish on the dark shelves; an open CHARMS page did not refresh |
 
 ## Still to check
 
@@ -311,4 +312,4 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Phone view: coming back up from a rebirth | rebirth | In the phone view, closing the windows and coming back up after the trip down (could not be checked there) |
 | A swipe right after arriving | map | On a real touch screen, swipe to turn the camera the moment you arrive in your Arcade: it follows your finger |
 | More than one player | map | Three players joined fine. Not checked: a statue appearing and leaving with its owner, visiting another Arcade, how another player's rebirth looks, helpers being thrown out, frame rate with three |
-| Charms | charms | On a test save, `Kit.run({ { "charm", "headphones" } })`: a beam opens by you, the charm spins up, turns and flies to you over a banner with its name and row. The cabinet by the Worker Chute counts 1 OF 28 and shows it in color, the missing ones as dark shapes you can still make out. Walk up: the prompt opens the BOOK on CHARMS, desktop and phone. Fill a row (`lost_button`, `lucky_die`, `marble`, `spare_key`) and claim 280 coins. The cactus and the trophies do not block the way |
+| Charms, after the first check | charms | Missing charms in the cabinet are lilac shapes you can make out against the shelves. With the BOOK open on CHARMS, `Kit.run({ { "charm", "headphones" } })` raises the count and shows the charm without reopening. Join with PRIZES opened at once: no NEW IN YOUR BOOK pop-up over it, and it comes when you close the window |
