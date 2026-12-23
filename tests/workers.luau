@@ -116,6 +116,7 @@ do
 		end
 	end)
 	local plot = session().plot
+	goTo(plot.padPosition + V.new(0, 3, 25)) -- close enough to be told about the fighting
 	local camera = Mock.workspace.CurrentCamera
 	camera.CFrame = CF.new(plot.bayCFrame.Position + V.new(0, 15, 0))
 	Mock.step(0.5)

@@ -34,7 +34,7 @@ for level, size in enumerate(L["roomLevels"]):
     print(f"-- level {level}: {size['w']} x {size['d']}")
     things = [(i["label"], box(sized(i, level)), i["kind"]) for i in L["items"]]
     for n, st in enumerate(L.get("stations", [])):
-        things.append((f"Station {n + 1}", box(sized({**st, "w": 10, "d": 10}, level)), "station"))
+        things.append((f"Station {n + 1}", box(sized({**st, "w": 13, "d": 10}, level)), "station"))
     z = s["z"] - (size["d"] - L["roomSize"]) / 2  # the pad stays in the middle of a grown room
     q = L["queueLine"]; r = q["dockSize"] / 2
     things.append(("Toy hatch", (s["x"] + q["dockX"] - r, s["x"] + q["dockX"] + r, z + q["dockZ"] - r, z + q["dockZ"] + r), "belt"))

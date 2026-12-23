@@ -248,7 +248,7 @@ function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: n
 	end
 	local stations = 0
 	for _, station in Layout.stations do
-		stations = math.max(stations, math.abs(station.x) + 6)
+		stations = math.max(stations, math.abs(station.x) + 7)
 	end
 	-- the trophy shelves and their sign, on the right wall
 	local shelfZ, shelfHalf = 0, 0
