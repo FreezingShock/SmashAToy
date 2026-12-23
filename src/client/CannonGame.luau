@@ -28,6 +28,7 @@ local CombatCam = require(script.Parent.CombatCam)
 local Delivery = require(script.Parent.Delivery)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
+local Insert = require(script.Parent.Insert)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Pace = require(script.Parent.Pace)
@@ -526,7 +527,9 @@ local function skip()
 	if not g or os.clock() - g.since < K.Skip then
 		return
 	end
-	if g.phase == "fly" then
+	if g.phase == "insert" then
+		Insert.skip(g)
+	elseif g.phase == "fly" then
 		-- to the end of the flight as it stands
 		if g.flight.ring and not g.ringed then
 			g.ringed = true
@@ -662,9 +665,9 @@ local function open(data: any, machine: Model)
 	local trim, theme = Rarity.Info[rarity].trim, ClawThemes[rarity]
 	local g: any = {
 		origin = origin, machine = machine, rig = rig(machine, origin), hiddenCharacters = {}, nextHide = 0, frame = 0, parts = {}, frames = {}, count = 0,
-		tier = data.tier, stage = data.stage, start = data.start, deadline = data.start + K.Aim, toys = data.toys, winds = data.winds, slots = shown,
+		tier = data.tier, stage = data.stage, start = data.start, deadline = data.start + Config.Insert.Time + K.Aim, toys = data.toys, winds = data.winds, slots = shown,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme,
-		ball = 0, yaw = 0, target = 0, power = 0, kick = 0, stick = 0, tip = place(Cannon.Muzzle), dots = {},
+		ball = 0, gust = 0, yaw = 0, target = 0, power = 0, kick = 0, stick = 0, tip = place(Cannon.Muzzle), dots = {},
 		shake = 0, eye = origin:PointToObjectSpace(camera.CFrame.Position),
 		look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12), fov = camera.FieldOfView or 70,
 		oldFov = camera.FieldOfView or 70, oldView = camera.CFrame,
@@ -687,11 +690,22 @@ local function open(data: any, machine: Model)
 		pressed("finger")
 	end)
 	ClawHud.setAiming(false)
-	CannonHud.open(rarity, g.color, skipAll)
 	ContextActionService:BindActionAtPriority("ToyCannon", onKey, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.A, Enum.KeyCode.D,
 		Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.Thumbstick1)
-	Fx.play("claw_start")
-	nextBall(g)
+	hideAim(g)
+	phase(g, "insert")
+	Insert.start(g, "fuse", function(fuse)
+		g.fuse = fuse
+		-- it sits in the breech from here on, and turns with the barrel
+		for _, part in if fuse then fuse:GetDescendants() else {} do
+			if part:IsA("BasePart") then
+				table.insert(g.rig.Barrel, { part = part, offset = origin:ToObjectSpace(part.CFrame) })
+			end
+		end
+		CannonHud.open(rarity, g.color, skipAll)
+		Fx.play("claw_start")
+		nextBall(g)
+	end)
 end
 
 -- the server has taken the fuse: open the game, or say that it cannot be shown to get it back
@@ -731,12 +745,16 @@ function CannonGame.leave()
 	if g.thread then
 		task.cancel(g.thread)
 	end
+	Insert.stop(g)
 	ContextActionService:UnbindAction("ToyCannon")
 	Delivery.stop()
 	Reveal.close()
 	CannonHud.close()
 	ClawHud.close()
 	Hud.setBusy(false)
+	if g.fuse then
+		g.fuse:Destroy()
+	end
 	g.shot.part:Destroy()
 	for _, dot in g.dots do
 		dot:Destroy()
@@ -802,7 +820,9 @@ function CannonGame.update(dt: number)
 		drawAim(g)
 	end
 	moveAll(g)
-	if g.phase == "aim" then
+	if g.phase == "insert" then
+		Insert.step(g)
+	elseif g.phase == "aim" then
 		if g.result then
 			skipToPrize(g) -- the server saw a hit this screen did not
 			return

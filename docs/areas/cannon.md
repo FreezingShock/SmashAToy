@@ -15,6 +15,7 @@ The third machine that gives toys, late in the game: toys slide past on five she
 
 ## How a round goes
 
+0. The fuse goes from its stand into the socket on the breech and stays there for the round (`Insert`, see the claw card).
 1. Three balls, 20 seconds each, then it fires by itself. Each ball has its own wind.
 2. Power goes from none to full in 1.2 seconds and back. The marks on the bar are where each row starts to be in reach.
 3. The further back, the more traits: rows 3 and 4 have 2 and 3 times the chance, the gold row always one. The gold ring adds 25% worth, the bumper knocks balls back.
