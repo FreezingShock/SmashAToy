@@ -77,7 +77,7 @@ local function press(item, seconds: number, middle): (number, number)
 		sides[math.floor(math.atan2(out.X, out.Z) / (math.pi / 4) + 0.5) % 8] = true
 	end
 	item.Deactivated:Fire()
-	Mock.step(2.2, 1 / 60)
+	Mock.step(2.8, 1 / 60)
 	local x, y, z = waist.Transform:ToOrientation()
 	check(waist.Transform.Position.Magnitude + math.abs(x) + math.abs(y) + math.abs(z) < 1e-3, `{item.Name} ends standing up`)
 	check((root.Position - start).Magnitude < 1e-3, `{item.Name} leaves the character where it was`)

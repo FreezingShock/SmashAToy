@@ -257,6 +257,34 @@ local function watch(id: string, size: string)
 	check(highest < pad.Y + 19.5, `{id} on a {size} toy: never up behind the beams, {highest - pad.Y}`)
 	check(lowest > pad.Y + 5, `{id} on a {size} toy: never down at the floor, {lowest - pad.Y}`)
 end
+-- clicking for every strike is as calm as holding: one fight from the first click to the last
+for _, one in { { "hammer", 0.7 }, { "fists", 0.4 } } do
+	local item = hold(one[1])
+	stand()
+	local cuts, before, left = 0, lens.CFrame.Position, 0
+	for click = 1, 9 do
+		item.Activated:Fire()
+		for frame = 1, math.floor(one[2] * 60) do
+			Mock.step(1 / 60, 1 / 60)
+			if frame == 5 then
+				item.Deactivated:Fire()
+			end
+			cuts += if (lens.CFrame.Position - before).Magnitude > 3 then 1 else 0
+			left += if Cam.calm() then 0 else 1
+			before = lens.CFrame.Position
+		end
+	end
+	check(left < 3, `{one[1]}: the camera does not go home between clicks, {left} frames`)
+	check(cuts <= 3, `{one[1]}: clicking jumps no more than holding, {cuts} times`)
+	-- and the way home keeps clear of the player
+	local near = math.huge
+	for _ = 1, 180 do
+		Mock.step(1 / 60, 1 / 60)
+		near = math.min(near, (lens.CFrame.Position - root.Position).Magnitude)
+	end
+	check(near > 8, `{one[1]}: the way home does not go through the player, {near} studs`)
+	check(not Cam.active(), `{one[1]}: it does go home`)
+end
 -- what no ray hits is written down in CombatShot: it has to match the room
 do
 	local plot = game.find("Banner")

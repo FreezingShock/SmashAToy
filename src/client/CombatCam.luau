@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AttackPose = require(Shared:WaitForChild("AttackPose"))
+local Combo = require(Shared:WaitForChild("Combo"))
 local CombatShot = require(Shared:WaitForChild("CombatShot"))
 
 local Anim = require(script.Parent.Anim)
@@ -64,6 +65,7 @@ local off, speed = table.create(8, 0), table.create(8, 0)
 type Playing = {
 	name: string, plan: CombatShot.Plan, began: number, delay: number, ends: number, side: number,
 	shot: any, at: ((any, number) -> Vector3)?, to: Vector3,
+	lasts: number?, -- a combo's strike by itself, without the wait for the next one
 	seat: Vector3?, body: Vector3?, -- a combo's camera, and where the blow comes from
 }
 
@@ -83,6 +85,7 @@ local clear, open, nextLook = 1, 1, 0 -- share of the way to the camera that is 
 local under: { number }? = nil -- the player's own view in the last frame, in the same six numbers
 local looked, snapped = Vector3.zero, 0
 local lastStrike = 0
+local straight = false -- on the way home from a combo
 local cut, faced = 0, 0 -- when a combo last got a new view, and the side it was for
 
 local function rootOf(): BasePart?
@@ -298,7 +301,7 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 			to = target - pad })
 		return
 	end
-	local ends = now + lasts * 1.15 + LINGER
+	local ends = now + math.max(lasts * 1.15, Combo.wait(info.interval) * (pace or 1)) + LINGER
 	local character = (rootOf() :: BasePart).Parent :: Model
 	local here = (Attack.goal(character) or from or (rootOf() :: BasePart).Position) - pad
 	local all = people()
@@ -365,7 +368,7 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 		new = cut == now, ends = ends - now })
 	lastStrike = now
 	take({ name = "swing", plan = CombatShot.Plans.swing, began = now, delay = data.hit, ends = ends, side = side,
-		to = target - pad, seat = seat, body = here })
+		to = target - pad, seat = seat, body = here, lasts = lasts * 1.15 + LINGER })
 end
 
 function CombatCam.shot(id: string, shot: any, at: ((any, number) -> Vector3)?)
@@ -416,7 +419,7 @@ local function lookRound(look: Vector3, eye: Vector3): number
 end
 
 local function hasEnded(play: Playing, now: number, walking: boolean): boolean
-	return now >= play.ends or (walking and play.name ~= "swing" and now > play.began + play.delay + play.plan.lock)
+	return now >= play.ends or (walking and now > play.began + (if play.lasts then play.lasts else play.delay + play.plan.lock))
 end
 
 -- before Roblox moves its camera: the player's own view goes back, so nothing of ours gets into it
@@ -478,6 +481,7 @@ local function after(dt: number)
 		playing, waiting = if waiting.ends > now then waiting else playing, nil
 	end
 	if playing and hasEnded(playing, now, walking) then
+		straight = playing.name == "swing"
 		playing = nil
 		tell("ended", { late = now - lastStrike })
 	end
@@ -571,8 +575,9 @@ local function after(dt: number)
 	local free = place(1)
 	if now >= nextLook or (free - looked).Magnitude > MOVED then
 		nextLook, looked = now + LOOK, free
-		-- a combo's seat was looked at when it was picked; a post passing by must not shove it about
-		open = if calm then 1 else lookRound(pad + focus, pad + free)
+		-- A combo's seat was looked at when it was picked; a post passing by must not shove it about. On the
+		-- way home what it looks at sinks into the floor, and looking round from there pushed it into the player.
+		open = if calm or (straight and not play) then 1 else lookRound(pad + focus, pad + free)
 	end
 	-- in at once, or it would be seen passing through; out again gently
 	clear = if open < clear then open else clear + (open - clear) * (1 - math.exp(-8 * dt))

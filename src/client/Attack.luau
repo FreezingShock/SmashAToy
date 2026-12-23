@@ -357,9 +357,13 @@ function Attack.play(character: Model?, tool: any, target: Vector3?, speed: numb
 	state.time, state.speed, state.frozen = 0, speed or 1, 0
 	state.target, state.source, state.struck, state.fired = target, from, false, 0
 	-- hold the pose a little past the end, so quick repeats run together
-	state.over = math.max(AttackPose.length(state.move), tool.interval * 1.15 + 0.07)
+	state.busy = math.max(AttackPose.length(state.move), tool.interval * 1.15 + 0.07)
+	state.over = state.busy
 	state.tip = tipOf(state, AttackPose.sample(state.move, state.from, data.hit))
 	local at = targetFrom(state)
+	if state.strike and at and not state.calm then
+		state.over = math.max(state.busy, Combo.wait(tool.interval)) -- the next click may be a moment away
+	end
 	if data.bare and at then
 		state.move = aimArms(state, state.move, at.Y)
 		state.tip = tipOf(state, AttackPose.sample(state.move, state.from, data.hit))
@@ -483,7 +487,7 @@ local function update(state: any, dt: number)
 				call(state.character, state.info, event[2])
 			end
 		end
-		if state.time >= state.over then
+		if state.time >= state.over or (state.time >= state.busy and walking(state)) then
 			state.move = nil
 			state.from = nil
 			state.last = pose
@@ -524,14 +528,15 @@ local function update(state: any, dt: number)
 		state.step = if state.rest then CFrame.identity:Lerp(state.rest, ease) else CFrame.identity
 	end
 	local move = state.step
-	if data.buzz and attacking and not state.calm then
+	local working = attacking and state.time < state.busy -- not while it waits for the next click
+	if data.buzz and working and not state.calm then
 		local t = os.clock() * 70
 		move *= CFrame.new(math.sin(t) * data.buzz, math.cos(t * 1.3) * data.buzz, 0)
 	end
 
 	-- the weapon's own parts
 	for name, rate in data.spins or {} do
-		state.spinSpeed[name] = approach(state.spinSpeed[name], if attacking then 1 else 0, dt / (if attacking then 0.1 else 0.7))
+		state.spinSpeed[name] = approach(state.spinSpeed[name], if working then 1 else 0, dt / (if working then 0.1 else 0.7))
 		local spun = state.spin[name] + AttackPose.vector(rate) * state.spinSpeed[name] * dt
 		state.spin[name] = Vector3.new(spun.X % 360, spun.Y % 360, spun.Z % 360)
 	end

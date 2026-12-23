@@ -42,7 +42,7 @@ function Combos.take(info: any): number?
 		nextStrike = n + 1
 		coming = Combo.coming(specOf(info), n, first)
 		side = Combo.side(specOf(info), n, first)
-		lapses = os.clock() + info.interval * 1.15 + 0.07 + Combo.Home
+		lapses = os.clock() + Combo.wait(info.interval) + Combo.Home
 	end
 	return n
 end

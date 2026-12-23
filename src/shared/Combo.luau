@@ -371,6 +371,13 @@ end
 -- Back to where the player stands: how the body turns on the way down (undone by the landing), and
 -- the pose, which ends standing still. `Combo.Home` is how long it takes.
 Combo.Home = 0.5
+
+-- Seconds from the start of a strike until a combo on a toy is over, if nothing follows. Someone who
+-- clicks for every strike leaves gaps; the body, the camera and the combo wait for them, so that
+-- clicking looks as calm as holding. `interval` is the weapon's, as fast as it swings right now.
+function Combo.wait(interval: number): number
+	return math.max(0.9, interval + 0.45)
+end
 Combo.Lands = 0.3 -- seconds until the feet are down
 
 -- `punching` walks back upright, with no flip.
