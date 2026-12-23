@@ -438,6 +438,20 @@ do
 		check(top < 1.06 and bottom > -1.06 and side < 1.06, `{one[1]}: cut off ({top}, {bottom}, {side})`)
 		check(math.max((top - bottom) / 2, side) > 0.85, `{one[1]}: small in its frame ({top}, {bottom}, {side})`)
 	end
+	-- an older hat whose mesh is taller than its part: room for a crown, and the face still over half the frame
+	do
+		local build = r15
+		r15 = function(kind: string)
+			local model = build(kind)
+			Mock.Instance.new("SpecialMesh", model.Accessory.Handle)
+			return model
+		end
+		local view, head = headFor(940, V(1.2, 1.2, 1.2), V(1.3, 0.4, 1.3), 0.1)
+		r15 = build
+		local top, bottom = extent(view, head)
+		check((1 - top) / (top - bottom) > 0.55, `a crown is cut off ({top}, {bottom})`)
+		check(top - bottom > 1, `the head under a crown is small ({top}, {bottom})`)
+	end
 	-- horns far beyond the head do not shrink the face away
 	local view, head = headFor(950, V(1.2, 1.2, 1.2), V(8, 8, 1), 3)
 	local top, bottom = extent(view, head)

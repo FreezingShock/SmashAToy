@@ -289,9 +289,12 @@ local function behead(model: Model): BasePart?
 end
 
 -- The square in front of a head that holds it with its hat and hair, in studs: where its middle is, half its
--- side, and how far before the middle of the head it stands. Counted in heads, so a big head is not cut and a small one is not lost. Horns and brims beyond
--- the limits are cut off, or the face would be lost behind them.
+-- side, and how far before the middle of the head it stands. Counted in heads, so a big head is not cut and a
+-- small one is not lost. Horns and brims beyond the limits are cut off, or they would shrink the face away.
 local ABOVE, BESIDE, BELOW, BEFORE = 0.9, 0.95, 0.2, 0.9
+-- An older hat is a small part with a mesh of any size on it, and a script cannot ask how tall the mesh is. One
+-- that shows above the head gets at least this much room, enough for a crown.
+local OLD_HAT = 0.6
 local function square(model: Model, head: BasePart): (Vector3, number, number)
 	-- a classic head is a wide part with a mesh a quarter larger than the part is tall
 	local tall = if head:FindFirstChildOfClass("SpecialMesh") then head.Size.Y * 1.25 else head.Size.Y
@@ -300,7 +303,11 @@ local function square(model: Model, head: BasePart): (Vector3, number, number)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d ~= head and d.Transparency < 1 then
 			local at, reach = d.Position - head.Position, reachOf(d)
-			top = math.max(top, math.min(at.Y + reach.Y, tall * (0.5 + ABOVE)))
+			local up = at.Y + reach.Y
+			if up > tall / 2 and d:FindFirstChildOfClass("SpecialMesh") then
+				up = math.max(up, tall * (0.5 + OLD_HAT))
+			end
+			top = math.max(top, math.min(up, tall * (0.5 + ABOVE)))
 			bottom = math.min(bottom, math.max(at.Y - reach.Y, -tall * (0.5 + BELOW)))
 			side = math.max(side, math.min(math.abs(at.X) + reach.X, tall * BESIDE))
 			front = math.max(front, math.min(reach.Z - at.Z, tall * BEFORE))
