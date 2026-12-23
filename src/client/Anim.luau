@@ -311,14 +311,21 @@ end
 
 -- shrinks and fades an object away, then calls `done` (which destroys it unless given).
 -- Its buttons stop answering at once, so a new screen can be used straight away.
+-- Studio only (DevClient's `closing`): steps of a close to leave out, to find the one that costs
+Anim.without = {} :: { [string]: boolean }
+
 function Anim.close(object: GuiObject, done: (() -> ())?)
 	local token = nextToken(object)
 	local finish = done or function()
-		object:Destroy()
+		if not Anim.without.destroy then
+			object:Destroy()
+		else
+			object.Visible = false
+		end
 	end
 	local off = disabled[object] or {}
 	disabled[object] = off
-	local all = object:GetDescendants()
+	local all = if Anim.without.buttons then {} else object:GetDescendants()
 	table.insert(all, object)
 	for _, child in all do
 		if child:IsA("GuiButton") and child.Interactable ~= false then
@@ -327,13 +334,15 @@ function Anim.close(object: GuiObject, done: (() -> ())?)
 		end
 	end
 	local seconds = if Anim.reduced() then 0.08 else Anim.Time.close
-	if not Anim.reduced() then
+	if not Anim.reduced() and not Anim.without.scale then
 		homes[object] = homes[object] or object.Position
 		Anim.tween(Anim.scale(object), seconds, { Scale = 0.92 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		Anim.tween(object, seconds, { Position = homes[object] + UDim2.fromOffset(0, 14) }, Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In)
 	end
-	Anim.fade(object, false, seconds)
+	if not Anim.without.fade then
+		Anim.fade(object, false, seconds)
+	end
 	task.delay(seconds, function()
 		if tokens[object] == token then
 			finish()
