@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Flush = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Flush"))
 local Server = script
+local Away = require(Server.Away)
 local Checkout = require(Server.Checkout)
 local Coop = require(Server.Coop)
 local Crew = require(Server.Crew)
@@ -53,7 +54,7 @@ end
 
 -- these come in close together and are limited by the state of the game itself
 local UNGUARDED = { press = true, drop = true, settle = true, swing = true, noshow = true, dropStop = true, dropLand = true, dropNoshow = true, dropReady = true,
-	cannonFire = true, cannonNoshow = true, cannonReady = true }
+	cannonFire = true, cannonNoshow = true, cannonReady = true, rideOn = true, rideSkip = true }
 
 Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	local session = sessions[player]
@@ -103,6 +104,7 @@ RunService.Heartbeat:Connect(function(dt)
 		ToyPad.feed(session)
 		Checkout.tick(session, step)
 		Tickets.step(session, step)
+		Away.step(session, step)
 		local full = Pickup.step(session, if session.below then nil else root)
 		Crew.step(session)
 		Coop.step(session)

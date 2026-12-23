@@ -352,7 +352,7 @@ local LAYOUT = {
 		header = 76, button = Vector2.new(130, 52), cell = Vector2.new(131, 158), space = 8, picture = 108, lip = 34,
 		ring = 84, block = 3, stage = 166, benefit = 46 },
 	phone = { width = 804, height = 350, pad = 16, top = 60, rail = 112, side = 216, gap = 8, footer = 24,
-		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(103, 108), space = 5, picture = 74, lip = 24,
+		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(136, 114), space = 5, picture = 76, lip = 28,
 		ring = 56, block = 2, stage = 76, benefit = 38 },
 }
 
@@ -732,8 +732,8 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			TextColor3 = if found then C.text else C.muted, Text = label, ZIndex = 3, Parent = cell })
 		if compact then
 			-- as large as fits: a long name shrinks, never below what a phone can read
-			item.TextSize, item.TextScaled = 12, true
-			Ui.make("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 9, Parent = item })
+			item.TextSize, item.TextScaled = 16, true
+			Ui.make("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 12, Parent = item })
 		end
 		return button, cell
 	end

@@ -50,7 +50,7 @@ for key, upgrade in Economy.Upgrades do
 end
 local state = { coins = 6200, bagValue = 312, toyBonus = 0, bagVoxels = 60, capacity = stats.bag, tier = 1, upgrades = costs, stats = stats, tiers = {},
 	bag = 3, bags = 3, stash = {}, stashMax = 9, tools = { nunchucks = true, bat = true }, toolLevels = {}, settings = {}, won = {}, seen = {}, claimed = {}, grabs = 3,
-	workers = {}, resting = {}, loose = 0, playing = false, toy = { id = "biscuit_bot", name = "Biscuit Bot", rarity = "Common", left = 600, total = 1000 },
+	workers = {}, crew = {}, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, loose = 0, playing = false, toy = { id = "biscuit_bot", name = "Biscuit Bot", rarity = "Common", left = 600, total = 1000 },
 	store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 for i, info in Economy.ToyTiers do
 	state.tiers[i] = { rarity = info.rarity, value = info.value, playCost = 10, toys = {} }

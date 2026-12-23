@@ -16,6 +16,7 @@ export type Kind = {
 	sound: string?, -- from Sounds.luau; none is silent
 	effect: string?, -- a flat effect of Effects.Screen as it lands
 	win: boolean?, -- rays and confetti, and it stays longer
+	low: boolean?, -- its banner sits above the guide card, clear of the middle of the screen
 	sum: boolean?, -- repeats add their amounts together
 	no: boolean?, -- shakes its head
 }
@@ -45,11 +46,16 @@ Notices.Kinds = {
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
 	room = { face = "lime", icon = "expand", label = "BIGGER ARCADE", sound = "news_win", effect = "perfect", win = true },
 	hired = { face = "cyan", icon = "friends", label = "NEW WORKER", sound = "news_win", effect = "perfect", win = true },
+	workerTicket = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good" },
+	crewFull = { face = "orange", icon = "friends", label = "CREW FULL", sound = "news_no", no = true },
+	letGo = { face = "yellow", icon = "coins", label = "GOODBYE", sound = "news_coins", effect = "coins", sum = true },
 	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "good" },
 	top = { face = "yellow", icon = "trophy", label = "FULLY UPGRADED", sound = "news_good", effect = "good" },
 	bought = { face = "pink", icon = "gift", label = "THANK YOU", sound = "news_win", effect = "perfect", win = true },
 	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
+	away = { face = "yellow", icon = "coins", label = "WELCOME BACK", sound = "news_coins", effect = "coins" },
+	crewWin = { face = "cyan", icon = "claw", label = "YOUR WORKER WON", sound = "news_good", effect = "good" },
 	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "good" },
 
 	coop = { face = "cyan", icon = "friends", label = "SMASH TOGETHER", sound = "news_good", effect = "good" },
@@ -57,6 +63,7 @@ Notices.Kinds = {
 
 	-- the big banner's
 	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", win = true, sum = true }, -- its coins are the sale animation's
+	smashIt = { face = "orange", icon = "hammer", label = "SMASH IT!", sound = "news_good", effect = "good", win = true, low = true },
 	smashed = { face = "lime", icon = "core", label = "SMASHED!", effect = "perfect", win = true },
 	frenzy = { face = "orange", icon = "power", label = "FRENZY!", sound = "news_frenzy", effect = "perfect", win = true },
 	upgraded = { face = "cyan", icon = "claw", label = "UPGRADED!", effect = "perfect", win = true },

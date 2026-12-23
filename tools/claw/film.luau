@@ -5,6 +5,8 @@
 --   [drop] [stage=1..3] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip]
 -- drop: a round of Toy Drop instead, with those cards and nudges (which bounce, which key); its marks are
 --   chute, cards, fall, land, reveal, shown. pad: with a gamepad's hints. skip: clicks through every part
+-- [chute] a ride down the Worker Chute, the fan used on its second floor; its marks are floor1.., dive, reveal, shown.
+--   Workers show without their clothes here, which come from Roblox: judge those in Studio
 -- leave: also the claw taking the toy to the pad; line: to the ceiling line instead; again: not a first win
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
 local fs = require("@lune/fs")
@@ -129,7 +131,7 @@ local function loops(seconds: number)
 		end
 	end
 	for _, child in Mock.workspace:GetChildren() do
-		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "DropToys" or child.Name == "CannonToys" or child.Name == "PrizeChamber" then
+		if child.Name == "ParticleVolume" or child.Name == "ClawToys" or child.Name == "DropToys" or child.Name == "CannonToys" or child.Name == "ChuteRide" or child.Name == "PrizeChamber" then
 			take(child)
 		end
 	end
@@ -182,7 +184,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
 saves.put(9, { Data = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000000, starter = true,
-	tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
+	tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
 	pad = if args.line then { id = "burger_frog", mult = 1, removed = 0 } else nil,
 	stash = if args.line then { { id = "ramen_panda", mult = 1, removed = 0 }, { id = "boba_axolotl", mult = 1, removed = 0 } } else {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
@@ -223,7 +225,7 @@ claw.toServer:FireServer("ready")
 Mock.step(1)
 
 -- recording ------------------------------------------------------------------------
-local machine = claw:find(if args.cannon then "CannonMachine" elseif args.drop then "DropMachine" else "ClawMachine")
+local machine = claw:find(if args.chute then "WorkerChute" elseif args.cannon then "CannonMachine" elseif args.drop then "DropMachine" else "ClawMachine")
 local centre = machine:GetAttribute("Origin").Position
 local ids: { [any]: number } = {}
 local known: { [any]: string } = {}
@@ -244,7 +246,7 @@ local function collect(): { any }
 		end
 	end
 	take(machine)
-	take(Mock.workspace:FindFirstChild(if args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
+	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
 	if args.leave then
 		take(Mock.workspace:FindFirstChild("LineClaws"))
@@ -356,7 +358,12 @@ end
 local function press(key: string)
 	Mock.bound.ToyDrop("ToyDrop", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode[key] })
 end
-if args.cannon then
+if args.chute then
+	player.Character:FindFirstChild("HumanoidRootPart").CFrame = machine:FindFirstChild("PromptPoint", true).CFrame
+	Mock.step(0.2)
+	claw.toServer:FireServer("ride")
+	Mock.step(0.05)
+elseif args.cannon then
 	claw:startCannon()
 elseif args.drop then
 	claw:startDrop()
@@ -493,7 +500,31 @@ local function filmDrop()
 		Mock.step(4.2)
 	end
 end
-if args.cannon then
+local function filmChute()
+	local fanned, floor = false, 0
+	while not claw.last.rideDone do
+		local now = claw.last.rideFloor.number
+		if now ~= floor then
+			floor = now
+			mark("floor" .. now)
+		end
+		if now == 2 and not fanned then
+			Mock.bound.WorkerChute("WorkerChute", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode.F })
+			fanned = claw.last.rideFloor.again
+		end
+		Mock.step(1 / 30)
+	end
+	mark("dive")
+	while not Mock.workspace:FindFirstChild("PrizeChamber") do
+		Mock.step(1 / 30)
+	end
+	mark("reveal")
+	Mock.step(tonumber(args.show or "6") :: number)
+	mark("shown")
+end
+if args.chute then
+	filmChute()
+elseif args.cannon then
 	filmCannon()
 elseif args.drop then
 	filmDrop()

@@ -1,7 +1,7 @@
 -- The UPGRADES window: everything paid with coins. Tiles on the left, the chosen thing on a podium
 -- in the middle (UpgradeStage.luau), and on the right what its next level brings and costs.
--- Weapons, gear and workers all climb levels in six tiers (Shared/Tiers). To add a section, add it
--- to Upgrades.Sections.
+-- Weapons and gear climb levels in six tiers (Shared/Tiers). Workers have a window of their own
+-- (WorkersWindow), which their section opens. To add a section, add it to Upgrades.Sections.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -10,7 +10,6 @@ local BuyWords = require(Shared:WaitForChild("BuyWords"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
-local Outfit = require(Shared:WaitForChild("Outfit"))
 local Rooms = require(Shared:WaitForChild("Rooms"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -18,7 +17,6 @@ local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
-local Workers = require(Shared:WaitForChild("Workers"))
 
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
@@ -65,7 +63,8 @@ export type Section = {
 	label: string,
 	face: string,
 	icon: string,
-	list: (state: any, actions: Panels.Actions, redraw: () -> ()) -> { Entry },
+	list: ((state: any, actions: Panels.Actions, redraw: () -> ()) -> { Entry })?,
+	opens: string?, -- a window of its own instead of a list
 }
 
 local ROWS = 5 -- most rows an entry may have
@@ -274,69 +273,10 @@ local function gearEntries(state: any, actions: Panels.Actions): { Entry }
 	return out
 end
 
-local PACE = { cashier = "Waits", basher = "Swings every", stocker = "Restocks in" }
-local PAYS = { cashier = "You keep", basher = "Parts worth", stocker = "Toy worth" }
-
-local function workerEntries(state: any, actions: Panels.Actions): { Entry }
-	local out = {}
-	for _, worker in Workers.List do
-		local level = state.workers[worker.id] or 0
-		local hired = level > 0
-		local locked = not hired and state.tier < worker.tier
-		local tier = Tiers.of(level, Workers.MaxLevel)
-		local now = math.max(1, level)
-		local after = if hired then math.min(level + 1, Workers.MaxLevel) else now
-		local rows = {}
-		if worker.reach then
-			table.insert(rows, row("Walk speed", tostring(worker.speed[now]), tostring(worker.speed[after])))
-			table.insert(rows, row("Sweeps", worker.reach[now] .. " studs", worker.reach[after] .. " studs"))
-		else
-			local rate = worker.rate :: { number }
-			table.insert(rows, row((PACE :: any)[worker.id], worker.work[now] .. "s", worker.work[after] .. "s"))
-			table.insert(rows, row((PAYS :: any)[worker.id], percent(rate[now]), percent(rate[after])))
-		end
-		table.insert(rows, row("Earns", Ui.number(Workers.perMinute(now, state.tier)) .. "/min", Ui.number(Workers.perMinute(after, state.tier)) .. "/min"))
-		table.insert(rows, row("Double pay", percent(Workers.lucky(now)), percent(Workers.lucky(after))))
-
-		local main, bulk, price
-		if hired then
-			main, bulk, price = climbing(state, actions, Workers.step(state, worker.id), "hire", worker.id)
-		elseif locked then
-			local rarity = Economy.ToyTiers[worker.tier].rarity
-			price = worker.cost
-			main = { label = `NEEDS {string.upper(rarity)}`, face = "grey", icon = "lock", act = function()
-				actions.warn(`Unlock {rarity} toys in PRIZES first.`, { kind = "locked" })
-			end }
-		else
-			price = worker.cost
-			main = buying(state, actions, worker.cost, "HIRE WORKER", function()
-				actions.send("hire", worker.id)
-			end)
-		end
-		local resting = state.resting[worker.id] == true
-		table.insert(out, {
-			id = worker.id, name = `{worker.name} the {worker.job}`, about = worker.about, icon = worker.icon, owned = hired,
-			level = level, max = Workers.MaxLevel, price = price, locked = locked, rows = rows, arrive = "Hired",
-			perk = `+{percent(Workers.Station.lucky)} chance of double pay`, look = `{worker.id}{tier}`, style = "worker",
-			parts = function()
-				local model = Outfit.build(worker.cast, tier, CFrame.identity)
-				local parts = UpgradeShow.fromModel(model)
-				model:Destroy()
-				return UpgradeShow.fit(parts)
-			end,
-			main = main, bulk = bulk,
-			extra = if hired then { label = if resting then "BACK TO WORK" else "TAKE A BREAK", face = if resting then "cyan" else "grey", act = function()
-				actions.send("restWorker", worker.id)
-			end } else nil,
-		})
-	end
-	return out
-end
-
 Upgrades.Sections = {
 	{ id = "tools", label = "WEAPONS", face = "orange", icon = "hammer", list = toolEntries },
 	{ id = "gear", label = "GEAR", face = "lime", icon = "up", list = gearEntries },
-	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", list = workerEntries },
+	{ id = "workers", label = "WORKERS", face = "cyan", icon = "friends", opens = "workers" },
 } :: { Section }
 
 -- the pieces of the window -------------------------------------------------------------------
@@ -621,7 +561,7 @@ local function newPage(section: Section, body: Frame, compact: boolean, redraw: 
 			end
 			local tier = Tiers.of(entry.level, entry.max)
 			name.Text = entry.name
-			rank.Text = if not entry.owned then (if section.id == "workers" then "NOT HIRED YET" else "NOT YOURS YET")
+			rank.Text = if not entry.owned then "NOT YOURS YET"
 				else `{Tiers.get(tier).name}  LV {entry.level}/{entry.max}`
 			rank.TextColor3 = tierColor(tier)
 			setRim(tierColor(tier):Lerp(C.card, 0.3))
@@ -661,6 +601,12 @@ function Upgrades.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 	local window = SectionWindow.new(parent, compact, { title = "UPGRADES", color = C.gold, signWidth = if compact then 220 else 380,
 		sections = Upgrades.Sections, close = actions.close,
 		pick = function(id)
+			for _, section in Upgrades.Sections :: { Section } do
+				if section.id == id and section.opens then
+					actions.open(section.opens)
+					return
+				end
+			end
 			tab = id
 			draw(last)
 		end })

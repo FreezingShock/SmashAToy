@@ -35,7 +35,10 @@ local data = Rules.newData()
 data.coins, data.tier = 4250, 3
 data.upgrades = { claw = 4, bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 0 }
 data.toolLevels = { hammer = 13, nunchucks = 6, bat = 9, saw = 4 }
-data.workers = { sweeper = 6 }
+for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do
+	Mock.require(shared:FindFirstChild("Workers")).add(data, { kind = kind, name = ({ "Dot", "Bo", "Jinx", "Echo", "Juno", "Sol", "Rex" })[i], level = i, stars = (i - 1) % 5 + 1, look = i,
+		trait = ({ [2] = "fiery", [4] = "ghostly", [7] = "cosmic" })[i] })
+end
 data.tools = { nunchucks = true, bat = true, saw = true }
 local toys, tiers = {}, {}
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -89,7 +92,7 @@ local state = {
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
-	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
+	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
@@ -158,6 +161,24 @@ for section, pages in { tools = 1, gear = 0, workers = 0 } do
 		end)
 	end
 end
+shoot("workers", function(root, compact)
+	return screen("WorkersWindow").panel(root, compact, actions, "w4")
+end)
+shoot("workers-bench", function(root, compact)
+	return screen("WorkersWindow").panel(root, compact, actions, "w7")
+end)
+shoot("away", function(root, compact)
+	local AwayWindow = screen("AwayWindow")
+	local shares, total = load("WorkerPay").away(data, 31500, 300, 1.3)
+	AwayWindow.set({ seconds = 31500, coins = total, workers = shares })
+	local panel = AwayWindow.panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1.5)
+	return panel
+end)
+shoot("chute", function(root, compact)
+	return screen("ChuteMenu").panel(root, compact, actions)
+end)
 local function shop(name: string, start: string?, presses: { string }?, after: (() -> ())?)
 	shoot(name, function(root, compact)
 		for _, item in load("Store").All do
@@ -245,6 +266,17 @@ shoot("live-bought", function(root, compact)
 	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
 	Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
 	Popups.notice({ text = "Boom Box is yours. Have fun!", tone = "good" })
+	return { draw = function() end }
+end)
+-- a toy smashed by a worker while the machine's menu is open
+shoot("chute-notice", function(root, compact)
+	local Popups = screen("Popups")
+	local panel = screen("ChuteMenu").panel(root, compact, actions)
+	panel.draw(state)
+	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+	Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
+	Popups.notice({ text = "Boba Axolotl", kind = "smashed", tone = "good" })
+	Mock.step(0.5)
 	return { draw = function() end }
 end)
 state.coins = data.coins

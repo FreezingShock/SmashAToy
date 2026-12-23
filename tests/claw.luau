@@ -426,7 +426,13 @@ do
 	check(state.x == 3 and state.z == -2, "a twister throws the claw")
 	check(play({ card("twin") }).twin, "a twin grab brings a second toy")
 	local second = Drift.beside(toys, 8)
-	check(second == 7 or second == 9, "the one beside it")
+	local function off(i: number): number -- toys do not stand quite straight, so the nearest can be in the next row
+		return math.sqrt((toys[i].x - toys[8].x) ^ 2 + (toys[i].z - toys[8].z) ^ 2)
+	end
+	check(second ~= 8, "the second toy is another one")
+	for i in toys do
+		check(i == 8 or off(second) <= off(i), "the second toy is the nearest one")
+	end
 	-- a trait for all never makes a toy worse
 	toys[2].trait, toys[3].trait = "wooden", "rainbow"
 	local best = Traits.value("golden")

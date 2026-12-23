@@ -20,8 +20,10 @@ local function join(name: string, from: BasePart, to: BasePart, pivot: CFrame)
 	motor.Parent = to
 end
 
--- `tier` is how far the weapon has climbed (Shared/Tiers), 0 when left out
-function ToolView.new(info: any, tier: number?): Tool
+-- `tier` is how far the weapon has climbed (Shared/Tiers), 0 when left out. `copied` is for a weapon that
+-- waits in ReplicatedStorage until a client copies it: a WeldConstraint only settles its offset once it is
+-- in the world, and by then the core has moved to the hand, so the pieces get Welds with the offset written in
+function ToolView.new(info: any, tier: number?, copied: boolean?): Tool
 	local attack = AttackPose.get(info.id)
 	local tool = Instance.new("Tool")
 	tool.Name = info.name
@@ -61,7 +63,10 @@ function ToolView.new(info: any, tier: number?): Tool
 	-- before anything is joined, so that only the piece itself moves
 	Flush.separate(tool:GetDescendants(), nil, true)
 	for _, pair in welds do
-		local weld = Instance.new("WeldConstraint")
+		local weld: any = Instance.new(if copied then "Weld" else "WeldConstraint")
+		if copied then
+			weld.C0 = pair[1].CFrame:Inverse() * pair[2].CFrame
+		end
 		weld.Part0, weld.Part1 = pair[1], pair[2]
 		weld.Parent = pair[2]
 	end

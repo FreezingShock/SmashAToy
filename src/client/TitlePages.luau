@@ -130,7 +130,7 @@ function TitlePages.progress(parent: Instance, compact: boolean, actions: Panels
 		{ id = "coins", name = "Coins", icon = "coins" },
 		{ id = "tools", name = "Weapons owned", icon = "hammer" },
 		{ id = "machine", name = "Claw machine", icon = "claw" },
-		{ id = "workers", name = "Worker levels", icon = "friends" },
+		{ id = "workers", name = "Workers", icon = "friends" },
 		{ id = "grabs", name = "Claw plays", icon = "ticket" },
 	}
 	local values: { [string]: TextLabel } = {}
@@ -190,11 +190,7 @@ function TitlePages.progress(parent: Instance, compact: boolean, actions: Panels
 		end
 		values.tools.Text = `{owned}/{#Tools.List}`
 		values.machine.Text = Economy.ToyTiers[s.tier].rarity
-		local levels = 0
-		for _, info in Workers.List do
-			levels += s.workers[info.id] or 0
-		end
-		values.workers.Text = tostring(levels)
+		values.workers.Text = tostring(Workers.count(s))
 		values.grabs.Text = tostring(s.grabs or 0)
 		local found, all = 0, 0
 		for i, tier in s.tiers do

@@ -41,7 +41,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 - **Weapons**, 20 levels each, on their own (`Economy.Weapon`). Each tier adds 5% chance of a double hit, or takes 6% off the recharge of weapons that have one. A new weapon arrives at the start of your best one's tier, and levels your best weapon already has cost a quarter on the others, so switching is never a setback.
 - **Gear**: claw, bag, buyer deal, parts magnet, Core cracker, frenzy battery (`Economy.Upgrades`).
-- **Workers**, 10 levels (`src/shared/Workers.luau`). Each tier adds 3% chance of double pay at a station.
+- **Workers** are rolled in the Worker Chute with tickets found in Cores (`Economy.Workers`): 21 kinds in seven rarities, up to 5 stars, a trait, 10 levels. Four work at once, 20 fit at first.
 - **Prices** are written as minutes of play at a rarity, `{ 5, 0.7 }` = 0.7 minutes at Legendary, times a yardstick for what a player earns there (`Economy.Income`, set below real earnings since the 2026-12-22 payout raise). The table is fixed: a price never follows the player's own income, so idling or hoarding cannot change it. After a payout change, run the sim; raising `Economy.Income` to match would raise every price with it.
 
 Each toy can also roll a trait and a size, see [traits](traits.md).

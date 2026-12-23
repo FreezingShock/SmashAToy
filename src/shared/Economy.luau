@@ -241,8 +241,43 @@ for _, upgrade in Economy.Upgrades :: any do
 end
 (Economy.Weapon :: any).cost = costs(Economy.Weapon.price)
 
--- what levels 2 to 10 of a worker cost, for a worker of weight 1 (Workers.luau has the weights)
+-- what levels 2 to 10 of a worker cost, times Workers.weight below
 Economy.WorkerPrice = { { 2, 0.7 }, { 3, 0.4 }, { 3, 1 }, { 4, 0.5 }, { 4, 1.1 }, { 5, 1 }, { 6, 1 }, { 7, 0.7 }, { 7, 1.5 } }
+
+-- Rolling for workers at the Worker Chute (shared/WorkerRoll) and keeping them (shared/Workers).
+-- Worker tickets only come from playing: never sold and never swapped for coins, and every ride brings
+-- a worker. The same rule as Toy Drop's capsules, for the same reason.
+Economy.Workers = {
+	start = 2, -- tickets of a new save
+	max = 99,
+	-- chance of a ticket from a Core the player breaks, Common to Divine, and from a worker's own toy
+	core = { 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.24 },
+	toy = 0.02,
+	dry = 10, -- the tenth Core in a row without one is sure to have it
+	weight = { 0.6, 0.8, 1, 1.3, 1.7, 2.2, 3 }, -- of a level's price, by rarity
+	farewell = { 60, 200, 700, 2500, 8000, 24000, 90000 }, -- coins for letting one go, before its levels
+	room = { 20, 25, 30, 40, 50, 60 }, -- workers a player can keep
+	roomCost = { Economy.price(2, 1), Economy.price(3, 1.5), Economy.price(4, 2), Economy.price(5, 3), Economy.price(7, 2) },
+	roll = {
+		floors = 6,
+		up = { 0.16, 0.17, 0.17, 0.15, 0.12, 0.1 }, -- chance of a rarer door on each floor, by the rarity so far
+		-- the other doors share the rest: a star, a trait, or else a level
+		star = 0.35,
+		spark = 0.1,
+		gust = 0.3, -- how far wind blows, as a share of the row
+		sure = 10, -- the tenth ride in a row below this rarity reaches it
+		sureRarity = 3,
+		-- up = times the chance of a rarer door, times = how often the door counts
+		events = {
+			{ id = "calm", name = "Calm", about = "Straight down", chance = 0.42, icon = "check" },
+			{ id = "wind_left", name = "Wind", about = "Blown to the left", chance = 0.13, icon = "drop_wind_left", wind = -1 },
+			{ id = "wind_right", name = "Wind", about = "Blown to the right", chance = 0.13, icon = "drop_wind_right", wind = 1 },
+			{ id = "shift", name = "Shift", about = "The doors slide over", chance = 0.12, icon = "drop_cups_right" },
+			{ id = "gold", name = "Gold floor", about = "Twice the chance to go up", chance = 0.12, icon = "star", up = 2 },
+			{ id = "twin", name = "Twin floor", about = "This door counts twice", chance = 0.08, icon = "double", times = 2 },
+		} :: { { id: string, name: string, about: string, chance: number, icon: string, wind: number?, up: number?, times: number? } },
+	},
+}
 
 -- bigger rooms (sizes are in MapLayout.json roomLevels): price of level 1, 2, 3.
 -- Switched off for now (Nate 2026-12-22): every room is the level 0 size and nothing offers a

@@ -15,7 +15,7 @@ local function load(name: string)
 end
 local models = shared:FindFirstChild("Models")
 local Bags, Economy, Rules, Tiers, Tools, Workers = load("Bags"), load("Economy"), load("Rules"), load("Tiers"), load("Tools"), load("Workers")
-local Outfit, UpgradeShow = load("Outfit"), load("UpgradeShow")
+local UpgradeShow = load("UpgradeShow")
 local Config = load("Config")
 local TierLook, GearModels, ToolModels = Mock.require(models:FindFirstChild("TierLook")), Mock.require(models:FindFirstChild("GearModels")),
 	Mock.require(models:FindFirstChild("ToolModels"))
@@ -81,11 +81,6 @@ end
 for _, id in Economy.GearOrder do
 	things["gear " .. id] = function(tier)
 		return UpgradeShow.fromSpecs(TierLook.dress(GearModels.get(id, Bags.List[tier + 1]), tier))
-	end
-end
-for _, worker in Workers.List do
-	things[worker.id] = function(tier)
-		return UpgradeShow.fromModel(Outfit.build(worker.cast, tier, roblox.CFrame.identity))
 	end
 end
 for name, parts in things do
@@ -215,13 +210,6 @@ for _, id in Economy.GearOrder do
 	press("Act")
 	check(state.upgrades[id].level == level + 1 and bought.key == "gear", id .. " goes up a level")
 end
-press("Section_workers")
-press("Card_basher")
-press("Act")
-check(state.workers.basher == 1 and bought.key == "worker", "Bo is hired")
-Mock.step(Config.HireAgain) -- sooner is a double click on HIRE, which buys nothing more
-press("Act")
-check(state.workers.basher == 2, "and reaches the next tier")
 Mock.step(1)
 local shown = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("WorkerState")
 check(shown, "workers are published")
@@ -229,16 +217,16 @@ check(shown, "workers are published")
 -- requests that make no sense change nothing
 local coins = state.coins
 for _, payload in { "nope", { id = "nuke", tier = true }, { tier = true }, 5, { id = {} } } :: { any } do
-	for _, kind in { "upgradeTool", "buy", "hire" } do
+	for _, kind in { "upgradeTool", "buy", "trainWorker", "releaseWorker", "workerOn" } do
 		toServer:FireServer(kind, payload)
 		Mock.step(0.05)
 	end
 end
 check(state.coins == coins, "nonsense buys nothing")
 Mock.step(1.5) -- so many requests at once are held back
-toServer:FireServer("hire", { id = "stocker" })
+toServer:FireServer("buy", { id = "core" })
 Mock.step(0.3) -- long enough for the next state to arrive
-check(state.workers.stocker == 1, "a request may name the thing in a table")
+check(state.coins < coins, "a request may name the thing in a table")
 
 -- closing in the middle of a show leaves nothing running
 press("Section_tools")

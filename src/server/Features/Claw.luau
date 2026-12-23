@@ -44,10 +44,6 @@ function Claw.init()
 			return sessions[session.player] == session
 		end,
 		win = function(session: Session, toy: any, mult: number, trait: string?, size: string?): number
-			-- the Stocker may have put a toy down while the claw was playing
-			if session.pad and session.padInfo and session.padInfo.stocked then
-				ToyPad.clear(session)
-			end
 			-- with a line waiting the new toy joins the back of it
 			local lined = ToyPad.queued(session) and #session.data.stash < Rules.StashMax
 			if session.pad or lined then
@@ -61,6 +57,10 @@ function Claw.init()
 			end
 			Room.refreshTrophies(session)
 			return Rules.sellMultiplier(session.data, Economy, Sales.saleBonus(session))
+		end,
+		keep = function(session: Session, toy: any, mult: number, trait: string?, size: string?)
+			table.insert(session.data.stash, { id = toy.id, mult = mult, removed = 0, trait = trait, size = size })
+			Room.refreshTrophies(session) -- an empty pad takes it from the line by itself (ToyPad.feed)
 		end,
 	})
 

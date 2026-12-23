@@ -165,6 +165,50 @@ Effects.List = {
 	},
 
 	-- smashing and the rest of the game
+	-- round a worker with a trait (client/WorkerAura): light enough for four of them on a phone
+	worker_zoomy = { -- speed lines left behind
+		layer(GLINT, { sprite = "streak", box = { 2.4, 4.4, 1.6 }, rate = 14, spread = 4, speed = { 8, 14 }, life = { 0.25, 0.4 }, size = { 0.5, 1.2, 0 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
+	},
+	worker_buff = { -- puffs of steam
+		layer(GLINT, { sprite = "puff", box = { 2.4, 4.4, 1.6 }, rate = 5, spread = 30, speed = { 1.5, 3 }, life = { 0.6, 1 }, size = { 0.3, 0.8, 1 }, fade = { 0.5, 0.7, 1 }, pull = 3, tint = "main", light = 0.3 }),
+	},
+	worker_magnetic = { -- sparks drawn in
+		layer(GLINT, { sprite = "streak", radius = 4, rate = 12, speed = { 5, 7 }, life = { 0.5, 0.6 }, size = { 0.2, 0.7, 0 }, pull = 0, drag = 0, tint = "main", along = true }),
+	},
+	worker_dizzy = { -- stars round the head
+		layer(GLINT, { box = { 2.4, 0.4, 2.4 }, drop = -2.8, rate = 7, speed = { 0.2, 0.8 }, size = { 0, 0.8, 0 }, spin = 220, tint = "main" }),
+	},
+	worker_lucky = { -- green sparkles falling
+		layer(GLINT, { box = { 2.4, 4.4, 1.6 }, drop = -2, rate = 7, speed = { 0.3, 1 }, size = { 0, 0.7, 0 }, pull = -5, spin = 120, tint = "main" }),
+	},
+	worker_fiery = { -- flames and embers
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, drop = 1, rate = 16, spread = 12, speed = { 3, 6 }, life = { 0.4, 0.7 }, size = { 0.9, 0.6, 0 }, fade = { 0.35, 0.5, 1 }, pull = 6, spin = 0, tint = "main" }),
+		layer(GLINT, { sprite = "cube", box = { 2.4, 4.4, 1.6 }, rate = 6, spread = 25, speed = { 3, 7 }, size = { 0.18, 0.14, 0 }, pull = 5, tint = { 255, 214, 90 } }),
+	},
+	worker_frosty = { -- snow
+		layer(GLINT, { sprite = "cube", box = { 3, 0.6, 3 }, drop = -3, rate = 9, speed = { 0.3, 1 }, life = { 1, 1.6 }, size = { 0.16, 0.16, 0 }, pull = -3, tint = "white" }),
+		layer(GLINT, { sprite = "puff", box = { 2.4, 4.4, 1.6 }, rate = 3, speed = { 0.3, 0.8 }, size = { 0.8, 1.4, 1.6 }, fade = { 0.7, 0.8, 1 }, tint = "main" }),
+	},
+	worker_electric = { -- crackling sparks
+		layer(GLINT, { sprite = "streak", box = { 2.4, 4.4, 1.6 }, rate = 16, speed = { 9, 16 }, life = { 0.08, 0.18 }, size = { 0.7, 1, 0 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
+	},
+	worker_ghostly = { -- mist rising
+		layer(GLINT, { sprite = "puff", box = { 2.4, 4.4, 1.6 }, rate = 6, spread = 20, speed = { 1, 2 }, life = { 1, 1.6 }, size = { 0.8, 1.6, 2 }, fade = { 0.65, 0.75, 1 }, pull = 1.5, tint = "main", light = 0.5 }),
+	},
+	worker_golden = { -- coins and glints
+		layer(GLINT, { box = { 2.4, 4.4, 1.6 }, rate = 8, size = { 0, 0.9, 0 }, tint = "main" }),
+		layer(GLINT, { sprite = "coin", box = { 2.4, 4.4, 1.6 }, rate = 3, spread = 40, speed = { 3, 5 }, size = { 0.45, 0.45, 0 }, pull = -12, spin = 160, flip = true }),
+	},
+	worker_rainbow = { -- every color in turn
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, rate = 5, speed = { 0.5, 1.5 }, size = { 0.4, 0.6, 0 }, tint = { 255, 90, 110 } }),
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, rate = 5, speed = { 0.5, 1.5 }, size = { 0.4, 0.6, 0 }, tint = { 255, 214, 70 } }),
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, rate = 5, speed = { 0.5, 1.5 }, size = { 0.4, 0.6, 0 }, tint = { 90, 235, 120 } }),
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, rate = 5, speed = { 0.5, 1.5 }, size = { 0.4, 0.6, 0 }, tint = { 90, 190, 255 } }),
+	},
+	worker_cosmic = { -- a small galaxy
+		layer(GLINT, { radius = 2.6, rate = 12, speed = { 0.1, 0.5 }, life = { 0.8, 1.6 }, size = { 0, 0.8, 0 }, pull = 0, tint = "white" }),
+		layer(GLINT, { sprite = "glow", radius = 1.8, rate = 7, speed = { 0.2, 0.8 }, life = { 0.8, 1.4 }, size = { 0.6, 1.3, 0 }, fade = { 0.6, 0.6, 1 }, pull = 0, tint = "main" }),
+	},
 	chips = {
 		layer(CUBES, { n = 16 }),
 		layer(STARS, { n = 4, tint = "white", size = { 0.35, 1.05, 0 } }),

@@ -82,6 +82,12 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openCannonPath") -- the window buys with "cannonUp"
 			end
 		end)
+		plot.prompts.chute.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openChute")
+			end
+		end)
 		plot.prompts.shop.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session and not session.game then
