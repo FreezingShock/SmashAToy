@@ -198,7 +198,7 @@ Mock.account.passes[502] = true -- bought on an earlier visit
 Mock.run(server)
 local last: { [string]: any } = {}
 Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
-	last[kind] = payload or true
+	last[kind] = if kind == "state" then Mock.state else payload or true
 end)
 local players = Mock.game:GetService("Players")
 local market = Mock.game:GetService("MarketplaceService")

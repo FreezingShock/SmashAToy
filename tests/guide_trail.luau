@@ -180,6 +180,7 @@ local function near(): number -- cubes in use
 end
 local toClient = Mock.game:GetService("ReplicatedStorage").ToClient
 state = table.clone(game.last.state)
+state.whole = true -- a made-up state is sent whole (shared/StateDelta)
 local function tell(change: { [string]: any })
 	for key, value in change do
 		state[key] = value

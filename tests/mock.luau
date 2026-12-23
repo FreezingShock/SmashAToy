@@ -597,6 +597,20 @@ function methods.FireClient(self, player, ...)
 			args[i] = received(v)
 		end
 		schedule(0, function()
+			-- a "state" message only says what changed: suites read the whole one from Mock.state
+			if args[1] == "state" then
+				local message = args[2]
+				local state = if message.whole then {} else table.clone(Mock.state or {})
+				for key, value in message do
+					if key ~= "gone" and key ~= "whole" then
+						state[key] = value
+					end
+				end
+				for _, key in message.gone or {} do
+					state[key] = nil
+				end
+				Mock.state = state
+			end
 			self.OnClientEvent:Fire(table.unpack(args))
 		end)
 	end

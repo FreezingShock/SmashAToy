@@ -55,6 +55,7 @@ export type Session = {
 	lastAction: number,
 	closing: boolean?, -- the server is shutting down and this save is being written: nothing changes now
 	dirty: boolean,
+	sent: { [string]: any }, -- what the screen has been told so far (shared/StateDelta)
 	hinted: number,
 	premium: boolean, -- Roblox Plus or Premium when last looked, for the ticket timer
 	waiting: number, -- codex rewards ready, to announce new ones
