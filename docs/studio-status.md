@@ -96,12 +96,14 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Podium models stay in detailed cubes | effects | 2026-12-22 | UPGRADES, ITEMS and the gear stands keep one model before, during and after a change; no visible jump past 45 studs and back. Desktop 76 fps in UPGRADES, 87 in ITEMS, 73 at the stands; phone emulator 90 and 91. Levels were set on the server: buying at a stand's own prompt is not tested |
 | 13 toys of `toys_high2.py` | toys | 2026-12-22 | Work: big pieces fall when cut, the book shows 8 toys in each top rarity. Nebula Serpent (458 parts) 75 to 86 fps on the pad, 58 at the machine's glass |
 | Traits Wooden, Rusty, Inked, Chrome, Ruby, Glitched, Aurora, Celestial | toys | 2026-12-22 | All eight show on a toy; the TRAITS tab lists all 20, and a new card shows in the claw reveal |
-| Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 6e97329: list, hover, card with the waving avatar (a real one too, desktop and phone), VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
+| Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 7b5ef91: list, hover, card with the waving avatar (a real one too, desktop and phone), OWNER on the group's owner in all four places, real faces, VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
+| Faces in the player list, Roblox Plus tickets | hud | With real accounts, each small face in the list shows the whole Roblox head shot, hat included, in a frame as tall as the row. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
+| Chat and labels with real accounts | hud | Needs two real accounts, not Studio's test players: messages and whispers reach the other player, PREMIUM on a Roblox Plus or Premium account, avatars and friend and block prompts for real players |
 | A calmer first break | smashing | Test save: smash the first toy. Only about three parts wear a price and the guide's GRAB step shows no count. After the first sale, prices and counts are back as usual |
 | Phones are landscape only | hud | On a real phone held upright, and the emulator: the game stays sideways from the first moment (loading, title, playing), with the toy's whole name and HITS LEFT clear of the settings button |
 | The screen appears in stages | hud | On a test save: at first only the toy's bar, the guide card and the hammer. Coins and bag appear with the first parts, the menu buttons with the first sale, tickets with the first claw game, the sprint bar on first leaving your Arcade. The guide reads SMASH, GRAB, SELL, WIN, and no 0 WAITING. An older save shows everything at once |
