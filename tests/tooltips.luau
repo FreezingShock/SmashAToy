@@ -332,7 +332,7 @@ do
 	local screen = Mock.Instance.new("Frame")
 	screen.Parent = home
 	load("Menu").build(screen, false, nothing)
-	check(#hung == 7, `the title screen has {#hung} tooltips, not one for each button`)
+	check(#hung == 11, `the title screen has {#hung} tooltips, not one for each button`)
 	for i, make in hung do
 		draw(make(), `title {i}`)
 	end

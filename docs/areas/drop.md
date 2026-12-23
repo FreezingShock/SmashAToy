@@ -29,6 +29,7 @@ The server rolls everything as the chute stops and sends it. The client works ou
 - A click ends the phase it is in, whichever that is. A test or a film that clicks early must wait `Config.Drop.Skip` first.
 - To look straight down the shaft the camera goes in over the front of the cup. A straight line from the view of the board goes through the desk.
 - Star cups are on the walls, so the toys and the boards behind them move together when a card moves the cups.
+- Leaving, dying or a shutdown after the cards are known lands the capsule without pushes (`DropGame.leave`). A refund there was a free new draw.
 - Toys the Stocker fetches make no capsules, or they would pile up while nobody plays.
 
 ## Gaps
@@ -49,4 +50,4 @@ The server rolls everything as the chute stops and sends it. The client works ou
 | `src/client/DropHud.luau` | Its screen: chances, cards, ring, push buttons |
 | `src/client/DropMenu.luau` | Its window: toys, how to play, odds, PLAY |
 | `src/client/Capsules.luau` | The capsule counter beside the tickets |
-| `src/client/PlayStage.luau` | What the two machines' games share: hiding things, the camera |
+| `src/client/PlayStage.luau` | What the three machines' games share: hiding things, the camera |

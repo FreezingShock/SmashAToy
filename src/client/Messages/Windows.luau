@@ -31,6 +31,12 @@ return {
 	openRebirth = function()
 		Hud.open("rebirth")
 	end,
+	openCannon = function()
+		Hud.open("cannon")
+	end,
+	openCannonPath = function()
+		Hud.open("cannonpath")
+	end,
 	openUpgrades = function()
 		Hud.open("upgrades", { tab = "gear" })
 	end,

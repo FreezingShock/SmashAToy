@@ -1,0 +1,19 @@
+{
+  "first": "The first build",
+  "releases": [
+    { "from": "1004d8b", "name": "Prize toys" },
+    { "from": "86c73b6", "name": "The arcade opens" },
+    { "from": "d7c78d0", "name": "Shop and claw makeover" },
+    { "from": "f520b6f", "name": "Smash it for real" },
+    { "from": "d013735", "name": "A whole new look" },
+    { "from": "2ccf05c", "name": "Arrows and combos" }
+  ],
+  "rename": {
+    "a4d769a": "The first Smash a Toy",
+    "f131158": "The first playable version is finished"
+  },
+  "hide": [
+    "^Merge ", "^Studio ", "^Record ", "^Split ", "^Point ", "^Drop a row", "^Add the uploaded", "^Use the uploaded",
+    "^Fill in the uploaded", "^Name every sound", "^Apply lessons", "^Label test-save", "^Add a throwaway save"
+  ]
+}

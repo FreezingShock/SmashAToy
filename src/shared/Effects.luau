@@ -55,6 +55,7 @@ local SPARKS: Layer = {
 	sprite = "streak", n = 12, life = { 0.2, 0.45 }, speed = { 20, 38 }, spread = 180, size = { 1.57, 1.05, 0 },
 	fade = { 0, 0, 1 }, pull = -10, drag = 4, spin = 0, tint = "accent", light = 1, along = true,
 }
+local GOLD = { 255, 205, 66 }
 local GLINT: Layer = {
 	sprite = "star", rate = 7, life = { 0.5, 1 }, speed = { 0.3, 1.5 }, spread = 180, size = { 0, 1.05, 0 },
 	fade = { 0, 0, 1 }, pull = 1, drag = 1, spin = 90, tint = "accent", light = 1,
@@ -267,6 +268,29 @@ Effects.List = {
 		layer(CUBES, { sprite = "coin", n = 14, size = { 1.31, 1.31, 0.88 }, spread = 40, speed = { 14, 24 }, tint = { 255, 205, 66 }, spin = 200, flip = true }),
 		layer(STARS, { n = 6, tint = { 255, 225, 90 } }),
 	},
+	-- a sale, from client/SaleShow: the counter pays out, keeps gushing, and the player stands in the rain
+	sale_part = {
+		layer(CUBES, { n = 4, speed = { 5, 11 }, size = { 0.4, 0.36, 0.12 }, spread = 80 }),
+		layer(STARS, { n = 2, speed = { 2, 7 }, size = { 0.3, 0.9, 0 } }),
+	},
+	sale_burst = {
+		layer(FLASH, { size = { 3, 9, 3 }, tint = GOLD }),
+		layer(RING, { size = { 1, 9, 12 }, life = { 0.45, 0.45 }, tint = GOLD }),
+		layer(CUBES, { sprite = "coin", n = 30, size = { 1.2, 1.2, 0.8 }, life = { 0.9, 1.5 }, spread = 42, speed = { 18, 34 }, tint = GOLD, spin = 200, flip = true }),
+		layer(SPARKS, { n = 16, spread = 60, tint = { 255, 225, 120 } }),
+		layer(STARS, { n = 12, speed = { 6, 18 }, tint = { 255, 240, 170 } }),
+	},
+	sale_fountain = {
+		layer(CUBES, { sprite = "coin", n = 14, size = { 1.1, 1.1, 0.7 }, life = { 0.8, 1.3 }, spread = 30, speed = { 18, 30 }, tint = GOLD, spin = 200, flip = true }),
+		layer(STARS, { n = 5, speed = { 6, 16 }, tint = { 255, 240, 170 } }),
+	},
+	sale_catch = {
+		layer(STARS, { n = 2, speed = { 3, 8 }, size = { 0.3, 1, 0 }, pull = 5, tint = { 255, 235, 150 } }),
+	},
+	sale_rain = {
+		layer(GLINT, { sprite = "coin", rate = 34, box = { 11, 1, 11 }, drop = -9, spread = 8, life = { 0.8, 1.05 }, speed = { 0, 1 }, size = { 0.7, 0.8, 0.6 }, fade = { 0, 0, 1 }, pull = -26, drag = 0, spin = 160, tint = GOLD, light = 0.2, flip = true }),
+		layer(GLINT, { rate = 16, box = { 7, 6, 7 }, life = { 0.4, 0.8 }, tint = { 255, 235, 150 } }),
+	},
 	collect = {
 		layer(STARS, { n = 3, speed = { 2, 6 }, size = { 0.35, 1.22, 0 }, pull = 6, tint = "main" }),
 		layer(FLASH, { size = { 0.8, 1.8, 0.4 } }),
@@ -397,6 +421,14 @@ Effects.Screen = {
 	coins = {
 		{ sprite = "coin", n = 10, life = 0.8, speed = { 140, 320 }, size = { 24, 20 }, tint = { 255, 205, 66 }, spin = 120, pull = 900 },
 		{ sprite = "star", n = 4, life = 0.4, speed = { 60, 160 }, size = { 20, 0 }, tint = { 255, 240, 160 }, spin = 160 },
+	},
+	purse_coin = { -- a coin of a sale reaches the counter
+		{ sprite = "star", n = 3, life = 0.35, speed = { 60, 170 }, size = { 20, 0 }, tint = { 255, 240, 160 }, spin = 160 },
+	},
+	purse_full = { -- the last one
+		{ sprite = "ring", n = 1, life = 0.45, speed = { 0, 0 }, size = { 30, 190 }, tint = GOLD },
+		{ sprite = "coin", n = 10, life = 0.8, speed = { 140, 340 }, size = { 24, 18 }, tint = GOLD, spin = 120, pull = 900 },
+		{ sprite = "star", n = 12, life = 0.6, speed = { 120, 340 }, size = { 28, 0 }, tint = { 255, 240, 160 }, spin = 200 },
 	},
 	upgrade = { -- a new level on the workshop's stage
 		{ sprite = "ring", n = 1, life = 0.45, speed = { 0, 0 }, size = { 60, 330 }, tint = "main" },
