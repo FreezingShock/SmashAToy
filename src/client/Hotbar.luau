@@ -16,6 +16,7 @@ local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local WorkerJobs = require(Shared:WaitForChild("WorkerJobs"))
 
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
@@ -71,6 +72,8 @@ local function mine(): { any }
 	for _, tool in Tools.List do
 		if tool.bare then
 			bare = tool
+		elseif state and WorkerJobs.lent(state, tool.id) then
+			continue -- a worker is swinging it
 		elseif tool.cost == 0 or (state and state.tools[tool.id]) then
 			table.insert(list, tool)
 		end

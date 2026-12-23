@@ -36,7 +36,7 @@ if sheet then
 	local Models = shared:FindFirstChild("Models")
 	local TierLook, GearModels, ToolModels = Mock.require(Models:FindFirstChild("TierLook")), Mock.require(Models:FindFirstChild("GearModels")),
 		Mock.require(Models:FindFirstChild("ToolModels"))
-	local Bags, Outfit = load("Bags"), load("Outfit")
+	local Bags = load("Bags")
 	local rows: { (number) -> any } = {}
 	for _, tool in Tools.List do
 		table.insert(rows, function(tier)
@@ -46,11 +46,6 @@ if sheet then
 	for _, id in Economy.GearOrder do
 		table.insert(rows, function(tier)
 			return UpgradeShow.fromSpecs(TierLook.dress(GearModels.get(id, Bags.List[tier * 2 + 1]), tier))
-		end)
-	end
-	for _, worker in Workers.List do
-		table.insert(rows, function(tier)
-			return UpgradeShow.fromModel(Outfit.build(worker.cast, tier, roblox.CFrame.identity))
 		end)
 	end
 	if process.args[2] == "bags" then

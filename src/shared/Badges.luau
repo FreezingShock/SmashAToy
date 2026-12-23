@@ -17,7 +17,6 @@ Badges.Rarity = {
 -- by id in Cast.List, no two alike
 Badges.Characters = {
 	penny = "coin", rusty = "gear", keeper_tools = "toolbox", keeper_bags = "bag", pip = "bubble", nova = "flask", gus = "trophy",
-	worker_collector = "basket", worker_seller = "awning", worker_smasher = "impact", worker_stocker = "crate",
 } :: { [string]: string }
 
 -- by id in Notices.Kinds
