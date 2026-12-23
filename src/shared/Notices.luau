@@ -49,6 +49,7 @@ Notices.Kinds = {
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
 	room = { face = "lime", icon = "expand", label = "BIGGER ARCADE", sound = "news_win", effect = "perfect", win = true },
 	hired = { face = "cyan", icon = "friends", label = "NEW WORKER", sound = "news_win", effect = "perfect", win = true },
+	keeper = { face = "yellow", icon = "toys", label = "NEW KEEPER", sound = "news_good", effect = "good", win = true },
 	workerTicket = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good" },
 	crewFull = { face = "orange", icon = "friends", label = "CREW FULL", sound = "news_no", no = true },
 	letGo = { face = "yellow", icon = "coins", label = "GOODBYE", sound = "news_coins", effect = "coins", sum = true },

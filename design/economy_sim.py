@@ -146,6 +146,16 @@ def cycle(t,u,sd,r,pit=None,stage=1):
   trips=-(-t['chunks']//bag(u['bag'])); T+=WALK['parts']+trips*10+t['chunks']*.15/PULL[u['magnet']]**.5
   T*=HUMAN
   return T,t['value']*v*STAGE_VALUE[stage-1]*MULT[q]*gold*buyer(u['buyer'])*(1-SHARE+SHARE*CORE_BONUS*CORE[u['core']])-t['play'],q
+# Keepers (--keepers): the player buys each one when a third of the purse pays for it, and smashes the one on
+# the pad every time it stands there again
+KEEPERS='--keepers' in sys.argv
+KEEP=LUAU.split('Economy.Keepers = {')[1].split('\n}')[0]
+KSHARE,KWAIT=(float(re.search(r'\b%s = ([\d.]+)'%k,KEEP).group(1)) for k in ('share','rebuild'))
+KCOST=[price(int(t),float(m)) for t,m in re.findall(r'Economy\.price\((\d), ([\d.]+)\)',KEEP)]
+def keeper(t,u): # seconds and coins of smashing one, from the claw and back to it
+  hits=-(-t['hp']//(u['dps']*SWING)); trips=-(-t['chunks']//bag(u['bag']))
+  T=WALK['pad']+hits*SWING*1.25+WALK['parts']+trips*10+t['chunks']*.15/PULL[u['magnet']]**.5
+  return T*HUMAN,t['value']*KSHARE*buyer(u['buyer'])
 def ev(ti,u,sd,stage=1,seed=1):
   r=random.Random(seed);A=[cycle(TOYS[ti],u,sd,r,stage=stage) for _ in range(150)]
   return sum(a[1] for a in A)/sum(a[0] for a in A)
@@ -185,7 +195,12 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
     k=(ti,s,tuple(v if k!='dps' else float('%.2g'%v) for k,v in u.items() if k!='frenzy'))
     if k not in cache: cache[k]=ev(ti,u,sd,s)
     return cache[k]
+  keep,ready=0,0
   while T<maxT:
+    if KEEPERS:
+      while keep<len(KCOST) and c*.34>=KCOST[keep]: c-=KCOST[keep];keep+=1;ev_.append((T/60,'keeper%d'%keep))
+      if keep and T>=ready:
+        dt,g=keeper(TOYS[tier],lift(u));T+=dt;ready=T+KWAIT;c+=g*(1+bonus)*sale;run+=g*(1+bonus)*sale
     best=max((i for i in range(tier+1) if i==0 or c>=TOYS[i]['play']),key=lambda i:E(i,u))
     dt,g,q=cycle(TOYS[best],lift(u),sd,r,pits[best],3 if best<tier else stage);T+=dt;n+=1
     # first win of each toy adds its sell bonus (ten a shelf at first, fewer higher up)
@@ -261,4 +276,8 @@ if __name__=='__main__':
       for text in pool.map(runs,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
     else:
      for text in pool.map(report,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
+  if KEEPERS:
+    for i,t in enumerate(TOYS[2:],2): # with the gear a player has about then
+      u=dict(claw=i,bag=i,buyer=i,magnet=i,core=i,frenzy=0,dps=dps([i*3]*min(i+2,len(TOOLS))))
+      T,g=keeper(t,u); print('T%d coins a minute: Keeper %.0f, winning %.0f'%(i+1,g/T*60,ev(i,u,.08,2)*60))
   if '--log' in sys.argv: print([(round(t,1),e) for t,e in play(.08,3)[1]])

@@ -48,6 +48,14 @@ for _, toy in toys do
 end
 local book = Codex.build(Economy, allToys, Tools.List, Catalog.List)
 
+-- Keepers are kept apart: no machine may hold one, and the book does not ask for one
+local keepers: { [string]: any } = {}
+for _, module in Shared.KeeperToys:GetChildren() do
+	local toy = require(module) :: any
+	keepers[toy.id] = toy
+end
+
+ToyList.keepers = keepers
 ToyList.byId = toys
 ToyList.voxels = toyVoxels -- solid voxels that can be smashed off
 ToyList.byTier = toysByTier

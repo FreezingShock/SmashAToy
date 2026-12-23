@@ -34,6 +34,7 @@ local PixelSign = require(script.Parent.PixelSign)
 local RebirthStand = require(script.Parent.RebirthStand)
 local SellStand = require(script.Parent.SellStand)
 local TicketStand = require(script.Parent.TicketStand)
+local KeeperShelf = require(script.Parent.KeeperShelf)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
 local Shops = require(script.Parent.Shops)
@@ -302,6 +303,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	TicketStand.build(model, function(spec)
 		return itemFrame(origin, spec)
 	end)
+	local keeperPrompt = KeeperShelf.build(model, itemFrame(origin, item(Layout.items, "keepers")))
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
 	Decor.room(folder(model, "Dressing"), origin, 0)
@@ -340,7 +342,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt },
+		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
 		gear = gear,
 	}
 end
@@ -516,6 +518,7 @@ function World.setSize(plot: Plot, level: number)
 	end
 	GearStands.shift(plot.model, shiftOf)
 	TicketStand.shift(plot.model, shiftOf)
+	KeeperShelf.shift(plot.model, shiftOf(item(Layout.items, "keepers")))
 	Stations.setLevel(plot, level)
 	move(plot.machine, item(Layout.items, "claw"))
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))

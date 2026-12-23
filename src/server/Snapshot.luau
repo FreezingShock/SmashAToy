@@ -16,6 +16,7 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local Conveyor = require(Server.Conveyor)
 local Rewards = require(Server.Features.Rewards)
+local KeeperShelf = require(Server.KeeperShelf)
 local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
 local Sales = require(Server.Sales)
@@ -153,9 +154,13 @@ function Snapshot.send(session: Session)
 		stars = data.stars,
 		tree = data.tree,
 		vault = #data.vault, -- toys that come back with a better machine
+		keepers = data.keepers,
+		keeperOut = data.keeperOut,
+		keeperClock = data.keeperClock, -- when it has rebuilt itself
 		store = Checkout.state(session),
 		rewards = Rewards.state(session),
 	}
+	KeeperShelf.show(session.plot.model, data)
 	local news = StateDelta.pack(session.sent, state)
 	if news then
 		send(session.player, "state", news)

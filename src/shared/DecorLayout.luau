@@ -233,9 +233,6 @@ function DecorLayout.room(level: number): { Place }
 	-- the right wall, between the workers' strip and the trophies
 	put("plant_leafy", edge - 4, back + 14, 250)
 	put("plant_cactus", edge - 4, back + 20, 270)
-	-- the left wall, past Toy Drop's board
-	put("plant_topiary", -edge + 4, -14)
-	put("plant_blades", -edge + 4, -18.5, 90)
 	put("tokens", edge - 10, back + 14, 50)
 
 	put("art_burst", 36, back, 0, 4.3)
