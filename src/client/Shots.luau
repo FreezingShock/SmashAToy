@@ -280,7 +280,7 @@ function Shots.effect(id: string): (any) -> ()
 		local muzzle = ctx.point("muzzle")
 		if muzzle then
 			-- not kept with the weapon: a rocket flies on when its launcher is put away
-			local toy = if ctx.free then nil else React.toy(Players:GetPlayerFromCharacter(ctx.character)) :: Model?
+			local toy = if ctx.free then nil else React.near(ctx.target, 50) :: Model?
 			Shots.launch(id, muzzle.Position, ctx.target, ctx.delay, toy, ctx.own, ctx.calm, function()
 				return if ctx.tool and ctx.tool.Parent == ctx.character then ctx.point("muzzle") else nil
 			end, ctx.free)

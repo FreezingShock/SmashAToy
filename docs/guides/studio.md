@@ -51,6 +51,14 @@ return Kit.run({ { "open", { name = "upgrades", tab = "weapons" } }, { "where", 
 return Kit.run({ { "phone" }, { "windows" }, { "phone", false } })
 ```
 
+When the fight camera shows the wrong thing, record it (`client/CamTrace`), always on the client: start, hold left click for 10 seconds, stop, then read the lines in pages into a file. `stop` also counts where the player's body was on screen and who moved the camera last; the lines say why it reset or jumped.
+
+```lua
+return Kit.run({ { "camtrace", "start" } })
+return Kit.run({ { "camtrace", "stop" } })
+return Kit.run({ { "camtrace", { from = 1, count = 200 } } })
+```
+
 Camera arguments on `screen_capture` move the camera in the very moment of the picture, so outlines, which are worked out for where the camera is, show lines for the old place. Put the camera there first (`Dev shot`), wait a second, then capture without arguments. The tool can also leave the camera on `Scriptable`, which looks like a frozen camera in the game. After a capture in Play, run `workspace.CurrentCamera.CameraType = Enum.CameraType.Custom` on the client, and do not report a frozen camera until it happens without a capture before it.
 
 Performance runs need weak weapons, or the toy is gone before there is anything to measure (a top rocket ends a Colossal Divine toy in under a second). After a preset, lower the weapon first: `{ "set", { tools = { rocket = 1 } } }`, then `autosmash`.

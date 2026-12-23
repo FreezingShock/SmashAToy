@@ -23,10 +23,12 @@ local BUTTONS = {
 	{ id = "settings", text = "SETTINGS", face = "violet", icon = "gear" },
 }
 
--- a dark shade that thins out, so words stay readable over a moving picture
-local function shade(parent: Instance, position: UDim2, size: UDim2, rotation: number, strength: number)
+-- a dark shade that thins out over `length` of the screen, so words stay readable over a moving picture.
+-- It is as dark as it gets all the way from the screen's edge to the glass's, beside a phone's notch.
+local function shade(parent: Instance, position: UDim2, size: UDim2, rotation: number, strength: number, length: number)
 	local frame = Ui.box({ Name = "Shade", Position = position, Size = size, BackgroundColor3 = C.dark, Parent = parent })
-	Ui.make("UIGradient", { Rotation = rotation, Transparency = NumberSequence.new(1 - strength, 1), Parent = frame })
+	Ui.make("UIGradient", { Rotation = rotation, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - strength),
+		NumberSequenceKeypoint.new(Ui.Over / (Ui.Over + length), 1 - strength), NumberSequenceKeypoint.new(1, 1) }), Parent = frame })
 end
 
 -- used until the logo picture is uploaded
@@ -130,9 +132,9 @@ end
 -- builds the title into `parent`; `choose` gets "play" or the id of a window in BUTTONS
 function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()): (Frame, Panorama.Screen)
 	local root = Ui.clear({ Name = "Menu", Size = UDim2.fromScale(1, 1), Active = true, ZIndex = 20, Parent = parent })
-	local fade = Ui.box({ Name = "Fade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, Parent = root })
-	shade(root, UDim2.new(), UDim2.fromScale(0.62, 1), 0, 0.88)
-	shade(root, UDim2.fromScale(0, 0.55), UDim2.fromScale(1, 0.45), -90, 0.85)
+	local fade = Ui.cover({ Name = "Fade", BackgroundColor3 = C.dark, Parent = root })
+	shade(root, UDim2.fromScale(-Ui.Over, -Ui.Over), UDim2.fromScale(0.62 + Ui.Over, Ui.Cover), 0, 0.88, 0.62)
+	shade(root, UDim2.fromScale(-Ui.Over, 0.55), UDim2.fromScale(Ui.Cover, 0.45 + Ui.Over), -90, 0.85, 0.45)
 
 	logo(root, compact)
 	local left = if compact then 40 else 60

@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Workers = require(Shared.Workers)
@@ -103,7 +104,7 @@ function WorkerDesk.init()
 				return false
 			end
 			-- an uncollected Core waits for its owner, which also stops an idle player farming toys
-			for _, piece in Loose.list(session.player) do
+			for _, piece in Loose.list(session.player, session.plot.padPosition) do
 				if piece.core then
 					return false
 				end
@@ -141,12 +142,16 @@ handlers.hire = function(session, payload)
 		return
 	end
 	local hired = Workers.level(session.data, info.id) > 0
+	if hired and os.clock() - (session.hiredAt[info.id] or -math.huge) < Config.HireAgain then
+		return -- the second half of a double click on HIRE
+	end
 	if not hired and session.data.tier < info.tier then
 		Buying.short(session, nil)
 		return
 	end
 	local done = Buying.climb(session, "worker", info.id, Workers.step(session.data, info.id), if hired then reach else "one")
 	if done and not hired then
+		session.hiredAt[info.id] = os.clock()
 		toast(session.player, `{info.name} joined your crew!`, "good", { kind = "hired", worker = info.id })
 	end
 end

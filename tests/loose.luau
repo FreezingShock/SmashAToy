@@ -260,9 +260,9 @@ do
 	Mock.step(4)
 	local piece = Loose.list(me)[1]
 	check(piece.perched, "it rests on the toy")
-	Loose.settle(me, low)
+	Loose.settle(low.middle, low)
 	check(#inbox(me, "toss") == 0, "and stays while that holds")
-	Loose.settle(me)
+	Loose.settle(low.middle)
 	check(not piece.perched and piece.position.Y < 1 and #inbox(me, "toss") == 1, "then drops to the floor")
 	Loose.drain(me)
 end
