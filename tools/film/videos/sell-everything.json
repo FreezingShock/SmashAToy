@@ -1,0 +1,31 @@
+{
+ "id": "sell-everything",
+ "title": "Full bag, sell everything",
+ "music": "loose_change",
+ "hook": "full bag. | *sell everything.*",
+ "cuts": [
+  {"shot": "$2", "from": "sale-0.2", "len": 2.2, "counter": {"to": "sale", "over": 1.5}},
+  {"shot": "S2", "from": "finish-1", "len": 1.9, "title": true, "in": "whip"},
+  {"shot": "S4", "from": "big-0.6", "len": 1.6, "say": "smash it", "in": "punch"},
+  {"shot": "S8", "from": "finish-0.4", "len": 1.6, "say": "grab *everything*", "in": "flash"},
+  {"shot": "$3", "from": "sale-0.5", "len": 2.5, "say": "cash it *in*", "in": "whip"},
+  {"shot": "M1", "from": 1.2, "len": 1.9, "say": "and spend *all* of it", "in": "punch"},
+  {"shot": "S7", "from": "big-0.4", "len": 1.9, "say": "worth it", "in": "flash"}
+ ],
+ "outro": {
+  "line": "coming soon on *Roblox*",
+  "search": "Smash a Toy",
+  "read": "Smash a Toy! Coming soon on Roblox."
+ },
+ "cover": {
+  "at": 0.3
+ },
+ "captions": {
+  "tiktok": "the best part of the whole game #roblox #robloxgames #satisfying #smashatoy",
+  "instagram": "the best part of the whole game\n\nSmash a Toy is coming soon on Roblox.\n#roblox #robloxgames #satisfying #smashatoy",
+  "youtube": {
+   "title": "Full bag. Sell everything. #shorts",
+   "description": "the best part of the whole game\nSmash a Toy is coming soon on Roblox. #roblox #shorts"
+  }
+ }
+}

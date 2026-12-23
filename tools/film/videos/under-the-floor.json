@@ -1,0 +1,30 @@
+{
+ "id": "under-the-floor",
+ "title": "What's under the floor?",
+ "music": "neon_after_closing",
+ "hook": "what's under | the *floor?*",
+ "cuts": [
+  {"shot": "R2", "from": "below-1.2", "len": 1.7},
+  {"shot": "P3", "from": 2, "len": 1.7, "title": true, "in": "flash"},
+  {"shot": "R2", "from": "below-0.2", "len": 2.4, "say": "wait, *wait*, where are we going?", "in": "punch"},
+  {"shot": "R2", "from": "below+3", "len": 2.4, "in": "punch"},
+  {"shot": "R2", "from": "below+7", "len": 2.4, "say": "okay, you keep the *stars* {star}", "in": "whip"},
+  {"shot": "S7", "from": "big-0.4", "len": 2, "say": "and come back *stronger*", "in": "flash"}
+ ],
+ "outro": {
+  "line": "coming soon on *Roblox*",
+  "search": "Smash a Toy",
+  "read": "Smash a Toy! Coming soon on Roblox."
+ },
+ "cover": {
+  "at": 0.3
+ },
+ "captions": {
+  "tiktok": "rebirth goes a lot deeper than i expected #roblox #robloxgames #satisfying #smashatoy",
+  "instagram": "rebirth goes a lot deeper than i expected\n\nSmash a Toy is coming soon on Roblox.\n#roblox #robloxgames #satisfying #smashatoy",
+  "youtube": {
+   "title": "What's under the arcade floor? #shorts",
+   "description": "rebirth goes a lot deeper than i expected\nSmash a Toy is coming soon on Roblox. #roblox #shorts"
+  }
+ }
+}

@@ -30,6 +30,10 @@ export type Shot = {
 	fill: boolean?,
 }
 
+-- How much farther back every camera stands than its path says, so that the toy, the player and the
+-- Arcade round them all fit in a tall picture. Shots of the whole room are far enough already.
+FilmShots.Back = 1.35
+
 -- Three players at three points of the game. `set` goes through the same limits as a loaded save.
 FilmShots.States = {
 	new = { preset = "fresh", set = { starter = true } },

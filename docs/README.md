@@ -23,6 +23,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [ui](areas/ui.md) | Design system, title, book, settings, icons |
 | [effects](areas/effects.md) | Sounds, particles and highlights |
 | [shop](areas/shop.md) | Robux shop, UPGRADES window, receipts |
+| [film](areas/film.md) | Filming the game and cutting short videos |
 | [studio](areas/studio.md) | Running and testing in Roblox Studio |
 | [integration](areas/integration.md) | Merging, docs, checks, repo tooling |
 
@@ -32,6 +33,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 |---|---|
 | [previews](guides/previews.md) | Drawing or filming anything without Studio |
 | [studio](guides/studio.md) | The sync, playtest and report loop |
+| [film](guides/film.md) | Recording takes and cutting a video |
 | [threads](guides/threads.md) | Splitting work across parallel threads |
 | [setup](guides/setup.md) | Installing Rojo, Studio MCP and Blender on a computer |
 | [blender](guides/blender.md) | When to use Blender and how to get a mesh into the game |

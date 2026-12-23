@@ -396,11 +396,11 @@ function ops.ready(data)
 	if shot.tool then
 		Weapons.use(shot.tool)
 	end
-	local back = 1
+	local back = if shot.anchor == "room" then 1 else FilmShots.Back
 	local toy = React.toy()
 	if toy and toy:IsA("Model") and shot.anchor == "pad" then
 		local _, size = toy:GetBoundingBox()
-		back = math.clamp(size.Y / Film.Big, 1, 1.8)
+		back *= math.clamp(size.Y / Film.Big, 1, 1.5)
 	end
 	local steps = {}
 	for _, one in shot.does or {} do

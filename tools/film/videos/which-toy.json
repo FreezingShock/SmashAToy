@@ -1,0 +1,32 @@
+{
+ "id": "which-toy",
+ "title": "Which toy will I get?",
+ "music": "token_lounge",
+ "hook": "what's it going | to *grab?*",
+ "cuts": [
+  {"shot": "C1", "from": "win-3", "len": 1.9},
+  {"shot": "C1", "from": 1.5, "len": 1.6, "title": true, "in": "whip"},
+  {"shot": "C1", "from": "phase=carry", "len": 2.2, "say": "please don't *drop* it", "in": "punch"},
+  {"shot": "C1", "from": "shown-3", "len": 2.5, "say": "come on, come on, *come on!*", "in": "flash"},
+  {"shot": "C5", "from": "win-3", "len": 2.2, "say": "this one is all *luck*", "in": "whip"},
+  {"shot": "C5", "from": "shown-1.5", "len": 1.6, "in": "punch"},
+  {"shot": "C6", "from": "launch-0.8", "len": 1.9, "say": "or just *shoot* the toy", "in": "whip"},
+  {"shot": "C6", "from": "shown-1.5", "len": 1.9, "say": "so which one would *you* play?", "in": "flash"}
+ ],
+ "outro": {
+  "line": "coming soon on *Roblox*",
+  "search": "Smash a Toy",
+  "read": "Smash a Toy! Coming soon on Roblox."
+ },
+ "cover": {
+  "at": 0.3
+ },
+ "captions": {
+  "tiktok": "claw, drop or cannon? #roblox #robloxgames #satisfying #smashatoy",
+  "instagram": "claw, drop or cannon?\n\nSmash a Toy is coming soon on Roblox.\n#roblox #robloxgames #satisfying #smashatoy",
+  "youtube": {
+   "title": "Which toy will I get? #shorts",
+   "description": "claw, drop or cannon?\nSmash a Toy is coming soon on Roblox. #roblox #shorts"
+  }
+ }
+}
