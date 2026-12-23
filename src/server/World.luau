@@ -599,10 +599,12 @@ function World.setStage(plot: Plot, stage: number)
 	end
 	if stage >= 4 then -- golden arch inside the door
 		local gold = { Material = Enum.Material.Foil }
-		for _, x in { -9.5, 9.5 } do
-			piece(Vector3.new(2, 16, 2), x, 8, HALF - 3, Color3.fromRGB(255, 200, 60), gold)
+		-- its posts stand in the gap between the door and what is beside it (tests/gear_stands)
+		for _, x in { -9.1, 9.1 } do
+			piece(Vector3.new(1.8, 16, 2), x, 8, HALF - 3, Color3.fromRGB(255, 200, 60), gold).Name = "Arch"
 		end
 		local top = piece(Vector3.new(21, 3, 2), 0, 17.5, HALF - 3, Color3.fromRGB(255, 200, 60), gold)
+		top.Name = "Arch"
 		top.CFrame *= CFrame.Angles(0, math.pi, 0)
 		Build.label(top, "SMASH A TOY", DARK)
 	end
