@@ -5,6 +5,7 @@
 -- The weapon's part of it is `combo` in Shared/Attacks/<tool>:
 --   length  strikes in a combo; the last one is the finisher
 --   per     strikes from one place before the player jumps to another part of the toy
+--   stay    places on one side of the toy before going on to the next side
 --   touch   the arms and weapon at the moment of the hit
 --   lift, side, coil   degrees the arm draws back up, sideways, and the weapon draws back
 --   twist, lean        degrees the waist turns and bends into it
@@ -68,6 +69,44 @@ end
 function Combo.place(spec: any, n: number): (number, boolean)
 	local _, angle, final = placeOf(spec, n)
 	return angle, final
+end
+
+-- Where the body really goes. It stays on one side of the toy for a few stops, starting with the
+-- side the player is on, then blinks to another: the camera only has to move when the side changes.
+local STAY = 3 -- stops on each side, unless the weapon says otherwise (`stay`)
+local SPREAD, ONWARD = 0.2, 45 -- how much of the way round one side takes; degrees to the next side
+-- The order of the sides: round one way, back past the front and round the other. Each is next to the
+-- one before, and none is far from the player's own side, so letting go is never a big jump home.
+local ORDER = { 0, 1, 2, 1, 0, -1, -2, -1 }
+local function stopsTo(spec: any, n: number): number
+	return n // spec.length * math.ceil(spec.length / spec.per) + n % spec.length // spec.per
+end
+
+-- which side strike `n` is on, from 0, when the player began with strike `first`
+function Combo.side(spec: any, n: number, first: number): number
+	return math.max(0, stopsTo(spec, n) - stopsTo(spec, first)) // (spec.stay or STAY)
+end
+
+-- degrees round the toy from the player: the strike, and the middle of its side
+function Combo.route(spec: any, n: number, first: number): (number, number)
+	local _, angle = placeOf(spec, n)
+	local middle = ORDER[Combo.side(spec, n, first) % #ORDER + 1] * ONWARD
+	return middle + angle * SPREAD, middle
+end
+
+-- degrees from strike `n` to each stop still to come on its side, its own (0) first
+function Combo.coming(spec: any, n: number, first: number): { number }
+	local here, middle = Combo.route(spec, n, first)
+	local list = { 0 }
+	for next = n + 1, n + 60 do
+		local angle, side = Combo.route(spec, next, first)
+		if side ~= middle then
+			break
+		elseif next % spec.length % spec.per == 0 then
+			table.insert(list, angle - here)
+		end
+	end
+	return list
 end
 
 -- each kind: the way the weapon travels (degrees: 0 from the right, 90 from above, 180 from the
@@ -332,6 +371,13 @@ end
 -- Back to where the player stands: how the body turns on the way down (undone by the landing), and
 -- the pose, which ends standing still. `Combo.Home` is how long it takes.
 Combo.Home = 0.5
+
+-- Seconds from the start of a strike until a combo on a toy is over, if nothing follows. Someone who
+-- clicks for every strike leaves gaps; the body, the camera and the combo wait for them, so that
+-- clicking looks as calm as holding. `interval` is the weapon's, as fast as it swings right now.
+function Combo.wait(interval: number): number
+	return math.max(0.9, interval + 0.45)
+end
 Combo.Lands = 0.3 -- seconds until the feet are down
 
 -- `punching` walks back upright, with no flip.

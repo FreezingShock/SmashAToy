@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.Shared
 local Breaking = require(Shared.Breaking)
 local Config = require(Shared.Config)
 local Drop = require(Shared.Drop)
+local Coop = require(Shared.Coop)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Prestige = require(Shared.Prestige)
@@ -65,7 +66,9 @@ end
 --   pieces  the most loose pieces they make       fling  how hard they fly from the hit
 --   falls   they lost what held them up           toward  tossed to this spot instead
 --   blast   the hit was an explosion this big     rate   share of full value they are worth (workers)
-export type How = { pieces: number, fling: number, falls: boolean?, toward: Vector3?, blast: number?, rate: number? }
+--   helper  a visitor made the hit: parts of their own drop too, at this share of the value and bag space
+export type Helper = { player: Player, value: number, voxels: number }
+export type How = { pieces: number, fling: number, falls: boolean?, toward: Vector3?, blast: number?, rate: number?, helper: Helper? }
 
 -- where loose pieces may lie round the toy on the pad
 local function area(session: Session): VoxelFlight.Area
@@ -97,30 +100,60 @@ function ToyPad.spill(session: Session, voxels: { VoxelGrid.Voxel }, from: Vecto
 		return
 	end
 	local round = area(session)
-	Loose.settle(session.player, round) -- what this hit left unsupported
+	Loose.settle(round.middle, round) -- what this hit left unsupported
 	-- the weapon's own count for a light hit; a big break makes as many as what came off calls for
 	local grown = math.max(1, view.scale / Config.VoxelSize)
 	local many = math.max(how.pieces, math.ceil(#voxels * grown / Config.Debris.VoxelsPerPiece))
-	for _, chunk in VoxelGrid.chunk(voxels, math.min(many, math.ceil(#voxels / Config.Debris.LeastVoxels), Config.Debris.MaxPerPlayer)) do
-		local style = view:style(chunk)
-		local cf = view:position(chunk.x, chunk.y, chunk.z, chunk.w, chunk.h, chunk.d)
-		Loose.add(session.player, {
-			cframe = cf,
-			size = (Vector3.new(chunk.w, chunk.h, chunk.d) * view.scale * 0.92):Min(Vector3.one * Config.Debris.MaxEdge),
-			color = style.color,
-			material = style.material,
-			reflectance = style.reflectance,
-			rarity = view.toy.rarity,
-			voxels = chunk.voxels * info.unit,
-			value = chunk.voxels * info.perVoxel * (how.rate or 1),
-			from = from,
-			fling = how.fling,
-			falls = how.falls,
-			toward = how.toward,
-			blast = how.blast,
-			area = round,
-		})
+	many = math.min(many, math.ceil(#voxels / Config.Debris.LeastVoxels), Config.Debris.MaxPerPlayer)
+	local function drop(player: Player, pieces: number, value: number, space: number)
+		for _, chunk in VoxelGrid.chunk(voxels, pieces) do
+			local style = view:style(chunk)
+			local cf = view:position(chunk.x, chunk.y, chunk.z, chunk.w, chunk.h, chunk.d)
+			Loose.add(player, {
+				cframe = cf,
+				size = (Vector3.new(chunk.w, chunk.h, chunk.d) * view.scale * 0.92):Min(Vector3.one * Config.Debris.MaxEdge),
+				color = style.color,
+				material = style.material,
+				reflectance = style.reflectance,
+				rarity = view.toy.rarity,
+				voxels = chunk.voxels * info.unit * space,
+				value = chunk.voxels * info.perVoxel * value,
+				from = from,
+				fling = how.fling,
+				falls = how.falls,
+				toward = how.toward,
+				blast = how.blast,
+				area = round,
+			})
+		end
 	end
+	drop(session.player, many, how.rate or 1, 1)
+	local helper = how.helper
+	if helper and #voxels > 0 then
+		drop(helper.player, math.ceil(many * helper.voxels), helper.value * (how.rate or 1), helper.voxels)
+	end
+end
+
+-- the toy on the pad, as the health bar needs it
+function ToyPad.info(session: Session): { [string]: any }?
+	local pad, info = session.pad, session.padInfo
+	if not pad or not info then
+		return nil
+	end
+	return {
+		id = pad.toy.id,
+		name = pad.toy.name,
+		rarity = pad.toy.rarity,
+		power = info.power,
+		number = info.number,
+		mult = info.mult,
+		stocked = info.stocked,
+		left = pad.grid.count,
+		total = pad.grid.total,
+		core = pad.grid.coreCount, -- the toy is smashed when only these are left
+		trait = info.trait,
+		size = info.size,
+	}
 end
 
 function ToyPad.set(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?, stocked: boolean?, number: number?)
@@ -236,11 +269,12 @@ function ToyPad.clear(session: Session)
 	end
 	session.pad, session.padInfo = nil, nil
 	session.data.pad = nil
-	Loose.settle(session.player)
+	Loose.settle(session.plot.padPosition)
 end
 
--- every ordinary voxel is gone: pop the core and clear the pad
-function ToyPad.finish(session: Session)
+-- Every ordinary voxel is gone: pop the core and clear the pad. The Core is always the owner's.
+-- `helpers` are the visitors who smashed enough of it, with what their bonus piece is worth of the Core.
+function ToyPad.finish(session: Session, helpers: { { player: Player, name: string, share: number, value: number, voxels: number } }?)
 	local view, info = session.pad, session.padInfo
 	if not info then
 		return
@@ -267,8 +301,19 @@ function ToyPad.finish(session: Session)
 		fling = 1,
 		area = area(session),
 	})
+	local owner = session.player.DisplayName
+	for _, helper in helpers or {} do
+		Loose.add(helper.player, {
+			cframe = position, size = Vector3.new(0.9, 0.9, 0.9), color = color, material = Enum.Material.Neon,
+			voxels = math.max(1, #coreVoxels) * info.unit * helper.voxels, value = info.core * helper.value,
+			rarity = view.toy.rarity, from = position.Position, fling = 1, area = area(session),
+		})
+		send(helper.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size,
+			rarity = view.toy.rarity, owner = owner, share = helper.share })
+	end
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
-		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin })
+		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin,
+		helpers = if helpers and #helpers > 0 then Coop.names(helpers) else nil })
 	-- toys the Stocker fetches do not count, so capsules cannot pile up on their own
 	if not info.stocked and Drop.smashed(session.data, Economy) then
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
@@ -277,7 +322,7 @@ function ToyPad.finish(session: Session)
 	view:destroy()
 	session.pad, session.padInfo = nil, nil
 	session.data.pad = nil
-	Loose.settle(session.player)
+	Loose.settle(session.plot.padPosition)
 end
 
 return ToyPad

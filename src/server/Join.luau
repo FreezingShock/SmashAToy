@@ -190,6 +190,7 @@ local function addPlayer(player: Player)
 		onClosing = function(data)
 			local session = sessions[player]
 			if session then
+				session.closing = true -- the write is on its way: whatever changed now would be half saved
 				leaveStep("claw game", function()
 					ClawGame.cancel(session) -- shutting down mid-game gives the fee back
 				end)
@@ -254,6 +255,7 @@ local function addPlayer(player: Player)
 		risingUntil = 0,
 		feedAt = nil,
 		crew = {},
+		hiredAt = {},
 		stations = {},
 		readyAt = {},
 		lastAction = 0,

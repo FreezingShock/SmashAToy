@@ -124,6 +124,19 @@ end
 local function wall()
 	return player:FindFirstChild("PlayerGui"):FindFirstChild("ShaftWall", true)
 end
+-- a phone's notch side is outside the page: a cover hangs over it, and nothing on the way up may cut it
+local function reaches(cover): boolean
+	local at, size, anchor = cover.Position.X.Scale, cover.Size.X.Scale, cover.AnchorPoint and cover.AnchorPoint.X or 0
+	local left = at - size * anchor
+	local above = cover.Parent
+	while above and not above:IsA("ScreenGui") do
+		if above.ClipsDescendants then
+			return false
+		end
+		above = above.Parent
+	end
+	return left <= -0.15 and left + size >= 1.15 and above ~= nil and above.ClipToDeviceSafeArea == false
+end
 -- presses on, and steps until the game is over; returns how long that took and whether the view was the room's
 local function watch(): (number, boolean, boolean)
 	local seconds, room, walled = 0, false, false
@@ -132,6 +145,10 @@ local function watch(): (number, boolean, boolean)
 		Mock.step(1 / 30)
 		seconds += 1 / 30
 		walled = walled or wall() ~= nil
+		if wall() then
+			check(reaches(wall()), "the wall reaches both edges of a phone")
+			check(reaches(player.PlayerGui:FindFirstChild("Flash", true)), "and so do the flash and the fade")
+		end
 		room = room or claw:playing() and camera.CFrame.Position.Y > floor - 1
 	end
 	check(not claw:playing() and camera.CameraType == roblox.Enum.CameraType.Custom, "the game ends and gives the camera back")
