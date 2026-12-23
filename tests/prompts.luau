@@ -136,6 +136,44 @@ do
 	end
 end
 
+-- two things close together never both ask for the same key --------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
+	local sign = find("ClawSign"):FindFirstChild("PromptPoint", true)
+	local upgrade = sign:FindFirstChildOfClass("ProximityPrompt")
+	local sack = find("Gear_bag"):FindFirstChild("PromptPoint")
+	local one, all = sack.GearBuy, sack.GearBuyAll
+	check(upgrade.KeyboardKeyCode == one.KeyboardKeyCode, "the sign and the sack share E")
+	local function openAt(point): boolean
+		for _, view in gui:GetChildren() do
+			if view.Name == "Prompt" and view.Adornee == point and view.Card.Visible then
+				return true
+			end
+		end
+		return false
+	end
+	rootPart.CFrame = CF.new(sign.Position)
+	one.Enabled, all.Enabled = true, true
+	-- Roblox offers the nearest for each key: E at the sign, F at the sack
+	service.PromptShown:Fire(upgrade, keyboard)
+	service.PromptShown:Fire(all, keyboard)
+	Mock.step(0.8)
+	check(openAt(sign) and not openAt(sack), "only the sign's card opens")
+	check(not all.Enabled, "and F does nothing meanwhile")
+	service.PromptHidden:Fire(upgrade)
+	service.PromptShown:Fire(one, keyboard)
+	Mock.step(0.2)
+	check(all.Enabled, "nearer the sack its F is back")
+	service.PromptShown:Fire(all, keyboard)
+	Mock.step(0.8)
+	check(openAt(sack) and not openAt(sign), "and its card opens")
+	service.PromptHidden:Fire(one)
+	service.PromptHidden:Fire(all)
+	rootPart.CFrame = CF.new(sign.Position + V.new(0, 500, 0))
+	Mock.step(0.8)
+end
+
 -- Penny's two prompts are rows of one card ------------------------------------
 do
 	local service = Mock.game:GetService("ProximityPromptService")

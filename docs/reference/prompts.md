@@ -70,6 +70,7 @@ without the animation.
 
 - Hide them all while another screen is up: `Prompts.setHidden("yourKey", true)`, then `false`. Do not set `ProximityPromptService.Enabled`, which is rewritten every frame.
 - Two prompts on one part with different keys and no `PromptGroup` stack their cards.
+- Roblox offers the nearest prompt for each key on its own, so of two close things one can win E and the other F. `Prompts.settleKeys` closes the card that lost a key, so two cards never both ask for E.
 - A `Tier` attribute above the player's unlocked tier shows the grey lock and `UNLOCK`.
 - Other players' rooms and unclaimed rooms show nothing.
 - At most four beacons, the nearest first.
