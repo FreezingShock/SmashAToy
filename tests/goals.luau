@@ -19,7 +19,7 @@ local Goals, Economy, Tools, HudLayout = load("Goals"), load("Economy"), load("T
 
 local function state(over: { [string]: any }?): any
 	local s: any = {
-		coins = 0, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
+		coins = 0, sold = true, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
 		tiers = { { playCost = 20 } }, tools = { hammer = true }, toolLevels = {}, workers = {},
 		upgrades = { claw = { level = 0, cost = 45 }, bag = { level = 0, cost = 35 },
 			buyer = { level = 0, cost = 80 }, room = { level = 0, cost = 600 } },
@@ -41,6 +41,8 @@ id, goal = step({ toy = { name = "Biscuit Bot", left = 600, total = 1000, core =
 check(id == "smash" and goal.target == "pad" and goal.count == "50%", "smashing does not count the Core out")
 id, goal = step({ loose = 12 })
 check(id == "grab" and goal.count == "12 LEFT" and not goal.progress, "loose parts")
+id, goal = step({ loose = 12, grabs = 0, sold = false })
+check(id == "grab" and goal.count == nil, "the first round counts no parts")
 local function left(over: { [string]: any }): string
 	local s = { loose = 3, looseVoxels = 24, coins = 500 }
 	for key, value in over do

@@ -279,7 +279,7 @@ do
 		meter = { a, b }
 	end
 	Voxels.init()
-	Voxels.setState({ bagVoxels = 0, capacity = 3 * MANY, sellRate = 2 })
+	Voxels.setState({ sold = true, bagVoxels = 0, capacity = 3 * MANY, sellRate = 2 })
 	-- through the client's own table, so a message with no handler fails here
 	local handlers = Mock.require(Arcade.client:FindFirstChild("Messages"):FindFirstChild("Smash"))
 	Loose.init(function(player, kind, payload)
@@ -342,7 +342,7 @@ do
 			check(value and tonumber(value) and tonumber(value) >= 10, `a tag shows what the piece sells for, got {value}`)
 		end
 	end
-	Voxels.setState({ bagVoxels = 3 * MANY, capacity = 3 * MANY, sellRate = 2 })
+	Voxels.setState({ sold = true, bagVoxels = 3 * MANY, capacity = 3 * MANY, sellRate = 2 })
 	Mock.step(0.2, 1 / 60)
 	check(glow(true) == glow(false), "the glow turns red when the bag is full")
 

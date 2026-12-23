@@ -36,6 +36,17 @@ end
 check(not seen("Side") and not seen("Coins") and not seen("Tickets"), "nothing extra at the start")
 check(seen("QuestButton"), "but the guide card is there")
 game.smashAll()
+Mock.step(1)
+game.goTo(game.player.Character.HumanoidRootPart.Position)
+local tags = 0
+for _, d in Mock.workspace:GetDescendants() do
+	tags += if d.Name == "PriceTag" and d.ClassName == "BillboardGui" and d.Enabled then 1 else 0
+end
+for _, d in game.player.PlayerGui:GetDescendants() do
+	tags += if d.Name == "PriceTag" and d.ClassName == "BillboardGui" and d.Enabled then 1 else 0
+end
+check(tags <= load("Config").Debris.FirstLabels, `the first break wears only a few prices, got {tags}`)
+print("tags shown", tags)
 game.collectAll()
 check(seen("Side") and seen("Coins"), "the menu and coins are there after the first round's sale")
 

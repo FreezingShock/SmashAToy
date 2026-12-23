@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Stages = require(Shared:WaitForChild("Stages"))
 local VoxelFlight = require(Shared:WaitForChild("VoxelFlight"))
 
 local Anim = require(script.Parent.Anim)
@@ -68,6 +69,7 @@ local spareRibbons: { any } = {}
 local ribbons = 0
 local lastClick, streak, lastPickup, sparked = 0, 0, -10, 0
 local sorted = 0 -- when the price tags were last handed out
+local firstRound = false -- a first smash breaks into a wall of prices, so only a few show
 local embers = 0
 local wave: { part: Part, began: number, size: number }? = nil
 
@@ -388,6 +390,7 @@ end
 
 -- from the server's state: what parts sell for right now, and whether the bag has room
 function Voxels.setState(state: any)
+	firstRound = Stages.firstRound(state)
 	local full = state.bagVoxels >= state.capacity - 1e-3
 	PileGlow.setFull(full)
 	local rated, filled = PriceTag.setRate(state.sellRate or 1), PriceTag.setFull(full)
@@ -647,7 +650,7 @@ local function label(now: number)
 		end
 		return a.far < b.far
 	end)
-	local most = if phone() then D.PhoneLabels else D.Labels
+	local most = if firstRound then D.FirstLabels elseif phone() then D.PhoneLabels else D.Labels
 	local chosen = {}
 	for _, one in near do
 		local piece = one.piece
@@ -677,7 +680,7 @@ local function label(now: number)
 		end
 	end
 	-- the nearest few wear the whole card, as long as no two of those lie over each other on screen
-	local cards, whole = if phone() then D.PhoneCards else D.Cards, {}
+	local cards, whole = if firstRound then 1 elseif phone() then D.PhoneCards else D.Cards, {}
 	for _, one in chosen do
 		local piece = one.piece
 		if not piece.tag then
