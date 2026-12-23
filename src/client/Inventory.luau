@@ -25,6 +25,7 @@ local UpgradeShow = require(Shared:WaitForChild("UpgradeShow"))
 
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
+local BuyButton = require(script.Parent.BuyButton)
 local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Particles = require(script.Parent.Particles)
@@ -45,7 +46,7 @@ local Inventory = {}
 -- `gain` is how it differs from the one in use, already written; `good` is its color. `unit` puts the
 -- picture of coins, bag space or damage beside the number (Amount.luau).
 type Row = { name: string, value: string, gain: string?, good: boolean?, unit: string? }
-type Press = { label: string, face: string, icon: string?, act: () -> () }
+type Press = { label: string, face: string, icon: string?, act: () -> (), price: number?, afford: boolean? } -- with a price it is bought (BuyButton)
 type Entry = {
 	key: string, -- stays the same for as long as the player has it
 	name: string,
@@ -297,13 +298,14 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 			main = { label = "LOCKED", face = "grey", icon = "lock", act = function()
 				actions.warn("Buy the bags before it first.", { kind = "locked" })
 			end }
-		elseif state.coins >= bag.cost then
-			main = { label = `BUY {Ui.number(bag.cost)}`, face = "lime", icon = "coin", act = function()
-				actions.send("buy", "bag")
-			end }
 		else
-			main = { label = "NEED " .. Ui.number(bag.cost - state.coins), face = "grey", icon = "coin", act = function()
-				actions.warn("You still need", { kind = "broke", amount = math.ceil(bag.cost - state.coins) })
+			local can = state.coins >= bag.cost
+			main = { label = "BUY BAG", face = if can then "lime" else "grey", price = bag.cost, afford = can, act = function()
+				if can then
+					actions.send("buy", "bag")
+				else
+					actions.warn("You still need", { kind = "broke", amount = math.ceil(bag.cost - state.coins) })
+				end
 			end }
 		end
 		local other = if used then nil else worn
@@ -554,6 +556,12 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		current.main.act()
 	end)
 	act.root.Name = "Act"
+	-- the same place, for what costs coins
+	local buy = BuyButton.new({ parent = parent, face = "lime", size = act.root.Size, anchor = act.root.AnchorPoint,
+		position = act.root.Position, textSize = if compact then 18 else 27 }, function()
+		current.main.act()
+	end)
+	buy.root.Name, buy.root.Visible = "Buy", false
 	local shown = ""
 	return function(entry)
 		current = entry
@@ -573,9 +581,14 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 			shown = entry.key
 			list.CanvasPosition = Vector2.zero
 		end
-		act.label.Text = entry.main.label
-		act.setFace(entry.main.face)
-		if entry.main.icon then
+		local priced = entry.main.price ~= nil
+		act.root.Visible, buy.root.Visible = not priced, priced
+		local shows = if priced then buy else act
+		shows.label.Text = entry.main.label
+		shows.setFace(entry.main.face)
+		if priced then
+			buy.price(entry.main.price, entry.main.afford)
+		elseif entry.main.icon then
 			act.setIcon(entry.main.icon)
 		end
 		extra.root.Visible = entry.extra ~= nil

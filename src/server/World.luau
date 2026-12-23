@@ -336,6 +336,8 @@ end
 -- shows how far the claw machine is on the sign beside it
 function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
+	plot.prompts.clawUp:SetAttribute("PromptAfford", progress.afford ~= false)
+	plot.prompts.clawUp:SetAttribute("PromptFace", if progress.cost and progress.afford == false then "grey" else nil)
 	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
 		World.tintClawSign(plot, progress.afford, progress.cost ~= nil)
@@ -352,8 +354,10 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 		end
 	end
 	World.tintClawSign(plot, progress.afford, progress.cost ~= nil)
-	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
-	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
+	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "up" else nil)
+	plot.prompts.clawUp:SetAttribute("PromptPriced", true)
+	plot.prompts.clawUp:SetAttribute("PromptPrice", if progress.cost then price else nil)
+	plot.prompts.clawUp.ActionText = if progress.cost then ClawSign.buys(progress) else "Top stage"
 	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
 end
 

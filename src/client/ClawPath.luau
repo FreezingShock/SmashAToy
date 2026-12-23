@@ -3,12 +3,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuyWords = require(Shared:WaitForChild("BuyWords"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
 
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
+local BuyButton = require(script.Parent.BuyButton)
 local Panels = require(script.Parent.Panels)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
@@ -95,13 +97,10 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 
 	local function drawFoot(state: any, path: { any }, reach: any)
 		kit.clear(foot)
-		local pick, steps, count = nil, 0, 0
+		local pick, steps = nil, 0
 		for i, stop in path do
 			if stop.index == chosen then
 				pick, steps = stop, i
-			end
-			if reach and stop.index <= reach.index then
-				count = i
 			end
 		end
 		local text = if compact then 13 else 19
@@ -115,15 +114,15 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		end
 		local bonus = math.round((Economy.StageValue[pick.stage] - 1) * 100)
 		line(0.05, if steps == 1 then `Next: {nameOf(pick.tier, pick.stage)}` else `Skip to {nameOf(pick.tier, pick.stage)}: {steps} upgrades`, C.text)
-		line(0.5, if reach then `ALL buys {count} {if count == 1 then "upgrade" else "upgrades"}, ending at {nameOf(reach.tier, reach.stage)}` elseif bonus > 0 then `Toys pay +{bonus}%`
+		line(0.5, if reach then `Buy all ends at {nameOf(reach.tier, reach.stage)}` elseif bonus > 0 then `Toys pay +{bonus}%`
 			else `New toys: {Rarity.Order[pick.tier]}`, C.soft)
 		local function buy(index: number)
 			actions.close() -- the camera shows the machine
 			actions.send("clawUp", index)
 		end
-		local function button(name: string, x: number, face: string, label: string, icon: string?, ready: boolean, index: number, short: number)
-			local made: Ui.Button
-			made = Ui.button({ parent = foot, face = if ready then face else "grey", text = label, icon = icon,
+		local function button(name: string, x: number, face: string, label: string, price: number, ready: boolean, index: number, short: number)
+			local made: BuyButton.Button
+			made = BuyButton.new({ parent = foot, face = if ready then face else "grey", text = label,
 				size = if compact then UDim2.fromOffset(204, 52) else UDim2.fromOffset(282, 84), anchor = Vector2.new(0, 0.5), position = UDim2.fromScale(x, 0.5),
 				textSize = if compact then 18 else 27 }, function()
 				if ready then
@@ -134,11 +133,15 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				end
 			end)
 			made.root.Name = name
+			made.price(price, ready)
 		end
-		button("Buy", 0.455, "lime", `{if steps == 1 then "BUY" else "SKIP"} {Ui.number(pick.total)}`, "coin",
+		local here = Rules.clawIndex(Economy, state.tier, state.clawStage)
+		button("Buy", 0.455, "lime", BuyWords.stages(here, pick.index, #Economy.StageValue), pick.total,
 			state.coins >= pick.total, pick.index, pick.total - state.coins)
-		button("All", 0.735, "violet", if reach then `ALL {Ui.number(reach.total)}` else "UPGRADE ALL", if reach then "coin" else nil,
-			reach ~= nil, if reach then reach.index else 0, path[1].total - state.coins)
+		-- everything the coins reach, unless the button beside it already says so
+		if reach and reach.index ~= pick.index then
+			button("All", 0.735, "violet", BuyWords.stages(here, reach.index, #Economy.StageValue), reach.total, true, reach.index, 0)
+		end
 	end
 
 	draw = function(state: any)

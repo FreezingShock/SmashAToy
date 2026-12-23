@@ -4,13 +4,14 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 **Read:** [shop](../reference/shop.md); [shop-art](../reference/shop-art.md) for pictures; [shop-launch](../reference/shop-launch.md) to put it on sale; [ui](../reference/ui.md) for screens.
 
-**Check:** `bash tools/test.sh shop gifts upgrades gear_stands run`
+**Check:** `bash tools/test.sh shop gifts upgrades gear_stands buy_words run`
 
 ## Rules
 
 - Nate approves anything that goes on sale, gets a price or is uploaded to Roblox. Nothing is on sale while `Store.Open` is false.
 - Never sell what does not exist: mark it `soon`.
 - Robux in SHOP, coins in UPGRADES, never mixed (Nate).
+- A coin button says what you get and shows the price beside it with the coin (Nate): "BUY 1 LEVEL", "BUY 1 TIER + 2 STAGES", never a bare number. Words from `BuyWords`; windows use `BuyButton`, prompts `PromptPriced`, `PromptPrice` and `PromptAfford`.
 - SHOP is one endless page; a gift only goes through BUY NOW, to someone on the server (Nate).
 - Deals grow by the coins inside, never by price, and only with coins earned by playing.
 - Recheck Roblox's rules in the reference before each launch.
@@ -58,6 +59,8 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/shared/Tiers.luau` | The six tiers |
 | `src/client/SectionWindow.luau` | The window UPGRADES and ITEMS are built on |
 | `src/client/DealCard.luau` | One deal's card |
+| `src/shared/BuyWords.luau` | Pure: what a coin button says it buys |
+| `src/client/BuyButton.luau` | A window's coin button: the words, and the price under them |
 | `src/client/Prices.luau` | Live Robux prices |
 | `src/client/Rich.luau` | Colored words in a sentence |
 | `art/shop/` | Draws the pictures |
