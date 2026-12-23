@@ -15,6 +15,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 - A window opened over the title shuts back to it (`Hud.open`, `Hud.closePanel`); only PLAY leaves the title (Nate).
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does, in its own file.
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.
+- A line with a name and a number is a `StatRow`, in a card or a window; `StatRow.frame` is its empty frame.
 - Update widgets in place. The state changes many times a second while a worker earns, and a button replaced between press and release never fires.
 - Menus never wait on pictures (Nate): draw through `Icons`, `Art` or `Preload.cover`, which have stand-ins.
 
@@ -22,7 +23,6 @@ The shared look, and every window that is not the play screen: title, settings, 
 
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
-- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
 - Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`). The previews do not show this either.
 - A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
@@ -57,6 +57,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 | `src/client/Amount.luau` | A number with its icon: coins, bag space, damage |
 | `src/client/Tooltip.luau` | The one tooltip: hover, hold, tap, selection, and where the card goes |
 | `src/client/TooltipCard.luau` | How a tooltip looks and moves |
+| `src/client/StatRow.luau` | The one value row (icon, name, number in a pixel frame): hover cards, UPGRADES, ITEMS |
 | `src/client/Tips.luau` | What the shared tooltips say |
 | `src/client/Tag.luau` | Every label: rarity, trait, size, bonus, name, badge |
 | `src/client/Anim.luau` | All UI motion, and reduced motion |

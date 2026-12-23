@@ -33,6 +33,7 @@ local Particles = require(script.Parent.Particles)
 local Rich = require(script.Parent.Rich)
 local SectionWindow = require(script.Parent.SectionWindow)
 local Tag = require(script.Parent.Tag)
+local StatRow = require(script.Parent.StatRow)
 local Theme = require(script.Parent.Theme)
 local Tooltip = require(script.Parent.Tooltip)
 local Tips = require(script.Parent.Tips)
@@ -533,20 +534,14 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 16, TextColor3 = C.soft, RichText = true, Text = "", Parent = parent })
 	local small, big = if compact then 30 else 46, if compact then 44 else 64
 	-- as many rows as the entry has, in a list that scrolls when they do not fit
-	local top, height, gap = if compact then 44 else 76, if compact then 21 else 30, if compact then 3 else 4
+	local top, height, gap = if compact then 44 else 76, if compact then 21 else 33, if compact then 2 else 3
 	local bottom = pad + big + (if compact then 5 else 8) + (if extras then small + (if compact then 5 else 9) else 0)
 	local list = Panels.scroller({ Name = "Stats", Position = UDim2.fromOffset(pad - 8, top - 8), Size = UDim2.new(1, -pad * 2 + 16, 1, -top - bottom + 8), Parent = parent })
 	list.ScrollBarThickness = if compact then 3 else 5
 	Ui.make("UIListLayout", { Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-	local rows: { any } = {}
-	local function newRow(i: number): any
-		local line = Ui.box({ Name = "Row" .. i, LayoutOrder = i, Size = UDim2.new(1, 0, 0, height), BackgroundColor3 = C.card, Parent = list }, 6)
-		local size = if compact then 11 else 15
-		local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(7, 0), Size = UDim2.new(0.6, -7, 1, 0), FontFace = Theme.Fonts.body, TextSize = size,
-			TextColor3 = C.muted, TextWrapped = false, Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = line })
-		local _row, set = Amount.new(line, { size = size + 1, color = C.gold, align = Enum.HorizontalAlignment.Right,
-			props = { Name = "Amount", Size = UDim2.new(1, -7, 1, 0) } })
-		return { line = line, name = name, set = set }
+	local rows: { StatRow.Line } = {}
+	local function newRow(i: number): StatRow.Line
+		return StatRow.new(list, { height = height, color = C.edge, props = { Name = "Row" .. i, LayoutOrder = i } })
 	end
 	local extra = Ui.button({ parent = parent, face = "grey", text = "", glow = false, size = UDim2.new(1, -pad * 2, 0, small), anchor = Vector2.new(0, 1),
 		position = UDim2.new(0, pad, 1, -pad), textSize = if compact then 14 else 20 }, function()
@@ -575,10 +570,10 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 		end
 		for i, one in rows do
 			local info = entry.rows[i]
-			one.line.Visible = info ~= nil
+			one.root.Visible = info ~= nil
 			if info then
-				one.name.Text = info.name
-				one.set(if info.gain then `{info.value} {Rich.paint(info.gain, if info.good then C.green else C.red)}` else info.value, info.unit or "")
+				one.paint(entry.color)
+				one.write({ name = info.name, value = info.value, unit = info.unit, color = C.gold, gain = info.gain, good = info.good == true })
 			end
 		end
 		if shown ~= entry.key then -- another one starts at its first row again
