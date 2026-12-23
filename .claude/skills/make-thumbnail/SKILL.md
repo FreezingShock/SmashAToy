@@ -7,11 +7,13 @@ description: Make a game thumbnail or ad picture in Blender from the asset libra
 1. Read `.claude/skills/make-thumbnail/lessons.md`, newest lines first, and `art/blender/thumbkit/README.md`.
 2. What gets clicks is the user's `roblox-thumbnail-ctr` skill, if this computer has it. Follow it there; do not copy it here.
 3. The library is the `thumb-kit` folder in the Blender working folder. If it is missing, say so; do not rebuild a scene by hand.
-4. Copy the closest recipe in `art/blender/thumbkit/recipes/`. Change data, not code: pose, grip, face, outfit, toy, bite, camera, words.
-5. Run `preview`. For a choice between looks, put the recipes in one `sheet`. Fix faults: floating feet, hand off the handle, limbs cutting, covered face, hair or a hammer over a letter, a flying piece behind a leg, a bite that does not read, hidden letters.
-6. Run `check`, then look at it at full size and at 300 px wide.
-7. One `final` render. It runs at low priority. If Studio is being filmed or timed on the same computer, render nothing until it is over.
-8. Show it with the earlier picture side by side. Add the user's verdict to the log.
+4. For a first-person shot (the player's own hands and tool up front), read `.claude/skills/make-thumbnail/first-person.md`. The kit cannot render one yet.
+5. Copy the closest recipe in `art/blender/thumbkit/recipes/`. Change data, not code: pose, grip, face, outfit, toy, bite, camera, words.
+6. Run `preview`. For a choice between looks, put the recipes in one `sheet`. Fix faults: floating feet, hand off the handle, limbs cutting, covered face, hair or a hammer over a letter, a flying piece behind a leg, a bite that does not read, hidden letters.
+7. Run `check`, then look at it at full size and at 300 px wide.
+8. Reject and fix it if: the game title and the picture disagree; the action or the payoff (broken toy, coins) is unclear without reading anything else; there is no one thing to look at first; it looks flat; it shows a number, reward or feature the game does not have; or it uses a real person or another game's art.
+9. One `final` render. It runs at low priority. If Studio is being filmed or timed on the same computer, render nothing until it is over.
+10. Show it with the earlier picture side by side. Add the user's verdict to the log.
 
 ## Add to the library, so the next picture is faster
 
