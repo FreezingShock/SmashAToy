@@ -15,7 +15,7 @@ local function load(name: string)
 end
 local models = shared:FindFirstChild("Models")
 local Bags, Economy, Rules, Tiers, Tools, Workers = load("Bags"), load("Economy"), load("Rules"), load("Tiers"), load("Tools"), load("Workers")
-local Outfit, UpgradeShow = load("Outfit"), load("UpgradeShow")
+local UpgradeShow = load("UpgradeShow")
 local Config = load("Config")
 local TierLook, GearModels, ToolModels = Mock.require(models:FindFirstChild("TierLook")), Mock.require(models:FindFirstChild("GearModels")),
 	Mock.require(models:FindFirstChild("ToolModels"))

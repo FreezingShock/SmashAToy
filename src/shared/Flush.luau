@@ -312,15 +312,4 @@ function Flush.separate(parts: { any }, floor: number?, loose: boolean?): number
 	return moved
 end
 
--- The same for a character, whose parts hang on motors: they are moved, then the motors are told.
-function Flush.character(model: Instance)
-	if Flush.separate(model:GetDescendants(), nil, true) > 0 then
-		for _, d in model:GetDescendants() do
-			if d:IsA("Motor6D") then
-				d.C0 = d.Part0.CFrame:Inverse() * d.Part1.CFrame * d.C1
-			end
-		end
-	end
-end
-
 return Flush

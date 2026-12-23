@@ -62,9 +62,6 @@ for i, rarity in Rarity.Order do
 end
 heading("CHARACTERS", 188)
 local people = { { "penny", "coin" }, { "rusty", "scrap" }, { "keeper_tools", "hammer" }, { "keeper_bags", "bag" }, { "pip", "map" }, { "nova", "book" }, { "gus", "trophy" } }
-for _, worker in Workers.List do
-	table.insert(people, { worker.cast, worker.icon })
-end
 for i, person in people do
 	local info = Cast.List[person[1]]
 	show(80 + (i - 1) * 112, 278, Ticket.face(info.color), Badges.of({ character = person[1] }), string.gsub(info.name, "Professor ", ""), icon(person[2]), true)
