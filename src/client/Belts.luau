@@ -13,6 +13,7 @@ local Belts = {}
 
 local SLAT_SPACING, ARROW_SPACING = 4, 16 -- studs, rounded so the loop closes evenly
 local NEAR = 220 -- farther items are left where they are, to spare phones
+local BEHIND = 8 -- studs past the camera's own plane before an item counts as out of sight
 
 type Item = { start: number, parts: { BasePart }, offsets: { CFrame } }
 local items: { Item } = {}
@@ -68,13 +69,17 @@ local frames: { CFrame } = {}
 local placed = false
 
 function Belts.update(now: number)
-	local eye = Workspace.CurrentCamera.CFrame.Position
+	local camera = Workspace.CurrentCamera.CFrame
+	local eye, look = camera.Position, camera.LookVector
 	local travelled = now * Layout.beltLoop.speed
 	table.clear(parts)
 	table.clear(frames)
 	for _, item in items do
 		local x, z, dx, dz = BeltPath.at(item.start + travelled)
-		if not placed or (x - eye.X) ^ 2 + (z - eye.Z) ^ 2 < NEAR * NEAR then
+		local dx0, dz0 = x - eye.X, z - eye.Z
+		-- what is behind the camera cannot be seen: it is put in its place the frame it comes into view
+		local seen = dx0 * dx0 + dz0 * dz0 < NEAR * NEAR and dx0 * look.X - eye.Y * look.Y + dz0 * look.Z > -BEHIND
+		if not placed or seen then
 			local frame = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(x + dx, 0, z + dz))
 			for i, part in item.parts do
 				table.insert(parts, part)
