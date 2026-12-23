@@ -1,0 +1,143 @@
+--!strict
+-- What every kind of worker wears: a Roblox R6 avatar dressed from the Roblox catalog. Everything here
+-- was made by Roblox itself (creator 1), is only worn, never sold, and holds no scripts. `look` is the
+-- number saved with a worker: it picks the skin, face and hair, so two of a kind are not twins.
+--
+--   WorkerLooks.outfit(kind, look)      plain data: colors and asset ids (pure)
+--   WorkerLooks.describe(outfit, bare)  the HumanoidDescription for it; bare leaves the catalog items out
+-- client/WorkerRig turns that into a model.
+local WorkerLooks = {}
+
+type Wear = {
+	shirt: number?, pants: number?, -- classic clothing
+	torso: { number }, arms: { number }?, legs: { number }, skin: { number }?, -- body colors under it; arms default to the skin
+	hat: number?, face: { number }?, neck: number?, back: number?, -- accessories, by the slot they belong to
+	hair: boolean?, -- wears hair picked by its look
+	smile: number?, -- always this face
+}
+
+export type Outfit = {
+	skin: Color3, torso: Color3, arms: Color3, legs: Color3,
+	shirt: number, pants: number, face: number,
+	hat: number, hair: number, faceWear: { number }, neck: number, back: number,
+}
+
+local SKINS = { { 255, 219, 172 }, { 241, 194, 125 }, { 224, 172, 105 }, { 198, 134, 66 }, { 141, 85, 36 }, { 92, 58, 34 } }
+-- Smile, Chill, Silly Fun, Skeptic, Know-It-All Grin, Check It, Freckles, Alright, Heeeeeey, Glee
+local FACES = { 144075659, 7074764, 7699174, 31117267, 26424808, 7074786, 12145366, 7131541, 21635565, 7074729 }
+-- side part, spiked, pony tail, straight, dreads, wavy, afro, top knot, short fringe, braids, surfer, bed hair
+local HAIR = { 9244021842, 376524487, 7193442167, 376526888, 9174355709, 7193448258, 7193450455, 9174354743, 7193401217, 7193454569, 9244033194, 26658141,
+	9244095135, 7193444640, 7193405096, 63690008 }
+
+local WHITE, INK, STEEL = { 242, 243, 243 }, { 27, 42, 53 }, { 163, 162, 165 }
+local STITCH, MAN, DARING = 8329679, 86487700, 209994783 -- faces
+
+WorkerLooks.Kinds = {
+	-- Common
+	sweeper = { shirt = 382537702, pants = 129458426, torso = { 18, 238, 212 }, legs = { 40, 60, 110 }, hat = 96678397 },
+	intern = { pants = 129459077, torso = WHITE, arms = WHITE, legs = INK, hair = true, face = { 11884330 }, neck = 28554622 },
+	popcorn = { pants = 129459077, torso = { 196, 40, 28 }, legs = INK, hat = 1469832397, smile = 7699174 },
+	-- Uncommon
+	cashier = { pants = 382537569, torso = WHITE, arms = WHITE, legs = INK, hair = true, hat = 45340093, neck = 3612256037 },
+	basher = { shirt = 398635081, pants = 129458426, torso = { 13, 105, 172 }, legs = { 40, 60, 110 }, hat = 11844853, face = { 503941911 } },
+	skater = { shirt = 23154004, pants = 398635338, torso = { 99, 95, 98 }, legs = INK, hat = 80275296, smile = 7074764 },
+	-- Rare
+	stocker = { shirt = 398633584, pants = 398633812, torso = { 110, 153, 202 }, legs = INK, hat = 1028606 },
+	mechanic = { shirt = 144076358, pants = 382537569, torso = INK, legs = INK, face = { 10832141 } },
+	chef = { pants = 129459077, torso = WHITE, arms = WHITE, legs = INK, hat = 96678446, face = { 2103274031 } },
+	-- Epic
+	boxer = { pants = 855780360, torso = { 0, 0, 0 }, legs = { 0, 0, 0 }, hat = 113326529, smile = DARING },
+	magnet = { shirt = 4047886060, pants = 382538503, torso = { 18, 238, 212 }, legs = INK, hair = true, face = { 1360044055 }, back = 619803766 },
+	dj = { shirt = 4047884046, pants = 398635338, torso = INK, legs = INK, hat = 1046312258, face = { 376526673 }, smile = 7074764 },
+	-- Legendary
+	knight = { torso = STEEL, arms = STEEL, legs = { 99, 95, 98 }, hat = 98450287, back = 878915975 },
+	ninja = { torso = INK, arms = INK, legs = INK, hat = 1309911, back = 1180432276, smile = STITCH },
+	pirate = { pants = 382537569, torso = { 196, 40, 28 }, legs = { 86, 66, 54 }, hat = 1028859, face = { 74970669, 158066137 } },
+	-- Mythic
+	wizard = { torso = { 75, 151, 75 }, arms = { 75, 151, 75 }, legs = { 39, 70, 45 }, hat = 2226790407, face = { 461493477 }, back = 2222347086 },
+	astronaut = { torso = WHITE, arms = WHITE, legs = WHITE, hat = 1081366, neck = 12804998382 },
+	robot = { torso = { 13, 105, 172 }, arms = STEEL, legs = STEEL, skin = STEEL, hat = 218674480, back = 1016142422 },
+	-- Divine
+	king = { torso = { 107, 50, 124 }, arms = { 107, 50, 124 }, legs = { 245, 205, 48 }, hat = 156486131, back = 2316683608, smile = MAN },
+	captain = { torso = { 0, 32, 96 }, arms = { 0, 32, 96 }, legs = { 0, 32, 96 }, hat = 155670962, face = { 376526673 }, back = 192557913 },
+	dragon = { torso = { 40, 127, 71 }, arms = { 40, 127, 71 }, legs = { 39, 70, 45 }, hat = 58912267, back = 2998365729, smile = DARING },
+} :: { [string]: Wear }
+
+local function color(rgb: { number }): Color3
+	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+end
+
+-- one of a list, the same every time for the same look; `step` keeps the lists from moving together
+local function pick<T>(list: { T }, look: number, step: number): T
+	return list[look // step % #list + 1]
+end
+
+function WorkerLooks.outfit(kind: string, look: number?): Outfit
+	local wear = WorkerLooks.Kinds[kind] or WorkerLooks.Kinds.sweeper
+	local n = math.max(0, math.floor(look or 1) - 1)
+	local skin = color(wear.skin or pick(SKINS, n, 1))
+	local bare = wear.torso[1] + wear.torso[2] + wear.torso[3] == 0 -- a boxer's own chest and legs
+	return {
+		skin = skin,
+		torso = if bare then skin else color(wear.torso),
+		arms = if wear.arms then color(wear.arms) else skin,
+		legs = if bare then skin else color(wear.legs),
+		shirt = wear.shirt or 0,
+		pants = wear.pants or 0,
+		face = wear.smile or pick(FACES, n, 2),
+		hat = wear.hat or 0,
+		hair = if wear.hair then pick(HAIR, n, 3) else 0,
+		faceWear = wear.face or {},
+		neck = wear.neck or 0,
+		back = wear.back or 0,
+	}
+end
+
+-- looks that are really different: a new worker rolls one of these
+WorkerLooks.Count = #SKINS * #FACES * #HAIR
+
+local function list(id: number): string
+	return if id > 0 then tostring(id) else ""
+end
+
+function WorkerLooks.describe(outfit: Outfit, bare: boolean?): HumanoidDescription
+	local out = Instance.new("HumanoidDescription")
+	out.HeadColor, out.TorsoColor = outfit.skin, outfit.torso
+	out.LeftArmColor, out.RightArmColor = outfit.arms, outfit.arms
+	out.LeftLegColor, out.RightLegColor = outfit.legs, outfit.legs
+	if bare then
+		return out
+	end
+	out.Shirt, out.Pants, out.Face = outfit.shirt, outfit.pants, outfit.face
+	out.HatAccessory, out.HairAccessory = list(outfit.hat), list(outfit.hair)
+	out.FaceAccessory = table.concat(outfit.faceWear, ",")
+	out.NeckAccessory, out.BackAccessory = list(outfit.neck), list(outfit.back)
+	return out
+end
+
+-- every catalog item used, for the docs and the tests
+function WorkerLooks.assets(): { number }
+	local seen, out = {}, {}
+	local function add(id: number?)
+		if id and id > 0 and not seen[id] then
+			seen[id] = true
+			table.insert(out, id)
+		end
+	end
+	for _, wear in WorkerLooks.Kinds do
+		for _, id in { wear.shirt or 0, wear.pants or 0, wear.hat or 0, wear.neck or 0, wear.back or 0, wear.smile or 0 } do
+			add(id)
+		end
+		for _, id in wear.face or {} do
+			add(id)
+		end
+	end
+	for _, group in { FACES, HAIR } do
+		for _, id in group do
+			add(id)
+		end
+	end
+	return out
+end
+
+return WorkerLooks

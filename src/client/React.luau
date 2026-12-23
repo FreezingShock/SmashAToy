@@ -35,18 +35,27 @@ function React.toy(owner: Player?): Instance?
 	return nil
 end
 
--- the toy that stands within that many studs of a point, whoever's it is
+-- the toy that stands nearest to a point, within that many studs: on a pad or in a worker's zone,
+-- whoever's it is
 function React.near(point: Vector3, reach: number): Instance?
-	local factories = Workspace:FindFirstChild("Factories")
-	for _, plot in if factories then factories:GetChildren() else {} do
-		local folder = plot:FindFirstChild("Toy")
+	local best: Instance?, nearest = nil, reach
+	local function look(folder: Instance?)
 		local model = folder and folder:FindFirstChildOfClass("Model")
 		local floor = model and model:GetAttribute("Floor")
-		if floor and (floor.Position - point).Magnitude < reach then
-			return model
+		local distance = if floor then (floor.Position - point).Magnitude else math.huge
+		if distance < nearest then
+			best, nearest = model, distance
 		end
 	end
-	return nil
+	local factories = Workspace:FindFirstChild("Factories")
+	for _, plot in if factories then factories:GetChildren() else {} do
+		look(plot:FindFirstChild("Toy"))
+		local stations = plot:FindFirstChild("Stations")
+		for _, station in if stations then stations:GetChildren() else {} do
+			look(station:FindFirstChild("StationToy"))
+		end
+	end
+	return best
 end
 
 local function settle()

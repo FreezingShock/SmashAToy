@@ -1,82 +1,110 @@
--- Runs each player's hired workers. The server only keeps where a worker is going and what it
--- is doing, and publishes that as attributes; clients build and animate the characters, so no
--- worker parts, physics or per-frame positions cross the network.
+-- Runs each player's equipped workers: who stands where, what each one does next, and what comes of it.
+-- The server only publishes where a worker is going and what it is doing, as attributes; clients build
+-- the avatars and animate them (client/WorkerView), so no worker parts, physics or per-frame positions
+-- cross the network. A fight is messages instead (WorkerFight).
 --
--- ReplicatedStorage.WorkerState.Plot<n>.<id> (Configuration):
---   Model, Level            which Shared/Cast character to show
+-- ReplicatedStorage.WorkerState.Plot<n>.<uid> (Configuration):
+--   Kind, Outfit, Name, Level, Stars, Rarity, Trait   who it is (shared/Workers, shared/WorkerLooks)
+--   Weapon, WeaponTier      the tool in its hand ("fists" for none)
 --   From, To, Start, Time   the current walk, in server time (To is where it stands after)
---   Act                     "idle", "walk", "work" or "rest"
---   Look                    the point it turns to while standing
+--   Act                     "idle", "walk", "fight", "play" (a machine), "sweep", or an emote:
+--                           "dance", "wave", "cheer", "laugh", "point", "sit"
+--   LookAt                  the point it turns to while standing
 --   Status                  a line over its head: what it is doing, or why it cannot
---   Pay, PayAt, PayColor    the last coins it earned at a station; PaySeq counts them
+--   Pay, PayAt, PaySeq      the last coins it earned; PaySeq counts them
+--   Prize, PrizeRarity, PrizeSeq   the last toy it won at a machine
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
+local Tiers = require(Shared.Tiers)
+local WorkerJobs = require(Shared.WorkerJobs)
 local Workers = require(Shared.Workers)
 
 local Loose = require(script.Parent.Loose)
 local SellStand = require(script.Parent.SellStand)
 local Stations = require(script.Parent.Stations)
 local StationWork = require(script.Parent.StationWork)
+local ToolView = require(script.Parent.ToolView)
+local WorkerFight = require(script.Parent.WorkerFight)
 local World = require(script.Parent.World)
+
+local K = Config.Workers
 
 local Crew = {}
 
+export type Prize = { name: string, rarity: string }
+
+-- what the workers may do to the rest of the game; Features/Workers fills these in
 export type Hooks = {
-	-- one Basher hit from `from`; returns false if there is nothing left for it to do
-	bash: (session: any, from: Vector3, power: number, rate: number) -> boolean,
-	canBash: (session: any) -> boolean,
-	canStock: (session: any) -> boolean,
-	stock: (session: any, rate: number) -> (),
-	-- puts voxels into the bag; returns what it accepted
-	collect: (session: any, voxels: number, value: number) -> (number, number),
-	bagFull: (session: any) -> boolean,
-	sell: (session: any, share: number) -> number,
-	-- a plain toy of `tier` for a worker's station
-	stationToy: (tier: number) -> any,
+	-- a plain toy of `tier` for a zone
+	zoneToy: (tier: number) -> any,
+	-- coins for a zone's toy; returns what was paid
+	pay: (session: any, coins: number) -> number,
+	-- 1 and the player's sale bonuses
+	rate: (session: any) -> number,
+	-- a worker smashed a toy of its own
+	smashed: (session: any, record: any) -> (),
+	-- the toy on the player's pad as something to hit, or nil and why not
+	padTarget: (session: any) -> (WorkerFight.Target?, string?),
+	-- puts one loose part into the bag; returns whether any of it went in
+	collect: (session: any, piece: any, to: Vector3) -> boolean,
+	-- how full the bag is, 0 to 1, and whether anything is in it
+	bag: (session: any) -> (number, boolean),
+	sell: (session: any, name: string) -> (),
+	-- why this machine cannot be played now, or nil
+	machineBusy: (session: any, id: string) -> string?,
+	-- one go at a machine, paid with the player's ticket, capsule or fuse
+	machine: (session: any, id: string, luck: number, name: string) -> Prize?,
 }
 
 type Bot = {
+	id: string,
 	state: Configuration,
 	position: Vector3, -- where the current leg ends
 	path: { Vector3 }, -- legs still to walk
 	arriveAt: number, -- server time the current leg ends
 	readyAt: number, -- server time the current job ends
 	done: (() -> ())?, -- runs when the current job ends
-	wait: number?, -- when the worker began waiting for its job
-	lane: Vector3?, -- set at a station: the clear spot in front of it, the way in and out
-	station: number?, -- the station this worker has
-	pace: number, -- how many times faster than usual it works (the rebirth area)
-	round: number, -- counts the Sweeper's visits to other stations
+	lane: Vector3?, -- set inside a zone: the clear spot in front of it, the way in and out
+	speed: number, -- studs a second
+	target: any, -- the zone toy it is on (StationWork.Job)
+	smashed: number, -- toys since the last stroll
+	strollUntil: number,
+	idleSince: number?, -- since when it has had nothing to pick up
+	-- WorkerFight.Fighter
+	strike: number,
+	side: number,
+	sideAt: number,
 }
 
 local hooks: Hooks
 local folder: Folder
+local weapons: Folder
 
 function Crew.init(given: Hooks)
 	hooks = given
 	folder = Instance.new("Folder")
 	folder.Name = "WorkerState"
 	folder.Parent = ReplicatedStorage
+	weapons = Instance.new("Folder")
+	weapons.Name = "WorkerWeapons"
+	weapons.Parent = ReplicatedStorage
 end
 
--- where a layout item stands in this room; follows the room if it grows
-local function itemCFrame(plot: any, id: string): CFrame
-	local grown = (World :: any).itemCFrame
-	if grown then
-		return grown(plot, id)
+-- the weapon's model for clients to copy into a worker's hand, made the first time one is lent
+local function stockWeapon(tool: any, tier: number)
+	local name = `{tool.id}_{tier}`
+	if not tool.bare and not weapons:FindFirstChild(name) then
+		local model = ToolView.new(tool, tier)
+		model.Name = name
+		model.Parent = weapons
 	end
-	for _, item in Layout.items do
-		if item.id == id then
-			return plot.origin * CFrame.new(item.x, 0, item.z) * CFrame.Angles(0, math.rad(item.yaw), 0)
-		end
-	end
-	error(`MapLayout.json has no item {id}`)
 end
 
 local function bay(plot: any, x: number, z: number): Vector3
@@ -84,28 +112,13 @@ local function bay(plot: any, x: number, z: number): Vector3
 end
 
 local function spot(plot: any, id: string, x: number, z: number): Vector3
-	return (itemCFrame(plot, id) * CFrame.new(x, 0, z)).Position
+	return (World.itemCFrame(plot, id) * CFrame.new(x, 0, z)).Position
 end
 
 -- walking round the smash pad ----------------------------------------------
 
 local KEEP = Layout.smashBay.padSize / 2 + 1 -- nothing walks closer to the middle of the pad
 local CORNER = KEEP + 1
-
-local HOMES = {
-	sweeper = function(plot)
-		return bay(plot, -(KEEP + 3), KEEP + 3)
-	end,
-	cashier = function(plot)
-		return spot(plot, "sell", SellStand.CashierWait.X, SellStand.CashierWait.Z)
-	end,
-	basher = function(plot)
-		return bay(plot, KEEP + 1.7, 2)
-	end,
-	stocker = function(plot)
-		return spot(plot, "claw", -8, 3)
-	end,
-}
 
 -- whether the straight line a-b (bay-local) passes through the pad
 local function crossesPad(a: Vector3, b: Vector3): boolean
@@ -183,44 +196,44 @@ local function room(plot: any): Folder
 	return found :: Folder
 end
 
-local function publish(bot: Bot, act: string)
-	if bot.state:GetAttribute("Act") ~= act then
-		bot.state:SetAttribute("Act", act)
+local function set(bot: Bot, name: string, value: any)
+	if bot.state:GetAttribute(name) ~= value then
+		bot.state:SetAttribute(name, value)
 	end
 end
 
-local function startLeg(bot: Bot, speed: number, now: number)
+local function say(bot: Bot, text: string)
+	set(bot, "Status", text)
+end
+
+local function startLeg(bot: Bot, now: number)
 	local to = table.remove(bot.path, 1) :: Vector3
-	local seconds = math.max(0.05, (to - bot.position).Magnitude / speed / bot.pace)
+	local seconds = math.max(0.05, (to - bot.position).Magnitude / bot.speed)
 	local state = bot.state
 	state:SetAttribute("From", bot.position)
 	state:SetAttribute("To", to)
 	state:SetAttribute("Start", now)
 	state:SetAttribute("Time", seconds)
-	publish(bot, "walk")
+	set(bot, "Act", "walk")
 	bot.position = to
 	bot.arriveAt = now + seconds
 end
 
--- where the Sweeper stands to tidy a station: on the floor in front of its pad
-local function scrapSpot(station: any): Vector3
-	local front = station.toyCFrame.Position + station.toyCFrame.LookVector * 4
-	return Vector3.new(front.X, station.standPosition.Y, front.Z)
-end
-
--- the way into a station is from its front
+-- the way into a zone is from its front
 local function laneOf(plot: any, point: Vector3): Vector3?
 	for _, station in Stations.get(plot) do
 		if (station.standPosition - point).Magnitude < 0.5 then
-			return station.standPosition + station.toyCFrame.LookVector * 7
-		elseif (scrapSpot(station) - point).Magnitude < 0.5 then
-			return point + station.toyCFrame.LookVector * 3
+			return station.standPosition + station.toyCFrame.LookVector * 3
 		end
 	end
 	return nil
 end
 
-local function walk(bot: Bot, plot: any, to: Vector3, speed: number, now: number)
+-- true when the bot stands at `to` and may work; otherwise it starts walking there
+local function at(bot: Bot, plot: any, to: Vector3, now: number): boolean
+	if (bot.position - to).Magnitude < 0.5 then
+		return true
+	end
 	local lane = laneOf(plot, to)
 	local path = Crew.route(plot, bot.lane or bot.position, lane or to)
 	if bot.lane then
@@ -230,119 +243,188 @@ local function walk(bot: Bot, plot: any, to: Vector3, speed: number, now: number
 		table.insert(path, to)
 	end
 	bot.path, bot.lane = path, lane
-	startLeg(bot, speed, now)
-end
-
-local function work(bot: Bot, seconds: number, look: Vector3, now: number, done: () -> ())
-	bot.state:SetAttribute("Look", look)
-	publish(bot, "work")
-	bot.readyAt = now + seconds / bot.pace
-	bot.done = done
-end
-
-local function say(bot: Bot, text: string)
-	if bot.state:GetAttribute("Status") ~= text then
-		bot.state:SetAttribute("Status", text)
-	end
-end
-
-local function earn(session: any, bot: Bot, pay: any)
-	if not pay or pay.coins < 1 then
-		return
-	end
-	Rules.earn(session.data, pay.coins)
-	session.dirty = true
-	local state = bot.state
-	state:SetAttribute("Pay", pay.coins)
-	state:SetAttribute("PayAt", pay.at)
-	state:SetAttribute("PayColor", pay.color)
-	state:SetAttribute("PaySeq", (state:GetAttribute("PaySeq") or 0) + 1)
-end
-
-local function newBot(plot: any, info: Workers.Info): Bot
-	local home = HOMES[info.id](plot)
-	local state = Instance.new("Configuration")
-	state.Name = info.id
-	state:SetAttribute("Model", info.cast)
-	state:SetAttribute("From", home)
-	state:SetAttribute("To", home)
-	state:SetAttribute("Start", 0)
-	state:SetAttribute("Time", 0)
-	state:SetAttribute("Look", plot.padPosition)
-	state:SetAttribute("Act", "idle")
-	state:SetAttribute("Status", "Clocking in")
-	state.Parent = room(plot)
-	return { state = state, position = home, path = {}, arriveAt = 0, readyAt = 0, round = 0, pace = 1 }
-end
-
--- true when the bot stands at `to` and may work; otherwise it starts walking there
-local function at(bot: Bot, plot: any, to: Vector3, speed: number, now: number): boolean
-	if (bot.position - to).Magnitude < 0.5 then
-		return true
-	end
-	walk(bot, plot, to, speed, now)
+	startLeg(bot, now)
 	return false
 end
 
--- where a worker belongs when it has nothing to fetch or sell: its station, else its corner
-local function home(bot: Bot, plot: any, id: string): Vector3
-	local station = bot.station and Stations.get(plot)[bot.station]
-	return if station then station.standPosition else HOMES[id](plot)
+-- does `act` for `seconds`, facing `look`, then `done`
+local function work(bot: Bot, act: string, seconds: number, look: Vector3?, now: number, done: (() -> ())?)
+	if look then
+		set(bot, "LookAt", look)
+	end
+	set(bot, "Act", act)
+	bot.readyAt = now + seconds
+	bot.done = done
 end
 
--- the Sweeper has no station when three others do: it tidies up round theirs in turn
-local function tidy(session: any, bot: Bot, info: Workers.Info, level: number, now: number, why: string?)
-	local plot = session.plot
-	local busy = StationWork.busy(session)
-	if #busy == 0 then
-		say(bot, why or "Waiting for something to sweep")
-		if at(bot, plot, HOMES[info.id](plot), info.speed[level], now) then
-			publish(bot, "idle")
+local function count(bot: Bot, name: string)
+	bot.state:SetAttribute(name, (bot.state:GetAttribute(name) or 0) + 1) -- last: clients show it when this changes
+end
+
+local function newBot(plot: any, uid: string): Bot
+	-- a new worker comes in through the door
+	local home = (plot.origin * CFrame.new(math.random(-3, 3), 0, Layout.roomSize / 2 - 3)).Position
+	local state = Instance.new("Configuration")
+	state.Name = uid
+	for name, value in { From = home, To = home, Start = 0, Time = 0, LookAt = plot.padPosition, Act = "idle", Status = "Clocking in" } :: { [string]: any } do
+		state:SetAttribute(name, value)
+	end
+	return { id = uid, state = state, position = home, path = {}, arriveAt = 0, readyAt = 0, speed = K.Walk, smashed = 0, strollUntil = 0,
+		strike = math.random(0, 5000), side = 0, sideAt = 0 }
+end
+
+-- who it is, for the clients
+local function describe(session: any, bot: Bot, record: any, tool: any)
+	local kind = Workers.kind(record.kind)
+	set(bot, "Kind", record.kind)
+	set(bot, "Outfit", record.look or 1)
+	set(bot, "Name", record.name or kind.name)
+	set(bot, "Level", record.level)
+	set(bot, "Stars", record.stars or 1)
+	set(bot, "Rarity", kind.rarity)
+	set(bot, "Trait", record.trait)
+	local tier = Tiers.of(Rules.toolLevel(session.data, tool.id), #Economy.Weapon.cost)
+	stockWeapon(tool, tier)
+	set(bot, "WeaponTier", tier)
+	set(bot, "Weapon", tool.id)
+	if not bot.state.Parent then
+		bot.state.Parent = room(session.plot) -- only once clients can tell what it looks like
+	end
+end
+
+-- what each job does -----------------------------------------------------------
+
+type Turn = {
+	session: any, bot: Bot, record: any, stats: any, tool: any, now: number,
+	zone: number, -- which smash zone is this worker's own
+}
+
+-- places round the room worth a visit, and what a worker does there
+local STROLLS = {
+	{ act = "dance", say = "Dancing", to = function(plot): (Vector3, Vector3)
+		return bay(plot, KEEP + 5, KEEP + 4), plot.padPosition
+	end },
+	{ act = "point", say = "Admiring your collection", to = function(plot): (Vector3, Vector3)
+		return spot(plot, "trophies", math.random(-14, 14), 8), spot(plot, "trophies", 0, 0)
+	end },
+	{ act = "cheer", say = "Cheering you on", to = function(plot): (Vector3, Vector3)
+		return bay(plot, KEEP + 4, -6), plot.padPosition
+	end },
+	{ act = "sit", say = "Taking a breather", to = function(plot): (Vector3, Vector3)
+		return bay(plot, -(KEEP + 4), KEEP + 5), plot.padPosition
+	end },
+	{ act = "wave", say = "Saying hi", to = function(plot): (Vector3, Vector3)
+		return (plot.origin * CFrame.new(6, 0, Layout.roomSize / 2 - 9)).Position, (plot.origin * CFrame.new(0, 0, Layout.roomSize / 2)).Position
+	end },
+	{ act = "laugh", say = "Telling jokes", to = function(plot): (Vector3, Vector3)
+		return spot(plot, "sell", 7, 11), spot(plot, "sell", 0, 0)
+	end },
+}
+
+local function stroll(turn: Turn)
+	local bot, plot = turn.bot, turn.session.plot
+	local pick = STROLLS[math.random(#STROLLS)]
+	local to, look = pick.to(plot)
+	say(bot, pick.say)
+	bot.strollUntil = turn.now + K.Stroll
+	if (bot.position - to).Magnitude >= 0.5 then
+		at(bot, plot, to, turn.now)
+		-- the emote waits for the walk: Crew.step calls it when the last leg is done
+		bot.done = function()
+			work(bot, pick.act, K.Stroll / 2, look, Workspace:GetServerTimeNow())
 		end
-		return
-	end
-	local index = busy[bot.round % #busy + 1]
-	local station = Stations.get(plot)[index]
-	say(bot, why or "Sweeping up scraps")
-	if not at(bot, plot, scrapSpot(station), info.speed[level], now) then
-		return
-	end
-	work(bot, Workers.Station.swing[level], station.lookAt, now, function()
-		earn(session, bot, StationWork.scraps(session, index))
-		bot.round += 1
-	end)
-end
-
--- nothing to do for the player: break a toy at the station. `why` says what is missing.
-local function spare(session: any, bot: Bot, info: Workers.Info, level: number, now: number, why: string?)
-	local plot = session.plot
-	local index = bot.station
-	local station = index and Stations.get(plot)[index]
-	if not index or not station then
-		tidy(session, bot, info, level, now, why)
-		return
-	end
-	say(bot, why or `Smashing at station {index}`)
-	if not at(bot, plot, station.standPosition, info.speed[level], now) then
-		return
-	end
-	if StationWork.ready(session, index, level, hooks.stationToy) then
-		work(bot, Workers.Station.swing[level], station.lookAt, now, function()
-			earn(session, bot, StationWork.hit(session, index))
-		end)
 	else
-		bot.state:SetAttribute("Look", station.lookAt)
-		say(bot, why or "Next toy is on its way")
-		publish(bot, "idle")
+		work(bot, pick.act, K.Stroll / 2, look, turn.now)
 	end
 end
 
--- the nearest ordinary piece that has landed; the Core is left for the player
+-- breaking its own toys in its own zone, with a stroll now and then
+local function zone(turn: Turn, why: string?)
+	local session, bot = turn.session, turn.bot
+	local plot = session.plot
+	local station = Stations.get(plot)[turn.zone]
+	if not station then
+		say(bot, why or "Looking for a free zone")
+		stroll(turn)
+		return
+	end
+	if bot.smashed >= K.Toys then
+		bot.smashed = 0
+		stroll(turn)
+		return
+	end
+	if not at(bot, plot, station.standPosition, turn.now) then
+		say(bot, why or "Off to the smash zone")
+		return
+	end
+	local job = StationWork.toy(session, turn.zone, turn.stats.luck, hooks.zoneToy)
+	set(bot, "LookAt", station.lookAt)
+	if not job then
+		say(bot, why or "Here comes a toy")
+		set(bot, "Act", if bot.target then "cheer" else "idle")
+		return
+	end
+	bot.target = job
+	local view = job.view
+	say(bot, why or (if job.gold then "A golden toy!" else `Smashing {view.toy.name}`))
+	local worth = job.pay * turn.stats.pay * hooks.rate(session)
+	local target: WorkerFight.Target = {
+		view = view,
+		power = job.power,
+		worth = worth / math.max(1, view.grid.total - view.grid.coreTotal),
+		ring = K.Ring,
+		zone = turn.zone,
+		longest = K.Longest,
+		alive = function()
+			return session.stations[turn.zone] == job
+		end,
+		broke = function(_, _, hit)
+			if view.grid.count - view.grid.coreCount > 0 then
+				return
+			end
+			StationWork.remove(session, turn.zone)
+			bot.smashed += 1
+			local coins = hooks.pay(session, worth)
+			hooks.smashed(session, turn.record)
+			bot.state:SetAttribute("Pay", coins)
+			bot.state:SetAttribute("PayAt", Vector3.new(station.lookAt.X, hit.Y + 1, station.lookAt.Z))
+			count(bot, "PaySeq")
+		end,
+	}
+	work(bot, "fight", WorkerFight.swing(session, bot, turn.tool, target, turn.stats), station.lookAt, turn.now)
+end
+
+local JOBS: { [string]: (Turn) -> () } = {}
+
+function JOBS.smash(turn)
+	zone(turn)
+end
+
+-- smashing the toy on the player's pad; the parts are the player's, at full value
+function JOBS.pad(turn)
+	local session, bot = turn.session, turn.bot
+	local target, why = hooks.padTarget(session)
+	if not target then
+		zone(turn, why)
+		return
+	end
+	local plot = session.plot
+	-- round the pad's edge, one place for each worker
+	local x = if turn.zone % 2 == 0 then KEEP + 0.8 else -(KEEP + 0.8)
+	if not at(bot, plot, bay(plot, x, if turn.zone > 2 then -5 else 4), turn.now) then
+		say(bot, "Coming to help")
+		return
+	end
+	say(bot, "Smashing your toy")
+	work(bot, "fight", WorkerFight.swing(session, bot, turn.tool, target, turn.stats), plot.padPosition, turn.now)
+end
+
+-- the nearest part that has landed; a Core is left for the player a while
 local function nextPiece(session: any, from: Vector3): any
 	local best, bestDistance = nil, math.huge
 	local now = os.clock()
 	for _, piece in Loose.list(session.player, session.plot.padPosition) do
-		if not piece.core and now > piece.lands + 0.6 then
+		if now > piece.lands + (if piece.core then K.CoreWait else 0.6) then
 			local distance = (piece.position - from).Magnitude
 			if distance < bestDistance then
 				best, bestDistance = piece, distance
@@ -352,186 +434,180 @@ local function nextPiece(session: any, from: Vector3): any
 	return best
 end
 
-local JOBS: { [string]: (any, Bot, Workers.Info, number, number) -> () } = {}
-
-JOBS.sweeper = function(session, bot, info, level, now)
-	local plot, speed = session.plot, info.speed[level]
-	local piece = if hooks.bagFull(session) then nil else nextPiece(session, bot.position)
-	if not piece then
-		spare(session, bot, info, level, now, if hooks.bagFull(session) then "Bag is full: sell it!" else nil)
-		return
-	end
-	say(bot, "Sweeping up your parts")
-	-- stand at the piece, or at the pad's edge and reach in with the broom
-	local frame = plot.bayCFrame
-	local target = frame:PointToObjectSpace(piece.position)
-	local x, z = target.X, target.Z
-	if session.pad and math.abs(x) < KEEP and math.abs(z) < KEEP then
-		if math.abs(x) > math.abs(z) then
-			x = math.sign(x) * KEEP
-		else
-			z = if z < 0 then -KEEP else KEEP
-		end
-	end
-	if not at(bot, plot, frame:PointToWorldSpace(Vector3.new(x, 0, z)), speed, now) then
-		return
-	end
-	local centre = piece.position
-	work(bot, info.work[level], centre, now, function()
-		local reach = (info.reach :: { number })[level]
-		local list = table.clone(Loose.list(session.player))
-		for _, other in list do
-			local near = other == piece
-				or (not other.core and ((other.position - centre) * Vector3.new(1, 0, 1)).Magnitude <= reach)
-			if near and Loose.take(session.player, other, function(voxels, value)
-				return hooks.collect(session, voxels, value)
-			end, bot.position) then
-				session.dirty = true
+-- picks up the player's parts, and sells them when the bag is full or the floor is clean
+function JOBS.collect(turn)
+	local session, bot, now = turn.session, turn.bot, turn.now
+	local plot = session.plot
+	local full, any = hooks.bag(session)
+	local piece = if full < K.SellAt then nextPiece(session, bot.position) else nil
+	if piece then
+		bot.idleSince = nil
+		say(bot, "Picking up your parts")
+		-- stand at the part, or at the pad's edge and reach in
+		local frame = plot.bayCFrame
+		local target = frame:PointToObjectSpace(piece.position)
+		local x, z = target.X, target.Z
+		if session.pad and math.abs(x) < KEEP and math.abs(z) < KEEP then
+			if math.abs(x) > math.abs(z) then
+				x = math.sign(x) * KEEP
+			else
+				z = if z < 0 then -KEEP else KEEP
 			end
 		end
-	end)
-end
-
--- sells only a full bag, and only after a pause, so you can sell at full price first
-JOBS.cashier = function(session, bot, info, level, now)
-	local plot, speed = session.plot, info.speed[level]
-	if not hooks.bagFull(session) then
-		bot.wait = nil
-		spare(session, bot, info, level, now, "Waiting for a full bag")
-		return
-	end
-	say(bot, "Selling your bag")
-	if not at(bot, plot, HOMES.cashier(plot), speed, now) then
-		return
-	end
-	bot.wait = bot.wait or now
-	if now - (bot.wait :: number) < info.work[level] then
-		publish(bot, "idle")
-		return
-	end
-	bot.wait = nil
-	work(bot, 1.2, spot(plot, "sell", SellStand.CashierWork.X, SellStand.CashierWork.Z), now, function()
-		-- the player may have sold it themselves while the cashier counted
-		if hooks.bagFull(session) then
-			hooks.sell(session, (info.rate :: { number })[level])
+		if not at(bot, plot, frame:PointToWorldSpace(Vector3.new(x, 0, z)), now) then
+			return
 		end
-	end)
-end
-
-JOBS.basher = function(session, bot, info, level, now)
-	local plot, speed = session.plot, info.speed[level]
-	if not hooks.canBash(session) then
-		spare(session, bot, info, level, now, if session.pad then "Your turn: finish the toy!" else "No toy on your pad")
-		return
-	end
-	say(bot, "Smashing your toy")
-	if not at(bot, plot, bay(plot, KEEP + 0.8, 2), speed, now) then
-		return
-	end
-	-- the swing lands at the end of the job, so the animation and the break line up
-	work(bot, info.work[level], plot.padPosition, now, function()
-		if hooks.canBash(session) then
-			hooks.bash(session, bot.position, (info.power :: { number })[level], (info.rate :: { number })[level])
-		end
-	end)
-end
-
--- waits for an empty pad, fetches from the claw machine, carries it over
-JOBS.stocker = function(session, bot, info, level, now)
-	local plot, speed = session.plot, info.speed[level]
-	if not hooks.canStock(session) then
-		bot.wait = nil
-		spare(session, bot, info, level, now, if session.pad then "Pad is busy" else "No won toy to fetch")
-		return
-	end
-	bot.wait = bot.wait or now
-	if now - (bot.wait :: number) < info.work[level] then
-		spare(session, bot, info, level, now, "Fetching your toy soon")
-		return
-	end
-	say(bot, "Fetching your toy")
-	local drop = bay(plot, -KEEP - 0.8, 2)
-	if (bot.position - drop).Magnitude < 0.5 then
-		bot.wait = nil
-		work(bot, 1, plot.padPosition, now, function()
-			if hooks.canStock(session) then
-				hooks.stock(session, (info.rate :: { number })[level])
+		local centre = piece.position
+		work(bot, "sweep", K.Sweep / turn.stats.swing, centre, now, function()
+			local reach = K.Reach * turn.stats.reach
+			for _, other in table.clone(Loose.list(session.player)) do
+				local near = other == piece or ((other.position - centre) * Vector3.new(1, 0, 1)).Magnitude <= reach
+					and (not other.core or os.clock() > other.lands + K.CoreWait)
+				if near and not hooks.collect(session, other, bot.position) then
+					break -- the bag is full
+				end
 			end
 		end)
-	else
-		walk(bot, plot, drop, speed, now)
+		return
 	end
+	bot.idleSince = bot.idleSince or now
+	if any and (full >= K.SellAt or now - (bot.idleSince :: number) > K.SellWait) then
+		say(bot, "Selling your parts")
+		if at(bot, plot, spot(plot, "sell", SellStand.CashierWait.X, SellStand.CashierWait.Z), now) then
+			bot.idleSince = nil
+			work(bot, "play", 1.2, spot(plot, "sell", SellStand.CashierWork.X, SellStand.CashierWork.Z), now, function()
+				hooks.sell(session, bot.state:GetAttribute("Name"))
+			end)
+		end
+		return
+	end
+	if any then
+		say(bot, "Watching for parts")
+		if at(bot, plot, bay(plot, KEEP + 4, KEEP + 2), now) then
+			set(bot, "LookAt", plot.padPosition)
+			set(bot, "Act", "idle")
+		end
+		return
+	end
+	zone(turn, "Nothing to pick up")
+end
+
+local MACHINES = { claw = "Playing the claw", drop = "Dropping a capsule", cannon = "Firing the cannon" }
+
+-- one go after another at a toy machine, while the player has something to play it with
+local function machine(id: string): (Turn) -> ()
+	return function(turn)
+		local session, bot = turn.session, turn.bot
+		local plot = session.plot
+		local why = hooks.machineBusy(session, id)
+		if why then
+			zone(turn, why)
+			return
+		end
+		if not at(bot, plot, spot(plot, id, 0, if id == "cannon" then 9 else 6.5), turn.now) then
+			say(bot, "Off to win you a toy")
+			return
+		end
+		say(bot, MACHINES[id])
+		work(bot, "play", K.Play[id] / turn.stats.spin, spot(plot, id, 0, 0), turn.now, function()
+			-- the player may have used the last ticket, or sat down at a machine, meanwhile
+			local prize = if hooks.machineBusy(session, id) then nil else hooks.machine(session, id, turn.stats.luck, bot.state:GetAttribute("Name"))
+			if prize then
+				bot.state:SetAttribute("Prize", prize.name)
+				bot.state:SetAttribute("PrizeRarity", prize.rarity)
+				count(bot, "PrizeSeq")
+				work(bot, "cheer", 2.5, nil, Workspace:GetServerTimeNow())
+			end
+		end)
+	end
+end
+JOBS.claw, JOBS.drop, JOBS.cannon = machine("claw"), machine("drop"), machine("cannon")
+
+-- what the worker adds, with the rebirth area's crew perk and its favourite job on top
+local function statsOf(data: any, record: any, job: string): any
+	local stats = table.clone(Workers.stats(record))
+	local pace = 1 + Prestige.perk(data, "crew")
+	if Workers.kind(record.kind).favorite == job then
+		stats.pay *= Workers.Favorite
+	end
+	for _, name in { "speed", "swing", "spin" } do
+		stats[name] *= pace
+	end
+	return stats
 end
 
 -- called about ten times a second for each player
 function Crew.step(session: any)
-	-- workers are records now (shared/Workers); the thread that rebuilds their jobs replaces this file
-	do
-		return
-	end
 	local data, plot = session.data, session.plot
 	local now = Workspace:GetServerTimeNow()
-	local given = Workers.stations(data, #Stations.get(plot))
-	local pace = 1 + Prestige.perk(data, "crew")
-	for _, info in Workers.List do
-		local level = math.min(Workers.level(data, info.id), Workers.MaxLevel)
-		local bot: Bot? = session.crew[info.id]
-		if level < 1 then
-			continue
-		end
+	local here: { [string]: boolean } = {}
+	local states: { any } = {}
+	local taken: { [string]: string } = {} -- jobs for one, and who has them
+	for index, member in Workers.crew(data) do
+		local record = member.worker
+		here[member.id] = true
+		local job = WorkerJobs.of(record)
+		local double = job.one and taken[job.id]
+		taken[job.id] = record.name or job.name
+		local tool = WorkerJobs.weapon(data, record)
+		local bot: Bot = session.crew[member.id]
 		if not bot then
-			bot = newBot(plot, info)
-			session.crew[info.id] = bot
+			bot = newBot(plot, member.id)
+			session.crew[member.id] = bot
 		end
-		local b = bot :: Bot
-		b.station = given[info.id]
-		b.pace = pace
-		if b.state:GetAttribute("Level") ~= level then
-			b.state:SetAttribute("Level", level)
-		end
-		if now < b.arriveAt then
+		describe(session, bot, record, tool)
+		local stats = statsOf(data, record, job.id)
+		bot.speed = K.Walk * stats.speed
+		states[index] = bot
+		if now < bot.arriveAt then
 			continue
 		end
-		if #b.path > 0 then
-			startLeg(b, info.speed[level], now)
+		if #bot.path > 0 then
+			startLeg(bot, now)
 			continue
 		end
-		if now < b.readyAt then
+		if now < bot.readyAt then
 			continue
 		end
-		local done = b.done
-		b.done = nil
-		if data.resting[info.id] then
-			b.wait = nil
-			say(b, "On a break")
-			if at(b, plot, home(b, plot, info.id), info.speed[level], now) then
-				publish(b, "rest")
-			end
-			continue
-		end
+		local done = bot.done
 		if done then
+			bot.done = nil
 			done()
+			if now < bot.readyAt then
+				continue -- that led straight to something else, like a cheer
+			end
 		end
-		JOBS[info.id](session, b, info, level, now)
+		local turn = { session = session, bot = bot, record = record, stats = stats, tool = tool, now = now, zone = index }
+		if double then
+			zone(turn, `{double} has the {job.name}`)
+		else
+			JOBS[job.id](turn)
+		end
 	end
-	-- station lamps: dark without a worker, bright while it swings
-	local states = {}
-	for id, index in given do
-		local b: Bot? = session.crew[id]
-		local swinging = b ~= nil and now < b.readyAt and b.state:GetAttribute("Act") == "work"
-			and (b.position - Stations.get(plot)[index].standPosition).Magnitude < 0.5
-		states[index] = if swinging then "working" else "idle"
+	for uid, bot in session.crew do
+		if not here[uid] then
+			bot.state:Destroy()
+			session.crew[uid] = nil
+		end
 	end
+	-- a zone wears its worker's name, and lights up while it swings there
 	for index = 1, #Stations.get(plot) do
-		Stations.setState(plot, index, (states[index] or "locked") :: any)
+		local bot = states[index]
+		if not bot then
+			StationWork.remove(session, index)
+			Stations.setState(plot, index, "locked")
+		else
+			local fighting = bot.state:GetAttribute("Act") == "fight" and session.stations[index] ~= nil
+			Stations.setState(plot, index, if fighting then "working" else "idle", bot.state:GetAttribute("Name"))
+		end
 	end
 end
 
 -- the room is being freed
 function Crew.clear(session: any)
-	StationWork.clear(session)
-	room(session.plot):ClearAllChildren()
 	session.crew = {}
+	room(session.plot):ClearAllChildren()
+	StationWork.clear(session)
 end
 
 return Crew

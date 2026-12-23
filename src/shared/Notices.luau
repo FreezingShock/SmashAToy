@@ -53,6 +53,7 @@ Notices.Kinds = {
 	bought = { face = "pink", icon = "gift", label = "THANK YOU", sound = "news_win", effect = "perfect", win = true },
 	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
+	crewWin = { face = "cyan", icon = "claw", label = "YOUR WORKER WON", sound = "news_good", effect = "good" },
 	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "good" },
 
 	coop = { face = "cyan", icon = "friends", label = "SMASH TOGETHER", sound = "news_good", effect = "good" },

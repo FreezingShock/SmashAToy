@@ -104,9 +104,7 @@ handlers.rebirth = function(session)
 	-- parts on the floor and in the bag count for this run
 	Pickup.bank(session.player, data)
 	Rules.sell(data, Economy, Sales.saleBonus(session))
-	-- the toy on the pad goes with the other stored ones; one the Stocker fetched is not the player's
-	local info = session.padInfo
-	local pad = if info and not info.stocked then data.pad else nil
+	local pad = data.pad -- the toy on the pad goes with the other stored ones
 	ToyPad.clear(session)
 	data.pad = pad
 	keepBought(data)

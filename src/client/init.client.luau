@@ -49,6 +49,7 @@ local Voxels = require(script.Voxels)
 local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
 local WorkerView = require(script.WorkerView)
+local ZoneClaws = require(script.ZoneClaws)
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient") :: RemoteEvent
@@ -204,6 +205,7 @@ RunService.RenderStepped:Connect(function(dt)
 	BeltQueue.update()
 	Collection.update(dt)
 	WorkerView.update()
+	ZoneClaws.update()
 	PlayerPlates.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	NameTags.update()
 	Auras.update()

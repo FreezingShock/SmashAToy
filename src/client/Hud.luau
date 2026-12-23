@@ -390,6 +390,11 @@ local function watchPad(s: any)
 	toyHud.near(atPad or hits > 0)
 end
 
+-- the number of this player's own room
+function Hud.plot(): number?
+	return state and state.plot
+end
+
 function Hud.nearPad(): boolean
 	return atPad
 end
