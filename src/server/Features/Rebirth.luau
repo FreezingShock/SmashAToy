@@ -24,6 +24,7 @@ local Rebirth = {}
 
 local REACH = 16 -- studs from the console
 local SURE = 10 -- seconds the first press counts for
+local AWAY = 5.5 -- seconds until the player is in the space room and the Arcade can be put back to its start
 local SINK = 0.75 -- seconds until the body is moved: by then it has come apart on every screen
 local UNDER = CFrame.new(21, -14, 0) -- where it waits, from the middle of the bay: under the floor, beside the shaft
 local OUT = CFrame.new(0, 3.5, 26) * CFrame.Angles(0, math.pi, 0) -- where it is put back: in front of the pad, facing the door
@@ -110,9 +111,10 @@ handlers.rebirth = function(session)
 	data.pad = pad
 	keepBought(data)
 	local stars = Rules.rebirth(data, Economy, ToyPad.tierOf)
-	Refit.all(session)
+	session.dirty = true
 	send(session.player, "rebirthed", { stars = stars, rebirths = data.rebirths })
 	goBelow(session)
+	Refit.later(session, if session.below then AWAY else 0)
 end
 
 -- down to the tree again, without starting over; it is there from the first rebirth on
@@ -131,6 +133,7 @@ handlers.surface = function(session)
 		return
 	end
 	session.below = false
+	Refit.settle(session)
 	local player = session.player
 	local model, root = Sessions.character(player)
 	if not model or not root then

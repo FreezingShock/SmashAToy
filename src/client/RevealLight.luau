@@ -8,7 +8,7 @@ local Settings = require(script.Parent.Settings)
 
 local RevealLight = {}
 
-type Scene = { light: { [string]: any }, bloom: { [string]: any }, fog: { [string]: any }?, grade: { [string]: any }? }
+type Scene = { light: { [string]: any }, bloom: { [string]: any }, clear: boolean?, grade: { [string]: any }? }
 
 RevealLight.Scenes = {
 	-- a soft even light from everywhere, so toys keep their real colors; the chamber's lamps add the shape on top
@@ -25,7 +25,8 @@ RevealLight.Scenes = {
 		bloom = { Intensity = 0.2, Size = 14, Threshold = 2 },
 	},
 	-- Space: no sun and no sky to reflect, so what is black stays black. The fog takes what is far
-	-- away, and the bloom makes a sun of the galaxy's white middle.
+	-- away. It is Lighting's own fog: an Atmosphere mixes daylight into its color, and the black turned
+	-- grey in Studio. The bloom makes a sun of the galaxy's white middle, and little else.
 	space = {
 		light = {
 			Ambient = Color3.fromRGB(62, 50, 104),
@@ -35,9 +36,12 @@ RevealLight.Scenes = {
 			EnvironmentDiffuseScale = 0,
 			EnvironmentSpecularScale = 0,
 			GlobalShadows = false,
+			FogColor = Color3.fromRGB(3, 1, 9),
+			FogStart = 70,
+			FogEnd = 1000,
 		},
-		bloom = { Intensity = 1, Size = 48, Threshold = 1 },
-		fog = { Density = 0.27, Offset = 0, Haze = 0, Glare = 0, Color = Color3.fromRGB(6, 3, 18), Decay = Color3.new() },
+		clear = true, -- the arcade's haze goes away meanwhile
+		bloom = { Intensity = 0.55, Size = 32, Threshold = 1.35 },
 		grade = { Contrast = 0.14, Saturation = 0.12, TintColor = Color3.fromRGB(238, 232, 255) },
 	},
 } :: { [string]: Scene }
@@ -76,10 +80,7 @@ function RevealLight.on(name: string?)
 			table.insert(muted, effect)
 		end
 	end
-	Atmosphere.hold(scene.fog ~= nil)
-	if scene.fog then
-		add("Atmosphere", scene.fog)
-	end
+	Atmosphere.hold(scene.clear == true)
 	if Settings.on("mood") then
 		add("BloomEffect", scene.bloom)
 		if scene.grade then

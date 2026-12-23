@@ -86,7 +86,7 @@ function layout(node, pw, ph, given) {
     if (auto !== 'None' && kids.length) { const [gw, gh] = [cw, ch]; place(auto.includes('X') ? Math.max(iw, gw) : iw, auto.includes('Y') ? Math.max(ih, gh) : ih); [cw, ch] = [gw, gh]; }
   }
   if (node.Text !== undefined && /^Text/.test(node.class)) {
-    let size = node.TextSize || 14;
+    let size = Math.min(node.TextSize || 14, 100); // Roblox draws no text above 100
     if (node.TextScaled) { size = Math.min(find(node, 'UITextSizeConstraint')?.MaxTextSize || 100, 100, h); while (size > 6 && (lines(node, size, w).length * size > h || textWidth(node, size, lines(node, size, w)) > w)) size -= 1; }
     node.size = size;
     if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size); }

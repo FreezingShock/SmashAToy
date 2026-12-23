@@ -145,7 +145,11 @@ player.CharacterAdded:Connect(DropGame.leave)
 player.CharacterAdded:Connect(ClawUpgrade.leave)
 player.CharacterAdded:Connect(Rebirth.leave)
 player.CharacterAdded:Connect(function(character)
-	character:WaitForChild("Humanoid", 10)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	-- Roblox does not hand the camera to a new body that stood up while a show had the camera
+	if humanoid and player.Character == character then
+		workspace.CurrentCamera.CameraSubject = humanoid :: Humanoid
+	end
 	if Panorama.active() then
 		onTitle(true)
 	end

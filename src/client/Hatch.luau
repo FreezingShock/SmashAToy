@@ -46,7 +46,7 @@ local function reach(part: BasePart, turned: CFrame): Vector3
 end
 
 -- `at` is the middle of the smash bay on the floor, `plot` the room's model. A `quiet` shaft has no
--- rings: on the way up the open pad is the only light.
+-- rings: on the way up the open pad is the only light. Nothing is there until `build` has said true.
 function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 	local folder = Instance.new("Folder")
 	folder.Name = "Hatch"
@@ -67,7 +67,38 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 		opened = 0,
 		veil = nil :: Part?,
 		walls = {} :: { Part },
+		work = nil :: thread?,
+		enough = 0, -- when this frame's share of the building is used up
 	}, Hatch)
+	self.work = coroutine.create(function()
+		Hatch.fill(self, plot, quiet)
+	end)
+	return self
+end
+
+-- Works on it for up to `seconds`, and says whether it is finished. The pad's parts are swapped for
+-- copies in the same place, so a hatch that is half done looks like the pad.
+function Hatch.build(self: any, seconds: number): boolean
+	if self.work then
+		self.enough = os.clock() + seconds
+		local ok, problem = coroutine.resume(self.work)
+		if not ok then
+			error(problem, 0)
+		end
+		if coroutine.status(self.work) == "dead" then
+			self.work = nil
+		end
+	end
+	return self.work == nil
+end
+
+function Hatch.fill(self: any, plot: Instance, quiet: boolean?)
+	local at, folder = self.at, self.folder
+	local function rest()
+		if os.clock() > self.enough then
+			coroutine.yield()
+		end
+	end
 	for _, side in { -1, 1 } do
 		table.insert(self.leaves, { side = side, parts = {}, at = {}, now = {} })
 	end
@@ -80,6 +111,7 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 	end
 	local bay = plot:FindFirstChild("Bay")
 	for _, part in if bay then bay:GetDescendants() else {} do
+		rest()
 		if part:IsA("BasePart") then
 			local frame = at:ToObjectSpace(part.CFrame)
 			local p, r = frame.Position, reach(part, frame)
@@ -108,7 +140,10 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 	-- ones the front and the hall run underneath
 	local hall = plot.Parent and plot.Parent:FindFirstChild("Hall")
 	for _, layers in { plot:GetDescendants(), if hall then hall:GetChildren() else {} } do
-		for _, part in layers do
+		for i, part in layers do
+			if i % 40 == 0 then
+				rest()
+			end
 			if part:IsA("BasePart") and part.Size.Y < 2 and part.Transparency < 1 and math.min(part.Size.X, part.Size.Z) > HALF and not self.hidden[part] then
 				local frame = at:ToObjectSpace(part.CFrame)
 				local p, r = frame.Position, reach(part, frame)
@@ -130,6 +165,7 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 	bar(folder, Vector3.new(HALF * 2 + 2, 1, HALF * 2 + 2), at * CFrame.new(0, -DEEP, 0), BLACK)
 	local random = Random.new(5)
 	for i = 1, if quiet then 0 else RINGS do
+		rest()
 		local hue = HUES[i % #HUES + 1]
 		local y = -i * GAP
 		local function add(size: Vector3, place: Vector3, color: Color3)
@@ -158,7 +194,6 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 	self.light = light
 	self.lamp = lamp
 	self:open(0)
-	return self
 end
 
 export type Hatch = typeof(Hatch.new(CFrame.identity, Instance.new("Folder")))

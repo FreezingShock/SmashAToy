@@ -14,6 +14,7 @@
 -- the camera, the lighting, the pad and the screen, whatever was going on.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -40,6 +41,8 @@ local Teleport = require(script.Parent.Teleport)
 
 local Rebirth = {}
 
+Rebirth.Share = 0.006 -- seconds of a frame that building the hatch and the room may take
+
 local OPEN = 3.4 -- seconds from the start until the camera is in the shaft
 local SHAFT = 1.3 -- in the shaft at least
 local FALL = 5
@@ -53,7 +56,9 @@ local WIDE = 86 -- the field of view at full speed
 local FADE = 0.35 -- the plain version, for reduced motion
 local SKIP = 0.9 -- a click counts this long after something started
 local LATE = 4 -- seconds to wait for the server before going on without it
-local BUILD = 0.006 -- seconds of a frame that building the room may take
+local SHED = 90 -- of its parts taken away in one frame, once it is out of sight
+local CRACK = 0.7 -- when light shows between the doors
+local SLOW = 0.05 -- seconds: a frame of the trip that takes longer is written to the output in Studio
 local RUSH = 95 -- studs a second the rings go by
 local DOWN, UP = math.rad(-88), math.rad(88)
 local STAR_SEEN = 90 -- studs: the star over a console further away than this stands still
@@ -63,6 +68,7 @@ type Trip = {
 	from: CFrame, fov: number, -- the camera as it was
 	glide: any, float: number, floated: number, -- how much the camera wanders, and when that last changed
 	folder: Folder, builder: thread?, room: any, tree: any, hatch: any, tail: any, card: any,
+	coming: any, old: any, -- the hatch while it is being built; the room while it is taken down
 	turned: number, dark: number, -- how far the way down has turned; how dark the room is
 	rushed: number, said: { [string]: boolean }, skip: boolean, plain: boolean,
 	lit: boolean, landed: CFrame?, input: RBXScriptConnection?, gain: any, lastBuilt: number,
@@ -158,7 +164,7 @@ end
 local function build(t: Trip)
 	t.builder = coroutine.create(function()
 		local room = Cosmos.new(t.folder, budget(), function()
-			if os.clock() - t.lastBuilt > BUILD then
+			if os.clock() - t.lastBuilt > Rebirth.Share then
 				coroutine.yield()
 			end
 		end)
@@ -171,12 +177,23 @@ local function build(t: Trip)
 				t.tree.hide()
 				RebirthSound.play("rebirth_fold")
 			end
+		end, function()
+			if os.clock() - t.lastBuilt > Rebirth.Share then
+				coroutine.yield()
+			end
 		end)
 		t.room = room
 	end)
 end
 
+-- one thing at a time, a little in every frame: the hatch, then the room and its tree
 local function stepBuild(t: Trip)
+	if t.old then
+		t.old:shed(SHED)
+	end
+	if t.coming and not t.coming:build(Rebirth.Share) then
+		return
+	end
 	local builder = t.builder
 	if not builder then
 		return
@@ -189,6 +206,16 @@ local function stepBuild(t: Trip)
 	if coroutine.status(builder) == "dead" then
 		t.builder = nil
 	end
+end
+
+-- the hatch, now: whatever is still missing of it is built at once
+local function ready(t: Trip): any
+	local hatch = t.coming
+	if hatch then
+		hatch:build(math.huge)
+		t.coming, t.hatch = nil, hatch
+	end
+	return t.hatch
 end
 
 local function light(t: Trip, on: boolean)
@@ -217,8 +244,13 @@ function Rebirth.leave()
 	end
 	light(t, false)
 	RevealLight.linger(0)
-	for _, thing in { t.card, t.tree, t.room, t.hatch, t.tail } do
+	for _, thing in { t.card, t.tree, t.room, t.hatch, t.tail, t.coming, t.old } do
 		thing:destroy()
+	end
+	-- a tree that was still being built
+	local half = Hud.stage():FindFirstChild("RebirthTree")
+	if half then
+		half:Destroy()
 	end
 	t.folder:Destroy()
 	dark(0)
@@ -257,7 +289,7 @@ function Rebirth.start(data: { at: CFrame, room: number })
 	camera.CameraType = Enum.CameraType.Scriptable
 	build(new)
 	if not new.plain and new.plot then
-		new.hatch = Hatch.new(data.at, new.plot)
+		new.coming = Hatch.new(data.at, new.plot)
 	end
 	new.input = UserInputService.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
@@ -329,11 +361,12 @@ function step.open(t, now, dt)
 		return
 	end
 	if now >= OPEN or t.skip then
+		ready(t)
 		light(t, true)
 		go(t, "shaft", 3.4)
 		return
 	end
-	local hatch = t.hatch
+	local hatch = if now > CRACK - 0.1 then ready(t) else nil
 	local target, dive = swoop(now)
 	aim(t, t.at * target, Motion.lerp(64, WIDE, dive), 0.7)
 	once(t, "body", now > 0.15, function()
@@ -344,8 +377,8 @@ function step.open(t, now, dt)
 		once(t, "clear", now > 0.35, function()
 			hatch:clear(t.plot and t.plot:FindFirstChild("Toy"))
 		end)
-		hatch:crack(Motion.smooth(part(now, 0.7, 1.15)))
-		once(t, "crack", now > 0.7, function()
+		hatch:crack(Motion.smooth(part(now, CRACK, 1.15)))
+		once(t, "crack", now > CRACK, function()
 			RebirthSound.play("rebirth_open")
 		end)
 		once(t, "doors", now > 1.15, function()
@@ -516,6 +549,9 @@ function step.leave(t, now, dt)
 	once(t, "hatch", now > 1, function()
 		RebirthSound.play("rebirth_hatch")
 	end)
+	once(t, "above", now > 0.6 and t.plot ~= nil, function()
+		t.coming = Hatch.new(t.at, t.plot, true) -- out of sight, for the way out
+	end)
 	if now >= LEAVE or t.skip then
 		go(t, "rise", if t.skip then 4 else 8)
 	end
@@ -526,12 +562,13 @@ function step.rise(t, now, dt)
 	-- the same square of light, from as far below: here the room changes
 	if (now >= RISE or t.skip) and (t.landed or now > RISE + LATE) then
 		t.tree:destroy()
-		room:destroy()
-		t.tree, t.room = nil, nil
+		t.tree, t.room, t.old = nil, nil, room
 		t.lit = false
 		RevealLight.off(true)
-		if t.plot then
-			t.hatch = Hatch.new(t.at, t.plot, true)
+		if not t.coming and t.plot then
+			t.coming = Hatch.new(t.at, t.plot, true)
+		end
+		if ready(t) then
 			t.hatch:shroud(1)
 			t.hatch:clear(t.plot:FindFirstChild("Toy"))
 			t.hatch:open(1)
@@ -614,6 +651,9 @@ function Rebirth.update(dt: number)
 	local t = trip
 	if not t then
 		return
+	end
+	if dt > SLOW and RunService:IsStudio() then
+		print(string.format("[Rebirth] a frame of %d ms, %s + %.2f s", dt * 1000, t.phase, now - t.since))
 	end
 	-- a mistake in the show must never leave anyone stuck down there
 	local ok, problem = pcall(function()

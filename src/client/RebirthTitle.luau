@@ -19,6 +19,7 @@ local FIGURES = {
 	["5"] = { 489, 1.016, 148 }, ["6"] = { 591, 0.96, 14 }, ["7"] = { 488, 1.055, 148 }, ["8"] = { 588, 0.96, 14 }, ["9"] = { 582, 1.03, 154 },
 }
 local SPACE, APART = 300, 46
+local MOST = 100 -- the largest text Roblox draws; bigger letters are drawn at this size and scaled up
 local SHINE, EVERY = 0.9, 3.4 -- seconds a shine takes to pass, and from one to the next
 
 export type Title = { root: Frame, letters: { Frame }, wide: number, stop: () -> () }
@@ -58,18 +59,22 @@ function RebirthTitle.new(parent: Instance, words: string, size: number, z: numb
 		local lift = if figure then BASE * (1 - grow) - figure[3] * grow else 0
 		local holder = Ui.clear({ Name = "Letter", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((x + wide / 2) * unit, lift * unit),
 			Size = UDim2.fromOffset(wide * unit * 1.2, size * grow), ZIndex = z, Parent = root })
+		local zoom = math.max(1, size * grow / MOST)
+		local text = size * grow / zoom
+		local sheet = Ui.clear({ Name = "Sheet", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1 / zoom, 1 / zoom), ZIndex = z, Parent = holder })
+		Ui.make("UIScale", { Scale = zoom, Parent = sheet })
 		x += wide + APART
 		local function layer(props: { [string]: any }): TextLabel
-			props.Size, props.FontFace, props.TextSize, props.Text, props.TextWrapped, props.Parent = UDim2.fromScale(1, 1), Theme.Fonts.grand, size * grow, letter, false, holder
+			props.Size, props.FontFace, props.TextSize, props.Text, props.TextWrapped, props.Parent = UDim2.fromScale(1, 1), Theme.Fonts.grand, text, letter, false, sheet
 			return Ui.text(props)
 		end
 		-- a dark block under it, cut out of the glow
 		local block = layer({ Name = "Block", TextColor3 = BLOCK, ZIndex = z })
 		Theme.outline(block, EDGE, 0.06)
 		for step = 1, 3 do
-			Theme.shadow(block, BLOCK:Lerp(EDGE, step / 4), 0, math.ceil(size * 0.022 * step), -step)
+			Theme.shadow(block, BLOCK:Lerp(EDGE, step / 4), 0, math.ceil(text / grow * 0.022 * step), -step)
 		end
-		Theme.shadow(block, GLOW, size * 0.24, 0, -5)
+		Theme.shadow(block, GLOW, text / grow * 0.24, 0, -5)
 		gradient(layer({ Name = "Face", TextColor3 = Color3.new(1, 1, 1), ZIndex = z + 1 }))
 		local shine = Ui.make("UIGradient", { Rotation = 20, Offset = Vector2.new(-1, 0), Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.36, 1), NumberSequenceKeypoint.new(0.5, 0.1), NumberSequenceKeypoint.new(0.64, 1), NumberSequenceKeypoint.new(1, 1),

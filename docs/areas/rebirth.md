@@ -32,8 +32,8 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 - The console by the pad opens the REBIRTH window; its button asks twice (`rebirthAsk`, then `rebirth`). The server wants both, from someone at the console, then resets the save, then sends `below`; after a first rebirth SPEND STARS goes down without a reset.
 - `client/Rebirth` runs one step at a time: open, shaft, fall, arrive, tree, leave, rise, home. A click hurries a step, never skips the server. Reduce Motion fades through black instead.
-- The room (`Cosmos`) exists only on that player's screen, far from the map, and is built a few parts per frame during the dive. Nothing of it is on the server.
-- Both light changes go through `RevealLight` (scene `space`) and `Atmosphere.hold`. Never write to `Lighting` here: leaving, dying and rejoining have to put back exactly what was there.
+- The room (`Cosmos`) exists only on that player's screen, far from the map, and is built a few parts per frame during the dive, like the hatch before it (`Rebirth.Share`) and the second hatch before the way out. `Refit.later` puts the Arcade back to its start once the player cannot see it. Nothing of it is on the server.
+- Both light changes go through `RevealLight` (scene `space`, with Lighting's own black fog) and `Atmosphere.hold`. Never write to `Lighting` here: leaving, dying and rejoining have to put back exactly what was there.
 - While someone is below, `session.below` is set: the body waits anchored in its Arcade, `Rebirth.allows` turns away every other message, and the pad takes no new toy. Add a new way to act there only through `allows`.
 - The camera is one move. Every step gives `aim` a target, and `Glide` carries the old speed and turn into it, so a new step never jerks. `tests/rebirth_camera.luau` measures each frame.
 - The place changes twice, unseen: in the dark shaft, whose walls travel on into the room, and on the way up, where both openings are the same size and `BELOW` studs away. A step that ends returns at once, so the next one draws the same frame.
@@ -43,13 +43,14 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 - A preview of the hole showed it filled: large floor slabs run under the pad. `Hatch` cuts every flat layer it finds, and `tests/rebirth_show.luau` fails when something covers the hole. Film the opening after changing the pad.
 - Reflective dark materials show the sun in a black room. The walls are black neon, which takes no light at all.
+- Studio showed what previews had not: an `Atmosphere` mixes daylight into black fog, text stops growing at 100 (scale it with a `UIScale`), and neon glows about twice as strongly. The goal trail and the camera of a new body need switching by hand.
 - Stills hid a blank second in the film: the title shrank from nothing. Look at every join frame by frame, and give a `UIScale` its starting `Scale`.
 - The simulation caught goals that grew far faster than income: the eighth run took five hours. Run it before believing a table of numbers.
 - `Arcade.load` gives a private copy whose `Economy.Start` differs from the one `Rules` reads. A suite that compares the two uses `Mock.require`.
 
 ## Gaps
 
-- Glow, fog and frame rate are judged from previews only; Studio has not seen the trip.
+- Studio saw the trip on 2026-12-23. The fog, glow and letter size changed after that and are judged from previews. In Studio the output names every frame of the trip over 50 ms.
 - The trip borrows its sounds until its own are in `Sounds`, and has no music yet.
 - The simulation plays the upgrades that change sales, damage, the first machine, its price and kept weapons; the others are left out.
 

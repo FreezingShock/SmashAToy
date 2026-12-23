@@ -263,6 +263,7 @@ game.rejoin(function(data)
 	data.tier, data.clawStage, data.run, data.earned, data.coins = 7, 3, GOAL, GOAL, 12345
 	data.bagValue, data.bagVoxels = 100, 5
 	data.tools.bat, data.toolLevels.bat = true, 6
+	data.tools.drill = true
 	data.purchases = { arcade_starter = 1 }
 	data.workers.stocker = 3
 	data.stash = { { id = "sir_quackers", mult = 1, removed = 0 } }
@@ -279,6 +280,9 @@ rebirth()
 local after = state()
 check(after.rebirths == 1 and after.stars == last.rebirthed.stars and after.run == 0, "at the console it happens")
 check(after.tier == 1 and after.coins == Economy.Start.coins and after.bagVoxels == 0, "the screen shows the new start")
+check(game.character:FindFirstChild("Pogo Driller") or game.backpack:FindFirstChild("Pogo Driller"), "the Arcade is still the old one while it is in view")
+Mock.step(6)
+check(not game.character:FindFirstChild("Pogo Driller") and not game.backpack:FindFirstChild("Pogo Driller"), "and starts over once the player is far away")
 check(game.character:FindFirstChild("Hammer") or game.backpack:FindFirstChild("Hammer"), "the hammer is still there")
 game.toServer:FireServer("star", "big_bang")
 check(state().tree.big_bang and after.stars - last.state.stars == 1, "the first upgrade can be bought")

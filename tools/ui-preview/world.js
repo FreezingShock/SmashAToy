@@ -78,7 +78,7 @@ window.setup = (data, width, height) => {
 // the light of the arcade, or of the rebirth area. A film can change it from frame to frame.
 window.space = (on) => {
   day.visible = !on; night.visible = on;
-  stage.background = new THREE.Color(on ? '#000' : '#6fb4e8'); stage.fog = on ? new THREE.FogExp2('#010005', 0.0012) : null;
+  stage.background = new THREE.Color(on ? '#000' : '#6fb4e8'); stage.fog = on ? new THREE.Fog('#020005', 70, 1000) : null;
   [bloom.strength, bloom.radius, bloom.threshold] = on ? [0.55, 0.6, 0.8] : [0.35, 0.4, 0.92];
 };
 

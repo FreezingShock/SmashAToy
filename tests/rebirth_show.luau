@@ -72,6 +72,7 @@ local function clean(what: string, before: string)
 		check(object.Name ~= "RebirthTree" and object.Name ~= "RebirthCard", what .. ": no screen is left")
 	end
 	check(not game.player.Character.HumanoidRootPart.Anchored, what .. ": the body can walk")
+	check(camera.CameraSubject == game.player.Character.Humanoid, what .. ": the camera follows the body that stands there")
 	check(#Mock.warnings == 0, what .. ": " .. tostring(Mock.warnings[1]))
 end
 local function until_(when: () -> boolean, most: number): number
@@ -103,6 +104,7 @@ local function down(): boolean
 end
 
 Lighting.GlobalShadows = true -- the mock starts without a value
+camera.CameraSubject = game.player.Character.Humanoid -- as Roblox does for the first body
 
 -- the console
 local prompt = game.find("Rebirth")
@@ -140,8 +142,14 @@ for _, part in game.plot:GetDescendants() do
 	end
 end
 check(Lighting.Brightness ~= 0, "the room still has its own light")
+check(not Mock.workspace:FindFirstChild("GoalTrail"), "the goal trail does not stand in front of the camera")
 local seen = false
 until_(function()
+	for _, object in game.gui:GetDescendants() do
+		if object:IsA("TextLabel") and object.Visible then
+			check(object.TextSize <= 100, `Roblox draws no text above 100, and "{object.Text}" asks for {object.TextSize}`)
+		end
+	end
 	seen = seen or string.find(game.texts(), "%+3 STARS") ~= nil
 	return down()
 end, 8)
@@ -223,6 +231,23 @@ for _, wait_ in { 0.6, 2, 3.6, 6, 12 } do
 	Mock.step(4)
 	clean(`respawned after {wait_}`, before)
 end
+
+-- and while the hatch or the room is only half built, as on a slow phone: here every frame does the
+-- least it can
+local share = Rebirth.Share
+Rebirth.Share = -1
+for _, wait_ in { 0.2, 0.6, 5 } do
+	before = look()
+	goTo(prompt.Parent.Position)
+	Mock.step(0.5)
+	game.toServer:FireServer("dive")
+	Mock.step(wait_)
+	check(Rebirth.active() and not atTree(), `still building after {wait_}`)
+	respawn()
+	Mock.step(4)
+	clean(`half built after {wait_}`, before)
+end
+Rebirth.Share = share
 
 -- without motion it is a black curtain and the same tree
 Anim.setReducedMotion(true)

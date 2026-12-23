@@ -207,6 +207,7 @@ function Cosmos.new(parent: Instance, budget: Budget, rest: (() -> ())?)
 	-- Rows of towers on both sides. Beams of light climb the two sides you can see, out of the dark and
 	-- into the crown, and a cube turns above it.
 	for row = 0, 6 do
+		pause()
 		for _, side in { -1, 1 } do
 			local x, z = side * (104 + row * 9), 6 - row * 62
 			local high = 92 + (row % 3) * 26
@@ -239,6 +240,7 @@ function Cosmos.new(parent: Instance, budget: Budget, rest: (() -> ())?)
 
 	-- stars: small ones everywhere, a few big ones with a cross of light
 	for i = 1, budget.stars do
+		pause()
 		local way = random:NextNumber(0, math.pi * 2)
 		local lift = random:NextNumber(-0.1, 1)
 		local far = random:NextNumber(0.72, 0.98) * FAR
@@ -270,6 +272,7 @@ function Cosmos.new(parent: Instance, budget: Budget, rest: (() -> ())?)
 
 	-- a band of glassy voxels glows across the sky, thickest in the middle
 	for i = 1, budget.clouds do
+		pause()
 		local t = random:NextNumber(-1, 1)
 		local off = random:NextNumber(-1, 1) * (1 - math.abs(t) * 0.5)
 		local at = Vector3.new(t * 330, 74 - t * 66 + off * 62, -FAR + 30 + random:NextNumber(0, 34))
@@ -280,6 +283,7 @@ function Cosmos.new(parent: Instance, budget: Budget, rest: (() -> ())?)
 
 	-- the galaxy: three arms of voxels, seen at a slant (moved and colored in `drift`)
 	for i = 1, budget.galaxy do
+		pause()
 		local part = piece(folder, Vector3.one * random:NextNumber(2.6, 5.4), DISC, MAGENTA, true)
 		table.insert(self.swirl, part)
 		table.insert(self.swirlAt, {
@@ -289,6 +293,7 @@ function Cosmos.new(parent: Instance, budget: Budget, rest: (() -> ())?)
 	end
 	-- its middle: a packed ball of white-hot voxels that the bloom turns into a sun, in rings of glow
 	for i = 1, 34 do
+		pause()
 		local way = random:NextUnitVector() * (12 * random:NextNumber() ^ 0.5)
 		piece(folder, Vector3.one * random:NextNumber(5, 9), DISC * CFrame.new(way * Vector3.new(1, 0.6, 1)) * CFrame.Angles(0, i, 0), WHITE:Lerp(GOLD, random:NextNumber(0, 0.5)), true)
 	end
@@ -313,6 +318,7 @@ function Cosmos.new(parent: Instance, budget: Budget, rest: (() -> ())?)
 
 	-- loose rocks, some of them gems, drift round the tree
 	for i = 1, budget.rocks do
+		pause()
 		local at = Vector3.new(random:NextNumber(-120, 120), random:NextNumber(-44, 130), random:NextNumber(-120, -26))
 		local gem = i % 4 == 0
 		local color = if gem then ({ MAGENTA, CYAN, VIOLET, GOLD })[random:NextInteger(1, 4)] else Color3.fromRGB(66, 50, 122):Lerp(Color3.fromRGB(40, 58, 128), random:NextNumber())
@@ -327,6 +333,7 @@ function Cosmos.new(parent: Instance, budget: Budget, rest: (() -> ())?)
 
 	-- giant toys, each with a ring of voxels
 	for i = 1, budget.toys do
+		pause()
 		local spec = TOYS[i]
 		local model = ToyModel.new(folder, spec.id, spec.voxel, Cosmos.Origin * CFrame.new(spec.at))
 		undress(model, spec.voxel)
@@ -465,7 +472,7 @@ end
 local function tint(self: Room, i: number)
 	local spec = self.swirlAt[i]
 	local share = (1 - (spec.start + self.flow) % 1) ^ 0.72
-	self.swirl[i].Color = galaxyColor(share, spec.pick):Lerp(BLACK, math.min(1, share * 0.12 + self.dark * 0.8 + 0.2 * self.dark ^ 6))
+	self.swirl[i].Color = galaxyColor(share, spec.pick):Lerp(BLACK, math.min(1, 0.14 + share * 0.12 + self.dark * 0.8 + 0.2 * self.dark ^ 6))
 end
 
 local function twinkle(self: Room, i: number, now: number)
@@ -572,6 +579,18 @@ function Cosmos.update(self: Room, now: number, dt: number, step: number?)
 			ring.now[k] = round * offset
 		end
 		Workspace:BulkMoveTo(ring.parts, ring.now, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- takes the room down a little at a time, `count` things in one call, where nobody sees it any more
+function Cosmos.shed(self: Room, count: number)
+	for _, loop in self.loops do
+		loop.stop()
+	end
+	table.clear(self.loops)
+	local all = self.folder:GetChildren()
+	for i = #all, math.max(1, #all - count + 1), -1 do
+		all[i]:Destroy()
 	end
 end
 

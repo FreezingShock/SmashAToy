@@ -66,9 +66,9 @@ local function star(parent: Instance, size: number, order: number?): GuiObject
 end
 
 -- `room` is the Cosmos. `buy` asks the server for an upgrade, `leave` starts the way back up.
-function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
+function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> (), rest: (() -> ())?)
 	local parent, compact, scaler = Hud.stage()
-	local layer = Ui.clear({ Name = "RebirthTree", Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = parent })
+	local layer = Ui.clear({ Name = "RebirthTree", Visible = false, Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = parent })
 	local sky = Ui.make("TextButton", { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
 		Selectable = false, Active = true, ZIndex = 1, Parent = layer })
 	local knobs: { Knob } = {}
@@ -249,6 +249,9 @@ function RebirthTree.new(room: any, buy: (string) -> (), leave: () -> ())
 	end
 
 	for i, node in Prestige.Tree do
+		if rest then
+			rest()
+		end
 		local side = if node.big then BIG else SIDE
 		local holder = Ui.clear({ Name = node.id, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(side, side), ZIndex = 3, Parent = layer })
 		local zoom = Ui.make("UIScale", { Parent = holder })
