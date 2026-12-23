@@ -1,6 +1,7 @@
 --!strict
 -- The running boosts on the play screen: a badge each, with a ring for the time left out of the
--- boost's whole (Ring.luau), and a tooltip with the details.
+-- boost's whole (Ring.luau), and a tooltip with the details. Left of them, a button for each thing bought
+-- to be used once (Store.Charges), with how many are left.
 local Store = require(game:GetService("ReplicatedStorage").Shared.Store)
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
@@ -42,7 +43,7 @@ function Boosts.short(seconds: number): string
 end
 
 -- `touch` is the smallest a thumb can hit: a badge drawn smaller answers around itself
-function Boosts.new(parent: Instance, size: number, compact: boolean, touch: number?): Boosts
+function Boosts.new(parent: Instance, size: number, compact: boolean, touch: number?, use: ((string) -> ())?): Boosts
 	local tag = if compact then 14 else 18
 	local drawn = size + tag - 4
 	local reach = touch or 0
@@ -106,8 +107,42 @@ function Boosts.new(parent: Instance, size: number, compact: boolean, touch: num
 		end, { side = "left", tap = true })
 	end
 
+	local charges = {}
+	for i, id in Store.ChargeOrder do
+		local item = Store.get(Store.Charges[id].item) :: any
+		-- the slot is as tall as a badge, so the buttons line up with the rings
+		local slot = Ui.clear({ Name = "Charge_" .. id, LayoutOrder = i - #Store.ChargeOrder - 1, Visible = false, Size = UDim2.fromOffset(wide, tall), Parent = row })
+		local button = Ui.button({ parent = slot, face = item.hue, size = UDim2.fromOffset(size, size), anchor = Vector2.new(0.5, 0),
+			position = UDim2.new(0.5, 0, 0, tall - drawn) }, function()
+			if use then
+				use(id)
+			end
+		end)
+		button.root.Name = "Use_" .. id
+		Ui.reach(button.root, button.body, reach, reach)
+		local icon = Icons.new(item.icon, math.floor(size * 0.72), button.body) :: any
+		icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.48), 4
+		local plate = Ui.box({ Name = "Use", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, tall - tag / 2),
+			Size = UDim2.fromOffset(size, tag), BackgroundColor3 = C.ink, ZIndex = 5, Parent = slot }, 4)
+		Ui.text({ Size = UDim2.fromScale(1, 1), TextSize = if compact then 11 else 14, TextWrapped = false, TextColor3 = C.lime, Text = "USE", Parent = plate })
+		local count = Ui.badge(button.body, if compact then 16 else 24)
+		charges[id] = { slot = slot, count = count, body = button.body, left = 0 }
+		Tooltip.attach(button.root, function()
+			return Tips.charge(id, charges[id].left)
+		end, { side = "left" })
+	end
+
 	return {
 		sync = function(state: any)
+			for id, charge in charges do
+				local left = state.store.charges and state.store.charges[id] or 0
+				charge.slot.Visible = left > 0
+				charge.count(if left > 1 then tostring(left) else nil)
+				if left > charge.left then
+					Anim.punch(charge.body)
+				end
+				charge.left = left
+			end
 			-- the same state is painted again after other changes, and must not restart the count
 			if state.store ~= store then
 				store = state.store

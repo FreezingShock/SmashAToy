@@ -2,7 +2,6 @@
 -- The Robux shop: every pass, product, bundle and deal, what is in it and who can buy it.
 -- Pure, so the server and the screens decide the same way. Roblox ids are in StoreIds.luau,
 -- pictures come from art/shop by the same id. Rules behind it: docs/reference/shop.md.
-local Economy = require(script.Parent.Economy)
 local Tools = require(script.Parent.Tools)
 
 local Store = {}
@@ -15,12 +14,12 @@ Store.Open = false
 
 Store.Robux = utf8.char(0xE002) -- Roblox draws this character as the Robux sign
 
--- exactly one field: coins, a tool id, or minutes of a boost (party = for everyone in the server)
-export type Content = { coins: number?, tool: string?, boost: string?, party: string?, minutes: number? }
+-- exactly one of: coins, a tool id, minutes of a boost (party = for everyone in the server), or a count of charges
+export type Content = { coins: number?, charge: string?, count: number?, tool: string?, boost: string?, party: string?, minutes: number? }
 export type Item = {
 	id: string,
 	kind: string, -- "pass" or "product"
-	section: string, -- "passes", "coins", "boosts", "bundles", "first" or "hot"
+	section: string, -- "passes", "coins", "boosts", "quick", "bundles", "first" or "hot"
 	name: string,
 	about: string,
 	price: number, -- planned Robux price; the shop shows Roblox's own price once the id exists
@@ -43,32 +42,44 @@ Store.Boosts = {
 } :: { [string]: { name: string, about: string, item: string, perk: { [string]: number } } }
 Store.BoostOrder = { "double", "power", "quick", "luck" }
 
+-- things used once, from a button on the play screen (client/Boosts, server Features/Charges)
+Store.Charges = {
+	nuke = { name = "Mini Nuke", about = "Breaks the whole toy on your pad", item = "mini_nuke" },
+	frenzy = { name = "Frenzy Now", about = "Starts a 15 second Frenzy", item = "frenzy_now" },
+	confetti = { name = "Confetti Pop", about = "Pop confetti that everyone nearby sees", item = "confetti_pop" },
+} :: { [string]: { name: string, about: string, item: string } }
+Store.FrenzySeconds = 15 -- a bought Frenzy; an earned one starts at 6 (Economy.Upgrades.frenzy)
+Store.ChargeOrder = { "nuke", "frenzy", "confetti" }
+
 Store.Passes = {
-	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 399, hue = "orange", icon = "double",
+	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 299, hue = "orange", icon = "double",
 		perk = { sell = 1 } },
 	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale and a golden Arcade sign", price = 249, hue = "violet",
 		icon = "trophy", perk = { sell = 0.25, sign = 1 } },
-	{ id = "titan_arms", name = "Titan Arms", about = "Every hit breaks 50% more", price = 299, hue = "red", icon = "power",
+	{ id = "titan_arms", name = "Titan Arms", about = "Every hit breaks 50% more", price = 199, hue = "red", icon = "power",
 		perk = { power = 0.5 } },
-	{ id = "quick_fuse", name = "Quick Fuse", about = "Big tools recharge 40% faster", price = 199, hue = "pink", icon = "timer",
+	{ id = "quick_fuse", name = "Quick Fuse", about = "Big tools recharge 40% faster", price = 99, hue = "pink", icon = "timer",
 		perk = { recharge = 0.6 } },
-	{ id = "mega_magnet", name = "Mega Magnet", about = "Pick up parts from three times as far", price = 149, hue = "cyan",
+	{ id = "mega_magnet", name = "Mega Magnet", about = "Pick up parts from three times as far", price = 99, hue = "cyan",
 		icon = "magnet", perk = { reach = 3 } },
-	-- features that do not exist yet: the art and the spot in the shop are ready for them
-	{ id = "unlimited_bag", name = "Unlimited Bag", about = "Your bag never fills up", price = 499, hue = "violet", icon = "bag", soon = true },
-	{ id = "auto_smash", name = "Auto Smash", about = "A little robot keeps hitting while you rest", price = 349, hue = "lime",
+	{ id = "confetti_smash", name = "Confetti Smash", about = "Every toy you finish bursts into confetti", price = 49, hue = "pink",
+		icon = "gift", perk = { confetti = 1 } },
+	{ id = "rainbow_claw", name = "Rainbow Claw", about = "Your claw changes color as it moves", price = 79, hue = "cyan",
+		icon = "rainbow", perk = { rainbow = 1 } },
+	-- features that do not exist yet. The hidden ones have no date, so they stay off the page until they are built
+	{ id = "unlimited_bag", name = "Unlimited Bag", about = "Your bag never fills up", price = 349, hue = "violet", icon = "bag", soon = true },
+	{ id = "auto_smash", name = "Auto Smash", about = "A little robot keeps hitting while you rest", price = 199, hue = "lime",
 		icon = "machine", soon = true },
-	{ id = "pocket_counter", name = "Pocket Counter", about = "Sell your parts from anywhere", price = 299, hue = "pink", icon = "deal", soon = true },
-	{ id = "twin_claw", name = "Twin Claw", about = "Two claws, two toys, one play", price = 449, hue = "orange", icon = "claw", soon = true },
+	{ id = "pocket_counter", name = "Pocket Counter", about = "Sell your parts from anywhere", price = 299, hue = "pink", icon = "deal", soon = true, hidden = true },
+	{ id = "twin_claw", name = "Twin Claw", about = "Two claws, two toys, one play", price = 449, hue = "orange", icon = "claw", soon = true, hidden = true },
 	{ id = "lucky_star", name = "Lucky Star", about = "Better odds for traits and sizes, always shown", price = 299, hue = "lime",
-		icon = "luck", soon = true },
-	{ id = "crew_boss", name = "Crew Boss", about = "Room for one more worker", price = 249, hue = "cyan", icon = "friends", soon = true },
-	{ id = "penthouse", name = "Penthouse", about = "An extra floor for your Arcade", price = 349, hue = "violet", icon = "expand", soon = true,
-		hidden = not Economy.RoomExpansions.open }, -- a bigger room, so it follows that switch
-	{ id = "jukebox", name = "Jukebox", about = "Pick the music in your Arcade", price = 99, hue = "orange", icon = "music", soon = true },
-	{ id = "golden_tools", name = "Golden Tools", about = "All your tools, in gold", price = 149, hue = "yellow", icon = "hammer", soon = true },
-	{ id = "pet_pal", name = "Pet Pal", about = "Two more pets can follow you", price = 249, hue = "lime", icon = "pet", soon = true },
-	{ id = "toy_lab", name = "Toy Lab Pro", about = "More blocks and colors in the toy maker", price = 299, hue = "cyan", icon = "maker", soon = true },
+		icon = "luck", soon = true, hidden = true },
+	{ id = "crew_boss", name = "Crew Boss", about = "Room for one more worker", price = 249, hue = "cyan", icon = "friends", soon = true, hidden = true },
+	{ id = "penthouse", name = "Penthouse", about = "An extra floor for your Arcade", price = 349, hue = "violet", icon = "expand", soon = true, hidden = true },
+	{ id = "jukebox", name = "Jukebox", about = "Pick the music in your Arcade", price = 49, hue = "orange", icon = "music", soon = true },
+	{ id = "golden_tools", name = "Golden Tools", about = "All your tools, in gold", price = 149, hue = "yellow", icon = "hammer", soon = true, hidden = true },
+	{ id = "pet_pal", name = "Pet Pal", about = "Two more pets can follow you", price = 249, hue = "lime", icon = "pet", soon = true, hidden = true },
+	{ id = "toy_lab", name = "Toy Lab Pro", about = "More blocks and colors in the toy maker", price = 299, hue = "cyan", icon = "maker", soon = true, hidden = true },
 }
 
 local function coins(amount: number): { Content }
@@ -77,6 +88,7 @@ end
 
 Store.Products = {
 	coins = {
+		{ id = "coins_0", name = "Handful of Coins", about = "", price = 25, hue = "yellow", icon = "coin", contents = coins(700) },
 		{ id = "coins_1", name = "Pocket Change", about = "", price = 49, member = 39, hue = "cyan", icon = "coin", contents = coins(1500) },
 		{ id = "coins_2", name = "Coin Jar", about = "", price = 99, member = 79, hue = "violet", icon = "coins", contents = coins(3500) },
 		{ id = "coins_3", name = "Coin Bucket", about = "", price = 199, hue = "red", icon = "coins", contents = coins(8500) },
@@ -94,7 +106,29 @@ Store.Products = {
 		{ id = "boost_party", name = "Block Party", about = "Double sales for everyone on this server", price = 149, hue = "pink", icon = "music",
 			contents = { { party = "double", minutes = 20 } } },
 		{ id = "boost_luck", name = "Lucky Fizz", about = "Traits show up twice as often", price = 49, member = 39,
-			hue = "lime", icon = "potion_luck", soon = true, contents = { { boost = "luck", minutes = 30 } } },
+			hue = "lime", icon = "potion_luck", soon = true, hidden = true, contents = { { boost = "luck", minutes = 30 } } },
+	},
+	-- 4 to 49 Robux, first on the page. A charge is used once, whenever the player wants (Rules.give). The packs cost
+	-- less than their parts, which are sold here all year.
+	quick = {
+		{ id = "confetti_pop", name = "Confetti Pop", about = "Pop confetti that everyone nearby sees", price = 4, hue = "pink", icon = "gift",
+			contents = { { charge = "confetti", count = 1 } } },
+		{ id = "loose_change", name = "Loose Change", about = "A few coins to finish an upgrade", price = 5, hue = "yellow", icon = "coin", contents = coins(100) },
+		{ id = "fizz_sip", name = "Fizz Sip", about = "Sales pay double", price = 9, hue = "violet", icon = "double", contents = { { boost = "double", minutes = 5 } } },
+		{ id = "pepper_bite", name = "Pepper Bite", about = "Hits break twice as much", price = 9, hue = "red", icon = "potion_power",
+			contents = { { boost = "power", minutes = 5 } } },
+		{ id = "smash_snack", name = "Smash Snack", about = "Double sales and double hits", price = 14, hue = "orange", icon = "treat",
+			of = { { id = "fizz_sip", count = 1 }, { id = "pepper_bite", count = 1 } } },
+		{ id = "frenzy_now", name = "Frenzy Now", about = "Starts a 15 second Frenzy", price = 15, hue = "violet", icon = "power",
+			contents = { { charge = "frenzy", count = 1 } } },
+		{ id = "mini_nuke", name = "One Mini Nuke", about = "Breaks the whole toy on your pad", price = 19, hue = "orange", icon = "nuke",
+			contents = { { charge = "nuke", count = 1 } } },
+		{ id = "boom_combo", name = "Boom Combo", about = "One Mini Nuke and one Frenzy", price = 29, hue = "red", icon = "dynamite",
+			of = { { id = "mini_nuke", count = 1 }, { id = "frenzy_now", count = 1 } } },
+		{ id = "frenzy_three", name = "Frenzy Trio", about = "Three Frenzies for later", price = 39, hue = "violet", icon = "power",
+			of = { { id = "frenzy_now", count = 3 } } },
+		{ id = "nuke_three", name = "Nuke Trio", about = "Three Mini Nukes for later", price = 49, hue = "lime", icon = "nuke",
+			of = { { id = "mini_nuke", count = 3 } } },
 	},
 	bundles = {
 		{ id = "boost_buffet", name = "Boost Buffet", about = "An hour of every boost", price = 149, hue = "red", icon = "power",
@@ -113,10 +147,10 @@ Store.Products = {
 	-- one of each per player, ever. No timer: they wait until you want them.
 	first = {
 		{ id = "first_smash", name = "First Smash Kit", about = "", price = 25, member = 19, hue = "pink", icon = "gift",
-			contents = { { tool = "nunchucks" }, { coins = 1000 }, { boost = "double", minutes = 30 } } },
+			contents = { { tool = "drill" }, { coins = 1000 }, { boost = "double", minutes = 30 } } },
 		{ id = "first_warmup", name = "Warm-Up Toast", about = "", price = 15, member = 11, hue = "cyan", icon = "double",
 			contents = { { boost = "double", minutes = 60 } } },
-		{ id = "first_boom", name = "First Boom Kit", about = "", price = 79, member = 59, hue = "red", icon = "dynamite",
+		{ id = "first_boom", name = "First Boom Kit", about = "", price = 79, member = 59, hue = "red", icon = "dynamite", hidden = true,
 			contents = { { tool = "dynamite" }, { coins = 3000 } } },
 	},
 	hot = {
@@ -147,7 +181,7 @@ local function register(list: { any }, kind: string, section: string)
 	end
 end
 register(Store.Passes, "pass", "passes")
-for _, section in { "coins", "boosts", "bundles", "first", "hot" } do
+for _, section in { "quick", "coins", "boosts", "bundles", "first", "hot" } do
 	register((Store.Products :: any)[section], "product", section)
 end
 
@@ -280,6 +314,16 @@ function Store.contents(item: Item, tools: { [string]: boolean }, purchases: { [
 			add("boost", content.boost, content.minutes or 0)
 		elseif content.party then
 			add("party", content.party, content.minutes or 0)
+		elseif content.charge then
+			local held: Content? = nil
+			for _, one in out do
+				held = if one.charge == content.charge then one else held
+			end
+			if held then
+				held.count = (held.count or 1) + (content.count or 1)
+			else
+				table.insert(out, { charge = content.charge, count = content.count or 1 })
+			end
 		end
 	end
 	return out, swapped
@@ -305,6 +349,8 @@ function Store.describe(content: Content): string
 	elseif content.tool then
 		local tool = Tools.get(content.tool)
 		return if tool then tool.name else content.tool
+	elseif content.charge then
+		return `{content.count or 1} {Store.Charges[content.charge].name}`
 	elseif content.party then
 		return `{Store.minutes(content.minutes or 0)} of {Store.Boosts[content.party].name} for everyone`
 	end
@@ -317,6 +363,9 @@ function Store.contentIcon(content: Content): string
 		return "coins"
 	elseif content.tool then
 		return content.tool
+	end
+	if content.charge then
+		return byId[Store.Charges[content.charge].item].icon
 	end
 	local boost = Store.Boosts[content.party or content.boost or "double"]
 	return byId[boost.item].icon
@@ -412,9 +461,11 @@ end
 
 -- gifts ------------------------------------------------------------------------------------
 
--- What can be given to someone else. First-time deals are one per player, and a party is for everyone anyway.
+-- What can be given to someone else. First-time deals are one per player, a party is for everyone anyway, and a
+-- charge is for the toy in front of whoever buys it.
 function Store.giftable(item: Item): boolean
-	return item.section ~= "first" and not (item.contents and item.contents[1].party) and not (item.of and byId[item.of[1].id].contents[1].party)
+	local first = (item.contents or (item.of and byId[item.of[1].id].contents) or {})[1]
+	return item.section ~= "first" and not (first and (first.charge or first.party))
 end
 
 -- Whether `buyer` can give this at all: like Store.status, but owning the pass yourself is no reason not to.

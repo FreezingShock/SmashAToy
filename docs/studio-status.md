@@ -268,6 +268,8 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Reactions, smash meter, frenzy | smashing | Eyes, bubbles, squeaks, the meter filling |
 | Preloaded pictures | ui | Seconds per window on a fresh join, memory on a phone |
 | Roblox's own purchase window | shop | Studio gives the test item at once instead of showing it. With real items: the green price on a card opens it with no page before it; closing it buys nothing. Also the card's buttons with a controller |
+| Quick buys, charges and the kit card | shop | SHOP opens on QUICK BUYS. In a play test buy One Mini Nuke and Frenzy Now (free), press USE beside the boost rings at your toy: the bomb breaks the whole toy, the Frenzy lasts 15 s and gives no fuse. On a new save, the First Smash Kit card comes once after the first sale. Desktop and phone |
+| Confetti Smash and Rainbow Claw | shop | Buy both in a play test: a finished toy bursts into confetti and the claw runs slowly through the colors, also on a second player's screen |
 | SHOP, small fixes | shop | With Reduce flashing on, the labels on a prize's card and the rays behind the title's logo and pop-ups hold still. Scrolling on a real phone |
 | Gifts | shop | Set `TestSave`. Two players (Test tab, 2 clients): BUY NOW, FOR A FRIEND, pick the other, headshots load, they get it and are told who sent it |
 | The collection book, the rest | ui | Phone, gamepad, CLAIM ALL, NEW tags clearing |
