@@ -112,7 +112,8 @@ return {
 				end)
 			end
 		end
-		local sub = if data.owner then `You smashed {math.max(1, math.floor(data.share * 100 + 0.5))}% of {data.owner}'s toy`
+		local sub = if data.keeper then `{data.name} will be back in {data.keeper} seconds`
+			elseif data.owner then `You smashed {math.max(1, math.floor(data.share * 100 + 0.5))}% of {data.owner}'s toy`
 			elseif data.twin then `{data.name}: a Twin Core, worth double`
 			elseif data.helpers then `Grab the Core! With {data.helpers}`
 			else `{data.name}: grab the Core`

@@ -189,6 +189,20 @@ function Economy.price(tier: number, minutes: number): number
 	return math.floor(coins / step + 0.5) * step
 end
 
+-- Keepers: toys bought once for coins, which rebuild after every smash (shared/Keepers). One stands on the pad
+-- at a time, only while no won toy is waiting. It is as tough as a plain toy of the newest rarity and pays
+-- `share` of one, with no Core bonus: winning toys must always pay more.
+Economy.Keepers = {
+	share = 0.25,
+	rebuild = 60, -- seconds from the smash until it stands again
+	cost = {
+		pinata_pal = Economy.price(3, 10),
+		bop_bear = Economy.price(4, 7),
+		gumball_golem = Economy.price(5, 5.6),
+		jester_box = Economy.price(6, 7.3),
+	} :: { [string]: number },
+}
+
 -- Every weapon has its own level, 0 to 20. Damage is this x the tool's power (Tools.luau).
 -- Four levels make a tier (Tiers.luau).
 Economy.Weapon = {

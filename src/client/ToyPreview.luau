@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Keepers = require(Shared:WaitForChild("Keepers"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 
@@ -42,7 +43,7 @@ end
 function ToyPreview.template(toyId: string, traitId: string?): Model?
 	local key = `{toyId}:{traitId or ""}`
 	if not templates[key] then
-		local module = Shared:WaitForChild("Toys"):FindFirstChild(toyId)
+		local module = Keepers.module(toyId)
 		if not module then
 			return nil
 		end

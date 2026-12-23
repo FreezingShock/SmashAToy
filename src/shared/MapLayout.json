@@ -25,6 +25,7 @@
     { "id": "claw-sign", "label": "Claw upgrades", "kind": "sign", "x": -44, "z": 41, "w": 8, "d": 3, "h": 14, "yaw": 90, "wall": "left" },
     { "id": "drop", "label": "Toy Drop", "kind": "drop", "x": -44, "z": 8, "w": 15, "d": 8, "h": 23, "yaw": 90, "wall": "left" },
     { "id": "drop-sign", "label": "Drop upgrades", "kind": "sign", "x": -44, "z": -6.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },
+    { "id": "keepers", "label": "Keepers", "kind": "keepers", "x": -44.6, "z": -16, "w": 10.4, "d": 5, "h": 15.5, "yaw": 90, "wall": "left" },
     { "id": "cannon", "label": "Toy Cannon", "kind": "cannon", "x": -40.9, "z": -38.5, "w": 14, "d": 14, "h": 20, "yaw": 90, "wall": "left" },
     { "id": "cannon-sign", "label": "Cannon upgrades", "kind": "sign", "x": -44, "z": -25.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },
     { "id": "chute", "label": "Worker Chute", "kind": "chute", "x": 31, "z": -42.8, "w": 14, "d": 9, "h": 22.5, "yaw": 0, "wall": "back" },
