@@ -45,19 +45,15 @@ end
 
 -- The next step at the sign beside the claw machine (a stage, then the next rarity), or nil at the top.
 local function clawStep(s: any): (string?, number?)
-	local here = Economy.ToyTiers[s.tier]
-	if not here or not s.clawStage then
+	if not s.clawStage then
 		return nil, nil
 	end
-	local stage = here.stageCost[s.clawStage]
-	if stage then
-		return `Claw machine stage {s.clawStage + 1}`, stage
+	local step = Rules.nextClawStep(s, Economy) -- with any rebirth discount
+	if not step then
+		return nil, nil
 	end
-	local following = Economy.ToyTiers[s.tier + 1]
-	if following then
-		return `{following.rarity} claw machine`, following.unlockCost
-	end
-	return nil, nil
+	local name = if step.stage > 1 then `Claw machine stage {step.stage}` else `{Economy.ToyTiers[step.tier].rarity} claw machine`
+	return name, step.cost
 end
 
 -- What the loop asks for, wherever the player is.

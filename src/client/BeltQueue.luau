@@ -60,19 +60,20 @@ function BeltQueue.hold(on: boolean, how: string?)
 end
 
 -- where the toy being held will come out: "line" or "pad", or nil when it will not be seen (the
--- line is full, or it has moved on by itself), and how tall it is there
-function BeltQueue.held(): (string?, number)
-	for _, state in flights do
+-- line is full, or it has moved on by itself), how tall it is there
+-- and the size of the claw that lowers it
+function BeltQueue.held(): (string?, number, number)
+	for model, state in flights do
 		if state.mode == "held" then
-			return "pad", state.tall
+			return "pad", state.tall, 1 / (model:GetAttribute("Small") or 0.3)
 		end
 	end
 	for _, state in glides do
 		if state.waiting and not state.opened then
-			return "line", state.tall
+			return "line", state.tall, 1
 		end
 	end
-	return nil, 0
+	return nil, 0, 1
 end
 
 function BeltQueue.init()
@@ -290,7 +291,7 @@ local function arrive(plot: Instance, model: Instance, now: number)
 	if state.mode == "held" then
 		pose, size, squash, done = CFrame.new(0, -60, 0), 1, 1, false -- under the floor
 	elseif state.mode == "lowered" then
-		local high, tall, open, away = QueueLine.lowered(t)
+		local high, tall, open, away = QueueLine.lowered(t, state.tall + 0.9 / small) -- the claw's head included
 		pose, size, squash = CFrame.new(0, TOP + high, 0) * CFrame.Angles(0, math.pi, 0), 1, tall
 		done, landing = t >= QueueLine.Lowered, K.Lower
 		if not state.claw then

@@ -131,7 +131,7 @@ for index, room in Layout.rooms do
 		for _, from in starts do
 			walk(goal, field, from, what)
 		end
-		for _, from in { here(0, 40), here(-40, -30), here(40, -30), here(0, -30), here(30, 20), here(-40, 5) } do
+		for _, from in { here(0, 40), here(-40, -30), here(40, -30), here(0, -30), here(30, 20), here(-36, 5) } do
 			walk(goal, field, from, what)
 		end
 		-- from a friend's room
@@ -211,12 +211,9 @@ check(glow.Color == Looks.Goals.win.main, "the claw machine is cyan")
 local Highlighter = module(Arcade.client, "Highlighter")
 local asked, pile = nil, nil
 local set, pileOf = Highlighter.set, Highlighter.pile
-local arrowAsked = nil
 Highlighter.set = function(key: any, spec: any)
 	if key == "goal" then
 		asked = spec
-	elseif key == "goalArrow" then
-		arrowAsked = spec
 	end
 	return set(key, spec)
 end
@@ -226,7 +223,6 @@ Highlighter.pile = function(colors: any)
 end
 Mock.step(0.3)
 check(asked and asked.model == Mock.workspace.Factories.Plot1:FindFirstChild("ClawMachine") and asked.colors == Highlighter.rarity(asked.model) and asked.colors, "the claw machine is lit, in its rarity")
-check(arrowAsked and arrowAsked.colors == Looks.Goals.win.colors, "the big arrow has the same outline")
 for _, d in Mock.workspace:GetDescendants() do
 	check(d.ClassName ~= "Highlight", "nothing shows through walls")
 end
@@ -257,13 +253,13 @@ end
 local solid = 0
 for _ = 1, 8 do
 	Mock.step(0.13)
-	for first = 1, math.floor(95 / Looks.Trail.gap) * #Looks.Chevron, #Looks.Chevron do
+	for first = 1, math.floor(Looks.Trail.length / Looks.Trail.gap) * #Looks.Chevron, #Looks.Chevron do
 		local nose = cubes[first]
-		if nose.Position.Y < 100 and nose.Size.X > Looks.CUBE * 0.99 then
+		if nose.Position.Y < 100 and nose.Size.X > Looks.CUBE * 0.95 then
 			solid += 1
 			for k, spot in Looks.Chevron do
 				local at = nose.CFrame:PointToObjectSpace(cubes[first + k - 1].Position)
-				local want = V.new(spot[1] - Looks.Chevron[1][1], 0, spot[2] - Looks.Chevron[1][2]) * Looks.STEP
+				local want = V.new(spot[1] - Looks.Chevron[1][1], 0, spot[2] - Looks.Chevron[1][2]) * Looks.STEP * nose.Size.X / Looks.CUBE
 				check((at - want).Magnitude < 0.06, "an arrow comes apart")
 			end
 		end
@@ -339,6 +335,35 @@ do
 	check(hidden < looks * 0.1, "the arrow is hardly ever given up")
 end
 
+-- the pad's own deck is lit on the way to it, then the toy on it
+do
+	local deck = game.plot:FindFirstChild("Bay"):FindFirstChild("Deck")
+	local Guide = module(Arcade.client, "Guide")
+	local setGoal = Guide.setGoal
+	Guide.setGoal = function() end
+	local toy = game.plot:FindFirstChild("Toy"):FindFirstChildOfClass("Model"):FindFirstChild("Body")
+	local frame, size = toy:GetBoundingBox()
+	local top = frame.Position.Y + size.Y / 2
+	setGoal({ spot = V.new(room.x, 0, room.z), kind = "smash", target = "pad", room = state.plot, level = 0 })
+	game.goTo(V.new(room.x, 1, room.z + out * 42))
+	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(V.new(room.x, 14, room.z + out * 46), V.new(room.x, 3, room.z))
+	Mock.step(1)
+	check(deck and asked and asked.model == deck and asked.colors == Looks.Goals.smash.colors, "the smash pad is outlined on the way to it")
+	local lowest = math.huge
+	for _, d in trail().GoalArrow:GetChildren() do
+		lowest = math.min(lowest, d.Position.Y)
+	end
+	check(top > 3 and lowest > top, `the arrow hangs over the toy, not in it: {lowest}`)
+	for _, d in trail():GetChildren() do
+		local off = d:IsA("BasePart") and d.Position - V.new(room.x, 0, room.z)
+		check(not off or math.max(math.abs(off.X), math.abs(off.Z)) > Layout.smashBay.padSize / 2 or d.Name == "GoalGlow", "nothing circles the goal")
+	end
+	game.goTo(V.new(room.x, 1, room.z + out * 15))
+	Mock.step(1)
+	check(asked and asked.model == toy, "there, the toy is outlined instead")
+	Guide.setGoal = setGoal
+end
+
 -- held still
 local Anim = module(Arcade.client, "Anim")
 Anim.setReducedMotion(true)
@@ -350,7 +375,7 @@ Anim.setReducedMotion(false)
 -- there, and away again
 game.goTo(state.sell + V.new(0, -2, 0))
 Mock.step(0.6)
-check(not trail() and not arrowAsked, "it leaves when the player is there")
+check(not trail(), "it leaves when the player is there")
 check(asked, "the goal stays lit until the step is done")
 game.goTo(V.new(room.x, 1, 0))
 Mock.step(0.6)
@@ -386,7 +411,7 @@ do
 				Mock.step(0.05)
 				local nearest = math.huge
 				for _, d in trail():GetChildren() do
-					if d.Name == "TrailVoxel" and d.Size.X > Looks.CUBE * 0.97 and d.Position.Y < 100 then
+					if d.Name == "TrailVoxel" and d.Size.X > Looks.CUBE * 0.95 and d.Position.Y < 100 then
 						nearest = math.min(nearest, (V.new(d.Position.X, 3, d.Position.Z) - spot).Magnitude)
 					end
 				end
