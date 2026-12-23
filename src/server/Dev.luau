@@ -15,12 +15,10 @@ local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent
-local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
-local Crew = require(Server.Crew)
-local Gear = require(Server.Gear)
 local Join = require(Server.Join)
 local Loose = require(Server.Loose)
+local Refit = require(Server.Refit)
 local Room = require(Server.Room)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -56,25 +54,6 @@ end
 local function send(s: Session, kind: string, payload: any)
 	assert(handlers[kind], `no message "{kind}"`)
 	handlers[kind](s, payload)
-end
-
--- puts the world in step with a save that was changed by hand
-local function redraw(s: Session)
-	Room.refresh(s)
-	Room.refreshTrophies(s)
-	ClawGame.stock(s, math.min(s.data.tier, #ToyList.byTier))
-	ClawUpgrade.sign(s)
-	for _, place in { s.player.Character, s.player:FindFirstChildOfClass("Backpack") } do
-		for _, object in place and place:GetChildren() or {} do
-			if object:IsA("Tool") and object:GetAttribute("SmashTool") then
-				object:Destroy()
-			end
-		end
-	end
-	Gear.giveTools(s)
-	Gear.wearBag(s)
-	Crew.clear(s) -- the next step hires again from the save
-	s.dirty = true
 end
 
 local function root(s: Session): BasePart
@@ -125,7 +104,7 @@ local commands: { [string]: (any) -> any } = {}
 local READ_ONLY = { help = true, state = true, pad = true, perf = true, report = true }
 
 function commands.help()
-	return "state, preset NAME, set {coins=,tier=,clawStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
+	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
 		.. "queue {ids}, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
 		.. "advance {toys=}, perf {seconds=}"
@@ -140,6 +119,8 @@ function commands.state()
 		coins = data.coins,
 		tier = data.tier,
 		clawStage = data.clawStage,
+		capsules = data.capsules,
+		drop = `{data.dropTier}.{data.dropStage}`,
 		tools = table.clone(data.toolLevels),
 		upgrades = table.clone(data.upgrades),
 		workers = table.clone(data.workers),
@@ -165,7 +146,7 @@ function commands.preset(name: string)
 		end
 	end
 	data.pad = nil
-	redraw(s)
+	Refit.all(s)
 	return `preset {name}: rarity {data.tier}, {data.coins} coins`
 end
 
@@ -192,7 +173,7 @@ function commands.set(values: any)
 	for key, value in Rules.sanitize(data, Economy) :: any do
 		data[key] = value
 	end
-	redraw(s)
+	Refit.all(s)
 	return commands.state()
 end
 

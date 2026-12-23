@@ -1,4 +1,4 @@
--- Shows a claw machine turning into its next stage or rarity, with the animation everything shares
+-- Shows a claw machine, or a Toy Drop (`machine = "drop"`), turning into its next stage or rarity, with the animation everything shares
 -- (Shared/Morph, drawn by MorphShow). This gives it the machine's parts, and gives the owner a short
 -- camera move that a click ends early. The server has already done the upgrade.
 local Players = game:GetService("Players")
@@ -8,11 +8,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClawMachines = require(Shared:WaitForChild("Models"):WaitForChild("ClawMachines"))
+local DropMachines = require(Shared:WaitForChild("Models"):WaitForChild("DropMachines"))
 local Morph = require(Shared:WaitForChild("Morph"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local ClawGame = require(script.Parent.ClawGame)
 local CombatCam = require(script.Parent.CombatCam)
+local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Machine = require(script.Parent.Machine)
@@ -120,7 +122,10 @@ local function track(show: MorphShow.Show, origin: CFrame, object: Instance, fre
 end
 
 function ClawUpgrade.start(data: any)
-	local machine = Machine.find(data.room)
+	local dropping = data.machine == "drop"
+	local machine = if dropping then Machine.drop(data.room) else Machine.find(data.room)
+	local models: any = if dropping then DropMachines else ClawMachines
+	local owner: any = if dropping then DropGame else ClawGame
 	if machine and shows[machine] then
 		return
 	end
@@ -148,8 +153,8 @@ function ClawUpgrade.start(data: any)
 	end)
 	local entry: Show = { data = data, show = show, plan = nil, started = os.clock(), origin = origin, listener = listener }
 	entry.plan = show.change({
-		from = ClawMachines.parts(data.from.rarity, data.from.stage),
-		to = ClawMachines.parts(rarity, data.to.stage),
+		from = models.parts(data.from.rarity, data.from.stage),
+		to = models.parts(rarity, data.to.stage),
 		word = if data.newRarity then rarity else `Stage {data.to.stage}`,
 		grand = data.grand,
 		glow = Color3.fromRGB(table.unpack(Rarity.Info[rarity].trim)),
@@ -160,21 +165,21 @@ function ClawUpgrade.start(data: any)
 		end,
 		built = function()
 			if mine then
-				Hud.banner({ kind = "upgraded", machine = `claw_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.newRarity then 3 else 2,
-					text = if data.newRarity then `{string.upper(rarity)} TOYS!` else `TOYS PAY +{data.bonus}%`, sub = "Claw machine upgraded" })
+				Hud.banner({ kind = "upgraded", machine = `{if dropping then "drop" else "claw"}_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.newRarity then 3 else 2,
+					text = if data.newRarity then `{string.upper(rarity)} TOYS!` else `TOYS PAY +{data.bonus}%`, sub = if dropping then "Toy Drop upgraded" else "Claw machine upgraded" })
 			end
 		end,
 		ended = function()
 			shows[machine] = nil
 			listener:Disconnect()
 			if mine then
-				ClawGame.showToys(true)
+				owner.showToys(true)
 			end
 		end,
 	})
 	shows[machine] = entry
 	if mine then
-		ClawGame.showToys(false)
+		owner.showToys(false)
 		if not Panorama.active() and not watch then
 			beginWatch(entry)
 		end

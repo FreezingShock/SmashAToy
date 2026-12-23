@@ -7,6 +7,7 @@ local Config = require(Shared.Config)
 local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
 local Frenzy = require(Shared.Frenzy)
+local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
 
@@ -60,18 +61,21 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	if toward then
 		Loose.gather(session.player, toward)
 	end
-	local level = Rules.toolLevel(session.data, tool.id)
-	local big = math.random() < (Rules.toolPerk(Economy, tool, level))
-	local n = Rules.voxelsPerSwing(Rules.toolDamage(Economy, tool, level) * Checkout.perk(session, "power") * (if big then 2 else 1),
+	local data = session.data
+	local big = math.random() < Rules.toolPerk(Economy, tool, Rules.toolLevel(data, tool.id)) + Prestige.perk(data, "bigHit")
+	-- the first hit on a toy nobody has touched yet
+	local first = if view.grid.count == view.grid.total then math.max(1, Prestige.perk(data, "firstHit")) else 1
+	local n = Rules.voxelsPerSwing(Rules.shownDamage(Economy, data, tool) * Checkout.perk(session, "power") * (if big then 2 else 1) * first,
 		info.power, view.grid.total)
+	local rate = if Frenzy.left(session.frenzy, os.clock()) > 0 then 1 + Prestige.perk(data, "frenzyValue") else 1
 	local before = view.grid.count - view.grid.coreCount
 	local removed, fallen = view:carve(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
-	ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, blast = tool.blast })
-	ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, falls = true })
+	ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, blast = tool.blast, rate = rate })
+	ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, falls = true, rate = rate })
 
-	local first = removed[1]
+	local chip = removed[1]
 	-- where the weapon touched: teeth wander, and an anvil lands on top
-	local touched = if tool.bites then first else nil
+	local touched = if tool.bites then chip else nil
 	if tool.cut == "crush" then
 		for _, voxel in removed do
 			touched = if not touched or voxel.y > touched.y then voxel else touched
@@ -81,21 +85,21 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	local shows: { [string]: any } = {
 		tool = tool.id,
 		position = shown,
-		color = if first
-			then view:style({ x = first.x, y = first.y, z = first.z, w = 2, h = 2, d = 1, p = first.p }).color
+		color = if chip
+			then view:style({ x = chip.x, y = chip.y, z = chip.z, w = 2, h = 2, d = 1, p = chip.p }).color
 			else Color3.new(1, 1, 1),
 		count = #removed + #fallen,
 		big = big,
 		-- how much of the whole toy this took off, and what those voxels are worth before the sale's bonuses
 		share = (before - (view.grid.count - view.grid.coreCount)) / math.max(1, view.grid.total - view.grid.coreTotal),
-		worth = (#removed + #fallen) * info.perVoxel,
+		worth = (#removed + #fallen) * info.perVoxel * rate,
 	}
 	send(session.player, "hit", shows)
 	tellNearby(session, "hit", table.clone(shows))
 
 	local rules = table.clone(Config.Frenzy)
 	rules.Seconds = Rules.stat(session.data, Economy, "frenzy")
-	local started = Frenzy.add(session.frenzy, rules, (#removed + #fallen) / view.grid.total, os.clock())
+	local started = Frenzy.add(session.frenzy, rules, (#removed + #fallen) / view.grid.total * (1 + Prestige.perk(data, "frenzyFill")), os.clock())
 	if started then
 		-- everything is ready at once, to open the frenzy with a bang
 		table.clear(session.readyAt)
@@ -194,6 +198,7 @@ local function swing(session: Session, payload: any)
 	if tool.cooldown > 0 then
 		local seconds = tool.cooldown * Checkout.perk(session, "recharge")
 			* select(2, Rules.toolPerk(Economy, tool, Rules.toolLevel(session.data, tool.id))) * (if frenzied then Config.Frenzy.Cooldown else 1)
+			* (1 - Prestige.perk(session.data, "recharge"))
 		session.readyAt[tool.id] = now + seconds * 0.98
 		send(session.player, "cooldown", { tool = tool.id, seconds = seconds })
 	end

@@ -1,6 +1,6 @@
--- The furniture in every Arcade that the gear upgrades stand on: a plinth by the claw machine, a
--- bench by the door for the bag, a money counter by the bank and a workbench on the left wall for
--- the other three. MapLayout.items of kind "gear" say where, and which gear each one holds.
+-- The furniture in every Arcade that the gear upgrades stand on: all on the
+-- door wall: a bench for the bag, a plinth for the claw and a workbench for the magnet, the Core
+-- cracker and Frenzy left of the door, and a money counter by the bank. MapLayout.items of kind "gear" say where, and which gear each one holds.
 -- The gear itself is built and turned on each client (client/GearStands) from what is written here
 -- on each stand: Id, Level, and At, the middle of the table top it stands on.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

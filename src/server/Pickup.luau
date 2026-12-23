@@ -3,7 +3,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Bags = require(Shared.Bags)
+local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
@@ -21,6 +23,8 @@ local Pickup = {}
 -- true if a part was left lying because the bag is full
 function Pickup.step(session: Session, root: BasePart?): boolean
 	local full = false
+	-- a full bag calls nothing in, or it would complain from across the room
+	local old = if session.data.bagVoxels < Rules.stat(session.data, Economy, "bag") - 1e-3 then Prestige.perk(session.data, "autoCollect") else 0
 	local picked = Loose.step(session.player, root and root.Position, function(voxels, value, piece)
 		local taken, takenValue = Rules.collect(session.data, Economy, voxels, value)
 		if taken == 0 then
@@ -31,11 +35,22 @@ function Pickup.step(session: Session, root: BasePart?): boolean
 			Tickets.core(session, piece.rarity, piece.id)
 		end
 		return taken, takenValue
-	end, Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"))
+	end, Bags.List[Rules.equippedBag(session.data)].reach * Checkout.perk(session, "reach") * Rules.stat(session.data, Economy, "magnet"), if old > 0 then old else nil)
 	if picked > 0 then
 		session.dirty = true
 	end
 	return full
+end
+
+-- loose parts still on the floor go into the bag, so leaving or a rebirth never costs money
+function Pickup.bank(player: Player, data: Rules.Data)
+	local voxels, value, cores = Loose.drain(player)
+	Rules.bank(data, Economy, voxels, value)
+	-- a Core left lying still counts, ticket chance and all
+	for _, rarity in cores do
+		Rules.addCore(data, rarity)
+		Rules.rollTicket(data, Economy, Config.Rarity[rarity].tier, math.random())
+	end
 end
 
 -- says so, but not over and over

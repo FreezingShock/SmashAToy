@@ -65,6 +65,6 @@ return {
 		Fx.burst(data.position, data.color, 30)
 		Attack.hold(Players.LocalPlayer.Character, 0.09)
 		Fx.finish()
-		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, size = data.size, rarity = data.rarity, sub = `{data.name}: grab the Core` })
+		Hud.banner({ kind = "smashed", toy = data.toy, trait = data.trait, size = data.size, rarity = data.rarity, sub = if data.twin then `{data.name}: a Twin Core, worth double` else `{data.name}: grab the Core` })
 	end,
 } :: { [string]: (any) -> () }

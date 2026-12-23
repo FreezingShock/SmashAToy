@@ -447,8 +447,8 @@ do
 	local deck = bay:FindFirstChild("PadTop")
 	local top = deck.Position.Y + deck.Size.Y / 2
 	check(math.abs(top - Layout.smashBay.padTop) < 0.01, "toys stand on the deck")
-	for _, part in bay:GetChildren() do
-		if part.Name ~= "Target" and part.Name ~= "Tick" then
+	for _, part in bay:GetDescendants() do
+		if part:IsA("BasePart") and part.Name ~= "Target" and part.Name ~= "Tick" then
 			local p = deck.CFrame:PointToObjectSpace(part.Position)
 			local half = part.Size / 2
 			local inside = math.abs(p.X) - half.X < biggest.X / 2 - 0.01
