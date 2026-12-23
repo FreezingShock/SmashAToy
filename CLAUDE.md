@@ -13,6 +13,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Area | Card |
 |---|---|
 | Playing the claw, arrows, reveal, odds, upgrade sign | `docs/areas/claw.md` |
+| Toy Drop, the peg board machine, and its upgrade board | `docs/areas/drop.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
 | Toys, traits, sizes | `docs/areas/toys.md` |

@@ -115,9 +115,12 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 	return arriving
 end
 
+ClawMenu.drawToys = drawStage
+
 -- every outcome with its chance -------------------------------------------------------------------
 
-local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean)
+-- an empty list of chances: what adds a line of text to it, and what adds a block of chips
+function ClawMenu.oddsList(stage: Frame, compact: boolean): ((string, Color3, number) -> (), ({ Odds.Line }, string?, Color3) -> ())
 	local list = Panels.kit.scroller({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), ZIndex = 2, Parent = stage })
 	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 5 else 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	local order = 0
@@ -173,6 +176,11 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 				TextXAlignment = Enum.TextXAlignment.Right, Text = Odds.text(entry.percent), Parent = chip })
 		end
 	end
+	return line, chips
+end
+
+local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean)
+	local line, chips = ClawMenu.oddsList(stage, compact)
 	local heading, note = if compact then 15 else 22, if compact then 11 else 16
 	local names = {}
 	for i, toy in tier.toys do

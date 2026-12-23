@@ -151,6 +151,39 @@ Config.Claw = {
 	AutoClose = 14,
 }
 
+-- Toy Drop, the peg board machine. Studs from the machine's floor centre, front toward +Z. The model
+-- (Models/Drops), the server and the client all read these.
+Config.Drop = {
+	Step = 0.82, -- from one column to the next
+	Floor = 4.2, -- the floor of the cups
+	Wall = 6.1, -- the top of the walls between them
+	Row = 0.72, -- from one row of pegs down to the next
+	LastRow = 7.0, -- height of the lowest row
+	Peg = 0.34, -- across
+	Ball = 0.86, -- the capsule, across
+	Mouth = 14.9, -- the capsule's middle as it hangs in the chute, well clear of the first pegs
+	Deep = 0.1, -- how far to the front of the middle the capsule and the toys are
+	ToySize = 1.32, -- longest side of a toy in a cup
+	ToyWide = 1.42, -- the most a big size can stretch that
+	ToyTall = 1.75,
+
+	-- seconds
+	First = 0.4, -- from the chute to the first peg
+	Beat = 0.3, -- from one row to the next
+	Last = 0.36, -- from the last peg into the cup
+	Aim = 14, -- the chute lets go by itself after this
+	Card = 0.42, -- between two cards
+	CardIn = 0.35, -- before the first one stops spinning
+	Ready = 0.35, -- after the last, before the capsule falls
+	Slide = 0.32, -- the toys moving over by a cup
+	Open = 0.3, -- the capsule bursting and the trapdoor under the toy opening
+	Dive = 0.48, -- the toy falling through it, with the camera behind
+	Lost = 4, -- without an answer for this long, the player aims again
+	Skip = 0.12, -- a click this soon after a phase starts is left over from the last one
+	Longest = 30, -- the server finishes a drop itself after this
+	PlayRange = 16, -- studs from the machine a drop can start
+}
+
 -- player saves
 Config.Save = {
 	-- changing this name starts everyone over. Changed 2026-12-22 to drop all progress from before

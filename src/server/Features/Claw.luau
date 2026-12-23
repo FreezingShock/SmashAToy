@@ -1,15 +1,14 @@
 -- The claw game and the machine's upgrade sign, joined to the room, the pad and the queue.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
-local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent.Parent
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
+local DropUpgrade = require(Server.DropUpgrade)
 local Room = require(Server.Room)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -69,17 +68,11 @@ function Claw.init()
 		alive = function(session: Session)
 			return sessions[session.player] == session
 		end,
-		refresh = Room.refresh,
+		refresh = function(session: Session)
+			Room.refresh(session)
+			DropUpgrade.sign(session) -- a better claw opens more of Toy Drop's path
+		end,
 	})
-end
-
--- accept the client's press time only if it is close to the server's clock
-local function pressTime(stamp: any): number?
-	local now = Workspace:GetServerTimeNow()
-	if type(stamp) ~= "number" or stamp ~= stamp or stamp > now + 0.15 or stamp < now - Config.Claw.Latency then
-		return nil
-	end
-	return stamp
 end
 
 local handlers: { [string]: (Session, any) -> () } = {}
@@ -95,19 +88,19 @@ handlers.noshow = function(session)
 end
 
 handlers.drop = function(session, payload)
-	if type(payload) == "table" and pressTime(payload.time) then
+	if type(payload) == "table" and Sessions.pressTime(payload.time) then
 		ClawGame.drop(session, payload)
 	end
 end
 
 handlers.settle = function(session, payload)
-	if type(payload) == "table" and pressTime(payload.time) then
+	if type(payload) == "table" and Sessions.pressTime(payload.time) then
 		ClawGame.settle(session, payload)
 	end
 end
 
 handlers.press = function(session, payload)
-	if type(payload) == "table" and pressTime(payload.time) then
+	if type(payload) == "table" and Sessions.pressTime(payload.time) then
 		ClawGame.press(session, payload)
 	end
 end

@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Breaking = require(Shared.Breaking)
 local Config = require(Shared.Config)
+local Drop = require(Shared.Drop)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
@@ -258,6 +259,11 @@ function ToyPad.finish(session: Session)
 	})
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
 		name = Traits.title(view.toy.name, info.trait, info.size) })
+	-- toys the Stocker fetches do not count, so capsules cannot pile up on their own
+	if not info.stocked and Drop.smashed(session.data, Economy) then
+		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
+	end
+	session.dirty = true
 	view:destroy()
 	session.pad, session.padInfo = nil, nil
 	session.data.pad = nil

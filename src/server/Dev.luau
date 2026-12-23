@@ -17,6 +17,8 @@ local Tools = require(Shared.Tools)
 local Server = script.Parent
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
+local DropGame = require(Server.DropGame)
+local DropUpgrade = require(Server.DropUpgrade)
 local Crew = require(Server.Crew)
 local Gear = require(Server.Gear)
 local Join = require(Server.Join)
@@ -64,6 +66,8 @@ local function redraw(s: Session)
 	Room.refreshTrophies(s)
 	ClawGame.stock(s, math.min(s.data.tier, #ToyList.byTier))
 	ClawUpgrade.sign(s)
+	DropGame.stock(s)
+	DropUpgrade.sign(s)
 	for _, place in { s.player.Character, s.player:FindFirstChildOfClass("Backpack") } do
 		for _, object in place and place:GetChildren() or {} do
 			if object:IsA("Tool") and object:GetAttribute("SmashTool") then
@@ -125,7 +129,7 @@ local commands: { [string]: (any) -> any } = {}
 local READ_ONLY = { help = true, state = true, pad = true, perf = true, report = true }
 
 function commands.help()
-	return "state, preset NAME, set {coins=,tier=,clawStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
+	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
 		.. "queue {ids}, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
 		.. "advance {toys=}, perf {seconds=}"
@@ -140,6 +144,8 @@ function commands.state()
 		coins = data.coins,
 		tier = data.tier,
 		clawStage = data.clawStage,
+		capsules = data.capsules,
+		drop = `{data.dropTier}.{data.dropStage}`,
 		tools = table.clone(data.toolLevels),
 		upgrades = table.clone(data.upgrades),
 		workers = table.clone(data.workers),

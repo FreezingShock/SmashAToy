@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage.Shared
 local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
+local Drop = require(Shared.Drop)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
@@ -79,13 +80,20 @@ function Snapshot.send(session: Session)
 	end
 	Conveyor.show(session.plot, data.stash, toys)
 	local step = Rules.nextClawStep(data, Economy)
-	World.tintClawSign(session.plot, step ~= nil and data.coins >= step.cost, step ~= nil)
+	World.tintSign(session.plot.clawSign, step ~= nil and data.coins >= step.cost, step ~= nil)
+	local dropStep = Drop.upgradePath(data, Economy)[1]
+	World.tintSign(session.plot.dropSign, dropStep ~= nil and data.coins >= dropStep.cost, dropStep ~= nil)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	send(session.player, "state", {
 		coins = data.coins,
 		tickets = data.tickets,
 		ticketLeft = math.max(0, Rules.ticketEvery(Economy, Tickets.premium(session.player)) - data.ticketClock),
 		ticketEvery = Rules.ticketEvery(Economy, Tickets.premium(session.player)),
+		capsules = data.capsules,
+		capsuleToys = data.dropSmashed, -- toys smashed toward the next one
+		dropTier = data.dropTier,
+		dropStage = data.dropStage,
+		drops = data.drops,
 		bagCores = data.bagCores,
 		bagValue = data.bagValue * sellRate,
 		sellRate = sellRate, -- for the price tags on loose parts
@@ -133,6 +141,7 @@ function Snapshot.send(session: Session)
 		sell = session.plot.prompts.sell.Parent and (session.plot.prompts.sell.Parent :: BasePart).Position,
 		cart = Npcs.CartSpot, -- where the hall's cart buys parts
 		claw = session.plot.prompts.claw.Parent and (session.plot.prompts.claw.Parent :: BasePart).Position,
+		drop = session.plot.prompts.drop.Parent and (session.plot.prompts.drop.Parent :: BasePart).Position,
 		door = (session.plot.origin * CFrame.new(0, 3, Layout.roomSize / 2)).Position, -- the room's doorway
 		plot = session.plot.index,
 		expansion = Rules.roomLevel(session.data, Economy),
