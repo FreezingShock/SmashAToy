@@ -39,6 +39,7 @@ local HOME = 14 -- how quickly the camera goes back
 local HEAT = { 0.55 } -- how far it goes with the first strike; all the way after it
 local NEAR, DISTANT = 7, 42 -- studs from the player that still show them well
 local HOLD = 2.2 -- seconds a combo's view stays at least, if it still shows the player
+local SOON, MISSED = 1.2, 0.5 -- and if it has not shown them for that long
 -- radians round and studs up from a seat that has lost the player, all under SNAP
 local STEPS = { Vector2.new(0.12, 0), Vector2.new(-0.12, 0), Vector2.new(0.24, 0), Vector2.new(-0.24, 0), Vector2.new(0.2, 3), Vector2.new(-0.2, 3), Vector2.new(0.2, -3), Vector2.new(-0.2, -3) }
 local WALK = 0.35 -- how far it still goes while the player walks
@@ -66,7 +67,7 @@ type Playing = {
 	name: string, plan: CombatShot.Plan, began: number, delay: number, ends: number, side: number,
 	shot: any, at: ((any, number) -> Vector3)?, to: Vector3,
 	lasts: number?, -- a combo's strike by itself, without the wait for the next one
-	seat: Vector3?, body: Vector3?, -- a combo's camera, and where the blow comes from
+	seat: Vector3?, gaze: Vector3?, -- a combo's camera, and what it looks at
 }
 
 local playing: Playing? = nil
@@ -86,6 +87,7 @@ local under: { number }? = nil -- the player's own view in the last frame, in th
 local looked, snapped = Vector3.zero, 0
 local lastStrike = 0
 local straight = false -- on the way home from a combo
+local lastSeen = 0
 local cut, faced = 0, 0 -- when a combo last got a new view, and the side it was for
 
 local function rootOf(): BasePart?
@@ -254,7 +256,7 @@ local function sceneOf(play: Playing, now: number): CombatShot.Scene
 	return {
 		t = t, delay = play.delay, side = play.side, stand = stand, me = (Attack.from(root.Parent :: Model) or root.Position) - pad,
 		from = if play.shot then play.shot.from - pad else stand, to = to, half = half, at = at,
-		seat = play.seat or Vector3.zero, body = play.body or stand,
+		seat = play.seat or Vector3.zero, gaze = play.gaze or to,
 	}
 end
 
@@ -313,9 +315,13 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 	local seat = old and old.seat or view.Position - pad
 	local held = if old then now - cut else math.huge
 	local seen = shows(seat, here, all)
+	if seen then
+		lastSeen = now
+	end
+	local lost = not seen and (held > HOLD or (held > SOON and now - lastSeen > MISSED)) -- time for a better place
 	if face ~= faced and held < HOLD and seen then
 		faced = face -- it moved a moment ago, and sees this side too
-	elseif not old or face ~= faced or (held > HOLD and not seen) then
+	elseif not old or face ~= faced or lost then
 		-- where the blows on this side come from, low and high: nobody knows yet which
 		local blows = {}
 		-- the side itself: one blow can land well off it, so where the body is now does not say
@@ -364,11 +370,12 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 			end
 		end
 	end
+	local gaze = CombatShot.gaze(seat, here, target - pad, if old and cut ~= now then old.gaze else nil)
 	tell("strike", { n = strike, face = face, body = here, target = target - pad, seat = seat, seen = seen, held = held, gap = now - lastStrike,
 		new = cut == now, ends = ends - now })
 	lastStrike = now
 	take({ name = "swing", plan = CombatShot.Plans.swing, began = now, delay = data.hit, ends = ends, side = side,
-		to = target - pad, seat = seat, body = here, lasts = lasts * 1.15 + LINGER })
+		to = target - pad, seat = seat, gaze = gaze, lasts = lasts * 1.15 + LINGER })
 end
 
 function CombatCam.shot(id: string, shot: any, at: ((any, number) -> Vector3)?)

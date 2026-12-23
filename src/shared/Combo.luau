@@ -5,7 +5,7 @@
 -- The weapon's part of it is `combo` in Shared/Attacks/<tool>:
 --   length  strikes in a combo; the last one is the finisher
 --   per     strikes from one place before the player jumps to another part of the toy
---   stay    places on one side of the toy before going on to the next side
+--   stay    places on one side of the toy before going on to the next side: near 3.7 seconds' worth
 --   touch   the arms and weapon at the moment of the hit
 --   lift, side, coil   degrees the arm draws back up, sideways, and the weapon draws back
 --   twist, lean        degrees the waist turns and bends into it
@@ -73,7 +73,7 @@ end
 
 -- Where the body really goes. It stays on one side of the toy for a few stops, starting with the
 -- side the player is on, then blinks to another: the camera only has to move when the side changes.
-local STAY = 3 -- stops on each side, unless the weapon says otherwise (`stay`)
+local STAY = 4 -- stops on each side, unless the weapon says otherwise (`stay`): about 3.7 seconds with the button held
 local SPREAD, ONWARD = 0.2, 45 -- how much of the way round one side takes; degrees to the next side
 -- The order of the sides: round one way, back past the front and round the other. Each is next to the
 -- one before, and none is far from the player's own side, so letting go is never a big jump home.

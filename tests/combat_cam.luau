@@ -19,7 +19,7 @@ for name, view in Shot.Views do
 			local from, to, delay = V.new(3, 3, 17), V.new(0.5, half.Y, half.Z), 1
 			for t = 0, delay + plan.stay, 1 / 60 do
 				local seen = Shot.fit(view({ t = t, delay = delay, side = side, me = V.new(2, 4, half.Z + 3), stand = from, from = from, to = to,
-					half = half, at = from:Lerp(to, math.min(t, 1)), seat = V.new(6, 7, half.Z + 12), body = V.new(2, 4, half.Z + 3) }))
+					half = half, at = from:Lerp(to, math.min(t, 1)), seat = V.new(6, 7, half.Z + 12), gaze = V.new(2, 4, half.Z + 1) }))
 				local eye = V.new(math.sin(seen.angle) * seen.far, seen.height, math.cos(seen.angle) * seen.far)
 				check(eye == eye and seen.look == seen.look and seen.fov > 40 and seen.fov < 95, `{name} is a real view at {t}`)
 				check((eye - seen.look).Magnitude > 3, `{name} is not inside what it looks at, {t}`)
@@ -232,7 +232,7 @@ local function watch(id: string, size: string)
 	local item = character:FindFirstChildOfClass("Tool")
 	local cuts, soonest, widest, first, lowest, highest, steady, last, before = 0, 99, 0, 99, 99999, -99999, true, nil, nil
 	item.Activated:Fire()
-	for frame = 1, 360 do
+	for frame = 1, 600 do
 		Mock.step(1 / 60, 1 / 60)
 		local now = lens.CFrame
 		if before and (now.Position - before.Position).Magnitude > 3 then
@@ -251,11 +251,24 @@ local function watch(id: string, size: string)
 	item.Deactivated:Fire()
 	Mock.step(3, 1 / 60)
 	check(steady, `{id}: a combo never zooms or tilts the view`)
-	check(cuts >= 1 and cuts <= 5, `{id} on a {size} toy jumps when the side changes, {cuts} times in 6 seconds`)
+	check(cuts >= 1 and cuts <= 5, `{id} on a {size} toy jumps when the side changes, {cuts} times in 10 seconds`)
 	check(first > 1.1 and soonest > 1.1, `{id} on a {size} toy stays a while on each side, {first} then {soonest} seconds`)
 	check(widest < 125, `{id} on a {size} toy: no jump turns further, {widest}`)
 	check(highest < pad.Y + 19.5, `{id} on a {size} toy: never up behind the beams, {highest - pad.Y}`)
 	check(lowest > pad.Y + 5, `{id} on a {size} toy: never down at the floor, {lowest - pad.Y}`)
+end
+-- the view rests while the player is near the middle of the screen, and follows no further than it must
+do
+	local seat, first = V.new(0, 8, 20), V.new(0, 4, 0)
+	local function off(a, b): number
+		return math.deg(math.acos(math.clamp((a - seat).Unit:Dot((b - seat).Unit), -1, 1)))
+	end
+	check(off(Shot.gaze(seat, V.new(2, 5, 0), V.new(2, 5, 0), first), first) < 0.01, "a blow close by does not turn the view")
+	for _, at in { V.new(14, 4, 0), V.new(-14, 18, 2), V.new(0, 20, -3), V.new(9, 1, 8) } do
+		local now = Shot.gaze(seat, at, at, first)
+		check(off(now, at) < 14 and off(now, first) < off(at, first), `the player stays near the middle, {off(now, at)}`)
+	end
+	check(Shot.gaze(seat, first, first, nil) == first, "a new view starts on the player")
 end
 -- clicking for every strike is as calm as holding: one fight from the first click to the last
 for _, one in { { "hammer", 0.7 }, { "fists", 0.4 } } do
