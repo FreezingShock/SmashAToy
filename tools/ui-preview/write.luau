@@ -90,6 +90,10 @@ function Write.gui(object: any): any
 			node[key] = plainValue(props[key])
 		end
 	end
+	-- Roblox names this family for Enum.Font.Arcade; only the loading screen sets the older Font
+	if props.Font and not props.FontFace and props.Font.Name == "Arcade" then
+		node.FontFace = "rbxasset://fonts/families/PressStart2P.json|400"
+	end
 	if object.ClassName == "ViewportFrame" then
 		local camera = props.CurrentCamera
 		if camera then
@@ -102,7 +106,7 @@ function Write.gui(object: any): any
 				local c = d.Color
 				table.insert(node.parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z },
 					color = { c.R * 255, c.G * 255, c.B * 255 }, t = d.Transparency,
-					s = if rawget(d, "_props").Shape then d.Shape.Name else nil, lit = if d.Material and d.Material.Name == "Neon" then true else nil })
+					s = if d.ClassName == "WedgePart" then "Wedge" elseif rawget(d, "_props").Shape then d.Shape.Name else nil, lit = if d.Material and d.Material.Name == "Neon" then true else nil })
 			end
 		end
 		return node

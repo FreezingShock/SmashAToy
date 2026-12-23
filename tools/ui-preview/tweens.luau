@@ -23,7 +23,7 @@ return function(Mock: any): () -> ()
 						end
 					end
 				end
-				tweens[mine] = { object = object, from = from, goal = table.clone(goal), start = Mock.now, info = info }
+				tweens[mine] = { object = object, from = from, goal = table.clone(goal), start = Mock.now + (info.DelayTime or 0), info = info }
 			end,
 		}
 	end

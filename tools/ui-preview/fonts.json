@@ -7,6 +7,7 @@
     "rbxasset://fonts/families/FredokaOne.json": ["Fredoka One", "fredoka-one", [400], 0.826],
     "rbxasset://fonts/families/Bangers.json": ["Bangers", "bangers", [400], 0.94],
     "rbxasset://fonts/families/Nunito.json": ["Nunito", "nunito", [800], 0.733],
+    "rbxasset://fonts/families/PressStart2P.json": ["Press Start 2P", "press-start-2p", [400], 0.9],
     "rbxassetid://12187371840": ["Silkscreen", "silkscreen", [400, 700], 0.781],
     "rbxassetid://113086061264643": ["Londrina Solid", "londrina-solid", [400, 900], 0.845],
     "rbxassetid://12187366657": ["Lora", "lora", [600, 700], 0.781],
