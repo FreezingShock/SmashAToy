@@ -32,8 +32,9 @@ export type Callbacks = { onClosing: (Rules.Data) -> (), onLost: () -> () }
 local FAILED = "Your save could not be loaded, so nothing was changed. Please join again in a minute."
 local NEWER = "Your save is from a newer version of the game. Please join again to get a new server."
 
--- A Studio test can play on a throwaway save: set this attribute on ServerStorage to any short name
--- before pressing Play. Each name is its own save. A live server never looks at it.
+-- Studio never opens a live save: it keeps its own (Config.Save.StudioStore). A Studio test can also
+-- play on a throwaway save: set this attribute on ServerStorage to any short name before pressing
+-- Play. Each name is its own save. A live server never looks at it.
 Save.TEST_ATTRIBUTE = "TestSave"
 
 function Save.testName(): string?
@@ -47,10 +48,14 @@ end
 function Save.new(library: any)
 	library.SetConstant("AUTO_SAVE_PERIOD", Config.Save.AutoSavePeriod)
 	local test = Save.testName()
-	-- store names are limited to 50 characters
-	local storeName = if test then string.sub(`SmashAToy_Test_{test}`, 1, 50) else Config.Save.Store
+	local storeName = Config.Save.Store
 	if test then
-		print(`[Save] using the throwaway test save "{test}"; real saves are not read or written`)
+		-- store names are limited to 50 characters
+		storeName = string.sub(`SmashAToy_Test_{test}`, 1, 50)
+		print(`[Save] using the throwaway test save "{test}"; live saves are not read or written`)
+	elseif RunService:IsStudio() then
+		storeName = Config.Save.StudioStore
+		print("[Save] using Studio's own save; live saves are not read or written")
 	end
 	local store = library.New(storeName, {})
 	store = store :: any

@@ -256,6 +256,9 @@ Config.Save = {
 	-- (it was "SmashAToy_Players"). Do not change it again for a format change: add a version
 	-- (docs/guides/saves.md).
 	Store = "SmashAToy_Progress",
+	-- every Play in Studio uses this one, so a build the live game does not have yet can never
+	-- upgrade a live save past what the live game can read
+	StudioStore = "SmashAToy_Studio",
 	AutoSavePeriod = 120, -- seconds; leaving and shutdown save as well
 	LoadTimeout = 90, -- seconds; long enough to take over from a server that still holds the save
 	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry

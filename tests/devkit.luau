@@ -1,5 +1,5 @@
 -- lune run tests/devkit
--- Studio's test kit: the switches, the presets, the commands, and that none of it works on a real save.
+-- Studio's test kit: the switches, the presets, the commands, and that none of it works without a test save.
 local Arcade = require("./arcade")
 local Mock = require("./mock")
 local check, load = Arcade.check, Arcade.load
@@ -184,7 +184,7 @@ end
 local Join = Mock.require(Arcade.server:FindFirstChild("Join"))
 local Dev = Mock.require(Arcade.server:FindFirstChild("Dev"))
 Join.testName = nil
-check(string.find(Dev.run("give", 5), "real save", 1, true), "a real save is refused")
+check(string.find(Dev.run("give", 5), "not on a test save", 1, true), "the Studio save is refused")
 check(type(Dev.run("state")) == "table", "looking is still allowed")
 
 -- and outside Studio the switches are dead

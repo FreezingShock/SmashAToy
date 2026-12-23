@@ -5,7 +5,8 @@ local Mock = require("./mock")
 
 local saves = {}
 
-local STORE = "SmashAToy_Progress"
+-- the mock is Studio, so this is the save the suites play on
+local STORE = "SmashAToy_Studio"
 
 local function key(userId: number): string
 	return `{STORE}/player_{userId}`
@@ -218,9 +219,9 @@ function saves.servers(check, world)
 		record = saves.record(42)
 	end
 
-	-- the throwaway save for Studio tests
+	-- Studio's own save, the throwaway test saves, and the live one stay apart
 	local storage = Mock.game:GetService("ServerStorage")
-	local real = Mock.saved[key(42)]
+	local studioSave = Mock.saved[key(42)]
 	storage:SetAttribute("TestSave", "run1")
 	local testing = otherServer("test")
 	check(testing.test == "run1", "Studio picks up the test save")
@@ -230,16 +231,25 @@ function saves.servers(check, world)
 	trial.session.close()
 	Mock.step(1)
 	check(Mock.saved["SmashAToy_Test_run1/player_42"], "and is kept apart")
-	check(Mock.saved[key(42)] == real, "the real save is not touched")
+	check(Mock.saved[key(42)] == studioSave, "the Studio save is not touched")
 	Mock.studio = false
 	local live = otherServer("live")
 	Mock.studio = true
 	check(live.test == nil, "a live server ignores the test switch")
 	local normal = openOn(live, player)
-	check(normal.session and normal.session.data.coins ~= 12345, "and opens the real save")
+	check(normal.session and normal.session.data.coins == 0, "and does not open a Studio or test save")
+	normal.session.data.coins = 777
 	normal.session.close()
 	Mock.step(1)
+	local liveSave = Mock.saved["SmashAToy_Progress/player_42"]
+	check(liveSave, "it writes the live save")
+	check(Mock.saved[key(42)] == studioSave, "and leaves Studio's alone")
 	storage:SetAttribute("TestSave", nil)
+	local back = openOn(otherServer("studio-again"), player)
+	check(back.session and back.session.data.coins ~= 777, "Studio never opens the live save")
+	back.session.close()
+	Mock.step(1)
+	check(Mock.saved["SmashAToy_Progress/player_42"] == liveSave, "nor writes it")
 	record = saves.record(42)
 
 	-- shutdown

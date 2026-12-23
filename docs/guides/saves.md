@@ -2,6 +2,8 @@
 
 Everything saved with a player is `Rules.Data` in `src/shared/Rules.luau`, stored by ProfileStore under `Config.Save.Store`. `data.version` says which format a save is in.
 
+Studio never opens that store: every Play there uses `Config.Save.StudioStore` or a named [test save](studio.md#studio-has-its-own-save). So testing a build with a newer format cannot leave a live save the published game refuses. Friends, gifts and purchases made in Studio land in the Studio save too.
+
 On 2026-12-22 the store name changed to `SmashAToy_Progress` and the format restarted at version 1, to drop all progress from before (Nate). Never change the store name again to get past a format change: it wipes every player.
 
 ## Add a field
