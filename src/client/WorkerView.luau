@@ -288,6 +288,7 @@ function WorkerView.update()
 	local eye = camera.CFrame.Position
 	frame += 1
 	local seen: { [Instance]: boolean } = {}
+	local built = false -- one new worker in a frame: a whole crew at once is a long one
 	table.clear(moveParts)
 	table.clear(moveFrames)
 	for _, room in root:GetChildren() do
@@ -302,6 +303,10 @@ function WorkerView.update()
 				view = nil
 			end
 			if not view then
+				if built then
+					continue
+				end
+				built = true
 				local new = build(state)
 				new.model:SetAttribute("Look", state:GetAttribute("Outfit"))
 				views[state] = new

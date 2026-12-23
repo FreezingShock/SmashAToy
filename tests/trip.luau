@@ -11,9 +11,14 @@ local GOAL = Prestige.goal(0)
 
 local Trip = {}
 
--- `rebirths`: how many the player has behind them
-function Trip.start(rebirths: number): any
-	saves.put(Arcade.USER, { Data = { version = Rules.VERSION, coins = 900, starter = true, tier = 7, clawStage = 3, run = GOAL, rebirths = rebirths, earned = GOAL, won = {}, upgrades = {},
+-- `rebirths`: how many the player has behind them. `preset`: one of DevPresets instead of the plain save,
+-- for a room with workers, gear and machines in it
+function Trip.start(rebirths: number, preset: string?): any
+	local rich = if preset then load("DevPresets").build(preset) else nil
+	if rich then
+		rich.rebirths = rebirths
+	end
+	saves.put(Arcade.USER, { Data = rich or { version = Rules.VERSION, coins = 900, starter = true, tier = 7, clawStage = 3, run = GOAL, rebirths = rebirths, earned = GOAL, won = {}, upgrades = {},
 		tools = { bat = true }, stash = { { id = "sir_quackers", mult = 1, removed = 0 } } },
 		MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 	local game = Arcade.start()

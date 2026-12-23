@@ -27,6 +27,7 @@ local SURE = 10 -- seconds the first press counts for
 local AWAY = 5.5 -- seconds until the player is in the space room and the Arcade can be put back to its start
 local SINK = 0.75 -- seconds until the body is moved: by then it has come apart on every screen
 local UNDER = CFrame.new(21, -14, 0) -- where it waits, from the middle of the bay: under the floor, beside the shaft
+local SHUT = 5 -- seconds from there until the doors have shut and the next toy may come: it would land on the open hatch
 local OUT = CFrame.new(0, 3.5, 26) * CFrame.Angles(0, math.pi, 0) -- where it is put back: in front of the pad, facing the door
 
 -- what a player may ask for while they are down there
@@ -126,11 +127,14 @@ handlers.dive = function(session)
 end
 
 -- back up into the room
-handlers.surface = function(session)
+handlers.surface = function(session, how)
 	if not session.below then
 		return
 	end
 	session.below = false
+	if how == "show" then
+		session.feedAt = os.clock() + SHUT
+	end
 	Refit.settle(session)
 	local player = session.player
 	local model, root = Sessions.character(player)
