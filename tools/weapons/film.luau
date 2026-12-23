@@ -283,10 +283,14 @@ local BASE = (tonumber(process.env.FROM) or 0) * (if AttackPose.get(id).combo th
 
 -- the spot the game would pick for a strike of a combo, and the side it comes from
 local Aim, Combo = get(shared, "Aim"), get(shared, "Combo")
+local PER_SIDE = math.max(1, math.round(Combo.Stay / math.max(info.interval, 0.1)))
+local function sideAt(n: number): number
+	return (n - BASE) // PER_SIDE
+end
 local function comboSpot(n: number)
 	local grid = toyView.grid
 	local spec = AttackPose.get(id).combo
-	local angle = math.rad((Combo.route(spec, n, BASE)))
+	local angle = math.rad((Combo.route(spec, n, sideAt(n))))
 	local from = CF.Angles(0, angle, 0) * V.new(start.X, 0, start.Z).Unit * Config.Attack.Ring + V.new(0, 3, 0)
 	local fx, _, fz = toyView:toVoxel(from)
 	local best, top = nil, -math.huge
@@ -435,7 +439,7 @@ end
 local ready, began = Mock.now + 0.35, Mock.now
 local hits = 0
 local SUB = 4
-local report = { jumps = 0, hidden = 0, off = 0, edge = 0, far = 0, last = nil :: any, way = nil :: any, cuts = {} }
+local report = { jumps = 0, hidden = 0, off = 0, edge = 0, far = 0, last = nil :: any, way = nil :: any, cuts = {}, turned = 0, view = nil :: any }
 for frame = 1, math.floor(seconds * FPS) do
 	for _ = 1, SUB do
 		if Mock.now >= ready and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
@@ -477,7 +481,7 @@ for frame = 1, math.floor(seconds * FPS) do
 				if combo then
 					local spec, n = AttackPose.get(id).combo, BASE + hits - 1
 					get(client, "Combos").side = function()
-						return Combo.side(spec, n, BASE), Combo.coming(spec, n, BASE)
+						return sideAt(n), Combo.coming(spec, n, PER_SIDE - 1 - (n - BASE) % PER_SIDE)
 					end
 				end
 				CombatCam.strike(info, target, from, if combo then BASE + hits - 1 else nil, 1)
@@ -608,6 +612,9 @@ for frame = 1, math.floor(seconds * FPS) do
 		report.far = math.max(report.far, way.Magnitude)
 		local turned = if report.way then math.deg(math.acos(math.clamp(report.way:Dot((lens.CFrame.LookVector * V.new(1, 0, 1)).Unit), -1, 1))) else 0
 		report.way = (lens.CFrame.LookVector * V.new(1, 0, 1)).Unit
+		local swept = if report.view then math.deg(math.acos(math.clamp(report.view:Dot(lens.CFrame.LookVector), -1, 1))) else 0
+		report.turned += if report.last and (lens.CFrame.Position - report.last).Magnitude > 4 then 0 else swept -- between jumps
+		report.view = lens.CFrame.LookVector
 		if report.last and (lens.CFrame.Position - report.last).Magnitude > 4 then
 			table.insert(report.cuts, `{math.floor((lens.CFrame.Position - report.last).Magnitude)} studs {math.floor(turned)} deg {math.floor(lens.CFrame.Position.Y - report.last.Y)} up`)
 		end
@@ -626,6 +633,6 @@ if hudOut then
 end
 print(`{id}: {#lines} frames, {hits} swings, {#order} joints`)
 if seen then
-	print(`camera: {report.jumps} jumps, player hidden in {report.hidden} frames, off screen in {report.off}, at the edge or under the HUD in {report.edge - report.off}, at most {math.floor(report.far)} studs away; {table.concat(report.cuts, ", ")}`)
+	print(`camera: {report.jumps} jumps, player hidden in {report.hidden} frames, off screen in {report.off}, at the edge or under the HUD in {report.edge - report.off}, at most {math.floor(report.far)} studs away, turning {math.floor(report.turned / seconds)} degrees a second between jumps; {table.concat(report.cuts, ", ")}`)
 end
 process.exit(0)

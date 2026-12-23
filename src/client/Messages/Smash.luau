@@ -15,6 +15,7 @@ local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
 local Impact = require(Client.Impact)
 local Meter = require(Client.Meter)
+local Music = require(Client.Music)
 local React = require(Client.React)
 local Voxels = require(Client.Voxels)
 local Weapons = require(Client.Weapons)
@@ -52,6 +53,7 @@ return {
 			return -- no shaking for somebody else's hits
 		end
 		Hud.struck()
+		Music.hit()
 		if not CombatCam.calm() then
 			Fx.shake(info.shake)
 		end

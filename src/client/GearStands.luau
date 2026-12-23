@@ -186,7 +186,8 @@ local function writePrompts(at: Instance, view: View)
 	local name = `{GearInfo.name(view.id, step.level)} LV {step.level}`
 	one.ObjectText, all.ObjectText = name, name
 	one.ActionText = BuyWords.levels(step.level, step.level + 1, step.max)
-	local every = BuyWords.levels(step.level, step.level + count, step.max)
+	local every = BuyWords.upTo(BuyWords.levels(step.level, step.level + count, step.max),
+		count > 1 and step.level + count == step.max)
 	-- with only one level in reach the two rows would read the same
 	all.ActionText = if count > 1 then every else (string.gsub(every, "^BUY ", "BUY ALL: "))
 	local can = state.coins >= price

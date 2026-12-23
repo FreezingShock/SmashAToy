@@ -1,5 +1,5 @@
 -- Every sound in the game, by what is happening. Fx.play("hit_hammer") plays one.
--- Each has four new versions (A to D, one per style) and what it sounded like before (`old`).
+-- Each but those of the rebirth trip has four new versions (A to D, one per style) and what it sounded like before (`old`).
 -- `Picks` holds the version the game uses; a sound that is not in it still plays `old`.
 -- The files are art/sounds/<id>_<style>.ogg, drawn by tools/sounds/make.py. How it all works, and how
 -- to finish or remove the picker: docs/reference/sounds.md.
@@ -120,6 +120,25 @@ Sounds.Picks = {
 	news_frenzy = "C",
 } :: { [string]: string }
 
+-- One version each, made to the second for the rebirth trip by tools/music/rebirth.py. Not in the picker.
+Sounds.Trip = {
+	{ id = "rebirth_apart", name = "Body comes apart", about = "", old = { { "ping", 0.42 } }, volume = 0.39 },
+	{ id = "rebirth_open", name = "Pad opens", about = "Starts as the light cracks the pad", old = { { "smash", 0.18 } }, volume = 0.5 },
+	{ id = "rebirth_dive", name = "Dive", about = "Down the shaft", old = { { "pickup", 0.6 } }, volume = 0.44 },
+	{ id = "rebirth_title", name = "REBIRTH", about = "The big words land", old = { { "ping", 0.5 } }, volume = 0.55 },
+	{ id = "rebirth_arrive", name = "Galaxy lights up", about = "", old = { { "smash", 0.22 } }, volume = 0.47 },
+	{ id = "star_run", name = "Light runs up the branch", about = "Higher with each step", old = { { "ping", 0.85 } }, volume = 0.25 },
+	{ id = "star_gather", name = "Voxels rush together", about = "Just before the upgrade bursts open", old = { { "ping", 0.78 } }, volume = 0.33 },
+	{ id = "star_buy_1", name = "Small upgrade", about = "", old = { { "ping", 1.1 } }, volume = 0.44 },
+	{ id = "star_buy_2", name = "Middle upgrade", about = "", old = { { "ping", 1.1 } }, volume = 0.5 },
+	{ id = "star_buy_3", name = "Biggest upgrades", about = "", old = { { "ping", 1.1 }, { "smash", 0.2 } }, volume = 0.55 },
+	{ id = "star_wake", name = "Next upgrade lights up", about = "Higher with each one", old = { { "ping", 1.7 } }, volume = 0.25 },
+	{ id = "rebirth_hatch", name = "Hatch opens", about = "Far above, the only light", old = { { "ping", 1.2 } }, volume = 0.39 },
+	{ id = "rebirth_rise", name = "Rising", about = "Up through the hatch", old = { { "ping", 0.36 } }, volume = 0.33 },
+	{ id = "rebirth_rebuild", name = "Body rebuilds", about = "", old = { { "pickup", 0.9 } }, volume = 0.41 },
+	{ id = "rebirth_shut", name = "Pad slams shut", about = "", old = { { "smash", 0.16 } }, volume = 0.55 },
+} :: { Sound }
+
 Sounds.Groups = {
 	{ id = "smash", name = "SMASHING", icon = "hammer", list = {
 		{ id = "swing", name = "Tool swing", about = "Hammer, bat and nunchucks cutting the air", old = {}, volume = 0.45 },
@@ -226,6 +245,10 @@ Sounds.Groups = {
 } :: { Group }
 
 local byId: { [string]: Sound } = {}
+for _, sound in Sounds.Trip do
+	byId[sound.id] = sound
+	Sounds.Picks[sound.id] = "C"
+end
 for _, group in Sounds.Groups do
 	for _, sound in group.list do
 		byId[sound.id] = sound

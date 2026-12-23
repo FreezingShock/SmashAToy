@@ -48,6 +48,24 @@ Theme.Faces = {
 	grey = { hex("68638F"), hex("8A85B0"), hex("37325C") },
 }
 
+-- The color of a line that is about an icon (StatRow.luau). None is the red of bad news. Traits, sizes and
+-- shards have their own colors; an icon that is not here takes the color of the card it is on.
+Theme.IconHues = {}
+for color, icons in {
+	FFD92E = { "coin", "coins", "coin_bag", "worth", "trophy", "star", "shiny", "bonus" },
+	["7CFF5B"] = { "up", "level", "luck", "unlock", "deal", "friends", "toys", "grade_win", "plus" },
+	["35D9FF"] = { "speed", "claw", "brace", "map", "info", "drill", "next" },
+	["5B9BFF"] = { "lock", "search", "blueprint", "room" },
+	A06BFF = { "core", "odds", "book", "xp", "skill", "gear" },
+	FF4FD8 = { "ticket", "machine", "capsule", "gift", "heart", "vending" },
+	FF9A2E = { "bag", "hammer", "double", "timer", "fists", "treat", "scrap" },
+	FF7A5C = { "power", "dynamite", "nuke", "fuse", "magnet" },
+} do
+	for _, icon in icons do
+		Theme.IconHues[icon] = hex(color)
+	end
+end
+
 Theme.Fonts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Fonts")) -- which font is for what
 
 -- Roblox fits a font's whole line into TextSize, and Teko's line is tall: its digits come out a

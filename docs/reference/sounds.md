@@ -24,3 +24,5 @@ Not confirmed: that current Studio plays files from its `content/sounds` folder.
 ## Adding a sound
 
 Add its line to `Sounds.luau` and a recipe with the same id to `make.py`, run `python3 tools/sounds/make.py <id>`, then `lune run tests/sounds`. A row of notes that a new version covers in one file is marked `once`, and its calls pass `step`.
+
+The rebirth trip's sounds are in `Sounds.Trip`, with one version each, made by `tools/music/rebirth.py` ([music](music.md)).

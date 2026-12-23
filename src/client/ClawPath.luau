@@ -236,11 +236,14 @@ local function build(machine: Machine, parent: Instance, compact: boolean, actio
 			made.price(price, ready)
 		end
 		local here = Rules.clawIndex(Economy, machine.here(state))
-		button("Buy", 0.455, "lime", BuyWords.stages(here, pick.index, #Economy.StageValue), pick.total,
+		local function words(to: number): string
+			return BuyWords.upTo(BuyWords.stages(here, to, #Economy.StageValue), to == path[#path].index)
+		end
+		button("Buy", 0.455, "lime", words(pick.index), pick.total,
 			state.coins >= pick.total, pick.index, pick.total - state.coins)
 		-- everything the coins reach, unless the button beside it already says so
 		if reach and reach.index ~= pick.index then
-			button("All", 0.735, "violet", BuyWords.stages(here, reach.index, #Economy.StageValue), reach.total, true, reach.index, 0)
+			button("All", 0.735, "violet", words(reach.index), reach.total, true, reach.index, 0)
 		end
 	end
 

@@ -12,9 +12,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Stages = require(Shared:WaitForChild("Stages"))
 local VoxelFlight = require(Shared:WaitForChild("VoxelFlight"))
 
 local Anim = require(script.Parent.Anim)
+local CombatCam = require(script.Parent.CombatCam)
 local Fx = require(script.Parent.Fx)
 local Tickets = require(script.Parent.Tickets)
 local Gains = require(script.Parent.Gains)
@@ -28,6 +30,9 @@ local D = Config.Debris
 local HOT = Color3.fromRGB(255, 246, 214)
 local EMBER = Color3.fromRGB(255, 122, 32)
 local EMBERS = 24 -- pieces out of a blast that glow at once: a floor full of neon is only a white blur
+-- while the fight camera is out, parts this many studs from it are gone, and whole again further off;
+-- a price tag that near would fill the screen
+local GONE, WHOLE, TAG_NEAR = 6, 11, 12
 local FAR = CFrame.new(0, 3000, 0) -- where spare parts wait; Roblox deletes what goes too far down
 
 local Voxels = {}
@@ -44,11 +49,13 @@ type Piece = {
 	ribbon: any,
 	bump: number, -- when it last grew
 	sleeping: boolean,
+	thin: number?, -- how see-through it is, being near the fight camera
 }
 type Pull = {
 	part: Part, size: Vector3, from: CFrame, began: number, length: number, side: number, spin: Vector3,
 	target: () -> Vector3?, last: Vector3, own: boolean, voxels: number, value: number, core: boolean, id: number, color: Color3, ribbon: any,
 	rarity: string?, glows: boolean, -- lit in that rarity's colors
+	thin: number?,
 }
 type Crumb = { part: Part, position: Vector3, velocity: Vector3, spin: Vector3, age: number, life: number, size: number, floor: number }
 
@@ -62,6 +69,7 @@ local spareRibbons: { any } = {}
 local ribbons = 0
 local lastClick, streak, lastPickup, sparked = 0, 0, -10, 0
 local sorted = 0 -- when the price tags were last handed out
+local firstRound = false -- a first smash breaks into a wall of prices, so only a few show
 local embers = 0
 local wave: { part: Part, began: number, size: number }? = nil
 
@@ -90,7 +98,7 @@ local function takePart(parent: Instance): Part
 		part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 	end
 	local made = part :: Part
-	made.Transparency = 0
+	made.Transparency, made.LocalTransparencyModifier = 0, 0
 	if made.Parent ~= parent then
 		made.Parent = parent
 	end
@@ -382,6 +390,7 @@ end
 
 -- from the server's state: what parts sell for right now, and whether the bag has room
 function Voxels.setState(state: any)
+	firstRound = Stages.firstRound(state)
 	local full = state.bagVoxels >= state.capacity - 1e-3
 	PileGlow.setFull(full)
 	local rated, filled = PriceTag.setRate(state.sellRate or 1), PriceTag.setFull(full)
@@ -641,7 +650,7 @@ local function label(now: number)
 		end
 		return a.far < b.far
 	end)
-	local most = if phone() then D.PhoneLabels else D.Labels
+	local most = if firstRound then D.FirstLabels elseif phone() then D.PhoneLabels else D.Labels
 	local chosen = {}
 	for _, one in near do
 		local piece = one.piece
@@ -671,7 +680,7 @@ local function label(now: number)
 		end
 	end
 	-- the nearest few wear the whole card, as long as no two of those lie over each other on screen
-	local cards, whole = if phone() then D.PhoneCards else D.Cards, {}
+	local cards, whole = if firstRound then 1 elseif phone() then D.PhoneCards else D.Cards, {}
 	for _, one in chosen do
 		local piece = one.piece
 		if not piece.tag then
@@ -688,6 +697,42 @@ local function label(now: number)
 			table.insert(whole, piece)
 		end
 		PriceTag.detail(piece.tag :: PriceTag.Tag, full)
+	end
+end
+
+local thinned = false
+
+-- how see-through a loose part is, by how near the fight camera it is
+local function thin(part: BasePart, eye: Vector3): number
+	local far = (part.Position - eye).Magnitude - part.Size.Magnitude / 2
+	local amount = math.round(math.clamp((WHOLE - far) / (WHOLE - GONE), 0, 1) * 10) / 10
+	if part.LocalTransparencyModifier ~= amount then
+		part.LocalTransparencyModifier = amount
+	end
+	return amount
+end
+
+-- keeps loose parts and their price tags from covering the fight camera's view
+local function clearView()
+	local active = CombatCam.active()
+	if not active and not thinned then
+		return
+	end
+	thinned = active
+	local eye = if active then Workspace.CurrentCamera.CFrame.Position else Vector3.new(0, 1e5, 0)
+	for _, pile in piles do
+		for _, piece in pile do
+			piece.thin = thin(piece.part, eye)
+			if piece.tag then
+				piece.tag.gui.Enabled = (piece.part.Position - eye).Magnitude > TAG_NEAR
+			end
+		end
+	end
+	for _, pull in pulls do
+		pull.thin = thin(pull.part, eye)
+	end
+	for _, crumb in crumbs do
+		thin(crumb.part, eye)
 	end
 end
 
@@ -710,6 +755,7 @@ function Voxels.update(dt: number)
 		table.clear(frames)
 	end
 	label(now)
+	clearView()
 	PileGlow.update(piles[Players.LocalPlayer.UserId], pulls, Workspace.CurrentCamera.CFrame.Position, now)
 end
 

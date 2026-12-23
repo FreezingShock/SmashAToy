@@ -18,4 +18,9 @@ function Stages.of(s: any, out: boolean?): Shown
 	return { money = broke, menu = sold, tickets = played, sprint = sold or out == true }
 end
 
+-- until the first sale: the guide counts nothing and only a few parts wear a price
+function Stages.firstRound(s: any): boolean
+	return not Stages.of(s).menu
+end
+
 return Stages
