@@ -26,6 +26,7 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 
 ## Lessons
 
+- 2026-12-23: ask what really changed before redoing per-frame work, because a shaking toy and a claw machine's swaying parts kept the outline tracing without pause, though its blocks already ride on the parts.
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
 - An outline made of cells round a model floats off it or crosses its front, because big models force big cells. Put the line on the parts' own edges, and ask a flat picture of the whole model which edges are the outer ones.
 - Mix a scene as one recording and read its loudness over time: sounds set by ear for smashing buried the music by 13 dB.

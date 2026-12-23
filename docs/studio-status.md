@@ -6,6 +6,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Seen | Result |
 |---|---|---|---|
+| Main loop speed-up: prompt cards, outlines, window close (#338) | ui | 2026-12-23 | Prompts 0.75 to 0.17 ms a frame. Closing the SHOP: worst frame about 137 to 25 ms, one of about 55 ms still follows as it is destroyed. No clear fps change while hitting. Not tried on a real phone |
 | Win, smash, collect, sell, upgrade | economy | 2026-12-22 | Works. Uncommon in about 1.5 minutes, Rare in about 6 |
 | Claw game, arrows, reveal, odds page | claw | 2026-12-22 | Works; Nate: "absolutely amazing" |
 | Claw machine stages to Divine, upgrade animation | models | 2026-12-22 | Works, about 107 fps or better on the desktop |

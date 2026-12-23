@@ -758,6 +758,12 @@ local function clearView()
 	end
 end
 
+-- counted apart inside "voxels", to see which of them costs
+local labels = FrameCost.wrap("voxels.labels", label)
+local glow = FrameCost.wrap("voxels.glow", function()
+	PileGlow.update(piles[Players.LocalPlayer.UserId], pulls, Workspace.CurrentCamera.CFrame.Position, os.clock())
+end)
+
 function Voxels.update(dt: number)
 	local now = os.clock()
 	for i = #moving, 1, -1 do
@@ -776,9 +782,9 @@ function Voxels.update(dt: number)
 		table.clear(parts)
 		table.clear(frames)
 	end
-	label(now)
+	labels(now)
 	clearView()
-	PileGlow.update(piles[Players.LocalPlayer.UserId], pulls, Workspace.CurrentCamera.CFrame.Position, now)
+	glow()
 end
 
 -- what is in use, for the tests and the Studio check
