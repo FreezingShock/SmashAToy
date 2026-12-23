@@ -19,7 +19,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 - Roblox changes chat in 2027 (May, perhaps February): read [chat](../reference/chat.md) before touching it, and recheck its links.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing itself, which may be bumping or scrolling. Hide with `Visible`, not a fade: an interrupted fade stays see-through.
-- Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
+- Preview floating numbers mid-flight with the longest toy name: overlaps only show so.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
 - Text placed by its drawn width: wait until a bump or entrance ends (scale is 1), or every hit restarts it.
 - A badge is recognized by its outline alone. Judge shapes at 42 px with an icon on top.
@@ -28,9 +28,9 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - Prompts move in `PromptAnim.luau`, not `Anim.luau`, so walking back mid-animation reverses smoothly.
 - The goal trail knows walls only from data. Something solid placed in code rather than in `MapLayout` or `DecorLayout` needs a box in `Walkways.luau`; `tests/guide_trail` names what it runs through.
 - Move a voxel shape by one frame for the whole shape: arrowheads whose cubes had gaps and hops of their own fell apart into loose dots (Nate).
-- A goal is reached where its prompt works, not at the nearest side of its fixture: the trail to Rusty ended behind the cart, on the moving belt.
+- A goal is reached where its prompt works, not at its fixture's nearest side.
 - A film at 30 fps counts as a slow device to `CoinFly`: step the mock at 1/60, twice a frame, or half the coins are missing.
-- Phones can report a tiny window while joining. Anything sized from the width at build time needs `resize` in `Hud.luau` to build it again (`tests/hud_grow`).
+- Phones can join with a tiny window: width-sized parts must be rebuilt (`tests/hud_grow`).
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
 - A touch screen's follow camera undoes any camera turn a script makes while it is running. Switch it off (Scriptable), turn, then hand back (`Guide.luau`, SHOW ME), or lay the view on after it as `CombatCam.luau` does, which does not stick. Desktop keeps the write, so only a phone shows it.
 
@@ -65,7 +65,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Inventory.luau` | The ITEMS window: toys, bags and tools on the podium of UPGRADES |
 | `src/client/Quest.luau` | The guide card |
 | `src/shared/Goals.luau` | Its words and rules |
-| `src/shared/Stages.luau` | Pure: which parts of the screen a new player has been shown yet |
+| `src/shared/Stages.luau` | Pure: what a new player sees yet |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |
