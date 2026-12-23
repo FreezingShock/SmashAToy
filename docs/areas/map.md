@@ -15,7 +15,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
-- Everyone starts and respawns in their own room, centred, facing straight in from the door (Nate; `Layout.spawn`). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`), also centred.
+- Everyone starts, respawns and teleports into a room centred, facing straight in from the door (Nate; `Layout.spawn`). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`), also centred.
 
 ## Lessons
 

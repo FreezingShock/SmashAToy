@@ -70,7 +70,7 @@ end
 
 local function padSpot(s: Session): CFrame
 	local pad = s.plot.padPosition
-	local door = s.plot.doorCFrame.Position
+	local door = s.plot.spawnCFrame.Position
 	local out = Vector3.new(door.X - pad.X, 0, door.Z - pad.Z)
 	local from = pad + (if out.Magnitude > 1 then out.Unit else Vector3.zAxis) * 8 + Vector3.new(0, 3, 0)
 	return CFrame.lookAt(from, Vector3.new(pad.X, from.Y, pad.Z))
@@ -275,7 +275,7 @@ function commands.goto(spot: any)
 	elseif spot == "room" then
 		at = plot.spawnCFrame
 	elseif spot == "door" then
-		at = plot.doorCFrame
+		at = plot.spawnCFrame
 	else
 		local found = plot.model:FindFirstChild(spot, true) or workspace:FindFirstChild(spot, true)
 		assert(found and (found:IsA("BasePart") or found:IsA("Model")), `no part or model "{spot}"`)

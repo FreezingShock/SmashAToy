@@ -53,10 +53,9 @@ export type Plot = {
 	padPosition: Vector3,
 	bayCFrame: CFrame, -- floor centre of the smash bay; moves with World.movePad
 	padLevel: number, -- the room level the pad is centred for
-	spawnCFrame: CFrame, -- every arrival after the first: inside the door, centred, facing the back wall
+	spawnCFrame: CFrame, -- every arrival but the first, teleports too: inside the door, centred, facing the back wall
 	hallCFrame: CFrame, -- the hall's spawn, facing your own door (Dev's "hall")
 	starterCFrame: CFrame, -- the very first visit: on the pad, the free toy straight ahead
-	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
 	clawSign: Model,
 	drop: Model, -- Toy Drop, the peg board machine
@@ -324,7 +323,6 @@ local function buildPlot(root: Folder, index: number): Plot
 		spawnCFrame = standing(start.x, start.z, (origin * CFrame.new(start.x, 0, -HALF)).Position),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
 		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + 11, padPosition), -- close, so the toy is big on a phone
-		doorCFrame = standing(2.5, HALF - 19, (origin * CFrame.new(-34, 0, 9.6)).Position), -- far enough in that the camera behind is in the room too: all three boards and the pad in view
 		machine = machine,
 		clawSign = clawSign,
 		drop = drop,

@@ -106,7 +106,7 @@ handlers.visit = function(session, userId)
 	local host = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
 	local other = host and Sessions.all[host]
 	if other then
-		Teleport.go(session.player, other.plot.doorCFrame)
+		Teleport.go(session.player, other.plot.spawnCFrame)
 	elseif host == nil then
 		Sessions.toast(session.player, "They have left the game.", "warn")
 	end

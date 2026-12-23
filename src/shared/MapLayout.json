@@ -56,6 +56,6 @@
     { "x": 1, "z": -43, "yaw": 0, "wall": "back" },
     { "x": 15, "z": -43, "yaw": 0, "wall": "back" }
   ],
-  "spawn": { "x": 0, "z": 29 },
+  "spawn": { "x": 0, "z": 26 },
   "atrium": { "spawnSize": 8 }
 }
