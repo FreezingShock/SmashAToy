@@ -658,6 +658,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		Name = "FactoryHud",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
+		ClipToDeviceSafeArea = false, -- lets full-screen covers (Ui.cover) reach a phone's edges, beside the notch
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui,
 	})
