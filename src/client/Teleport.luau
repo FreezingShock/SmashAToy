@@ -237,6 +237,9 @@ local function moveBody(who: Player, body: Body, dt: number)
 		finish(who)
 		return
 	end
+	if body.goal == 1 and body.gone == 1 and body.since == math.huge then
+		return -- gone for as long as the rebirth area is open; nothing left to draw
+	end
 	if body.goal == 1 and os.clock() - body.since > LOST then
 		body.goal = 0
 	end
@@ -429,6 +432,24 @@ function Teleport.arrive(data: { who: Player, at: CFrame, ok: boolean })
 	else
 		landing = nil
 		open()
+	end
+end
+
+-- The player's own body comes apart, or back together where it now stands, without the cover: the
+-- rebirth area has the camera and shows it. Nothing brings it back but `appear`, death or a new body.
+function Teleport.vanish()
+	local plainly = Anim.reduced() or Settings.get("particles") <= 0
+	local body = bodyOf(me, 0, if plainly then 0 else myCubes())
+	if body then
+		body.goal, body.since = 1, math.huge
+	end
+end
+
+function Teleport.appear()
+	local body = bodies[me]
+	if body and body.model == me.Character then
+		body.gone, body.goal, body.since = 1, 0, os.clock()
+		read(body, body.limit) -- the bag on its back is another one now
 	end
 end
 

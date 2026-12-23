@@ -125,6 +125,9 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 		return false
 	end
 	check(waiting(0, "0 WAITING") and waiting(1, "1 WAITING") and waiting(3, "3 WAITING"), "wrong count of toys waiting")
+	bar.draw(toy, 0)
+	bar.draw(toy, 0)
+	check(not find("Waiting").Visible, "nothing waiting is still shown")
 	local marks = 0
 	for _, child in find("Health"):GetChildren() do
 		marks += if child.Name == "Mark" then 1 else 0
@@ -335,7 +338,7 @@ do
 		for _, tool in Tools.List do
 			owned[tool.id] = true
 		end
-		local state = { tools = owned, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
+		local state = { tools = owned, won = { sir_quackers = 1 }, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
 		Hotbar.setState(state)
 		Hotbar.setTool(Tools.get("hammer"))
 		Mock.step(1)
@@ -411,7 +414,7 @@ do
 		press("ButtonL1")
 		check(picked == Tools.List[#Tools.List].id and find("Page2").Visible, `{at}: stepping back did not show the last page`)
 		press("ButtonR1")
-		check(picked == Tools.List[1].id and find("Page1").Visible, `{at}: stepping on did not come back`)
+		check(picked == "hammer" and find("Page1").Visible, `{at}: stepping on did not come back`)
 		-- ten or fewer: one row and no arrows
 		state.tools = { [Tools.List[2].id] = true }
 		Hotbar.setState(state)

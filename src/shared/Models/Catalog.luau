@@ -9,12 +9,14 @@ local Props = require(Models.PropList)
 local Sign = require(Models.Claws.Sign)
 local Drops = require(Models.DropMachines)
 local DropSign = require(Models.Drops.Sign)
+local Cannons = require(Models.CannonMachines)
+local CannonSign = require(Models.Cannons.Sign)
 local Economy = require(Models.Parent.Economy)
 local Rarity = require(Models.Parent.Rarity)
 
 export type Entry = {
 	id: string,
-	kind: string, -- "claw", "clawstage", "clawsign", "drop", "dropstage", "dropsign", "vending" or "prop" (decoration, see Props)
+	kind: string, -- "claw", "clawstage", "clawsign", "drop", "dropstage", "dropsign", "cannon", "cannonstage", "cannonsign", "vending" or "prop" (decoration, see Props)
 	name: string,
 	rarity: string?,
 	variant: string?, -- vending type; each rarity gets "drop" first
@@ -52,6 +54,28 @@ for _, rarity in Rarity.Order do
 			rarity = rarity,
 			parts = Claws.parts(rarity, stage),
 			required = Claws.Required,
+		})
+	end
+end
+
+-- the Toy Cannon: covered until it is built, then three rarities
+table.insert(list, { id = "cannon_machine", kind = "cannon", name = "Toy Cannon", parts = Cannons.parts(Cannons.Covered, 0), required = { "PromptPoint" } })
+table.insert(list, {
+	id = "cannon_sign",
+	kind = "cannonsign",
+	name = "Cannon upgrade board",
+	parts = CannonSign.parts({ tier = 0, stage = 0, claw = 1 }),
+	required = { "PromptPoint" },
+})
+for _, rarity in Cannons.Order do
+	for stage = 1, Cannons.MaxStage do
+		table.insert(list, {
+			id = Cannons.id(rarity, stage),
+			kind = "cannonstage",
+			name = `{Cannons.Names[rarity]} {string.rep("I", stage)}`,
+			rarity = rarity,
+			parts = Cannons.parts(rarity, stage),
+			required = Cannons.Required,
 		})
 	end
 end

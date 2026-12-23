@@ -5,14 +5,25 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const matrix = (c, s = [1, 1, 1]) => new THREE.Matrix4().set(c[3] * s[0], c[4] * s[1], c[5] * s[2], c[0], c[6] * s[0], c[7] * s[1], c[8] * s[2], c[1], c[9] * s[0], c[10] * s[1], c[11] * s[2], c[2], 0, 0, 0, 1);
-let composer, camera, world, renderer, stage, moving;
+let composer, camera, world, renderer, stage, moving, day, night, bloom;
 
 window.setup = (data, width, height) => {
   world = data;
   const scene = stage = new THREE.Scene();
-  scene.background = new THREE.Color('#6fb4e8');
-  scene.add(new THREE.HemisphereLight('#cfd6ff', '#5a4a80', 1.5));
-  const sun = new THREE.DirectionalLight('#fff3e0', 1.5); sun.position.set(40, 100, 60); scene.add(sun);
+  day = new THREE.Group(); night = new THREE.Group(); scene.add(day, night);
+  day.add(new THREE.HemisphereLight('#cfd6ff', '#5a4a80', 1.5));
+  const sun = new THREE.DirectionalLight('#fff3e0', 1.5); sun.position.set(40, 100, 60); day.add(sun);
+  if (data.lamps) { // the rebirth area: only its own light, its lamps and black fog (RevealLight.Scenes.space)
+    night.add(new THREE.AmbientLight('#3e3268', 6));
+    for (const g of data.glows) { // a soft round light lying flat, as the picture `glow` draws it
+      const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), f = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+      for (const [at, a] of [[0, 1], [0.25, 0.55], [0.5, 0.2], [0.75, 0.05], [1, 0]]) f.addColorStop(at, `rgba(${g.color.map(Math.round)},${a})`);
+      x.fillStyle = f; x.fillRect(0, 0, 256, 256); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(g.wide, g.wide).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 1 - g.clear, depthWrite: false, side: THREE.DoubleSide }));
+      m.applyMatrix4(matrix(g.cf)); night.add(m);
+    }
+    for (const l of data.lamps) { const lamp = new THREE.PointLight(`rgb(${l.color.map(Math.round)})`, l.brightness * 26, l.range, 1); lamp.position.set(...l.at); night.add(lamp); }
+  }
   const wedge = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); // Roblox's: the top slopes down to -Z
   { const at = wedge.attributes.position; for (let i = 0; i < at.count; i++) if (at.getY(i) > 0 && at.getZ(i) < 0) at.setY(i, -0.5); wedge.computeVertexNormals(); }
   const groups = new Map(), shapes = { Wedge: wedge, Ball: new THREE.SphereGeometry(0.5, 20, 14), Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2),
@@ -59,8 +70,16 @@ window.setup = (data, width, height) => {
   camera = new THREE.PerspectiveCamera(70, width / height, 0.3, 900);
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.35, 0.4, 0.92));
+  composer.addPass(bloom = new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.35, 0.4, 0.92));
   composer.addPass(new OutputPass());
+  window.space(!!data.space);
+};
+
+// the light of the arcade, or of the rebirth area. A film can change it from frame to frame.
+window.space = (on) => {
+  day.visible = !on; night.visible = on;
+  stage.background = new THREE.Color(on ? '#000' : '#6fb4e8'); stage.fog = on ? new THREE.Fog('#020005', 70, 1000) : null;
+  [bloom.strength, bloom.radius, bloom.threshold] = on ? [0.55, 0.6, 0.8] : [0.35, 0.4, 0.92];
 };
 
 // sun rays (rays.luau), drawn as Roblox draws them: flat strips turned to the camera
@@ -106,19 +125,28 @@ window.look = (spot, alpha) => {
 };
 
 // the pieces that move from frame to frame (a film such as teleport.mjs), seen from `from`
-window.frame = ({ parts, camera: from, view }) => {
+window.frame = ({ parts, camera: from, view, fov, space, glow = 0, black = 0 }) => {
+  if (space !== undefined) window.space(space);
+  if (glow) [bloom.strength, bloom.radius, bloom.threshold] = [0.35 + 0.2 * glow, 0.4 + 0.2 * glow, 0.92 - 0.12 * glow]; // what is left of space's
   if (!moving) {
     const kinds = [new THREE.BoxGeometry(1, 1, 1), new THREE.CylinderGeometry(0.5, 0.5, 1, 20).rotateZ(Math.PI / 2)];
     moving = kinds.flatMap((shape) => [new THREE.MeshStandardMaterial({ roughness: 0.6 }), new THREE.MeshBasicMaterial()].map((mat) => new THREE.InstancedMesh(shape, mat, 4000)));
+    moving.push(new THREE.InstancedMesh(kinds[0], new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 40)); // see-through light
     for (const mesh of moving) { mesh.frustumCulled = false; stage.add(mesh); }
   }
   moving.forEach((mesh, kind) => {
-    const neon = kind % 2, round = kind > 1;
-    const list = parts.filter((p) => (p.m === 'Neon') === !!neon && (p.s === 'Cylinder') === round).slice(0, 4000);
+    const neon = kind % 2, round = kind > 1 && kind < 4;
+    const glass = kind === 4, clear = (p) => (p.t || 0) > 0.05;
+    const list = glass ? parts.filter(clear).slice(0, 40) : parts.filter((p) => !clear(p) && (p.m === 'Neon') === !!neon && (p.s === 'Cylinder') === round).slice(0, 4000);
+    if (glass && list.length) mesh.material.opacity = 1 - list[0].t;
     mesh.count = list.length;
     list.forEach((p, i) => { mesh.setMatrixAt(i, matrix(p.cf, p.size)); mesh.setColorAt(i, new THREE.Color(`rgb(${p.color.map(Math.round)})`).multiplyScalar(neon ? 1.25 : 1)); });
     mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
-  world.spots = [{ from, to: from, view }];
-  return window.look(0, 0);
+  world.spots = [{ from, to: from, view, fov }];
+  const url = window.look(0, 0);
+  if (!black) return url;
+  const c = document.createElement('canvas'), g = c.getContext('2d'); [c.width, c.height] = view; // behind a black curtain
+  g.drawImage(renderer.domElement, 0, 0, ...view); g.fillStyle = `rgba(0,0,0,${black})`; g.fillRect(0, 0, ...view);
+  return c.toDataURL('image/jpeg', 0.9);
 };

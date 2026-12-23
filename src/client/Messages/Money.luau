@@ -1,14 +1,19 @@
 -- Messages for sales and purchases.
 local Client = script.Parent.Parent
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CoinFlight = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CoinFlight"))
+
 local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
+local SaleShow = require(Client.SaleShow)
 local Shop = require(Client.Shop)
 local Weapons = require(Client.Weapons)
 
 return {
 	sold = function(data)
 		Hud.banner({ kind = "sold", amount = data.coins, sub = "coins for your parts" })
-		Hud.sale(data.coins, data.total)
+		local size = CoinFlight.size(data.coins, data.full)
+		Hud.sale(data.coins, data.total, size, SaleShow.play(data.at, size))
 	end,
 	purchased = function(data)
 		-- `from` is the friend who gave it

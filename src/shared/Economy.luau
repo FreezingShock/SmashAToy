@@ -13,6 +13,9 @@ Economy.Start = {
 	toy = "sir_quackers", -- the free first toy: the starting hammer can never break it in one hit
 	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
+	-- the free first toy is the first smash of the game, so it lasts: about 7 hits, each a bigger chunk
+	-- than the last (shared/Starter). Commons won from the claw keep ToyTiers[1].health.
+	first = { toughness = 600, ramp = 1, finish = 0.25 },
 }
 
 Economy.ToyTiers = {
@@ -21,7 +24,7 @@ Economy.ToyTiers = {
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
 	{ value = 120, health = 75, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
-	{ value = 330, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 250, 400 }, playCost = 25 },
+	{ value = 420, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 300, stageCost = { 250, 400 }, playCost = 25 },
 	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
 	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
 	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 52000, stageCost = { 75000, 110000 }, playCost = 450 },
@@ -52,17 +55,17 @@ Economy.Drop = {
 	every = 3, -- toys smashed by the player for one capsule
 	max = 99,
 	priceShare = 0.4, -- its stages and rarities cost this share of the claw machine's
-	chute = { 2, 10 }, -- the first and last column the chute can let go over
+	chute = { 0, 12 }, -- the first and last column the chute can let go over: wall to wall
 	sweep = 1.5, -- seconds from one end to the other
 	-- between the chute and the fall: three cards that each change something
 	cards = 3,
 	deck = {
-		{ id = "wind_left", name = "Wind left", about = "Every bounce leans left", chance = 0.2, wind = -1 },
-		{ id = "wind_right", name = "Wind right", about = "Every bounce leans right", chance = 0.2, wind = 1 },
-		{ id = "cups_left", name = "Toys left", about = "All toys move one cup left", chance = 0.125, slide = -1 },
-		{ id = "cups_right", name = "Toys right", about = "All toys move one cup right", chance = 0.125, slide = 1 },
-		{ id = "gold", name = "Gold pegs", about = "Three more gold pegs", chance = 0.1 },
-		{ id = "none", name = "Nothing", about = "Nothing changes", chance = 0.25 },
+		{ id = "wind_left", name = "Wind left", about = "Every bounce leans left", chance = 0.22, wind = -1 },
+		{ id = "wind_right", name = "Wind right", about = "Every bounce leans right", chance = 0.22, wind = 1 },
+		{ id = "cups_left", name = "Toys left", about = "All toys move one cup left", chance = 0.145, slide = -1 },
+		{ id = "cups_right", name = "Toys right", about = "All toys move one cup right", chance = 0.145, slide = 1 },
+		{ id = "gold", name = "Gold pegs", about = "Three more gold pegs", chance = 0.17 },
+		{ id = "none", name = "Nothing", about = "Nothing changes", chance = 0.1 },
 	},
 	gust = 0.1, -- how much more often a bounce goes with the wind, for each card
 	cardPegs = 3, -- pegs a gold card lights
@@ -72,6 +75,38 @@ Economy.Drop = {
 	perfect = 0.1, -- seconds before a bounce: always works
 	good = 0.21, -- works this often:
 	goodChance = 0.75,
+}
+
+-- Toy Cannon, the late machine that gives toys fast (shared/Cannon). It is played with fuses, which only
+-- the player's own frenzies make: never sold and never swapped for coins, and every round wins a toy.
+-- The same rule as the capsules above, for the same reason. Lengths are the field's units.
+Economy.Cannon = {
+	needs = 6, -- the claw machine's rarity before it can be built (Mythic)
+	build = 500000, -- the first step, which builds it as Legendary I
+	priceShare = 1.2, -- later stages and rarities cost this share of the claw machine's
+	start = 3, -- fuses waiting when it is built
+	max = 99,
+	balls = 3, -- for one fuse; the first toy hit ends the round
+	-- front to back, each a step higher, so a ball too far can still land on a toy
+	-- traits = times the usual chance of one; nil: always one
+	rows = {
+		{ z = 7, y = 1, count = 5, speed = 1, size = 1.6, traits = 1 },
+		{ z = 10.5, y = 2, count = 5, speed = 1.3, size = 1.6, traits = 1 },
+		{ z = 14, y = 3, count = 5, speed = 1.7, size = 1.55, traits = 2 },
+		{ z = 17.5, y = 4, count = 4, speed = 2.2, size = 1.55, traits = 3 },
+		{ z = 21, y = 5, count = 4, speed = 2.8, size = 1.5 },
+	} :: { { z: number, y: number, count: number, speed: number, size: number, traits: number? } },
+	reach = 0.6, -- how far beside a toy a ball still counts
+	deep = 0.9, -- and how far in front or behind
+	charge = 1.2, -- seconds from no power to full, and as long back down
+	speed = { 9, 23 }, -- of the ball with no power and with full
+	rise = math.pi / 6, -- the barrel's angle
+	turn = 0.65, -- the furthest it turns to a side
+	gravity = 14,
+	calm = 0.25, -- balls without wind
+	wind = 3.2, -- the hardest it blows
+	ring = 0.7, -- the gold ring's radius
+	ringValue = 0.25, -- what going through it adds to the toy's worth
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
@@ -241,8 +276,8 @@ Economy.Qte = {
 -- Arrows that push the claw between the drop and the grab (shared/Drift). Each card is rolled on its own.
 Economy.Drift = {
 	cards = 4,
-	blank = 0.25, -- chance of an X, which does nothing
-	gold = 0.08, -- chance of a gold arrow: it pushes goldPush times as far and adds goldValue to the toy's worth
+	blank = 0.12, -- chance of an X, which does nothing
+	gold = 0.1, -- chance of a gold arrow: it pushes goldPush times as far and adds goldValue to the toy's worth
 	goldPush = 1.8,
 	goldValue = 0.25,
 	push = 1, -- studs one arrow moves the claw; toys stand 2.2 apart

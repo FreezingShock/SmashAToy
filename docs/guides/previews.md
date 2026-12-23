@@ -6,7 +6,7 @@ Every tool here runs the game's own code on the mock engine and draws the result
 
 ```
 mkdir -p /tmp/npm && cd /tmp/npm
-npm i three esbuild @fontsource/{monoton,bungee-inline,londrina-solid,teko,bangers,silkscreen,nunito,lora,fredoka-one}
+npm i three esbuild @fontsource/{monoton,bungee-inline,londrina-solid,teko,bangers,silkscreen,nunito,lora,fredoka-one,luckiest-guy,playfair-display}
 export NODE_MODULES=/tmp/npm/node_modules UI_FONTS=/tmp/npm/node_modules
 ```
 
@@ -24,9 +24,13 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 
 - **Cards over loose pieces:** `lune run tools/ui-preview/tags /tmp/tags.json`, then `render.mjs`: every rarity, piles, a Core, a full bag, far and phone sizes.
 - **Health bar arriving and leaving:** `lune run tools/ui-preview/healthbar /tmp/hb.json [phone]`, then `popups.mjs`.
+- **Player list, card and name plates:** `lune run tools/ui-preview/players <out>` with six players, then `world.mjs` on its `world.json` for the backgrounds and `render.mjs` on its `ui.json`.
+- **Chat:** `lune run tools/ui-preview/chat /tmp/chat.json`, then `render.mjs`: playing, faded, typing; desktop, tablet, phone.
 - **Pop-ups:** `lune run tools/ui-preview/popups /tmp/pop.json [phone]`, then `node tools/ui-preview/popups.mjs /tmp/pop.json /tmp/pop` (a list such as `huge-sale+45` gives stills).
+- **A sale:** `lune run tools/ui-preview/sale /tmp/s [small|huge] [phone]`, `trail.mjs /tmp/s`, then `popups.mjs /tmp/s/screen.json /tmp/s/ui "" /tmp/s/trail.mp4`.
 - **Badges:** `lune run tools/ui-preview/badges /tmp/b.json`, then `node tools/ui-preview/render.mjs /tmp/b.json /tmp/b`.
-- **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`.
+- **Title screen and the map behind it:** `lune run tools/ui-preview/world /tmp/world.json`, then `node tools/ui-preview/world.mjs /tmp/world.json /tmp/tour`. `W=844 H=390` in front gives a phone's shape. To judge what a player sees, put the camera 12.5 studs behind them and 3 above their head, not at their eyes.
+- **A title window opening and closing:** `lune run tools/ui-preview/title /tmp/t.json [phone]`, then `popups.mjs`.
 - **Sun rays:** `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold]`, then `world.mjs` the same way.
 - **UPGRADES moving:** `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws everything at every tier.
 - **Gear in the Arcade:** `lune run tools/ui-preview/gear /tmp/gear`, then `world.mjs /tmp/gear/world.json /tmp/gear/s`; add `magnet 4 6` for a film of it going from level 4 to 6, then `trail.mjs /tmp/gear`.
@@ -35,6 +39,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **SHOP moving:** `lune run tools/ui-preview/shop <out.json>`, then `popups.mjs`: the shine, scrolling, an item's page, a gift.
 - **Goal trail:** `lune run tools/ui-preview/trail /tmp/trail [still]`, then `node tools/ui-preview/trail.mjs /tmp/trail [20,60]` (no list makes `trail.mp4`).
 - **Ceiling line:** `lune run tools/ui-preview/line /tmp/line`, then `node tools/ui-preview/trail.mjs /tmp/line`: the arm, the hatch, a toy sent next.
+- **A rebirth:** `lune run tools/ui-preview/rebirth /tmp/r [phone] [at=0.5,3.6]`, then `trail.mjs /tmp/r` for the places and `popups.mjs /tmp/r/hud.json /tmp/r "" /tmp/r/trail.mp4` to lay the screen over them (stills: `popups.mjs <hud.json> <out> 60 <picture>`, which keeps the phone size). The room alone: `tools/ui-preview/cosmos`. The window: `ONLY=rebirth` with `dump`.
 - **Signs:** `lune run tools/ui-preview/signs /tmp/s`, then `render.mjs /tmp/s/sign.json /tmp/s/signs` about 15 names at a time, then `trail.mjs /tmp/s 0,1,2` with the numbers it printed.
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 
@@ -59,7 +64,7 @@ lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=rings|dots|path] 
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 ```
 
-Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win.
+Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal.
 
 ## Toy Drop
 
@@ -70,6 +75,16 @@ lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /
 ```
 
 Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for a phone.
+
+## Toy Cannon
+
+```
+lune run tools/claw/film /tmp/can.json cannon tier=6 [phone] [stage=N] [show=8] [leave]    # a few minutes; a miss, then a hit
+node tools/claw/render.mjs /tmp/can.json /tmp/can [aim+40,fly+8,fly2+14,result+30]
+lune run tools/machines/cannons /tmp/c.json && node tools/machines/cannons.mjs /tmp/c.json /tmp/c    # the machines and boards
+```
+
+Its windows are `cannon`, `cannon-odds` and `cannonpath` of `dump`, with `-phone` for a phone.
 
 ## Weapons
 

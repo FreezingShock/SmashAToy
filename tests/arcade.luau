@@ -246,7 +246,7 @@ function Arcade.start()
 		local sellPoint = game.find("SellPoint")
 		game.goTo(sellPoint.Position)
 		sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
-		Mock.step(2) -- long enough for the coins to fly into the counter
+		Mock.step(5) -- long enough for the coins of the biggest sale to land
 	end
 
 	-- past the title screen, with moving pictures off so counters settle at once

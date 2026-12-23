@@ -1,0 +1,42 @@
+-- lune run tests/stages            (from the game folder)
+-- A new player's screen fills in as things start to matter, and their first round runs SMASH to WIN.
+local Arcade = require("./arcade")
+local Mock = require("./mock")
+local check, load = Arcade.check, Arcade.load
+local Goals, Stages = load("Goals"), load("Stages")
+
+local s = { grabs = 0, won = {}, sold = false, bagVoxels = 0, loose = 0 }
+local shown = Stages.of(s)
+check(not (shown.money or shown.menu or shown.tickets or shown.sprint), "a new player starts with a bare screen")
+check(table.concat(Goals.order(s), "") == "2341", "and the claw comes last in their first round")
+s.loose = 4
+check(Stages.of(s).money and not Stages.of(s).menu, "the first break brings the coins and bag")
+check(Stages.of(s, true).sprint, "walking out brings sprint")
+s.loose, s.sold = 0, true
+shown = Stages.of(s)
+check(shown.money and shown.menu and shown.sprint and not shown.tickets, "the first sale brings the menu")
+s.grabs = 1
+check(Stages.of(s).tickets and table.concat(Goals.order(s), "") == "1234", "the first claw play brings the tickets")
+check(Stages.of({ won = { biscuit_bot = 1 } }).menu, "a returning player sees everything")
+
+-- on the real screen
+local game = Arcade.start()
+game.buttonNamed("^ PLAY$").Activated:Fire()
+Mock.step(0.5)
+local function seen(name: string): boolean
+	local node: any = game.player.PlayerGui:FindFirstChild(name, true)
+	while node and node.ClassName ~= "ScreenGui" do
+		if node.Visible == false then
+			return false
+		end
+		node = node.Parent
+	end
+	return node ~= nil
+end
+check(not seen("Side") and not seen("Coins") and not seen("Tickets"), "nothing extra at the start")
+check(seen("QuestButton"), "but the guide card is there")
+game.smashAll()
+game.collectAll()
+check(seen("Side") and seen("Coins"), "the menu and coins are there after the first round's sale")
+
+Arcade.done("stages")

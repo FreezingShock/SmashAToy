@@ -3,7 +3,7 @@ import math,random,json,pathlib,re,statistics as st
 import sys
 TOYS=[
  dict(tier=1,value=120,hp=75,chunks=25,squeezes=1,play=10),
- dict(tier=2,value=330,hp=190,chunks=37,squeezes=1,play=25),
+ dict(tier=2,value=420,hp=190,chunks=37,squeezes=1,play=25),
  dict(tier=3,value=1100,hp=600,chunks=53,squeezes=2,play=65),
  dict(tier=4,value=3100,hp=1800,chunks=80,squeezes=2,play=170),
  dict(tier=5,value=8400,hp=5400,chunks=106,squeezes=3,play=450),
@@ -32,7 +32,7 @@ TICKETS=re.search(r'Economy\.Tickets = \{(.*?)\n\}',LUAU,re.S).group(1)
 def ticket(name): return float(re.search(r'\b%s = (\d+)'%name,TICKETS).group(1))
 CHANCE=[float(x) for x in re.search(r'chance = \{([^}]*)\}',TICKETS).group(1).split(',')]
 START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'every')
-UNLOCK=[0,75,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
+UNLOCK=[0,300,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
 STAGE=[[30,45],[250,400],[1300,2000],[4800,7200],[75000,110000],[280000,420000],[450000,670000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
 BONUS=[[.005],[.005],[.01],[.01],[.01],[.0125],[.015]] # first win per shelf; the sim does not count it
@@ -106,7 +106,7 @@ AIM_PERFECT,AIM_GOOD=.32,.7 # studs off the toy's centre, before claw upgrades
 STUDS=4      # how many studs off a player aims per second they press off the beat
 MULT={1:1.0,2:1.10,3:1.25}
 # arrow drift, between the drop and the grab. Same numbers as Economy.Drift
-DRIFT=dict(cards=4,blank=.25,gold=.08,goldValue=.25,push=1,goldPush=1.8,tierGrow=.05,steady=.06,bracePerfect=.8,braceGood=.5,perfect=.08,good=.18)
+DRIFT=dict(cards=4,blank=.12,gold=.1,goldValue=.25,push=1,goldPush=1.8,tierGrow=.05,steady=.06,bracePerfect=.8,braceGood=.5,perfect=.08,good=.18)
 DRIFTS='--still' not in sys.argv
 CELLS=[(x,z) for z in (-2.5,-.25) for x in (-4.4,-2.2,0,2.2,4.4)]+[(0,2.05),(2.2,2.05),(4.4,2.05)] # Config.Claw.Cells
 RAILS=(4.9,3) # Config.Claw.Range

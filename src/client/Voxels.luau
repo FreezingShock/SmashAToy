@@ -22,6 +22,7 @@ local Gains = require(script.Parent.Gains)
 local Particles = require(script.Parent.Particles)
 local PileGlow = require(script.Parent.PileGlow)
 local PriceTag = require(script.Parent.PriceTag)
+local SaleShow = require(script.Parent.SaleShow)
 local Settings = require(script.Parent.Settings)
 
 local D = Config.Debris
@@ -469,6 +470,7 @@ local function arrive(pull: Pull, now: number)
 	streak = if now - lastPickup < D.Streak then streak + 1 else 1
 	lastPickup = now
 	Gains.land(pull.voxels, pull.value)
+	SaleShow.saw(pull.color)
 	-- up a scale while they keep coming
 	click("pickup", if pull.core then 0.8 else math.min(1.9, 0.9 * 2 ^ (math.min(streak, 14) / 12)))
 	if pull.core then

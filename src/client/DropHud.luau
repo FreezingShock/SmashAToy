@@ -15,6 +15,7 @@ local ClawHud = require(script.Parent.ClawHud)
 local Fx = require(script.Parent.Fx)
 local Icons = require(script.Parent.Icons)
 local Particles = require(script.Parent.Particles)
+local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -34,6 +35,7 @@ export type Setup = {
 }
 
 local live: any = nil
+local onPad: boolean? = nil -- whether the last press came from a gamepad; nil before the first
 
 local function onPage(at: Vector3): Vector2
 	local seen = Workspace.CurrentCamera:WorldToViewportPoint(at)
@@ -124,10 +126,11 @@ function DropHud.open(setup: Setup)
 		local label = Ui.text({ Name = "Chance" .. cup, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(pick(50, 80), pick(18, 28)),
 			FontFace = Theme.Fonts.value, TextSize = pick(13, 21), TextWrapped = false, TextColor3 = C.text, Text = "", ZIndex = 4, Parent = live.layer })
 		Theme.outline(label, nil, 0.16)
-		local tag = Ui.text({ Name = "Trait" .. cup, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(pick(66, 110), pick(14, 22)),
-			FontFace = Theme.Fonts.button, TextSize = pick(9, 14), TextWrapped = false, TextColor3 = C.gold, Text = "", ZIndex = 4, Parent = live.layer })
-		Theme.outline(tag, nil, 0.16)
-		live.chances[cup] = { label = label, tag = tag }
+		-- the trait's own label, shrunk until it keeps to its cup
+		local holder = Ui.clear({ Name = "Trait" .. cup, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(200, 28), ZIndex = 4, Parent = live.layer })
+		Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = holder })
+		local tag, set = Tag.new(holder, nil, 16, 26)
+		live.chances[cup] = { label = label, holder = holder, tag = tag, set = set, zoom = Ui.make("UIScale", { Parent = holder }) }
 	end
 
 	local width = pick(46, 82)
@@ -138,33 +141,56 @@ function DropHud.open(setup: Setup)
 	DropHud.phase("chute")
 end
 
+-- the line of help, for the buttons in the player's hands
+local function hint()
+	local name = live.phase
+	local last = UserInputService:GetLastInputType()
+	local pad = if onPad ~= nil then onPad else last ~= nil and string.find(last.Name, "Gamepad") ~= nil
+	local touch = UserInputService.TouchEnabled
+	if name == "chute" then
+		ClawHud.tip(if pad then "Press A to let go" elseif touch then "Tap to let go" else "Click or press SPACE to let go")
+	elseif name == "cards" then
+		ClawHud.tip(if pad then "A for all cards at once, B for the prize" elseif touch then "Tap for all cards at once" else "Click for all cards at once. F skips to the prize.")
+	elseif name == "hurry" then
+		ClawHud.tip(if pad then "Press A to skip to the prize" elseif touch then "Tap to skip to the prize" else "Click to skip to the prize")
+	else
+		ClawHud.tip(if pad then "LB and RB nudge as the ring closes. A speeds up." elseif touch then "Nudge as the ring closes. Tap the machine to speed up."
+			else "A and D nudge as the ring closes. Click to speed up.")
+	end
+end
+
+-- a press by key, button, click or tap; moving the mouse or a stick is none, so it cannot flip the hint
+function DropHud.pressed(input: Enum.UserInputType?)
+	if not input then
+		return
+	end
+	local pad = string.find(input.Name, "Gamepad") ~= nil
+	if pad ~= onPad then
+		onPad = pad
+		if live and live.phase and live.phase ~= "land" then
+			hint()
+		end
+	end
+end
+
 function DropHud.phase(name: string)
 	if not live then
 		return
 	end
 	live.stop.Visible = name == "chute"
 	live.clockBox.Visible = name == "chute"
-	live.skip.Visible = name == "cards" or name == "fall"
+	live.skip.Visible = name == "cards" or name == "fall" or name == "hurry"
 	live.pips.Visible = name == "fall"
 	for _, button in live.pushes do
 		button.Visible = name == "fall"
 	end
 	live.hoop.Visible = false
+	live.phase = name
 	if name == "land" then
 		live.layer.Visible = false
 		return
 	end
-	local last = UserInputService:GetLastInputType()
-	local pad = last ~= nil and string.find(last.Name, "Gamepad") ~= nil
-	local touch = UserInputService.TouchEnabled
-	if name == "chute" then
-		ClawHud.tip(if pad then "Press A to let go" elseif touch then "Tap to let go" else "Click or press SPACE to let go")
-	elseif name == "cards" then
-		ClawHud.tip(if pad then "A for all cards at once, B for the prize" elseif touch then "Tap for all cards at once" else "Click for all cards at once. F skips to the prize.")
-	else
-		ClawHud.tip(if pad then "LB and RB nudge as the ring closes. A skips." elseif touch then "Nudge as the ring closes. Tap the machine to skip."
-			else "A and D nudge as the ring closes. Click to skip.")
-	end
+	hint()
 end
 
 function DropHud.clock(seconds: number)
@@ -189,25 +215,37 @@ function DropHud.odds(odds: { number }, cups: { Drop.Cup }, places: { Vector3 },
 			best = cup
 		end
 	end
+	local room = (onPage(places[2]).X - onPage(places[1]).X) * 0.96
 	for cup, slot in live.chances do
 		put(slot.label, onPage(places[cup]))
-		put(slot.tag, onPage(places[cup] + below))
+		put(slot.holder, onPage(places[cup] + below))
 		local chance = odds[cup]
 		local text = if chance <= 0 then "0%" elseif chance < 0.01 then "<1%" else `{math.floor(chance * 100 + 0.5)}%`
 		if slot.text ~= text then
 			slot.text, slot.label.Text = text, text
 		end
 		slot.label.TextColor3 = if cup == best then C.gold elseif chance <= 0 then C.muted else C.text
-		local trait = Traits.get(cups[cup].trait)
-		local word = if trait then string.upper(trait.name) else ""
-		if slot.tag.Text ~= word then
-			slot.tag.Text = word
+		local trait = cups[cup].trait
+		slot.holder.Visible = trait ~= nil
+		if trait and slot.trait ~= trait then
+			local spec = Tag.trait(trait) :: Tag.Spec
+			spec.value = nil -- there is only room for the name
+			slot.trait = trait
+			slot.set(spec)
 		end
+		slot.zoom.Scale = math.clamp(room / math.max(1, slot.tag.Size.X.Offset), 0.3, pick(0.5, 1))
 	end
+	-- the corner card only when something in it changed
+	local percent = math.floor(odds[best] * 100 + 0.5)
+	local key = `{best} {percent} {gold} {cups[best].id} {cups[best].trait} {cups[best].size}`
+	if live.prize == key then
+		return
+	end
+	live.prize = key
 	local held = cups[best]
 	live.kicker.Text = `{string.upper(live.setup.rarity)}{if gold > 1 then `  •  GOLD x{gold}` else ""}`
 	live.name.Text = Traits.title(names(held.id), held.trait, held.size)
-	live.worth.Text = `{math.floor(odds[best] * 100 + 0.5)}%  •  Worth {Ui.number(math.floor(value * gold * stage * Traits.value(held.trait, held.size) + 0.5))}`
+	live.worth.Text = `{percent}%  •  Worth {Ui.number(math.floor(value * gold * stage * Traits.value(held.trait, held.size) + 0.5))}`
 end
 
 -- the cards ----------------------------------------------------------------------------------------

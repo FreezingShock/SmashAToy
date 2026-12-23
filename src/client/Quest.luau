@@ -24,11 +24,13 @@ local C = Theme.Colors
 
 local Quest = {}
 
+local current: Frame? = nil -- the one on the screen, for Quest.spot
+
 -- further than this from the target, the button offers the way home instead of pointing
 local FAR = 120
 
 export type Actions = {
-	show: () -> (), -- point the camera and the trail at the target
+	show: (target: string?) -> (), -- point the camera and the trail at the target, or at `target`
 	home: () -> (), -- back to the player's room
 	open: (window: string, focus: { tab: string, item: string }?) -> (),
 	play: () -> (), -- a turn on the claw, standing at it
@@ -88,6 +90,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 
 	local root = Ui.clear({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
 		Size = UDim2.fromOffset(width, height), Visible = false, Parent = parent })
+	current = root
 
 	-- the card -----------------------------------------------------------------
 	local card, body = Anim.tile({ Name = "Card", Position = UDim2.fromOffset(medal / 2, 0), Size = UDim2.new(1, -medal / 2, 1, 0),
@@ -213,7 +216,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			if unlock.focus then
 				actions.open("upgrades", unlock.focus)
 			else
-				actions.show()
+				actions.show("clawUp") -- only the claw machine is not sold in UPGRADES
 			end
 		end
 	end)
@@ -228,6 +231,8 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			actions.open("items")
 		elseif mode == "MY ARCADE" then
 			actions.home()
+		elseif mode == "UPGRADE" then
+			actions.open("clawpath")
 		else
 			actions.show()
 		end
@@ -243,13 +248,14 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local new = if goal.action == "items" then "ITEMS"
 			elseif goal.action == "home" or d and d > FAR then "MY ARCADE"
 			elseif goal.target == "claw" and d and d <= Config.Claw.PlayRange then "PLAY"
+			elseif goal.action == "upgrade" and d and d <= Config.Claw.PlayRange then "UPGRADE"
 			elseif d and d <= 9 then "HERE!"
 			else "SHOW ME"
 		if new ~= mode then
 			mode = new
 			button.label.Text = new
-			button.setFace(if new == "PLAY" then "lime" elseif new == "HERE!" then "grey" else "yellow")
-			if new == "PLAY" then
+			button.setFace(if new == "PLAY" or new == "UPGRADE" then "lime" elseif new == "HERE!" then "grey" else "yellow")
+			if new == "PLAY" or new == "UPGRADE" then
 				Anim.punch(button.root, 1.1)
 			end
 		end
@@ -305,14 +311,18 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setBar(new.progress)
 		end
 		local said = new.count or ""
-		setCount(said, if string.match(said, "^PLAY %d") then "coins" elseif string.match(said, "^BAG %d") then "bag" else "")
+		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag" else "")
 		countRow.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
+		local order = Goals.order(s)
+		local rank = table.find(order, new.step) :: number
 		for i, pip in pips do
-			local kind = if i == new.step then "now" elseif i < new.step then "done" else "later"
+			local place = table.find(order, i) :: number
+			local wide = pip.frame.Size.X.Offset
+			pip.frame.Position = UDim2.fromOffset(left + (place - 1) * (wide + 8) + wide / 2, 19)
+			local kind = if i == new.step then "now" elseif place < rank then "done" else "later"
 			pip.face(Theme.Faces[PIP_FACES[kind]])
 			pip.tick.Visible = kind == "done"
 			-- the current one stands taller than its neighbours
-			local wide = pip.frame.Size.X.Offset
 			pip.frame.Size = UDim2.fromOffset(wide, if kind == "now" then 26 else 22)
 			pip.label.TextSize = if kind == "now" then 17 else 15
 			if moved and kind == "now" then
@@ -320,8 +330,10 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			end
 		end
 		for i, tile in tiles do
-			tile.face(Theme.Faces[PIP_FACES[if i == new.step then "now" elseif i < new.step then "done" else "later"]])
-			tile.tick.Visible = i < new.step
+			local place = table.find(order, i) :: number
+			tile.frame.Position = UDim2.fromOffset(8 + (place - 1) * (tileWidth + 6), 8)
+			tile.face(Theme.Faces[PIP_FACES[if i == new.step then "now" elseif place < rank then "done" else "later"]])
+			tile.tick.Visible = place < rank
 			if moved and i == new.step then
 				Anim.punch(tile.frame)
 			end
@@ -363,6 +375,18 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			setOpen(false)
 		end,
 	}
+end
+
+-- Where the card is, in pixels from the very top of the screen: its left, right and top. nil while it is hidden.
+function Quest.spot(): (number?, number, number)
+	local root = current
+	local gui = root and root:FindFirstAncestorOfClass("ScreenGui")
+	local hud = root and root.Parent
+	if not root or not gui or not root.Visible or (hud and hud:IsA("GuiObject") and not hud.Visible) then
+		return nil, 0, 0
+	end
+	local at = root.AbsolutePosition - gui.AbsolutePosition
+	return at.X, at.X + root.AbsoluteSize.X, at.Y
 end
 
 return Quest

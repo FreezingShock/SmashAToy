@@ -10,7 +10,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 
 - Nate played the new machines and arrows and called them "absolutely amazing". Keep their design and feel; fix bugs and speed.
 - Every chance is shown before a play is paid for, and the numbers come from `Odds.luau`. The Robux shop depends on it.
-- What the claw touches is always won.
+- What the claw touches is always won, and over a gap it slides to the nearest toy (`Claw.catch`). Only over the shaft is there nothing. It starts over the toys (Nate).
 - Arrow cards sit in one centred row along the bottom (Nate). The claw hangs in the top middle: put nothing there.
 
 ## Lessons
@@ -57,6 +57,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 | `src/client/Drift.luau` | The arrow cards, their flights and the brace |
 | `src/client/Grips.luau` | The timing games as drawn and pressed |
 | `src/client/Reveal.luau` | The reveal scene |
+| `src/client/ContinuePanel.luau` | "To continue" at the bottom of every reveal |
 | `src/client/Delivery.luau` | A won toy's trip from the reveal to the pad or the ceiling line: the wall, the camera |
 | `src/shared/Delivery.luau` | Pure: which wins get the whole trip to the room, and the shaft wall that hides the cut |
 | `src/client/RevealCards.luau` | Its name ribbon and side cards |

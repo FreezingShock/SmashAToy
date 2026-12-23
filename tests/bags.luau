@@ -211,7 +211,7 @@ end)
 	Mock.step(0.3)
 	buttonNamed("SEE IN UPGRADES").Activated:Fire()
 	Mock.step(0.5)
-	check(findButton("^ GEAR") and findButton("NEED "), "a locked tool leads to it in UPGRADES")
+	check(findButton("^ GEAR") and findButton("BUY WEAPON"), "a locked tool leads to it in UPGRADES")
 	buttonNamed("^ X$").Activated:Fire()
 	Mock.step(0.5)
 end
