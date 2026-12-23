@@ -79,6 +79,8 @@ local function settle(zone: Zone, floor: CFrame)
 	table.clear(zone.homes)
 end
 
+local built = false -- one claw is made in a frame: coming into an Arcade, all of them are due at once
+
 local function step(station: Instance, now: number, eye: Vector3)
 	local frame = frameOf(station)
 	local zone: Zone? = zones[station]
@@ -93,6 +95,10 @@ local function step(station: Instance, now: number, eye: Vector3)
 		return
 	end
 	if not zone then
+		if built then
+			return
+		end
+		built = true
 		local folder = Instance.new("Folder")
 		folder.Name = "ZoneClaw"
 		folder.Parent = Workspace
@@ -135,6 +141,7 @@ end
 
 function ZoneClaws.update()
 	local now = Workspace:GetServerTimeNow()
+	built = false
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	local factories = Workspace:FindFirstChild("Factories")
 	for _, plot in if factories then factories:GetChildren() else {} do

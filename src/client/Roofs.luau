@@ -9,6 +9,7 @@ local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ma
 local Roofs = {}
 
 local CUT = Layout.wall.height - 2 -- just under the lowest beams
+local AWAY = 3000 -- studs from the middle of the map: past this the camera is in another place, like the space room
 local above = false
 
 local function apply(part: Instance)
@@ -23,7 +24,11 @@ function Roofs.init()
 end
 
 function Roofs.update()
-	local now = Workspace.CurrentCamera.CFrame.Position.Y > CUT
+	local eye = Workspace.CurrentCamera.CFrame.Position
+	if eye.Magnitude > AWAY then
+		return -- no ceiling is in view, and changing all of them costs the frame the camera comes back in
+	end
+	local now = eye.Y > CUT
 	if now ~= above then
 		above = now
 		for _, part in CollectionService:GetTagged("Roof") do

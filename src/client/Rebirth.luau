@@ -57,7 +57,7 @@ local WIDE = 86 -- the field of view at full speed
 local FADE = 0.35 -- the plain version, for reduced motion
 local SKIP = 0.9 -- a click counts this long after something started
 local LATE = 4 -- seconds to wait for the server before going on without it
-local SHED = 90 -- of its parts taken away in one frame, once it is out of sight
+local SHED = 16 -- of its things taken away in one frame, once it is out of sight
 local CRACK = 0.7 -- when light shows between the doors
 local SLOW = 0.05 -- seconds: a frame of the trip that takes longer is written to the output in Studio
 local RUSH = 95 -- studs a second the rings go by
@@ -626,7 +626,7 @@ function step.rise(t, now, dt)
 		RebirthSound.play("rebirth_rise")
 	end)
 	once(t, "ask", now > RISE - 1.2 or t.skip, function()
-		send("surface")
+		send("surface", if t.skip then nil else "show")
 	end)
 end
 
