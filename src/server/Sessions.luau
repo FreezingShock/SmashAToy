@@ -48,6 +48,8 @@ export type Session = {
 	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,
+	hiredAt: { [string]: number }, -- when each worker was hired this visit
+	closing: boolean?, -- the server is shutting down and this save is being written: nothing changes now
 	dirty: boolean,
 	hinted: number,
 	premium: boolean, -- Roblox Premium when last looked, for the ticket timer

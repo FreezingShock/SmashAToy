@@ -881,6 +881,10 @@ local function datastore(name: string)
 		UpdateAsync = function(_, key, transform)
 			request()
 			assert(not Mock.saveFails, "the store is down")
+			-- a real write is a moment away: what the game changes meanwhile is still in it
+			if Mock.writeDelay then
+				taskLib.wait(Mock.writeDelay)
+			end
 			local value = transform(read(key))
 			if value == nil then
 				return nil

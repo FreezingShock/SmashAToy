@@ -28,6 +28,9 @@ end
 
 -- selling, at the counter, the hall cart or in a conversation
 function Sales.sell(session: Session)
+	if session.closing then
+		return
+	end
 	local earned = Rules.sell(session.data, Economy, Sales.saleBonus(session))
 	if earned > 0 then
 		send(session.player, "sold", { coins = earned, total = session.data.coins })

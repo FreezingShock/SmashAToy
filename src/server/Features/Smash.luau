@@ -219,7 +219,7 @@ local function swing(session: Session, payload: any)
 	local where: Cuts.Aim = { x = px, y = py, z = pz, fromX = fromX, fromZ = fromZ }
 	local function land()
 		-- only the toy that was aimed at can be hit
-		if sessions[session.player] == session and session.pad == view then
+		if sessions[session.player] == session and not session.closing and session.pad == view then
 			strike(session, tool, where, hit.Position)
 		end
 	end
