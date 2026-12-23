@@ -284,12 +284,14 @@ Config.Chute = {
 	Step = 2.35, -- and from one row to the next
 	Half = 3.9, -- half a row's width
 	Deep = 0.2,
-	Card = 0.55, -- the floor's card turning over
-	Drift = 0.75, -- floating down to the doors, wind and shift included
-	Choose = 1.5, -- over the door, while the fan can still be used
-	Through = 0.28,
-	Fan = 0.7,
-	Dive = 1.15, -- down the pipe at the bottom
+	Card = 0.22, -- to read what a floor brings; a calm one has nothing to read
+	Drift = 0.4, -- floating down to the doors, wind and shift included
+	Choose = 0.35, -- over the door, while the fan can still be used
+	Stand = 0.1, -- and once it is used
+	Through = 0.2,
+	Tally = 0.09, -- between two labels of a skipped ride
+	Fan = 0.4,
+	Dive = 0.85, -- down the pipe at the bottom
 	AutoClose = 12,
 }
 

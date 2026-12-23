@@ -89,7 +89,7 @@ while not last.rideDone do
 	check(Mock.now - began < 30, "a ride ends")
 	local floor = last.rideFloor
 	-- the answer is here while the last door still opens, so the card comes a moment later
-	if not seen[floor.number] and says(`FLOOR {floor.number} OF {WorkerRoll.Floors}`) then
+	if not seen[floor.number] and folder() and folder():FindFirstChild("Door") then
 		seen[floor.number] = true
 		local doors = 0
 		for _, part in folder():GetChildren() do
@@ -97,8 +97,8 @@ while not last.rideDone do
 		end
 		check(doors == #floor.floor.doors, "every door is there")
 	end
-	if fanned == 0 and floor.fan and Mock.now - began > 1 then
-		press("F") -- counts only while they stand on the door
+	if fanned == 0 and floor.fan and Mock.now - began > 0.3 then
+		press("F") -- any time before the door opens
 	end
 	fanned = if floor.again then 1 else fanned
 	if folder() then
@@ -107,9 +107,20 @@ while not last.rideDone do
 	Mock.step(1 / 60)
 end
 check(fanned == 1, "the fan blew them up again")
-check( #seen == WorkerRoll.Floors, "every floor had its card")
-check(Mock.now - began < 16, `all floors take a moment ({Mock.now - began})`)
+check(#seen == WorkerRoll.Floors, "every floor was shown")
+check(Mock.now - began < 9.5, `all floors take a moment ({Mock.now - began})`)
 check(Workers.count(session.data) == before + 1, "the worker is on the team")
+-- everything the doors gave has floated up to its label before they dive
+Mock.step(0.56)
+do
+	local tally = player:FindFirstChild("PlayerGui"):FindFirstChild("RideTally", true)
+	local worker = last.rideDone.worker
+	local rarity = Workers.rarityName(Workers.kind(worker.kind))
+	check(tally:FindFirstChild("up"):FindFirstChild("Value", true).Text == string.upper(rarity), "the rarity label is up to date")
+	check(tally:FindFirstChild("star"):FindFirstChild("Value", true).Text == `{worker.stars} OF {Workers.MaxStars}`, "so are the stars")
+	check(tally:FindFirstChild("coffee"):FindFirstChild("Value", true).Text == tostring(worker.level), "and the level")
+	check((tally:FindFirstChild("spark"):FindFirstChild("Value", true).Text == "NONE") == (worker.trait == nil), "and the trait")
+end
 untilTrue("the dive", 4, function()
 	return Mock.workspace:FindFirstChild("PrizeChamber")
 end)
@@ -125,8 +136,8 @@ check(restored(), "everything is put back")
 -- skipping -----------------------------------------------------------------------------------------------
 ride()
 began = Mock.now
-Mock.step(0.3)
-press("ButtonB")
+Mock.step(0.4)
+press() -- a left click, a tap and A do the same
 untilTrue("the skipped reveal", 2, function()
 	return last.rideDone and says(`the {Workers.kind(last.rideDone.worker.kind).name}`)
 end)
