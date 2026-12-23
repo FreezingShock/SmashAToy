@@ -26,7 +26,7 @@ description: Make a game thumbnail or ad picture in Blender from the asset libra
 - A white toy reads far better than a yellow or busy one; try four in one `sheet` before choosing.
 - A wide bite on a narrow-headed toy removes what names it. Keep the face; lower `across` and `down`.
 - Words go behind the player and toy only. Keep flying pieces below them, or the word cannot be read.
-- Never commit `.blend`, mesh, texture or clothing files; the repo is public and the items are Roblox's.
+- Never commit `.blend`, mesh, texture or clothing files, or finished pictures that show Roblox items; the repo is public and the items are Roblox's.
 
 ## Improve this skill
 
