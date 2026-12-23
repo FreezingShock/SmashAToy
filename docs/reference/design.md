@@ -13,7 +13,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 ## Claw
 
 - One machine per room. It changes colors and toys to the rarity picked in PRIZES.
-- A play costs coins (`playCost`: 10 for Common to 2,900 for Divine). Someone who cannot afford Common plays it free, so nobody gets stuck. Dying or leaving mid-game gives the fee back.
+- A play costs coins (`playCost`: 10 for Common to 2,900 for Divine). Someone who cannot afford Common plays it free, so nobody gets stuck: short of the newest rarity's price, the guide card names the Common play and PRIZES opens on Common. Dying or leaving mid-game gives the fee back.
 - Thirteen toys stand in the machine, each with its own trait and size roll. The claw takes the tallest toy under it. Dropping on a gap costs nothing: aim again on the same 20 second clock. When time runs out it takes the nearest toy.
 - Over a toy, the claw does not go straight down. Four cards spin and stop on an arrow (up, down, left, right) or an X, then fly at the claw one by one and push it (`src/shared/Drift.luau`, numbers in `Economy.Drift`). An X does nothing. A press as an arrow hits braces the claw: 80% of the push gone when perfect, 50% when good. Then it goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls the cards and works out where the claw lands.
   - Less drift: bracing, and 6% per claw upgrade. More drift: 5% per rarity, and gold arrows, which push 1.8 times as far but add 25% to the toy's worth each, braced or not.
@@ -30,6 +30,8 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - Toys break where hit. Anything cut off from the ground falls.
 - A hidden Core holds 20% of the toy's value and pays 2.5 times that (`Economy.CoreBonus`), so finishing pays. A bagged Core can drop a claw ticket: 35% Common, then 40, 46, 54, 62, 72 and 85% Divine.
 - Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Premium. Never sold.
+- Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99. Never sold.
+- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 500,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. Selling happens at the counter in your own plot.
 
 ## Progression
@@ -45,7 +47,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in about 4, Divine in about 56 (a casual player 59), a weapon at the top level in about 115 and everything in about 122 (medians of 24 runs). The longest wait between purchases is about 5 minutes. The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 1.5 (Uncommon pays about a third more a minute than Common), Rare in about 4, Divine in about 57 (a casual player 55), a weapon at the top level in about 115 and everything in about 123 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 85 minutes, the next ones about 55, the eighth about 78 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

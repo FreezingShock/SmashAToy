@@ -11,7 +11,10 @@ local AutoAim = require(script.AutoAim)
 local Auras = require(script.Auras)
 local BeltQueue = require(script.BeltQueue)
 local Book = require(script.Book)
+local Chat = require(script.Chat)
 local ClawGame = require(script.ClawGame)
+local CannonGame = require(script.CannonGame)
+local DropGame = require(script.DropGame)
 local ClawIdle = require(script.ClawIdle)
 local ClawUpgrade = require(script.ClawUpgrade)
 local CombatCam = require(script.CombatCam)
@@ -29,6 +32,7 @@ local Pace = require(script.Pace)
 local React = require(script.React)
 local Panorama = require(script.Panorama)
 local Preload = require(script.Preload)
+local PlayerPlates = require(script.PlayerPlates)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
@@ -54,8 +58,9 @@ local function send(kind: string, payload: any?)
 	toServer:FireServer(kind, payload)
 end
 
--- our tool slots replace Roblox's backpack bar, and its player list would cover the coin counter
-for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList } do
+-- our tool slots replace Roblox's backpack bar, Leaderboard.luau its player list and Chat.luau its chat.
+-- Without Chat off here, Roblox's chat button stays in the top bar with nothing to open.
+for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat } do
 	pcall(function()
 		game:GetService("StarterGui"):SetCoreGuiEnabled(part, false)
 	end)
@@ -97,6 +102,8 @@ SoundLab.init(send)
 BeltQueue.init()
 Book.warm(game:GetService("UserInputService").TouchEnabled)
 Actors.init()
+PlayerPlates.onTall = Chat.raise
+PlayerPlates.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
 end)
@@ -113,6 +120,7 @@ CombatCam.init()
 Voxels.init()
 AutoAim.init()
 Sprint.init()
+Chat.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -131,12 +139,16 @@ local function freeze(frozen: boolean)
 end
 
 ClawGame.init(send, freeze)
+DropGame.init(send, freeze)
+CannonGame.init(send, freeze)
 ClawUpgrade.init(freeze)
 
 Weapons.init(send)
 
 player.CharacterAdded:Connect(Talk.leave)
 player.CharacterAdded:Connect(ClawGame.leave)
+player.CharacterAdded:Connect(DropGame.leave)
+player.CharacterAdded:Connect(CannonGame.leave)
 player.CharacterAdded:Connect(ClawUpgrade.leave)
 player.CharacterAdded:Connect(function(character)
 	character:WaitForChild("Humanoid", 10)
@@ -163,6 +175,8 @@ end)
 
 RunService.RenderStepped:Connect(function(dt)
 	ClawGame.update(dt)
+	DropGame.update(dt)
+	CannonGame.update(dt)
 	Sprint.update(dt)
 	Pace.update(dt)
 	ClawIdle.update()
@@ -176,6 +190,7 @@ RunService.RenderStepped:Connect(function(dt)
 	BeltQueue.update()
 	Collection.update(dt)
 	WorkerView.update()
+	PlayerPlates.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	NameTags.update()
 	Auras.update()
 	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())

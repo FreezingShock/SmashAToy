@@ -9,8 +9,11 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | Card | Covers |
 |---|---|
 | [claw](areas/claw.md) | Playing the claw, arrows, timing games, reveal, odds, upgrade sign |
+| [drop](areas/drop.md) | Toy Drop: capsules, the peg board, its upgrade board |
+| [cannon](areas/cannon.md) | Toy Cannon: fuses, the five rows, its upgrade board |
 | [smashing](areas/smashing.md) | Weapons, attacks, breaking, loose parts, reactions, frenzy |
 | [economy](areas/economy.md) | Prices, payouts, bags, codex rewards, saves |
+| [rebirth](areas/rebirth.md) | Starting over for Stars, the upgrade tree, the space room |
 | [toys](areas/toys.md) | Toy design and generation, traits and sizes |
 | [models](areas/models.md) | Machines, held weapons, props, meshes |
 | [map](areas/map.md) | Arcade hall, player rooms, light, teleport |
@@ -42,6 +45,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [design](reference/design.md) | Loop, claw, smashing, progression, monetization |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
+| [coop](reference/coop.md) | Smashing together in another player's Arcade |
 | [traits](reference/traits.md) | Random toy traits and sizes |
 | [map-style](reference/map-style.md) | The wall, neon and material style Nate approved |
 | [collection](reference/collection.md) | The toy collection shelves in each room |
@@ -61,6 +65,8 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [ceiling-line](reference/ceiling-line.md) | The waiting toys: rail, arm, hatch, sending one next |
 | [map-style](reference/map-style.md) | The look of walls and floors that Nate approved |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |
+| [chat](reference/chat.md) | The custom chat, Roblox's chat rules and the 2027 change |
+| [players](reference/players.md) | The player list, the card with its avatar, name plates, OWNER and PREMIUM |
 | [shop](reference/shop.md) | How the Robux shop works, its cart and gifts, Roblox's rules |
 | [shop-launch](reference/shop-launch.md) | Putting it on sale: steps, prices, descriptions |
 | [shop-art](reference/shop-art.md) | Pictures for passes and deals |

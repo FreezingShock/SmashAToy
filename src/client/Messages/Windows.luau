@@ -20,6 +20,18 @@ return {
 	openClawPath = function()
 		Hud.open("clawpath")
 	end,
+	openDrop = function()
+		Hud.open("drop")
+	end,
+	openDropPath = function()
+		Hud.open("droppath")
+	end,
+	openCannon = function()
+		Hud.open("cannon")
+	end,
+	openCannonPath = function()
+		Hud.open("cannonpath")
+	end,
 	openUpgrades = function()
 		Hud.open("upgrades", { tab = "gear" })
 	end,

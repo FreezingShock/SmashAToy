@@ -25,8 +25,7 @@ Highlighter.pile(true)            -- loose parts are the goal: they glow stronge
 
 | Asker | Lights |
 |---|---|
-| `Guide` | What the goal trail leads to (claw machine, toy, counter, Rusty, Arcade door): in its rarity, or else in the trail's colors; loose parts through `pile` |
-| `GuideTrail` | The big arrow over the goal, in the trail's colors |
+| `Guide` | What the goal trail leads to (claw machine, smash pad and then its toy, counter, Rusty, Arcade door): in its rarity, or else in the trail's colors; loose parts through `pile` |
 | `Prompts` | The thing whose card is open, in its rarity, or else in the card's color, dark to light |
 | `ClawGame` | The toy under the claw, in its rarity, dimmed |
 | `Auras` | Toys with a trait, in the trait's colors with a dark end and no white (`GlowLooks.cycle`) |
@@ -38,7 +37,7 @@ Highlighter.pile(true)            -- loose parts are the goal: they glow stronge
 
 From 14 parts at rest the pile calms down in steps, until at 70 only the 12 nearest the player (6 on a phone) wear an outline, a thinner one, and the slabs are narrow and leave out their light end (`CROWD_*` in `PileGlow`). A pile of Common parts was one white tangle before. Cores and parts in the air do not calm down.
 
-A Core is small and worth the most, so it gets more: a bold gold outline with a soft block, a wider slab, a ring that spreads over the floor, and a stepped beam that climbs past the parts round it. The beam goes out when the Core flies off. Reduce flashing keeps the beam and stops the ring and the swell.
+A Core is small and worth the most, so it gets more: a bold outline in dark orange with a soft block (gold on a gold Core cannot be seen), a wider slab, a ring that spreads over the floor, and a stepped beam that climbs past the parts round it. The beam goes out when the Core flies off. Reduce flashing keeps the beam and stops the ring and the swell.
 
 ## Why the line fits
 

@@ -25,6 +25,7 @@ local UNFOUND = Color3.fromRGB(70, 60, 112) -- a toy not won yet is a dim silhou
 local ACROSS = 5 -- toys on a shelf board
 
 local chosen: number? = nil -- the rarity last looked at, kept between visits
+local fellBack = false -- Common was picked for a player short of coins, not by them
 
 local function rgb(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
@@ -115,9 +116,12 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 	return arriving
 end
 
+ClawMenu.drawToys = drawStage
+
 -- every outcome with its chance -------------------------------------------------------------------
 
-local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean)
+-- an empty list of chances: what adds a line of text to it, and what adds a block of chips
+function ClawMenu.oddsList(stage: Frame, compact: boolean): ((string, Color3, number) -> (), ({ Odds.Line }, string?, Color3) -> ())
 	local list = Panels.kit.scroller({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), ZIndex = 2, Parent = stage })
 	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 5 else 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	local order = 0
@@ -173,6 +177,11 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 				TextXAlignment = Enum.TextXAlignment.Right, Text = Odds.text(entry.percent), Parent = chip })
 		end
 	end
+	return line, chips
+end
+
+local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean)
+	local line, chips = ClawMenu.oddsList(stage, compact)
 	local heading, note = if compact then 15 else 22, if compact then 11 else 16
 	local names = {}
 	for i, toy in tier.toys do
@@ -210,6 +219,7 @@ end
 -- the window ----------------------------------------------------------------------------------------
 
 function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	local opening = true -- the first state drawn picks the shelf
 	local kit = Panels.kit
 	local window, header = kit.frame(parent, compact, C.blue, "PRIZES")
 	local coins = kit.closeAndCoins(header, compact, actions.close)
@@ -269,7 +279,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				return Tips.shelf(tier)
 			end)
 			button.Activated:Connect(function()
-				chosen = i
+				chosen, fellBack = i, false
 				draw(last)
 			end)
 		end
@@ -327,6 +337,17 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			return
 		end
 		last = state
+		if opening then
+			opening = false
+			if fellBack then
+				chosen, fellBack = nil, false
+			end
+			-- short for the newest rarity (a ticket would make it free): open on Common instead
+			local newest = state.tiers[state.tier]
+			if (not chosen or chosen == state.tier) and state.tier > 1 and state.coins < newest.playCost then
+				chosen, fellBack = 1, true
+			end
+		end
 		if not chosen or chosen > #state.tiers then
 			chosen = state.tier
 		end

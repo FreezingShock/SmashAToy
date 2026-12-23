@@ -88,7 +88,7 @@ local function pass(f: number)
 		return
 	end
 	if not wall then
-		local frame = Ui.make("Frame", { Name = "ShaftWall", Size = UDim2.fromScale(1, Plan.WallHigh), BackgroundColor3 = C.well,
+		local frame = Ui.make("Frame", { Name = "ShaftWall", Size = UDim2.fromScale(Ui.Cover, Plan.WallHigh), BackgroundColor3 = C.well,
 			BorderSizePixel = 0, ZIndex = 50, Parent = page })
 		for i = 0, STRIPES - 1 do
 			-- a rung with its glow, as in the shaft
@@ -99,7 +99,7 @@ local function pass(f: number)
 		end
 		wall = frame
 	end
-	(wall :: Frame).Position = UDim2.fromScale(0, Plan.wall(f))
+	(wall :: Frame).Position = UDim2.fromScale(-Ui.Over, Plan.wall(f))
 end
 
 -- less motion: a plain fade to dark and back in place of the moving wall
@@ -133,7 +133,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		Motion.over(Plan.Cover, cover)
 	end
 	cover(1)
-	local place, tall = BeltQueue.held()
+	local place, tall, claw = BeltQueue.held()
 	local frame = roomFrame()
 	Reveal.close()
 	leaving()
@@ -147,7 +147,7 @@ function Delivery.run(result: any, leaving: () -> (), home: CFrame)
 		end)
 		return
 	end
-	local view = Plan.view(place, tall)
+	local view = Plan.view(place, tall, claw)
 	shot = { eye = view.eye, look = view.look, fov = view.fov, frame = frame }
 	Delivery.update()
 	BeltQueue.hold(false, if full then "carried" else nil)

@@ -1,4 +1,4 @@
--- Shows a claw machine turning into its next stage or rarity, with the animation everything shares
+-- Shows a claw machine, or a Toy Drop or Toy Cannon (`machine = "drop"` or `"cannon"`), turning into its next stage or rarity, with the animation everything shares
 -- (Shared/Morph, drawn by MorphShow). This gives it the machine's parts, and gives the owner a short
 -- camera move that a click ends early. The server has already done the upgrade.
 local Players = game:GetService("Players")
@@ -8,11 +8,15 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClawMachines = require(Shared:WaitForChild("Models"):WaitForChild("ClawMachines"))
+local CannonMachines = require(Shared:WaitForChild("Models"):WaitForChild("CannonMachines"))
+local DropMachines = require(Shared:WaitForChild("Models"):WaitForChild("DropMachines"))
 local Morph = require(Shared:WaitForChild("Morph"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local ClawGame = require(script.Parent.ClawGame)
 local CombatCam = require(script.Parent.CombatCam)
+local CannonGame = require(script.Parent.CannonGame)
+local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Machine = require(script.Parent.Machine)
@@ -28,6 +32,12 @@ local ClawUpgrade = {}
 local FAR = 170 -- a morph further away than this is not drawn
 local MOST_SHOWS = 3 -- drawn at once; further ones just change with sparks
 local CAMERA_IN, CAMERA_OUT = 0.6, 0.5
+
+local KINDS: { [string]: { name: string, find: (string?) -> Model?, models: any, owner: any } } = {
+	claw = { name = "Claw machine", find = Machine.find, models = ClawMachines, owner = ClawGame },
+	drop = { name = "Toy Drop", find = Machine.drop, models = DropMachines, owner = DropGame },
+	cannon = { name = "Toy Cannon", find = Machine.cannon, models = CannonMachines, owner = CannonGame },
+}
 
 type Show = { data: any, show: MorphShow.Show, plan: any, started: number, origin: CFrame, listener: RBXScriptConnection }
 type Watch = { show: Show, from: CFrame, fov: number, ending: number?, input: RBXScriptConnection }
@@ -120,7 +130,9 @@ local function track(show: MorphShow.Show, origin: CFrame, object: Instance, fre
 end
 
 function ClawUpgrade.start(data: any)
-	local machine = Machine.find(data.room)
+	local kind = KINDS[data.machine or "claw"]
+	local machine = kind.find(data.room)
+	local models, owner = kind.models, kind.owner
 	if machine and shows[machine] then
 		return
 	end
@@ -148,8 +160,8 @@ function ClawUpgrade.start(data: any)
 	end)
 	local entry: Show = { data = data, show = show, plan = nil, started = os.clock(), origin = origin, listener = listener }
 	entry.plan = show.change({
-		from = ClawMachines.parts(data.from.rarity, data.from.stage),
-		to = ClawMachines.parts(rarity, data.to.stage),
+		from = models.parts(data.from.rarity, data.from.stage),
+		to = models.parts(rarity, data.to.stage),
 		word = if data.newRarity then rarity else `Stage {data.to.stage}`,
 		grand = data.grand,
 		glow = Color3.fromRGB(table.unpack(Rarity.Info[rarity].trim)),
@@ -160,21 +172,21 @@ function ClawUpgrade.start(data: any)
 		end,
 		built = function()
 			if mine then
-				Hud.banner({ kind = "upgraded", machine = `claw_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.newRarity then 3 else 2,
-					text = if data.newRarity then `{string.upper(rarity)} TOYS!` else `TOYS PAY +{data.bonus}%`, sub = "Claw machine upgraded" })
+				Hud.banner({ kind = "upgraded", machine = `{data.machine or "claw"}_{string.lower(rarity)}_{data.to.stage}`, rarity = rarity, level = if data.newRarity then 3 else 2,
+					text = if data.newRarity then `{string.upper(rarity)} TOYS!` else `TOYS PAY +{data.bonus}%`, sub = if data.from.rarity == CannonMachines.Covered then "Toy Cannon built" else `{kind.name} upgraded` })
 			end
 		end,
 		ended = function()
 			shows[machine] = nil
 			listener:Disconnect()
 			if mine then
-				ClawGame.showToys(true)
+				owner.showToys(true)
 			end
 		end,
 	})
 	shows[machine] = entry
 	if mine then
-		ClawGame.showToys(false)
+		owner.showToys(false)
 		if not Panorama.active() and not watch then
 			beginWatch(entry)
 		end

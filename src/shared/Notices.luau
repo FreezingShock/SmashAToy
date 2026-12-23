@@ -32,6 +32,8 @@ Notices.Kinds = {
 	bagEmpty = { face = "orange", icon = "bag", label = "BAG EMPTY", sound = "news_no", no = true },
 	shelfFull = { face = "orange", icon = "toys", label = "SHELF FULL", sound = "news_no", no = true },
 	claw = { face = "orange", icon = "claw", label = "CLAW MACHINE", sound = "news_no", no = true },
+	capsule = { face = "pink", icon = "capsule", label = "TOY DROP", sound = "news_no", no = true },
+	fuse = { face = "orange", icon = "fuse", label = "TOY CANNON", sound = "news_no", no = true },
 	locked = { face = "grey", icon = "lock", label = "LOCKED", sound = "news_no", no = true },
 	save = { face = "violet", icon = "info", label = "YOUR SAVE", sound = "news_info" },
 
@@ -49,6 +51,9 @@ Notices.Kinds = {
 	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
 	luckyWin = { face = "yellow", icon = "star", label = "LUCKY WIN", sound = "news_good", effect = "good" },
+
+	coop = { face = "cyan", icon = "friends", label = "SMASH TOGETHER", sound = "news_good", effect = "good" },
+	coopShut = { face = "grey", icon = "lock", label = "LOOK AROUND", sound = "news_info" },
 
 	-- the big banner's
 	sold = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", win = true, sum = true }, -- its coins are the sale animation's

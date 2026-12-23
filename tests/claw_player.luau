@@ -129,6 +129,29 @@ function ClawPlayer.start(self, tier: number?)
 	assert(self.player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 0, "character is held still while playing")
 end
 
+-- walks up to Toy Drop and drops a capsule; the chute sweeps after it
+function ClawPlayer.startDrop(self)
+	self.last = {}
+	local point = self:find("DropMachine"):FindFirstChild("PromptPoint", true)
+	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
+	point:FindFirstChild("Drop").Triggered:Fire(self.player)
+	Mock.step(0.3)
+	self:gui("Play").Activated:Fire()
+	Mock.step(0.3)
+	assert(self.last.dropAim, "the drop starts")
+end
+
+function ClawPlayer.startCannon(self)
+	self.last = {}
+	local point = self:find("CannonMachine"):FindFirstChild("PromptPoint", true)
+	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
+	point:FindFirstChild("Cannon").Triggered:Fire(self.player)
+	Mock.step(0.3)
+	self:gui("Play").Activated:Fire()
+	Mock.step(0.3)
+	assert(self.last.cannonAim, "the round starts")
+end
+
 -- holds the keys until the claw hangs over a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
 	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")
@@ -265,7 +288,7 @@ function ClawPlayer.play(self, tier: number, skill: boolean): any
 	self:squeeze(skill)
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
 	-- skip the flight, then leave. A short reveal may already be over, and then one press would leave.
-	if not string.find(self:texts(), "to continue", 1, true) then
+	if not string.find(self:texts(), "TO CONTINUE", 1, true) then
 		self:press()
 		Mock.step(0.8)
 	end

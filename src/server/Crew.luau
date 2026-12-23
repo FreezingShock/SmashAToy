@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Layout = require(Shared.MapLayout)
+local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Workers = require(Shared.Workers)
 
@@ -50,6 +51,7 @@ type Bot = {
 	wait: number?, -- when the worker began waiting for its job
 	lane: Vector3?, -- set at a station: the clear spot in front of it, the way in and out
 	station: number?, -- the station this worker has
+	pace: number, -- how many times faster than usual it works (the rebirth area)
 	round: number, -- counts the Sweeper's visits to other stations
 }
 
@@ -189,7 +191,7 @@ end
 
 local function startLeg(bot: Bot, speed: number, now: number)
 	local to = table.remove(bot.path, 1) :: Vector3
-	local seconds = math.max(0.05, (to - bot.position).Magnitude / speed)
+	local seconds = math.max(0.05, (to - bot.position).Magnitude / speed / bot.pace)
 	local state = bot.state
 	state:SetAttribute("From", bot.position)
 	state:SetAttribute("To", to)
@@ -234,7 +236,7 @@ end
 local function work(bot: Bot, seconds: number, look: Vector3, now: number, done: () -> ())
 	bot.state:SetAttribute("Look", look)
 	publish(bot, "work")
-	bot.readyAt = now + seconds
+	bot.readyAt = now + seconds / bot.pace
 	bot.done = done
 end
 
@@ -270,7 +272,7 @@ local function newBot(plot: any, info: Workers.Info): Bot
 	state:SetAttribute("Act", "idle")
 	state:SetAttribute("Status", "Clocking in")
 	state.Parent = room(plot)
-	return { state = state, position = home, path = {}, arriveAt = 0, readyAt = 0, round = 0 }
+	return { state = state, position = home, path = {}, arriveAt = 0, readyAt = 0, round = 0, pace = 1 }
 end
 
 -- true when the bot stands at `to` and may work; otherwise it starts walking there
@@ -339,7 +341,7 @@ end
 local function nextPiece(session: any, from: Vector3): any
 	local best, bestDistance = nil, math.huge
 	local now = os.clock()
-	for _, piece in Loose.list(session.player) do
+	for _, piece in Loose.list(session.player, session.plot.padPosition) do
 		if not piece.core and now > piece.lands + 0.6 then
 			local distance = (piece.position - from).Magnitude
 			if distance < bestDistance then
@@ -466,6 +468,7 @@ function Crew.step(session: any)
 	local data, plot = session.data, session.plot
 	local now = Workspace:GetServerTimeNow()
 	local given = Workers.stations(data, #Stations.get(plot))
+	local pace = 1 + Prestige.perk(data, "crew")
 	for _, info in Workers.List do
 		local level = math.min(Workers.level(data, info.id), Workers.MaxLevel)
 		local bot: Bot? = session.crew[info.id]
@@ -478,6 +481,7 @@ function Crew.step(session: any)
 		end
 		local b = bot :: Bot
 		b.station = given[info.id]
+		b.pace = pace
 		if b.state:GetAttribute("Level") ~= level then
 			b.state:SetAttribute("Level", level)
 		end

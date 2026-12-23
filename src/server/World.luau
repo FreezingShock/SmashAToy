@@ -10,10 +10,14 @@ local Shared = ReplicatedStorage.Shared
 local ArcadeColors = require(Shared.ArcadeColors)
 local ClawMachines = require(Shared.Models.ClawMachines)
 local ClawSign = require(Shared.Models.Claws.Sign)
-local UpgradeBoard = require(Shared.Models.UpgradeBoard)
+local CannonMachines = require(Shared.Models.CannonMachines)
+local CannonSign = require(Shared.Models.Cannons.Sign)
+local DropMachines = require(Shared.Models.DropMachines)
+local DropSign = require(Shared.Models.Drops.Sign)
 local Layout = require(Shared.MapLayout)
 local Rarity = require(Shared.Rarity)
 local Rooms = require(Shared.Rooms)
+local UpgradeBoard = require(Shared.Models.UpgradeBoard)
 local Sunlight = require(Shared.Sunlight)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
@@ -50,14 +54,19 @@ export type Plot = {
 	padLevel: number, -- the room level the pad is centred for
 	spawnCFrame: CFrame, -- arriving with an empty pad: inside the room, facing the claw
 	padSpawnCFrame: CFrame, -- arriving with a toy on the pad: facing it
-	hallCFrame: CFrame, -- the very first visit: by the hall's spawn, facing your own door
+	hallCFrame: CFrame, -- the hall's spawn, facing your own door (Dev's "hall")
+	starterCFrame: CFrame, -- the very first visit: a step from the pad, the free toy straight ahead
 	doorCFrame: CFrame, -- "My room" button: just inside the door
 	machine: Model,
 	clawSign: Model,
+	drop: Model, -- Toy Drop, the peg board machine
+	dropSign: Model,
+	cannon: Model, -- the Toy Cannon, covered until it is built
+	cannonSign: Model,
 	toy: Folder,
 	decor: Folder,
 	sign: TextLabel,
-	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
+	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
 	gear: GearStands.Prompts, -- buying each gear where it stands
 }
 
@@ -209,6 +218,17 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 	return Build.prompt(point, "Shop", "Browse", "Upgrades", "upgrades")
 end
 
+-- The machines stand along the wall beside the door, out of sight from it: this hangs from the ceiling in
+-- the corner of the view, clear of the toys' rail, and points at them.
+local function machineSign(parent: Instance, origin: CFrame, accent: Color3)
+	local at = origin * CFrame.new(-17.5, 16.8, 16) * CFrame.Angles(0, math.rad(24), 0)
+	PixelSign.new(parent, { name = "MachineSign", at = at, size = Vector3.new(15, 2.9, 0.5), title = "< TOY MACHINES", rim = accent, color = Color3.fromRGB(255, 221, 51),
+		step = 0.25, back = "panel" })
+	for _, x in { -5.5, 5.5 } do
+		block(parent, at, "SignRod", Vector3.new(0.4, HEIGHT - 18.2, 0.4), Vector3.new(x, (HEIGHT - 15) / 2, 0), Color3.fromRGB(46, 40, 84), { CanCollide = false })
+	end
+end
+
 local function buildShelves(shelves: Folder, origin: CFrame, level: number)
 	local spec = item(Layout.items, "trophies")
 	Cabinet.build(shelves, fixtureFrame(origin, spec, level), Rooms.shelfWidth(spec, level))
@@ -240,6 +260,25 @@ local function buildPlot(root: Folder, index: number): Plot
 	local upPrompt = Build.prompt(clawSign:FindFirstChild("PromptPoint", true) :: BasePart, "ClawUpgrade", "Upgrade", "Claw Machine", "upgrades")
 	upPrompt.HoldDuration = 0.5 -- it spends coins, so a stray tap does nothing
 
+	-- a machine and its board: the owner's client moves its parts and shows the toys in it
+	local function machinePair(id: string, name: string, title: string, icon: string): (Model, Model, ProximityPrompt, ProximityPrompt)
+		local at = itemFrame(origin, item(Layout.items, id))
+		local made = spawnModel(model, id .. "_machine", at)
+		made.Name = name .. "Machine"
+		made:SetAttribute("Origin", at)
+		made.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+		local playPrompt = Build.prompt(made:FindFirstChild("PromptPoint", true) :: BasePart, name, "Play", title, icon)
+		local boardAt = itemFrame(origin, item(Layout.items, id .. "-sign"))
+		local board = spawnModel(model, id .. "_sign", boardAt)
+		board.Name = name .. "Sign"
+		board:SetAttribute("Origin", boardAt)
+		local buyPrompt = Build.prompt(board:FindFirstChild("PromptPoint", true) :: BasePart, name .. "Upgrade", "Upgrade", title, "upgrades")
+		buyPrompt.HoldDuration = 0.5
+		return made, board, playPrompt, buyPrompt
+	end
+	local drop, dropSign, dropPrompt, dropUpPrompt = machinePair("drop", "Drop", "Toy Drop", "capsule")
+	local cannon, cannonSign, cannonPrompt, cannonUpPrompt = machinePair("cannon", "Cannon", "Toy Cannon", "fuse")
+
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
 	Stations.build(model, origin, accent)
 	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
@@ -251,6 +290,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
 	Decor.room(folder(model, "Dressing"), origin, 0)
+	machineSign(folder(model, "MachineSign"), origin, accent)
 
 	local function standing(x: number, z: number, lookAt: Vector3): CFrame
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
@@ -275,13 +315,18 @@ local function buildPlot(root: Folder, index: number): Plot
 		spawnCFrame = standing(start.x, start.z, clawAt.Position),
 		padSpawnCFrame = standing(start.x, start.z, padPosition),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
-		doorCFrame = standing(0, HALF - 8, (origin * CFrame.new(0, 0, 0)).Position),
+		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + Layout.smashBay.padSize / 2 + 3, padPosition),
+		doorCFrame = standing(-2, HALF - 8, (origin * CFrame.new(-34, 0, 8)).Position), -- the machines ahead, the pad still in view
 		machine = machine,
 		clawSign = clawSign,
+		drop = drop,
+		dropSign = dropSign,
+		cannon = cannon,
+		cannonSign = cannonSign,
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = clawPrompt, clawUp = upPrompt, sell = sellPrompt, shop = shopPrompt },
+		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, sell = sellPrompt, shop = shopPrompt },
 		gear = gear,
 	}
 end
@@ -289,7 +334,7 @@ end
 -- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
 local function settle(plot: Plot)
 	local parts = {}
-	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "Gear" } do
+	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "Gear" } do
 		local folderOf = plot.model:FindFirstChild(name)
 		for _, part in if folderOf then folderOf:GetDescendants() else {} do
 			table.insert(parts, part)
@@ -317,15 +362,16 @@ function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.machine:SetAttribute("Look", id) -- last: clients look at the new parts when it changes
 end
 
--- turns the sign's price button green or red as the owner's coins change; the top stage stays gold
-function World.tintClawSign(plot: Plot, afford: boolean?, priced: boolean)
+-- turns the price button of a machine's sign green or red as the owner's coins change; without a
+-- price it stays gold
+function World.tintSign(sign: Model, afford: boolean?, priced: boolean)
 	-- this runs with every state sent, so the parts are only walked when the answer changes
-	if not priced or plot.clawSign:GetAttribute("Afford") == (afford ~= false) then
+	if not priced or sign:GetAttribute("Afford") == (afford ~= false) then
 		return
 	end
-	plot.clawSign:SetAttribute("Afford", afford ~= false)
+	sign:SetAttribute("Afford", afford ~= false)
 	local face, glow = ClawSign.button(afford)
-	for _, part in plot.clawSign:GetDescendants() do
+	for _, part in sign:GetDescendants() do
 		local rgb = if part.Name == "Price" then face elseif part.Name == "PriceGlow" then glow else nil
 		if rgb and part:IsA("BasePart") then
 			part.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
@@ -338,7 +384,7 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
 	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
-		World.tintClawSign(plot, progress.afford, progress.cost ~= nil)
+		World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
 		return
 	end
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
@@ -351,10 +397,68 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 			Build.price(tag :: BasePart, label, "coin")
 		end
 	end
-	World.tintClawSign(plot, progress.afford, progress.cost ~= nil)
+	World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
 	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
 	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
 	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
+end
+
+-- builds Toy Drop or the Toy Cannon as one rarity's machine at one stage
+local function skin(plot: Plot, machine: Model, prompt: ProximityPrompt, models: any, rarity: string, stage: number)
+	prompt:SetAttribute("PromptRarity", rarity)
+	local id = models.id(rarity, stage)
+	if machine:GetAttribute("Look") == id then
+		return
+	end
+	local parts = models.parts(rarity, stage)
+	ModelLoader.dress(machine, parts, machine:GetAttribute("Origin"), id)
+	machine:SetAttribute("Parts", #parts) -- a client can tell when the machine has fully loaded
+	machine:SetAttribute("Rarity", rarity)
+	machine:SetAttribute("Stage", stage)
+	settle(plot)
+	machine:SetAttribute("Look", id)
+end
+
+-- shows how far one of them is on the board beside it
+local function setBoard(board: Model, prompt: ProximityPrompt, models: any, progress: any, name: string)
+	local here, following, price = models.words(progress)
+	local key = `{here} {following} {price} {progress.claw}`
+	if board:GetAttribute("Look") == key then
+		World.tintSign(board, progress.afford, progress.cost ~= nil)
+		return
+	end
+	ModelLoader.dress(board, models.parts(progress), board:GetAttribute("Origin"))
+	board:SetAttribute("Afford", nil)
+	board:SetAttribute("Look", key)
+	local tag = board:FindFirstChild("Price", true)
+	for _, label in if tag and progress.cost then tag:GetDescendants() else {} do
+		if label:IsA("TextLabel") then
+			Build.price(tag :: BasePart, label, "coin")
+		end
+	end
+	World.tintSign(board, progress.afford, progress.cost ~= nil)
+	prompt:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
+	prompt.ActionText = if progress.cost then `{price} coins` elseif progress.tier == 7 then "Top stage" else "Needs a better claw"
+	prompt.ObjectText = progress.bonus or name
+end
+
+function World.skinDrop(plot: Plot, rarity: string, stage: number)
+	skin(plot, plot.drop, plot.prompts.drop, DropMachines, rarity, stage)
+end
+
+function World.setDropSign(plot: Plot, progress: DropSign.Progress)
+	setBoard(plot.dropSign, plot.prompts.dropUp, DropSign, progress, "Toy Drop")
+end
+
+-- `rarity` nil: under its cover, before it is built
+function World.skinCannon(plot: Plot, rarity: string?, stage: number)
+	skin(plot, plot.cannon, plot.prompts.cannon, CannonMachines, rarity or CannonMachines.Covered, stage)
+	plot.prompts.cannon:SetAttribute("PromptRarity", rarity)
+	plot.prompts.cannon.ActionText = if rarity then "Play" else "Not built yet"
+end
+
+function World.setCannonSign(plot: Plot, progress: CannonSign.Progress)
+	setBoard(plot.cannonSign, plot.prompts.cannonUp, CannonSign, progress, "Toy Cannon")
 end
 
 -- moves the walls out to an expansion level, and everything standing against them
@@ -386,6 +490,10 @@ function World.setSize(plot: Plot, level: number)
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
 	move(plot.clawSign, item(Layout.items, "claw-sign"))
 	plot.clawSign:SetAttribute("Origin", World.itemCFrame(plot, "claw-sign"))
+	for id, made in { drop = plot.drop, ["drop-sign"] = plot.dropSign, cannon = plot.cannon, ["cannon-sign"] = plot.cannonSign } do
+		move(made, item(Layout.items, id))
+		made:SetAttribute("Origin", World.itemCFrame(plot, id))
+	end
 	local stand = plot.model:FindFirstChild("Sell") :: Model
 	move(stand, item(Layout.items, "sell"))
 	stand:SetAttribute("Origin", World.itemCFrame(plot, "sell"))
@@ -431,20 +539,14 @@ function World.setStage(plot: Plot, stage: number)
 	end
 	local edge, back = Rooms.bounds(plot.level)
 	local width, depth = Rooms.size(plot.level)
-	if stage >= 1 then -- lamp posts in the corners
-		for _, x in { 4.6 - edge, edge - 4.6 } do -- clear of the corner columns
-			for _, z in { back + 4.6, HALF - 4.6 } do
-				if x > 0 and z > 0 then
-					continue -- the sell stand has this corner
-				end
-				piece(Vector3.new(0.6, 10, 0.6), x, 5, z, DARK)
-				local bulb = piece(Vector3.new(1.8, 1.8, 1.8), x, 10.6, z, Color3.fromRGB(255, 236, 170), {
-					Shape = Enum.PartType.Ball,
-					Material = Enum.Material.Neon,
-				})
-				light(bulb, 18)
-			end
-		end
+	if stage >= 1 then -- a lamp post in the one corner nothing else stands in, clear of its column
+		local x, z = edge - 4.6, back + 4.6
+		piece(Vector3.new(0.6, 10, 0.6), x, 5, z, DARK)
+		local bulb = piece(Vector3.new(1.8, 1.8, 1.8), x, 10.6, z, Color3.fromRGB(255, 236, 170), {
+			Shape = Enum.PartType.Ball,
+			Material = Enum.Material.Neon,
+		})
+		light(bulb, 18)
 	end
 	if stage >= 2 then -- more money at the sell stand
 		SellStand.extra(plot.decor, World.itemCFrame(plot, "sell"))

@@ -70,11 +70,11 @@ function Drift.land(config: any, economy: any, cards: { Card }, results: Results
 	return x, z
 end
 
--- what gold arrows multiply the toy's parts by, braced or not
-function Drift.value(economy: any, cards: { Card }): number
+-- what gold arrows multiply the toy's parts by, braced or not. `more` is the share a gold arrow pays on top
+function Drift.value(economy: any, cards: { Card }, more: number?): number
 	local value = 1
 	for _, card in cards do
-		value += if card.gold then economy.Drift.goldValue else 0
+		value += if card.gold then economy.Drift.goldValue * (1 + (more or 0)) else 0
 	end
 	return value
 end

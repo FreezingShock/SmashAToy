@@ -3,7 +3,7 @@ import math,random,json,pathlib,re,statistics as st
 import sys
 TOYS=[
  dict(tier=1,value=120,hp=75,chunks=25,squeezes=1,play=10),
- dict(tier=2,value=330,hp=190,chunks=37,squeezes=1,play=25),
+ dict(tier=2,value=420,hp=190,chunks=37,squeezes=1,play=25),
  dict(tier=3,value=1100,hp=600,chunks=53,squeezes=2,play=65),
  dict(tier=4,value=3100,hp=1800,chunks=80,squeezes=2,play=170),
  dict(tier=5,value=8400,hp=5400,chunks=106,squeezes=3,play=450),
@@ -32,7 +32,7 @@ TICKETS=re.search(r'Economy\.Tickets = \{(.*?)\n\}',LUAU,re.S).group(1)
 def ticket(name): return float(re.search(r'\b%s = (\d+)'%name,TICKETS).group(1))
 CHANCE=[float(x) for x in re.search(r'chance = \{([^}]*)\}',TICKETS).group(1).split(',')]
 START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'every')
-UNLOCK=[0,75,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
+UNLOCK=[0,300,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
 STAGE=[[30,45],[250,400],[1300,2000],[4800,7200],[75000,110000],[280000,420000],[450000,670000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
 BONUS=[[.005],[.005],[.01],[.01],[.01],[.0125],[.015]] # first win per shelf; the sim does not count it
@@ -157,8 +157,36 @@ def ev(ti,u,sd,stage=1,seed=1):
   r=random.Random(seed);A=[cycle(TOYS[ti],u,sd,r,stage=stage) for _ in range(150)]
   return sum(a[1] for a in A)/sum(a[0] for a in A)
 SHELF=[10,10,10,9,8,8,8]
-def play(sd,seed,log=False,maxT=12*3600):
-  r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=start('upgrades'),core=0,frenzy=0);w=[start('weapons')];u['dps']=dps(w);first=None;tier=0;stage=1;c=start('coins');T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
+# rebirths (--rebirths): goals, Stars and the tree are read from Prestige.luau. Only the perks that change
+# the time or the coins of a run a lot are played out; the others make real runs a little shorter.
+PRESTIGE=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Prestige.luau').read_text()
+GOALS=[float(x) for x in re.search(r'Prestige\.Goals = \{([^}]*)\}',PRESTIGE).group(1).split(',')]
+GROWTH,SALE=(float(re.search(r'Prestige\.%s = ([\d.]+)'%k,PRESTIGE).group(1)) for k in ('Growth','SaleBonus'))
+TREE=[dict(id=i,cost=int(c),start=re.findall(r'"(\w+)"',f),perk=p,amount=float(a)) for i,c,f,p,a in
+  re.findall(r'\{ id = "(\w+)".*?cost = (\d+).*?from = \{(.*?)\}, perk = "(\w+)", amount = ([\d.]+)',PRESTIGE)]
+def goal(n): return GOALS[n] if n<len(GOALS) else GOALS[-1]*GROWTH**(n+1-len(GOALS))
+def after(n): # the perks owned after n rebirths, buying the cheapest open one each time
+  own,stars,perks={},0,{}
+  for k in range(n):
+    stars+=3+2*k
+    while True:
+      o=[t for t in TREE if t['id'] not in own and all(f in own for f in t['start']) and t['cost']<=stars]
+      if not o: break
+      t=min(o,key=lambda t:t['cost']);own[t['id']]=1;stars-=t['cost'];perks[t['perk']]=t['amount']
+  return perks
+def rebirths(sd,seed,count=8): # minutes of each run up to its goal
+  weapons,out=[],[]
+  for n in range(count):
+    p=after(n);kept=[int(l*p.get('keepWeapons',0)) for l in weapons]
+    T,_,_,_,weapons=play(sd,seed+n,goal=goal(n),perks=p,number=n,kept=kept)
+    out.append(T/60)
+  return out
+def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
+  P=lambda k:perks.get(k,0); sale=1+SALE*number+P('sales'); run=0; off=1-P('clawCost')
+  # what the tree does to the gear, as the cycle sees it
+  def lift(u):
+    v=dict(u); v['dps']=u['dps']*(1+P('damage')); return v
+  r=random.Random(seed);u=dict(claw=0,bag=0,buyer=0,magnet=start('upgrades'),core=0,frenzy=0);w=[max(start('weapons'),kept[0] if kept else 0)];u['dps']=dps(w);first=None;tier=int(P('startTier'));stage=1;c=start('coins');T=0;ev_=[];n=0;bonus=0;got=[0]*7;tickets=0 if BEFORE else START;pits=[stock(r) for _ in TOYS];cache=CACHE.setdefault(sd,{});earned=[[0,0] for _ in TOYS]
   def E(ti,u):
     s=3 if ti<tier else stage
     k=(ti,s,tuple(v if k!='dps' else float('%.2g'%v) for k,v in u.items() if k!='frenzy'))
@@ -166,15 +194,16 @@ def play(sd,seed,log=False,maxT=12*3600):
     return cache[k]
   while T<maxT:
     best=max((i for i in range(tier+1) if i==0 or c>=TOYS[i]['play']),key=lambda i:E(i,u))
-    dt,g,q=cycle(TOYS[best],u,sd,r,pits[best],3 if best<tier else stage);T+=dt;n+=1
+    dt,g,q=cycle(TOYS[best],lift(u),sd,r,pits[best],3 if best<tier else stage);T+=dt;n+=1
     # first win of each toy adds its sell bonus (ten a shelf at first, fewer higher up)
     fee=TOYS[best]['play']
     # a ticket is a free play, on the newest rarity only; more arrive with time and drop from Cores
     if best==tier and tickets>=1: tickets-=1; fee=0
     if not BEFORE: tickets+=dt/EVERY+(r.random()<CHANCE[best])
-    paid=(g+TOYS[best]['play'])*(1+bonus)-fee;c+=paid;earned[tier][0]+=dt/60;earned[tier][1]+=paid
+    paid=(g+TOYS[best]['play'])*(1+bonus)*sale-fee;c+=paid;run+=paid+fee;earned[tier][0]+=dt/60;earned[tier][1]+=paid
     if got[best]<SHELF[best] and r.random()<.7: got[best]+=1;bonus+=BONUS[best][0]
     if best==0 and c-paid<TOYS[0]['play']: c+=TOYS[0]['play'] # broke players play Common for free
+    if goal and tier==6 and run>=goal: return T,ev_,n,earned,w
     while True:
       cur=max(E(i,u) for i in range(tier+1));o=[]
       gain=lambda v:max(E(i,v) for i in range(tier+1))-cur
@@ -190,15 +219,17 @@ def play(sd,seed,log=False,maxT=12*3600):
           p=WEAPON[l]*(CATCH if l<top else 1);n2=w[:i]+[l+1]+w[i+1:];d=dps(n2,u['frenzy'])
           if d>u['dps']*1.002 or tier==6: o.append((p/max(worth*min(d/u['dps']-1,.5),cur*.002),'w%d'%i,p))
       if len(w)<len(TOOLS):
-        n2=w+[top//4*4];p=TOOLS[len(w)][0]
+        n2=w+[max(top//4*4,kept[len(w)] if len(w)<len(kept) else 0)];p=TOOLS[len(w)][0]
         o.append((p/max(gain(dict(u,dps=dps(n2,u['frenzy']))),cur*.01),'tools',p))
       # one path at the sign: two stages, then the next rarity. People want the rarity, so a stage is
       # judged by the whole way there; the last machine's stages only by their value.
       if stage<3 or tier<6:
-        step=STAGE[tier][stage-1] if stage<3 else UNLOCK[tier+1]
+        step=(STAGE[tier][stage-1] if stage<3 else UNLOCK[tier+1])*off
         way=sum(STAGE[tier][stage-1:])+(UNLOCK[tier+1] if tier<6 else 0)
         o.append((way/max((.35 if tier<6 else .05*(3-stage))*cur,1e-6),'sign',step))
-      if not o: return T,ev_,n,earned
+      if not o:
+        if goal: break
+        return T,ev_,n,earned
       _,k,p=min(o)
       if c<p: 
         aff=[x for x in o if x[2]<=c and x[2]<p*.35]
@@ -207,12 +238,15 @@ def play(sd,seed,log=False,maxT=12*3600):
       c-=p
       if k=='sign' and stage<3: stage+=1;ev_.append((T/60,'stage%d.%d'%(tier+1,stage)))
       elif k=='sign': tier+=1;stage=1;ev_.append((T/60,'TIER%d'%(tier+1)))
-      elif k=='tools': w.append(max(w)//4*4);ev_.append((T/60,'tool%d'%(len(w)-1)))
+      elif k=='tools': w.append(max(max(w)//4*4,kept[len(w)] if len(w)<len(kept) else 0));ev_.append((T/60,'tool%d'%(len(w)-1)))
       elif k[0]=='w': w[int(k[1:])]+=1;ev_.append((T/60,k+':'+str(w[int(k[1:])])))
       else: u[k]+=1;ev_.append((T/60,k+str(u[k])))
       u['dps']=dps(w,u['frenzy'])
       if first is None and max(w)==len(WEAPON): first=T/60;ev_.append((first,'TOPWEAPON'))
-  return T,ev_,n,earned
+  return (T,ev_,n,earned,w) if goal else (T,ev_,n,earned)
+def runs(who):
+  R=[rebirths(who[1],s*20) for s in range(4)]
+  return who[0]+' minutes to each rebirth '+str([round(st.median(x)) for x in zip(*R)])
 def report(who):
   name,sd=who
   R=[play(sd,s) for s in range(6)]
@@ -230,5 +264,8 @@ if __name__=='__main__':
   from multiprocessing import Pool
   print('traits and sizes',('on: average value x%.2f, health x%.2f'%MEAN) if VARIANTS else 'off')
   with Pool(3) as pool:
-    for text in pool.map(report,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
+    if '--rebirths' in sys.argv:
+      for text in pool.map(runs,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
+    else:
+     for text in pool.map(report,[('casual',.13),('average',.08),('sharp',.045)]): print(text)
   if '--log' in sys.argv: print([(round(t,1),e) for t,e in play(.08,3)[1]])

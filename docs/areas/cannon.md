@@ -1,0 +1,54 @@
+# Toy Cannon
+
+The third machine that gives toys, late in the game: toys slide past on five shelves, and the first one a cannonball touches is won. It stands in the back left corner under a cover until it is built.
+
+**Read:** the [drop](drop.md) and [claw](claw.md) cards. The menu, counter, path window, reveal and delivery are shared.
+
+**Check:** `bash tools/test.sh cannon cannon_play cannon_upgrade drop_play drop_upgrade models flicker corners map`. Then film it: [previews](../guides/previews.md#toy-cannon).
+
+## Rules
+
+- Nate: hold where you want to shoot, the power swings up and down, letting go fires. Five rows, and most shots should hit something. Very late game, because it gives toys fast. Keep all of these.
+- Paid with fuses only. A frenzy started once the cannon is built makes one. Never sold, no coins in or out, and every round wins a toy ([why](drop.md#rules)).
+- Built from a Mythic claw machine on (`Economy.Cannon.needs`), Legendary to Divine only, never a better rarity than the claw.
+- All toys, traits and the wind show before a shot. Chances are behind ODDS (`Odds.luau`).
+
+## How a round goes
+
+1. Three balls, 20 seconds each, then it fires by itself. Each ball has its own wind.
+2. Power goes from none to full in 1.2 seconds and back. The marks on the bar are where each row starts to be in reach.
+3. The further back, the more traits: rows 3 and 4 have 2 and 3 times the chance, the gold row always one. The gold ring adds 25% worth, the bumper knocks balls back.
+4. The first toy touched is won. Three misses win a plain toy from the front row.
+5. It flies into the trapdoor with the camera behind it, then `Reveal` and `Delivery` as for the claw.
+
+Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixed steps. The client flies the ball at once and sends `{ time, yaw, held }`; the server flies it again, and that counts.
+
+## Lessons
+
+- Change a number in `Economy.Cannon`, then run `tests/cannon`: it prints how often someone who does not aim hits, and what a round is worth.
+- The field is squeezed to fit the room (`Config.Cannon.Scale`), so the barrel's angle on screen is not the rules' angle (`facing`).
+- Keep the screen's top middle empty: the gold row is there.
+- Film it on an advanced save. Things that only appear at later stages (`World.setStage`) can stand where the machine is.
+- 23 toys are drawn, so they only slide during a round, and half of them each frame on a slow device.
+
+## Gaps
+
+- A cheat script can aim perfectly, as with the claw's beats.
+- Prices, fuses and chances have not been tuned with real players. Simulated without aiming, a win is worth about 1.5 times a plain toy.
+- The shelves are not saved: rejoining deals new toys.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/Cannon.luau` | Pure: rows, flight, wind, fuses, upgrade path |
+| `src/server/CannonGame.luau` | Server side: deals the toys, takes the fuse, decides the win |
+| `src/server/CannonUpgrade.luau` | Building it and buying at its board |
+| `src/server/MachineUpgrade.luau` | Buying at a board, shared with Toy Drop |
+| `src/server/Features/Cannon.luau` | Its messages |
+| `src/client/CannonGame.luau` | The round as played: aim, shot, the way down, camera |
+| `src/client/CannonHud.luau` | Its screen: balls, wind, clock, power bar |
+| `src/client/CannonMenu.luau` | Its window's words and odds |
+| `src/client/MachineMenu.luau` | The window itself, shared with Toy Drop |
+| `src/client/Fuses.luau` | The fuse counter |
+| `src/client/PlayCounter.luau` | A counter of plays, shared with the capsules |
