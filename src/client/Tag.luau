@@ -22,7 +22,7 @@ local Tag = {}
 
 export type Spec = {
 	tag: string?, -- a name in KINDS
-	text: string,
+	text: string, -- empty for the picture alone
 	value: string?, -- a number or odds, in the socket on the right
 	color: Color3?, -- instead of the kind's
 	icon: string?, -- instead of the kind's
@@ -51,6 +51,7 @@ local KINDS: { [string]: { color: Color3, icon: string?, sparkle: boolean? } } =
 	-- a player's own (Shared/PlayerTag)
 	owner = { color = Theme.hex("FFB81E"), icon = "key" },
 	rebirth = { color = Theme.hex("8A5CFF"), icon = "star" },
+	premium = { color = Theme.hex("4CC8F0"), icon = "gem", sparkle = true },
 }
 
 local function rgb(value: { number }): Color3
@@ -220,6 +221,9 @@ local THEMES: { [string]: Theme_ } = {
 	owner = { colors = { "8E1470", "F0389C", "FFB03C", "F0389C", "8E1470" }, across = true, stamps = {
 		{ rows = { "X..X..X", "XX.X.XX", "XXXXXXX" }, at = { 0.5 }, color = "FFD93A", top = true },
 		{ rows = STAR, at = { 0.04, 0.96 }, color = "FFF2A8" } } },
+	-- Roblox's paying members: cut ice with glints
+	premium = { colors = { "0E5C9C", "38B8F0", "D8F8FF", "38B8F0", "0E5C9C" }, across = true, stamps = {
+		{ rows = GEM, at = { 0.5 }, color = "B8F4FF" } } },
 	-- rebirths: the night sky of the rebirth area
 	rebirth = { colors = { "1A0E48", "5230C0", "9A5CFF", "5230C0", "1A0E48" }, across = true, stamps = {
 		{ rows = STAR, at = { 0.06 }, color = "8CE8FF", top = true },
@@ -310,6 +314,7 @@ function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): 
 		-- a plain tag holds a name; the others are small labels
 		label.FontFace = if new.tag then Theme.Fonts.button else Theme.Fonts.name
 		label.Text = if new.upper == false then new.text else string.upper(new.text)
+		label.Visible = new.text ~= ""
 		socket.Visible = new.value ~= nil
 		value.Text = if new.value then string.upper(new.value) else ""
 		value.TextColor3 = light

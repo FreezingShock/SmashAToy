@@ -52,7 +52,7 @@ for id, product in StoreIds.gifts do
 end
 
 -- Roblox Plus, or the older Premium. Asked separately, so one failing does not hide the other.
-local function isMember(player: Player): boolean
+function Checkout.isMember(player: Player): boolean
 	local okPlus, plus = pcall(function()
 		return (player :: any).HasRobloxSubscription
 	end)
@@ -80,7 +80,7 @@ function Checkout.state(session: any): any
 		full = session.data.boostFull,
 		restricted = session.restricted,
 		testing = TESTING,
-		member = isMember(session.player),
+		member = Checkout.isMember(session.player),
 		earned = session.data.earned,
 		scale = (Store.scale(session.data.earned)),
 	}
@@ -162,7 +162,7 @@ local function ask(session: any, id: any): string?
 	if status ~= "ok" then
 		return nil
 	end
-	local member = isMember(session.player)
+	local member = Checkout.isMember(session.player)
 	local real = if item.kind == "pass"
 		then StoreIds.passes[item.id]
 		else (if member and (StoreIds.members[item.id] or 0) ~= 0 then StoreIds.members[item.id] else StoreIds.products[item.id])

@@ -77,8 +77,8 @@ local function newRow(player: Player, spot: any, kind: string): Row
 	local where = line("Where", top, tall - top - 2, if small then 10 else 12, Theme.Fonts.body)
 	Theme.outline(name, nil, 0.1)
 
-	-- the labels sit at the right, one over the other when there are two
-	local tags = Ui.clear({ Name = "Tags", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.new(0, 70, 1, 0), Parent = body })
+	-- the labels sit at the right in two lines: OWNER or PREMIUM, then the rest
+	local tags = Ui.clear({ Name = "Tags", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.new(0, 90, 1, 0), Parent = body })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 1), Parent = tags })
 
@@ -90,7 +90,7 @@ local function newRow(player: Player, spot: any, kind: string): Row
 		name.Text = info.name
 		where.Text, where.TextColor3 = PlayerCard.whereabouts(info)
 		local specs = PlayerTag.specs(info, true)
-		local key = `{info.owner}{info.rebirth}`
+		local key = `{info.owner}{info.premium}{info.rebirth}`
 		if key == shown then
 			return
 		end
@@ -101,13 +101,22 @@ local function newRow(player: Player, spot: any, kind: string): Row
 			end
 		end
 		local height = math.floor((tall - 4) / 2)
+		local lower: Frame? = nil
+		if #specs > 2 then
+			lower = Ui.clear({ Name = "Lower", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 2, Parent = tags })
+			Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right,
+				SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2), Parent = lower })
+		end
 		for i, spec in specs do
-			Tag.new(tags, spec :: any, if small then 9 else 11, height).LayoutOrder = i
+			if spec.tag == "premium" and not info.owner then
+				spec.text = "Premium" -- there is room for the word
+			end
+			Tag.new(if lower and i > 1 then lower else tags, spec :: any, if small then 9 else 11, height).LayoutOrder = i
 		end
 		-- the name keeps clear of them
-		local room = if info.owner then (if small then 58 else 68) elseif info.rebirth > 0 then (if small then 42 else 50) else 0
+		local room = if info.owner then (if small then 58 else 68) elseif info.premium then (if small then 66 else 78) elseif info.rebirth > 0 then (if small then 42 else 50) else 0
 		name.Size = UDim2.new(1, -left - 6 - room, 0, top)
-		where.Size = UDim2.new(1, -left - 6 - (if info.owner then room else 0), 0, tall - top - 2)
+		where.Size = UDim2.new(1, -left - 6 - (if #specs > 1 then room else 0), 0, tall - top - 2)
 	end
 	draw()
 	button.Activated:Connect(function()

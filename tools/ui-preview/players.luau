@@ -50,6 +50,7 @@ local function body(player: any, id: string, stand: any)
 	player.Character = model
 	player.CharacterAdded:Fire(model)
 end
+local LOOKS = {}
 local CREW = {
 	{ "Blockbeater", "penny", 12, 3, V.new(-8, 3, -6) }, { "Mina", "nova", 4, 0, V.new(9, 3, -9) }, { "Robo_Tim", "gus", 0, 2, V.new(15, 3, -18) },
 	{ "ClawQueen_2041", "keeper_tools", 27, 5, V.new(-16, 3, -14) }, { "Pixel", "rusty", 1, 0, V.new(-4, 3, -22) },
@@ -65,7 +66,13 @@ for i, one in CREW do
 	player.Parent = game.players
 	game.players.PlayerAdded:Fire(player)
 	folk[player] = { rebirths = one[3], at = one[4] }
+	LOOKS[100 + i] = one[2]
 	table.insert(others, player)
+end
+LOOKS[Arcade.USER] = "pip"
+-- the card asks Roblox for the avatar
+rawget(game.players, "_props").CreateHumanoidModelFromUserIdAsync = function(_, id)
+	return Cast.build(LOOKS[id], nil, CF.new())
 end
 Mock.step(1)
 local eye = CF.lookAt(V.new(0, 11, 21), V.new(0, 5, -12))
@@ -90,6 +97,7 @@ for player, info in folk do
 	player:SetAttribute("Rebirth", info.rebirths)
 	player:SetAttribute("At", info.at)
 	player:SetAttribute("Found", 6 + info.rebirths * 3)
+	player:SetAttribute("Premium", player == game.player or info.rebirths == 27 or info.rebirths == 1)
 end
 
 local Hud, Camera = client("Hud"), Mock.workspace.CurrentCamera

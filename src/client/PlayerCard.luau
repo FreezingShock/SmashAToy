@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlayerTag = require(Shared:WaitForChild("PlayerTag"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
+local AvatarStage = require(script.Parent.AvatarStage)
 local Icons = require(script.Parent.Icons)
 local Pixel = require(script.Parent.Pixel)
 local Tag = require(script.Parent.Tag)
@@ -144,7 +145,8 @@ end
 
 -- the window --------------------------------------------------------------------------------
 
-local WIDTH, HEIGHT = 660, 452
+local WIDTH, HEIGHT = 740, 452
+local STAGE_WIDTH, STAGE_HEIGHT = 196, 238 -- where their avatar stands
 local PHONE = 0.74 -- of that on a phone
 
 type Choice = { name: string, text: string, face: string, icon: string, press: () -> () }
@@ -168,10 +170,20 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 	Ui.button({ parent = page, face = "red", text = "X", size = UDim2.fromOffset(58, 58), anchor = Vector2.new(1, 0),
 		position = UDim2.fromOffset(WIDTH - 24, 22), textSize = 32 }, actions.close).root.Name = "Close"
 
-	local face, setFace = PlayerCard.portrait(page, 150, "AvatarBust")
-	face.Position = UDim2.fromOffset(28, 28)
+	local face, setFace = PlayerCard.portrait(page, STAGE_WIDTH, "AvatarThumbnail")
+	face.Position, face.Size = UDim2.fromOffset(28, 26), UDim2.fromOffset(STAGE_WIDTH, STAGE_HEIGHT)
+	-- the flat picture holds the place until the body is there
+	local back = face:FindFirstChild("Back") :: Frame
+	local flat = Ui.clear({ Name = "Flat", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = back })
+	for _, name in { "Letter", "Face" } do
+		(back:FindFirstChild(name) :: GuiObject).Parent = flat
+	end
+	(flat:FindFirstChild("Face") :: ImageLabel).ScaleType = Enum.ScaleType.Fit
+	AvatarStage.new(back, player, info.color, STAGE_WIDTH - 16, STAGE_HEIGHT - 16, function()
+		flat.Visible = false
+	end)
 
-	local left = 196
+	local left = 28 + STAGE_WIDTH + 18
 	local name = Ui.text({ Name = "PlayerName", Position = UDim2.fromOffset(left, 24), Size = UDim2.fromOffset(WIDTH - left - 96, 40), TextSize = 36,
 		TextScaled = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = info.name, Parent = page })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = 36, Parent = name })
@@ -179,24 +191,24 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 	Ui.text({ Name = "User", Position = UDim2.fromOffset(left, 65), Size = UDim2.fromOffset(WIDTH - left - 96, 22), FontFace = Theme.Fonts.body, TextSize = 18,
 		TextColor3 = C.muted, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = "@" .. info.user, Parent = page })
 	local tags = Ui.clear({ Name = "Tags", Position = UDim2.fromOffset(left, 100), Size = UDim2.fromOffset(WIDTH - left - 28, 34), Parent = page })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10),
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8),
 		Parent = tags })
 	local whereIcon = Icons.new("map", 28, page)
 	whereIcon.Position = UDim2.fromOffset(left - 2, 149)
 	local where = Ui.text({ Name = "Where", Position = UDim2.fromOffset(left + 32, 149), Size = UDim2.fromOffset(WIDTH - left - 60, 28), TextSize = 20,
 		TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Parent = page })
 
-	-- the numbers, four in a row
+	-- the numbers, two by two
 	local cells: { TextLabel } = {}
-	local wide = (WIDTH - 56 - 3 * 10) / 4
+	local wide = (WIDTH - left - 28 - 8) / 2
 	for i, stat in stats(player, info) do
-		local cell = Ui.card({ Name = "Stat" .. i, Position = UDim2.fromOffset(28 + (i - 1) * (wide + 10), 194), Size = UDim2.fromOffset(wide, 70), Parent = page },
-			C.edge)
-		Icons.new(stat.icon, 40, cell).Position = UDim2.fromOffset(8, 15)
-		Ui.text({ Position = UDim2.fromOffset(52, 9), Size = UDim2.new(1, -58, 0, 20), FontFace = Theme.Fonts.body, TextSize = 14, TextColor3 = C.muted,
+		local cell = Ui.card({ Name = "Stat" .. i, Position = UDim2.fromOffset(left + (i - 1) % 2 * (wide + 8), 182 + (i - 1) // 2 * 42),
+			Size = UDim2.fromOffset(wide, 38), Parent = page }, C.edge)
+		Icons.new(stat.icon, 28, cell).Position = UDim2.fromOffset(8, 5)
+		Ui.text({ Position = UDim2.fromOffset(42, 0), Size = UDim2.new(0, 90, 1, 0), FontFace = Theme.Fonts.body, TextSize = 14, TextColor3 = C.muted,
 			TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = stat.name, Parent = cell })
-		local value = Ui.text({ Name = "Value", Position = UDim2.fromOffset(52, 29), Size = UDim2.new(1, -60, 0, 32), FontFace = Theme.Fonts.value, TextSize = 24,
-			TextScaled = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
+		local value = Ui.text({ Name = "Value", Position = UDim2.fromOffset(126, 4), Size = UDim2.new(1, -138, 0, 30), FontFace = Theme.Fonts.value, TextSize = 24,
+			TextScaled = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, Parent = cell })
 		Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(23), Parent = value })
 		cells[i] = value
 	end
@@ -334,7 +346,7 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 				end
 			end
 			for i, spec in specs do
-				Tag.new(tags, spec, 18).LayoutOrder = i
+				Tag.new(tags, spec, if #specs > 3 then 15 else 18).LayoutOrder = i
 			end
 		end
 		buttons()
@@ -349,7 +361,7 @@ function PlayerCard.panel(parent: Instance, compact: boolean, actions: any, focu
 			task.defer(draw)
 		end
 	end) }
-	for _, attribute in { "Rebirth", "Room", "At", "GameOwner", "Coins", "Found", "Tier" } do
+	for _, attribute in { "Rebirth", "Room", "At", "GameOwner", "Premium", "Coins", "Found", "Tier" } do
 		table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(draw))
 	end
 	window.Destroying:Connect(function()

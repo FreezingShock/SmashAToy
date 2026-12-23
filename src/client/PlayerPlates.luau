@@ -1,5 +1,5 @@
 -- The name over each player's head, instead of Roblox's: OWNER, the name on a plate in their Arcade's
--- color, and how often they have been reborn. The same labels as on the leaderboard (Shared/PlayerTag).
+-- color, then PREMIUM and how often they have been reborn. The same labels as on the leaderboard (Shared/PlayerTag).
 -- Sized in studs through NameTags, like the names of the characters.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -51,7 +51,7 @@ local function build(player: Player, head: BasePart)
 	local shown = ""
 	local function draw()
 		local info = PlayerTag.of(player)
-		local key = `{info.name}{info.owner}{info.rebirth}{info.color:ToHex()}`
+		local key = `{info.name}{info.owner}{info.premium}{info.rebirth}{info.color:ToHex()}`
 		if key == shown then
 			return
 		end
@@ -61,8 +61,19 @@ local function build(player: Player, head: BasePart)
 				child:Destroy()
 			end
 		end
-		for _, spec in PlayerTag.specs(info) do
-			Tag.new(page, spec :: any, 17, 30).LayoutOrder = if spec.tag == "owner" then 1 else 3
+		local under: Frame? = nil
+		for i, spec in PlayerTag.specs(info) do
+			local home: Frame = page
+			if spec.tag ~= "owner" then
+				if not under then
+					local line = Ui.clear({ Name = "Under", Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 3, Parent = page })
+					Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+						SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = line })
+					under = line
+				end
+				home = under :: Frame
+			end
+			Tag.new(home, spec :: any, 17, 30).LayoutOrder = i
 		end
 		Tag.new(page, { text = info.name, color = info.color, upper = false }, 26, 42).LayoutOrder = 2
 	end

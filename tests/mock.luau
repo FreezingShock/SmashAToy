@@ -318,10 +318,12 @@ function methods.Destroy(self)
 		methods.Destroy(child)
 	end
 end
-function methods.Clone(self)
+-- as in Roblox: listeners stay with the original, and joints inside the copy join the copy's parts
+local function clone(self, twins)
 	local copy = Instance_.new(self.ClassName)
+	twins[self] = copy
 	for key, value in rawget(self, "_props") do
-		if key ~= "PrimaryPart" then
+		if key ~= "PrimaryPart" and not (type(value) == "table" and rawget(value, "Connect") and rawget(value, "Fire")) then
 			rawget(copy, "_props")[key] = value
 		end
 	end
@@ -329,10 +331,21 @@ function methods.Clone(self)
 		rawget(copy, "_attributes")[name] = value
 	end
 	for _, child in rawget(self, "_children") do
-		local twin = methods.Clone(child)
+		local twin = clone(child, twins)
 		twin.Parent = copy
 		if child == rawget(self, "_props").PrimaryPart then
 			copy.PrimaryPart = twin
+		end
+	end
+	return copy
+end
+function methods.Clone(self)
+	local twins = {}
+	local copy = clone(self, twins)
+	for _, twin in twins do
+		local props = rawget(twin, "_props")
+		for _, key in { "Part0", "Part1", "Attachment0", "Attachment1", "Adornee" } do
+			props[key] = twins[props[key]] or props[key]
 		end
 	end
 	return copy

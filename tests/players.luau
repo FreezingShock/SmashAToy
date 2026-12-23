@@ -214,6 +214,124 @@ Mock.step(0.5)
 PlayerCard.open(12345)
 check(not card(), "a card for someone who is not here")
 
+-- their avatar on the card, in its pose -------------------------------------------------------------
+local Cast = shared("Cast")
+local V3 = roblox.Vector3
+-- the joints Roblox gives an R15 body, newer ones being AnimationConstraints, and a hat welded on
+local function r15(kind: string): any
+	local model = Mock.Instance.new("Model")
+	local made = {}
+	local function part(name: string, size: any, parent: any?): any
+		local p = Mock.Instance.new("Part")
+		p.Name, p.Size, p.Transparency, p.CFrame, p.Parent = name, size, 0, CF.new(), parent or model
+		made[name] = p
+		return p
+	end
+	part("HumanoidRootPart", V3.new(2, 2, 1)).Transparency = 1
+	local function limb(joint: string, from: string, name: string, size: any, c0: any, c1: any)
+		local j = Mock.Instance.new(kind)
+		j.Name, j.Part0, j.Part1, j.C0, j.C1, j.Parent = joint, made[from], part(name, size), CF.new(c0), CF.new(c1), made[name]
+	end
+	limb("Root", "HumanoidRootPart", "LowerTorso", V3.new(2, 0.4, 1), V3.new(0, -1, 0), V3.new(0, 0, 0))
+	limb("Waist", "LowerTorso", "UpperTorso", V3.new(2, 1.6, 1), V3.new(0, 0.2, 0), V3.new(0, -0.8, 0))
+	limb("Neck", "UpperTorso", "Head", V3.new(1.2, 1.2, 1.2), V3.new(0, 0.8, 0), V3.new(0, -0.6, 0))
+	for _, side in { { "Right", 1 }, { "Left", -1 } } do
+		local s, x = side[1], side[2]
+		limb(s .. "Shoulder", "UpperTorso", s .. "UpperArm", V3.new(1, 1.2, 1), V3.new(x, 0.55, 0), V3.new(-0.5 * x, 0.4, 0))
+		limb(s .. "Elbow", s .. "UpperArm", s .. "LowerArm", V3.new(1, 1, 1), V3.new(0, -0.35, 0), V3.new(0, 0.25, 0))
+		limb(s .. "Wrist", s .. "LowerArm", s .. "Hand", V3.new(1, 0.3, 1), V3.new(0, -0.5, 0), V3.new(0, 0.12, 0))
+		limb(s .. "Hip", "LowerTorso", s .. "UpperLeg", V3.new(1, 1.2, 1), V3.new(0.5 * x, -0.2, 0), V3.new(0, 0.4, 0))
+		limb(s .. "Knee", s .. "UpperLeg", s .. "LowerLeg", V3.new(1, 1.2, 1), V3.new(0, -0.4, 0), V3.new(0, 0.25, 0))
+	end
+	local hat = Mock.Instance.new("Accessory", model)
+	part("Handle", V3.new(1, 0.6, 1), hat)
+	local weld = Mock.Instance.new("Weld", made.Handle)
+	weld.Name, weld.Part0, weld.Part1, weld.C0, weld.C1 = "AccessoryWeld", made.Handle, made.Head, CF.new(0, -0.3, 0), CF.new(0, 0.6, 0)
+	Mock.Instance.new("Humanoid", model)
+	return model
+end
+local asked, body3d = 0, nil
+rawget(game.players, "_props").CreateHumanoidModelFromUserIdAsync = function(_, id)
+	asked += 1
+	return assert(body3d, "Roblox is down")
+end
+local function avatar(): (any, any)
+	PlayerCard.open(8)
+	Mock.step(0.6)
+	local view = find(card(), "Avatar")
+	-- the VIEW AVATAR button has the same name
+	for _, d in card():GetDescendants() do
+		if d.ClassName == "ViewportFrame" and d.Name == "Avatar" then
+			view = d
+		end
+	end
+	return view, view:FindFirstChildOfClass("WorldModel")
+end
+local function shut()
+	press("Close")
+	Mock.step(0.5)
+end
+for _, kind in { "Motor6D", "AnimationConstraint" } do
+	body3d = r15(kind)
+	local view, world = avatar()
+	check(world and asked > 0, kind .. ": no avatar on the card")
+	local b = body3d
+	check(b.RightHand.Position.Y > b.Head.Position.Y and b.RightHand.Position.X > 1.4, `{kind}: the hand does not wave ({b.RightHand.Position})`)
+	check(math.abs(b.LeftHand.Position.Y - b.LowerTorso.Position.Y) < 0.9 and b.LeftHand.Position.X < -0.7 and b.LeftHand.Position.X > -2,
+		`{kind}: the other hand is not on the hip ({b.LeftHand.Position})`)
+	check((b.Accessory.Handle.Position - b.Head.Position).Magnitude < 1.1, kind .. ": the hat is left behind")
+	check(not find(card(), "Flat").Visible, kind .. ": the flat picture is still in front")
+	local camera = view.CurrentCamera
+	for _, d in b:GetDescendants() do
+		if d.ClassName == "Part" then
+			check(d.Anchored, kind .. ": a part can fall")
+			local at = camera.CFrame:PointToObjectSpace(d.Position)
+			local tall = math.tan(math.rad(camera.FieldOfView / 2)) * -at.Z
+			check(at.Z < 0 and math.abs(at.Y) < tall and math.abs(at.X) < tall * 180 / 222, `{kind}: {d.Name} is outside the picture`)
+		end
+	end
+	check(b.Head.CFrame.LookVector:Dot((camera.CFrame.Position - b.Head.Position).Unit) > 0.85, kind .. ": looks away from the camera")
+	shut()
+end
+-- the classic body
+body3d = Cast.build("pip", nil, CF.new())
+avatar()
+check(body3d["Right Arm"].Position.Y > body3d.Torso.Position.Y + 0.5 and body3d["Right Arm"].Position.X > 1.4, "R6: the arm does not wave")
+shut()
+-- Roblox does not answer: a copy of the character in the game, which itself stays as it was
+body3d = nil
+local mine = other.Character
+local before = #mine:GetDescendants()
+local _, world = avatar()
+check(world and world:FindFirstChildOfClass("Model") ~= mine and mine.Parent == Mock.workspace, "no copy of the character stands in")
+check(#mine:GetDescendants() == before and mine.Head:FindFirstChild("PlayerPlate"), "making the copy took something off the character")
+shut()
+-- nobody at all: the flat picture stays
+other.Character = nil
+PlayerCard.open(8)
+Mock.step(0.6)
+check(find(card(), "Flat").Visible ~= false, "an empty frame with no avatar")
+shut()
+other.Character = mine
+
+-- PREMIUM: Roblox Plus, and the older Premium -----------------------------------------------------
+check(not other:GetAttribute("Premium"), "everyone is a member")
+rawget(other, "_props").HasRobloxSubscription = true
+Mock.step(1)
+check(other:GetAttribute("Premium") == true and said(row(other), "PREMIUM"), "a Roblox Plus member has no label on the list")
+check(said(other.Character.Head.PlayerPlate, "PREMIUM"), "nor over their head")
+PlayerCard.open(8)
+Mock.step(0.5)
+check(said(card(), "PREMIUM"), "nor on their card")
+shut()
+rawget(other, "_props").HasRobloxSubscription = false
+rawget(other, "_props").MembershipType = Enum.MembershipType.Premium
+Mock.step(1)
+check(other:GetAttribute("Premium") == true, "an older Premium member has no label")
+rawget(other, "_props").MembershipType = Enum.MembershipType.None
+Mock.step(1)
+check(not said(row(other), "PREMIUM"), "the label stays after the membership ends")
+
 -- the plates over their heads --------------------------------------------------------------------
 Mock.step(0.5)
 local head = boss.Character.Head

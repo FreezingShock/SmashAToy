@@ -10,6 +10,7 @@ local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent.Parent
+local Checkout = require(Server.Checkout)
 local Sessions = require(Server.Sessions)
 local Teleport = require(Server.Teleport)
 
@@ -69,6 +70,7 @@ local function describe(session: Session)
 	player:SetAttribute("Coins", math.floor(data.coins))
 	player:SetAttribute("Found", found)
 	player:SetAttribute("Tier", data.tier)
+	player:SetAttribute("Premium", Checkout.isMember(player))
 	local _, root = Sessions.character(player)
 	if root then
 		player:SetAttribute("At", placeOf(root.Position))

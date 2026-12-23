@@ -6,6 +6,7 @@
 --   Room       the number of their own Arcade
 --   At         the Arcade they are standing in, 0 in the hall
 --   GameOwner  true for whoever owns the game
+--   Premium    true with Roblox Premium, or Roblox Plus, which replaced it
 local ArcadeColors = require(script.Parent.ArcadeColors)
 
 local PlayerTag = {}
@@ -16,6 +17,7 @@ export type Info = {
 	user: string, -- the @name
 	rebirth: number,
 	owner: boolean,
+	premium: boolean,
 	room: number?,
 	at: number?, -- nil until the server has seen them stand somewhere
 	color: Color3, -- their Arcade's
@@ -23,7 +25,7 @@ export type Info = {
 -- what client/Tag.luau draws
 export type Spec = { tag: string, text: string, value: string?, theme: string? }
 
-PlayerTag.Attributes = { "Rebirth", "Room", "At", "GameOwner" }
+PlayerTag.Attributes = { "Rebirth", "Room", "At", "GameOwner", "Premium" }
 
 local NOBODY = Color3.fromRGB(143, 107, 255) -- before they have an Arcade
 
@@ -35,6 +37,7 @@ function PlayerTag.of(player: Player): Info
 		user = player.Name,
 		rebirth = player:GetAttribute("Rebirth") or 0,
 		owner = player:GetAttribute("GameOwner") == true,
+		premium = player:GetAttribute("Premium") == true,
 		room = room,
 		at = player:GetAttribute("At"),
 		color = if room then ArcadeColors.of(room) else NOBODY,
@@ -63,11 +66,14 @@ function PlayerTag.place(at: number): (string, Color3)
 	return entry.name .. " Arcade", entry.color
 end
 
--- their labels in order, for Tag.new. `short` is the number alone beside its star, for rows
+-- their labels in order, for Tag.new. `short` is for rows: the gem alone, and the number beside its star
 function PlayerTag.specs(info: Info, short: boolean?): { Spec }
 	local specs: { Spec } = {}
 	if info.owner then
 		table.insert(specs, { tag = "owner", text = "Owner", theme = "owner" })
+	end
+	if info.premium then
+		table.insert(specs, { tag = "premium", text = if short then "" else "Premium", theme = "premium" })
 	end
 	if info.rebirth > 0 then
 		table.insert(specs, if short then { tag = "rebirth", text = tostring(info.rebirth), theme = "rebirth" }
