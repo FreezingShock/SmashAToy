@@ -76,6 +76,34 @@ local function named(name: string): () -> () -> ()
 	end
 end
 
+local FAR, SMALL = 150, 2.5 -- studs, for the two candidate fixes that need a line drawn
+
+local FACES: { [string]: Vector3 } = {
+	Front = Vector3.new(0, 0, -1), Back = Vector3.new(0, 0, 1), Top = Vector3.new(0, 1, 0),
+	Bottom = Vector3.new(0, -1, 0), Left = Vector3.new(-1, 0, 0), Right = Vector3.new(1, 0, 0),
+}
+
+local function rigs(): { Instance }
+	local found = {}
+	for _, d in Workspace:GetDescendants() do
+		if d:IsA("Humanoid") and d.Parent and d.Parent ~= Players.LocalPlayer.Character then
+			table.insert(found, d.Parent)
+		end
+	end
+	return found
+end
+
+-- the screens a candidate fix would leave out, judged from where the camera stands now
+local function guis(pick: (part: BasePart, gui: SurfaceGui, eye: Vector3) -> boolean): () -> () -> ()
+	return function()
+		local eye = Workspace.CurrentCamera.CFrame.Position
+		return set(Workspace, "Enabled", false, function(d)
+			local part = d:IsA("SurfaceGui") and (d.Adornee or d.Parent)
+			return not not (part and part:IsA("BasePart") and pick(part, d :: SurfaceGui, eye))
+		end)
+	end
+end
+
 local KINDS: { { any } } = {
 	{ "surfaceGuis", off("SurfaceGui") },
 	{ "billboards", off("BillboardGui") },
@@ -110,17 +138,54 @@ local KINDS: { { any } } = {
 		end)
 	end },
 	{ "rigs", function()
-		local found = {}
-		for _, d in Workspace:GetDescendants() do
-			if d:IsA("Humanoid") and d.Parent then
-				table.insert(found, d.Parent)
-			end
-		end
-		return hide(found)
+		return hide(rigs())
 	end },
 	{ "decor", named("Decor") },
 	{ "otherArcades", function()
 		return hide(plots(false))
+	end },
+	-- candidate fixes: each is what one change would do, so it is measured before it is made
+	{ "farGuis", guis(function(part, _, eye)
+		return (part.Position - eye).Magnitude > FAR
+	end) },
+	{ "awayGuis", guis(function(part, gui, eye)
+		local way = FACES[gui.Face.Name]
+		local normal = part.CFrame:VectorToWorldSpace(way)
+		local face = part.Position + normal * math.abs(way:Dot(part.Size)) / 2
+		return normal:Dot(eye - face) < 0
+	end) },
+	{ "smallShadows", function()
+		return set(Workspace, "CastShadow", false, function(d)
+			return d:IsA("BasePart") and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL
+		end)
+	end },
+	{ "rigShadows", function()
+		local undo = {}
+		for _, rig in rigs() do
+			table.insert(undo, set(rig, "CastShadow", false, function(d)
+				return d:IsA("BasePart")
+			end))
+		end
+		return function()
+			for _, back in undo do
+				back()
+			end
+		end
+	end },
+	{ "rigStates", function()
+		local was = {}
+		for _, rig in rigs() do
+			local humanoid = rig:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				was[humanoid] = humanoid.EvaluateStateMachine
+				humanoid.EvaluateStateMachine = false
+			end
+		end
+		return function()
+			for humanoid, old in was do
+				humanoid.EvaluateStateMachine = old
+			end
+		end
 	end },
 	{ "everything", function()
 		return hide({ Workspace })
