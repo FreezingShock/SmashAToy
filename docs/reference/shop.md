@@ -10,6 +10,7 @@ One page that scrolls (Nate, 2026-12-22). The drawers on the left jump to a sect
 
 | Section | What | Rule |
 |---|---|---|
+| Quick buys | Ten items from 4 to 49 Robux (Nate, 2026-12-23) | First on the page; a pack costs less than its parts, which are sold beside it all year |
 | Growth strip | How much deals have grown for this player | Updated in place |
 | Deals | Two hot deals a week | They change Monday 15:00 UTC; each returns after three weeks away |
 | First time | First-time deals, the member banner | One per player, no timer, never a gift |
@@ -51,7 +52,15 @@ The six gear upgrades also stand in every Arcade (Nate): all on the door wall, t
 
 The contents are worked out for the friend: their tools, their growth, no doubled first pack. A gifted pass is kept in `data.gifted`. A pass they came to own meanwhile turns into Double Fizz worth its price. A receipt with nobody written down goes to the buyer. Gifts cost the normal price, also for members.
 
-Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`. New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
+**Charges** are used once, when the player likes: Mini Nuke, Frenzy Now, Confetti Pop (`Store.Charges`). A purchase adds to `data.charges`; a button beside the boost rings (`Boosts.luau`) sends `useCharge`, and `src/server/Features/Charges.luau` decides.
+
+- A Mini Nuke takes the whole toy on the player's own pad, for the same parts and Core as smashing it. Not the very first toy. It is spent when it lands, so nothing is lost if the toy is gone by then.
+- A bought Frenzy runs `Store.FrenzySeconds` (15; an earned one starts at 6). It gives no Toy Cannon fuse, because a fuse wins a random toy.
+- Charges can't be gifts, and a rebirth keeps them.
+
+**The First Smash Kit card** comes once, after the first sale ever, when the screen is quiet (`Hud.firstDeal`). It has no timer on it, closes with X and leaves by itself after a minute. The kit stays in SHOP.
+
+Perks are added up in `Store.perk`: `sell`, `power`, `recharge`, `reach`, `sign`, and two that only change looks: `confetti` (`Coop.finish`) and `rainbow` (`Room.paintSign` marks the machine). New payments must use `Sales.saleBonus(session)` in `src/server/Sales.luau`, not `toyBonus`.
 
 ## Roblox rules (checked 2026-12-22, check again before selling)
 

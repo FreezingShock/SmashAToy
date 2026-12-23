@@ -2,7 +2,6 @@
 -- The Robux shop: every pass, product, bundle and deal, what is in it and who can buy it.
 -- Pure, so the server and the screens decide the same way. Roblox ids are in StoreIds.luau,
 -- pictures come from art/shop by the same id. Rules behind it: docs/reference/shop.md.
-local Economy = require(script.Parent.Economy)
 local Tools = require(script.Parent.Tools)
 
 local Store = {}
