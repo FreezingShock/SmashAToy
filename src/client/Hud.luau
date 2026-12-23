@@ -671,11 +671,18 @@ resize = function()
 	scaler.Scale = factor
 	root.Size = UDim2.fromScale(1 / factor, 1 / factor)
 	-- not in the middle of a claw game, which keeps the layout it started with
-	if small ~= compact and not busy then
+	if busy then
+		return
+	end
+	local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
+	-- Some phones report a tiny window while joining. The health bar and guide card take their widths
+	-- from it when they are built, so they are built again once those widths change.
+	local narrowed = fitted.toy.width ~= layout.toy.width or fitted.hint.width ~= layout.hint.width
+	-- an open window is not thrown away just because the game's window was dragged narrower
+	if small ~= compact or (narrowed and openPanel == nil) then
 		compact = small
 		build()
-	elseif not busy then
-		local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
+	else
 		Hotbar.fit(fitted)
 		Sprint.fit(fitted)
 	end
