@@ -6,6 +6,7 @@ local ArcadeColors = require(script.Parent.ArcadeColors)
 local Bags = require(script.Parent.Bags)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
+local Stages = require(script.Parent.Stages)
 local Tools = require(script.Parent.Tools)
 local Workers = require(script.Parent.Workers)
 
@@ -78,7 +79,7 @@ local function loop(s: any): Goal
 	end
 	if s.loose > 0 and not scraps(s) then
 		return { step = 3, words = "Grab the loose parts before you sell.", short = "Grab the parts!",
-			target = "pad", count = `{s.loose} LEFT` }
+			target = "pad", count = if Stages.firstRound(s) then nil else `{s.loose} LEFT` }
 	end
 	if s.bagValue >= 1 then
 		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",

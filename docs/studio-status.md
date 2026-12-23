@@ -91,6 +91,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| A calmer first break | smashing | Test save: smash the first toy. Only about three parts wear a price and the guide's GRAB step shows no count. After the first sale, prices and counts are back as usual |
 | Phones are landscape only | hud | On a real phone held upright, and the emulator: the game stays sideways from the first moment (loading, title, playing), with the toy's whole name and HITS LEFT clear of the settings button |
 | The screen appears in stages | hud | On a test save: at first only the toy's bar, the guide card and the hammer. Coins and bag appear with the first parts, the menu buttons with the first sale, tickets with the first claw game, the sprint bar on first leaving your Arcade. The guide reads SMASH, GRAB, SELL, WIN, and no 0 WAITING. An older save shows everything at once |
 | Double click on HIRE, and leaving or shutdown mid-action | economy | With `TestSave` set: double click HIRE in UPGRADES, the worker is level 1 and charged once. Swing, then stop Play while the hammer is in the air, and press Play again: coins, bag and toy are as they were. Same while the claw is being played: the fee or ticket is back |

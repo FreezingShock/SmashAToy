@@ -31,6 +31,7 @@ Config.Debris = {
 	PhoneFlyOutlines = 12,
 	Labels = 44, -- price tags at once, for the nearest pieces
 	PhoneLabels = 14,
+	FirstLabels = 3, -- price tags before the first sale, one of them whole
 	Cards = 10, -- of those, the most that show the whole card; the rest show the coins only
 	PhoneCards = 4,
 	PhoneScale = 1.7, -- how much bigger a card is on a phone, where its numbers were too small to read
