@@ -557,6 +557,19 @@ local function pressed(by: string)
 	end
 end
 
+-- for the film kit (Film.luau): the button held down or let go, and what the game is doing
+function CannonGame.press(down: boolean)
+	local g = game_
+	if down then
+		pressed("film")
+	elseif g then
+		release(g)
+	end
+end
+function CannonGame.phase(): string?
+	return game_ and game_.phase
+end
+
 -- F, B or the SKIP button: all the way to the prize if this ball wins one
 local function skipAll()
 	local g = game_

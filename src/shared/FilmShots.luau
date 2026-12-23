@@ -1,0 +1,158 @@
+-- The shots the film kit can take, by id. Data only: server/Film.luau sets a shot up, client/Film.luau
+-- plays and films it, and tools/film/videos/*.json cuts them together. How to use it: docs/guides/film.md
+--
+--   state    who is playing: a row of `States` below
+--   toy      put on the pad first: { id, trait, size, smashed }
+--   tool     the weapon in hand
+--   anchor   what the camera and the places are measured from: pad, claw, drop, cannon, sell, rebirth, room
+--   stand    where the player starts, { x, z } from the anchor, facing it
+--   path     the camera (shared/FilmPath). Without one the game's own camera is filmed
+--   keep     parts of the HUD that stay: health, coins, popups. The claw game's own screen always does
+--   seconds  how long it runs. A shot that waits for something (`untilMark`) ends 2.5 s after it, or here
+--   does     what the player does: { seconds, action, argument }. Screen: hold SECONDS, walk {x,z},
+--            open WINDOW, close, rebirth. Server: play MACHINE, sell, smash SHARE
+--   fill     smash a big toy first and bag all of it, so there is something to sell
+local FilmShots = {}
+
+export type Shot = {
+	about: string,
+	state: string,
+	toy: { [string]: any }?,
+	tool: string?,
+	anchor: string,
+	stand: { number }?,
+	path: any?,
+	keep: { string }?,
+	seconds: number,
+	untilMark: string?,
+	does: { { any } }?,
+	set: { [string]: any }?,
+	fill: boolean?,
+}
+
+-- Three players at three points of the game. `set` goes through the same limits as a loaded save.
+FilmShots.States = {
+	new = { preset = "fresh", set = { starter = true } },
+	mid = { preset = "mid", set = {} },
+	late = { preset = "max", set = { rebirths = 1, run = 1e9 } },
+}
+
+local COLOSSAL = { id = "dozer_dino", trait = "golden", size = "colossal" }
+
+-- a push from the player's shoulder toward the toy
+local function shoulder(near: number, far: number, seconds: number): any
+	return { fov = 58, keys = {
+		{ t = 0, eye = { 6, 6.5, far }, look = { 0, 4.5, 0 } },
+		{ t = seconds, eye = { 4, 5, near }, look = { 0, 4, 0 } },
+	} }
+end
+
+local WIDE_ROOM = { fov = 70, keys = { { t = 0, eye = { 34, 19, 40 }, look = { -8, 2, -6 } } } }
+
+FilmShots.List = {
+	S1 = { about = "first hammer hits on a small toy", state = "new", toy = { id = "sir_quackers" }, tool = "hammer",
+		anchor = "pad", stand = { 0, 8 }, path = shoulder(13, 17, 5), seconds = 6, does = { { 0.6, "hold", 5 } } },
+	S2 = { about = "the last hit, and it bursts", state = "mid", toy = { id = "boombox_bulldog", smashed = 0.8 }, tool = "bat",
+		anchor = "pad", stand = { 0, 8 }, keep = { "popups" }, seconds = 12, untilMark = "finish",
+		path = { fov = 60, keys = { { t = 0, eye = { -9, 2.2, 15 }, look = { 0, 4.5, 0 } }, { t = 6, eye = { -6, 2, 12 }, look = { 0, 4, 0 } } } },
+		does = { { 0.5, "hold", 11 } } },
+	S3 = { about = "the buzz saw carves a toy", state = "mid", toy = { id = "jukebox_croc" }, tool = "saw",
+		anchor = "pad", stand = { 0, 7 }, seconds = 7, does = { { 0.5, "hold", 6 } },
+		path = { fov = 55, keys = { { t = 0, eye = { 17, 6, 7 }, look = { 0, 4, 1 } }, { t = 7, eye = { 12, 4.5, 5 }, look = { 0, 4, 1 } } } } },
+	S4 = { about = "an anvil lands on a big toy", state = "late", toy = { id = "volcano_tortoise", size = "large" }, tool = "anvil",
+		anchor = "pad", stand = { 0, 11 }, seconds = 7, does = { { 0.6, "hold", 5 } }, set = { tools = { anvil = 4 } },
+		path = { fov = 66, keys = { { t = 0, eye = { -13, 2, 19 }, look = { 0, 6, 0 } }, { t = 7, eye = { -11, 2, 17 }, look = { 0, 5, 0 } } } } },
+	S5 = { about = "a black hole eats the pieces", state = "late", toy = COLOSSAL, tool = "blackhole",
+		anchor = "pad", stand = { 0, 14 }, seconds = 8, does = { { 0.6, "hold", 6 } }, set = { tools = { blackhole = 3 } },
+		path = { fov = 62, look = { 0, 7, 0 }, orbit = { from = -35, to = 60, far = 31, high = 9 } } },
+	S6 = { about = "a Mini Nuke falls on a Colossal toy, from below", state = "late", toy = COLOSSAL, tool = "nuke",
+		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
+		path = { fov = 72, keys = { { t = 0, eye = { 7, 1.8, 23 }, look = { 0, 11, 0 } }, { t = 7, eye = { 8, 1.8, 26 }, look = { 0, 8, 0 } } } } },
+	S7 = { about = "the same blast, wide", state = "late", toy = COLOSSAL, tool = "nuke",
+		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
+		path = { fov = 66, keys = { { t = 0, eye = { 17, 13, 32 }, look = { 0, 6, 0 } }, { t = 7, eye = { 21, 15, 36 }, look = { 0, 5, 0 } } } } },
+	S8 = { about = "a Gold Core comes out and is picked up", state = "mid", toy = { id = "koi_pagoda", smashed = 0.93 }, tool = "bat",
+		anchor = "pad", stand = { 0, 8 }, seconds = 12, untilMark = "finish",
+		path = { fov = 50, keys = { { t = 0, eye = { 6, 4, 13 }, look = { 0, 3, 0 } }, { t = 5, eye = { 3, 3.5, 10 }, look = { 0, 3, 0 } } } },
+		does = { { 0.4, "hold", 9 } } },
+	F1 = { about = "bare fists on a Colossal toy, framed as F2", state = "late", toy = COLOSSAL, tool = "fists",
+		anchor = "pad", stand = { 0, 12 }, seconds = 6, does = { { 0.4, "hold", 5 } }, set = { tools = { fists = 1 } },
+		path = { fov = 66, keys = { { t = 0, eye = { 14, 9, 28 }, look = { 0, 6, 0 } } } } },
+	F2 = { about = "the nuke on the same toy, framed as F1", state = "late", toy = COLOSSAL, tool = "nuke",
+		anchor = "pad", stand = { 0, 12 }, seconds = 7, does = { { 0.4, "hold", 0.4 } },
+		path = { fov = 66, keys = { { t = 0, eye = { 14, 9, 28 }, look = { 0, 6, 0 } } } } },
+
+	C1 = { about = "a whole claw game, to the reveal", state = "late", anchor = "claw", stand = { 0, 9 }, seconds = 45,
+		untilMark = "shown", does = { { 0.5, "play", "claw" } } },
+	C5 = { about = "a whole Toy Drop game, to the reveal", state = "late", anchor = "drop", stand = { 0, 9 }, seconds = 45,
+		untilMark = "shown", does = { { 0.5, "play", "drop" } }, set = { capsules = 20 } },
+	C6 = { about = "a whole Toy Cannon game, to the reveal", state = "late", anchor = "cannon", stand = { 0, 11 }, seconds = 60,
+		untilMark = "shown", does = { { 0.5, "play", "cannon" } }, set = { fuses = 20 } },
+
+	W2 = { about = "the crew at work, player walking past", state = "late", toy = { id = "gumdrop_hydra", size = "huge" }, tool = "hammer",
+		anchor = "room", stand = { 14, 8 }, seconds = 14, does = { { 0.5, "walk", { -14, 14 } } },
+		path = { fov = 60, keys = { { t = 0, eye = { 22, 7, 2 }, look = { 4, 3, -36 } }, { t = 14, eye = { -20, 7, 2 }, look = { -4, 3, -36 } } } } },
+
+	["$2"] = { about = "a full bag sold: the coin rain", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9, keep = { "coins", "popups" },
+		path = { fov = 60, keys = { { t = 0, eye = { 7, 5, 19 }, look = { 0, 6, 0 } }, { t = 8, eye = { 5, 5, 16 }, look = { 0, 6, 0 } } } },
+		fill = true, does = { { 1, "sell" } } },
+	["$3"] = { about = "the same sale through the player's own camera", state = "late", anchor = "sell", stand = { 0, 9 }, seconds = 9,
+		keep = { "coins", "popups" }, fill = true, does = { { 1, "sell" } } },
+
+	R2 = { about = "a rebirth: the floor opens, the dive, the galaxy", state = "late", anchor = "rebirth", stand = { 0, 5 }, seconds = 24,
+		does = { { 0.5, "rebirth" } } },
+
+	P1 = { about = "the room, new player", state = "new", anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, seconds = 5, does = { { 0.4, "walk", { 0, 8 } } } },
+	P2 = { about = "the same view, later", state = "mid", anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, seconds = 5, does = { { 0.4, "walk", { 0, 8 } } } },
+	P3 = { about = "the same view, after a rebirth", state = "late", anchor = "room", stand = { 0, 20 }, path = WIDE_ROOM, seconds = 6, does = { { 0.4, "walk", { 0, 8 } } } },
+
+	M1 = { about = "the UPGRADES window, on purpose", state = "late", anchor = "room", stand = { 0, 14 }, seconds = 6, does = { { 0.5, "open", "upgrades" }, { 5, "close" } } },
+	M2 = { about = "the toy BOOK, on purpose", state = "late", anchor = "room", stand = { 0, 14 }, seconds = 6, does = { { 0.5, "open", "book" }, { 5, "close" } } },
+} :: { [string]: Shot }
+
+-- the ones that carry the most videos, to film first
+FilmShots.Sets = {
+	first = { "S7", "S6", "$2", "C1", "P1", "P2", "P3", "W2", "R2" },
+	smash = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "F1", "F2" },
+	machines = { "C1", "C5", "C6" },
+	test = { "S1" },
+}
+
+-- ids from what was asked for: a set's name, or a list of ids and sets. Shots that share a state come
+-- together, so the player is set up as few times as possible.
+function FilmShots.pick(wanted: string | { string }): { string }
+	local out, seen = {}, {}
+	local function add(id: string)
+		if FilmShots.Sets[id] then
+			for _, one in FilmShots.Sets[id] do
+				add(one)
+			end
+		elseif not seen[id] then
+			assert(FilmShots.List[id], `no shot or set "{id}"`)
+			seen[id] = true
+			table.insert(out, id)
+		end
+	end
+	if wanted == "all" then
+		local ids = {}
+		for id in FilmShots.List do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		wanted = ids
+	end
+	for _, id in if type(wanted) == "table" then wanted else { wanted :: string } do
+		add(id)
+	end
+	local order, place = { new = 1, mid = 2, late = 3 }, {}
+	for i, id in out do
+		place[id] = i
+	end
+	table.sort(out, function(a, b)
+		local one, two = order[FilmShots.List[a].state], order[FilmShots.List[b].state]
+		return if one ~= two then one < two else place[a] < place[b]
+	end)
+	return out
+end
+
+return FilmShots

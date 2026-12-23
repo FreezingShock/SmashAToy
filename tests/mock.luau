@@ -7,7 +7,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, lastInput = nil :: any }
+local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, onPrint = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -1060,6 +1060,12 @@ local function run(script: any)
 			end
 			return typeof(v)
 		end,
+		print = function(...)
+			if Mock.onPrint then
+				Mock.onPrint(tostring((...))) -- a suite that reads what the game prints (tests/film.luau)
+			end
+			print(...)
+		end,
 		warn = function(...)
 			table.insert(Mock.warnings, table.concat({ ... }, " "))
 		end,
@@ -1149,7 +1155,9 @@ function Mock.step(seconds: number, frame: number?)
 			end
 		end
 		for _, t in due do
-			resume(t.thread, table.unpack(t.args))
+			if coroutine.status(t.thread) ~= "dead" then -- cancelled by one that ran just before it
+				resume(t.thread, table.unpack(t.args))
+			end
 		end
 		services.RunService.Heartbeat:Fire(dt)
 		services.RunService.PreSimulation:Fire(dt)

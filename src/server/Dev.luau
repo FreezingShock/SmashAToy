@@ -16,6 +16,7 @@ local Tools = require(Shared.Tools)
 
 local Server = script.Parent
 local ClawUpgrade = require(Server.ClawUpgrade)
+local Film = require(Server.Film)
 local Join = require(Server.Join)
 local Loose = require(Server.Loose)
 local Refit = require(Server.Refit)
@@ -36,8 +37,10 @@ Dev.Bridge = "DevBridge"
 local handlers: Handlers = {}
 local smashing: { [Session]: any } = {} -- the running or last autosmash
 
+local acting: Player? = nil -- who the commands act on; nil is the first player
+
 local function session(): Session
-	local player = Players:GetPlayers()[1]
+	local player = if acting and acting.Parent then acting else Players:GetPlayers()[1]
 	local found = player and Sessions.all[player]
 	assert(found, "no player has joined yet: wait a moment after Play")
 	return found
@@ -107,7 +110,7 @@ function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
 		.. "queue {ids}, pad, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
-		.. "advance {toys=}, perf {seconds=}"
+		.. "advance {toys=}, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
 
 function commands.state()
@@ -284,6 +287,12 @@ function commands.goto(spot: any)
 	return tostring(at.Position)
 end
 
+-- an exact place, for the film kit
+function commands.stand(at: CFrame)
+	stand(session(), at)
+	return tostring(at.Position)
+end
+
 -- where the toy on the pad really is, to catch one floating or sunk
 function commands.pad()
 	local s = session()
@@ -429,6 +438,31 @@ function commands.perf(info: any)
 	return { fps = math.floor(frames / total + 0.5), worstFrameMs = math.floor(worst * 1000 + 0.5), parts = parts }
 end
 
+-- which player the next commands act on, by number or name; nothing is the first one
+function commands.player(who: any?)
+	local list = Players:GetPlayers()
+	local found: Player? = nil
+	for i, player in list do
+		if who == i or who == player.Name then
+			found = player
+		end
+	end
+	assert(found or who == nil, `no player "{who}": there are {#list}`)
+	acting = found
+	return session().player.Name
+end
+
+-- films shots by themselves: { film = "first" }, or ids; "stop" and "status" (docs/guides/film.md)
+function commands.film(what: any)
+	return Film.command(what, {
+		session = session,
+		act = function(name: string, argument: any)
+			return commands[name](argument)
+		end,
+		send = send,
+	})
+end
+
 -- runs one command; errors come back as text
 function Dev.run(name: string, argument: any): any
 	local command = commands[name]
@@ -454,6 +488,9 @@ function Dev.start(featureHandlers: Handlers)
 		return
 	end
 	handlers = featureHandlers
+	if Join.testName then
+		Film.start()
+	end
 	local switches = Dev.switches()
 	local skip = {}
 	for _, name in DevFlags.Names do
