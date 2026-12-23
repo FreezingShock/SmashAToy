@@ -44,11 +44,6 @@ function PlayerCard.light(color: Color3): Color3
 	return color:Lerp(C.text, 0.3)
 end
 
--- In a head shot a head with a cap runs from 0.39 to 0.65 of the way down (measured in Studio). The part shown
--- is 0.30 to 0.71, so taller hair fits as well.
-local ZOOM = 2.4 -- how much larger than its frame a head shot is drawn
-local HEAD = 0.505 -- how far down the head shot the middle of the frame is
-
 -- Their face in a block-cut frame of their Arcade's color. The first letter of the name stands in until
 -- Roblox's picture has loaded. Returns the frame and what fills it for another player.
 function PlayerCard.portrait(parent: Instance, size: number, picture: string): (Frame, (PlayerTag.Info) -> ())
@@ -61,10 +56,8 @@ function PlayerCard.portrait(parent: Instance, size: number, picture: string): (
 		ZIndex = 2, ClipsDescendants = true, Parent = root }, 0)
 	local letter = Ui.text({ Name = "Letter", Size = UDim2.fromScale(1, 1), TextSize = math.floor(size * 0.5), Text = "", ZIndex = 2, Parent = back })
 	Theme.outline(letter, nil, 0.12)
-	-- Roblox's head shot is half shoulders, so it is drawn larger than its frame, with the head in the middle
-	local zoom = if picture == "AvatarHeadShot" then ZOOM else 1
-	local image = Ui.make("ImageLabel", { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(zoom, zoom),
-		Position = UDim2.fromScale(0.5, if zoom > 1 then 0.5 + zoom * (0.5 - HEAD) else 0.5), BackgroundTransparency = 1, ZIndex = 3, Parent = back })
+	-- shown whole: Roblox frames most heads to the edge, hat included, so any crop cuts into them
+	local image = Ui.make("ImageLabel", { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = back })
 	local function loaded()
 		letter.Visible = not image.IsLoaded
 	end
