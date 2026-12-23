@@ -137,8 +137,21 @@ function Tips.play(): Tip
 end
 
 function Tips.settings(): Tip
-	return { title = "Settings", kicker = "Menu", icon = "gear", face = "violet", text = "Sound, camera, particles and flashing. The title screen is in here too.",
+	return { title = "Settings", kicker = "Menu", icon = "gear", face = "violet", text = "Sound, camera, particles and flashing.",
 		hint = Tips.press("OPEN") }
+end
+
+-- the title screen's own pages
+local TITLE = {
+	howto = { title = "How to play", icon = "help", face = "cyan", text = "The loop in four steps, and the controls for what you are holding." },
+	progress = { title = "Progress", icon = "trophy", face = "lime", text = "Toys found, weapons owned and everything else you have so far." },
+	changelog = { title = "Changelog", icon = "quests", face = "violet", text = "What changed in each update." },
+}
+
+function Tips.title(id: string, version: string?): Tip
+	local page = TITLE[id]
+	return { title = page.title, kicker = if id == "changelog" and version then "v" .. version else "Menu", icon = page.icon,
+		face = page.face, text = page.text, hint = Tips.press("OPEN") }
 end
 
 -- the top right corner --------------------------------------------------------------------

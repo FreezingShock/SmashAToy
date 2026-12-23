@@ -61,7 +61,7 @@ In Studio, `StudioCheck.run("Client")` lists `Seconds_<group>` since joining, `W
 
 ## Title screen
 
-`Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
+`Menu.luau` draws one centred column: logo, PLAY, the STORE and MY STUFF shelves, then the title's own pages (`PAGES`; builders in `Windows.luau`). All but PLAY open over the title and shut back to it, gamepad B too. `Panorama.luau` flies the camera past the stops in `src/shared/Tour.luau` (tested indoors); reduced motion holds still.
 
 ## Fonts
 

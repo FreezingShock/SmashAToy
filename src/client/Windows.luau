@@ -14,6 +14,7 @@ local ClawPath = require(script.Parent.ClawPath)
 local Inventory = require(script.Parent.Inventory)
 local Panels = require(script.Parent.Panels)
 local Shop = require(script.Parent.Shop)
+local TitlePages = require(script.Parent.TitlePages)
 local Upgrades = require(script.Parent.Upgrades)
 
 local Windows = {}
@@ -42,6 +43,8 @@ local BUILD: { [string]: Build } = {
 		return Book.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
 	settings = Panels.settings,
+	howto = TitlePages.howto, -- from the title screen
+	progress = TitlePages.progress,
 	changelog = Changelog.panel, -- from the title screen
 }
 
