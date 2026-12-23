@@ -23,6 +23,16 @@ local send, toast, near = Sessions.send, Sessions.toast, Sessions.near
 local Rebirth = {}
 
 local REACH = 40 -- studs from the middle of the pad
+local SINK = 0.75 -- seconds until the body is moved: by then it has come apart on every screen
+local UNDER = CFrame.new(21, -14, 0) -- where it waits, from the middle of the bay: under the floor, beside the shaft
+local OUT = CFrame.new(0, 3.5, 26) * CFrame.Angles(0, math.pi, 0) -- where it is put back: in front of the pad, facing the door
+
+-- what a player may ask for while they are down there
+local BELOW = { star = true, surface = true, setting = true, ready = true }
+
+function Rebirth.allows(kind: string): boolean
+	return BELOW[kind] == true
+end
 
 -- Weapons from products bought before the save kept a list of them. One that was swapped for coins
 -- because the player already had it counts too: it was paid for.
@@ -37,11 +47,44 @@ local function keepBought(data: Rules.Data)
 	end
 end
 
+-- everyone else sees the body come apart, and later come back together (client/Teleport)
+local function tellOthers(player: Player, kind: string, payload: any)
+	for other in Sessions.all do
+		if other ~= player then
+			send(other, kind, payload)
+		end
+	end
+end
+
+-- The player goes down to the rebirth area. The place itself is only on their own screen; here the
+-- body waits under the floor until they ask to come back, die or leave.
+local function goBelow(session: Session)
+	local player = session.player
+	local model, root = Sessions.character(player)
+	if not model or not root then
+		return
+	end
+	session.below = true
+	root.Anchored = true
+	send(player, "below", { at = session.plot.bayCFrame, room = session.plot.index })
+	tellOthers(player, "warp", { who = player })
+	task.delay(SINK, function()
+		if session.below and model.Parent and Sessions.all[player] == session then
+			model:PivotTo(session.plot.bayCFrame * UNDER)
+		end
+	end)
+end
+
 local handlers: { [string]: (Session, any) -> () } = {}
+
+local function canGo(session: Session): boolean
+	return not session.game and not session.below and not ClawUpgrade.busy(session)
+		and near(session.player, session.plot.padPosition, REACH)
+end
 
 handlers.rebirth = function(session)
 	local data = session.data
-	if session.game or ClawUpgrade.busy(session) or not near(session.player, session.plot.padPosition, REACH) then
+	if not canGo(session) then
 		return
 	end
 	local ok, missing = Prestige.ready(data)
@@ -62,6 +105,35 @@ handlers.rebirth = function(session)
 	local stars = Rules.rebirth(data, Economy, ToyPad.tierOf)
 	Refit.all(session)
 	send(session.player, "rebirthed", { stars = stars, rebirths = data.rebirths })
+	goBelow(session)
+end
+
+-- down to the tree again, without starting over; it is there from the first rebirth on
+handlers.dive = function(session)
+	if session.data.rebirths < 1 or not canGo(session) then
+		return
+	end
+	Pickup.bank(session.player, session.data) -- nothing may lie on the pad when it opens
+	session.dirty = true
+	goBelow(session)
+end
+
+-- back up into the room
+handlers.surface = function(session)
+	if not session.below then
+		return
+	end
+	session.below = false
+	local player = session.player
+	local model, root = Sessions.character(player)
+	if not model or not root then
+		return -- a new body is on its way
+	end
+	local at = session.plot.bayCFrame * OUT
+	model:PivotTo(at)
+	root.Anchored = false
+	send(player, "surfaced", { at = at })
+	tellOthers(player, "warped", { who = player, at = at, ok = true })
 end
 
 -- one upgrade of the tree

@@ -43,6 +43,8 @@ PromptStyles.Presets = {
 	nextToy = { face = "yellow", icon = "claw", enter = "drop", idle = "swing", notice = 6 },
 	quickSell = { face = "yellow", icon = "coin", enter = "toss", idle = "wiggle" },
 	shopItem = { face = "orange", icon = "deal", enter = "pop", idle = "bob", notice = 14 },
+	-- the console at the smash pad
+	rebirth = { face = "violet", icon = "star", enter = "rise", idle = "pulse", notice = 18, lift = 5.6 },
 	-- not open yet: grey means unavailable; give each one its own rim color
 	soon = { face = "grey", icon = "lock", enter = "slide", idle = "none", notice = 18 },
 }

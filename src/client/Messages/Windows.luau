@@ -2,6 +2,7 @@
 local Client = script.Parent.Parent
 local GearStands = require(Client.GearStands)
 local Hud = require(Client.Hud)
+local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
 local SoundLab = require(Client.SoundLab)
 local Voxels = require(Client.Voxels)
@@ -13,6 +14,7 @@ return {
 		Hud.setState(data)
 		GearStands.setState(data)
 		Voxels.setState(data)
+		Rebirth.setState(data)
 	end,
 	openMachine = function()
 		Hud.open("machine")
@@ -25,6 +27,9 @@ return {
 	end,
 	openDropPath = function()
 		Hud.open("droppath")
+	end,
+	openRebirth = function()
+		Hud.open("rebirth")
 	end,
 	openUpgrades = function()
 		Hud.open("upgrades", { tab = "gear" })

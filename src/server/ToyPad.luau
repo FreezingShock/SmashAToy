@@ -196,7 +196,7 @@ function ToyPad.feed(session: Session)
 	if #session.data.vault > 0 and #session.data.stash < Rules.StashMax and Rules.openVault(session.data, tierOf) > 0 then
 		session.dirty = true
 	end
-	if session.pad or session.game or World.padDue(session.plot) or not ToyPad.queued(session) then
+	if session.pad or session.game or session.below or World.padDue(session.plot) or not ToyPad.queued(session) then
 		session.feedAt = nil
 		return
 	end

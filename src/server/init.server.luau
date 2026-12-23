@@ -14,6 +14,7 @@ local Join = require(Server.Join)
 local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
 local Pickup = require(Server.Pickup)
+local RebirthStand = require(Server.RebirthStand)
 local Room = require(Server.Room)
 local Sessions = require(Server.Sessions)
 local Snapshot = require(Server.Snapshot)
@@ -21,6 +22,7 @@ local ToyPad = require(Server.ToyPad)
 local World = require(Server.World)
 local Book = require(Server.Features.Book)
 local Talk = require(Server.Features.Talk)
+local Rebirth = require(Server.Features.Rebirth)
 local Tickets = require(Server.Tickets)
 
 local sessions, character = Sessions.all, Sessions.character
@@ -66,6 +68,9 @@ Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	if not UNGUARDED[kind] and now - session.lastAction < 0.08 then
 		return
 	end
+	if session.below and not Rebirth.allows(kind) then
+		return -- down in the rebirth area there is only its own screen
+	end
 	session.lastAction = now
 	handler(session, payload)
 end)
@@ -93,7 +98,7 @@ RunService.Heartbeat:Connect(function(dt)
 		ToyPad.feed(session)
 		Checkout.tick(session, step)
 		Tickets.step(session, step)
-		local full = Pickup.step(session, root)
+		local full = Pickup.step(session, if session.below then nil else root)
 		Crew.step(session)
 		if Loose.count(player) ~= before then
 			session.dirty = true
@@ -104,6 +109,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if session.dirty then
 			session.dirty = false
 			Snapshot.send(session)
+			RebirthStand.show(session.plot, session.data)
 		end
 	end
 end)

@@ -35,6 +35,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **SHOP moving:** `lune run tools/ui-preview/shop <out.json>`, then `popups.mjs`: the shine, scrolling, an item's page, a gift.
 - **Goal trail:** `lune run tools/ui-preview/trail /tmp/trail [still]`, then `node tools/ui-preview/trail.mjs /tmp/trail [20,60]` (no list makes `trail.mp4`).
 - **Ceiling line:** `lune run tools/ui-preview/line /tmp/line`, then `node tools/ui-preview/trail.mjs /tmp/line`: the arm, the hatch, a toy sent next.
+- **A rebirth:** `lune run tools/ui-preview/rebirth /tmp/r [phone] [at=0.5,3.6]`, then `trail.mjs /tmp/r` for the places and `popups.mjs /tmp/r/hud.json /tmp/r "" /tmp/r/trail.mp4` to lay the screen over them (stills: `popups.mjs <hud.json> <out> 60 <picture>`, which keeps the phone size). The room alone: `tools/ui-preview/cosmos`. The window: `ONLY=rebirth` with `dump`.
 - **Signs:** `lune run tools/ui-preview/signs /tmp/s`, then `render.mjs /tmp/s/sign.json /tmp/s/signs` about 15 names at a time, then `trail.mjs /tmp/s 0,1,2` with the numbers it printed.
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 

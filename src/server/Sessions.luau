@@ -29,6 +29,7 @@ export type Session = {
 	save: Save.Session,
 	canSave: boolean,
 	game: any, -- while playing: a ClawGame.Round, or Toy Drop's (DropGame)
+	below: boolean, -- down in the rebirth area: the body waits under the pad (Features/Rebirth)
 	morphing: boolean, -- while the claw machine or Toy Drop turns into its next stage
 	pit: { any }, -- the toys in the claw machine
 	pitTier: number,
