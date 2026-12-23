@@ -52,7 +52,7 @@ local function watch(session: Session, round: any)
 	end)
 end
 
-local function tell(session: Session, round: any, again: boolean)
+local function showFloor(session: Session, round: any, again: boolean)
 	local ride = round.ride
 	Sessions.send(session.player, "rideFloor", {
 		room = session.plot.model.Name, floor = ride.now, number = ride.floor + 1, again = again,
@@ -84,7 +84,7 @@ function WorkerChute.play(session: Session)
 	local round = { machine = "worker", phase = "ride", fee = 0, ticket = false, turn = 0, ride = WorkerRoll.begin(data.workerSince) }
 	session.game, session.dirty = round :: any, true
 	WorkerRoll.floor(round.ride, math.random)
-	tell(session, round, false)
+	showFloor(session, round, false)
 end
 
 -- the player goes on: through the door they are over, or up again on the fan. `number` is the floor
@@ -96,13 +96,13 @@ function WorkerChute.on(session: Session, number: any, fan: boolean)
 	end
 	if fan then
 		if WorkerRoll.blow(round.ride, math.random) then
-			tell(session, round, true)
+			showFloor(session, round, true)
 		end
 	elseif WorkerRoll.through(round.ride) then
 		finish(session, round)
 	else
 		WorkerRoll.floor(round.ride, math.random)
-		tell(session, round, false)
+		showFloor(session, round, false)
 	end
 end
 
