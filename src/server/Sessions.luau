@@ -43,6 +43,7 @@ export type Session = {
 	busyUntil: number, -- no tool can be used before this
 	freeAt: number, -- no tool can be used away from the toy before this
 	risingUntil: number, -- the toy on its way to the pad cannot be hit yet
+	unseen: boolean?, -- the toy on the pad was just won and its owner still watches the reveal
 	feedAt: number?, -- when the next queued toy is brought to the pad
 	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns

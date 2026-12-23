@@ -253,6 +253,8 @@ local function swing()
 	toServer:FireServer("swing", { tool = "hammer", aim = pad + V.new(0, 20, 0) })
 	Mock.step(0.6)
 end
+toServer:FireServer("seen") -- the reveal is over; no client is here to say so
+Mock.step(0.2)
 for _ = 1, 3 do
 	swing()
 end
