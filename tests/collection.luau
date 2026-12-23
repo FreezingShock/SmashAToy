@@ -160,6 +160,7 @@ local function use(part: any)
 	Mock.lastInput = roblox.Enum.UserInputType.MouseButton1
 	tool.Activated:Fire()
 	tool.Deactivated:Fire()
+	Mock.lastInput = nil -- the mock's ray through the whole map is too slow to aim every frame
 	Mock.step(4)
 end
 use(arrows.Next)
@@ -168,6 +169,24 @@ check(swings == 0, "without swinging")
 use(arrows.Back)
 use(cabinet.Middle) -- anywhere else
 check(swings > 0, "the tool still swings off the buttons")
+
+-- a big toy standing in front of a button takes the click; an unseen part does not
+local wall = Mock.Instance.new("Part")
+wall.Size, wall.Position, wall.Parent = V.new(8, 8, 1), arrows.Next.Position:Lerp(ray().Origin, 0.5), Mock.workspace
+local function between()
+	aim = arrows.Next.Position
+	wall.CFrame = roblox.CFrame.lookAt(arrows.Next.Position:Lerp(ray().Origin, 0.5), ray().Origin)
+end
+between()
+swings = 0
+use(arrows.Next)
+check(stand(won.id), "a press on what covers a button leaves the page")
+check(swings > 0, "and swings")
+wall.Transparency = 1
+use(arrows.Next)
+check(stand(divine.id), "an unseen part is no cover")
+wall:Destroy()
+use(arrows.Back)
 Mock.lastInput = nil
 
 -- hammering the buttons leaves one page, whole, with nothing behind

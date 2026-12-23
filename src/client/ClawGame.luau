@@ -1052,6 +1052,7 @@ end
 
 function ClawGame.init(sender: (string, any?) -> (), freeze: (boolean) -> ())
 	send, setFrozen = sender, freeze
+	Delivery.init(sender)
 	Hud.setClawReady(function()
 		return whole() ~= nil
 	end)

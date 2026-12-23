@@ -296,7 +296,12 @@ do
 		end
 		return n
 	end
-	for _ = 1, MANY do
+	for _ = 1, 8 do
+		drop(3, 5, { blast = 1 })
+	end
+	Mock.step(2.5, 1 / 60)
+	check(Voxels.stats().outlines == 8, `every piece of a few wears an outline, got {Voxels.stats().outlines}`)
+	for _ = 9, MANY do
 		drop(3, 5, { blast = 1 })
 	end
 	local crumbs = 0
@@ -309,7 +314,7 @@ do
 	local stats = Voxels.stats()
 	check(crumbs > 0, "breaking off throws crumbs")
 	check(stats.pieces == D.MaxPerPlayer and stats.moving == 0 and stats.crumbs == 0, `pieces that lie still cost nothing, got {stats.moving} moving`)
-	check(count("Highlight") == 0 and stats.outlines >= D.Outlines and stats.outlines <= D.Outlines + 6, `the nearest pieces wear an outline, got {stats.outlines}`)
+	check(count("Highlight") == 0 and stats.outlines >= 8 and stats.outlines <= D.Outlines / 2, `in a big pile only the nearest pieces wear an outline, got {stats.outlines}`)
 	local function glow(red: boolean): number
 		local n = 0
 		for _, p in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
@@ -319,7 +324,7 @@ do
 	end
 	get(Arcade.client, "GlowBars").flush()
 	check(glow(false) >= D.MaxPerPlayer, "every piece has its glowing slab")
-	check(glow(false) >= D.MaxPerPlayer + D.Outlines * 4, `and the outlines are really there, {glow(false)} blocks`)
+	check(glow(false) >= D.MaxPerPlayer + stats.outlines * 4, `and the outlines are really there, {glow(false)} blocks`)
 	check(stats.tags == D.Labels, "the nearest pieces have a price tag")
 	local folderParts = 0
 	for _, d in folder:GetDescendants() do
