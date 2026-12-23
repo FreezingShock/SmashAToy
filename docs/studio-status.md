@@ -130,6 +130,14 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Pay for time away (f85054b2) | workers | 2026-12-23 | Eight hours away paid for exactly 2; WELCOME BACK said so with four dressed workers; COLLECT added the coins once, on desktop and iPhone 16 Pro. Two minutes away: one line with coins |
 | Four workers, frame rate (97165a6c) | workers | 2026-12-23 | Same spot: 67 fps with four on screen (worst frame 24 ms), 75 with none (22 ms), 59 turned toward more of the hall (29 ms). Workers cost about 1.6 ms a frame, the room is the larger part. In place and posed after a quick turn, zone claws smooth |
 | Characters as Roblox avatars in catalog clothes (#316) | characters | 2026-12-22 | All seven dress as R6 with no warnings, feet on the floor, idle, seven conversations, packs on the back, faces clear, name plates clear of hats, wave on walking up (all but Penny seen waving). Not checked: phone, walking through them |
+| Guide card steps aside while fighting (#313 at 3fc4f48) | hud | 2026-12-23 | iPhone 16 Pro and iPhone 7: the card hides at the first swing and returns after walking off or when the toy breaks |
+| Workers on the card claw (#323 at a34f3d5d) | workers | 2026-12-23 | A worker wins about every 14 s and nothing sticks; the player's five cards rolled and acted |
+| Workers step aside (#324 at a297b39) | workers | 2026-12-23 | Claw, Toy Drop and Toy Cannon: workers leave within half a second and return after; win pop-ups wait for PRIZES to close; a long one wraps. The smash-zone worker is not in the cannon view |
+| Phone book pop-ups (#327 at e8e5c19) | hud | 2026-12-23 | iPhone 16 Pro: pop-ups sit in the window header on PRIZES, the Toy Drop menu and the claw upgrade window; buttons free. A very long one is tiny |
+| Centred spawn (#321 at 0c77cc25) | map | 2026-12-23 | Desktop passes on first and returning join, My Arcade and respawn. Fails on phone: the camera often ends turned (first visit swings about 55 degrees at 1.9 s). Visiting not checked. TOY MACHINES sign is off screen on arrival |
+| Three players in a local server (0c77cc25) | studio | 2026-12-23 | All use the throwaway test save; a preset reaches only the first player. Statues, visiting and frame rate not checked |
+| Desktop frame rate with workers and statues (a34f3d5d) | studio | 2026-12-23 | 83 fps with everything, 71 without workers, 87 without workers, characters and statues: no real cost |
+| Film kit recording (1fd8140) | studio | 2026-12-23 | 19 shots at 1080x1920 with sound, no skipped frames; S8 and $3 stopped before their last mark. Screen and OBS settings came back |
 
 ## Still to check
 
