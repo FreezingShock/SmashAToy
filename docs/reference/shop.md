@@ -26,7 +26,7 @@ What coins buy is a separate menu, UPGRADES (Nate, 2026-12-22): weapons, gear an
 
 ### Gear in the Arcade
 
-The six gear upgrades also stand in every Arcade (Nate): all on the door wall, the bag, the claw and a workbench for three left of the door, the buyer deal by the bank.
+The six gear upgrades also stand in every Arcade (Nate): all on the door wall, a Workbench for the claw, magnet, Core cracker and Frenzy left of the door (beside the UPGRADES board), a Bag rack right of it and the buyer deal by the bank.
 
 - Items of kind `gear` in `MapLayout.json` say where, and which gear each table holds. Table designs are in `src/server/GearStands.luau`.
 - The server writes one number on a stand, `Level`. Each client near enough builds the gear from `GearInfo` on a `Podium`, exactly as UPGRADES does (`MorphModel`), and plays `Morph` when the number changes.

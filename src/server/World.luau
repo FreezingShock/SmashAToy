@@ -42,6 +42,7 @@ local SmashPad = require(script.Parent.SmashPad)
 local Stations = require(script.Parent.Stations)
 local Statues = require(script.Parent.Statues)
 local Surfaces = require(script.Parent.Surfaces)
+local WallSigns = require(script.Parent.WallSigns)
 
 local World = {}
 
@@ -306,6 +307,9 @@ local function buildPlot(root: Folder, index: number): Plot
 	buildShelves(shelves, origin, 0)
 	Decor.room(folder(model, "Dressing"), origin, 0)
 	machineSign(folder(model, "MachineSign"), origin, accent)
+	WallSigns.build(model, function(spec)
+		return itemFrame(origin, spec)
+	end, accent)
 
 	local function standing(x: number, z: number, lookAt: Vector3): CFrame
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
@@ -348,7 +352,7 @@ end
 -- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
 local function settle(plot: Plot)
 	local parts = {}
-	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear" } do
+	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear", "WallSigns" } do
 		local folderOf = plot.model:FindFirstChild(name)
 		for _, part in if folderOf then folderOf:GetDescendants() else {} do
 			table.insert(parts, part)
@@ -516,6 +520,7 @@ function World.setSize(plot: Plot, level: number)
 	end
 	GearStands.shift(plot.model, shiftOf)
 	TicketStand.shift(plot.model, shiftOf)
+	WallSigns.shift(plot.model, shiftOf)
 	Stations.setLevel(plot, level)
 	move(plot.machine, item(Layout.items, "claw"))
 	plot.machine:SetAttribute("Origin", World.itemCFrame(plot, "claw"))
