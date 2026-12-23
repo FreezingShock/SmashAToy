@@ -547,6 +547,28 @@ do
 		Mock.step(4)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
 	end
+	-- helping in somebody's Arcade: their toy, the team, and the end of it
+	for _, view in { { "hud-coop-phone", 844, 390, true }, { "hud-coop", 1280, 720, false } } do
+		rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = view[4]
+		camera.ViewportSize = if view[4] then Vector2.new(1280, 720) else Vector2.new(844, 390)
+		Hud.resize()
+		camera.ViewportSize = Vector2.new(view[2], view[3])
+		Hud.resize()
+		Hud.setState(state)
+		screen("Coop").set({ team = 3, host = 7, name = "MiaBuilds", allowed = true, pad = state.pad, toy = busy.toy })
+		Hud.coop()
+		Hud.meter(0.62)
+		Mock.step(4)
+		Hud.toast("Help smash MiaBuilds's toy and keep your own share of the parts!", "good", { kind = "coop" })
+		Mock.step(1)
+		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
+		Mock.step(5)
+		Hud.banner({ kind = "smashed", toy = state.toy.id, rarity = state.toy.rarity, sub = "Grab the Core! With MiaBuilds 38%, LeoTheGreat 12% and 2 more" })
+		Mock.step(1)
+		screens[view[1] .. "-end"] = write.gui(gui:FindFirstChild("Root"))
+		Mock.step(5)
+		screen("Coop").set({ team = 0 })
+	end
 	-- the hotbar's second page, with a tool from it in hand
 	rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = false
 	camera.ViewportSize = Vector2.new(844, 390)

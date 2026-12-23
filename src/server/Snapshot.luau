@@ -55,8 +55,7 @@ function Snapshot.send(session: Session)
 		tiers[i] = { rarity = info.rarity, value = info.value, stage = Rules.clawStage(data, Economy, i),
 			playCost = fee, ticket = ticket, toys = names }
 	end
-	local pad, padInfo = session.pad, session.padInfo
-	local looseVoxels, looseCore = Loose.left(session.player)
+	local looseVoxels, looseCore = Loose.left(session.player, session.plot.padPosition)
 	local stash = {}
 	for i, record in data.stash do
 		local toy = toys[record.id]
@@ -110,23 +109,8 @@ function Snapshot.send(session: Session)
 		grabs = data.grabs,
 		workers = data.workers,
 		resting = data.resting,
-		toy = if pad and padInfo
-			then {
-				id = pad.toy.id,
-				name = pad.toy.name,
-				rarity = pad.toy.rarity,
-				power = padInfo.power,
-				number = padInfo.number,
-				mult = padInfo.mult,
-				stocked = padInfo.stocked,
-				left = pad.grid.count,
-				total = pad.grid.total,
-				core = pad.grid.coreCount, -- the toy is smashed when only these are left
-				trait = padInfo.trait,
-				size = padInfo.size,
-			}
-			else nil,
-		loose = Loose.count(session.player),
+		toy = ToyPad.info(session),
+		loose = Loose.count(session.player, session.plot.padPosition),
 		looseVoxels = looseVoxels,
 		looseCore = looseCore,
 		pad = session.plot.padPosition,

@@ -33,6 +33,7 @@ export type Piece = {
 	lands: number, -- os.clock() when it touches the ground
 	count: number, -- pieces in it: more than 1 once old ones have joined up
 	perched: boolean?, -- it rests on the toy, so it falls when that part of the toy goes
+	area: VoxelFlight.Area, -- the pad it lies round: a helper has pieces in other players' Arcades too
 }
 export type Spec = {
 	cframe: CFrame, size: Vector3, color: Color3, material: Enum.Material, reflectance: number?,
@@ -46,7 +47,7 @@ export type Spec = {
 }
 type Pile = {
 	list: { Piece },
-	area: VoxelFlight.Area?,
+	area: VoxelFlight.Area?, -- where the newest pieces fell
 	viewers: { [Player]: boolean },
 	box: { add: { any }, grow: { any }, at: Vector3, blast: number }?, -- waiting to be sent
 	looked: number,
@@ -110,14 +111,37 @@ local function boxOf(player: Player, pile: Pile, at: Vector3): any
 	return pile.box
 end
 
-function Loose.count(player: Player): number
-	return piles[player] and #piles[player].list or 0
+-- whether two pads are the same one: pads of different rooms are far apart, and a pad moves a little
+-- when its room grows
+local SAME = 30
+local function round(piece: Piece, middle: Vector3): boolean
+	return (piece.area.middle - middle).Magnitude < SAME
+end
+
+-- A player's pieces, for the Sweeper to choose from; only those round one pad if `middle` is given.
+-- Do not change the list.
+function Loose.list(player: Player, middle: Vector3?): { Piece }
+	local all = if piles[player] then piles[player].list else {}
+	if not middle then
+		return all
+	end
+	local here = {}
+	for _, piece in all do
+		if round(piece, middle) then
+			table.insert(here, piece)
+		end
+	end
+	return here
+end
+
+function Loose.count(player: Player, middle: Vector3?): number
+	return #Loose.list(player, middle)
 end
 
 -- what a player has on the floor: its voxels, and whether a Core is among it
-function Loose.left(player: Player): (number, boolean)
+function Loose.left(player: Player, middle: Vector3?): (number, boolean)
 	local voxels, core = 0, false
-	for _, piece in if piles[player] then piles[player].list else {} do
+	for _, piece in Loose.list(player, middle) do
 		voxels += piece.voxels
 		core = core or piece.core
 	end
@@ -140,7 +164,7 @@ end
 
 -- bends a flight round the standing toy, if it runs into it
 local function collide(pile: Pile, piece: Piece, path: VoxelFlight.Path, want: Vector3)
-	local area = pile.area :: VoxelFlight.Area
+	local area = piece.area
 	local start = path.from.Position
 	local air = VoxelFlight.air(path)
 	local velocity = Vector3.new((want.X - start.X) / air, path.up, (want.Z - start.Z) / air)
@@ -178,7 +202,7 @@ end
 -- picks where a piece lands and how it gets there
 local function throw(pile: Pile, piece: Piece, from: CFrame, want: Vector3, up: number, delay: number, turns: number): VoxelFlight.Path
 	local gap = if #pile.list < D.Crowded then gapFor(piece.size) else math.max(piece.size.X, piece.size.Z) + 0.1
-	piece.position = VoxelFlight.spot(pile.area :: VoxelFlight.Area, want, piece.size, places(pile, piece), gap,
+	piece.position = VoxelFlight.spot(piece.area, want, piece.size, places(pile, piece), gap,
 		if #pile.list < D.Crowded then 64 else 24)
 	local way = (piece.position - from.Position) * Vector3.new(1, 0, 1)
 	local path: VoxelFlight.Path = {
@@ -189,7 +213,7 @@ local function throw(pile: Pile, piece: Piece, from: CFrame, want: Vector3, up: 
 		yaw = rng:NextNumber(-0.7, 0.7),
 	}
 	piece.perched = false
-	if (pile.area :: VoxelFlight.Area).solid and not piece.core then
+	if piece.area.solid and not piece.core then
 		collide(pile, piece, path, want) -- thrown the way it was aimed: the spot kept clear of the toy
 	end
 	piece.lands = os.clock() + (VoxelFlight.times(path))
@@ -248,7 +272,7 @@ function Loose.add(player: Player, spec: Spec)
 	local piece: Piece = {
 		id = nextId, voxels = spec.voxels, value = spec.value, core = spec.core == true, rarity = spec.rarity,
 		position = spec.cframe.Position, size = spec.size, color = spec.color, material = spec.material,
-		reflectance = spec.reflectance or 0, lands = math.huge, count = 1,
+		reflectance = spec.reflectance or 0, lands = math.huge, count = 1, area = spec.area,
 	}
 	local at = spec.cframe.Position
 	local away = (at - spec.from) * Vector3.new(1, 0, 1)
@@ -289,34 +313,36 @@ function Loose.add(player: Player, spec: Spec)
 	end, spec.core == true)
 end
 
--- Pieces resting on the toy drop when what held them has gone. `area` is the toy as it is now;
--- without one the toy has left the pad.
-function Loose.settle(player: Player, area: VoxelFlight.Area?)
-	local pile = piles[player]
-	if not pile or not pile.area then
-		return
-	end
-	if area then
-		pile.area = area
-	else
-		pile.area = table.clone(pile.area)
-		pile.area.solid = nil
-	end
-	local solid = (pile.area :: VoxelFlight.Area).solid
-	local moved = {}
-	for _, piece in pile.list do
-		if piece.perched and not (solid and solid(piece.position - Vector3.new(0, piece.size.Y / 2 + 0.15, 0))) then
-			local path = throw(pile, piece, CFrame.new(piece.position), piece.position, 4, rng:NextNumber(0, 0.1), 1)
-			table.insert(moved, { piece.id, path })
+-- Pieces resting on the toy drop when what held them has gone: everyone's, because helpers have their
+-- own round the same toy. `area` is the toy as it is now; without one the toy has left the pad at `middle`.
+function Loose.settle(middle: Vector3, area: VoxelFlight.Area?)
+	for player, pile in piles do
+		local bare: VoxelFlight.Area? = area
+		local moved = {}
+		for _, piece in pile.list do
+			if not round(piece, middle) then
+				continue
+			end
+			if not bare then
+				local copy = table.clone(piece.area)
+				copy.solid = nil
+				bare = copy
+			end
+			piece.area = bare :: VoxelFlight.Area
+			local solid = piece.area.solid
+			if piece.perched and not (solid and solid(piece.position - Vector3.new(0, piece.size.Y / 2 + 0.15, 0))) then
+				local path = throw(pile, piece, CFrame.new(piece.position), piece.position, 4, rng:NextNumber(0, 0.1), 1)
+				table.insert(moved, { piece.id, path })
+			end
 		end
-	end
-	if #moved > 0 then
-		flush(player) -- what is still waiting to be sent has to arrive first
-		tell(player, pile, "toss", { list = moved })
+		if #moved > 0 then
+			flush(player) -- what is still waiting to be sent has to arrive first
+			tell(player, pile, "toss", { list = moved })
+		end
 	end
 end
 
--- tosses every ordinary piece on the floor to one spot
+-- tosses every ordinary piece round a pad to one spot beside it
 function Loose.gather(player: Player, to: Vector3)
 	local pile = piles[player]
 	if not pile or not pile.area then
@@ -324,7 +350,7 @@ function Loose.gather(player: Player, to: Vector3)
 	end
 	local moved = {}
 	for _, piece in pile.list do
-		if not piece.core and piece.lands <= os.clock() then
+		if not piece.core and piece.lands <= os.clock() and round(piece, to) then
 			local path = throw(pile, piece, CFrame.new(piece.position), to, rng:NextNumber(26, 34), rng:NextNumber(0, 0.15), 1)
 			table.insert(moved, { piece.id, path })
 		end
@@ -340,9 +366,22 @@ local function look(player: Player, pile: Pile)
 	if not area then
 		return
 	end
+	local middles = { area.middle }
+	for _, piece in pile.list do
+		local known = false
+		for _, middle in middles do
+			known = known or round(piece, middle)
+		end
+		if not known then
+			table.insert(middles, piece.area.middle)
+		end
+	end
 	for _, other in Players:GetPlayers() do
 		local root = other ~= player and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-		local far = if root then ((root :: BasePart).Position - area.middle).Magnitude else math.huge
+		local far = math.huge
+		for _, middle in if root then middles else {} do
+			far = math.min(far, ((root :: BasePart).Position - middle).Magnitude)
+		end
 		if other == player then
 			continue
 		elseif not pile.viewers[other] and far < D.See then
@@ -526,13 +565,12 @@ function Loose.shift(player: Player, delta: Vector3)
 		pile.area = table.clone(pile.area)
 		pile.area.middle += delta
 	end
+	for _, piece in pile.list do
+		piece.area = table.clone(piece.area)
+		piece.area.middle += delta
+	end
 	flush(player) -- what is still waiting was thrown at the old place
 	tell(player, pile, "shift", { by = delta })
-end
-
--- a player's pieces, for the Sweeper to choose from. Do not change the list.
-function Loose.list(player: Player): { Piece }
-	return piles[player] and piles[player].list or {}
 end
 
 -- Offers one piece to `take`. It flies to `to`, a worker, if given. Returns true if any was taken.

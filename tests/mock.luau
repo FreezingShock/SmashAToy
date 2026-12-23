@@ -482,6 +482,10 @@ local function received(value)
 	end
 	return out
 end
+-- strangers, unless a suite says otherwise
+function methods.IsFriendsWithAsync(self, id: number): boolean
+	return Mock.friends ~= nil and Mock.friends(self, id)
+end
 function methods.FireClient(self, player, ...)
 	for _, v in { ... } do
 		checkPayload(v, "arg")
