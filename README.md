@@ -25,7 +25,7 @@ Also in the game:
 - **[Toy Drop](docs/areas/drop.md):** smashing toys earns capsules, and each one drops through a peg board to win a toy.
 - **[Toy Cannon](docs/areas/cannon.md):** late in the game, fuses buy rounds of shooting toys off five shelves.
 - **[Co-op](docs/reference/coop.md):** walk into another player's Arcade and help smash their toy.
-- **[Rebirth](docs/areas/rebirth.md):** the rules for starting over for Stars are built; its card says what is still missing.
+- **[Rebirth](docs/areas/rebirth.md):** at the Divine machine, start over for Stars and spend them on upgrades in a space room under the pad.
 
 ## Controls
 

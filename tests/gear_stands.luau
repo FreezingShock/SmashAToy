@@ -130,7 +130,7 @@ check(level("magnet") == before + 1 and data.coins == 5, "and nothing is bought"
 
 -- all that the coins reach, past a new tier
 rich(1e12)
-check(string.find(stand("magnet").PromptPoint.GearBuyAll.ActionText, "^BUY %d+ TIER"), "BUY ALL says what it gets: " .. stand("magnet").PromptPoint.GearBuyAll.ActionText)
+check(stand("magnet").PromptPoint.GearBuyAll.ActionText == "BUY ALL", "BUY ALL says what it gets: " .. stand("magnet").PromptPoint.GearBuyAll.ActionText)
 press("magnet", "GearBuyAll")
 check(level("magnet") == #magnet, "BUY ALL goes to the top")
 Mock.step(0.3)

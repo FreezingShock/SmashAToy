@@ -36,4 +36,10 @@ function BuyWords.stages(from: number, to: number, stages: number): string
 	return BuyWords.say(tiers, if tiers > 0 then (to - 1) % stages else to - from, "STAGE")
 end
 
+-- A purchase that goes to the very top and passes a tier says so. The tiers and the rest would read
+-- the same from two different starts ("6 TIERS + 2 STAGES" from the first stage or the second).
+function BuyWords.upTo(words: string, top: boolean): string
+	return if top and string.find(words, "TIER") then "BUY ALL" else words
+end
+
 return BuyWords

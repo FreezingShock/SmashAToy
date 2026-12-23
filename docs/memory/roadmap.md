@@ -32,7 +32,7 @@ From the project's goal. Nothing here is started without Nate.
 | Rare variants and lucky moments | Traits and sizes built |
 | More ways to win toys | Toy Drop and Toy Cannon built |
 | Playing together | Co-op smashing built |
-| Starting over | Rebirth rules built; its card says what is still missing |
+| Starting over | Rebirth built, with its space room and upgrade tree |
 | Pets | After the milestone |
 | Toy and pet maker | After the milestone |
 | Prize Drum spin (earned tokens) | Designed, not built |

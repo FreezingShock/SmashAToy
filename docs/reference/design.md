@@ -4,7 +4,7 @@ Numbers live in `src/shared/Economy.luau`. The [design doc](https://claude.ai/ar
 
 ## Loop
 
-Pick a rarity and pay, steer the claw over the toy you want, drop it, time the squeezes, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
+Pick a rarity and pay, steer the claw over the toy you want, drop it, brace against the arrows, play the timing game, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
 
 ## Start
 
@@ -47,7 +47,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 1.5 (Uncommon pays about a third more a minute than Common), Rare in about 4, Divine in about 61 (a casual player 57), a weapon at the top level in about 116 and everything in about 126. The longest wait between purchases is about 5 minutes. A first rebirth takes about 85 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 1.5 (Uncommon pays about a third more a minute than Common), Rare in about 4, Divine in about 57 (a casual player 55), a weapon at the top level in about 115 and everything in about 123 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 85 minutes, the next ones about 55, the eighth about 78 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

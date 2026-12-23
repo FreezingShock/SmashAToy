@@ -80,9 +80,13 @@ _all=[prize(VR,_pit) for _ in range(100000)]
 MEAN=(sum(v for v,_ in _all)/len(_all),sum(h for _,h in _all)/len(_all)) # for judging what to buy
 _any=[roll(VR) for _ in range(100000)]
 ANY=(sum(v for v,_ in _any)/1e5,sum(h for _,h in _any)/1e5) # a toy nobody chose
-# smash tools a player also buys, same numbers as Tools.luau: (cost, power, interval, cooldown), cheapest first
-TOOLS=[(0,1,.55,0),(120,.55,.25,0),(300,2.4,.9,0),(500,.8,.25,0),(700,.6,.15,0),(1000,4.5,1,0),(1400,9,.5,6),(1900,12,.5,6),
- (2600,8,.5,5),(3400,1.6,.5,10),(4500,6,1.2,0),(5500,16,.5,10),(24000,30,.5,25),(42000,80,1,45)]
+# smash tools a player also buys, read from Tools.luau: (cost, power, interval, cooldown), cheapest first
+TOOLS=[]
+for body in re.split(r'\{ id = "',(LUAU_TOOLS:=(pathlib.Path(__file__).resolve().parent.parent/'src/shared/Tools.luau').read_text()))[1:]:
+  if body.startswith('fists'): continue # the sim starts with the hammer
+  n={k:float(v) for k,v in re.findall(r'\b(cost|power|interval|cooldown|bites) = ([\d.]+)',body.split(' },')[0])}
+  TOOLS.append((n['cost'],n['power']*n.get('bites',1),n['interval'],n['cooldown']))
+TOOLS.sort()
 def hit(i,l): # what weapon i does a second at level l; the big ones are only out of recharge now and then
   _,p,every,cool=TOOLS[i]; tier=l//4
   if cool: return .6*p*DAMAGE[l]/(cool*(1-RECHARGE*tier))

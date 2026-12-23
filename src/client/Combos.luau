@@ -13,7 +13,8 @@ local Combos = {}
 local side, coming = 0, { 0 } -- the last strike: which side it is on, and the stops from it on (Combo.coming)
 
 local nextStrike = math.random(0, 5000) -- a different run of combos every time the game starts
-local first = 0 -- the strike the player began with
+local upNext = 0 -- the side the next strike is on
+local sideBegan, lastTake = 0, 0 -- when this side did, and when the last strike did
 local lapses = 0 -- when the combo is over if nothing follows
 
 local function specOf(info: any): any
@@ -30,7 +31,7 @@ function Combos.upcoming(info: any): number?
 		if nextStrike % spec.length ~= 0 then
 			nextStrike = Combo.after(spec, nextStrike)
 		end
-		first = nextStrike
+		side, upNext, sideBegan = 0, 0, 0
 	end
 	return nextStrike
 end
@@ -40,9 +41,15 @@ function Combos.take(info: any): number?
 	local n = Combos.upcoming(info)
 	if n then
 		nextStrike = n + 1
-		coming = Combo.coming(specOf(info), n, first)
-		side = Combo.side(specOf(info), n, first)
-		lapses = os.clock() + Combo.wait(info.interval) + Combo.Home
+		local now = os.clock()
+		if upNext ~= side or sideBegan == 0 then
+			side, sideBegan = upNext, now
+		end
+		-- the next side is settled one strike ahead, so AutoAim has time to find a spot there
+		local gap = math.clamp(now - lastTake, info.interval, Combo.wait(info.interval))
+		upNext = if Combo.onward(sideBegan, now, gap) then side + 1 else side
+		coming = Combo.coming(specOf(info), n, math.floor(math.max(0, sideBegan + Combo.Stay - now) / gap))
+		lapses, lastTake = now + Combo.wait(info.interval) + Combo.Home, now
 	end
 	return n
 end
@@ -50,7 +57,7 @@ end
 -- changes when the next strike comes from somewhere new
 function Combos.angle(info: any): number?
 	local n = Combos.upcoming(info)
-	return n and (Combo.route(specOf(info), n, first))
+	return n and (Combo.route(specOf(info), n, upNext))
 end
 
 -- the last strike: which side of the toy it is on, from 0, and the degrees to each stop left on that side
@@ -71,7 +78,7 @@ function Combos.from(toy: Instance, info: any): (Vector3?, boolean)
 	local out = (root.Position - floor.Position) * Vector3.new(1, 0, 1)
 	out = if out.Magnitude < 0.5 then Vector3.zAxis else out.Unit
 	local _, high = Combo.place(specOf(info), n)
-	local angle = Combo.route(specOf(info), n, first)
+	local angle = Combo.route(specOf(info), n, upNext)
 	local way = CFrame.Angles(0, math.rad(angle), 0) * out
 	return Vector3.new(floor.Position.X, root.Position.Y, floor.Position.Z) + way * Config.Attack.Ring, high
 end

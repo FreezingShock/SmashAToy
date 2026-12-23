@@ -22,6 +22,19 @@ Settings.List = {
 		},
 	},
 	{
+		id = "music",
+		name = "Music",
+		about = "The arcade's jazz band",
+		default = 0.5,
+		choices = {
+			{ label = "OFF", value = 0 },
+			{ label = "25%", value = 0.25 },
+			{ label = "50%", value = 0.5 },
+			{ label = "75%", value = 0.75 },
+			{ label = "100%", value = 1 },
+		},
+	},
+	{
 		id = "coop",
 		name = "Who can help you smash",
 		about = "Visitors in your Arcade. You keep all your parts",
