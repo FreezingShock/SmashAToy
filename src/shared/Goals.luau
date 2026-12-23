@@ -41,6 +41,16 @@ local function percent(share: number): string
 	return `{math.floor(share * 100 + 1e-6)}%`
 end
 
+-- coins with commas, as on every other price
+local function coins(n: number): string
+	local text = tostring(n)
+	local count
+	repeat
+		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
+	until count == 0
+	return text
+end
+
 local FEW, SCRAPS = 5, 0.25 -- pieces, and share of the bag
 
 -- A few parts missed before a sale are not worth going back for: they stay on the floor and are
@@ -92,20 +102,20 @@ local function loop(s: any): Goal
 	local _, price = clawStep(s)
 	if price and s.coins >= price then
 		return { step = 1, words = "Upgrade your claw at the sign beside it.", short = "Upgrade your claw!",
-			target = "clawUp", progress = 1, count = `UPGRADE {price}`, action = "upgrade" }
+			target = "clawUp", progress = 1, count = `UPGRADE {coins(price)}`, action = "upgrade" }
 	end
 	local tier = s.tiers and s.tiers[s.tier]
 	local cost = if tier then tier.playCost else 0
 	if s.tier > 1 and s.coins < cost then
 		-- short for the newest rarity: a Common play is cheaper, and free when even that is too dear
 		local common = s.tiers[1].playCost
-		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {common}.` else "Short on coins? Play Common for free.",
+		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {coins(common)}.` else "Short on coins? Play Common for free.",
 			short = if common > 0 then "Play Common!" else "Play Common free!", target = "claw",
-			count = if common > 0 then `PLAY {common}` else "FREE PLAY" }
+			count = if common > 0 then `PLAY {coins(common)}` else "FREE PLAY" }
 	end
 	return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 		progress = if cost > 0 then math.clamp(s.coins / cost, 0, 1) else 1,
-		count = if cost > 0 then `PLAY {cost}` else "FREE PLAY" }
+		count = if cost > 0 then `PLAY {coins(cost)}` else "FREE PLAY" }
 end
 
 -- `away`: outside their own room; `cart`: Rusty's cart in the hall is closer than their counter.
