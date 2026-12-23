@@ -66,6 +66,17 @@ local function restored(): boolean
 	return not folder() and not ChuteGame.playing() and camera.CameraType == Enum.CameraType.Custom and player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 16
 end
 
+-- clothes that arrive after the body was made small fit it, and leave it whole
+do
+	local Rig = Mock.require(Arcade.client:FindFirstChild("WorkerRig"))
+	local small = Rig.build("mechanic", 77)
+	small:ScaleTo(0.3)
+	Mock.step(1)
+	check(small:GetAttribute("Dressed") and small:FindFirstChildOfClass("Accessory"), "a small worker is dressed")
+	check(math.abs(small:FindFirstChild("Head").Size.Y - 0.3) < 1e-3 and math.abs(small:GetScale() - 0.3) < 1e-3, "and keeps its size")
+	small:Destroy()
+end
+
 -- a whole ride, watched, with the fan used once ------------------------------------------------------------
 tickets(3)
 local before = Workers.count(session.data)

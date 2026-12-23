@@ -473,7 +473,7 @@ local function open(data: any, machine: Model): any
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12),
 		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, phase = "ride", since = os.clock(), next = data,
 	}
-	g.actor = WorkerActor.new(folder, "intern", 1, TALL, origin * CFrame.new(g.at))
+	g.actor = WorkerActor.new(folder, nil, 1, TALL, origin * CFrame.new(g.at))
 	g_ = g
 	PlayStage.hide(hidden, true)
 	setFrozen(true)

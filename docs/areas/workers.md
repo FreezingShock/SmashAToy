@@ -21,6 +21,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 ## Lessons
 
 - Clothes arrive a moment after the body. Ask for them early (`ChuteGame.onDone` builds the winner once before the dive), and leave room for hats instead of measuring the model.
+- Scaling a dressed body to 1 and back lost its head in Studio: scale the clothes to the body (`WorkerRig` does).
 - In the reveal somebody who spins shows their back half the time: `Reveal` sways an actor and spins a toy.
 - `Reveal` and `RevealCards.present` take any prize: pass an `actor` and `cards`. Do not copy them.
 - The film draws workers undressed and without the pictures on the doors. Judge both in Studio.
@@ -47,7 +48,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/client/WorkerActor.luau` | A worker in the tower and the reveal |
 | `src/client/WorkersWindow.luau` | WORKERS: the four at work, the bench, one worker's card |
 | `src/client/WorkerCard.luau` | Portrait, stars and hover card, shared by the menus |
-| `src/client/WorkerRig.luau` | Builds the R6 body and dresses it |
+| `src/client/WorkerRig.luau` | Builds the R6 body and dresses it; `bare` for a shape |
 | `src/client/WorkerAnim.luau` | Roblox's R6 animations |
 | `src/client/WorkerAura.luau` | What a trait looks like |
 | `src/client/WorkerView.luau` | Workers in the Arcade |
