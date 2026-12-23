@@ -17,10 +17,11 @@ function Trip.start(rebirths: number): any
 		tools = { bat = true }, stash = { { id = "sir_quackers", mult = 1, removed = 0 } } },
 		MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 	local game = Arcade.start()
+	Mock.studio = true -- where the songs play before they are uploaded
 	game.enter()
 	local Client = Arcade.client
 	local Rebirth, Cosmos = Mock.require(Client:FindFirstChild("Rebirth")), Mock.require(Client:FindFirstChild("Cosmos"))
-	local Anim = Mock.require(Client:FindFirstChild("Anim"))
+	local Anim, Music = Mock.require(Client:FindFirstChild("Anim")), Mock.require(Client:FindFirstChild("Music"))
 	local camera, Lighting = Mock.workspace.CurrentCamera, Mock.game:GetService("Lighting")
 	local Type = roblox.Enum.CameraType
 	local pad = game.find("PadTop")
@@ -75,6 +76,8 @@ function Trip.start(rebirths: number): any
 		end
 		check(not game.player.Character.HumanoidRootPart.Anchored, what .. ": the body can walk")
 		check(camera.CameraSubject == game.player.Character.Humanoid, what .. ": the camera follows the body that stands there")
+		local hush, below = Rebirth.music()
+		check(not hush and not below, what .. ": the Arcade's own music may play again")
 		check(#Mock.warnings == 0, what .. ": " .. tostring(Mock.warnings[1]))
 	end
 	local function until_(when: () -> boolean, most: number): number
@@ -109,7 +112,7 @@ function Trip.start(rebirths: number): any
 	camera.CameraSubject = game.player.Character.Humanoid -- as Roblox does for the first body
 
 	return {
-		game = game, last = last, pad = pad, camera = camera, Lighting = Lighting, Type = Type, Rebirth = Rebirth, Cosmos = Cosmos, Anim = Anim,
+		game = game, last = last, pad = pad, camera = camera, Lighting = Lighting, Type = Type, Rebirth = Rebirth, Cosmos = Cosmos, Anim = Anim, Music = Music,
 		prompt = game.find("Rebirth"), stand = game.find("RebirthStand"),
 		respawn = respawn, look = look, clean = clean, until_ = until_, goTo = goTo, press = press, atTree = atTree, down = down,
 	}

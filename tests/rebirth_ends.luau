@@ -7,7 +7,7 @@ local Trip = require("./trip")
 
 local check = Arcade.check
 local trip = Trip.start(1)
-local game, Rebirth, Anim, prompt = trip.game, trip.Rebirth, trip.Anim, trip.prompt
+local game, Rebirth, Anim, Music, prompt = trip.game, trip.Rebirth, trip.Anim, trip.Music, trip.prompt
 local respawn, look, clean, until_, goTo, press, atTree, down = trip.respawn, trip.look, trip.clean, trip.until_, trip.goTo, trip.press, trip.atTree, trip.down
 Mock.step(1)
 
@@ -22,6 +22,25 @@ for _, wait_ in { 0.6, 2, 3.6, 6, 12 } do
 	respawn()
 	Mock.step(4, 1 / 30)
 	clean(`respawned after {wait_}`, before)
+end
+
+-- on the way up as well, where a long piece plays
+do
+	local before = look()
+	goTo(prompt.Parent.Position)
+	Mock.step(0.5)
+	game.toServer:FireServer("dive")
+	until_(atTree, 14)
+	Mock.step(0.5)
+	press("GO BACK UP")
+	until_(function()
+		return Music.playing() == "ascension"
+	end, 3)
+	check(Music.playing() == "ascension", "on the way up")
+	respawn()
+	Mock.step(4, 1 / 30)
+	clean("respawned on the way up", before)
+	check(Music.playing() ~= "ascension", "a new body ends the piece for the way up")
 end
 
 -- and while the hatch or the room is only half built, as on a slow phone: here every frame does the

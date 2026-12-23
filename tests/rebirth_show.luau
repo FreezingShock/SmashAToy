@@ -10,7 +10,7 @@ local Trip = require("./trip")
 local check = Arcade.check
 local trip = Trip.start(0)
 local game, last, pad, camera, Lighting, Type = trip.game, trip.last, trip.pad, trip.camera, trip.Lighting, trip.Type
-local Rebirth, prompt = trip.Rebirth, trip.prompt
+local Rebirth, Music, prompt = trip.Rebirth, trip.Music, trip.prompt
 local look, clean, until_, goTo, press, atTree, down = trip.look, trip.clean, trip.until_, trip.goTo, trip.press, trip.atTree, trip.down
 
 -- the console
@@ -48,7 +48,7 @@ for _, part in game.plot:GetDescendants() do
 end
 check(Lighting.Brightness ~= 0, "the room still has its own light")
 check(not Mock.workspace:FindFirstChild("GoalTrail"), "the goal trail does not stand in front of the camera")
-local seen = false
+local seen, hushed = false, false
 until_(function()
 	for _, object in game.gui:GetDescendants() do
 		if object:IsA("TextLabel") and object.Visible then
@@ -56,12 +56,15 @@ until_(function()
 		end
 	end
 	seen = seen or string.find(game.texts(), "%+3 STARS") ~= nil
+	hushed = hushed or Rebirth.music()
 	return down()
 end, 8)
 check(seen, "the card says what it paid")
+check(hushed, "no music on the way down: the dive has its own sound")
 check(down() and Lighting.Brightness == 0, "in space, with the lights of space")
 check(not Mock.workspace:FindFirstChild("Hatch"), "the hatch upstairs is gone meanwhile")
 check(until_(atTree, 8) < 8, "the tree opens")
+check(Music.playing() == "deep_shelf", "the galaxy room has its own song")
 Mock.step(1)
 check(#Mock.warnings == 0, tostring(Mock.warnings[1]))
 
@@ -83,11 +86,17 @@ Mock.step(0.6)
 Rebirth.setState(last.state) -- news from the server while the buttons are gone
 Mock.step(0.2)
 check(Rebirth.active() and not atTree(), "no button stays behind in the dark")
+Mock.step(0.5)
+check(Music.playing() == "ascension", "the way up has its own piece, from the moment the hatch opens")
 check(until_(function()
 	return not Rebirth.active()
 end, 14) < 14, "the way back ends")
+check(Music.playing() == "ascension", "which rings out in the Arcade")
 Mock.step(1)
 clean("back up", before)
+Music.moment(nil)
+Mock.step(4)
+check(Music.playing() ~= "deep_shelf", "and then the Arcade's own songs go on")
 root = game.player.Character.HumanoidRootPart
 check((root.Position - pad.Position).Magnitude < 40 and root.Position.Y > pad.Position.Y, "the body stands by the pad")
 until_(function()
@@ -125,6 +134,7 @@ while Rebirth.active() and took < 12 do
 	took += 0.25
 end
 check(took < 6, "and the way up")
+check(Music.playing() ~= "ascension", "without the end of a piece that no longer fits")
 Mock.step(1)
 clean("clicked through", before)
 Arcade.done("rebirth trip")
