@@ -158,12 +158,9 @@ function Goals.unlock(s: any): Unlock?
 	end
 	local here = Economy.ToyTiers[s.tier]
 	if here and s.clawStage then
-		local stage = here.stageCost[s.clawStage]
-		local following = Economy.ToyTiers[s.tier + 1]
-		if stage then
-			offer("Claw machine upgrade", "machine", stage)
-		elseif following then
-			offer(`{following.rarity} claw machine`, "machine", following.unlockCost)
+		local step = Rules.nextClawStep(s, Economy)
+		if step then
+			offer(if step.stage > 1 then "Claw machine upgrade" else `{Economy.ToyTiers[step.tier].rarity} claw machine`, "machine", step.cost)
 		end
 	end
 	if not best then

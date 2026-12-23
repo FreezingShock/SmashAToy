@@ -14,6 +14,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
+local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Store = require(Shared:WaitForChild("Store"))
 local TierLook = require(Shared:WaitForChild("Models"):WaitForChild("TierLook"))
@@ -276,8 +277,11 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 	end
 	-- the rarest toys this player can win, to measure a bag with
 	local best = Economy.ToyTiers[state.tier or 1]
+	local function holds(bag: any): number
+		return Rules.lifted(state, "bag", bag.capacity)
+	end
 	local function load(bag: any): number
-		return math.floor(bag.capacity / best.voxels * best.value * sellBonus(state))
+		return math.floor(holds(bag) / best.voxels * best.value * sellBonus(state))
 	end
 	for i, bag in Bags.List do
 		local used, owned = i == state.bag, i <= state.bags
@@ -286,7 +290,7 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 			main = { label = "WEARING", face = "grey", icon = "check", act = function()
 				actions.warn("You are already wearing that bag.", { bag = i })
 			end }
-		elseif owned and bag.capacity < state.bagVoxels then
+		elseif owned and holds(bag) < state.bagVoxels then
 			main = { label = "SELL FIRST", face = "grey", icon = "lock", act = function()
 				actions.warn("That bag is too small for what you carry. Sell first.", { kind = "bagFull", bag = i })
 			end }
@@ -310,11 +314,11 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 		end
 		local other = if used then nil else worn
 		local rows = {
-			compare("Holds", bag.capacity, other and other.capacity, Ui.number, "bag"),
-			compare("Room left", math.max(0, bag.capacity - math.ceil(state.bagVoxels - 1e-6)),
-				other and math.max(0, other.capacity - math.ceil(state.bagVoxels - 1e-6)), Ui.number, "bag"),
+			compare("Holds", holds(bag), other and holds(other), Ui.number, "bag"),
+			compare("Room left", math.max(0, holds(bag) - math.ceil(state.bagVoxels - 1e-6)),
+				other and math.max(0, holds(other) - math.ceil(state.bagVoxels - 1e-6)), Ui.number, "bag"),
 			compare("Full load", load(bag), other and load(other), Ui.number, "coins"),
-			compare(`{best.rarity} toys it fits`, math.floor(bag.capacity / best.voxels * 10) / 10, other and math.floor(other.capacity / best.voxels * 10) / 10, function(value)
+			compare(`{best.rarity} toys it fits`, math.floor(holds(bag) / best.voxels * 10) / 10, other and math.floor(holds(other) / best.voxels * 10) / 10, function(value)
 				return tostring(math.round(value * 10) / 10)
 			end),
 			compare("Reach", bag.reach, other and other.reach, studs),
@@ -329,7 +333,7 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 		local color = rgb(bag.color)
 		table.insert(out, {
 			key = bag.id, name = bag.name, about = bag.about, icon = Icons.bag(i), color = color, light = GearInfo.tier("bag", i - 1),
-			note = if used then "WORN" else Ui.number(bag.capacity), noteUnit = if used then nil else "bag", mark = if owned then nil else "lock", used = used, owned = owned,
+			note = if used then "WORN" else Ui.number(holds(bag)), noteUnit = if used then nil else "bag", mark = if owned then nil else "lock", used = used, owned = owned,
 			status = if used then "WEARING IT" elseif owned then "YOURS" else "NOT YOURS YET", tags = {}, rows = rows,
 			look = bag.id, style = "bag", word = "WORN",
 			parts = function()
@@ -360,7 +364,7 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 	local function measure(tool: any): any
 		local level = levelOf(tool)
 		local double, left = Rules.toolPerk(Economy, tool, level)
-		local hit = Rules.toolDamage(Economy, tool, level)
+		local hit = Rules.toolDamage(Economy, tool, level) * (1 + Prestige.perk(state, "damage"))
 		local use, wait = hit * (tool.bites or 1), math.max(tool.interval, tool.cooldown * left)
 		return { hit = hit, use = use, double = double, wait = wait, rate = use / wait }
 	end

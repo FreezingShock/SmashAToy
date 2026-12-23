@@ -44,6 +44,36 @@ Economy.Tickets = {
 	chance = { 0.35, 0.4, 0.46, 0.54, 0.62, 0.72, 0.85 },
 }
 
+-- Toy Drop, the peg board machine beside the claw (shared/Drop). It is played with capsules, which only
+-- smashing toys makes: never sold, never swapped for coins, and every drop wins a toy. Keep it so, or
+-- it becomes a game of chance for something of value, which Roblox does not allow.
+Economy.Drop = {
+	start = 2,
+	every = 3, -- toys smashed by the player for one capsule
+	max = 99,
+	priceShare = 0.4, -- its stages and rarities cost this share of the claw machine's
+	chute = { 2, 10 }, -- the first and last column the chute can let go over
+	sweep = 1.5, -- seconds from one end to the other
+	-- between the chute and the fall: three cards that each change something
+	cards = 3,
+	deck = {
+		{ id = "wind_left", name = "Wind left", about = "Every bounce leans left", chance = 0.2, wind = -1 },
+		{ id = "wind_right", name = "Wind right", about = "Every bounce leans right", chance = 0.2, wind = 1 },
+		{ id = "cups_left", name = "Toys left", about = "All toys move one cup left", chance = 0.125, slide = -1 },
+		{ id = "cups_right", name = "Toys right", about = "All toys move one cup right", chance = 0.125, slide = 1 },
+		{ id = "gold", name = "Gold pegs", about = "Three more gold pegs", chance = 0.1 },
+		{ id = "none", name = "Nothing", about = "Nothing changes", chance = 0.25 },
+	},
+	gust = 0.1, -- how much more often a bounce goes with the wind, for each card
+	cardPegs = 3, -- pegs a gold card lights
+	litPegs = { 5, 6, 7 }, -- gold pegs at the start, by stage of the machine
+	pegValue = 0.1, -- what each gold peg touched adds to the toy's worth
+	nudges = 3, -- pushes in one drop
+	perfect = 0.1, -- seconds before a bounce: always works
+	good = 0.21, -- works this often:
+	goodChance = 0.75,
+}
+
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
 Economy.ToyBonus = { Common = 0.005, Uncommon = 0.005, Rare = 0.01, Epic = 0.01, Legendary = 0.01, Mythic = 0.0125, Divine = 0.015 }
 

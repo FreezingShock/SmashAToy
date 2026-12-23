@@ -1,5 +1,6 @@
 -- The upgrade sign's window: the whole path as seven columns of three stages. Tap any step ahead to
 -- skip to it, or buy as far as the coins reach. The price of a skip is the sum of its steps.
+-- Toy Drop's board opens the same window on its own path (`Drop` below).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -7,6 +8,7 @@ local BuyWords = require(Shared:WaitForChild("BuyWords"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Rules = require(Shared:WaitForChild("Rules"))
+local Drop = require(Shared:WaitForChild("Drop"))
 
 local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
@@ -32,9 +34,69 @@ local function nameOf(tier: number, stage: number): string
 	return `{string.upper(Rarity.Order[tier])} {ROMAN[stage]}`
 end
 
-function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+-- what differs between the two machines
+type Machine = {
+	name: string, -- of the window
+	title: string,
+	rim: Color3,
+	wide: { number }, -- of the title: on a phone, elsewhere
+	buys: string, -- the message that buys a step
+	path: (any) -> { Rules.ClawStop },
+	reach: (any) -> Rules.ClawStop?,
+	here: (any) -> (number, number), -- tier and stage
+	tip: (number, number, number?, boolean, boolean) -> any,
+	ended: (any) -> string, -- what the foot says when there is no step to buy
+	extra: (Rules.ClawStop) -> string, -- what a single step brings
+}
+
+local function bonus(stop: Rules.ClawStop): number
+	return math.round((Economy.StageValue[stop.stage] - 1) * 100)
+end
+
+local CLAW: Machine = {
+	name = "clawpath", title = "CLAW", rim = C.blue, wide = { 130, 230 }, buys = "clawUp",
+	path = function(state)
+		return Rules.clawPath(state, Economy)
+	end,
+	reach = function(state)
+		return Rules.clawReach(state, Economy)
+	end,
+	here = function(state)
+		return state.tier, state.clawStage
+	end,
+	tip = Tips.clawStep,
+	ended = function()
+		return "Every claw is yours. This is the top!"
+	end,
+	extra = function(stop)
+		return if bonus(stop) > 0 then `Toys pay +{bonus(stop)}%` else `New toys: {Rarity.Order[stop.tier]}`
+	end,
+}
+
+local DROP: Machine = {
+	name = "droppath", title = "TOY DROP", rim = C.pink, wide = { 210, 360 }, buys = "dropUp",
+	path = function(state)
+		return Drop.upgradePath(state, Economy)
+	end,
+	reach = function(state)
+		return Drop.upgradeReach(state, Economy)
+	end,
+	here = function(state)
+		return state.dropTier, state.dropStage
+	end,
+	tip = Tips.dropStep,
+	ended = function(state)
+		local following = Rarity.Order[state.dropTier + 1]
+		return if following then `Upgrade your claw machine to {following} to go on.` else "Every drop is yours. This is the top!"
+	end,
+	extra = function(stop)
+		return if bonus(stop) > 0 then `Toys pay +{bonus(stop)}%, {Drop.litPegs(Economy, stop.stage)} gold pegs` else `New toys: {Rarity.Order[stop.tier]}`
+	end,
+}
+
+local function build(machine: Machine, parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
 	local kit = Panels.kit
-	local window, header = kit.frame(parent, compact, C.blue, "CLAW", if compact then 130 else 230)
+	local window, header = kit.frame(parent, compact, machine.rim, machine.title, machine.wide[if compact then 1 else 2])
 	local coins = kit.closeAndCoins(header, compact, actions.close)
 
 	local wide, pad, top = if compact then 804 else 1120, if compact then 16 else 28, if compact then 64 else 108
@@ -53,7 +115,7 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 
 	local function drawGrid(state: any, path: { any })
 		kit.clear(grid)
-		local here = Rules.clawIndex(Economy, state.tier, state.clawStage)
+		local here = Rules.clawIndex(Economy, machine.here(state))
 		local stops = {}
 		for _, stop in path do
 			stops[stop.index] = stop
@@ -69,6 +131,7 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				local index = Rules.clawIndex(Economy, tier, stage)
 				local stop = stops[index]
 				local owned = index <= here
+				local needs = not owned and not stop -- waits for a better claw machine
 				local inSkip = stop and chosen and index <= chosen
 				local y = head + 4 + (#Economy.StageValue - stage) * (block + gap) -- stage III on top, like the sign
 				local button, body = Anim.tile({ Name = "Step" .. index, Position = UDim2.fromOffset(x, y),
@@ -78,17 +141,20 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				Ui.rim(body, if index == chosen then C.text elseif inSkip then C.green elseif owned then color else color:Lerp(C.window, 0.6))
 				Ui.text({ Size = UDim2.new(1, 0, 0.5, 0), Position = UDim2.fromScale(0, 0.06), TextSize = if compact then 18 else 32,
 					TextColor3 = if owned or stop == path[1] or inSkip then C.text else C.muted, Text = ROMAN[stage], Parent = body })
-				Amount.new(body, { unit = if index == here or owned then "" else "coins", size = if compact then 12 else 16,
-					text = if index == here then "YOU" elseif owned then "OWNED" else Ui.number(stop.total),
+				Amount.new(body, { unit = if index == here or owned or needs then "" else "coins", size = if compact then 12 else 16,
+					text = if index == here then "YOU" elseif owned then "OWNED" elseif needs then "LOCKED" else Ui.number(stop.total),
 					color = if stop and stop.total <= state.coins then C.cream else C.soft, align = Enum.HorizontalAlignment.Center,
 					props = { Name = "Cost", Size = UDim2.new(1, -6, 0.4, 0), Position = UDim2.new(0, 3, 0.55, 0) } })
 				Tooltip.attach(button, function()
-					return Tips.clawStep(tier, stage, if stop then stop.total else nil, index == here)
+					return machine.tip(tier, stage, if stop then stop.total else nil, index == here, needs)
 				end)
 				button.Activated:Connect(function()
 					if stop then
 						chosen = index
 						draw(last)
+					elseif needs then
+						Anim.shake(body)
+						actions.warn(`Upgrade your claw machine to {rarity} first.`, { kind = "locked" })
 					end
 				end)
 			end
@@ -109,16 +175,14 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				TextSize = text, TextColor3 = tint, TextXAlignment = Enum.TextXAlignment.Left, Text = said, Parent = foot })
 		end
 		if not pick then
-			line(0.25, "Every claw is yours. This is the top!", C.green)
+			line(0.25, machine.ended(state), C.green)
 			return
 		end
-		local bonus = math.round((Economy.StageValue[pick.stage] - 1) * 100)
 		line(0.05, if steps == 1 then `Next: {nameOf(pick.tier, pick.stage)}` else `Skip to {nameOf(pick.tier, pick.stage)}: {steps} upgrades`, C.text)
-		line(0.5, if reach then `Buy all ends at {nameOf(reach.tier, reach.stage)}` elseif bonus > 0 then `Toys pay +{bonus}%`
-			else `New toys: {Rarity.Order[pick.tier]}`, C.soft)
+		line(0.5, if reach then `Buy all ends at {nameOf(reach.tier, reach.stage)}` else machine.extra(pick), C.soft)
 		local function buy(index: number)
 			actions.close() -- the camera shows the machine
-			actions.send("clawUp", index)
+			actions.send(machine.buys, index)
 		end
 		local function button(name: string, x: number, face: string, label: string, price: number, ready: boolean, index: number, short: number)
 			local made: BuyButton.Button
@@ -135,7 +199,7 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			made.root.Name = name
 			made.price(price, ready)
 		end
-		local here = Rules.clawIndex(Economy, state.tier, state.clawStage)
+		local here = Rules.clawIndex(Economy, machine.here(state))
 		button("Buy", 0.455, "lime", BuyWords.stages(here, pick.index, #Economy.StageValue), pick.total,
 			state.coins >= pick.total, pick.index, pick.total - state.coins)
 		-- everything the coins reach, unless the button beside it already says so
@@ -149,8 +213,7 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			return
 		end
 		last = state
-		local path = Rules.clawPath(state, Economy)
-		local reach = Rules.clawReach(state, Economy)
+		local path, reach = machine.path(state), machine.reach(state)
 		if not chosen or not path[1] or chosen < path[1].index then
 			chosen = if path[1] then path[1].index else nil
 		end
@@ -160,13 +223,21 @@ function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		for _, stop in path do
 			paid += if stop.total <= state.coins then 1 else 0
 		end
-		if changed("path", state.tier, state.clawStage, chosen, paid) then
+		if changed("path", state.tier, chosen, paid, machine.here(state)) then
 			drawGrid(state, path)
 			drawFoot(state, path, reach)
 		end
 	end
 
-	return { name = "clawpath", root = window, draw = draw }
+	return { name = machine.name, root = window, draw = draw }
+end
+
+function ClawPath.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	return build(CLAW, parent, compact, actions)
+end
+
+function ClawPath.drop(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	return build(DROP, parent, compact, actions)
 end
 
 return ClawPath
