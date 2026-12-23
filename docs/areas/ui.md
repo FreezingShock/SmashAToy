@@ -5,7 +5,6 @@ The shared look, and every window that is not the play screen: title, settings, 
 **Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using one. The play screen is the [hud](hud.md) card; SHOP and UPGRADES are [shop](shop.md).
 
 **Check:** `bash tools/test.sh run title loading changelog art animations bags book preload shop tooltips` (`shop` opens every window; `tooltips` draws every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
-**Check:** `bash tools/test.sh run art animations bags book changelog preload shop` (`shop` opens every window). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -24,7 +23,6 @@ The shared look, and every window that is not the play screen: title, settings, 
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player is a newcomer (0 coins), so the title is slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.
-- `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did.
 - Never key UI state by Instance in a weak table: Roblox drops entries for frames no script holds, and mid-fade ones stayed see-through. The mock cannot show this.
 - Never put `AutomaticSize` on a frame whose child is sized by scale and reaches past it, as drawn rims do: Roblox grows it for ever. `Ui.pill` and `Tag.new` size from the content row (`hug`). The previews do not show this either.
 - A label over a drawn frame needs room: rims reach 3 px past a card, a window's cabinet 12 px (8 on phones).
