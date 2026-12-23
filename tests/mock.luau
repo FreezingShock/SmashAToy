@@ -855,6 +855,26 @@ service("UserInputService", {
 		return Mock.keys[key.Name] == true
 	end,
 })
+do
+	local chat = service("TextChatService", {
+		CanUserChatAsync = function()
+			return true
+		end,
+	})
+	rawget(chat, "_props").MessageReceived = signal()
+	for _, name in { "ChatWindowConfiguration", "ChatInputBarConfiguration", "BubbleChatConfiguration" } do
+		Instance_.new(name, chat)
+	end
+	local channels = Instance_.new("Folder", chat)
+	channels.Name = "TextChannels"
+	-- what was sent to the public channel; a suite answers with MessageReceived
+	Mock.sent = {}
+	local general = Instance_.new("TextChannel", channels)
+	general.Name = "RBXGeneral"
+	rawget(general, "_props").SendAsync = function(_, text)
+		table.insert(Mock.sent, text)
+	end
+end
 service("StarterGui", { SetCoreGuiEnabled = function() end })
 service("PhysicsService", {
 	RegisterCollisionGroup = function() end,

@@ -20,6 +20,7 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
+local Chat = require(script.Parent.Chat)
 local Dock = require(script.Parent.Dock)
 local Hotbar = require(script.Parent.Hotbar)
 local Gains = require(script.Parent.Gains)
@@ -109,6 +110,7 @@ local function showHud()
 	-- selling in a conversation still shows the counter while the coins land; pop-ups and coins go over its black bars
 	purse.Visible = show or Purse.flying()
 	gearRoot.Visible = show
+	Chat.setVisible(show)
 	-- on a phone, Roblox's thumbstick and jump button would lie over a window's buttons
 	GuiService.TouchControlsEnabled = not (menuOpen or openPanel ~= nil or busy)
 	gui.DisplayOrder = if talking then 6 else 0
@@ -528,6 +530,10 @@ local function build()
 	end)
 
 	Sprint.make(hud, layout)
+	Chat.onOpen = function(open: boolean)
+		side.root.Visible = not open
+	end
+	Chat.make(hud, layout)
 
 	-- bag and tools along the bottom
 	Hotbar.make(hud, layout)
@@ -572,6 +578,7 @@ local function build()
 		Anim.stagger({ gearButton.body }, { from = 0.4 })
 		Hotbar.arrive()
 		Sprint.arrive()
+		Chat.arrive()
 	end
 	windows = Ui.clear({ Name = "Windows", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = page })
 	Popups.mount(page, layout)
@@ -604,6 +611,7 @@ resize = function()
 		local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
 		Hotbar.fit(fitted)
 		Sprint.fit(fitted)
+		Chat.fit(fitted)
 	end
 end
 

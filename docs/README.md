@@ -61,6 +61,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [ceiling-line](reference/ceiling-line.md) | The waiting toys: rail, arm, hatch, sending one next |
 | [map-style](reference/map-style.md) | The look of walls and floors that Nate approved |
 | [sunlight](reference/sunlight.md) | Sun rays through the skylights and how to tune them |
+| [chat](reference/chat.md) | The custom chat, Roblox's chat rules and the 2027 change |
 | [shop](reference/shop.md) | How the Robux shop works, its cart and gifts, Roblox's rules |
 | [shop-launch](reference/shop-launch.md) | Putting it on sale: steps, prices, descriptions |
 | [shop-art](reference/shop-art.md) | Pictures for passes and deals |

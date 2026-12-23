@@ -4,7 +4,7 @@ How each piece on the play screen works. Shared looks (tickets, buttons, fonts, 
 
 ## What sits where
 
-Coin counter, gear and bag count top right, with "+12" bag space and "+340" worth beside the bag count while parts fly in (`Gains.luau`; the meter holds back what is still in the air), the boost rings under them, the toy's health bar top centre, the menu tray left, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open; a window that sets `notices` (the shop, in its header) keeps its own spot for them. `HudParts.luau` draws the counter and tray. Roblox's player list is off so it does not cover the coins.
+Coin counter, gear and bag count top right, with "+12" bag space and "+340" worth beside the bag count while parts fly in (`Gains.luau`; the meter holds back what is still in the air), the boost rings under them, the toy's health bar top centre, the [chat](chat.md) top left, the menu tray under it, then the guide card, tool name, bag and hotbar along the bottom. Pop-ups sit under the health bar, or at the bottom while a window is open; a window that sets `notices` (the shop, in its header) keeps its own spot for them. `HudParts.luau` draws the counter and tray. Roblox's player list is off so it does not cover the coins.
 
 ## The toy's health bar
 

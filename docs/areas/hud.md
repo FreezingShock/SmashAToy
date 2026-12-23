@@ -2,9 +2,9 @@
 
 Everything on screen while playing: coins, menu tray, health bar, guide card, hotbar, backpack, boosts, sprint bar, pop-ups, badges and proximity prompts.
 
-**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), and [ui](../reference/ui.md) for the shared pieces.
+**Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh hud popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh hud chat popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -15,6 +15,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 ## Lessons
 
+- Roblox changes chat in 2027 (May, perhaps February): read [chat](../reference/chat.md) before touching it, and recheck its links.
 - An entrance moves a cell around a thing (`Anim.cell`), never the thing itself, which may be bumping or scrolling. Hide with `Visible`, not a fade: an interrupted fade stays see-through.
 - Preview floating numbers mid-flight and with the longest toy name: both health bar overlaps only showed that way.
 - Preview all seven rarities after touching `Ticket.luau`: Common's light grey swallowed the white words.
@@ -38,6 +39,9 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 |---|---|
 | `src/client/Walk.luau` | Stops and frees the player's feet |
 | `src/client/Windows.luau` | Every window: its builder and its side button. A new window is a row here |
+| `src/client/Chat.luau` | The chat: its bar, text box and messages |
+| `src/shared/ChatLog.luau` | Pure: what was said, grouping, tidying, refusals |
+| `src/shared/PlayerTag.luau` | Pure: a player's name, rebirths, OWNER and Arcade, the same everywhere |
 | `src/client/Dock.luau` | The menu tray on the left |
 | `src/client/Purse.luau` | The coin counter, and coins landing on it |
 | `src/client/Guide.luau` | Where the goal trail leads and when it shows, and SHOW ME |
