@@ -250,7 +250,7 @@ function TooltipCard.new(parent: Instance, tip: Tip, compact: boolean, resized: 
 		add(high)
 		local list = Ui.clear({ Name = "Rows", Size = UDim2.new(1, 0, 0, high), LayoutOrder = order, Parent = column })
 		for i, row in tip.rows do
-			local line = StatRow.new(list, { height = each, color = color, props = { AnchorPoint = Vector2.new(0.5, 0.5),
+			local line = StatRow.new(list, { height = each, width = inner, color = color, props = { AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0.5, 0, 0, (i - 1) * (each + between) + each / 2) } })
 			table.insert(bodies, line.root)
 			line.write(row)

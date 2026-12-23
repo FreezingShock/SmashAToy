@@ -161,7 +161,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Calmer goal trail, smash pad outlined | hud | Win a toy and walk to the pad: no circle anywhere, the pad's deck has the voxel outline, and at the pad the toy has it instead. The trail is slimmer and slower but still easy to follow through the hall; the smaller arrow hangs over the toy |
 | Labels behind the arrow | hud | Price tags over parts stay readable in a pile, and hide behind the toy, walls and arrow; prompt icons vanish behind the arrow and behind room walls; all of it on a phone |
 | Goal trail hidden while talking | characters | Old Gus |
-| New value rows | ui | Hover UPGRADES, the coins and a weapon, then open UPGRADES and ITEMS: rows have a pixel frame, names and numbers do not touch, on desktop and phone. Buy a level: the rows bounce and change |
+| New value rows | ui | Hover UPGRADES, the coins and a weapon, then open UPGRADES and ITEMS: rows have a pixel frame in the color of their icon or value, names and numbers do not touch, on desktop and phone. Buy a level: the rows bounce and change |
 | Tooltips, the rest | ui | Controller: select a weapon or a tile. Phone: tap a Core. A boost's card counting down |
 | Penny, Max, Tilly and Nova | characters | Desktop, one at phone size, one with a controller, two stacked prompts |
 | Teleport: phone notch, tools in hand, real avatars | map | No bare strip beside the notch; face, hair and tool on a real avatar |

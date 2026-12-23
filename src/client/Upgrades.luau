@@ -365,7 +365,8 @@ local function iconSlot(parent: Instance, size: number): (string) -> ()
 end
 
 -- what a tile says before it is picked: its level, what the next one changes, and what it costs
-local ROW_ICONS = { Damage = "power", ["Per second"] = "speed", ["Double hits"] = "double", Recharge = "timer", Speed = "speed", Holds = "bag" }
+local ROW_ICONS = { Damage = "power", ["Per second"] = "speed", ["Double hits"] = "double", Recharge = "timer", Speed = "speed", Holds = "bag",
+	["Walk speed"] = "speed", Sweeps = "magnet", Earns = "coin", ["Double pay"] = "double" }
 
 local function tipOf(entry: Entry, coins: number): TooltipCard.Tip
 	local tier = Tiers.of(entry.level, entry.max)
@@ -483,7 +484,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 	local rowY, rowHeight, gap = if compact then 33 else 52, if compact then 21 else 33, if compact then 1 else 3
 	local rows = {}
 	for i = 1, ROWS do
-		rows[i] = StatRow.new(parent, { height = rowHeight, color = C.edge, props = { Name = "Row" .. i,
+		rows[i] = StatRow.new(parent, { height = rowHeight, width = (if compact then 202 else 276) - pad * 2, color = C.edge, props = { Name = "Row" .. i,
 			Position = UDim2.fromOffset(pad, rowY + (i - 1) * (rowHeight + gap)), Size = UDim2.new(1, -pad * 2, 0, rowHeight) } })
 	end
 	-- from the bottom up: a small button, a whole tier, one level, the price
@@ -532,13 +533,11 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 	return function(entry, state)
 		current = entry
 		about.Text = Rich.marks(entry.about, C.green)
-		local color = tierColor(if entry.owned then Tiers.of(entry.level, entry.max) else 0)
 		for i, one in rows do
 			local info = entry.rows[i]
 			one.root.Visible = info ~= nil
 			if info then
-				one.paint(color)
-				one.write({ name = info.name, unit = ROW_KINDS[info.name], value = info.now, color = if info.next then C.text else C.gold,
+				one.write({ icon = ROW_ICONS[info.name] or "level", name = info.name, unit = ROW_KINDS[info.name], value = info.now, color = if info.next then C.text else nil,
 					gain = if info.next then "> " .. string.gsub(info.next, ">", "") else nil })
 			end
 		end

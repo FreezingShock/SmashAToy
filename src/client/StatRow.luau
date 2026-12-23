@@ -1,8 +1,15 @@
 -- One line of a list of numbers: a picture in its own well, what it is, and how much, in a pixel frame.
 -- Every hover card draws its rows here, and so do the windows that list the same numbers.
---   local row = StatRow.new(parent, { height = 33, color = C.gold })
+--   local row = StatRow.new(parent, { height = 33, width = 270, color = C.gold })
 --   row.write({ icon = "coin", name = "You have", value = "1,250" })     again for new words: it updates in place
+-- Its frame has the color of its value where that says something (Epic, ready to buy), else its icon's.
 -- A value may hold pictures: "{coin} 1,250". `StatRow.frame` is the empty frame, for a line of something else.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Rarity = require(Shared:WaitForChild("Rarity"))
+local Traits = require(Shared:WaitForChild("Traits"))
+
 local Amount = require(script.Parent.Amount)
 local Icons = require(script.Parent.Icons)
 local Pixel = require(script.Parent.Pixel)
@@ -17,30 +24,32 @@ export type Row = {
 	icon: string?,
 	name: string,
 	value: string, -- may hold pictures and rich text; with none, the name has the row and its color
-	unit: string?, -- a picture right before the value, as in Amount.Icons
-	color: Color3?, -- of the value, cream when left out
+	unit: string?, -- a picture right before the value, as in Amount.Icons; left out when it is the row's own icon
+	color: Color3?, -- of the value and the frame; cream and the icon's color when left out
 	gain: string?, -- how it changes or compares, green, or red when `good` is false
 	good: boolean?,
 }
 export type Spec = {
 	height: number, -- the words and pictures follow from it
-	color: Color3, -- of the frame
+	width: number, -- how wide it is, so a long value can shrink clear of its name
+	color: Color3, -- of the frame when neither the value nor the icon has one
 	props: { [string]: any }?, -- of the row; as wide as its parent when they say nothing
 }
-export type Line = { root: Frame, write: (row: Row) -> (), paint: (color: Color3) -> () }
+export type Line = { root: Frame, write: (row: Row) -> () }
 
 StatRow.Height = { desktop = 33, phone = 23 } -- in a hover card
 StatRow.Gap = { desktop = 2, phone = 1 }
 
 -- One line of words and pictures. Returns what writes it; the same words again do nothing.
-function StatRow.flow(parent: Instance, props: { [string]: any }, size: number, font: Font, align: Enum.HorizontalAlignment, outline: number?): (string, Color3) -> ()
+function StatRow.flow(parent: Instance, props: { [string]: any }, size: number, font: Font, align: Enum.HorizontalAlignment, outline: number?): (text: string, color: Color3, fit: number?) -> ()
 	local holder = Ui.clear(props)
 	holder.Parent = parent
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = align,
 		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, math.max(2, math.floor(size / 4))), Parent = holder })
 	local said = ""
-	return function(text, color)
-		local key = text .. color:ToHex()
+	return function(text, color, fit)
+		local real = math.floor(size * (fit or 1))
+		local key = `{text}{color:ToHex()}{real}`
 		if key == said then
 			return
 		end
@@ -56,7 +65,7 @@ function StatRow.flow(parent: Instance, props: { [string]: any }, size: number, 
 			if trimmed ~= "" then
 				order += 1
 				local label = Ui.text({ Name = "Words", Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false, RichText = true,
-					FontFace = font, TextSize = size, TextColor3 = color, Text = trimmed, LayoutOrder = order, Parent = holder })
+					FontFace = font, TextSize = real, TextColor3 = color, Text = trimmed, LayoutOrder = order, Parent = holder })
 				if outline then
 					Theme.outline(label, nil, outline)
 				end
@@ -70,7 +79,7 @@ function StatRow.flow(parent: Instance, props: { [string]: any }, size: number, 
 			end
 			words(string.sub(text, from, first - 1))
 			order += 1
-			Icons.new(name :: any, math.floor(size * 1.35), holder).LayoutOrder = order
+			Icons.new(name :: any, math.floor(real * 1.35), holder).LayoutOrder = order
 			from = last :: number + 1
 		end
 		words(string.sub(text, from))
@@ -103,6 +112,33 @@ function StatRow.frame(props: { [string]: any }, color: Color3, block: number): 
 	return root, paint
 end
 
+-- the color a row takes from its value or its icon
+function StatRow.hue(row: Row): Color3?
+	if row.color and row.color ~= C.text and row.color ~= C.cream then
+		return row.color
+	end
+	local icon = row.icon or ""
+	local kind, id = string.match(icon, "^(%l+)_(.+)$")
+	if kind == "trait" or kind == "size" then
+		local info: any = if kind == "size" then Traits.size(id) else Traits.get(id)
+		return if info then Color3.fromRGB(info.color[1], info.color[2], info.color[3]) else nil
+	elseif kind == "shard" then
+		for name, info in Rarity.Info do
+			if string.lower(name) == id then
+				return Color3.fromRGB(info.trim[1], info.trim[2], info.trim[3])
+			end
+		end
+	end
+	return Theme.IconHues[icon]
+end
+
+-- how much smaller a value has to be to stay clear of its name; the letters are guessed, a little wide
+local function fitOf(name: string, value: string, room: number, height: number): number
+	local bare, pictures = string.gsub(string.gsub(value, "<[^>]*>", ""), "{[%w_]+}", "")
+	local need = #bare * height * 0.26 + pictures * height * 0.75
+	return math.clamp((room - #name * height * 0.2 - height * 0.5) / math.max(1, need), 0.65, 1)
+end
+
 function StatRow.new(parent: Instance, spec: Spec): Line
 	local height = spec.height
 	local block = if height >= 28 then 2 else 1
@@ -129,14 +165,14 @@ function StatRow.new(parent: Instance, spec: Spec): Line
 	end
 	paint(spec.color)
 	local shown: string? = nil
+	local left = 0
 	local function place()
-		local x = edge + pad + (if shown then side + block * 2 else 0)
-		name.Position, name.Size = UDim2.fromOffset(x, 0), UDim2.new(1, -x - edge, 1, 0)
+		left = edge + pad + (if shown then side + block * 2 else 0)
+		name.Position, name.Size = UDim2.fromOffset(left, 0), UDim2.new(1, -left - edge, 1, 0)
 	end
 	place()
 	return {
 		root = root,
-		paint = paint,
 		write = function(row)
 			if row.icon ~= shown then
 				shown = row.icon
@@ -153,8 +189,12 @@ function StatRow.new(parent: Instance, spec: Spec): Line
 			end
 			name.Text = string.upper(row.name)
 			name.TextColor3 = if row.value == "" then row.color or C.text else C.text
-			local value = if row.unit and row.unit ~= "" then `\{{Amount.Icons[row.unit] or row.unit}} {row.value}` else row.value
-			write(if row.gain then `{value} {Rich.paint(row.gain, if row.good == false then C.red else C.green)}` else value, row.color or C.cream)
+			local unit = if row.unit and row.unit ~= "" then Amount.Icons[row.unit] or row.unit else nil
+			local value = if unit and unit ~= row.icon then `\{{unit}} {row.value}` else row.value
+			local said = if row.gain then `{value} {row.gain}` else value
+			write(if row.gain then `{value} {Rich.paint(row.gain, if row.good == false then C.red else C.green)}` else value, row.color or C.cream,
+				fitOf(row.name, said, spec.width - left - edge - pad, height))
+			paint(StatRow.hue(row) or spec.color)
 		end,
 	}
 end

@@ -454,17 +454,23 @@ Inventory.Sections = {
 -- the pieces of the window -------------------------------------------------------------------
 
 -- the first few lines of what its page says; the picture of each is by its name, or by what it counts
-local ROW_ICONS = { ["Its Core"] = "core", ["Hits to smash"] = "hammer", Toughness = "power", ["Left to smash"] = "heart", Reach = "magnet", ["With magnet"] = "magnet",
-	["Per second"] = "speed", Level = "level", ["Hits for this toy"] = "toys", Recharge = "timer", ["Double hits"] = "double", Speed = "speed", ["Room left"] = "bag" }
+local ROW_ICONS = { ["Its Core"] = "core", ["Hits to smash"] = "hammer", Toughness = "power", ["Left to smash"] = "heart", ["Grip bonus"] = "brace",
+	["Ticket chance"] = "ticket", ["Sell bonus"] = "deal", ["Times won"] = "trophy", ["Full load"] = "coin", Bag = "level", Reach = "magnet", ["With magnet"] = "magnet",
+	["Per second"] = "speed", Level = "level", ["Hits for this toy"] = "toys", Recharge = "timer", ["Double hits"] = "double", Speed = "speed", ["Room left"] = "bag",
+	["Lands after"] = "timer", ["Breaks off"] = "scrap", Special = "star", ["Next level"] = "up", ["It adds"] = "plus", ["Starts at level"] = "level", ["Works from"] = "map" }
 local UNIT_ICONS = { coins = "coin", bag = "bag", damage = "power" }
 local TIP_ROWS = 5
 local TIP_ROOM = 18 -- letters beside a row's name; a comparison that is too long is left to the page
+
+local function iconOf(info: Row): string
+	return ROW_ICONS[info.name] or UNIT_ICONS[info.unit or ""] or "info"
+end
 
 local function tipOf(entry: Entry): TooltipCard.Tip
 	local rows: { TooltipCard.Row } = {}
 	for i = 1, math.min(TIP_ROWS, #entry.rows) do
 		local info = entry.rows[i]
-		rows[i] = { icon = ROW_ICONS[info.name] or UNIT_ICONS[info.unit or ""] or "info", name = info.name, value = info.value,
+		rows[i] = { icon = iconOf(info), name = info.name, value = info.value,
 			gain = if info.gain and #info.value + #info.gain <= TIP_ROOM then info.gain else nil, good = info.good }
 	end
 	local rarity = if entry.toy and entry.tags[1] then table.find(Rarity.Order, entry.tags[1].text) else nil
@@ -541,7 +547,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 	Ui.make("UIListLayout", { Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	local rows: { StatRow.Line } = {}
 	local function newRow(i: number): StatRow.Line
-		return StatRow.new(list, { height = height, color = C.edge, props = { Name = "Row" .. i, LayoutOrder = i } })
+		return StatRow.new(list, { height = height, width = (if compact then 202 else 276) - pad * 2, color = C.edge, props = { Name = "Row" .. i, LayoutOrder = i } })
 	end
 	local extra = Ui.button({ parent = parent, face = "grey", text = "", glow = false, size = UDim2.new(1, -pad * 2, 0, small), anchor = Vector2.new(0, 1),
 		position = UDim2.new(0, pad, 1, -pad), textSize = if compact then 14 else 20 }, function()
@@ -572,8 +578,7 @@ local function newDetail(parent: Instance, compact: boolean, extras: boolean): (
 			local info = entry.rows[i]
 			one.root.Visible = info ~= nil
 			if info then
-				one.paint(entry.color)
-				one.write({ name = info.name, value = info.value, unit = info.unit, color = C.gold, gain = info.gain, good = info.good == true })
+				one.write({ icon = iconOf(info), name = info.name, value = info.value, unit = info.unit, gain = info.gain, good = info.good == true })
 			end
 		end
 		if shown ~= entry.key then -- another one starts at its first row again
