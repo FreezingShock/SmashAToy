@@ -44,8 +44,10 @@ function TrailLooks.ramp(colors: { Color3 }): { Color3 }
 	return out
 end
 
-TrailLooks.CUBE = 0.84 -- studs along a cube's side
-TrailLooks.STEP = 0.86 -- from one cube to the next: a hairline shows, and the arrow stays one piece
+-- The trail is a quiet hint, not a show: Nate found the first one too busy and too big.
+TrailLooks.CUBE = 0.6 -- studs along a cube's side
+TrailLooks.STEP = 0.62 -- from one cube to the next: a hairline shows, and the arrow stays one piece
+TrailLooks.BIG = 0.95 -- the cubes of the arrow over the goal, times those on the floor
 
 -- one arrowhead: cubes across (x) and along the way (z), in steps
 TrailLooks.Chevron = { { 0, 1 }, { -1, 0 }, { 0, 0 }, { 1, 0 }, { -2, -1 }, { -1, -1 }, { 1, -1 }, { 2, -1 } }
@@ -62,15 +64,15 @@ TrailLooks.Arrow = {
 }
 
 TrailLooks.Trail = {
-	gap = 5.5, -- studs between arrowheads
-	speed = 9, -- studs a second toward the goal
-	length = 95, -- studs shown ahead of the player
-	phoneLength = 55,
+	gap = 8, -- studs between arrowheads
+	speed = 6, -- studs a second toward the goal
+	length = 50, -- studs shown ahead of the player
+	phoneLength = 40,
 	grow = 130, -- studs a second when it shoots out from the player
 	fade = 0.18, -- seconds to leave
-	pulse = 1.5, -- seconds between the waves that run along it
-	pulseSpeed = 70,
-	stripe = 40, -- studs for all the colors to pass once
+	pulse = 3, -- seconds between the waves that run along it
+	pulseSpeed = 45,
+	stripe = 60, -- studs for all the colors to pass once
 }
 
 return TrailLooks

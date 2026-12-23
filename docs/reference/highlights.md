@@ -25,8 +25,7 @@ Highlighter.pile(true)            -- loose parts are the goal: they glow stronge
 
 | Asker | Lights |
 |---|---|
-| `Guide` | What the goal trail leads to (claw machine, toy, counter, Rusty, Arcade door): in its rarity, or else in the trail's colors; loose parts through `pile` |
-| `GuideTrail` | The big arrow over the goal, in the trail's colors |
+| `Guide` | What the goal trail leads to (claw machine, smash pad and then its toy, counter, Rusty, Arcade door): in its rarity, or else in the trail's colors; loose parts through `pile` |
 | `Prompts` | The thing whose card is open, in its rarity, or else in the card's color, dark to light |
 | `ClawGame` | The toy under the claw, in its rarity, dimmed |
 | `Auras` | Toys with a trait, in the trait's colors with a dark end and no white (`GlowLooks.cycle`) |
