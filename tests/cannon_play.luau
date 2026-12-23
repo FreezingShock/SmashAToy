@@ -110,6 +110,26 @@ game.toServer:FireServer("play", 1)
 Mock.step(0.2)
 check(not last.aim, "the claw machine waits meanwhile")
 local toys = Mock.workspace:FindFirstChild("CannonToys")
+do
+	-- the labels of toys near the ends lean to the middle, and no sliding toy asks for an outline
+	local seen, leaned = 0, 0
+	for _ = 1, 8 do
+		Mock.step(0.1)
+		for _, toy in toys:GetChildren() do
+			local aura = toy:FindFirstChild("Aura")
+			local label = aura and aura:FindFirstChild("Label")
+			if label then
+				local x, right = origin:PointToObjectSpace(aura.Position).X, label.StudsOffset.X
+				seen += 1
+				leaned += if right ~= 0 then 1 else 0
+				check(math.abs(right) < 0.02 or right * x < 0, "a label only leans to the middle")
+				check(math.abs(x) > 5 or math.abs(x + right) < 4.3, `and stays clear of the tunnels ({x} {right})`)
+			end
+			check(not aura or aura:GetAttribute("Restless"), "a sliding toy has no outline")
+		end
+	end
+	check(seen == 0 or leaned > 0, "some of them lean")
+end
 local barrel = machine:FindFirstChild("Barrel"):FindFirstChild("BarrelMouth", true)
 local x0 = origin:PointToObjectSpace(barrel.Position).X
 hold("D")
