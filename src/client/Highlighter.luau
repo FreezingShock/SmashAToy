@@ -170,6 +170,9 @@ local function work()
 	end
 end
 
+-- why the last yes was said, for `cost` (a `why` line counts traces by cause)
+local why = ""
+
 local function start(light: Light, key: any, eye: Vector3, now: number)
 	traces += 1
 	-- only the count matters here: traces begun, by what asked for them
@@ -185,14 +188,12 @@ local function moved(now: CFrame, was: CFrame): boolean
 end
 
 -- does it look any different from here than when the outline was traced?
--- why the last yes was said, for `cost` (a `why` line counts traces by cause)
-local why = ""
-
 local function changed(light: Light, eye: Vector3, now: number): boolean
 	local cage = light.cage
 	if not cage.traced then
 		why = "new"
-		return true
+		-- never traced, or the last trace found nothing it could draw, which is not asked again at once
+		return now - light.made >= LIVE
 	elseif light.stale then
 		why = "parts came or went"
 		return now - light.made >= LIVE
@@ -403,6 +404,8 @@ function Highlighter.update(dt: number)
 		end
 		if light.shown > 0 then
 			GlowBars.draw(cage, eye, light.shown, spec.strength or 1, spec.colors, spec.speed or 0.35, now, recolor, halo and not light.small, light.small)
+		elseif want and cage.traced then
+			GlowBars.hide(cage) -- no room in the pool: cleared, it would be traced again every frame
 		else
 			GlowBars.clear(cage)
 		end
