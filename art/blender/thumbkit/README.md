@@ -27,7 +27,7 @@ blender -b --factory-startup --python thumb.py -- recipes/hammer-b.json --librar
 - `toy`: `name` (any file in `src/shared/Toys`), `at`, `height`, `turn`, `bite` {side, across, down}, `inner`.
 - `camera`, `coins`, `seed`, `exposure`; `chunks` and `cubes` (pixel positions, else placed for you).
 - `outline`: `player`, `toy`, `chunks`, `cubes`, each {color, width in pixels at 1920}. Defaults: white 24, red 14, 10, 5.
-- `title`: absent means no words. `size`, colours, widths, and `words` [{text, corner, tilt, nudge}]. A final with words also writes `-nowords.png`.
+- `title`: absent means no words. `size`, colours, widths, and `words` [{text, corner, tilt, nudge}], `over` [[x0, y0, x1, y1]] where letters go in front (hair). A final with words also writes `-nowords.png`.
 
 ## Files
 

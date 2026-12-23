@@ -8,5 +8,7 @@
   "coins": 26,
   "chunks": [[1075, 560], [1140, 782]],
   "camera": {"at": [-2.4, -14.2, 1.3], "target": [0.2, 0, 2.95], "lens": 36, "fstop": 0.2},
-  "title": {"size": 200, "ink_width": 13, "depth": 12}
+  "title": {"size": 186, "ink_width": 13, "depth": 12, "over": [[488, 0, 1000, 330]],
+            "words": [{"text": "SMASH", "corner": "top_left", "tilt": 4, "nudge": [-6, -28]},
+                      {"text": "TOYS!", "corner": "top_right", "tilt": -4, "nudge": [6, -28]}]}
 }

@@ -2,7 +2,7 @@
 
 One line per picture: what worked; what failed; time; the user's verdict. Newest first.
 
-- second hammer (milk_cat, new character, mirrored; previews only so far): a preview takes 10 s, a check 25 s; a sir_quackers bite removed the head and it no longer read as a duck; a white toy got no filling until `toy.py` stopped treating its white as teeth; verdict not in yet.
+- second hammer (milk_cat, new character, mirrored, SMASH TOYS!): check hair against the words (two buns covered the bottom of S and H; `title.over` puts letters in front, and size 186 with a nudge up cleared the hammer too); a chunk landed behind a leg, so set `chunks` by hand on a mirrored shot; a cube seen through a gap left a red dot (fixed in `outline.py`); words and lines can be redrawn from the saved render without rendering again. About 20-25 min of work, final render 5 min (estimates); verdict not in yet.
 - v4 red (title, chunks under SMASH, red toy line, dark red filling): player line and words read at 300 px; the dark filling reads less like a smash than orange did; re-render about 5 min; user asked for it, verdict not in yet.
 - v4 title: user loves the player outline and the words; changed the toy's gold line to red and the filling back to v5's dark red.
 - v4 gold toy line: asked for by the user, later replaced by red.

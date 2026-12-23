@@ -20,6 +20,8 @@ DEFAULTS = {
     "depth": 14,
     # corner: top_left or top_right
     "words": [{"text": "SMASH", "corner": "top_left", "tilt": 4}, {"text": "TOYS!", "corner": "top_right", "tilt": -4}],
+    # boxes [x0, y0, x1, y1] at 1920 wide where the letters go over whatever is there (hair, say)
+    "over": [],
 }
 
 
@@ -58,6 +60,8 @@ def draw(picture, protect, settings, library=None):
         layer.alpha_composite(im, (x + round(dx * scale), m + round(dy * scale)))
     a = layer.getchannel("A")
     front = protect.convert("L").resize(picture.size)
+    for box in s["over"]:
+        front.paste(0, tuple(round(v * scale) for v in box))
     keep = Image.composite(Image.new("L", picture.size, 0), a, front)
     out = picture.convert("RGB")
     out.paste(layer.convert("RGB"), (0, 0), keep)

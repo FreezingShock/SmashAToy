@@ -8,7 +8,7 @@ description: Make a game thumbnail or ad picture in Blender from the asset libra
 2. What gets clicks is the user's `roblox-thumbnail-ctr` skill, if this computer has it. Follow it there; do not copy it here.
 3. The library is the `thumb-kit` folder in the Blender working folder. If it is missing, say so; do not rebuild a scene by hand.
 4. Copy the closest recipe in `art/blender/thumbkit/recipes/`. Change data, not code: pose, grip, face, outfit, toy, bite, camera, words.
-5. Run `preview`. For a choice between looks, put the recipes in one `sheet`. Fix faults: floating feet, hand off the handle, limbs cutting, covered face, a bite that does not read, hidden letters.
+5. Run `preview`. For a choice between looks, put the recipes in one `sheet`. Fix faults: floating feet, hand off the handle, limbs cutting, covered face, hair or a hammer over a letter, a flying piece behind a leg, a bite that does not read, hidden letters.
 6. Run `check`, then look at it at full size and at 300 px wide.
 7. One `final` render. It runs at low priority. If Studio is being filmed or timed on the same computer, render nothing until it is over.
 8. Show it with the earlier picture side by side. Add the user's verdict to the log.
