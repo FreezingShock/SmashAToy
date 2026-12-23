@@ -268,6 +268,21 @@ shoot("live-bought", function(root, compact)
 	Popups.notice({ text = "Boom Box is yours. Have fun!", tone = "good" })
 	return { draw = function() end }
 end)
+-- news from the book over the machines' windows, clear of ODDS and PLAY
+for name, open in { ["claw-notice"] = screen("ClawMenu").panel, ["cannon-notice"] = screen("CannonMenu").panel, ["clawpath-notice"] = screen("ClawPath").panel } do
+	shoot(name, function(root, compact)
+		local Popups = screen("Popups")
+		local panel = open(root, compact, actions)
+		local at = table.clone(state)
+		at.tier, at.clawStage, at.cannonTier, at.cannonStage = 6, 1, 6, 1
+		panel.draw(at)
+		Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+		Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
+		Popups.notice({ text = "New in your book: Boba Axolotl", tone = "good" })
+		Mock.step(0.5)
+		return { draw = function() end }
+	end)
+end
 -- a toy smashed by a worker while the machine's menu is open
 shoot("chute-notice", function(root, compact)
 	local Popups = screen("Popups")
@@ -279,6 +294,21 @@ shoot("chute-notice", function(root, compact)
 	Mock.step(0.5)
 	return { draw = function() end }
 end)
+-- a worker's win at the longest name there is, over PRIZES and over the play screen
+for name, window in { ["prizes-notice"] = true, ["crew-win"] = false } do
+	shoot(name, function(root, compact)
+		local Popups = screen("Popups")
+		local panel = if window then screen("ClawMenu").panel(root, compact, actions) else nil
+		if panel then
+			panel.draw(state)
+		end
+		Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+		Popups.place({ x = 0.5, inset = 0, top = 60, low = window, slot = panel and panel.notices })
+		Popups.notice({ text = "Popcorn Seller won you a Colossal Poisonous Kraken Treasure Galleon!", kind = "crewWin", tone = "good" })
+		Mock.step(0.5)
+		return { draw = function() end }
+	end)
+end
 state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
 shop("live-cart", nil, { "Cart_boom_box", "PageCart", "PageBack", "Cart_double_coins", "PageCart", "PageBack", "Cart_boost_power", "PageCart", "PageBack",

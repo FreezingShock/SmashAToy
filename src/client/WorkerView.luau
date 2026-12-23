@@ -35,7 +35,7 @@ type View = {
 	heading: Vector3,
 	at: CFrame?, -- where it was last put
 	weapon: string, -- what is in its hand
-	name: TextLabel, status: TextLabel,
+	plate: BillboardGui, name: TextLabel, status: TextLabel,
 	watch: RBXScriptConnection?,
 	changed: boolean, -- the server said something new about it
 	unseen: boolean, -- off the screen: it moves in steps and its fighting is not posed
@@ -185,7 +185,7 @@ local function build(state: Instance): View
 	if aura and state:GetAttribute("Trait") then
 		(require(aura) :: any).add(model, state:GetAttribute("Trait"))
 	end
-	return { model = model, root = root, anim = WorkerAnim.new(model), heading = Vector3.zAxis, at = nil, weapon = "", name = name, status = status, changed = true, unseen = false,
+	return { model = model, root = root, anim = WorkerAnim.new(model), heading = Vector3.zAxis, at = nil, weapon = "", plate = plate, name = name, status = status, changed = true, unseen = false,
 		paid = state:GetAttribute("PaySeq") or 0, won = state:GetAttribute("PrizeSeq") or 0 }
 end
 
@@ -193,6 +193,7 @@ local function remove(state: Instance, view: View)
 	if view.watch then
 		view.watch:Disconnect()
 	end
+	NameTags.cover(view.plate, false)
 	Attack.remove(view.model)
 	view.model:Destroy()
 	views[state] = nil
@@ -276,7 +277,8 @@ local function onScreen(camera: Camera, at: Vector3): boolean
 	return spot.Z > 0 and x > -BESIDE and x < 1 + BESIDE and y > -BESIDE * 2 and y < 1 + BESIDE * 2
 end
 
-function WorkerView.update()
+-- `clear` puts the names away: the player is at a machine, and one could hang in front of it
+function WorkerView.update(clear: boolean?)
 	local root = ReplicatedStorage:FindFirstChild("WorkerState")
 	if not root then
 		return
@@ -316,6 +318,7 @@ function WorkerView.update()
 				one.changed = false
 				dress(one, state)
 			end
+			NameTags.cover(one.plate, clear == true)
 			local unseen = not onScreen(camera, one.root.Position)
 			if unseen ~= one.unseen then
 				one.unseen = unseen

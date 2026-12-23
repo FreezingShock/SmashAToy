@@ -115,6 +115,12 @@ local function closeAndCoins(header: Frame, compact: boolean, close: () -> ()): 
 	return coins, wallet
 end
 
+-- Where pop-ups go while a window with buttons along its foot is open (`Panel.notices`): on a phone the bottom
+-- of the screen is where those buttons are, so they fit in the header, `x` from its middle. Elsewhere there is room.
+local function notices(compact: boolean, x: number): Vector2?
+	return if compact then Vector2.new(x, 33 - 175) else nil
+end
+
 local function scroller(props: { [string]: any }): ScrollingFrame
 	local base = {
 		BackgroundTransparency = 1,
@@ -143,7 +149,7 @@ local function clear(parent: Instance)
 end
 
 -- for other windows, so they look like these
-Panels.kit = { frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
+Panels.kit = { notices = notices, frame = frame, closeAndCoins = closeAndCoins, scroller = scroller, clear = clear }
 
 -- settings ----------------------------------------------------------------------
 

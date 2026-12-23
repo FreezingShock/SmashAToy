@@ -1,0 +1,17 @@
+{
+  "lunge_swing": {
+    "about": "The first hammer picture: deep lunge, hammer pulled back over the leading shoulder.",
+    "at": [0, 0, 1.6], "hips_yaw": -48, "chest_yaw": -26, "lean": 18, "roll": 0, "head": [-14, 4, -6],
+    "hands": [1.15, -0.06, -1.04], "handle": [-0.82, -0.185, 0.8], "step_yaw": -80, "front_reach": 0.74, "back_reach": 0.88, "back_turn": -74, "heel_up": 5
+  },
+  "windup": {
+    "about": "Wide stance, hammer cocked back and high on the far side, chest open to the camera.",
+    "at": [0, 0, 1.72], "hips_yaw": -20, "chest_yaw": 6, "lean": 6, "roll": 7, "head": [-20, 0, 6],
+    "hands": [1.2, 0.15, -1.15], "handle": [0.92, -0.2, 0.34], "step_yaw": -84, "front_reach": 0.8, "back_reach": 0.7, "back_turn": -30, "heel_up": 0
+  },
+  "victory": {
+    "about": "Standing tall, hammer resting back over one shoulder, free fist raised.",
+    "at": [0, 0, 1.9], "hips_yaw": -12, "chest_yaw": -6, "lean": -4, "roll": -4, "head": [-6, -4, 7],
+    "hands": [1.0, 0.75, -0.8], "handle": [-0.35, 0.3, 0.9], "free": [0.7, -1.55, 0.55], "step_yaw": -40, "front_reach": 0.35, "back_reach": 0.35, "back_turn": 30, "heel_up": 0
+  }
+}
