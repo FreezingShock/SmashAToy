@@ -241,7 +241,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Badge shapes and both pop-ups | hud | Their uploaded pictures, fit, the ticket rolling |
 | Guide card, the rest | hud | WIN and SELL steps, the stamp, the drawer, a phone |
 | UPGRADES: podium, tiers, weapon levels | shop | The podium's light, the shift's frame rate on a phone, quick buying, tier looks in the hand and on moving weapons, worker outfits |
-| Fight camera, rest between jumps | smashing | How it feels, on film or by hand: Colossal toy, hammer and fists, held and clicked; the final burst on a small toy with the hammer. Then anvil and nuke on a small toy: never inside anything |
+| Fight camera, rest between jumps | smashing | How it feels, on film or by hand: Colossal toy, hammer and fists, held and clicked; the final burst on a small toy with the hammer. Then anvil and nuke on a small toy: never inside anything. Not seen together with the 2026-12-23 build (centred spawn, film kit) |
 | Fight camera, second version, the rest | smashing | Each side of a combo snaps with a small bounce and holds still; turn, zoom and walk during it; LOW; phone and gamepad |
 | Sprinting, the rest | hud | The bar by the jump button on a phone, L3 |
 | Teko numbers | ui | Size and height in counters, badges, price buttons and odds |
