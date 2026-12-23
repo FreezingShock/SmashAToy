@@ -192,7 +192,7 @@ function Panorama.fly(at: CFrame, landed: () -> ())
 			seconds = FLIGHT - DIP
 		end
 		if run(seconds, function(alpha)
-			return flight.from:Lerp(flight.to, alpha * alpha * (3 - 2 * alpha))
+			return Sight.at(flight, alpha * alpha * (3 - 2 * alpha))
 		end) then
 			Panorama.stop()
 		end
