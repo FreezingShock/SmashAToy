@@ -39,7 +39,9 @@ export type Session = {
 	board: any, -- Toy Drop's cups and gold pegs (DropGame)
 	range: any, -- the Toy Cannon's toys, nil until it is built (CannonGame)
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, first: boolean? }?,
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, first: boolean?, keeper: boolean? }?,
+	keeperCut: number?, -- voxels off the Keeper that is out, while it waits beside the pad
+	keeperAt: number?, -- when it may take the empty pad
 	firstVisit: boolean, -- a new player who has not arrived yet: they start by their first toy
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,

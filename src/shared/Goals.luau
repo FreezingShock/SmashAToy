@@ -86,7 +86,7 @@ local function loop(s: any): Goal
 		return { step = 4, words = "Your bag is full. Sell at your counter.", short = "Bag full. Go sell!",
 			target = "sell", progress = 1, count = "BAG FULL" }
 	end
-	if s.toy then
+	if s.toy and not s.toy.keeper then
 		local ordinary = math.max(1, s.toy.total - (s.toy.core or 0))
 		local done = math.clamp((s.toy.total - s.toy.left) / ordinary, 0, 1)
 		return { step = 2, words = `Smash {s.toy.name}! Click or tap to swing.`, short = "Smash the toy!",
@@ -112,6 +112,10 @@ local function loop(s: any): Goal
 	end
 	local tier = s.tiers and s.tiers[s.tier]
 	local cost = if tier then tier.playCost else 0
+	if s.toy and s.coins < cost then
+		-- a Keeper is there to fill the gap between wins, so it is only asked for when a play costs too much
+		return { step = 2, words = `Short on coins? Smash {s.toy.name} for more.`, short = `Smash {s.toy.name}!`, target = "pad" }
+	end
 	if s.tier > 1 and s.coins < cost then
 		-- short for the newest rarity: a Common play is cheaper, and free when even that is too dear
 		local common = s.tiers[1].playCost
@@ -140,7 +144,7 @@ function Goals.now(s: any, away: boolean?, cart: boolean?): Goal?
 	-- until their first win a player may not know which Arcade is theirs, so finding it comes first
 	if away and next(s.won) == nil then
 		local color = ArcadeColors.List[s.plot].name
-		return { step = goal.step, words = if s.toy then `Go to your {color} Arcade! A toy is waiting.` else `Go to your {color} Arcade!`,
+		return { step = goal.step, words = if s.toy and not s.toy.keeper then `Go to your {color} Arcade! A toy is waiting.` else `Go to your {color} Arcade!`,
 			short = `Go to your {color} Arcade!`, target = "door", count = `THE {string.upper(color)} DOOR`, action = "home" }
 	end
 	if away and cart and s.cart and goal.target == "sell" then

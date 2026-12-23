@@ -23,6 +23,7 @@
     { "id": "claw", "label": "Claw", "kind": "claw", "x": -44, "z": 27, "w": 12, "d": 8, "h": 17, "yaw": 90, "wall": "left" },
     { "id": "tickets", "label": "Ticket stand", "kind": "tickets", "x": -41.6, "z": 18.3, "w": 3.6, "d": 3.6, "h": 6, "yaw": 90 },
     { "id": "drop", "label": "Toy Drop", "kind": "drop", "x": -44, "z": 8, "w": 15, "d": 8, "h": 23, "yaw": 90, "wall": "left" },
+    { "id": "keepers", "label": "Keepers", "kind": "keepers", "x": -44.6, "z": -16, "w": 10.4, "d": 5, "h": 15.5, "yaw": 90, "wall": "left" },
     { "id": "cannon", "label": "Toy Cannon", "kind": "cannon", "x": -40.9, "z": -38.5, "w": 14, "d": 14, "h": 20, "yaw": 90, "wall": "left" },
     { "id": "chute", "label": "Worker Chute", "kind": "chute", "x": 31, "z": -42.8, "w": 14, "d": 9, "h": 22.5, "yaw": 0, "wall": "back" },
     { "id": "sell", "label": "Sell", "kind": "counter", "x": 36.5, "z": 36.5, "w": 20, "d": 12, "h": 22, "yaw": 225, "wall": "front-right" },

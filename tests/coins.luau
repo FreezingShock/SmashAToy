@@ -94,7 +94,7 @@ upgrades.room = { level = 0, max = 2, cost = 100 }
 local function state(coins: number): any
 	return { coins = coins, toolLevels = {}, bagValue = 0, toyBonus = 0, bagVoxels = 0, capacity = 100, tier = 1, upgrades = upgrades,
 		stats = {}, tiers = {}, bag = 1, bags = 1, stash = {}, stashMax = 6, tools = {}, settings = {}, won = {}, seen = {},
-		claimed = {}, grabs = 0, workers = {}, crew = {}, workerRoom = 0, workerTickets = 0, loose = 0, playing = false,
+		claimed = {}, grabs = 0, workers = {}, crew = {}, workerRoom = 0, keepers = {}, keeperOut = "", keeperClock = 0, workerTickets = 0, loose = 0, playing = false,
 		store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false } }
 end
 
