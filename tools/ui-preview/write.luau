@@ -50,7 +50,7 @@ local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZInde
 	"CornerRadius", "Thickness", "Color", "ApplyStrokeMode", "StrokeSizingMode", "Transparency", "Enabled", "Mode",
 	"BlurRadius", "Offset", "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight", "Padding", "FillDirection",
 	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition", "MaxTextSize",
-	"RichText" }
+	"RichText", "PlaceholderText", "PlaceholderColor3" }
 local function plainValue(value: any): any
 	local kind = typeof(value)
 	if kind == "UDim2" then

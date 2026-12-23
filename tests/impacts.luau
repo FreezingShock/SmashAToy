@@ -165,6 +165,28 @@ check(at.Y + number.body.Position.Y.Offset - number.tall / 2 >= 330, "until all 
 Popups.bannerSpot = spotted
 settle(2)
 
+-- the guide card covers the bottom middle: in a small window a number there stays above it
+local Quest = get(Arcade.client, "Quest")
+local carded = Quest.spot
+hit("nuke")
+settle(0.6)
+number = Impact.shown()[1]
+at = Mock.workspace.CurrentCamera:WorldToViewportPoint(number.spot)
+local free = number.body.Position.Y.Offset
+local top = at.Y + free + number.tall / 2 -- through the coins
+Quest.spot = function()
+	return at.X + 2000, at.X + 2400, top
+end
+Mock.step(1 / 60, 1 / 60)
+check(math.abs(number.body.Position.Y.Offset - free) < 3, "a card off to the side moves nothing")
+Quest.spot = function()
+	return at.X - 200, at.X + 200, top
+end
+Mock.step(1 / 60, 1 / 60)
+check(at.Y + number.body.Position.Y.Offset + number.tall * 1.05 <= top, "a number over the guide card moves up until all of it is clear")
+Quest.spot = carded
+settle(2)
+
 Anim.setReducedMotion(true)
 hit("bat")
 Mock.step(1 / 60, 1 / 60)

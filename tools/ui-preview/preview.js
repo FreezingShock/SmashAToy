@@ -8,7 +8,9 @@ const rgb = (c, t = 0) => `rgba(${c[0]},${c[1]},${c[2]},${1 - t})`;
 const ruler = document.createElement('canvas').getContext('2d');
 const find = (n, c) => n.children.find((k) => k.class === c);
 const all = (n, c) => n.children.filter((k) => k.class === c);
-const visible = (n) => n.children.filter((k) => /^(Frame|TextLabel|TextButton|ImageLabel|ImageButton|ScrollingFrame|ViewportFrame|CanvasGroup)$/.test(k.class) && k.Visible !== false);
+// an empty text box shows its hint
+const boxed = (k) => { if (k.class === 'TextBox' && !k.Text) { k.Text = k.PlaceholderText || ''; k.TextColor3 = k.PlaceholderColor3 || k.TextColor3; } return true; };
+const visible = (n) => n.children.filter((k) => /^(Frame|TextLabel|TextBox|TextButton|ImageLabel|ImageButton|ScrollingFrame|ViewportFrame|CanvasGroup)$/.test(k.class) && k.Visible !== false && boxed(k));
 const cssFont = (n, size) => { const [f, w] = face(n); return `${nearest(f[2], w)} ${size * (f[3] || 1)}px "${f[0]}"`; };
 
 // what a row measures: without rich text tags, and with a wide letter for the private one Roblox draws as its Robux sign
