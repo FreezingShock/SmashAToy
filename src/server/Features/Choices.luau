@@ -15,6 +15,12 @@ local Choices = {}
 
 local handlers: { [string]: (Session, any) -> () } = {}
 
+-- a screen has just started listening: the next state is a whole one (shared/StateDelta)
+handlers.sync = function(session)
+	table.clear(session.sent)
+	session.dirty = true
+end
+
 handlers.setting = function(session, payload)
 	if type(payload) == "table" and Settings.valid(payload.id, payload.value) then
 		session.data.settings[payload.id] = payload.value

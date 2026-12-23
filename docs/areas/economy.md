@@ -4,7 +4,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 **Read:** [design](../reference/design.md); skill `change-save` before touching saved data.
 
-**Check:** `bash tools/test.sh rules bags upgrades run tickets progress` (saves are checked in `rules`, `run` and `progress`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
+**Check:** `bash tools/test.sh rules bags upgrades run tickets progress state_delta` (saves are checked in `rules`, `run` and `progress`), `python design/economy_sim.py` after any number, `python3 tools/check_docs.py` for drift.
 
 ## Money
 
@@ -22,6 +22,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 - A new ProfileStore profile is `{}`, not nil. Test a new player through a join with `Economy.Start` intact.
 - How to add a field or a version: [saves](../guides/saves.md). A plain new field needs only `Rules.newData`.
+- The screen gets only the keys of the state that changed (`shared/StateDelta`), so a client must not change a state table in place. A test that fires a made-up "state" marks it `whole`.
 - `session.data` is the stored table. Change it and the next autosave has it; never replace it.
 - Refer to things by string id and keep ids you do not know. A new store name in `Config.Save.Store` starts every player over.
 
@@ -53,6 +54,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/server/Sessions.luau` | Who is playing, the session's fields, `send` and `toast` |
 | `src/server/Join.luau` | Arriving and leaving: save, room, session |
 | `src/server/Snapshot.luau` | The state the screen draws from |
+| `src/shared/StateDelta.luau` | Only what changed in that state is sent; the screen puts it back together |
 | `src/server/Sales.luau` | What a sale pays: use `Sales.saleBonus` |
 | `src/server/Buying.luau` | Shared by everything that costs coins |
 | `src/server/Gear.luau` | Weapons in the backpack, the bag worn |

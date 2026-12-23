@@ -103,7 +103,7 @@ local events = Mock.game:GetService("ReplicatedStorage")
 local state: any, bought: any = nil, nil
 events:FindFirstChild("ToClient").OnClientEvent:Connect(function(kind, payload)
 	if kind == "state" then
-		state = payload
+		state = Mock.state
 	elseif kind == "bought" then
 		bought = payload
 	end
