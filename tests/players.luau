@@ -474,6 +474,8 @@ do
 	local face = find(board, "Face")
 	local zoom, y = face.Size.Y.Scale, face.Position.Y.Scale
 	check(zoom > 1.4 and y - zoom / 2 <= 0 and y + zoom / 2 >= 1, `the face in the list is not cropped to the head ({zoom}, {y})`)
+	local hat, chin = y + zoom * (0.39 - 0.5), y + zoom * (0.65 - 0.5) -- where Studio saw them in the picture
+	check(hat > 0.12 and chin < 0.92 and chin - hat > 0.55, `the head sits from {hat} to {chin} of its frame`)
 	check(find(board, "Back").ClipsDescendants, "the head shot spills out of its frame")
 end
 -- Roblox refuses a whole batch of pictures when one of them has a type it does not know

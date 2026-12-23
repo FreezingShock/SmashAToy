@@ -44,8 +44,10 @@ function PlayerCard.light(color: Color3): Color3
 	return color:Lerp(C.text, 0.3)
 end
 
-local ZOOM = 1.7 -- how much larger than its frame a head shot is drawn
-local HEAD = 0.42 -- how far down a head shot the middle of the head is
+-- In a head shot a head with a cap runs from 0.39 to 0.65 of the way down (measured in Studio). The part shown
+-- is 0.30 to 0.71, so taller hair fits as well.
+local ZOOM = 2.4 -- how much larger than its frame a head shot is drawn
+local HEAD = 0.505 -- how far down the head shot the middle of the frame is
 
 -- Their face in a block-cut frame of their Arcade's color. The first letter of the name stands in until
 -- Roblox's picture has loaded. Returns the frame and what fills it for another player.
