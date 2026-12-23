@@ -101,7 +101,7 @@ end
 local function stockWeapon(tool: any, tier: number)
 	local name = `{tool.id}_{tier}`
 	if not tool.bare and not weapons:FindFirstChild(name) then
-		local model = ToolView.new(tool, tier)
+		local model = ToolView.new(tool, tier, true)
 		model.Name = name
 		model.Parent = weapons
 	end

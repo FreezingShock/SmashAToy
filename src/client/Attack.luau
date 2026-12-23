@@ -604,7 +604,7 @@ function Attack.hide(character: Model?, group: string, seconds: number)
 	local root = motor.Part1
 	state.hidden[group] = if seconds > 0 then os.clock() + seconds else nil
 	for _, part in state.tool:GetChildren() do
-		local weld = part:FindFirstChildOfClass("WeldConstraint")
+		local weld = part:FindFirstChildOfClass("WeldConstraint") or part:FindFirstChildOfClass("Weld") -- a worker's
 		if part == root or (weld and weld.Part0 == root) then
 			part.LocalTransparencyModifier = if seconds > 0 then 1 else 0
 		end

@@ -32,6 +32,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - The film draws workers undressed and without the pictures on the doors. Judge both in Studio.
 
 - Hair made for R15 (Roblox's own from about 2020 on, ids in the billions) loads without an error and does not show on an R6 head. Use the older items, and look at every new one in Studio.
+- A model that waits in ReplicatedStorage for clients to copy needs `Weld`s with their offset written in. With `WeldConstraint`s the lent weapons stayed under the floor and workers swung empty hands (`ToolView.new(info, tier, true)`).
 - A hat that hides the face makes a worker read as a prop. Cover it only when the mask is the character (robot, knight, ninja).
 - `CreateHumanoidModelFromDescriptionAsync` yields and can fail: show the bare body at once, dress it when the clothes arrive (`Dressed`).
 - A station prop on the back wall must clear x -33.5 to 21.5 at every room level; `tests/decor.luau` finds what does not.
