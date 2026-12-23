@@ -14,6 +14,9 @@ return {
 		Hud.banner({ kind = "sold", amount = data.coins, sub = "coins for your parts" })
 		local size = CoinFlight.size(data.coins, data.full)
 		Hud.sale(data.coins, data.total, size, SaleShow.play(data.at, size))
+		if data.first then
+			Hud.firstDeal() -- once ever, when the first sale has played out
+		end
 	end,
 	purchased = function(data)
 		-- `from` is the friend who gave it

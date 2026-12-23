@@ -39,6 +39,7 @@ local Music = require(script.Music)
 local NameTags = require(script.NameTags)
 local Pace = require(script.Pace)
 local React = require(script.React)
+local RainbowClaw = require(script.RainbowClaw)
 local Rebirth = require(script.Rebirth)
 local Panorama = require(script.Panorama)
 local Preload = require(script.Preload)
@@ -212,6 +213,7 @@ local frame = {
 	timed("pace", Pace.update),
 	timed("clawIdle", ClawIdle.update),
 	timed("clawUpgrade", ClawUpgrade.update),
+	timed("rainbowClaw", RainbowClaw.update),
 	timed("rebirth", Rebirth.update),
 	timed("gearStands", function()
 		GearStands.update(Hud.isPanelOpen() or Panorama.active())

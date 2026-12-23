@@ -77,6 +77,7 @@ export type Data = {
 	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
 	boosts: { [string]: number }, -- seconds left of each boost, by boost id
 	boostFull: { [string]: number }, -- what a full ring is for each: the time there was after the last top-up
+	charges: { [string]: number }, -- bought things to use once, by Store.Charges id
 	receipts: { string }, -- Roblox purchase ids already paid out, oldest first
 	earned: number, -- coins ever earned by playing, never bought ones; the shop's deals grow with it
 	gifted: { [string]: boolean }, -- passes other players gave them, by Store id
@@ -152,6 +153,7 @@ function Rules.newData(): Data
 		purchases = {},
 		boosts = {},
 		boostFull = {},
+		charges = {},
 		receipts = {},
 		earned = 0,
 		gifted = {},
@@ -244,7 +246,7 @@ end
 local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
-	.. "purchases boosts boostFull receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
+	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
 	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought", " ") do
 	CHECKED[key] = true
@@ -374,6 +376,11 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.purchases = amounts(saved.purchases)
 	data.boosts = amounts(saved.boosts)
 	data.boostFull = amounts(saved.boostFull)
+	for id, left in amounts(saved.charges) do
+		if left >= 1 then
+			data.charges[id] = math.floor(left)
+		end
+	end
 	if type(saved.receipts) == "table" then
 		for _, id in saved.receipts do
 			if type(id) == "string" then
@@ -912,7 +919,19 @@ function Rules.give(data: Data, content: any)
 		data.kept[content.tool] = true
 	elseif content.boost then
 		Rules.addBoost(data, content.boost, content.minutes * 60)
+	elseif content.charge then
+		data.charges[content.charge] = (data.charges[content.charge] or 0) + (content.count or 1)
 	end
+end
+
+-- one of a bought charge is used up; false when there is none
+function Rules.useCharge(data: Data, id: string): boolean
+	local left = data.charges[id] or 0
+	if left < 1 then
+		return false
+	end
+	data.charges[id] = if left > 1 then left - 1 else nil
+	return true
 end
 
 function Rules.addBoost(data: Data, id: string, seconds: number)
@@ -1011,7 +1030,7 @@ end
 -- The player starts over: Prestige.ready has to say yes, or nothing changes and this returns nil.
 -- Everything happens in this one step, so no save ever holds half of it. Sell the bag first.
 --   goes   coins, the bag, all three toy machines, weapons and their levels, gear, worker levels
---   stays  everything else: the book, stored toys, hired workers, tickets, boosts, settings, and
+--   stays  everything else: the book, stored toys, hired workers, tickets, boosts, charges, settings, and
 --          whatever was paid for with Robux (`kept`, `paidCoins`)
 -- Returns the Stars it paid.
 function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): number?

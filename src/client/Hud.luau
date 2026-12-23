@@ -25,6 +25,7 @@ local Chat = require(script.Parent.Chat)
 local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
 local Hotbar = require(script.Parent.Hotbar)
+local FirstDeal = require(script.Parent.FirstDeal)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
@@ -94,6 +95,7 @@ local boostRow: Boosts.Boosts
 local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
 local quest: Quest.Quest
+local deal: { root: Frame?, clear: number?, ends: number? }? = nil -- the First Smash Kit card, waiting or on screen
 local layout: HudLayout.Layout
 local resize: () -> ()
 
@@ -381,7 +383,7 @@ local function tuck(s: any): boolean
 end
 
 local function drawHint(s: any)
-	tucked = tuck(s)
+	tucked = tuck(s) or (compact and deal ~= nil and deal.root ~= nil) -- a phone has no room for both
 	quest.draw(s, away, cart)
 	quest.setVisible(Settings.on("guide") and not tucked)
 end
@@ -621,8 +623,72 @@ function Hud.stage(): (Frame, boolean, UIScale)
 	return root, compact, scaler
 end
 
+-- the First Smash Kit card -------------------------------------------------------
+
+local DEAL_CALM = 1.5 -- seconds the play screen has to be quiet before it comes
+local DEAL_STAYS = 60 -- and it leaves by itself, so it is never in the way for long
+
+local function closeDeal()
+	if deal and deal.root then
+		deal.root:Destroy()
+	end
+	deal = nil
+	if state then
+		drawHint(state)
+	end
+end
+
+local function drawDeal()
+	if not deal or not state then
+		return
+	end
+	if deal.root then
+		deal.root:Destroy()
+	end
+	deal.root = FirstDeal.new(hud, compact, layout.dock.left + layout.dock.width + 14,
+		math.floor(layout.dock.top + layout.dock.height / 2) + (if compact then 40 else -8), state, Workspace:GetServerTimeNow(), {
+			buy = function(id: string)
+				send("buyRobux", id)
+			end,
+			more = function()
+				closeDeal()
+				Hud.open("shop", { tab = "first", item = FirstDeal.Id })
+			end,
+			close = closeDeal,
+		})
+	drawHint(state)
+end
+
+-- after the first sale ever: the card comes when nothing else is on screen
+function Hud.firstDeal()
+	deal = deal or {}
+end
+
+local function watchDeal()
+	if not deal then
+		return
+	end
+	local now = os.clock()
+	if deal.root then
+		if state.store.purchases[FirstDeal.Id] or now > (deal.ends :: number) then
+			closeDeal()
+		end
+	elseif not hud.Visible or Purse.flying() or Popups.bannerSpot() then
+		deal.clear = nil
+	else
+		deal.clear = deal.clear or now + DEAL_CALM
+		if now >= (deal.clear :: number) then
+			deal.ends = now + DEAL_STAYS
+			drawDeal()
+		end
+	end
+end
+
 function Hud.update()
 	Hotbar.update()
+	if state then
+		watchDeal()
+	end
 	Gains.update()
 	boostRow.update()
 	if state then
@@ -782,6 +848,9 @@ local function build()
 
 	if state then
 		paint(state)
+	end
+	if deal and deal.root then
+		drawDeal()
 	end
 	showHud()
 	if reopenMenu then

@@ -49,6 +49,7 @@ Store.Charges = {
 	frenzy = { name = "Frenzy Now", about = "Starts a 15 second Frenzy", item = "frenzy_now" },
 	confetti = { name = "Confetti Pop", about = "Pop confetti that everyone nearby sees", item = "confetti_pop" },
 } :: { [string]: { name: string, about: string, item: string } }
+Store.FrenzySeconds = 15 -- a bought Frenzy; an earned one starts at 6 (Economy.Upgrades.frenzy)
 Store.ChargeOrder = { "nuke", "frenzy", "confetti" }
 
 Store.Passes = {
@@ -205,11 +206,6 @@ function Store.hotDeals(now: number): ({ Item }, number)
 		table.insert(out, (list :: any)[(week * Store.HotAtOnce + i - 1) % #list + 1])
 	end
 	return out, FIRST_MONDAY + (week + 1) * WEEK
-end
-
--- which week's deals are on, to tell whether a player has seen them
-function Store.hotWeek(now: number): number
-	return math.floor((now - FIRST_MONDAY) / WEEK)
 end
 
 -- "6 days", "20 hours": plain words, no ticking clock

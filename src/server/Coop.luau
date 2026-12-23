@@ -15,6 +15,7 @@ local Rules = require(Shared.Rules)
 local Settings = require(Shared.Settings)
 
 local Server = script.Parent
+local Checkout = require(Server.Checkout)
 local Friends = require(Server.Friends)
 local Sessions = require(Server.Sessions)
 local ToyPad = require(Server.ToyPad)
@@ -163,6 +164,81 @@ function Team.arrivals(session: Session)
 	visit.since = visit.since or os.clock()
 	if os.clock() - visit.since >= C.Pause then
 		greet(session, visit.host, visit.allowed)
+	end
+end
+
+-- shows an attack to everyone close enough to see it, except whoever made it
+function Team.tell(session: Session, kind: string, payload: { [string]: any })
+	local _, root = Sessions.character(session.player)
+	if not root then
+		return
+	end
+	payload.who = session.player
+	for player in sessions do
+		if player ~= session.player and Sessions.near(player, root.Position, Config.Attack.Tell) then
+			send(player, kind, payload)
+		end
+	end
+end
+
+-- the same, with whoever made it as well
+function Team.show(session: Session, kind: string, payload: { [string]: any })
+	send(session.player, kind, payload)
+	Team.tell(session, kind, table.clone(payload))
+end
+
+function Team.took(host: Session, player: Player, voxels: number)
+	local team = Team.of(host.pad)
+	if not team.hits[player] then
+		Coop.land(team, player, os.clock())
+	end
+	Coop.took(team, player, voxels)
+end
+
+-- The smash meter of a pad, for everyone smashing there. `seconds` is the frenzy that starts now, or 0;
+-- `by` made the hit, and is told even from farther off.
+function Team.meter(host: Session, seconds: number, by: Session?)
+	local everyone = Team.crew(host)
+	if by and not table.find(everyone, by) then
+		table.insert(everyone, by)
+	end
+	local helped = #everyone > 1
+	if not table.find(everyone, host) then
+		table.insert(everyone, host) -- away in the hall: their meter fills, without the banner
+	end
+	for _, one in everyone do
+		local away = one == host and by ~= nil and by ~= host and not Sessions.near(host.player, host.plot.padPosition, C.Leave)
+		if seconds > 0 then
+			-- everything is ready at once, to open the frenzy with a bang
+			table.clear(one.readyAt)
+		end
+		send(one.player, "frenzy", {
+			meter = host.frenzy.meter,
+			full = Config.Frenzy.Full,
+			seconds = seconds,
+			team = helped,
+			quiet = away or one.game ~= nil,
+		})
+	end
+end
+
+-- the last ordinary voxel is off: the Core pops, and helpers get their piece
+function Team.finish(host: Session)
+	local helpers = {}
+	for player, part in Coop.shares(Team.of(host.pad)) do
+		local one = sessions[player]
+		if one and one ~= host and part >= C.Least then
+			local value, voxels = Coop.cut(Economy, host.padInfo.tier, one.data.tier)
+			local bonus = C.CoreShare / C.Share
+			table.insert(helpers, { player = player, name = player.DisplayName, share = part, value = value * bonus, voxels = voxels * bonus })
+		end
+	end
+	local middle = host.plot.padPosition + Vector3.new(0, 6, 0)
+	ToyPad.finish(host, helpers)
+	if Checkout.perk(host, "confetti") > 1 then
+		-- the Confetti Smash pass: everyone near sees it
+		send(host.player, "confetti", { position = middle, toy = true })
+		Team.tell(host, "confetti", { position = middle, toy = true })
 	end
 end
 

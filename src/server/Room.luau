@@ -61,12 +61,17 @@ function Room.paintSign(session: Session)
 	local vip = Checkout.perk(session, "sign") > 1
 	session.plot.sign.Text = (if vip then "★ " else "") .. `{string.upper(session.player.DisplayName)}'S ARCADE` .. (if vip then " ★" else "")
 	session.plot.sign.TextColor3 = if vip then VIP_COLOR else signColors[session.plot]
+	session.plot.machine:SetAttribute("Rainbow", if Checkout.perk(session, "rainbow") > 1 then true else nil) -- client/RainbowClaw
 end
 
 -- the room is free again
 function Room.clearSign(plot: World.Plot)
 	plot.sign.Text = "OPEN ARCADE"
 	plot.sign.TextColor3 = signColors[plot]
+	if plot.machine:GetAttribute("Rainbow") then
+		plot.machine:SetAttribute("Rainbow", nil)
+		plot.machine:SetAttribute("Look", nil) -- the next owner gets it built again, in its own colors
+	end
 	plot.model:SetAttribute("Owner", nil)
 end
 

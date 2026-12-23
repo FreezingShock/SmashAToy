@@ -152,12 +152,6 @@ for _, one in { { "", 1280, 720, false }, { "-phone", 844, 390, true } } do
 	Mock.step(1)
 	snap("act-frenzy" .. one[1])
 	Mock.step(6)
-	state.store.charges, state.quickBuy = {}, true
-	Hud.setState(state)
-	Hud.meter(0.3)
-	Mock.step(1)
-	snap("act-quick" .. one[1])
-	state.quickBuy = nil
 	-- the kit, once
 	state.store.charges = {}
 	state.toy.left = 1000

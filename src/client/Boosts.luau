@@ -125,9 +125,8 @@ function Boosts.new(parent: Instance, size: number, compact: boolean, touch: num
 		local plate = Ui.box({ Name = "Use", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, tall - tag / 2),
 			Size = UDim2.fromOffset(size, tag), BackgroundColor3 = C.ink, ZIndex = 5, Parent = slot }, 4)
 		Ui.text({ Size = UDim2.fromScale(1, 1), TextSize = if compact then 11 else 14, TextWrapped = false, TextColor3 = C.lime, Text = "USE", Parent = plate })
-		local word = plate:FindFirstChildOfClass("TextLabel") :: TextLabel
 		local count = Ui.badge(button.body, if compact then 16 else 24)
-		charges[id] = { word = word, price = item.price, slot = slot, count = count, body = button.body, left = 0 }
+		charges[id] = { slot = slot, count = count, body = button.body, left = 0 }
 		Tooltip.attach(button.root, function()
 			return Tips.charge(id, charges[id].left)
 		end, { side = "left" })
@@ -137,9 +136,7 @@ function Boosts.new(parent: Instance, size: number, compact: boolean, touch: num
 		sync = function(state: any)
 			for id, charge in charges do
 				local left = state.store.charges and state.store.charges[id] or 0
-				local offered = left == 0 and state.quickBuy == true and id ~= "confetti"
-				charge.slot.Visible = left > 0 or offered
-				charge.word.Text = if offered then Store.Robux .. charge.price else "USE"
+				charge.slot.Visible = left > 0
 				charge.count(if left > 1 then tostring(left) else nil)
 				if left > charge.left then
 					Anim.punch(charge.body)
