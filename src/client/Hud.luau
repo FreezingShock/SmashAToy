@@ -535,9 +535,14 @@ function Hud.toast(message: string, tone: string?, info: { [string]: any }?)
 end
 
 -- A big moment on the marquee: Hud.banner({ kind = "sold", amount = 120, sub = "coins for your parts" }).
--- Shown as a ticket instead while a window is open, whose title it would cover.
+-- Shown as a ticket instead while a window is open, whose title it would cover. During a round at a machine
+-- (a worker or a friend can smash your toy meanwhile) that ticket waits for the end; a frenzy would be over by then.
 function Hud.banner(data: { [string]: any })
-	if openPanel or menuOpen then
+	local playing = busy and data.kind ~= "upgraded" -- the machine's own show has one too
+	if playing and data.kind == "frenzy" then
+		return
+	end
+	if openPanel or menuOpen or playing then
 		local line = table.clone(data)
 		line.text = if data.sub and data.text then `{data.text} {data.sub}` else data.text or data.sub or ""
 		Popups.notice(line)
