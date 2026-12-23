@@ -155,11 +155,13 @@ end
 -- set off: how high its floor is above the pad, how tall it is squashed, how far open the claw is and
 -- how far the claw has gone back up, 0 to 1.
 QueueLine.Lowered = K.Lower + K.LetGo + K.Leave -- seconds until the claw is out of sight
-function QueueLine.lowered(t: number): (number, number, number, number)
+-- `height` is its own and the claw's over it. It starts with that top at the rail, so a big toy is in view from the start; the biggest still come down a bit.
+local LEAST_DROP = 4 -- studs
+function QueueLine.lowered(t: number, height: number): (number, number, number, number)
 	local down = math.clamp(t / K.Lower, 0, 1)
 	local settle = math.clamp((t - K.Lower) / K.Settle, 0, 1)
 	local away = math.clamp((t - K.Lower - K.LetGo) / K.Leave, 0, 1)
-	return SPEC.rail * (1 - down) ^ 2, 1 - 0.12 * math.sin(settle * math.pi) * (1 - settle),
+	return math.max(LEAST_DROP, SPEC.rail - height) * (1 - down) ^ 2, 1 - 0.12 * math.sin(settle * math.pi) * (1 - settle),
 		smooth(math.clamp((t - K.Lower) / K.LetGo, 0, 1)), away * away
 end
 
