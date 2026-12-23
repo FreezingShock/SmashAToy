@@ -53,8 +53,7 @@ export type Plot = {
 	padPosition: Vector3,
 	bayCFrame: CFrame, -- floor centre of the smash bay; moves with World.movePad
 	padLevel: number, -- the room level the pad is centred for
-	spawnCFrame: CFrame, -- arriving with an empty pad: inside the room, facing the claw
-	padSpawnCFrame: CFrame, -- arriving with a toy on the pad: facing it
+	spawnCFrame: CFrame, -- every arrival after the first: inside the door, centred, facing the back wall
 	hallCFrame: CFrame, -- the hall's spawn, facing your own door (Dev's "hall")
 	starterCFrame: CFrame, -- the very first visit: on the pad, the free toy straight ahead
 	doorCFrame: CFrame, -- "My room" button: just inside the door
@@ -298,7 +297,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		local position = (origin * CFrame.new(x, 3.5, z)).Position
 		return CFrame.lookAt(position, Vector3.new(lookAt.X, position.Y, lookAt.Z))
 	end
-	local start = Layout.firstSpawn
+	local start = Layout.spawn
 	local bayCFrame = origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z)
 	local zSide = if room.z < 0 then -1 else 1
 	local hallAt = Vector3.new(room.x / 8, 3.5, zSide * 8)
@@ -314,8 +313,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		padPosition = padPosition,
 		bayCFrame = bayCFrame,
 		padLevel = 0,
-		spawnCFrame = standing(start.x, start.z, clawAt.Position),
-		padSpawnCFrame = standing(start.x, start.z, padPosition),
+		spawnCFrame = standing(start.x, start.z, (origin * CFrame.new(start.x, 0, -HALF)).Position),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
 		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + 11, padPosition), -- close, so the toy is big on a phone
 		doorCFrame = standing(2.5, HALF - 19, (origin * CFrame.new(-34, 0, 9.6)).Position), -- far enough in that the camera behind is in the room too: all three boards and the pad in view
@@ -539,8 +537,6 @@ function World.movePad(plot: Plot): Vector3
 	plot.bayCFrame += delta
 	plot.padCFrame += delta
 	plot.padPosition += delta
-	local at = plot.padSpawnCFrame.Position
-	plot.padSpawnCFrame = CFrame.lookAt(at, Vector3.new(plot.padPosition.X, at.Y, plot.padPosition.Z))
 	return delta
 end
 

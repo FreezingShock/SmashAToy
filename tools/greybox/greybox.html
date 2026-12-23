@@ -399,7 +399,7 @@ beacon.visible = false; scene.add(beacon);
 const STEPS = [['claw', 'Win a toy at the claw'], ['smash', 'Smash it on the pad'], ['sell', 'Sell the parts'], ['upgrades', 'Buy an upgrade']];
 let run = null;
 function startRun() {
-  const info = rooms[1], s = L.firstSpawn;
+  const info = rooms[1], s = L.spawn;
   const p = toWorld(info.room, s.x, s.z), t = info.items.claw;
   go(p.x, p.z, info.room.x - 32, t.z);
   run = { info, step: 0, time: 0, studs: 0 };
@@ -548,7 +548,7 @@ await Promise.race([document.fonts.load('bold 44px Minecraft').catch(() => {}), 
 build();
 goTo('Spawn', () => go(0, 0, 0, -20));
 for (const info of rooms) goTo('Room ' + info.room.n, () => { const p = toWorld(info.room, 0, R - 5); go(p.x, p.z, info.room.x, info.room.z); });
-goTo('First visit', () => { const i = rooms[1], p = toWorld(i.room, L.firstSpawn.x, L.firstSpawn.z); go(p.x, p.z, i.room.x - 32, p.z); });
+goTo('Spawn', () => { const i = rooms[1], p = toWorld(i.room, L.spawn.x, L.spawn.z), q = toWorld(i.room, L.spawn.x, -48); go(p.x, p.z, q.x, q.z); });
 goTo('Shops', () => go(-66, 20, -66, 7));
 goTo('Hall machines', () => go(30, 20, 36, 5));
 goTo('Belts', () => go(-130, 30, -188, 30));

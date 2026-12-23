@@ -102,6 +102,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Spawn centered | map | Test save that has played before: press PLAY, then die once. Both times you stand on the Arcade centre line just inside the door, with the camera behind you looking straight at the back wall, never at an angle. Also join on a phone |
 | Faces in the player list, Roblox Plus tickets | hud | With real accounts, each small face in the list shows the whole Roblox head shot, hat included, in a frame as tall as the row. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
 | Chat and labels with real accounts | hud | Needs two real accounts, not Studio's test players: messages and whispers reach the other player, PREMIUM on a Roblox Plus or Premium account, avatars and friend and block prompts for real players |
 | Heavier hits | smashing | Hammer, bat, fists and drill on a toy: each blow holds, the view dips briefly and never makes you queasy (Action camera FULL and OFF, settings shake and Reduce Motion), a low thud sits under the hit sound without distortion, a squeak follows it, and finishing a toy lands hardest. Judge the loudness by ear |
