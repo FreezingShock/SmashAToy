@@ -360,6 +360,13 @@ do
 			-- ten across leave the smallest phones (iPhone SE) a little narrower than a thumb
 			local wide, tall = slot.Size.X.Offset * layout.factor, slot.Size.Y.Offset * layout.factor
 			check(wide >= (if view[1] >= 734 then 43.9 else 40) and tall >= 43.9, `{at}: a slot is under a thumb: {wide} x {tall}`)
+			-- the second page's slots are as big, and a thumb can also land just outward of each arrow
+			local later = find("Slot_" .. Tools.List[#Tools.List].id)
+			check(later.Size == slot.Size, `{at}: the second page's slots are smaller`)
+			for _, name in { "Back", "More" } do
+				local reach = find(name):FindFirstChild("Reach")
+				check(reach and reach.Size.X.Offset * layout.factor >= 43.9 and reach.Size.Y.Offset * layout.factor >= 43.9, `{at}: {name} is under a thumb`)
+			end
 		end
 		if layout.kind ~= "phone" then
 			local function shows(level: number): boolean

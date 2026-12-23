@@ -155,7 +155,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
-| Phone touch targets | hud | 2026-12-23 | iPhone 14: hotbar slots, sprint bar, players button and settings gear take a touch 44 px wide and tall (pictures unchanged; gear and players tap just outside the drawing). Both hotbar pages, the < > arrows. 750x347: boost times clear of the sprint bar, which sits a little lower and must miss the jump button |
+| Phone touch targets (#342 at e568a42) | hud | 2026-12-23 | Sizes measured by script at iphone_7 and iphone_14: menu, 8 hotbar slots, sprint, players, gear and boosts all 44 px or more, none overlapping; boost times clear of the sprint bar (jump button gap 1.7 px on iphone_14); desktop unchanged. Unseen: a real tap, the second hotbar page, the < > arrows, ten slots across (test save has 8 tools) |
 | Small phone menu buttons | rewards | On the iphone_7 preview every button in the menu tray and REWARDS is at least 44 px (they measured 39.5 before 128d422) |
 | Real invites | rewards | INVITE FRIENDS opens Roblox's window and a friend can be invited |
 | Friends' faces | rewards | With two real accounts that are friends, their faces load on FRIENDS and the +10% per friend shows on a sale |
