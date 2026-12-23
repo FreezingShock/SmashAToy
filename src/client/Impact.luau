@@ -26,6 +26,8 @@ local Voxels = require(script.Parent.Voxels)
 local Impact = {}
 
 local NUMBERS, PHONE_NUMBERS = 5, 3 -- on screen at once; the oldest makes room
+local CREW_NUMBERS, PHONE_CREW = 4, 2 -- the same for workers' hits, which never push a player's aside
+local CREW_SIZE = 0.6 -- and are this big
 local LIT, PHONE_LIT = 12, 6 -- struck blocks that light up in one hit
 local RING, PHONE_RING = 14, 8 -- blocks in the ring
 local BLOCKS = 80 -- of both together
@@ -40,7 +42,7 @@ type Number = {
 	gui: BillboardGui, at: Attachment, spot: Vector3, box: Box?, body: Frame, scale: UIScale, percent: TextLabel, heat: UIGradient,
 	extra: TextLabel, worth: Frame, coins: TextLabel, icon: GuiObject, strokes: { UIStroke }, pictures: { ImageLabel },
 	busy: boolean, tool: string, began: number, hit: number, hold: number, force: number, side: number, share: number, coinsWorth: number,
-	lift: number, rise: number, dodge: number, tall: number, small: number,
+	lift: number, rise: number, dodge: number, tall: number, small: number, crew: boolean,
 }
 type Block = { part: Part, began: number, on: BasePart?, from: Vector3, way: Vector3, reach: number, size: number, turn: CFrame, glare: number }
 
@@ -140,7 +142,7 @@ local function build(): Number
 	end
 	return { gui = gui, at = at, spot = Vector3.zero, box = nil, body = body, scale = scale, percent = percent, heat = heat, extra = extra, worth = worth, coins = coins, icon = icon,
 		strokes = strokes, pictures = pictures, busy = false, tool = "", began = 0, hit = 0, hold = 0, force = 0, side = 1, share = 0, coinsWorth = 0,
-		lift = 0, rise = 0, dodge = 0, tall = 0, small = 1 }
+		lift = 0, rise = 0, dodge = 0, tall = 0, small = 1, crew = false }
 end
 
 local function free(number: Number)
@@ -150,7 +152,7 @@ end
 
 local function write(number: Number, big: boolean, team: boolean)
 	local force, compact = number.force, phone()
-	local tall = Impacts.textSize(force, compact)
+	local tall = math.floor(Impacts.textSize(force, compact) * (if number.crew then CREW_SIZE else 1) + 0.5)
 	local coin = math.floor(tall * 0.56 + 0.5)
 	local top, bottom = Impacts.heat(force)
 	number.tall = tall
@@ -163,7 +165,7 @@ local function write(number: Number, big: boolean, team: boolean)
 	number.extra.TextSize, number.extra.Size = coin, UDim2.fromOffset(BOX, coin)
 	number.extra.Position = UDim2.new(0.5, 0, 0.5, -math.floor(tall * 0.72))
 	-- the coin and its amount, centered together under the percentage
-	local text = PriceTag.short(number.coinsWorth * PriceTag.rate())
+	local text = PriceTag.short(number.coinsWorth)
 	local wide = #text * coin * 0.46
 	Ui.value(number.coins, coin)
 	number.coins.Text = text
@@ -175,13 +177,13 @@ local function write(number: Number, big: boolean, team: boolean)
 	number.coins.Position = UDim2.new(0.5, math.floor((coin - wide) / 2) + 4, 0.5, 0)
 end
 
-local function show(tool: string, look: Impacts.Look, position: Vector3, share: number, worth: number, force: number, big: boolean, team: boolean)
+local function show(tool: string, look: Impacts.Look, position: Vector3, share: number, worth: number, force: number, big: boolean, team: boolean, crew: boolean, toy: Instance?)
 	local now = os.clock()
 	home()
 	local number: Number? = nil
 	if look.joins then
 		for _, one in numbers do
-			if one.busy and one.tool == tool and now - one.hit < JOIN and (one.spot - position).Magnitude < NEAR then
+			if one.busy and one.crew == crew and one.tool == tool and now - one.hit < JOIN and (one.spot - position).Magnitude < NEAR then
 				number = one
 			end
 		end
@@ -192,32 +194,36 @@ local function show(tool: string, look: Impacts.Look, position: Vector3, share: 
 		number.coinsWorth += worth
 		number.force = math.max(number.force, force, Impacts.force(number.share, 0))
 	else
-		local oldest: Number? = nil
+		local oldest: Number?, idle: Number? = nil, nil
+		local busy = 0
 		for _, one in numbers do
 			if not one.busy then
-				number = one
-				break
-			elseif not oldest or one.hit < oldest.hit then
-				oldest = one
+				idle = one
+			elseif one.crew == crew then
+				busy += 1
+				if not oldest or one.hit < oldest.hit then
+					oldest = one
+				end
 			end
 		end
-		if not number then
-			if #numbers < (if phone() then PHONE_NUMBERS else NUMBERS) then
-				number = build()
-				table.insert(numbers, number :: Number)
-			else
-				number = oldest
-			end
+		local most = if crew then (if phone() then PHONE_CREW else CREW_NUMBERS) else (if phone() then PHONE_NUMBERS else NUMBERS)
+		if busy >= most then
+			number = oldest
+		elseif idle then
+			number = idle
+		else
+			number = build()
+			table.insert(numbers, number :: Number)
 		end
 		local new = number :: Number
 		side = -side
 		new.share, new.coinsWorth, new.force, new.side, new.began = share, worth, force, side, now
-		new.box = nil
+		new.box, new.crew = nil, crew
 		new.lift, new.rise, new.dodge, new.small = 0, 0, 0, 1
 		-- earlier ones make room, so the newest is always the one on the hit
-		local room = Impacts.textSize(force, phone()) * 1.35
+		local room = Impacts.textSize(force, phone()) * (if crew then CREW_SIZE else 1) * 1.35
 		for _, one in numbers do
-			if one ~= new and one.busy then
+			if one ~= new and one.busy and one.crew == crew and (not crew or (one.spot - position).Magnitude < NEAR) then
 				one.lift += room
 				one.small = 0.62
 			end
@@ -225,7 +231,7 @@ local function show(tool: string, look: Impacts.Look, position: Vector3, share: 
 	end
 	local new = number :: Number
 	new.busy, new.tool, new.hit, new.hold = true, tool, now, look.hold
-	new.spot, new.box = position, boxOf(React.toy()) or new.box
+	new.spot, new.box = position, boxOf(toy or React.toy()) or new.box
 	new.at.WorldPosition = inFront(position, new.box)
 	new.gui.Enabled = true
 	write(new, big, team)
@@ -406,13 +412,15 @@ export type Hit = {
 	position: Vector3, color: Color3, count: number, -- voxels
 	share: number?, worth: number?, big: boolean?, -- of the toy, 0 to 1; raw coins; a double hit
 	who: Player?, -- somebody else's hit: a smaller burst and no number
+	crew: string?, -- a worker's hit, "shown" with a small number or "far" without; its `worth` is the coins to show
+	toy: Instance?, -- what was hit, if not the toy this player smashes
 	team: boolean?, -- two players' hits landed together; the partner's screen shows the number too
 }
 
 function Impact.hit(info: any, hit: Hit)
 	local look = Impacts.look(info.id)
 	local team = hit.team == true
-	local own = hit.who == nil or team
+	local own = (hit.who == nil and hit.crew == nil) or team
 	local share = hit.share or 0
 	local force = Impacts.force(share, info.shake, hit.big)
 	local color = Color3.fromRGB(look.color[1], look.color[2], look.color[3])
@@ -439,9 +447,11 @@ function Impact.hit(info: any, hit: Hit)
 		end
 	end
 	if own and hit.count > 0 then
-		show(info.id, look, hit.position, share, if hit.who then 0 else hit.worth or 0, force, hit.big == true, team)
+		show(info.id, look, hit.position, share, if hit.who then 0 else (hit.worth or 0) * PriceTag.rate(), force, hit.big == true, team, false, nil)
+	elseif hit.crew == "shown" and hit.count > 0 then
+		show(info.id, look, hit.position, share, hit.worth or 0, force, hit.big == true, false, true, hit.toy)
 	end
-	if not stepping and (#blocks > 0 or own) then
+	if not stepping and (#blocks > 0 or own or hit.crew == "shown") then
 		stepping = RunService.RenderStepped:Connect(Impact.update)
 	end
 end

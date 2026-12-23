@@ -232,8 +232,7 @@ local function toyEntries(state: any, actions: Panels.Actions): { Entry }
 		table.insert(rows, { name = "Times won", value = Ui.number((state.won and state.won[toy.id]) or 0) })
 		table.insert(out, {
 			key = `toy{toy.number}`, name = Traits.title(toy.name, toy.trait, toy.size),
-			about = if toy.stocked then "Your Stocker fetched it. Picking another toy sends it back."
-				elseif used then "This is the toy you are smashing."
+			about = if used then "This is the toy you are smashing."
 				else "Put it on the pad and the toy there takes its place in line.",
 			toy = { id = toy.id, trait = toy.trait }, color = if special then rgb(special) else rarity, light = if special then rgb(special) else rarity,
 			note = if used then "ON PAD" else place(line), used = used, owned = true,

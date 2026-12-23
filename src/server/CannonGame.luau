@@ -146,6 +146,24 @@ function CannonGame.fire(session: any, time: number, yaw: any, held: any)
 	end
 end
 
+-- A worker's go with one of the player's fuses (server/Crew). It hits something every time, more often
+-- in the front rows.
+function CannonGame.auto(session: any): any
+	local data, range = session.data, session.range
+	if data.fuses < 1 or not range then
+		return nil
+	end
+	data.fuses -= 1
+	local a, b = range.toys[math.random(#range.toys)], range.toys[math.random(#range.toys)]
+	local toy = if a.row <= b.row then a else b
+	data.cannons += 1
+	local won = ClawGame.keep(session, { toy = host.toys[toy.id], trait = toy.trait, size = toy.size, tier = range.tier, gradeMult = 1,
+		gold = 1, bonus = Economy.StageValue[data.cannonStage] })
+	deal(session)
+	sendToys(session)
+	return won
+end
+
 -- the player's screen could not open the game, so the round never happened
 function CannonGame.refuse(session: any)
 	local round = session.game

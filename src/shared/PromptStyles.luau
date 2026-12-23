@@ -31,6 +31,7 @@ PromptStyles.Presets = {
 	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26, beaconLift = 0 },
 	capsule = { face = "pink", icon = "capsule", enter = "drop", idle = "bob", notice = 26, beaconLift = 0 },
 	fuse = { face = "orange", icon = "fuse", enter = "drop", idle = "wiggle", notice = 26, beaconLift = 0 },
+	chute = { face = "lime", icon = "worker_ticket", enter = "drop", idle = "bob", notice = 26, beaconLift = 0 },
 	sell = { face = "yellow", icon = "bag", enter = "toss", idle = "wiggle" },
 	-- a toy on the collection cabinet: fifty of them, so no beacons
 	collection = { face = "violet", icon = "book", enter = "pop", idle = "bob", notice = 0, lift = 1.6 },

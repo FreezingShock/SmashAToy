@@ -89,9 +89,6 @@ end
 for _, tool in load("Tools").List do
 	used["hit_" .. tool.id] = true
 end
-for _, sound in Sounds.Trip do -- src/client/Rebirth.luau plays them, once that pull request is in: then take this loop out
-	used[sound.id] = true
-end
 for id in ids do
 	check(used[id], `{id} is never played`)
 end

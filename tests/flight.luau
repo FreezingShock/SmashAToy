@@ -96,9 +96,9 @@ for _, spot in Tour.spots(room, 0) do
 				check(flight.from == view, "a straight flight starts where the tour is")
 			end
 			-- a look every half stud
-			local steps = math.max(1, math.ceil((flight.to.Position - flight.from.Position).Magnitude * 2))
+			local steps = math.max(1, math.ceil(((flight.to.Position - flight.from.Position).Magnitude + flight.bow.Magnitude * 2) * 2))
 			for step = 0, steps do
-				local point = flight.from.Position:Lerp(flight.to.Position, step / steps)
+				local point = Sight.at(flight, step / steps).Position
 				local hit = inside(point)
 				check(not hit, `{spot.name} to {at.Position}: the camera is inside {hit} {step}/{steps} of the way`)
 			end
@@ -111,9 +111,50 @@ check(flights > 100, "every view was walked")
 local arrived = game.rootPart.CFrame
 for _, spot in Tour.spots(room, 0) do
 	if spot.name == "SMASH PAD" or spot.name == "CLAW MACHINE" then
-		check(not Sight.plan(spot.from, arrived).dip, `{spot.name} flies straight to where they arrive`)
+		for _, part in { 0, 0.5, 1 } do
+			local flight = Sight.plan(spot.from:Lerp(spot.to, part), arrived)
+			check(not flight.dip, `{spot.name} flies straight to where they arrive`)
+		end
 	end
 end
+-- someone standing before their claw machine: a straight flight from its view swings round them
+-- rather than brushing past their head, and keeps out of the walls doing it
+local claw
+for _, item in Layout.items do
+	if item.id == "claw" then
+		local x, z = Rooms.position(item, 0)
+		claw = origin * CF.new(x, 0, z) * CF.Angles(0, math.rad(item.yaw), 0)
+	end
+end
+local bowed = 0
+for d = 6, 30, 3 do
+	for side = -9, 9, 3 do
+		local position = claw:PointToWorldSpace(V.new(side, 3.5, d))
+		if inside(position) or inside(position + V.new(0, 1.5, 0)) then
+			continue
+		end
+		local at = CF.lookAt(position, claw:PointToWorldSpace(V.new(0, 3.5, 0)))
+		for _, spot in Tour.spots(room, 0) do
+			if spot.name ~= "CLAW MACHINE" then
+				continue
+			end
+			for _, part in { 0, 0.25, 0.5, 0.75, 1 } do
+				local flight = Sight.plan(spot.from:Lerp(spot.to, part), at, seen)
+				if flight.dip then
+					continue
+				end
+				bowed += if flight.bow.Magnitude > 0 then 1 else 0
+				for step = 0, 100 do
+					local point = Sight.at(flight, step / 100).Position
+					check((point - position - V.new(0, 1.5, 0)).Magnitude > 6.5, `the flight keeps off their head ({d}, {side}, {part})`)
+					check(not inside(point), `and out of the walls ({d}, {side}, {part})`)
+				end
+			end
+		end
+	end
+end
+check(bowed > 20, `flights that would brush them swing round ({bowed})`)
+
 check(straight > 0 and straight < flights, `some fly straight and some dip ({straight} of {flights} straight)`)
 print(`{straight} of {flights} flights go straight`)
 

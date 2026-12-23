@@ -17,7 +17,6 @@ Badges.Rarity = {
 -- by id in Cast.List, no two alike
 Badges.Characters = {
 	penny = "coin", rusty = "gear", keeper_tools = "toolbox", keeper_bags = "bag", pip = "bubble", nova = "flask", gus = "trophy",
-	worker_collector = "basket", worker_seller = "awning", worker_smasher = "impact", worker_stocker = "crate",
 } :: { [string]: string }
 
 -- by id in Notices.Kinds
@@ -26,6 +25,7 @@ Badges.Kinds = {
 	broke = "coin", bagFull = "bag", bagEmpty = "bag", shelfFull = "crate", claw = "cabinet", capsule = "cabinet", fuse = "cabinet", locked = "warning", save = "disk",
 	sale = "coin", prize = "gift", reward = "book", found = "book", tool = "toolbox", room = "house", hired = "rosette", coop = "impact", coopShut = "warning",
 	trained = "rosette", top = "trophy", bought = "gift", party = "impact", boostOver = "screen", luckyWin = "rosette",
+	workerTicket = "gift", crewWin = "gift", away = "coin", crewFull = "warning", letGo = "coin",
 	sold = "coin", smashed = "impact", smashIt = "impact", frenzy = "impact", upgraded = "cabinet",
 } :: { [string]: string }
 
@@ -36,10 +36,10 @@ export type About = { rarity: string?, character: string?, worker: string?, step
 
 -- the most particular thing wins: a rarity, then who it is, then what kind of news
 function Badges.of(about: About): string?
-	local worker = if about.worker then Workers.get(about.worker) else nil
+	local worker = if about.worker then Workers.kind(about.worker) else nil
 	return (about.rarity and Badges.Rarity[about.rarity])
 		or (about.character and Badges.Characters[about.character])
-		or (worker and Badges.Characters[worker.cast])
+		or (worker and Badges.Rarity[Workers.rarityName(worker)])
 		or (about.step and Badges.Steps[about.step])
 		or (about.kind and Badges.Kinds[about.kind])
 		or nil
