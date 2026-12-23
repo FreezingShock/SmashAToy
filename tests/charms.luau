@@ -182,6 +182,11 @@ session.data.charms.halo_cloud = true
 CharmFinds.show(session, Charms.get("halo_cloud"), game.padPosition)
 Mock.step(1)
 check(string.find(game.texts(), counted(), 1, true), "and counts a new one without being opened again")
+local news = "Halo Cloud! Sky Box 1/4"
+check(not string.find(game.texts(), news, 1, true) and not string.find(game.texts(), "New charm!", 1, true), "nothing covers the window")
+Mock.require(Arcade.client:FindFirstChild("Hud")).closePanel()
+Mock.step(0.5)
+check(string.find(game.texts(), news, 1, true), "the news comes once it is closed")
 game.goTo((middle * roblox.CFrame.new(0, 1, 30)).Position)
 Mock.step(1)
 check(not prompt.Enabled, "not from across the room")

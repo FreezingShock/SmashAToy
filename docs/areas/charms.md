@@ -14,6 +14,7 @@
 - Only a won toy's Core can hold one. `ToyPad` leaves `charm` off the Core when the pad's record says `keeper`.
 - It is found when the Core goes into the bag, by hand, by a worker, or when it is banked as the player leaves. Nothing on the floor gives it away.
 - The BOOK's "next reward" line never points at an unfinished charm row: charms are luck, not a goal.
+- Found while a window is open, it is a ticket that waits for the window to close, never the banner over it.
 - Saved as one map, `charms = { [id] = true }`. Never rename an id. An id the build does not know is kept.
 
 ## Adding one

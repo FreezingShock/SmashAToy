@@ -321,7 +321,7 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		send(session.player, "capsule", { position = position.Position, count = session.data.capsules })
 	end
 	if Rules.rollWorkerTicket(session.data, Economy, Config.Rarity[view.toy.rarity].tier, math.random()) then
-		Sessions.toast(session.player, "Ride the Worker Chute for a new worker!", "good", { kind = "workerTicket" })
+		Sessions.toast(session.player, "Ride the Worker Chute for a new worker!", "good", { kind = "ticketFound" })
 	end
 	session.dirty = true
 	view:destroy()
