@@ -4,7 +4,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 
 **Read:** `src/shared/Workers.luau` (kinds, traits, stats), `src/shared/WorkerRoll.luau` (one ride's rules)
 
-**Check:** `bash tools/test.sh roster chute_play crew crew_jobs workers away`. Film a ride: `lune run tools/claw/film /tmp/ride.json chute`, then `tools/claw/render.mjs` ([previews](../guides/previews.md)).
+**Check:** `bash tools/test.sh roster chute_play crew crew_jobs crew_yield workers away`. Film a ride: `lune run tools/claw/film /tmp/ride.json chute`, then `tools/claw/render.mjs` ([previews](../guides/previews.md)).
 
 ## Rules
 
@@ -21,7 +21,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - Workers fight with the player's code: `Combos`, `Attack`, `Ghost` and `Impact`. Change a weapon there and they follow. Their hits never touch the player's camera or screen, use a small number pool of their own, and sound quieter.
 - The server decides every hit, coin and win. It sends walk legs, actions and one message a swing to those within `Config.Workers.Tell` studs.
 - A zone's toy pays coins, not loose parts: `Config.Workers.Pay` of a minute's income at the player's rarity. `tests/crew.luau` checks a level 1 crew against playing by hand.
-- One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never on coins, and stands aside when the player steps up.
+- One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never on coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. Names over workers are off meanwhile.
 - Time away is paid in full, at the rate the crew makes in its zones, for the first 2 hours (Nate chose this over a whole night, which skipped rarities). `WorkerPay` is the one sum for it, `Away` pays it once. Claude's choice: those coins count toward no rebirth and no shop deal.
 - A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
 - A worker visibly acts within seconds (Nate: "the workers do nothing").
