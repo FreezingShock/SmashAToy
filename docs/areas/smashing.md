@@ -4,7 +4,7 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 
 **Read:** [attacks](../reference/attacks.md) for anything a weapon does, [game-feel](../reference/game-feel.md) for feedback, [coop](../reference/coop.md) for co-op.
 
-**Check:** `bash tools/test.sh attacks attacks_seen combos combat_cam pad_edge free_shots shots impacts breaking loose coop coop_play aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
+**Check:** `bash tools/test.sh attacks attacks_seen combos combat_cam final_smash pad_edge free_shots shots impacts breaking loose coop coop_play aim toys run`. Then film the weapon: [previews](../guides/previews.md#weapons).
 
 ## Rules
 
@@ -29,6 +29,9 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 - A new server message needs its line in `client/Messages` (`tests/messages` checks): piles shipped without `merge` because the test fed the drawing code directly.
 - Count pieces from voxels, not hits.
 - A key written twice in Config keeps the last.
+
+- The finishing blow is screen only (client/FinalSmash): slow motion (client/SlowMo), two cuts, lit drops. The whole scene only for a first smash, Rare+ or Huge/Colossal (`FinalSmash.worth`); the rest get a 0.35 s catch that holds nothing up. Anything new that moves by the clock near the toy should read `SlowMo.rate()`.
+- A client module that waits (`WaitForChild`) on something the mock lacks ends a film tool with exit 0 and no file.
 
 ## Gaps
 
@@ -58,6 +61,8 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 | `src/shared/CombatShot.luau` | Pure: the camera angle of every weapon, moment by moment |
 | `src/client/CamTrace.luau` | Studio recorder for it |
 | `src/client/CombatCam.luau` | The fight camera |
+| `src/client/FinalSmash.luau` | The blow that finishes a toy: slow motion, the camera cuts, black bars |
+| `src/client/SlowMo.luau` | How fast the screen runs while it does |
 | `src/client/Ghost.luau` | The shape left behind by a blink |
 | `src/shared/Shots/` | What weapons shoot, throw and drop, as math |
 | `src/shared/Reactions.luau` | Pure: the pad toy's moods and where its eyes are |
