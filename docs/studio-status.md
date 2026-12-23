@@ -133,6 +133,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Toy Drop, leaving mid-round and gamepad hints | drop | Stop the chute, then leave while the cards show: after rejoining the capsule is spent and the toy is on the pad. With a gamepad the hints say A, LB and RB, B; press a key and they change back |
 | The first smash | economy | On an empty TestSave: you start in your own Arcade a step from the pad, facing Sir Quackers; 6 to 8 hammer hits (about 4 seconds), each knocking off more, HITS LEFT counting down truly, the last one bursting with extra color and shake. Hammer is slot 1; the fists appear in slot 2 after your first claw win |
 | Phone play screen after joining | hud | On a phone, or Studio's device emulator set before pressing Play: the guide card shows its whole sentence and step tabs, and the toy's health bar shows its name and health. Turn the screen or resize the window afterwards |
+| Workers playing the five-card claw | workers | The card claw passed with a player (6efed5cc); workers on a claw job have not been watched since |
 | Known issue: guide card over the character | hud | On phones the guide card still covers most of the character at the pad; a follow-up is coming |
 | Known issue: rebirth music after dying | rebirth | If you die on the way up, the music piece plays to its end (13 s); a follow-up will fix it |
 | PLAY's camera swing from further back | ui | Checked right at the claw machine only; the gentle swing from further away is unseen |
