@@ -1,0 +1,27 @@
+{
+ "island": {
+  "about": "Island uncle: warm Jamaican accent, laughs at everything",
+  "like": "A cheerful middle-aged Jamaican man with a warm, authentic Jamaican accent and a deep, rich, smiling voice. Relaxed and musical rhythm, delighted by everything he sees, always about to burst out laughing. Clear and easy to understand.",
+  "says": "Aye, look at that one there! You see how it flew? Again, again, do it again, I could watch this all day long!"
+ },
+ "announcer": {
+  "about": "Arena announcer: far too serious about toys",
+  "like": "An adult male arena announcer with a huge, booming, gravelly voice and an American accent. Wildly over the top and dramatic, stretching important words, treating every tiny thing like the final of a championship.",
+  "says": "Ladies and gentlemen, what a hit! The crowd is on its feet! I have never, in all my years, seen anything like this!"
+ },
+ "granny": {
+  "about": "Sweet British granny who loves destruction",
+  "like": "A sweet, frail, elderly British woman with a gentle, slightly shaky voice and a polite English accent, who becomes gleeful and mischievous. Unhurried, cosy, with a little giggle.",
+  "says": "Ooh, hello dear. I was only going to tap it once, and now look, it is all over the carpet. Shall we do another?"
+ },
+ "cowboy": {
+  "about": "Old cowboy, slow and deadpan",
+  "like": "An old cowboy from Texas with a slow, dry, raspy drawl. Completely deadpan and unimpressed, long vowels, low pitch, like he is telling a story by a campfire.",
+  "says": "Well now. I have seen a lot of things in my time, partner, but I ain't never seen a toy go that high."
+ },
+ "goblin": {
+  "about": "Tiny excited goblin",
+  "like": "A tiny, squeaky, hyperactive cartoon goblin with a very high-pitched, scratchy, nasal voice. Greedy, sneaky and extremely excited, talking fast, with a cackle.",
+  "says": "Hehehe! Mine, mine, all mine! Look at the shiny pieces! Hit it again, hit it again, quick, before they see us!"
+ }
+}

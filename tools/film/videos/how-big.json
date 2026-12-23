@@ -1,0 +1,34 @@
+{
+ "id": "how-big",
+ "title": "How big is too big?",
+ "music": "happy_little_pieces",
+ "hook": "how *big* is | *too big,* dear?",
+ "hook_read": "How big is too big, dear?",
+ "cuts": [
+  {"shot": "S6", "from": "big-1.3", "len": 1.6},
+  {"shot": "S7", "from": "big-0.2", "len": 1.9, "title": true, "in": "flash"},
+  {"shot": "S1", "from": "hit-0.3", "len": 1.6, "in": "whip", "say": "just a *little* tap"},
+  {"shot": "S3", "from": "hit2-0.3", "len": 1.6, "in": "punch", "say": "thin slices, for the *guests*"},
+  {"shot": "S4", "from": "big-0.6", "zoom": 1.3, "y": 0.4, "len": 1.9, "in": "punch", "say": "oh dear, i *sat* on it"},
+  {"shot": "S5", "from": "big-0.5", "zoom": 1.25, "x": 0.4, "len": 1.9, "in": "whip", "say": "{blackhole} it was *hungry,* bless it"},
+  {"shot": "S2", "from": "finish-0.7", "len": 1.9, "in": "punch", "say": "you saw *nothing*"},
+  {"shot": "S8", "from": "finish-0.2", "len": 1.6, "in": "flash", "say": "ooh, there's *gold* in this one!"}
+ ],
+ "outro": {
+  "line": "coming soon on *Roblox*",
+  "search": "Smash a Toy",
+  "read": "Smash a Toy, dears! Coming soon on Roblox."
+ },
+ "cover": {
+  "at": 0.3,
+  "text": "how *big* is | *too big,* dear?"
+ },
+ "captions": {
+  "tiktok": "how big is too big? #roblox #robloxgames #satisfying #smashatoy",
+  "instagram": "how big is too big?\n\nSmash a Toy is coming soon on Roblox.\n#roblox #robloxgames #satisfying #smashatoy",
+  "youtube": {
+   "title": "How big is too big? #shorts",
+   "description": "how big is too big?\nSmash a Toy is coming soon on Roblox. #roblox #shorts"
+  }
+ }
+}
