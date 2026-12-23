@@ -249,7 +249,7 @@ end
 function commands.sell()
 	local s = session()
 	local before = s.data.coins
-	Sales.sell(s)
+	Sales.sell(s, (s.plot.prompts.sell.Parent :: BasePart).Position)
 	return s.data.coins - before
 end
 

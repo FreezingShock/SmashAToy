@@ -26,11 +26,13 @@ function Sales.saleBonus(session: Session): number
 	return (1 + Sales.toyBonus(session)) * Checkout.perk(session, "sell") - 1
 end
 
--- selling, at the counter, the hall cart or in a conversation
-function Sales.sell(session: Session)
+-- Selling, at the counter, the hall cart or in a conversation. `at` is where the parts go, and `full`
+-- how full the bag was: the client's sale animation (client/SaleShow) needs both.
+function Sales.sell(session: Session, at: Vector3?)
+	local full = math.clamp(session.data.bagVoxels / math.max(1, Rules.stat(session.data, Economy, "bag")), 0, 1)
 	local earned = Rules.sell(session.data, Economy, Sales.saleBonus(session))
 	if earned > 0 then
-		send(session.player, "sold", { coins = earned, total = session.data.coins })
+		send(session.player, "sold", { coins = earned, total = session.data.coins, at = at, full = full })
 	else
 		toast(session.player, "Smash a toy and collect the parts.", "warn", { kind = "bagEmpty", bag = Rules.equippedBag(session.data) })
 	end
