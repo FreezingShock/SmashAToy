@@ -37,10 +37,10 @@ local K = Economy.Workers.roll
 WorkerRoll.Floors = K.floors
 
 WorkerRoll.DoorInfo = {
-	up = { name = "RARER", icon = "up", color = { 255, 206, 56 } },
-	star = { name = "STAR", icon = "star", color = { 96, 226, 255 } },
+	up = { name = "RARER", icon = "up", color = { 96, 232, 96 } },
+	star = { name = "STAR", icon = "star", color = { 255, 206, 56 } },
 	spark = { name = "TRAIT", icon = "shiny", color = { 255, 94, 214 } },
-	coffee = { name = "LEVEL", icon = "xp", color = { 143, 130, 190 } },
+	coffee = { name = "LEVEL", icon = "xp", color = { 74, 178, 255 } },
 } :: { [string]: { name: string, icon: string, color: { number } } }
 
 function WorkerRoll.event(id: string): any
@@ -130,12 +130,13 @@ function WorkerRoll.blow(ride: Ride, random: () -> number): Floor?
 end
 
 -- Falls through the open door. Returns true when that was the last floor.
-function WorkerRoll.through(ride: Ride): boolean
+-- `count` is for showing a door that counts twice one at a time.
+function WorkerRoll.through(ride: Ride, count: number?): boolean
 	local floor = ride.now
 	if not floor then
 		return ride.floor >= K.floors
 	end
-	local times = WorkerRoll.event(floor.event).times or 1
+	local times = count or WorkerRoll.event(floor.event).times or 1
 	if floor.door == "up" then
 		ride.rarity = math.min(#Economy.ToyTiers, ride.rarity + times)
 	elseif floor.door == "star" then
