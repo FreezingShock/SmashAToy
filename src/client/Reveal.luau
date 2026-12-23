@@ -272,7 +272,7 @@ local function begin(color: Color3, theme: any, tier: number, prize: any)
 		toy = ToyModel.new(room.folder, prize.id, K.RevealSize / math.max(g[1], g[2], g[3]), HOME * CFrame.new(0, 50, 0),
 			prize.trait, prize.size, "glow")
 	end
-	now_ = { color = color, accent = accent, theme = theme, tier = tier, toy = toy, faces = prize.actor ~= nil, y = 50, spin = 0, spinSpeed = 0, tumble = 0, lit = 0,
+	now_ = { color = color, accent = accent, theme = theme, tier = tier, toy = toy, faces = prize.actor ~= nil, pace = prize.pace or 1, y = 50, spin = 0, spinSpeed = 0, tumble = 0, lit = 0,
 		rays = 0, orbit = 0, ring = 5.6, lift = 0, turn = 0, shake = 0, eye = Vector3.new(0, 58, 1.2), look = Vector3.new(0, 40, 0), fov = 82, whirl = 0.7, stage = "fall", done = false }
 	return now_
 end
@@ -355,6 +355,11 @@ local function wave(color: Color3, width: number, seconds: number)
 	TweenService:Create(w, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { Size = Vector3.new(0.06, width, width), Transparency = 1 }):Play()
 end
 
+-- `pace` in a prize plays the show that many times as fast (1 when it says nothing)
+local function over(s: any, seconds: number, step: (number) -> ())
+	Motion.over(seconds / s.pace, step)
+end
+
 -- scenes ---------------------------------------------------------------------------------
 
 -- the prize drops through the shaft with the camera behind it, and lands in the dark
@@ -365,7 +370,7 @@ function Reveal.fall(color: Color3, theme: any, tier: number, prize: any)
 	room.heart.CFrame = HOME * CFrame.new(0, s.y, 0)
 	attach(s, "rush")
 	local rung = 0
-	Motion.over(0.92, function(t)
+	over(s, 0.92, function(t)
 		local fallen = Motion.lerp(t, t * t, 0.45)
 		s.y = Motion.lerp(50, STAND, fallen)
 		s.tumble = (1 - fallen) * 5
@@ -393,7 +398,7 @@ function Reveal.fall(color: Color3, theme: any, tier: number, prize: any)
 	s.toy:paint(Theme.hex("08060F"))
 	lights(0.05, 0.25, 0.9, color)
 	local eye, look = s.eye, s.look
-	Motion.over(0.6, function(t)
+	over(s, 0.6, function(t)
 		local f = Motion.smooth(t)
 		s.spin = Motion.lerp(spin, math.pi * 2, Motion.out(t))
 		s.y = STAND + math.abs(math.sin(t * math.pi * 2)) * 0.9 * (1 - t) ^ 1.6
@@ -431,7 +436,7 @@ function Reveal.fall(color: Color3, theme: any, tier: number, prize: any)
 		s.shake = 0.1 + step * 0.03
 		Fx.play("reveal_step", 1.13 ^ (step - 1))
 		local from = s.eye.Z
-		Motion.over(if last then 0.42 else 0.25, function(t)
+		over(s, if last then 0.42 else 0.25, function(t)
 			room.halo.Transparency = 0.15 + 0.7 * t
 			s.ring = Motion.lerp(ring, 5.6 - 1.1 * step / tier, Motion.out(t))
 			s.lift = Motion.lerp(lift, 5 * step / tier, Motion.out(t))
@@ -457,7 +462,7 @@ function Reveal.hush()
 	lights(0, 0.08, 0.35, s.color)
 	Fx.play("reveal_dark")
 	local from = s.eye
-	Motion.over(0.26, function(t)
+	over(s, 0.26, function(t)
 		s.eye = from:Lerp(from - Vector3.new(0, 0, 0.7), Motion.out(t))
 	end)
 end
@@ -501,7 +506,7 @@ function Reveal.show(result: any, quick: boolean)
 	Fx.play("reveal_show", 1 + s.tier * 0.02)
 	task.spawn(function()
 		local from = s.eye
-		Motion.over(0.75, function(t)
+		over(s, 0.75, function(t)
 			if now_ ~= s then
 				return
 			end
@@ -530,7 +535,7 @@ function Reveal.show(result: any, quick: boolean)
 		task.spawn(cards, s, result, current)
 		Reveal.finish()
 	else
-		Motion.over(0.22, function() end)
+		over(s, 0.22, function() end)
 		cards(s, result, current)
 	end
 end

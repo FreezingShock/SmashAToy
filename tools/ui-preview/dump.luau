@@ -259,6 +259,17 @@ shoot("live-bought", function(root, compact)
 	Popups.notice({ text = "Boom Box is yours. Have fun!", tone = "good" })
 	return { draw = function() end }
 end)
+-- a toy smashed by a worker while the machine's menu is open
+shoot("chute-notice", function(root, compact)
+	local Popups = screen("Popups")
+	local panel = screen("ChuteMenu").panel(root, compact, actions)
+	panel.draw(state)
+	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+	Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
+	Popups.notice({ text = "Boba Axolotl", kind = "smashed", tone = "good" })
+	Mock.step(0.5)
+	return { draw = function() end }
+end)
 state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
 shop("live-cart", nil, { "Cart_boom_box", "PageCart", "PageBack", "Cart_double_coins", "PageCart", "PageBack", "Cart_boost_power", "PageCart", "PageBack",

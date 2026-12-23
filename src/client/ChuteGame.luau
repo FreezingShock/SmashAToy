@@ -44,6 +44,8 @@ local HANG = 0.62 -- how far a door's card hangs under it
 local RUSH = 6 -- how much faster the labels fill in after a second click
 local LOST = 6 -- seconds without the server's answer before the show gives up
 local WIND = { wide = K.Half, low = 3, high = K.Top + 2, z = 0.4 }
+-- how much faster than a toy's the reveal plays, by rarity: a common face is quick, a rare one keeps its show
+local PACE = { 2.4, 2.2, 1.9, 1.5, 1.2, 1, 1 }
 local WORDS = { star = "+1 STAR", spark = "TRAIT!", coffee = "+1 LEVEL" }
 local TWICE = { star = "+2 STARS", spark = "TWO TRAITS!", coffee = "+2 LEVELS" }
 
@@ -331,6 +333,7 @@ local function prizeOf(g: any, worker: any): (Color3, any, number, any)
 	local kind = Workers.kind(worker.kind) :: any
 	local trait = Workers.trait(worker.trait)
 	return WorkerCard.color(worker.kind), ClawThemes[Workers.rarityName(kind)], kind.rarity, {
+		pace = PACE[kind.rarity] or 1,
 		accent = if trait then WorkerCard.rgb(trait.color) else nil,
 		actor = function(parent: Instance, at: CFrame)
 			local actor = WorkerActor.new(parent, worker.kind, worker.look, Config.Claw.RevealSize, at, worker.trait)
