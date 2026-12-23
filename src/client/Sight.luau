@@ -31,7 +31,8 @@ function Sight.solids(): { Solid }
 	end
 	local solids: { Solid } = {}
 	for _, part in Workspace:GetDescendants() do
-		if part:IsA("BasePart") and part.Transparency < CLEAR then
+		-- Terrain is a BasePart the size of the whole place, and the game has no voxels in it
+		if part:IsA("BasePart") and not part:IsA("Terrain") and part.Transparency < CLEAR then
 			local body = false
 			for _, character in bodies do
 				body = body or part:IsDescendantOf(character)

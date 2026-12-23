@@ -12,7 +12,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 - Every screen works with mouse, touch and gamepad, at desktop and phone size.
 - A window wears its dock button's color: SHOP pink, UPGRADES gold, PRIZES cyan, BOOK and SETTINGS violet, ITEMS orange.
 - A window opened over the title shuts back to it (`Hud.open`, `Hud.closePanel`); only PLAY leaves the title (Nate).
-- Never lerp a camera across the map: `Sight.plan` flies straight only past nothing (part boxes, not raycasts), else dips.
+- Never lerp a camera across the map: `Sight.plan` dips unless the way is clear (part boxes; skip Terrain).
 - The loading screen stays until `Hud.setState` sets the player's `TitleReady` (20 s at most). It can use nothing from the game at start.
 - A new window reuses `Panels.frame`, `closeAndCoins` and `scroller`, as `Book.luau` does, in its own file.
 - Anything new that a player can point at gets `Tooltip.attach`, with its words in `Tips.luau` ([how](../reference/tooltips.md)). Never build a second hover card.

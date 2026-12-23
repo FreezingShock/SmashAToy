@@ -10,6 +10,11 @@ local check, load = Arcade.check, Arcade.load
 
 local game = Arcade.start()
 game.enter()
+
+-- Roblox's Terrain is a BasePart too: an invisible block over the whole place, even with no
+-- voxels. The mock's has no box, so give it Roblox's here.
+local terrain = Mock.workspace.Terrain
+terrain.Size, terrain.CFrame, terrain.Transparency = V.new(2044, 252, 2044), CF.new(), 0
 local Sight = Mock.require(Arcade.client:FindFirstChild("Sight"))
 local Tour, Layout, Rooms = load("Tour"), load("MapLayout"), load("Rooms")
 
@@ -18,7 +23,7 @@ local room = tonumber(string.match(game.plot.Name, "%d+")) or 1
 -- the test's own measure, apart from Sight's: everything that would be seen
 local solids = {}
 for _, part in Mock.workspace:GetDescendants() do
-	if part:IsA("BasePart") and part.Transparency < 0.8 and not part:IsDescendantOf(game.character) then
+	if part:IsA("BasePart") and not part:IsA("Terrain") and part.Transparency < 0.8 and not part:IsDescendantOf(game.character) then
 		table.insert(solids, { frame = part.CFrame, half = part.Size / 2, reach = part.Size.Magnitude / 2, name = part.Name })
 	end
 end
@@ -101,6 +106,14 @@ for _, spot in Tour.spots(room, 0) do
 	end
 end
 check(flights > 100, "every view was walked")
+
+-- where the server stands them, the two close views inside their Arcade fly the whole way
+local arrived = game.rootPart.CFrame
+for _, spot in Tour.spots(room, 0) do
+	if spot.name == "SMASH PAD" or spot.name == "CLAW MACHINE" then
+		check(not Sight.plan(spot.from, arrived).dip, `{spot.name} flies straight to where they arrive`)
+	end
+end
 check(straight > 0 and straight < flights, `some fly straight and some dip ({straight} of {flights} straight)`)
 print(`{straight} of {flights} flights go straight`)
 
