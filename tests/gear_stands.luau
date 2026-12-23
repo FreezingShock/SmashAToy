@@ -116,7 +116,7 @@ standBy("magnet")
 rich(magnet[level("magnet") + 1] + 5)
 local before = level("magnet")
 local buy = stand("magnet").PromptPoint.GearBuy
-check(string.find(buy.ActionText, "Buy ") and buy.Enabled and buy:GetAttribute("PromptFace") == nil, "the prompt names the price: " .. buy.ActionText)
+check(string.find(buy.ActionText, "^BUY 1 ") and buy:GetAttribute("PromptPrice") and buy:GetAttribute("PromptAfford") == true and buy.Enabled and buy:GetAttribute("PromptFace") == nil, "the prompt says what it buys, the price beside it: " .. buy.ActionText)
 press("magnet", "GearBuy")
 check(level("magnet") == before + 1 and data.coins == 5, "BUY buys one level")
 Mock.step(0.15) -- the numbers go out a few times a second
@@ -130,7 +130,7 @@ check(level("magnet") == before + 1 and data.coins == 5, "and nothing is bought"
 
 -- all that the coins reach, past a new tier
 rich(1e12)
-check(string.find(stand("magnet").PromptPoint.GearBuyAll.ActionText, `%+{#magnet - before - 1} `), "BUY ALL says how many: " .. stand("magnet").PromptPoint.GearBuyAll.ActionText)
+check(string.find(stand("magnet").PromptPoint.GearBuyAll.ActionText, "^BUY %d+ TIER"), "BUY ALL says what it gets: " .. stand("magnet").PromptPoint.GearBuyAll.ActionText)
 press("magnet", "GearBuyAll")
 check(level("magnet") == #magnet, "BUY ALL goes to the top")
 Mock.step(0.3)

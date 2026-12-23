@@ -13,6 +13,47 @@ game.enter()
 local players, player, rootPart, plot, toServer, last = game.players, game.player, game.rootPart, game.plot, game.toServer, game.last
 local coins, rejoin = game.coins, game.rejoin
 
+-- the machines' boards: nothing stands between them and a player's camera -------------------------------------
+do
+	local origin = load("MapLayout").rooms[tonumber(string.match(plot.Name, "%d+"))]
+	local frame = CF.new(origin.x, 0, origin.z) * CF.Angles(0, math.rad(origin.yaw), 0)
+	local half = load("MapLayout").roomSize / 2
+	local function board(name: string): any
+		return plot:FindFirstChild(name):FindFirstChild("Screen", true).Position
+	end
+	local faces = { ["the claw's board"] = board("ClawSign"), ["Toy Drop's board"] = board("DropSign"), ["the cannon's board"] = board("CannonSign"),
+		["the cannon"] = plot:FindFirstChild("CannonMachine"):GetAttribute("Origin").Position + V.new(0, 5, 0) }
+	local line = plot:FindFirstChild("ScreenPost", true).Parent:FindFirstChild("Screen", true)
+	-- does the straight line from a to b go through the TOY LINE sign, with half a board to spare?
+	local function covered(a: any, b: any): boolean
+		for i = 0, 200 do
+			local at = line.CFrame:PointToObjectSpace(a:Lerp(b, i / 200))
+			if math.abs(at.X) < line.Size.X / 2 + 1 and math.abs(at.Y) < line.Size.Y / 2 + 1 and math.abs(at.Z) < 0.5 then
+				return true
+			end
+		end
+		return false
+	end
+	for x = -36, 36, 4 do
+		for z = -14, 40, 3 do
+			for name, at in faces do
+				check((name == "the cannon" and x >= 0) or not covered((frame * CF.new(x, 8.2, z)).Position, at), `the TOY LINE sign covers {name} from {x}, {z}`)
+			end
+		end
+	end
+	-- MY ARCADE: the camera is 12.5 studs behind the player, and all the boards are in front of it
+	table.clear(last)
+	toServer:FireServer("goRoom")
+	Mock.step(3)
+	local here = rootPart.CFrame
+	local eye = (here * CF.new(0, 4.7, 12)).Position
+	check(frame:PointToObjectSpace(eye).Z < half - 9, "arriving by MY ARCADE, the camera is inside the room")
+	for name, at in faces do
+		local seen = here:VectorToObjectSpace(at - eye)
+		check(seen.Z < 0 and math.abs(seen.X / seen.Z) < math.tan(math.rad(52)), `and sees {name}`)
+	end
+end
+
 -- the title screen's camera tour ----------------------------------------------
 do
 	local Tour, Layout, Rooms = load("Tour"), load("MapLayout"), load("Rooms")

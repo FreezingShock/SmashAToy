@@ -58,6 +58,15 @@ do
 				check(sizes[i].height <= K.ToyMax + 1e-9, "toys stay clear of the hanging claw")
 				check(Claw.reach(K, sizes[i].height) > K.AimLower, "the claw always comes down to a toy")
 			end
+			check(Claw.catch(K, pit, sizes, K.Start.x, K.Start.z), "a grab right at the start takes a toy")
+			-- away from the shaft there is no gap to fall into
+			for gx = -16, 16 do
+				for gz = -10, 10 do
+					local x, z = Claw.limit(K, gx / 3, gz / 3)
+					local shaft = math.abs(x - K.Hole.x) <= K.Hole.w / 2 and math.abs(z - K.Hole.z) <= K.Hole.d / 2
+					check(shaft or Claw.catch(K, pit, sizes, x, z), "nothing to grab away from the shaft")
+				end
+			end
 			local index = math.random(#pit)
 			local before = table.clone(pit)
 			Claw.refill(K, pit, index, pool, math.random, Economy.Qte.freshToys)
@@ -214,6 +223,13 @@ claw:start()
 Mock.step(0.3)
 local cost = Economy.ToyTiers[claw.pit.tier].playCost
 check(coins() == 100 - cost, "the fee is taken up front")
+Mock.step(1)
+do
+	local at = plot:FindFirstChild("ClawMachine"):GetAttribute("Origin"):PointToObjectSpace(claw:find("Trolley").Position)
+	local start = Config.Claw.Start
+	check(math.abs(at.X - start.x) < 0.15 and math.abs(at.Z - start.z) < 0.15, "the claw glides in over the toys by itself")
+end
+claw:steer(Config.Claw.Hole.x, Config.Claw.Hole.z)
 claw:press()
 Mock.step(0.3)
 check(claw.last.empty and not claw.last.grab, "over the hole the claw comes up empty")
@@ -313,7 +329,7 @@ check(claw.last.grab and claw.last.grab.index == 4, "the clock running out drops
 local lighting = Mock.game:GetService("Lighting") :: any
 local arcade = { lighting.Brightness, lighting.Ambient, lighting:FindFirstChild("ArcadeBloom").Enabled }
 Mock.step(12)
-check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false, "the reveal is lit by its own lamps alone")
+check(lighting.Brightness == 0 and lighting:FindFirstChild("ArcadeBloom").Enabled == false and lighting:FindFirstChild("SceneBloomEffect"), "the reveal is lit by its own lamps alone")
 check(claw.last.result.grade == "Win" and claw:playing(), "the reveal waits to be read")
 check(string.find(claw:texts(), "CLICK", 1, true) and string.find(claw:texts(), "TO CONTINUE", 1, true), "and says how to go on")
 do
@@ -331,7 +347,7 @@ end
 Mock.step(Config.Claw.AutoClose + 4)
 check(not claw:playing() and humanoid.WalkSpeed == 16, "and closes by itself")
 check(lighting.Brightness == arcade[1] and lighting.Ambient == arcade[2]
-	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and lighting:FindFirstChild("RevealBloom").Enabled == false,
+	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and not lighting:FindFirstChild("SceneBloomEffect"),
 	"and gives the arcade its lighting back")
 check(claw.last.state.toy, "the toy is on the pad")
 local stored = claw:play(1, true)

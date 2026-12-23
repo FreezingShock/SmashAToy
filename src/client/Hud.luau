@@ -795,19 +795,24 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 	Hud.resize = resize -- for the previewer (tools/ui-preview)
 	resize()
 
-	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar
+	-- B or Y opens and shuts the backpack; numbers, page keys and the gamepad work the hotbar.
+	-- The gamepad's B shuts whichever window is open.
 	UserInputService.InputBegan:Connect(function(input, processed)
+		if not state then
+			return
+		end
 		local key = input.KeyCode.Name
-		-- B on a gamepad backs out of a window to the title screen, even with a button selected
-		if key == "ButtonB" and menuOpen and openPanel then
+		-- B on a gamepad shuts whichever window is open, in the hall or over the title screen. Before
+		-- `processed`: with a button of the window selected, Roblox may claim the press
+		if key == "ButtonB" and openPanel and (menuOpen or not (state.playing or busy)) then
 			Hud.closePanel()
 			return
 		end
-		if processed or not state or state.playing or busy then
+		if processed or state.playing or busy then
 			return
 		end
 		local inItems = openPanel ~= nil and openPanel.name == "items"
-		if inItems and (key == "B" or key == "ButtonY" or key == "ButtonB") then
+		if inItems and (key == "B" or key == "ButtonY") then
 			Hud.closePanel()
 		elseif key == "ButtonB" and openPanel ~= nil and openPanel.name == "player" then
 			Hud.closePanel()

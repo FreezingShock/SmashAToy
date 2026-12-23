@@ -348,7 +348,7 @@ function ClawGame.drop(session: any, payload: any)
 		return
 	end
 	x, z = Claw.limit(K, x, z)
-	local index = Claw.touch(K, session.pit, shapesOf(session.pit), x, z)
+	local index = Claw.catch(K, session.pit, shapesOf(session.pit), x, z)
 	if not index and at >= round.deadline - K.LastCall then
 		-- out of time over a gap: the arrows start from the nearest toy
 		index = Claw.nearest(session.pit, x, z)

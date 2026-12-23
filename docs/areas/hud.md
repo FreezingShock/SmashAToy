@@ -4,9 +4,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 
 **Read:** [hud](../reference/hud.md), [prompts](../reference/prompts.md), [chat](../reference/chat.md) for the chat, [players](../reference/players.md) for anything that shows a player, and [ui](../reference/ui.md) for the shared pieces.
 
-**Check:** `bash tools/test.sh hud stages popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
-**Check:** `bash tools/test.sh hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
-**Check:** `bash tools/test.sh hud chat popups goals guide_trail badges boosts coins sprint prompts run`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh hud hud_grow popups goals guide_trail badges boosts coins sprint prompts run chat stages`. Then draw it on desktop, tablet and phone: [previews](../guides/previews.md#screens).
 
 ## Rules
 

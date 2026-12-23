@@ -65,16 +65,21 @@ function material(p) {
   return materials.get(key)
 }
 const lampPool = new Map()
-function sprite(text, color) {
-  const c = document.createElement('canvas'); c.width = 540; c.height = 180
-  const g = c.getContext('2d'); g.textAlign = 'center'; g.lineJoin = 'round'; g.fillStyle = css(color); g.lineWidth = 12
-  text.split('\n').forEach((line, i) => {
-    let size = 78; do { g.font = `${size--}px "Fredoka One"` } while (g.measureText(line).width > 520)
-    g.strokeText(line, 270, 78 + i * 82); g.fillText(line, 270, 78 + i * 82)
+// a stand-in for the pixel labels (client/Tag), at the size and place the billboard really has
+function sprite(text, color, [wide, tall, up], head) {
+  const lines = text.split('\n'), unit = 60, c = document.createElement('canvas')
+  c.width = Math.round(wide / (tall / lines.length) * unit); c.height = lines.length * unit
+  const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'
+  lines.forEach((line, i) => {
+    let size = 34; do { g.font = `${size--}px "Fredoka One"` } while (g.measureText(line).width > c.width - 40)
+    const w = g.measureText(line).width + 36, x = (c.width - w) / 2, y = i * unit + 4
+    g.fillStyle = '#1a1230'; g.fillRect(x, y, w, unit - 8); g.fillStyle = '#fff'; g.fillRect(x + 4, y + 4, w - 8, unit - 16)
+    g.fillStyle = css(color); g.fillRect(x + 7, y + 7, w - 14, unit - 22)
+    g.lineWidth = 8; g.strokeStyle = '#1a1230'; g.strokeText(line, c.width / 2, i * unit + 31); g.fillStyle = '#fff'; g.fillText(line, c.width / 2, i * unit + 31)
   })
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }))
-  s.scale.set(2.7, .9, 1); s.renderOrder = 10
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true }))
+  s.scale.set(wide, tall, 1); s.position.y = head / 2 + up; s.renderOrder = 10
   return s
 }
 const live = new Map()
@@ -98,7 +103,7 @@ function put(id, p) {
     l.color.copy(col(x.color)); l.intensity = x.light[0] * .8; o.add(l); return o
   }
   if (x.aura) {
-    if (x.label) { const s = sprite(x.label, x.color); s.position.y = p.s[1] / 2 + .9; o.add(s) }
+    if (x.label) o.add(sprite(x.label, x.color, x.sign, p.s[1]))
     return o
   }
   if (p.t >= .99) return o
