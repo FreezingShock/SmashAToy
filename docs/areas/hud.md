@@ -30,7 +30,8 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 - A film at 30 fps counts as a slow device to `CoinFly`: step the mock at 1/60, twice a frame, or half the coins are missing.
 - Phones can report a tiny window while joining. Anything sized from the width at build time needs `resize` in `Hud.luau` to build it again (`tests/hud_grow`).
 - Park unused parts apart from each other: stacked in one spot they fail `tests/flicker`.
-- A touch screen's follow camera undoes any camera turn a script makes while it is running. Switch it off (Scriptable), turn, then hand back (`Guide.luau`, SHOW ME), or lay the view on after it as `CombatCam.luau` does, which does not stick. Desktop keeps the write, so only a phone shows it.
+- A touch screen's follow camera undoes a script's camera turn. Go Scriptable, turn, hand back (`Guide.luau`, SHOW ME), or lay the view on after it (`CombatCam.luau`). Only a phone shows it.
+- Phone top left is Roblox's: corner cards start at `HudLayout.underBar`. Dims cover the notch; words never go there.
 
 ## Gaps
 

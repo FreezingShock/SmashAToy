@@ -497,7 +497,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			return
 		end
 		-- inside the balance's pill however short the number is
-		local to = Vector2.new(L.width - L.pad - (if compact then 44 else 58) - 18 - 50, if compact then 34 else 52)
+		local to = Vector2.new(L.width - L.pad - (if compact then 50 else 58) - 18 - 50, if compact then 34 else 52)
 		local size = if compact then 24 else 36
 		for i = 1, 9 do
 			local coin = Icons.new("coin", size, window)
@@ -727,9 +727,14 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		if on then
 			Theme.glow(panel.root, color, 14, 0.35)
 		end
-		Ui.text({ Name = "ItemName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, L.block * 2 + 2, 1, -L.block * 2),
+		local item = Ui.text({ Name = "ItemName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, L.block * 2 + 2, 1, -L.block * 2),
 			Size = UDim2.new(1, -L.block * 4 - 4, 0, L.lip), TextSize = if compact then 10 else 14,
 			TextColor3 = if found then C.text else C.muted, Text = label, ZIndex = 3, Parent = cell })
+		if compact then
+			-- as large as fits: a long name shrinks, never below what a phone can read
+			item.TextSize, item.TextScaled = 12, true
+			Ui.make("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 9, Parent = item })
+		end
 		return button, cell
 	end
 
