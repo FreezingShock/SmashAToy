@@ -141,9 +141,12 @@ function Fx.shake(strength: number)
 end
 
 -- One of the player's own blows landing on a toy: the kick and the sound. `share` is how much of the
--- toy came off, `big` a double hit, `calmer` while the fight camera is already moving the view.
-function Fx.hit(info: any, share: number?, big: boolean?, calmer: boolean?)
-	Fx.shake(info.shake * (if big then 1.3 else 1) * (if calmer then 0.6 else 1))
+-- toy came off, `big` a double hit, `watched` while the fight camera has the view. It moves the view
+-- enough by itself then: no kick at all in a close-up combo (it made Nate sick), a smaller one else.
+function Fx.hit(info: any, share: number?, big: boolean?, watched: boolean?)
+	if not (watched and info.kind == "swing") then
+		Fx.shake(info.shake * (if big then 1.3 else 1) * (if watched then 0.6 else 1))
+	end
 	local name = if Sounds.get("hit_" .. info.id) then "hit_" .. info.id else "hit_toy"
 	-- a heavier blow sounds lower
 	local pitch = (0.96 + math.random() * 0.08) * (if big then 0.9 else 1)

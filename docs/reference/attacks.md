@@ -60,7 +60,7 @@ The server's `hit` carries `share` (how much of the whole toy came off, 0 to 1),
 ## Weight
 
 - **Hold:** the swing stops on the blow for the weapon's `freeze`. The last strike of a combo holds 35 ms longer, never more than 110 ms in all. The blow that finishes a toy holds again (`Attack.hold`).
-- **Kick:** `Fx.shake` is one short dip to the side and down, alternating sides, never more than half a stud, and none with Reduce Motion. A double hit kicks harder; while the fight camera is moving it kicks 40% less. `CombatCam` has its own zoom punch.
+- **Kick:** `Fx.shake` is one short dip to the side and down, alternating sides, never more than half a stud, and none with Reduce Motion. A double hit kicks harder. While the fight camera has the view, a close-up combo gets no kick and anything else 40% less. `CombatCam` has its own zoom punch.
 - **Sound:** `Fx.hit` plays the weapon, lower for a double hit, and the toy breaking under it when a real chunk comes off.
 
 ## Camera

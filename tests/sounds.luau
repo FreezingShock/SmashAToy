@@ -164,6 +164,8 @@ rawget(TweenService, "_props").Create = function(_, object)
 	object.CameraOffset = object.CameraOffset * 0
 	return { Play = function() end }
 end
+Fx.hit(hammer, 0, false, true)
+check(#kicks == 0, "no kick in a combo the fight camera is showing")
 Fx.shake(load("Tools").get("hammer").shake)
 Fx.shake(load("Tools").get("hammer").shake)
 Fx.shake(load("Tools").get("nuke").shake)
