@@ -143,6 +143,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Phone view frame rate and hammering (a34f3d5d) | studio | 2026-12-23 | iPhone 16 Pro view on the PC, not a real phone: 66 fps standing in the hall with everything on, 71 without workers, characters and statues. Hammering a Crab Fort for 21 s: 86 fps, no frame over 50 ms |
 | Long pop-ups on a phone (#330 at 5a687cda) | hud | 2026-12-23 | Works: a long sentence drops the small heading and shows on two lines, with and without a window open |
 | SMASHED banner during a machine round (#331 at ea10d9f2) | workers | 2026-12-23 | Works: workers broke toys during claw, Toy Drop and Cannon rounds with no banner, then a small ticket after. A claw upgrade still shows its own banner |
+| The night's combined build, one pass through the game (ba8f27b5) | studio | 2026-12-23 | Join, smashing, sell, claw, Toy Drop, Cannon, workers, a rebirth and the player list work on desktop, with no errors from game scripts. Phone view: sell, the three machine menus and the trip down work; coming back up and closing windows cannot be clicked in the preview. "Kraken Treasure Galleon" loses its last word in the phone Cannon menu |
 
 ## Still to check
 
