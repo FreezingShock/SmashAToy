@@ -354,11 +354,7 @@ end
 -- pushes apart any faces of a room that lie in the same plane, after it has been rebuilt
 local function settle(plot: Plot)
 	local parts = {}
-<<<<<<< HEAD
-	for _, name in { "Front", "Shell", "Shelves", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear", "WallSigns" } do
-=======
-	for _, name in { "Front", "Shell", "Shelves", "Charms", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear" } do
->>>>>>> origin/integration
+	for _, name in { "Front", "Shell", "Shelves", "Charms", "Dressing", "Decor", "Sell", "ClawMachine", "ClawSign", "DropMachine", "DropSign", "CannonMachine", "CannonSign", "WorkerChute", "Gear", "WallSigns" } do
 		local folderOf = plot.model:FindFirstChild(name)
 		for _, part in if folderOf then folderOf:GetDescendants() else {} do
 			table.insert(parts, part)
