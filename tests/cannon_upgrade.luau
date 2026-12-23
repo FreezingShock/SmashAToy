@@ -62,6 +62,12 @@ Mock.step(0.3)
 check(data.cannonTier == 0 and data.coins == 1e9, "no building before the claw machine is Mythic")
 use(machine, "Cannon")
 check(not last.openCannon, "a covered cannon cannot be played")
+for _, d in game.gui:GetDescendants() do
+	if d:IsA("TextLabel") and d.Text == "X" then
+		d.Parent.Parent.Activated:Fire() -- the steps window it opened instead
+	end
+end
+Mock.step(0.5)
 
 data.tier, data.clawStage = RULES.needs, 1
 sync()
