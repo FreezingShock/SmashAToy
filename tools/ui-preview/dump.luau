@@ -317,6 +317,32 @@ state.store.member, state.store.passes, state.store.purchases = true, { vip = tr
 shop("mine", nil)
 shop("mine-passes", "passes")
 Store.Open = false
+local rewardsNow = { clock = 1634, claimed = { change = true, stacks = true, crate = true, truck = true }, ready = 1, played = 45240, brought = 2,
+	friends = { { id = 0, name = "Blockbeater" }, { id = 0, name = "Mina" } } }
+state.store.member = false
+for _, page in { "home", "timed", "premium", "friends" } do
+	shoot("rewards-" .. page, function(root, compact)
+		state.rewards = rewardsNow
+		return screen("RewardsWindow").panel(root, compact, actions, page)
+	end)
+end
+shoot("rewards-member", function(root, compact)
+	local at = table.clone(state)
+	at.store = table.clone(state.store)
+	at.store.member = true
+	at.rewards = table.clone(rewardsNow)
+	at.rewards.claimed = table.clone(rewardsNow.claimed)
+	at.rewards.claimed.common, at.rewards.ready, at.rewards.friends = true, 0, {}
+	screen("RewardsWindow").panel(root, compact, actions).draw(at)
+	return { draw = function() end }
+end)
+shoot("rewards-perks", function(root, compact)
+	local at = table.clone(state)
+	at.store = table.clone(state.store)
+	at.store.member, at.rewards = true, rewardsNow
+	screen("RewardsWindow").panel(root, compact, actions, "premium").draw(at)
+	return { draw = function() end }
+end)
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)
 end)
@@ -510,8 +536,11 @@ do
 	Hud.toast("Your progress is saved.", "good")
 	Mock.step(0.8)
 	screens["title-toast"] = write.gui(gui:FindFirstChild("Root"))
-	Hud.open("items")
-	Hud.closePanel()
+	for _, d in gui:GetDescendants() do -- only PLAY leaves the title screen
+		if d.Name == "Title_play" then
+			d.Activated:Fire()
+		end
+	end
 	Mock.step(4)
 	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")
 	Hud.toast("Set reward ready! Claim it in your BOOK.", "good")

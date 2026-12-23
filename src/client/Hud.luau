@@ -89,6 +89,7 @@ local menu: Menu.Controls? -- the title screen's own pieces, while it is up
 local openAs = "" -- the name the open window was built by, to build it again
 local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
+local rewardsBadge: (string?) -> ()
 local boostRow: Boosts.Boosts
 local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
@@ -477,6 +478,8 @@ local function paint(s: any)
 	boostRow.sync(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
+	local timed = if s.rewards then s.rewards.ready else 0
+	rewardsBadge(if timed > 0 then tostring(timed) else nil)
 	Tips.setState(s, { buys = can, rewards = rewards })
 	if menu then
 		menu.update(s, can, rewards)
@@ -674,7 +677,7 @@ local function build()
 
 	local boosts = Ui.clear({ Name = "Boosts", AnchorPoint = Vector2.new(1, 0), ZIndex = 3,
 		Position = UDim2.new(1, -corner.right, 0, layout.boost.top), Size = UDim2.fromOffset(300, layout.boost.size), Parent = hud })
-	boostRow = Boosts.new(boosts, layout.boost.size, compact)
+	boostRow = Boosts.new(boosts, layout.boost.size, compact, if compact then math.ceil(HudLayout.Touch / layout.factor) else 0)
 
 	local gearSize = corner.gear
 	local gearButton = Ui.button({ parent = purse, face = "violet", size = UDim2.fromOffset(gearSize, gearSize),
@@ -702,7 +705,7 @@ local function build()
 			send("goRoom")
 		end
 	end)
-	upgradesBadge, bookBadge = side.badges.upgrades, side.badges.book
+	upgradesBadge, bookBadge, rewardsBadge = side.badges.upgrades, side.badges.book, side.badges.rewards
 	dockRoot = side.root
 
 	-- the toy being smashed
@@ -800,8 +803,10 @@ resize = function()
 	end
 	local fitted = HudLayout.get(size.X, size.Y, UserInputService.TouchEnabled)
 	-- Some phones report a tiny window while joining. The health bar and guide card take their widths
-	-- from it when they are built, so they are built again once those widths change.
+	-- from it when they are built, so they are built again once those widths change. So are the menu buttons,
+	-- which are more units wide on a smaller phone to stay as big as a thumb.
 	local narrowed = fitted.toy.width ~= layout.toy.width or fitted.hint.width ~= layout.hint.width
+		or fitted.dock.button ~= layout.dock.button
 	-- an open window is not thrown away just because the game's window was dragged narrower
 	if small ~= compact or (narrowed and openPanel == nil) then
 		compact = small

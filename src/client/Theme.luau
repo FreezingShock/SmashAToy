@@ -36,7 +36,7 @@ Theme.Colors = {
 
 -- button faces: base, light top and dark lip
 -- lime play/buy, cyan equip/prizes, yellow coins, pink brand/shop, orange tools,
--- violet menu, red close, grey unavailable
+-- violet menu, mint rewards, red close, grey unavailable
 Theme.Faces = {
 	lime = { hex("7CFF5B"), hex("C9FFAE"), hex("1C9A38") },
 	cyan = { hex("35D9FF"), hex("B0F4FF"), hex("0E7DBE") },
@@ -46,6 +46,7 @@ Theme.Faces = {
 	red = { hex("FF4D5E"), hex("FFA0A8"), hex("AD1430") },
 	violet = { hex("8F6BFF"), hex("CDBEFF"), hex("4726BD") },
 	blue = { hex("4F8DFF"), hex("B5D0FF"), hex("1C48C4") },
+	mint = { hex("2EF0B4"), hex("B4FFE6"), hex("0B9470") },
 	grey = { hex("68638F"), hex("8A85B0"), hex("37325C") },
 }
 
