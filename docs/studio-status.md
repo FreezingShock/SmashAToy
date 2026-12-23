@@ -140,6 +140,16 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Desktop frame rate with workers and statues (a34f3d5d) | studio | 2026-12-23 | 83 fps with everything, 71 without workers, 87 without workers, characters and statues: no real cost |
 | Film kit recording (1fd8140) | studio | 2026-12-23 | 19 shots at 1080x1920 with sound, no skipped frames; S8 and $3 stopped before their last mark. Screen and OBS settings came back |
 | Film kit: all 19 shots of the `videos` set, recorded by OBS | film | 2026-12-23 | Work: 1080x1920 at 60 fps with sound, 0 frames skipped of 39,000 in three runs; menus, name plates and prompts are gone while filming. F1, F2 and M2 not filmed |
+| Centred spawn (#321 at 61f8c9a7) | map | 2026-12-23 | Works: first visit, returning join, My Arcade and respawn stand centred and face straight, on desktop and the iPhone 16 Pro view (the camera stays straight there too). The TOY MACHINES sign shows from arrival. Turning by a real touch swipe and visiting a friend are not checked |
+| Three players in a local server (0c77cc25) | studio | 2026-12-23 | All use the throwaway test save; a preset reaches only the first player. Statues, visiting and frame rate not checked |
+| Desktop frame rate with workers and statues (a34f3d5d) | studio | 2026-12-23 | 83 fps with everything, 71 without workers, 87 without workers, characters and statues: no real cost |
+| Film kit recording (1fd8140) | studio | 2026-12-23 | 19 shots at 1080x1920 with sound, no skipped frames; S8 and $3 stopped before their last mark. Screen and OBS settings came back |
+| Coming back down from a rebirth (#326 at 15812f02) | rebirth | 2026-12-23 | Works: no frame over 50 ms once home (before: 13, worst 127 ms); only one of 56 to 60 ms in the fall. Claws and crew at their stations were not all in view to check |
+| Film kit: the shots and the six finished videos (d2a9dad) | ui | 2026-12-23 | All six videos made with no CHECK lines. On this PC `edit.py` needs `--workers 4` (the default opens too many NVENC sessions) and fails reading ffmpeg 9.1 loudness output |
+| Phone view frame rate and hammering (a34f3d5d) | studio | 2026-12-23 | iPhone 16 Pro view on the PC, not a real phone: 66 fps standing in the hall with everything on, 71 without workers, characters and statues. Hammering a Crab Fort for 21 s: 86 fps, no frame over 50 ms |
+| Long pop-ups on a phone (#330 at 5a687cda) | hud | 2026-12-23 | Works: a long sentence drops the small heading and shows on two lines, with and without a window open |
+| SMASHED banner during a machine round (#331 at ea10d9f2) | workers | 2026-12-23 | Works: workers broke toys during claw, Toy Drop and Cannon rounds with no banner, then a small ticket after. A claw upgrade still shows its own banner |
+| The night's combined build, one pass through the game (ba8f27b5) | studio | 2026-12-23 | Join, smashing, sell, claw, Toy Drop, Cannon, workers, a rebirth and the player list work on desktop, with no errors from game scripts. Phone view: sell, the three machine menus and the trip down work; coming back up and closing windows cannot be clicked in the preview. "Kraken Treasure Galleon" loses its last word in the phone Cannon menu |
 
 ## Still to check
 
