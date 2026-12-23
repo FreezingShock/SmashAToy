@@ -74,11 +74,11 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	local n = Rules.voxelsPerSwing(Rules.shownDamage(Economy, data, tool) * Checkout.perk(session, "power") * (if big then 2 else 1) * first * boost,
 		info.power, view.grid.total)
 	local fling = tool.fling
-	if info.first then
+	if info.pace then
 		-- its own pacing, with no lucky double hits
 		local ordinary = view.grid.total - view.grid.coreTotal
 		local left = view.grid.count - view.grid.coreCount
-		n = Starter.voxels(Rules.shownDamage(Economy, data, tool) * Checkout.perk(session, "power"), view.grid.total, left, ordinary)
+		n = Starter.voxels(info.pace, Rules.shownDamage(Economy, data, tool) * Checkout.perk(session, "power"), view.grid.total, left, ordinary)
 		if n >= left then
 			fling *= 2.2 -- the last hit throws what is left across the pad
 		end

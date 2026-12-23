@@ -483,6 +483,9 @@ local function reveal(s: any)
 	menuShown, dockRoot.Visible = shown.menu, shown.menu
 	local tickets = Tickets.frame()
 	if tickets then
+		if shown.tickets and not tickets.Visible then
+			Anim.slide(tickets, Vector2.new(0, -48)) -- drops in with a bounce
+		end
 		tickets.Visible = shown.tickets
 	end
 	Sprint.show(shown.sprint)
