@@ -23,6 +23,24 @@ def spoken(text):
     return re.sub(r"\s+([,.!?])", r"\1", re.sub(r"\s+", " ", text)).strip()
 
 
+def load(path):
+    """A video's file, with the outro and captions every video shares (defaults.json) filled in.
+    `line` is the video's own sentence in the captions; `outro: null` or written `captions` win."""
+    spec = json.loads(Path(path).read_text(encoding="utf-8"))
+    shared = json.loads((HERE / "defaults.json").read_text(encoding="utf-8"))
+    spec.setdefault("outro", shared["outro"])
+    if "captions" not in spec:
+        top, own, tags = shared["headline"], spec.get("line", spec["title"]), shared["hashtags"]
+        spec["captions"] = {
+            "tiktok": f"{top} {own} {tags['tiktok']}",
+            "instagram": f"{top}\n\n{own}\nPlay Smash a Toy on Roblox.\n{tags['instagram']}",
+            "youtube": {"title": f"SMASH A TOY - OUT NOW! 🔨 #shorts", "description": f"{top}\n{own}\nPlay Smash a Toy on Roblox.\n{tags['youtube']}"},
+        }
+    spec.setdefault("cover", {"at": 0.3, "text": spec["hook"]})
+    spec["cover"].setdefault("tag", "*out now!*")
+    return spec
+
+
 def lines(spec):
     """[(name, words)]: the hook, each cut with a caption, the outro. `read` says it differently from the caption."""
     out = [("hook", spec.get("hook_read") or spoken(spec["hook"]))]
@@ -79,7 +97,7 @@ def main():
     else:
         work = []
         for path in sorted((HERE / "videos").glob("*.json")):
-            spec = json.loads(path.read_text(encoding="utf-8"))
+            spec = load(path)
             if not args.video or spec["id"] in args.video:
                 work.append((spec["id"], lines(spec)))
     if args.list:

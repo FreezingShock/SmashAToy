@@ -1,0 +1,16 @@
+{
+ "id": "retiring",
+ "title": "Granny is retiring",
+ "music": "loose_change",
+ "hook": "granny is *retiring,* | dear",
+ "hook_read": "I'm retiring, dear.",
+ "line": "Granny hired help and she is never lifting a hammer again 👵💰",
+ "cuts": [
+  {"shot": "S1", "from": "hit-0.3", "len": 1.6, "say": "forty years of *tapping*"},
+  {"shot": "W2", "from": 1.7, "len": 2.2, "in": "whip", "say": "so i got some *helpers,* dear"},
+  {"shot": "S4", "from": "big-0.6", "zoom": 1.3, "y": 0.4, "len": 1.9, "in": "punch", "say": "i showed them *once*"},
+  {"shot": "M1", "from": 1.2, "len": 1.9, "in": "flash", "say": "i bought them *upgrades*"},
+  {"shot": "$3", "from": "sale-0.5", "len": 2.5, "in": "whip", "say": "and i keep the *money*"},
+  {"shot": "S7", "from": "big-0.4", "len": 2.2, "in": "flash", "say": "well. *one* last go"}
+ ]
+}

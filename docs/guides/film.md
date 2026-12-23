@@ -1,6 +1,6 @@
 # Making a video
 
-The game plays its own shots, OBS records them, and a script cuts them. Rules and files: [film card](../areas/film.md).
+The game plays its own shots, OBS records them, and a script cuts them. To make a video from a finished file, `tools/film/make.py` runs parts 2 and 3 (skill `make-video`). Rules and files: [film card](../areas/film.md).
 
 ## 1. Record (the computer with Studio)
 
@@ -41,7 +41,7 @@ Add `--voices <voices>`: the lines are read aloud by the granny, the usual voice
 
 ## A video's file
 
-`id`, `title`, `hook`, `music` (a song in `art/music`), `cuts`, `outro`, `cover`, `captions`. `"draft": true` marks one that is not for posting. In text, `*word*` is lit, `|` breaks the line and `{icon}` draws an icon from `IconSheet`.
+`id`, `title`, `hook`, `music` (a song in `art/music`), `cuts`, and `line`, its caption sentence. `outro`, `cover` and `captions` come from `tools/film/defaults.json` unless written. `"draft": true` marks one that is not for posting. In text, `*word*` is lit, `|` breaks the line and `{icon}` draws an icon from `IconSheet`.
 
 A cut:
 

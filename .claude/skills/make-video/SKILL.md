@@ -1,0 +1,37 @@
+---
+name: make-video
+description: Make a granny video (short vertical clip) of the game. Use when asked for a video, clip, short, TikTok, Reel or trailer-style montage of Smash a Toy.
+model: claude-sonnet-5-6
+effort: medium
+---
+# Make a video
+
+Two commands and one yes. Film files, marks and keys: [film guide](../../../docs/guides/film.md).
+
+1. **Write** `tools/film/videos/<id>.json`: `id`, `title`, `music`, `hook`, `hook_read`, `line` (the video's own caption sentence, with emojis) and `cuts`. Copy `retiring.json`. The ending, captions, hashtags and cover come from `tools/film/defaults.json`; do not write them out.
+2. **Reuse footage.** Prefer shots already filmed (`python tools/film/make.py script <id>` says what is missing). Add a shot to `FilmShots.luau` only when the idea needs it, or when the game changed what an old take shows.
+3. **Show the whole script and stop.** Paste the script's table, ending, cover and captions into the reply, in full. Nothing is voiced, filmed or cut until the user says yes. Change what they ask and show it again.
+4. **Build** on the computer with the voices: `python tools/film/make.py build <id> --ok <code>`. The code is the one `script` printed; any edit changes it. In a cloud thread, hand this to the thread that uses the user's computer, with the commit and the command.
+5. **Look** at the cover and a few stills. A `CHECK` line is a fault: fix it.
+6. **Gallery.** Copy the video's folder to the shared files `marketing/organic/clips/<id>/`, and add its `info.json` to `clips/index.json` without dropping the others. The dashboard's Videos page reads it live. Post nothing to any app.
+
+Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir> --clips <dir> --voice-python <voice folder>/env/Scripts/python.exe`. It needs `pillow` and `numpy` in the Python that runs it, and `ffmpeg`.
+
+## Voice and script
+
+- The British granny reads everything. Short, sweet, gleeful about destruction. She says "dear"; `make.py` refuses a script without it.
+- About 6 to 8 cuts, 15 to 25 seconds. The hook is a few words that make someone wait.
+- Show only what the game does. No prices or Robux.
+- The game is out: the ending says so.
+
+## New footage
+
+Only the computer with Studio and OBS: [film guide](../../../docs/guides/film.md), part 1. `script` prints the `Kit.run` line for the missing shots, so film just those, not the whole set.
+
+## Lessons
+
+- Instagram and TikTok allow 5 hashtags; YouTube ignores all of them above 60.
+
+## Improve this skill
+
+Before you finish: add a line to Lessons for what was slow or wrong, and fix the step or script in your branch. A lesson changes how the work is done, never permissions, safety checks or the user's rules.

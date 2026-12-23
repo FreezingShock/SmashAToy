@@ -32,7 +32,7 @@ KEYS = {"shot", "take", "film", "from", "len", "speed", "zoom", "x", "y", "push"
 
 def plan(path, folder, spoken=None):
     """`spoken` is a folder of lines from voice.py: hook.mp3, 03.mp3 ..., outro.mp3."""
-    spec = json.loads(Path(path).read_text(encoding="utf-8"))
+    spec = voice.load(path)
     said = {p.stem: (str(p), takes.seconds(p)) for p in Path(spoken).glob("*.mp3")} if spoken else {}
     if spoken and "hook" not in said:
         raise SystemExit(f"no spoken lines in {spoken}; run voice.py, or use --voice none")
@@ -482,6 +482,8 @@ def cover(spec):
     # Profiles crop covers to the middle, so the words sit there.
     put(frame, art("words", text=c.get("text", spec.get("hook", "")), size=170, width=960), W / 2, 700)
     put(frame, draw.logo(420), W / 2, 1370)
+    if c.get("tag"):
+        put(frame, art("words", text=c["tag"], size=130, width=900), W / 2, 1560, turn=3)
     return frame
 
 

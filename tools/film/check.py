@@ -8,7 +8,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import draw, edit, obs, record, takes, voice
+import draw, edit, make, obs, record, takes, voice
 
 done = 0
 
@@ -151,6 +151,21 @@ def spoken(folder):
     check(info["voice"] == "island" and info["seconds"] > 6 * 60 / 94 / 2 + 1.5, f"cuts wait for the voice: {info['seconds']}")
 
 
+def making():
+    """make.py: shared ending and captions, and nothing built without the script's code."""
+    path, spec = make.video("retiring")
+    check(spec["outro"]["line"] == "*out now* on Roblox" and spec["captions"]["tiktok"].startswith("SMASH A TOY - OUT NOW!"), "the shared ending and captions")
+    check(spec["captions"]["instagram"].count("#") <= 5 and spec["captions"]["tiktok"].count("#") <= 5, "five hashtags at most")
+    check(not make.faults(spec) and "Granny says" in make.script(spec, "nowhere") and make.missing(spec, "nowhere") is None, "the script")
+    for wrong in (None, "00000000"):
+        try:
+            make.build(path, spec, wrong)
+            check(False, "built without approval")
+        except SystemExit as why:
+            check("not approved" in str(why), "refused without approval")
+    check(make.code(spec) != make.code(dict(spec, hook="other")), "a changed script needs a new yes")
+
+
 def plans():
     """Every video in videos/ asks only for things that exist."""
     for path in sorted((HERE / "videos").glob("*.json")):
@@ -194,6 +209,7 @@ waiting.obs = Slow()
 check(waiting.find(20) == ((10, 150, 1080, 1920), (1100, 2100)) and not seen, "the view, once the capture has settled")
 check(record.tall(1080, 1920) == (0, 0, 1080, 1920) and record.tall(1920, 1080) == (656, 0, 608, 1080), "the tall middle")
 plans()
+making()
 with tempfile.TemporaryDirectory() as temp:
     session(Path(temp))
     small(Path(temp))

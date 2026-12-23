@@ -2,7 +2,7 @@
 
 Filming the real game for short vertical videos, and cutting them. Studio only: nothing here runs in a published game.
 
-**Read:** [film guide](../guides/film.md).
+**Read:** [film guide](../guides/film.md). **Making a video:** skill `make-video`.
 
 **Check:** `lune run tests/film`, `lune run tests/film_claw`, `lune run tests/film_crew`, `python3 tools/film/check.py` (needs ffmpeg, Pillow, NumPy; not in CI), then `edit.py --still` on what you changed.
 
@@ -10,7 +10,8 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 
 - Film on the `film` test save only; the director refuses a real one.
 - Show only what the game does. A number on screen comes from the take (`"to": "sale"`), and a card's line from the item's own text.
-- Until launch: "coming soon", never "play now", and no prices or Robux.
+- The game is out: endings and captions say "out now". No prices or Robux.
+- The user sees the whole script and says yes before anything is voiced, filmed or cut (`make.py` asks for its code).
 - Words stay below y=150, above y=1450 and out of the right 140 pixels: the apps cover the rest.
 - The British granny reads every video, and the captions are written the way she talks: short, sweet and gleeful about destruction.
 - Voices are written descriptions of made-up characters. Never a recording or an imitation of a real person or a known character, and accents stay warm, not mocking.
@@ -51,5 +52,6 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 | `tools/film/takes.py` | Reading takes and finding moments in them |
 | `tools/film/edit.py`, `draw.py`, `tools/film/fonts/` | The editor and everything it draws |
 | `tools/film/voice.py`, `voices.json`, `voice_setup.ps1` | Reading the lines aloud with a local model |
+| `tools/film/make.py`, `defaults.json` | Script for approval, then voice and cut; the ending and captions every video shares |
 | `tools/film/videos/` | One file per video |
 | `tools/film/check.py`, `tests/film.luau`, `tests/film_claw.luau`, `tests/film_crew.luau` | Checks |
