@@ -120,7 +120,7 @@ function commands.state()
 	local data = s.data
 	local view = s.pad
 	return {
-		testSave = Join.testName or "none (real save)",
+		testSave = Join.testName or "none (Studio save)",
 		coins = data.coins,
 		tier = data.tier,
 		clawStage = data.clawStage,
@@ -492,7 +492,7 @@ function Dev.run(name: string, argument: any): any
 		return `ERROR: no command "{name}". {commands.help()}`
 	end
 	if not Join.testName and not READ_ONLY[name] then
-		return "ERROR: this session is on the real save. Stop, set TestSave (StudioKit.arm) and press Play again."
+		return "ERROR: this session is not on a test save. Stop, set TestSave (StudioKit.arm) and press Play again."
 	end
 	local ok, result = pcall(command, argument)
 	return if ok then result else `ERROR: {result}`
