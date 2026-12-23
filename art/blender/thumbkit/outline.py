@@ -174,6 +174,8 @@ def cover(ids, depth, group, width, players_on_top=True):
     x0, x1 = max(xs.min() - pad, 0) // 2 * 2, min(xs.max() + pad, ids.shape[1]) // 2 * 2
     box = (slice(y0, y1), slice(x0, x1))
     i, z, mine = ids[box], depth[box], own[box]
+    if group == CUBES:  # a cube seen through a gap in something nearer gets no ring of its own (a stray dot)
+        mine = mine & dilate(~dilate(~mine, 8), 8)
     solid = fill_holes(close(mine, 12))
     ring = dilate(solid, r) & ~(~dilate(~solid, 1))  # tucked half a pixel under, so there is no seam
     ref = nearest_depth(z, mine, r)
