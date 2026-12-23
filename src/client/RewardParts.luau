@@ -1,5 +1,5 @@
 -- What the REWARDS window is built from: a card with a tooltip's lit header, a prize, and how each reward is
--- written. RewardsWindow puts them together; RewardOpening shows prizes too.
+-- written. RewardsWindow puts them together; LootReveal shows prizes too.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -45,16 +45,23 @@ function RewardParts.color(stage: Rewards.Stage): Color3
 	return if stage.rarity then Tag.rarity(stage.rarity).color :: Color3 else C.gold
 end
 
-export type Words = { icon: string, name: string, value: string, color: Color3 }
+export type Words = {
+	id: string, -- names its card
+	icon: string,
+	name: string,
+	value: string,
+	color: Color3,
+	coins: number?, -- how many, when it is coins: they rain into the number
+}
 
 function RewardParts.words(row: Rewards.Row): Words
 	if row.kind == "coins" then
-		return { icon = "coin", name = "Coins", value = "+" .. Ui.number(row.amount), color = C.gold }
+		return { id = "coins", icon = "coin", name = "Coins", value = "+" .. Ui.number(row.amount), color = C.gold, coins = row.amount }
 	elseif row.kind == "tickets" then
-		return { icon = "ticket", name = if row.amount == 1 then "Claw ticket" else "Claw tickets", value = "+" .. row.amount, color = C.pink }
+		return { id = "tickets", icon = "ticket", name = if row.amount == 1 then "Claw ticket" else "Claw tickets", value = "+" .. row.amount, color = C.pink }
 	end
 	local id = row.boost :: string
-	return { icon = BOOST_ICONS[id], name = Store.Boosts[id].name, value = row.amount .. " min", color = C.orange }
+	return { id = id, icon = BOOST_ICONS[id], name = Store.Boosts[id].name, value = row.amount .. " min", color = C.orange }
 end
 
 -- all of it on one line, for StatRow.flow
@@ -129,11 +136,10 @@ function RewardParts.note(parent: Instance, x: number, y: number, w: number, h: 
 		TextXAlignment = if center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = text, ZIndex = 3, Parent = parent })
 end
 
--- one thing that was in a chest: its picture over its number and name. Returns it and the number's label.
-function RewardParts.prize(parent: Instance, x: number, y: number, w: number, h: number, row: Rewards.Row, compact: boolean): (Frame, TextLabel)
-	local words = RewardParts.words(row)
+-- one thing that was inside: its picture over its number and name. Returns it and the number's label.
+function RewardParts.prize(parent: Instance, x: number, y: number, w: number, h: number, words: Words, compact: boolean): (Frame, TextLabel)
 	-- grows from its middle as it lands
-	local panel = BookParts.panel({ Name = "Prize_" .. (row.boost or row.kind), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x + w / 2, y + h / 2), Size = UDim2.fromOffset(w, h),
+	local panel = BookParts.panel({ Name = "Prize_" .. words.id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x + w / 2, y + h / 2), Size = UDim2.fromOffset(w, h),
 		ZIndex = 4, Parent = parent }, words.color, words.color:Lerp(C.ink, 0.72), if compact then 4 else 7, if compact then 2 else 3)
 	Theme.glow(panel.root, words.color, if compact then 12 else 20, 0.5)
 	local art = h - (if compact then 22 else 30)

@@ -58,6 +58,7 @@ local function perks(item: any): { BookParts.Benefit }
 	end
 	return out
 end
+ShopItem.perks = perks -- PurchaseReveal shows them too
 
 local CANNOT = { owned = "Has it already", cannot = "Can't get this one" }
 

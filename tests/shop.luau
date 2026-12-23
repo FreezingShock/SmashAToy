@@ -299,7 +299,21 @@ end
 
 -- two menus: SHOP is paid with Robux and UPGRADES with coins, and neither holds a part of the other
 local ROBUX, COINS = { "deals", "first", "bundles", "passes", "boosts", "coins" }, { "tools", "gear" }
+-- what was bought has its reveal over everything (tests/reveal.luau)
+local function dismiss()
+	Mock.step(0.5)
+	for _ = 1, 60 do
+		local reveal = named("Opening")
+		if not reveal then
+			return
+		end
+		reveal:FindFirstChild("Dark").Activated:Fire()
+		Mock.step(0.5)
+	end
+	error("a reveal never ends")
+end
 local function menu(name: string)
+	dismiss()
 	press("Side_" .. name)
 	Mock.step(1.5) -- the shop fills in a row a frame
 	for _, section in ROBUX do
@@ -350,7 +364,7 @@ Mock.step(1)
 check(not state().store.passes.titan_arms, "a faked purchase gives nothing")
 Mock.account.passes[501] = true
 Mock.step(3)
-check(state().store.passes.titan_arms and shows("Titan Arms is yours!"), "the pass works as soon as Roblox confirms it")
+check(state().store.passes.titan_arms and named("Opening") and shows("Titan Arms"), "the pass works as soon as Roblox confirms it")
 
 -- a product: given once per receipt, and only when it was saved
 press("Section_boosts")
@@ -477,6 +491,7 @@ do
 	-- the button follows the coins without being replaced
 	earn(1, 1)
 	check(named("Act") == held and shows("Need "), "the same button stays, and the line over it says what is missing")
+	dismiss()
 	held.Activated:Fire()
 	Mock.step(0.3)
 	check(shows("You still need"), "and pressing it says why nothing was bought")
