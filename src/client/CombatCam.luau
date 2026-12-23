@@ -12,6 +12,7 @@
 --   CombatCam.strike(tool, target, from, strike, pace)   the player attacks the toy
 --   CombatCam.shot(id, shot, at)                         their shot is on its way
 --   CombatCam.hit(power)                                 a blow landed
+--   CombatCam.final(position)                            the toy is finished: cut to it (client/FinalSmash)
 --   CombatCam.stop()                                     another scene is about to take the camera
 --   CombatCam.calm()                                     true during a combo: do not shake the view
 --   CombatCam.active()                                   true while the view is not the player's own
@@ -90,6 +91,7 @@ local clear, open, nextLook = 1, 1, 0 -- share of the way to the camera that is 
 local under: { number }? = nil -- the player's own view in the last frame, in the same six numbers
 local looked, snapped = Vector3.zero, 0
 local lastStrike = 0
+local attacked = -math.huge -- when this player last attacked, camera or not
 local straight = false -- on the way home from a combo
 local entered = 0 -- when the camera left the player's own view
 local held_: Instance?, blades = nil, {} :: { BasePart } -- the weapon in hand and its parts
@@ -329,6 +331,7 @@ local function shows(eye: Vector3, where: Vector3, people: { Instance }): boolea
 end
 
 function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: number?, pace: number?)
+	attacked = os.clock()
 	if not enter() then
 		tell("not entered")
 		return
@@ -421,7 +424,46 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 		to = target - pad, seat = seat, gaze = gaze, lasts = lasts * 1.15 + LINGER })
 end
 
+-- seconds since this player last attacked
+function CombatCam.quiet(): number
+	return os.clock() - attacked
+end
+
+-- the name of the view that is on
+function CombatCam.playing(): string?
+	return if playing then playing.name else nil
+end
+
+-- The toy is finished: cut to the burst, then to what it dropped (CombatShot.Views.final). The toy is
+-- gone by now, so this goes by the pad and the size measured while it was being hit. False when the
+-- camera is off, in first person, or was never on this pad.
+function CombatCam.final(position: Vector3): boolean
+	local root, camera = rootOf(), Workspace.CurrentCamera
+	if not root or ((position - pad) * Vector3.new(1, 0, 1)).Magnitude > 20 or (root.Position - pad).Magnitude > AWAY then
+		return false
+	elseif Anim.reduced() or not Settings.on("cinema") or camera.CameraType == Enum.CameraType.Scriptable then
+		return false
+	end
+	if not on then
+		local head = root.Position + Vector3.new(0, 1.5, 0)
+		if firstPerson(camera, head) then
+			return false
+		end
+		reset("enter")
+		on, body, own, ownFov = true, root.Parent, camera.CFrame, camera.FieldOfView
+		yaw0, pitch0 = turnOf(own)
+		zoom0 = (own.Position - head).Magnitude
+	end
+	local now, plan = os.clock(), CombatShot.Plans.final
+	entered, waiting = now, nil
+	playing = { name = "final", plan = plan, began = now, delay = 0, ends = now + plan.stay, side = side,
+		to = position - pad, seat = (shown or camera.CFrame).Position - pad }
+	side = -side
+	return true
+end
+
 function CombatCam.shot(id: string, shot: any, at: ((any, number) -> Vector3)?)
+	attacked = os.clock()
 	local plan = CombatShot.Plans[id]
 	if not plan or not enter() then
 		return

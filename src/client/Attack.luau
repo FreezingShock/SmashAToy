@@ -34,6 +34,7 @@ local Ghost = require(script.Parent.Ghost)
 local Particles = require(script.Parent.Particles)
 local Rig = require(script.Parent.Rig)
 local Settings = require(script.Parent.Settings)
+local SlowMo = require(script.Parent.SlowMo)
 
 local Attack = {}
 
@@ -470,6 +471,9 @@ local function homeStep(home: any): CFrame
 end
 
 local function update(state: any, dt: number)
+	if state.own then
+		dt *= SlowMo.rate() -- the last swing is seen slowly too
+	end
 	local data = state.data
 	local pose = data.carry
 	local attacking = state.move ~= nil

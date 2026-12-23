@@ -24,6 +24,7 @@ local Gains = require(script.Parent.Gains)
 local Particles = require(script.Parent.Particles)
 local PileGlow = require(script.Parent.PileGlow)
 local PriceTag = require(script.Parent.PriceTag)
+local SlowMo = require(script.Parent.SlowMo)
 local SaleShow = require(script.Parent.SaleShow)
 local Settings = require(script.Parent.Settings)
 
@@ -414,7 +415,7 @@ local function chestOf(who: number): () -> Vector3?
 	end
 end
 
-function Voxels.taken(data: any)
+local function fetch(data: any)
 	local pile, own = pileOf(data.who)
 	local now = os.clock()
 	local target: () -> Vector3? = if data.to then function()
@@ -423,9 +424,6 @@ function Voxels.taken(data: any)
 	local gap = math.min(D.Stream, D.StreamMost / #data.list)
 	for i, line in data.list do
 		local id, voxels, value, left, leftValue = table.unpack(line, 1, 5)
-		if own then
-			Gains.leave(voxels, value)
-		end
 		local piece = pile[id]
 		if not piece then
 			if own then
@@ -462,6 +460,22 @@ function Voxels.taken(data: any)
 			part.Parent = home()
 		end
 		table.insert(pulls, pull)
+	end
+end
+
+function Voxels.taken(data: any)
+	local own = data.who == Players.LocalPlayer.UserId
+	if own then
+		for _, line in data.list do
+			Gains.leave(line[2], line[3]) -- the counters wait for them from now
+		end
+	end
+	-- in the slow motion of a finishing blow they stay to be seen, and fly to the bag after it
+	local wait_ = SlowMo.left()
+	if own and wait_ > 0 then
+		task.delay(wait_, fetch, data)
+	else
+		fetch(data)
 	end
 end
 
@@ -736,7 +750,8 @@ end
 
 -- keeps loose parts and their price tags from covering the fight camera's view
 local function clearView()
-	local active = CombatCam.active()
+	-- not in the shot of the drops themselves (client/FinalSmash)
+	local active = CombatCam.active() and CombatCam.playing() ~= "final"
 	if not active and not thinned then
 		return
 	end
@@ -766,6 +781,20 @@ end)
 
 function Voxels.update(dt: number)
 	local now = os.clock()
+	-- slow motion (client/FinalSmash): everything in the air started that much later
+	local rate = SlowMo.rate()
+	if rate < 1 then
+		local lag = dt * (1 - rate)
+		for _, piece in moving do
+			piece.began = math.min(now, piece.began + lag)
+		end
+		for _, pull in pulls do
+			pull.began = math.min(now, pull.began + lag)
+		end
+		if wave then
+			wave.began = math.min(now, wave.began + lag)
+		end
+	end
 	for i = #moving, 1, -1 do
 		local piece = moving[i]
 		if piece.id == -1 or not stepPiece(piece, now) then
@@ -775,7 +804,7 @@ function Voxels.update(dt: number)
 		end
 	end
 	stepPulls(now)
-	stepCrumbs(dt)
+	stepCrumbs(dt * rate)
 	stepWave(now)
 	if #parts > 0 then
 		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)

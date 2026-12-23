@@ -159,6 +159,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| Slow-motion finishing blow | smashing | Break a toy by hand: the screen slows for about a second, the camera cuts to the burst then over the drops, black bars show, every drop stands in a column, then the view and speed come back. Break a Colossal one; try phone, Action camera OFF and Reduce Motion. Read `cost` for `finalSmash` and `voxels.glow`, and whether it tires after several toys in a row |
 | Phone touch targets (#342 at e568a42) | hud | 2026-12-23 | Sizes measured by script at iphone_7 and iphone_14: menu, 8 hotbar slots, sprint, players, gear and boosts all 44 px or more, none overlapping; boost times clear of the sprint bar (jump button gap 1.7 px on iphone_14); desktop unchanged. Unseen: a real tap, the second hotbar page, the < > arrows, ten slots across (test save has 8 tools) |
 | Small phone menu buttons | rewards | On the iphone_7 preview every button in the menu tray and REWARDS is at least 44 px (they measured 39.5 before 128d422) |
 | Real invites | rewards | INVITE FRIENDS opens Roblox's window and a friend can be invited. At fc73262e Roblox allowed the invite and INVITE gave no warning, but the window does not show in captures |

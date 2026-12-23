@@ -26,6 +26,7 @@ type Lit = {
 	lying: boolean,
 	landed: number, -- when it last came to rest, for the slab's splash
 	place: number, -- where it is in the gradient
+	beam: Part?, -- the column over a drop, as its toy is finished
 	beacon: { Part }?, -- a Core at rest: a ring that spreads on the floor, then the blocks of its beam
 }
 
@@ -47,6 +48,14 @@ local CROWD_FROM, CROWD_FULL = 14, 70 -- parts at rest when it starts to calm do
 local CROWD_STEPS = 4
 local CROWD_OUTLINES, PHONE_CROWD_OUTLINES = 12, 6 -- outlines left in the biggest pile
 local CROWD_THIN, CROWD_LIP = 0.45, 0.14 -- how strong those are, times the usual, and how far a slab shows
+-- As a toy is finished (client/FinalSmash) every drop stands in a column of its own light, and the calming
+-- down waits.
+local BEAMS, PHONE_BEAMS = 240, 60
+local BATCH = 30 -- new columns a frame, so lighting up is no spike
+local TALL, THICK, SHEER = 4.5, 0.18, 0.55 -- studs, studs, transparency
+local WAIT, RISE, FADE = 0.5, 0.35, 0.5 -- seconds: the burst is seen bare, then they shoot up; and to sink
+local shine, rises = -math.huge, 0 -- until when, and from when the columns stand
+
 local crowd = 0 -- 0 to 1, in steps, so slabs are not resized for every part that comes or goes
 
 -- while picking parts up is the goal they glow stronger
@@ -88,6 +97,18 @@ local function strip(one: Lit)
 	end
 end
 
+local function unbeam(one: Lit)
+	if one.beam then
+		GlowBars.give(one.beam)
+		one.beam = nil
+	end
+end
+
+function PileGlow.blaze(seconds: number)
+	rises = os.clock() + WAIT
+	shine = os.clock() + seconds
+end
+
 local function douse(one: Lit)
 	for _, part in one.beacon or {} do
 		GlowBars.give(part)
@@ -100,6 +121,7 @@ function PileGlow.forget(thing: any)
 	if one then
 		strip(one)
 		douse(one)
+		unbeam(one)
 		GlowBars.give(one.skin)
 		lit[thing] = nil
 	end
@@ -107,6 +129,9 @@ end
 
 -- a piece leaves for the bag: its light goes with it
 function PileGlow.pass(piece: any, pull: any)
+	if lit[piece] then
+		unbeam(lit[piece])
+	end
 	lit[pull], lit[piece] = lit[piece], nil
 end
 
@@ -273,6 +298,42 @@ local function rest(piece: any, from: Vector3, now: number)
 	table.insert(near, { one = known, colors = colors, core = piece.core, far = if piece.core then 0 else (piece.at - from).Magnitude })
 end
 
+local function columns(pile: { [number]: any }?, now: number, recolor: boolean)
+	local left = shine - now
+	local most = if left <= 0 then 0 elseif GlowBars.phone() then PHONE_BEAMS else BEAMS
+	local high = math.round(TALL * math.clamp(math.min((now - rises) / RISE, left / FADE), 0, 1) * 4) / 4
+	local up, made = 0, 0
+	for _, piece in pile or {} do
+		local one = lit[piece]
+		if not one then
+			continue
+		elseif piece.core or up >= most or high <= 0 or (piece.thin or 0) > 0 then
+			unbeam(one)
+			continue
+		end
+		local beam = one.beam
+		local fresh = not beam
+		if not beam then
+			if made >= BATCH then
+				continue
+			end
+			made += 1
+			beam = GlowBars.take(SHEER)
+			local colors = PileGlow.colorsOf(piece)
+			beam.Color = colors[3]
+			one.beam = beam
+		end
+		up += 1
+		local column = beam :: Part
+		if fresh or column.Size.Y ~= high then
+			column.Size = Vector3.new(THICK, high, THICK)
+		end
+		if fresh or recolor or piece.path then
+			GlowBars.move(column, CFrame.new(piece.part.Position + Vector3.new(0, high / 2, 0)))
+		end
+	end
+end
+
 -- `pile` is this player's pieces by id, `pulls` what is on its way to a bag. Every frame for what flies; a
 -- piece lying still is only looked at a few times a second.
 function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3, now: number)
@@ -284,6 +345,10 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 	local spare = if GlowBars.phone() then D.PhoneFlyOutlines else D.FlyOutlines
 	-- a big break is busy enough: few of its pieces are outlined before they land, and thinly
 	local thrown = if GlowBars.phone() then PHONE_THROWN else THROWN
+	local blazing = now < shine
+	if blazing then
+		thrown = spare
+	end
 	for thing, one in lit do
 		if one.cage and (thing.path or thing.glows) then
 			spare -= 1
@@ -326,6 +391,7 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 			rest(piece, from, now)
 		end
 	end
+	columns(pile, now, recolor)
 	if not recolor then
 		return
 	end
@@ -337,8 +403,9 @@ function PileGlow.update(pile: { [number]: any }?, pulls: { any }, eye: Vector3,
 	if GlowBars.phone() then
 		most, least = D.PhoneOutlines, PHONE_CROWD_OUTLINES
 	end
-	most = math.round(most + (least - most) * math.sqrt(crowd))
-	local strength = (if wanted then 1.6 else 0.9) * (1 + (CROWD_THIN - 1) * crowd)
+	local calmed = if blazing then 0 else crowd
+	most = math.round(most + (least - most) * math.sqrt(calmed))
+	local strength = (if wanted or blazing then 1.6 else 0.9) * (1 + (CROWD_THIN - 1) * calmed)
 	for i, entry in near do
 		local one: Lit = entry.one
 		-- the last few places are sticky, so two pieces equally far do not swap every tick
@@ -355,14 +422,15 @@ end
 
 -- `riding` is how many are lit in the air
 function PileGlow.stats(): { [string]: number }
-	local slabs, cages, riding, beacons = 0, 0, 0, 0
+	local slabs, cages, riding, beacons, beams = 0, 0, 0, 0, 0
 	for _, one in lit do
 		slabs += if one.lying then 1 else 0
 		riding += if one.lying then 0 else 1
 		cages += if one.cage then 1 else 0
 		beacons += if one.beacon then 1 else 0
+		beams += if one.beam then 1 else 0
 	end
-	return { slabs = slabs, cages = cages, riding = riding, beacons = beacons }
+	return { slabs = slabs, cages = cages, riding = riding, beacons = beacons, beams = beams }
 end
 
 return PileGlow
