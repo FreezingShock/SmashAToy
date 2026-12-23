@@ -279,6 +279,7 @@ local function describe(part): string?
 			if d.ClassName == "BillboardGui" and d.Enabled then
 				extra.label = d.TextLabel.Text
 				extra.color = rgb(d.TextLabel.TextColor3)
+				extra.sign = { r3(d.Size.X.Scale), r3(d.Size.Y.Scale), r3(d.StudsOffset.Y) } -- how wide, how tall, how high up
 			end
 		end
 	elseif part.Name == "Lamp" and part:FindFirstChildOfClass("PointLight") then

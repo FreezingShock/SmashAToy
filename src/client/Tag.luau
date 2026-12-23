@@ -363,18 +363,30 @@ function Tag.sign(gui: BillboardGui)
 	local holder = Ui.clear({ Name = "Tags", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(SIGN_WIDTH, tall), Parent = gui })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 2), Parent = holder })
+		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 2), Parent = holder })
+	local tags: { Frame } = {}
 	for i, spec in specs do
 		spec.value = nil
-		Tag.new(holder, spec, SIZE, LINE - 2).LayoutOrder = i
+		local tag = Tag.new(holder, spec, SIZE, LINE - 2)
+		tag.LayoutOrder = i
+		table.insert(tags, tag)
 	end
 	local scale = Ui.make("UIScale", { Scale = 1, Parent = holder })
+	-- a long word shrinks its label rather than lie over the toy next to it
 	local function fit()
-		if gui.AbsoluteSize.Y > 0 then
-			scale.Scale = gui.AbsoluteSize.Y / tall
+		local room = gui.AbsoluteSize
+		if room.Y > 0 then
+			local widest = 1
+			for _, tag in tags do
+				widest = math.max(widest, tag.Size.X.Offset)
+			end
+			scale.Scale = math.min(room.Y / tall, room.X / widest)
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	for _, tag in tags do
+		tag:GetPropertyChangedSignal("Size"):Connect(fit)
+	end
 	fit()
 	local words = gui:FindFirstChildOfClass("TextLabel")
 	if words then

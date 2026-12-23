@@ -52,17 +52,17 @@ Economy.Drop = {
 	every = 3, -- toys smashed by the player for one capsule
 	max = 99,
 	priceShare = 0.4, -- its stages and rarities cost this share of the claw machine's
-	chute = { 2, 10 }, -- the first and last column the chute can let go over
+	chute = { 0, 12 }, -- the first and last column the chute can let go over: wall to wall
 	sweep = 1.5, -- seconds from one end to the other
 	-- between the chute and the fall: three cards that each change something
 	cards = 3,
 	deck = {
-		{ id = "wind_left", name = "Wind left", about = "Every bounce leans left", chance = 0.2, wind = -1 },
-		{ id = "wind_right", name = "Wind right", about = "Every bounce leans right", chance = 0.2, wind = 1 },
-		{ id = "cups_left", name = "Toys left", about = "All toys move one cup left", chance = 0.125, slide = -1 },
-		{ id = "cups_right", name = "Toys right", about = "All toys move one cup right", chance = 0.125, slide = 1 },
-		{ id = "gold", name = "Gold pegs", about = "Three more gold pegs", chance = 0.1 },
-		{ id = "none", name = "Nothing", about = "Nothing changes", chance = 0.25 },
+		{ id = "wind_left", name = "Wind left", about = "Every bounce leans left", chance = 0.22, wind = -1 },
+		{ id = "wind_right", name = "Wind right", about = "Every bounce leans right", chance = 0.22, wind = 1 },
+		{ id = "cups_left", name = "Toys left", about = "All toys move one cup left", chance = 0.145, slide = -1 },
+		{ id = "cups_right", name = "Toys right", about = "All toys move one cup right", chance = 0.145, slide = 1 },
+		{ id = "gold", name = "Gold pegs", about = "Three more gold pegs", chance = 0.17 },
+		{ id = "none", name = "Nothing", about = "Nothing changes", chance = 0.1 },
 	},
 	gust = 0.1, -- how much more often a bounce goes with the wind, for each card
 	cardPegs = 3, -- pegs a gold card lights
@@ -93,7 +93,7 @@ Economy.Cannon = {
 		{ z = 17.5, y = 4, count = 4, speed = 2.2, size = 1.55, traits = 3 },
 		{ z = 21, y = 5, count = 4, speed = 2.8, size = 1.5 },
 	} :: { { z: number, y: number, count: number, speed: number, size: number, traits: number? } },
-	reach = 0.4, -- how far beside a toy a ball still counts
+	reach = 0.6, -- how far beside a toy a ball still counts
 	deep = 0.9, -- and how far in front or behind
 	charge = 1.2, -- seconds from no power to full, and as long back down
 	speed = { 9, 23 }, -- of the ball with no power and with full
@@ -273,8 +273,8 @@ Economy.Qte = {
 -- Arrows that push the claw between the drop and the grab (shared/Drift). Each card is rolled on its own.
 Economy.Drift = {
 	cards = 4,
-	blank = 0.25, -- chance of an X, which does nothing
-	gold = 0.08, -- chance of a gold arrow: it pushes goldPush times as far and adds goldValue to the toy's worth
+	blank = 0.12, -- chance of an X, which does nothing
+	gold = 0.1, -- chance of a gold arrow: it pushes goldPush times as far and adds goldValue to the toy's worth
 	goldPush = 1.8,
 	goldValue = 0.25,
 	push = 1, -- studs one arrow moves the claw; toys stand 2.2 apart
