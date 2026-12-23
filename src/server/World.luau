@@ -31,6 +31,7 @@ local GearStands = require(script.Parent.GearStands)
 local Lights = require(script.Parent.Lights)
 local Flush = require(Shared.Flush)
 local PixelSign = require(script.Parent.PixelSign)
+local RebirthStand = require(script.Parent.RebirthStand)
 local SellStand = require(script.Parent.SellStand)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
@@ -66,7 +67,7 @@ export type Plot = {
 	toy: Folder,
 	decor: Folder,
 	sign: TextLabel,
-	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt },
+	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
 	gear: GearStands.Prompts, -- buying each gear where it stands
 }
 
@@ -280,6 +281,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local cannon, cannonSign, cannonPrompt, cannonUpPrompt = machinePair("cannon", "Cannon", "Toy Cannon", "fuse")
 
 	local padCFrame, padPosition = SmashPad.build(model, origin, accent)
+	local rebirthPrompt = RebirthStand.build(model:FindFirstChild("Bay") :: Model, origin)
 	Stations.build(model, origin, accent)
 	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
 	local _, sellPrompt = SellStand.build(model, itemFrame(origin, item(Layout.items, "sell")))
@@ -316,7 +318,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		padSpawnCFrame = standing(start.x, start.z, padPosition),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
 		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + Layout.smashBay.padSize / 2 + 3, padPosition),
-		doorCFrame = standing(-2, HALF - 8, (origin * CFrame.new(-34, 0, 8)).Position), -- the machines ahead, the pad still in view
+		doorCFrame = standing(2.5, HALF - 19, (origin * CFrame.new(-34, 0, 9.6)).Position), -- far enough in that the camera behind is in the room too: all three boards and the pad in view
 		machine = machine,
 		clawSign = clawSign,
 		drop = drop,
@@ -326,7 +328,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, sell = sellPrompt, shop = shopPrompt },
+		prompts = { claw = clawPrompt, clawUp = upPrompt, drop = dropPrompt, dropUp = dropUpPrompt, cannon = cannonPrompt, cannonUp = cannonUpPrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt },
 		gear = gear,
 	}
 end

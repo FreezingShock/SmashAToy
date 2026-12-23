@@ -493,6 +493,21 @@ do
 	Mock.step(0.8)
 	screens.clawpath = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
+	-- the rebirth console: first run half way, and a later one that is ready
+	local run = table.clone(state)
+	run.rebirths, run.run, run.stars, run.tree, run.vault, run.tier = 0, 8240000, 0, {}, 0, 5
+	Hud.setState(run)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-first"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	local ready = table.clone(run)
+	ready.rebirths, ready.run, ready.stars, ready.vault, ready.tier = 2, 41500000, 4, 6, 7
+	Hud.setState(ready)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-ready"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
 	Hud.setState(state)
 	-- Toy Drop's and the Toy Cannon's menu, odds and board's window
 	local function openDrops(ending: string)
@@ -555,6 +570,11 @@ do
 	Hud.open("clawpath")
 	Mock.step(0.8)
 	screens["clawpath-phone"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	Hud.setState(ready)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(state)
 	openDrops("-phone")

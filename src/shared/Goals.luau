@@ -19,6 +19,13 @@ Goals.Steps = {
 	{ id = "sell", name = "SELL", icon = "coin", face = "lime", tip = "Sell at your counter. Coins buy the next unlock." },
 }
 
+-- The order the steps are shown in. The free toy comes first, so until the first claw play the claw
+-- is the last step of the round, not one already done.
+function Goals.order(s: any): { number }
+	local first = (s.grabs or 0) == 0 and next(s.won or {}) == nil
+	return if first then { 2, 3, 4, 1 } else { 1, 2, 3, 4 }
+end
+
 export type Goal = {
 	step: number, -- which of Goals.Steps
 	words: string,

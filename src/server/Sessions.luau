@@ -29,6 +29,9 @@ export type Session = {
 	save: Save.Session,
 	canSave: boolean,
 	game: any, -- while playing: a ClawGame.Round, Toy Drop's (DropGame) or the Toy Cannon's (CannonGame)
+	below: boolean, -- down in the rebirth area: the body waits under the pad (Features/Rebirth)
+	refit: boolean?, -- the room does not match the save yet, after a rebirth (Refit.later)
+	rebirthAsked: number?, -- when the player first pressed REBIRTH at the console; a second press does it
 	morphing: boolean, -- while the claw machine, Toy Drop or Toy Cannon turns into its next stage
 	pit: { any }, -- the toys in the claw machine
 	pitTier: number,

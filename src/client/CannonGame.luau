@@ -47,7 +47,8 @@ local DOTS = 14 -- of the aiming line
 local FAR = 0.55 -- how much of the way the line shows; the rest is up to the player
 local KEY_TURN = 0.8 -- radians a second with keys or a stick
 local LAZY = 0.55 -- charge of a ball that fires itself because nobody held
-local EYE, LOOK, FOV = Vector3.new(0, 11.4, 9.4), Vector3.new(0, 3.9, -1.2), 54
+-- from further back with a narrow view: the toys are big, no row hides the one behind it, and little of the deck shows
+local EYE, LOOK, FOV = Vector3.new(0, 12.4, 13.4), Vector3.new(0, 4.3, -2.3), 40
 
 local CannonGame = {}
 
@@ -93,7 +94,7 @@ end
 
 local function makeToy(toy: Cannon.Toy, at: CFrame): any
 	local scale = Drop.size(K, ToyModel.data(toy.id), toy.size)
-	return ToyModel.new(folder :: Folder, toy.id, scale, at, toy.trait, toy.size, "label")
+	return ToyModel.new(folder :: Folder, toy.id, scale, at, toy.trait, toy.size, "label", 1.75, true)
 end
 
 -- brings the toys on show in line with the server's list, `limit` toys at a time
@@ -157,13 +158,30 @@ local function facing(yaw: number): number
 	return math.atan2(math.sin(yaw) * K.Scale[1], math.cos(yaw) * K.Scale[3])
 end
 
+-- Everything that moves in a frame is collected here and moved in one go: a full machine of rich toys is
+-- thousands of parts.
+local function push(g: any, part: BasePart, cframe: CFrame)
+	g.count += 1
+	g.parts[g.count], g.frames[g.count] = part, cframe
+end
+
+local function moveAll(g: any)
+	for i = #g.parts, g.count + 1, -1 do
+		g.parts[i], g.frames[i] = nil, nil
+	end
+	if g.count > 0 then
+		Workspace:BulkMoveTo(g.parts, g.frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	g.count = 0
+end
+
 local function moveBarrel(g: any)
 	local at = CFrame.new(Booth.Pivot) * CFrame.Angles(0, -facing(g.yaw), 0)
 	local tremble = if g.held then g.power * 0.035 else 0
 	local kick = CFrame.new((math.random() - 0.5) * tremble, -0.12 * g.kick + (math.random() - 0.5) * tremble, 0.75 * g.kick) * CFrame.Angles(0.22 * g.kick, 0, 0)
 	local whole = g.origin * at * kick * CFrame.new(-Booth.Pivot)
 	for _, item in g.rig.Barrel do
-		item.part.CFrame = whole * item.offset
+		push(g, item.part, whole * item.offset)
 	end
 	local up, out = math.sin(math.rad(Booth.Rise)), math.cos(math.rad(Booth.Rise))
 	g.tip = (at * kick * CFrame.new(0, up * Booth.Reach, -out * Booth.Reach)).Position
@@ -173,7 +191,7 @@ local function moveSweepers(g: any, seconds: number)
 	for name, at in { Ring = Cannon.ringAt(seconds), Bumper = Cannon.bumperAt(seconds) } do
 		local shift = g.origin * CFrame.new(at.X * SCALE.X, 0, 0)
 		for _, item in g.rig[name] do
-			item.part.CFrame = shift * item.offset
+			push(g, item.part, shift * item.offset)
 		end
 	end
 end
@@ -193,7 +211,8 @@ local function slide(g: any, seconds: number)
 		-- a slow device moves half of the toys each frame
 		if i ~= g.taken and not (light and (i + g.frame) % 2 == 0) then
 			local hop = math.abs(math.sin(seconds * 5 + i * 1.7)) * 0.07
-			slot.model:move(standing(slot.toy, seconds) * CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, math.sin(seconds * 5 + i * 1.7) * 0.05))
+			g.count = slot.model:gather(standing(slot.toy, seconds) * CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, math.sin(seconds * 5 + i * 1.7) * 0.05),
+				g.parts, g.frames, g.count)
 		end
 	end
 end
@@ -232,7 +251,7 @@ local function drawAim(g: any)
 		-- they creep forward, so the line reads as a direction
 		local t = far * ((i - 1 + os.clock() * 2 % 1) / DOTS)
 		local at = Cannon.Muzzle + v * t - Vector3.new(0, RULES.gravity * t * t / 2, 0)
-		dot.CFrame = g.origin * CFrame.new(place(at) + (g.tip - place(Cannon.Muzzle)) * (1 - i / DOTS))
+		push(g, dot, g.origin * CFrame.new(place(at) + (g.tip - place(Cannon.Muzzle)) * (1 - i / DOTS)))
 		dot.Transparency = if t < 0.05 then 1 else 0.15 + 0.6 * i / DOTS
 		dot.Color = if g.held then C.green:Lerp(C.red, g.power) else C.text
 	end
@@ -442,7 +461,9 @@ local function stepFlight(g: any)
 	local at = place(Cannon.along(flight, t))
 	at += (g.tip - place(Cannon.Muzzle)) * math.max(0, 1 - t / 0.25) -- it leaves the barrel, wherever that points
 	g.shot.part.CFrame = g.origin * CFrame.new(at)
-	PlayStage.view(g, EYE + Vector3.new(at.X * 0.15, -0.6, -0.8), LOOK:Lerp(at, 0.3), g.want.fov, 6)
+	-- in after the ball
+	local f = Motion.smooth(math.clamp(t / flight.seconds, 0, 1))
+	PlayStage.view(g, EYE + Vector3.new(at.X * 0.25, -0.4 * f, -2.6 * f), LOOK:Lerp(at, 0.35 * f), g.want.fov, 6)
 	if flight.ring and t >= flight.ring and not g.ringed then
 		g.ringed = true
 		CannonHud.floater(`GOLD RING +{math.round(RULES.ringValue * 100)}%`, C.gold, g.origin * at)
@@ -624,7 +645,7 @@ local function open(data: any, machine: Model)
 	local rarity = Economy.ToyTiers[data.tier].rarity
 	local trim, theme = Rarity.Info[rarity].trim, ClawThemes[rarity]
 	local g: any = {
-		origin = origin, machine = machine, rig = rig(machine, origin), hiddenCharacters = {}, nextHide = 0, frame = 0,
+		origin = origin, machine = machine, rig = rig(machine, origin), hiddenCharacters = {}, nextHide = 0, frame = 0, parts = {}, frames = {}, count = 0,
 		tier = data.tier, stage = data.stage, start = data.start, deadline = data.start + K.Aim, toys = data.toys, winds = data.winds, slots = shown,
 		color = Color3.fromRGB(trim[1], trim[2], trim[3]), theme = theme,
 		ball = 0, yaw = 0, target = 0, power = 0, kick = 0, stick = 0, tip = place(Cannon.Muzzle), dots = {},
@@ -758,12 +779,15 @@ function CannonGame.update(dt: number)
 	moveBarrel(g)
 	moveSweepers(g, seconds)
 	slide(g, seconds)
+	if g.phase == "aim" and not g.result then
+		drawAim(g)
+	end
+	moveAll(g)
 	if g.phase == "aim" then
 		if g.result then
 			skipToPrize(g) -- the server saw a hit this screen did not
 			return
 		end
-		drawAim(g)
 		stepAim(g, dt)
 	elseif g.phase == "fly" then
 		stepFlight(g)

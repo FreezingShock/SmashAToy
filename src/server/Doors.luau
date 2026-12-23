@@ -88,6 +88,12 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openUpgrades")
 			end
 		end)
+		plot.prompts.rebirth.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game and not session.below then
+				send(player, "openRebirth")
+			end
+		end)
 		for id, prompts in plot.gear do
 			for reach, prompt in prompts do
 				prompt.Triggered:Connect(function(player)

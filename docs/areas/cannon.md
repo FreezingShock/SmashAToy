@@ -29,7 +29,8 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 - The field is squeezed to fit the room (`Config.Cannon.Scale`), so the barrel's angle on screen is not the rules' angle (`facing`).
 - Keep the screen's top middle empty: the gold row is there.
 - Film it on an advanced save. Things that only appear at later stages (`World.setStage`) can stand where the machine is.
-- 23 toys are drawn, so they only slide during a round, and half of them each frame on a slow device.
+- 23 toys are drawn, up to 3,300 parts: they only slide during a round, everything that moves goes in one `BulkMoveTo` (`moveAll`), and a slow device moves half of them each frame. Shelf toys are built lighter (`VoxelGrid.display`).
+- The camera stands far back with a narrow view: big toys and no row over another. Lower than about 12 studs, the front rows hide the back ones. The row plates match the power bar.
 
 ## Gaps
 

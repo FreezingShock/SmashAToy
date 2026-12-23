@@ -11,6 +11,10 @@
       "$ignoreUnknownInstances": true,
       "Game": { "$path": "src/server" }
     },
+    "StarterGui": {
+      "$ignoreUnknownInstances": true,
+      "$properties": { "ScreenOrientation": "LandscapeSensor" }
+    },
     "StarterPlayer": {
       "$ignoreUnknownInstances": true,
       "$properties": { "EnableMouseLockOption": false },

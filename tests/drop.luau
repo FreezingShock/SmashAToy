@@ -133,9 +133,9 @@ do
 		local at = Drop.chute(Economy, i / 100)
 		low, high = math.min(low, at), math.max(high, at)
 		local hole = Drop.hole(Economy, at)
-		check(Drop.hasPeg(1, hole) and math.abs(hole - at) <= 1.0001, "the chute lets go over the nearest peg")
+		check((Drop.hasPeg(1, hole) or hole == 0 or hole == Drop.Edge) and math.abs(hole - at) <= 1.0001, "the capsule heads for the nearest peg or wall")
 	end
-	check(near(low, 2, 0.01) and near(high, 10, 0.01), "it sweeps from end to end")
+	check(near(low, 0, 0.01) and near(high, Drop.Edge, 0.01), "it sweeps from wall to wall, so there is nowhere it cannot drop")
 	local K = Config.Drop
 	local top = K.LastRow + (Drop.Rows - 1) * K.Row
 	check(K.Mouth - K.Ball / 2 - (top + K.Peg / 2) > 1.5, "the capsule starts well above the first peg")
