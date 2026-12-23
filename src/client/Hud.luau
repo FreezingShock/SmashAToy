@@ -89,6 +89,7 @@ local menu: Menu.Controls? -- the title screen's own pieces, while it is up
 local openAs = "" -- the name the open window was built by, to build it again
 local upgradesBadge: (string?) -> ()
 local bookBadge: (string?) -> ()
+local rewardsBadge: (string?) -> ()
 local boostRow: Boosts.Boosts
 local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
@@ -477,6 +478,8 @@ local function paint(s: any)
 	boostRow.sync(s)
 	local rewards = Book.waiting(s)
 	bookBadge(if rewards > 0 then tostring(rewards) else nil)
+	local timed = if s.rewards then s.rewards.ready else 0
+	rewardsBadge(if timed > 0 then tostring(timed) else nil)
 	Tips.setState(s, { buys = can, rewards = rewards })
 	if menu then
 		menu.update(s, can, rewards)
@@ -702,7 +705,7 @@ local function build()
 			send("goRoom")
 		end
 	end)
-	upgradesBadge, bookBadge = side.badges.upgrades, side.badges.book
+	upgradesBadge, bookBadge, rewardsBadge = side.badges.upgrades, side.badges.book, side.badges.rewards
 	dockRoot = side.root
 
 	-- the toy being smashed

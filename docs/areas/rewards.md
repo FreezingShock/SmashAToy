@@ -1,0 +1,43 @@
+# Rewards
+
+The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus members get, and what friends are worth.
+
+**Read:** [ui](../reference/ui.md) for screens; [economy](economy.md) before changing an amount; [shop](../reference/shop.md) before writing about member prices.
+
+**Check:** `bash tools/test.sh rewards coop tickets hud run`. Then draw it: `ONLY=rewards` with `dump`, and `tools/ui-preview/rewards.luau` for the models and a chest being opened ([previews](../guides/previews.md)).
+
+## Rules
+
+- Four pages: home, timed, premium, friends. The times are 5, 10, 15, 20, 25, 30, 40, 50, 60, 70 and 80 minutes: coins first, then rarer chests (Nate).
+- A chest is on the screen, the player presses it, coins rain and the rest is shown (Nate).
+- The page never promises what a player can't get: the shop's member price says "When the shop opens" until `Store.Open`.
+- Amounts are minutes of income on the newest claw machine (`Economy.price`), paid with `Rules.refund`. They are not earnings, so waiting never finishes a rebirth goal.
+- No capsules, fuses or worker tickets in here: those only come from playing.
+- The server pays when the chest is pressed, not when the show ends. Closing the window loses nothing.
+- The day changes at midnight UTC, but never throws away a reward that waits, and never cuts off a player halfway through the row.
+- An invite pays both sides, only for someone who had never played, after 5 minutes, and for 5 friends at most. Roblox [allows this](https://create.roblox.com/docs/production/promotion/referral-system); recheck before changing it.
+
+## Lessons
+
+- A `StatRow` given a `ZIndex` paints its frame over its own words. Put the `ZIndex` on a frame around it.
+- Membership is `Checkout.isMember`: Roblox Plus, or the older Premium. Never ask for only one of the two.
+
+## Gaps
+
+- "More to come" for members has nothing behind it yet.
+- An invite can only be tried on the live game: Studio has no `ReferredByPlayerId`.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/Rewards.luau` | Pure: the row, what is inside each, the day, the friend numbers |
+| `src/shared/Models/RewardModels.luau` | The eleven models, with hinge, lid and what is inside |
+| `src/server/Features/Rewards.luau` | Counts time, pays rewards and invites |
+| `src/server/Friends.luau` | Who is friends with whom on this server, and the sales bonus |
+| `src/client/RewardsWindow.luau` | The window and its four pages |
+| `src/client/RewardParts.luau` | Its cards, prizes and rows, and how a reward is written |
+| `src/client/RewardStage.luau` | A model in a ViewportFrame, with a lid that opens |
+| `src/client/RewardOpening.luau` | The chest scene with the coin rain |
+| `src/client/Invite.luau` | Roblox's invite window |
+| `src/client/Messages/Rewards.luau` | Server message: a reward was opened |

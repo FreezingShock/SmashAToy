@@ -10,7 +10,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 - One design system: fonts, colors and one helper each for buttons, pop-ups and numbers. Nothing smooth and round; corners go in steps.
 - Every screen works with mouse, touch and gamepad, at desktop and phone size.
-- A window wears its dock button's color: SHOP pink, UPGRADES gold, PRIZES cyan, BOOK and SETTINGS violet, ITEMS orange.
+- A window wears its dock button's color: SHOP pink, UPGRADES gold, PRIZES cyan, BOOK and SETTINGS violet, ITEMS orange, REWARDS mint.
 - A window opened over the title shuts back to it (`Hud.open`, `Hud.closePanel`); only PLAY leaves the title (Nate).
 - Never lerp a camera across the map: `Sight.plan` dips unless the way is clear (part boxes; skip Terrain).
 - The loading screen stays until `Hud.setState` sets the player's `TitleReady` (20 s at most). It can use nothing from the game at start.

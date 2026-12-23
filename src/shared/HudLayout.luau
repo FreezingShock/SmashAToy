@@ -10,7 +10,7 @@
 --   top left       the chat: its bar behind Roblox's own button, new messages down to the menu tray (on a phone
 --                  beside the tray). Typing opens it over the tray (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
---   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ARCADE), halfway down; under
+--   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
 --   bottom right   the sprint bar, above Roblox's jump button on touch screens; over it the player list,
@@ -104,8 +104,9 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		gap = pick(12, 14, 10),
 		bag = pick(58, 62, 42),
 	}
-	local button, gap, pad = pick(84, 88, 52), pick(12, 12, 8), pick(12, 12, 7)
-	local dockHeight = button * 3 + gap * 2 + pad * 2
+	-- two columns of four (Windows.Buttons)
+	local button, gap, pad = pick(74, 78, 45), pick(10, 10, 7), pick(11, 11, 6)
+	local dockHeight = button * 4 + gap * 3 + pad * 2
 	local dock = {
 		left = pick(14, 18, 12),
 		-- under Roblox's buttons, which keep their real size when the screen is scaled down
