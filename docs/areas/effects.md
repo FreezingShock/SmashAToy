@@ -4,8 +4,7 @@ Every sound, particle, highlight, camera shake, and the upgrade animation. Other
 
 **Read:** [sounds](../reference/sounds.md), [particles](../reference/particles.md), [highlights](../reference/highlights.md), targets in [game-feel](../reference/game-feel.md).
 
-**Check:** `bash tools/test.sh sounds highlights morph run`
-**Check:** `bash tools/test.sh sounds highlights outlines run`
+**Check:** `bash tools/test.sh sounds highlights outlines morph run`
 
 ## Rules
 
