@@ -15,6 +15,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
+- Across the belt from each door stands a pedestal in the Arcade's colour with a giant idling statue of its owner (Nate). The spot (`statuePedestals` in the JSON) stays clear.
 - Everyone starts and respawns in their own room (Nate). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`).
 
 ## Lessons
@@ -25,6 +26,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - Re-pressable animations run on one reversible number (`Warp`).
 - Turn cameras: `Map.face`.
 - Keep folder names unique: tests find them by name.
+- Keep animated avatars out of `Factories`: `Flush.separate` nudges its parts and would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
 - Keep the mock from walking the whole map each frame.
 - Animate each part from its true place, not `PivotTo` nudges.
@@ -48,6 +50,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/client/Collection.luau` | Their toys and prompts |
 | `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/HallShow.luau` | Statue and leaderboard |
+| `src/server/Statues.luau` | A pedestal across the belt from each Arcade, with a giant idling statue of its owner |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |
 | `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |

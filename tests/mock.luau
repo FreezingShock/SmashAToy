@@ -491,6 +491,25 @@ end
 function methods.GetPersistentPlayers(self)
 	return table.clone(rawget(self, "_persistent") or {})
 end
+function methods.GetScale(self)
+	return rawget(self, "_scale") or 1
+end
+-- every part's size and place about the pivot; joints are left alone
+function methods.ScaleTo(self, scale)
+	local by = scale / methods.GetScale(self)
+	local pivot = methods.GetPivot(self)
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local at = pivot:ToObjectSpace(d.CFrame)
+			d.Size = d.Size * by
+			d.CFrame = pivot * (at.Rotation + at.Position * by)
+		end
+	end
+	rawset(self, "_scale", scale)
+end
+function methods.LoadAnimation()
+	return { Looped = false, Play = function() end, Stop = function() end }
+end
 function methods.PivotTo(self, target)
 	local delta = target * methods.GetPivot(self):Inverse()
 	if isA(self, "BasePart") then
