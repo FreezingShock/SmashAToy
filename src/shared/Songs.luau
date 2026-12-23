@@ -5,13 +5,19 @@ local SongIds = require(script.Parent.SongIds)
 
 local Songs = {}
 
-export type Song = { id: string, name: string }
+export type Song = {
+	id: string,
+	name: string,
+	loop: boolean?, -- made without a beginning or an end
+	gain: number?, -- times Songs.Volume, for scenes where the music leads
+	tail: number?, -- for a moment: how long before its end the next song may come in
+}
 export type Section = {
 	songs: { string }, -- in turn; a song another section also has keeps playing on the way there
 	wait: number, -- seconds the player has to stay before the music follows
 }
 -- what the player is doing right now
-export type Now = { title: boolean, claw: boolean, smashing: boolean, inRoom: boolean }
+export type Now = { title: boolean, claw: boolean, smashing: boolean, inRoom: boolean, below: boolean }
 
 Songs.List = {
 	{ id = "token_lounge", name = "Token Lounge" },
@@ -21,6 +27,9 @@ Songs.List = {
 	{ id = "loose_change", name = "Loose Change" },
 	{ id = "happy_little_pieces", name = "Happy Little Pieces" },
 	{ id = "steady_hands", name = "Steady Hands" },
+	-- from tools/music/rebirth.py
+	{ id = "deep_shelf", name = "Deep Shelf", loop = true, gain = 1.4 },
+	{ id = "ascension", name = "Ascension", gain = 1.8, tail = 4.5 },
 } :: { Song }
 
 Songs.Sections = {
@@ -29,7 +38,11 @@ Songs.Sections = {
 	room = { songs = { "corner_booth", "slow_quarters" }, wait = 2.5 },
 	smash = { songs = { "loose_change", "happy_little_pieces" }, wait = 2.5 },
 	claw = { songs = { "steady_hands", "slow_quarters" }, wait = 0.5 },
+	below = { songs = { "deep_shelf" }, wait = 0 }, -- the galaxy room under the smash pad
 } :: { [string]: Section }
+
+-- Pieces made to fit one scene, which Music.moment starts on the dot. Everything else stops for them.
+Songs.Moments = { "ascension" }
 
 Songs.Volume = 0.6 -- with the setting on 100%; the songs are all recorded equally loud
 Songs.FadeIn = 3
@@ -54,6 +67,9 @@ Songs.Ducks = {
 	reveal_step = { 0.4, 1.5 },
 	reveal_dark = { 0.1, 2.5 }, -- the lights go out, and so does the band
 	reveal_show = { 0.3, 2.5 },
+	star_buy_1 = { 0.6, 0.8 },
+	star_buy_2 = { 0.5, 1.5 },
+	star_buy_3 = { 0.3, 3 },
 	up_crumble = { 0.45, 1.5 },
 	up_built = { 0.4, 1.8 },
 	news_win = { 0.5, 1.5 },
@@ -75,6 +91,8 @@ end
 function Songs.section(now: Now): string
 	if now.title then
 		return "title"
+	elseif now.below then
+		return "below"
 	elseif now.claw then
 		return "claw"
 	elseif now.smashing then

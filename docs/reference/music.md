@@ -11,6 +11,7 @@ Calm, bouncy synth jazz made entirely by code. `src/shared/Songs.luau` says whic
 | room | In any Arcade | Corner Booth, Slow Quarters |
 | smash | From 2.5 seconds after the first hit until 14 seconds after the last hit | Loose Change, Happy Little Pieces |
 | claw | A claw game, until 10 seconds after it | Steady Hands, Slow Quarters |
+| below | The galaxy room (`below = true`) | Deep Shelf, a loop with no beginning or end |
 
 - A new section fades its song in over 3 seconds while the old one fades out. A song both sections have just plays on.
 - The song that was left keeps its place and goes on from there, unless it was nearly over (`Songs.Leftover`).
@@ -50,6 +51,16 @@ Nate's reference is the day themes of the Roblox game 3008 (uglyburger0). We tak
 - A new song: add it to `songs.py`, `Songs.List` and a section, make it, then `lune run tests/music`.
 - Roblox takes up to 7 minutes and 20 MB a file ([docs](https://create.roblox.com/docs/audio/assets)).
 
+## The rebirth trip
+
+`tools/music/rebirth.py [id ...]` makes everything heard there: Deep Shelf, the ascension piece, and the sounds in `Sounds.Trip` (one version each, so not in the picker). All of it is in D and shares one rising call, D A C E, so a sting fits over any bar of the loop.
+
+- Ascension is cut to the camera. `CUES` holds when the climb starts, daylight comes, the body rebuilds and the pad slams, in seconds after the hatch opens. When the camera changes, change those and `DOORS`/`DOWN`, then run it again.
+- `Music.prepare()` loads both pieces; call it when the rebirth window opens. `Music.moment("ascension")` starts it at once and stops every song; `Music.moment(nil)` ends it for a skip. The next song comes in over its tail (`tail` in `Songs.List`).
+- `hush = true` during the dive, `below = true` from arriving until the hatch.
+- Stings by price in Stars: `star_buy_1` up to 3, `star_buy_2` up to 8, `star_buy_3` for the three big ones.
+- `tools/music/trip.py out.mp3` mixes the whole trip at the game's volumes, to hear it or to lay under a film.
+
 ## Into the game
 
-Studio plays local copies that `tools/studio/sounds.sh` makes (`sync.sh` runs it). Whether Studio plays files from there is not confirmed ([sounds](sounds.md)). Live servers are silent until the files are uploaded, with Nate's yes, and the ids are in `src/shared/SongIds.luau` as `token_lounge = id`.
+Studio plays local copies that `tools/studio/sounds.sh` makes (`sync.sh` runs it). Whether Studio plays files from there is not confirmed ([sounds](sounds.md)). Live servers are silent until the files are uploaded, with Nate's yes and to the group that owns the game, and the ids are in `src/shared/SongIds.luau` as `token_lounge = id`.

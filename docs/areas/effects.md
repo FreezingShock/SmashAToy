@@ -4,8 +4,7 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 
 **Read:** [sounds](../reference/sounds.md), [music](../reference/music.md), [particles](../reference/particles.md), [highlights](../reference/highlights.md), targets in [game-feel](../reference/game-feel.md).
 
-**Check:** `bash tools/test.sh sounds highlights morph run`
-**Check:** `bash tools/test.sh sounds music highlights outlines run`
+**Check:** `bash tools/test.sh sounds music highlights outlines morph run`
 
 ## Rules
 
@@ -15,7 +14,7 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 - Neon close to the camera blooms to white in Studio. Keep outlines on small things thin and dim, and leave white out of their colors.
 - Everything here reads the player's settings (sound, shake, particles, reduce flashing). Callers do not check them.
 - Nate's taste in sounds: punchy and wooden, few chip or silly ones.
-- Uploading audio puts it on Nate's Roblox account: it waits for Nate's yes.
+- Uploading audio waits for Nate's yes to the exact files. Upload to the group that owns the game: sounds on a personal account stay silent in it.
 
 ## Two voxel systems, never mixed
 
@@ -29,13 +28,14 @@ Every sound, song, particle, highlight, camera shake, and the upgrade animation.
 
 - Give each moment its own id. 65 calls once shared three clips, so nothing could be swapped.
 - An outline made of cells round a model floats off it or crosses its front, because big models force big cells. Put the line on the parts' own edges, and ask a flat picture of the whole model which edges are the outer ones.
+- Mix a scene as one recording and read its loudness over time: sounds set by ear for smashing buried the music by 13 dB.
 - Tests on a few boxes passed while real toys looked wrong. Judge every model, by a method that shares no code with what it judges.
 
 ## Gaps
 
 - Nate's picks are in `Sounds.Picks`; only the two Fists sounds are uploaded (`SoundIds`), so live servers play the old built-in clips for the rest. When uploaded, take the picker out.
 - Trait auras and dust motes still make their own emitters.
-- The seven songs are not uploaded, so live servers have no music.
+- No song and none of the rebirth sounds are uploaded, so live servers have no music and play old clips on that trip.
 
 ## Files
 

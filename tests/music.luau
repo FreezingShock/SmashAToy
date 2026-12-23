@@ -29,11 +29,15 @@ for _, file in fs.readDir(`{root}/art/music`) do
 	files[file] = true
 end
 for name, section in Songs.Sections do
-	check(#section.songs >= 2, `{name} has a song to go on to`)
+	check(#section.songs >= 2 or Songs.get(section.songs[1]).loop, `{name} has a song to go on to`)
 	for _, id in section.songs do
 		check(Songs.get(id), `{name}: no song {id}`)
 		inSection[id] = true
 	end
+end
+for _, id in Songs.Moments do
+	check(Songs.get(id), `Moments: no song {id}`)
+	inSection[id] = true
 end
 for _, song in Songs.List do
 	check(files[song.id .. ".ogg"], `no file for {song.id}: run tools/music/make.py`)
@@ -54,7 +58,7 @@ Mock.studio = true
 local LENGTH = 200
 local service = Mock.game:GetService("SoundService")
 local function setup(sound: any)
-	sound.TimeLength = LENGTH
+	sound.TimeLength = if sound.Name == "Music_ascension" then 13 else LENGTH
 end
 local Music, Fx, Settings = Mock.require(client:FindFirstChild("Music")), Mock.require(client:FindFirstChild("Fx")), Mock.require(client:FindFirstChild("Settings"))
 Settings.set("music", 1)
@@ -91,8 +95,8 @@ local function run(seconds: number)
 		for _, sound in songs() do
 			if sound.Playing then
 				sound.TimePosition += dt
-				if sound.TimePosition >= LENGTH then
-					sound.Playing, sound.TimePosition = false, 0
+				if sound.TimePosition >= sound.TimeLength then
+					sound.Playing, sound.TimePosition = sound.Looped == true, 0
 				end
 				power += sound.Volume ^ 2
 			end
@@ -193,7 +197,53 @@ check(sound("slow_quarters").Volume == 0, "the sound picker gets silence")
 state.hush = false
 run(3)
 
+-- the galaxy room and the way back up
+Music.prepare()
+check(sound("deep_shelf").Looped and not sound("ascension").Looped, "the galaxy room's piece goes round, the way up does not")
+state.below = true
+run(5)
+check(Music.playing() == "deep_shelf" and on() == 1, "the galaxy room has its own music")
+state.window = true
+run(1)
+check(equalizer.HighGain == 0, "which the upgrades do not muffle")
+state.window = false
+sound("deep_shelf").TimePosition = LENGTH - 3
+run(6)
+check(Music.playing() == "deep_shelf" and on() == 1 and quietest > Songs.Volume * Songs.get("deep_shelf").gain * 0.99, "and which never ends")
+state.below = false
+Music.moment("ascension")
+run(0.1)
+check(Music.playing() == "ascension" and sound("ascension").Volume == Songs.Volume * Songs.get("ascension").gain, "the way up starts at once")
+run(4)
+check(on() == 1, "alone")
+run(5)
+check(Music.playing() == "slow_quarters" and sound("ascension").Playing, "the Arcade's song comes in over its last chord")
+run(4)
+check(on() == 1 and sound("slow_quarters").Volume == Songs.Volume, "and goes on")
+Music.moment("ascension")
+run(1)
+Music.moment(nil)
+run(1)
+check(Music.playing() == "slow_quarters" and sound("ascension").Volume < Songs.Volume * Songs.get("ascension").gain * 0.95, "skipping the scene ends its music early")
+run(4)
+check(on() == 1, "for good")
+sound("deep_shelf").IsLoaded = false
+state.below = true
+run(4)
+check(on() == 0, "a piece that has not loaded leaves silence, not the hall's songs")
+sound("deep_shelf").IsLoaded = true
+run(4)
+check(Music.playing() == "deep_shelf", "until it has")
+state.below = false
+run(8)
+
 -- the setting
+Settings.set("music", 0)
+Music.moment("ascension")
+run(1)
+check(on() == 0, "with the music off, the way up is silent too")
+Settings.set("music", 1)
+run(5)
 local place = sound("slow_quarters").TimePosition
 Settings.set("music", 0)
 run(5)

@@ -16,7 +16,7 @@ local Settings = require(script.Parent.Settings)
 
 local Music = {}
 
-type Deck = { id: string, sound: Sound, level: number, ending: boolean } -- level: how far it is faded in, 0 to 1
+type Deck = { id: string, sound: Sound, song: Songs.Song, level: number, ending: boolean } -- level: how far it is faded in, 0 to 1
 
 local decks: { [string]: Deck } = {} -- every song asked for so far
 local group: SoundGroup? = nil
@@ -26,6 +26,8 @@ local current: Deck? = nil -- fading in or playing; every other deck fades out
 local section: string? = nil
 local wanted: string?, wantedSince = nil, 0
 local lastSong: { [string]: string } = {} -- by section, the song it played last
+
+local moment: Deck? = nil -- a piece for one scene; while it plays there is no song
 
 local lastHit, lastClaw = -math.huge, -math.huge
 local ducks: { { to: number, till: number } } = {}
@@ -37,13 +39,15 @@ local function deckOf(id: string): Deck?
 	if deck or not address then
 		return deck
 	end
+	local song = Songs.get(id) :: Songs.Song
 	local sound = Instance.new("Sound")
 	sound.Name = "Music_" .. id
 	sound.SoundId = address
 	sound.Volume = 0
 	sound.SoundGroup = group
+	sound.Looped = song.loop == true
 	sound.Parent = SoundService
-	local made: Deck = { id = id, sound = sound, level = 0, ending = false }
+	local made: Deck = { id = id, sound = sound, song = song, level = 0, ending = false }
 	decks[id] = made
 	task.spawn(function()
 		ContentProvider:PreloadAsync({ sound })
@@ -54,7 +58,7 @@ end
 -- seconds of the song still to come
 local function left(deck: Deck): number
 	local length = deck.sound.TimeLength
-	return if length > 0 then length - deck.sound.TimePosition else math.huge
+	return if length > 0 and not deck.sound.Looped then length - deck.sound.TimePosition else math.huge
 end
 
 -- the song a section goes on with: the one it left off in, unless that was nearly over
@@ -119,23 +123,49 @@ function Music.heard(name: string)
 	end
 end
 
+-- Loads what a trip to the galaxy room plays, so it is there in time. Call it when the window opens.
+function Music.prepare()
+	deckOf(Songs.Sections.below.songs[1])
+	for _, id in Songs.Moments do
+		deckOf(id)
+	end
+end
+
+-- Starts a piece of Songs.Moments from its beginning, at once: the scene it was made for starts now.
+-- nil ends it early. The song of wherever the player is by then follows its last chord.
+function Music.moment(id: string?)
+	local deck = if id then deckOf(id) else nil
+	if moment then
+		moment = nil
+		section = nil -- so the next song is chosen afresh
+	end
+	if deck and deck.sound.IsLoaded and Settings.get("music") > 0 then
+		deck.ending = false
+		deck.level = 1
+		deck.sound.TimePosition = 0
+		deck.sound:Resume()
+		moment, current = deck, nil
+	end
+end
+
 -- the song that is playing and the part of the game it is for
 function Music.playing(): (string?, string?)
-	return current and current.id, section
+	local deck = moment or current
+	return deck and deck.id, if moment then nil else section
 end
 
 local function toward(value: number, goal: number, step: number): number
 	return if value < goal then math.min(goal, value + step) else math.max(goal, value - step)
 end
 
-local function follow(state: { title: boolean, claw: boolean })
+local function follow(state: { title: boolean, claw: boolean, below: boolean? })
 	local now = os.clock()
 	if state.claw then
 		lastClaw = now
 	end
 	-- of a hit and a claw game that are both just over, the later one counts
 	local clawing = state.claw or (now - lastClaw < Songs.Linger.claw and lastClaw > lastHit)
-	local name = Songs.section({ title = state.title, claw = clawing, smashing = now - lastHit < Songs.Linger.smash, inRoom = inRoom() })
+	local name = Songs.section({ title = state.title, claw = clawing, smashing = now - lastHit < Songs.Linger.smash, inRoom = inRoom(), below = state.below == true })
 	if name ~= wanted then
 		wanted, wantedSince = name, now
 	end
@@ -145,6 +175,8 @@ local function follow(state: { title: boolean, claw: boolean })
 		local deck = if shared then current else choose(name)
 		if deck and deck.sound.IsLoaded then
 			start(deck, name)
+		elseif name == "below" then
+			current = nil -- better no music down there than the hall's
 		end
 	elseif section and current and left(current) <= Songs.Overlap then
 		local deck = deckOf(Songs.after(section, current.id))
@@ -155,8 +187,9 @@ local function follow(state: { title: boolean, claw: boolean })
 	end
 end
 
--- every frame. `window`: a window or a conversation is open. `hush`: no music at all for now.
-function Music.update(dt: number, state: { title: boolean, claw: boolean, window: boolean, hush: boolean })
+-- every frame. `window`: a window or a conversation is open. `hush`: no music at all for now. `below`: in
+-- the galaxy room, whose own windows do not muffle anything.
+function Music.update(dt: number, state: { title: boolean, claw: boolean, window: boolean, hush: boolean, below: boolean? })
 	local setting = Settings.get("music")
 	if setting <= 0 then -- switched off: every song holds its place
 		for _, deck in decks do
@@ -165,9 +198,16 @@ function Music.update(dt: number, state: { title: boolean, claw: boolean, window
 				deck.sound:Pause()
 			end
 		end
+		Music.moment(nil)
 		return
 	end
-	follow(state)
+	if moment and (not moment.sound.Playing or left(moment) <= (moment.song.tail or Songs.Overlap)) then
+		moment.ending = true
+		Music.moment(nil)
+	end
+	if not moment then
+		follow(state)
+	end
 
 	local goal, now = if state.hush then 0 else 1, os.clock()
 	for i = #ducks, 1, -1 do
@@ -178,7 +218,7 @@ function Music.update(dt: number, state: { title: boolean, claw: boolean, window
 		end
 	end
 	duck = toward(duck, goal, dt * (if goal < duck then 6 else 0.7)) -- away quickly, back slowly
-	behind = toward(behind, if state.window and not state.title then 1 else 0, dt * 3)
+	behind = toward(behind, if state.window and not state.title and not state.below and not moment then 1 else 0, dt * 3)
 	local equalizer = filter
 	if equalizer and equalizer.HighGain ~= Songs.Behind.high * behind then
 		equalizer.HighGain, equalizer.MidGain = Songs.Behind.high * behind, Songs.Behind.mid * behind
@@ -187,7 +227,9 @@ function Music.update(dt: number, state: { title: boolean, claw: boolean, window
 	local volume = Songs.Volume * setting * duck * (1 - (1 - Songs.Behind.volume) * behind)
 	for _, deck in decks do
 		local sound = deck.sound
-		if deck == current then
+		if deck == moment then
+			deck.level = 1
+		elseif deck == current then
 			if not sound.Playing then -- the setting came back on, or the last song had nothing to follow it
 				if left(deck) <= 0.1 then
 					sound.TimePosition = 0
@@ -200,8 +242,8 @@ function Music.update(dt: number, state: { title: boolean, claw: boolean, window
 		elseif not sound.Playing or left(deck) <= 0.1 then
 			deck.level = 0
 		end
-		sound.Volume = volume * math.sin(deck.level * math.pi / 2) -- so two half-faded songs are as loud as one
-		if deck.level <= 0 and deck ~= current and sound.Playing then
+		sound.Volume = volume * (deck.song.gain or 1) * math.sin(deck.level * math.pi / 2) -- so two half-faded songs are as loud as one
+		if deck.level <= 0 and deck ~= current and deck ~= moment and sound.Playing then
 			sound:Pause()
 		end
 	end
