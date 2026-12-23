@@ -402,6 +402,7 @@ check(not other:GetAttribute("Premium"), "everyone is a member")
 rawget(other, "_props").HasRobloxSubscription = true
 Mock.step(1)
 check(other:GetAttribute("Premium") == true and said(row(other), "PREMIUM"), "a Roblox Plus member has no label on the list")
+check(Sessions.all[other].premium == true, "a Roblox Plus member waits as long as anyone for a claw ticket")
 check(said(other.Character.Head.PlayerPlate, "PREMIUM"), "nor over their head")
 PlayerCard.open(8)
 Mock.step(0.5)
@@ -411,9 +412,11 @@ rawget(other, "_props").HasRobloxSubscription = false
 rawget(other, "_props").MembershipType = Enum.MembershipType.Premium
 Mock.step(1)
 check(other:GetAttribute("Premium") == true, "an older Premium member has no label")
+check(Sessions.all[other].premium == true, "an older Premium member lost the faster tickets")
 rawget(other, "_props").MembershipType = Enum.MembershipType.None
 Mock.step(1)
 check(not said(row(other), "PREMIUM"), "the label stays after the membership ends")
+check(Sessions.all[other].premium == false, "the faster tickets stay after the membership ends")
 
 -- the plates over their heads --------------------------------------------------------------------
 Mock.step(0.5)
@@ -466,6 +469,7 @@ find(board, "Player_admin").Activated:Fire()
 Mock.step(0.6)
 check(card() and card().Size.X.Offset < 844 and card().Size.Y.Offset < 390, "the card does not fit a phone")
 check(board.Visible == false, "the list stays open behind the card")
+check(find(board, "Face").Size.Y.Scale == 1, "the head shot is cropped, which cuts hats and tall heads")
 -- Roblox refuses a whole batch of pictures when one of them has a type it does not know
 for where, name in { [board] = "AvatarHeadShot", [find(card(), "Flat")] = "Avatar" } do
 	check(string.match(find(where, "Face").Image, "^rbxthumb://type=(%a+)&") == name, `{where.Name}: the wrong kind of avatar picture`)

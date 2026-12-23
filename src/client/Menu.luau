@@ -1,6 +1,11 @@
 -- The title screen, over the camera tour of the arcade (Panorama.luau). Everything sits in one
 -- centred column: the logo, PLAY, the STORE and MY STUFF shelves, then the title's own pages.
--- A window opens on top of it and shuts back to it; only PLAY goes into the game.
+-- A window opens on top of it and shuts back to it; only PLAY goes into the game. Someone who
+-- has not played yet gets PLAY and SETTINGS alone (`newcomer`).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
+
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
 local Changelog = require(script.Parent.Changelog)
@@ -36,6 +41,12 @@ local PAGES = {
 	{ id = "changelog", text = "CHANGELOG", short = "NEWS", face = "violet", icon = "quests" },
 }
 
+-- nothing won, no claw plays, no coins sold for: the rest of the title waits for later
+local function newcomer(state: any): boolean
+	return next(state.won or {}) == nil and (state.grabs or 0) == 0 and (state.rebirths or 0) == 0
+		and state.coins == Economy.Start.coins
+end
+
 -- a thing on the title and where it goes while a window is up: `away` in pixels, or `from` to shrink to
 type Piece = { thing: GuiObject, away: Vector2?, from: number?, after: number }
 
@@ -44,6 +55,7 @@ export type Controls = {
 	show: (boolean) -> (), -- false while a window is over the title
 	update: (state: any, buys: number, rewards: number) -> (),
 	select: () -> (), -- hands a gamepad the PLAY button
+	leave: () -> (), -- PLAY: the pieces fly off, the shade lifts, and the title is gone
 }
 
 -- used until the logo picture is uploaded
@@ -178,7 +190,7 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	local root = Ui.clear({ Name = "Menu", Size = UDim2.fromScale(1, 1), Active = true, ZIndex = 1, Parent = parent })
 	local fade = Ui.cover({ Name = "Fade", BackgroundColor3 = C.dark, Parent = root })
 	-- the world dims behind the column, darker at the foot, and darker again behind a window
-	Ui.cover({ Name = "Dim", BackgroundColor3 = C.dark, BackgroundTransparency = 0.6, Parent = root })
+	local dim = Ui.cover({ Name = "Dim", BackgroundColor3 = C.dark, BackgroundTransparency = 0.6, Parent = root })
 	-- hung over the screen's edges, and as dark as it gets all the way out to them, beside a phone's notch
 	local foot = Ui.box({ Name = "Shade", Position = UDim2.fromScale(-Ui.Over, 0.45), Size = UDim2.fromScale(Ui.Cover, 0.55 + Ui.Over),
 		BackgroundColor3 = C.dark, Parent = root })
@@ -221,9 +233,11 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		Size = UDim2.new(1, 0, 0, if compact then 46 else 56), Parent = column })
 	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, if compact then 10 else 14), Parent = pages })
+	local holders: { [string]: GuiObject } = {}
 	for i, info in PAGES do
 		local size = if compact then UDim2.fromOffset(150, 44) else UDim2.fromOffset(if info.id == "howto" then 232 else 204, 54)
 		local holder = Ui.clear({ Name = "Holder", LayoutOrder = i, Size = size, Parent = pages })
+		holders[info.id] = holder
 		local button = Ui.button({ parent = holder, face = info.face, icon = info.icon,
 			text = if compact then info.short else info.text, size = size,
 			textSize = if compact then 17 else 24 }, function()
@@ -249,10 +263,25 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 	table.insert(pieces, { thing = wallet, away = Vector2.new(320, 0), after = 0.04 })
 	table.insert(pieces, { thing = content:FindFirstChild("NowShowing") :: GuiObject, away = Vector2.new(-380, 0), after = 0.04 })
 
+	-- slim: the shelves and the other pages are put away, and SETTINGS moves up under PLAY
+	local function slim(on: boolean)
+		shelves.Visible = not on
+		wallet.Visible = not on
+		for id, holder in holders do
+			holder.Visible = not on or id == "settings"
+		end
+		pages.Position = UDim2.fromOffset(0, if on then (if compact then 186 else 388) else (if compact then 294 else 558))
+		column.Size = UDim2.fromOffset(if compact then 700 else 900,
+			if on then (if compact then 232 else 444) else (if compact then 340 else 614))
+	end
+	local known = false -- the full title never goes back to the slim one
+	slim(true)
+
 	Anim.stagger(arriving, { delay = 0.25 })
 
 	local up = true
-	local controls: Controls = {
+	local controls: Controls
+	controls = {
 		screen = { fade = fade, stop = stop },
 		show = function(on: boolean)
 			if up == on then
@@ -286,6 +315,10 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 			end
 		end,
 		update = function(state: any, buys: number, rewards: number)
+			if not known and not newcomer(state) then
+				known = true
+				slim(false)
+			end
 			pill.Visible = true
 			Ui.setCoins(coins, state.coins)
 			badges.upgrades(if buys > 0 then tostring(buys) else nil)
@@ -293,6 +326,16 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 		end,
 		select = function()
 			Ui.select(play.root)
+		end,
+		leave = function()
+			controls.show(false)
+			root.Active = false
+			for _, shade in { fade, dim, foot } do
+				Anim.tween(shade, 0.35, { BackgroundTransparency = 1 })
+			end
+			task.delay(0.45, function()
+				root:Destroy()
+			end)
 		end,
 	}
 	return root, controls

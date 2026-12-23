@@ -28,6 +28,7 @@ Playing the claw, the arrows, the timing games, the prize reveal, the odds and t
 - The server ends a claw game at the grade, long before the reveal closes. Whatever may touch the won toy waits for the client's `seen` (`session.unseen`), with a time limit. The press that ends the game must not swing either (`Delivery.spent`).
 - The camera cuts once, behind the shaft's wall, then stands still (Nate: moving cameras are sickening).
 
+- The server moves a round on by itself when a screen goes quiet (a phone in the background). A message for a later step than the screen is in must bring the screen there, never be ignored: it waited forever (`onDrift`, `DropGame.onRolls`).
 - The upgrade board stands among hall columns: a plinth wider than 8 studs was cut through (`tests/flicker`).
 
 ## Gaps

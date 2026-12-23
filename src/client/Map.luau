@@ -9,6 +9,7 @@ local GodRays = require(script.Parent.GodRays)
 local Marquee = require(script.Parent.Marquee)
 local NeonFlow = require(script.Parent.NeonFlow)
 local Roofs = require(script.Parent.Roofs)
+local Sight = require(script.Parent.Sight)
 
 local Map = {}
 
@@ -34,7 +35,7 @@ function Map.face(at: CFrame)
 	turn += 1
 	local mine = turn
 	local camera = Workspace.CurrentCamera
-	local view = Map.behind(at)
+	local view = Sight.view(at)
 	task.spawn(function()
 		local started = os.clock()
 		repeat

@@ -306,6 +306,22 @@ do
 	Mock.step(0.3)
 	had = session.data.capsules
 end
+-- the server lets go by itself while the screen still aims (a phone in the background): the screen follows
+do
+	session.data.capsules, session.dirty = 5, true
+	table.clear(last)
+	open()
+	Mock.require(Arcade.server:FindFirstChild("DropGame")).stop(session, Mock.now)
+	Mock.step(0.2)
+	check(last.dropRolls and not string.find(game.texts(), "to let go", 1, true), "the chute stops on this screen too")
+	press("F")
+	untilTrue("the win after it", 4, function()
+		return last.result
+	end)
+	player.Character:FindFirstChildOfClass("Humanoid").Died:Fire()
+	Mock.step(0.3)
+	had = session.data.capsules
+end
 -- nonsense from a client changes nothing
 for _, message in { { "dropStop", "x" }, { "dropStop", { time = 1e9 } }, { "dropLand", { nudges = 4 } }, { "dropUp", "x" }, { "dropUp", 99 } } do
 	game.toServer:FireServer(message[1], message[2])

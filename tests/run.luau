@@ -23,8 +23,11 @@ check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptab
 check(humanoid.WalkSpeed == 0, "the player stands still during the tour")
 buttonNamed("^ PLAY$").Activated:Fire()
 check(not findButton("^ PLAY$"), "a closing screen stops answering at once")
-Mock.step(0.4)
+Mock.step(0.5)
 check(not string.find(texts(), "NOW SHOWING", 1, true), "PLAY closes the main menu")
+check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptable, "the camera is still flying into the character")
+check(humanoid.WalkSpeed == 0, "who stands still until it lands")
+Mock.step(0.8)
 check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Custom, "PLAY gives the camera back")
 check(humanoid.WalkSpeed == 16, "PLAY lets the player walk")
 
