@@ -33,6 +33,8 @@ export type Shot = {
 	crew: boolean?,
 }
 
+-- The camera ends up `Back` times as far as a path says, and up to half as far again for a tall toy. The
+-- room is 48 studs from the pad to each wall, with furniture in the last 5: past that it films its insides.
 -- How much farther back every camera stands than its path says, so that the toy, the player and the
 -- Arcade round them all fit in a tall picture. Shots of the whole room are far enough already.
 FilmShots.Back = 1.35
@@ -74,16 +76,16 @@ FilmShots.List = {
 		path = { fov = 66, keys = { { t = 0, eye = { -13, 2, 19 }, look = { 0, 6, 0 } }, { t = 7, eye = { -11, 2, 17 }, look = { 0, 5, 0 } } } } },
 	S5 = { about = "a black hole eats the pieces", state = "late", toy = COLOSSAL, tool = "blackhole",
 		anchor = "pad", stand = { 0, 14 }, seconds = 8, does = { { 0.6, "hold", 6 } }, set = { tools = { blackhole = 3 } },
-		path = { fov = 62, look = { 0, 7, 0 }, orbit = { from = -35, to = 60, far = 31, high = 9 } } },
+		path = { fov = 62, look = { 0, 7, 0 }, orbit = { from = -35, to = 20, far = 31, high = 9 } } },
 	S6 = { about = "a Mini Nuke falls on a Colossal toy, from below", state = "late", toy = COLOSSAL, tool = "nuke",
 		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
-		path = { fov = 72, keys = { { t = 0, eye = { 7, 1.8, 23 }, look = { 0, 11, 0 } }, { t = 7, eye = { 8, 1.8, 26 }, look = { 0, 8, 0 } } } } },
+		path = { fov = 78, keys = { { t = 0, eye = { -5, 1.8, 18 }, look = { 0, 12, 0 } }, { t = 7, eye = { -5.5, 1.8, 19.5 }, look = { 0, 9, 0 } } } } },
 	S7 = { about = "the same blast, wide", state = "late", toy = COLOSSAL, tool = "nuke",
 		anchor = "pad", stand = { 0, 16 }, seconds = 7, does = { { 0.6, "hold", 0.4 } },
-		path = { fov = 66, keys = { { t = 0, eye = { 17, 13, 32 }, look = { 0, 6, 0 } }, { t = 7, eye = { 21, 15, 36 }, look = { 0, 5, 0 } } } } },
+		path = { fov = 74, keys = { { t = 0, eye = { 10, 10, 18.5 }, look = { 0, 10, 0 } }, { t = 7, eye = { 8, 11, 20 }, look = { 0, 7, 0 } } } } },
 	S8 = { about = "a Gold Core comes out and is picked up", state = "mid", toy = { id = "koi_pagoda", size = "large", smashed = 0.5 }, tool = "bat",
 		anchor = "pad", stand = { 0, 8 }, seconds = 12, untilMark = "finish",
-		path = { fov = 50, keys = { { t = 0, eye = { 6, 4, 13 }, look = { 0, 3, 0 } }, { t = 5, eye = { 3, 3.5, 10 }, look = { 0, 3, 0 } } } },
+		path = { fov = 60, keys = { { t = 0, eye = { 8, 6, 20 }, look = { 0, 5, 0 } }, { t = 5, eye = { 6, 5, 17 }, look = { 0, 4, 0 } } } },
 		does = { { 0.4, "hold", 9 } } },
 	F1 = { about = "bare fists on a Colossal toy, framed as F2", state = "late", toy = COLOSSAL, tool = "fists",
 		anchor = "pad", stand = { 0, 12 }, seconds = 6, does = { { 0.4, "hold", 5 } }, set = { tools = { fists = 1 } },

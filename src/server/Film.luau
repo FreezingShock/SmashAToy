@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local FilmShots = require(Shared.FilmShots)
+local Tools = require(Shared.Tools)
 
 local Server = script.Parent
 local Sessions = require(Server.Sessions)
@@ -80,6 +81,7 @@ function Film.anchor(plot: any, name: string): CFrame
 	return prompt(name)
 end
 
+local loaded: { [string]: number } = {} -- when a slow weapon can be used again
 local lastState: { [any]: string } = setmetatable({} :: any, { __mode = "k" })
 
 local function prepare(kit: Kit, id: string, shot: FilmShots.Shot)
@@ -157,6 +159,10 @@ local function film(kit: Kit, id: string, number: number)
 	local shot = FilmShots.List[id]
 	local take = `{id}-{number}`
 	local s, anchor = prepare(kit, id, shot)
+	-- the nuke of the shot before: without this the player holds the button and nothing happens
+	while shot.tool and os.clock() < (loaded[shot.tool] or 0) and not me.stopped do
+		task.wait(0.2)
+	end
 	table.clear(heard)
 	show(s.player, { op = "ready", take = take, shot = id, anchor = anchor })
 	local gaveUp = os.clock() + 20
@@ -189,6 +195,9 @@ local function film(kit: Kit, id: string, number: number)
 			ends = math.min(ends, os.clock() + Film.After)
 		end
 		RunService.Heartbeat:Wait()
+	end
+	if shot.tool then
+		loaded[shot.tool] = os.clock() + Tools.get(shot.tool).cooldown
 	end
 	show(s.player, { op = "end", take = take })
 	task.wait(Film.Tail)
