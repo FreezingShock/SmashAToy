@@ -14,7 +14,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Mythic and Divine toys | toys | 2026-12-22 | Break in about 15 s with a level 12 hammer |
 | Traits (Galaxy), trait cards in the reveal | toys | 2026-12-22 | Work on a computer |
 | Six 418-part toys and 360 loose parts | smashing | 2026-12-22 | 120 fps on the desktop client, with the old physics parts |
-| Sale coins | hud | 2026-12-22 | Burst, fly to the counter, total counts up |
+| Sale show: parts to the shop, coin rain, coins into the counter (#275) | hud | 2026-12-23 | Works at Penny (E and her talk) and Rusty's cart, full (1,700 parts) and nearly empty bags, desktop and iPhone 14 preview; counts end exact; walking off leaves nothing behind. Full sale against standing still: desktop 80 fps (worst 17 ms) against 91, phone preview 80 (17 ms) against 92. Coins cover the menu buttons for about 4 s but do not block clicks. Not tried on a real phone |
 | Hotbar pages and keys, boost rings, TEST SAVE label | hud | 2026-12-22 | Work |
 | Toy health bar | hud | 2026-12-22 | Reaches 0 as the toy breaks |
 | Toy labels behind the goal arrow | hud | 2026-12-22 | Trait and size labels show through the claw machine's pane, which still looks clear, and the arrow covers them. Desktop only |
