@@ -134,10 +134,15 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Workers on the card claw (#323 at a34f3d5d) | workers | 2026-12-23 | A worker wins about every 14 s and nothing sticks; the player's five cards rolled and acted |
 | Workers step aside (#324 at a297b39) | workers | 2026-12-23 | Claw, Toy Drop and Toy Cannon: workers leave within half a second and return after; win pop-ups wait for PRIZES to close; a long one wraps. The smash-zone worker is not in the cannon view |
 | Phone book pop-ups (#327 at e8e5c19) | hud | 2026-12-23 | iPhone 16 Pro: pop-ups sit in the window header on PRIZES, the Toy Drop menu and the claw upgrade window; buttons free. A very long one is tiny |
-| Centred spawn (#321 at 0c77cc25) | map | 2026-12-23 | Desktop passes on first and returning join, My Arcade and respawn. Fails on phone: the camera often ends turned (first visit swings about 55 degrees at 1.9 s). Visiting not checked. TOY MACHINES sign is off screen on arrival |
+| Centred spawn (#321 at 61f8c9a7) | map | 2026-12-23 | Works: first visit, returning join, My Arcade and respawn stand centred and face straight, on desktop and the iPhone 16 Pro view (the camera stays straight there too). The TOY MACHINES sign shows from arrival. Turning by a real touch swipe and visiting a friend are not checked |
 | Three players in a local server (0c77cc25) | studio | 2026-12-23 | All use the throwaway test save; a preset reaches only the first player. Statues, visiting and frame rate not checked |
 | Desktop frame rate with workers and statues (a34f3d5d) | studio | 2026-12-23 | 83 fps with everything, 71 without workers, 87 without workers, characters and statues: no real cost |
 | Film kit recording (1fd8140) | studio | 2026-12-23 | 19 shots at 1080x1920 with sound, no skipped frames; S8 and $3 stopped before their last mark. Screen and OBS settings came back |
+| Coming back down from a rebirth (#326 at 15812f02) | rebirth | 2026-12-23 | Works: no frame over 50 ms once home (before: 13, worst 127 ms); only one of 56 to 60 ms in the fall. Claws and crew at their stations were not all in view to check |
+| Film kit: the shots and the six finished videos (d2a9dad) | ui | 2026-12-23 | All six videos made with no CHECK lines. On this PC `edit.py` needs `--workers 4` (the default opens too many NVENC sessions) and fails reading ffmpeg 9.1 loudness output |
+| Phone view frame rate and hammering (a34f3d5d) | studio | 2026-12-23 | iPhone 16 Pro view on the PC, not a real phone: 66 fps standing in the hall with everything on, 71 without workers, characters and statues. Hammering a Crab Fort for 21 s: 86 fps, no frame over 50 ms |
+| Long pop-ups on a phone (#330 at 5a687cda) | hud | 2026-12-23 | Works: a long sentence drops the small heading and shows on two lines, with and without a window open |
+| SMASHED banner during a machine round (#331 at ea10d9f2) | workers | 2026-12-23 | Works: workers broke toys during claw, Toy Drop and Cannon rounds with no banner, then a small ticket after. A claw upgrade still shows its own banner |
 
 ## Still to check
 
