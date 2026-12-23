@@ -13,6 +13,12 @@ function Meter.set(data: { meter: number, full: number, seconds: number })
 	end
 end
 
+-- the player is at another pad now, whose meter may be in the middle of a frenzy of `whole` seconds
+function Meter.move(data: { meter: number, full: number, seconds: number, whole: number })
+	meter, full = data.meter, data.full
+	ends, seconds = os.clock() + data.seconds, math.max(data.whole, 0.1)
+end
+
 function Meter.frenzied(): boolean
 	return os.clock() < ends
 end

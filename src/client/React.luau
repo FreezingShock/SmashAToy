@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Reactions = require(Shared:WaitForChild("Reactions"))
 
+local Coop = require(script.Parent.Coop)
 local Fx = require(script.Parent.Fx)
 local Settings = require(script.Parent.Settings)
 
@@ -20,14 +21,29 @@ local nextSqueak = 0
 
 local push, pushAt = Vector3.zero, -10
 
--- the toy on that player's smash pad; this player's own if none is given
+-- the toy on that player's smash pad; if none is given, the one this player smashes: their own, or
+-- in an Arcade they are helping in, its owner's
 function React.toy(owner: Player?): Instance?
-	local id = (owner or Players.LocalPlayer).UserId
+	local id = if owner then owner.UserId else Coop.owner()
 	local factories = Workspace:FindFirstChild("Factories")
 	for _, plot in if factories then factories:GetChildren() else {} do
 		if plot:GetAttribute("Owner") == id then
 			local folder = plot:FindFirstChild("Toy")
 			return folder and folder:FindFirstChildOfClass("Model")
+		end
+	end
+	return nil
+end
+
+-- the toy that stands within that many studs of a point, whoever's it is
+function React.near(point: Vector3, reach: number): Instance?
+	local factories = Workspace:FindFirstChild("Factories")
+	for _, plot in if factories then factories:GetChildren() else {} do
+		local folder = plot:FindFirstChild("Toy")
+		local model = folder and folder:FindFirstChildOfClass("Model")
+		local floor = model and model:GetAttribute("Floor")
+		if floor and (floor.Position - point).Magnitude < reach then
+			return model
 		end
 	end
 	return nil
@@ -72,8 +88,8 @@ end
 function React.update()
 	local current = React.toy()
 	if current ~= toy then
+		settle() -- one walked away from is left standing straight
 		toy = current
-		table.clear(rest)
 	end
 	if not toy or React.rising(toy) then
 		-- a place saved now would be up in the air, on a toy not yet full size
