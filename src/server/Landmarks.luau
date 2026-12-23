@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Layout = require(Shared.MapLayout)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 local ToyView = require(script.Parent.ToyView)
 
 local Landmarks = {}
@@ -73,10 +74,7 @@ local function marquee(parent: Instance, frame: CFrame, text: string, color: Col
 	for _, s in { -1, 1 } do
 		block(parent, frame, "SignPost", Vector3.new(0.4, height, 0.4), Vector3.new(s * (width / 2 - 0.4), height / 2, back), STEEL, { Material = Enum.Material.Metal })
 	end
-	local board = block(parent, frame, "Marquee", Vector3.new(width, 2.6, 0.4), Vector3.new(0, height + 1, back), DARK)
-	Build.label(board, text, color)
-	block(parent, frame, "MarqueeGlow", Vector3.new(width + 0.4, 0.2, 0.5), Vector3.new(0, height + 2.4, back), color, NEON)
-	block(parent, frame, "MarqueeGlow", Vector3.new(width + 0.4, 0.2, 0.5), Vector3.new(0, height - 0.4, back), color, NEON)
+	PixelSign.new(parent, { name = "Marquee", at = frame * CFrame.new(0, height + 1.2, back), size = Vector3.new(width + 0.4, 3, 0.5), title = text, rim = color, back = "words" })
 end
 
 local function fizzBar(parent: Instance, spec: Spec)

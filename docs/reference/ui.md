@@ -1,6 +1,6 @@
 # UI design system
 
-Source of truth: the [design file](https://claude.ai/artifact/8snJYksyhZADdL6WU3opUi) (menu, side buttons and shop, desktop and phone). Nate asked for it on 2026-12-22: many good fonts, colorful text, neon glow, Roblox's newer text features. This page is the short version.
+Source of truth: the [design file](https://claude.ai/artifact/8snJYksyhZADdL6WU3opUi) (menu, side buttons and shop, desktop and phone). Nate asked for it on 2026-12-22: many good fonts, colorful text, neon glow, Roblox's newer text features. 
 
 ## The look: arcade cabinet
 
@@ -17,6 +17,7 @@ Everything is cut from square blocks, like the toys: corners go in steps, never 
 | One-line plate | `Ui.pill(props, height, color)` returns the plate and its row | coins, the next step |
 | Small news | `Hud.toast(message, tone, { kind = ... })` | a prize ticket; see [Pop-ups](hud.md#pop-ups) |
 | Limit | `Ring.new(parent, size, color)` returns `root` and `set(share)` | a ring of blocks that empties clockwise: what is left of a whole. Boost badges (`Boosts.luau`); use it for cooldowns and caps |
+| "To continue" | `ContinuePanel.new(parent, compact, color, note?)` | `RevealCards` gives it to every machine |
 | Big moment | `Hud.banner({ kind = ... })` | a marquee with bulbs; see [Pop-ups](hud.md#pop-ups) |
 | Badge behind an icon | `Ticket.seal(parent, face, size, Badges.of({ ... }))` | the shape says what it is; see [Badges](hud.md#badges) |
 | Bag picture | `Icons.bag(index)` | the bag's own icon, or the plain bag until it has one |
@@ -32,44 +33,35 @@ See any screen without Studio: [previews](../guides/previews.md#screens).
 
 ## Labels
 
-`src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Every trait and size has its own face colors and pixel trim (`THEMES`, keyed `trait_<id>` or `size_<id>`), stamped along the edges so it never covers the words. Rarity tags stay plain: Nate wants no squares on them.
+`src/client/Tag.luau` draws every label: a block-cut tag with an icon, a word and, when there is one, a number in a dark socket. Every trait and size has its own face colors and edge trim (`THEMES`, keyed `trait_<id>` or `size_<id>`). Rarity tags stay plain: Nate wants no squares on them.
 
 - Kinds (color, icon, sparkle) are one line each in `KINDS`; a new label picks one or adds one. `Tag.rarity(name)`, `Tag.trait(id)` and `Tag.size(id)` fill in a toy's own.
 - A job label is `Tag.job(id)` (skill `make-label`).
-- A new trait or size needs a `THEMES` entry. The trim hangs below the tag, so leave about half the tag's height under it.
+- A new trait or size needs a `THEMES` entry. Leave half the tag's height under it for the trim.
 - Show a toy's trait or size as a tag wherever it appears. Over a toy in the world, `Aura.sign` makes the billboard and `Tag.sign` dresses it (`src/client/Auras.luau` calls it).
 - Center a row of tags under what it belongs to.
 - A tag only says something that happened. The claw's reveal shows rarity, trait, size, double roll, machine bonus and new, first of its rarity or first win.
 - Don't draw a label of your own with `Ui.box` and text. Specs use `tag =`, because tests read `kind = "..."` as a pop-up kind.
-- The claw reveal has room for only half its labels between the corner pictures: a trait or size splits them into two rows.
+- On a reveal the labels are one row; the size and trait pictures stand level with the name, never in the corners (Nate).
 
 Hover cards: [tooltips](tooltips.md).
 
 ## Preloading pictures
 
-`src/client/Preload.luau` loads every picture in the background from the moment the title screen starts, in the order of `src/shared/Pictures.luau`: title, play screen, UPGRADES, ITEMS, SHOP, PRIZES, claw, BOOK, then the rest. Opening a window early moves its pictures to the front. PLAY never waits for it.
-
-**Adding a picture**
-- A new name or sheet in `IconIds`, `ArtIds`, `CardIds`, `ParticleIds` or `StoreIds.sheets`: nothing to do, it loads last. Name it in `Pictures.Groups` to load it with its screen.
-- A new file of ids: add it to `sources` in `Pictures.luau`. `tests/preload.luau` fails on any picture id in the code that the list lacks.
-- Draw it with `Icons.new`, `Icons.card` (traits and sizes), `Art.new` or `DealCard.art`: they show a stand-in while it loads. For your own ImageLabel call `Preload.cover(label, draw)`; `draw(label)` returns something finished-looking, never a blank box.
-- A 3D preview: `ToyPreview.warm(id, trait)`, or `Preload.model(key, build)` for your own, makes its blocks ahead of time.
-
-Roblox frees the texture of a picture nothing shows, even after `PreloadAsync` (staff, [DevForum](https://devforum.roblox.com/t/contentprovider-doesnt-preload-imagelabels/4039525), February 2026), so each one stays on screen as a 2 pixel dot at 0.99 transparency. All of them together are at most about 82 MB of texture; keep new sheets at 1024 px or less.
-
-In Studio, `StudioCheck.run("Client")` lists `Seconds_<group>` since joining, `Wait_<window>` for each window opened, and pictures still blank on screen.
+[Its own page](preload.md): read it before adding a picture.
 
 ## Title screen
 
-`Menu.luau` draws it and `Panorama.luau` flies the camera behind it. The stops are in `src/shared/Tour.luau`, worked out from `MapLayout.json` and the player's room, so they follow the map; a test keeps them indoors and out of the machines. The server loads the map around the next stop (`tour`). Reduced motion holds one still view.
+`Menu.luau`: logo, PLAY, the STORE and MY STUFF shelves, the title's own pages (`PAGES`). All but PLAY open over the title (gamepad B backs out). PLAY flies the camera into the character. A newcomer gets PLAY and SETTINGS only. `Panorama.luau` tours `src/shared/Tour.luau`.
 
 ## Fonts
 
-Nate chose the font for each use on 2026-12-22, after seeing mock-ups. It lives in `src/shared/Fonts.luau` only; screens read it as `Theme.Fonts`, signs in the world directly. Never name a font anywhere else.
+Nate chose these on 2026-12-22 from mock-ups. They live in `src/shared/Fonts.luau` only; screens read it as `Theme.Fonts`, signs in the world directly.
 
 | Use | Role | Font | Asset id |
 |---|---|---|---|
 | Window titles | `sign` | Monoton | 12187374098 |
+| REBIRTH | `grand` | Playfair Display Black | 12187374765 |
 | Headers | `heading` | Bungee Inline | 12187370000 |
 | Coins, prices, counts, percentages, timers | `value` | Teko Bold | 12187376174 |
 | Buttons, side labels | `button` | Londrina Solid Heavy | 113086061264643 |
@@ -117,7 +109,7 @@ Free, with nothing to call:
 | Your own button shape | `Anim.button(button, body, feel)` |
 | Open or close something | `Anim.open(obj)`, `Anim.close(obj)` (destroys), `Anim.show(obj)`, `Anim.hide(obj)` |
 | Items arriving in turn | `Anim.stagger(list)`, only for new content, not every redraw |
-| Stamp down, spin away | `Anim.stamp(obj, from, turn)`, `Anim.unstamp(obj)` |
+| Stamp; a piece of a whole | `Anim.stamp`, `unstamp`; `cell`, `enter`, `exit` |
 | Roll a strip out or up, switch a sign off | `Anim.roll(obj, width)`, `Anim.switchOff(obj, done)` |
 | Glide to a new place | `Anim.moveTo(obj, position)` |
 | Slide in without resizing | `Anim.slide(obj, Vector2.new(0, 40))` |

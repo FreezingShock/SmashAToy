@@ -1,6 +1,6 @@
 # Toy traits and sizes
 
-Every toy in the claw machine rolls at most one trait and, separately, at most one size: "Huge Galaxy Sushi Sumo". The roll floats over the toy, and its odds show while the claw is over it, so players can aim for it. About 8% of toys get a trait and 15% a size.
+Every toy in the claw machine rolls at most one trait and, separately, at most one size: "Huge Galaxy Sushi Sumo". The roll floats over the toy, and its odds show while the claw is over it, so players can aim for it. There are 20 traits and 5 sizes. About 9.5% of toys get a trait and 15% a size; `tests/traits` keeps traits under 10%.
 
 | Where | What |
 |---|---|
@@ -14,11 +14,11 @@ Every toy in the claw machine rolls at most one trait and, separately, at most o
 
 `art/traits/cards.py` draws a square picture for each trait and size (`python3 art/traits/cards.py`, needs numpy and Pillow). It reads looks and colors from `Traits.luau` and toys from `src/shared/Toys`, so rerun it after changing either. `art/traits/preview.png` shows them all. No text is baked in.
 
-The claw reveal, the claw odds list, the inventory and a TRAITS page in the book draw them through `src/shared/CardPicture.luau`, with the ids in `src/shared/CardIds.luau`. Not yet seen in Studio. `art/traits/sheets/cards_1.png` and `cards_2.png` hold 3 x 3 cells of 340 px, in this order, left to right and top to bottom: the 12 traits in `Traits.luau` order (first sheet has 9), then tiny, small, large, huge, colossal. 512 px singles land in a `png` folder beside the script, which Git ignores.
+The claw reveal, the claw odds list, the inventory and a TRAITS page in the book draw them through `src/shared/CardPicture.luau`, with the ids in `src/shared/CardIds.luau`. What Studio has seen: [studio-status](../studio-status.md). `art/traits/sheets/cards_1.png` and `cards_2.png` hold 3 x 3 cells of 340 px, left to right and top to bottom, in the order of `CardPicture.Names`; `cards_3.png` holds the 8 traits added later. Only add names to the end, or every uploaded card after it shows the wrong picture. 512 px singles land in a `png` folder beside the script, which Git ignores.
 
 ## How a look works
 
-Roblox has no custom shaders for parts, so a look is a recipe run on each part's color: a gradient map or a sweep of colors, a material, a reflectance, and neon on some of the smallest parts. It adds no parts, needs no artwork, and works on any toy, including new ones. The toy's light and dark areas are kept so faces still read.
+Roblox has no custom shaders for parts, so a look is a recipe run on each part's color: a gradient map or a sweep of colors, a material, a reflectance, and neon on some of the smallest parts. `slices` tears a sweep into hard-edged layers (Glitched). It adds no parts, needs no artwork, and works on any toy, including new ones. The toy's light and dark areas are kept so faces still read.
 
 The overlay is one voxel outline in the trait's colors ([highlights](highlights.md)), one particle emitter and one light, on the pad, in the claw machine and in the reveal only. Collection shelves get the paint without the overlay, to spare phones.
 
@@ -26,9 +26,10 @@ Icons are `trait_<id>` and `size_<id>`; they appear in the odds table and the to
 
 ## Adding one
 
-1. Add its odds and value to `Economy.luau`, and the same to `design/economy_sim.py`.
-2. Add its look to `TRAITS` in `Traits.luau`, most common first. Ids never change once shipped.
-3. Run `lune run tests/traits` and look at a render: `tools/traits/export.luau`, then `tools/traits/render.mjs`.
+1. Add its odds, value and `health` to `Economy.luau`: rarer is worth more and never easier to break. `design/economy_sim.py` reads them; run it before and after, and raise the other odds if traits pass 10% in all.
+2. Add its look to `TRAITS` in `Traits.luau`, most common first. Ids never change once shipped. Its label goes in `THEMES` in `src/client/Tag.luau` (skill `make-label`).
+3. Draw its card (`art/traits/cards.py`: a scene, a `CAST` row, a name at the end of `CardPicture.Names`) and icon (`art/icons/traits.py`). Both sheets need uploading before the pictures show.
+4. Run `lune run tests/traits` and look at a render: `tools/traits/export.luau`, then `tools/traits/render.mjs`.
 
 ## Rules
 

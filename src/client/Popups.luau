@@ -45,7 +45,7 @@ type Notice = {
 	text: TextLabel, value: TextLabel?, worth: Frame?, born: number, token: number, kind: Notices.Kind, face: { Color3 },
 }
 type Banner = {
-	id: string, root: Frame, sign: Frame, words: Frame, medal: Frame, main: TextLabel, amount: number?, token: number, seconds: number, level: number,
+	id: string, root: Frame, sign: Frame, words: Frame, medal: Frame, main: TextLabel, amount: number?, token: number, seconds: number, level: number, fixed: boolean?,
 }
 
 local layer: Frame? = nil
@@ -79,7 +79,7 @@ local function iconFor(data: Message, kind: Notices.Kind): string
 	elseif data.bag then
 		name = Icons.bag(data.bag)
 	elseif data.worker then
-		local info = Workers.get(data.worker)
+		local info = Workers.kind(data.worker)
 		name = info and info.icon
 	elseif data.boost then
 		local boost = Store.Boosts[data.boost]
@@ -92,7 +92,7 @@ local function iconFor(data: Message, kind: Notices.Kind): string
 		-- claw_epic_1 has its machine's icon, claw_epic; vending machines share one
 		name = string.gsub(data.machine, "_%d$", "")
 		if not Icons.ready(name :: string) then
-			name = if string.find(data.machine, "vend") then "vending" else nil
+			name = if string.find(data.machine, "vend") then "vending" elseif string.find(data.machine, "^drop_") then "drop" elseif string.find(data.machine, "^cannon_") then "cannon" else nil
 		end
 	end
 	return if name and Icons.ready(name) then name else kind.icon
@@ -157,7 +157,7 @@ local function limit(): number
 end
 
 local function bannerRoom(): number
-	return if banner then banner.root.Size.Y.Offset + layout.pop.gap else 0
+	return if banner and not banner.fixed then banner.root.Size.Y.Offset + layout.pop.gap else 0
 end
 
 local function spot(index: number): UDim2
@@ -501,6 +501,11 @@ function Popups.banner(data: Message)
 	local width, height = math.floor(pop.bannerWidth * size), math.floor(pop.bannerHeight * size)
 	local seconds = data.seconds or (K.Banner + (level - 1) * 0.4)
 	local top = if place.low then layout.toy.top else place.top
+	-- a call to hit the thing in the middle of the screen sits low, above the guide card
+	local fixed = kind.low and not place.low
+	if fixed then
+		top = layout.screen.h - layout.hint.bottom - layout.hint.height - height - 8
+	end
 	local root = Ui.clear({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, top + height / 2 + 4),
 		Size = UDim2.fromOffset(width, height), ZIndex = 2, Parent = parent })
 	local medalSize = math.floor(height * 1.16)
@@ -572,7 +577,7 @@ function Popups.banner(data: Message)
 		end
 	end
 
-	local one: Banner = { id = id, root = root, sign = sign, words = words, medal = medal, main = main, amount = data.amount, token = 0,
+	local one: Banner = { id = id, root = root, sign = sign, words = words, medal = medal, main = main, amount = data.amount, token = 0, fixed = fixed == true,
 		seconds = seconds, level = level }
 	banner = one
 	if Anim.reduced() then
@@ -631,7 +636,7 @@ function Popups.place(where: Place)
 	if one then
 		if where.low then
 			endBanner(true) -- a window opened: it would cover its title
-		else
+		elseif not one.fixed then
 			Anim.moveTo(one.root, UDim2.new(0.5, 0, 0, where.top + one.root.Size.Y.Offset / 2 + 4))
 		end
 	end

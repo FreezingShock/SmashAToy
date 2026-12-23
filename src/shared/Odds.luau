@@ -2,6 +2,8 @@
 -- The chances behind the toys in a claw machine, as exact percentages that add up to 100.
 -- Roblox requires them on show before a play that can be paid for with bought coins, rounded no
 -- shorter than four places past the first digit that is not zero, with Odds.Note beside them.
+local Cannon = require(script.Parent.Cannon)
+local Drop = require(script.Parent.Drop)
 local Economy = require(script.Parent.Economy)
 local Traits = require(script.Parent.Traits)
 
@@ -38,15 +40,44 @@ function Odds.sizes(): { Line }
 	return extras(Traits.Sizes, "Normal size")
 end
 
--- each of the four arrow cards that push the claw before it goes down. A gold one raises the toy's worth.
--- The arrows change where the claw lands, not the chances of the toys, traits and sizes above.
-function Odds.arrows(): { Line }
-	local rules = Economy.Drift
-	return {
-		{ name = "X, no push", percent = rules.blank * 100, value = 1 },
-		{ name = "Arrow", percent = (1 - rules.blank - rules.gold) * 100, value = 1 },
-		{ name = "Gold arrow", percent = rules.gold * 100, value = 1 + rules.goldValue, color = { 255, 217, 46 } },
-	}
+-- each of the cards rolled before the claw goes down. A gold arrow raises the toy's worth. A trait for all
+-- picks its trait with the chances of `starTraits`; the rest change where the claw lands, or bring a second toy.
+function Odds.cards(): { Line }
+	local rules, out = Economy.Drift, {}
+	for _, card in rules.deck do
+		local gold = card.id == "gold"
+		table.insert(out, { name = card.name, percent = card.chance * 100, value = if gold then 1 + rules.goldValue else 1,
+			color = if gold then { 255, 217, 46 } else nil })
+	end
+	return out
+end
+
+-- Toy Drop: each of its cards, and the trait of a toy in a star cup, which always has one
+function Odds.dropCards(): { Line }
+	local out = {}
+	for _, card in Economy.Drop.deck do
+		table.insert(out, { name = card.name, percent = card.chance * 100, color = if card.id == "gold" then { 255, 217, 46 } else nil })
+	end
+	return out
+end
+
+-- every trait, for a toy that has one `share` of the time
+local function traitLines(share: number): { Line }
+	local out = {}
+	for _, trait in Traits.List do
+		local chance = Drop.starChance(trait) * share
+		table.insert(out, { id = trait.id, name = trait.name, percent = chance * 100, oneIn = math.floor(1 / chance * 10 + 0.5) / 10, value = trait.value, color = trait.color })
+	end
+	return out
+end
+
+function Odds.starTraits(): { Line }
+	return traitLines(1)
+end
+
+-- the Toy Cannon: the trait of a toy in one of its rows
+function Odds.rowTraits(row: number): { Line }
+	return traitLines(Cannon.traitChance(Economy, row))
 end
 
 -- As short as Roblox allows: four decimal places past the first digit that is not zero.

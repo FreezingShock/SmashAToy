@@ -6,6 +6,8 @@ Each sound has four new versions, all drawn by `tools/sounds/make.py` from sines
 
 A sound with no pick, or whose file did not load, plays `old`. So nothing changes for players until a version is picked and uploaded.
 
+A sound with `under = { pitch, loudness }` plays twice, the second copy lower: the weight under a hit. It works on the old sound and the picked one. `Fx.hit` (a blow on a toy) and `Fx.finish` (the last one) layer the sounds.
+
 ## The picker (temporary, Studio only)
 
 1. `bash tools/studio/sync.sh integration` also copies the files into Studio on Windows (`tools/studio/sounds.sh`). Restart Studio if it was open.
@@ -24,3 +26,5 @@ Not confirmed: that current Studio plays files from its `content/sounds` folder.
 ## Adding a sound
 
 Add its line to `Sounds.luau` and a recipe with the same id to `make.py`, run `python3 tools/sounds/make.py <id>`, then `lune run tests/sounds`. A row of notes that a new version covers in one file is marked `once`, and its calls pass `step`.
+
+The rebirth trip's sounds are in `Sounds.Trip`, with one version each, made by `tools/music/rebirth.py` ([music](music.md)).

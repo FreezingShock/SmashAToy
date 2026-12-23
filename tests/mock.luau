@@ -7,7 +7,7 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 
 local db = roblox.getReflectionDatabase()
-local Mock = { now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, lastInput = nil :: any }
+local Mock = { tracks = {} :: { any }, dressed = {} :: { any }, now = 1000, errors = {} :: { string }, warnings = {} :: { string }, sounds = 0, onEmit = nil :: any, lastInput = nil :: any }
 
 -- scheduler ----------------------------------------------------------------
 local timers: { { at: number, thread: thread, args: { any } } } = {}
@@ -109,14 +109,15 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	ChildAdded = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
-	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
+	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, TouchPinch = true, LastInputTypeChanged = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
 }
 
 local Instance_ = {}
 local methods = {}
+local treeChanges = 0 -- anything re-parented, so Raycast knows its list of parts is old
 
 local ancestorsOf: { [string]: { [string]: boolean } } = {}
 local function isA(self, name: string): boolean
@@ -140,6 +141,7 @@ local DEFAULTS: { [string]: any } = {
 	KeyboardKeyCode = roblox.Enum.KeyCode.E, GamepadKeyCode = roblox.Enum.KeyCode.ButtonX, HoldDuration = 0, ClickablePrompt = true,
 	LocalTransparencyModifier = 0, TextureID = "", TextureId = "",
 	AssemblyLinearVelocity = roblox.Vector3.zero, AssemblyAngularVelocity = roblox.Vector3.zero,
+	TimeLength = 0, TimePosition = 0, Playing = false,
 }
 
 local meta = {}
@@ -182,6 +184,11 @@ meta.__newindex = function(self, key, value)
 			end
 		end
 		rawset(self, "_parent", value)
+		local removed = old and old ~= value and rawget(old, "_props").ChildRemoved
+		if removed then
+			removed:Fire(self)
+		end
+		treeChanges += 1
 		if value then
 			assert(not rawget(self, "_destroyed"), "parenting a destroyed instance")
 			table.insert(rawget(value, "_children"), self)
@@ -244,6 +251,13 @@ function methods.BulkMoveTo(_, parts, frames)
 	end
 end
 function methods.Clear() end -- a Trail or an emitter forgetting what it drew
+-- a Sound goes on or stops; its clock only moves when a suite moves it (tests/music.luau)
+function methods.Resume(self)
+	self.Playing = true
+end
+function methods.Pause(self)
+	self.Playing = false
+end
 function methods.SetTextureOffset() end -- where a Beam's picture starts
 -- toward the sun, close to Roblox's own: up at noon, sinking toward -X
 function methods.GetSunDirection(self)
@@ -312,10 +326,12 @@ function methods.Destroy(self)
 		methods.Destroy(child)
 	end
 end
-function methods.Clone(self)
+-- as in Roblox: listeners stay with the original, and joints inside the copy join the copy's parts
+local function clone(self, twins)
 	local copy = Instance_.new(self.ClassName)
+	twins[self] = copy
 	for key, value in rawget(self, "_props") do
-		if key ~= "PrimaryPart" then
+		if key ~= "PrimaryPart" and not (type(value) == "table" and rawget(value, "Connect") and rawget(value, "Fire")) then
 			rawget(copy, "_props")[key] = value
 		end
 	end
@@ -323,13 +339,34 @@ function methods.Clone(self)
 		rawget(copy, "_attributes")[name] = value
 	end
 	for _, child in rawget(self, "_children") do
-		local twin = methods.Clone(child)
+		local twin = clone(child, twins)
 		twin.Parent = copy
 		if child == rawget(self, "_props").PrimaryPart then
 			copy.PrimaryPart = twin
 		end
 	end
 	return copy
+end
+function methods.Clone(self)
+	local twins = {}
+	local copy = clone(self, twins)
+	for _, twin in twins do
+		local props = rawget(twin, "_props")
+		for _, key in { "Part0", "Part1", "Attachment0", "Attachment1", "Adornee" } do
+			props[key] = twins[props[key]] or props[key]
+		end
+	end
+	return copy
+end
+function methods.FindFirstAncestorWhichIsA(self, class: string)
+	local at = self.Parent
+	while at do
+		if at:IsA(class) then
+			return at
+		end
+		at = at.Parent
+	end
+	return nil
 end
 function methods.FindFirstAncestorOfClass(self, class: string)
 	local node = rawget(self, "_parent")
@@ -372,7 +409,41 @@ function methods.HasTag(self, tag)
 	return table.find(tagged[tag] or {}, self) ~= nil
 end
 function methods.SetAttribute(self, name, value)
+	local old = rawget(self, "_attributes")[name]
 	rawget(self, "_attributes")[name] = value
+	local watched = rawget(self, "_attributeSignals")
+	if old ~= value and watched and watched[name] then
+		watched[name]:Fire()
+	end
+	local changed = rawget(self, "_props").AttributeChanged
+	if old ~= value and changed then
+		changed:Fire(name)
+	end
+end
+function methods.GetAttributeChangedSignal(self, name)
+	local watched = rawget(self, "_attributeSignals") or {}
+	rawset(self, "_attributeSignals", watched)
+	watched[name] = watched[name] or signal()
+	return watched[name]
+end
+function methods.GetScale(self)
+	return rawget(self, "_scale") or 1
+end
+-- about the pivot, as in Roblox
+function methods.ScaleTo(self, scale)
+	local by = scale / methods.GetScale(self)
+	rawset(self, "_scale", scale)
+	local pivot = methods.GetPivot(self)
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local offset = pivot:ToObjectSpace(d.CFrame)
+			d.Size *= by
+			d.CFrame = pivot * (offset - offset.Position + offset.Position * by)
+		end
+	end
+end
+function methods.GetAttributes(self)
+	return table.clone(self._attributes)
 end
 function methods.GetAttribute(self, name)
 	return rawget(self, "_attributes")[name]
@@ -430,6 +501,25 @@ end
 function methods.GetPersistentPlayers(self)
 	return table.clone(rawget(self, "_persistent") or {})
 end
+function methods.GetScale(self)
+	return rawget(self, "_scale") or 1
+end
+-- every part's size and place about the pivot; joints are left alone
+function methods.ScaleTo(self, scale)
+	local by = scale / methods.GetScale(self)
+	local pivot = methods.GetPivot(self)
+	for _, d in methods.GetDescendants(self) do
+		if isA(d, "BasePart") then
+			local at = pivot:ToObjectSpace(d.CFrame)
+			d.Size = d.Size * by
+			d.CFrame = pivot * (at.Rotation + at.Position * by)
+		end
+	end
+	rawset(self, "_scale", scale)
+end
+function methods.LoadAnimation()
+	return { Looped = false, Play = function() end, Stop = function() end }
+end
 function methods.PivotTo(self, target)
 	local delta = target * methods.GetPivot(self):Inverse()
 	if isA(self, "BasePart") then
@@ -475,6 +565,10 @@ local function received(value)
 		out[k] = received(v)
 	end
 	return out
+end
+-- strangers, unless a suite says otherwise
+function methods.IsFriendsWithAsync(self, id: number): boolean
+	return Mock.friends ~= nil and Mock.friends(self, id)
 end
 function methods.FireClient(self, player, ...)
 	for _, v in { ... } do
@@ -541,6 +635,42 @@ function methods.Kick(self, reason)
 	end
 end
 function methods.SetExperimentalFeatures() end
+-- a track that plays for a second
+function methods.LoadAnimation(self, animation)
+	local track: any = { Animation = animation, IsPlaying = false, Length = 1, Looped = false, Speed = 1 }
+	function track.Play(it, _fade, _weight, speed)
+		it.IsPlaying, it.Speed = true, speed or 1
+	end
+	function track.Stop(it)
+		it.IsPlaying = false
+	end
+	function track.AdjustSpeed(it, speed)
+		it.Speed = speed
+	end
+	table.insert(Mock.tracks, track)
+	return track
+end
+-- a stand-in for the avatar Roblox dresses: a hat on the head, a shirt and a face
+function methods.CreateHumanoidModelFromDescriptionAsync(_, description, rig)
+	table.insert(Mock.dressed, description)
+	local model = Instance_.new("Model")
+	local head = Instance_.new("Part", model)
+	head.Name = "Head"
+	Instance_.new("Attachment", head).Name = "HatAttachment"
+	local torso = Instance_.new("Part", model)
+	torso.Name = "Torso"
+	Instance_.new("Attachment", torso).Name = "BodyBackAttachment"
+	Instance_.new("Decal", head).Texture = `rbxassetid://{description.Face}`
+	local hat = Instance_.new("Accessory", model)
+	local handle = Instance_.new("Part", hat)
+	handle.Name = "Handle"
+	local weld = Instance_.new("Weld", handle)
+	weld.Part0, weld.Part1 = handle, head
+	weld.C0, weld.C1 = roblox.CFrame.new(), roblox.CFrame.new(0, -0.5, 0)
+	Instance_.new("LocalScript", hat)
+	Instance_.new("Shirt", model)
+	return model
+end
 function methods.Emit(self, count)
 	if Mock.onEmit then
 		Mock.onEmit(self, count)
@@ -582,6 +712,12 @@ rawget(camera, "_props").WorldToViewportPoint = function(self, point)
 	local x, y = view.X / 2 + seen.X * perPixel, view.Y / 2 - seen.Y * perPixel
 	return roblox.Vector3.new(x, y, depth), depth > 0 and x >= 0 and y >= 0 and x <= view.X and y <= view.Y
 end
+-- straight ahead of the camera, whatever the pixel: suites that click things set their own
+local function pixelRay(self)
+	return { Origin = self.CFrame.Position, Direction = self.CFrame.LookVector }
+end
+rawget(camera, "_props").ScreenPointToRay = pixelRay
+rawget(camera, "_props").ViewportPointToRay = pixelRay
 rawget(workspace, "_props").CurrentCamera = camera
 rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 	for i, part in parts do
@@ -590,6 +726,36 @@ rawget(workspace, "_props").BulkMoveTo = function(_, parts, frames)
 end
 -- the sun rays cast constantly, so theirs look at a copy of the map up to a minute old
 local sunCast: any, sunCastUntil = nil, 0
+-- Every part under the workspace in tree order, listed again only when something was re-parented, and
+-- each one's centre and reach kept until it moves. The hall has thousands of parts, so a cast that
+-- walked the tree and turned the ray into each part's space took a tenth of a second.
+local listed: { any }, listedAt = {}, -1
+local bounds: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+local function parts(): { any }
+	if listedAt ~= treeChanges then
+		listed, listedAt = {}, treeChanges
+		local function walk(node)
+			for _, child in rawget(node, "_children") do
+				if isA(child, "BasePart") then
+					table.insert(listed, child)
+				end
+				walk(child)
+			end
+		end
+		walk(workspace)
+	end
+	return listed
+end
+local function skipped(part: any, skip: { any }): boolean
+	local node = part
+	while node and node ~= workspace do
+		if table.find(skip, node) then
+			return true
+		end
+		node = rawget(node, "_parent")
+	end
+	return false
+end
 -- hits the boxes of parts, whatever their shape; honours CanQuery and an exclude list
 rawget(workspace, "_props").Raycast = function(self, from, along, params)
 	local skip = params and params.FilterDescendantsInstances or {}
@@ -600,36 +766,45 @@ rawget(workspace, "_props").Raycast = function(self, from, along, params)
 		return sunCast(from, along)
 	end
 	local best, found, normal = 1, nil, nil
-	local function look(object)
-		for _, child in object:GetChildren() do
-			if not table.find(skip, child) then
-				if child:IsA("BasePart") and child.CanQuery ~= false and child.Size then
-					local a, d = child.CFrame:PointToObjectSpace(from), child.CFrame:VectorToObjectSpace(along)
-					local near, far, side = 0, best, nil
-					for _, axis in { "X", "Y", "Z" } do
-						local half = (child.Size :: any)[axis] / 2
-						if math.abs(d[axis]) < 1e-9 then
-							if math.abs(a[axis]) > half then
-								near, far = 1, 0
-							end
-						else
-							local one, two = (-half - a[axis]) / d[axis], (half - a[axis]) / d[axis]
-							if math.min(one, two) > near then
-								near, side = math.min(one, two), roblox.Vector3.new(if axis == "X" then -math.sign(d.X) else 0, if axis == "Y" then -math.sign(d.Y) else 0, if axis == "Z" then -math.sign(d.Z) else 0)
-							end
-							far = math.min(far, math.max(one, two))
-						end
-					end
-					-- like Roblox, a ray that starts inside a part does not hit it
-					if near > 0 and near <= far then
-						best, found, normal = near, child, child.CFrame:VectorToWorldSpace(side)
-					end
+	local fx, fy, fz, dx, dy, dz = from.X, from.Y, from.Z, along.X, along.Y, along.Z
+	local long = math.max(1e-12, dx * dx + dy * dy + dz * dz)
+	for _, child in parts() do
+		local props = rawget(child, "_props")
+		local cf, size = props.CFrame or DEFAULTS.CFrame, props.Size or DEFAULTS.Size
+		local known = bounds[child]
+		if not known or not rawequal(known.cf, cf) or not rawequal(known.size, size) then
+			local at = cf.Position
+			known = { cf = cf, size = size, x = at.X, y = at.Y, z = at.Z, reach = (size.X ^ 2 + size.Y ^ 2 + size.Z ^ 2) / 4 + 0.01 }
+			bounds[child] = known
+		end
+		-- most parts are nowhere near the ray: rule them out with plain numbers
+		local ox, oy, oz = known.x - fx, known.y - fy, known.z - fz
+		local t = math.clamp((ox * dx + oy * dy + oz * dz) / long, 0, 1)
+		ox, oy, oz = ox - dx * t, oy - dy * t, oz - dz * t
+		if ox * ox + oy * oy + oz * oz > known.reach or props.CanQuery == false or skipped(child, skip) then
+			continue
+		end
+		local a, d = cf:PointToObjectSpace(from), cf:VectorToObjectSpace(along)
+		local near, far, side = 0, best, nil
+		for _, axis in { "X", "Y", "Z" } do
+			local half = (size :: any)[axis] / 2
+			if math.abs(d[axis]) < 1e-9 then
+				if math.abs(a[axis]) > half then
+					near, far = 1, 0
 				end
-				look(child)
+			else
+				local one, two = (-half - a[axis]) / d[axis], (half - a[axis]) / d[axis]
+				if math.min(one, two) > near then
+					near, side = math.min(one, two), roblox.Vector3.new(if axis == "X" then -math.sign(d.X) else 0, if axis == "Y" then -math.sign(d.Y) else 0, if axis == "Z" then -math.sign(d.Z) else 0)
+				end
+				far = math.min(far, math.max(one, two))
 			end
 		end
+		-- like Roblox, a ray that starts inside a part does not hit it
+		if near > 0 and near <= far then
+			best, found, normal = near, child, cf:VectorToWorldSpace(side)
+		end
 	end
-	look(self)
 	return if found then { Instance = found, Position = from + along * best, Normal = normal, Distance = along.Magnitude * best } else nil
 end
 -- nothing is ever near, unless a suite says otherwise: looking through the whole mock map is slow
@@ -713,7 +888,7 @@ Mock.heard = {} :: { { id: string, speed: number } }
 Mock.noSounds = false
 service("SoundService", { PlayLocalSound = function(_, played)
 	Mock.sounds += 1
-	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed })
+	table.insert(Mock.heard, { id = played.SoundId, speed = played.PlaybackSpeed, volume = played.Volume })
 end })
 service("TweenService", {
 	Create = function(_, object, _info, goal)
@@ -779,7 +954,11 @@ service("CollectionService", {
 })
 Mock.keys = {} :: { [string]: boolean } -- names of the keys held down
 service("UserInputService", {
+	GetMouseLocation = function()
+		return roblox.Vector2.zero
+	end,
 	TouchEnabled = false,
+	MouseBehavior = roblox.Enum.MouseBehavior.Default,
 	GetLastInputType = function()
 		return Mock.lastInput
 	end,
@@ -790,7 +969,31 @@ service("UserInputService", {
 		return Mock.keys[key.Name] == true
 	end,
 })
+do
+	local chat = service("TextChatService", {
+		CanUserChatAsync = function()
+			return true
+		end,
+	})
+	rawget(chat, "_props").MessageReceived = signal()
+	for _, name in { "ChatWindowConfiguration", "ChatInputBarConfiguration", "BubbleChatConfiguration" } do
+		Instance_.new(name, chat)
+	end
+	local channels = Instance_.new("Folder", chat)
+	channels.Name = "TextChannels"
+	-- what was sent to the public channel; a suite answers with MessageReceived
+	Mock.sent = {}
+	local general = Instance_.new("TextChannel", channels)
+	general.Name = "RBXGeneral"
+	rawget(general, "_props").SendAsync = function(_, text)
+		table.insert(Mock.sent, text)
+	end
+end
 service("StarterGui", { SetCoreGuiEnabled = function() end })
+service("ReplicatedFirst", { RemoveDefaultLoadingScreen = function() end })
+rawget(game, "_props").IsLoaded = function() -- on `game` alone: sounds and pictures have their own
+	return true
+end
 service("PhysicsService", {
 	RegisterCollisionGroup = function() end,
 	CollisionGroupSetCollidable = function() end,
@@ -827,6 +1030,10 @@ local function datastore(name: string)
 		UpdateAsync = function(_, key, transform)
 			request()
 			assert(not Mock.saveFails, "the store is down")
+			-- a real write is a moment away: what the game changes meanwhile is still in it
+			if Mock.writeDelay then
+				taskLib.wait(Mock.writeDelay)
+			end
 			local value = transform(read(key))
 			if value == nil then
 				return nil
@@ -1008,6 +1215,7 @@ function Mock.loadProject(root: string)
 	addFolder(server, root .. "/src/server")
 	local client = add(nil, "LocalScript", "Client", root .. "/src/client/init.client.luau")
 	addFolder(client, root .. "/src/client")
+	add(service("ReplicatedFirst"), "LocalScript", "Loading", root .. "/src/first/Loading.client.luau")
 	-- suites count coins and levels from nothing; tests/start.luau puts Economy.Start back and covers it
 	local start = Mock.require(shared:FindFirstChild("Economy")).Start
 	Mock.newPlayer = table.clone(start)

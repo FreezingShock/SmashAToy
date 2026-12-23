@@ -39,12 +39,14 @@ do
 	end
 	-- the claw is also the first goal, and the trail's arrow would stand in front of its beacon
 	Mock.require(client:FindFirstChild("Settings")).set("guide", 0)
-	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(prompt.Parent.Position + V.new(0, 3, 20), prompt.Parent.Position)
+	-- from inside the room: a camera behind a wall hides the beacon
+	local out = find("ClawMachine"):GetAttribute("Origin"):VectorToWorldSpace(V.new(0, 0, 1))
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(prompt.Parent.Position + out * 20 + V.new(0, 3, 0), prompt.Parent.Position)
 	-- out of the way, then close enough for the beacon but not the card
 	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 500, 0))
 	Mock.step(1)
 	check(not card(), "nothing shows from far away")
-	rootPart.CFrame = CF.new(prompt.Parent.Position + V.new(0, 0, 18))
+	rootPart.CFrame = CF.new(prompt.Parent.Position + out * 18)
 	Mock.step(0.6)
 	check(card() and card().Beacon.Visible and not card().Card.Visible, "coming closer shows the beacon")
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
@@ -79,8 +81,8 @@ do
 	local covers, camera = GuideTrail.covers, Mock.workspace.CurrentCamera
 	local home = camera.CFrame
 	local at = prompt.Parent.Position
-	rootPart.CFrame = CF.new(at + V.new(0, 0, 18))
-	camera.CFrame = CF.lookAt(at + V.new(0, 3, 20), at)
+	rootPart.CFrame = CF.new(at + out * 18)
+	camera.CFrame = CF.lookAt(at + out * 20 + V.new(0, 3, 0), at)
 	Mock.step(1)
 	check(card() and card().Beacon.Visible, "the beacon shows in the open")
 	GuideTrail.covers = function(point)
@@ -92,7 +94,7 @@ do
 	Mock.step(1)
 	check(card(), "and is back when the arrow has gone")
 	local wall = Mock.Instance.new("Part")
-	wall.Size, wall.CFrame, wall.Transparency = V.new(30, 20, 1), CF.new(at + V.new(0, 0, 14)), 0
+	wall.Size, wall.CFrame, wall.Transparency = V.new(30, 20, 1), CF.lookAt(at + out * 14, at), 0
 	wall.Parent = Mock.workspace
 	Mock.step(1.5)
 	check(not card(), "nor through a wall")
@@ -132,6 +134,44 @@ do
 		check(cap.root.Size.X.Offset > 40, "a long name widens the cap")
 		cap.root:Destroy()
 	end
+end
+
+-- two things close together never both ask for the same key --------------------
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
+	local sign = find("ClawSign"):FindFirstChild("PromptPoint", true)
+	local upgrade = sign:FindFirstChildOfClass("ProximityPrompt")
+	local sack = find("Gear_bag"):FindFirstChild("PromptPoint")
+	local one, all = sack.GearBuy, sack.GearBuyAll
+	check(upgrade.KeyboardKeyCode == one.KeyboardKeyCode, "the sign and the sack share E")
+	local function openAt(point): boolean
+		for _, view in gui:GetChildren() do
+			if view.Name == "Prompt" and view.Adornee == point and view.Card.Visible then
+				return true
+			end
+		end
+		return false
+	end
+	rootPart.CFrame = CF.new(sign.Position)
+	one.Enabled, all.Enabled = true, true
+	-- Roblox offers the nearest for each key: E at the sign, F at the sack
+	service.PromptShown:Fire(upgrade, keyboard)
+	service.PromptShown:Fire(all, keyboard)
+	Mock.step(0.8)
+	check(openAt(sign) and not openAt(sack), "only the sign's card opens")
+	check(not all.Enabled, "and F does nothing meanwhile")
+	service.PromptHidden:Fire(upgrade)
+	service.PromptShown:Fire(one, keyboard)
+	Mock.step(0.2)
+	check(all.Enabled, "nearer the sack its F is back")
+	service.PromptShown:Fire(all, keyboard)
+	Mock.step(0.8)
+	check(openAt(sack) and not openAt(sign), "and its card opens")
+	service.PromptHidden:Fire(one)
+	service.PromptHidden:Fire(all)
+	rootPart.CFrame = CF.new(sign.Position + V.new(0, 500, 0))
+	Mock.step(0.8)
 end
 
 -- Penny's two prompts are rows of one card ------------------------------------

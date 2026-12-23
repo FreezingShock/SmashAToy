@@ -30,9 +30,12 @@ Config.Debris = {
 	FlyOutlines = 40, -- the same for pieces in the air, which move every frame
 	PhoneFlyOutlines = 12,
 	Labels = 44, -- price tags at once, for the nearest pieces
-	PhoneLabels = 20,
+	PhoneLabels = 14,
+	FirstLabels = 2, -- price tags before the first sale: the Core's, and one for all the other parts together
+	Cards = 10, -- of those, the most that show the whole card; the rest show the coins only
+	PhoneCards = 4,
+	PhoneScale = 1.7, -- how much bigger a card is on a phone, where its numbers were too small to read
 	LabelRange = 46, -- studs from the camera
-	FullLabel = 22, -- nearer than this a tag also shows the bag space
 	Crumbs = 90, -- little blocks in the air at once, for looks only
 	PhoneCrumbs = 32,
 	Trails = 14, -- ribbons at once: hot chunks from a blast, and pieces flying to the bag
@@ -61,6 +64,57 @@ Config.Attack = {
 	Near = 9, -- and at least, so a click at your own feet still shoots ahead
 	Turn = 20, -- how fast the character turns to what it shoots at
 	Face = 0.7, -- seconds it keeps facing that way after a shot
+}
+
+-- hired workers on the floor (server/Crew, server/WorkerFight, client/WorkerView)
+Config.Workers = {
+	Walk = 9, -- studs a second, times the worker's speed
+	Slower = 1.5, -- a worker swings this much slower than a player holding the same weapon
+	Power = 0.6, -- and its hits are this strong, before what the worker itself adds
+	Least = 0.4, -- seconds between two swings at least: faster weapons hit harder instead, to send less
+	Quickest = 2, -- an attack is never played faster than this
+	Tell = 95, -- studs within which players are told what a worker does
+	Ring = 9, -- studs from the middle of a zone's toy that a strike comes from
+	-- its own smash zone. A toy pays this share of a minute's Economy.Income at the player's rarity
+	Pay = 0.015,
+	Longest = 14, -- seconds a zone's toy lasts at most, however weak the crew is
+	Gold = 0.04, -- chance of a golden toy, times the worker's luck
+	GoldPay = 4,
+	Toys = 5, -- toys smashed between two strolls round the Arcade
+	Stroll = 14, -- seconds one lasts
+	Walks = 9, -- and the walking there and back at ordinary speed, for what they earn while nobody watches
+	Falls = 0.75, -- share of a toy that has to be hit off; the rest drops by itself (same sum)
+	-- pay for the time the player was away: seconds it takes at least, seconds from which it gets a screen of
+	-- its own instead of a line, seconds that are paid at most (Nate: full pay for the first 2
+	-- hours), and seconds it waits for Roblox to name the player's passes
+	Away = { Least = 60, Show = 600, Most = 7200, Wait = 12 },
+	-- working a machine: seconds for one go, before the worker's spin speed
+	Play = { claw = 14, drop = 16, cannon = 18 },
+	Reach = 4, -- studs round the worker that it sweeps parts up from, times its reach
+	Sweep = 0.45, -- seconds a pick-up takes
+	CoreWait = 5, -- seconds a Core is left for the player before a worker takes it
+	SellAt = 0.9, -- how full the bag is when it goes to sell
+	SellWait = 12, -- or this long after the last part was picked up, with anything in it
+	See = 120, -- studs from the camera within which workers move and are animated
+	Numbers = 55, -- and within which their hits show numbers
+}
+
+-- smashing together in somebody's Arcade (shared/Coop, server/Coop)
+Config.Coop = {
+	Near = 42, -- studs from the pad within which a visitor joins in, and the further point where they stop
+	Leave = 47,
+	Pause = 1.2, -- seconds inside before the visitor is told they can help
+	Greet = 180, -- seconds before the same Arcade says so again
+	Active = 4, -- seconds after a hit that a player still counts as smashing
+	Boost = 0.2, -- every hit is this much stronger for each extra player smashing the toy
+	MaxBoost = 0.8,
+	Together = 0.4, -- seconds between two players' hits that make them a team hit
+	TeamHit = 1.5, -- which is this much stronger
+	Again = 1.2, -- seconds between team hits
+	Share = 0.4, -- of what a helper breaks off, dropped again as parts of their own
+	TiersAbove = 1, -- a helper's parts pay at most like a toy this many rarities over their own claw
+	CoreShare = 0.25, -- of the Core's worth, to a helper who smashed enough, on top
+	Least = 0.05, -- of the toy: enough for that
 }
 
 Config.PullRange = 11 -- studs from the pad centre that pulled pieces may land
@@ -92,6 +146,10 @@ Config.Claw = {
 	TipBelow = 2.35, -- hub centre to the prong tips
 	Range = { x = 4.9, z = 3 }, -- how far the claw travels from the centre
 	TouchRadius = 0.3, -- the claw touches a toy this far past its edge
+	Assist = 1.5, -- and slides over to one this much further off; only over the shaft is there nothing
+	-- where a game starts: over the middle toy, a little off its centre so lining it up is still up to you
+	Start = { x = 0.6, z = -0.7 },
+	Glide = 7, -- how fast the claw gets there from over the shaft
 
 	-- control
 	Speed = 5.4, -- studs per second at full stick
@@ -101,41 +159,26 @@ Config.Claw = {
 
 	-- timing, in seconds
 	DropTime = 0.75, -- press to touching the toy
-	FirstSqueeze = 0.75, -- touching to the first squeeze
-	SqueezeGap = 0.8,
-	RingLead = 0.8, -- how long a ring takes to close
-	EarlyPress = 0.4, -- presses further ahead of the target than this do not count
-	-- the board the other two timing games are played on, in units from its middle (shared/Grip)
-	Board = { x = 1.45, y = 0.92 },
-	BoardUnit = { wide = 225, compact = 160 }, -- pixels in a unit
-	DotSize = 0.18, -- radius of a circle to click
-	DotSlack = 1.35, -- a click this many radii out still counts
-	DotLag = 0.05, -- the two sides may disagree this much about when a circle ran out
-	DotGap = 0.5, -- least distance between circles
-	DotReach = 1.5, -- furthest the next circle likes to be
-	PathPoints = 56,
-	PathWide = 1.3,
-	PathStep = 0.4, -- furthest the handle can jump ahead in one frame
-	PathBack = 0.2,
-	PathHold = 0.42, -- further off the line than this and the handle lets go
-	PathEnd = 0.04, -- close enough to the end of a stretch
-	StickSpeed = 2.3, -- units a second the drag moves with a gamepad stick or keys
-	MaxSamples = 700, -- most places one drag may send
+	Bite = 0.3, -- how long the prongs take to close
+	Answer = 1.5, -- seconds after touching a toy that the server's word may still come
 	LiftTime = 0.95,
 	CarrySpeed = 6.5, -- studs per second
 	Retry = 7, -- least time left after an empty grab
 	LastCall = 0.25, -- a drop this close to the end of the clock takes the nearest toy
-	-- the arrow cards between the drop and the grab, in seconds
+	-- the cards between the drop and the grab, in seconds
 	Drift = {
 		Spin = 0.8, -- all cards spin this long, then stop one by one
 		LockGap = 0.13,
 		Wait = 0.15,
-		Gap = 0.65, -- from one hit to the next arrow's
-		Blank = 0.28, -- the same for an X
-		Fly = 0.45, -- an arrow's flight from its card to the claw
-		Early = 0.3, -- a press further ahead of the hit than this does not count
-		Settle = 0.35, -- after the last hit, before the claw goes down
+		Gap = 0.55, -- from the card before to this one's hit
+		Blank = 0.24, -- the same for an X
+		Fly = 0.42, -- a card's flight from its place to the claw
+		-- how long an effect plays before the next card
+		Show = { big = 0.2, magnet = 0.3, twister = 0.85, twin = 0.7, trait = 1.3, scramble = 1.4 },
+		Settle = 0.35, -- after the last one, before the claw goes down
 		Follow = 11, -- how fast the claw swings to where a push sends it
+		Whirl = 1.7, -- studs across the circles a twister swings it in
+		Hop = 2.6, -- how high toys jump when they trade places
 		Lost = 4, -- with no answer for this long, the player aims again
 	},
 	Latency = 0.6, -- how late a press message may arrive
@@ -149,6 +192,64 @@ Config.Claw = {
 	AutoClose = 14,
 }
 
+-- Toy Drop, the peg board machine. Studs from the machine's floor centre, front toward +Z. The model
+-- (Models/Drops), the server and the client all read these.
+Config.Drop = {
+	Step = 0.82, -- from one column to the next
+	Floor = 4.2, -- the floor of the cups
+	Wall = 6.1, -- the top of the walls between them
+	Row = 0.72, -- from one row of pegs down to the next
+	LastRow = 7.0, -- height of the lowest row
+	Peg = 0.34, -- across
+	Ball = 0.86, -- the capsule, across
+	Mouth = 14.9, -- the capsule's middle as it hangs in the chute, well clear of the first pegs
+	Deep = 0.1, -- how far to the front of the middle the capsule and the toys are
+	ToySize = 1.32, -- longest side of a toy in a cup
+	ToyWide = 1.42, -- the most a big size can stretch that
+	ToyTall = 1.75,
+
+	-- seconds
+	Rush = 13, -- how much faster the capsule falls each second once the player hurries it, times its own speed
+	RushMost = 7,
+	First = 0.4, -- from the chute to the first peg
+	Beat = 0.3, -- from one row to the next
+	Last = 0.36, -- from the last peg into the cup
+	Aim = 14, -- the chute lets go by itself after this
+	Card = 0.42, -- between two cards
+	CardIn = 0.35, -- before the first one stops spinning
+	Ready = 0.35, -- after the last, before the capsule falls
+	Slide = 0.32, -- the toys moving over by a cup
+	Open = 0.3, -- the capsule bursting and the trapdoor under the toy opening
+	Dive = 0.48, -- the toy falling through it, with the camera behind
+	Lost = 4, -- without an answer for this long, the player aims again
+	Skip = 0.12, -- a click this soon after a phase starts is left over from the last one
+	Longest = 30, -- the server finishes a drop itself after this
+	PlayRange = 16, -- studs from the machine a drop can start
+}
+
+-- Toy Cannon. Studs from the machine's floor centre, front toward +Z. The rules (shared/Cannon) count in
+-- the field's own units; Scale turns those into studs, and Deck and Mouth say where the field begins.
+Config.Cannon = {
+	Scale = { 0.75, 0.88, 0.52 }, -- across, up and away
+	Deck = 3.2, -- height of the field's floor
+	Mouth = 5, -- how far in front of the middle the muzzle is
+	ToySize = 1.3, -- longest side of a toy
+	ToyWide = 1.5, -- the most a big size can stretch that
+	ToyTall = 1.5,
+	Ball = 0.5,
+	Hatch = { z = 3.1, w = 2.4, d = 1.5 }, -- the trapdoor between the cannon and the first row
+
+	-- seconds
+	Aim = 20, -- for each ball; the cannon fires by itself after this
+	Between = 0.7, -- from a miss to the next ball
+	Open = 0.62, -- the toy flying from its row to the trapdoor
+	Dive = 0.48, -- falling through it, with the camera behind
+	Skip = 0.12, -- a click this soon after a phase starts is left over from the last one
+	Tap = 0.1, -- a hold shorter than this was a click, not a shot
+	PlayRange = 16, -- studs from the machine a round can start
+	IdleRange = 48, -- studs from you or your camera within which its toys are drawn: there are many
+}
+
 -- player saves
 Config.Save = {
 	-- changing this name starts everyone over. Changed 2026-12-22 to drop all progress from before
@@ -158,6 +259,26 @@ Config.Save = {
 	AutoSavePeriod = 120, -- seconds; leaving and shutdown save as well
 	LoadTimeout = 90, -- seconds; long enough to take over from a server that still holds the save
 	CommitTimeout = 20, -- seconds to confirm a purchase reached the store before asking Roblox to retry
+}
+-- a press that lands this soon after HIRE is the second half of a double click, not a level
+-- The Worker Chute (client/ChuteGame, server/WorkerChute); times are seconds, lengths studs in the machine's space
+Config.Chute = {
+	PlayRange = 18,
+	Idle = 25, -- without an answer the server finishes the ride
+	Floors = 6,
+	Top = 16.6, -- the highest row of doors
+	Step = 2.35, -- and from one row to the next
+	Half = 3.9, -- half a row's width
+	Deep = 0.2,
+	Card = 0.22, -- to read what a floor brings; a calm one has nothing to read
+	Drift = 0.4, -- floating down to the doors, wind and shift included
+	Choose = 0.35, -- over the door, while the fan can still be used
+	Stand = 0.1, -- and once it is used
+	Through = 0.2,
+	Tally = 0.09, -- between two labels of a skipped ride
+	Fan = 0.4,
+	Dive = 0.7, -- down the pipe at the bottom
+	AutoClose = 12,
 }
 
 -- the store gains decorations as total upgrade levels (plus unlocked tiers) reach these
@@ -182,6 +303,9 @@ Config.Conveyor = {
 	Pull = 1.2, -- or seconds a claw that already has the toy takes to pull it from there to the rail
 	Shut = 0.7, -- seconds the hatch stays open after the claw has taken the toy
 	Enter = 1.6, -- seconds it then takes to the back of the line
+	Lower = 0.85, -- seconds a claw takes to lower a toy just won onto an empty pad
+	LetGo = 0.2, -- then to open
+	Leave = 0.5, -- and to go back up out of sight
 	Dip = 5.6, -- studs a toy sent to the front drops, to pass under the others
 }
 

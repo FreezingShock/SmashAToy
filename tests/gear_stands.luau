@@ -1,5 +1,6 @@
 -- The gear upgrades standing in an Arcade: they look like the menu's, are bought there one level or
 -- all at once, and the menu and the Arcade always show the same level.
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -115,7 +116,7 @@ standBy("magnet")
 rich(magnet[level("magnet") + 1] + 5)
 local before = level("magnet")
 local buy = stand("magnet").PromptPoint.GearBuy
-check(string.find(buy.ActionText, "Buy ") and buy.Enabled and buy:GetAttribute("PromptFace") == nil, "the prompt names the price: " .. buy.ActionText)
+check(string.find(buy.ActionText, "^BUY 1 ") and buy:GetAttribute("PromptPrice") and buy:GetAttribute("PromptAfford") == true and buy.Enabled and buy:GetAttribute("PromptFace") == nil, "the prompt says what it buys, the price beside it: " .. buy.ActionText)
 press("magnet", "GearBuy")
 check(level("magnet") == before + 1 and data.coins == 5, "BUY buys one level")
 Mock.step(0.15) -- the numbers go out a few times a second
@@ -129,7 +130,7 @@ check(level("magnet") == before + 1 and data.coins == 5, "and nothing is bought"
 
 -- all that the coins reach, past a new tier
 rich(1e12)
-check(string.find(stand("magnet").PromptPoint.GearBuyAll.ActionText, `%+{#magnet - before - 1} `), "BUY ALL says how many: " .. stand("magnet").PromptPoint.GearBuyAll.ActionText)
+check(stand("magnet").PromptPoint.GearBuyAll.ActionText == "BUY ALL", "BUY ALL says what it gets: " .. stand("magnet").PromptPoint.GearBuyAll.ActionText)
 press("magnet", "GearBuyAll")
 check(level("magnet") == #magnet, "BUY ALL goes to the top")
 Mock.step(0.3)
@@ -204,6 +205,16 @@ game.players.PlayerRemoving:Fire(player)
 Mock.step(1)
 for _, id in Economy.GearOrder do
 	check(stand(id):GetAttribute("Level") == 0, id .. " goes back when its owner leaves")
+end
+
+-- Roblox drops an Instance from a weak table while it still stands in the world, and the plates went
+-- with it. The mock keeps it, so look for the pattern itself: no server code may key one by Instance.
+for _, name in fs.readDir(Arcade.root .. "/src/server") do
+	if string.find(name, "%.luau$") then
+		for line in string.gmatch(fs.readFile(Arcade.root .. "/src/server/" .. name), "[^\n]+") do
+			check(not (string.find(line, "__mode", 1, true) and string.find(line, "%[Instance%]")), name .. " keys a weak table by Instance: " .. line)
+		end
+	end
 end
 
 Arcade.done("gear stand")

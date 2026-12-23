@@ -14,9 +14,9 @@ local REACH = 0.6 -- ends nearer than this (past half the other's width) were me
 
 -- pieces that stand close without being a corner
 local APART: { [string]: string } = {
-	["Sign|SignPost"] = "a board held by posts set in from its ends",
-	["CartSign|CartPost"] = "the same, on Rusty's cart",
-	["NameTag|NameTag"] = "two shop stands' own tags, which don't touch",
+	["SignBoard|SignPost"] = "a board held by posts set in from its ends",
+	["CartPost|CartSignBoard"] = "the same, on Rusty's cart",
+	["NameTagBoard|NameTagBoard"] = "two shop stands' own tags, which don't touch",
 	["Moon|Moon"] = "pixel scenery on the claw machines, stepped on purpose",
 	["Hills|Hills"] = "pixel scenery",
 	["Heaven|Heaven"] = "pixel scenery",

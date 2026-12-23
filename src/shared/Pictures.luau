@@ -10,7 +10,7 @@ local Pictures = {}
 -- `art` names ArtIds, `icons` any icon on the sheet, `deals` any deal on the sheet.
 Pictures.Groups = {
 	{ id = "title", art = { "button", "logo", "crest_shop", "crest_upgrades", "crest_prizes", "crest_book", "crest_items",
-		"crest_settings", "burst" }, icons = { "play", "info" } },
+		"crest_settings", "burst" }, icons = { "play", "info", "help", "trophy", "gear", "quests" } },
 	{ id = "play", art = { "card", "wallet", "coinpile", "dock", "bar", "notch", "tag", "badge", "chevron", "notice", "seal", "stripes", "marquee",
 		"marquee_a", "marquee_b", "badges", "badges_face" },
 		icons = { "coin", "hammer", "gear", "check", "anvil", "bag_1" } },
@@ -22,8 +22,9 @@ Pictures.Groups = {
 	{ id = "shop", window = "shop", deals = { "first_smash", "hot_combo", "arcade_starter", "double_coins", "vip", "boost_double" } },
 	{ id = "effects", particles = true },
 	{ id = "machine", window = "machine", art = { "stage", "shelf" }, icons = { "claw_common", "lock" }, cards = true },
-	{ id = "claw", icons = { "grip_rings", "drift_up" } },
+	{ id = "claw", icons = { "drift_none", "drift_up" } },
 	{ id = "book", window = "book", art = { "burst" }, icons = { "badge" }, cards = true },
+	{ id = "changelog", window = "changelog", icons = { "update_1" } },
 } :: { any }
 
 local function load(name: string): any

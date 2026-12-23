@@ -191,9 +191,9 @@ function Arcade.start()
 
 	-- one turn at the claw; returns every message it caused
 	local clawPlayer = ClawPlayer.new(player, plot)
-	function game.play(tier: number, skill: boolean): { [string]: any }
+	function game.play(tier: number, centred: boolean): { [string]: any }
 		table.clear(last)
-		last.result = clawPlayer:play(tier, skill)
+		last.result = clawPlayer:play(tier, centred)
 		return table.clone(last)
 	end
 
@@ -246,7 +246,7 @@ function Arcade.start()
 		local sellPoint = game.find("SellPoint")
 		game.goTo(sellPoint.Position)
 		sellPoint:FindFirstChild("Sell").Triggered:Fire(player)
-		Mock.step(2) -- long enough for the coins to fly into the counter
+		Mock.step(5) -- long enough for the coins of the biggest sale to land
 	end
 
 	-- past the title screen, with moving pictures off so counters settle at once
@@ -272,6 +272,23 @@ function Arcade.start()
 	end
 
 	return game
+end
+
+-- The Fists are no Tool: they are the pointer held down with the hands empty. This stands in for a
+-- Tool in suites that press every weapon.
+function Arcade.fists(): any
+	local input = { UserInputType = require("@lune/roblox").Enum.UserInputType.MouseButton1, KeyCode = require("@lune/roblox").Enum.KeyCode.F1,
+		Position = require("@lune/roblox").Vector3.new(0, 0, 0) }
+	local service = Mock.game:GetService("UserInputService")
+	return {
+		Name = "Fists",
+		Activated = { Fire = function()
+			service.InputBegan:Fire(input, false)
+		end },
+		Deactivated = { Fire = function()
+			service.InputEnded:Fire(input, false)
+		end },
+	}
 end
 
 return Arcade

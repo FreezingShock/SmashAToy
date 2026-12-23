@@ -22,7 +22,7 @@ local Tag = {}
 
 export type Spec = {
 	tag: string?, -- a name in KINDS
-	text: string,
+	text: string, -- empty for the picture alone
 	value: string?, -- a number or odds, in the socket on the right
 	color: Color3?, -- instead of the kind's
 	icon: string?, -- instead of the kind's
@@ -43,11 +43,16 @@ local KINDS: { [string]: { color: Color3, icon: string?, sparkle: boolean? } } =
 	first = { color = C.pink, icon = "trophy", sparkle = true },
 	double = { color = Theme.Faces.violet[1], icon = "double", sparkle = true },
 	worth = { color = C.gold, icon = "coin" },
+	team = { color = C.green, icon = "friends", sparkle = true },
 	waiting = { color = C.blue, icon = "toys" },
 	best = { color = C.gold, icon = "trophy", sparkle = true },
 	boost = { color = Theme.Faces.cyan[3], icon = "timer" },
 	deal = { color = Theme.Faces.pink[3], icon = "deal", sparkle = true },
 	soon = { color = C.gold, icon = "lock" },
+	-- a player's own (Shared/PlayerTag)
+	owner = { color = Theme.hex("FFB81E"), icon = "key" },
+	rebirth = { color = Theme.hex("8A5CFF"), icon = "star" },
+	premium = { color = Theme.hex("4CC8F0"), icon = "gem", sparkle = true },
 }
 
 local function rgb(value: { number }): Color3
@@ -161,6 +166,35 @@ local THEMES: { [string]: Theme_ } = {
 		{ rows = STAR, at = { 0.04, 0.6 }, color = "FFFFFF", top = true },
 		{ rows = STAR, at = { 0.3, 0.92 }, color = "8CE8FF" },
 		{ rows = { "XX", "XX" }, at = { 0.18, 0.52, 0.74 }, color = "FF9CE8" } } },
+	trait_wooden = { colors = { "D89A58", "8A5228" }, stamps = {
+		{ rows = { "XXXXXX", ".XX..." }, at = { 0.2, 0.66 }, color = "6A3C1C" },
+		{ rows = { ".XX", "XXX", "XX." }, at = { 0.42, 0.93 }, color = "8CE048", top = true } } },
+	trait_rusty = { colors = { "E8803C", "7A3418" }, stamps = {
+		{ rows = { "XX", "XX" }, at = { 0.05, 0.95 }, color = "C8D0DC", top = true },
+		{ rows = { "XXXXX", ".XXX.", "..X.." }, at = { 0.24, 0.7 }, color = "5A2412" },
+		{ rows = BEAD, at = { 0.48 }, color = "7CC8B4" } } },
+	trait_inked = { colors = { "F4F2E8", "A8A8B4" }, stamps = {
+		{ rows = { "XXXXX", ".XXX.", "..X..", "..X.." }, at = { 0.2, 0.68 }, color = "2A2A38" },
+		{ rows = { "XXX", ".X." }, at = { 0.44, 0.9 }, color = "2A2A38" } } },
+	trait_chrome = { colors = { "7C88A4", "E8F0FF", "98A6C4", "F8FCFF", "7C88A4" }, across = true, stamps = {
+		{ rows = { "XXXXXXXX" }, at = { 0.5 }, color = "C8D6F0" },
+		{ rows = STAR, at = { 0.06, 0.8 }, color = "FFFFFF", top = true } } },
+	trait_ruby = { colors = { "FF4A74", "98082E" }, stamps = {
+		{ rows = { ".XXX.", "XXXXX", ".XXX.", "..X.." }, at = { 0.22, 0.78 }, color = "FF7A9C" },
+		{ rows = STAR, at = { 0.5 }, color = "FFD0DC" } } },
+	trait_glitched = { colors = { "FF2896", "3A2278", "14C8E0", "3A2278", "FF2896" }, across = true, stamps = {
+		{ rows = { "XXXXXX", "..XXXX" }, at = { 0.12, 0.7 }, color = "14ECFF", top = true },
+		{ rows = { "XXXX", "XX.." }, at = { 0.32, 0.9 }, color = "82FF46" },
+		{ rows = { "XX" }, at = { 0.54 }, color = "FF4AA8" } } },
+	trait_aurora = { colors = { "0C3C70", "18C890", "5AF0B0", "3080E8", "7A38C8" }, across = true, stamps = {
+		{ rows = { "X", "X", "X" }, at = { 0.12, 0.2, 0.28 }, color = "7CFFC4", top = true },
+		{ rows = { "X", "X" }, at = { 0.62, 0.7, 0.78 }, color = "B07CFF", top = true },
+		{ rows = STAR, at = { 0.46, 0.95 }, color = "E8FFF4" } } },
+	trait_celestial = { colors = { "D89A20", "FFF4D0", "FFFFFF", "FFF4D0", "D89A20" }, across = true, stamps = {
+		{ rows = { ".XXXXX.", "X.....X" }, at = { 0.5 }, color = "FFD040", top = true },
+		{ rows = { "XX...", "XXXX.", ".XXXX" }, at = { 0.03 }, color = "FFFFFF", top = true },
+		{ rows = { "...XX", ".XXXX", "XXXX." }, at = { 0.97 }, color = "FFFFFF", top = true },
+		{ rows = STAR, at = { 0.24, 0.76 }, color = "FFE070" } } },
 	-- a buyer's plate: banded gold with coins stacked along the edges
 	job_parts_buyer = { colors = { "A85E00", "F2A900", "FFDA55", "F2A900", "A85E00" }, across = true, stamps = {
 		{ rows = { ".XXX.", "XXXXX", "XXXXX", ".XXX." }, at = { 0.14, 0.86 }, color = "FFD93A" },
@@ -184,6 +218,17 @@ local THEMES: { [string]: Theme_ } = {
 		{ rows = { ".X.X.", "XXXXX", "XXXXX", "XXXXX" }, at = { 0.14, 0.5, 0.86 }, color = "FF8CC8" },
 		{ rows = { ".....", ".....", ".XXX.", "....." }, at = { 0.14, 0.5, 0.86 }, color = "FFFFFF" },
 		{ rows = STAR, at = { 0.32, 0.97 }, color = "FFFFFF", top = true } } },
+	-- whoever owns the game: royal pink and gold under a crown
+	owner = { colors = { "8E1470", "F0389C", "FFB03C", "F0389C", "8E1470" }, across = true, stamps = {
+		{ rows = { "X..X..X", "XX.X.XX", "XXXXXXX" }, at = { 0.5 }, color = "FFD93A", top = true },
+		{ rows = STAR, at = { 0.04, 0.96 }, color = "FFF2A8" } } },
+	-- Roblox's paying members: cut ice with glints
+	premium = { colors = { "0E5C9C", "38B8F0", "D8F8FF", "38B8F0", "0E5C9C" }, across = true, stamps = {
+		{ rows = GEM, at = { 0.5 }, color = "B8F4FF" } } },
+	-- rebirths: the night sky of the rebirth area
+	rebirth = { colors = { "1A0E48", "5230C0", "9A5CFF", "5230C0", "1A0E48" }, across = true, stamps = {
+		{ rows = STAR, at = { 0.06 }, color = "8CE8FF", top = true },
+		{ rows = STAR, at = { 0.94 }, color = "FFE070" } } },
 	size_tiny = ruler({ "70F0C8", "28A882" }, { 0.08, 0.18, 0.29, 0.39, 0.5, 0.61, 0.71, 0.82, 0.92 }, 1),
 	size_small = ruler({ "A8D4FF", "5A8CD0" }, { 0.1, 0.26, 0.42, 0.58, 0.74, 0.9 }, 1),
 	size_large = ruler({ "FFD678", "CC9428" }, { 0.12, 0.31, 0.5, 0.69, 0.88 }, 2),
@@ -270,6 +315,7 @@ function Tag.new(parent: Instance, spec: Spec?, size: number, height: number?): 
 		-- a plain tag holds a name; the others are small labels
 		label.FontFace = if new.tag then Theme.Fonts.button else Theme.Fonts.name
 		label.Text = if new.upper == false then new.text else string.upper(new.text)
+		label.Visible = new.text ~= ""
 		socket.Visible = new.value ~= nil
 		value.Text = if new.value then string.upper(new.value) else ""
 		value.TextColor3 = light
@@ -334,18 +380,30 @@ function Tag.sign(gui: BillboardGui)
 	local holder = Ui.clear({ Name = "Tags", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(SIGN_WIDTH, tall), Parent = gui })
 	Ui.make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 2), Parent = holder })
+		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 2), Parent = holder })
+	local tags: { Frame } = {}
 	for i, spec in specs do
 		spec.value = nil
-		Tag.new(holder, spec, SIZE, LINE - 2).LayoutOrder = i
+		local tag = Tag.new(holder, spec, SIZE, LINE - 2)
+		tag.LayoutOrder = i
+		table.insert(tags, tag)
 	end
 	local scale = Ui.make("UIScale", { Scale = 1, Parent = holder })
+	-- a long word shrinks its label rather than lie over the toy next to it
 	local function fit()
-		if gui.AbsoluteSize.Y > 0 then
-			scale.Scale = gui.AbsoluteSize.Y / tall
+		local room = gui.AbsoluteSize
+		if room.Y > 0 then
+			local widest = 1
+			for _, tag in tags do
+				widest = math.max(widest, tag.Size.X.Offset)
+			end
+			scale.Scale = math.min(room.Y / tall, room.X / widest)
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	for _, tag in tags do
+		tag:GetPropertyChangedSignal("Size"):Connect(fit)
+	end
 	fit()
 	local words = gui:FindFirstChildOfClass("TextLabel")
 	if words then

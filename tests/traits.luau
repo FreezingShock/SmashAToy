@@ -181,12 +181,9 @@ end
 toServer:FireServer("ready")
 Mock.step(0.2)
 goTo(find(plot, "ClawMachine"):FindFirstChild("PromptPoint").Position)
--- no arrows, so the claw stays over the toy it is dropped on
+-- no cards, so the claw stays over the toy it is dropped on
 Mock.require(shared:FindFirstChild("Drift")).roll = function()
-	return { { way = "none", gold = false } }
-end
-Mock.require(shared:FindFirstChild("Grip")).pick = function()
-	return "rings"
+	return { { id = "none" } }
 end
 toServer:FireServer("play", 1)
 Mock.step(0.3)
@@ -195,15 +192,8 @@ local prize = last.pit.toys[1]
 check(prize.trait == "golden" and prize.size == "huge", "the machine shows the roll")
 toServer:FireServer("drop", { x = prize.x, z = prize.z, time = Mock.now })
 Mock.step(0.3)
-toServer:FireServer("settle", { time = Mock.now, braces = {} })
+toServer:FireServer("settle")
 Mock.step(0.1)
-for i, target in last.grab.targets do
-	while Mock.now < target - 0.03 do
-		Mock.step(1 / 60)
-	end
-	toServer:FireServer("press", { index = i, time = Mock.now })
-end
-Mock.step(0.5)
 check(last.result and last.result.grade == "Mint", "round is won")
 check(last.result.trait == "golden" and last.result.size == "huge", "the result carries the roll")
 check(math.abs(last.result.mult - 1.25 * Traits.value("golden", "huge")) < 1e-6, "the result shows the full multiplier")
@@ -253,6 +243,8 @@ local function swing()
 	toServer:FireServer("swing", { tool = "hammer", aim = pad + V.new(0, 20, 0) })
 	Mock.step(0.6)
 end
+toServer:FireServer("seen") -- the reveal is over; no client is here to say so
+Mock.step(0.2)
 for _ = 1, 3 do
 	swing()
 end

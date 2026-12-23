@@ -9,6 +9,7 @@ local Fonts = require(Shared.Fonts)
 local Layout = require(Shared.MapLayout)
 
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 local SellStand = require(script.Parent.SellStand)
 
 local Npcs = {}
@@ -20,7 +21,7 @@ export type Host = {
 	context: (Player) -> Dialogue.Context?, -- nil when this player cannot talk right now
 	position: (Player) -> Vector3?,
 	send: (Player, string, any?) -> (),
-	sell: (Player) -> (),
+	sell: (Player, Vector3) -> (), -- and where the parts go
 	actions: { [string]: (Player) -> () },
 }
 
@@ -106,7 +107,7 @@ function Npcs.choose(player: Player, payload: any)
 		return
 	end
 	if choice.action == "sell" then
-		host.sell(player)
+		host.sell(player, talk.model:GetPivot().Position)
 	elseif choice.action then
 		local act = host.actions[choice.action]
 		if act then
@@ -155,7 +156,7 @@ local function place(parent: Instance, id: string, floor: CFrame, key: Enum.KeyC
 	local plate = Instance.new("BillboardGui")
 	plate.Name = "NamePlate"
 	plate.Size = UDim2.fromScale(6, 1.7)
-	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
+	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.4 + (info.tall or 0), 0)
 	plate.MaxDistance = 55
 	plate.LightInfluence = 0
 	for i, line in { { info.name, info.color, 0, 0.62 }, { info.title, Color3.fromRGB(255, 255, 255), 0.62, 0.38 } } do
@@ -208,7 +209,7 @@ local function facing(x: number, z: number, atX: number, atZ: number): CFrame
 end
 
 -- Rusty's cart, facing the spawn, and the spot in front of it that buys parts
-local CART = facing(0, 21, 0, 0)
+local CART = facing(-19, 18, 0, 0)
 Npcs.CartSpot = (CART * CFrame.new(0, 3.3, -3.8)).Position
 
 local function itemFrame(origin: CFrame, id: string): CFrame
@@ -248,10 +249,9 @@ local function cart(hall: Instance, at: CFrame)
 		block("CartPost", Vector3.new(0.3, 10, 0.3), Vector3.new(x, 5, 1), dark)
 	end
 	-- clear of the name tag over whoever stands in front of it
-	local board = block("CartSign", Vector3.new(7.4, 1.8, 0.3), Vector3.new(0, 10.7, 1), dark)
-	-- Build.label writes on the +Z face, and the cart's front is -Z
-	board.CFrame *= CFrame.Angles(0, math.pi, 0)
-	Build.label(board, "PARTS BOUGHT", orange)
+	-- a sign faces +Z, and the cart's front is -Z
+	PixelSign.new(hall, { name = "CartSign", at = at * CFrame.new(0, 10.7, 1) * CFrame.Angles(0, math.pi, 0), size = Vector3.new(7.4, 1.8, 0.3), title = "PARTS BOUGHT",
+		rim = orange, step = 0.14, back = "words" })
 end
 
 local function sellPrompts(parent: Instance, at: CFrame, onSell: (Player) -> ()): ProximityPrompt
@@ -306,7 +306,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	end
 	hall.model.DescendantAdded:Connect(staff)
 	-- the hall's cast: beside the spawn, by the statue and by the benches
-	-- close beside the spawn, so it never stands in front of the claw machine gallery
+	-- close beside the spawn, clear of the statues' pedestals
 	local cartAt = CART
 	-- a model of its own, so the highlight has something to go round
 	local stand = Build.model(hall.model, "Cart")
@@ -314,7 +314,7 @@ function Npcs.init(plots: { any }, hall: any, given: Host)
 	local rusty, talk = place(hall.model, "rusty", cartAt, Enum.KeyCode.F, 0.9)
 	local sell = sellPrompts(stand, CFrame.new(Npcs.CartSpot) * cartAt.Rotation, function(player)
 		if host.context(player) then
-			host.sell(player)
+			host.sell(player, Npcs.CartSpot)
 		end
 	end)
 	shareCard(talk, sell, rusty, "coin")

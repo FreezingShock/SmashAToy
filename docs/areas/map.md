@@ -11,37 +11,22 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - One server, 6 rooms, 3 a side, every one 96×96. Bigger rooms are switched off (Nate, "for now"): `Economy.RoomExpansions.open = true` brings them back. Keep the code, JSON `roomLevels` and saved `data.expansion`. Read a size through `Rules.roomLevel`, never the save.
 - Each lot is reserved at full size. The door wall never moves; items marked `"wall"` or `"front-right"` in the JSON move with their wall.
 - Ask `World.itemCFrame(plot, id)` where something is now. Never cache it.
-- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Stations stand along the back wall; side walls stay open (Nate).
+- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Walls (Nate): left, toy machines with their boards; back, workers (x -34 to 38, 11 deep, is theirs); right, collection; door wall, gear and UPGRADES. Back left corner: the Toy Cannon; nothing else may stand there at any room stage.
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
 - One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
-- Everyone starts and respawns in their own room (Nate). Only the first ever arrival is in the hall (`Rules.neverPlayed`); the guide card then sends them home to a free toy.
-
-## Entrances
-
-- `Entrance` owns the door wall within 22 studs of each door: nothing else goes there, or within 8 studs out into the hall. Trusses and door spots stay clear too.
-- Arcade colours come from `ArcadeColors.of(room)`, not `rooms[].color` (greybox only).
-- Preview: `tools/ui-preview/arcades`, then `world.mjs` ([previews](../guides/previews.md)).
-
-## Hall
-
-- Ceilings are non-colliding, tagged `Roof`. Fittings stay above y 22. Hung decoration comes down to y 13, never over a shop (they reach into the truss at x -66).
-- Decoration is scenery: nothing in it sells or opens, and no machine is on display (Nate). Props are catalog models (`Models/Props`), placed by `DecorLayout`; the centrepiece is at x 44. `tests/decor` keeps the belt, Arcade doors, spawn, cast and shop walks clear.
-- Walls and floors get their look from `Surfaces`: thin non-colliding layers on plain parts, built-in materials only. Art goes between pilasters, y 3.5 to 12.
-- The shops are 34×20 stalls west of spawn that sell from `Tools` and `Bags`. Never list items in `Shops.luau`.
-- Waiting toys: [the ceiling line](../reference/ceiling-line.md).
-
-## Teleport
-
-Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel cover hides the move, and respawning uses it too. Pictures: `WarpArt.List`.
+- Across the belt from each door stands a pedestal in the Arcade's colour with a giant idling statue of its owner (Nate). The spot (`statuePedestals` in the JSON) stays clear.
+- Everyone starts and respawns in their own room (Nate). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`).
 
 ## Lessons
 
-- A thing on the door wall at x = ±28.5 drops the pilaster there (`Surfaces.room`).
+- Before touching a door front, the hall or a teleport, read [the hall](../reference/hall.md).
+- A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Re-pressable animations run on one reversible number (`Warp`).
 - Turn cameras: `Map.face`.
 - Keep folder names unique: tests find them by name.
+- Keep animated avatars out of `Factories`: `Flush.separate` nudges its parts and would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).
 - Keep the mock from walking the whole map each frame.
 - Animate each part from its true place, not `PivotTo` nudges.
@@ -58,12 +43,14 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 |---|---|
 | `src/server/Entrance.luau` | Each Arcade's front: wall, marquee, logo |
 | `src/client/Marquee.luau` | The bulbs running round each Arcade's sign |
-| `src/server/Room.luau` | A room as it changes |
+| `src/server/Room.luau` | A room as it changes: size, stage, collection, sign |
+| `src/client/CollectionArrows.luau` | Arrows |
 | `src/server/Doors.luau` | What prompts open |
 | `src/server/Cabinet.luau` | Collection shelves |
 | `src/client/Collection.luau` | Their toys and prompts |
 | `src/shared/Collection.luau` | Pure: places, prices |
 | `src/server/HallShow.luau` | Statue and leaderboard |
+| `src/server/Statues.luau` | A pedestal across the belt from each Arcade, with a giant idling statue of its owner |
 | `src/server/Features/Travel.luau` | Messages: my room, title tour |
 | `src/shared/MapLayout.json` | Every position and size, in studs |
 | `src/shared/Rooms.luau` | Pure: a room's size and where its fixtures stand |
@@ -74,7 +61,7 @@ Move a player who can see it only with `Teleport.go(player, cframe)`: a voxel co
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
-| `src/server/Stations.luau` | Worker smash stations |
+| `src/server/Stations.luau` | The workers' four small smash zones; what happens in them is in [workers](workers.md) |
 | `src/server/Conveyor.luau` | The waiting toys' ceiling line |
 | `src/server/PixelSign.luau` | A lit sign with stepped corners, a title and a plate |
 | `src/shared/QueueLine.luau` | Pure: its path, places and times |

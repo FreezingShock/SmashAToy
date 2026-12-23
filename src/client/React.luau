@@ -8,10 +8,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Reactions = require(Shared:WaitForChild("Reactions"))
 
+local Coop = require(script.Parent.Coop)
 local Fx = require(script.Parent.Fx)
 local Settings = require(script.Parent.Settings)
 
 local React = {}
+
+local SQUEAK_AFTER = 0.08
 
 local toy: Instance? = nil
 local rest: { [BasePart]: CFrame } = {}
@@ -20,9 +23,10 @@ local nextSqueak = 0
 
 local push, pushAt = Vector3.zero, -10
 
--- the toy on that player's smash pad; this player's own if none is given
+-- the toy on that player's smash pad; if none is given, the one this player smashes: their own, or
+-- in an Arcade they are helping in, its owner's
 function React.toy(owner: Player?): Instance?
-	local id = (owner or Players.LocalPlayer).UserId
+	local id = if owner then owner.UserId else Coop.owner()
 	local factories = Workspace:FindFirstChild("Factories")
 	for _, plot in if factories then factories:GetChildren() else {} do
 		if plot:GetAttribute("Owner") == id then
@@ -31,6 +35,29 @@ function React.toy(owner: Player?): Instance?
 		end
 	end
 	return nil
+end
+
+-- the toy that stands nearest to a point, within that many studs: on a pad or in a worker's zone,
+-- whoever's it is
+function React.near(point: Vector3, reach: number): Instance?
+	local best: Instance?, nearest = nil, reach
+	local function look(folder: Instance?)
+		local model = folder and folder:FindFirstChildOfClass("Model")
+		local floor = model and model:GetAttribute("Floor")
+		local distance = if floor then (floor.Position - point).Magnitude else math.huge
+		if distance < nearest then
+			best, nearest = model, distance
+		end
+	end
+	local factories = Workspace:FindFirstChild("Factories")
+	for _, plot in if factories then factories:GetChildren() else {} do
+		look(plot:FindFirstChild("Toy"))
+		local stations = plot:FindFirstChild("Stations")
+		for _, station in if stations then stations:GetChildren() else {} do
+			look(station:FindFirstChild("StationToy"))
+		end
+	end
+	return best
 end
 
 local function settle()
@@ -55,7 +82,8 @@ function React.hit(power: number, shove: Vector3?)
 		nextSqueak = now + Config.SqueakGap
 		local left = current:GetAttribute("Left") or 1
 		-- higher and higher as it gets scared
-		Fx.play("squeak", 1 + (1 - left) * 0.47 + math.random() * 0.13)
+		-- a beat after the blow, so the thud is heard first
+		task.delay(SQUEAK_AFTER, Fx.play, "squeak", 1 + (1 - left) * 0.47 + math.random() * 0.13)
 	end
 end
 
@@ -72,8 +100,8 @@ end
 function React.update()
 	local current = React.toy()
 	if current ~= toy then
+		settle() -- one walked away from is left standing straight
 		toy = current
-		table.clear(rest)
 	end
 	if not toy or React.rising(toy) then
 		-- a place saved now would be up in the air, on a toy not yet full size

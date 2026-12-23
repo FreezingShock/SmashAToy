@@ -3,6 +3,7 @@
 --
 -- An attack:
 --   hit     seconds from the press to the moment the weapon touches the toy (or lets go of a shot)
+--   bare    true for the Fists: nothing is held, and `tip` is in the punching hand
 --   grip    height on the model where the hand holds it
 --   off     where the left hand holds it, for two-handed tools
 --   tip     the point that meets the toy; tipOn names the group it is on

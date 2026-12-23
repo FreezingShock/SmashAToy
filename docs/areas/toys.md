@@ -17,6 +17,9 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 - Put the Core on the far side of the neck from the piece meant to fall, or it never topples.
 - Read the printed `biggest drop`: a neck that looks thin can be held by one stray voxel.
 
+- Two pieces one voxel apart still touch if they share a face anywhere: brims, ears and raised hands beside a head held up three heads at once. Keep a clear column between them.
+- Pale eyes or a dark body hide the face. Put ink eyes on a mid or light color, and nothing in front of them.
+
 ## Gaps
 
 - A full [collection cabinet](../reference/collection.md) is about 5,000 parts, built only for the room you are near. Frame rate on a phone is unknown.
@@ -30,6 +33,7 @@ Designing and generating breakable toys, and the random traits and sizes they ro
 | `art/source/toys.py` | Builds every toy; the first batch |
 | `art/source/toys_common_epic.py` | 32 Common to Epic toys |
 | `art/source/toys_high.py` | Legendary to Divine toys |
+| `art/source/toys_high2.py` | 13 more of them |
 | `art/source/voxlib.py` | Drawing helpers, palette, size limits |
 | `src/shared/Traits.luau` | Traits and sizes: names, looks, rolls |
 | `src/shared/ToyStyle.luau` | How a voxel box looks, with its trait |

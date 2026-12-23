@@ -4,6 +4,7 @@
 -- upgrade. Faces never share a plane: stepped plates are cut into pieces that only meet edge to edge.
 local Config = require(script.Parent.Parent.Parent.Config)
 local Rarity = require(script.Parent.Parent.Parent.Rarity)
+local BuyWords = require(script.Parent.Parent.Parent.BuyWords)
 local Kit = require(script.Parent.Kit)
 
 local DARK, GOLD, WHITE = Kit.Dark, Kit.Gold, Kit.White
@@ -26,7 +27,7 @@ local CROWN = {
 
 -- tier and stage: how far the player is. cost: price of the next step, or nil at the very end.
 -- bonus: what the next step brings, for the prompt.
-export type Progress = { tier: number, stage: number, cost: number?, bonus: string? }
+export type Progress = { tier: number, stage: number, cost: number?, bonus: string?, afford: boolean? }
 
 -- the claw drawn on the back
 local CLAW = {
@@ -41,6 +42,14 @@ local CLAW = {
 }
 
 local Sign = {}
+
+-- the price button's face and glow: red while the owner's coins fall short
+function Sign.button(afford: boolean?): ({ number }, { number })
+	if afford == false then
+		return { 156, 30, 46 }, { 255, 82, 96 }
+	end
+	return BUTTON, GREEN
+end
 
 local function thousands(n: number): string
 	local text = tostring(math.floor(n))
@@ -65,6 +74,12 @@ function Sign.words(p: Progress): (string, string, string, string)
 	end
 	local steps = Kit.MaxStage - p.stage + (if following then 1 else 0)
 	return here, `{steps} MORE`, `TO {if following then string.upper(following) else "THE TOP"}`, thousands(p.cost)
+end
+
+-- what one press of its button buys
+function Sign.buys(p: Progress): string
+	local at = Kit.MaxStage * (p.tier - 1) + p.stage
+	return BuyWords.stages(at, at + 1, Kit.MaxStage)
 end
 
 function Sign.parts(p: Progress): { any }
@@ -185,10 +200,18 @@ function Sign.parts(p: Progress): { any }
 	words("Bonus", 0, 3.05, 0.68, 6.3, 0.55, bonus, GREEN, INK, "name")
 
 	-- the price on a big arcade button
-	local face = if p.cost then BUTTON else { 150, 96, 16 }
+	local face, glow = Sign.button(p.afford)
+	if not p.cost then
+		face, glow = { 150, 96, 16 }, GOLD
+	end
 	plate("PriceFrame", 0, 1.85, 0.72, 6.5, 1.75, 0.2, 0.22, GOLD, metal)
-	plate("PriceGlow", 0, 1.85, 0.86, 6.1, 1.4, 0.08, 0.16, if p.cost then GREEN else GOLD, { material = "Neon" })
-	words("Price", 0, 1.85, 0.96, 5.5, 1.22, price, if p.cost then WHITE else { 255, 236, 150 }, face, "value")
+	plate("PriceGlow", 0, 1.85, 0.86, 6.1, 1.4, 0.08, 0.16, glow, { material = "Neon" })
+	if p.cost then
+		words("Buys", 0, 2.19, 0.96, 5.5, 0.54, Sign.buys(p), WHITE, INK, "heading")
+		words("Price", 0, 1.55, 0.96, 5.5, 0.74, price, WHITE, face, "value")
+	else
+		words("Price", 0, 1.85, 0.96, 5.5, 1.22, price, { 255, 236, 150 }, face, "value")
+	end
 
 	-- the back, which players can walk behind: a framed panel with a claw and the machine's name
 	local turned = { rot = { 0, 180, 0 } }

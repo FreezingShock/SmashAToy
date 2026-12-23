@@ -29,6 +29,9 @@ PromptStyles.Default = { face = "violet", icon = "gear", enter = "pop", idle = "
 PromptStyles.Presets = {
 	-- the beacon sits on the front panel, under the prizes and their labels
 	claw = { face = "cyan", icon = "claw", enter = "drop", idle = "swing", notice = 26, beaconLift = 0 },
+	capsule = { face = "pink", icon = "capsule", enter = "drop", idle = "bob", notice = 26, beaconLift = 0 },
+	fuse = { face = "orange", icon = "fuse", enter = "drop", idle = "wiggle", notice = 26, beaconLift = 0 },
+	chute = { face = "lime", icon = "worker_ticket", enter = "drop", idle = "bob", notice = 26, beaconLift = 0 },
 	sell = { face = "yellow", icon = "bag", enter = "toss", idle = "wiggle" },
 	-- a toy on the collection cabinet: fifty of them, so no beacons
 	collection = { face = "violet", icon = "book", enter = "pop", idle = "bob", notice = 0, lift = 1.6 },
@@ -42,6 +45,8 @@ PromptStyles.Presets = {
 	nextToy = { face = "yellow", icon = "claw", enter = "drop", idle = "swing", notice = 6 },
 	quickSell = { face = "yellow", icon = "coin", enter = "toss", idle = "wiggle" },
 	shopItem = { face = "orange", icon = "deal", enter = "pop", idle = "bob", notice = 14 },
+	-- the console at the smash pad
+	rebirth = { face = "violet", icon = "star", enter = "rise", idle = "pulse", notice = 18, lift = 5.6 },
 	-- not open yet: grey means unavailable; give each one its own rim color
 	soon = { face = "grey", icon = "lock", enter = "slide", idle = "none", notice = 18 },
 }

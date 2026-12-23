@@ -1,6 +1,7 @@
--- lune run tools/highlights/film <out.jsonl> <new|old|none> [seconds] [claw model] [show=all|toy|npc|machine|pile|fly|rarity|stands|traits]
+-- lune run tools/highlights/film <out.jsonl> <new|old|none> [seconds] [claw model] [show=all|toy|npc|machine|pile|fly|rarity|stands|traits|crowd|few]
 -- `fly` is parts of every rarity bursting out, landing and flying to a player; `rarity` is a row of machines, `stands` Penny's and Rusty's counters
--- and small toys lit as they are under the claw, `traits` toys of three sizes in the colors of every trait.
+-- and small toys lit as they are under the claw, `traits` toys of three sizes in the colors of every trait,
+-- `crowd` 220 loose Common parts and `few` nine of them.
 -- A claw machine, a character, a toy being smashed and loose parts, lit by client/Highlighter ("new"), or
 -- by a stand-in for Roblox's Highlight ("old"). Then: node tools/weapons/render.mjs <out.jsonl> <out.mp4>
 local fs = require("@lune/fs")
@@ -67,7 +68,19 @@ for i = 1, 26 do
 	local c, core = colors[i % 5 + 1], i == 9
 	local size = V.new(0.9 + math.random() * 0.6, 0.8 + math.random() * 0.4, 0.9 + math.random() * 0.6)
 	table.insert(lines, { i, V.new(3 + (i % 7) * 2.1 + math.random() * 0.4, size.Y / 2, -7.5 - (i // 7) * 2.1 + math.random() * 0.4), size,
-		if core then roblox.Color3.fromRGB(180, 255, 240) else roblox.Color3.fromRGB(c[1], c[2], c[3]), roblox.Enum.Material.SmoothPlastic, 0, 3, 10, core, 1, "", nil })
+		if core then roblox.Color3.fromRGB(255, 214, 40) else roblox.Color3.fromRGB(c[1], c[2], c[3]), roblox.Enum.Material.SmoothPlastic, 0, 3, 10, core, 1, "", nil })
+end
+if show == "crowd" or show == "few" then
+	-- what a big break leaves behind, all Common: the brightest colors, so the worst case
+	table.clear(lines)
+	for i = 1, if show == "few" then 9 else 220 do
+		local size = V.one * (if i % 17 == 0 then 2.6 else 1.1 + math.random() * 0.5)
+		local turn, far = math.random() * math.pi * 2, if show == "few" then 2 + math.random() * 4 else 3 + math.random() * 10
+		table.insert(lines, { i, V.new(math.cos(turn) * far, size.Y / 2, math.sin(turn) * far - 8), size,
+			roblox.Color3.fromRGB(70 + i % 4 * 45, 50, 190), roblox.Enum.Material.SmoothPlastic, 0, 3, 10, false, 1, "Common", nil })
+	end
+	world:ClearAllChildren()
+	npc = Cast.build("rusty", world, CF.new(0, 0, -20) * CF.Angles(0, math.pi, 0))
 end
 -- parts of every rarity: they burst out, land, and go to the player
 local Rarity = get(shared, "Rarity")
@@ -133,6 +146,7 @@ local cam = if show == "toy" then { at = { 0, 9, -15 }, look = { 6.5, 4.2, -1 },
 	elseif fly then { at = { 0, 11, -23 }, look = { 0, 1.6, -4 }, fov = 46 }
 	elseif show == "rarity" then { at = { 0, 12, -56 }, look = { 0, 5.5, 3 }, fov = 44 }
 	elseif show == "stands" then { at = { -4, 11, -27 }, look = { 3, 6, 2 }, fov = 56 }
+	elseif show == "crowd" or show == "few" then { at = { 0, 13, -31 }, look = { 0, 1, -9 }, fov = 55 }
 	elseif show == "traits" then { at = { 0, 22, -58 }, look = { 0, 7, 4 }, fov = 58 }
 	elseif show == "pile" then { at = { 6, 8, -21 }, look = { 9, 0, -10 }, fov = 40 }
 	else { at = { 0, 13, -33 }, look = { -3, 5, 0 }, fov = 52 }

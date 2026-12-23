@@ -94,9 +94,27 @@ for _, toy in toys do
 	end
 end
 
+-- each unlock is a step up: a dearer weapon never does less a second of swinging, or a second of recharge.
+-- Cuts differ on top of this, so two can tie here (bat and drill); design/tool_balance smashes real toys
+do
+	local last = { [false] = 0, [true] = 0 }
+	local dearest = table.clone(Tools.List)
+	table.sort(dearest, function(a, b)
+		return a.cost < b.cost
+	end)
+	for _, tool in dearest do
+		if tool.cost > 0 then
+			local waits = tool.cooldown > 0
+			local rate = tool.power * (tool.bites or 1) / (if waits then tool.cooldown else tool.interval)
+			check(rate >= last[waits] - 1e-9, tool.id .. " does less than a cheaper weapon")
+			last[waits] = rate
+		end
+	end
+end
+
 -- a new player's hammer still gets through the first toys, whatever they rolled
 local new = Rules.newData()
-local hammer = Tools.List[1]
+local hammer = Tools.get("hammer")
 local worstPlain, worstRolled = 0, 0
 for _, toy in toys do
 	if toy.rarity == "Common" then

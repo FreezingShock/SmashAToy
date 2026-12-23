@@ -49,7 +49,7 @@ local function middle(put)
 	put("arrows_aqua", 15, 0, 90)
 	put("arrows_gold", -20, 5, -71)
 	put("arrows_gold", -20, -5, -109)
-	put("planter_flowers", -5, -22.5, 0)
+	put("planter_flowers", -10, -22.5, 0)
 	put("plant_palm", -29, 19.5, 20)
 	put("plant_palm", -29, -19.5, 140)
 	put("plant_topiary", 17, 22.5, 0)
@@ -73,8 +73,8 @@ local function middle(put)
 	put("tree_green", -145, 15, 12)
 	put("tree_blossom", -143, -15, 63)
 	put("mosaic_star", -137, 2, 45)
-	put("planter_flowers", -127, -21, 8)
-	put("planter_flowers", -128, 21, -6)
+	put("planter_flowers", -120, -21, 8)
+	put("planter_flowers", -120, 21, -6)
 	put("rug_round_aqua", -112, 0)
 	put("tree_blossom", -112, 0, 24)
 	put("bench_cushion_sea", -112, 11, 180)
@@ -102,8 +102,8 @@ local function middle(put)
 	put("bench_cushion_berry", 118, -11, 0)
 	put("die_red", 108, 20, 12)
 	put("die_blue", 113, 15.5, 55)
-	put("tokens", 129, -18, 40)
-	put("plant_cactus", 130, 17, -30)
+	put("tokens", 122, -18, 40)
+	put("plant_cactus", 123, 19, -30)
 	put("plant_blades", 108, -20, 20)
 	put("mosaic_coin", 135, 0)
 
@@ -196,7 +196,8 @@ local function overhead(put)
 	for _, at in { { -154, 12 }, { -110, -12 }, { 66, 0 }, { 110, 12 }, { 154, -12 } } do
 		put("mobile_cubes", at[1], at[2], 0, TRUSS_Y - 8)
 	end
-	for _, at in { { -198, 0 }, { -154, -14 }, { -110, 14 }, { -22, -14 }, { -22, 14 }, { 110, -13 }, { 154, 13 }, { 198, 0 } } do
+	-- the two at the ends hang beside the entrance sign and the leaderboard, never in front of them
+	for _, at in { { -198, -25 }, { -154, -14 }, { -110, 14 }, { -22, -14 }, { -22, 14 }, { 110, -13 }, { 154, 13 }, { 198, 25 } } do
 		put("mobile_star", at[1], at[2], 0, TRUSS_Y - 6)
 	end
 end
@@ -214,36 +215,40 @@ end
 
 -- One player room's dressing at an expansion level. Everything keeps to the walls and corners:
 -- the side walls stay open to walk along, and the pad, belt and stations keep their room.
+-- The strip along the back wall (x -34 to 38, 11 deep) stays empty: it belongs to the workers. The
+-- Toy Cannon fills the back left corner until the room grows behind it.
 function DecorLayout.room(level: number): { Place }
 	local list: { Place } = {}
 	local put = placer(list)
 	local edge, back = Rooms.bounds(level)
 	local front = Layout.roomSize / 2
 
-	put("plant_palm", -edge + 10, back + 6, 25)
-	put("plant_leafy", edge - 10, back + 4, 160)
-	put("plant_topiary", -36, front - 3.5)
-	-- clear of the gold arch a grown Arcade has at x 9.5
-	put("plant_cactus", 13.5, front - 3.5, 180)
-	put("plant_blades", -13.5, front - 3, 180)
-	put("die_blue", -edge + 6, back + 12, 24)
-	put("tokens", edge - 15, back + 7, 50)
-
-	for i, x in { -36, 36 } do
-		put(({ "art_hammer", "art_burst" })[i], x, back, 0, 4.3)
+	local corner = level > 0 -- room for anything behind the Toy Cannon
+	if corner then
+		put("plant_palm", -edge + 10, back + 6, 25)
+		put("die_blue", -edge + 6, back + 12, 24)
+		put("art_hammer", -38.5, back, 0, 4.3)
+		put("mobile_star", -edge + 10, back + 10, 0, Layout.wall.height - 6)
 	end
-	put("neon_smash", -edge, back + 12, 90, 5.8)
+	-- the right wall, between the workers' strip and the trophies
+	put("plant_leafy", edge - 4, back + 14, 250)
+	put("plant_cactus", edge - 4, back + 20, 270)
+	-- the left wall, past Toy Drop's board
+	put("plant_topiary", -edge + 4, -14)
+	put("plant_blades", -edge + 4, -18.5, 90)
+	put("tokens", edge - 10, back + 14, 50)
+
+	put("art_burst", 36, back, 0, 4.3)
 	put("art_coin", edge, back + 12, 270, 4.3)
-	put("art_rocket", -36, front, 180, 4.3)
 
 	put("rug_small", -34, 27)
 	put("mosaic_star", -edge + 11, back + 34)
 	put("mosaic_hammer", edge - 14, back + 16)
 
 	for _, x in { -1, 1 } do
-		put("mobile_star", x * (edge - 10), back + 10, 0, Layout.wall.height - 6)
 		put("mobile_star", x * (edge - 10), front - 10, 0, Layout.wall.height - 6)
 	end
+	put("mobile_star", edge - 10, back + 10, 0, Layout.wall.height - 6)
 	return list
 end
 

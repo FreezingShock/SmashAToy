@@ -25,6 +25,7 @@ local UNFOUND = Color3.fromRGB(70, 60, 112) -- a toy not won yet is a dim silhou
 local ACROSS = 5 -- toys on a shelf board
 
 local chosen: number? = nil -- the rarity last looked at, kept between visits
+local fellBack = false -- Common was picked for a player short of coins, not by them
 
 local function rgb(value: { number }): Color3
 	return Color3.fromRGB(value[1], value[2], value[3])
@@ -79,10 +80,11 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 		local tall = 1 / math.max(rows, 2)
 		local top = (if rows == 1 then 0.25 else 0) + (row - 1) * tall
 		local band = Ui.clear({ Position = UDim2.fromScale(0, top), Size = UDim2.fromScale(1, tall), ZIndex = 2, Parent = stage })
-		local lift = if compact then 22 else 34 -- the board and the names on it
-		if Art.ready("shelf") then
+		local lift = 34 -- the board and the names on it, two lines of them on a phone
+		-- a phone's two lines of name need a plain plate: the lit shelf's edge would run through them
+		if Art.ready("shelf") and not compact then
 			Art.new("shelf", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -20, 0, lift),
-				ImageColor3 = color:Lerp(C.text, 0.25), Parent = band }, if compact then 0.6 else 0.9)
+				ImageColor3 = color:Lerp(C.text, 0.25), Parent = band }, 0.9)
 		else
 			Ui.box({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -20, 0, lift),
 				BackgroundColor3 = color:Lerp(C.ink, 0.55), Parent = band }, 6)
@@ -103,8 +105,13 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 				Icons.new("check", if compact then 18 else 28, spot).Position = UDim2.new(0.78, 0, 0, 8)
 			end
 			local label = Ui.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -3 else -5),
-				Size = UDim2.new(1, -4, 0, if compact then 15 else 22), TextSize = if compact then 10 else 15, TextWrapped = false, Text = toy.name,
+				Size = UDim2.new(1, -4, 0, if compact then 34 else 22), TextSize = if compact then 16 else 15, TextWrapped = compact, Text = toy.name,
 				TextColor3 = if toy.won > 0 then C.text else C.muted, ZIndex = 3, Parent = spot })
+			if compact then
+				-- a long name takes a second line, and shrinks only if that is not enough
+				label.TextScaled, label.TextYAlignment = true, Enum.TextYAlignment.Bottom
+				Ui.make("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 12, Parent = label })
+			end
 			Theme.outline(label, nil, 0.12)
 			Tooltip.attach(spot, function()
 				return Tips.prize(toy, tier.rarity)
@@ -115,9 +122,12 @@ local function drawStage(stage: Frame, tier: any, color: Color3, compact: boolea
 	return arriving
 end
 
+ClawMenu.drawToys = drawStage
+
 -- every outcome with its chance -------------------------------------------------------------------
 
-local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean)
+-- an empty list of chances: what adds a line of text to it, and what adds a block of chips
+function ClawMenu.oddsList(stage: Frame, compact: boolean): ((string, Color3, number) -> (), ({ Odds.Line }, string?, Color3) -> ())
 	local list = Panels.kit.scroller({ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), ZIndex = 2, Parent = stage })
 	Ui.make("UIListLayout", { Padding = UDim.new(0, if compact then 5 else 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	local order = 0
@@ -160,19 +170,24 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 				spec.value, spec.icon = nil, "" -- the picture is beside it already
 				Tag.new(chip, spec, if compact then 10 else 14, if compact then 16 else 22).Position = UDim2.fromOffset(left, if compact then 2 else 4)
 			else
-				Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 11 else 15,
+				Ui.text({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - wide, if entry.id then 0.58 else 1, 0), TextSize = if compact then 12 else 15,
 					TextWrapped = false, TextColor3 = own:Lerp(C.text, 0.25), TextXAlignment = Enum.TextXAlignment.Left, Text = entry.name, Parent = chip })
 			end
 			if entry.id then
 				Ui.text({ Position = UDim2.new(0, left, if spec then 0.65 else 0.55, 0), Size = UDim2.new(1, -left - 6, if spec then 0.3 else 0.4, 0), FontFace = Theme.Fonts.body,
-					TextSize = if compact then 9 else 13, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
+					TextSize = if compact then 11 else 13, TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 					Text = `1 in {Ui.number(entry.oneIn :: number)}{if entry.value ~= 1 then `  •  x{entry.value} value` else ""}`, Parent = chip })
 			end
 			Ui.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0, wide, if entry.id then 0.58 else 1, 0),
-				FontFace = Theme.Fonts.value, TextSize = if compact then 10 else 14, TextColor3 = C.cream, TextWrapped = false,
+				FontFace = Theme.Fonts.value, TextSize = if compact then 12 else 14, TextColor3 = C.cream, TextWrapped = false,
 				TextXAlignment = Enum.TextXAlignment.Right, Text = Odds.text(entry.percent), Parent = chip })
 		end
 	end
+	return line, chips
+end
+
+local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean)
+	local line, chips = ClawMenu.oddsList(stage, compact)
 	local heading, note = if compact then 15 else 22, if compact then 11 else 16
 	local names = {}
 	for i, toy in tier.toys do
@@ -188,10 +203,13 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 	line("Size, rolled for each toy", C.cream, heading)
 	chips(Odds.sizes(), "size_", C.edge)
 	line("Trait and size values multiply.", C.soft, note)
-	line(`Each of the {Economy.Drift.cards} arrow cards`, C.cream, heading)
-	chips(Odds.arrows(), nil, C.edge)
-	line(`Arrows push the claw before it goes down, each way as often as the others. Every gold arrow adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth.`,
+	line(`Each of the {Economy.Drift.cards} cards rolled before the claw goes down`, C.cream, heading)
+	chips(Odds.cards(), nil, C.edge)
+	line(`Arrows push the claw, each way as often as the others. A gold one adds {math.round(Economy.Drift.goldValue * 100)}% to what the toy is worth. A magnet lines the claw up with the nearest toy, a twister throws it anywhere, and a scramble makes all toys trade places. A twin grab brings the toy beside yours along, if you have room for it.`,
 		C.soft, note)
+	line("Trait for all: which trait every toy gets for that play", C.cream, heading)
+	chips(Odds.starTraits(), "trait_", C.edge)
+	line("A toy whose own trait is worth more keeps it.", C.soft, note)
 	line("Claw tickets from Cores", C.cream, heading)
 	local cores = {}
 	for i, info in Economy.ToyTiers do
@@ -199,7 +217,7 @@ local function drawOdds(stage: Frame, tier: any, color: Color3, compact: boolean
 		table.insert(cores, { name = `{info.rarity} Core`, percent = Economy.Tickets.chance[i] * 100, color = look.trim })
 	end
 	chips(cores, nil, C.edge)
-	line(`Bag a toy's Core for this chance of a claw ticket. A ticket is a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Premium).`,
+	line(`Bag a toy's Core for this chance of a claw ticket. A ticket is a free play on your newest machine. One also arrives every {Economy.Tickets.every / 60} minutes you play ({Economy.Tickets.premium / 60} with Roblox Plus or Premium).`,
 		C.soft, note)
 	local stageBonus = math.round((Economy.StageValue[tier.stage or 1] - 1) * 100)
 	if stageBonus > 0 then
@@ -210,6 +228,7 @@ end
 -- the window ----------------------------------------------------------------------------------------
 
 function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
+	local opening = true -- the first state drawn picks the shelf
 	local kit = Panels.kit
 	local window, header = kit.frame(parent, compact, C.blue, "PRIZES")
 	local coins = kit.closeAndCoins(header, compact, actions.close)
@@ -269,7 +288,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 				return Tips.shelf(tier)
 			end)
 			button.Activated:Connect(function()
-				chosen = i
+				chosen, fellBack = i, false
 				draw(last)
 			end)
 		end
@@ -327,6 +346,17 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			return
 		end
 		last = state
+		if opening then
+			opening = false
+			if fellBack then
+				chosen, fellBack = nil, false
+			end
+			-- short for the newest rarity (a ticket would make it free): open on Common instead
+			local newest = state.tiers[state.tier]
+			if (not chosen or chosen == state.tier) and state.tier > 1 and state.coins < newest.playCost then
+				chosen, fellBack = 1, true
+			end
+		end
 		if not chosen or chosen > #state.tiers then
 			chosen = state.tier
 		end

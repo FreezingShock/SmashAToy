@@ -260,9 +260,9 @@ do
 	Mock.step(4)
 	local piece = Loose.list(me)[1]
 	check(piece.perched, "it rests on the toy")
-	Loose.settle(me, low)
+	Loose.settle(low.middle, low)
 	check(#inbox(me, "toss") == 0, "and stays while that holds")
-	Loose.settle(me)
+	Loose.settle(low.middle)
 	check(not piece.perched and piece.position.Y < 1 and #inbox(me, "toss") == 1, "then drops to the floor")
 	Loose.drain(me)
 end
@@ -279,7 +279,7 @@ do
 		meter = { a, b }
 	end
 	Voxels.init()
-	Voxels.setState({ bagVoxels = 0, capacity = 3 * MANY, sellRate = 2 })
+	Voxels.setState({ sold = true, bagVoxels = 0, capacity = 3 * MANY, sellRate = 2 })
 	-- through the client's own table, so a message with no handler fails here
 	local handlers = Mock.require(Arcade.client:FindFirstChild("Messages"):FindFirstChild("Smash"))
 	Loose.init(function(player, kind, payload)
@@ -296,7 +296,12 @@ do
 		end
 		return n
 	end
-	for _ = 1, MANY do
+	for _ = 1, 8 do
+		drop(3, 5, { blast = 1 })
+	end
+	Mock.step(2.5, 1 / 60)
+	check(Voxels.stats().outlines == 8, `every piece of a few wears an outline, got {Voxels.stats().outlines}`)
+	for _ = 9, MANY do
 		drop(3, 5, { blast = 1 })
 	end
 	local crumbs = 0
@@ -309,7 +314,7 @@ do
 	local stats = Voxels.stats()
 	check(crumbs > 0, "breaking off throws crumbs")
 	check(stats.pieces == D.MaxPerPlayer and stats.moving == 0 and stats.crumbs == 0, `pieces that lie still cost nothing, got {stats.moving} moving`)
-	check(count("Highlight") == 0 and stats.outlines >= D.Outlines and stats.outlines <= D.Outlines + 6, `the nearest pieces wear an outline, got {stats.outlines}`)
+	check(count("Highlight") == 0 and stats.outlines >= 8 and stats.outlines <= D.Outlines / 2, `in a big pile only the nearest pieces wear an outline, got {stats.outlines}`)
 	local function glow(red: boolean): number
 		local n = 0
 		for _, p in Mock.workspace:FindFirstChild("VoxelGlow"):GetChildren() do
@@ -319,7 +324,7 @@ do
 	end
 	get(Arcade.client, "GlowBars").flush()
 	check(glow(false) >= D.MaxPerPlayer, "every piece has its glowing slab")
-	check(glow(false) >= D.MaxPerPlayer + D.Outlines * 4, `and the outlines are really there, {glow(false)} blocks`)
+	check(glow(false) >= D.MaxPerPlayer + stats.outlines * 4, `and the outlines are really there, {glow(false)} blocks`)
 	check(stats.tags == D.Labels, "the nearest pieces have a price tag")
 	local folderParts = 0
 	for _, d in folder:GetDescendants() do
@@ -337,7 +342,7 @@ do
 			check(value and tonumber(value) and tonumber(value) >= 10, `a tag shows what the piece sells for, got {value}`)
 		end
 	end
-	Voxels.setState({ bagVoxels = 3 * MANY, capacity = 3 * MANY, sellRate = 2 })
+	Voxels.setState({ sold = true, bagVoxels = 3 * MANY, capacity = 3 * MANY, sellRate = 2 })
 	Mock.step(0.2, 1 / 60)
 	check(glow(true) == glow(false), "the glow turns red when the bag is full")
 
@@ -447,6 +452,54 @@ do
 		end
 	end
 	check(ahead == 1 and tags == 2, `the Core's tag is in front and the two over it give way, got {ahead} and {tags}`)
+	Voxels.clear({ who = 1 })
+	-- however far the camera is, the nearest cards are whole: the magnet takes what lies close by
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(V.new(0, 16, D.LabelRange - 8), V.new(0, 0, 0))
+	Voxels.loose({ who = 1, add = { line(9100, V.new(-4, 0.5, 0), false), line(9101, V.new(4, 0.5, 0), false) }, grow = {}, blast = 0, at = V.zero })
+	Mock.step(0.5)
+	Voxels.update(1 / 60)
+	local whole = 0
+	for _, d in Mock.workspace:FindFirstChild("LooseVoxels"):GetDescendants() do
+		if d.ClassName == "BillboardGui" and d.Enabled then
+			whole += if d:FindFirstChild("Space").Visible then 1 else 0
+		end
+	end
+	check(whole == 2, `cards far off still show the bag space, got {whole} of 2`)
+	Voxels.clear({ who = 1 })
+
+	-- the fight camera sees past what is right in front of it
+	local CombatCam = get(Arcade.client, "CombatCam")
+	local active, fighting = CombatCam.active, true
+	CombatCam.active = function()
+		return fighting
+	end
+	Mock.workspace.CurrentCamera.CFrame = CF.lookAt(V.new(0, 3, 10), V.new(0, 2, 0))
+	local spots = { V.new(0, 0.5, 6), V.new(8, 0.5, -12) }
+	Voxels.loose({ who = 1, add = { line(9200, spots[1], false), line(9201, spots[2], false) }, grow = {}, blast = 0, at = V.zero })
+	local function look(): ({ [number]: number }, number)
+		Mock.step(0.5)
+		Voxels.update(1 / 60)
+		local gone, tags_ = {}, 0
+		for _, d in Mock.workspace:FindFirstChild("LooseVoxels"):GetDescendants() do
+			if d.ClassName == "BillboardGui" and d.Enabled then
+				tags_ += 1
+			elseif d.ClassName == "Part" then
+				for i, spot in spots do
+					if (d.Position - spot).Magnitude < 0.1 then
+						gone[i] = d.LocalTransparencyModifier
+					end
+				end
+			end
+		end
+		return gone, tags_
+	end
+	local gone, shownTags = look()
+	check(gone[1] == 1 and gone[2] == 0, `a part by the fight camera is gone, one far off is not: {gone[1]}, {gone[2]}`)
+	check(shownTags == 1, `and its price tag with it, got {shownTags} tags`)
+	fighting = false
+	gone, shownTags = look()
+	check(gone[1] == 0 and gone[2] == 0 and shownTags == 2, "all of it is back once the camera is the player's again")
+	CombatCam.active = active
 	Voxels.clear({ who = 1 })
 end
 Arcade.done("loose voxel")

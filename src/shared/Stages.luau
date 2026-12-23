@@ -1,0 +1,26 @@
+--!strict
+-- Pure: which parts of the play screen a player has met yet. A new player starts with only the
+-- toy's health bar, the guide card and the hotbar; the rest arrives as it starts to matter.
+local Stages = {}
+
+export type Shown = {
+	money: boolean, -- coins and the bag meter: from the first break
+	menu: boolean, -- the menu buttons: from the first sale
+	tickets: boolean, -- from the first claw play
+	sprint: boolean, -- from the first sale, or the first time out of their Arcade
+}
+
+-- `s` is the server's state; `out` is true once the player has stood outside their own Arcade
+function Stages.of(s: any, out: boolean?): Shown
+	local played = (s.grabs or 0) > 0 or next(s.won or {}) ~= nil
+	local sold = played or s.sold == true
+	local broke = sold or (s.bagVoxels or 0) > 0 or (s.loose or 0) > 0
+	return { money = broke, menu = sold, tickets = played, sprint = sold or out == true }
+end
+
+-- until the first sale: the guide counts nothing and only a few parts wear a price
+function Stages.firstRound(s: any): boolean
+	return not Stages.of(s).menu
+end
+
+return Stages

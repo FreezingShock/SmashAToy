@@ -248,7 +248,7 @@ function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: n
 	end
 	local stations = 0
 	for _, station in Layout.stations do
-		stations = math.max(stations, math.abs(station.x) + 6)
+		stations = math.max(stations, math.abs(station.x) + 7)
 	end
 	-- the trophy shelves and their sign, on the right wall
 	local shelfZ, shelfHalf = 0, 0
@@ -282,8 +282,8 @@ function Surfaces.room(parent: Instance, origin: CFrame, width: number, depth: n
 		local x = s * (width / 2 - run / 2)
 		local posts = { 0 }
 		for _, spec in Layout.items do
-			-- the upgrades board hangs on this wall, where the pilaster would be
-			if spec.kind == "board" and math.abs(spec.x - x) < spec.w / 2 + 1.5 then
+			-- the UPGRADES board and the gear stand on this wall, where the pilaster would be
+			if spec.yaw == 180 and math.abs(spec.x - x) < spec.w / 2 + 1.5 then
 				posts = {}
 			end
 		end

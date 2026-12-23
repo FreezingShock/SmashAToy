@@ -50,7 +50,7 @@ local PROPS = { "Name", "Size", "Position", "AnchorPoint", "LayoutOrder", "ZInde
 	"CornerRadius", "Thickness", "Color", "ApplyStrokeMode", "StrokeSizingMode", "Transparency", "Enabled", "Mode",
 	"BlurRadius", "Offset", "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight", "Padding", "FillDirection",
 	"HorizontalAlignment", "VerticalAlignment", "CellSize", "CellPadding", "Scale", "CanvasPosition", "MaxTextSize",
-	"RichText" }
+	"RichText", "PlaceholderText", "PlaceholderColor3" }
 local function plainValue(value: any): any
 	local kind = typeof(value)
 	if kind == "UDim2" then
@@ -164,6 +164,34 @@ function Write.world(workspace: any): { any }
 		end
 	end
 	return parts
+end
+
+-- Signs with their real fonts: a screen for render.mjs for every SurfaceGui of `inside`, and the
+-- parts that put the drawn pictures on their boards in `world` (from Write.world, whose own rough
+-- lettering of the same signs is taken off).
+function Write.signs(inside: { any }, world: { any }): { [string]: any }
+	local screens, count = {}, 0
+	for _, p in world do
+		p.sign = nil
+	end
+	for _, root in inside do
+		for _, gui in root:GetDescendants() do
+			if gui.ClassName == "SurfaceGui" then
+				local part = gui.Parent
+				local face = (gui.Face or roblox.Enum.NormalId.Front).Name
+				local wide = if face == "Left" or face == "Right" then part.Size.Z else part.Size.X
+				local screen = Write.gui(gui)
+				screen.BackgroundTransparency = 1
+				screen.view = { math.round(wide * gui.PixelsPerStud), math.round(part.Size.Y * gui.PixelsPerStud) }
+				count += 1
+				local name = `sign_{count}`
+				screens[name] = screen
+				table.insert(world, { cf = Write.round({ part.CFrame:GetComponents() }), size = { part.Size.X, part.Size.Y, part.Size.Z }, color = { 0, 0, 0 }, t = 1,
+					sign = { text = "", color = { 0, 0, 0 }, face = face, picture = name } })
+			end
+		end
+	end
+	return screens
 end
 
 return Write

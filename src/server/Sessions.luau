@@ -1,12 +1,13 @@
 -- Everyone playing: their session, the remotes, and sending to their screen.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
 local Frenzy = require(Shared.Frenzy)
 local Rules = require(Shared.Rules)
 
 local Server = script.Parent
-local ClawGame = require(Server.ClawGame)
 local Save = require(Server.Save)
 local World = require(Server.World)
 
@@ -27,31 +28,39 @@ export type Session = {
 	data: Rules.Data,
 	save: Save.Session,
 	canSave: boolean,
-	game: ClawGame.Round?, -- while playing the claw
-	morphing: boolean, -- while the claw machine turns into its next stage
+	game: any, -- while playing: a ClawGame.Round, Toy Drop's (DropGame) or the Toy Cannon's (CannonGame)
+	below: boolean, -- down in the rebirth area: the body waits under the pad (Features/Rebirth)
+	refit: number?, -- after a rebirth: the first part of the room that does not match the save yet (Refit.later)
+	rebirthAsked: number?, -- when the player first pressed REBIRTH at the console; a second press does it
+	morphing: boolean, -- while the claw machine, Toy Drop or Toy Cannon turns into its next stage
 	pit: { any }, -- the toys in the claw machine
 	pitTier: number,
 	pits: { [number]: { any } }, -- one pit per rarity, so switching never rerolls one
+	board: any, -- Toy Drop's cups and gold pegs (DropGame)
+	range: any, -- the Toy Cannon's toys, nil until it is built (CannonGame)
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, stocked: boolean?, softened: boolean?, misses: number? }?,
-	firstVisit: boolean, -- a new player who has not arrived yet: they start in the hall
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, first: boolean? }?,
+	firstVisit: boolean, -- a new player who has not arrived yet: they start by their first toy
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
-	crew: { [string]: any }, -- hired workers on the floor (see Crew)
-	stations: { [number]: any }, -- the toys on the worker stations (see StationWork)
-	lastToy: string?, -- what the Stocker fetches again
+	crew: { [string]: any }, -- the equipped workers on the floor, by id (see Crew)
+	stations: { [number]: any }, -- the toys in the workers' smash zones (see StationWork)
 	busyUntil: number, -- no tool can be used before this
 	freeAt: number, -- no tool can be used away from the toy before this
 	risingUntil: number, -- the toy on its way to the pad cannot be hit yet
+	unseen: boolean?, -- the toy on the pad was just won and its owner still watches the reveal
 	feedAt: number?, -- when the next queued toy is brought to the pad
 	landsAt: number, -- when the last thrown tool has hit
 	readyAt: { [string]: number }, -- per-tool cooldowns
 	lastAction: number,
+	closing: boolean?, -- the server is shutting down and this save is being written: nothing changes now
 	dirty: boolean,
 	hinted: number,
-	premium: boolean, -- Roblox Premium when last looked, for the ticket timer
+	premium: boolean, -- Roblox Plus or Premium when last looked, for the ticket timer
 	waiting: number, -- codex rewards ready, to announce new ones
 	passes: { [string]: boolean }, -- owned game passes, by Store id
+	passesRead: boolean?, -- Roblox has said which passes they own
+	awayIn: number?, -- seconds the pay for the time away still waits at most (server/Away)
 	restricted: boolean, -- Roblox does not allow this player paid random items
 }
 
@@ -80,6 +89,15 @@ end
 function Sessions.near(player: Player, position: Vector3, distance: number): boolean
 	local _, root = Sessions.character(player)
 	return root ~= nil and (root.Position - position).Magnitude <= distance
+end
+
+-- the time a client says it pressed something, if that is close to the server's clock
+function Sessions.pressTime(stamp: any): number?
+	local now = Workspace:GetServerTimeNow()
+	if type(stamp) ~= "number" or stamp ~= stamp or stamp > now + 0.15 or stamp < now - Config.Claw.Latency then
+		return nil
+	end
+	return stamp
 end
 
 return Sessions

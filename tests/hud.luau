@@ -25,6 +25,11 @@ for _, view in {
 	local w, h = l.screen.w, l.screen.h
 	local left, right = (w - l.toy.width) / 2, (w + l.toy.width) / 2
 	local corner, dock = l.corner, l.dock
+	-- a window (and the 8 its cabinet reaches past it) stays on screen, lowered under Roblox's buttons
+	local tall = if l.compact then 350 else 620
+	local top = (h - tall) / 2 + HudLayout.windowDip(l, tall)
+	check(top >= 0 and top + tall + 8 <= h + 0.5 or h < tall, `{at}: a window leaves the screen`)
+	check(HudLayout.underBar(l.factor) * l.factor >= 58, `{at}: corner cards still under Roblox's buttons`)
 	check(left >= dock.left + dock.width + 8, `{at}: health bar over the menu tray`)
 	check(right <= w - corner.right - corner.width - corner.gap - corner.gear - 8, `{at}: health bar over the coins`)
 	-- four badges in a row, with their gaps, stay under the coins and above the bottom group
@@ -125,6 +130,9 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 		return false
 	end
 	check(waiting(0, "0 WAITING") and waiting(1, "1 WAITING") and waiting(3, "3 WAITING"), "wrong count of toys waiting")
+	bar.draw(toy, 0)
+	bar.draw(toy, 0)
+	check(not find("Waiting").Visible, "nothing waiting is still shown")
 	local marks = 0
 	for _, child in find("Health"):GetChildren() do
 		marks += if child.Name == "Mark" then 1 else 0
@@ -207,6 +215,7 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	end
 	check(long, "a big power number is not shortened")
 
+	Mock.step(1) -- the ticket has landed
 	local before = bar.bottom()
 	bar.meter(0.5)
 	check(find("Meter").Visible and bar.bottom() == before + layout.toy.meter, "meter row does not grow the card")
@@ -238,6 +247,37 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	bar.draw(toy)
 	Mock.step(1)
 	check(bar.root.Visible, "bar does not come back")
+
+	-- walking off: the pieces leave one after another, and walking back brings them all in again
+	local function whole(when: string)
+		for _, piece in bar.root:GetDescendants() do
+			if piece.Name == "Cell" or piece.Name == "Mark" or piece.Name == "Dash" or piece.Name == "Card" then
+				check(piece.Visible ~= false, `{when}: a piece of the bar stays hidden`)
+				local scale = piece:FindFirstChild("AnimScale")
+				check(not scale or math.abs(scale.Scale - 1) < 1e-6, `{when}: a piece is left shrunk`)
+			end
+		end
+		check(math.abs(find("Health").Size.X.Offset - (layout.toy.width - find("Health").Position.X.Offset * 2 + 6)) <= 8,
+			`{when}: the health bar did not stretch back out: {find("Health").Size.X.Offset}`)
+	end
+	bar.meter(0.4)
+	bar.near(false)
+	check(bar.bottom() == layout.toy.top, "pop-ups wait for a ticket that is leaving")
+	Mock.step(0.1)
+	check(bar.root.Visible, "the bar vanishes without leaving")
+	Mock.step(1)
+	check(not bar.root.Visible, "the bar never finishes leaving")
+	bar.near(true)
+	Mock.step(1.5)
+	check(bar.root.Visible, "the bar does not arrive again")
+	whole("back again")
+	-- turning round half way
+	bar.near(false)
+	Mock.step(0.3)
+	bar.near(true)
+	Mock.step(1.5)
+	check(bar.root.Visible, "turned round: the bar leaves anyway")
+	whole("turned round")
 	-- swapped away while still healthy: gone at once, not "smashed"
 	toy.left = 900
 	bar.draw(toy)
@@ -250,11 +290,11 @@ for _, view in { { 1280, 720 }, { 844, 390 } } do
 	local function solid(when: string)
 		local ticket, clear = find("Ticket"), nil
 		for _, child in ticket:GetDescendants() do
-			if child.Name == "Fill" and child.BackgroundTransparency ~= 0 then
+			if child.Name == "Fill" and (child.BackgroundTransparency or 0) ~= 0 then
 				clear = child
 			end
 		end
-		check(clear == nil and find("Health").BackgroundTransparency == 0 and find("Well").BackgroundTransparency == 0,
+		check(clear == nil and (find("Health").BackgroundTransparency or 0) == 0 and (find("Well").BackgroundTransparency or 0) == 0,
 			`{when}: the ticket is see-through`)
 	end
 	toy.left = 900
@@ -303,9 +343,9 @@ do
 		for _, tool in Tools.List do
 			owned[tool.id] = true
 		end
-		local state = { tools = owned, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0 }
+		local state = { tools = owned, won = { sir_quackers = 1 }, toolLevels = { hammer = 16 }, bag = 1, bagVoxels = 0, capacity = 100, bagValue = 0, crew = {}, workers = {} }
 		Hotbar.setState(state)
-		Hotbar.setTool(Tools.List[1])
+		Hotbar.setTool(Tools.get("hammer"))
 		Mock.step(1)
 		local at = `{view[1]}x{view[2]}`
 		check(find("Back") and find("More") and find("Page2"), `{at}: no second page with {#Tools.List} tools`)
@@ -314,7 +354,7 @@ do
 		check(find("Slot_" .. Tools.List[1].id).Size.X.Offset >= (if view[2] < 500 then 40 else 56), `{at}: slots too small`)
 		if layout.kind ~= "phone" then
 			local function shows(level: number): boolean
-				local want = "Damage " .. Ui.number(Rules.toolDamage(Economy, Tools.List[1], level))
+				local want = "Damage " .. Ui.number(Rules.toolDamage(Economy, Tools.get("hammer"), level))
 				for _, child in find("ToolName"):GetDescendants() do
 					if child:IsA("TextLabel") and child.Text == want then
 						return true
@@ -379,7 +419,7 @@ do
 		press("ButtonL1")
 		check(picked == Tools.List[#Tools.List].id and find("Page2").Visible, `{at}: stepping back did not show the last page`)
 		press("ButtonR1")
-		check(picked == Tools.List[1].id and find("Page1").Visible, `{at}: stepping on did not come back`)
+		check(picked == "hammer" and find("Page1").Visible, `{at}: stepping on did not come back`)
 		-- ten or fewer: one row and no arrows
 		state.tools = { [Tools.List[2].id] = true }
 		Hotbar.setState(state)

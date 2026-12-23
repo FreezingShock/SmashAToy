@@ -1,15 +1,17 @@
--- The furniture in every Arcade that the gear upgrades stand on: a plinth by the claw machine, a
--- bench by the door for the bag, a money counter by the bank and a workbench on the left wall for
--- the other three. MapLayout.items of kind "gear" say where, and which gear each one holds.
+-- The furniture in every Arcade that the gear upgrades stand on: all on the
+-- door wall: a bench for the bag, a plinth for the claw and a workbench for the magnet, the Core
+-- cracker and Frenzy left of the door, and a money counter by the bank. MapLayout.items of kind "gear" say where, and which gear each one holds.
 -- The gear itself is built and turned on each client (client/GearStands) from what is written here
 -- on each stand: Id, Level, and At, the middle of the table top it stands on.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Fonts = require(Shared.Fonts)
 local GearInfo = require(Shared.GearInfo)
 local Layout = require(Shared.MapLayout)
 local Tiers = require(Shared.Tiers)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 
 local GearStands = {}
 
@@ -155,33 +157,36 @@ local function plateText(id: string, level: number): string
 	return `{string.upper(GearInfo.name(id, level))}  {if level >= most then "MAX" else `LV {level}`}`
 end
 
+-- Stands last as long as the server. Not weak: Roblox drops an Instance from a weak table once no
+-- script holds it, even while it stands in the world.
+local plates: { [Instance]: PixelSign.Sign } = {}
+
 local function setLevel(stand: Instance, level: number)
 	if stand:GetAttribute("Level") == level then
 		return
 	end
 	local id = stand:GetAttribute("Id") :: string
-	local label = (stand :: any).Plate.SurfaceGui.TextLabel :: TextLabel
-	label.Text = plateText(id, level)
-	label.TextColor3 = Color3.fromRGB(table.unpack(Tiers.get(GearInfo.tier(id, level)).glow))
+	local glow = Color3.fromRGB(table.unpack(Tiers.get(GearInfo.tier(id, level)).glow))
+	plates[stand].write(plateText(id, level))
+	plates[stand].tint(glow)
 	stand:SetAttribute("Level", level) -- last: clients look when it changes
 end
 
 local function newStand(parent: Instance, id: string, frame: CFrame, x: number, spec: Spec): { one: ProximityPrompt, all: ProximityPrompt }
 	local stand = Build.model(parent, "Gear_" .. id)
 	stand.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local plate = Build.part(stand, { Name = "Plate", Size = v(4.6, 0.8, 0.16), CFrame = frame * CFrame.new(x, 1.45, spec.d / 2 + 0.12),
-		Color = DARK, CanCollide = false, CastShadow = false })
-	Build.label(plate, "", Color3.new(1, 1, 1))
+	plates[stand] = PixelSign.new(stand, { name = "Plate", at = frame * CFrame.new(x, 1.45, spec.d / 2 + 0.12), size = v(4.6, 0.9, 0.16), title = "", rim = DARK,
+		font = Fonts.name, step = 0.1, small = true })
 	local point = Build.part(stand, { Name = "PromptPoint", Size = Vector3.one, CFrame = frame * CFrame.new(x, TOP + 1, spec.d / 2),
 		Transparency = 1, CanCollide = false, CanQuery = false })
 	-- two rows of one card (docs/reference/prompts.md); the owner's client writes the prices on them
 	local info = GearInfo.List[id]
 	local function prompt(name: string, action: string, row: number, hold: number): ProximityPrompt
-		local made = Build.prompt(point, name, action, info.name, "gear", { PromptIcon = info.icon, PromptGroup = "gear_" .. id, PromptRow = row, PromptRowIcon = "coin" })
+		local made = Build.prompt(point, name, action, info.name, "gear", { PromptIcon = info.icon, PromptGroup = "gear_" .. id, PromptRow = row, PromptRowIcon = "up", PromptPriced = true })
 		made.HoldDuration = hold -- it spends coins, so a stray tap does nothing
 		return made
 	end
-	local one = prompt("GearBuy", "Buy", 1, 0.3)
+	local one = prompt("GearBuy", "Buy 1 level", 1, 0.3)
 	one:SetAttribute("PromptCard", true)
 	local all = prompt("GearBuyAll", "Buy all", 2, 0.5)
 	all.KeyboardKeyCode, all.GamepadKeyCode = Enum.KeyCode.F, Enum.KeyCode.ButtonY

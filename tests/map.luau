@@ -13,6 +13,47 @@ game.enter()
 local players, player, rootPart, plot, toServer, last = game.players, game.player, game.rootPart, game.plot, game.toServer, game.last
 local coins, rejoin = game.coins, game.rejoin
 
+-- the machines' boards: nothing stands between them and a player's camera -------------------------------------
+do
+	local origin = load("MapLayout").rooms[tonumber(string.match(plot.Name, "%d+"))]
+	local frame = CF.new(origin.x, 0, origin.z) * CF.Angles(0, math.rad(origin.yaw), 0)
+	local half = load("MapLayout").roomSize / 2
+	local function board(name: string): any
+		return plot:FindFirstChild(name):FindFirstChild("Screen", true).Position
+	end
+	local faces = { ["the claw's board"] = board("ClawSign"), ["Toy Drop's board"] = board("DropSign"), ["the cannon's board"] = board("CannonSign"),
+		["the cannon"] = plot:FindFirstChild("CannonMachine"):GetAttribute("Origin").Position + V.new(0, 5, 0) }
+	local line = plot:FindFirstChild("ScreenPost", true).Parent:FindFirstChild("Screen", true)
+	-- does the straight line from a to b go through the TOY LINE sign, with half a board to spare?
+	local function covered(a: any, b: any): boolean
+		for i = 0, 200 do
+			local at = line.CFrame:PointToObjectSpace(a:Lerp(b, i / 200))
+			if math.abs(at.X) < line.Size.X / 2 + 1 and math.abs(at.Y) < line.Size.Y / 2 + 1 and math.abs(at.Z) < 0.5 then
+				return true
+			end
+		end
+		return false
+	end
+	for x = -36, 36, 4 do
+		for z = -14, 40, 3 do
+			for name, at in faces do
+				check((name == "the cannon" and x >= 0) or not covered((frame * CF.new(x, 8.2, z)).Position, at), `the TOY LINE sign covers {name} from {x}, {z}`)
+			end
+		end
+	end
+	-- MY ARCADE: the camera is 12.5 studs behind the player, and all the boards are in front of it
+	table.clear(last)
+	toServer:FireServer("goRoom")
+	Mock.step(3)
+	local here = rootPart.CFrame
+	local eye = (here * CF.new(0, 4.7, 12)).Position
+	check(frame:PointToObjectSpace(eye).Z < half - 9, "arriving by MY ARCADE, the camera is inside the room")
+	for name, at in faces do
+		local seen = here:VectorToObjectSpace(at - eye)
+		check(seen.Z < 0 and math.abs(seen.X / seen.Z) < math.tan(math.rad(52)), `and sees {name}`)
+	end
+end
+
 -- the title screen's camera tour ----------------------------------------------
 do
 	local Tour, Layout, Rooms = load("Tour"), load("MapLayout"), load("Rooms")
@@ -58,6 +99,9 @@ do
 	local Tools = load("Tools")
 	local tools, bags = root.Hall["shop-tools"], root.Hall["shop-bags"]
 	for _, tool in Tools.List do
+		if tool.bare then
+			continue -- hands are not for sale
+		end
 		local stand = tools:FindFirstChild("Stand_" .. tool.id)
 		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), tool.id .. " is on a stand")
 		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")
@@ -444,8 +488,8 @@ do
 	local deck = bay:FindFirstChild("PadTop")
 	local top = deck.Position.Y + deck.Size.Y / 2
 	check(math.abs(top - Layout.smashBay.padTop) < 0.01, "toys stand on the deck")
-	for _, part in bay:GetChildren() do
-		if part.Name ~= "Target" and part.Name ~= "Tick" then
+	for _, part in bay:GetDescendants() do
+		if part:IsA("BasePart") and part.Name ~= "Target" and part.Name ~= "Tick" then
 			local p = deck.CFrame:PointToObjectSpace(part.Position)
 			local half = part.Size / 2
 			local inside = math.abs(p.X) - half.X < biggest.X / 2 - 0.01
@@ -475,11 +519,9 @@ do
 			end
 		end
 		Stations.setState(plotStub, i, "locked")
-		Stations.setActive(plotStub, i, true)
-		check(station.state == "locked", "a locked station stays dark")
-		Stations.setState(plotStub, i, "idle")
-		Stations.setActive(plotStub, i, true)
-		check(station.state == "working", "an open station lights up")
+		check(station.state == "locked" and not station.owner, "a zone nobody works in stays dark")
+		Stations.setState(plotStub, i, "working", "Dot")
+		check(station.state == "working" and station.owner == "Dot", "a worker's zone lights up in its name")
 	end
 	-- the pad is centred, and the stations keep to the back wall as the room grows
 	check(Layout.smashBay.x == 0 and Layout.smashBay.z == 0, "the smash zone is in the middle of the room")
@@ -490,7 +532,7 @@ do
 		for i, station in list do
 			local at = station.toyCFrame.Position
 			check(at.Z - back > 0 and at.Z - back < 6, `station {i} stands against the back wall at level {level}`)
-			check(math.abs(station.standPosition.Z - at.Z) < 0.01, "the worker's spot moves with its station")
+			check(math.abs(station.standPosition.Z - at.Z - 5) < 0.01, "the worker's spot moves with its station")
 			local mat = station.model:FindFirstChild("Mat")
 			check(math.abs(mat.Position.Z - (back + 5)) < 0.01, "the station's parts move with it")
 			check(station.toyCFrame.LookVector.Z > 0.99, "toys on the stations face into the room")
@@ -499,7 +541,7 @@ do
 	Stations.setLevel(plotStub, 0)
 	Stations.reset(plotStub)
 	for _, station in list do
-		check(station.state == "idle" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
+		check(station.state == "locked" and #station.toy:GetChildren() == 0, "a freed room's stations are empty")
 	end
 end
 

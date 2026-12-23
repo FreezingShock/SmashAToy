@@ -20,10 +20,12 @@ local DARK = 0.3 -- how much of its color a light keeps when it is off
 
 type Moving = { part: BasePart, anim: any, rest: CFrame, model: Instance, color: Color3 }
 
-local known: { [Instance]: Moving } = setmetatable({}, { __mode = "k" }) :: any
+-- Not weak-keyed: Roblox can drop such an entry while its part is still in the world, and the part
+-- would be read again mid-move. `forget` empties them instead.
+local known: { [BasePart]: Moving } = {}
 local moving: { Moving } = {}
 local nextTick, nextScan = 0, 0
-local thinned: { [Instance]: string } = setmetatable({}, { __mode = "k" }) :: any
+local thinned: { [Instance]: string } = {}
 
 -- the model a part belongs to is the one that knows where it stands
 local function owner(part: Instance): Instance?
@@ -34,7 +36,28 @@ local function owner(part: Instance): Instance?
 	return node
 end
 
+-- what has left the game is put back as it was, so that it reads true if it comes back
+local function forget()
+	for part, entry in known do
+		if not part:IsDescendantOf(game) then
+			part.Color = entry.color
+			known[part] = nil
+		end
+	end
+	for machine in thinned do
+		if not machine:IsDescendantOf(game) then
+			for _, part in machine:GetDescendants() do
+				if part:IsA("BasePart") and part:GetAttribute("Detail") then
+					part.LocalTransparencyModifier = 0
+				end
+			end
+			thinned[machine] = nil
+		end
+	end
+end
+
 local function scan()
+	forget()
 	moving = {}
 	for _, part in CollectionService:GetTagged(PartAnim.Tag) do
 		local entry = known[part]
@@ -56,10 +79,13 @@ end
 local function thin(light: boolean)
 	local factories = Workspace:FindFirstChild("Factories")
 	for _, plot in if factories then factories:GetChildren() else {} do
-		local machine = plot:FindFirstChild("ClawMachine")
-		local look = machine and `{machine:GetAttribute("Look")} {light and plot:GetAttribute("Owner") ~= Players.LocalPlayer.UserId}`
-		if machine and thinned[machine] ~= look then
-			local hide = light and plot:GetAttribute("Owner") ~= Players.LocalPlayer.UserId
+		local hide = light and plot:GetAttribute("Owner") ~= Players.LocalPlayer.UserId
+		for _, name in { "ClawMachine", "DropMachine", "CannonMachine", "WorkerChute" } do
+			local machine = plot:FindFirstChild(name)
+			local look = machine and `{machine:GetAttribute("Look")} {hide}`
+			if not machine or thinned[machine] == look then
+				continue
+			end
 			if hide or thinned[machine] then
 				for _, part in machine:GetDescendants() do
 					if part:IsA("BasePart") and part:GetAttribute("Detail") then

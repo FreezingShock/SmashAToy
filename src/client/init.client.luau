@@ -4,6 +4,9 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local Actors = require(script.Actors)
 local Attack = require(script.Attack)
@@ -11,12 +14,17 @@ local AutoAim = require(script.AutoAim)
 local Auras = require(script.Auras)
 local BeltQueue = require(script.BeltQueue)
 local Book = require(script.Book)
+local Chat = require(script.Chat)
 local ClawGame = require(script.ClawGame)
+local CannonGame = require(script.CannonGame)
+local ChuteGame = require(script.ChuteGame)
+local DropGame = require(script.DropGame)
 local ClawIdle = require(script.ClawIdle)
 local ClawUpgrade = require(script.ClawUpgrade)
 local CombatCam = require(script.CombatCam)
 local Collection = require(script.Collection)
 local DevClient = require(script.DevClient)
+local FirstView = require(script.FirstView)
 local Fx = require(script.Fx)
 local GearStands = require(script.GearStands)
 local Guide = require(script.Guide)
@@ -24,11 +32,14 @@ local Highlighter = require(script.Highlighter)
 local Hud = require(script.Hud)
 local Map = require(script.Map)
 local Meter = require(script.Meter)
+local Music = require(script.Music)
 local NameTags = require(script.NameTags)
 local Pace = require(script.Pace)
 local React = require(script.React)
+local Rebirth = require(script.Rebirth)
 local Panorama = require(script.Panorama)
 local Preload = require(script.Preload)
+local PlayerPlates = require(script.PlayerPlates)
 local Prompts = require(script.Prompts)
 local Settings = require(script.Settings)
 local SoundLab = require(script.SoundLab)
@@ -42,6 +53,7 @@ local Voxels = require(script.Voxels)
 local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
 local WorkerView = require(script.WorkerView)
+local ZoneClaws = require(script.ZoneClaws)
 
 local player = Players.LocalPlayer
 local toClient = ReplicatedStorage:WaitForChild("ToClient") :: RemoteEvent
@@ -54,8 +66,9 @@ local function send(kind: string, payload: any?)
 	toServer:FireServer(kind, payload)
 end
 
--- our tool slots replace Roblox's backpack bar, and its player list would cover the coin counter
-for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList } do
+-- our tool slots replace Roblox's backpack bar, Leaderboard.luau its player list and Chat.luau its chat.
+-- Without Chat off here, Roblox's chat button stays in the top bar with nothing to open.
+for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat } do
 	pcall(function()
 		game:GetService("StarterGui"):SetCoreGuiEnabled(part, false)
 	end)
@@ -69,6 +82,7 @@ Settings.changed(function(id)
 		Lighting.GlobalShadows = Settings.on("shadows")
 	end
 end)
+Music.init()
 Fx.init()
 TestLabel.start()
 
@@ -80,7 +94,11 @@ local function onTitle(showing: boolean)
 	end
 	local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not showing and body then
-		Map.face((body :: BasePart).CFrame)
+		local fresh = Hud.freshStart()
+		Map.face((body :: BasePart).CFrame, fresh)
+		if fresh then
+			FirstView.arrive()
+		end
 	end
 end
 Hud.onTitle = onTitle
@@ -97,6 +115,8 @@ SoundLab.init(send)
 BeltQueue.init()
 Book.warm(game:GetService("UserInputService").TouchEnabled)
 Actors.init()
+PlayerPlates.onTall = Chat.raise
+PlayerPlates.init()
 Talk.init(send, function(busy: boolean)
 	Hud.setTalking(busy)
 end)
@@ -113,6 +133,7 @@ CombatCam.init()
 Voxels.init()
 AutoAim.init()
 Sprint.init()
+Chat.init()
 
 -- claw machine --------------------------------------------------------------
 
@@ -131,15 +152,27 @@ local function freeze(frozen: boolean)
 end
 
 ClawGame.init(send, freeze)
+DropGame.init(send, freeze)
+CannonGame.init(send, freeze)
+ChuteGame.init(send, freeze)
 ClawUpgrade.init(freeze)
+Rebirth.init(send, freeze)
 
 Weapons.init(send)
 
 player.CharacterAdded:Connect(Talk.leave)
 player.CharacterAdded:Connect(ClawGame.leave)
+player.CharacterAdded:Connect(DropGame.leave)
+player.CharacterAdded:Connect(CannonGame.leave)
+player.CharacterAdded:Connect(ChuteGame.leave)
 player.CharacterAdded:Connect(ClawUpgrade.leave)
+player.CharacterAdded:Connect(Rebirth.leave)
 player.CharacterAdded:Connect(function(character)
-	character:WaitForChild("Humanoid", 10)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	-- Roblox does not hand the camera to a new body that stood up while a show had the camera
+	if humanoid and player.Character == character then
+		workspace.CurrentCamera.CameraSubject = humanoid :: Humanoid
+	end
 	if Panorama.active() then
 		onTitle(true)
 	end
@@ -163,10 +196,14 @@ end)
 
 RunService.RenderStepped:Connect(function(dt)
 	ClawGame.update(dt)
+	DropGame.update(dt)
+	CannonGame.update(dt)
+	ChuteGame.update(dt)
 	Sprint.update(dt)
 	Pace.update(dt)
 	ClawIdle.update()
 	ClawUpgrade.update()
+	Rebirth.update(dt)
 	GearStands.update(Hud.isPanelOpen() or Panorama.active())
 	Hud.update()
 	Guide.setGoal(Hud.goal())
@@ -174,10 +211,19 @@ RunService.RenderStepped:Connect(function(dt)
 	Meter.update()
 	Map.update(dt)
 	BeltQueue.update()
-	Collection.update()
+	Collection.update(dt)
 	WorkerView.update()
+	ZoneClaws.update()
+	-- your own name stays off while you stand at your toy, which it would cover
+	local own, me = React.toy(), player.Character
+	local root = me and me:FindFirstChild("HumanoidRootPart")
+	local floor = own and own:GetAttribute("Floor")
+	local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
+	PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	NameTags.update()
 	Auras.update()
+	local diving, below = Rebirth.music()
+	Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() or diving, below = below })
 	Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	Guide.update(dt)
 	Teleport.update(dt) -- after everything that moves the camera

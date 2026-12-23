@@ -1,9 +1,10 @@
 -- The claw machine's screen: the clock, what the claw is over, the drop button and touch stick,
--- the timing game's title (the game itself is in Grips), and full-screen flashes. The joystick
--- itself is on the machine. Layout keeps the middle of the screen clear.
+-- the words that pop up, and full-screen flashes. The cards are in Drift. The joystick itself is on the machine. Layout keeps the middle of the screen clear.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
+local HudLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudLayout"))
 local Icons = require(script.Parent.Icons)
 local Settings = require(script.Parent.Settings)
 local Tag = require(script.Parent.Tag)
@@ -13,12 +14,9 @@ local C = Theme.Colors
 
 local ClawHud = {}
 
-local COLORS = { Perfect = C.gold, Good = C.green, Miss = C.red }
-
 local page: Frame? = nil
 local compact = false
 local aimLayer: Frame, clock: TextLabel, prize: Frame, prizeName: TextLabel, prizeWorth: TextLabel
-local pips: Frame
 local tags: Frame
 local tagged = ""
 local clockRim: (Color3) -> ()
@@ -27,7 +25,7 @@ local stickBase: Frame, stickKnob: Frame
 local drag: InputObject? = nil
 local dragFrom = Vector2.zero
 local pull = Vector2.zero
-local finger: InputObject? = nil -- held down during a timing game
+local finger: InputObject? = nil -- held down, but not on the joystick
 local pointed: Vector2? = nil -- where on the page that is
 local links: { RBXScriptConnection } = {}
 local wordToken = 0
@@ -35,14 +33,6 @@ local scaler: UIScale
 
 local function circle(props: { [string]: any }): Frame
 	return Ui.box(props, 999)
-end
-
--- where the line of help stands: along the bottom, or down the left side
-local function place(aside: boolean)
-	tip.AnchorPoint = if aside then Vector2.new(0, 0.5) else Vector2.new(0.5, 1)
-	tip.Position = if aside then UDim2.new(0, 16, 0.5, 0) else UDim2.new(0.5, 0, 1, if compact then -14 else -30)
-	tip.Size = if aside then UDim2.fromOffset(150, 120) else UDim2.fromOffset(640, 34)
-	tip.TextXAlignment = if aside then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 end
 
 -- `rarity` and `color` name the shelf; onDrop is the button, onTap any press outside the controls and where
@@ -94,7 +84,8 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 	aimLayer = Ui.clear({ Name = "Aim", Size = UDim2.fromScale(1, 1), Parent = root })
 	-- in the corner, since the claw hangs across the top middle: the machine's picture, then its prize
 	local wide, high = if compact then 236 else 356, if compact then 66 else 102
-	prize = Ui.clear({ Name = "Prize", Position = if compact then UDim2.fromOffset(22, 12) else UDim2.fromOffset(36, 24),
+	local under = HudLayout.underBar(scale.Scale) -- Roblox's buttons are in this corner
+	prize = Ui.clear({ Name = "Prize", Position = if compact then UDim2.fromOffset(22, math.max(12, under)) else UDim2.fromOffset(36, math.max(24, under)),
 		Size = UDim2.fromOffset(wide, high), Parent = aimLayer })
 	tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, 0, 1, if compact then 12 else 16), Size = UDim2.new(1, 0, 0, if compact then 25 else 30),
 		Parent = prize })
@@ -149,20 +140,14 @@ function ClawHud.open(parent: Frame, small: boolean, scale: UIScale, rarity: str
 		end
 	end
 
-	pips = Ui.clear({ Name = "Pips", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 14 else 30),
-		Size = UDim2.fromOffset(700, if compact then 34 else 56), Visible = false, ZIndex = 4, Parent = root })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, if compact then 7 else 12), Parent = pips })
-
 	word = Ui.text({ Name = "Word", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2),
 		Size = UDim2.fromOffset(700, 110), FontFace = Theme.Fonts.hit, TextSize = if compact then 44 else 76, Text = "",
 		Visible = false, ZIndex = 4, Parent = root })
 	Theme.outline(word, nil, 0.1)
-	tip = Ui.text({ Name = "Tip", FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "", ZIndex = 4, Parent = root })
-	place(false)
+	tip = Ui.text({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if compact then -14 else -30),
+		Size = UDim2.fromOffset(640, 34), FontFace = Theme.Fonts.body, TextSize = if compact then 16 else 24, Text = "", ZIndex = 4, Parent = root })
 	Theme.outline(tip, nil, 0.14)
-	flash = Ui.box({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.text, BackgroundTransparency = 1,
+	flash = Ui.cover({ Name = "Flash", BackgroundColor3 = C.text, BackgroundTransparency = 1,
 		ZIndex = 9, Parent = root })
 end
 
@@ -184,7 +169,7 @@ function ClawHud.page(): (Frame?, boolean, number)
 	return page, compact, if page then scaler.Scale else 1
 end
 
--- where on the page the finger or mouse button is held, during a timing game
+-- where on the page the finger or mouse button is held (the Toy Cannon aims with it)
 function ClawHud.pointer(): Vector2?
 	return pointed
 end
@@ -193,7 +178,6 @@ function ClawHud.setAiming(on: boolean)
 	aimLayer.Visible = on
 	drag, pull = nil, Vector2.zero
 	if on then
-		pips.Visible = false
 		tip.Text = ""
 	end
 end
@@ -234,35 +218,6 @@ end
 
 function ClawHud.tip(text: string)
 	tip.Text = text
-	place(false)
-end
-
--- a timing game's how-to: on a phone it stands at the side, clear of the board
-function ClawHud.teach(text: string)
-	tip.Text = text
-	place(compact)
-end
-
--- the timing game's name, picture and a pip for each result, across the top
-function ClawHud.beginGrip(title: string, icon: string, count: number)
-	for _, child in pips:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
-	end
-	local high = if compact then 34 else 56
-	Icons.new(icon, high, pips).LayoutOrder = 1
-	local label = Ui.text({ Size = UDim2.fromOffset(0, high), AutomaticSize = Enum.AutomaticSize.X, TextWrapped = false,
-		FontFace = Theme.Fonts.button, TextSize = if compact then 22 else 36, TextColor3 = C.cream, Text = title, LayoutOrder = 2, Parent = pips })
-	Theme.outline(label, nil, 0.1)
-	for i = 1, count do
-		local wide = if compact then 15 else 24
-		local pip = circle({ Name = "Pip" .. i, Size = UDim2.fromOffset(wide, wide), BackgroundColor3 = C.well, LayoutOrder = i + 2, Parent = pips })
-		Ui.border(pip, 3, C.edge)
-	end
-	pips.Visible = true
-	pips.Position = UDim2.new(0.5, 0, 0, -high - 20)
-	TweenService:Create(pips, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, if compact then 8 else 20) }):Play()
 end
 
 -- a hit word that pops and fades
@@ -277,19 +232,6 @@ function ClawHud.pop(text: string, color: Color3, seconds: number?)
 			mine.Visible = false
 		end
 	end)
-end
-
-function ClawHud.judge(index: number, result: string)
-	local pip = pips:FindFirstChild("Pip" .. index)
-	if pip then
-		pip.BackgroundColor3 = COLORS[result]
-		pip.UIStroke.Color = C.text
-	end
-end
-
-function ClawHud.endGrip()
-	pips.Visible = false
-	tip.Text = ""
 end
 
 -- covers the screen in a color; `amount` 1 is solid. Calm mode fades to dark instead of flashing.

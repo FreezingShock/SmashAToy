@@ -2,21 +2,29 @@
 -- Pure game rules: saved data, money, upgrades and QTE judging. The server is the only writer.
 
 local Economy = require(script.Parent.Economy)
+local Prestige = require(script.Parent.Prestige)
 local Settings = require(script.Parent.Settings)
 local Tiers = require(script.Parent.Tiers)
+local Workers = require(script.Parent.Workers)
 
 local Rules = {}
 
 -- The save format. How to add a field or a version: docs/guides/saves.md.
-Rules.VERSION = 1
+Rules.VERSION = 2
 
 -- MIGRATIONS[n] turns a version n save into a version n + 1 save, in place. Never edit or remove a
 -- step once it is in the game. Add one only when a field is renamed, reshaped or changes meaning.
 local MIGRATIONS: { [number]: (any) -> () } = {}
 Rules.MIGRATIONS = MIGRATIONS
 
+-- 1 to 2: the four hired workers, { id = level }, become workers of their own among any number
+MIGRATIONS[1] = function(saved)
+	saved.workers, saved.crew, saved.workerNext = Workers.fromHired(saved.workers)
+	saved.resting = nil
+end
+
 -- trait and size are ids from Traits.luau, nil for a plain toy
-export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string?, stocked: boolean? }
+export type Pad = { id: string, mult: number, removed: number, trait: string?, size: string? }
 -- who a gift is for: Roblox's receipt does not say, so it is written down before paying
 export type Gifting = { to: number, name: string, paid: boolean }
 -- unsmashed (or half-smashed) toys waiting in the inventory use the same record as the pad
@@ -39,15 +47,32 @@ export type Data = {
 	bag: number, -- which owned bag is worn; 0 means the biggest
 	tools: { [string]: boolean }, -- unlocked tools besides the hammer
 	starter: boolean, -- the free first toy has been given
+	sold: boolean,
 	tickets: number, -- free claw plays (Economy.Tickets)
 	ticketClock: number, -- seconds in the game toward the next one
+	capsules: number, -- plays of the Toy Drop machine (Economy.Drop)
+	dropSmashed: number, -- toys smashed toward the next capsule
+	dropTier: number, -- the Toy Drop machine's rarity, never past the claw's
+	dropStage: number, -- and its stage, 1 to 3
+	drops: number, -- capsules played
+	fuses: number, -- plays of the Toy Cannon (Economy.Cannon)
+	cannonTier: number, -- the Toy Cannon's rarity, 0 until it is built
+	cannonStage: number, -- and its stage, 0 or 1 to 3
+	cannons: number, -- fuses played
 	bagCores: { [string]: number }, -- Cores being carried, by rarity
 	expansion: number, -- how far the room has been expanded, from 0
 	shelved: { [string]: Pad }, -- half-smashed toys this build does not have, by toy id
 	seen: { [string]: boolean }, -- codex: machines the player has walked up to, by model id
 	claimed: { [string]: boolean }, -- codex: set rewards already collected, by reward id
-	workers: { [string]: number }, -- hired worker levels, by id
-	resting: { [string]: boolean }, -- hired workers told to take a break
+	workers: { [string]: Workers.Record }, -- everyone who works for the player, by their own id (Workers.luau)
+	crew: { string }, -- the ones at work, at most Workers.Slots
+	workerNext: number, -- the last id given out
+	workerRoom: number, -- how often the room for workers was made bigger
+	workerTickets: number, -- rides of the Worker Chute (Economy.Workers)
+	workerDry: number, -- Cores broken since the last ticket
+	workerRolls: number, -- rides taken
+	workerSince: number, -- rides since one ended Rare or better
+	lastSeen: number, -- when the player was last here, in os.time seconds; 0 before the first time
 	settings: { [string]: number }, -- the settings menu's choices, by id (Settings.luau)
 	purchases: { [string]: number }, -- Robux products bought, by item id (Store.luau)
 	boosts: { [string]: number }, -- seconds left of each boost, by boost id
@@ -56,6 +81,14 @@ export type Data = {
 	earned: number, -- coins ever earned by playing, never bought ones; the shop's deals grow with it
 	gifted: { [string]: boolean }, -- passes other players gave them, by Store id
 	gifting: { [string]: Gifting }, -- gifts being paid for right now, by item id
+	rebirths: number, -- how often the player has started over (Prestige.luau)
+	run: number, -- coins earned by playing since the last rebirth
+	stars: number, -- to spend in the rebirth area
+	tree: { [string]: boolean }, -- upgrades bought there, by id
+	kept: { [string]: boolean }, -- weapons paid for with Robux: a rebirth never takes them
+	paidCoins: number, -- how many of `coins` were paid for with Robux; the others are spent first
+	vault: { Pad }, -- toys too rare for this run's machine, until it can play for them again
+	wins: number, -- toys won at the claw, for Make a Wish
 }
 
 function Rules.newData(): Data
@@ -81,15 +114,32 @@ function Rules.newData(): Data
 		bag = 0,
 		tools = {},
 		starter = false,
+		sold = false, -- has sold parts at least once
 		tickets = Economy.Tickets.start,
 		ticketClock = 0,
+		capsules = Economy.Drop.start,
+		dropSmashed = 0,
+		dropTier = 1,
+		dropStage = 1,
+		drops = 0,
+		fuses = Economy.Cannon.start,
+		cannonTier = 0,
+		cannonStage = 0,
+		cannons = 0,
 		bagCores = {},
 		expansion = 0,
 		shelved = {},
 		seen = {},
 		claimed = {},
 		workers = {},
-		resting = {},
+		crew = {},
+		workerNext = 0,
+		workerRoom = 0,
+		workerTickets = Economy.Workers.start,
+		workerDry = 0,
+		workerRolls = 0,
+		workerSince = 0,
+		lastSeen = 0,
 		settings = {},
 		purchases = {},
 		boosts = {},
@@ -98,6 +148,14 @@ function Rules.newData(): Data
 		earned = 0,
 		gifted = {},
 		gifting = {},
+		rebirths = 0,
+		run = 0,
+		stars = 0,
+		tree = {},
+		kept = {},
+		paidCoins = 0,
+		vault = {},
+		wins = 0,
 	}
 end
 
@@ -169,8 +227,9 @@ end
 -- matches the default's, so a plain new field needs nothing here.
 local CHECKED = {}
 for _, key in string.split("version coins tickets ticketClock bagCores bagValue bagVoxels grabs tier clawStage upgrades "
-	.. "won finds tools toolLevels seen claimed pad shelved starter workers resting bag stash expansion settings "
-	.. "purchases boosts boostFull receipts gifted gifting earned", " ") do
+	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
+	.. "purchases boosts boostFull receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
+	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons", " ") do
 	CHECKED[key] = true
 end
 
@@ -197,6 +256,19 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.grabs = whole(saved.grabs, 0)
 	data.tier = math.clamp(whole(saved.tier, 1), 1, #economy.ToyTiers)
 	data.clawStage = math.clamp(whole(saved.clawStage, 1), 1, #economy.StageValue)
+	-- a save from before Toy Drop starts it with what a new player gets
+	data.capsules = math.min(whole(saved.capsules, economy.Drop.start), economy.Drop.max)
+	data.dropSmashed = math.min(whole(saved.dropSmashed, 0), economy.Drop.every - 1)
+	data.dropTier = math.clamp(whole(saved.dropTier, 1), 1, data.tier)
+	data.dropStage = math.clamp(whole(saved.dropStage, 1), 1, #economy.StageValue)
+	data.drops = whole(saved.drops, 0)
+	data.fuses = math.min(whole(saved.fuses, economy.Cannon.start), economy.Cannon.max)
+	data.cannonTier = math.min(whole(saved.cannonTier, 0), data.tier)
+	if data.cannonTier < 5 or data.tier < economy.Cannon.needs then
+		data.cannonTier = 0 -- not built: it starts at Legendary (shared/Cannon)
+	end
+	data.cannonStage = if data.cannonTier == 0 then 0 else math.clamp(whole(saved.cannonStage, 1), 1, #economy.StageValue)
+	data.cannons = whole(saved.cannons, 0)
 	if type(saved.upgrades) == "table" then
 		for key, level in saved.upgrades do
 			local upgrade = economy.Upgrades[key]
@@ -248,15 +320,21 @@ function Rules.sanitize(saved: any, economy: any): Data
 		end
 	end
 	data.starter = saved.starter == true
-	-- unknown ids are kept, so a worker is not lost if it leaves the game for a while
-	if type(saved.workers) == "table" then
-		for id, level in saved.workers do
-			if type(id) == "string" then
-				data.workers[id] = math.clamp(whole(level, 0), 0, #economy.WorkerPrice + 1)
-			end
-		end
+	data.sold = saved.sold == true
+	data.workers = Workers.sanitize(saved.workers)
+	data.crew = Workers.sanitizeCrew(saved.crew, data.workers)
+	data.workerNext = whole(saved.workerNext, 0)
+	for uid in data.workers do
+		-- never give out an id again
+		data.workerNext = math.max(data.workerNext, tonumber(string.match(uid, "^w(%d+)$")) or 0)
 	end
-	data.resting = flags(saved.resting)
+	data.workerRoom = math.clamp(whole(saved.workerRoom, 0), 0, #economy.Workers.roomCost)
+	-- a save from before the Worker Chute starts it with what a new player gets
+	data.workerTickets = math.min(whole(saved.workerTickets, economy.Workers.start), economy.Workers.max)
+	data.workerDry = whole(saved.workerDry, 0)
+	data.workerRolls = whole(saved.workerRolls, 0)
+	data.workerSince = whole(saved.workerSince, 0)
+	data.lastSeen = whole(saved.lastSeen, 0)
 	data.bag = whole(saved.bag, 0)
 	if data.bag > data.upgrades.bag + 1 then
 		data.bag = 0
@@ -291,6 +369,19 @@ function Rules.sanitize(saved: any, economy: any): Data
 	end
 	-- a save from before this was counted has earned at least what it holds and has spent
 	data.earned = whole(saved.earned, data.coins + Rules.spent(data, economy))
+	-- everybody's first run began with their save
+	data.run = whole(saved.run, data.earned)
+	data.rebirths = whole(saved.rebirths, 0)
+	data.stars = whole(saved.stars, 0)
+	data.tree = flags(saved.tree)
+	data.kept = flags(saved.kept)
+	data.paidCoins = math.min(whole(saved.paidCoins, 0), data.coins)
+	data.wins = whole(saved.wins, 0)
+	if type(saved.vault) == "table" then
+		for _, entry in saved.vault do
+			table.insert(data.vault, padFrom(entry))
+		end
+	end
 	return data
 end
 
@@ -312,10 +403,25 @@ function Rules.spent(data: Data, economy: any): number
 	return total
 end
 
+-- Spending is not told which coins it used, so before any arrive: whatever is left holds at most
+-- this many bought ones.
+local function settlePaid(data: Data)
+	data.paidCoins = math.min(data.paidCoins, data.coins)
+end
+
 -- coins from playing: a sale, a worker, a book reward
 function Rules.earn(data: Data, coins: number)
+	settlePaid(data)
 	data.coins += coins
 	data.earned += coins
+	data.run += coins
+end
+
+-- coins that come back for something let go, or that workers made while the player was away: they are not
+-- earnings, so no goal counts them
+function Rules.refund(data: Data, coins: number)
+	settlePaid(data)
+	data.coins += coins
 end
 
 -- Turns whatever was stored into current data. A save written by a newer version returns nil:
@@ -355,7 +461,7 @@ function Rules.restorePad(data: Data, known: (string) -> boolean)
 	end
 end
 
-local STAT_FIELD = { claw = "perfectWindow", bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
+local STAT_FIELD = { claw = "reach", bag = "capacity", buyer = "sellMultiplier", magnet = "pull", core = "coreValue", frenzy = "seconds" }
 Rules.StatField = STAT_FIELD
 
 -- the number of the bag being worn (see Bags.luau)
@@ -369,7 +475,7 @@ function Rules.equipBag(data: Data, economy: any, index: number): boolean
 	if index % 1 ~= 0 or index < 1 or index > data.upgrades.bag + 1 then
 		return false
 	end
-	if economy.Upgrades.bag.capacity[index] < data.bagVoxels then
+	if Rules.lifted(data, "bag", economy.Upgrades.bag.capacity[index]) < data.bagVoxels then
 		return false
 	end
 	data.bag = index
@@ -378,11 +484,17 @@ end
 
 function Rules.stat(data: Data, economy: any, key: string): number
 	local level = if key == "bag" then Rules.equippedBag(data) - 1 else (data.upgrades :: any)[key]
-	return economy.Upgrades[key][(STAT_FIELD :: any)[key]][level + 1]
+	return Rules.lifted(data, key, economy.Upgrades[key][(STAT_FIELD :: any)[key]][level + 1])
 end
 
-function Rules.goodWindow(data: Data, economy: any): number
-	return economy.Upgrades.claw.goodWindow[data.upgrades.claw + 1]
+-- upgrades of the rebirth area that change a number of the gear: { its share on top, or how much more }
+local LIFTS = { bag = "bag", core = "core", magnet = "reach" }
+function Rules.lifted(data: any, key: string, value: number): number
+	if key == "frenzy" then
+		return value + Prestige.perk(data, "frenzyTime")
+	end
+	local perk = LIFTS[key]
+	return if perk then value * (1 + Prestige.perk(data, perk)) else value
 end
 
 function Rules.nextCost(data: Data, economy: any, key: string): number?
@@ -400,13 +512,15 @@ end
 -- The claw machine climbs one path: stages 1 to 3 of a rarity, then the next rarity.
 export type ClawStep = { tier: number, stage: number, cost: number }
 
-function Rules.nextClawStep(data: Data, economy: any): ClawStep?
+-- `data` is the save, or the state the client has
+function Rules.nextClawStep(data: any, economy: any): ClawStep?
+	local off = 1 - Prestige.perk(data, "clawCost")
 	local cost = economy.ToyTiers[data.tier].stageCost[data.clawStage]
 	if cost then
-		return { tier = data.tier, stage = data.clawStage + 1, cost = cost }
+		return { tier = data.tier, stage = data.clawStage + 1, cost = math.ceil(cost * off) }
 	end
 	local following = economy.ToyTiers[data.tier + 1]
-	return if following then { tier = data.tier + 1, stage = 1, cost = following.unlockCost } else nil
+	return if following then { tier = data.tier + 1, stage = 1, cost = math.ceil(following.unlockCost * off) } else nil
 end
 
 -- the stage a rarity's machine is at: every rarity below the newest one was finished
@@ -433,7 +547,7 @@ end
 export type ClawStop = { tier: number, stage: number, cost: number, total: number, index: number }
 
 function Rules.clawPath(data: any, economy: any): { ClawStop }
-	local at = { tier = data.tier, clawStage = data.clawStage }
+	local at = { tier = data.tier, clawStage = data.clawStage, tree = data.tree }
 	local path, total = {}, 0
 	while true do
 		local step = Rules.nextClawStep(at :: any, economy)
@@ -531,6 +645,7 @@ function Rules.sell(data: Data, economy: any, bonus: number?, share: number?): n
 	local multiplier = Rules.sellMultiplier(data, economy, bonus) * (share or 1)
 	local earned = math.floor(data.bagValue * multiplier + 1e-6)
 	Rules.earn(data, earned)
+	data.sold = data.sold or earned > 0
 	data.bagValue = math.max(0, data.bagValue - earned / multiplier)
 	data.bagVoxels = 0
 	table.clear(data.bagCores)
@@ -546,13 +661,14 @@ local function addTicket(data: Data, economy: any, count: number): number
 end
 
 -- seconds between the tickets that come by themselves
-function Rules.ticketEvery(economy: any, premium: boolean): number
-	return if premium then economy.Tickets.premium else economy.Tickets.every
+function Rules.ticketEvery(economy: any, premium: boolean, data: any?): number
+	local every = if premium then economy.Tickets.premium else economy.Tickets.every
+	return if data then every / (1 + Prestige.perk(data, "ticketTime")) else every
 end
 
 -- `dt` seconds more in the game. Returns the tickets that arrived.
 function Rules.tickTickets(data: Data, economy: any, dt: number, premium: boolean): number
-	local every = Rules.ticketEvery(economy, premium)
+	local every = Rules.ticketEvery(economy, premium, data)
 	-- a shorter wait (joining Premium) never pays out the time already waited more than once
 	data.ticketClock = math.min(data.ticketClock, every) + dt
 	if data.ticketClock < every then
@@ -566,6 +682,40 @@ end
 -- whether this Core drops a ticket; `roll` is 0 to 1
 function Rules.rollTicket(data: Data, economy: any, tier: number, roll: number): boolean
 	return roll < economy.Tickets.chance[tier] and addTicket(data, economy, 1) == 1
+end
+
+-- Whether a worker ticket turns up. `from` is the rarity of a Core the player broke, or "worker" for a toy
+-- a worker broke on its own; `roll` is 0 to 1. Never while the player has all they can hold.
+function Rules.rollWorkerTicket(data: Data, economy: any, from: number | string, roll: number): boolean
+	local W = economy.Workers
+	if data.workerTickets >= W.max then
+		return false
+	end
+	local found
+	if type(from) == "number" then
+		data.workerDry += 1
+		found = roll < (W.core[from] or 0) or data.workerDry >= W.dry
+		if found then
+			data.workerDry = 0
+		end
+	else
+		found = roll < W.toy
+	end
+	if found then
+		data.workerTickets += 1
+	end
+	return found
+end
+
+-- Makes room for more workers, or changes nothing.
+function Rules.buyWorkerRoom(data: Data): boolean
+	local cost = Workers.roomCost(data)
+	if not cost or data.coins < cost then
+		return false
+	end
+	data.coins -= cost
+	data.workerRoom += 1
+	return true
 end
 
 -- a Core of this rarity went into the bag
@@ -634,7 +784,7 @@ end
 
 -- the damage every screen shows for a weapon: at the player's own level, or level 0 before it is theirs
 function Rules.shownDamage(economy: any, data: any, tool: any): number
-	return Rules.toolDamage(economy, tool, Rules.toolLevel(data, tool.id))
+	return Rules.toolDamage(economy, tool, Rules.toolLevel(data, tool.id)) * (1 + Prestige.perk(data, "damage"))
 end
 
 -- what a weapon's tier adds: the chance of a double hit, or the share of its recharge that is left
@@ -643,7 +793,7 @@ function Rules.toolPerk(economy: any, tool: any, level: number): (number, number
 	if tool.cooldown > 0 then
 		return 0, 1 - economy.Weapon.recharge * tier
 	end
-	return economy.Weapon.bigHit * tier, 1
+	return (tool.bigHit or economy.Weapon.bigHit) * tier, 1
 end
 
 -- buying several levels at once ---------------------------------------------------------------
@@ -732,9 +882,12 @@ end
 -- shop purchases: one thing out of Store.contents. A party is the server's job, it reaches everyone.
 function Rules.give(data: Data, content: any)
 	if content.coins then
+		settlePaid(data)
 		data.coins += content.coins
+		data.paidCoins += content.coins
 	elseif content.tool then
 		Rules.addTool(data, content.tool)
+		data.kept[content.tool] = true
 	elseif content.boost then
 		Rules.addBoost(data, content.boost, content.minutes * 60)
 	end
@@ -757,19 +910,6 @@ end
 -- voxels one hit of `damage` removes; `toughness` is the toy's breaking power (shared/Breaking)
 function Rules.voxelsPerSwing(damage: number, toughness: number, total: number): number
 	return math.max(1, math.floor(damage * total / toughness + 0.5))
-end
-
-function Rules.judge(errorSeconds: number?, perfect: number, good: number): string
-	if not errorSeconds then
-		return "Miss"
-	end
-	local off = math.abs(errorSeconds)
-	if off <= perfect then
-		return "Perfect"
-	elseif off <= good then
-		return "Good"
-	end
-	return "Miss"
 end
 
 function Rules.grade(economy: any, results: { string }): (string, number)
@@ -828,6 +968,89 @@ function Rules.expand(data: Data, economy: any): boolean
 	data.coins -= cost
 	data.expansion += 1
 	return true
+end
+
+-- rebirth ----------------------------------------------------------------------------------------
+
+-- Puts away the toys this run's machine cannot play for, and brings back the ones it can. `tierOf`
+-- gives a toy's rarity as a number, nil for one this build does not have. Returns how many came back.
+function Rules.openVault(data: Data, tierOf: (string) -> number?): number
+	local back = 0
+	for i = #data.vault, 1, -1 do
+		local tier = tierOf(data.vault[i].id)
+		if tier and tier <= data.tier and #data.stash < Rules.StashMax then
+			table.insert(data.stash, table.remove(data.vault, i) :: Pad)
+			back += 1
+		end
+	end
+	return back
+end
+
+-- The player starts over: Prestige.ready has to say yes, or nothing changes and this returns nil.
+-- Everything happens in this one step, so no save ever holds half of it. Sell the bag first.
+--   goes   coins, the bag, all three toy machines, weapons and their levels, gear, worker levels
+--   stays  everything else: the book, stored toys, hired workers, tickets, boosts, settings, and
+--          whatever was paid for with Robux (`kept`, `paidCoins`)
+-- Returns the Stars it paid.
+function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): number?
+	if not Prestige.ready(data) then
+		return nil
+	end
+	settlePaid(data)
+	local stars = Prestige.reward(data.rebirths, data.run)
+	local fresh = Rules.newData()
+	local paid = data.paidCoins
+	local memory = Prestige.perk(data, "keepWeapons")
+	local levels = fresh.toolLevels
+	for id, level in data.toolLevels do
+		local left = math.floor(level * memory)
+		if left > (levels[id] or 0) then
+			levels[id] = left
+		end
+	end
+
+	data.stars += stars
+	data.rebirths += 1
+	data.run = 0
+	data.coins = economy.Start.coins + paid
+	data.bagValue, data.bagVoxels, data.bag = 0, 0, 0
+	table.clear(data.bagCores)
+	for key in data.upgrades :: any do
+		-- gear this build does not know is left as it is
+		if economy.Upgrades[key] then
+			(data.upgrades :: any)[key] = (fresh.upgrades :: any)[key] or 0
+		end
+	end
+	data.tier = math.min(1 + Prestige.perk(data, "startTier"), #economy.ToyTiers)
+	data.clawStage = 1
+	-- the other machines are never better than the claw: Toy Drop starts over, the Toy Cannon is covered again
+	data.dropTier, data.dropStage = 1, 1
+	data.cannonTier, data.cannonStage = 0, 0
+	data.tools = {}
+	data.toolLevels = levels
+	for id in data.kept do
+		Rules.addTool(data, id)
+	end
+	for _, worker in data.workers do
+		worker.level = 1
+		-- the weapons are gone with the run
+		if worker.weapon and not data.kept[worker.weapon] then
+			worker.weapon = nil
+		end
+	end
+
+	-- the pad and the line keep only what the new machine could have won
+	local line, vault = {}, data.vault
+	if data.pad then
+		table.insert(data.stash, 1, data.pad)
+		data.pad = nil
+	end
+	for _, record in data.stash do
+		local tier = tierOf(record.id)
+		table.insert(if tier and tier <= data.tier and #line < Rules.StashMax then line else vault, record)
+	end
+	data.stash = line
+	return stars
 end
 
 function Rules.storeStage(data: Data, stages: { number }): number

@@ -2,11 +2,13 @@
 -- pop-ups under it (Ticket.luau), in the toy's rarity color: the toy in the seal; its rarity, name and
 -- breaking power over its health; and the hits left with the weapon in hand (HitsLeft.luau) on the stub.
 -- The smash meter (SmashMeter.luau) hangs on its bottom rim, and the toys waiting and the trait under that.
--- Positions and sizes come from shared/HudLayout.
+-- Positions and sizes come from shared/HudLayout. Coming near the pad, every piece arrives on its own
+-- (`arrive`); walking off, or the toy going, sends them away again (`depart`).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Badges = require(Shared:WaitForChild("Badges"))
+local CoopRules = require(Shared:WaitForChild("Coop"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
@@ -54,7 +56,8 @@ end
 export type ToyHud = {
 	root: Frame,
 	-- `waiting` is how many more toys the player has to smash, `hits` about how many this one takes
-	draw: (toy: any?, waiting: number?, hits: number?) -> (),
+	-- `team` is how many players are smashing it; no `waiting` for a toy in somebody else's Arcade
+	draw: (toy: any?, waiting: number?, hits: number?, team: number?) -> (),
 	-- another weapon in hand
 	hits: (count: number?) -> (),
 	-- the smash meter: `share` 0 to 1, or nil to put it away; `left` is the seconds left of a frenzy
@@ -84,7 +87,9 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local root = Ui.clear({ Name = "ToyHealth", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, size.top),
 		Size = UDim2.fromOffset(width, tall), Visible = false, Parent = holder })
 	local ticket = Ui.clear({ Name = "Ticket", Size = UDim2.fromOffset(width, tall), Parent = root })
-	local _, setBody = Ticket.body(ticket, width, tall, face)
+	-- the card itself, apart from what is printed on it, so it can unroll out of the seal
+	local card = Ui.clear({ Name = "Card", Size = UDim2.fromOffset(width, tall), Parent = ticket })
+	local _, setBody = Ticket.body(card, width, tall, face)
 	local content = Ui.clear({ Name = "Content", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = ticket })
 
 	-- the toy, in the seal
@@ -205,6 +210,35 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local meterTall = size.meter + lap - (if phone then 1 else 2)
 	local meter = SmashMeter.new(root, UDim2.new(0.5, 0, 0, tall - lap + meterTall / 2), column, meterTall, phone)
 
+	-- The pieces that arrive and leave on their own. Each is a cell around the thing itself, so the
+	-- entrance never fights a thing's own bump, throb or scrolling.
+	local function at(object: GuiObject, x: number, y: number): Frame
+		return Anim.cell(object, x, y)
+	end
+	local middle = tall / 2 / width -- the seal's center, along the ticket
+	local sealCell = at(medal, middle, 0.5)
+	local pictureCell = at(picture, 0.5, 0.5)
+	local rarityCell = at(rarity, 0, 0.5)
+	local nameCell = at(window, 0.5, 0.5)
+	local powerCell = at(power, 1, 0.5)
+	local labelCell = at(hitsLabel, 0.5, (top + small / 2) / tall)
+	local valueCell = at(hitsValue, 0.5, hitsValue.Position.Y.Scale + hitsValue.Position.Y.Offset / tall)
+	local percentCell = at(percent, 0.5, 0.5)
+	local dashes, marks = {}, {}
+	for _, child in hits:GetChildren() do
+		if child.Name == "Dash" then
+			table.insert(dashes, child :: GuiObject)
+		end
+	end
+	for _, child in back:GetChildren() do
+		if child.Name == "Mark" then
+			table.insert(marks, child :: GuiObject)
+		end
+	end
+	table.sort(marks, function(a, b)
+		return a.Position.X.Scale < b.Position.X.Scale
+	end)
+
 	-- under it all: the toys waiting, then this one's trait and size
 	local tags = Ui.clear({ Name = "Tags", Position = UDim2.new(0, 0, 1, 7), Size = UDim2.new(1, 0, 0, size.tag - 8), Parent = root })
 	Ui.make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Center, FillDirection = Enum.FillDirection.Horizontal,
@@ -219,9 +253,12 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local tagSize, tagTall = if phone then 14 else 23, size.tag - (if phone then 6 else 7)
 	local queue = group("Waiting", 1)
 	local _, setQueue = Tag.new(queue, nil, tagSize, tagTall)
+	local crew = group("Team", 0)
+	crew.Visible = false
 	local variant = group("Variant", 2)
 	Tooltip.attach(ticket, Tips.toy, { side = "bottom", tap = true })
 	Tooltip.attach(meter.root, Tips.meter, { side = "bottom", tap = true })
+	Tooltip.attach(crew, Tips.team, { side = "bottom", tap = true })
 	Tooltip.attach(queue, Tips.queue, { side = "bottom", tap = true })
 
 	local shown: string? = nil -- which toy is drawn
@@ -229,7 +266,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local closing = 0
 	local meterOn = false
 	local waitingShown: number? = nil
-	local leaving = false -- the ticket is fading out
+	local nearPad = true
+	local up = false -- the ticket has come in and has not been sent away
+	local round = 0 -- newest entrance or exit wins
+	local arriving = false -- the pieces are still landing
 
 	local function height(): number
 		return tall + (if meterOn then size.meter else 0)
@@ -251,6 +291,31 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		setQueue({ tag = "waiting", color = Theme.Faces[if count == 0 then "grey" else "cyan"][1], text = `{count} waiting` })
 		if before and root.Visible then
 			Anim.punch(queue, 1.12)
+		end
+	end
+
+	-- two or more at it: how many, and how much stronger that makes every hit
+	local teamShown = 0
+	local setTeam: ((any) -> ())? = nil
+	local function showTeam(count: number)
+		if count == teamShown then
+			return
+		end
+		local grew = count > teamShown
+		teamShown = count
+		crew.Visible = count > 1
+		if count < 2 then
+			return
+		end
+		local spec = { tag = "team", text = if phone then `x{count}` else `Team of {count}`, value = `+{math.floor((CoopRules.boost(count) - 1) * 100 + 0.5)}%` }
+		if setTeam then
+			setTeam(spec)
+		else
+			local _, set = Tag.new(crew, spec, tagSize, tagTall)
+			setTeam = set
+		end
+		if grew and root.Visible then
+			Anim.punch(crew, 1.3)
 		end
 	end
 
@@ -281,7 +346,10 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 	local function paintHealth(to: number)
 		local color = faceFor(to)
 		gradient.Color = ColorSequence.new(color[2], color[1])
-		percent.Text = if to <= 0 then "SMASHED!" else `{math.max(1, math.ceil(to * 100 - 1e-6))}%`
+		-- through Anim.set, which also stops the count-up of an entrance
+		Anim.set(percent, to * 100, function(n: number): string
+			return if to <= 0 then "SMASHED!" else `{math.max(1, math.ceil(n - 1e-6))}%`
+		end)
 		fill.Visible = to > 0
 		if to > 0 and to <= PANIC then
 			Anim.breathe(percent, 1.12, 0.7)
@@ -392,8 +460,202 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		end
 	end
 
-	local function draw(toy: any?, waiting: number?, count: number?)
+	-- the trait, size and worth labels, and how many are waiting, left to right
+	local function labels(): { GuiObject }
+		local list = {}
+		for _, group in { crew, queue, variant } do
+			if group.Visible then
+				local mine = {}
+				for _, child in group:GetChildren() do
+					if child:IsA("GuiObject") then
+						table.insert(mine, child)
+					end
+				end
+				table.sort(mine, function(a, b)
+					return a.LayoutOrder < b.LayoutOrder
+				end)
+				table.move(mine, 1, #mine, #list + 1, list)
+			end
+		end
+		return list
+	end
+
+	-- after `seconds`, unless the ticket has been sent away or called back since
+	local function later(seconds: number, action: () -> ())
+		local mine = round
+		task.delay(seconds, function()
+			if round == mine then
+				action()
+			end
+		end)
+	end
+
+	-- the words and pictures on the ticket, each from its own side
+	local function landWords(start: number)
+		Anim.enter(pictureCell, { from = 0, turn = 40, delay = start + 0.14 })
+		Anim.enter(rarityCell, { offset = Vector2.new(-width * 0.08, 0), delay = start + 0.12 })
+		Anim.enter(nameCell, { offset = Vector2.new(0, -tall * 0.3), delay = start + 0.18 })
+		Anim.enter(powerCell, { offset = Vector2.new(width * 0.08, 0), delay = start + 0.24 })
+		for i, tag in labels() do
+			Anim.enter(tag, { from = 0, delay = start + 0.42 + i * 0.07, keep = true })
+		end
+	end
+
+	local meterMove = { offset = Vector2.new(0, meterTall), from = 0.4 } -- from under the card, clear of the health bar
+	local function landMeter(start: number)
+		Anim.enter(meter.root, { offset = meterMove.offset, from = meterMove.from, delay = start })
+		Anim.enter(meter.parts[1], { from = 0, turn = -90, delay = start + 0.16 })
+		Anim.enter(meter.parts[2], { from = 0.3, delay = start + 0.21 })
+		Anim.enter(meter.parts[3], { offset = Vector2.new(meterTall, 0), from = 0, delay = start + 0.27 })
+	end
+
+	-- everything back in its place at once
+	local function settle()
+		for _, piece in { sealCell, pictureCell, rarityCell, nameCell, powerCell, labelCell, valueCell, percentCell, meter.root } :: { GuiObject } do
+			Anim.rest(piece)
+		end
+		for _, list in { dashes, marks, meter.parts, labels() } :: { { GuiObject } } do
+			for _, piece in list do
+				Anim.rest(piece)
+			end
+		end
+		meter.root.Visible = meterOn
+		card.Size = UDim2.fromOffset(width, tall)
+		card.Visible = true
+		back.Size = UDim2.fromOffset(column - 6, barHeight)
+		back.Visible = true
+		fill.Size = UDim2.fromScale(share, 1)
+		ghost.Size = fill.Size
+	end
+
+	-- comes in, a piece at a time: the seal spins down, the card unrolls out of it, then what is on it
+	local function arrive()
+		round += 1
+		up = true
+		holder.Visible = true
+		root.Visible = true
+		settle()
+		paintHealth(share)
+		if Anim.reduced() then
+			arriving = false
+			return
+		end
+		arriving = true
+		later(0.95, function()
+			arriving = false
+			placeName()
+		end)
+
+		Anim.enter(sealCell, { from = 0, turn = -160 })
+		card.Size = UDim2.fromOffset(size.medal, tall)
+		card.Visible = false
+		later(0.08, function()
+			card.Visible = true
+			Anim.roll(card, width)
+		end)
+		landWords(0.14)
+		for i, dash in dashes do
+			Anim.enter(dash, { offset = Vector2.new(0, -tall * 0.2), from = 0, delay = 0.2 + i * 0.03 })
+		end
+		Anim.enter(labelCell, { offset = Vector2.new(0, -tall * 0.25), delay = 0.3 })
+		Anim.enter(valueCell, { from = 2.2, turn = -14, delay = 0.46 })
+		if hitsShown then
+			Anim.set(hitsValue, 0, hitsText)
+			later(0.5, function()
+				if hitsShown then
+					Anim.count(hitsValue, hitsShown, hitsText, 0.35)
+				end
+			end)
+		end
+
+		-- the health bar stretches out, its blocks drop in and it fills up from nothing
+		back.Visible = false
+		back.Size = UDim2.fromOffset(0, barHeight)
+		fill.Size = UDim2.fromScale(0, 1)
+		ghost.Size = fill.Size
+		later(0.24, function()
+			back.Visible = true
+			Anim.roll(back, column - 6)
+		end)
+		for i, mark in marks do
+			Anim.enter(mark, { offset = Vector2.new(0, -barHeight), delay = 0.34 + i * 0.025 })
+		end
+		Anim.enter(percentCell, { from = 0, delay = 0.4 })
+		local function climbing(n: number): string
+			return `{math.max(1, math.ceil(n - 1e-6))}%`
+		end
+		if share > 0 then
+			Anim.set(percent, 0, climbing)
+		end
+		later(0.46, function()
+			-- a hit on the way in has already moved the bar on
+			Anim.tween(fill, 0.35, { Size = UDim2.fromScale(share, 1) })
+			if share > 0 then
+				Anim.count(percent, share * 100, climbing, 0.4)
+			end
+		end)
+		later(0.56, function()
+			Anim.tween(ghost, 0.35, { Size = UDim2.fromScale(share, 1) })
+		end)
+		if meterOn then
+			landMeter(0.36)
+		end
+	end
+
+	-- goes, last in first out: labels, meter, numbers, words, bar, then the card rolls back into the seal
+	local function depart()
+		round += 1
+		up = false
+		arriving = false
+		local function gone()
+			root.Visible = false
+			holder.Visible = nearPad
+			settle()
+		end
+		if Anim.reduced() then
+			gone()
+			return
+		end
+		for i, tag in labels() do
+			Anim.exit(tag, { from = 0, delay = (i - 1) * 0.03, keep = true })
+		end
+		for i, part in meter.parts do
+			Anim.exit(part, { from = 0, delay = i * 0.02 })
+		end
+		Anim.exit(meter.root, { offset = meterMove.offset, from = meterMove.from, delay = 0.08 })
+		Anim.exit(valueCell, { from = 0, turn = 14, delay = 0.04 })
+		Anim.exit(labelCell, { offset = Vector2.new(0, -tall * 0.25), from = 0, delay = 0.08 })
+		Anim.exit(nameCell, { offset = Vector2.new(0, -tall * 0.3), delay = 0.08 })
+		Anim.exit(rarityCell, { offset = Vector2.new(-width * 0.08, 0), delay = 0.11 })
+		Anim.exit(powerCell, { offset = Vector2.new(width * 0.08, 0), delay = 0.11 })
+		Anim.exit(percentCell, { from = 0, delay = 0.08 })
+		for i, mark in marks do
+			Anim.exit(mark, { offset = Vector2.new(0, barHeight), from = 0, delay = 0.08 + (#marks - i) * 0.012 })
+		end
+		for i, dash in dashes do
+			Anim.exit(dash, { offset = Vector2.new(0, tall * 0.2), from = 0, delay = 0.1 + i * 0.015 })
+		end
+		later(0.18, function()
+			Anim.roll(back, 0, 0, true)
+		end)
+		later(0.18 + Anim.Time.unroll * 0.7, function()
+			back.Visible = false
+		end)
+		Anim.exit(pictureCell, { from = 0, turn = -40, delay = 0.22 })
+		later(0.24, function()
+			Anim.roll(card, size.medal, 0, true)
+		end)
+		later(0.24 + Anim.Time.unroll, function()
+			card.Visible = false
+		end)
+		Anim.exit(sealCell, { from = 0, turn = 160, delay = 0.46, seconds = 0.2 })
+		later(0.68, gone)
+	end
+
+	local function draw(toy: any?, waiting: number?, count: number?, team: number?)
+		queue.Visible = (waiting or 0) > 0 -- nothing waiting is nothing to say
 		setWaiting(waiting or 0)
+		showTeam(team or 0)
 		if toy then
 			closing += 1
 			local key = `{toy.id}:{toy.trait or ""}:{toy.size or ""}`
@@ -401,22 +663,15 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			local core = toy.core or 0
 			local left = math.max(0, toy.left - core)
 			local to = math.clamp(left / math.max(1, toy.total - core), 0, 1)
-			-- a toy put down while the last ticket is still fading out brings it back
-			local arriving = not root.Visible or leaving
-			leaving = false
 			-- a different toy, or a fresh one of the same kind: nothing was lost
-			if arriving or key ~= shown or to > share + 1e-6 then
+			if key ~= shown or to > share + 1e-6 then
 				shown = key
 				look(toy)
 				setHealth(to, false)
 				setHits(count, false)
-				if arriving then
-					Anim.show(root, { rise = -40 })
-					if not Anim.reduced() then
-						Anim.stamp(medal, 0.2, -120)
-					end
-				else
+				if up then
 					Anim.punch(root, 1.06)
+					landWords(0)
 				end
 				changed()
 			elseif to < share - 1e-6 then
@@ -425,7 +680,11 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			elseif count ~= hitsShown then
 				setHits(count, true)
 			end
-		elseif root.Visible and shown then
+			if nearPad and not up then
+				arrive()
+				changed()
+			end
+		elseif shown then
 			shown = nil
 			closing += 1
 			local token = closing
@@ -436,9 +695,8 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 				setHits(0, true)
 			end
 			task.delay(if smashed then 0.6 else 0, function()
-				if closing == token then
-					leaving = true
-					Anim.hide(root)
+				if closing == token and up then
+					depart()
 					changed()
 				end
 			end)
@@ -449,10 +707,21 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 		root = root,
 		draw = draw,
 		near = function(on: boolean)
-			if on ~= holder.Visible then
-				holder.Visible = on
-				changed()
+			if on == nearPad then
+				return
 			end
+			nearPad = on
+			if on then
+				holder.Visible = true
+				if shown then
+					arrive()
+				end
+			elseif up then
+				depart()
+			else
+				holder.Visible = false
+			end
+			changed()
 		end,
 		hits = function(count: number?)
 			if shown and count ~= hitsShown then
@@ -467,12 +736,16 @@ function ToyHud.new(parent: Instance, layout: HudLayout.Layout, moved: (() -> ()
 			if on ~= meterOn then
 				meterOn = on
 				meter.root.Visible = on
+				if on and up then
+					-- with the rest of the ticket if that is still coming in, else on its own
+					landMeter(if arriving then 0.36 else 0)
+				end
 				root.Size = UDim2.fromOffset(width, height())
 				changed()
 			end
 		end,
 		bottom = function(): number
-			if not holder.Visible or not root.Visible or shown == nil then
+			if not up or shown == nil then
 				return size.top
 			end
 			return size.top + height() + size.tag

@@ -6,6 +6,7 @@ local ArcadeColors = require(script.Parent.ArcadeColors)
 local Bags = require(script.Parent.Bags)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
+local Stages = require(script.Parent.Stages)
 local Tools = require(script.Parent.Tools)
 local Workers = require(script.Parent.Workers)
 
@@ -19,18 +20,58 @@ Goals.Steps = {
 	{ id = "sell", name = "SELL", icon = "coin", face = "lime", tip = "Sell at your counter. Coins buy the next unlock." },
 }
 
+-- The order the steps are shown in. The free toy comes first, so until the first claw play the claw
+-- is the last step of the round, not one already done.
+function Goals.order(s: any): { number }
+	local first = (s.grabs or 0) == 0 and next(s.won or {}) == nil
+	return if first then { 2, 3, 4, 1 } else { 1, 2, 3, 4 }
+end
+
 export type Goal = {
 	step: number, -- which of Goals.Steps
 	words: string,
 	short: string, -- for phones
-	target: string?, -- "claw", "pad", "sell", "cart" or "door": where the trail leads
+	target: string?, -- "claw", "clawUp", "pad", "sell", "cart" or "door": where the trail leads
 	progress: number?, -- 0 to 1, when there is something to fill
 	count: string?, -- beside the progress bar
-	action: string?, -- what the card's button does wherever the player stands: opens "items", or goes "home"
+	action: string?, -- what the card's button does: opens "items", goes "home", or "upgrade" (the sign's window, once there)
 }
 
 local function percent(share: number): string
 	return `{math.floor(share * 100 + 1e-6)}%`
+end
+
+-- coins with commas, as on every other price
+local function coins(n: number): string
+	local text = tostring(n)
+	local count
+	repeat
+		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
+	until count == 0
+	return text
+end
+
+local FEW, SCRAPS = 5, 0.25 -- pieces, and share of the bag
+
+-- A few parts missed before a sale are not worth going back for: they stay on the floor and are
+-- picked up in passing. A Core always is, and so is anything while the next toy cannot be had.
+local function scraps(s: any): boolean
+	local tier = s.tiers and s.tiers[s.tier]
+	local onward = s.stash and #s.stash > 0 or s.coins >= (if tier then tier.playCost else 0)
+	return onward and s.loose <= FEW and not s.looseCore and s.bagVoxels + (s.looseVoxels or math.huge) < s.capacity * SCRAPS
+end
+
+-- The next step at the sign beside the claw machine (a stage, then the next rarity), or nil at the top.
+local function clawStep(s: any): (string?, number?)
+	if not s.clawStage then
+		return nil, nil
+	end
+	local step = Rules.nextClawStep(s, Economy) -- with any rebirth discount
+	if not step then
+		return nil, nil
+	end
+	local name = if step.stage > 1 then `Claw machine stage {step.stage}` else `{Economy.ToyTiers[step.tier].rarity} claw machine`
+	return name, step.cost
 end
 
 -- What the loop asks for, wherever the player is.
@@ -46,9 +87,9 @@ local function loop(s: any): Goal
 		return { step = 2, words = `Smash {s.toy.name}! Click or tap to swing.`, short = "Smash the toy!",
 			target = "pad", progress = done, count = percent(done) }
 	end
-	if s.loose > 0 then
+	if s.loose > 0 and not scraps(s) then
 		return { step = 3, words = "Grab the loose parts before you sell.", short = "Grab the parts!",
-			target = "pad", count = `{s.loose} LEFT` }
+			target = "pad", count = if Stages.firstRound(s) then nil else `{s.loose} LEFT` }
 	end
 	if s.bagValue >= 1 then
 		return { step = 4, words = "Sell your parts at your counter.", short = "Sell your parts",
@@ -58,11 +99,23 @@ local function loop(s: any): Goal
 		return { step = 2, words = "A toy is waiting for your smash pad.", short = "A toy is waiting",
 			target = "pad", count = `{#s.stash} WAITING`, action = "items" }
 	end
+	local _, price = clawStep(s)
+	if price and s.coins >= price then
+		return { step = 1, words = "Upgrade your claw at the sign beside it.", short = "Upgrade your claw!",
+			target = "clawUp", progress = 1, count = `UPGRADE {coins(price)}`, action = "upgrade" }
+	end
 	local tier = s.tiers and s.tiers[s.tier]
 	local cost = if tier then tier.playCost else 0
+	if s.tier > 1 and s.coins < cost then
+		-- short for the newest rarity: a Common play is cheaper, and free when even that is too dear
+		local common = s.tiers[1].playCost
+		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {coins(common)}.` else "Short on coins? Play Common for free.",
+			short = if common > 0 then "Play Common!" else "Play Common free!", target = "claw",
+			count = if common > 0 then `PLAY {coins(common)}` else "FREE PLAY" }
+	end
 	return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 		progress = if cost > 0 then math.clamp(s.coins / cost, 0, 1) else 1,
-		count = if cost > 0 then `PLAY {cost}` else "FREE PLAY" }
+		count = if cost > 0 then `PLAY {coins(cost)}` else "FREE PLAY" }
 end
 
 -- `away`: outside their own room; `cart`: Rusty's cart in the hall is closer than their counter.
@@ -106,8 +159,14 @@ local GEAR = {
 	room = { "Bigger Arcade", "expand" },
 }
 
--- the cheapest thing left to buy with coins, or nil when there is nothing
+-- The next claw machine step, since that is what brings new toys. Once there is none, the cheapest
+-- thing left to buy with coins, or nil when there is nothing.
 function Goals.unlock(s: any): Unlock?
+	local claw, price = clawStep(s)
+	if claw and price then
+		return { name = claw, icon = "machine", cost = price, progress = math.clamp(s.coins / math.max(1, price), 0, 1),
+			ready = s.coins >= price }
+	end
 	local best: any = nil
 	local function offer(name: string, icon: string, cost: number?, focus: { tab: string, item: string }?)
 		if cost and (not best or cost < best.cost) then
@@ -120,7 +179,7 @@ function Goals.unlock(s: any): Unlock?
 		end
 	end
 	-- the weapon you rely on: the best one, not all fourteen
-	local strongest = Tools.List[1]
+	local strongest = Tools.get("hammer") :: any
 	for _, tool in Tools.List do
 		if s.tools[tool.id] and Rules.toolLevel(s, tool.id) >= Rules.toolLevel(s, strongest.id) then
 			strongest = tool
@@ -139,22 +198,10 @@ function Goals.unlock(s: any): Unlock?
 			offer(name, icon, upgrade.cost, { tab = "gear", item = key })
 		end
 	end
-	for _, worker in Workers.List do
-		local level = s.workers[worker.id] or 0
-		if level > 0 or s.tier >= worker.tier then
-			offer(if level > 0 then `{worker.name} level {level + 1}` else `Hire {worker.name}`, worker.icon,
-				Workers.cost(worker.id, level), { tab = "workers", item = worker.id })
-		end
-	end
-	local here = Economy.ToyTiers[s.tier]
-	if here and s.clawStage then
-		local stage = here.stageCost[s.clawStage]
-		local following = Economy.ToyTiers[s.tier + 1]
-		if stage then
-			offer("Claw machine upgrade", "machine", stage)
-		elseif following then
-			offer(`{following.rarity} claw machine`, "machine", following.unlockCost)
-		end
+	for _, entry in Workers.crew(s) do
+		local worker = entry.worker
+		offer(`{worker.name} level {worker.level + 1}`, (Workers.kind(worker.kind) :: Workers.Kind).icon,
+			Workers.cost(worker.kind, worker.level), { tab = "workers", item = entry.id })
 	end
 	if not best then
 		return nil

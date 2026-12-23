@@ -35,4 +35,7 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 | `assets/models/` | Studio-built replacements, `<id>.rbxm` |
 | `art/meshes/` | The first claw machine mesh, unused |
 | `art/source/machines.py` | Renders the game's own model specs |
+| `art/source/store.py` | Roblox page icon and thumbnail ([store page](../reference/store-page.md)) |
+| `art/source/thumbs.py`, `art/source/rig.py` | Click-test thumbnails and the posable dummy in them |
 | `tools/machines/` | Renders claw machines and the upgrade board, and films upgrades |
+| `src/shared/Models/UpgradeBoard.luau` | UPGRADES sign |

@@ -36,7 +36,7 @@ if sheet then
 	local Models = shared:FindFirstChild("Models")
 	local TierLook, GearModels, ToolModels = Mock.require(Models:FindFirstChild("TierLook")), Mock.require(Models:FindFirstChild("GearModels")),
 		Mock.require(Models:FindFirstChild("ToolModels"))
-	local Bags, Outfit = load("Bags"), load("Outfit")
+	local Bags = load("Bags")
 	local rows: { (number) -> any } = {}
 	for _, tool in Tools.List do
 		table.insert(rows, function(tier)
@@ -46,11 +46,6 @@ if sheet then
 	for _, id in Economy.GearOrder do
 		table.insert(rows, function(tier)
 			return UpgradeShow.fromSpecs(TierLook.dress(GearModels.get(id, Bags.List[tier * 2 + 1]), tier))
-		end)
-	end
-	for _, worker in Workers.List do
-		table.insert(rows, function(tier)
-			return UpgradeShow.fromModel(Outfit.build(worker.cast, tier, roblox.CFrame.identity))
 		end)
 	end
 	if process.args[2] == "bags" then
@@ -89,7 +84,10 @@ data.coins, data.tier = 152000, 5
 data.upgrades = { claw = 4, bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 1 }
 data.toolLevels = { hammer = 10, nunchucks = 8, bat = 4 }
 data.tools = { nunchucks = true, bat = true }
-data.workers = { sweeper = 5 }
+for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do
+	Mock.require(shared:FindFirstChild("Workers")).add(data, { kind = kind, name = ({ "Dot", "Bo", "Jinx", "Echo", "Juno", "Sol", "Rex" })[i], level = i, stars = (i - 1) % 5 + 1, look = i,
+		trait = ({ [2] = "fiery", [4] = "ghostly", [7] = "cosmic" })[i] })
+end
 
 local root = Mock.Instance.new("Frame")
 root.BackgroundTransparency, root.Size = 1, roblox.UDim2.fromScale(1, 1)
@@ -100,7 +98,7 @@ local function state(): any
 		stats[key] = Rules.stat(data, Economy, key)
 		costs[key] = { level = level, max = #Economy.Upgrades[key].cost, cost = Rules.nextCost(data, Economy, key) }
 	end
-	return { coins = data.coins, tier = data.tier, upgrades = costs, stats = stats, tools = data.tools, toolLevels = data.toolLevels, workers = data.workers, resting = {} }
+	return { coins = data.coins, tier = data.tier, upgrades = costs, stats = stats, tools = data.tools, toolLevels = data.toolLevels, workers = data.workers, crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4 }
 end
 local function wanted(payload: any): (string, boolean)
 	return if type(payload) == "table" then payload.id else payload, type(payload) == "table"

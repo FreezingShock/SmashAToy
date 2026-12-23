@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage.Shared.MapLayout)
 local Build = require(script.Parent.Build)
+local PixelSign = require(script.Parent.PixelSign)
 
 local SmashPad = {}
 
@@ -26,6 +27,10 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	pad.Name = "Bay"
 	pad.Parent = model
 
+	local deck = Instance.new("Model") -- its big solid parts, which light up when the pad is the goal
+	deck.Name = "Deck"
+	deck.Parent = pad
+
 	local function part(
 		name: string,
 		dims: Vector3,
@@ -40,7 +45,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		for key, value in extra or {} do
 			props[key] = value
 		end
-		return Build.part(pad, props)
+		return Build.part(props.Parent or pad, props)
 	end
 	local function trim(
 		name: string,
@@ -82,7 +87,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	end
 
 	-- the deck: a plinth, a glowing seam, a steel step and the plate the toy stands on
-	part("PadBase", Vector3.new(size, 0.5, size), 0, 0.25, 0, DARK)
+	part("PadBase", Vector3.new(size, 0.5, size), 0, 0.25, 0, DARK, { Parent = deck })
 	part(
 		"PadGlow",
 		Vector3.new(size - 0.3, 0.15, size - 0.3),
@@ -90,7 +95,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		0.575,
 		0,
 		accent,
-		{ Material = Enum.Material.Neon, CastShadow = false }
+		{ Material = Enum.Material.Neon, CastShadow = false, Parent = deck }
 	)
 	local rim = 1.1
 	local inner = size - 1.6 - rim * 2
@@ -101,7 +106,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		0.65 + (top - 0.85) / 2,
 		0,
 		STEEL,
-		{ Material = Enum.Material.Metal }
+		{ Material = Enum.Material.Metal, Parent = deck }
 	)
 	part("PadTop", Vector3.new(inner, 0.2, inner), 0, top - 0.1, 0, DECK, { Material = Enum.Material.DiamondPlate })
 
@@ -141,7 +146,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 	local corner = size / 2 - 0.45
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			part("Bollard", Vector3.new(0.9, 2.4, 0.9), sx * corner, 1.2, sz * corner, DARK)
+			part("Bollard", Vector3.new(0.9, 2.4, 0.9), sx * corner, 1.2, sz * corner, DARK, { Parent = deck })
 			part("BollardBand", Vector3.new(1, 0.3, 1), sx * corner, 2.1, sz * corner, YELLOW, { CastShadow = false })
 			trim("BollardCap", Vector3.new(0.7, 0.35, 0.7), sx * corner, 2.55, sz * corner, accent)
 		end
@@ -149,12 +154,10 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 
 	-- the sign hangs from the ceiling behind the pad, with a lamp at each end looking down at the middle
 	local wide, y, z = 22, 20.2, -15.8
-	local banner = part("Banner", Vector3.new(wide, 2.4, 0.6), 0, y, z, DARK, DECOR)
-	Build.label(banner, "SMASH ZONE", YELLOW)
+	PixelSign.new(pad, { name = "Banner", at = frame * CFrame.new(0, y, z), size = Vector3.new(wide, 3.2, 0.6), title = "SMASH ZONE", rim = accent, color = YELLOW,
+		step = 0.25, back = "words" })
 	for _, s in { -1, 1 } do
-		trim("BannerGlow", Vector3.new(wide + 0.4, 0.2, 0.7), 0, y + s * 1.3, z, accent)
-		trim("BannerGlow", Vector3.new(0.2, 2.4, 0.7), s * (wide / 2 + 0.1), y, z, accent)
-		part("BannerRod", Vector3.new(0.5, 2.6, 0.5), s * 8, y + 2.7, z, DARK, DECOR)
+		part("BannerRod", Vector3.new(0.5, 2.4, 0.5), s * 8, y + 2.8, z, DARK, DECOR)
 		part("LampArm", Vector3.new(1.2, 0.35, 0.35), s * (wide / 2 + 0.8), y, z, STEEL, DECOR)
 		local head = frame:PointToWorldSpace(Vector3.new(s * (wide / 2 + 1.9), y, z + 0.4))
 		local aim = CFrame.lookAt(head, frame:PointToWorldSpace(Vector3.new(0, 6, 0)))
@@ -172,7 +175,7 @@ function SmashPad.build(model: Model, origin: CFrame, accent: Color3): (CFrame, 
 		spot.Parent = lens
 	end
 	for i = 0, 8 do
-		local bulb = trim("BannerBulb", Vector3.one * 0.5, (i - 4) * wide / 9.5, y + 1.65, z, if i % 2 == 0 then YELLOW else Color3.fromRGB(255, 241, 196))
+		local bulb = trim("BannerBulb", Vector3.one * 0.5, (i - 4) * wide / 9.5, y + 1.86, z, if i % 2 == 0 then YELLOW else Color3.fromRGB(255, 241, 196))
 		bulb.Shape = Enum.PartType.Ball
 	end
 

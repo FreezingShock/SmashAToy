@@ -111,6 +111,10 @@ local function body(kind: string): any
 		joint("RightShoulder", high, upper, CF.new(1, 0.55, 0), CF.new(-0.47, 0.4, 0))
 		joint("RightElbow", upper, lower, CF.new(0, -0.42, 0), CF.new(0, 0.36, 0))
 		joint("RightWrist", lower, hand, CF.new(0, -0.42, 0), CF.new(0, 0.15, 0))
+		local leftUpper, leftLower, leftHand = part("LeftUpperArm"), part("LeftLowerArm"), part("LeftHand")
+		joint("LeftShoulder", high, leftUpper, CF.new(-1, 0.55, 0), CF.new(0.47, 0.4, 0))
+		joint("LeftElbow", leftUpper, leftLower, CF.new(0, -0.42, 0), CF.new(0, 0.36, 0))
+		joint("LeftWrist", leftLower, leftHand, CF.new(0, -0.42, 0), CF.new(0, 0.15, 0))
 	end
 	return character, hand
 end
@@ -121,11 +125,15 @@ for _, kind in { "r6", "r15" } do
 	for _, tool in Tools.List do
 		local character, hand = body(kind)
 		player.Character = character
-		local held = get(server, "ToolView").new(tool)
-		held.Parent = character
-		local grip = Mock.Instance.new("Weld", hand)
-		grip.Name = "RightGrip"
-		grip.C0, grip.C1 = CF.new(0, -0.5, 0) * CF.Angles(-math.pi / 2, 0, 0), held.Grip
+		local held = if tool.bare then nil else get(server, "ToolView").new(tool)
+		if held then
+			held.Parent = character
+		end
+		if held then
+			local grip = Mock.Instance.new("Weld", hand)
+			grip.Name = "RightGrip"
+			grip.C0, grip.C1 = CF.new(0, -0.5, 0) * CF.Angles(-math.pi / 2, 0, 0), held.Grip
+		end
 		character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(0, 3, 0)
 		Mock.workspace.CurrentCamera.CFrame = CF.new(0, 5, 10)
 		Mock.step(0.3)
@@ -145,6 +153,9 @@ for _, kind in { "r6", "r15" } do
 				local way = CF.Angles(0, math.rad((Combo.place(combo, strike))), 0) * V.new(0, 0, 1)
 				from = V.new(1, 3, -12) + way * 18
 				at = V.new(1, 1 + strike % 5 * 2.2, -12) + way * 3 -- low, high, and on that side of the toy
+				if tool.bare then -- the game aims punches level with the player
+					at = V.new(at.X, 2.6 + strike % 4 * 0.5, at.Z)
+				end
 			end
 			Attack.play(character, tool, at, 1, from, strike)
 			Mock.step(attack.hit - 0.01, (attack.hit - 0.01) / 24)
@@ -154,6 +165,13 @@ for _, kind in { "r6", "r15" } do
 			if combo then
 				local where = Attack.from(character)
 				check(where.Y > 2.2, `{tool.id} swing {swing} stays above the floor on {kind}`)
+				if tool.bare then
+					-- upright and square to the toy, never bent down toward the floor
+					local frame = character.HumanoidRootPart.CFrame * body.C0 * body.Transform * body.C0:Inverse()
+					local ahead = ((at - where) * V.new(1, 0, 1)).Unit
+					check(frame.UpVector.Y > 0.97, `{tool.id} swing {swing} stands upright on {kind}, {frame.UpVector.Y}`)
+					check(frame.LookVector:Dot(ahead) > 0.6, `{tool.id} swing {swing} faces the toy on {kind}, {frame.LookVector:Dot(ahead)}`)
+				end
 				check((where - V.new(1, where.Y, -12)).Magnitude > 2, `{tool.id} swing {swing} stays out of the middle of the toy on {kind}`)
 			end
 			Mock.step(math.max(0, tool.interval - attack.hit))
@@ -162,7 +180,7 @@ for _, kind in { "r6", "r15" } do
 		for _, move in movesOf(attack) do
 			longest = math.max(longest, AttackPose.length(move))
 		end
-		Mock.step(math.max(longest, tool.interval * 1.15) + 1.1)
+		Mock.step(math.max(longest, Combo.wait(tool.interval)) + 1.1)
 		check(away() < 1e-3, `{tool.id} stands still again after its combo on {kind}`)
 		if combo then
 			-- the same with no toy anywhere: every strike moves the body, stays close, and ends standing
@@ -182,7 +200,7 @@ for _, kind in { "r6", "r15" } do
 			end
 			check(seen == combo.length * 2, `{tool.id} moves the whole body in the air on {kind}`)
 			check(different >= 4, `{tool.id} mixes its strikes, {different} kinds`)
-			Mock.step(tool.interval * 1.15 + 1.1)
+			Mock.step(Combo.wait(tool.interval) + 1.1)
 			check(away() < 1e-3, `{tool.id} stands still again after an air combo on {kind}`)
 		end
 		for _, d in character:GetDescendants() do

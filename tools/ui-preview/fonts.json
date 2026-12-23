@@ -2,6 +2,7 @@
   "families": {
     "default": ["Fredoka One", "fredoka-one", [400], 0.826],
     "rbxassetid://12187374098": ["Monoton", "monoton", [400], 0.642],
+    "rbxassetid://12187374765": ["Playfair Display", "playfair-display", [900], 0.75],
     "rbxassetid://12187370000": ["Bungee Inline", "bungee-inline", [400], 0.758],
     "rbxasset://fonts/families/FredokaOne.json": ["Fredoka One", "fredoka-one", [400], 0.826],
     "rbxasset://fonts/families/Bangers.json": ["Bangers", "bangers", [400], 0.94],

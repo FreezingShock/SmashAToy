@@ -1,8 +1,13 @@
 -- What the prompts on a room's machines and in the walk-in shops open.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Cannon = require(ReplicatedStorage.Shared.Cannon)
 
 local Server = script.Parent
+local CannonUpgrade = require(Server.CannonUpgrade)
 local ClawUpgrade = require(Server.ClawUpgrade)
 local Conveyor = require(Server.Conveyor)
+local DropUpgrade = require(Server.DropUpgrade)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
 local ToyPad = require(Server.ToyPad)
@@ -19,6 +24,8 @@ function Doors.open(plots: { World.Plot }, hall: any)
 	-- what each room's prompts do
 	for _, plot in plots do
 		ClawUpgrade.reset(plot)
+		DropUpgrade.reset(plot)
+		CannonUpgrade.reset(plot)
 		local function owner(player: Player): Session?
 			local session = sessions[player]
 			return if session and session.plot == plot then session else nil
@@ -32,7 +39,7 @@ function Doors.open(plots: { World.Plot }, hall: any)
 		plot.prompts.sell.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session then
-				Sales.sell(session)
+				Sales.sell(session, (plot.prompts.sell.Parent :: BasePart).Position)
 			end
 		end)
 		plot.prompts.claw.Triggered:Connect(function(player)
@@ -47,10 +54,50 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openClawPath") -- the window buys with "clawUp"
 			end
 		end)
+		plot.prompts.drop.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openDrop")
+			end
+		end)
+		plot.prompts.dropUp.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game and not ClawUpgrade.busy(session) then
+				send(player, "openDropPath") -- the window buys with "dropUp"
+			end
+		end)
+		plot.prompts.cannon.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				if Cannon.built(session.data) then
+					send(player, "openCannon")
+				else
+					send(player, "openCannonPath") -- until it is built, the machine opens the board that builds it
+				end
+			end
+		end)
+		plot.prompts.cannonUp.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game and not ClawUpgrade.busy(session) then
+				send(player, "openCannonPath") -- the window buys with "cannonUp"
+			end
+		end)
+		plot.prompts.chute.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game then
+				send(player, "openChute")
+			end
+		end)
 		plot.prompts.shop.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session and not session.game then
 				send(player, "openUpgrades")
+			end
+		end)
+		plot.prompts.rebirth.Triggered:Connect(function(player)
+			local session = owner(player)
+			if session and not session.game and not session.below then
+				send(player, "openRebirth")
 			end
 		end)
 		for id, prompts in plot.gear do

@@ -34,7 +34,7 @@ local function choose(pit: { Prize }, pool: { string }, random: (number) -> numb
 	return from[random(#from)]
 end
 
-function Claw.place(config: any, cell: number, id: string, random: (number) -> number): Prize
+function Claw.place(config: any, cell: number, id: string, random: (number) -> number, luck: Traits.Luck?): Prize
 	local spot = config.Cells[cell]
 	local function wobble(range: number): number
 		return (random(201) - 101) / 100 * range
@@ -42,7 +42,7 @@ function Claw.place(config: any, cell: number, id: string, random: (number) -> n
 	-- every toy rolls its trait and size in the open, so there is something to aim for
 	local trait, size = Traits.roll(function()
 		return (random(1000000) - 1) / 1000000
-	end)
+	end, luck)
 	return {
 		id = id,
 		trait = trait,
@@ -54,7 +54,7 @@ function Claw.place(config: any, cell: number, id: string, random: (number) -> n
 end
 
 -- a full pit, one toy per spot, in a random order
-function Claw.stock(config: any, pool: { string }, random: (number) -> number): { Prize }
+function Claw.stock(config: any, pool: { string }, random: (number) -> number, luck: Traits.Luck?): { Prize }
 	local pit: { Prize } = {}
 	for _ = 1, #config.Cells do
 		table.insert(pit, { id = choose(pit, pool, random), x = 0, z = 0, yaw = 0 })
@@ -64,21 +64,21 @@ function Claw.stock(config: any, pool: { string }, random: (number) -> number): 
 		pit[i], pit[j] = pit[j], pit[i]
 	end
 	for i, prize in pit do
-		pit[i] = Claw.place(config, i, prize.id, random)
+		pit[i] = Claw.place(config, i, prize.id, random, luck)
 	end
 	return pit
 end
 
-local function replace(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number)
+local function replace(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number, luck: Traits.Luck?)
 	local rest = table.clone(pit)
 	table.remove(rest, index)
-	pit[index] = Claw.place(config, index, choose(rest, pool, random), random)
+	pit[index] = Claw.place(config, index, choose(rest, pool, random), random, luck)
 end
 
 -- Puts a new toy where toy `index` was won, and swaps `fresh` plain toys for new ones so there is
 -- always something new to spot. A toy with a trait or size stays until it is won.
-function Claw.refill(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number, fresh: number)
-	replace(config, pit, index, pool, random)
+function Claw.refill(config: any, pit: { Prize }, index: number, pool: { string }, random: (number) -> number, fresh: number, luck: Traits.Luck?)
+	replace(config, pit, index, pool, random, luck)
 	for _ = 1, fresh do
 		local plain = {}
 		for i, prize in pit do
@@ -87,7 +87,7 @@ function Claw.refill(config: any, pit: { Prize }, index: number, pool: { string 
 			end
 		end
 		if #plain > 0 then
-			replace(config, pit, plain[random(#plain)], pool, random)
+			replace(config, pit, plain[random(#plain)], pool, random, luck)
 		end
 	end
 end
@@ -126,6 +126,23 @@ function Claw.touch(config: any, pit: { Prize }, shapes: { Shape }, x: number, z
 	return best, bestDistance
 end
 
+-- What the claw comes up with when it is let go here: the toy under it, or one so close to it that it
+-- slides over. Nil only over the shaft.
+function Claw.catch(config: any, pit: { Prize }, shapes: { Shape }, x: number, z: number): number?
+	local index = Claw.touch(config, pit, shapes, x, z)
+	if index then
+		return index
+	end
+	local best: number?, least = nil, config.TouchRadius + config.Assist
+	for i, prize in pit do
+		local off = math.sqrt((prize.x - x) ^ 2 + (prize.z - z) ^ 2) - shapes[i].radius
+		if off < least then
+			best, least = i, off
+		end
+	end
+	return best
+end
+
 function Claw.nearest(pit: { Prize }, x: number, z: number): number
 	local best, bestDistance = 1, math.huge
 	for i, prize in pit do
@@ -156,23 +173,13 @@ function Claw.reach(config: any, height: number): number
 end
 
 function Claw.aim(economy: any, distance: number, level: number): string
-	local windows = economy.Upgrades.claw.perfectWindow
-	local grow = windows[level + 1] / windows[1]
+	local grow = economy.Upgrades.claw.reach[level + 1]
 	if distance <= economy.Qte.aimPerfect * grow then
 		return "Perfect"
 	elseif distance <= economy.Qte.aimGood * grow then
 		return "Good"
 	end
 	return "Miss"
-end
-
--- when each squeeze should land, for a claw let go at `start`
-function Claw.targets(config: any, start: number, count: number): { number }
-	local out = {}
-	for i = 1, count do
-		out[i] = start + config.DropTime + config.FirstSqueeze + (i - 1) * config.SqueezeGap
-	end
-	return out
 end
 
 return Claw

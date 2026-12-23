@@ -10,6 +10,7 @@
 --   twist, lean        degrees the waist turns and bends into it
 --   hold    true for a weapon that is pushed in and kept there, not swung
 --   whip    true for a weapon on a chain
+--   punch   true for the empty hands: the two take turns, and the finisher is both at once
 -- Angles follow AttackPose: positive x leans the body back, positive y turns it left.
 local Combo = {}
 
@@ -25,6 +26,7 @@ export type Strike = {
 	flip: Turn, -- extra turns on the way in, all undone by the hit
 	air: Turn, -- where it lands with no toy about: studs from the middle of the body
 	move: { any }, -- keys for AttackPose.sample
+	hand: string?, -- punches only: "right", "left" or "both"
 }
 
 -- the same number from 0 to 1 every time for the same strike and purpose
@@ -68,6 +70,40 @@ function Combo.place(spec: any, n: number): (number, boolean)
 	return angle, final
 end
 
+-- Where the body really goes. It stays on one side of the toy for a few stops, starting with the
+-- side the player is on, then blinks to another: the camera only has to move when the side changes.
+-- It goes by time, not by strikes, so clicking for each one has the same rhythm as holding.
+Combo.Stay = 3.6 -- seconds on each side
+local SPREAD, ONWARD = 0.2, 45 -- how much of the way round one side takes; degrees to the next side
+-- The order of the sides: round one way, back past the front and round the other. Each is next to the
+-- one before, and none is far from the player's own side, so letting go is never a big jump home.
+local ORDER = { 0, 1, 2, 1, 0, -1, -2, -1 }
+
+-- whether the strike after the one at `now` goes on to the next side. `began` is when this side did,
+-- `gap` the seconds between strikes.
+function Combo.onward(began: number, now: number, gap: number): boolean
+	return now + gap * 1.5 - began > Combo.Stay
+end
+
+-- degrees round the toy from the player: strike `n` on the side numbered `side` from 0, and the middle of that side
+function Combo.route(spec: any, n: number, side: number): (number, number)
+	local _, angle = placeOf(spec, n)
+	local middle = ORDER[side % #ORDER + 1] * ONWARD
+	return middle + angle * SPREAD, middle
+end
+
+-- degrees from strike `n` to each stop of the `more` strikes after it on its side, its own (0) first
+function Combo.coming(spec: any, n: number, more: number): { number }
+	local here = Combo.route(spec, n, 0)
+	local list = { 0 }
+	for next = n + 1, n + more do
+		if next % spec.length % spec.per == 0 then
+			table.insert(list, (Combo.route(spec, next, 0)) - here)
+		end
+	end
+	return list
+end
+
 -- each kind: the way the weapon travels (degrees: 0 from the right, 90 from above, 180 from the
 -- left, -90 from below), the lean of the body and the turns it makes when it has room for them
 local Kinds: { [string]: { path: number, lean: Turn, flip: Turn } } = {
@@ -80,12 +116,18 @@ local Kinds: { [string]: { path: number, lean: Turn, flip: Turn } } = {
 	dive = { path = 90, lean = { -58, 0, 0 }, flip = { -360, 0, 0 } },
 	wheel = { path = 75, lean = { -14, 0, 68 }, flip = { 0, 0, 360 } },
 	kick = { path = 105, lean = { -14, 0, -68 }, flip = { 0, 0, -360 } },
+	-- punches: no tipping and no flips, so the player always faces what they hit
+	straight = { path = 90, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
+	hook = { path = 0, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
+	upper = { path = -90, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
+	haymaker = { path = 45, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
+	slam = { path = 90, lean = { 0, 0, 0 }, flip = { 0, 0, 0 } },
 }
 local SWINGS = { "smash", "cross", "back", "chop", "slash", "rise", "wheel", "kick" }
 
 local function kindOf(spec: any, combo: number, step: number, last: boolean): string
 	if last then
-		return "dive"
+		return if spec.punch then "slam" else "dive"
 	end
 	-- a walk through the list that never repeats itself
 	local stride = if roll(combo, 5) < 0.5 then 1 else 5
@@ -190,6 +232,96 @@ local function push(data: any, n: number): { any }
 	}
 end
 
+-- the same pose with the other arm and leg
+local function mirror(pose: any): any
+	local swap = {
+		right = "left", left = "right", rightElbow = "leftElbow", leftElbow = "rightElbow",
+		rightLeg = "leftLeg", leftLeg = "rightLeg", rightKnee = "leftKnee", leftKnee = "rightKnee",
+	}
+	local out = {}
+	for name, value in pose do
+		local copy = table.clone(value)
+		if name ~= "hop" and not string.find(name, "Elbow") and not string.find(name, "Knee") then
+			copy[2], copy[3] = -(value[2] or 0), -(value[3] or 0)
+		end
+		out[swap[name] or name] = copy
+	end
+	return out
+end
+
+-- where each punch is drawn back to and where it lands, thrown with the right hand. `side` is how
+-- hard the hips turn into it.
+local Punches = {
+	straight = { back = { 40, 0, 10 }, backElbow = 110, at = { 90, 0, -12 }, atElbow = 4, twist = 0.8 },
+	hook = { back = { 66, 0, 52 }, backElbow = 84, at = { 84, 0, -30 }, atElbow = 26, twist = 1.1 },
+	upper = { back = { 20, 0, 10 }, backElbow = 100, at = { 80, 0, -10 }, atElbow = 30, twist = 0.7 },
+	haymaker = { back = { 92, 0, 56 }, backElbow = 70, at = { 88, 0, -22 }, atElbow = 10, twist = 1.2 },
+}
+
+-- A punch: the fist goes from the chin straight at the toy and the other one guards; the finisher
+-- is both at once. The back stays upright and the head stays on the toy.
+local function punch(data: any, n: number, kind: string, hand: string): { any }
+	local spec, hit = data.combo, data.hit
+	local force = between(n, 12, 0.9, 1.1)
+	local back: any, at: any, on: any
+	if hand == "both" then
+		back = {
+			right = { 40, 0, 6 }, left = { 40, 0, -6 }, rightElbow = { 112 }, leftElbow = { 112 },
+			waist = { 3, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, 0, 0 },
+		}
+		at = {
+			right = { 90, 0, -10 }, left = { 90, 0, 10 }, rightElbow = { 4 }, leftElbow = { 4 },
+			waist = { -4, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, 0, 0 },
+		}
+		on = {
+			right = { 94, 0, -8 }, left = { 94, 0, 8 }, rightElbow = { 8 }, leftElbow = { 8 },
+			waist = { -6, 0, 0 },
+		}
+		for name, turn in legs(n, 1, 0.9) do
+			at[name] = turn
+		end
+		for name, turn in legs(n + 1000, -1, 0.5) do
+			back[name] = turn
+		end
+	else
+		local shape = Punches[kind]
+		local guard, guardElbow = { 58, 0, 16 }, { 118 }
+		local turned = spec.twist * shape.twist * force
+		back = {
+			right = shape.back, rightElbow = { shape.backElbow * force }, left = guard, leftElbow = guardElbow,
+			waist = { 2, -turned, 0 }, head = { 0, turned, 0 }, body = { 0, 0, 0 }, hop = { 0, 0, 0 },
+		}
+		at = {
+			right = shape.at, rightElbow = { shape.atElbow }, left = { 46, 0, 8 }, leftElbow = { 126 },
+			waist = { -3, turned * 0.7, 0 }, head = { 0, -turned * 0.7, 0 }, body = { 0, 0, 0 }, hop = { 0, 0, 0 },
+		}
+		on = {
+			right = plus(shape.at, 3, 0, -6), rightElbow = { shape.atElbow + 6 },
+			waist = { -4, turned, 0 }, head = { 0, -turned, 0 },
+		}
+		for name, turn in legs(n, -1, 0.7) do
+			at[name] = turn
+		end
+		for name, turn in legs(n + 1000, 1, 0.4) do
+			back[name] = turn
+		end
+		if hand == "left" then
+			back, at, on = mirror(back), mirror(at), mirror(on)
+		end
+	end
+	local ready: any = {
+		right = { 56, 0, -12 }, rightElbow = { 112 }, left = { 56, 0, 12 }, leftElbow = { 112 },
+		waist = { -2, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 }, hop = { 0, -0.05, 0 },
+		rightLeg = { 12, 0, 0 }, leftLeg = { -12, 0, 0 }, rightKnee = { -16 }, leftKnee = { -16 },
+	}
+	return {
+		{ hit * 0.55, back, "out" },
+		{ hit, at, "into" },
+		{ hit + 0.06, on, "out" },
+		{ hit + 0.06 + math.max(0.14, hit), ready },
+	}
+end
+
 function Combo.strike(data: any, n: number): Strike
 	local spec = data.combo
 	local place, angle, final, fresh, last = placeOf(spec, n)
@@ -201,26 +333,57 @@ function Combo.strike(data: any, n: number): Strike
 	local share = if data.hit < 0.15 then 0.5 else 1
 	local flips = fresh and (place > 1 or roll(n, 16) < 0.5) or last
 	local side = math.cos(math.rad(info.path))
+	local hand: string? = nil
+	if spec.punch then
+		hand = if last then "both" elseif n % 2 == 0 then "right" else "left"
+		if hand == "left" then -- the whole punch is the other way round
+			info = {
+				path = 180 - info.path,
+				lean = { info.lean[1], -info.lean[2], -info.lean[3] },
+				flip = { info.flip[1], -info.flip[2], -info.flip[3] },
+			}
+		end
+		side = if hand == "left" then -0.7 else 0.7
+	end
 	return {
-		place = place, angle = angle, high = final or kind == "wheel" or kind == "kick", fresh = fresh, last = last, kind = kind,
+		hand = hand, place = place, angle = angle, high = not spec.punch and (final or kind == "wheel" or kind == "kick"), fresh = fresh, last = last, kind = kind,
 		lean = {
 			info.lean[1] + between(pose, 17, -6, 6), between(pose, 18, -10, 10), info.lean[3] + between(pose, 19, -6, 6),
 		},
 		flip = if flips then { info.flip[1] * share, info.flip[2] * share, info.flip[3] * share } else { 0, 0, 0 },
-		air = if last and not spec.hold
+		air = if spec.punch
+			then { side * -0.4, between(pose, 21, 0.6, 1.3), -between(pose, 22, 2.8, 3.6) }
+			elseif last and not spec.hold
 			then { 0, -2.6, -4.6 }
 			elseif spec.hold then { (if n % 2 == 0 then 1.5 else -1.5), between(n, 21, -0.2, 1.4), -between(pose, 22, 4, 5.4) } -- carving at nothing
 			else { -side * 0.8 + between(pose, 20, -0.6, 0.6), between(pose, 21, -0.4, 1.7), -between(pose, 22, 3.6, 5.6) },
-		move = if spec.hold then push(data, n) else swing(data, n, info.path, last),
+		move = if spec.punch then punch(data, n, kind, hand :: string)
+			elseif spec.hold then push(data, n)
+			else swing(data, n, info.path, last),
 	}
 end
 
 -- Back to where the player stands: how the body turns on the way down (undone by the landing), and
 -- the pose, which ends standing still. `Combo.Home` is how long it takes.
 Combo.Home = 0.5
+
+-- Seconds from the start of a strike until a combo on a toy is over, if nothing follows. Someone who
+-- clicks for every strike leaves gaps; the body, the camera and the combo wait for them, so that
+-- clicking looks as calm as holding. `interval` is the weapon's, as fast as it swings right now.
+function Combo.wait(interval: number): number
+	return math.max(0.9, interval + 0.45)
+end
 Combo.Lands = 0.3 -- seconds until the feet are down
 
-function Combo.home(n: number): (Turn, { any })
+-- `punching` walks back upright, with no flip.
+function Combo.home(n: number, punching: boolean?): (Turn, { any })
+	if punching then
+		local still = {
+			hop = { 0, 0, 0 }, waist = { 0, 0, 0 }, head = { 0, 0, 0 }, body = { 0, 0, 0 },
+			rightLeg = { 0, 0, 0 }, leftLeg = { 0, 0, 0 }, rightKnee = { 0 }, leftKnee = { 0 },
+		}
+		return { 0, 0, 0 }, { { Combo.Lands, still }, { Combo.Home, still } }
+	end
 	local pick = roll(n, 23)
 	local flip = if pick < 0.4 then { 360, 0, 0 } elseif pick < 0.7 then { 0, 360, 0 } else { -360, 0, 0 }
 	return flip, {

@@ -169,6 +169,17 @@ end
 Kit.render()
 check(not Mock.workspace:FindFirstChild("LineUp"), "and takes it away")
 
+-- the fight camera's recorder: a line for every frame, and why things happened
+do
+	check(string.find(run(client, "camtrace", "start"), "recording", 1, true), "the camera recorder starts")
+	local Cam = Mock.require(Arcade.client:FindFirstChild("CombatCam"))
+	check(Cam.trace ~= nil, "and listens to the fight camera")
+	Mock.step(0.5, 1 / 60)
+	local told = run(client, "camtrace", "stop")
+	check(Cam.trace == nil and string.find(told, "writer", 1, true), `it counts who moved the camera, {told}`)
+	check(string.find(run(client, "camtrace", { from = 1, count = 50 }), "F,", 1, true), "and reads out its lines")
+end
+
 -- without a test save, nothing that changes anything answers
 local Join = Mock.require(Arcade.server:FindFirstChild("Join"))
 local Dev = Mock.require(Arcade.server:FindFirstChild("Dev"))

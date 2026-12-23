@@ -16,6 +16,7 @@ import bags  # noqa: F401  (adds its icons to ICONS)
 import claw  # noqa: F401
 import drift  # noqa: F401
 import traits  # noqa: F401
+import updates  # noqa: F401
 from icons import ICONS
 from voxicon import render
 
@@ -23,7 +24,7 @@ HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent.parent
 CELL, PER_ROW = 204, 5
 SHEET = 1024
-OWN_SHEET = {'Claw': 7, 'Drift': 8}  # groups kept off the shared sheets, so a change re-uploads only their own
+OWN_SHEET = {'Claw': 7, 'Drift': 8, 'Traits 2': 11}  # groups kept off the shared sheets, so a change re-uploads only their own
 TABLE = ROOT / 'src/shared/IconSheet.luau'
 IDS = ROOT / 'src/shared/IconIds.luau'
 BG = (24, 17, 50)
@@ -103,7 +104,7 @@ def main():
 
     per = PER_ROW * PER_ROW
     lines = []
-    for s in range(max(cells.values()) // per + 1):
+    for s in sorted({k // per for k in cells.values()}):
         sheet = Image.new('RGBA', (SHEET, SHEET))
         for n in names:
             if cells[n] // per == s:

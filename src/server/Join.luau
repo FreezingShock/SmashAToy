@@ -12,15 +12,22 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
+local CannonGame = require(Server.CannonGame)
+local CannonUpgrade = require(Server.CannonUpgrade)
+local DropGame = require(Server.DropGame)
+local DropUpgrade = require(Server.DropUpgrade)
 local Conveyor = require(Server.Conveyor)
 local Crew = require(Server.Crew)
 local Gear = require(Server.Gear)
 local GearStands = require(Server.GearStands)
-local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
+local Pickup = require(Server.Pickup)
+local RebirthStand = require(Server.RebirthStand)
+local Refit = require(Server.Refit)
 local Room = require(Server.Room)
 local Save = require(Server.Save)
 local Sessions = require(Server.Sessions)
+local Statues = require(Server.Statues)
 local Teleport = require(Server.Teleport)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
@@ -41,11 +48,11 @@ ReplicatedStorage:SetAttribute("TestSave", saves.test)
 
 local plots: { World.Plot } = {}
 
--- everyone starts in their own room, and comes back to it after dying; only the very first arrival is in the hall
+-- everyone starts in their own room, and comes back to it after dying; a new player starts by their first toy
 local function arrival(session: Session): CFrame
 	local plot = session.plot
 	if session.firstVisit then
-		return plot.hallCFrame
+		return if session.pad then plot.starterCFrame else plot.spawnCFrame
 	end
 	return if session.pad then plot.padSpawnCFrame else plot.spawnCFrame
 end
@@ -65,6 +72,7 @@ local function giveStarter(session: Session)
 end
 
 local function onCharacter(session: Session, model: Model)
+	session.below = false -- a new body stands in the room
 	local root = model:WaitForChild("HumanoidRootPart", 10)
 	if not root then
 		return
@@ -86,6 +94,7 @@ local function onCharacter(session: Session, model: Model)
 			model:PivotTo(at)
 			-- turning the character does not turn the camera, so the client does that
 			send(session.player, "face", at)
+			Refit.settle(session)
 			Gear.giveTools(session)
 			Gear.wearBag(session)
 			Teleport.stand(session.player, at)
@@ -94,23 +103,12 @@ local function onCharacter(session: Session, model: Model)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Connect(function()
-			ClawGame.cancel(session)
+			DropGame.leave(session)
 			send(session.player, "cancel")
 			if sessions[session.player] == session then -- not while leaving
 				Teleport.died(session.player)
 			end
 		end)
-	end
-end
-
--- loose parts still on the floor go into the bag, so leaving never costs money
-local function bankLoose(player: Player, data: Rules.Data)
-	local voxels, value, cores = Loose.drain(player)
-	Rules.bank(data, Economy, voxels, value)
-	-- a Core left lying still counts, ticket chance and all
-	for _, rarity in cores do
-		Rules.addCore(data, rarity)
-		Rules.rollTicket(data, Economy, Config.Rarity[rarity].tier, math.random())
 	end
 end
 
@@ -133,11 +131,11 @@ local function removePlayer(player: Player)
 	leaveStep("conversation", function()
 		Npcs.forget(player)
 	end)
-	leaveStep("claw game", function()
-		ClawGame.cancel(session)
+	leaveStep("game", function()
+		DropGame.leave(session)
 	end)
 	leaveStep("loose parts", function()
-		bankLoose(player, session.data)
+		Pickup.bank(player, session.data)
 	end)
 	leaveStep("save", session.save.close)
 	leaveStep("workers", function()
@@ -167,14 +165,27 @@ local function removePlayer(player: Player)
 	leaveStep("claw machine", function()
 		ClawUpgrade.reset(plot)
 	end)
+	leaveStep("toy drop", function()
+		DropUpgrade.reset(plot)
+	end)
+	leaveStep("toy cannon", function()
+		CannonUpgrade.reset(plot)
+	end)
 	leaveStep("streaming", function()
 		-- Roblox forgets a player who has left, and errors when asked to; one whose save moved away is still here
 		if player:IsDescendantOf(game) then
 			plot.machine:RemovePersistentPlayer(player)
+			plot.drop:RemovePersistentPlayer(player)
+			plot.cannon:RemovePersistentPlayer(player)
+			plot.chute:RemovePersistentPlayer(player)
 		end
+	end)
+	leaveStep("statue", function()
+		Statues.clear(plot.index)
 	end)
 	leaveStep("sign", function()
 		Room.clearSign(plot)
+		RebirthStand.reset(plot)
 	end)
 	plot.owner = nil -- last, so nobody moves into a room that is still being cleared
 end
@@ -190,12 +201,13 @@ local function addPlayer(player: Player)
 		onClosing = function(data)
 			local session = sessions[player]
 			if session then
-				leaveStep("claw game", function()
-					ClawGame.cancel(session) -- shutting down mid-game gives the fee back
+				session.closing = true -- the write is on its way: whatever changed now would be half saved
+				leaveStep("game", function()
+					DropGame.leave(session) -- shutting down mid-game costs nothing
 				end)
 			end
 			leaveStep("loose parts", function()
-				bankLoose(player, data)
+				Pickup.bank(player, data)
 			end)
 		end,
 		onLost = function()
@@ -231,6 +243,9 @@ local function addPlayer(player: Player)
 	plot.owner = player
 	plot.model:SetAttribute("Owner", player.UserId)
 	plot.machine:AddPersistentPlayer(player) -- always loaded for its owner, however far away they are
+	plot.drop:AddPersistentPlayer(player)
+	plot.cannon:AddPersistentPlayer(player)
+	plot.chute:AddPersistentPlayer(player)
 	local session: Session = {
 		player = player,
 		plot = plot,
@@ -238,6 +253,7 @@ local function addPlayer(player: Player)
 		save = save,
 		canSave = save.persists(),
 		game = nil,
+		below = false,
 		morphing = false,
 		pit = {},
 		pitTier = 0,
@@ -261,22 +277,28 @@ local function addPlayer(player: Player)
 		waiting = 0,
 		passes = {},
 		restricted = true,
+		awayIn = Config.Workers.Away.Wait,
 		firstVisit = Rules.neverPlayed(save.data), -- read before the free toy marks the save as played
 	}
 	sessions[player] = session
 	Room.paintSign(session)
+	Statues.show(plot.index, player)
 	task.spawn(Checkout.join, session)
 	Rules.restorePad(session.data, function(id)
 		return toys[id] ~= nil
 	end)
 	local pad = session.data.pad
 	if pad then
-		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size, pad.stocked)
+		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size)
 	end
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
 	ClawUpgrade.sign(session)
+	DropGame.stock(session)
+	DropUpgrade.sign(session)
+	CannonGame.stock(session)
+	CannonUpgrade.sign(session)
 	Room.refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)

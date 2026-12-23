@@ -15,6 +15,7 @@ local Styles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pr
 local Anim = require(script.Parent.PromptAnim)
 local Art = require(script.Parent.Art)
 local GuideTrail = require(script.Parent.GuideTrail)
+local Amount = require(script.Parent.Amount)
 local Icons = require(script.Parent.Icons)
 local Highlighter = require(script.Parent.Highlighter)
 local NameTags = require(script.Parent.NameTags)
@@ -32,6 +33,7 @@ local MAX_BEACONS = 4 -- the nearest ones only, so a wall of machines stays read
 local OPEN_TIME, CLOSE_TIME = 0.42, 0.24
 local CARD_W, CARD_H = 330, 94
 local FACE_W = CARD_W - 52 - 80
+local PRICE_W = 80 -- a card that sells is this much wider, for the price on each button
 local BUTTON_TRAVEL = 6 -- how far the action button sinks with its key
 local SPARKS = 10
 -- several prompts as rows of one card (PromptGroup): one column of buttons, one of keys
@@ -47,9 +49,13 @@ type Row = {
 	key: KeyCap.KeyCap,
 	y: number,
 	width: number,
+	cost: GuiObject?, -- the price plate, on a row that sells (PromptPriced)
+	setCost: ((string) -> ())?,
+	costText: TextLabel?,
 }
 
 type View = {
+	faceW: number, -- of a lone button
 	prompt: ProximityPrompt,
 	rows: { Row },
 	style: any,
@@ -135,7 +141,8 @@ end
 
 local function keyName(prompt: ProximityPrompt, input: string): string
 	if input == "Gamepad" then
-		return (string.gsub(prompt.GamepadKeyCode.Name, "^Button", ""))
+		local name = string.gsub(prompt.GamepadKeyCode.Name, "^Button", "")
+		return (string.gsub(name, "^DPad", "D-"))
 	elseif input == "Touch" then
 		return "TAP"
 	end
@@ -190,6 +197,48 @@ local function shownIn(view: View): string?
 	return nil
 end
 
+-- Roblox offers the nearest prompt for each key by itself, so between two things a card can win one of
+-- its keys (F) and lose another (E) to its neighbor. Two cards would then both ask for E: the one that
+-- lost a key closes, and its other keys rest until the key is free again.
+local resting: { [ProximityPrompt]: ProximityPrompt } = {} -- a prompt put to rest, and the one that lost its key
+local function lostKey(view: View): ProximityPrompt?
+	if #view.rows < 2 then
+		return nil
+	end
+	for _, row in view.rows do
+		if row.prompt.Enabled and not shown[row.prompt] then
+			for other in shown do
+				if other.KeyboardKeyCode == row.prompt.KeyboardKeyCode and leadOf(other) ~= view.prompt then
+					return row.prompt
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function settleKeys()
+	for _, view in views do
+		local lost = lostKey(view)
+		for _, row in if lost then view.rows else {} do
+			if shown[row.prompt] then
+				resting[row.prompt] = lost
+				shown[row.prompt], offered[row.prompt] = nil, nil -- at once, so the other card is not judged by it
+			end
+		end
+	end
+	for prompt, lost in resting do
+		local taken = false
+		for other in shown do
+			taken = taken or (other ~= lost and other.KeyboardKeyCode == lost.KeyboardKeyCode)
+		end
+		if not taken or not lost.Parent then
+			resting[prompt] = nil
+		end
+		prompt.Enabled = not taken
+	end
+end
+
 -- the overhead name of a character the card already names steps aside (PromptCovers: its model)
 local function cover(prompt: ProximityPrompt, covered: boolean)
 	-- the character may stand beside the prompt's model instead of inside it (Rusty at his cart)
@@ -221,6 +270,13 @@ local function build(prompt: ProximityPrompt): View
 	local members = membersOf(prompt)
 	local grouped = #members > 1
 	local height = if grouped then ROW_Y + #members * ROW_PITCH + 6 else CARD_H
+	local extra = 0
+	for _, member in members do
+		if member:GetAttribute("PromptPriced") then
+			extra = PRICE_W
+		end
+	end
+	local cardW = CARD_W + extra
 
 	-- it lives in PlayerGui: buttons take input there and icons draw reliably
 	local gui: BillboardGui = Ui.make("BillboardGui", {
@@ -239,7 +295,7 @@ local function build(prompt: ProximityPrompt): View
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(CARD_W, height),
+		Size = UDim2.fromOffset(cardW, height),
 		Visible = false,
 		Parent = gui,
 	})
@@ -302,7 +358,7 @@ local function build(prompt: ProximityPrompt): View
 	local heading = Ui.clear({
 		Name = "Heading",
 		Position = UDim2.fromOffset(52, 8),
-		Size = UDim2.fromOffset(CARD_W - 60, 28),
+		Size = UDim2.fromOffset(cardW - 60, 28),
 		ZIndex = 4,
 		Parent = card,
 	})
@@ -332,7 +388,7 @@ local function build(prompt: ProximityPrompt): View
 	local rows = {}
 	local function addRow(member: ProximityPrompt, index: number): Row
 		local y = ROW_Y + (index - 1) * ROW_PITCH
-		local width = if grouped then ROW_FACE_W else FACE_W
+		local width = (if grouped then ROW_FACE_W else FACE_W) + extra
 		local function slab(name: string, top: number): GuiObject
 			local props = {
 				Name = name,
@@ -385,6 +441,21 @@ local function build(prompt: ProximityPrompt): View
 			parts[picture], home[picture] = y + 1, 62
 		end
 
+		-- the price on its own dark plate at the button's far end, coin first
+		local cost: GuiObject?, setCost, costText = nil, nil, nil
+		if member:GetAttribute("PromptPriced") then
+			local plate = Ui.box({ Name = "Cost" .. suffix, Position = UDim2.fromOffset(52 + width - PRICE_W - 4, y + 3),
+				Size = UDim2.fromOffset(PRICE_W, 24), BackgroundColor3 = C.well, ZIndex = 5, Parent = card }, 5)
+			local amount, set, value = Amount.new(plate, { unit = "coins", size = 19, icon = 20, align = Enum.HorizontalAlignment.Center })
+			amount.ZIndex, value.ZIndex = 6, 6
+			cost, setCost, costText = plate, set, value
+			parts[plate], home[plate] = y + 3, 52 + width - PRICE_W - 4
+			action.TextScaled = true
+			if not action:FindFirstChildOfClass("UITextSizeConstraint") then
+				Ui.make("UITextSizeConstraint", { MaxTextSize = 21, Parent = action })
+			end
+		end
+
 		local function sink(down: boolean)
 			local travel = if down then BUTTON_TRAVEL else 0
 			for label, top in parts do
@@ -401,7 +472,7 @@ local function build(prompt: ProximityPrompt): View
 			parent = card,
 			text = "E",
 			size = if grouped then 36 else 56,
-			position = if grouped then UDim2.fromOffset(ROW_KEY_X, y + 17) else UDim2.fromOffset(CARD_W - 40, 62),
+			position = if grouped then UDim2.fromOffset(ROW_KEY_X + extra, y + 17) else UDim2.fromOffset(cardW - 40, 62),
 			anchor = Vector2.new(0.5, 0.5),
 			zIndex = 4,
 			onDown = sink,
@@ -416,6 +487,9 @@ local function build(prompt: ProximityPrompt): View
 			key = key,
 			y = y,
 			width = width,
+			cost = cost,
+			setCost = setCost,
+			costText = costText,
 		}
 	end
 	for index, member in members do
@@ -497,6 +571,7 @@ local function build(prompt: ProximityPrompt): View
 		pose = Anim.enter(style.enter, 0),
 		holding = nil,
 		punch = -10,
+		faceW = FACE_W + extra,
 		age = 0,
 	}
 
@@ -522,7 +597,7 @@ local function build(prompt: ProximityPrompt): View
 			tappable(Ui.make("TextButton", {
 				Name = "Tap" .. i,
 				Position = UDim2.fromOffset(44, row.y - 5),
-				Size = UDim2.fromOffset(CARD_W - 44, ROW_PITCH),
+				Size = UDim2.fromOffset(cardW - 44, ROW_PITCH),
 				BackgroundTransparency = 1,
 				Text = "",
 				AutoButtonColor = false,
@@ -613,6 +688,17 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 				row.lip.BackgroundColor3 = faces[3]
 			end
 			row.action.Text = rowText
+			if row.cost and row.setCost and row.costText then
+				local price = row.prompt:GetAttribute("PromptPrice")
+				row.cost.Visible = price ~= nil
+				if price then
+					row.setCost(price)
+					row.costText.TextColor3 = if row.prompt:GetAttribute("PromptAfford") ~= false then C.green else C.red
+				end
+				-- the words have the rest of the button
+				local from = row.action.Position.X.Offset
+				row.action.Size = UDim2.fromOffset(52 + row.width - from - (if price then PRICE_W + 8 else 0), 30)
+			end
 			row.key.set(
 				keyName(row.prompt, input),
 				if input == "Gamepad" then "pad" elseif input == "Touch" then "touch" else "key",
@@ -662,7 +748,7 @@ local function step(view: View, dt: number, wantOpen: boolean, wantNear: boolean
 		local held = if view.holding and prompt.HoldDuration > 0
 			then math.clamp((os.clock() - view.holding) / prompt.HoldDuration, 0, 1)
 			else 0
-		view.holdFill.Size = UDim2.fromOffset(FACE_W * held, 4)
+		view.holdFill.Size = UDim2.fromOffset(view.faceW * held, 4)
 	end
 
 	cover(prompt, view.open > 0)
@@ -800,6 +886,7 @@ function Prompts.update(dt: number, quiet: boolean)
 		end
 	end
 
+	settleKeys()
 	for prompt, view in views do
 		-- a row that streamed in after its card was built: build it again with both
 		if #view.rows ~= #membersOf(prompt) then
@@ -837,7 +924,7 @@ function Prompts.init(triggered: (() -> ())?)
 		end
 	end
 	local function remove(prompt: any)
-		tracked[prompt] = nil
+		tracked[prompt], resting[prompt] = nil, nil
 		shown[prompt], offered[prompt] = nil, nil
 		local view = viewOf(prompt)
 		if view then

@@ -5,7 +5,9 @@ local RunService = game:GetService("RunService")
 
 local Flush = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Flush"))
 local Server = script
+local Away = require(Server.Away)
 local Checkout = require(Server.Checkout)
+local Coop = require(Server.Coop)
 local Crew = require(Server.Crew)
 local Dev = require(Server.Dev)
 local Doors = require(Server.Doors)
@@ -14,6 +16,7 @@ local Join = require(Server.Join)
 local Loose = require(Server.Loose)
 local Npcs = require(Server.Npcs)
 local Pickup = require(Server.Pickup)
+local RebirthStand = require(Server.RebirthStand)
 local Room = require(Server.Room)
 local Sessions = require(Server.Sessions)
 local Snapshot = require(Server.Snapshot)
@@ -21,6 +24,7 @@ local ToyPad = require(Server.ToyPad)
 local World = require(Server.World)
 local Book = require(Server.Features.Book)
 local Talk = require(Server.Features.Talk)
+local Rebirth = require(Server.Features.Rebirth)
 local Tickets = require(Server.Tickets)
 
 local sessions, character = Sessions.all, Sessions.character
@@ -48,16 +52,27 @@ for _, module in script.Features:GetChildren() do
 	end
 end
 
+-- these come in close together and are limited by the state of the game itself
+local UNGUARDED = { press = true, drop = true, settle = true, swing = true, noshow = true, dropStop = true, dropLand = true, dropNoshow = true, dropReady = true,
+	cannonFire = true, cannonNoshow = true, cannonReady = true, rideOn = true, rideSkip = true }
+
 Sessions.toServer.OnServerEvent:Connect(function(player, kind, payload)
 	local session = sessions[player]
 	local handler = type(kind) == "string" and handlers[kind]
-	if not session or not handler then
+	if not session or session.closing or not handler then
 		return
 	end
 	-- simple flood guard; QTE presses are limited by the game state itself
-	local now = os.clock()
-	if kind ~= "press" and kind ~= "drop" and kind ~= "settle" and kind ~= "swing" and kind ~= "noshow" and now - session.lastAction < 0.08 then
+	if kind == "seen" then
+		handler(session, payload) -- goes out as a game closes: a lost one would lock the won toy, and it must not cost the next message
 		return
+	end
+	local now = os.clock()
+	if not UNGUARDED[kind] and now - session.lastAction < 0.08 then
+		return
+	end
+	if session.below and not Rebirth.allows(kind) then
+		return -- down in the rebirth area there is only its own screen
 	end
 	session.lastAction = now
 	handler(session, payload)
@@ -77,6 +92,9 @@ RunService.Heartbeat:Connect(function(dt)
 	elapsed = 0
 	Npcs.step()
 	for player, session in sessions do
+		if session.closing then
+			continue
+		end
 		local _, root = character(player)
 		local before = Loose.count(player)
 		if root then
@@ -86,8 +104,11 @@ RunService.Heartbeat:Connect(function(dt)
 		ToyPad.feed(session)
 		Checkout.tick(session, step)
 		Tickets.step(session, step)
-		local full = Pickup.step(session, root)
+		Away.step(session, step)
+		local full = Pickup.step(session, if session.below then nil else root)
 		Crew.step(session)
+		Coop.step(session)
+		Coop.arrivals(session)
 		if Loose.count(player) ~= before then
 			session.dirty = true
 		end
@@ -97,6 +118,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if session.dirty then
 			session.dirty = false
 			Snapshot.send(session)
+			RebirthStand.show(session.plot, session.data)
 		end
 	end
 end)

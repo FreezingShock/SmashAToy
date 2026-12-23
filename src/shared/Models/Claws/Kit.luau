@@ -61,8 +61,8 @@ local function groupFor(x: number, y: number, z: number): string?
 	return if z > 3.6 and y > F + 0.7 and math.abs(x) < 7.2 then "Front" else nil
 end
 
--- the drawing board of one machine
-function Kit.new(rarity: string, stage: number): any
+-- the drawing board of one machine. `plain` leaves out the Top and Front groups, which only suit the claw's cabinet.
+function Kit.new(rarity: string, stage: number, plain: boolean?): any
 	local spec = Spec.new()
 	local theme = Themes[rarity]
 	local k: any = { parts = spec.parts, rarity = rarity, stage = stage, theme = theme }
@@ -71,7 +71,7 @@ function Kit.new(rarity: string, stage: number): any
 	local roles = { [theme.body] = "body", [theme.trim] = "trim", [theme.glow] = "glow", [theme.floor] = "floor" }
 	local function ready(x: number, y: number, z: number, color: Rgb, extra: any): any
 		local out = with(extra)
-		out.group = out.group or groupFor(x, y, z)
+		out.group = out.group or (if plain then nil else groupFor(x, y, z))
 		if out.group == "" then
 			out.group = nil
 		end
@@ -273,7 +273,15 @@ function Kit.cabinet(k: any, look: { [string]: any }?)
 		box("GlassSide", side * 5.85, 8.6, 0, 0.1, 9, 7.2, Kit.Glass, pane)
 	end)
 	box("GlassFront", 0, 8.6, 3.85, 11.2, 9, 0.1, Kit.Glass, with(pane, { group = "Front" }))
+	-- light sliding over the glass, and stars on the wall behind the toys
+	for i, wide in { 0.5, 0.18 } do
+		box("GlassShine", 3 + i * 0.62, 9.2, 3.92, wide, 5.6, 0.04, Kit.White, { transparency = 0.86, collide = false, group = "Front", rot = { 0, 0, -28 } })
+	end
 	box("Back", 0, 8.6, -3.95, 11.4, 9, 0.2, opts.back or Kit.Dark)
+	for i = 0, 8 do
+		neon("BackStar", ((i * 37) % 23) / 2.4 - 4.7, 7 + ((i * 53) % 17) / 3, -3.83, 0.16, 0.16, 0.06, t.glow,
+			{ transparency = 0.35, collide = false, anim = Kit.blink(i / 7, 0.4) })
+	end
 
 	box("Roof", 0, 13.35, 0, 12.4, 0.6, 8.4, t.trim)
 	for _, z in { -3.3, 3.3 } do

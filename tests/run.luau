@@ -1,4 +1,5 @@
--- The full loop: join, title screen, smash, collect, sell, win, upgrade, every tool, leave and rejoin, save outages.
+-- The full loop: join, title screen, smash, collect, sell, win, upgrade, leave and rejoin.
+-- Every tool is in tests/arsenal_*.luau and save outages in tests/outages.luau, to keep each suite short.
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -22,8 +23,11 @@ check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptab
 check(humanoid.WalkSpeed == 0, "the player stands still during the tour")
 buttonNamed("^ PLAY$").Activated:Fire()
 check(not findButton("^ PLAY$"), "a closing screen stops answering at once")
-Mock.step(0.4)
+Mock.step(0.5)
 check(not string.find(texts(), "NOW SHOWING", 1, true), "PLAY closes the main menu")
+check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Scriptable, "the camera is still flying into the character")
+check(humanoid.WalkSpeed == 0, "who stands still until it lands")
+Mock.step(0.8)
 check(Mock.workspace.CurrentCamera.CameraType == roblox.Enum.CameraType.Custom, "PLAY gives the camera back")
 check(humanoid.WalkSpeed == 16, "PLAY lets the player walk")
 
@@ -44,7 +48,7 @@ check(starter >= whole - 1 and starter <= whole + 1, "starter toy pays its value
 local fee = Economy.ToyTiers[1].playCost
 local first = play(1, false)
 check(first.state.toy.power > 0, "the toy on the pad carries its breaking power")
-check(first.result.grade == "Win", "a grab wins even with no presses, got " .. first.result.grade)
+check(first.result.grade == "Win", "a grab by the edge still wins, got " .. first.result.grade)
 check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
 check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
@@ -63,13 +67,13 @@ goTo(shop.Position)
 shop:FindFirstChild("Shop").Triggered:Fire(player)
 Mock.step(0.3)
 check(findButton("^ GEAR"), "the upgrades sign opens UPGRADES on the gear")
-buttonNamed("^ UPGRADE$").Activated:Fire()
+buttonNamed("^ BUY 1 LEVEL ").Activated:Fire()
 Mock.step(0.3)
 check(coins() == earned - Economy.Upgrades.claw.cost[1], "claw upgrade charged")
 check(string.find(texts(), "LV 1/10", 1, true), "the open window redraws after buying")
 buttonNamed("WEAPONS").Activated:Fire()
 click("Card_nuke")
-check(findButton("NEED "), "a tool you cannot afford says how much more you need")
+check(string.find(texts(), "Need ", 1, true), "a tool you cannot afford says how much more you need")
 buttonNamed("^ X$").Activated:Fire()
 Mock.step(0.4)
 check(not findButton("^ GEAR"), "UPGRADES closes")
@@ -82,7 +86,7 @@ do
 	local pad = padPosition
 	local function at(spot: any)
 		goTo(spot)
-		Mock.step(0.1)
+		Mock.step(1) -- the ticket's pieces take a moment to leave
 		return near.Visible
 	end
 	local function off(studs: number)
@@ -133,11 +137,13 @@ check(findButton("^ PLAY$") and findButton("^ SETTINGS$"), "settings leads back 
 buttonNamed("SHOP").Activated:Fire()
 check(findButton("BUNDLES") and not findButton("^ GEAR"), "SHOP on the title screen opens the Robux shop alone")
 buttonNamed("^ X$").Activated:Fire()
-click("SettingsButton")
-buttonNamed("TITLE SCREEN").Activated:Fire()
-buttonNamed("^ UPGRADES$").Activated:Fire()
+Mock.step(0.5)
+click("Title_upgrades")
 check(findButton("^ GEAR") and not findButton("BUNDLES"), "UPGRADES on the title screen opens the coin menu alone")
 buttonNamed("^ X$").Activated:Fire()
+Mock.step(0.5)
+buttonNamed("^ PLAY$").Activated:Fire()
+Mock.step(0.5)
 goTo(V.new(0, 3, 0))
 buttonNamed("PRIZES").Activated:Fire()
 check(string.find(texts(), "upgrades away", 1, true), "PRIZES says how far the next rarity is")
@@ -146,9 +152,9 @@ buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
--- a skilled round grades higher
+-- a centred grab grades higher
 local second = play(1, true)
-check(second.result.grade == "Mint", "on-target presses give Mint, got " .. second.result.grade)
+check(second.result.grade == "Mint", "dead centre is Mint, got " .. second.result.grade)
 smashAll()
 collectAll()
 
@@ -169,13 +175,13 @@ do
 
 	click("SettingsButton")
 	buttonNamed("TITLE SCREEN").Activated:Fire()
-	buttonNamed("^ BOOK$").Activated:Fire()
+	click("Title_book")
 	check(findButton("MACHINES"), "BOOK on the title screen opens the book")
 	check(string.find(texts(), "Common toys found", 1, true), "it opens on the Common set")
 	check(string.find(texts(), "Next reward", 1, true) or string.find(texts(), "Reward ready", 1, true),
 		"the next reward is always shown")
 	click("Set_toys:Divine")
-	check(string.find(texts(), "0 of 3 Divine toys found", 1, true), "a set chip switches sets")
+	check(string.find(texts(), "0 of 8 Divine toys found", 1, true), "a set chip switches sets")
 	buttonNamed("TOOLS").Activated:Fire()
 	click("Entry_nuke")
 	check(findButton("^ UPGRADES$"), "a locked tool points to UPGRADES")
@@ -184,6 +190,8 @@ do
 	buttonNamed("^ X$").Activated:Fire()
 	Mock.step(0.4)
 	check(not findButton("MACHINES"), "the book closes")
+	click("Title_play")
+	Mock.step(0.5)
 end
 
 -- swinging from across the map does nothing
@@ -194,102 +202,16 @@ toServer:FireServer("swing", { tool = "hammer", aim = padPosition })
 Mock.step(1)
 check(#toyFolder:GetDescendants() == before, "server rejects out-of-reach swings")
 
--- tools: locked until bought, then each one breaks the toy
-local Tools = load("Tools")
-local function voxelsShown(): number
-	local n = 0
-	for _, d in toyFolder:GetDescendants() do
-		-- the toy's face and mood bubble are looks, not voxels
-		if d:IsA("BasePart") and d.Name ~= "Eye" and d.Name ~= "Bubble" then
-			n += d.Size.X * d.Size.Y * d.Size.Z
-		end
-	end
-	return n
-end
-local function use(id: string)
-	toServer:FireServer("swing", { tool = id, aim = padPosition + V.new(0, 3, 0) })
-end
-goTo(padPosition + V.new(0, 0, 9))
-local whole = voxelsShown()
-use("nuke")
-Mock.step(4)
-check(voxelsShown() == whole, "a locked tool does nothing")
-toServer:FireServer("buyTool", "nuke")
-Mock.step(0.3)
-check(not backpack:FindFirstChild("Mini Nuke") and not character:FindFirstChild("Mini Nuke"), "cannot buy a tool without coins")
-
--- rejoin with a rich save that owns nothing yet, then buy every tool
+-- the save tests below want a bat and a nuke owned (every tool is tried in the arsenal suites)
 rejoin(function(data)
 	data.coins = 1000000
 end)
-for _, tool in Tools.List do
-	if tool.cost > 0 then
-		local before = coins()
-		toServer:FireServer("buyTool", tool.id)
-		Mock.step(0.3)
-		check(before - coins() == tool.cost, tool.id .. " charged once")
-		check(character:FindFirstChild(tool.name), tool.id .. " is put in the player's hand")
-	end
-end
-
--- every tool owned: both tool rewards are waiting, and each pays once
-do
-	local before = coins()
-	for _ = 1, 2 do
-		toServer:FireServer("claim", "tools:half")
-		Mock.step(0.3)
-		toServer:FireServer("claim", "tools:full")
-		Mock.step(0.3)
-	end
-	check(coins() - before == Economy.CodexRewards.tools[1] + Economy.CodexRewards.tools[2], "tool rewards pay once")
-	players.PlayerRemoving:Fire(player)
-	Mock.step(0.5)
-	check(saves.record(42).Data.claimed["tools:full"], "claimed rewards are saved")
-	players.PlayerAdded:Fire(player)
-	Mock.step(1)
-	local again = coins()
-	toServer:FireServer("claim", "tools:full")
+for _, id in { "bat", "nuke" } do
+	toServer:FireServer("buyTool", id)
 	Mock.step(0.3)
-	check(coins() == again, "a claimed reward stays claimed after rejoining")
-end
-
-for _, tool in Tools.List do
-	-- a fresh, whole toy for each tool
-	if #toyFolder:GetChildren() == 0 then
-		play(1, true)
-	end
-	collectAll()
-	humanoid:UnequipTools()
-	humanoid:EquipTool(backpack:FindFirstChild(tool.name))
-	goTo(padPosition + V.new(0, 0, 9))
-	Mock.step(1.2)
-	local before = voxelsShown()
-	use(tool.id)
-	if tool.delay > 0 then
-		Mock.step(0.1)
-		check(voxelsShown() == before, tool.id .. " waits for its delay")
-	end
-	Mock.step(tool.delay + load("AttackPose").get(tool.id).hit + 0.3)
-	check(voxelsShown() < before, tool.id .. " breaks the toy")
-	if tool.bites and #toyFolder:GetChildren() > 0 then
-		local first = voxelsShown()
-		Mock.step(tool.bites * tool.biteGap)
-		check(voxelsShown() < first, tool.id .. " keeps biting on its own")
-	end
-	check(Mock.require(server:FindFirstChild("Loose")).count(player) <= Config.Debris.MaxPerPlayer + 1, tool.id .. " stays within the debris budget")
-	if tool.cooldown > 0 and #toyFolder:GetChildren() > 0 then
-		local after = voxelsShown()
-		use(tool.id)
-		Mock.step(tool.delay + 0.3)
-		check(voxelsShown() == after, tool.id .. " respects its cooldown")
-	end
-end
-
-if #toyFolder:GetChildren() == 0 then
-	play(1, true)
 end
 humanoid:UnequipTools()
-humanoid:EquipTool(backpack:FindFirstChild("Hammer"))
+humanoid:EquipTool(backpack:FindFirstChild("Hammer") or character:FindFirstChild("Hammer"))
 
 -- leave half way through a toy, then rejoin
 goTo(padPosition + V.new(0, 0, 9))
@@ -339,6 +261,5 @@ do
 	Mock.step(1)
 end
 
-saves.servers(check, { player = player, server = server, shared = shared, character = character })
 
 Arcade.done("full loop")

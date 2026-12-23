@@ -12,8 +12,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Economy = require(Shared:WaitForChild("Economy"))
+local Gloves = require(Shared:WaitForChild("Models"):WaitForChild("Gloves"))
+local Tiers = require(Shared:WaitForChild("Tiers"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
+local WorkerJobs = require(Shared:WaitForChild("WorkerJobs"))
 
 local Anim = require(script.Parent.Anim)
 local Icons = require(script.Parent.Icons)
@@ -65,16 +68,26 @@ local bag: any = {}
 
 local function mine(): { any }
 	local list = {}
+	local bare = nil
 	for _, tool in Tools.List do
-		if tool.cost == 0 or (state and state.tools[tool.id]) then
+		if tool.bare then
+			bare = tool
+		elseif state and WorkerJobs.lent(state, tool.id) then
+			continue -- a worker is swinging it
+		elseif tool.cost == 0 or (state and state.tools[tool.id]) then
 			table.insert(list, tool)
 		end
+	end
+	-- the hammer is slot 1; the fists take slot 2 once the player has won a toy of their own
+	if bare and state and state.won and next(state.won) then
+		table.insert(list, 2, bare)
 	end
 	return list
 end
 
+-- picking the weapon already in hand puts it away, which leaves the fists
 local function use(id: string)
-	actions.use(id)
+	actions.use(if equipped and equipped.id == id then "fists" else id)
 end
 
 local function onPad(): boolean
@@ -227,7 +240,9 @@ local function drawTag()
 	end
 	local left = (coolUntil[tool.id] or 0) - os.clock()
 	local detail = if left > 0 then `{math.ceil(left)}s` elseif layout.kind == "phone" then "" elseif state then `Damage {Ui.number(Rules.shownDamage(Economy, state, tool))}` else ""
-	tag.name.Text = tool.name
+	-- the fists go by their gloves
+	local name = if tool.bare and state then Gloves.name(Tiers.of(Rules.toolLevel(state, tool.id), #Economy.Weapon.cost)) else tool.name
+	tag.name.Text = name
 	tag.name.TextColor3 = if left > 0 then C.muted else C.cream
 	tag.detail.Text = detail
 	tag.detail.Visible = detail ~= ""
@@ -244,7 +259,7 @@ local function drawTag()
 	if slot and slot.page == page then
 		x = from + (slot.at - 1) * step + size / 2 - total / 2
 	end
-	local wide = (#tool.name + #detail) * tag.text * 0.55 + layout.toolName.height * 2 + 8
+	local wide = (#name + #detail) * tag.text * 0.55 + layout.toolName.height * 2 + 8
 	local most = math.max(0, (total - wide) / 2)
 	local goal = UDim2.new(0.5, math.clamp(x, -most, most), 1, tag.bottom)
 	if first or Anim.reduced() then
@@ -755,6 +770,17 @@ function Hotbar.key(key: Enum.KeyCode): boolean
 	end
 	use(list[(at - 1 + way) % #list + 1].id)
 	return true
+end
+
+-- the bag meter stays away until there is something in it (shared/Stages)
+function Hotbar.showBag(on: boolean)
+	local button = bag.body and bag.body.Parent
+	if button then
+		if on and not button.Visible then
+			Anim.slide(button, Vector2.new(320, 0))
+		end
+		button.Visible = on
+	end
 end
 
 function Hotbar.arrive()

@@ -55,6 +55,7 @@ local SPARKS: Layer = {
 	sprite = "streak", n = 12, life = { 0.2, 0.45 }, speed = { 20, 38 }, spread = 180, size = { 1.57, 1.05, 0 },
 	fade = { 0, 0, 1 }, pull = -10, drag = 4, spin = 0, tint = "accent", light = 1, along = true,
 }
+local GOLD = { 255, 205, 66 }
 local GLINT: Layer = {
 	sprite = "star", rate = 7, life = { 0.5, 1 }, speed = { 0.3, 1.5 }, spread = 180, size = { 0, 1.05, 0 },
 	fade = { 0, 0, 1 }, pull = 1, drag = 1, spin = 90, tint = "accent", light = 1,
@@ -80,7 +81,7 @@ Effects.List = {
 		layer(CUBES, { sprite = "coin", n = 12, size = { 0.9, 0.9, 0.6 }, spread = 180, speed = { 8, 16 }, pull = -30, spin = 200, flip = true }),
 		layer(STARS, { n = 14, tint = "white" }),
 	},
-	brace = { -- a press that held it steady
+	brace = { -- a press in time, or a magnet card
 		layer(RING, { size = { 3.4, 1.6, 0.6 }, life = { 0.25, 0.25 } }),
 		layer(STARS, { n = 7, tint = "main", speed = { 4, 9 } }),
 	},
@@ -148,7 +149,66 @@ Effects.List = {
 		layer(GLINT, { radius = 2.5, speed = { 0.01, 0.01 }, rate = 9 }),
 	},
 
+	-- the rebirth area: stars that swell and fade by themselves, far off and between the camera and the tree
+	cosmos_sky = {
+		layer(GLINT, { box = { 760, 300, 120 }, rate = 46, life = { 2.5, 7 }, speed = { 0, 0 }, size = { 0, 6, 0 }, pull = 0, drag = 0, spin = 0, tint = "white" }),
+		layer(GLINT, { box = { 760, 300, 120 }, rate = 22, life = { 2.5, 6 }, speed = { 0, 0 }, size = { 0, 8, 0 }, pull = 0, drag = 0, spin = 0, tint = { 150, 190, 255 } }),
+		layer(GLINT, { box = { 760, 300, 120 }, rate = 14, life = { 2.5, 6 }, speed = { 0, 0 }, size = { 0, 8, 0 }, pull = 0, drag = 0, spin = 0, tint = { 255, 150, 230 } }),
+	},
+	hatch_glow = { -- light and voxels rising out of the open smash pad (client/Hatch)
+		layer(GLINT, { sprite = "streak", rate = 34, box = { 22, 1, 22 }, spread = 0, speed = { 14, 26 }, life = { 0.7, 1.2 }, size = { 0, 3.4, 0 }, fade = { 0.6, 0.35, 1 }, pull = 0, drag = 0, spin = 0, tint = { 176, 110, 255 }, along = true }),
+		layer(GLINT, { rate = 26, box = { 22, 1, 22 }, spread = 12, speed = { 6, 16 }, life = { 1, 1.8 }, size = { 0, 0.9, 0 }, pull = 0, drag = 0, spin = 60, tint = { 255, 150, 236 } }),
+	},
+	cosmos_dust = {
+		layer(GLINT, { box = { 190, 110, 90 }, rate = 18, life = { 3, 7 }, speed = { 0.2, 1 }, size = { 0, 1.1, 0 }, pull = 0, drag = 0, spin = 20, tint = "white" }),
+		layer(GLINT, { box = { 190, 110, 90 }, rate = 10, life = { 3, 6 }, speed = { 0.2, 1 }, size = { 0, 1.5, 0 }, pull = 0, drag = 0, spin = 20, tint = { 205, 150, 255 } }),
+	},
+
 	-- smashing and the rest of the game
+	-- round a worker with a trait (client/WorkerAura): light enough for four of them on a phone
+	worker_zoomy = { -- speed lines left behind
+		layer(GLINT, { sprite = "streak", box = { 2.4, 4.4, 1.6 }, rate = 14, spread = 4, speed = { 8, 14 }, life = { 0.25, 0.4 }, size = { 0.5, 1.2, 0 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
+	},
+	worker_buff = { -- puffs of steam
+		layer(GLINT, { sprite = "puff", box = { 2.4, 4.4, 1.6 }, rate = 5, spread = 30, speed = { 1.5, 3 }, life = { 0.6, 1 }, size = { 0.3, 0.8, 1 }, fade = { 0.5, 0.7, 1 }, pull = 3, tint = "main", light = 0.3 }),
+	},
+	worker_magnetic = { -- sparks drawn in
+		layer(GLINT, { sprite = "streak", radius = 4, rate = 12, speed = { 5, 7 }, life = { 0.5, 0.6 }, size = { 0.2, 0.7, 0 }, pull = 0, drag = 0, tint = "main", along = true }),
+	},
+	worker_dizzy = { -- stars round the head
+		layer(GLINT, { box = { 2.4, 0.4, 2.4 }, drop = -2.8, rate = 7, speed = { 0.2, 0.8 }, size = { 0, 0.8, 0 }, spin = 220, tint = "main" }),
+	},
+	worker_lucky = { -- green sparkles falling
+		layer(GLINT, { box = { 2.4, 4.4, 1.6 }, drop = -2, rate = 7, speed = { 0.3, 1 }, size = { 0, 0.7, 0 }, pull = -5, spin = 120, tint = "main" }),
+	},
+	worker_fiery = { -- flames and embers
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, drop = 1, rate = 16, spread = 12, speed = { 3, 6 }, life = { 0.4, 0.7 }, size = { 0.9, 0.6, 0 }, fade = { 0.35, 0.5, 1 }, pull = 6, spin = 0, tint = "main" }),
+		layer(GLINT, { sprite = "cube", box = { 2.4, 4.4, 1.6 }, rate = 6, spread = 25, speed = { 3, 7 }, size = { 0.18, 0.14, 0 }, pull = 5, tint = { 255, 214, 90 } }),
+	},
+	worker_frosty = { -- snow
+		layer(GLINT, { sprite = "cube", box = { 3, 0.6, 3 }, drop = -3, rate = 9, speed = { 0.3, 1 }, life = { 1, 1.6 }, size = { 0.16, 0.16, 0 }, pull = -3, tint = "white" }),
+		layer(GLINT, { sprite = "puff", box = { 2.4, 4.4, 1.6 }, rate = 3, speed = { 0.3, 0.8 }, size = { 0.8, 1.4, 1.6 }, fade = { 0.7, 0.8, 1 }, tint = "main" }),
+	},
+	worker_electric = { -- crackling sparks
+		layer(GLINT, { sprite = "streak", box = { 2.4, 4.4, 1.6 }, rate = 16, speed = { 9, 16 }, life = { 0.08, 0.18 }, size = { 0.7, 1, 0 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
+	},
+	worker_ghostly = { -- mist rising
+		layer(GLINT, { sprite = "puff", box = { 2.4, 4.4, 1.6 }, rate = 6, spread = 20, speed = { 1, 2 }, life = { 1, 1.6 }, size = { 0.8, 1.6, 2 }, fade = { 0.65, 0.75, 1 }, pull = 1.5, tint = "main", light = 0.5 }),
+	},
+	worker_golden = { -- coins and glints
+		layer(GLINT, { box = { 2.4, 4.4, 1.6 }, rate = 8, size = { 0, 0.9, 0 }, tint = "main" }),
+		layer(GLINT, { sprite = "coin", box = { 2.4, 4.4, 1.6 }, rate = 3, spread = 40, speed = { 3, 5 }, size = { 0.45, 0.45, 0 }, pull = -12, spin = 160, flip = true }),
+	},
+	worker_rainbow = { -- every color in turn
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, rate = 5, speed = { 0.5, 1.5 }, size = { 0.4, 0.6, 0 }, tint = { 255, 90, 110 } }),
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, rate = 5, speed = { 0.5, 1.5 }, size = { 0.4, 0.6, 0 }, tint = { 255, 214, 70 } }),
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, rate = 5, speed = { 0.5, 1.5 }, size = { 0.4, 0.6, 0 }, tint = { 90, 235, 120 } }),
+		layer(GLINT, { sprite = "glow", box = { 2.4, 4.4, 1.6 }, rate = 5, speed = { 0.5, 1.5 }, size = { 0.4, 0.6, 0 }, tint = { 90, 190, 255 } }),
+	},
+	worker_cosmic = { -- a small galaxy
+		layer(GLINT, { radius = 2.6, rate = 12, speed = { 0.1, 0.5 }, life = { 0.8, 1.6 }, size = { 0, 0.8, 0 }, pull = 0, tint = "white" }),
+		layer(GLINT, { sprite = "glow", radius = 1.8, rate = 7, speed = { 0.2, 0.8 }, life = { 0.8, 1.4 }, size = { 0.6, 1.3, 0 }, fade = { 0.6, 0.6, 1 }, pull = 0, tint = "main" }),
+	},
 	chips = {
 		layer(CUBES, { n = 16 }),
 		layer(STARS, { n = 4, tint = "white", size = { 0.35, 1.05, 0 } }),
@@ -188,6 +248,19 @@ Effects.List = {
 		layer(STARS, { n = 8, tint = "white" }),
 	},
 	-- where the close-up weapons meet the toy
+	punch = { -- fists
+		layer(FLASH, { size = { 0.8, 2.4, 0.6 }, tint = { 255, 236, 200 } }),
+		layer(RING, { size = { 0.3, 3.4, 4.2 }, life = { 0.2, 0.2 }, tint = { 255, 236, 200 } }),
+		layer(STARS, { n = 3, tint = { 255, 225, 90 }, speed = { 8, 16 }, life = { 0.2, 0.35 } }),
+		layer(CUBES, { n = 4, size = { 0.35, 0.3, 0.1 }, speed = { 8, 16 }, tint = "white" }),
+	},
+	slam = { -- the fists' finisher
+		layer(FLASH, { size = { 2.5, 6, 2 }, tint = { 255, 220, 120 } }),
+		layer(RING, { size = { 1, 9, 12 }, life = { 0.35, 0.35 }, tint = { 255, 200, 90 } }),
+		layer(RING, { flat = true, size = { 0.8, 11, 14 }, life = { 0.45, 0.45 }, delay = 0.05, tint = "white" }),
+		layer(STARS, { n = 10, tint = { 255, 225, 90 }, speed = { 14, 28 } }),
+		layer(PUFF, { n = 9, size = { 0.8, 2.4, 3 }, speed = { 8, 16 } }),
+	},
 	pound = { -- hammer
 		layer(FLASH, { size = { 1.5, 4, 1 }, tint = { 255, 214, 90 } }),
 		layer(RING, { size = { 0.6, 6, 7.5 }, life = { 0.3, 0.3 }, tint = { 255, 214, 90 } }),
@@ -238,6 +311,29 @@ Effects.List = {
 	coins = {
 		layer(CUBES, { sprite = "coin", n = 14, size = { 1.31, 1.31, 0.88 }, spread = 40, speed = { 14, 24 }, tint = { 255, 205, 66 }, spin = 200, flip = true }),
 		layer(STARS, { n = 6, tint = { 255, 225, 90 } }),
+	},
+	-- a sale, from client/SaleShow: the counter pays out, keeps gushing, and the player stands in the rain
+	sale_part = {
+		layer(CUBES, { n = 4, speed = { 5, 11 }, size = { 0.4, 0.36, 0.12 }, spread = 80 }),
+		layer(STARS, { n = 2, speed = { 2, 7 }, size = { 0.3, 0.9, 0 } }),
+	},
+	sale_burst = {
+		layer(FLASH, { size = { 3, 9, 3 }, tint = GOLD }),
+		layer(RING, { size = { 1, 9, 12 }, life = { 0.45, 0.45 }, tint = GOLD }),
+		layer(CUBES, { sprite = "coin", n = 30, size = { 1.2, 1.2, 0.8 }, life = { 0.9, 1.5 }, spread = 42, speed = { 18, 34 }, tint = GOLD, spin = 200, flip = true }),
+		layer(SPARKS, { n = 16, spread = 60, tint = { 255, 225, 120 } }),
+		layer(STARS, { n = 12, speed = { 6, 18 }, tint = { 255, 240, 170 } }),
+	},
+	sale_fountain = {
+		layer(CUBES, { sprite = "coin", n = 14, size = { 1.1, 1.1, 0.7 }, life = { 0.8, 1.3 }, spread = 30, speed = { 18, 30 }, tint = GOLD, spin = 200, flip = true }),
+		layer(STARS, { n = 5, speed = { 6, 16 }, tint = { 255, 240, 170 } }),
+	},
+	sale_catch = {
+		layer(STARS, { n = 2, speed = { 3, 8 }, size = { 0.3, 1, 0 }, pull = 5, tint = { 255, 235, 150 } }),
+	},
+	sale_rain = {
+		layer(GLINT, { sprite = "coin", rate = 34, box = { 11, 1, 11 }, drop = -9, spread = 8, life = { 0.8, 1.05 }, speed = { 0, 1 }, size = { 0.7, 0.8, 0.6 }, fade = { 0, 0, 1 }, pull = -26, drag = 0, spin = 160, tint = GOLD, light = 0.2, flip = true }),
+		layer(GLINT, { rate = 16, box = { 7, 6, 7 }, life = { 0.4, 0.8 }, tint = { 255, 235, 150 } }),
 	},
 	collect = {
 		layer(STARS, { n = 3, speed = { 2, 6 }, size = { 0.35, 1.22, 0 }, pull = 6, tint = "main" }),
@@ -335,7 +431,7 @@ Effects.Colors = {
 	poof = { 255, 255, 255 },
 } :: { [string]: { number } }
 
--- flat screen effects, in pixels: for timing games, buttons and popups
+-- flat screen effects, in pixels: for the cards, buttons and popups
 Effects.Screen = {
 	warp = { -- loose voxels off a teleporting player
 		{ sprite = "cube", n = 9, life = 0.5, speed = { 500, 1500 }, size = { 18, 44 }, tint = "main", spin = 320 },
@@ -369,6 +465,14 @@ Effects.Screen = {
 	coins = {
 		{ sprite = "coin", n = 10, life = 0.8, speed = { 140, 320 }, size = { 24, 20 }, tint = { 255, 205, 66 }, spin = 120, pull = 900 },
 		{ sprite = "star", n = 4, life = 0.4, speed = { 60, 160 }, size = { 20, 0 }, tint = { 255, 240, 160 }, spin = 160 },
+	},
+	purse_coin = { -- a coin of a sale reaches the counter
+		{ sprite = "star", n = 3, life = 0.35, speed = { 60, 170 }, size = { 20, 0 }, tint = { 255, 240, 160 }, spin = 160 },
+	},
+	purse_full = { -- the last one
+		{ sprite = "ring", n = 1, life = 0.45, speed = { 0, 0 }, size = { 30, 190 }, tint = GOLD },
+		{ sprite = "coin", n = 10, life = 0.8, speed = { 140, 340 }, size = { 24, 18 }, tint = GOLD, spin = 120, pull = 900 },
+		{ sprite = "star", n = 12, life = 0.6, speed = { 120, 340 }, size = { 28, 0 }, tint = { 255, 240, 160 }, spin = 200 },
 	},
 	upgrade = { -- a new level on the workshop's stage
 		{ sprite = "ring", n = 1, life = 0.45, speed = { 0, 0 }, size = { 60, 330 }, tint = "main" },

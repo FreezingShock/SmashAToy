@@ -35,7 +35,10 @@ local data = Rules.newData()
 data.coins, data.tier = 4250, 3
 data.upgrades = { claw = 4, bag = 5, buyer = 6, magnet = 2, core = 4, frenzy = 0 }
 data.toolLevels = { hammer = 13, nunchucks = 6, bat = 9, saw = 4 }
-data.workers = { sweeper = 6 }
+for i, kind in { "sweeper", "basher", "boxer", "ninja", "wizard", "cashier", "king" } do
+	Mock.require(shared:FindFirstChild("Workers")).add(data, { kind = kind, name = ({ "Dot", "Bo", "Jinx", "Echo", "Juno", "Sol", "Rex" })[i], level = i, stars = (i - 1) % 5 + 1, look = i,
+		trait = ({ [2] = "fiery", [4] = "ghostly", [7] = "cosmic" })[i] })
+end
 data.tools = { nunchucks = true, bat = true, saw = true }
 local toys, tiers = {}, {}
 for _, module in shared:FindFirstChild("Toys"):GetChildren() do
@@ -82,13 +85,14 @@ end
 local onPad = record(0, byRarity.Common[1], 0.6)
 local state = {
 	coins = data.coins, bagValue = 312, toyBonus = 0.12, bagVoxels = 410,
+	capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
 	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
-	grabs = 12, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
-	resting = {}, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
+	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
 state.tiers[state.tier].ticket, state.tiers[state.tier].playCost = true, 0 -- the newest machine takes a ticket
@@ -157,6 +161,24 @@ for section, pages in { tools = 1, gear = 0, workers = 0 } do
 		end)
 	end
 end
+shoot("workers", function(root, compact)
+	return screen("WorkersWindow").panel(root, compact, actions, "w4")
+end)
+shoot("workers-bench", function(root, compact)
+	return screen("WorkersWindow").panel(root, compact, actions, "w7")
+end)
+shoot("away", function(root, compact)
+	local AwayWindow = screen("AwayWindow")
+	local shares, total = load("WorkerPay").away(data, 31500, 300, 1.3)
+	AwayWindow.set({ seconds = 31500, coins = total, workers = shares })
+	local panel = AwayWindow.panel(root, compact, actions)
+	panel.draw(state)
+	Mock.step(1.5)
+	return panel
+end)
+shoot("chute", function(root, compact)
+	return screen("ChuteMenu").panel(root, compact, actions)
+end)
 local function shop(name: string, start: string?, presses: { string }?, after: (() -> ())?)
 	shoot(name, function(root, compact)
 		for _, item in load("Store").All do
@@ -246,6 +268,17 @@ shoot("live-bought", function(root, compact)
 	Popups.notice({ text = "Boom Box is yours. Have fun!", tone = "good" })
 	return { draw = function() end }
 end)
+-- a toy smashed by a worker while the machine's menu is open
+shoot("chute-notice", function(root, compact)
+	local Popups = screen("Popups")
+	local panel = screen("ChuteMenu").panel(root, compact, actions)
+	panel.draw(state)
+	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+	Popups.place({ x = 0.5, inset = 0, top = 0, low = true, slot = panel.notices })
+	Popups.notice({ text = "Boba Axolotl", kind = "smashed", tone = "good" })
+	Mock.step(0.5)
+	return { draw = function() end }
+end)
 state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
 shop("live-cart", nil, { "Cart_boom_box", "PageCart", "PageBack", "Cart_double_coins", "PageCart", "PageBack", "Cart_boost_power", "PageCart", "PageBack",
@@ -257,6 +290,14 @@ Store.Open = false
 shoot("settings", function(root, compact)
 	return Panels.settings(root, compact, actions)
 end)
+shoot("changelog", function(root, compact)
+	return screen("Changelog").panel(root, compact, actions)
+end)
+for _, page in { "howto", "progress" } do
+	shoot(page, function(root, compact)
+		return screen("TitlePages")[page](root, compact, actions)
+	end)
+end
 shoot("book", function(root, compact)
 	return screen("Book").panel(root, compact, actions)
 end)
@@ -382,8 +423,23 @@ shoot("items-none", function(root, compact)
 		panel.draw(none)
 	end }
 end)
+shoot("menu-new", function(root, compact)
+	local _, controls = screen("Menu").build(root, compact, nothing)
+	controls.screen.fade.BackgroundTransparency = 1
+	controls.screen.stop(5, 6, "SMASH PAD")
+end)
+shoot("loading", function(root, compact)
+	Mock.workspace.CurrentCamera.ViewportSize = require("@lune/roblox").Vector2.new(if compact then 844 else 1280, if compact then 390 else 720)
+	Mock.run(Mock.game:GetService("ReplicatedFirst"):FindFirstChild("Loading"))
+	Mock.step(1.5)
+	local gui = Mock.localPlayer:FindFirstChildOfClass("PlayerGui"):FindFirstChild("Loading")
+	gui:FindFirstChild("Back").Parent = root
+	gui:Destroy()
+end)
 shoot("menu", function(root, compact)
-	local _, view = screen("Menu").build(root, compact, nothing)
+	local _, controls = screen("Menu").build(root, compact, nothing)
+	controls.update(state, 3, 1)
+	local view = controls.screen
 	if view then
 		view.fade.BackgroundTransparency = 1
 		view.stop(5, 6, "SMASH PAD")
@@ -482,7 +538,47 @@ do
 	Mock.step(0.8)
 	screens.clawpath = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
+	-- the rebirth console: first run half way, and a later one that is ready
+	local run = table.clone(state)
+	run.rebirths, run.run, run.stars, run.tree, run.vault, run.tier = 0, 8240000, 0, {}, 0, 5
+	Hud.setState(run)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-first"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	local ready = table.clone(run)
+	ready.rebirths, ready.run, ready.stars, ready.vault, ready.tier = 2, 41500000, 4, 6, 7
+	Hud.setState(ready)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-ready"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
 	Hud.setState(state)
+	-- Toy Drop's and the Toy Cannon's menu, odds and board's window
+	local function openDrops(ending: string)
+		for _, name in { "drop", "droppath", "cannon", "cannonpath" } do
+			if string.find(name, "cannon") then
+				local late = table.clone(state) -- the cannon needs a later claw machine
+				late.tier, late.cannonTier, late.cannonStage = 7, 6, 1
+				Hud.setState(late)
+			end
+			Hud.open(name)
+			Mock.step(0.8)
+			screens[name .. ending] = write.gui(gui:FindFirstChild("Root"))
+			if name == "drop" or name == "cannon" then
+				for _, d in gui:GetDescendants() do
+					if d.ClassName == "TextLabel" and d.Text == "ODDS" and d.Parent.Parent:IsA("TextButton") then
+						d.Parent.Parent.Activated:Fire()
+					end
+				end
+				Mock.step(0.5)
+				screens[name .. "-odds" .. ending] = write.gui(gui:FindFirstChild("Root"))
+			end
+			Hud.closePanel()
+			Hud.setState(state)
+		end
+	end
+	openDrops("")
 	Hud.open("shop")
 	Hud.toast("Your bag is full.", "warn")
 	Mock.step(0.8)
@@ -520,7 +616,14 @@ do
 	Mock.step(0.8)
 	screens["clawpath-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
+	Hud.setState(ready)
+	Hud.open("rebirth")
+	Mock.step(0.8)
+	screens["rebirth-phone"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
 	Hud.setState(state)
+	openDrops("-phone")
+	Mock.step(0.5)
 	screens["hud-phone"] = write.gui(gui:FindFirstChild("Root"))
 	openGuide("guide-phone")
 	-- the health bar with everything on it: a trait, the smash meter and low health
@@ -546,6 +649,28 @@ do
 		Hud.meter(0.62)
 		Mock.step(4)
 		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
+	end
+	-- helping in somebody's Arcade: their toy, the team, and the end of it
+	for _, view in { { "hud-coop-phone", 844, 390, true }, { "hud-coop", 1280, 720, false } } do
+		rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = view[4]
+		camera.ViewportSize = if view[4] then Vector2.new(1280, 720) else Vector2.new(844, 390)
+		Hud.resize()
+		camera.ViewportSize = Vector2.new(view[2], view[3])
+		Hud.resize()
+		Hud.setState(state)
+		screen("Coop").set({ team = 3, host = 7, name = "MiaBuilds", allowed = true, pad = state.pad, toy = busy.toy })
+		Hud.coop()
+		Hud.meter(0.62)
+		Mock.step(4)
+		Hud.toast("Help smash MiaBuilds's toy and keep your own share of the parts!", "good", { kind = "coop" })
+		Mock.step(1)
+		screens[view[1]] = write.gui(gui:FindFirstChild("Root"))
+		Mock.step(5)
+		Hud.banner({ kind = "smashed", toy = state.toy.id, rarity = state.toy.rarity, sub = "Grab the Core! With MiaBuilds 38%, LeoTheGreat 12% and 2 more" })
+		Mock.step(1)
+		screens[view[1] .. "-end"] = write.gui(gui:FindFirstChild("Root"))
+		Mock.step(5)
+		screen("Coop").set({ team = 0 })
 	end
 	-- the hotbar's second page, with a tool from it in hand
 	rawget(Mock.game:GetService("UserInputService"), "_props").TouchEnabled = false

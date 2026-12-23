@@ -6,42 +6,71 @@ local Traits = require(script.Parent.Traits)
 
 local Collection = {}
 
-Collection.ACROSS = 11 -- slots in the widest shelf
-Collection.PITCH = 4.3 -- studs from one slot to the next
-Collection.BASE = 1.5 -- y of the bottom shelf's top
-Collection.RISE = 3.55 -- from one shelf to the next
+Collection.ACROSS = 11 -- most toys on a shelf
+Collection.ROWS = 5 -- most shelves on a page
+Collection.WIDTH = 47.3 -- studs of shelf the toys share
+Collection.PITCH_MAX = 7 -- the furthest apart a short shelf spreads them
+Collection.BASE = 2.6 -- y of the bottom shelf's top; the page bar is on the plinth under it
+Collection.HEIGHT = 16.6 -- from there to the cornice, shared between the page's shelves
+Collection.RISE_MAX = 5.6 -- so a page of two shelves does not leave them floating apart
+Collection.SIDE_MAX = 4.5 -- studs, the longest side of a plain toy however roomy the page
 Collection.STEP = 0.55 -- each shelf sits this much further back than the one under it
 Collection.DEPTH = 2.6 -- of a shelf
 Collection.FRONT = 1.1 -- z of the bottom shelf's middle, in the cabinet's frame (front is +Z)
+Collection.RARE = 5 -- the tier that starts a page of its own: Legendary and up have their own wall
 
-export type Group = { tier: number, first: number, count: number } -- slots of one rarity on a shelf
-export type Shelf = { groups: { Group }, count: number }
+export type Shelf = { tier: number, first: number, count: number } -- `first` is the toy's place in its rarity
+export type Page = { Shelf }
 
--- Shelves from the bottom up: one rarity each, except that the few rarest share one. `counts[tier]`
--- is how many toys that rarity has. `first` counts slots along the shelf from 1.
-function Collection.shelves(counts: { number }): { Shelf }
-	local shelves: { Shelf } = {}
+-- The cabinet's pages, shelves from the bottom up. A shelf holds one rarity; a rarity with more toys
+-- than fit on one takes several, spread evenly, and stays on one page if a page can hold it. However
+-- many toys there are, there are enough pages. `counts[tier]` is how many toys that rarity has.
+function Collection.pages(counts: { number }): { Page }
+	local pages: { Page } = {}
+	local page: Page? = nil
 	for tier, total in counts do
-		local left = total
-		while left > 0 do
-			local shelf = shelves[#shelves]
-			if not shelf or shelf.count + left > Collection.ACROSS then
-				shelf = { groups = {}, count = 0 }
-				table.insert(shelves, shelf)
+		if total == 0 then
+			continue
+		end
+		local rows = math.ceil(total / Collection.ACROSS)
+		local first = 1
+		for row = 1, rows do
+			local rowsLeft = rows - row + 1
+			-- start a page where the rare wall begins, when this one is full, or to keep a rarity together
+			local together = row == 1 and page ~= nil and rows <= Collection.ROWS and #page + rows > Collection.ROWS
+			local rare = row == 1 and tier >= Collection.RARE and page ~= nil and page[1].tier < Collection.RARE
+			if not page or #page >= Collection.ROWS or together or rare then
+				page = {}
+				table.insert(pages, page :: Page)
 			end
-			local take = math.min(left, Collection.ACROSS - shelf.count)
-			table.insert(shelf.groups, { tier = tier, first = shelf.count + 1, count = take })
-			shelf.count += take
-			left -= take
+			local take = math.ceil((total - first + 1) / rowsLeft)
+			table.insert(page :: Page, { tier = tier, first = first, count = take })
+			first += take
 		end
 	end
-	return shelves
+	return pages
 end
 
--- where slot `i` of a shelf holding `count` stands: x along the shelf, y of its top, z of its middle
-function Collection.slot(row: number, i: number, count: number): (number, number, number)
-	return (i - (count + 1) / 2) * Collection.PITCH,
-		Collection.BASE + (row - 1) * Collection.RISE,
+-- from one shelf to the next on a page of `rows`
+function Collection.rise(rows: number): number
+	return math.min(Collection.RISE_MAX, Collection.HEIGHT / rows)
+end
+
+-- from one toy to the next on a shelf of `count`
+function Collection.pitch(count: number): number
+	return math.min(Collection.PITCH_MAX, Collection.WIDTH / count)
+end
+
+-- the longest side of a plain toy there: bigger on a page with room to spare
+function Collection.side(rows: number, count: number): number
+	return math.min(Collection.SIDE_MAX, Collection.rise(rows) - 1.15, Collection.pitch(count) - 0.9)
+end
+
+-- where toy `i` of a shelf holding `count` stands on a page of `rows`: x along the shelf, y of its
+-- top, z of its middle
+function Collection.slot(row: number, rows: number, i: number, count: number): (number, number, number)
+	return (i - (count + 1) / 2) * Collection.pitch(count),
+		Collection.BASE + (row - 1) * Collection.rise(rows),
 		Collection.FRONT - (row - 1) * Collection.STEP
 end
 

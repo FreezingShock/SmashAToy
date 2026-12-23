@@ -1,5 +1,5 @@
 -- lune run tests/spawn            (from the game folder)
--- Where players start: the hall on the very first visit, their own room every other time.
+-- Where players start: always their own room; on the very first visit, by their free toy.
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -62,27 +62,27 @@ for name, change in {
 	check(not Rules.neverPlayed(data), name .. " means it has been played")
 end
 
--- a first visit, on the player's own screen
+-- a first visit, on the player's own screen: in their Arcade, facing the free toy
 local game = Arcade.start()
 rooms = Mock.workspace.Factories
 local mine = roomOf(Arcade.USER)
-check(roomAt(game.rootPart) == nil, "a new player starts in the hall")
-check(game.rootPart.Position.Magnitude < 24, "by the hall's spawn")
-local door = (rooms["Plot" .. mine].Shell.Floor.Position - game.rootPart.Position) * V.new(1, 0, 1)
-check((game.rootPart.CFrame.LookVector * V.new(1, 0, 1)).Unit:Dot(door.Unit) > 0.7, "looking toward their own door")
+check(roomAt(game.rootPart) == mine, "a new player starts in their own Arcade")
+local pad = rooms["Plot" .. mine]:FindFirstChild("PadTop", true)
+local toPad = (pad.Position - game.rootPart.Position) * V.new(1, 0, 1)
+check(toPad.Magnitude <= 18, "within a hammer's reach of the pad, got " .. toPad.Magnitude)
+check((game.rootPart.CFrame.LookVector * V.new(1, 0, 1)).Unit:Dot(toPad.Unit) > 0.9, "facing the toy")
 game.buttonNamed("^ PLAY$").Activated:Fire()
 Mock.step(0.5)
-local color = load("ArcadeColors").List[mine].name
-check(string.find(game.texts(), `Go to your {color} Arcade!`, 1, true), "the guide card sends them to their Arcade")
 check(#game.toyFolder:GetChildren() == 1, "the free toy waits on their pad")
+check(string.find(game.texts(), "Smash ", 1, true) and not string.find(game.texts(), "Go to your", 1, true), "the card says to smash it")
+local color = load("ArcadeColors").List[mine].name
+game.rootPart.CFrame = roblox.CFrame.new(0, 4, 0)
+Mock.step(0.1)
+check(string.find(game.texts(), `Go to your {color} Arcade!`, 1, true), "walking out points them back")
 game.rootPart.Color = roblox.Color3.new(1, 1, 1) -- the teleport cubes take it
 game.click("QuestButton")
 Mock.step(3)
 check(roomAt(game.rootPart) == mine, "the card's button takes them there")
-check(string.find(game.texts(), "Smash ", 1, true) and not string.find(game.texts(), "Go to your", 1, true), "then the card moves on to the toy")
-game.rootPart.CFrame = roblox.CFrame.new(0, 4, 0)
-Mock.step(0.1)
-check(string.find(game.texts(), "Go to your", 1, true), "walking out points them back")
 
 -- dying, even on the first visit
 check(roomAt(respawn(game.player)) == mine, "a respawn is in their own room")
@@ -113,7 +113,7 @@ local old, new = join(7), join(8)
 Mock.step(1)
 check(roomOf(7) ~= roomOf(8) and roomOf(7) ~= mine, "everyone has their own room")
 check(roomAt(old.Character.HumanoidRootPart) == roomOf(7), "an old save starts in its own room")
-check(roomAt(new.Character.HumanoidRootPart) == nil, "a new player starts in the hall")
+check(roomAt(new.Character.HumanoidRootPart) == roomOf(8), "a new player starts in their own room")
 check(roomAt(respawn(old)) == roomOf(7) and roomAt(respawn(new)) == roomOf(8), "and each comes back to their own")
 
 Arcade.done("spawn")

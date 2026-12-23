@@ -28,8 +28,8 @@ Most features have the same three pieces. Build new ones this way, because the m
 | Piece | Example |
 |---|---|
 | Data: one line or one file per thing | `src/shared/Tools.luau`, `src/shared/Dialogue.luau`, `src/shared/Notices.luau` |
-| Pure rules or math, no services or Instances | `src/shared/Grip.luau`, `src/shared/CoinFlight.luau`, `src/shared/Warp.luau` |
-| A thin module that plays it | `src/client/Grips.luau`, `src/client/CoinFly.luau`, `src/client/Teleport.luau` |
+| Pure rules or math, no services or Instances | `src/shared/Drift.luau`, `src/shared/CoinFlight.luau`, `src/shared/Warp.luau` |
+| A thin module that plays it | `src/client/Drift.luau`, `src/client/CoinFly.luau`, `src/client/Teleport.luau` |
 
 ## One place for each thing
 
@@ -51,4 +51,4 @@ Most features have the same three pieces. Build new ones this way, because the m
 
 ## Testing
 
-Every `tests/*.luau` is a suite. `tests/arcade.luau` boots the real server and client on `tests/mock.luau` with one player, and hands a suite what it needs to walk, click, play and rejoin; `tests/run.luau` plays the full loop with it. None can simulate physics, rendering or real input: [previews](../guides/previews.md) show the look, and only [Studio](../studio-status.md) proves it. During a playtest, `src/shared/StudioCheck.luau` runs the checks in `src/shared/StudioChecks/`.
+Every `tests/*.luau` is a suite. `tests/arcade.luau` boots the real server and client on `tests/mock.luau` with one player, and hands a suite what it needs to walk, click, play and rejoin; `tests/run.luau` plays the full loop with it; every tool is in `tests/arsenal_*.luau` and save trouble in `tests/outages.luau`, so that each stays short. None can simulate physics, rendering or real input: [previews](../guides/previews.md) show the look, and only [Studio](../studio-status.md) proves it. During a playtest, `src/shared/StudioCheck.luau` runs the checks in `src/shared/StudioChecks/`.

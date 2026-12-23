@@ -22,10 +22,11 @@ end
 local function scan(root: any, loose: boolean?): { string }
 	local found = {}
 	-- a toy's boxes of voxels never overlap, and toys waiting for the pad share one spot on the
-	-- server (each screen walks them into line), so toys are left out
+	-- server (each screen walks them into line), so toys are left out. So are the glowing outlines
+	-- (client/GlowBars): they are drawn over whatever is lit and move with it
 	local parts = {}
 	for _, d in root:GetDescendants() do
-		if d.Parent.Name ~= "Body" then
+		if d.Parent.Name ~= "Body" and d.Parent.Name ~= "VoxelGlow" then
 			table.insert(parts, d)
 		end
 	end
@@ -170,15 +171,10 @@ for _, entry in Catalog.List do
 	report(entry.id, scan(holder))
 end
 
--- the cast, and the workers in what each tier wears (their parts hang on motors)
-local Cast, Outfit, Tiers = Arcade.load("Cast"), Arcade.load("Outfit"), Arcade.load("Tiers")
-for id, info in Cast.List do
+-- the cast
+local Cast, Tiers = Arcade.load("Cast"), Arcade.load("Tiers")
+for id in Cast.List do
 	report(id, scan(Cast.build(id, nil, CF.new()), true))
-	if info.role == "worker" then
-		for tier = 0, Tiers.Top do
-			report(`{id} tier {tier}`, scan(Outfit.build(id, tier, CF.new()), true))
-		end
-	end
 end
 
 -- every weapon at every tier

@@ -29,9 +29,8 @@ export type Scene = {
 	to: Vector3, -- what is being hit
 	half: Vector3, -- half the toy's size
 	at: Vector3, -- the flying thing right now
-	last: boolean, -- a combo's finisher
-	angle: number, -- where a combo's strike comes from, round the pad
-	style: number, -- which look this combo has, from 1
+	seat: Vector3, -- where the camera sits for a combo
+	gaze: Vector3, -- and what it looks at
 }
 
 -- rank: a more important shot is not interrupted before it lands. lock: seconds after landing that
@@ -39,7 +38,7 @@ export type Scene = {
 -- rate: how quickly the camera follows.
 export type Plan = { rank: number, lock: number, stay: number, rate: number }
 CombatShot.Plans = {
-	swing = { rank = 1, lock = 0, stay = 0, rate = 14 },
+	swing = { rank = 1, lock = 0, stay = 0, rate = 13 },
 	ready = { rank = 1, lock = 0, stay = 0, rate = 13 },
 	blaster = { rank = 2, lock = 0, stay = 0.6, rate = 14 },
 	disc = { rank = 2, lock = 0.1, stay = 0.6, rate = 14 },
@@ -52,8 +51,15 @@ CombatShot.Plans = {
 	nuke = { rank = 5, lock = 0.9, stay = 1.7, rate = 13 },
 } :: { [string]: Plan }
 
-CombatShot.Styles = 4
-CombatShot.Lowest, CombatShot.Highest = 2.2, 19 -- heights that stay over the floor and under the ceiling
+CombatShot.Low = 6.5 -- the least for a combo, which is seen from a little above
+CombatShot.Lowest, CombatShot.Highest = 2.2, 18 -- heights that stay over the floor, and under the beams and the rail (rays do not hit the ceiling)
+
+-- The highest a camera may be at `at`, seen from the pad's own frame (which faces the door with -Z).
+-- Along one side toys wait on ceiling claws, down to 14 studs; like the beams, no ray hits them.
+function CombatShot.ceiling(at: Vector3): number
+	return if at.X > 14 and at.X < 22 and at.Z > -5 and at.Z < 26 then 11 else CombatShot.Highest
+end
+
 CombatShot.Furthest = 30 -- studs from the middle of the pad: inside the smallest room
 
 local function round(at: Vector3): number
@@ -88,23 +94,10 @@ end
 
 local Views: { [string]: (Scene) -> View } = {}
 
--- the looks of a combo: round to the side by, height over what is hit, studs back, field of view
-local STYLES = {
-	{ 0.66, 4.5, 12, 68 }, -- over the shoulder
-	{ 1.05, 1.5, 13, 65 }, -- side on and low
-	{ 0.5, 8, 13, 70 }, -- from above
-	{ 0.85, 2.8, 10.5, 72 }, -- close and wide
-}
-
--- one place for each stop of the combo, so the blow and who strikes it are both in view
+-- The camera keeps its seat (CombatShot.seats) while the blows land, and its head still too, for as
+-- long as the player stays near the middle of the screen (CombatShot.gaze).
 function Views.swing(s: Scene): View
-	local style = STYLES[(s.style - 1) % #STYLES + 1]
-	local look = s.to:Lerp(s.me, 0.4)
-	if s.last then
-		-- the finisher comes down from above: seen from low at the side
-		return view(s.angle + s.side * 0.95, 2.8, back(s, 14), look + Vector3.new(0, 0.6, 0), 64, s.side * 0.04)
-	end
-	return view(s.angle + s.side * style[1], s.to.Y * 0.8 + style[2], back(s, style[3]), look, style[4])
+	return view(round(s.seat), s.seat.Y, out(s.seat), s.gaze, 70)
 end
 
 -- over the shoulder while a shot is drawn
@@ -205,11 +198,102 @@ function CombatShot.clear(angle: number, box: Vector3, half: Vector3, room: numb
 	return math.max(0, math.min(wayX, wayZ))
 end
 
+-- What hangs over the pad and answers no ray, in the pad's frame: studs from the middle of its top.
+-- tests/combat_cam compares these with what server/Ceiling and server/SmashPad build.
+local ROOF, OPENING = 22.8, 14.5 -- the ceiling, and half the opening in it that tall toys reach into
+local HANGING = {
+	{ low = Vector3.new(-13.5, 17.6, 15), high = Vector3.new(13.5, 21, 16.6) }, -- the sign
+	{ low = Vector3.new(14.5, 12.8, -1), high = Vector3.new(21, 20.8, 23.5) }, -- toys on their claws, and the rail
+}
+
+local function crosses(from: Vector3, way: Vector3, low: Vector3, high: Vector3): boolean
+	local near, far = 0, 1
+	for _, axis in { { from.X, way.X, low.X, high.X }, { from.Y, way.Y, low.Y, high.Y }, { from.Z, way.Z, low.Z, high.Z } } do
+		local at, go, a, b = axis[1], axis[2], axis[3], axis[4]
+		if math.abs(go) < 1e-6 then
+			if at < a or at > b then
+				return false
+			end
+		else
+			local one, two = (a - at) / go, (b - at) / go
+			near, far = math.max(near, math.min(one, two)), math.min(far, math.max(one, two))
+		end
+	end
+	return near <= far
+end
+
+-- whether the ceiling, the sign or the claws come between two points
+function CombatShot.shaded(from: Vector3, to: Vector3): boolean
+	local way = to - from
+	if (from.Y - ROOF) * (to.Y - ROOF) < 0 then
+		local at = from + way * ((ROOF - from.Y) / way.Y)
+		if math.max(math.abs(at.X), math.abs(at.Z)) > OPENING then
+			return true
+		end
+	end
+	for _, box in HANGING do
+		if crosses(from, way, box.low, box.high) then
+			return true
+		end
+	end
+	return false
+end
+
+-- how high a combo is watched from, always the same for one toy, so no jump swaps high for low
+function CombatShot.level(half: Vector3): number
+	return math.clamp(half.Y * 0.5 + 4, 7, 11)
+end
+
+export type Seat = { at: Vector3, cost: number }
+
+-- Places to watch one side of a combo from. `side` is out from the middle of that side of the toy.
+-- client/CombatCam adds to the cost of one for every blow it would miss and takes the cheapest. They
+-- stand back from the toy by its size, and a good one turns the view little from `before`.
+function CombatShot.seats(side: Vector3, half: Vector3, before: Vector3): { Seat }
+	local flat = Vector3.new(1, 0, 1)
+	local face = if out(side) < 0.5 then -before else side
+	local size, high = math.max(half.X, half.Z), CombatShot.level(half)
+	local list: { Seat } = {}
+	for _, aside in { -0.65, -0.45, -0.25, 0.25, 0.45, 0.65 } do
+		local a = round(face) + aside
+		for _, more in { 13, 16, 19 } do
+			local far = math.clamp(size + more, 16, CombatShot.Furthest)
+			local at = Vector3.new(math.sin(a) * far, high, math.cos(a) * far)
+			local way = (face.Unit * (size + 2) - at) * flat
+			local turn = math.acos(math.clamp(way.Unit:Dot((before * flat + Vector3.new(0, 0, 1e-4)).Unit), -1, 1))
+			table.insert(list, { at = at, cost = turn * 8 + math.max(0, turn - 0.7) * 45 + (19 - more) * 0.4 })
+		end
+	end
+	return list
+end
+
+-- What a combo's camera at `seat` looks at while the player hits `to` from `body`. With `before`, what
+-- it looked at until now, it turns no more than it must: the view rests while the player is near the
+-- middle of the screen, and otherwise follows until they are.
+local REST = Vector2.new(math.rad(11), math.rad(8)) -- how far off the middle they may be, across and up
+function CombatShot.gaze(seat: Vector3, body: Vector3, to: Vector3, before: Vector3?): Vector3
+	local want = body:Lerp(to, 0.35)
+	if not before then
+		return want
+	end
+	local function angles(at: Vector3): (number, number)
+		local way = at - seat
+		return math.atan2(way.X, way.Z), math.atan2(way.Y, out(way))
+	end
+	local yaw, pitch = angles(want)
+	local yaw0, pitch0 = angles(before)
+	local across = (yaw0 - yaw + math.pi) % (2 * math.pi) - math.pi
+	yaw += math.clamp(across, -REST.X, REST.X)
+	pitch += math.clamp(pitch0 - pitch, -REST.Y, REST.Y)
+	local far = (want - seat).Magnitude
+	return seat + Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)) * far
+end
+
 CombatShot.Bounce = 0.5 -- 1 would settle without going past; lower bounces more
 
 -- one step of an elastic spring, exact at any frame rate: the new value and speed
-function CombatShot.spring(value: number, speed: number, goal: number, rate: number, dt: number): (number, number)
-	local off, z = value - goal, CombatShot.Bounce
+function CombatShot.spring(value: number, speed: number, goal: number, rate: number, dt: number, bounce: number?): (number, number)
+	local off, z = value - goal, bounce or CombatShot.Bounce
 	local beat = rate * math.sqrt(1 - z * z)
 	local fade, c, s = math.exp(-z * rate * dt), math.cos(beat * dt), math.sin(beat * dt)
 	local b = (speed + z * rate * off) / beat

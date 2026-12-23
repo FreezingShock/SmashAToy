@@ -66,24 +66,11 @@ for d, was in skip do
 	d.Transparency = was
 end
 
--- the sign over the hatch, drawn by render.mjs first and then put on its board
-do
-	local face = plot.Conveyor.Screen
-	local gui = face:FindFirstChildOfClass("SurfaceGui")
-	local sharp = gui.PixelsPerStud
-	local screen = write.gui(gui)
-	screen.BackgroundTransparency = 1
-	screen.view = { math.round(face.Size.X * sharp), math.round(face.Size.Y * sharp) }
-	fs.writeDir(out)
-	fs.writeFile(out .. "/sign.json", serde.encode("json", { images = {}, screens = { toy_line = screen } }))
-	for i = #world, 1, -1 do
-		if world[i].sign and #world[i].sign.text > 0 and math.abs(world[i].cf[1] - face.Position.X) + math.abs(world[i].cf[3] - face.Position.Z) < 0.1 then
-			table.remove(world, i)
-		end
-	end
-	table.insert(world, { cf = write.round({ face.CFrame:GetComponents() }), size = { face.Size.X, face.Size.Y, face.Size.Z }, color = { 34, 36, 52 }, t = face.Transparency,
-		sign = { text = "TOY LINE", color = { 255, 196, 61 }, face = "Back", picture = "toy_line" } })
-end
+-- the signs, drawn by render.mjs first and then put on their boards
+fs.writeDir(out)
+fs.writeFile(out .. "/sign.json", serde.encode("json", { images = write.images(function(name)
+	return Mock.require(Arcade.shared:FindFirstChild(name))
+end, true), screens = write.signs({ plot }, world) }))
 
 local Sessions, ToyPad = Mock.require(Arcade.server.Sessions), Mock.require(Arcade.server.ToyPad)
 local function emptyPad()

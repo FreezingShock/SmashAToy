@@ -19,3 +19,18 @@ For a draft in seconds, end with `0.5 12` (scale, samples). The thumbnail takes 
 Check the icon at 48 pixels. A smashed toy needs both eyes intact to read as a toy: pass their colors as `keep`. A black hat or a broken face turns to mush at that size.
 
 When toys, tools or bags are added, update the counts in `description.txt`.
+
+## Click-test thumbnails
+
+`art/source/thumbs.py` makes pictures for ad and thumbnail tests, `art/source/rig.py` the posable dummy and its faces. Rules they follow, from Nate's thumbnail notes: one big toy, one big threat, one readable face, a clean bright background, no words, and only things that are in the game.
+
+```
+python art/source/thumbs.py <hammer|claw|blackhole|blast> /tmp/models.json <out dir> [scale] [samples]
+```
+
+Draft at `0.4 12` (four scenes at once with `THREADS=1` take about 45 seconds). Finals are `1 32`.
+
+- Look at 300 px wide before calling one done. Busy machines behind the subject were the first thing to go: push them back and blur them.
+- The scene's units are voxels, about 40 from the camera, so real lens blur needs an f-stop near 0.05.
+- Mark every subject with `star_of`, or it gets no bright edge.
+- A hand meets its handle or post by math, not by eye: `placed` and `swing`.

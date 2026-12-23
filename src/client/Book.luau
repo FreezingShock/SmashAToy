@@ -323,7 +323,7 @@ local function about(state: any, group: Codex.Set, entry: Codex.Entry, found: bo
 		benefit("You have", `{have} of {inside}`, "book", "lime"),
 		benefit("Claw play", Ui.number(Economy.ToyTiers[tier].playCost), "coin", "cyan"),
 		benefit("Toy pays", Ui.number(worth(tier)), "coin_bag", "yellow"),
-		benefit("Grab presses", Ui.number(Economy.ToyTiers[tier].squeezes), "brace", "orange"),
+		benefit("Arrow push", `x{1 + Economy.Drift.tierGrow * (tier - 1)}`, "drift_right", "orange"),
 		benefit("Ticket drop", share(Economy.Tickets.chance[tier]), "ticket", "pink"),
 	}
 	local line = if found then "You have seen this one up close." else "Walk up to it out in the arcade hall."
@@ -352,7 +352,7 @@ local LAYOUT = {
 		header = 76, button = Vector2.new(130, 52), cell = Vector2.new(131, 158), space = 8, picture = 108, lip = 34,
 		ring = 84, block = 3, stage = 166, benefit = 46 },
 	phone = { width = 804, height = 350, pad = 16, top = 60, rail = 112, side = 216, gap = 8, footer = 24,
-		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(103, 108), space = 5, picture = 74, lip = 24,
+		header = 40, button = Vector2.new(90, 34), cell = Vector2.new(136, 114), space = 5, picture = 76, lip = 28,
 		ring = 56, block = 2, stage = 76, benefit = 38 },
 }
 
@@ -364,8 +364,11 @@ local TRAIT_PAGES = { { "trait_", "TRAITS" }, { "size_", "SIZES" } }
 -- the tabs the window has now: the traits page is only there once its cards are uploaded
 local function shownTabs(): { { string } }
 	local shown = table.clone(TABS)
-	if CardPicture.ready("trait_" .. Traits.List[1].id) then
-		table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+	for _, trait in Traits.List do
+		if CardPicture.ready("trait_" .. trait.id) then
+			table.insert(shown, { "traits", "TRAITS", "pink", "star" })
+			break
+		end
 	end
 	return shown
 end
@@ -494,7 +497,7 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 			return
 		end
 		-- inside the balance's pill however short the number is
-		local to = Vector2.new(L.width - L.pad - (if compact then 44 else 58) - 18 - 50, if compact then 34 else 52)
+		local to = Vector2.new(L.width - L.pad - (if compact then 50 else 58) - 18 - 50, if compact then 34 else 52)
 		local size = if compact then 24 else 36
 		for i = 1, 9 do
 			local coin = Icons.new("coin", size, window)
@@ -724,9 +727,14 @@ function Book.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		if on then
 			Theme.glow(panel.root, color, 14, 0.35)
 		end
-		Ui.text({ Name = "ItemName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, L.block * 2 + 2, 1, -L.block * 2),
+		local item = Ui.text({ Name = "ItemName", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, L.block * 2 + 2, 1, -L.block * 2),
 			Size = UDim2.new(1, -L.block * 4 - 4, 0, L.lip), TextSize = if compact then 10 else 14,
 			TextColor3 = if found then C.text else C.muted, Text = label, ZIndex = 3, Parent = cell })
+		if compact then
+			-- as large as fits: a long name shrinks, never below what a phone can read
+			item.TextSize, item.TextScaled = 16, true
+			Ui.make("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 12, Parent = item })
+		end
 		return button, cell
 	end
 

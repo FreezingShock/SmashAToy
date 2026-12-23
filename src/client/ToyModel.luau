@@ -9,11 +9,14 @@ local ToyStyle = require(Shared:WaitForChild("ToyStyle"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 
+local NONE = { 0, 0, 0, 0, 0, 0 }
+
 local ToyModel = {}
 ToyModel.__index = ToyModel
 
 local library: { [string]: any } = {}
 local boxes: { [string]: { any } } = {}
+local shelfBoxes: { [string]: { any } } = {}
 
 function ToyModel.data(id: string): any
 	if not library[id] then
@@ -23,11 +26,14 @@ function ToyModel.data(id: string): any
 end
 
 -- `cframe` is the centre of the toy's floor. The toy's face looks along +Z. `aura` adds the trait's
--- glow, and "label" also its floating name.
-function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFrame, trait: string?, size: string?, aura: string?)
+-- glow, and "label" also its floating name, `wide` studs across. `small` builds it from fewer parts, for a
+-- toy that is only seen at shelf size (VoxelGrid.display).
+function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFrame, trait: string?, size: string?, aura: string?, wide: number?, small: boolean?)
 	local toy = ToyModel.data(id)
-	if not boxes[id] then
-		boxes[id] = VoxelGrid.shell(VoxelGrid.new(toy), toy.palette)
+	local from = if small then shelfBoxes else boxes
+	if not from[id] then
+		local grid = VoxelGrid.new(toy)
+		from[id] = if small then VoxelGrid.display(grid, toy.palette) else VoxelGrid.shell(grid, toy.palette)
 	end
 	local self = setmetatable({
 		id = id,
@@ -36,6 +42,7 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 		model = Instance.new("Model"),
 		body = Instance.new("Model"), -- the voxels only, for glows
 		aura = nil :: BasePart?,
+		plain = nil :: { size: UDim2, offset: Vector3 }?, -- the label as it is when nobody aims at it
 		parts = {} :: { BasePart },
 		offsets = {} :: { CFrame },
 		looks = {} :: { { color: Color3, material: Enum.Material } },
@@ -46,7 +53,7 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 	local info = Traits.get(trait)
 	local look = info and info.look
 	local turn = CFrame.Angles(0, math.pi, 0)
-	for i, box in boxes[id] do
+	for i, box in from[id] do
 		local style = ToyStyle.of(toy, box, look)
 		local part = Instance.new("Part")
 		part.Anchored = true
@@ -54,13 +61,14 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 		part.CanTouch = false
 		part.CanQuery = false
 		part.CastShadow = false
-		part.Size = Vector3.new(box.w, box.h, box.d) * scale
+		local grow = box.grow or NONE -- how far each side stands out, to lie on top of the box under it
+		part.Size = Vector3.new(box.w + grow[1] + grow[4], box.h + grow[2] + grow[5], box.d + grow[3] + grow[6]) * scale
 		part.Color, part.Material = style.color, style.material
 		part.Reflectance, part.Transparency = style.reflectance, style.transparency
 		local offset = turn * CFrame.new(
-			(box.x + box.w / 2 - toy.grid[1] / 2) * scale,
-			(box.y + box.h / 2) * scale,
-			(box.z + box.d / 2 - toy.grid[3] / 2) * scale
+			(box.x + (box.w + grow[4] - grow[1]) / 2 - toy.grid[1] / 2) * scale,
+			(box.y + (box.h + grow[5] - grow[2]) / 2) * scale,
+			(box.z + (box.d + grow[6] - grow[3]) / 2 - toy.grid[3] / 2) * scale
 		)
 		part.CFrame = cframe * offset
 		part.Parent = self.body
@@ -69,7 +77,7 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 	end
 	self.body.Parent = self.model
 	if aura and (info or Traits.size(size)) then
-		local holder = Aura.new(self.model, self.body, trait, size, aura == "label")
+		local holder = Aura.new(self.model, self.body, trait, size, aura == "label", wide)
 		local offset = CFrame.new(0, self.height / 2, 0)
 		holder.Size = Vector3.new(toy.grid[1], toy.grid[2], toy.grid[3]) * scale
 		holder.CFrame = cframe * offset
@@ -79,6 +87,17 @@ function ToyModel.new(parent: Instance, id: string, scale: number, cframe: CFram
 	end
 	self.model.Parent = parent
 	return self
+end
+
+-- The same as `move` for a whole shelf at once: adds the toy's parts and places to two lists from `n` on
+-- and returns the new end, so that one BulkMoveTo moves every toy.
+function ToyModel.gather(self, cframe: CFrame, parts: { BasePart }, frames: { CFrame }, n: number): number
+	self.cframe = cframe
+	for i, offset in self.offsets do
+		n += 1
+		parts[n], frames[n] = self.parts[i], cframe * offset
+	end
+	return n
 end
 
 function ToyModel.move(self, cframe: CFrame)
@@ -107,6 +126,33 @@ function ToyModel.label(self, on: boolean)
 	local gui = self.aura and self.aura:FindFirstChild("Label")
 	if gui then
 		(gui :: BillboardGui).Enabled = on
+	end
+end
+
+-- moves the label this many studs to the right on screen, off whatever would cut it
+function ToyModel.lean(self, right: number)
+	local gui = self.aura and self.aura:FindFirstChild("Label") :: BillboardGui?
+	if gui and math.abs(gui.StudsOffset.X - right) > 0.01 then
+		gui.StudsOffset = Vector3.new(right, gui.StudsOffset.Y, gui.StudsOffset.Z)
+	end
+end
+
+-- A toy that keeps moving goes without the outline of its trait (client/Auras): it would be traced again
+-- every few frames, for every toy, and trail behind them all the same.
+function ToyModel.restless(self, on: boolean)
+	if self.aura then
+		self.aura:SetAttribute("Restless", on or nil)
+	end
+end
+
+-- the toy that is being aimed at wears its label bigger, in front of the others
+function ToyModel.focus(self, on: boolean)
+	local gui = self.aura and self.aura:FindFirstChild("Label") :: BillboardGui?
+	if gui then
+		self.plain = self.plain or { size = gui.Size, offset = gui.StudsOffset }
+		local grow = if on then 1.3 else 1
+		gui.Size = UDim2.fromScale(self.plain.size.X.Scale * grow, self.plain.size.Y.Scale * grow)
+		gui.StudsOffset = Vector3.new(0, self.plain.offset.Y * grow, if on then 1 else 0)
 	end
 end
 
