@@ -117,7 +117,8 @@ function RewardOpening.new(window: Frame, compact: boolean, stage: Rewards.Stage
 
 	-- the chest, in a frame of its own so it can drop, shake and bump
 	local holder = Ui.clear({ Name = "Chest", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(wide / 2, middle), Size = UDim2.fromOffset(side, side), ZIndex = 4, Parent = root })
-	local chest = RewardStage.new(holder, { Size = UDim2.fromScale(1, 1) }, stage.id, { room = if stage.rarity then 1.16 else 1.05 })
+	local chest = RewardStage.new(holder, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1) }, stage.id,
+		{ room = if stage.id == "divine" then 1 elseif stage.rarity then 1.16 else 1.05 })
 
 	local title = Ui.text({ Name = "Name", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(wide / 2, if compact then 0 else 4), Size = UDim2.fromOffset(700, if compact then 28 else 48),
 		TextSize = if compact then 24 else 42, TextColor3 = color:Lerp(C.text, 0.45), TextWrapped = false, Text = stage.name, ZIndex = 7, Parent = root })

@@ -372,8 +372,8 @@ function RewardsWindow.panel(parent: Frame, compact: boolean, actions: Panels.Ac
 				Art.new("burst", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, art / 2 + (if compact then 12 else 26)), Size = UDim2.fromOffset(math.min(broad - 12, art * 1.5), art),
 					ScaleType = Enum.ScaleType.Crop, ImageColor3 = color, ImageTransparency = if ready then 0.4 else 0.78, ZIndex = 2, Parent = panel.root })
 			end
-			local stand = RewardStage.new(panel.root, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 12 else 26), Size = UDim2.fromOffset(art, art), ZIndex = 3,
-				ImageColor3 = if opened then Color3.fromRGB(120, 112, 160) else C.text }, stage.id, { open = if opened and stage.rarity then 1 else 0, empty = opened, room = if opened and stage.rarity then 1.12 else nil })
+			local stand = RewardStage.new(panel.root, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 12 else 26), Size = UDim2.fromOffset(math.min(broad - 14, art * 1.7), art), ZIndex = 3,
+				ImageColor3 = if opened then Color3.fromRGB(120, 112, 160) else C.text }, stage.id, { open = if opened and stage.rarity then 1 else 0, empty = opened, room = if opened and stage.rarity then 1.12 elseif i == #Rewards.Stages then 0.87 else nil })
 			local name = Ui.text({ Name = "Name", Position = UDim2.fromOffset(8, if compact then 3 else 7), Size = UDim2.new(1, -16, 0, if compact then 13 else 21), TextSize = if compact then 12 else 19, TextScaled = true,
 				TextColor3 = if opened then C.muted else color:Lerp(C.text, 0.5), TextWrapped = false, Text = stage.name, ZIndex = 4, Parent = panel.root })
 			Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 12 else 19, Parent = name })

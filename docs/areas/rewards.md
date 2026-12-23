@@ -21,6 +21,8 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 
 - A `StatRow` given a `ZIndex` paints its frame over its own words. Put the `ZIndex` on a frame around it.
 - Membership is `Checkout.isMember`: Roblox Plus, or the older Premium. Never ask for only one of the two.
+- Studio's light washes out white and pale faces that the preview shows fine. Keep model colors below full white and the ViewportFrame's `Ambient` near 138.
+- A lid stands open for longer than it is shut: model its inside.
 
 ## Gaps
 

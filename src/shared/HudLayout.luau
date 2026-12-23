@@ -21,6 +21,8 @@
 
 local HudLayout = {}
 
+HudLayout.Touch = 44 -- real pixels: the smallest thing a thumb hits every time
+
 export type Kind = "desktop" | "tablet" | "phone"
 
 export type Layout = {
@@ -105,12 +107,16 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		bag = pick(58, 62, 42),
 	}
 	-- two columns of four (Windows.Buttons)
-	local button, gap, pad = pick(74, 78, 45), pick(10, 10, 7), pick(11, 11, 6)
+	local gap, pad = pick(10, 10, 6), pick(11, 11, 5)
+	-- under Roblox's buttons, which keep their real size when the screen is scaled down
+	local under = math.max(62, 58 / factor)
+	-- a thumb needs 44 real pixels; on a phone the tray may reach down to just above the tool's name
+	local room = h - under - toolName.bottom - toolName.height - 8 - gap * 3 - pad * 2
+	local button = pick(74, 78, math.max(48, math.min(math.ceil(HudLayout.Touch / factor), math.floor(room / 4))))
 	local dockHeight = button * 4 + gap * 3 + pad * 2
 	local dock = {
 		left = pick(14, 18, 12),
-		-- under Roblox's buttons, which keep their real size when the screen is scaled down
-		top = if compact then math.max(62, 58 / factor) else math.floor((h - dockHeight) / 2),
+		top = if compact then under else math.floor((h - dockHeight) / 2),
 		button = button,
 		gap = gap,
 		pad = pad,
@@ -160,10 +166,10 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		players.bottom = math.max(players.bottom, hintBottom + hintHeight + 8)
 	end
 	-- under the bag meter, and on a phone under the gains that sit there
-	local under = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
-	local cores = { top = under, height = pick(28, 30, 20) }
+	local below = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
+	local cores = { top = below, height = pick(28, 30, 20) }
 	-- `top` is where it sits with no Cores carried; it moves down by the row when there are
-	local ticket = { top = under, width = pick(150, 160, 112), height = pick(42, 46, 26) }
+	local ticket = { top = below, width = pick(150, 160, 112), height = pick(42, 46, 26) }
 	return {
 		sprint = sprint,
 		players = players,

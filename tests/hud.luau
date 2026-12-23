@@ -43,7 +43,8 @@ for _, view in {
 	check(not view[3] or h - l.sprint.bottom - l.sprint.height >= l.boost.top + l.boost.size + 14, `{at}: boost times under the sprint bar`)
 	check(l.boost.top + l.boost.size + 18 <= h - l.bar.bottom - l.bar.height - 40, `{at}: boost rings reach the bottom`)
 	check(dock.top * l.factor >= 56, `{at}: menu tray under Roblox's buttons`)
-	check(dock.top + dock.height <= h - l.bar.bottom - l.bar.height - 40, `{at}: menu tray reaches the bottom`)
+	check(dock.top + dock.height <= h - l.toolName.bottom - l.toolName.height - 8, `{at}: menu tray reaches the bottom`)
+	check(dock.button * l.factor >= 44 or l.kind ~= "phone", `{at}: menu buttons are too small for a thumb: {dock.button * l.factor}`)
 	local label = l.test
 	check(label.top >= dock.top + dock.height and label.top + label.height <= h, `{at}: test save label over the tray or off screen`)
 	check(label.left + label.width <= left - 8 and label.left + label.width <= (w - l.bar.maxWidth) / 2, `{at}: test save label over the health bar or hotbar`)

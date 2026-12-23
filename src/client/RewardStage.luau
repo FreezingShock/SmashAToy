@@ -85,8 +85,8 @@ function RewardStage.new(parent: Instance, props: { [string]: any }, id: string,
 	local frame = Instance.new("ViewportFrame")
 	frame.Name = "Reward_" .. id
 	frame.BackgroundTransparency = 1
-	frame.Ambient = Color3.fromRGB(168, 166, 186)
-	frame.LightColor = Color3.fromRGB(255, 248, 232)
+	frame.Ambient = Color3.fromRGB(138, 134, 160)
+	frame.LightColor = Color3.fromRGB(214, 206, 196)
 	frame.LightDirection = Vector3.new(-0.35, -1, 0.7)
 	for key, value in props do
 		(frame :: any)[key] = value

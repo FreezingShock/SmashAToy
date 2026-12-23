@@ -55,7 +55,10 @@ local function builder(): any
 		local rot = { math.deg(rx), math.deg(ry), math.deg(rz) }
 		kit.box(size * 0.2, size, size, x, y, z, color, { shape = "Cylinder", rot = rot })
 		kit.box(size * 0.24, size * 0.7, size * 0.7, x, y, z, mix(color, AMBER, 0.55), { shape = "Cylinder", rot = rot })
-		kit.box(size * 0.28, size * 0.34, size * 0.34, x, y, z, PALE, { rot = rot })
+		-- the star of the game's coin: two squares, one turned
+		kit.box(size * 0.28, size * 0.36, size * 0.36, x, y, z, PALE, { rot = rot })
+		rx, ry, rz = (cf * CFrame.Angles(math.rad(45), 0, 0)):ToEulerAnglesXYZ()
+		kit.box(size * 0.28, size * 0.36, size * 0.36, x, y, z, PALE, { rot = { math.deg(rx), math.deg(ry), math.deg(rz) } })
 	end
 	function kit.gem(x: number, y: number, z: number, size: number, color: Color)
 		kit.box(size, size, size, x, y, z, color, { rot = { 45, 35, 0 } })
@@ -296,6 +299,21 @@ local function chest(look: Look): Model
 		for _, z in { -1, 1 } do
 			kit.box(W + 0.1, 0.2, 0.3, 0, top + 0.12, z * (D / 2 - 0.06), look.metal)
 		end
+		-- what is seen of its inside when it stands open: lining, ribs, studs and a mark
+		local lining = mix(look.inside, WHITE, 0.12)
+		kit.box(W - 0.7, 0.08, D - 0.55, 0, top - 0.02, 0, lining)
+		for _, x in { -1.12, 0, 1.12 } do
+			kit.box(0.16, 0.1, D - 0.55, x, top - 0.06, 0, mix(look.inside, INK, 0.3))
+		end
+		for _, z in { -1, 1 } do
+			kit.box(W - 0.5, 0.14, 0.16, 0, top - 0.06, z * (D / 2 - 0.34), look.metal)
+			for _, x in { -1.6, -0.56, 0.56, 1.6 } do
+				kit.box(0.15, 0.1, 0.15, x, top - 0.12, z * (D / 2 - 0.34), look.shine)
+			end
+		end
+		kit.box(1.15, 0.1, 1.15, 0, top - 0.1, 0, look.metal, { rot = { 0, 45, 0 } })
+		kit.box(0.86, 0.1, 0.86, 0, top - 0.14, 0, look.shine, { rot = { 0, 45, 0 } })
+		kit.box(0.5, 0.12, 0.5, 0, top - 0.19, 0, look.gem, { rot = { 0, 45, 0 }, neon = look.neon })
 		-- the hasp with the stone in it
 		kit.box(0.62, 0.62, 0.26, 0, top + 0.22, -D / 2 - 0.12, look.metal)
 		kit.box(0.4, 0.4, 0.2, 0, top + 0.22, -D / 2 - 0.22, look.gem, { rot = { 0, 0, 45 }, neon = look.neon })
@@ -345,7 +363,7 @@ local LOOKS: { [string]: Look } = {
 	},
 	-- from the sea: shells, bubbles and a pearl
 	rare = {
-		body = { 46, 92, 220 }, plank = { 64, 120, 246 }, metal = { 206, 218, 240 }, shine = WHITE, inside = { 22, 38, 104 },
+		body = { 46, 92, 220 }, plank = { 64, 120, 246 }, metal = { 176, 194, 226 }, shine = { 226, 236, 252 }, inside = { 22, 38, 104 },
 		gem = { 90, 240, 255 }, neon = true, gems = 3,
 		extras = function(kit, w, d, h, top)
 			for _, x in { -1, 1 } do -- waves along the foot
@@ -445,20 +463,33 @@ local LOOKS: { [string]: Look } = {
 	},
 	-- white marble on a cloud, with wings and a halo
 	divine = {
-		body = { 232, 240, 255 }, plank = WHITE, metal = { 255, 206, 84 }, shine = { 255, 244, 180 }, inside = { 90, 200, 240 },
+		body = { 206, 222, 250 }, plank = { 232, 240, 255 }, metal = { 255, 206, 84 }, shine = { 255, 244, 180 }, inside = { 90, 200, 240 },
 		gem = { 85, 255, 255 }, neon = true, gems = 8,
 		extras = function(kit, w, d, h, top)
 			for i, puff in { { -2.4, -0.7, 1.3 }, { -1.3, -1.6, 1.2 }, { 0, -1.75, 1.4 }, { 1.35, -1.6, 1.15 }, { 2.4, -0.7, 1.35 }, { -2.3, 0.9, 1.2 }, { 2.3, 0.9, 1.2 } } do
 				kit.box(puff[3], puff[3], puff[3], puff[1], 0.1, puff[2], if i % 2 == 0 then { 206, 240, 255 } else WHITE, { shape = "Ball" })
 			end
-			for _, x in { -1, 1 } do -- wings: five feathers each, longest on top
-				for i = 1, 5 do
-					local long = 2.5 - i * 0.32
-					local turn = 52 - i * 20
+			for _, x in { -1, 1 } do
+				-- wings: a fan of seven long feathers with gold tips, a shorter fan over it, and a gold shoulder
+				local rootX, rootY = w / 2 + 0.1, FOOT + h * 0.72
+				local function feather(long: number, wide: number, turn: number, z: number, color: Color, tip: Color)
 					local a = math.rad(turn)
-					kit.box(long, 0.34, 0.24, x * (w / 2 + 0.15 + math.cos(a) * long / 2), FOOT + h * 0.95 - i * 0.2 + math.sin(a) * long / 2, 0.5 - i * 0.04,
-						if i % 2 == 0 then { 190, 240, 255 } else WHITE, { rot = { 0, 0, x * turn } })
+					local function at(along: number): (number, number)
+						return x * (rootX + math.cos(a) * along), rootY + math.sin(a) * along
+					end
+					local fx, fy = at(long / 2)
+					kit.box(long, wide, 0.12, fx, fy, z, color, { rot = { 0, 0, x * turn } })
+					fx, fy = at(long + 0.1)
+					kit.box(0.3, wide * 0.66, 0.12, fx, fy, z, tip, { rot = { 0, 0, x * turn } })
 				end
+				for i = 0, 6 do
+					feather(2.75 - i * 0.24, 0.5, 74 - i * 17, 0.5 - i * 0.05, if i % 2 == 0 then { 238, 246, 255 } else { 184, 220, 250 }, { 255, 206, 84 })
+				end
+				for i = 0, 4 do
+					feather(1.5 - i * 0.14, 0.44, 66 - i * 22, 0.02 - i * 0.04, if i % 2 == 0 then { 150, 226, 255 } else { 206, 240, 255 }, WHITE)
+				end
+				kit.box(0.3, 0.95, 0.95, x * (rootX + 0.1), rootY, -0.1, { 255, 206, 84 }, { shape = "Cylinder" })
+				kit.box(0.36, 0.6, 0.6, x * (rootX + 0.1), rootY, -0.1, { 255, 244, 180 }, { shape = "Cylinder" })
 				kit.gem(x * (w / 2 + 0.24), FOOT + h * 0.75, 0.1, 0.4, { 85, 255, 255 })
 				kit.box(0.5, 0.12, 0.1, x * 1.62, FOOT + h * 0.5, -d / 2 - 0.04, { 85, 240, 255 }, { neon = true })
 				kit.box(0.12, 0.5, 0.1, x * 1.62, FOOT + h * 0.5, -d / 2 - 0.04, { 85, 240, 255 }, { neon = true })
