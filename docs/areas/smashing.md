@@ -27,7 +27,6 @@ Weapons, shots, breaking, loose parts, reactions, frenzy.
 ## Lessons
 
 - A click must always show something.
-- Weight is hold, kick and layered sound ([attacks](../reference/attacks.md#weight)); it never touches the hit numbers, which Nate likes as they are.
 - R6 adds arm and elbow angles: keep a punch's elbow low at the hit.
 - Attacks near the toy aim themselves (client/AutoAim). Big toys score aims on 2x2x2 blocks (voxels cost 28 ms).
 
