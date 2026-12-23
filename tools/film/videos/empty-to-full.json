@@ -5,15 +5,15 @@
  "hook": "i've *redecorated,* | dear",
  "hook_read": "I've redecorated, dear.",
  "cuts": [
-  {"shot": "P3", "from": 1, "len": 1.6},
+  {"shot": "P3", "from": 0.6, "len": 1.6},
   {"shot": "P1", "from": 1, "len": 1.6, "in": "flash", "say": "it was a bit *bare* before"},
   {"shot": "S1", "from": "hit-0.3", "len": 1.6, "in": "whip", "say": "so i bought a *little* hammer"},
   {"shot": "C1", "from": "shown-2.6", "len": 1.6, "in": "punch", "say": "won a toy, *cheeky* thing"},
   {"shot": "$2", "from": "sale-0.2", "len": 1.9, "in": "whip", "say": "sold him in *bits*"},
   {"shot": "P2", "from": 1, "len": 1.6, "in": "flash", "say": "ooh, it's coming *together*"},
-  {"shot": "W2", "from": 2, "len": 2.2, "in": "whip", "say": "i even hired some *nice* young people"},
+  {"shot": "W2", "from": 1.7, "len": 2.2, "in": "whip", "say": "i even hired some *nice* young people"},
   {"shot": "S7", "from": "big-0.3", "len": 1.9, "in": "flash"},
-  {"shot": "P3", "from": 2, "len": 1.9, "in": "punch", "say": "cosy, *isn't* it?"}
+  {"shot": "P3", "from": 2.1, "len": 1.9, "in": "punch", "say": "cosy, *isn't* it?"}
  ],
  "outro": {
   "line": "coming soon on *Roblox*",

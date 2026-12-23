@@ -6,7 +6,7 @@
  "hook_read": "I'm only having a little peek, dear.",
  "cuts": [
   {"shot": "R2", "from": "below+0.6", "len": 1.7},
-  {"shot": "P3", "from": 2, "len": 1.7, "title": true, "in": "flash"},
+  {"shot": "P3", "from": 0.6, "len": 1.7, "title": true, "in": "flash"},
   {"shot": "R2", "from": "below+2.6", "len": 2.4, "in": "punch", "say": "ooh, *wheeee!*"},
   {"shot": "R2", "from": "below+5.5", "len": 2.4, "in": "punch"},
   {"shot": "R2", "from": "below+8.3", "len": 2.4, "in": "whip", "say": "i kept the *stars* {star} as a souvenir"},
