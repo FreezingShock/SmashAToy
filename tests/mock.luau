@@ -109,7 +109,7 @@ local function findProperty(className: string, key: string)
 end
 
 local EVENTS = {
-	ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
+	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, TouchPinch = true, LastInputTypeChanged = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
 	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
@@ -404,6 +404,10 @@ function methods.SetAttribute(self, name, value)
 	local watched = rawget(self, "_attributeSignals")
 	if old ~= value and watched and watched[name] then
 		watched[name]:Fire()
+	end
+	local changed = rawget(self, "_props").AttributeChanged
+	if old ~= value and changed then
+		changed:Fire(name)
 	end
 end
 function methods.GetAttributeChangedSignal(self, name)

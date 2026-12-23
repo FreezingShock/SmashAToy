@@ -121,6 +121,7 @@ local function dress(model: Model, from: Model)
 			for _, d in copy:GetDescendants() do
 				if d:IsA("BasePart") then
 					quiet(d, false)
+					d.CastShadow = false
 				elseif d:IsA("LuaSourceContainer") then
 					d:Destroy()
 				elseif d:IsA("JointInstance") then

@@ -36,6 +36,9 @@ type View = {
 	at: CFrame?, -- where it was last put
 	weapon: string, -- what is in its hand
 	name: TextLabel, status: TextLabel,
+	watch: RBXScriptConnection?,
+	changed: boolean, -- the server said something new about it
+	unseen: boolean, -- off the screen: it moves in steps and its fighting is not posed
 	paid: number, won: number, -- the last PaySeq and PrizeSeq shown
 }
 type Pop = { on: Attachment, label: TextLabel, from: Vector3, born: number, life: number }
@@ -46,7 +49,10 @@ local folder: Folder
 local anchor: Part -- what the pop-ups hang on
 local moveParts: { BasePart } = {}
 local moveFrames: { CFrame } = {}
-local last = 0
+local last, frame = 0, 0
+local SKIP = 8 -- a worker off the screen is moved once in so many frames
+local BESIDE = 0.15 -- how far past the edge of the screen still counts as on it, as a share of it
+local CLOSE = 14 -- studs from the camera within which one always does: its weapon or shadow may be in view
 
 function WorkerView.init()
 	folder = Instance.new("Folder")
@@ -146,6 +152,7 @@ local function arm(view: View, id: string, tier: number)
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide, d.CanQuery, d.CanTouch, d.CollisionGroup = false, false, false, "Extras"
+			d.CastShadow = false -- dozens of little pieces; the body casts the shadow
 		end
 	end
 	local weld = Instance.new("Weld")
@@ -178,11 +185,14 @@ local function build(state: Instance): View
 	if aura and state:GetAttribute("Trait") then
 		(require(aura) :: any).add(model, state:GetAttribute("Trait"))
 	end
-	return { model = model, root = root, anim = WorkerAnim.new(model), heading = Vector3.zAxis, at = nil, weapon = "", name = name, status = status,
+	return { model = model, root = root, anim = WorkerAnim.new(model), heading = Vector3.zAxis, at = nil, weapon = "", name = name, status = status, changed = true, unseen = false,
 		paid = state:GetAttribute("PaySeq") or 0, won = state:GetAttribute("PrizeSeq") or 0 }
 end
 
 local function remove(state: Instance, view: View)
+	if view.watch then
+		view.watch:Disconnect()
+	end
 	Attack.remove(view.model)
 	view.model:Destroy()
 	views[state] = nil
@@ -256,6 +266,16 @@ function WorkerView.model(plot: number, id: string): Model?
 	return if state and views[state] then views[state].model else nil
 end
 
+local function onScreen(camera: Camera, at: Vector3): boolean
+	if (at - camera.CFrame.Position).Magnitude < CLOSE then
+		return true
+	end
+	local spot = camera:WorldToViewportPoint(at + Vector3.new(0, 3, 0))
+	local size = camera.ViewportSize
+	local x, y = spot.X / math.max(1, size.X), spot.Y / math.max(1, size.Y)
+	return spot.Z > 0 and x > -BESIDE and x < 1 + BESIDE and y > -BESIDE * 2 and y < 1 + BESIDE * 2
+end
+
 function WorkerView.update()
 	local root = ReplicatedStorage:FindFirstChild("WorkerState")
 	if not root then
@@ -264,7 +284,9 @@ function WorkerView.update()
 	local now = Workspace:GetServerTimeNow()
 	local dt = math.clamp(now - last, 0, 0.1)
 	last = now
-	local eye = Workspace.CurrentCamera.CFrame.Position
+	local camera = Workspace.CurrentCamera
+	local eye = camera.CFrame.Position
+	frame += 1
 	local seen: { [Instance]: boolean } = {}
 	table.clear(moveParts)
 	table.clear(moveFrames)
@@ -284,10 +306,24 @@ function WorkerView.update()
 				new.model:SetAttribute("Look", state:GetAttribute("Outfit"))
 				views[state] = new
 				view = new
+				new.watch = state.AttributeChanged:Connect(function()
+					new.changed = true
+				end)
 			end
 			seen[state] = true
-			dress(view :: View, state)
-			place(view :: View, state, now, dt)
+			local one = view :: View
+			if one.changed or one.weapon == "" then
+				one.changed = false
+				dress(one, state)
+			end
+			local unseen = not onScreen(camera, one.root.Position)
+			if unseen ~= one.unseen then
+				one.unseen = unseen
+				Attack.watched(one.model, not unseen)
+			end
+			if not unseen or frame % SKIP == 0 then
+				place(one, state, now, if unseen then 1 else dt)
+			end
 		end
 	end
 	for state, view in views do

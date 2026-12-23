@@ -82,6 +82,12 @@ Config.Workers = {
 	GoldPay = 4,
 	Toys = 5, -- toys smashed between two strolls round the Arcade
 	Stroll = 14, -- seconds one lasts
+	Walks = 9, -- and the walking there and back at ordinary speed, for what they earn while nobody watches
+	Falls = 0.75, -- share of a toy that has to be hit off; the rest drops by itself (same sum)
+	-- pay for the time the player was away: seconds it takes at least, seconds from which it gets a screen of
+	-- its own instead of a line, seconds that are paid at most (Nate: full pay for the first 2
+	-- hours), and seconds it waits for Roblox to name the player's passes
+	Away = { Least = 60, Show = 600, Most = 7200, Wait = 12 },
 	-- working a machine: seconds for one go, before the worker's spin speed
 	Play = { claw = 14, drop = 16, cannon = 18 },
 	Reach = 4, -- studs round the worker that it sweeps parts up from, times its reach
@@ -279,12 +285,14 @@ Config.Chute = {
 	Step = 2.35, -- and from one row to the next
 	Half = 3.9, -- half a row's width
 	Deep = 0.2,
-	Card = 0.55, -- the floor's card turning over
-	Drift = 0.75, -- floating down to the doors, wind and shift included
-	Choose = 1.5, -- over the door, while the fan can still be used
-	Through = 0.28,
-	Fan = 0.7,
-	Dive = 1.15, -- down the pipe at the bottom
+	Card = 0.22, -- to read what a floor brings; a calm one has nothing to read
+	Drift = 0.4, -- floating down to the doors, wind and shift included
+	Choose = 0.35, -- over the door, while the fan can still be used
+	Stand = 0.1, -- and once it is used
+	Through = 0.2,
+	Tally = 0.09, -- between two labels of a skipped ride
+	Fan = 0.4,
+	Dive = 0.7, -- down the pipe at the bottom
 	AutoClose = 12,
 }
 

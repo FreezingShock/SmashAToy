@@ -17,7 +17,8 @@ local SCALE = 0.75 -- of the line's claw
 local UNDER = CFrame.new(0, -400, 0) -- where a toy still down in the pit waits
 
 type Home = { rel: CFrame, size: Vector3 }
-type Zone = { claw: LineClaw.Claw, folder: Folder, at: CFrame?, toy: Instance?, homes: { [BasePart]: Home }, resting: boolean, landed: boolean }
+type Zone = { claw: LineClaw.Claw, folder: Folder, at: CFrame?, toy: Instance?, homes: { [BasePart]: Home }, resting: boolean, landed: boolean,
+	count: number, scale: number, shown: boolean? } -- children of the toy looked up, and how it was last drawn
 
 local zones: { [Instance]: Zone } = {}
 
@@ -33,19 +34,40 @@ local function remove(station: Instance)
 	zones[station] = nil
 end
 
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
+
+-- The parts are looked up again only when one was added; sizes change only while the toy grows, because
+-- a new size costs far more than a new place.
 local function carry(zone: Zone, toy: Instance, floor: CFrame, frame: CFrame, moment: ZoneLift.Moment)
-	local at = CFrame.new((frame * CFrame.new(moment.x, moment.floor, ZoneLift.Pad.Z)).Position) * floor.Rotation
-	for _, part in toy:GetDescendants() do
-		if part:IsA("BasePart") then
-			local home = zone.homes[part]
-			if not home then
-				home = { rel = floor:ToObjectSpace(part.CFrame), size = part.Size }
-				zone.homes[part] = home
+	if not moment.seen and zone.shown == false then
+		return -- still down in the pit
+	end
+	local body = toy:FindFirstChild("Body")
+	local children = #toy:GetChildren() + (if body then #body:GetChildren() else 0)
+	if zone.count ~= children then
+		zone.count, zone.scale = children, -1
+		for _, part in toy:GetDescendants() do
+			if part:IsA("BasePart") and not zone.homes[part] then
+				zone.homes[part] = { rel = floor:ToObjectSpace(part.CFrame), size = part.Size }
 			end
-			part.Size = home.size * moment.scale
-			part.CFrame = if moment.seen then at * (CFrame.new(home.rel.Position * moment.scale) * home.rel.Rotation) else floor * UNDER * home.rel
 		end
 	end
+	zone.shown = moment.seen
+	local at = CFrame.new((frame * CFrame.new(moment.x, moment.floor, ZoneLift.Pad.Z)).Position) * floor.Rotation
+	local grown = math.abs(moment.scale - zone.scale) > 0.004 or (moment.scale == 1 and zone.scale ~= 1)
+	local scale = if grown then moment.scale else zone.scale
+	table.clear(moveParts)
+	table.clear(moveFrames)
+	for part, home in zone.homes do
+		if grown then
+			part.Size = home.size * scale
+		end
+		table.insert(moveParts, part)
+		table.insert(moveFrames, if moment.seen then at * (CFrame.new(home.rel.Position * scale) * home.rel.Rotation) else floor * UNDER * home.rel)
+	end
+	zone.scale = scale
+	Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 local function settle(zone: Zone, floor: CFrame)
@@ -74,7 +96,7 @@ local function step(station: Instance, now: number, eye: Vector3)
 		local folder = Instance.new("Folder")
 		folder.Name = "ZoneClaw"
 		folder.Parent = Workspace
-		zone = { claw = LineClaw.new(folder, SCALE), folder = folder, homes = {}, resting = false, landed = true }
+		zone = { claw = LineClaw.new(folder, SCALE), folder = folder, homes = {}, resting = false, landed = true, count = -1, scale = -1, shown = nil }
 		zones[station] = zone :: Zone
 	end
 	local one = zone :: Zone
@@ -82,6 +104,7 @@ local function step(station: Instance, now: number, eye: Vector3)
 	local toy = holder and holder:FindFirstChildOfClass("Model")
 	if toy ~= one.toy then
 		one.toy, one.resting, one.landed = toy, false, false
+		one.count, one.scale, one.shown = -1, -1, nil
 		table.clear(one.homes)
 	end
 	local lift = toy and toy:GetAttribute("Lift")

@@ -39,7 +39,7 @@ local Attack = {}
 local C = Config.Attack
 local states: { [Model]: any } = {}
 local effects: { [string]: any } = {}
-local workers: { [Model]: boolean } = {} -- avatars nobody plays (client/WorkerView)
+local workers: { [Model]: string } = {} -- avatars nobody plays (client/WorkerView): "seen" or "unseen"
 
 local function effectsOf(id: string): any
 	if effects[id] == nil then
@@ -664,7 +664,7 @@ function Attack.update(dt: number)
 	local function step(character: Model?)
 		local state = current(character)
 		if state then
-			if (state.rig.root.Position - eye).Magnitude <= C.See then
+			if (state.rig.root.Position - eye).Magnitude <= C.See and workers[character :: Model] ~= "unseen" then
 				state.away = false
 				update(state, dt)
 			elseif not state.away then
@@ -684,7 +684,12 @@ function Attack.update(dt: number)
 end
 
 function Attack.add(model: Model)
-	workers[model] = true
+	workers[model] = "seen"
+end
+
+-- a worker off the screen is not posed
+function Attack.watched(model: Model, seen: boolean)
+	workers[model] = if seen then "seen" else "unseen"
 end
 
 function Attack.remove(model: Model)

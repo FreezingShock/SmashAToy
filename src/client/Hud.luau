@@ -553,6 +553,11 @@ end
 
 -- claw machine -------------------------------------------------------------------
 
+-- the play screen is there, with no machine, show or conversation over it
+function Hud.free(): boolean
+	return state ~= nil and not state.playing and not busy and not menuOpen and not talking
+end
+
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
 function Hud.meter(share: number?, left: number?, calm: boolean?)
 	toyHud.meter(share, left, calm)

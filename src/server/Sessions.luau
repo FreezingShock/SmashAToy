@@ -59,6 +59,8 @@ export type Session = {
 	premium: boolean, -- Roblox Plus or Premium when last looked, for the ticket timer
 	waiting: number, -- codex rewards ready, to announce new ones
 	passes: { [string]: boolean }, -- owned game passes, by Store id
+	passesRead: boolean?, -- Roblox has said which passes they own
+	awayIn: number?, -- seconds the pay for the time away still waits at most (server/Away)
 	restricted: boolean, -- Roblox does not allow this player paid random items
 }
 

@@ -273,6 +273,7 @@ local function addPlayer(player: Player)
 		waiting = 0,
 		passes = {},
 		restricted = true,
+		awayIn = Config.Workers.Away.Wait,
 		firstVisit = Rules.neverPlayed(save.data), -- read before the free toy marks the save as played
 	}
 	sessions[player] = session

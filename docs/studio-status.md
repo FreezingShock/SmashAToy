@@ -97,25 +97,23 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | 13 toys of `toys_high2.py` | toys | 2026-12-22 | Work: big pieces fall when cut, the book shows 8 toys in each top rarity. Nebula Serpent (458 parts) 75 to 86 fps on the pad, 58 at the machine's glass |
 | Traits Wooden, Rusty, Inked, Chrome, Ruby, Glitched, Aurora, Celestial | toys | 2026-12-22 | All eight show on a toy; the TRAITS tab lists all 20, and a new card shows in the claw reveal |
 | Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 6e97329: list, hover, card with the waving avatar (a real one too, desktop and phone), VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
+| Worker Chute: the fast ride, the shape's head (#308 at a7ef1a52) | workers | 2026-12-22 | About 7 s from RIDE to the pipe; pictures float to their labels; click skips, a double click on RIDE does not; the fan works in the fall, once; phone layout right |
 | Worker Chute and WORKERS window (#308 at f8f9f707, not merged) | workers | 2026-12-22 | Three rides: door pictures, wind, shift, fan once, funnel, a dressed worker cheering in the reveal, SKIP. Windows on desktop and iPhone 16 Pro. About 140 fps, worst frame 23 ms, no errors |
 | Player list, card, name plates, chat | hud | 2026-12-23 | Work with two clients at 7b5ef91: list, hover, card with the waving avatar (a real one too, desktop and phone), OWNER on the group's owner in all four places, real faces, VISIT ARCADE, REPORT, starting a whisper, Tab, the phone button. Roblox's chat button is off and bubbles still show, whole above the name plate; the chat hint is not cut; readable at 549x700 and on a phone |
+| Workers at work: zones, Your Smash Pad, Collect and Sell, machine jobs, lent weapons, strolls, hair (eaf245cd) | workers | 2026-12-22 | All work. Hammer, bat, saw and nunchucks sit in the hand; lending the bat removes and returns it; all 192 looks have hair or a hat; strolling workers can be walked through. Four workers: 63 fps, worst frame 22 ms, against about 140 on the chute ride |
+| Pay for time away (f85054b2) | workers | 2026-12-23 | Eight hours away paid for exactly 2; WELCOME BACK said so with four dressed workers; COLLECT added the coins once, on desktop and iPhone 16 Pro. Two minutes away: one line with coins |
+| Four workers, frame rate (97165a6c) | workers | 2026-12-23 | Same spot: 67 fps with four on screen (worst frame 24 ms), 75 with none (22 ms), 59 turned toward more of the hall (29 ms). Workers cost about 1.6 ms a frame, the room is the larger part. In place and posed after a quick turn, zone claws smooth |
 
 ## Still to check
 
 | Feature | Area | Look for |
 |---|---|---|
-| Workers fight in their own smash zones | workers | Back wall of an Arcade with four at work: each zone's small claw rises with a toy, the worker walks up, swings, blinks round the toy and breaks it; coins float up. Weapon sits right in the hand. Shoulders and capes do not cut into each other while walking or swinging |
-| Workers on your pad and collecting | workers | Set one to YOUR SMASH PAD: it hits your toy with you, smaller numbers, and your camera does not move for it. Set one to COLLECT AND SELL: it picks up parts and walks full bags to the bank |
-| Workers play the machines | workers | With a claw ticket, a capsule or a fuse and that job set: the worker walks to the machine and plays, the count drops by one, a pop-up says what it won and the toy joins the line. Step up to the machine: it is yours |
-| Lending a weapon | workers | Lend the bat: it leaves your hotbar and hand, the worker swings it, and it comes back when taken off or when the worker goes home |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
-| Workers strolling | workers | Every few toys one walks round the Arcade, stops and waves or dances, then goes back. You can walk through them |
-| New worker hair | workers | Salesclerk, cashier, mechanic and magnet with looks 1 to 48: nobody is bald |
 | Gamepad B shuts windows | hud | On a real gamepad in the hall or an Arcade: open UPGRADES, SHOP, ITEMS, BOOK, settings, PRIZES and both upgrade boards, and press B (also with a button selected). Each shuts. B with nothing open does nothing |
 | Worker traits | workers | Each trait's particles and light round a worker, in the reveal: visible, not hiding the face; frame rate with four on a phone |
 | Old saves with hired workers | workers | A save from before with hired workers and levels: they are there as rolled workers with their levels, and nothing else changed |
+| Worker Chute: a quicker reveal | workers | From the pipe to CLICK TO CONTINUE: about 2.5 seconds for a Common to Rare worker, a longer show from Epic up. On a phone, a pop-up over the machine's menu sits in its header |
 | Worker Chute and WORKERS window, the rest | workers | Gold and twin floors; dying halfway still gives the worker. WORKERS: put to work, send home, level up, lock, let go, job and weapon pickers all do what they say |
-| Worker Chute: the falling shape | workers | It has a head on every floor, in every rarity's color, and no face or clothes |
 | Faces in the player list, Roblox Plus tickets | hud | With real accounts, each small face in the list shows the whole Roblox head shot, hat included, in a frame as tall as the row. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
 | Chat and labels with real accounts | hud | Needs two real accounts, not Studio's test players: messages and whispers reach the other player, PREMIUM on a Roblox Plus or Premium account, avatars and friend and block prompts for real players |
 | A calmer first break | smashing | Test save: smash the first toy. Only about three parts wear a price and the guide's GRAB step shows no count. After the first sale, prices and counts are back as usual |

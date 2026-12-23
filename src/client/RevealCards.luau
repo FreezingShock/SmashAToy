@@ -244,7 +244,7 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 		return current() and not s.done
 	end
 	local function pause(seconds: number)
-		Motion.over(seconds, function() end)
+		Motion.over(seconds / (s.pace or 1), function() end)
 	end
 
 	-- the name slams down, the plates drop in over it
@@ -271,7 +271,7 @@ function RevealCards.present(s: any, sheet: Sheet, current: () -> boolean)
 		Fx.play("card_in", 1 + i * 0.11)
 		if spec.total then
 			local tick = 0
-			Motion.over(if i == 1 then 0.65 else 0.4, function(t)
+			Motion.over((if i == 1 then 0.65 else 0.4) / (s.pace or 1), function(t)
 				if live() then
 					item.value.Text = Ui.number(math.floor(spec.total * Motion.out(t)))
 					if math.floor(t * 10) ~= tick then

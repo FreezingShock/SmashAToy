@@ -1,10 +1,11 @@
 -- A ride down the Worker Chute as the player sees it: a new worker, still only a shape in the color of their
 -- rarity so far, floats down the glass tower. On each floor a card says what it brings, wind blows them over
 -- or the doors slide, and the door they land on opens. Once a ride the fan blows them up again. After the
--- last floor they dive down the pipe, the camera behind them, into the reveal all machines share.
+-- last floor they dive down the pipe, the camera behind them, into the reveal all machines share. What a door
+-- gives floats up to its label (ChuteHud).
 --
 -- The server rolls one floor at a time (server/WorkerChute): "rideFloor" is one floor, "rideOn" answers
--- it, "rideDone" is the worker. A click hurries what is going on; nothing here decides anything.
+-- it, "rideDone" is the worker. A click skips to the result; nothing here decides anything.
 local ContextActionService = game:GetService("ContextActionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,11 +41,13 @@ local C = Theme.Colors
 local K = Config.Chute
 local TALL = 1.62 -- the worker in the tower
 local HANG = 0.62 -- how far a door's card hangs under it
-local RUSH = 3.4 -- how much faster everything goes after a click
+local RUSH = 6 -- how much faster the labels fill in after a second click
 local LOST = 6 -- seconds without the server's answer before the show gives up
 local WIND = { wide = K.Half, low = 3, high = K.Top + 2, z = 0.4 }
-local WORDS = { up = "RARER!", star = "+1 STAR", spark = "TRAIT!", coffee = "+1 LEVEL" }
-local TWICE = { up = "RARER x2!", star = "+2 STARS", spark = "TWO TRAITS!", coffee = "+2 LEVELS" }
+-- how much faster than a toy's the reveal plays, by rarity: a common face is quick, a rare one keeps its show
+local PACE = { 2.4, 2.2, 1.9, 1.5, 1.2, 1, 1 }
+local WORDS = { star = "+1 STAR", spark = "TRAIT!", coffee = "+1 LEVEL" }
+local TWICE = { star = "+2 STARS", spark = "TWO TRAITS!", coffee = "+2 LEVELS" }
 
 local ChuteGame = {}
 
@@ -64,7 +67,7 @@ local function across(share: number): number
 	return (share * 2 - 1) * K.Half
 end
 
--- like Motion.over, but a click makes it hurry
+-- like Motion.over, but it can be hurried
 local function over(g: any, seconds: number, step: (number) -> ())
 	local t = 0
 	while true do
@@ -82,7 +85,8 @@ local function place(g: any, x: number, y: number, lean: number?)
 end
 
 local function follow(g: any, y: number)
-	PlayStage.view(g, Vector3.new(0, y + 1.5, 12.6), Vector3.new(0, y + 0.1, 0), 47, 6)
+	-- the row of labels is at the top, so the floor sits a little under the middle
+	PlayStage.view(g, Vector3.new(0, y + 2.2, 12.6), Vector3.new(0, y + 0.95, 0), 47, 9)
 end
 
 -- the doors of a floor -------------------------------------------------------------------------------
@@ -210,9 +214,11 @@ local function float(g: any, data: any)
 	placeRow(g, if slides then from else 0)
 	follow(g, y)
 	g.actor:play("fall")
-	ChuteHud.event(floor.event, data.number, data.sure)
+	ChuteHud.event(floor.event, data.number)
 	ChuteHud.pip(data.number)
-	ChuteHud.hint(false)
+	ChuteHud.hint(data.fan)
+	ChuteHud.fan(if data.fan then 1 else nil)
+	g.choice, g.offers = nil, data.fan
 	local fromX, fromY = g.at.X, g.at.Y
 	-- up again on the fan's air, turning over
 	if again then
@@ -224,9 +230,11 @@ local function float(g: any, data: any)
 		end)
 		fromY = high
 	end
-	over(g, K.Card, function(t)
-		place(g, Motion.lerp(fromX, startX, Motion.smooth(t) * 0.6), fromY - t * 0.25, math.sin(os.clock() * 5) * 0.06)
-	end)
+	if floor.event ~= "calm" then
+		over(g, K.Card, function(t)
+			place(g, Motion.lerp(fromX, startX, Motion.smooth(t) * 0.6), fromY - t * 0.25, math.sin(os.clock() * 5) * 0.06)
+		end)
+	end
 	fromX, fromY = g.at.X, g.at.Y
 	if event.wind then
 		g.gust = event.wind
@@ -255,9 +263,7 @@ end
 -- on the door, with the last moment to say no
 local function stand(g: any, data: any): boolean
 	phase(g, "stand")
-	g.choice = nil
-	local hold = if data.fan then K.Choose else 0.24
-	ChuteHud.hint(data.fan)
+	local hold = if data.fan then K.Choose else K.Stand
 	local landed = g.row.landed
 	over(g, hold, function(t)
 		local glow = (1 + math.sin(os.clock() * 14)) / 2
@@ -269,6 +275,7 @@ local function stand(g: any, data: any): boolean
 			g.rush = 1e3
 		end
 	end)
+	g.offers = false
 	ChuteHud.fan(nil)
 	g.rush = 1
 	phase(g, "ride")
@@ -280,11 +287,23 @@ local function through(g: any, data: any)
 	local twice = (WorkerRoll.event(floor.event).times or 1) > 1
 	local color = landed.color
 	-- the client knows the rules, so what a door gives shows at once
-	local ride = { floor = data.number - 1, rarity = data.rarity, stars = data.stars, sparks = data.sparks, level = data.level, fan = false, sure = data.sure, now = floor }
-	WorkerRoll.through(ride :: any)
+	local function after(times: number): any
+		local ride = { floor = data.number - 1, rarity = data.rarity, stars = data.stars, sparks = data.sparks, level = data.level, fan = false, sure = data.sure, now = floor }
+		WorkerRoll.through(ride :: any, times)
+		return ride
+	end
+	local ride = after(if twice then 2 else 1)
 	local at = g.origin * (g.at + Vector3.new(0, 1, 0.6))
-	ChuteHud.floater(if twice then TWICE[floor.door] else WORDS[floor.door], color, at)
-	ChuteHud.sofar(ride, floor.door)
+	if floor.door == "up" then
+		ChuteHud.floater(string.upper(Economy.ToyTiers[ride.rarity].rarity) .. "!", ChuteHud.rarityColor(ride.rarity):Lerp(C.text, 0.25), at)
+	else
+		ChuteHud.floater(if twice then TWICE[floor.door] else WORDS[floor.door], color, at)
+	end
+	local door = g.origin * Vector3.new(g.at.X, g.row.y - 0.4, 1.2)
+	ChuteHud.fly(floor.door, door, after(1), 0)
+	if twice then
+		ChuteHud.fly(floor.door, door, ride, 0.12)
+	end
 	ChuteHud.pip(data.number, color)
 	if floor.door == "up" then
 		shade(g, ride.rarity)
@@ -314,6 +333,7 @@ local function prizeOf(g: any, worker: any): (Color3, any, number, any)
 	local kind = Workers.kind(worker.kind) :: any
 	local trait = Workers.trait(worker.trait)
 	return WorkerCard.color(worker.kind), ClawThemes[Workers.rarityName(kind)], kind.rarity, {
+		pace = PACE[kind.rarity] or 1,
 		accent = if trait then WorkerCard.rgb(trait.color) else nil,
 		actor = function(parent: Instance, at: CFrame)
 			local actor = WorkerActor.new(parent, worker.kind, worker.look, Config.Claw.RevealSize, at, worker.trait)
@@ -343,7 +363,6 @@ local function dive(g: any)
 	end) then
 		return
 	end
-	ChuteHud.hide()
 	ClawHud.tip(if UserInputService.TouchEnabled then "Tap to skip" else "Click to skip")
 	local color, theme, tier, prize = prizeOf(g, g.done.worker)
 	local x, y = g.at.X, g.at.Y
@@ -362,6 +381,7 @@ local function dive(g: any)
 		PlayStage.view(g, g.eye, g.look, 80, 9)
 		ClawHud.cover(color, math.clamp((t - 0.78) / 0.2, 0, 1))
 	end)
+	ChuteHud.hide()
 	g.actor.model.Parent = nil
 	phase(g, "reveal")
 	Reveal.fall(color, theme, tier, prize)
@@ -369,20 +389,34 @@ local function dive(g: any)
 	present(g, false)
 end
 
+-- Straight to the end. From the tower the labels first fill in, one after the other.
 local function skip(g: any)
 	if g.phase == "done" or g.phase == "skip" then
+		g.rush = RUSH -- again: no waiting for the labels either
 		return
 	end
+	local counting = g.phase == "ride" or g.phase == "stand"
 	if not g.done and not g.skipped then
 		g.skipped = true
 		send("rideSkip")
 	end
 	phase(g, "skip")
-	ChuteHud.hide()
+	g.rush = 1
+	ChuteHud.fan(nil)
+	ClawHud.tip("")
 	scene(g, function()
 		if waitFor(g, function()
 			return g.done ~= nil
 		end) then
+			if counting then
+				shade(g, (Workers.kind(g.done.worker.kind) :: any).rarity)
+				for _, step in ChuteHud.final(g.done.worker) do
+					step()
+					over(g, K.Tally, function() end)
+				end
+				over(g, K.Tally * 2, function() end)
+			end
+			ChuteHud.hide()
 			local color, theme, tier, prize = prizeOf(g, g.done.worker)
 			ClawHud.cover(color, 0)
 			g.actor.model.Parent = nil
@@ -399,15 +433,22 @@ local function ride(g: any)
 		g.rush = 1
 		phase(g, "ride")
 		if not data.again then
-			ChuteHud.sofar(data)
+			if data.number == 1 then
+				ChuteHud.tally(data) -- from here on the labels count what floats up to them
+			end
 			shade(g, data.rarity)
 		end
 		float(g, data)
 		g.rush = 1
+		if not data.fan then
+			send("rideOn", { number = data.number }) -- nothing left to decide, so the next floor is asked for early
+		end
 		if stand(g, data) then
 			send("rideOn", { number = data.number, fan = true })
 		else
-			send("rideOn", { number = data.number })
+			if data.fan then
+				send("rideOn", { number = data.number })
+			end
 			through(g, data)
 			if data.number >= WorkerRoll.Floors then
 				dive(g)
@@ -426,29 +467,29 @@ end
 
 local function press()
 	local g = g_
-	if not g or os.clock() - g.since < 0.15 then
+	if not g then
 		return
 	end
-	if g.phase == "stand" then
-		g.choice = g.choice or "on"
-	elseif g.phase == "ride" then
-		g.rush = RUSH
-	elseif g.phase == "dive" or g.phase == "reveal" then
-		skip(g)
-	elseif g.phase == "done" then
-		if Reveal.finished() then
+	if g.phase == "done" then
+		if os.clock() - g.since < 0.15 then
+			return
+		elseif Reveal.finished() then
 			ChuteGame.leave()
 		else
 			Reveal.finish()
 		end
+	elseif os.clock() - g.began > 0.35 then -- a double click on RIDE is no skip
+		skip(g)
 	end
 end
 
+-- any time before the door opens; it takes them up once they have landed
 local function fan()
 	local g = g_
-	if g and g.phase == "stand" and g.offers then
+	if g and (g.phase == "ride" or g.phase == "stand") and g.offers then
 		g.choice = "fan"
 		g.offers = false
+		Fx.play("claw_motor", 1.3)
 	end
 end
 
@@ -471,7 +512,7 @@ local function open(data: any, machine: Model): any
 	local g: any = {
 		origin = origin, machine = machine, folder = folder, hidden = hidden, hiddenCharacters = {}, nextHide = 0, rush = 1, shake = 0, at = Vector3.new(0, K.Top + K.Step, K.Deep),
 		eye = origin:PointToObjectSpace(camera.CFrame.Position), look = origin:PointToObjectSpace(camera.CFrame.Position + camera.CFrame.LookVector * 12),
-		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, phase = "ride", since = os.clock(), next = data,
+		fov = camera.FieldOfView or 70, oldFov = camera.FieldOfView or 70, phase = "ride", since = os.clock(), began = os.clock(), next = data,
 	}
 	g.actor = WorkerActor.new(folder, nil, 1, TALL, origin * CFrame.new(g.at))
 	g_ = g
@@ -507,7 +548,7 @@ end
 function ChuteGame.onFloor(data: any)
 	local g = g_
 	if g then
-		g.next, g.offers = data, data.fan
+		g.next = data
 		return
 	end
 	local machine = Machine.chute(data.room)
@@ -516,7 +557,6 @@ function ChuteGame.onFloor(data: any)
 		return
 	end
 	g = open(data, machine)
-	g.offers = data.fan
 	scene(g, function()
 		ride(g)
 	end)
