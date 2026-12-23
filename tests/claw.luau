@@ -252,6 +252,7 @@ end
 do
 	local before = claw.pit
 	check(before.tier == 2, "the machine opens on the best rarity")
+	rootPart.CFrame = roblox.CFrame.new(claw.pit.origin.Position) -- play is refused from the spawn spot
 	toServer:FireServer("play", 1)
 	Mock.step(0.5)
 	check(claw.pit.tier == 1 and claw.last.aim.fee == Economy.ToyTiers[1].playCost, "a Common game refills the machine")

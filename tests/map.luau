@@ -41,17 +41,15 @@ do
 			end
 		end
 	end
-	-- MY ARCADE: the camera is 12.5 studs behind the player, and all the boards are in front of it
+	-- MY ARCADE: centred and looking straight in, the camera 12.5 studs behind and the pad ahead
 	table.clear(last)
 	toServer:FireServer("goRoom")
 	Mock.step(3)
 	local here = rootPart.CFrame
 	local eye = (here * CF.new(0, 4.7, 12)).Position
 	check(frame:PointToObjectSpace(eye).Z < half - 9, "arriving by MY ARCADE, the camera is inside the room")
-	for name, at in faces do
-		local seen = here:VectorToObjectSpace(at - eye)
-		check(seen.Z < 0 and math.abs(seen.X / seen.Z) < math.tan(math.rad(52)), `and sees {name}`)
-	end
+	local own, look = frame:PointToObjectSpace(here.Position), frame:VectorToObjectSpace(here.LookVector)
+	check(math.abs(own.X) < 0.5 and look.Z < -0.99, "on the room's centre line, looking straight at the back wall")
 end
 
 -- the title screen's camera tour ----------------------------------------------

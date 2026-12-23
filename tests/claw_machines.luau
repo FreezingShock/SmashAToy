@@ -261,7 +261,7 @@ check(sign:GetAttribute("Look") ~= signBefore, "the sign shows the next step")
 -- a click gives the camera back early, and the machine still finishes
 buyNext()
 Mock.step(1.5)
-Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A })
+Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A, Position = V.zero })
 Mock.step(0.8)
 check(tostring(camera.CameraType):find("Custom") and cubes(), "a click ends the camera move only")
 Mock.step(6)

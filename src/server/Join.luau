@@ -48,13 +48,11 @@ ReplicatedStorage:SetAttribute("TestSave", saves.test)
 
 local plots: { World.Plot } = {}
 
--- everyone starts in their own room, and comes back to it after dying; a new player starts by their first toy
+-- everyone starts in their own room, and comes back to it after dying, centred and looking straight in;
+-- a new player starts further in, by their first toy
 local function arrival(session: Session): CFrame
 	local plot = session.plot
-	if session.firstVisit then
-		return if session.pad then plot.starterCFrame else plot.spawnCFrame
-	end
-	return if session.pad then plot.padSpawnCFrame else plot.spawnCFrame
+	return if session.firstVisit and session.pad then plot.starterCFrame else plot.spawnCFrame
 end
 
 -- a free first toy, once, so a new player can smash before learning the claw
