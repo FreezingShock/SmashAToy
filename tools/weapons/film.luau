@@ -283,10 +283,14 @@ local BASE = (tonumber(process.env.FROM) or 0) * (if AttackPose.get(id).combo th
 
 -- the spot the game would pick for a strike of a combo, and the side it comes from
 local Aim, Combo = get(shared, "Aim"), get(shared, "Combo")
+local PER_SIDE = math.max(1, math.round(Combo.Stay / math.max(info.interval, 0.1)))
+local function sideAt(n: number): number
+	return (n - BASE) // PER_SIDE
+end
 local function comboSpot(n: number)
 	local grid = toyView.grid
 	local spec = AttackPose.get(id).combo
-	local angle = math.rad((Combo.route(spec, n, BASE)))
+	local angle = math.rad((Combo.route(spec, n, sideAt(n))))
 	local from = CF.Angles(0, angle, 0) * V.new(start.X, 0, start.Z).Unit * Config.Attack.Ring + V.new(0, 3, 0)
 	local fx, _, fz = toyView:toVoxel(from)
 	local best, top = nil, -math.huge
@@ -477,7 +481,7 @@ for frame = 1, math.floor(seconds * FPS) do
 				if combo then
 					local spec, n = AttackPose.get(id).combo, BASE + hits - 1
 					get(client, "Combos").side = function()
-						return Combo.side(spec, n, BASE), Combo.coming(spec, n, BASE)
+						return sideAt(n), Combo.coming(spec, n, PER_SIDE - 1 - (n - BASE) % PER_SIDE)
 					end
 				end
 				CombatCam.strike(info, target, from, if combo then BASE + hits - 1 else nil, 1)

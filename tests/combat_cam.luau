@@ -347,6 +347,23 @@ rawget(Mock.workspace, "_props").GetPartBoundsInRadius = function()
 end
 Mock.step(2, 1 / 60)
 
+-- the player's own weapon never covers the view, and is whole again afterwards
+stand()
+local head = Mock.Instance.new("Part", hammer)
+head.Size = V.new(2, 2, 2)
+hammer.Activated:Fire()
+Mock.step(0.8, 1 / 60)
+check(Cam.active() and head.LocalTransparencyModifier == 0, "a weapon far from the camera is whole")
+for _ = 1, 3 do
+	head.CFrame = lens.CFrame * CF.new(0, 0, -3)
+	Mock.step(1 / 60, 1 / 60)
+end
+check(head.LocalTransparencyModifier > 0.9, `right in front of it, it is gone, {head.LocalTransparencyModifier}`)
+hammer.Deactivated:Fire()
+Mock.step(3, 1 / 60)
+check(not Cam.active() and head.LocalTransparencyModifier == 0, "and back when the camera goes home")
+head:Destroy()
+
 -- far away, off, first person and Reduce Motion: the camera stays put
 stand()
 press(hammer, 1)

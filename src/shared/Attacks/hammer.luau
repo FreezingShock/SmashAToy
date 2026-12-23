@@ -9,7 +9,7 @@ return {
 	freeze = 0.05,
 	jolt = { 0.35, 0.5 },
 	combo = {
-		length = 5, per = 1, stay = 6, lift = 84, side = 52, coil = 112, twist = 44, lean = 16,
+		length = 5, per = 1, lift = 84, side = 52, coil = 112, twist = 44, lean = 16,
 		touch = { right = { 74, 0, -8 }, rightElbow = { 8 }, tool = { -74, 0, 0 } },
 	},
 }

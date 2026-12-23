@@ -42,6 +42,9 @@ local HOLD = 2.2 -- seconds a combo's view stays at least, if it still shows the
 local SOON, MISSED = 1.2, 0.5 -- and if it has not shown them for that long
 -- radians round and studs up from a seat that has lost the player, all under SNAP
 local STEPS = { Vector2.new(0.12, 0), Vector2.new(-0.12, 0), Vector2.new(0.24, 0), Vector2.new(-0.24, 0), Vector2.new(0.2, 3), Vector2.new(-0.2, 3), Vector2.new(0.2, -3), Vector2.new(-0.2, -3) }
+local LEAST, MOST = 0.45, 0.8 -- radians round the toy a new side moves the camera: seen as a jump, but never a big swing
+local GENTLE, ARRIVES = 5, 1 -- how quickly it moves in at the start of a combo, and for how many seconds
+local TOOL_GONE, TOOL_WHOLE = 4, 8 -- the player's own weapon this near the camera is see-through, whole further off
 local WALK = 0.35 -- how far it still goes while the player walks
 local SNAP = 8 -- studs: further than this it does not travel, it is just there
 local SHORT, TURN = 1.6, 0.16 -- how far short of its place a snap lands, in studs and radians: the bounce
@@ -87,6 +90,8 @@ local under: { number }? = nil -- the player's own view in the last frame, in th
 local looked, snapped = Vector3.zero, 0
 local lastStrike = 0
 local straight = false -- on the way home from a combo
+local entered = 0 -- when the camera left the player's own view
+local held_: Instance?, blades = nil, {} :: { BasePart } -- the weapon in hand and its parts
 local lastSeen = 0
 local cut, faced = 0, 0 -- when a combo last got a new view, and the side it was for
 
@@ -115,7 +120,39 @@ local function tell(name: string, details: { [string]: any }?)
 	end
 end
 
+-- the player's own weapon swings past the camera; it must not cover the view. Without `eye`, all of it is back.
+local function clearWeapon(eye: Vector3?)
+	local character = Players.LocalPlayer and Players.LocalPlayer.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	if tool ~= held_ or not eye then
+		for _, part in blades do
+			part.LocalTransparencyModifier = 0
+		end
+		held_ = nil
+		table.clear(blades)
+	end
+	if not eye or not tool then
+		return
+	end
+	if not held_ then
+		held_ = tool
+		for _, part in tool:GetDescendants() do
+			if part:IsA("BasePart") then
+				table.insert(blades, part)
+			end
+		end
+	end
+	for _, part in blades do
+		local far = (part.Position - eye).Magnitude - part.Size.Magnitude / 2
+		local amount = math.round(math.clamp((TOOL_WHOLE - far) / (TOOL_WHOLE - TOOL_GONE), 0, 1) * 10) / 10
+		if part.LocalTransparencyModifier ~= amount then
+			part.LocalTransparencyModifier = amount
+		end
+	end
+end
+
 local function reset(why: string)
+	clearWeapon(nil)
 	if on then
 		tell("reset", { why = why })
 	end
@@ -231,6 +268,7 @@ local function enter(): boolean
 		return false
 	end
 	reset("enter")
+	entered = os.clock()
 	on, body, own, ownFov = true, root.Parent, camera.CFrame, camera.FieldOfView
 	yaw0, pitch0 = turnOf(own)
 	zoom0 = zoom
@@ -320,7 +358,7 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 	end
 	local lost = not seen and (held > HOLD or (held > SOON and now - lastSeen > MISSED)) -- time for a better place
 	if face ~= faced and held < HOLD and seen then
-		faced = face -- it moved a moment ago, and sees this side too
+		-- it moved a moment ago, and sees this side too: the jump waits for a later strike
 	elseif not old or face ~= faced or lost then
 		-- where the blows on this side come from, low and high: nobody knows yet which
 		local blows = {}
@@ -339,12 +377,16 @@ function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: nu
 		if face == 0 or face == faced then -- the same place, only higher, is worth a lot
 			table.insert(seats, { at = Vector3.new(seat.X, math.max(seat.Y, CombatShot.level(half)), seat.Z), cost = -12 })
 		end
-		local skip, best = ignored(), math.huge
+		local skip, best, was = ignored(), math.huge, seat
 		for _, one in seats do
 			local at, cost = one.at, one.cost
 			local top = math.max(CombatShot.ceiling(floorAt:PointToObjectSpace(pad + at)), if old then 0 else view.Position.Y - pad.Y)
 			if at.Y > top or cost >= best or inside(pad + at, BODY, skip) then
 				continue
+			end
+			if old and face ~= faced then
+				local round = math.abs(wrap(math.atan2(at.X, at.Z) - math.atan2(was.X, was.Z)))
+				cost += math.max(0, LEAST - round) * 60 + math.max(0, round - MOST) * 60
 			end
 			cost += if shows(at, here, all) then 0 else 40
 			for _, blow in blows do
@@ -499,7 +541,7 @@ local function after(dt: number)
 		if play.name ~= "swing" then
 			want = CombatShot.fit(want) -- a combo's seat was picked where there is room
 		end
-		rate = play.plan.rate
+		rate = if play.name == "swing" and now - entered < ARRIVES then GENTLE else play.plan.rate
 		local much = if play.plan.rank > 1 then 1 else HEAT[strikes] or 1
 		if play.name == "swing" then
 			much = 1
@@ -623,6 +665,7 @@ local function after(dt: number)
 	local view = CFrame.lookAt(pad + at, pad + focus) * CFrame.Angles(0, 0, off[ROLL])
 	camera.CFrame, camera.FieldOfView = view, math.clamp(ownFov + off[FOV], 30, 100)
 	shown = camera.CFrame
+	clearWeapon(view.Position)
 end
 
 function CombatCam.init()
