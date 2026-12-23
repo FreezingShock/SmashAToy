@@ -11,7 +11,8 @@
 --   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, ITEMS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
---   bottom right   the sprint bar, above Roblox's jump button on touch screens
+--   bottom right   the sprint bar, above Roblox's jump button on touch screens; over it the player list,
+--                  which on a phone is one button beside the sprint bar until it is pressed
 --
 -- Roblox's own buttons are at the top left. On touch screens the bottom corners stay empty too:
 -- Roblox puts its thumbstick and jump button there. Pop-ups move to the bottom while a window is open.
@@ -41,6 +42,10 @@ export type Layout = {
 	toolName: { bottom: number, height: number },
 	-- the sprint bar's button, from the bottom right corner
 	sprint: { right: number, bottom: number, width: number, height: number },
+	-- the player list, from the bottom right corner up; `row` is one player and `most` how many it holds.
+	-- On a phone `chip` is the button that opens it, and `head` is 0: the button says how many are here
+	players: { right: number, bottom: number, width: number, head: number, row: number, gap: number, pad: number, most: number,
+		chip: { right: number, bottom: number, width: number, height: number }? },
 	hint: { bottom: number, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
 }
@@ -97,6 +102,19 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		width = pick(170, 150, if touch then 92 else 118),
 		height = pick(56, 62, 46),
 	}
+	local players = {
+		right = sprint.right,
+		bottom = sprint.bottom + sprint.height + pick(10, 10, 6),
+		width = pick(250, 250, 214),
+		head = pick(32, 30, 0),
+		row = pick(40, 36, 32),
+		gap = pick(3, 2, 3),
+		pad = 4,
+		most = 6, -- as many as there are Arcades
+		chip = if compact
+			then { right = sprint.right + sprint.width + 6, bottom = sprint.bottom, width = 48, height = sprint.height }
+			else nil,
+	}
 	-- under the bag meter, and on a phone under the gains that sit there
 	local under = corner.top + corner.height + corner.bag + (if compact then 34 else 14)
 	local cores = { top = under, height = pick(28, 30, 20) }
@@ -104,6 +122,7 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 	local ticket = { top = under, width = pick(150, 160, 112), height = pick(42, 46, 26) }
 	return {
 		sprint = sprint,
+		players = players,
 		corner = corner,
 		gain = if compact
 			then { top = corner.top + corner.height + corner.bag + 11, right = corner.right + 8, width = corner.width - 8, height = 20 }

@@ -12,6 +12,7 @@ local ClawMenu = require(script.Parent.ClawMenu)
 local ClawPath = require(script.Parent.ClawPath)
 local Inventory = require(script.Parent.Inventory)
 local Panels = require(script.Parent.Panels)
+local PlayerCard = require(script.Parent.PlayerCard)
 local Shop = require(script.Parent.Shop)
 local Upgrades = require(script.Parent.Upgrades)
 
@@ -41,6 +42,7 @@ local BUILD: { [string]: Build } = {
 		return Book.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
 	end,
 	settings = Panels.settings,
+	player = PlayerCard.panel, -- another player's card, by their id
 }
 
 -- the menu tray, in order; a button without `opens` takes the player home

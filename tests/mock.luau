@@ -547,6 +547,9 @@ function methods.GetMouse(_)
 	end
 	return Mock.mouse
 end
+function methods.GetRankInGroupAsync(self, group)
+	return if Mock.rankInGroup then Mock.rankInGroup(self, group) else 0 -- a suite may set it
+end
 function methods.GetNetworkPing()
 	return Mock.ping or 0
 end
