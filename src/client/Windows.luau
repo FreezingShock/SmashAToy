@@ -10,6 +10,7 @@ local Workers = require(Shared:WaitForChild("Workers"))
 local Book = require(script.Parent.Book)
 local Changelog = require(script.Parent.Changelog)
 local ClawMenu = require(script.Parent.ClawMenu)
+local ChuteMenu = require(script.Parent.ChuteMenu)
 local ClawPath = require(script.Parent.ClawPath)
 local CannonMenu = require(script.Parent.CannonMenu)
 local DropMenu = require(script.Parent.DropMenu)
@@ -20,6 +21,7 @@ local RebirthWindow = require(script.Parent.RebirthWindow)
 local Shop = require(script.Parent.Shop)
 local TitlePages = require(script.Parent.TitlePages)
 local Upgrades = require(script.Parent.Upgrades)
+local WorkersWindow = require(script.Parent.WorkersWindow)
 
 local Windows = {}
 
@@ -41,6 +43,10 @@ local BUILD: { [string]: Build } = {
 	droppath = ClawPath.drop, -- and its upgrade board
 	cannon = CannonMenu.panel, -- the Toy Cannon
 	cannonpath = ClawPath.cannon,
+	chute = ChuteMenu.panel, -- the Worker Chute
+	workers = function(parent, compact, actions, focus) -- who is at work and on the bench
+		return WorkersWindow.panel(parent, compact, actions, focus and focus.item)
+	end,
 	items = function(parent, compact, actions, focus)
 		if focus then
 			Inventory.show(focus.tab)
@@ -64,6 +70,7 @@ Windows.Buttons = {
 	{ text = "UPGRADES", face = "yellow", icon = "up", opens = "upgrades" },
 	{ text = "PRIZES", face = "cyan", icon = "claw", opens = "machine" },
 	{ text = "BOOK", face = "violet", icon = "book", opens = "book" },
+	{ text = "WORKERS", face = "blue", icon = "friends", opens = "workers" },
 	{ text = "ITEMS", face = "orange", icon = "bag", opens = "items" },
 	{ text = "MY ARCADE", face = "lime", icon = "room" },
 }
