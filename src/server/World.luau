@@ -220,13 +220,15 @@ local function buildBoard(model: Model, origin: CFrame, accent: Color3): Proximi
 end
 
 -- The machines stand along the wall beside the door, out of sight from it: this hangs from the ceiling in
--- the corner of the view, clear of the toys' rail, and points at them.
+-- the corner of the view, clear of the toys' rail, and points at them. It hangs low enough to be on a
+-- desktop screen from the arrival spot, under the toy's bar.
+local SIGN_Y = 11.5
 local function machineSign(parent: Instance, origin: CFrame, accent: Color3)
-	local at = origin * CFrame.new(-17.5, 16.8, 16) * CFrame.Angles(0, math.rad(24), 0)
+	local at = origin * CFrame.new(-17.5, SIGN_Y, 8) * CFrame.Angles(0, math.rad(24), 0)
 	PixelSign.new(parent, { name = "MachineSign", at = at, size = Vector3.new(15, 2.9, 0.5), title = "< TOY MACHINES", rim = accent, color = Color3.fromRGB(255, 221, 51),
 		step = 0.25, back = "panel" })
 	for _, x in { -5.5, 5.5 } do
-		block(parent, at, "SignRod", Vector3.new(0.4, HEIGHT - 18.2, 0.4), Vector3.new(x, (HEIGHT - 15) / 2, 0), Color3.fromRGB(46, 40, 84), { CanCollide = false })
+		block(parent, at, "SignRod", Vector3.new(0.4, HEIGHT - SIGN_Y - 1.4, 0.4), Vector3.new(x, (HEIGHT - SIGN_Y + 1.4) / 2, 0), Color3.fromRGB(46, 40, 84), { CanCollide = false })
 	end
 end
 

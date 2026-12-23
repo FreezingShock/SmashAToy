@@ -1,6 +1,7 @@
 -- The client's side of the arcade map: the moving belts, the ceilings and turning the camera.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Atmosphere = require(script.Parent.Atmosphere)
@@ -31,6 +32,9 @@ end
 
 -- puts the camera behind a spot the server has just stood the player on, looking the same way.
 -- It is held for a moment, because Roblox's own camera script may still be settling after a spawn.
+-- On a touch screen that camera is switched off meanwhile: its follow camera undoes a turn it did
+-- not make, and switched back on it starts from wherever it is. A scene that already has the camera,
+-- or takes it meanwhile, keeps it.
 -- `high` looks down a little more, so a new player sees their first toy above their own head,
 -- under the health bar and clear of the SMASH ZONE sign
 function Map.face(at: CFrame, high: boolean?)
@@ -39,13 +43,23 @@ function Map.face(at: CFrame, high: boolean?)
 	local camera = Workspace.CurrentCamera
 	local view = Sight.view(at, nil, high)
 	task.spawn(function()
-		local started = os.clock()
+		local started, held = os.clock(), false
+		local function ours(): boolean
+			return held and (camera.CFrame.Position - view.Position).Magnitude < 0.05
+		end
 		repeat
-			if camera.CameraType ~= Enum.CameraType.Scriptable then
-				camera.CFrame = view
+			if camera.CameraType ~= Enum.CameraType.Scriptable or ours() then
+				if UserInputService.TouchEnabled then
+					camera.CameraType = Enum.CameraType.Scriptable
+					held = true
+				end
+				camera.CFrame, camera.Focus = view, CFrame.new(at.Position + Vector3.new(0, 1.5, 0))
 			end
 			RunService.RenderStepped:Wait()
 		until mine ~= turn or os.clock() - started > 0.4
+		if camera.CameraType == Enum.CameraType.Scriptable and ours() then
+			camera.CameraType = Enum.CameraType.Custom
+		end
 	end)
 end
 

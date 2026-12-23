@@ -25,7 +25,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
 - Re-pressable animations run on one reversible number (`Warp`).
-- Turn cameras: `Map.face`.
+- Turn cameras: `Map.face`. It takes the camera Scriptable, because a phone's follow camera undoes a turn set on it.
 - Keep folder names unique: tests find them by name.
 - Keep animated avatars out of `Factories`: `Flush.separate` nudges its parts and would pull joints apart.
 - Hang signs behind characters above their name tag (y 10+) and list them in `tagClear` (`tests/characters`).

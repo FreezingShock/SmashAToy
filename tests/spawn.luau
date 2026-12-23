@@ -97,6 +97,17 @@ local again = respawn(game.player)
 check(roomAt(again) == mine, "a respawn is in their own room")
 straight(again, mine, "a respawn")
 
+-- on a phone Roblox's camera is off while it is turned (its follow camera would undo the turn)
+local camera, input = Mock.workspace.CurrentCamera, Mock.game:GetService("UserInputService")
+input.TouchEnabled = true
+local Scriptable, Custom = roblox.Enum.CameraType.Scriptable, roblox.Enum.CameraType.Custom
+camera.CameraType, camera.CFrame = Custom, roblox.CFrame.new(0, 50, 0)
+again = respawn(game.player)
+Mock.step(1)
+check(camera.CameraType == Custom, "and on again afterwards")
+check(camera.CFrame.LookVector:Dot(again.CFrame.LookVector) > 0.8, "looking the way they face")
+input.TouchEnabled = false
+
 -- the next visit, with nothing done but the free toy
 game.players.PlayerRemoving:Fire(game.player)
 Mock.step(0.5)
