@@ -5,6 +5,7 @@ The shared look, and every window that is not the play screen: title, settings, 
 **Read:** [ui](../reference/ui.md), [icons](../reference/icons.md) before adding or using one. The play screen is the [hud](hud.md) card; SHOP and UPGRADES are [shop](shop.md).
 
 **Check:** `bash tools/test.sh run art animations bags book preload shop tooltips` (`shop` opens every window; `tooltips` draws every tooltip). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
+**Check:** `bash tools/test.sh run art animations bags book changelog preload shop` (`shop` opens every window). Then draw it at desktop and phone size: [previews](../guides/previews.md#screens).
 
 ## Rules
 
@@ -28,8 +29,17 @@ The shared look, and every window that is not the play screen: title, settings, 
 - Check icons at 28 px and on colored buttons. Things side by side in a list need one icon each.
 - New icons never go on an uploaded sheet: they would count as ready and draw blank.
 
+## Changelog
+
+- One game change merged into `integration` = one version; nobody writes entries. `tools/studio/sync.sh` rebuilds the list before every Studio test, so pull requests leave the data file alone and never conflict on it.
+- A major update (second number) is a pull request titled `Major: <name>`, or a row in `tools/changelog/releases.json`. `hide` there keeps internal work out of the list.
+- The pull request title is what players read: write it for them.
+
+- The history needs a full clone: `build.py` leaves the list alone in a shallow one, as in a fresh cloud container (`git fetch --unshallow`).
+
 ## Gaps
 
+- `icons_9.png` (the update icons) is uploaded but not yet seen drawing: it may still be in Roblox's moderation, and pixel stand-ins show until it loads.
 - No page for pets in the book; add a set in `src/shared/Codex.luau` when pets exist.
 - `Icons.luau` still carries pixel art for icons whose sheets are now uploaded.
 
@@ -54,6 +64,10 @@ The shared look, and every window that is not the play screen: title, settings, 
 | `src/client/Menu.luau` | Title screen |
 | `src/client/Panorama.luau` | The camera tour behind it |
 | `src/shared/Tour.luau` | Pure: the tour's stops |
+| `src/client/Changelog.luau` | The changelog window, from the title screen |
+| `src/shared/ChangelogData.luau` | Generated from git history: never edit or regenerate in a pull request |
+| `tools/changelog/` | Builds it (`build.py`); `releases.json` names the major updates |
+| `art/icons/updates.py` | The major updates' icons |
 | `src/client/Book.luau` | The collection book |
 | `src/client/BookParts.luau` | The book's pixel panels and benefit rows |
 | `src/client/BookStage.luau` | The book's turning showcase |

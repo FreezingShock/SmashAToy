@@ -5,6 +5,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# the changelog is rebuilt below, so yesterday's build of it is not a change to keep
+changelog=src/shared/ChangelogData.luau
+git ls-files --error-unmatch "$changelog" >/dev/null 2>&1 && git checkout -q -- "$changelog"
+
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 	echo "Uncommitted changes. Commit or stash them first:" >&2
 	git status --short --untracked-files=no >&2
@@ -14,6 +18,15 @@ branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
 git fetch -q origin "$branch"
 git checkout -q "$branch"
 git pull -q --ff-only origin "$branch"
+
+# the in-game changelog, from the history just pulled
+versions="Changelog not rebuilt: no Python on this computer"
+for python in python3 python py; do
+	if "$python" -c "" >/dev/null 2>&1; then
+		versions="$("$python" tools/changelog/build.py)" || versions="Rebuilding the changelog failed; run tools/changelog/build.py to see why"
+		break
+	fi
+done
 
 # Rokit's Rojo first: an older npm rojo can sit earlier on PATH.
 rojo="rojo"
@@ -34,4 +47,5 @@ sounds="$(bash tools/studio/sounds.sh)" || sounds="Copying the sounds failed; ru
 echo "OK: $branch at $(git log -1 --format='%h %s')"
 echo "$serving"
 echo "$sounds"
+echo "$versions"
 echo "Next: check the Rojo plugin says Connected, then follow .claude/skills/studio-check/SKILL.md"

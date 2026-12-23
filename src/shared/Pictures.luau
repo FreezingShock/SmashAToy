@@ -24,6 +24,7 @@ Pictures.Groups = {
 	{ id = "machine", window = "machine", art = { "stage", "shelf" }, icons = { "claw_common", "lock" }, cards = true },
 	{ id = "claw", icons = { "grip_rings", "drift_up" } },
 	{ id = "book", window = "book", art = { "burst" }, icons = { "badge" }, cards = true },
+	{ id = "changelog", window = "changelog", icons = { "update_1" } },
 } :: { any }
 
 local function load(name: string): any

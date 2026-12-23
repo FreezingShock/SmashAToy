@@ -1,7 +1,8 @@
 -- The title screen, over the camera tour of the arcade (Panorama.luau): the logo, a big PLAY and
--- one picture button for each window. Shown on joining and from the settings window.
+-- one picture button for each window, and the changelog in the top corner. Shown on joining and from the settings window.
 local Anim = require(script.Parent.Anim)
 local Art = require(script.Parent.Art)
+local Changelog = require(script.Parent.Changelog)
 local Icons = require(script.Parent.Icons)
 local Panorama = require(script.Parent.Panorama)
 local Preload = require(script.Parent.Preload)
@@ -127,7 +128,7 @@ local function sign(parent: Instance, compact: boolean): (number, number, string
 	end
 end
 
--- builds the title into `parent`; `choose` gets "play" or the id of a window in BUTTONS
+-- builds the title into `parent`; `choose` gets "play", "changelog" or the id of a window in BUTTONS
 function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()): (Frame, Panorama.Screen)
 	local root = Ui.clear({ Name = "Menu", Size = UDim2.fromScale(1, 1), Active = true, ZIndex = 20, Parent = parent })
 	local fade = Ui.box({ Name = "Fade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.dark, Parent = root })
@@ -156,6 +157,15 @@ function Menu.build(parent: Instance, compact: boolean, choose: (string) -> ()):
 			choose(info.id)
 		end))
 	end
+	-- top right: the version the game is at, and what changed
+	local log = Ui.button({ parent = root, face = "violet", text = `v{Changelog.Version}  CHANGELOG`, anchor = Vector2.new(1, 0),
+		position = UDim2.new(1, if compact then -24 else -36, 0, if compact then 14 else 28),
+		size = if compact then UDim2.fromOffset(210, 44) else UDim2.fromOffset(330, 60),
+		textSize = if compact then 18 else 28 }, function()
+		choose("changelog")
+	end)
+	log.root.Name = "Title_changelog"
+	table.insert(arriving, log.body)
 	Anim.stagger(arriving, { delay = 0.25 })
 
 	return root, { fade = fade, stop = sign(root, compact) }
