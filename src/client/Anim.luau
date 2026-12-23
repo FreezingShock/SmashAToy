@@ -223,10 +223,59 @@ local function transparencyOf(object: Instance): { string }
 	return list
 end
 
+local EDGE = 40 -- pixels round a clip: rims and glows stick out of their objects
+
+-- whether any of `object` can show inside the box from `low` to `high`; true when there is no telling
+local function within(object: any, low: Vector2?, high: Vector2?): boolean
+	if not low or not high then
+		return true
+	end
+	local at, size = object.AbsolutePosition, object.AbsoluteSize
+	if not at or not size or size.X == 0 and size.Y == 0 then
+		return true
+	end
+	return at.X < high.X + EDGE and at.Y < high.Y + EDGE and at.X + size.X > low.X - EDGE and at.Y + size.Y > low.Y - EDGE
+end
+
+-- What would be seen to fade: not what is hidden, nor scrolled out of its window. A long page like the
+-- SHOP is thousands of objects, and a tween for each of them froze the frame it closed on.
+local function seen(root: Instance): { Instance }
+	local out: { Instance } = {}
+	local function walk(object: any, low: Vector2?, high: Vector2?)
+		local gui = object:IsA("GuiObject")
+		if gui and object ~= root and not object.Visible then
+			return
+		end
+		local shows = not gui or within(object, low, high)
+		if shows then
+			table.insert(out, object)
+		end
+		if gui and (object.ClipsDescendants or object:IsA("ScrollingFrame")) then
+			if not shows then
+				return
+			end
+			local at, size = object.AbsolutePosition, object.AbsoluteSize
+			if at and size and size.X > 0 then
+				low, high = if low then low:Max(at) else at, if high then high:Min(at + size) else at + size
+			end
+		end
+		for _, child in object:GetChildren() do
+			-- a stroke or a shadow goes with what it is round
+			if child:IsA("GuiObject") or shows then
+				walk(child, low, high)
+			end
+		end
+	end
+	walk(root, nil, nil)
+	return out
+end
+
 -- fades an object and everything in it out, or back to how it was
 function Anim.fade(root: Instance, show: boolean, seconds: number)
-	local all = root:GetDescendants()
-	table.insert(all, root)
+	local all = if show then root:GetDescendants() else seen(root)
+	if show then
+		table.insert(all, root)
+	end
 	for _, object in all do
 		local goal = {}
 		local original = faded[object]
@@ -236,7 +285,10 @@ function Anim.fade(root: Instance, show: boolean, seconds: number)
 			end
 			original = {}
 			for _, property in transparencyOf(object) do
-				original[property] = (object :: any)[property] or 0
+				local value = (object :: any)[property] or 0
+				if value < 1 then -- what is clear already needs no tween
+					original[property] = value
+				end
 			end
 			faded[object] = original
 			watched[object] = object.Destroying:Connect(function()
