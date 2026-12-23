@@ -1065,6 +1065,12 @@ function ClawGame.leave()
 	setFrozen(false)
 end
 
+-- for the film kit (Film.luau), which plays a game by itself: the button, and what the game is doing
+ClawGame.press = press
+function ClawGame.phase(): string?
+	return game_ and game_.phase
+end
+
 -- server messages -----------------------------------------------------------------------------------
 
 function ClawGame.onDrift(data: any)

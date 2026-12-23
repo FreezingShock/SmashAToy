@@ -139,6 +139,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Three players in a local server (0c77cc25) | studio | 2026-12-23 | All use the throwaway test save; a preset reaches only the first player. Statues, visiting and frame rate not checked |
 | Desktop frame rate with workers and statues (a34f3d5d) | studio | 2026-12-23 | 83 fps with everything, 71 without workers, 87 without workers, characters and statues: no real cost |
 | Film kit recording (1fd8140) | studio | 2026-12-23 | 19 shots at 1080x1920 with sound, no skipped frames; S8 and $3 stopped before their last mark. Screen and OBS settings came back |
+| Film kit: all 19 shots of the `videos` set, recorded by OBS | film | 2026-12-23 | Work: 1080x1920 at 60 fps with sound, 0 frames skipped of 39,000 in three runs; menus, name plates and prompts are gone while filming. F1, F2 and M2 not filmed |
 
 ## Still to check
 
