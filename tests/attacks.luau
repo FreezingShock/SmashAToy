@@ -180,7 +180,7 @@ for _, kind in { "r6", "r15" } do
 		for _, move in movesOf(attack) do
 			longest = math.max(longest, AttackPose.length(move))
 		end
-		Mock.step(math.max(longest, tool.interval * 1.15) + 1.1)
+		Mock.step(math.max(longest, Combo.wait(tool.interval)) + 1.1)
 		check(away() < 1e-3, `{tool.id} stands still again after its combo on {kind}`)
 		if combo then
 			-- the same with no toy anywhere: every strike moves the body, stays close, and ends standing
@@ -200,7 +200,7 @@ for _, kind in { "r6", "r15" } do
 			end
 			check(seen == combo.length * 2, `{tool.id} moves the whole body in the air on {kind}`)
 			check(different >= 4, `{tool.id} mixes its strikes, {different} kinds`)
-			Mock.step(tool.interval * 1.15 + 1.1)
+			Mock.step(Combo.wait(tool.interval) + 1.1)
 			check(away() < 1e-3, `{tool.id} stands still again after an air combo on {kind}`)
 		end
 		for _, d in character:GetDescendants() do
