@@ -15,6 +15,7 @@ local Rules = require(Shared.Rules)
 local Settings = require(Shared.Settings)
 
 local Server = script.Parent
+local Friends = require(Server.Friends)
 local Sessions = require(Server.Sessions)
 local ToyPad = require(Server.ToyPad)
 
@@ -29,7 +30,6 @@ local Team = {}
 -- the team on each toy; a new toy on the pad starts a new one
 local teams: { [any]: Coop.Team } = setmetatable({} :: any, { __mode = "k" })
 local visits: { [Session]: Visit } = setmetatable({} :: any, { __mode = "k" })
-local friends: { [Player]: { [number]: boolean } } = setmetatable({} :: any, { __mode = "k" })
 local greeted: { [Player]: { [number]: number } } = setmetatable({} :: any, { __mode = "k" })
 
 function Team.of(view: any): Coop.Team
@@ -41,34 +41,10 @@ function Team.of(view: any): Coop.Team
 	return team
 end
 
--- Roblox is asked in the background; until it answers they count as strangers
-local function areFriends(player: Player, other: Player): boolean
-	local known = friends[player]
-	if not known then
-		known = {}
-		friends[player] = known
-	end
-	if known[other.UserId] == nil then
-		known[other.UserId] = false
-		task.spawn(function()
-			local ok, yes = pcall(function()
-				return (player :: any):IsFriendsWithAsync(other.UserId)
-			end)
-			if ok then
-				known[other.UserId] = yes == true
-			else
-				task.wait(10)
-				known[other.UserId] = nil -- ask again
-			end
-		end)
-	end
-	return known[other.UserId] == true
-end
-
 -- the owner decides who smashes in their Arcade, in SETTINGS
 function Team.mayHelp(host: Session, guest: Session): boolean
 	local who = host.data.settings.coop or Settings.default("coop")
-	return who >= 1 or who > 0 and areFriends(guest.player, host.player)
+	return who >= 1 or who > 0 and Friends.are(guest.player, host.player)
 end
 
 local function off(session: Session, host: Session): number
@@ -148,8 +124,8 @@ function Team.step(session: Session)
 			host = other
 		end
 	end
-	if host and host ~= visit.host and friends[session.player] then
-		friends[session.player][host.player.UserId] = nil -- they may have become friends since
+	if host and host ~= visit.host then
+		Friends.forget(session.player, host.player) -- they may have become friends since
 	end
 	local allowed = host ~= nil and Team.mayHelp(host, session)
 	local moved = host ~= visit.host or allowed ~= visit.allowed

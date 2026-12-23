@@ -25,9 +25,15 @@ local function widths(at: string, width: number, height: number)
 		check(found, `{at}: no {name}`)
 		check(found.Size.X.Offset == wanted, `{at}: {name} is {found.Size.X.Offset} wide, not {wanted}`)
 	end
+	-- the menu buttons as they are drawn, in real pixels
+	if height < 500 then
+		local pixels = hud:FindFirstChild("Side_rewards", true).Size.X.Offset * layout.factor
+		local drawn = hud:FindFirstChild("Grid", true):FindFirstChildOfClass("UIGridLayout").CellSize.X.Offset * layout.factor
+		check(pixels >= 44 and drawn >= 44, `{at}: menu buttons are {drawn} pixels, too small for a thumb`)
+	end
 end
 
-for _, view in { { 844, 390 }, { 667, 375 }, { 1280, 720 }, { 700, 720 }, { 1280, 720 } } do
+for _, view in { { 844, 390 }, { 666, 374 }, { 844, 390 }, { 667, 375 }, { 1280, 720 }, { 700, 720 }, { 1280, 720 } } do
 	resize(view[1], view[2])
 	widths(`{view[1]}x{view[2]} after joining at 1x1`, view[1], view[2])
 end
