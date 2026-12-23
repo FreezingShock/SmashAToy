@@ -8,7 +8,6 @@ local Claw = require(Shared.Claw)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Drift = require(Shared.Drift)
-local Grip = require(Shared.Grip)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Traits = require(Shared.Traits)
@@ -18,7 +17,7 @@ local K = Config.Claw
 
 export type Round = {
 	tier: number,
-	phase: string, -- "aim", "drift" (arrows push the claw) or "squeeze"
+	phase: string, -- "aim" or "drift" (the cards hit)
 	start: number,
 	deadline: number,
 	freeAt: number, -- no drop before this (an empty grab is still coming up)
@@ -29,15 +28,6 @@ export type Round = {
 	z: number,
 	cards: { Drift.Card },
 	hits: { number }, -- when each card reaches the claw
-	index: number?, -- the toy that was touched
-	aim: string?,
-	kind: string?, -- which timing game: "rings", "dots" or "path"
-	count: number, -- how many results it gives
-	begins: number, -- when it starts, and for dots when the open circle opened
-	targets: { number },
-	dots: { Grip.Point },
-	path: Grip.Path?,
-	results: { string? },
 }
 
 -- what this module needs from the session code
@@ -232,11 +222,6 @@ function ClawGame.play(session: any, tier: any)
 		z = 0,
 		cards = {},
 		hits = {},
-		count = 0,
-		begins = 0,
-		targets = {},
-		dots = {},
-		results = {},
 	}
 	session.game = round
 	session.dirty = true
@@ -246,8 +231,6 @@ function ClawGame.play(session: any, tier: any)
 		fee = fee,
 		level = session.data.upgrades.claw,
 		bonus = stageValue(session, tier),
-		perfect = Rules.stat(session.data, Economy, "claw"),
-		good = Rules.goodWindow(session.data, Economy),
 	})
 	-- the client drops by itself when time is up; this catches one that never does
 	task.spawn(function()
@@ -262,12 +245,20 @@ function ClawGame.play(session: any, tier: any)
 	end)
 end
 
-local function finish(session: any, round: Round)
-	if session.game ~= round then
+-- a second toy that came up with the first, if there is a place for it
+local function alongside(session: any, prize: { id: string, trait: string?, size: string? }, mult: number, why: string)
+	local data, toy = session.data, host.toys[prize.id]
+	if #data.stash >= Rules.StashMax then
+		host.toast(session.player, "A second toy came along, but there was no room for it.", "warn", { kind = "shelfFull" })
 		return
 	end
-	local index = round.index :: number
-	local prize: Claw.Prize = session.pit[index]
+	Rules.recordWin(data, toy.id, if prize.trait or prize.size then Traits.key(prize.trait, prize.size) else nil)
+	host.win(session, toy, mult, prize.trait, prize.size)
+	host.toast(session.player, `{why} {Traits.title(toy.name, prize.trait, prize.size)} came along too.`, "good")
+end
+
+-- `prize` is the toy as the cards left it: a trait for all is on it, though not on the one in the pit
+local function finish(session: any, round: Round, index: number, prize: Claw.Prize, aim: string, second: number?, toys: { Claw.Prize })
 	local data = session.data
 	local toy, trait, size = host.toys[prize.id], prize.trait, prize.size
 	data.wins += 1
@@ -275,15 +266,7 @@ local function finish(session: any, round: Round)
 	if wish > 0 and data.wins % wish == 0 and not trait then
 		trait = Traits.sure(math.random)
 	end
-	local results = { round.aim :: string }
-	for i = 1, round.count do
-		table.insert(results, round.results[i] or "Miss")
-	end
-	local missed = table.find(results, "Miss")
-	if missed and Prestige.perk(data, "forgive") > 0 then
-		results[missed] = "Good"
-	end
-	local grade, gradeMult = Rules.grade(Economy, results)
+	local grade, gradeMult = Rules.grade(Economy, { aim })
 	local gold = Drift.value(Economy, round.cards, Prestige.perk(data, "gold"))
 	data.grabs += 1
 	session.game = nil
@@ -300,18 +283,19 @@ local function finish(session: any, round: Round)
 		host.toast(session.player, "Lucky Ticket! That one is still yours.", "good")
 	end
 	if math.random() < Prestige.perk(data, "secondToy") and #data.stash < Rules.StashMax then
-		local second = host.toys[pools[round.tier][math.random(#pools[round.tier])]]
-		Rules.recordWin(data, second.id, nil)
-		host.win(session, second, 1, nil, nil)
-		host.toast(session.player, `Double Grab! {second.name} came along too.`, "good")
+		alongside(session, { id = pools[round.tier][math.random(#pools[round.tier])] }, 1, "Double Grab!")
+	end
+	if second then
+		alongside(session, toys[second], stageValue(session, round.tier), "Twin Grab!")
+		Claw.refill(K, session.pit, second, pools[round.tier], math.random, 0, luckOf(session))
 	end
 	Claw.refill(K, session.pit, index, pools[round.tier], math.random, Economy.Qte.freshToys, luckOf(session))
 	Claw.shuffle(session.pit, math.random)
 	sendPit(session)
 end
 
--- A worker's go with one of the player's claw tickets, on their newest rarity. It plays a "Good" game,
--- without arrows. `luck` over 1 is the chance to look at a second toy and take the better one.
+-- A worker's go with one of the player's claw tickets, on their newest rarity. It counts as a "Good" grab,
+-- without cards. `luck` over 1 is the chance to look at a second toy and take the better one.
 function ClawGame.auto(session: any, luck: number): any
 	local data = session.data
 	local tier = data.tier
@@ -347,48 +331,23 @@ function ClawGame.auto(session: any, luck: number): any
 	return won
 end
 
--- picks and lays out the timing game; returns when its last chance has passed
-local function begin(session: any, round: Round, dropped: number): number
-	local squeezes, level = Economy.ToyTiers[round.tier].squeezes, session.data.upgrades.claw
-	local kind = Grip.pick(session.lastGrip, math.random)
-	session.lastGrip = kind
-	round.kind = kind
-	round.count = Grip.count(Economy, kind, squeezes)
-	round.begins = dropped + K.DropTime + K.FirstSqueeze
-	if kind == "dots" then
-		round.dots = Grip.dots(K, round.count, math.random)
-		return round.begins + round.count * Grip.dotLimit(Economy, level)
-	elseif kind == "path" then
-		local path = Grip.measure(Grip.path(K, Grip.Shapes[math.random(#Grip.Shapes)], math.random(2) == 1))
-		round.path = path
-		return Grip.pathEnd(Economy, path, round.begins)
-	end
-	round.targets = Claw.targets(K, dropped, round.count)
-	return round.targets[#round.targets] + Rules.goodWindow(session.data, Economy)
-end
-
--- the arrows are done (or skipped): the claw goes down where they left it, onto the nearest toy
-local function land(session: any, round: Round, braces: Drift.Results, at: number)
+-- The cards are done (or skipped): the claw goes down where they left it, onto the nearest toy. The toy is
+-- won right here; the client plays the grab, the lift and the reveal.
+local function land(session: any, round: Round)
 	local level = session.data.upgrades.claw
-	local x, z = Drift.land(K, Economy, round.cards, braces, #round.cards, round.tier, level, round.x, round.z)
-	local index, distance, slid = Claw.settle(K, session.pit, shapesOf(session.pit), x, z)
+	local state = Drift.play(K, Economy, round.cards, #round.cards, round.tier, level, round.x, round.z, session.pit)
+	local x, z, toys = state.x, state.z, state.toys
+	local index, distance, slid = Claw.settle(K, toys, shapesOf(toys), x, z)
 	if slid then
-		x, z = session.pit[index].x, session.pit[index].z
+		x, z = toys[index].x, toys[index].z
 	end
-	round.phase = "squeeze"
-	round.index = index
-	round.aim = Claw.aim(Economy, distance, level)
-	local last = begin(session, round, at)
-	host.send(session.player, "grab", {
-		index = index, x = x, z = z, aim = round.aim,
-		kind = round.kind, count = round.count, begins = round.begins,
-		targets = round.targets, dots = round.dots, path = round.path and round.path.points,
-	})
-	task.delay(last + K.Latency - Workspace:GetServerTimeNow(), function()
-		if host.alive(session) then
-			finish(session, round)
-		end
-	end)
+	local aim = Claw.aim(Economy, distance, level)
+	if aim == "Miss" and Prestige.perk(session.data, "forgive") > 0 then
+		aim = "Good"
+	end
+	local second = if state.twin then Drift.beside(toys, index) else nil
+	host.send(session.player, "grab", { index = index, x = x, z = z, aim = aim, second = second })
+	finish(session, round, index, toys[index], aim, second, toys)
 end
 
 function ClawGame.drop(session: any, payload: any)
@@ -403,7 +362,7 @@ function ClawGame.drop(session: any, payload: any)
 	x, z = Claw.limit(K, x, z)
 	local index = Claw.catch(K, session.pit, shapesOf(session.pit), x, z)
 	if not index and at >= round.deadline - K.LastCall then
-		-- out of time over a gap: the arrows start from the nearest toy
+		-- out of time over a gap: the cards start from the nearest toy
 		index = Claw.nearest(session.pit, x, z)
 		x, z = session.pit[index :: number].x, session.pit[index :: number].z
 	end
@@ -415,100 +374,22 @@ function ClawGame.drop(session: any, payload: any)
 	end
 	round.phase = "drift"
 	round.x, round.z = x, z
-	round.cards = Drift.roll(Economy, math.random)
+	round.cards = Drift.roll(K, Economy, #session.pit, math.random)
 	round.hits = Drift.hits(K, round.cards, at)
 	host.send(session.player, "drift", { x = x, z = z, cards = round.cards, hits = round.hits })
 	-- the client says when it is done; this catches one that never does
-	task.delay(round.hits[#round.hits] + K.Drift.Settle + K.Latency - Workspace:GetServerTimeNow(), function()
+	task.delay(round.hits[#round.hits] + Drift.show(K, round.cards[#round.cards]) + K.Drift.Settle + K.Latency - Workspace:GetServerTimeNow(), function()
 		if host.alive(session) and session.game == round and round.phase == "drift" then
-			land(session, round, {}, Workspace:GetServerTimeNow())
+			land(session, round)
 		end
 	end)
 end
 
--- the arrows have been shown or skipped; `braces` holds when each one was braced, 0 for never
-function ClawGame.settle(session: any, payload: any)
+-- the cards have been shown or skipped
+function ClawGame.settle(session: any)
 	local round: Round? = session.game
-	if not round or round.phase ~= "drift" or type(payload) ~= "table" then
-		return
-	end
-	local braces: Drift.Results = {}
-	local given = payload.braces
-	if type(given) == "table" then
-		for i, hit in round.hits do
-			local at = given[i]
-			if type(at) == "number" and at >= hit - K.Drift.Early and at <= payload.time then
-				braces[i] = Drift.judge(Economy, at - hit, session.data.upgrades.claw) :: any
-			end
-		end
-	end
-	land(session, round, braces, payload.time)
-end
-
-local Press: { [string]: (any, Round, any) -> () } = {}
-
-function Press.rings(session, round, payload)
-	local i, at = payload.index, payload.time
-	local target = type(i) == "number" and round.targets[i]
-	if not target or round.results[i] or at < target - K.EarlyPress then
-		return
-	end
-	round.results[i] = Rules.judge(at - target, Rules.stat(session.data, Economy, "claw"), Rules.goodWindow(session.data, Economy))
-	if i == round.count then
-		finish(session, round)
-	end
-end
-
-function Press.dots(session, round, payload)
-	local i, at, x, y = payload.index, payload.time, payload.x, payload.y
-	if type(i) ~= "number" or type(x) ~= "number" or type(y) ~= "number" then
-		return
-	end
-	local level = session.data.upgrades.claw
-	local limit = Grip.dotLimit(Economy, level)
-	-- circles that ran out before this click
-	while #round.results + 1 < i and #round.results < round.count and at >= round.begins + limit - K.DotLag do
-		table.insert(round.results, "Miss")
-		round.begins += limit
-	end
-	local dot = round.dots[i]
-	if not dot or i ~= #round.results + 1 or at < round.begins then
-		return
-	end
-	if (dot[1] - x) ^ 2 + (dot[2] - y) ^ 2 > (K.DotSize * K.DotSlack + 0.01) ^ 2 then
-		return
-	end
-	round.results[i] = Grip.judgeDot(Economy, at - round.begins, level, payload.slip == true)
-	round.begins = at
-	if i == round.count then
-		finish(session, round)
-	end
-end
-
--- the whole drag arrives at once, as x, y and time for every place it went
-function Press.path(session, round, payload)
-	local points = payload.points
-	if type(points) ~= "table" or #points % 3 ~= 0 or #points > K.MaxSamples * 3 then
-		return
-	end
-	local trace = Grip.trace(round.path :: Grip.Path, round.count, round.begins)
-	local last = round.begins
-	for i = 1, #points, 3 do
-		local x, y, at = points[i], points[i + 1], points[i + 2]
-		if type(x) ~= "number" or type(y) ~= "number" or type(at) ~= "number" or not (at >= last and at <= payload.time) then
-			break
-		end
-		last = at
-		Grip.follow(K, Economy, trace, session.data.upgrades.claw, x, y, at)
-	end
-	round.results = trace.results :: { string? }
-	finish(session, round)
-end
-
-function ClawGame.press(session: any, payload: any)
-	local round: Round? = session.game
-	if round and round.phase == "squeeze" and type(payload) == "table" then
-		Press[round.kind :: string](session, round, payload)
+	if round and round.phase == "drift" then
+		land(session, round)
 	end
 end
 

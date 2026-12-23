@@ -35,7 +35,7 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 
 ## Gaps
 
-- A cheat script can aim perfectly, as with the claw's beats.
+- A cheat script can aim perfectly.
 - Prices, fuses and chances have not been tuned with real players. Simulated without aiming, a win is worth about 1.5 times a plain toy.
 - The shelves are not saved: rejoining deals new toys.
 

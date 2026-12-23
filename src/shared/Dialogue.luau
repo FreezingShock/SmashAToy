@@ -189,7 +189,7 @@ Dialogue.Trees = {
 			choices = { goRoom(), back() },
 		},
 		tips = {
-			text = "Arrows shove the claw around. Press *right as one hits* to hold it steady.",
+			text = "Cards shove the claw around. Land on the *middle* of a toy for a better price.",
 			shot = "close",
 			choices = { goRoom(), back() },
 		},
