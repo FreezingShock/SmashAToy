@@ -379,12 +379,28 @@ function World.tintSign(sign: Model, afford: boolean?, priced: boolean)
 	end
 end
 
+-- grey button and red price while the coins fall short
+function World.priceFace(prompt: ProximityPrompt, priced: boolean, afford: boolean?)
+	prompt:SetAttribute("PromptAfford", afford ~= false)
+	prompt:SetAttribute("PromptFace", if priced and afford == false then "grey" else nil)
+end
+
+-- a prompt that buys: what you get on its button, the price beside it (nil when nothing is for sale)
+function World.priceButton(prompt: ProximityPrompt, words: string, price: string?, afford: boolean?)
+	World.priceFace(prompt, price ~= nil, afford)
+	prompt:SetAttribute("PromptPriced", true)
+	prompt:SetAttribute("PromptPrice", price)
+	prompt:SetAttribute("PromptIcon", if price then "up" else nil)
+	prompt.ActionText = words
+end
+
 -- shows how far the claw machine is on the sign beside it
 function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 	local here, _, _, price = ClawSign.words(progress)
 	local key = `{here} {price} {progress.bonus}`
 	if plot.clawSign:GetAttribute("Look") == key then
 		World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
+		World.priceFace(plot.prompts.clawUp, progress.cost ~= nil, progress.afford)
 		return
 	end
 	ModelLoader.dress(plot.clawSign, ClawSign.parts(progress), plot.clawSign:GetAttribute("Origin"))
@@ -398,8 +414,7 @@ function World.setClawSign(plot: Plot, progress: ClawSign.Progress)
 		end
 	end
 	World.tintSign(plot.clawSign, progress.afford, progress.cost ~= nil)
-	plot.prompts.clawUp:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
-	plot.prompts.clawUp.ActionText = if progress.cost then `{price} coins` else "Top stage"
+	World.priceButton(plot.prompts.clawUp, if progress.cost then ClawSign.buys(progress) else "Top stage", if progress.cost then price else nil, progress.afford)
 	plot.prompts.clawUp.ObjectText = progress.bonus or "Claw Machine"
 end
 
@@ -425,6 +440,7 @@ local function setBoard(board: Model, prompt: ProximityPrompt, models: any, prog
 	local key = `{here} {following} {price} {progress.claw}`
 	if board:GetAttribute("Look") == key then
 		World.tintSign(board, progress.afford, progress.cost ~= nil)
+		World.priceFace(prompt, progress.cost ~= nil, progress.afford)
 		return
 	end
 	ModelLoader.dress(board, models.parts(progress), board:GetAttribute("Origin"))
@@ -437,8 +453,8 @@ local function setBoard(board: Model, prompt: ProximityPrompt, models: any, prog
 		end
 	end
 	World.tintSign(board, progress.afford, progress.cost ~= nil)
-	prompt:SetAttribute("PromptIcon", if progress.cost then "coin" else nil)
-	prompt.ActionText = if progress.cost then `{price} coins` elseif progress.tier == 7 then "Top stage" else "Needs a better claw"
+	World.priceButton(prompt, if progress.cost then models.buys(progress) elseif progress.tier == 7 then "Top stage" else "Needs a better claw",
+		if progress.cost then price else nil, progress.afford)
 	prompt.ObjectText = progress.bonus or name
 end
 

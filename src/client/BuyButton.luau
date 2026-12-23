@@ -1,0 +1,47 @@
+-- The button every coin purchase in a window uses: what you get in big letters, and under it the
+-- price on a dark plate with the coin, green when you can pay and red when you can't.
+-- It is an Ui.button with `price(amount, affordable)`; `price(nil)` leaves only the words.
+local Amount = require(script.Parent.Amount)
+local Theme = require(script.Parent.Theme)
+local Ui = require(script.Parent.Ui)
+local C = Theme.Colors
+
+local BuyButton = {}
+
+export type Button = Ui.Button & { price: (amount: number?, affordable: boolean?) -> () }
+
+-- `props` as for Ui.button, without an icon; its height should be 42 or more
+function BuyButton.new(props: any, onClick: () -> ()): Button
+	local height = props.size.Y.Offset
+	local textSize = props.textSize or math.floor(height * 0.34)
+	props.icon, props.textSize = nil, textSize
+	local button = Ui.button(props, onClick)
+	local lip = math.max(4, math.floor(height / 10))
+	local inner = height - lip
+	local plateHeight = math.floor(inner * 0.46)
+	local label = button.label
+	-- the words shrink only when they would not fit
+	label.TextScaled = true
+	Ui.make("UITextSizeConstraint", { MaxTextSize = textSize, Parent = label })
+	local plate = Ui.box({ Name = "Cost", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, inner - 2),
+		Size = UDim2.new(0.56, 0, 0, plateHeight), BackgroundColor3 = C.well, Visible = false, ZIndex = 2, Parent = button.body }, 6)
+	local row, set, value = Amount.new(plate, { unit = "coins", size = math.floor(plateHeight * 0.86), icon = math.floor(plateHeight * 0.95),
+		align = Enum.HorizontalAlignment.Center })
+	row.ZIndex, value.ZIndex = 3, 3
+
+	local function price(amount: number?, affordable: boolean?)
+		plate.Visible = amount ~= nil
+		label.Position = UDim2.fromOffset(6, 0)
+		label.Size = UDim2.new(1, -12, 0, if amount then inner - plateHeight - 1 else inner)
+		if amount then
+			set(Ui.number(amount))
+			value.TextColor3 = if affordable then C.green else C.red
+		end
+	end
+	price(nil)
+	local out = button :: any
+	out.price = price
+	return out
+end
+
+return BuyButton

@@ -2,6 +2,7 @@
 -- column per rarity standing in its own cup, a capsule sitting on the stage the machine has now, and the
 -- next stage on a ticket at the bottom. Columns past the claw machine's rarity are behind a padlock.
 local Rarity = require(script.Parent.Parent.Parent.Rarity)
+local BuyWords = require(script.Parent.Parent.Parent.BuyWords)
 local Kit = require(script.Parent.Parent.Claws.Kit)
 local ClawSign = require(script.Parent.Parent.Claws.Sign)
 
@@ -40,6 +41,12 @@ function Sign.words(p: Progress): (string, string, string)
 		return here, `NEEDS {string.upper(Rarity.Order[p.tier + 1])} CLAW`, "LOCKED"
 	end
 	return here, "EVERY DROP IS OPEN", "MAX!"
+end
+
+-- what one press of its button buys
+function Sign.buys(p: Progress): string
+	local at = Kit.MaxStage * (p.tier - 1) + p.stage
+	return BuyWords.stages(at, at + 1, Kit.MaxStage)
 end
 
 function Sign.parts(p: Progress): { any }
@@ -124,7 +131,12 @@ function Sign.parts(p: Progress): { any }
 	local rim = if p.cost then GREEN else GOLD
 	box("PriceFrame", 0, 2.85, 0.7, 5.9, 1.4, 0.16, GOLD, { material = "Metal" })
 	neon("PriceGlow", 0, 2.85, 0.8, 5.6, 1.12, 0.1, rim)
-	words("Price", 0, 2.85, 0.9, 5.3, 0.9, price, if p.cost then WHITE else { 255, 236, 150 }, if p.cost then BUTTON else { 110, 74, 20 }, "value")
+	if p.cost then
+		words("Buys", 0, 3.11, 0.9, 5.3, 0.4, Sign.buys(p), WHITE, INK, "heading")
+		words("Price", 0, 2.62, 0.9, 5.3, 0.54, price, WHITE, BUTTON, "value")
+	else
+		words("Price", 0, 2.85, 0.9, 5.3, 0.9, price, { 255, 236, 150 }, { 110, 74, 20 }, "value")
+	end
 
 	-- the back, which players can walk behind
 	local turned = { rot = { 0, 180, 0 } }
