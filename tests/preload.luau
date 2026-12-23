@@ -43,6 +43,9 @@ do
 			other[tostring(id)] = true
 		end
 	end
+	for _, id in load("WorkerLooks").assets() do -- catalog clothes, which Roblox loads with the avatar
+		other[tostring(id)] = true
+	end
 	for _, folder in { shared, client, server } do
 		for _, script in folder:GetDescendants() do
 			local source = Mock.source(script)
