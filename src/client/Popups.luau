@@ -292,9 +292,14 @@ local function open(data: Message)
 		FontFace = Theme.Fonts.button, TextSize = small, TextColor3 = face[2], TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
 		Text = kind.label, Parent = words })
 	Theme.outline(label, nil, 0.16)
-	-- long sentences shrink into two lines
-	local text = Ui.text({ Name = "Message", Position = UDim2.fromOffset(0, top + small + 1),
-		Size = UDim2.fromOffset(words.Size.X.Offset, height - top * 2 - small - 1 + (if compact then 3 else 4)), TextScaled = true,
+	-- Long sentences shrink into two lines. A phone's ticket is too low for those and a heading, so there the
+	-- heading goes: the seal and the color already say it.
+	local space = words.Size.X.Offset - (if data.amount then 80 else 0) -- the coins' end of the ticket
+	local long = compact and (utf8.len(data.text) or 0) * big * 0.52 > space
+	label.Visible = not long
+	local from = if long then math.floor(height * 0.1) else top + small + 1
+	local text = Ui.text({ Name = "Message", Position = UDim2.fromOffset(0, from),
+		Size = UDim2.fromOffset(words.Size.X.Offset, if long then height - from * 2 else height - top * 2 - small - 1 + (if compact then 3 else 4)), TextScaled = true,
 		FontFace = Theme.Fonts.body, TextXAlignment = Enum.TextXAlignment.Left, Text = data.text, Parent = words })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = big, Parent = text })
 	Theme.outline(text, nil, 0.12)

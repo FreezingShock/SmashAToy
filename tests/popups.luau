@@ -162,6 +162,13 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	Popups.notice({ text = "toy", kind = "luckyWin", toy = "biscuit_bot", trait = "golden", rarity = "Rare" })
 	check(#named(page, "Toy_biscuit_bot") == 1, `{at}: the toy is not drawn`)
 	Mock.step(20)
+	-- a sentence too long for one line has room for two that can be read
+	local long = "Sleepy Stocker won you a Celestial Lantern Koi Pagoda!"
+	Popups.notice({ text = long, kind = "crewWin", toy = "biscuit_bot", rarity = "Rare" })
+	local message, heading = named(page, "Message")[1], named(page, "Kind")[1]
+	check(message.Text == long and message.Size.Y.Offset >= 2 * 13, `{at}: a long sentence is squeezed small`)
+	check(not heading.Visible or heading.Position.Y.Offset + heading.Size.Y.Offset <= message.Position.Y.Offset + 1, `{at}: the heading lies on the words`)
+	Mock.step(20)
 	Popups.notice({ text = "claw", kind = "found", machine = "claw_epic_1" })
 	check(#named(page, "Icon_claw_epic") == 1, `{at}: the machine is not drawn`)
 	Mock.step(20)
