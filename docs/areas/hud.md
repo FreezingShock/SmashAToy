@@ -64,6 +64,7 @@ Everything on screen while playing: coins, menu tray, health bar, guide card, ho
 | `src/client/Quest.luau` | The guide card |
 | `src/shared/Goals.luau` | Its words and rules |
 | `src/shared/Stages.luau` | Pure: what a new player sees yet |
+| `src/client/FirstView.luau` | A new player's toy dropping in, and the phone view of it |
 | `src/client/Popups.luau` | The ticket and the marquee |
 | `src/shared/Notices.luau` | Every kind of pop-up, as data |
 | `src/shared/Badges.luau` | Which badge shape goes behind an icon |

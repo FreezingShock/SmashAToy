@@ -518,6 +518,16 @@ function Hud.freshStart(): boolean
 	return toy ~= nil and Stages.firstRound(state) and toy.left >= toy.total
 end
 
+-- the lowest pixel of the toy's health bar and smash meter
+function Hud.barBottom(): number
+	return (layout.toy.top + layout.toy.height + layout.toy.meter) * scaler.Scale
+end
+
+-- until the first sale
+function Hud.firstRound(): boolean
+	return state ~= nil and Stages.firstRound(state)
+end
+
 -- the smash meter under the toy's health bar; nil puts it away. `left` is the seconds left of a frenzy
 function Hud.meter(share: number?, left: number?, calm: boolean?)
 	toyHud.meter(share, left, calm)

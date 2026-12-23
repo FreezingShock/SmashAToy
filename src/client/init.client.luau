@@ -23,6 +23,7 @@ local ClawUpgrade = require(script.ClawUpgrade)
 local CombatCam = require(script.CombatCam)
 local Collection = require(script.Collection)
 local DevClient = require(script.DevClient)
+local FirstView = require(script.FirstView)
 local Fx = require(script.Fx)
 local GearStands = require(script.GearStands)
 local Guide = require(script.Guide)
@@ -83,19 +84,6 @@ Music.init()
 Fx.init()
 TestLabel.start()
 
--- the first time past the title, a new player's toy drops onto the pad with a thud
-local arrived = false
-local function arrive()
-	local toy = React.toy()
-	if toy then
-		-- BeltQueue plays the drop; starting after the arm's carry, it falls straight away
-		toy:SetAttribute("Arrive", Workspace:GetServerTimeNow() - Config.Conveyor.Carry)
-	end
-	task.delay(Config.Conveyor.Fall + 0.1, function()
-		Hud.banner({ kind = "smashIt", sub = "Click or tap your toy", seconds = 1.6 })
-	end)
-end
-
 -- the player stands still while the title screen's camera is away
 local function onTitle(showing: boolean)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -106,9 +94,8 @@ local function onTitle(showing: boolean)
 	if not showing and body then
 		local fresh = Hud.freshStart()
 		Map.face((body :: BasePart).CFrame, fresh)
-		if fresh and not arrived then
-			arrived = true
-			arrive()
+		if fresh then
+			FirstView.arrive()
 		end
 	end
 end
@@ -221,7 +208,12 @@ RunService.RenderStepped:Connect(function(dt)
 	BeltQueue.update()
 	Collection.update(dt)
 	WorkerView.update()
-	PlayerPlates.update(ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
+	-- your own name stays off while you stand at your toy, which it would cover
+	local own, me = React.toy(), player.Character
+	local root = me and me:FindFirstChild("HumanoidRootPart")
+	local floor = own and own:GetAttribute("Floor")
+	local atPad = floor ~= nil and root ~= nil and ((root :: BasePart).Position - floor.Position).Magnitude < 20
+	PlayerPlates.update(atPad or ClawGame.playing() or Hud.isPanelOpen() or Panorama.active() or CombatCam.active())
 	NameTags.update()
 	Auras.update()
 	Music.update(dt, { title = Panorama.active(), claw = ClawGame.playing(), window = Hud.isPanelOpen(), hush = SoundLab.showing() })
