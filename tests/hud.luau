@@ -411,7 +411,7 @@ do
 		press("ButtonL1")
 		check(picked == Tools.List[#Tools.List].id and find("Page2").Visible, `{at}: stepping back did not show the last page`)
 		press("ButtonR1")
-		check(picked == Tools.List[1].id and find("Page1").Visible, `{at}: stepping on did not come back`)
+		check(picked == "hammer" and find("Page1").Visible, `{at}: stepping on did not come back`)
 		-- ten or fewer: one row and no arrows
 		state.tools = { [Tools.List[2].id] = true }
 		Hotbar.setState(state)

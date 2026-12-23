@@ -22,10 +22,11 @@ end
 local function scan(root: any, loose: boolean?): { string }
 	local found = {}
 	-- a toy's boxes of voxels never overlap, and toys waiting for the pad share one spot on the
-	-- server (each screen walks them into line), so toys are left out
+	-- server (each screen walks them into line), so toys are left out. So are the glowing outlines
+	-- (client/GlowBars): they are drawn over whatever is lit and move with it
 	local parts = {}
 	for _, d in root:GetDescendants() do
-		if d.Parent.Name ~= "Body" then
+		if d.Parent.Name ~= "Body" and d.Parent.Name ~= "VoxelGlow" then
 			table.insert(parts, d)
 		end
 	end
