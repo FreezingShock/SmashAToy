@@ -354,7 +354,7 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local session = player and host.sessions[player]
 	-- without a loaded save there is nowhere safe to put it
-	if not session or not session.canSave then
+	if not session or session.closing or not session.canSave then
 		return later
 	end
 	local item, gift = itemOf[receipt.ProductId], giftOf[receipt.ProductId]
@@ -410,7 +410,7 @@ function Checkout.join(session: any)
 		session.dirty = true
 		-- only now, since a gift may be a pass this player turns out to own
 		session.save.listen(function(message)
-			return host.sessions[session.player] == session and takeMessage(session, message)
+			return host.sessions[session.player] == session and not session.closing and takeMessage(session, message)
 		end)
 	end
 end

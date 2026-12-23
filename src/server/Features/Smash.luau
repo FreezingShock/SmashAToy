@@ -1,9 +1,11 @@
--- Swinging a weapon at the toy on the pad.
+-- Swinging a weapon at the toy on the pad: the player's own, or in an Arcade they are helping in, its
+-- owner's. `host` is whose toy it is throughout.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local AttackPose = require(Shared.AttackPose)
 local Config = require(Shared.Config)
+local CoopRules = require(Shared.Coop)
 local Cuts = require(Shared.Cuts)
 local Economy = require(Shared.Economy)
 local Frenzy = require(Shared.Frenzy)
@@ -13,6 +15,7 @@ local Tools = require(Shared.Tools)
 
 local Server = script.Parent.Parent
 local Checkout = require(Server.Checkout)
+local Coop = require(Server.Coop)
 local Loose = require(Server.Loose)
 local Sessions = require(Server.Sessions)
 local ToyPad = require(Server.ToyPad)
@@ -24,12 +27,12 @@ local sessions, send, character, near = Sessions.all, Sessions.send, Sessions.ch
 local Smash = {}
 
 -- where pulled pieces land: toward the player, but never off the pad
-local function pullSpot(session: Session): Vector3?
+local function pullSpot(session: Session, host: Session): Vector3?
 	local _, root = character(session.player)
 	if not root then
 		return nil
 	end
-	local pad = session.plot.padPosition
+	local pad = host.plot.padPosition
 	local offset = Vector3.new(root.Position.X - pad.X, 0, root.Position.Z - pad.Z)
 	if offset.Magnitude > Config.PullRange then
 		offset = offset.Unit * Config.PullRange
@@ -52,12 +55,12 @@ local function tellNearby(session: Session, kind: string, payload: { [string]: a
 end
 
 -- the part of a hit that changes the toy
-local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
-	local view, info = session.pad, session.padInfo
+local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
+	local view, info = host.pad, host.padInfo
 	if not view or not info then
 		return
 	end
-	local toward = if tool.pull then pullSpot(session) else nil
+	local toward = if tool.pull then pullSpot(session, host) else nil
 	if toward then
 		Loose.gather(session.player, toward)
 	end
@@ -65,13 +68,25 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 	local big = math.random() < Rules.toolPerk(Economy, tool, Rules.toolLevel(data, tool.id)) + Prestige.perk(data, "bigHit")
 	-- the first hit on a toy nobody has touched yet
 	local first = if view.grid.count == view.grid.total then math.max(1, Prestige.perk(data, "firstHit")) else 1
-	local n = Rules.voxelsPerSwing(Rules.shownDamage(Economy, data, tool) * Checkout.perk(session, "power") * (if big then 2 else 1) * first,
+	local now = os.clock()
+	local crew = Coop.of(view)
+	if host ~= session and not crew.hits[session.player] then
+		Coop.welcome(host, session)
+	end
+	local boost, together = CoopRules.land(crew, session.player, now)
+	local helper: ToyPad.Helper? = nil
+	if host ~= session then
+		local value, voxels = CoopRules.cut(Economy, info.tier, session.data.tier)
+		helper = { player = session.player, value = value, voxels = voxels }
+	end
+	local n = Rules.voxelsPerSwing(Rules.shownDamage(Economy, data, tool) * Checkout.perk(session, "power") * (if big then 2 else 1) * first * boost,
 		info.power, view.grid.total)
-	local rate = if Frenzy.left(session.frenzy, os.clock()) > 0 then 1 + Prestige.perk(data, "frenzyValue") else 1
+	local rate = if Frenzy.left(host.frenzy, now) > 0 then 1 + Prestige.perk(data, "frenzyValue") else 1
 	local before = view.grid.count - view.grid.coreCount
 	local removed, fallen = view:carve(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
-	ToyPad.spill(session, removed, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, blast = tool.blast, rate = rate })
-	ToyPad.spill(session, fallen, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, falls = true, rate = rate })
+	CoopRules.took(crew, session.player, #removed + #fallen)
+	ToyPad.spill(host, removed, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, blast = tool.blast, helper = helper, rate = rate })
+	ToyPad.spill(host, fallen, at, { pieces = tool.pieces, fling = tool.fling, toward = toward, falls = true, helper = helper, rate = rate })
 
 	local chip = removed[1]
 	-- where the weapon touched: teeth wander, and an anvil lands on top
@@ -92,43 +107,68 @@ local function strike(session: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vec
 		big = big,
 		-- how much of the whole toy this took off, and what those voxels are worth before the sale's bonuses
 		share = (before - (view.grid.count - view.grid.coreCount)) / math.max(1, view.grid.total - view.grid.coreTotal),
-		worth = (#removed + #fallen) * info.perVoxel * rate,
+		worth = (#removed + #fallen) * info.perVoxel * rate * (if helper then helper.value else 1),
+		host = host.player.UserId,
+		team = together, -- it landed together with somebody else's
 	}
 	send(session.player, "hit", shows)
 	tellNearby(session, "hit", table.clone(shows))
 
 	local rules = table.clone(Config.Frenzy)
-	rules.Seconds = Rules.stat(session.data, Economy, "frenzy")
-	local started = Frenzy.add(session.frenzy, rules, (#removed + #fallen) / view.grid.total * (1 + Prestige.perk(data, "frenzyFill")), os.clock())
-	if started then
-		-- everything is ready at once, to open the frenzy with a bang
-		table.clear(session.readyAt)
+	rules.Seconds = Rules.stat(host.data, Economy, "frenzy")
+	-- one meter for the pad: everyone there fills it, and everyone gets the frenzy
+	local started = Frenzy.add(host.frenzy, rules, (#removed + #fallen) / view.grid.total * (1 + Prestige.perk(data, "frenzyFill")), now)
+	local everyone = Coop.crew(host)
+	if not table.find(everyone, session) then
+		table.insert(everyone, session)
 	end
-	send(session.player, "frenzy", {
-		meter = session.frenzy.meter,
-		full = Config.Frenzy.Full,
-		seconds = if started then rules.Seconds else 0,
-	})
-	if view.grid.count > view.grid.coreCount and session.mood then
-		session.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
+	local helped = #everyone > 1
+	if not table.find(everyone, host) then
+		table.insert(everyone, host) -- away in the hall: their meter fills, without the banner
+	end
+	for _, one in everyone do
+		local away = one == host and host ~= session and not near(host.player, host.plot.padPosition, Config.Coop.Leave)
+		if started then
+			-- everything is ready at once, to open the frenzy with a bang
+			table.clear(one.readyAt)
+		end
+		send(one.player, "frenzy", {
+			meter = host.frenzy.meter,
+			full = Config.Frenzy.Full,
+			seconds = if started then rules.Seconds else 0,
+			team = helped,
+			quiet = away or one.game ~= nil,
+		})
+	end
+	if view.grid.count > view.grid.coreCount and host.mood then
+		host.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
 	end
 
 	if view.grid.count - view.grid.coreCount <= 0 then
-		ToyPad.finish(session)
+		local helpers = {}
+		for player, part in CoopRules.shares(crew) do
+			local one = sessions[player]
+			if one and one ~= host and part >= Config.Coop.Least then
+				local value, voxels = CoopRules.cut(Economy, info.tier, one.data.tier)
+				local bonus = Config.Coop.CoreShare / Config.Coop.Share
+				table.insert(helpers, { player = player, name = player.DisplayName, share = part, value = value * bonus, voxels = voxels * bonus })
+			end
+		end
+		ToyPad.finish(host, helpers)
 	else
-		ToyPad.save(session)
+		ToyPad.save(host)
 	end
-	session.dirty = true
+	host.dirty = true
 end
 
 -- A close-up weapon jumps round the toy on screen: which side a strike comes from, and which strike
 -- of the combo it is. Neither changes what a hit is worth, so they only have to make sense.
-local function comboOf(session: Session, tool: Tools.Tool, payload: any): (Vector3?, number?)
+local function comboOf(host: Session, tool: Tools.Tool, payload: any): (Vector3?, number?)
 	local from, number = payload.from, payload.strike
 	if tool.kind ~= "swing" then
 		return nil, nil
 	end
-	local near = typeof(from) == "Vector3" and from == from and (from - session.plot.padPosition).Magnitude <= Config.Attack.Blink
+	local near = typeof(from) == "Vector3" and from == from and (from - host.plot.padPosition).Magnitude <= Config.Attack.Blink
 	local whole = type(number) == "number" and number >= 0 and number < 1e7 and number % 1 == 0
 	return if near then from else nil, if whole then number else nil
 end
@@ -179,21 +219,29 @@ local function swing(session: Session, payload: any)
 		freeSwing(session, tool, payload)
 		return
 	end
-	local view = session.pad
+	local host = Coop.host(session, payload.host)
+	if not host then
+		return -- its owner does not let this player help
+	end
+	local view = host.pad
 	local now = os.clock()
+	-- a toy still on its way to the pad is only its owner's to judge: their screen shows it first
+	if host ~= session and now < host.risingUntil then
+		return
+	end
 	-- the 0.9 allows for uneven delivery of the client's messages
 	if not view or now < session.busyUntil or (session.unseen and now < session.risingUntil) or now < (session.readyAt[tool.id] or 0) then
 		return
 	end
 	local model, root = character(session.player)
 	-- the client decides whether the pointer was on the toy; it only makes a shot fly further
-	if not model or not root or (root.Position - session.plot.padPosition).Magnitude > Tools.reach(tool, true) then
+	if not model or not root or (root.Position - host.plot.padPosition).Magnitude > Tools.reach(tool, true) then
 		return
 	end
 	if not holds(model, tool) then
 		return
 	end
-	local frenzied = Frenzy.left(session.frenzy, now) > 0
+	local frenzied = Frenzy.left(host.frenzy, now) > 0
 	session.busyUntil = now + tool.interval * 0.9 * (if frenzied then Config.Frenzy.Interval else 1)
 	if tool.cooldown > 0 then
 		local seconds = tool.cooldown * Checkout.perk(session, "recharge")
@@ -206,7 +254,7 @@ local function swing(session: Session, payload: any)
 	-- aim is only a hint: a point away from the toy falls back to the side facing the player
 	local aim = payload.aim
 	local target = root.Position
-	if typeof(aim) == "Vector3" and aim == aim and (aim - session.plot.padPosition).Magnitude < Config.MaxToyHeight + 8 then
+	if typeof(aim) == "Vector3" and aim == aim and (aim - host.plot.padPosition).Magnitude < Config.MaxToyHeight + 8 then
 		target = aim
 	end
 	local px, py, pz = view:toVoxel(target)
@@ -219,20 +267,21 @@ local function swing(session: Session, payload: any)
 		(pz - view.grid.gz / 2) * view.scale
 	)
 
-	local source, number = comboOf(session, tool, payload)
+	local source, number = comboOf(host, tool, payload)
 	local fromX, _, fromZ = view:toVoxel(source or root.Position)
 	local where: Cuts.Aim = { x = px, y = py, z = pz, fromX = fromX, fromZ = fromZ }
 	local function land()
 		-- only the toy that was aimed at can be hit
-		if sessions[session.player] == session and session.pad == view then
-			strike(session, tool, where, hit.Position)
+		-- (a player whose save is closing neither hits nor is hit)
+		if sessions[session.player] == session and not session.closing and sessions[host.player] == host and not host.closing and host.pad == view then
+			strike(session, host, tool, where, hit.Position)
 		end
 	end
 	-- the player's own screen started the swing one trip ago, so the wait is that much shorter
 	local pace = if frenzied then Config.Frenzy.Interval else 1
 	local windUp = AttackPose.get(tool.id).hit * pace
 	-- the pad stays put until the last bite has landed
-	session.landsAt = os.clock() + windUp + tool.delay + ((tool.bites or 1) - 1) * (tool.biteGap or 0)
+	host.landsAt = math.max(host.landsAt, os.clock() + windUp + tool.delay + ((tool.bites or 1) - 1) * (tool.biteGap or 0))
 	tellNearby(session, "attack", { tool = tool.id, to = hit.Position, speed = 1 / pace, from = source, strike = number })
 	task.delay(math.max(0, windUp - session.player:GetNetworkPing()), function()
 		if tool.delay == 0 then

@@ -21,6 +21,7 @@ local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
 local Chat = require(script.Parent.Chat)
+local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
 local Hotbar = require(script.Parent.Hotbar)
 local Gains = require(script.Parent.Gains)
@@ -271,12 +272,18 @@ end
 
 -- HUD --------------------------------------------------------------------------
 
+-- the state as the health bar needs it: in an Arcade the player helps in, with that toy and pad
+local function atToy(s: any): any
+	local visit = Coop.visit()
+	return if visit then setmetatable({ toy = visit.toy or false, pad = visit.pad, stash = {} }, { __index = s }) :: any else s
+end
+
 function Hud.setTool(tool: any)
 	equipped = tool
 	if tool then
 		held = tool.id
 		if state then
-			toyHud.hits(HitsLeft.count(state, tool))
+			toyHud.hits(HitsLeft.count(atToy(state), tool))
 		end
 	end
 	Hotbar.setTool(tool)
@@ -322,21 +329,38 @@ local function watchPad(s: any)
 	toyHud.near(atPad or hits > 0)
 end
 
+function Hud.nearPad(): boolean
+	return atPad
+end
+
 -- one of your own hits landed
 function Hud.struck()
 	hits += 1
 	if state then
-		watchPad(state)
+		watchPad(atToy(state))
 	end
 	task.delay(HIT_SHOWS, function()
 		hits -= 1
 	end)
 end
 
+local function paintToy(s: any)
+	local at = atToy(s)
+	watchPad(at)
+	toyHud.draw(at.toy or nil, if Coop.visit() then nil else #s.stash, HitsLeft.count(at, Tools.get(held)), Coop.smashers())
+	Tips.setToy(if Coop.visit() then at else nil)
+end
+
+-- another toy to smash, or somebody joined in
+function Hud.coop()
+	if state then
+		paintToy(state)
+	end
+end
+
 local function paint(s: any)
 	Purse.draw(s.coins)
-	watchPad(s)
-	toyHud.draw(s.toy, #s.stash, HitsLeft.count(s, Tools.get(held)))
+	paintToy(s)
 	local can = Panels.affordable(s)
 	upgradesBadge(if can > 0 then tostring(can) else nil)
 	boostRow.sync(s)
@@ -453,7 +477,7 @@ function Hud.update()
 	Gains.update()
 	boostRow.update()
 	if state then
-		watchPad(state)
+		watchPad(atToy(state))
 	end
 	local character = Players.LocalPlayer.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart")
@@ -657,6 +681,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 		Name = "FactoryHud",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
+		ClipToDeviceSafeArea = false, -- lets full-screen covers (Ui.cover) reach a phone's edges, beside the notch
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui,
 	})

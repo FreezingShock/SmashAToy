@@ -80,7 +80,7 @@ lune run tools/weapons/film hammer /tmp/hammer.jsonl r15 3
 node tools/weapons/render.mjs /tmp/hammer.jsonl /tmp/hammer.mp4
 ```
 
-Add `burger_frog player` to see it through the fight camera. Film both bodies (`r6`, `r15`). Add `burger_frog free` for a click with no toy near.
+Add `burger_frog player` to see it through the fight camera (`playerbig` for a Colossal toy); it prints the jumps and how often the toy hides the player. Every run of a combo differs, so judge the camera on several: `FROM=1` to `FROM=6`. Film both bodies (`r6`, `r15`). Add `burger_frog free` for a click with no toy near. `SQUEEZE=1` pulls Roblox's own camera in to the player's head from 2 to 5 seconds, as the real game does with something close behind them.
 
 Smashing, then picking the pieces up from second 3.5, with the play screen laid over it (add `phone` at the end for a phone):
 
