@@ -22,6 +22,7 @@ Every window but the play screen: title, settings, book, preloading, icons, fram
 
 ## Lessons
 
+- 2026-12-23: fade only what is on screen, because a tween for each of the SHOP's thousands of objects froze the frame it closed on, and it showed up as the next window opening slowly.
 - `Camera.ViewportSize` leaves out a phone's notch. Anything that must fill the glass uses the `AbsoluteSize` of a ScreenGui with `ScreenInsets.None`; the teleport left a bare strip in Studio until it did. On a normal page use `Ui.cover`: Roblox also cuts a ScreenGui at the safe area, however wide the frame, unless `ClipToDeviceSafeArea` is off, as it is on the play screen's.
 - A mock player is a newcomer (0 coins): the title stays slim until a suite sells something.
 - Tests press title buttons by name (`Title_book`): a badge's number joins the button's words, so `^ BOOK$` stops matching.

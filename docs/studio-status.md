@@ -6,6 +6,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Seen | Result |
 |---|---|---|---|
+| Main loop speed-up: prompt cards, outlines, window close (#338) | ui | 2026-12-23 | Prompts 0.75 to 0.17 ms a frame. Closing the SHOP: worst frame about 137 to 25 ms, one of about 55 ms still follows as it is destroyed. No clear fps change while hitting. Not tried on a real phone |
 | Win, smash, collect, sell, upgrade | economy | 2026-12-22 | Works. Uncommon in about 1.5 minutes, Rare in about 6 |
 | Claw game, arrows, reveal, odds page | claw | 2026-12-22 | Works; Nate: "absolutely amazing" |
 | Claw machine stages to Divine, upgrade animation | models | 2026-12-22 | Works, about 107 fps or better on the desktop |
@@ -160,7 +161,6 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Friends' faces | rewards | With two real accounts that are friends, their faces load on FRIENDS and the +10% per friend shows on a sale |
 | REWARDS window: timed chests, member perks, friends, invites | rewards | The mint REWARDS button in the menu tray (now four even rows) on desktop and phone, with a number when one waits. Open it: home, TIMED, PREMIUM and FRIENDS pages, models lit well and turning on home. Play 5 minutes (or set `rewardClock` on the test save), press the reward, press the coins or chest: it rattles, opens, coins rain and count up. Frame rate on TIMED with eleven models. INVITE FRIENDS opens Roblox's window. Friends' faces load with two accounts |
 | Roblox Plus tickets, layered hair, chat on a narrow window | hud | Layered hair shows and fits in the player list. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
-| Faster outlines, prompt cards and toy shake | effects | Frame cost of `highlighter`, `trace goal`, `prompts` and `react` against the build before. While a toy wobbles or trembles its outline stays on it; a claw machine's outline still follows its swaying parts; prompt cards update their price colour and rarity as before |
 | Spawn centered | map | Test save that has played before: press PLAY, then die once, then walk out and press My Arcade. Each time you stand on the Arcade centre line just inside the door, with the camera behind you looking straight at the back wall, never at an angle. Also join on a phone |
 | Heads in the player list, Roblox Plus tickets | hud | A tall crown (an older hat) is whole in its row, and the other heads are not much smaller than before. Layered hair shows and fits. A Roblox Plus member's ticket countdown runs one minute, not three. On a real narrow window, the chat's text box is clear of Roblox's own buttons (Studio's simulated size does not draw them) |
 | Six Arcades full of workers | workers | 24 workers fighting: frame rate on desktop and the phone emulator |
