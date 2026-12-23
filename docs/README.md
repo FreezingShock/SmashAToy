@@ -47,7 +47,6 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
 | [coop](reference/coop.md) | Smashing together in another player's Arcade |
 | [traits](reference/traits.md) | Random toy traits and sizes |
-| [map-style](reference/map-style.md) | The wall, neon and material style Nate approved |
 | [collection](reference/collection.md) | The toy collection shelves in each room |
 | [toy-style](reference/toy-style.md) | The "Toybox Chunk" look |
 | [modelling](reference/modelling.md) | Making a toy that smashes well |

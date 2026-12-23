@@ -4,7 +4,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 
 **Read:** [threads](../guides/threads.md), [improvement](../improvement.md)
 
-**Check:** `python3 tools/check_docs.py`, every `tests/*.luau`, `rojo build -o /tmp/SmashAToy.rbxlx`.
+**Check:** `python3 tools/check_docs.py`, `bash tools/test.sh`, `rojo build -o /tmp/SmashAToy.rbxlx`.
 
 ## Rules
 
@@ -29,6 +29,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 | `default.project.json` | What Rojo syncs where |
 | `rokit.toml` | Pinned tool versions |
 | `tests/` | One suite per file; `mock.luau` is the stand-in engine |
+| `tools/test.sh` | Runs the suites at once and prints only failures |
 | `tools/check_docs.py` | Fails when the docs drift from the code |
 | `tools/dump_models.luau` | Model specs as JSON, for the renderers |
 | `.github/` | CI and the pull request template |
