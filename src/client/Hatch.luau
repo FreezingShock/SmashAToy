@@ -79,7 +79,7 @@ function Hatch.new(at: CFrame, plot: Instance, quiet: boolean?)
 		table.insert(leaf.now, at * frame)
 	end
 	local bay = plot:FindFirstChild("Bay")
-	for _, part in if bay then bay:GetChildren() else {} do
+	for _, part in if bay then bay:GetDescendants() else {} do
 		if part:IsA("BasePart") then
 			local frame = at:ToObjectSpace(part.CFrame)
 			local p, r = frame.Position, reach(part, frame)

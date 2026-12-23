@@ -132,6 +132,13 @@ Mock.step(1)
 local root = game.player.Character.HumanoidRootPart
 check(root.Anchored and root.Position.Y < pad.Position.Y - 8, "the body waits under the floor")
 check(pad.LocalTransparencyModifier == 1 and Mock.workspace:FindFirstChild("Hatch"), "the pad is a hatch now")
+for _, part in game.plot:GetDescendants() do
+	if part:IsA("BasePart") and part.Transparency < 1 and (part.LocalTransparencyModifier or 0) < 1 and math.min(part.Size.X, part.Size.Z) > 4 then
+		local off = part.Position - pad.Position
+		local over = math.abs(off.X) < part.Size.X / 2 + 10 and math.abs(off.Z) < part.Size.Z / 2 + 10
+		check(not over or math.abs(off.Y) > 4, part.Name .. " does not cover the hole")
+	end
+end
 check(Lighting.Brightness ~= 0, "the room still has its own light")
 local seen = false
 until_(function()

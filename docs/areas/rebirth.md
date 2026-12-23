@@ -41,9 +41,9 @@ Starting over for Stars, the tree of upgrades they buy, and the room under the s
 
 ## Lessons
 
-- A preview of the hole showed it filled: large floor slabs run under the pad. `Hatch` cuts every flat layer it finds, so a new floor under the pad needs nothing, but film the opening after moving the pad.
+- A preview of the hole showed it filled: large floor slabs run under the pad. `Hatch` cuts every flat layer it finds, and `tests/rebirth_show.luau` fails when something covers the hole. Film the opening after changing the pad.
 - Reflective dark materials show the sun in a black room. The walls are black neon, which takes no light at all.
-
+- Stills hid a blank second in the film: the title shrank from nothing. Look at every join frame by frame, and give a `UIScale` its starting `Scale`.
 - The simulation caught goals that grew far faster than income: the eighth run took five hours. Run it before believing a table of numbers.
 - `Arcade.load` gives a private copy whose `Economy.Start` differs from the one `Rules` reads. A suite that compares the two uses `Mock.require`.
 

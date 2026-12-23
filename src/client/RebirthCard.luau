@@ -62,7 +62,7 @@ function RebirthCard.show(gain: { stars: number, rebirths: number })
 			Anim.close(pill)
 		end
 		Anim.tween(root, DOCK, { Position = place }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
-		local whole = Ui.make("UIScale", { Parent = root })
+		local whole = Ui.make("UIScale", { Scale = 1, Parent = root })
 		Anim.tween(whole, DOCK, { Scale = small / size }, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
 		task.delay(DOCK, function()
 			if root.Parent then
