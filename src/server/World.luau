@@ -316,7 +316,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		padSpawnCFrame = standing(start.x, start.z, padPosition),
 		hallCFrame = CFrame.lookAt(hallAt, doorAt),
 		starterCFrame = standing(Layout.smashBay.x, Layout.smashBay.z + Layout.smashBay.padSize / 2 + 3, padPosition),
-		doorCFrame = standing(-2, HALF - 8, (origin * CFrame.new(-34, 0, 8)).Position), -- the machines ahead, the pad still in view
+		doorCFrame = standing(2.5, HALF - 19, (origin * CFrame.new(-34, 0, 9.6)).Position), -- far enough in that the camera behind is in the room too: all three boards and the pad in view
 		machine = machine,
 		clawSign = clawSign,
 		drop = drop,
