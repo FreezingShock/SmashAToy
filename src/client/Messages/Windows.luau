@@ -7,6 +7,7 @@ local Client = script.Parent.Parent
 local GearStands = require(Client.GearStands)
 local TicketStand = require(Client.TicketStand)
 local Hud = require(Client.Hud)
+local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
 local SoundLab = require(Client.SoundLab)
@@ -27,6 +28,7 @@ return {
 		Hud.setState(data)
 		GearStands.setState(data)
 		TicketStand.setState(data)
+		KeeperShow.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)
 	end,
@@ -56,6 +58,9 @@ return {
 	end,
 	openUpgrades = function()
 		Hud.open("upgrades", { tab = "gear" })
+	end,
+	openKeepers = function()
+		Hud.open("upgrades", { tab = "keepers" })
 	end,
 	openBook = function()
 		Hud.open("book")
