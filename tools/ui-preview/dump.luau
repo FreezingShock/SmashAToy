@@ -177,7 +177,7 @@ shoot("away", function(root, compact)
 	return panel
 end)
 local Stay = screen("StayWindow")
-for _, mode in { "", "-one", "-won" } do
+for _, mode in { "", "-one" } do
 	shoot("leaving" .. mode, function(root, compact)
 		local toy = state.tiers[3].toys[1]
 		local gifts = if mode == "-one" then { "toy" } else { "smash", "toy" }
@@ -185,10 +185,6 @@ for _, mode in { "", "-one", "-won" } do
 		local panel = Stay.panel(root, compact, actions)
 		panel.draw(state)
 		Mock.step(1.2)
-		if mode == "-won" then
-			Stay.won({ toy = state.tiers[3].toys[2].id, name = "Golden " .. state.tiers[3].toys[2].name, rarity = "Rare", trait = "golden", size = "huge" })
-			Mock.step(1.2)
-		end
 		return { draw = function() end }
 	end)
 end

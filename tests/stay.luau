@@ -96,10 +96,12 @@ for _, count in me.data.won do
 	after += count
 end
 check(after == won + 1 and me.data.grabs == grabs, "a toy is rolled, without counting as a claw grab")
-check(named("Done") and named("Won"), "and is shown")
-game.click("Done")
-Mock.step(0.5)
-check(not named("Leaving"), "then it goes")
+check(not named("Leaving") and named("Opening") and named("Won"), "and opens on the shared full-screen reveal")
+Mock.step(4)
+check(named("TakeReward"), "with a button to end it")
+game.click("TakeReward")
+Mock.step(1)
+check(not named("Opening"), "then it goes")
 
 -- the server is the one that says no
 me.data.stayGift = os.time()

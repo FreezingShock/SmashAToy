@@ -1,5 +1,5 @@
 -- HEADING OUT?: the free gifts offered when a player opens Roblox's menu (server/Features/Stay decides
--- which; client/Messages/Stay says when). One press takes a gift, one press shuts it, and nothing counts
+-- which; client/Messages/Stay says when, and opens what was rolled with the shared full-screen reveal). One press takes a gift, one press shuts it, and nothing counts
 -- down. Roblox's menu lies over this, so `back` plays the entrance again once the menu has gone.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,7 +15,6 @@ local Icons = require(script.Parent.Icons)
 local Panels = require(script.Parent.Panels)
 local Particles = require(script.Parent.Particles)
 local Shine = require(script.Parent.Shine)
-local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local ToyPreview = require(script.Parent.ToyPreview)
 local Ui = require(script.Parent.Ui)
@@ -24,8 +23,6 @@ local C = Theme.Colors
 local StayWindow = {}
 
 export type Toy = { id: string, name: string, rarity: string, trait: string?, size: string? }
--- the free toy as the server rolled it (ClawGame.free): `toy` is its id, `name` carries its trait and size
-export type Won = { toy: string, name: string, rarity: string, trait: string?, size: string? }
 export type Offer = { gifts: { string }, toy: Toy?, tier: number, rarity: string }
 
 local ROLL = 0.45 -- seconds each toy shows while the free one is rolling
@@ -37,7 +34,7 @@ local GIFTS = {
 
 local offer: Offer = { gifts = {}, tier = 1, rarity = "Common" }
 -- what the open window does when the server answers, or Roblox's menu shuts
-local open: { root: Frame, show: (Won) -> (), back: () -> () }? = nil
+local open: { root: Frame, back: () -> () }? = nil
 
 function StayWindow.set(new: Offer)
 	offer = new
@@ -45,16 +42,6 @@ end
 
 function StayWindow.isOpen(): boolean
 	return open ~= nil and open.root.Parent ~= nil
-end
-
--- the free toy arrived: shows it, or says false when the window has been shut
-function StayWindow.won(toy: Won): boolean
-	local now = open
-	if not now or not now.root.Parent then
-		return false
-	end
-	now.show(toy)
-	return true
 end
 
 -- Roblox's menu has shut: whoever is still here sees it arrive
@@ -195,41 +182,7 @@ function StayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 		select()
 	end
 
-	-- the free toy, big, in place of the two cards
-	local function reveal(toy: Won)
-		if roller then
-			task.cancel(roller)
-			roller = nil
-		end
-		cards:ClearAllChildren()
-		no.root.Visible = false
-		title.Text = "YOU GOT IT!"
-		line.Text = `{toy.name} is waiting for your pad`
-		local art = if compact then 150 else 280
-		local stage = Ui.clear({ Name = "Won", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0),
-			Size = UDim2.fromOffset(art, art), ZIndex = 4, Parent = cards })
-		shine.motes(stage, { count = 16, color = C.gold, size = if compact then 6 else 10 })
-		picture(stage, toy.toy, toy.trait, art)
-		Anim.enter(stage, { from = 0.1, turn = -20, seconds = 0.55 })
-		local tags = Ui.clear({ Name = "Tags", Position = UDim2.fromOffset(0, art + 2), Size = UDim2.new(1, 0, 0, 34), ZIndex = 5, Parent = cards })
-		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			Padding = UDim.new(0, 8), Parent = tags })
-		local size = if compact then 11 else 17
-		Tag.new(tags, Tag.rarity(toy.rarity), size)
-		Tag.new(tags, Tag.size(toy.size), size)
-		Tag.new(tags, Tag.trait(toy.trait), size)
-		local done = Ui.button({ parent = window, face = "lime", text = "AWESOME!", anchor = Vector2.new(0.5, 1),
-			position = UDim2.new(0.5, 0, 1, if compact then -10 else -24), size = UDim2.fromOffset(if compact then 200 else 320, if compact then 44 else 70),
-			textSize = if compact then 24 else 36 }, actions.close)
-		done.root.Name = "Done"
-		Anim.punch(window, 1.04)
-		Particles.screen("tierup", window, UDim2.fromScale(0.5, 0.45), { color = C.gold, accent = Theme.Faces.pink[1], scale = if compact then 0.6 else 1 })
-		Fx.play("reveal_land")
-		party()
-		Ui.select(done.root)
-	end
-
-	open = { root = window, show = reveal, back = function()
+	open = { root = window, back = function()
 		Anim.open(window, { from = 0.5, rise = 80, seconds = 0.4 })
 		party()
 		select()
