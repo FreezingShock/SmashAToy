@@ -35,7 +35,8 @@
     { "id": "gear-bench", "label": "Workbench", "kind": "gear", "gear": ["magnet", "core", "frenzy"], "x": -18.5, "z": 45, "w": 18.5, "d": 5, "h": 9, "yaw": 180 },
     { "id": "gear-bag", "label": "Bag bench", "kind": "gear", "gear": ["bag"], "x": -37.2, "z": 45, "w": 5.5, "d": 5, "h": 9, "yaw": 180 },
     { "id": "gear-buyer", "label": "Buyer deal", "kind": "gear", "gear": ["buyer"], "x": 22.1, "z": 45, "w": 5.5, "d": 5, "h": 8, "yaw": 180 },
-    { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 45.5, "z": 0, "w": 48, "d": 5, "h": 22, "yaw": 270, "wall": "right" }
+    { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 45.5, "z": 0, "w": 48, "d": 5, "h": 22, "yaw": 270, "wall": "right" },
+    { "id": "charms", "label": "Charms", "kind": "charms", "x": 46.4, "z": -34.6, "w": 11.6, "d": 2.8, "h": 18.5, "yaw": 270, "wall": "back-right" }
   ],
   "statuePedestals": { "note": "one per room, at its x, this far from the hall's middle on its side: inside the belt, facing the Arcade", "z": 18.5, "size": 9 },
   "hallItems": [

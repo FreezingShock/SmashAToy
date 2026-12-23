@@ -385,6 +385,7 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		voxels = math.max(1, #coreVoxels) * info.unit,
 		value = info.core * Rules.stat(session.data, Economy, "core") * (if twin then 2 else 1),
 		core = true,
+		charm = not (session.data.pad and (session.data.pad :: any).keeper), -- only toys the player won hold charms
 		rarity = view.toy.rarity,
 		from = position.Position,
 		fling = 1,

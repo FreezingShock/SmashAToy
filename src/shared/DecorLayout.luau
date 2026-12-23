@@ -230,13 +230,10 @@ function DecorLayout.room(level: number): { Place }
 		put("art_hammer", -38.5, back, 0, 4.3)
 		put("mobile_star", -edge + 10, back + 10, 0, Layout.wall.height - 6)
 	end
-	-- the right wall, between the workers' strip and the trophies
-	put("plant_leafy", edge - 4, back + 14, 250)
-	put("plant_cactus", edge - 4, back + 20, 270)
-	put("tokens", edge - 10, back + 14, 50)
+	-- the right wall, between the charm cabinet and the trophies
+	put("plant_cactus", edge - 3.4, back + 21.2, 270)
 
 	put("art_burst", 36, back, 0, 4.3)
-	put("art_coin", edge, back + 12, 270, 4.3)
 
 	put("rug_small", -34, 27)
 	put("mosaic_star", -edge + 11, back + 34)
