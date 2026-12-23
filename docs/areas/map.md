@@ -21,6 +21,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 
 ## Lessons
 
+- To skip moving an unseen part, test where it stands now as well as where it is going (`tests/belts`).
 - Before touching a door front, the hall or a teleport, read [the hall](../reference/hall.md).
 - A thing on the door wall (yaw 180) at x = ±28.5 drops the pilaster there (`Surfaces.room`).
 - Corners are one piece: give `Surfaces.wall` its corner ends (`tests/corners`).
