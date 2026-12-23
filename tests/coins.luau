@@ -17,34 +17,57 @@ local _, client, shared = Mock.loadProject(root)
 local CoinFlight = Mock.require(shared:FindFirstChild("CoinFlight"))
 
 -- the math ----------------------------------------------------------------------
-check(CoinFlight.count(0, 40) == 0, "nothing sold throws nothing")
-check(CoinFlight.count(3, 40) == 3, "never more coins than were earned")
-check(CoinFlight.count(50, 40) < CoinFlight.count(5000, 40), "a bigger sale throws more")
-check(CoinFlight.count(1e12, 40) == 40, "and never more than the limit")
-for _, amount in { 1, 7, 99, 4366, 123456789 } do
-	local plan = CoinFlight.plan(amount, 40, 640, 360, 1100, 46, 300, math.random)
-	local worth, last = 0, 0
+local TOTAL, LIVE = CoinFlight.Desktop.total, CoinFlight.Desktop.live
+check(CoinFlight.count(0, 1, TOTAL) == 0, "nothing sold throws nothing")
+check(CoinFlight.count(3, 1, TOTAL) == 3, "never more coins than were earned")
+check(CoinFlight.count(1e12, 1, TOTAL) == TOTAL, "and never more than the limit")
+check(CoinFlight.size(500, 0.1) < 0.1 and CoinFlight.size(500, 1) > 0.6, "a full bag is the event, a few parts are not")
+check(CoinFlight.size(50000, 1) > CoinFlight.size(500, 1), "and a bigger payout is a bigger show")
+check(CoinFlight.size(1e15, 1) <= 1 and CoinFlight.size(1e15) <= 1 and CoinFlight.size(0, 1) == 0, "size stays 0 to 1")
+
+for _, case in { { 1, 0 }, { 7, 0.05 }, { 99, 0.1 }, { 4366, 0.5 }, { 123456789, 1 } } do
+	local amount, size = case[1], case[2]
+	local count = CoinFlight.count(amount, size, TOTAL)
+	local plan = CoinFlight.plan(amount, size, count, LIVE, 1280, 720, 1100, 46, math.random)
+	check(#plan == count, "as many coins as asked for")
+	local worth, last, before = 0, 0, 0
 	for _, coin in plan do
 		worth += coin.share
-		last = math.max(last, coin.arrives)
+		last = math.max(last, coin.born + coin.arrives)
+		check(coin.born >= before - 1e-9 or not coin.rain, "in the order they appear")
+		before = if coin.rain then coin.born else 0
 		local x, y = CoinFlight.at(coin, 0)
-		check(x == 640 and y == 360, "a coin starts in the middle")
+		check(if coin.rain then y < 0 and x >= 0 and x <= 1280 else x == 640 and y == 360, "bursts from the middle, rains from the top")
+		local px, py = x, y
+		for t = 0, coin.arrives, 1 / 240 do -- no jumps on the way
+			local nx, ny = CoinFlight.at(coin, t)
+			check(math.abs(nx - px) < 45 and math.abs(ny - py) < 45, "it moves smoothly")
+			px, py = nx, ny
+		end
 		x, y = CoinFlight.at(coin, coin.arrives)
 		check(math.abs(x - 1100) < 0.01 and math.abs(y - 46) < 0.01, "a coin ends on the counter")
 	end
 	check(worth == amount, `the coins of {amount} add up to it`)
-	check(last <= 1.6, "they have all landed by 1.6 s")
+	check(last <= (if size <= 0.1 then 2.4 else 4.6), `quick when small, never endless: {last}`)
 end
-do -- all round, not one way
-	local sides = {}
-	for _, coin in CoinFlight.plan(4366, 40, 0, 0, 500, -300, 300, math.random) do
-		sides[`{coin.x1 > 0}{coin.y1 > 0}`] = true
+do -- all round, and rain across the whole screen
+	local sides, columns = {}, {}
+	for _, coin in CoinFlight.plan(4366, 1, 300, LIVE, 1000, 600, 900, 30, math.random) do
+		if coin.rain then
+			columns[math.floor(coin.x0 / 100)] = true
+		else
+			sides[`{coin.x1 > 500}{coin.y1 > 300}`] = true
+		end
 	end
-	local quarters = 0
+	local quarters, wide = 0, 0
 	for _ in sides do
 		quarters += 1
 	end
+	for _ in columns do
+		wide += 1
+	end
 	check(quarters == 4, "the burst goes every way")
+	check(wide == 10, "the rain covers the whole width")
 end
 
 -- on the screen --------------------------------------------------------------------
@@ -111,10 +134,10 @@ Hud.setState(state(5100))
 local thrown = CoinFly.flying()
 check(thrown > 10, "coins fly")
 check(amount() == Ui.number(100), "the counter waits for the coins")
-Mock.step(1)
+Mock.step(1.2)
 local mid = amount()
 check(mid ~= Ui.number(100) and mid ~= Ui.number(5100), "it ticks up as they land: " .. mid)
-Mock.step(1)
+Mock.step(3.5)
 check(CoinFly.flying() == 0 and amount() == Ui.number(5100), "and ends on the real total: " .. amount())
 
 -- a second sale mid-flight, and coins spent while they fly
@@ -122,9 +145,10 @@ Hud.sale(900, 6000)
 Hud.setState(state(6000))
 Mock.step(0.9)
 Hud.sale(1000, 7000)
-check(CoinFly.flying() <= CoinFlight.MAX, "two sales share one limit")
+Mock.step(0.5)
+check(CoinFly.visible() <= LIVE, "two sales share one limit")
 Hud.setState(state(6400))
-Mock.step(2)
+Mock.step(5)
 check(CoinFly.flying() == 0 and amount() == Ui.number(6400), "ends on what the server said: " .. amount())
 
 -- the coin pictures are used again
@@ -132,7 +156,7 @@ local layer = find("Coinflight")
 local made = #layer:GetChildren()
 Hud.sale(100, 6500)
 Hud.setState(state(6500))
-Mock.step(2)
+Mock.step(4)
 check(#layer:GetChildren() == made, "no new pictures for a smaller sale")
 
 -- opening a window drops the coins and shows the total
@@ -152,11 +176,54 @@ check(not corner.Visible, "no counter during a chat")
 Hud.sale(500, 7500)
 Hud.setState(state(7500))
 check(corner.Visible and gui.DisplayOrder > 5, "but it shows for a sale")
-Mock.step(2)
+Mock.step(4)
 check(not corner.Visible, "and goes again")
 check(gui.DisplayOrder > 5, "pop-ups stay over the black bars for the whole chat")
 Hud.setTalking(false)
 check(gui.DisplayOrder == 0, "and back under the dialogue after it")
+
+-- a huge sale on a slow device shows fewer coins at once, and the total is still exact
+local function most(dt: number, amountSold: number, total: number): number
+	Hud.sale(amountSold, total, 1, 0.25)
+	Hud.setState(state(total))
+	local top = 0
+	for _ = 1, math.ceil(6 / dt) do
+		Mock.step(dt, dt)
+		top = math.max(top, CoinFly.visible())
+	end
+	check(CoinFly.flying() == 0 and amount() == Ui.number(total), "exact at any frame rate: " .. amount())
+	return top
+end
+local smooth = most(1 / 60, 100000, 107500)
+check(smooth > 100 and smooth <= LIVE, `a huge sale fills the screen: {smooth}`)
+local slow = most(1 / 20, 100000, 207500)
+check(slow < smooth * 0.65, `and thins out when frames are slow: {slow}`)
+Mock.step(3)
+Hud.setState(state(7500))
+
+-- the show in the world: parts to the counter, coins back, nothing left behind
+local SaleShow = Mock.require(client:FindFirstChild("SaleShow"))
+local V = require("@lune/roblox").Vector3
+check(SaleShow.play(V.new(0, 3, 0), 1) == 0, "no body yet, no show")
+local body = Mock.Instance.new("Model", Mock.workspace)
+local root = Mock.Instance.new("Part", body)
+root.Name, root.Position = "HumanoidRootPart", V.new(0, 3, 10)
+player.Character = body
+SaleShow.saw(require("@lune/roblox").Color3.new(1, 0, 0))
+local wait = SaleShow.play(V.new(0, 3, 0), 0.05)
+local few = SaleShow.flying()
+check(wait > 0 and few > 5, "parts fly, and the coins on screen wait for them")
+Mock.step(4)
+check(SaleShow.flying() == 0, "all landed")
+SaleShow.play(V.new(0, 3, 0), 1)
+check(SaleShow.flying() > few * 2, "a full bag throws more")
+for _ = 1, 10 do
+	SaleShow.play(V.new(0, 3, 0), 1)
+end
+check(SaleShow.flying() <= 66, "selling again and again keeps to the limit")
+Mock.step(6)
+check(SaleShow.flying() == 0 and #Mock.workspace:FindFirstChild("SaleShow"):GetChildren() == 0, "nothing is left in the world")
+check(SaleShow.play(V.new(0, 3, 900), 1) == 0 and SaleShow.flying() == 0, "a counter far away throws nothing")
 
 -- particles off: no coins, the counter just rolls up
 Settings.set("particles", 0)
@@ -165,6 +232,7 @@ Hud.setState(state(8000))
 check(CoinFly.flying() == 0, "no coins with particles off")
 Mock.step(1)
 check(amount() == Ui.number(8000), "still counts up")
+check(SaleShow.play(V.new(0, 3, 0), 1) == 0 and SaleShow.flying() == 0, "and nothing flies in the world")
 
 print(`coins: {passed} checks passed`)
 process.exit(0)

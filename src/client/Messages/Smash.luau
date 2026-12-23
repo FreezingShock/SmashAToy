@@ -89,6 +89,16 @@ return {
 		Fx.burst(data.position, data.color, 30)
 		Fx.shake(1.2)
 		Fx.play("core")
+		if data.first then
+			-- the first smash of the game ends bigger: three more bursts in other colors and a harder shake
+			Fx.shake(2.4)
+			for i, color in { Color3.fromRGB(255, 215, 64), Color3.fromRGB(255, 90, 200), Color3.fromRGB(80, 230, 255) } do
+				task.delay(i * 0.12, function()
+					Fx.burst(data.position + Vector3.new((i - 2) * 3, i, 0), color, 30)
+					Fx.play("core", 1 + i * 0.15)
+				end)
+			end
+		end
 		local sub = if data.owner then `You smashed {math.max(1, math.floor(data.share * 100 + 0.5))}% of {data.owner}'s toy`
 			elseif data.twin then `{data.name}: a Twin Core, worth double`
 			elseif data.helpers then `Grab the Core! With {data.helpers}`

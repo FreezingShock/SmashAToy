@@ -13,6 +13,9 @@ Economy.Start = {
 	toy = "sir_quackers", -- the free first toy: the starting hammer can never break it in one hit
 	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
+	-- the free first toy is the first smash of the game, so it lasts: about 7 hits, each a bigger chunk
+	-- than the last (shared/Starter). Commons won from the claw keep ToyTiers[1].health.
+	first = { toughness = 600, ramp = 1, finish = 0.25 },
 }
 
 Economy.ToyTiers = {
@@ -21,7 +24,7 @@ Economy.ToyTiers = {
 	-- unlockCost = price of this rarity once the one before it is at stage 3
 	-- value = coins for all parts at x1.0, health = base breaking power, voxels = target solid voxel count
 	{ value = 120, health = 75, voxels = 200, rarity = "Common", squeezes = 1, unlockCost = 0, stageCost = { 30, 45 }, playCost = 10 },
-	{ value = 330, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 75, stageCost = { 250, 400 }, playCost = 25 },
+	{ value = 420, health = 190, voxels = 300, rarity = "Uncommon", squeezes = 1, unlockCost = 300, stageCost = { 250, 400 }, playCost = 25 },
 	{ value = 1100, health = 600, voxels = 430, rarity = "Rare", squeezes = 2, unlockCost = 650, stageCost = { 1300, 2000 }, playCost = 65 },
 	{ value = 3100, health = 1800, voxels = 640, rarity = "Epic", squeezes = 2, unlockCost = 3500, stageCost = { 4800, 7200 }, playCost = 170 },
 	{ value = 8400, health = 5400, voxels = 850, rarity = "Legendary", squeezes = 3, unlockCost = 52000, stageCost = { 75000, 110000 }, playCost = 450 },

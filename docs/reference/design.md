@@ -13,7 +13,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 ## Claw
 
 - One machine per room. It changes colors and toys to the rarity picked in PRIZES.
-- A play costs coins (`playCost`: 10 for Common to 2,900 for Divine). Someone who cannot afford Common plays it free, so nobody gets stuck. Dying or leaving mid-game gives the fee back.
+- A play costs coins (`playCost`: 10 for Common to 2,900 for Divine). Someone who cannot afford Common plays it free, so nobody gets stuck: short of the newest rarity's price, the guide card names the Common play and PRIZES opens on Common. Dying or leaving mid-game gives the fee back.
 - Thirteen toys stand in the machine, each with its own trait and size roll. The claw takes the tallest toy under it. It starts over the toys, and over a gap it slides to the nearest one. Only over the shaft does it come up empty, which costs nothing: aim again on the same 20 second clock. When time runs out it takes the nearest toy.
 - Over a toy, the claw does not go straight down. Four cards spin and stop on an arrow (up, down, left, right) or an X, then fly at the claw one by one and push it (`src/shared/Drift.luau`, numbers in `Economy.Drift`). An X does nothing. A press as an arrow hits braces the claw: 80% of the push gone when perfect, 50% when good. Then it goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls the cards and works out where the claw lands.
   - Less drift: bracing, and 6% per claw upgrade. More drift: 5% per rarity, and gold arrows, which push 1.8 times as far but add 25% to the toy's worth each, braced or not.
@@ -47,7 +47,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Rare machine in about 4, Divine in about 54 (a casual player 61), a weapon at the top level in about 115 and everything in about 124. The longest wait between purchases is about 5 minutes. A first rebirth takes about 85 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-22, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 1.5 (Uncommon pays about a third more a minute than Common), Rare in about 4, Divine in about 61 (a casual player 57), a weapon at the top level in about 116 and everything in about 126. The longest wait between purchases is about 5 minutes. A first rebirth takes about 85 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 

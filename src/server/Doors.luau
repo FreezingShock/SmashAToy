@@ -39,7 +39,7 @@ function Doors.open(plots: { World.Plot }, hall: any)
 		plot.prompts.sell.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session then
-				Sales.sell(session)
+				Sales.sell(session, (plot.prompts.sell.Parent :: BasePart).Position)
 			end
 		end)
 		plot.prompts.claw.Triggered:Connect(function(player)

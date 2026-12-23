@@ -3,7 +3,7 @@ import math,random,json,pathlib,re,statistics as st
 import sys
 TOYS=[
  dict(tier=1,value=120,hp=75,chunks=25,squeezes=1,play=10),
- dict(tier=2,value=330,hp=190,chunks=37,squeezes=1,play=25),
+ dict(tier=2,value=420,hp=190,chunks=37,squeezes=1,play=25),
  dict(tier=3,value=1100,hp=600,chunks=53,squeezes=2,play=65),
  dict(tier=4,value=3100,hp=1800,chunks=80,squeezes=2,play=170),
  dict(tier=5,value=8400,hp=5400,chunks=106,squeezes=3,play=450),
@@ -32,7 +32,7 @@ TICKETS=re.search(r'Economy\.Tickets = \{(.*?)\n\}',LUAU,re.S).group(1)
 def ticket(name): return float(re.search(r'\b%s = (\d+)'%name,TICKETS).group(1))
 CHANCE=[float(x) for x in re.search(r'chance = \{([^}]*)\}',TICKETS).group(1).split(',')]
 START,EVERY=ticket('start'),ticket('premium' if '--premium' in sys.argv else 'every')
-UNLOCK=[0,75,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
+UNLOCK=[0,300,650,3500,52000,220000,600000] # next rarity, once the claw machine is at stage 3
 STAGE=[[30,45],[250,400],[1300,2000],[4800,7200],[75000,110000],[280000,420000],[450000,670000]] # stages 2 and 3
 STAGE_VALUE=[1,1.05,1.1] # what toys from that stage are worth; rarities already passed are at stage 3
 BONUS=[[.005],[.005],[.01],[.01],[.01],[.0125],[.015]] # first win per shelf; the sim does not count it

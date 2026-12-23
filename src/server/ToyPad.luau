@@ -11,6 +11,7 @@ local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
+local Starter = require(Shared.Starter)
 local Traits = require(Shared.Traits)
 local VoxelFlight = require(Shared.VoxelFlight)
 local VoxelGrid = require(Shared.VoxelGrid)
@@ -145,6 +146,7 @@ function ToyPad.info(session: Session): { [string]: any }?
 		name = pad.toy.name,
 		rarity = pad.toy.rarity,
 		power = info.power,
+		first = info.first,
 		number = info.number,
 		mult = info.mult,
 		stocked = info.stocked,
@@ -174,7 +176,8 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	session.pad = view
 	-- bag space per voxel: a whole toy fills its tier's target, however detailed it is; a Colossal one more
 	local unit = Economy.ToyTiers[tier].voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
-	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, stocked = stocked, number = number or given }
+	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, stocked = stocked, number = number or given,
+		first = Starter.is(session.data, toy.id) }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	local paid = removed
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)
@@ -312,7 +315,7 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 			rarity = view.toy.rarity, owner = owner, share = helper.share })
 	end
 	send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, trait = info.trait, size = info.size, rarity = view.toy.rarity,
-		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin,
+		name = Traits.title(view.toy.name, info.trait, info.size), twin = twin, first = info.first,
 		helpers = if helpers and #helpers > 0 then Coop.names(helpers) else nil })
 	-- toys the Stocker fetches do not count, so capsules cannot pile up on their own
 	if not info.stocked and Drop.smashed(session.data, Economy) then
