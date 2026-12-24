@@ -32,7 +32,7 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 | `mega_magnet` | Mega Magnet | 79 | Pick up toy parts from three times as far. Forever. | yes |
 | `confetti_smash` | Confetti Smash | 49 | Every toy you finish bursts into confetti that everyone nearby can see. Just for looks. | yes |
 | `rainbow_claw` | Rainbow Claw | 49 | Your claw changes color as it moves. Just for looks. | yes |
-| `unlimited_bag` | Unlimited Bag | 349 | Your bag never fills up. | no: not built yet |
+| `unlimited_bag` | Infinite Black Hole | 349 | A black hole on your back: a bag that never fills up. | yes |
 | `auto_smash` | Auto Smash | 199 | A little robot keeps hitting while you rest. | no: not built yet |
 | `pocket_counter` | Pocket Counter | 299 | Sell your parts from anywhere. | no: not built yet |
 | `twin_claw` | Twin Claw | 449 | Two claws, two toys, one play. | no: not built yet |

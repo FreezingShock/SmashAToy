@@ -179,6 +179,21 @@ def unlimited_bag(i):
     i.poly(i.star(13, 14, 3.6, .4, 4), 'yellow', z=(-1, 1), neon=True).poly(i.star(-13.6, 11, 2.8, .4, 4), 'white', z=(-1, 1), neon=True)
 
 
+@model('violet')
+def black_hole_bag(i):
+    # the Infinite Black Hole: a pack with a bar across it, and a black hole eating toy parts above it
+    i.rbox(-10, -17, 10, -3, 4, 'purple', z=(-6, 4))
+    i.rbox(-16, -13, 16, -4, 2, 'violet', z=(2, 8)).box(-13.6, -11, 13.6, -6, 'ink', z=(7, 10)).box(-13.6, -10.6, 4, -6.4, 'pink', z=(8, 11), neon=True)
+    i.disc(4, -8.5, 3.6, 'yellow', z=(9, 12), hole=2.2, neon=True).disc(4, -8.5, 2.2, 'ink', z=(9, 11))
+    r = np.hypot(X, Z)
+    lean = Y - 7 - X * .28
+    for near, far, c, lit in ((8.6, 11, 'yellow', True), (11, 14, 'orange', False), (14, 17.4, 'pink', True)):
+        i.add((abs(lean) < 1.1) & (r > near) & (r <= far), c, lit)
+    i.ell(0, 7, 0, 8.4, color='ink')
+    for x, y, z, s, c in ((-14, 15, 2, 2, 'lime'), (-5, 18, 1, 1.6, 'red'), (13, 1.6, 6, 1.7, 'cyan'), (6, 17, 3, 2.1, 'cyan'), (-15.4, .6, 5, 1.5, 'yellow')):
+        i.box(x - s, y - s, x + s, y + s, c, z=(z - s, z + s))
+
+
 @model('lime')
 def auto_smash(i):
     # a small robot mid-swing

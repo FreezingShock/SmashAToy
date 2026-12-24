@@ -1,6 +1,6 @@
 """One icon per parts bag: bag_<n>, n is the place in src/shared/Bags.luau.
 
-Each has its own outline and keeps the bag's color and trim from that list.
+The bags that are not bought with coins are 101 to 103 there. Each has its own outline and keeps the bag's color and trim from that list.
 """
 import numpy as np
 
@@ -128,3 +128,98 @@ def bag_11(i):
     ring = ((a / 11.9) ** 2 + (Z / 9) ** 2 <= 1) & ((a / 9.6) ** 2 + (Z / 6.8) ** 2 >= 1) & (abs(b + 5) < 1)
     i.add(ring, 'cyan', True)
     i.box(-10, 6, -8, 8, 'yellow', neon=True, z=(0, 2)).box(8, 7, 10, 9, 'yellow', neon=True, z=(0, 2))
+
+
+# the bags of 2026-12-24, on a sheet of their own
+
+@icon('Bags 2', 'pink', 'Pocket Arcade')
+def bag_12(i):
+    # a small cabinet: marquee, face, controls
+    i.box(-8, -11.9, 8, 11.9, 'violet', z=(-4, 3)).box(-8.6, 7, 8.6, 11.6, 'cyan', z=(-3, 5), neon=True)
+    i.box(-6, -2, 6, 6, 'ink', z=(2, 5)).front((abs(abs(X) - 3) < 1) & (abs(Y - 3) < 1), 'lime', True)
+    i.front((abs(X) < 3.4) & (abs(Y) < .7), 'lime', True)
+    i.box(-9.4, -6.4, 9.4, -3.4, 'pink', z=(-3, 7)).ell(-5, -1.8, 5, 1.7, color='red')
+    i.ell(2, -3, 5.6, 1.2, color='yellow').ell(5.6, -3, 5.6, 1.2, color='lime')
+
+
+@icon('Bags 2', 'red', 'Dragon Hoard')
+def bag_13(i):
+    # a dragon's head over a heap of coins
+    for s in (-1, 1):
+        i.line(s * 5, 6, s * 9, 11.6, 1.5, 'cream', z=(-2, 1))
+        i.poly([(s * 7, 2), (s * 11.9, 6), (s * 11.9, -3), (s * 7, -4)], 'orange', z=(-3, -1))
+    i.rbox(-8, -5, 8, 8, 3, 'red', z=(-4, 4)).rbox(-5.4, -5.6, 5.4, 1, 2, 'red', z=(3, 8))
+    for s in (-1, 1):
+        i.box(s * 4 - 1.7, 2.4, s * 4 + 1.7, 5.8, 'yellow', z=(3, 5), neon=True).box(s * 4 - .5, 2.4, s * 4 + .5, 5.8, 'ink', z=(4, 6))
+        i.box(s * 2.4 - .7, -1.2, s * 2.4 + .7, .2, 'ink', z=(7, 9))
+    for x in (-8, -2.7, 2.7, 8):
+        i.ell(x, -9, 1, 3.4, 2.8, 3.4, 'yellow')
+
+
+@icon('Bags 2', 'violet', 'Crystal Geode')
+def bag_14(i):
+    # a split rock with crystals growing out of it
+    i.ell(0, -5, -1, 11, 6.6, 6, 'ink').front((X / 8.6) ** 2 + ((Y + 5) / 4.4) ** 2 < 1, 'violet', True)
+    i.poly([(-3, -4), (3, -4), (3, 8), (0, 11.9), (-3, 8)], 'pink', z=(-1, 3), neon=True)
+    i.poly([(-9, -3), (-4, -4), (-5, 4), (-8.4, 7), (-10, 3)], 'cyan', z=(-2, 2))
+    i.poly([(9, -3), (4, -4), (5, 4), (8.4, 7), (10, 3)], 'violet', z=(-2, 2))
+
+
+@icon('Bags 2', 'cyan', 'Robo Hauler')
+def bag_15(i):
+    # a robot's head and shoulders
+    i.line(0, 8, 0, 10, .8, 'steel', z=(-1, 1)).ell(0, 11, 0, 1.7, color='red', neon=True)
+    i.rbox(-9, -3, 9, 8, 3, 'white', z=(-4, 4)).rbox(-7, -1.4, 7, 6, 2, 'ink', z=(3, 5))
+    for s in (-1, 1):
+        i.box(s * 10 - 1.4, 0, s * 10 + 1.4, 5, 'orange', z=(-2, 2)).disc(s * 3.4, 2.4, 1.8, 'cyan', z=(4, 6), neon=True)
+    i.rbox(-7.6, -11.6, 7.6, -4, 2, 'steel', z=(-4, 3))
+    for x, c in ((-4, 'red'), (0, 'yellow'), (4, 'lime')):
+        i.disc(x, -7.8, 1.4, c, z=(2, 5))
+
+
+@icon('Bags 2', 'lime', 'Core Reactor')
+def bag_16(i):
+    # a glowing tank between two caps, with a ring round it
+    i.tube(0, 0, 7, -8, 8, 'lime', neon=True)
+    i.tube(0, 0, 8.4, -11.9, -6.6, 'ink').tube(0, 0, 8.4, 6.6, 10, 'ink').tube(0, 0, 5, 10, 11.9, 'yellow')
+    i.paint((abs(Y) > 6.6) & (abs(Y) < 8.2) & ((X // 2.4) % 2 == 0), 'yellow')
+    i.add((abs(Y + X * .18) < 1) & (np.hypot(X, Z) < 11.8) & (np.hypot(X, Z) > 9.4), 'cyan')
+
+
+@icon('Bags 2', 'yellow', 'Star Forge')
+def bag_17(i):
+    # a small sun held by two gold arms
+    i.rbox(-7.6, -11.9, 7.6, -5, 2, 'violet', z=(-4, 4)).box(-9, -7, 9, -4.6, 'orange', z=(-4.6, 4.6))
+    for s in (-1, 1):
+        i.line(s * 8, -5, s * 10.4, 3, 1.4, 'orange', z=(-2, 2)).box(s * 10.4 - 1.3, 3, s * 10.4 + 1.3, 5.6, 'cyan', z=(-1.5, 1.5))
+    i.poly(i.star(0, 3.4, 8.4, .62, 8), 'yellow', z=(-2, 2), neon=True).disc(0, 3.4, 3.4, 'orange', z=(1, 4))
+
+
+@icon('Bags 2', 'yellow', 'Velvet Vault')
+def bag_101(i):
+    # a crown over a sign that says VIP
+    i.poly([(-6.6, 4), (6.6, 4), (7.6, 11), (3.4, 7.4), (0, 11.9), (-3.4, 7.4), (-7.6, 11)], 'yellow', z=(-3, 3))
+    i.rbox(-11.9, -8, 11.9, 4, 2, 'yellow', z=(-4, 3)).rbox(-10.4, -6.6, 10.4, 2.6, 1, 'ink', z=(2, 5))
+    i.line(-8, 1, -6, -4.6, .9, 'yellow', z=(4, 7), neon=True).line(-4, 1, -6, -4.6, .9, 'yellow', z=(4, 7), neon=True)
+    i.box(-1.6, -5.4, .2, 1.6, 'yellow', z=(4, 7), neon=True).box(3, -5.4, 4.8, 1.6, 'yellow', z=(4, 7), neon=True)
+    i.box(3, 0, 8.4, 1.6, 'yellow', z=(4, 7), neon=True).box(3, -2.8, 8.4, -1.2, 'yellow', z=(4, 7), neon=True)
+    i.box(6.8, -2.8, 8.4, 1.6, 'yellow', z=(4, 7), neon=True).box(-8, -11.6, 8, -8, 'violet', z=(-3, 2))
+
+
+@icon('Bags 2', 'cyan', 'Prism Pack')
+def bag_102(i):
+    # a clear diamond over a rainbow
+    i.poly([(0, 11.9), (6.6, 5), (0, -2), (-6.6, 5)], 'cyan', z=(-3, 3)).front(abs(X) + abs(Y - 5) < 3, 'white', True)
+    i.rbox(-11.9, -11.6, 11.9, -2.6, 2, 'white', z=(-4, 3)).box(-10, -9.8, 10, -4.4, 'ink', z=(2, 4))
+    for n, c in enumerate(('red', 'orange', 'yellow', 'lime', 'cyan')):
+        i.box(-9.6 + n * 3.9, -9.2, -6.4 + n * 3.9, -5, c, z=(3, 6), neon=c == 'yellow')
+
+
+@icon('Bags 2', 'violet', 'Infinite Black Hole')
+def bag_103(i):
+    # a black ball in a glowing ring, on a pack
+    i.rbox(-7, -11.9, 7, -4, 2, 'violet', z=(-4, 3)).front((abs(np.hypot(abs(X) - 2.6, Y + 8) - 2) < .7), 'cyan', True)
+    tilt = Y - 3.4 - X * .3
+    i.add((abs(tilt) < 1.1) & (np.hypot(X, Z) < 11.9) & (np.hypot(X, Z) > 8.4), 'pink', True)
+    i.add((abs(tilt) < 1.1) & (np.hypot(X, Z) <= 8.6) & (np.hypot(X, Z) > 6.4), 'orange')
+    i.ell(0, 3.8, 0, 6.6, color='ink')
