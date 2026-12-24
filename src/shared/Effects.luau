@@ -15,6 +15,14 @@
 --   along   true: stretched along the way it flies         z     studs toward the camera (- = behind)
 --   box     { x, y, z }: looping particles start anywhere in this box, which follows the part
 --   drop    moves the box down this many studs
+--   spots   goes off in n places instead of one, `n` particles in each. Seen from the camera:
+--           { n, out, grow }  round a circle this far out, ending at `grow`; `start`, `turn` in degrees
+--           { n, line = { x1, y1, x2, y2 } }  along a line from here, y up
+--           `every` seconds between one place and the next; `skip` places taken at a time, for no clear order
+--           `way`: where they fly, clockwise. From a circle 0 is outward, 180 inward; from a line 0 is
+--           up. { a, b } goes from a to b over the places.
+local RevealEffects = require(script.Parent.RevealEffects)
+
 local Effects = {}
 
 export type Layer = { [string]: any }
@@ -417,6 +425,63 @@ Effects.List = {
 } :: { [string]: { Layer } }
 
 -- what an effect looks like when the caller gives no color
+local function gcd(a: number, b: number): number
+	return if b == 0 then a else gcd(b, a % b)
+end
+
+-- where a layer goes off: how far right and up, which way it sends them (degrees clockwise from up), when
+function Effects.spots(layer_: Layer): { { x: number, y: number, way: number, wait: number } }
+	local s = layer_.spots
+	if not s then
+		return { { x = 0, y = 0, way = 0, wait = 0 } }
+	end
+	local out = {}
+	local stride = s.skip or 1
+	assert(gcd(stride, s.n) == 1, "skip would leave places out")
+	for order = 0, s.n - 1 do
+		local i = order * stride % s.n
+		local t = if s.n > 1 then i / (s.n - 1) else 0.5
+		local way = if type(s.way) == "table" then s.way[1] + (s.way[2] - s.way[1]) * t else s.way or 0
+		local x, y
+		if s.line then
+			x, y = s.line[1] + (s.line[3] - s.line[1]) * t, s.line[2] + (s.line[4] - s.line[2]) * t
+		else
+			-- a full circle does not end where it started
+			local angle = (s.start or 0) + (if s.turn then s.turn * t else 360 * i / s.n)
+			local far = s.out + ((s.grow or s.out) - s.out) * t
+			x, y = math.sin(math.rad(angle)) * far, math.cos(math.rad(angle)) * far
+			way += angle
+		end
+		table.insert(out, { x = x, y = y, way = way, wait = order * (s.every or 0) })
+	end
+	return out
+end
+
+-- a layer of the world as one for a screen, so what goes off for a rarity is said once, in RevealEffects
+local PIXELS = 44 -- for one stud
+local function flat(world: Layer): Layer
+	local out = table.clone(world)
+	local life = (world.life[1] + world.life[2]) / 2
+	-- a screen particle has flown half its speed times its life when it ends; drag halves one in the world
+	local even = world.drag == 0
+	local reach = if even then 1 else (1 - 2 ^ (-world.drag * life)) / (world.drag * math.log(2)) / life * 2
+	out.life, out.even = life, even
+	out.speed = { world.speed[1] * reach * PIXELS, world.speed[2] * reach * PIXELS }
+	out.size = { world.size[1] * PIXELS, world.size[2] * PIXELS, world.size[3] * PIXELS }
+	out.pull = -world.pull * PIXELS * (if even then 1 else math.min(1, reach))
+	if world.spots then
+		local s = table.clone(world.spots)
+		if s.line then
+			s.line = { s.line[1] * PIXELS, s.line[2] * PIXELS, s.line[3] * PIXELS, s.line[4] * PIXELS }
+		else
+			s.grow = (s.grow or s.out) * PIXELS
+			s.out *= PIXELS
+		end
+		out.spots = s
+	end
+	return out
+end
+
 Effects.Colors = {
 	default = { 255, 221, 51 },
 	grab = { 61, 245, 255 },
@@ -491,5 +556,19 @@ Effects.Screen = {
 		{ sprite = "confetti", n = 24, life = 1.4, speed = { 160, 520 }, size = { 18, 16 }, tint = "accent", spin = 420, pull = 650 },
 	},
 } :: { [string]: { Layer } }
+
+-- the name of a rarity's own effect, in both lists
+function Effects.reveal(rarity: string): string
+	return "reveal_" .. string.lower(rarity)
+end
+for rarity, layers in RevealEffects(layer, { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS }) do
+	local screen = {}
+	for i, one in layers do
+		one.z = one.z or if one.sprite == "glow" then -5 else -3 -- behind the prize, never over it
+		screen[i] = flat(one)
+	end
+	Effects.List[Effects.reveal(rarity)] = layers
+	Effects.Screen[Effects.reveal(rarity)] = screen
+end
 
 return Effects

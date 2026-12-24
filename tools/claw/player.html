@@ -125,6 +125,7 @@ function spray(e) {
     const a = rand() * Math.PI * 2, tilt = Math.acos(1 - rand() * (1 - Math.cos(Math.min(180, e.spread) * Math.PI / 180)))
     const v = e.speed[0] + rand() * (e.speed[1] - e.speed[0])
     let way = [Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a)], p = [...e.at]
+    if (e.up) way = new THREE.Vector3(...way).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...e.up))).toArray()
     if (e.inward) { const r = e.box[0] / 2, y = rand() * 2 - 1, k = Math.sqrt(1 - y * y); way = [-k * Math.cos(a), -y, -k * Math.sin(a)]; p = p.map((c, j) => c - way[j] * r) }
     else if (e.box) p = p.map((c, j) => c + (rand() - .5) * e.box[j])
     const mesh = spare.pop() || new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }))

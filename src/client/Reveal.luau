@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Effects = require(Shared:WaitForChild("Effects"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
@@ -491,11 +492,9 @@ function Reveal.show(result: any, quick: boolean)
 	room.key.Color, room.fill.Color = Theme.hex("FFF6E8"), C.text
 	wave(s.color, 60, 0.8)
 	s.shake = 0.35 + s.tier * 0.09
-	-- rarer toys get a bigger party
-	local party = { color = s.color, accent = s.accent, tier = s.tier, rarity = Rarity.Order[s.tier], trait = result.trait }
 	room.heart.CFrame = HOME * CFrame.new(0, MIDDLE, 0)
-	Particles.play("reveal", (HOME * CFrame.new(0, MIDDLE, -1.5)).Position, party)
-	Particles.play("confetti", (HOME * CFrame.new(0, MIDDLE + 1, -2.5)).Position, party)
+	-- every rarity goes off in its own way, behind the toy
+	Particles.play(Effects.reveal(Rarity.Order[s.tier]), (HOME * CFrame.new(0, MIDDLE, -1.5)).Position, { color = s.color, accent = s.accent })
 	attach(s, "shine")
 	ladder(s.tier, 0.4) -- dimmer from here on, since the cards are in front
 	show(room.ticks, 0.05)
