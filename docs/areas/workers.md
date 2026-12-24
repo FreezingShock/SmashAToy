@@ -16,7 +16,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - A ride is fast: about 6 seconds, the fan included, and a click, tap or A skips it (Nate). The reveal is quicker the more common the worker (`PACE` in `ChuteGame`). Whatever a door gives floats up to its label in the row at the top middle, and only then counts there. A door has the color of its label.
 - A stat is kind x level x stars x trait. Add an effect as a stat, so the card and hover card show it by themselves.
 - A trait has an effect in `Workers.Traits` and a look, the `worker_<id>` particles in `src/shared/Effects.luau`.
-- A weapon lent to a worker cannot be used by the player meanwhile (`WorkerJobs.lent`).
+- A weapon lent to a worker cannot be used by the player meanwhile.
 - Clothes come from Roblox's own catalog items only (creator 1), worn through a `HumanoidDescription`, never uploaded or sold. The ids live in `WorkerLooks`; `WorkerLooks.assets()` lists them all. Scripts inside an item are removed.
 - Workers fight with the player's code: `Combos`, `Attack`, `Ghost` and `Impact`. Change a weapon there and they follow. Their hits never touch the player's camera or screen, use a small number pool of their own, and sound quieter.
 - The server decides every hit, coin and win. It sends walk legs, actions and one message a swing to those within `Config.Workers.Tell` studs.
@@ -25,7 +25,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 - One worker at a time runs a machine, only on tickets, capsules or fuses the player has, never coins, and leaves at once, mid-go, when the player sits down at any machine. The ticket is only used when a go ends, so a stopped one costs nothing. Names over workers are off meanwhile.
 - Time away is paid in full, at the rate the crew makes in its zones, for the first 2 hours (Nate chose this over a whole night, which skipped rarities). `WorkerPay` is the one sum for it, `Away` pays it once. Claude's choice: those coins count toward no rebirth and no shop deal.
 - A worker off the screen is moved now and then and its fight is not posed (`Attack.watched`). Weapon pieces and accessories cast no shadow.
-- A worker acts in seconds (Nate).
+- A worker acts in seconds.
 
 ## Lessons
 
