@@ -130,8 +130,8 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		height = dockHeight,
 	}
 	local toyWidth = math.min(pick(636, 590, 362), w - 320)
-	local hintWidth = math.min(pick(620, 620, 440), w - 24)
-	local hintHeight = pick(80, 84, 38)
+	local hintWidth = math.min(pick(660, 660, 440), w - 24)
+	local hintHeight = pick(108, 112, 38)
 	local hintBottom = toolName.bottom + toolName.height + 2
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
