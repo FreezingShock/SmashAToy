@@ -19,7 +19,8 @@ Playing the claw, the cards that move it, the prize reveal, the odds and the upg
 - A shortcut may skip PRIZES only for a free play: a play that costs coins goes through it, where ODDS is (the guide card's PLAY, `Hud.luau`).
 - A ticket is just a fee of 0 (`Rules.playFee`), so every screen that shows a price follows. Suites on `tests/arcade` turn tickets off; `tests/tickets` turns them on.
 - Studio bloom multiplies glow: overlay fill, a light inside the toy, white neon and reflectance added up and bleached a Galaxy toy that looked fine in the previews.
-- Only the owner sees tickets on a stand. The slot (`CoinSlot` in `Claws/Kit`) is at one place on every machine, and `tests/tickets` checks it.
+- Every toy machine is played from the stand beside it (Nate), where its tickets, capsules or fuses are piled up; without a ticket the claw's shows the coins. The prompts are `plot.prompts.claw`, `drop` and `cannon`; range checks, guide and tests use the part they sit on.
+- Only the owner sees what lies on a stand. The slot (`CoinSlot` in `Claws/Kit`) is at one place on every machine, and `tests/tickets` checks it.
 - Moving things stay behind a prize or below its base, or they hide it.
 - Players pick the best of the visible rolls, so balance for the best of the shelf, not the average.
 - A pit that keeps its toys shows few new rolls and made the game 20% longer. Two plain toys swap after each win (`Economy.Qte.freshToys`).
@@ -44,8 +45,10 @@ Playing the claw, the cards that move it, the prize reveal, the odds and the upg
 | `src/client/Messages/Claw.luau` | Server messages: the claw game and its upgrade |
 | `src/server/Features/Claw.luau` | Messages: play, drop, skip; joins the claw to pad and queue |
 | `src/client/Tickets.luau` | The claw ticket counter and the Core chips under the bag count |
-| `src/server/TicketStand.luau` | The table beside the claw the tickets lie on |
-| `src/client/TicketStand.luau` | The stack on it (30 at most), and the ticket that flies into the machine's slot |
+| `src/shared/PlayStands.luau` | The three stands: names, machines, prompts |
+| `src/shared/Models/PlayStandModels.luau` | Their models: one foot and floating deck, a shape for each machine, its rarity's colors and picture |
+| `src/server/PlayStand.luau` | The stand beside each machine, its play prompt and the price on it |
+| `src/client/PlayStand.luau` | The pile on it (30 at most), the bobbing, and the one that goes into the machine |
 | `src/shared/Models/TicketModels.luau` | The four tickets on the podium of ITEMS |
 | `src/client/Messages/Tickets.luau` | The server message for a ticket a Core dropped |
 | `src/server/ClawGame.luau` | Server side: stock, fee, grab, grade, win |

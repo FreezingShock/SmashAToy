@@ -5,7 +5,7 @@ local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 
 local Client = script.Parent.Parent
 local GearStands = require(Client.GearStands)
-local TicketStand = require(Client.TicketStand)
+local PlayStand = require(Client.PlayStand)
 local Hud = require(Client.Hud)
 local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
@@ -27,7 +27,7 @@ return {
 		SoundLab.load(data.settings)
 		Hud.setState(data)
 		GearStands.setState(data)
-		TicketStand.setState(data)
+		PlayStand.setState(data)
 		KeeperShow.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)

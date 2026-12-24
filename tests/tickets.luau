@@ -57,8 +57,8 @@ Mock.step(0.4)
 local Tickets = Mock.require(Arcade.client:FindFirstChild("Tickets"))
 Mock.step(0.3)
 check(Tickets.shown() == 3, "the counter shows the 3 to start with")
-local TicketStand = Mock.require(Arcade.client:FindFirstChild("TicketStand"))
-check(TicketStand.shownStubs() == 3, "and three lie on the stand beside the claw")
+local PlayStand = Mock.require(Arcade.client:FindFirstChild("PlayStand"))
+check(PlayStand.shown("tickets") == 3, "and three lie on the stand beside the claw")
 
 game.smashAll()
 game.collectAll()
@@ -74,18 +74,18 @@ check(played.aim.ticket == true, "the screen is told a ticket paid, for the one 
 check(game.last.state.tickets == 3 and game.last.state.coins >= coins, "it cost a ticket")
 
 Mock.step(3)
-check(TicketStand.shownStubs() == 3, "the stack is one shorter")
-check(TicketStand.inFlight() == 0 and Mock.workspace:FindFirstChild("Ticket") == nil and Mock.workspace:FindFirstChild("TicketLights") == nil,
+check(PlayStand.shown("tickets") == 3, "the stack is one shorter")
+check(PlayStand.inFlight() == 0 and Mock.workspace:FindFirstChild("Ticket") == nil and Mock.workspace:FindFirstChild("TicketLights") == nil,
 	"the ticket and the lights are cleared away")
-TicketStand.setState({ tickets = 500 })
-check(TicketStand.shownStubs() == 30, "a big pile stops at 30")
-TicketStand.setState({ tickets = 0 })
+PlayStand.setState({ tickets = 500 })
+check(PlayStand.shown("tickets") == 30, "a big pile stops at 30")
+PlayStand.setState({ tickets = 0 })
 local stand = game.plot:FindFirstChild("TicketStand")
-check(TicketStand.shownStubs() == 0 and stand:FindFirstChild("Ticket") == nil and stand:FindFirstChild("Stub") == nil, "none leaves a bare stand")
-TicketStand.feed()
-check(TicketStand.inFlight() == 1, "the last ticket still flies")
+check(PlayStand.shown("tickets") == 0 and stand:FindFirstChild("Ticket") == nil and stand:FindFirstChild("Stub") == nil, "none leaves a bare stand")
+PlayStand.feed("tickets")
+check(PlayStand.inFlight() == 1, "the last ticket still flies")
 Mock.step(3)
-check(TicketStand.inFlight() == 0, "and arrives")
+check(PlayStand.inFlight() == 0, "and arrives")
 
 -- the slot it goes into is where every claw machine has one
 local Claws = Mock.require(Arcade.shared:FindFirstChild("Models"):FindFirstChild("ClawMachines"))

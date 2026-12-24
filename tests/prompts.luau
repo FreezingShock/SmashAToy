@@ -28,7 +28,7 @@ do
 		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
 	end
 
-	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
 	local function card()
 		for _, view in gui:GetChildren() do
 			if view.Name == "Prompt" and view.Adornee == prompt.Parent then
@@ -312,7 +312,7 @@ do
 	check(page2(), "E turns the page")
 	press("Q")
 	check(not page2(), "Q turns back")
-	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
 	check(prompt.KeyboardKeyCode == roblox.Enum.KeyCode.E, "the claw prompt is on E")
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	press("E")
