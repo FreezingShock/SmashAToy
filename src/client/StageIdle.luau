@@ -140,9 +140,9 @@ function StageIdle.show(self, seen: boolean)
 	end
 end
 
--- `rush` 0 to 1: a swing drives it faster. `still` is Reduce Motion.
-function StageIdle.step(self, dt: number, rush: number, still: boolean)
-	self:show(Settings.get("particles") > 0)
+-- `rush` 0 to 1: a swing drives it faster. `still` is Reduce Motion. `away`: the weapon has been thrown.
+function StageIdle.step(self, dt: number, rush: number, still: boolean, away: boolean?)
+	self:show(not away and Settings.get("particles") > 0)
 	if not self.seen then
 		return
 	end

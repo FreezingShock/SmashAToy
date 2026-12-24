@@ -654,8 +654,9 @@ local function update(state: any, dt: number)
 	end
 	pose = state.pose
 	pose = fidget(state, pose, dt, posing or state.weight > 0)
+	local away = data.thrown == true and next(state.hidden) ~= nil
 	for _, one in state.idles do
-		one:step(dt, state.weight, Anim.reduced())
+		one:step(dt, state.weight, Anim.reduced(), away)
 	end
 
 	if home then
@@ -691,12 +692,12 @@ local function update(state: any, dt: number)
 	local carry = if data.bare then state.weight else state.carry
 	if data.off then
 		rig:reach(turns, chest, model * AttackPose.vector(data.off))
-		leftWeight = 1
+		leftWeight = if data.brace then state.weight else 1
 	end
 	if state.own then
 		rig:loosen(state.step.Position.Magnitude > 1)
 	end
-	rig:apply(turns, state.weight, carry, if data.carry.left or data.off then math.max(leftWeight, state.carry) else leftWeight)
+	rig:apply(turns, state.weight, carry, if data.carry.left or (data.off and not data.brace) then math.max(leftWeight, state.carry) else leftWeight)
 
 	local motors = state.motors
 	if motors.Body then
@@ -763,6 +764,7 @@ function Attack.hide(character: Model?, group: string, seconds: number)
 		local weld = part:FindFirstChildOfClass("WeldConstraint") or part:FindFirstChildOfClass("Weld") -- a worker's
 		if part == root or (weld and weld.Part0 == root) then
 			part.LocalTransparencyModifier = if seconds > 0 then 1 else 0
+			part:SetAttribute("Away", if seconds > 0 then true else nil) -- client/CombatCam fades it too
 		end
 	end
 end

@@ -45,33 +45,35 @@ for _, tool in Tools.List do
 	end
 	for name, changes in {
 		plain = {}, phone = { detail = Config.Shots.PhoneDetail }, calm = { calm = true }, empty = { bits = {} },
-		close = { from = V.new(0, 5, -3) }, above = { from = V.new(0, 30, -3) },
+		close = { from = V.new(0, 5, -3) }, above = { from = V.new(0, 30, -3) }, crystal = { tier = 4 }, cosmic = { tier = 5 },
 	} do
 		local shot = shotOf(tool, changes)
 		local id = `{tool.id} ({name})`
 		local length = module.length(shot)
 		check(length >= tool.delay and length < tool.delay + 3, `{id} lasts as long as its hit and not much longer`)
-		local most, drawn = 0, {}
+		local most, pictures, drawn = 0, 0, {}
 		for step = 0, 200 do
 			local t = step / 200 * length * 0.999
-			local seen, n = {}, 0
+			local seen, n, sheets = {}, 0, 0
 			module.frame(shot, t, function(piece, look, cf, size, color, clear)
 				assert(not seen[piece], `{id} draws {piece} twice at {t}`)
-				assert(Kit.Looks[look], `{id}: unknown look {look}`)
+				assert(Kit.Looks[look] or Kit.Sheets[look], `{id}: unknown look {look}`)
 				for _, value in { cf.X, cf.Y, cf.Z, size.X, size.Y, size.Z, color.R, clear or 0 } do
 					assert(value == value and math.abs(value) < 500, `{id}: {piece} is nowhere at {t}`)
 				end
 				assert(math.min(size.X, size.Y, size.Z) > 0, `{id}: {piece} has no size at {t}`)
 				assert((clear or 0) >= 0 and (clear or 0) <= 1, `{id}: {piece} has a wrong transparency at {t}`)
-				if changes.calm and string.sub(look, 1, 8) == "NeonBall" and size.X > 9 then
+				sheets += if Kit.Sheets[look] then 1 else 0
+				if changes.calm and (look == "NeonBall" or look == "Glow" or look == "Pool" or look == "Spark") and size.X > 9 then
 					assert(clear >= 0.7, `{id}: {piece} is a big bright flash`)
 				end
 				seen[piece], drawn[piece] = true, true
 				n += 1
 			end)
-			most = math.max(most, n)
+			most, pictures = math.max(most, n), math.max(pictures, sheets)
 		end
 		check(most > 0 and most <= MOST * (if name == "phone" then 0.75 else 1), `{id} draws {most} pieces at most`)
+		check(pictures <= Kit.MostSheets * (if name == "phone" then 0.75 else 1), `{id} draws {pictures} pictures at most`)
 		local hits = 0
 		for _, cue in module.cues(shot) do
 			assert(kinds[cue.kind], `{id}: unknown cue {cue.kind}`)
