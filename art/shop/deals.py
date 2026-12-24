@@ -63,4 +63,6 @@ LATER_WIDE = {
     'member': ('violet', [('coins_1', -.48, .56, .56, -8), ('boost_double', .5, .56, .56, 8), ('plus_badge', 0, .5, .9, 0)]),
     'arcade_starter': ('teal', [('coins', -.52, .72, .5, 0), ('blaster', -.5, .32, .5, -14), ('arcade_cabinet', -.1, .48, .95, 0), ('bat', .4, .44, .74, 8), ('boost_double', .16, .74, .44, 8), ('coin', .56, .8, .28, -12)]),
 }
+# Sheets after those: append here.
+LATEST_SQUARE = {'roll_anywhere': ('violet', 'roll_anywhere')}
 HOT = 'hot_'  # these get embers in the background instead of confetti

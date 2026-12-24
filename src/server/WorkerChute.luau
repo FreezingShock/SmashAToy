@@ -13,6 +13,7 @@ local WorkerRoll = require(Shared.WorkerRoll)
 local Workers = require(Shared.Workers)
 
 local Server = script.Parent
+local Reach = require(Server.Reach)
 local Sessions = require(Server.Sessions)
 
 type Session = Sessions.Session
@@ -68,7 +69,7 @@ function WorkerChute.play(session: Session)
 		return
 	end
 	local point = session.plot.prompts.chute.Parent :: BasePart
-	if not Sessions.near(session.player, point.Position, K.PlayRange) then
+	if not Reach.near(session.player, point.Position, K.PlayRange) then
 		Sessions.toast(session.player, "Walk up to the Worker Chute, at the back of your Arcade.", "info", { kind = "workerTicket" })
 		return
 	end
@@ -80,6 +81,7 @@ function WorkerChute.play(session: Session)
 		Sessions.toast(session.player, "No room for more workers. Let one go or make more room.", "warn", { kind = "crewFull" })
 		return
 	end
+	Reach.show(session, point, K.PlayRange)
 	data.workerTickets -= 1
 	local round = { machine = "worker", phase = "ride", fee = 0, ticket = false, turn = 0, ride = WorkerRoll.begin(data.workerSince) }
 	session.game, session.dirty = round :: any, true

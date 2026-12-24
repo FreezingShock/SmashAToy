@@ -249,13 +249,51 @@ function Hud.closePanel()
 	showHud()
 end
 
-local function atClaw(): boolean
+-- ROLL ANYWHERE: the machines by the key of their prompt, and how close the server wants a player without the pass
+local RANGE = { claw = PLAY_RANGE, drop = Config.Drop.PlayRange, cannon = Config.Cannon.PlayRange, chute = Config.Chute.PlayRange }
+local SOUGHT = 45 -- seconds the trail leads to the machine after the deal is closed
+local sought: { play: string, ends: number }? = nil
+
+local function beside(play: string): boolean
 	local character = Players.LocalPlayer.Character
 	local body = character and character:FindFirstChild("HumanoidRootPart")
-	if not body or not state or not state.claw then
-		return false
+	return body ~= nil and state ~= nil and state[play] ~= nil and ((body :: BasePart).Position - state[play]).Magnitude <= RANGE[play]
+end
+
+-- the player owns the pass
+function Hud.anywhere(): boolean
+	return state ~= nil and state.store ~= nil and state.store.passes.roll_anywhere == true
+end
+
+-- the way to a machine: the trail leads there for a while, and the camera turns to it
+function Hud.seek(play: string)
+	if state and state[play] then
+		sought = { play = play, ends = os.clock() + SOUGHT }
+		Hud.onShow(state[play])
 	end
-	return ((body :: BasePart).Position - state.claw).Magnitude <= PLAY_RANGE
+end
+
+-- Set by Deals.luau: offers the pass to someone who pressed PLAY too far off. False when it can't be sold now.
+Hud.onAway = function(_: () -> ()): boolean
+	return false
+end
+
+-- A press on PLAY or RIDE. `go` starts it and `walk` is what a player without the pass got before there was one.
+local function roll(play: string, fromTitle: boolean, go: () -> (), walk: () -> ())
+	if beside(play) or Hud.anywhere() then
+		sought = nil
+		go()
+		return
+	end
+	local offered = Hud.onAway(function()
+		if fromTitle then
+			send("goRoom")
+		end
+		Hud.seek(play)
+	end)
+	if not offered then
+		walk()
+	end
 end
 
 local function actions(): Panels.Actions
@@ -273,16 +311,26 @@ local function actions(): Panels.Actions
 			local fromTitle = menuOpen
 			closeMenu()
 			Hud.closePanel()
-			if not atClaw() then
+			local function go()
+				-- the machine is always loaded for its owner (server/Join), but its moving parts may still be coming
+				if clawReady() then
+					send("play", tier)
+				else
+					Hud.toast("Your claw machine is still loading. Try again in a moment.", "warn", { kind = "claw" })
+				end
+			end
+			roll("claw", fromTitle, go, function()
 				if fromTitle then
 					send("goRoom")
 				end
 				Hud.toast("Walk to your claw machine to play.", "warn", { kind = "claw" })
-			elseif clawReady() then
-				send("play", tier)
-			else
-				Hud.toast("Your claw machine is still loading. Try again in a moment.", "warn", { kind = "claw" })
-			end
+			end)
+		end,
+		roll = function(play: string, go: () -> ())
+			local fromTitle = menuOpen
+			closeMenu()
+			Hud.closePanel()
+			roll(play, fromTitle, go, go) -- the server answers one who is too far off
 		end,
 		close = Hud.closePanel,
 		menu = function()
@@ -584,6 +632,13 @@ end
 -- Where the trail leads now, which changes as the player walks in and out of their room, and
 -- which step of the loop colors it (Guide.luau).
 function Hud.goal(): { spot: Vector3, kind: string, target: string, build: string?, room: number, level: number }?
+	local wanted = sought
+	if wanted and state then
+		if os.clock() < wanted.ends and not beside(wanted.play) and not state.playing and not Hud.anywhere() then
+			return { spot = state[wanted.play], kind = "win", target = wanted.play, room = state.plot, level = state.expansion }
+		end
+		sought = nil
+	end
 	local goal = state and Goals.now(state, away, cart)
 	local spot = spotOf(state, goal)
 	if not goal or not spot then

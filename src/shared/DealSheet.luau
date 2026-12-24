@@ -52,6 +52,7 @@ return {
 	pocket_counter = { 1, 340, 680, 340, 340 },
 	quick_fuse = { 1, 0, 340, 340, 340 },
 	rainbow_claw = { 8, 0, 340, 340, 340 },
+	roll_anywhere = { 10, 0, 0, 340, 340 },
 	smash_snack = { 7, 340, 680, 340, 340 },
 	titan_arms = { 1, 680, 0, 340, 340 },
 	toy_lab = { 2, 0, 680, 340, 340 },

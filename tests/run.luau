@@ -161,7 +161,8 @@ check(string.find(texts(), "Lucky Play after", 1, true), "ODDS counts to the Luc
 table.clear(last)
 buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
-check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
+check(not last.aim and string.find(texts(), "ROLL FROM ANYWHERE", 1, true), "a far away PLAY offers the ROLL ANYWHERE pass")
+click("NoThanks") -- and turning it down shows the way there
 
 -- a second win
 local second = play(1)

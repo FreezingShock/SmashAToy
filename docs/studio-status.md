@@ -178,6 +178,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| ROLL ANYWHERE pass: the pop-up from a far PLAY or RIDE, the arrow after NO THANKS, and playing all four machines from across the hall once bought (free in a play test with `NoPasses`): does the far room draw, does the toy's trip after the win look right | shop | Play tab, stand at another Arcade, ODDS, PLAY |
 | "1 in N" count-up: the rest | ui | Sounds in time with the count; Reduce flashing keeps the frame and wings still; reduced motion shows the number at once |
 | The mixed pool and the "1 in N" count-up | claw | Play all three machines: rarer toys stand on lit plates, one is marked NEW; PRIZES lists rarity odds; after a win the chance counts up, louder the rarer, and a click skips; 10 plays with nothing above the machine show LUCKY PLAY. Phone view. A Divine toy won early smashes in reasonable time. Also: the upgrade card reads `8% > 12%` or `1 in N > 1 in N`; PRIZES never says "1 in 1"; the Toy Cannon upgraded card shows the cannon; a Lucky Play on a Common machine shows more rare toys; a Lucky Potion raises the rarity odds in PRIZES; arrows never leave the claw over the hole; the Cannon's win reveal |
 | Build buttons: a real phone, two players (#382) | tycoon | A second player sees the builds in your room; frame rate and size of the billboards on a real phone |

@@ -169,8 +169,9 @@ function ChuteMenu.panel(parent: Instance, compact: boolean, actions: Panels.Act
 		ride = Ui.button({ parent = side, face = if ready then "lime" else "grey", text = if full then "NO ROOM" elseif have > 0 then "RIDE" else "NO TICKET", icon = "worker_ticket",
 			size = if compact then UDim2.fromOffset(154, button) else UDim2.fromOffset(right, button), anchor = Vector2.new(1, 1), position = UDim2.fromScale(1, 1), textSize = pick(20, 34) }, function()
 			if ready then
-				actions.close()
-				actions.send("ride")
+				actions.roll("chute", function()
+					actions.send("ride")
+				end)
 				return
 			end
 			Anim.shake(ride.body)

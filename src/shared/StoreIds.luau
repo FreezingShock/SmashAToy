@@ -3,7 +3,7 @@
 -- How to make them, and what must be true first: docs/reference/shop.md.
 return {
 	-- image id of each sheet in art/shop/sheets, in order (the Image id, not the Decal id)
-	sheets = { 113962380096903, 116040955557705, 129848277396757, 94286177658138, 93778210806504, 72226303467770, 111210403718651, 77717559908067, 93152496688727 },
+	sheets = { 113962380096903, 116040955557705, 129848277396757, 94286177658138, 93778210806504, 72226303467770, 111210403718651, 77717559908067, 93152496688727, 0 },
 
 	passes = {
 		double_coins = 2133126263,
@@ -13,6 +13,7 @@ return {
 		mega_magnet = 2130602072,
 		confetti_smash = 2132918312,
 		rainbow_claw = 2132976303,
+		roll_anywhere = 0,
 		unlimited_bag = 0,
 		auto_smash = 0,
 		pocket_counter = 0,
@@ -77,6 +78,7 @@ return {
 		mega_magnet = 0,
 		confetti_smash = 0,
 		rainbow_claw = 0,
+		roll_anywhere = 0,
 		unlimited_bag = 0,
 		auto_smash = 0,
 		pocket_counter = 0,

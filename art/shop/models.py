@@ -770,3 +770,19 @@ def coins_0(i):
     flat_coins(i, [(-3, -3, 0, 6), (5, -3, 3, 5.4), (-2, -1, 1, 5.6), (4, -1, -2, 5), (0, 1, 1, 5.4)])
     coin_mark(i, 1, 10, 6.4, (0, 3))
     i.poly(i.star(12.6, 9, 3, .4, 4), 'white', z=(1, 3), neon=True).poly(i.star(-9.6, 14, 2.6, .4, 4), 'white', z=(1, 3), neon=True)
+
+
+@model('violet')
+def roll_anywhere(i):
+    # a golden die with wings: a roll that comes to you
+    for s in (-1, 1):
+        for n, (up, out, c) in enumerate(((10, 17.5, 'white'), (4.5, 16.5, 'white'), (-1, 14.5, 'cyan'))):
+            i.line(s * 6, -1 - n * 2.6, s * out, up - n * .6, 2.6 - n * .3, c, z=(-4 + n, -1 + n), neon=c != 'white')
+            i.ell(s * out, up - n * .6, -2.5 + n, 2.6 - n * .3, color=c)
+    a, b = i.spin(-14, 0, -2)
+    die = (abs(a) < 9.4) & (abs(b) < 9.4) & (abs(Z) < 7) & ((np.maximum(abs(a) - 6.8, 0) ** 2 + np.maximum(abs(b) - 6.8, 0) ** 2) < 8)
+    i.add(die, 'yellow')
+    for px, py in ((-4.6, 4.6), (4.6, 4.6), (0, 0), (-4.6, -4.6), (4.6, -4.6)):
+        i.front((a - px) ** 2 + (b - py) ** 2 < 4.4, 'purple')
+    i.poly(i.star(-11, -13, 3.4), 'cyan', z=(3, 6), neon=True).poly(i.star(11.6, -12, 4.2), 'pink', z=(3, 6), neon=True)
+    i.poly(i.star(2, 14.6, 3.6), 'white', z=(3, 6), neon=True)
