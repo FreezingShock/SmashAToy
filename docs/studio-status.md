@@ -6,6 +6,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Seen | Result |
 |---|---|---|---|
+| First 2 minutes: finishing camera, first toy collects itself, saving tab, phone price tags (#389 at f2be28ad) | hud | 2026-12-24 | Pass on new saves. The phone camera was checked on stills only, and few parts landed near it. After the first sale on a phone the worker ticket and Lucky Die charm pop-ups showed together (break forced by a test command; fixed since, not yet seen) |
 | Guide card goes on to the claw after the first sale (#374 at 42a1144) | hud | 2026-12-24 | Works: after a new player's first sale the card says "Win a toy!" with pieces still on the pad. The case with parts left in the bag was not reported |
 | Finishing shot keeps clear of signs and walls (#372 at e00b86ec) | smashing | 2026-12-24 | Test saves: a new player's first toy on desktop, a Colossal and a Huge in phone view. Never behind a sign or in a wall; three instant cuts (in, across, home) with no flying; nothing left hidden; no frame at the break over 30 ms; a worker ticket already up hid during the shot and came back after |
 | Slow-motion finishing blow (#351, integration f7c11abd) | smashing | 2026-12-24 | Phone view, swung by hand: Colossal and Huge show the bars, the camera up and back and the drop columns in view; a plain Common and a Rare Keeper get only the short catch; Action camera OFF keeps the view and lights the drops. A post crossed the Colossal shot and a worker-ticket ticket sat over the Huge one (both changed after). Server autosmash never plays the scene |
@@ -173,6 +174,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 
 | Feature | Area | Look for |
 |---|---|---|
+| First 2 minutes: pop-ups one at a time | hud | Phone, new save: after the first sale the worker ticket and a charm from the same Core come one after the other, never together |
 | New TOOLS, MACHINES, CHARMS and TRAITS pages | book | Desktop and phone: open each tab, press the side buttons and scroll; no long freeze on MACHINES. Press a card: the panel beside the list turns it, arrows step, BACK and the tab shut it. A tool's six tiers, a machine's three stages and TRY IT ON change what turns. LEVEL IT UP opens UPGRADES on that tool, SEE ODDS the odds |
 | Charm figures and powers | charms | `Kit.run({ { "charm", "lost_button" } })` and `lucky_die`, `marble`, `spare_key`: each figure rises over a banner with its power and coins, and bag space goes up 3%, 6% with the full row. CLAIM 850 in the BOOK. All 28 in the cabinet: faces readable, missing ones lilac shapes, frame rate beside it |
 | Stepped panel corners | ui | SHOP side tabs, item chips and cards, and BOOK cells: the bright outline steps round all four corners, on desktop and phone |
