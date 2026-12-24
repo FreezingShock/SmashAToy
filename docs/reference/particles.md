@@ -13,7 +13,9 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 
 | Where | Names |
 |---|---|
-| Claw | push, push_gold, brace, grab, carry*, drop, land, beat_perfect, beat_good, beat_miss, charge*, rung, rush*, reveal, confetti, shine* |
+| Claw | push, push_gold, brace, grab, carry*, drop, land, beat_perfect, beat_good, beat_miss, charge*, rung, rush*, confetti, shine* |
+| A rarity's reveal, in the world and on a screen | reveal_common to reveal_divine: `Effects.reveal(rarity)` |
+| Upgrades | reveal |
 | Rest of the game | chips, explosion, poof, coins, collect, unlock, levelup, zap, frenzy* |
 | A sale | sale_part, sale_burst, sale_fountain, sale_catch, sale_rain* |
 | Every hit | impact, impact_quick, impact_blast, impact_shock |
@@ -29,6 +31,25 @@ Options, all optional: `color`, `accent`, `rarity`, `trait`, `tier` (1-7, bigger
 - The Particles and Reduce flashing settings are applied inside. Callers do not check them.
 - `Fx.burst` is the "chips" effect.
 - Trait auras (`src/shared/Aura.luau`) and dust motes (`Atmosphere.luau`) still make their own emitters.
+
+## A rarity's reveal
+
+Each rarity goes off in its own way in the claw's prize chamber (claw, Toy Drop, Toy Cannon, Worker Chute) and when a chest of it opens. They differ in how they move, so they read without color.
+
+| Rarity | What happens |
+|---|---|
+| Common | Dust along the floor, a few blocks hop |
+| Uncommon | Two fountains of blocks, three spurts |
+| Rare | A splash: ripples, spray, drops left hanging |
+| Epic | Two arms of stars spiral out |
+| Legendary | A sunburst, coins thrown high, more rain down |
+| Mythic | Light is pulled in, then opens as a flower and sheds petals |
+| Divine | A pillar of light, a halo, shooting stars, one last burst |
+
+- `src/shared/RevealEffects.luau` says each once, in studs. `Effects.luau` turns it into the flat one, so change it there and both follow. It takes the rarity's color from the caller.
+- They use `spots`: a layer that goes off in several places, round a circle or along a line, one after another, with a direction each. The top of `Effects.luau` explains it. Use it for any new effect with a shape.
+- `z` in `Particles.screen` puts it behind something. Reveals never cover the prize.
+- At most 120 pictures on a screen at once; `tests/particles` checks each rarity against it.
 
 ## Pictures
 
