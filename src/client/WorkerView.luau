@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local DiceKinds = require(Shared:WaitForChild("DiceKinds"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Workers = require(Shared:WaitForChild("Workers"))
@@ -219,6 +220,14 @@ local function dress(view: View, state: Instance)
 	if won ~= view.won then
 		view.won = won
 		pop(`Won {state:GetAttribute("Prize")}!`, view.root.Position + Vector3.new(0, 4.6, 0), rarityColor(state:GetAttribute("PrizeRarity")), 11, PRIZE)
+		local roll = DiceKinds.roll(state:GetAttribute("PrizeRoll") or "")
+		if roll then
+			-- the player's dice came up rare: a small word of it over the toy's name, and no scene
+			local ink = Color3.fromRGB(roll.ink[1], roll.ink[2], roll.ink[3])
+			local above = view.root.Position + Vector3.new(0, 6.3, 0)
+			pop(`{roll.title}!`, above, ink, 9, PRIZE)
+			Particles.play("dice_good", above, { color = Color3.fromRGB(roll.color[1], roll.color[2], roll.color[3]), accent = ink, scale = 1.6 })
+		end
 	end
 end
 

@@ -41,11 +41,17 @@ end
 for kind = 1, #DiceKinds.List do
 	for _, polish in { 0, 0.5, 1 } do
 		local total = 0
-		for _, line in Odds.cards(set(kind, 5, polish)) do
-			check(line.percent > 0, `{line.name} can come up on kind {kind}`)
-			total += line.percent
+		for _, machine in { "claw", "drop", "cannon" } do
+			total = 0
+			for _, line in Odds.cards(set(kind, 5, polish), machine) do
+				check(line.percent > 0, `{line.name} can come up on kind {kind}`)
+				total += line.percent
+			end
+			check(math.abs(total - 100) < 1e-6, `the faces of kind {kind} add up to 100% at the {machine}`)
+			for _, rare in D.rare do
+				check(Drift.often(Economy, set(kind, 5, polish), rare.id, machine) == Drift.often(Economy, set(kind, 5, polish), rare.id), "a rare roll is as likely at every machine")
+			end
 		end
-		check(math.abs(total - 100) < 1e-6, `the faces of kind {kind} add up to 100%`)
 	end
 end
 local function group(dice: any, name: string): number
@@ -91,23 +97,25 @@ end
 -- many real throws come out as often as said
 math.randomseed(11)
 local lucky = set(9, 7, 1)
-local counts, throws = {}, 60000
-for _ = 1, throws do
-	local cards = realRoll(K, Economy, #K.Cells, math.random, lucky, { x = 0, z = 0 })
-	assert(#cards == 7, "seven dice")
-	local last = 0
-	for _, card in cards do
-		local rank = Drift.rank(card)
-		assert(rank >= last, "rare rolls come last, the rarest at the end")
-		last = rank
-		local face = if card.id == "push" then card.way elseif card.star then "star" elseif card.id == "none" then "hold" else card.id
-		counts[face] = (counts[face] or 0) + 1
-		assert(rank == 0 or (card.trait ~= nil) == (card.id == "enchant" or card.id == "bigbang" or card.id == "divine"), "the right rolls bring a trait")
+for machine, toys in { claw = #K.Cells, drop = 7, cannon = 23 } do
+	local counts, throws = {}, 30000
+	for _ = 1, throws do
+		local cards = realRoll(K, Economy, toys, math.random, lucky, if machine == "claw" then { x = 0, z = 0 } else nil, machine)
+		assert(#cards == 7, "seven dice")
+		local last = 0
+		for _, card in cards do
+			local rank = Drift.rank(card)
+			assert(rank >= last, "rare rolls come last, the rarest at the end")
+			last = rank
+			local face = if card.id == "push" then card.way elseif card.star then "star" elseif card.id == "none" then "hold" else card.id
+			counts[face] = (counts[face] or 0) + 1
+			assert(rank == 0 or (card.trait ~= nil) == (card.id == "enchant" or card.id == "bigbang" or card.id == "divine"), "the right rolls bring a trait")
+		end
 	end
-end
-for _, one in Drift.chances(Economy, lucky) do
-	local expected = one.chance * throws * 7
-	check(math.abs((counts[one.id] or 0) - expected) < 5 * math.sqrt(expected) + 1, `{one.id}: {counts[one.id]} thrown, {expected} said`)
+	for _, one in Drift.chances(Economy, lucky, machine) do
+		local expected = one.chance * throws * 7
+		check(math.abs((counts[one.id] or 0) - expected) < 5 * math.sqrt(expected) + 1, `{machine}, {one.id}: {counts[one.id]} thrown, {expected} said`)
+	end
 end
 
 -- what a roll makes of a toy ------------------------------------------------------
@@ -132,6 +140,22 @@ check(become({ { id = "enchant", trait = "wooden" } }, { id = "duck", trait = "r
 check(Drift.value(Economy, { { id = "jackpot" } }) == 10 and Drift.value(Economy, { { id = "vault" } }) == 100, "x10 and x100")
 check(Drift.value(Economy, { { id = "vault" }, { id = "vault" } }) == D.cap, "with a limit on one play")
 check(Drift.value(Economy, table.create(7, { id = "chip" })) >= D.floor, "bad rolls never take more than half")
+
+-- at Toy Drop and the Toy Cannon a rare roll changes every toy on show
+do
+	local toys = { { id = "a", rarity = 1, new = true }, { id = "b", rarity = 6, trait = "wooden" }, { id = "c", rarity = 7 } }
+	local cards: { any } = { { id = "none" }, { id = "rankup" }, { id = "sweet" } }
+	check(Drift.turnsAt(cards) == 2 and Drift.turnsAt({ { id = "jackpot" } }) == nil, "a roll that only pays more changes no toy")
+	local turned = Drift.turn(cards, toys, pick)
+	check(turned[1].rarity == 2 and turned[2].rarity == 7 and turned[3].rarity == 7, "each goes up from its own rarity")
+	check(turned[1].was == 1 and turned[1].id == "toy of 2" and not turned[1].new and turned[2].trait == "wooden" and turned[3].id == "c", "and remembers it")
+	check(cards[2].tier == nil and toys[1].id == "a", "the card names no rarity, and the machine keeps its own toys")
+	cards = { { id = "divine", trait = "galaxy" } }
+	for _, toy in Drift.turn(cards, toys, pick) do
+		check(toy.rarity == Drift.Divine and toy.trait == "galaxy" and toy.gift and toy.size == "large", "a DIVINE ROLL makes all of them Divine")
+	end
+	check(cards[1].tier == Drift.Divine, "and says so")
+end
 
 -- the saves -------------------------------------------------------------------------
 local fresh = Rules.newData()

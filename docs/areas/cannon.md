@@ -4,7 +4,7 @@ The third machine that gives toys, late in the game: toys slide past on five she
 
 **Read:** the [drop](drop.md) and [claw](claw.md) cards. The menu, counter, path window, reveal and delivery are shared.
 
-**Check:** `bash tools/test.sh cannon cannon_play cannon_upgrade drop_play drop_upgrade models flicker corners map`. Then film it: [previews](../guides/previews.md#toy-cannon).
+**Check:** `bash tools/test.sh cannon cannon_play cannon_dice cannon_upgrade drop_play drop_upgrade models flicker corners map`. Then film it: [previews](../guides/previews.md#toy-cannon).
 
 ## Rules
 
@@ -16,6 +16,7 @@ The third machine that gives toys, late in the game: toys slide past on five she
 ## How a round goes
 
 0. The fuse goes from its stand into the socket on the breech and stays there for the round (`Insert`, see the claw card).
+1. The player's [dice](dice.md) roll. Bad: a stronger wind, a faster power bar. Good: a bigger ball, slower toys, one more ball. The rare rolls change every toy on the shelves.
 1. Three balls, 20 seconds each, then it fires by itself. Each ball has its own wind.
 2. Power goes from none to full in 1.2 seconds and back. The marks on the bar are where each row starts to be in reach.
 3. The further back, the more traits: rows 3 and 4 have 2 and 3 times the chance, the gold row always one. The gold ring adds 25% worth, the bumper knocks balls back.
@@ -34,6 +35,9 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 - Sliding toys wear no trait outline (`ToyModel.restless`): it was traced again all the time and trailed behind.
 - The camera stands far back with a narrow view: big toys and no row over another. Lower than about 12 studs, the front rows hide the back ones. The row plates match the power bar.
 - Played from the stand beside it (`src/server/PlayStand.luau`, claw card): PLAY (E) starts at once, ODDS (F, D-pad down) opens the window. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
+
+- What the dice change is a copy of the rules, `Cannon.rules`: pass its result on, never `Economy`, or client and server fly different balls.
+- Once the dice are out the fuse is spent: leaving gives the plain front-row toy (`CannonGame.give`). A refund there was a free new roll.
 
 ## Gaps
 

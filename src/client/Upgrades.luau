@@ -366,7 +366,7 @@ local function diceEntries(state: any, actions: Panels.Actions): { Entry }
 	list[1] = row("Dice a play", tostring(mine.count), tostring(more.count)) -- a die's own faces stay the same
 	table.remove(list, 2)
 	table.insert(out, {
-		id = "count", name = `{mine.count} Dice`, about = "Every die gets its own roll. More dice, more rare rolls", icon = "luck", owned = true, level = mine.count, max = most,
+		id = "count", name = `{mine.count} Dice`, about = "They roll at the claw, Toy Drop and the Toy Cannon, for you and your workers", icon = "luck", owned = true, level = mine.count, max = most,
 		price = if missing then nil else price, locked = missing, rows = list, perk = "", arrive = `{mine.count} Dice`, look = `count{mine.count}{mine.worn}`, style = "claw",
 		parts = function()
 			return UpgradeShow.fit(UpgradeShow.fromSpecs(DiceModels.heap(DiceKinds.get(mine.worn).id, mine.count)))

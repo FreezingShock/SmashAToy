@@ -14,8 +14,10 @@ local Drift = {}
 export type Card = {
 	-- "push", "none" (hold), "chip", "gold", "pull", "star", a star special ("trait", "twin", "scramble") or a
 	-- rare roll by its id in DiceKinds
+	-- or an ordinary roll of Toy Drop or the Toy Cannon by its id there ("gust_left", "pegs", "extra")
 	id: string,
-	way: string?, -- push: "up", "left" or "right"
+	way: string?, -- push: "up", "left" or "right"; shift: "left" or "right"
+	pegs: { string }?, -- pegs: the ones it lights (Drop.roll)
 	star: boolean?, -- it shows the star face
 	x: number?, -- pull: the place it pulls toward, the picked toy
 	z: number?,
@@ -51,33 +53,33 @@ end
 
 export type Chance = { id: string, chance: number }
 
--- the chance of each face when one die of this set is rolled, adding up to 1
-function Drift.chances(economy: any, set: Set): { Chance }
+-- The chance of each face when one die of this set is rolled, adding up to 1. `machine` is "claw" (when left
+-- out), "drop" or "cannon": the same luck everywhere, and ordinary faces that fit the machine.
+function Drift.chances(economy: any, set: Set, machine: string?): { Chance }
 	local rules, luck = economy.Drift, Drift.luck(economy, set)
-	local bad = mix(rules.bad, luck)
+	local deck = rules.decks[machine or "claw"]
 	local out: { Chance } = {}
 	local left = 1
 	local function add(id: string, chance: number)
 		table.insert(out, { id = id, chance = chance })
 		left -= chance
 	end
-	for _, way in { "up", "left", "right" } do
-		add(way, bad * (1 - rules.chips) / 3)
+	for _, group in { "bad", "gold", "pull" } do
+		for _, face in deck[group] do
+			add(face[1], mix(rules[group], luck) * face[2])
+		end
 	end
-	add("chip", bad * rules.chips)
-	add("gold", mix(rules.gold, luck))
-	add("pull", mix(rules.pull, luck))
 	add("star", rules.star)
 	for _, rare in rules.rare do
 		-- from one to the other by the same factor for every bit of luck
 		add(rare.id, 1 / (rare.from * (rare.to / rare.from) ^ luck))
 	end
-	table.insert(out, 5, { id = "hold", chance = left })
+	table.insert(out, #deck.bad + 1, { id = "hold", chance = left })
 	return out
 end
 
-function Drift.chance(economy: any, set: Set, id: string): number
-	for _, one in Drift.chances(economy, set) do
+function Drift.chance(economy: any, set: Set, id: string, machine: string?): number
+	for _, one in Drift.chances(economy, set, machine) do
 		if one.id == id then
 			return one.chance
 		end
@@ -86,8 +88,8 @@ function Drift.chance(economy: any, set: Set, id: string): number
 end
 
 -- the chance that at least one die of a play shows this face
-function Drift.often(economy: any, set: Set, id: string): number
-	local chance = Drift.chance(economy, set, id)
+function Drift.often(economy: any, set: Set, id: string, machine: string?): number
+	local chance = Drift.chance(economy, set, id, machine)
 	-- the same as 1 - (1 - chance) ^ count, without losing the smallest ones to rounding
 	return if chance < 1e-6 then chance * set.count else 1 - (1 - chance) ^ set.count
 end
@@ -116,7 +118,7 @@ end
 
 -- the card a face makes. `stars` counts the star faces so far in this play, this one included: three set a
 -- trait on every toy or bring a twin (`first` says which), four scramble, five do the other one too.
-function Drift.card(config: any, face: string, toys: number, random: (number) -> number, stars: number, first: string, pick: { x: number, z: number }): Card
+function Drift.card(config: any, face: string, toys: number, random: (number) -> number, stars: number, first: string, pick: { x: number, z: number }?): Card
 	local card: Card = { id = "none" }
 	local roll = DiceKinds.roll(face)
 	if roll and roll.rank or face == "chip" then
@@ -125,14 +127,18 @@ function Drift.card(config: any, face: string, toys: number, random: (number) ->
 		card.id, card.way = "push", face
 	elseif face == "gold" then
 		card.id = "gold"
-	elseif face == "pull" then
+	elseif face == "pull" and pick then
 		card.id, card.x, card.z = "pull", pick.x, pick.z
+	elseif face == "shift" then
+		card.id, card.way = "shift", if random(2) == 1 then "left" else "right"
 	elseif face == "star" then
 		card.star = true
 		card.id = if stars == 3 then first
 			elseif stars == 4 then "scramble"
 			elseif stars == 5 then (if first == "trait" then "twin" else "trait")
 			else "star"
+	elseif roll and face ~= "hold" then
+		card.id = face -- one of Toy Drop's or the Toy Cannon's
 	end
 	if card.id == "scramble" then
 		local order = {}
@@ -153,11 +159,11 @@ function Drift.card(config: any, face: string, toys: number, random: (number) ->
 	return card
 end
 
--- one throw of the player's dice. The rare rolls come last, the rarest at the very end: they never move the
+-- One throw of the player's dice at a machine with so many toys; only the claw has a `pick`. The rare rolls come last, the rarest at the very end: they never move the
 -- claw, so the order changes nothing but the suspense.
-function Drift.roll(config: any, economy: any, toys: number, random: (number) -> number, set: Set, pick: { x: number, z: number }): { Card }
+function Drift.roll(config: any, economy: any, toys: number, random: (number) -> number, set: Set, pick: { x: number, z: number }?, machine: string?): { Card }
 	local plain: { Card }, rare: { Card } = {}, {}
-	local chances = Drift.chances(economy, set)
+	local chances = Drift.chances(economy, set, machine)
 	local stars, first = 0, if random(2) == 1 then "trait" else "twin"
 	for _ = 1, set.count do
 		local face, at = "hold", fraction(random)
@@ -236,6 +242,59 @@ function Drift.become(cards: { Card }, prize: { id: string, trait: string?, size
 	return out
 end
 
+-- the rare rolls that make another toy of the one that is won
+local TURNS = { grow = true, enchant = true, rankup = true, mythic = true, bigbang = true, divine = true }
+
+-- the last card that does so, or nil
+function Drift.turnsAt(cards: { Card }): number?
+	local at = nil
+	for i, card in cards do
+		at = if TURNS[card.id] then i else at
+	end
+	return at
+end
+
+-- Every toy of a machine as the rare rolls leave it, for Toy Drop and the Toy Cannon, where the dice roll
+-- before anyone knows which toy is won. `was` keeps the rarity each one had. Divine and Mythic write on their
+-- card what everything became; a rank up is a different rarity for each toy, so its card names none.
+function Drift.turn(cards: { Card }, toys: { any }, pick: (tier: number) -> string): { any }
+	local out = {}
+	for i, toy in toys do
+		local into = Drift.become(cards, toy, toy.rarity or 1, pick)
+		local new = table.clone(toy)
+		new.new = if into.id == toy.id then toy.new else nil
+		new.id, new.size, new.rarity, new.was, new.lifted = into.id, into.size, into.tier, toy.rarity or 1, into.lifted
+		if new.trait ~= into.trait then
+			new.trait, new.gift = into.trait, true
+		end
+		out[i] = new
+	end
+	for _, card in cards do
+		card.kept = nil
+		card.tier = if card.id == "mythic" then Drift.Divine - 1 elseif card.id == "divine" then Drift.Divine else nil
+	end
+	return out
+end
+
+-- a second toy comes along
+function Drift.twin(cards: { Card }): boolean
+	for _, card in cards do
+		if card.id == "twin" then
+			return true
+		end
+	end
+	return false
+end
+
+-- how many of the dice show this
+function Drift.count(cards: { Card }, id: string): number
+	local count = 0
+	for _, card in cards do
+		count += if card.id == id then 1 else 0
+	end
+	return count
+end
+
 -- seconds from the hit before a card, or from the wait, to this card's own, in a throw of `count` dice
 function Drift.gap(config: any, card: Card, count: number): number
 	return config.Drift.Rush / count + (config.Drift.Tease[Drift.rank(card)] or 0)
@@ -259,7 +318,18 @@ function Drift.hits(config: any, cards: { Card }, start: number): { number }
 	return out
 end
 
--- every toy with this trait, unless its own is worth more
+-- every toy with this trait, unless its own is worth more. At the machines without a claw a toy that takes it
+-- is marked: `gift`, and `had` for the trait it stood there with
+function Drift.gift(toys: { any }, trait: string): { any }
+	local out = Drift.dress(toys :: any, trait) :: { any }
+	for i, toy in out do
+		if toy ~= toys[i] then
+			toy.gift, toy.had = true, toys[i].trait
+		end
+	end
+	return out
+end
+
 function Drift.dress(toys: { Claw.Prize }, trait: string): { Claw.Prize }
 	local out = {}
 	for i, prize in toys do

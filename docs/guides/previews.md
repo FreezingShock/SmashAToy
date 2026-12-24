@@ -101,7 +101,7 @@ Other cards: `twin`, `scramble`, `trait_golden` (any trait), `chip`, `sweet`, `g
 ## Toy Drop
 
 ```
-lune run tools/claw/film /tmp/drop.json drop [phone] [tier=N] [stage=N] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip] [leave]
+lune run tools/claw/film /tmp/drop.json drop [phone] [tier=N] [stage=N] [kind=1..9] [cards=gust_left,shift,pegs,nudge] [nudge=2:A,5:D] [skip] [leave]
 node tools/claw/render.mjs /tmp/drop.json /tmp/drop [chute+30,fall+20,land+12,shown+0]
 lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /tmp/drops.json /tmp/drops    # the machines
 ```
@@ -111,7 +111,7 @@ Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for 
 ## Toy Cannon
 
 ```
-lune run tools/claw/film /tmp/can.json cannon tier=6 [phone] [stage=N] [show=8] [leave]    # a few minutes; a miss, then a hit
+lune run tools/claw/film /tmp/can.json cannon tier=6 [phone] [stage=N] [kind=1..9] [cards=gust_right,fuse,bigball,slow,extra] [show=8] [leave]    # a few minutes; a miss, then a hit
 node tools/claw/render.mjs /tmp/can.json /tmp/can [aim+40,fly+8,fly2+14,result+30]
 lune run tools/machines/cannons /tmp/c.json && node tools/machines/cannons.mjs /tmp/c.json /tmp/c    # the machines
 ```

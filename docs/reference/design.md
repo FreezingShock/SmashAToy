@@ -21,6 +21,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
   - Good: Pocket Gold adds 15%, a Magnet pulls the claw back, three Stars put a trait on every toy or grab a second one, four scramble the toys.
   - Rare, each with its own scene: Sweet Deal (+50%), Growth Spurt (a size up), Enchantment (a trait, most likely the dice's own), Rank Up (a rarity up), Jackpot (x10), Mythic Roll, Big Bang (Colossal and a top trait), Vault Buster (x100) and DIVINE ROLL (Divine, x3, a trait, a size up). A roll for a rarity the toy already has pays x3.
   - Luck comes 65% from the best of nine kinds (Oak, Frost, Inferno, Thunder, Midas, Brilliant, Prism, Galaxy, Celestial) and 35% from the claw gear, "Dice polish". A DIVINE ROLL goes from about 1 in 1,000,000 plays to 1 in 1,000. One play multiplies a toy by 1,000 at most.
+  - Toy Drop, the Toy Cannon and workers roll them too, with each machine's own ordinary rolls.
   - Saves from before keep five dice and the kind that matches their claw gear.
   - SKIP (F, or B on a gamepad), or a press once the dice have shown, jumps to the drop. Every die still counts.
 - The ODDS window shows the chance of every toy, trait and size before paying. Selling coins for Robux depends on that, so keep it.

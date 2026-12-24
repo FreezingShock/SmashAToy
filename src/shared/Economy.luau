@@ -86,18 +86,9 @@ Economy.Drop = {
 	priceShare = 0.4, -- its stages and rarities cost this share of the claw machine's
 	chute = { 0, 12 }, -- the first and last column the chute can let go over: wall to wall
 	sweep = 1.5, -- seconds from one end to the other
-	-- between the chute and the fall: three cards that each change something
-	cards = 3,
-	deck = {
-		{ id = "wind_left", name = "Wind left", about = "Every bounce leans left", chance = 0.22, wind = -1 },
-		{ id = "wind_right", name = "Wind right", about = "Every bounce leans right", chance = 0.22, wind = 1 },
-		{ id = "cups_left", name = "Toys left", about = "All toys move one cup left", chance = 0.145, slide = -1 },
-		{ id = "cups_right", name = "Toys right", about = "All toys move one cup right", chance = 0.145, slide = 1 },
-		{ id = "gold", name = "Gold pegs", about = "Three more gold pegs", chance = 0.17 },
-		{ id = "none", name = "Nothing", about = "Nothing changes", chance = 0.1 },
-	},
-	gust = 0.1, -- how much more often a bounce goes with the wind, for each card
-	cardPegs = 3, -- pegs a gold card lights
+	-- between the chute and the fall the player's dice roll (Economy.Drift, deck "drop")
+	gust = 0.1, -- how much more often a bounce goes with the wind, for each gust
+	dicePegs = 2, -- pegs a Gold Pegs roll lights
 	litPegs = { 5, 6, 7 }, -- gold pegs at the start, by stage of the machine
 	pegValue = 0.1, -- what each gold peg touched adds to the toy's worth
 	nudges = 3, -- pushes in one drop
@@ -136,6 +127,12 @@ Economy.Cannon = {
 	wind = 3.2, -- the hardest it blows
 	ring = 0.7, -- the gold ring's radius
 	ringValue = 0.25, -- what going through it adds to the toy's worth
+	-- what the player's dice do before the first ball (Economy.Drift, deck "cannon")
+	gust = 1.1, -- added to every ball's wind, for each gust
+	fuse = 0.85, -- a Short Fuse makes `charge` this much of what it was
+	bigger = 0.15, -- a Big Ball adds this to `reach`
+	slower = 0.8, -- Slow Shelves make the toys this much of their speed
+	most = { charge = 0.5, reach = 1.2, slow = 0.4, balls = 6 }, -- as far as any number of dice can push each
 }
 
 -- permanent extra on every sale, earned the first time each toy is won. Duplicates add nothing.
@@ -399,10 +396,16 @@ Economy.Drift = {
 	kinds = 0.65,
 	-- chances of one die at luck 0 and at luck 1. What is left over is a hold.
 	bad = { 0.44, 0.12 },
-	chips = 0.2, -- share of the bad rolls that chip the toy; the others are arrows
 	star = 0.12, -- the same at any luck
 	pull = { 0.04, 0.2 },
 	gold = { 0.15, 0.2 },
+	-- What the bad, gold and pull rolls are at each machine: the same dice, in that machine's own way. A list
+	-- shares its chance out.
+	decks = {
+		claw = { bad = { { "up", 0.8 / 3 }, { "left", 0.8 / 3 }, { "right", 0.8 / 3 }, { "chip", 0.2 } }, gold = { { "gold", 1 } }, pull = { { "pull", 1 } } },
+		drop = { bad = { { "gust_left", 0.3 }, { "gust_right", 0.3 }, { "shift", 0.4 } }, gold = { { "pegs", 1 } }, pull = { { "nudge", 1 } } },
+		cannon = { bad = { { "gust_left", 0.35 }, { "gust_right", 0.35 }, { "fuse", 0.3 } }, gold = { { "bigball", 1 } }, pull = { { "slow", 0.5 }, { "extra", 0.5 } } },
+	} :: { [string]: { [string]: { { any } } } },
 	-- the rare rolls, one in so many dice at luck 0 and at luck 1, least rare first
 	rare = {
 		{ id = "sweet", from = 40, to = 16 },

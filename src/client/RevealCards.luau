@@ -241,6 +241,11 @@ function RevealCards.specs(s: any, result: any): { any }
 	local grade = GRADES[result.grade] or GRADES.Win
 	-- to the hundredth: gold faces add up to numbers like 1.2999999999999998
 	local times = math.round((result.gold or 1) * 100) / 100
+	if (result.dice or 1) > 1 then
+		-- at Toy Drop and the Toy Cannon the dice have a card to themselves
+		table.insert(right, { title = "Your dice", icon = "luck", color = C.gold, text = `VALUE x{math.round(result.dice * 100) / 100}`, tint = C.gold, stamp = true })
+		times = math.round((result.gold or 1) / result.dice * 100) / 100
+	end
 	local gold = if times > 1 then `, gold x{times}` else ""
 	if result.machine == "drop" then
 		-- Toy Drop has no grab to grade: the gold pegs are its extra

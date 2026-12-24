@@ -5,6 +5,7 @@
 --
 -- Places are in the field's own units: x to the right, y up from the deck, z away from the player, with
 -- the muzzle at (0, 1.5, 0). Config.Cannon says how those become studs.
+local Drift = require(script.Parent.Drift)
 local Drop = require(script.Parent.Drop)
 local Rules = require(script.Parent.Rules)
 local Pool = require(script.Parent.Pool)
@@ -18,7 +19,8 @@ local STEP = 1 / 120
 local LONGEST = 5 -- seconds a ball can fly
 local BACK, FRONT = 24.5, -1
 
-export type Toy = { id: string, trait: string?, size: string?, row: number, x: number } -- x: where it stands at the start
+export type Toy = { id: string, trait: string?, size: string?, row: number, x: number, -- x: where it stands at the start
+	rarity: number?, chance: number?, new: boolean?, gift: boolean?, had: string?, was: number?, lifted: number? } -- as Drop.Cup
 export type Shot = { yaw: number, power: number, at: number } -- at: seconds into the round
 export type Flight = {
 	path: { Vector3 }, -- the ball, one place for every Cannon.Step
@@ -93,6 +95,10 @@ end
 function Cannon.toyAt(economy: any, toy: Toy, seconds: number): Vector3
 	local row = economy.Cannon.rows[toy.row]
 	local way = if toy.row % 2 == 1 then 1 else -1
+	local slow = economy.Cannon.slow
+	if slow and seconds > slow.at then
+		seconds = slow.at + (seconds - slow.at) * slow.to
+	end
 	local x = (toy.x + Cannon.Half + way * row.speed * seconds) % (Cannon.Half * 2) - Cannon.Half
 	return Vector3.new(x, row.y, row.z)
 end
@@ -134,13 +140,65 @@ function Cannon.powerFor(economy: any, row: number): number
 	return math.clamp((speed - rules.speed[1]) / (rules.speed[2] - rules.speed[1]), 0, 1)
 end
 
--- a new wind for every ball: none at times, otherwise a push to the right (positive) or left
+-- a new wind for every ball: none at times, otherwise a push to the right (positive) or left. Gusts the dice
+-- rolled come on top, never past the hardest it blows
 function Cannon.winds(economy: any, random: () -> number): { number }
-	local out = {}
-	for i = 1, economy.Cannon.balls do
-		out[i] = if random() < economy.Cannon.calm then 0 else (random() * 2 - 1) * economy.Cannon.wind
+	local out, rules = {}, economy.Cannon
+	for i = 1, rules.balls do
+		local wind = if random() < rules.calm then 0 else (random() * 2 - 1) * rules.wind
+		out[i] = math.clamp(wind + (rules.blow or 0), -rules.wind, rules.wind)
 	end
 	return out
+end
+
+-- the dice ------------------------------------------------------------------------------------------
+-- The player's dice roll once a round, before the first ball (Drift, deck "cannon"); a rolled die is a card.
+
+-- The rules of a round once its dice have hit, to hand to everything here in place of `economy`. `at` is when
+-- the toys slow down, in seconds of the round.
+function Cannon.rules(economy: any, cards: { Drift.Card }, at: number): any
+	local rules = table.clone(economy.Cannon)
+	local most = rules.most
+	rules.charge *= math.max(most.charge, rules.fuse ^ Drift.count(cards, "fuse"))
+	rules.reach = math.min(most.reach, rules.reach + rules.bigger * Drift.count(cards, "bigball"))
+	rules.balls = math.min(most.balls, rules.balls + Drift.count(cards, "extra"))
+	rules.slow = { at = at, to = math.max(most.slow, rules.slower ^ Drift.count(cards, "slow")) }
+	rules.blow = rules.gust * (Drift.count(cards, "gust_right") - Drift.count(cards, "gust_left"))
+	return setmetatable({ Cannon = rules }, { __index = economy })
+end
+
+-- The toys once the dice have hit; toy i stays toy i. What a rare roll makes of them comes after (Drift.turn).
+function Cannon.deal(toys: { Toy }, cards: { Drift.Card }): { Toy }
+	for _, card in cards do
+		if card.id == "scramble" then
+			local after = {}
+			for i, toy in toys do
+				local spot = toys[(card.order :: { number })[i]]
+				local moved = table.clone(toy)
+				moved.row, moved.x = spot.row, spot.x
+				after[i] = moved
+			end
+			toys = after
+		elseif card.id == "trait" then
+			toys = Drift.gift(toys, card.trait :: string)
+		end
+	end
+	return toys
+end
+
+-- the toy that comes along with toy `index` on a Twin Grab: the nearest other one of its row
+function Cannon.beside(economy: any, toys: { Toy }, index: number, seconds: number): number
+	local x = Cannon.toyAt(economy, toys[index], seconds).X
+	local best, least = index, math.huge
+	for i, toy in toys do
+		if i ~= index and toy.row == toys[index].row then
+			local off = math.abs(Cannon.toyAt(economy, toy, seconds).X - x)
+			if off < least then
+				best, least = i, off
+			end
+		end
+	end
+	return best
 end
 
 -- flies a ball until it touches a toy, or lands without one
@@ -197,7 +255,7 @@ function Cannon.along(flight: Flight, seconds: number): Vector3
 	return flight.path[low + 1]:Lerp(flight.path[math.min(low + 2, #flight.path)], i - low)
 end
 
--- with every ball gone: the toy of the front row nearest the middle, without its trait
+-- with every ball gone: the toy of the front row nearest the middle, without its trait unless the dice gave it
 function Cannon.consolation(economy: any, toys: { Toy }, seconds: number): (number, Toy)
 	local best, least = 1, math.huge
 	for i, toy in toys do
@@ -207,7 +265,7 @@ function Cannon.consolation(economy: any, toys: { Toy }, seconds: number): (numb
 		end
 	end
 	local plain = table.clone(toys[best])
-	plain.trait = nil
+	plain.trait = if plain.gift then plain.trait else nil
 	return best, plain
 end
 
