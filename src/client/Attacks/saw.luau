@@ -1,10 +1,4 @@
--- What the saw throws back while it is in the toy.
-local Particles = require(script.Parent.Parent.Particles)
+-- The tail of sparks the saw throws while it is in the toy. Those it always throws are `work` in Shared/Attacks.
+local Strike = require(script.Parent.Parent.Strike)
 
-return {
-	hit = function(ctx: any)
-		if ctx.target then
-			Particles.play("sawdust", ctx.target)
-		end
-	end,
-}
+return { hit = Strike.new("saw", { air = false, flare = 0.5 }) }

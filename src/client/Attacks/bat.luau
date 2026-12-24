@@ -1,14 +1,4 @@
--- The crack of the bat.
-local Fx = require(script.Parent.Parent.Fx)
-local Particles = require(script.Parent.Parent.Particles)
+-- The crack of the bat, and a comet of light where the ball would go.
+local Strike = require(script.Parent.Parent.Strike)
 
-return {
-	hit = function(ctx: any)
-		if ctx.target then
-			Particles.play("crack", ctx.target)
-			if ctx.own then
-				Fx.play("bat_crack")
-			end
-		end
-	end,
-}
+return { hit = Strike.new("bat", { sound = "bat_crack", last = "bat_crack", flare = 1 }) }

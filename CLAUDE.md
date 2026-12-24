@@ -29,7 +29,7 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 | Design system, title, settings, icons | `docs/areas/ui.md` |
 | Sounds, particles and highlights | `docs/areas/effects.md` |
 | Rewards: timed chests, Roblox Plus perks, friends, invites | `docs/areas/rewards.md` |
-| Robux shop, UPGRADES window, deals | `docs/areas/shop.md` |
+| Robux shop, UPGRADES window, deals; the owner's admin panel and commands | `docs/areas/shop.md`, `docs/areas/admin.md` |
 | Filming the game, short videos | `docs/areas/film.md` |
 | Running and testing in Roblox Studio | `docs/areas/studio.md` |
 | Merging branches, docs, repo tooling | `docs/areas/integration.md` |

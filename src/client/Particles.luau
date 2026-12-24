@@ -3,7 +3,10 @@
 --   local handle = Particles.attach("carry", part, opts)    loops on a part until handle:stop()
 --   Particles.screen("perfect", gui, UDim2.fromScale(x, y), opts)   flat, on a screen
 -- opts, all optional: color, accent (Color3), rarity, trait (ids), tier (1-7), scale, amount,
--- glow (1 or less: how strongly the glowing layers shine), z (on a screen: their ZIndex, 50 by itself).
+-- glow (1 or less: how strongly the glowing layers shine), z (on a screen: their ZIndex, 50 by itself),
+-- way (the direction that layers marked `ahead` fly in), at (attach only: where on the part, in its own space),
+-- on (attach only: an attachment of the caller's to follow instead).
+-- A looping effect can be turned down or up: handle.rate(0) rests it, handle.rate(1) is full.
 -- Follows the Particles and Reduce flashing settings, and keeps a budget so phones stay smooth.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,9 +26,9 @@ local Particles = {}
 
 export type Options = {
 	color: Color3?, accent: Color3?, rarity: string?, trait: string?, tier: number?, scale: number?, amount: number?, glow: number?,
-	z: number?,
+	z: number?, way: Vector3?, at: Vector3?, on: Attachment?,
 }
-export type Handle = { stop: (Handle) -> () }
+export type Handle = { stop: (Handle) -> (), rate: (number) -> () }
 
 local SLOTS = 4 -- emitters kept ready for each layer
 local PHONE_BUDGET, BUDGET = 260, 700 -- particles alive at once before bursts thin out
@@ -92,6 +95,7 @@ local function emitterFor(layer: any): ParticleEmitter
 	e.Transparency = sequence(layer.fade, 1)
 	e.LightEmission = layer.light
 	e.LightInfluence = 0
+	e.LockedToPart = layer.locked == true
 	e.ZOffset = layer.z or (if layer.sprite == "glow" then -1 else 0.5)
 	e.RotSpeed = NumberRange.new(-layer.spin, layer.spin)
 	e.Rotation = if layer.sprite == "ring" or layer.along then NumberRange.new(0) else NumberRange.new(0, 360)
@@ -170,8 +174,12 @@ local function slotFor(layer: any): any
 	return slot
 end
 
+function Particles.phone(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
 local function budget(): number
-	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then PHONE_BUDGET else BUDGET
+	return if Particles.phone() then PHONE_BUDGET else BUDGET
 end
 
 local paced = 1
@@ -194,7 +202,20 @@ local function share(count: number, places: number, i: number): number
 	return math.floor(count * i / places + 0.5) - math.floor(count * (i - 1) / places + 0.5)
 end
 
-local function burst(layer: any, at: CFrame, color: Color3, scale: number, amount: number, glow: number?)
+-- the frame a layer is laid out in: as the camera sees it, flat on the floor, or facing `way`
+local UPWARD = CFrame.Angles(-math.pi / 2, 0, 0) -- turns "up" to straight ahead
+local function laid(layer: any, at: CFrame, way: Vector3?): CFrame
+	if layer.floor then
+		return at * UPWARD
+	elseif layer.ahead and way and way.Magnitude > 0.01 then
+		local frame = CFrame.lookAt(at.Position, at.Position + way, if math.abs(way.Unit.Y) > 0.98 then Vector3.xAxis else Vector3.yAxis)
+		return if layer.spots then frame else frame * UPWARD
+	end
+	return at
+end
+
+local function burst(layer: any, middle: CFrame, color: Color3, scale: number, amount: number, glow: number?, way: Vector3?)
+	local at = laid(layer, middle, way)
 	local spots = Effects.spots(layer)
 	local count = math.max(1, math.floor(layer.n * #spots * amount + 0.5))
 	if alive > budget() then
@@ -214,7 +235,10 @@ local function burst(layer: any, at: CFrame, color: Color3, scale: number, amoun
 			slot.emitter.TimeScale = paced
 			slot.free = os.clock() + layer.life[2]
 			if layer.spots then
-				slot.attachment.WorldCFrame = at * CFrame.new(spot.x * scale, spot.y * scale, 0) * CFrame.Angles(0, 0, -math.rad(spot.way))
+				local lift = CFrame.Angles(math.rad(layer.lift or 0), 0, 0) -- out of the plane they lie in, toward its front
+				slot.attachment.WorldCFrame = at * CFrame.new(spot.x * scale, spot.y * scale, 0) * CFrame.Angles(0, 0, -math.rad(spot.way)) * lift
+			elseif layer.ahead then
+				slot.attachment.WorldCFrame = at
 			else
 				slot.attachment.WorldPosition = at.Position
 			end
@@ -256,9 +280,9 @@ function Particles.play(name: string, position: Vector3, options: Options?)
 		if layer.n and not skipped(layer, tier) then
 			local color = tintOf(layer, main, accent)
 			if layer.delay then
-				task.delay(layer.delay, burst, layer, at, color, scale, amount, opts.glow)
+				task.delay(layer.delay, burst, layer, at, color, scale, amount, opts.glow, opts.way)
 			else
-				burst(layer, at, color, scale, amount, opts.glow)
+				burst(layer, at, color, scale, amount, opts.glow, opts.way)
 			end
 		end
 	end
@@ -298,19 +322,34 @@ function Particles.attach(name: string, part: BasePart, options: Options?): Hand
 				end
 				table.insert(followers, { volume = volume, part = part, offset = offset })
 				holder = volume
+			elseif opts.on then
+				holder = opts.on
 			else
 				holder = Instance.new("Attachment")
+				if opts.at then
+					(holder :: Attachment).Position = opts.at
+				end
 				holder.Parent = part
 			end
 			emitter.Rate = layer.rate * (opts.amount or 1) * Settings.get("particles")
 			emitter.Enabled = emitter.Rate > 0
 			emitter.Parent = holder
-			table.insert(made, holder)
+			table.insert(made, if holder == opts.on then emitter else holder)
 			table.insert(running, { emitter = emitter, rate = layer.rate * (opts.amount or 1), life = layer.life[2] })
 		end
 	end
-	local handle = {}
+	local handle = { share = 1 }
 	handle.running = running
+	function handle.rate(share: number)
+		if share == handle.share then
+			return
+		end
+		handle.share = share
+		for _, one in running do
+			one.emitter.Rate = one.rate * share * Settings.get("particles")
+			one.emitter.Enabled = one.emitter.Rate > 0
+		end
+	end
 	function handle.stop()
 		if not looping[handle] then
 			return
@@ -351,8 +390,8 @@ Settings.changed(function(id)
 		local level = Settings.get("particles")
 		for handle in looping do
 			for _, one in handle.running do
-				one.emitter.Rate = one.rate * level
-				one.emitter.Enabled = level > 0
+				one.emitter.Rate = one.rate * handle.share * level
+				one.emitter.Enabled = one.emitter.Rate > 0
 			end
 		end
 	end

@@ -165,7 +165,6 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		local wide = if compact then tallArt else math.floor(tallArt * 1.5)
 		local picture = DealCard.art(item.id, item.hue, item.icon, wide, tallArt, panel.root)
 		picture.Position, picture.ZIndex = UDim2.fromOffset(edge, edge), 2
-		BookParts.corners(picture, color, block, { "tl", "bl" })
 		shine.glint(picture, { every = 5, delay = i * 0.3 })
 		local left = edge + wide + (if compact then 8 else 14)
 		local priceWidth = if compact then 64 else 110

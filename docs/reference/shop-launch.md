@@ -8,7 +8,7 @@ Nate decides this step; prices and sales are on Nate's account.
 
 Roblox's rules below were read on 2026-12-24: [passes](https://create.roblox.com/docs/production/monetization/passes), [developer products](https://create.roblox.com/docs/production/monetization/developer-products), [its Shop](https://create.roblox.com/docs/production/monetization/shop).
 
-1. Upload the sheets in `art/shop/sheets/` whose id in `StoreIds.sheets` is still 0 (7 to 9) and put the Image ids there.
+1. Upload any new sheet in `art/shop/sheets/` and put its Image id in `StoreIds.sheets`. All nine are up since 2026-12-24.
 2. Make each pass and product marked "yes" below, with the picture `art/shop/products/<id>.png` (512 x 512, the largest Roblox takes; it is cut to a circle), and put its id in `StoreIds.luau`. Done 2026-12-24 for all but the three with Lucky Potion time; `python3 tools/shop_check.py` compares them with Roblox.
    - **Passes stay off sale until launch.** Roblox always lists a pass in its own shop, so one on sale can be bought while ours is closed.
    - **Products stay unlisted** (Monetization, Shop, Item catalog, Hide from Shop). Our shop still sells them; a listed one can be bought past our checks.
@@ -25,7 +25,7 @@ The tables come from `Store.luau`: run `lune run tools/shop_launch` after any ch
 
 | Id | Name | Robux | Description to paste | Make it now |
 |---|---|---|---|---|
-| `double_coins` | Double Coins | 249 | Every sale pays double, forever. | yes |
+| `double_coins` | Double Coins | 199 | Every sale pays double, forever. | yes |
 | `vip` | VIP Smasher | 199 | Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign and arch. Forever. | yes |
 | `titan_arms` | Titan Arms | 149 | Every hit breaks 50% more, with every tool. Forever. | yes |
 | `quick_fuse` | Quick Fuse | 79 | Big tools recharge 50% faster. Forever. | yes |

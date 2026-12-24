@@ -22,7 +22,7 @@ function UpgradeShow.fromSpecs(specs: { any }): { Part }
 		local at, rot = spec[2], spec.rot or { 0, 0, 0 }
 		out[i] = {
 			cf = CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3])),
-			size = spec[1], color = spec[3], material = spec[4], shape = spec[5], loose = spec.name == "Tier",
+			size = spec[1], color = spec[3], material = spec[4], shape = spec[5], loose = spec.name == "Tier", transparency = spec.clear,
 		}
 	end
 	return out

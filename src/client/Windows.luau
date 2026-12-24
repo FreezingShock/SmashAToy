@@ -88,6 +88,11 @@ Windows.Buttons = {
 	{ text = "MY ARCADE", face = "lime", icon = "room" },
 }
 
+-- a window that not everybody has (server/OwnerKit)
+function Windows.register(name: string, build: Build)
+	BUILD[name] = build
+end
+
 function Windows.build(name: string, parent: Frame, compact: boolean, actions: Panels.Actions, focus: Focus?): Panels.Panel
 	local build = assert(BUILD[name], `no window called "{name}"`)
 	return build(parent, compact, actions, focus)

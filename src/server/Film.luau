@@ -14,6 +14,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local FilmShots = require(Shared.FilmShots)
+local Economy = require(Shared.Economy)
+local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent
@@ -144,8 +146,19 @@ local act: { [string]: (Kit, any, any) -> () } = {
 			kit.press(s, "dropPlay")
 		elseif machine == "cannon" then
 			kit.press(s, "cannonPlay")
+		elseif machine == "chute" then
+			kit.press(s, "ride")
 		else
 			kit.press(s, "play", s.data.tier)
+		end
+	end,
+	-- straight to the next rarity, which is the rebuild with its own camera
+	upgrade = function(kit, s)
+		for _, stop in Rules.clawPath(s.data, Economy) do
+			if stop.tier > s.data.tier then
+				kit.press(s, "clawUp", stop.index)
+				return
+			end
 		end
 	end,
 	sell = function(kit)

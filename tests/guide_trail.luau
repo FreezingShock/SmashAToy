@@ -365,18 +365,24 @@ do
 	local setGoal = Guide.setGoal
 	Guide.setGoal = function() end
 	local toy = game.plot:FindFirstChild("Toy"):FindFirstChildOfClass("Model"):FindFirstChild("Body")
-	local frame, size = toy:GetBoundingBox()
-	local top = frame.Position.Y + size.Y / 2
 	setGoal({ spot = V.new(room.x, 0, room.z), kind = "smash", target = "pad", room = state.plot, level = 0 })
 	game.goTo(V.new(room.x, 1, room.z + out * 42))
 	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(V.new(room.x, 14, room.z + out * 46), V.new(room.x, 3, room.z))
 	Mock.step(1)
 	check(deck and asked and asked.model == deck and asked.colors == Looks.Goals.smash.colors, "the smash pad is outlined on the way to it")
-	local lowest = math.huge
-	for _, d in trail().GoalArrow:GetChildren() do
-		lowest = math.min(lowest, d.Position.Y)
+	local function noArrow()
+		for _, d in trail().GoalArrow:GetChildren() do
+			check(d.Position.Y > 1000, "no arrow points down at the smash pad")
+		end
+		local glowing = trail().GoalGlow
+		check(glowing:FindFirstChildOfClass("Beam").Width0 == 0 and glowing:FindFirstChildOfClass("PointLight").Brightness == 0, "nor its light")
 	end
-	check(top > 3 and lowest > top, `the arrow hangs over the toy, not in it: {lowest}`)
+	noArrow()
+	local marching = 0
+	for _, d in trail():GetChildren() do
+		marching += if d.Name == "TrailVoxel" and d.Position.Y < 100 then 1 else 0
+	end
+	check(marching > 0, "the floor arrows still lead to the pad")
 	for _, d in trail():GetChildren() do
 		local off = d:IsA("BasePart") and d.Position - V.new(room.x, 0, room.z)
 		check(not off or math.max(math.abs(off.X), math.abs(off.Z)) > Layout.smashBay.padSize / 2 or d.Name == "GoalGlow", "nothing circles the goal")
