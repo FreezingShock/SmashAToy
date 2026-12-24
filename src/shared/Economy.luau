@@ -190,23 +190,23 @@ function Economy.price(tier: number, minutes: number): number
 	return math.floor(coins / step + 0.5) * step
 end
 
--- What the buttons that build the Arcade cost, by id (shared/Builds): cheap, under five minutes of play for all
--- of them. The Toy Cannon's is Economy.Cannon.build; the golden arch is a VIP's, free.
+-- What the buttons that build the Arcade cost, by id (shared/Builds): cheap. The first thirteen together
+-- cost about three toys, so the first better claw machine still comes at two minutes (design/economy_sim.py). The Toy Cannon's is Economy.Cannon.build; the golden arch is a VIP's, free.
 Economy.Builds = {
 	claw = 50, -- what a new player starts with
-	rail = Economy.price(1, 0.2),
-	bench = Economy.price(1, 0.25),
-	shelves = Economy.price(1, 0.3),
-	bags = Economy.price(1, 0.35),
-	drop = Economy.price(2, 0.25),
-	plants = Economy.price(2, 0.15),
-	chute = Economy.price(2, 0.3),
-	zone1 = Economy.price(2, 0.2),
-	buyer = Economy.price(2, 0.3),
-	zone2 = Economy.price(3, 0.2),
-	charms = Economy.price(3, 0.15),
-	art = Economy.price(3, 0.15),
-	keepers = Economy.price(3, 0.25),
+	rail = 20,
+	bench = 25,
+	shelves = 30,
+	bags = 30,
+	drop = 50,
+	plants = 30,
+	chute = 60,
+	zone1 = 40,
+	buyer = 50,
+	zone2 = 150,
+	charms = 100,
+	art = 100,
+	keepers = 200,
 	zone3 = Economy.price(4, 0.2),
 	trim = Economy.price(4, 0.15),
 	zone4 = Economy.price(5, 0.2),

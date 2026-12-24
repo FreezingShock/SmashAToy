@@ -38,7 +38,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 
 Seven tiers, one per rarity from Common to Divine. The claw machine is upgraded at the machine itself, along one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. The plot gains decorations as you upgrade.
 
-A new Arcade is empty and is bought thing by thing with buttons on the floor ([card](../areas/tycoon.md)). In the economy sim, an average player has pressed the last of them after 17 minutes. The first better claw machine comes after about 7 minutes instead of 2, Divine after 66 instead of 62, and everything after about 121, as before.
+A new Arcade is empty and is bought thing by thing with buttons on the floor ([card](../areas/tycoon.md)). In the economy sim, an average player following the guide gets the first better claw machine after 2 minutes, as before the buttons, and Rare after about 6 instead of 4; a player who buys every button first gets the first better one after about 5. Total time does not change. The last cheap button comes at about 18 minutes.
 
 Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
 

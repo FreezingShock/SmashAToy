@@ -218,9 +218,9 @@ def play(sd,seed,log=False,maxT=12*3600,goal=None,perks={},number=0,kept=[]):
       for i in open_:
         p=min(BUILD[i],c) if i=='claw' else BUILD[i]
         # the guide's rule (shared/Goals): not with the coins the next play needs, and the claw's next step
-        # first when that is cheaper
+        # first unless that costs over twice as much
         step=(STAGE[tier][stage-1] if stage<3 else UNLOCK[tier+1]) if stage<3 or tier<6 else 1e12
-        if (i=='claw' or p<=step) and c-p>=(0 if i=='claw' else TOYS[tier]['play']): c-=p;T+=STROLL;stood.add(i);ev_.append((T/60,'build '+i))
+        if (i=='claw' or p<=step/2) and c-p>=(0 if i=='claw' else TOYS[tier]['play']): c-=p;T+=STROLL;stood.add(i);ev_.append((T/60,'build '+i))
     return c,T
   c,T=build(c,T)
   while T<maxT:
