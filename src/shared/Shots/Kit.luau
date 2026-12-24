@@ -11,6 +11,7 @@
 --   cues(shot)            particles, sounds, lights and shakes, each at a time (see Cue)
 
 local Tiers = require(script.Parent.Parent.Tiers)
+local ToolKit = require(script.Parent.Parent.Models.ToolKit) :: any
 local ToolModels = require(script.Parent.Parent.Models.ToolModels) :: any
 
 local Kit = {}
@@ -29,6 +30,7 @@ export type Shot = {
 	detail: number, -- 0 to 1: how many pieces, fewer on phones
 	tier: number?, -- the weapon's stage, 0 to 5
 	free: boolean?, -- there is no toy: it lands on the floor or a wall
+	pale: boolean?, -- CRYSTAL in the pale colors only the nuke's blast has
 	calm: boolean, -- Reduce flashing is on: no flicker and nothing bright and big
 }
 
@@ -210,11 +212,12 @@ local STAGES = {
 	{ rgb(90, 214, 255), rgb(150, 170, 255), rgb(240, 252, 255) },
 	{ rgb(124, 255, 91), rgb(255, 74, 206), rgb(240, 255, 214) },
 	{ rgb(255, 206, 50), rgb(255, 120, 44), rgb(255, 250, 214) },
-	{ rgb(255, 130, 236), rgb(100, 236, 255), rgb(255, 244, 255) },
+	{ rgb(255, 44, 180), rgb(0, 206, 255), rgb(255, 190, 236) },
 	{ rgb(176, 104, 255), rgb(90, 236, 255), rgb(255, 214, 250) },
 }
+local PALE = { rgb(255, 130, 236), rgb(100, 236, 255), rgb(255, 244, 255) }
 function Kit.tints(shot: Shot, main: Color3, second: Color3, hot: Color3): (Color3, Color3, Color3)
-	local own = STAGES[shot.tier or 0]
+	local own = if shot.pale and shot.tier == 4 then PALE else STAGES[shot.tier or 0]
 	if own then
 		return own[1], own[2], own[3]
 	end
@@ -223,9 +226,16 @@ end
 
 -- every color a stage's sparks may be
 Kit.Rainbow = { rgb(255, 84, 110), rgb(255, 170, 50), rgb(255, 238, 90), rgb(110, 255, 140), rgb(80, 214, 255), rgb(170, 110, 255), rgb(255, 100, 220) }
+local PRISM = {}
+for i, color in ToolKit.Prism do
+	PRISM[i] = rgb(color[1], color[2], color[3])
+end
 function Kit.pick(shot: Shot, i: number, main: Color3, second: Color3): Color3
 	if (shot.tier or 0) >= 5 then
 		return Kit.Rainbow[(i - 1) % #Kit.Rainbow + 1]
+	end
+	if shot.tier == 4 and not shot.pale then
+		return PRISM[(i - 1) % #PRISM + 1]
 	end
 	return if i % 2 == 0 then second else main
 end
@@ -237,14 +247,15 @@ local FIRE = {
 	{ rgb(255, 255, 255), rgb(255, 226, 150), rgb(255, 146, 60), rgb(70, 130, 230), rgb(92, 104, 140), rgb(66, 74, 104) },
 	{ rgb(244, 255, 200), rgb(170, 255, 90), rgb(60, 220, 110), rgb(196, 50, 170), rgb(84, 56, 130), rgb(52, 40, 96) },
 	{ rgb(255, 255, 224), rgb(255, 232, 90), rgb(255, 176, 30), rgb(206, 104, 30), rgb(132, 96, 84), rgb(96, 72, 80) },
-	{ rgb(255, 246, 255), rgb(255, 156, 238), rgb(112, 232, 255), rgb(156, 96, 246), rgb(140, 112, 200), rgb(104, 84, 164) },
+	{ rgb(255, 214, 246), rgb(255, 70, 190), rgb(0, 196, 255), rgb(132, 56, 240), rgb(108, 66, 200), rgb(78, 50, 160) },
 	{ rgb(255, 255, 255), rgb(130, 240, 255), rgb(190, 112, 255), rgb(255, 80, 200), rgb(84, 48, 150), rgb(44, 26, 92) },
 }
 for i, color in FIRE[0] do
 	FIRE[0][i] = Kit.grey(color)
 end
-function Kit.fire(x: number, tier: number?): (Color3, string)
-	local ramp = FIRE[tier or 0]
+local PALE_FIRE = { rgb(255, 246, 255), rgb(255, 156, 238), rgb(112, 232, 255), rgb(156, 96, 246), rgb(140, 112, 200), rgb(104, 84, 164) }
+function Kit.fire(x: number, tier: number?, pale: boolean?): (Color3, string)
+	local ramp = if pale and tier == 4 then PALE_FIRE else FIRE[tier or 0]
 	local color = ramp[#ramp]
 	for i = 2, #STEPS do
 		if x < STEPS[i] then

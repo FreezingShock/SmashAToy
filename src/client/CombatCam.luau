@@ -93,7 +93,6 @@ local under: { number }? = nil -- the player's own view in the last frame, in th
 local looked, snapped = Vector3.zero, 0
 local lastStrike = 0
 local attacked = -math.huge -- when this player last attacked, camera or not
-local straight = false -- on the way home from a combo
 local entered = 0 -- when the camera left the player's own view
 local held_: Instance?, blades = nil, {} :: { BasePart } -- the weapon in hand and its parts
 local lastSeen = 0
@@ -334,6 +333,10 @@ end
 
 function CombatCam.strike(info: any, target: Vector3, from: Vector3?, strike: number?, pace: number?)
 	attacked = os.clock()
+	local plan = CombatShot.Plans[info.id]
+	if plan and plan.direct then
+		return -- its shot takes the camera
+	end
 	if not enter() then
 		tell("not entered")
 		return
@@ -579,7 +582,6 @@ local function after(dt: number)
 		playing, waiting = if waiting.ends > now then waiting else playing, nil
 	end
 	if playing and hasEnded(playing, now, walking) then
-		straight = playing.name == "swing"
 		playing = nil
 		tell("ended", { late = now - lastStrike })
 	end
@@ -689,7 +691,7 @@ local function after(dt: number)
 		nextLook, looked = now + LOOK, free
 		-- A combo's seat was looked at when it was picked; a post passing by must not shove it about. On the
 		-- way home what it looks at sinks into the floor, and looking round from there pushed it into the player.
-		open = if calm or (straight and not play) then 1 else lookRound(pad + focus, pad + free)
+		open = if calm or not play then 1 else lookRound(pad + focus, pad + free)
 	end
 	-- in at once, or it would be seen passing through; out again gently
 	clear = if open < clear then open else clear + (open - clear) * (1 - math.exp(-8 * dt))

@@ -6,8 +6,7 @@
 -- the wind-up of one that shoots. It gets a Scene and returns a View. Everything is measured from
 -- the pad: angles in radians round the middle of it, heights from its top.
 --
--- A view holds still, or cuts straight to a new place. Slow sweeps make people motion sick; only the
--- rocket is ridden along with.
+-- A view holds still, or cuts straight to a new place. Slow sweeps make people motion sick.
 local CombatShot = {}
 
 export type View = {
@@ -40,7 +39,8 @@ export type Cut = { turn: number, high: number, reach: number }
 -- rank: a more important shot is not interrupted before it lands. lock: seconds after landing that
 -- it still holds the camera. stay: seconds after landing before the camera goes home.
 -- rate: how quickly the camera follows.
-export type Plan = { rank: number, lock: number, stay: number, rate: number }
+-- direct: no view for the wind-up, so the shot is one cut there and one home.
+export type Plan = { rank: number, lock: number, stay: number, rate: number, direct: boolean? }
 CombatShot.Plans = {
 	swing = { rank = 1, lock = 0, stay = 0, rate = 13 },
 	ready = { rank = 1, lock = 0, stay = 0, rate = 13 },
@@ -50,7 +50,7 @@ CombatShot.Plans = {
 	chompers = { rank = 2, lock = 0.4, stay = 1.6, rate = 13 },
 	dynamite = { rank = 3, lock = 0.35, stay = 0.7, rate = 14 },
 	anvil = { rank = 4, lock = 0.35, stay = 0.7, rate = 15 },
-	rocket = { rank = 4, lock = 0.4, stay = 0.8, rate = 17 },
+	rocket = { rank = 4, lock = 0.4, stay = 0.8, rate = 17, direct = true },
 	blackhole = { rank = 4, lock = 0.4, stay = 0.65, rate = 13 },
 	nuke = { rank = 5, lock = 0.9, stay = 1.7, rate = 13 },
 	-- the toy is finished; nothing takes the camera until the drops have been seen
@@ -149,17 +149,10 @@ function Views.anvil(s: Scene): View
 	return view(round(s.from) + s.side * 0.85, 2.8, back(s, 14), look, if hit then 66 else 74)
 end
 
--- rides beside the rocket, then breaks off to watch the blast
+-- one place at the side from the launch to the end of the blast; only its head turns, with the rocket
 function Views.rocket(s: Scene): View
-	local a = round(s.from)
-	if s.t >= s.delay * 0.9 then
-		return view(a + s.side * 0.7, 4.5, back(s, 17), middle(s), 72)
-	end
-	local along = (s.to - s.from) * Vector3.new(1, 0, 1)
-	local way = if along.Magnitude > 0.1 then along.Unit else -s.from.Unit
-	-- off to the side, or the player and the smoke would be in the way
-	local eye = s.at - way * 5 + Vector3.new(-way.Z, 0, way.X) * s.side * 6
-	return view(round(eye), s.from.Y + (s.at.Y - s.from.Y) * 0.4 + 3.4, math.max(out(eye), wide(s) + 7), s.at:Lerp(s.to, 0.6), 78)
+	local fly = math.clamp(s.t / math.max(s.delay, 0.01), 0, 1)
+	return view(round(s.from) + s.side * 0.7, 4.5, back(s, 17), s.at:Lerp(middle(s), 0.45 + 0.55 * fly), 74)
 end
 
 -- in close while it feeds, back as it snaps shut

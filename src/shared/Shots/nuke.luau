@@ -38,6 +38,7 @@ function Nuke.length(shot: Kit.Shot): number
 	return shot.delay + CLOUD
 end
 
+-- Nate wants this blast as bright as it is, so at CRYSTAL it keeps the pale colors the others gave up (Kit.tints)
 local function cloud(shot: Kit.Shot, t: number, put: Kit.Put)
 	local base = ground(shot)
 	local high, tier = tall(shot), shot.tier or 0
@@ -83,7 +84,7 @@ local function cloud(shot: Kit.Shot, t: number, put: Kit.Put)
 		local x = (i / stem + t * 0.55) % 1
 		local a = i * 2.4 + t * 2.2 + x * 2
 		local r = 1.3 + 2.6 * (1 - x) ^ 3
-		local color, look = Kit.fire(math.clamp(0.06 + t * 0.16 + (x - 0.5) * 0.2 + 0.12 * Kit.rand(shot.seed, i + 5), 0, 0.98), tier)
+		local color, look = Kit.fire(math.clamp(0.06 + t * 0.16 + (x - 0.5) * 0.2 + 0.12 * Kit.rand(shot.seed, i + 5), 0, 0.98), tier, true)
 		put("stem" .. i, look, CFrame.new(base + Vector3.new(math.cos(a) * r, x * high * rise, math.sin(a) * r)) * Kit.tumble(shot.seed, i, t * 0.4),
 			Vector3.one * math.max(0.05, 3 * math.min(1, t * 8) * fade), color)
 	end
@@ -95,12 +96,12 @@ local function cloud(shot: Kit.Shot, t: number, put: Kit.Put)
 		local roll = i * 1.7 - t * 3.6
 		local r = ring + math.cos(roll) * thick
 		local cool = math.clamp(0.02 + t * 0.15 + 0.3 * (0.5 + 0.5 * math.cos(roll)) + 0.12 * Kit.rand(shot.seed, i + 9), 0, 0.98)
-		local color, look = Kit.fire(cool, tier)
+		local color, look = Kit.fire(cool, tier, true)
 		put("cap" .. i, look, CFrame.new(top + Vector3.new(math.cos(a) * r, math.sin(roll) * thick, math.sin(a) * r)) * Kit.tumble(shot.seed, i + 30, t * 0.4),
 			Vector3.one * math.max(0.05, (2.3 + 1.4 * Kit.rand(shot.seed, i)) * math.min(1, t * 6) * fade), color)
 	end
 	if t < 1.1 then
-		local color, look = Kit.fire(math.min(0.98, 0.03 + t * 0.45), tier)
+		local color, look = Kit.fire(math.min(0.98, 0.03 + t * 0.45), tier, true)
 		put("crown", if look == "Neon" then "NeonBall" else "Ball", CFrame.new(top + Vector3.new(0, 1, 0)), Vector3.one * math.max(0.05, 9 * rise * (1 - (t / 1.1) ^ 3)), color)
 	end
 	-- a belt of light turning round the cap
@@ -149,6 +150,7 @@ local function cloud(shot: Kit.Shot, t: number, put: Kit.Put)
 end
 
 function Nuke.frame(shot: Kit.Shot, t: number, put: Kit.Put)
+	shot.pale = true
 	local d = shot.delay
 	local red = if (shot.tier or 0) == 0 then GREYED else RED
 	local main, second, hot = Kit.tints(shot, rgb(255, 170, 60), rgb(255, 84, 46), rgb(255, 248, 214))
@@ -196,6 +198,7 @@ function Nuke.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 end
 
 function Nuke.cues(shot: Kit.Shot): { Kit.Cue }
+	shot.pale = true
 	local main, second = Kit.tints(shot, rgb(255, 170, 60), rgb(255, 84, 46), Kit.WHITE)
 	local d = shot.delay
 	local cues: { Kit.Cue } = {

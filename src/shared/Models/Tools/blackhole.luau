@@ -36,11 +36,12 @@ return function(tier: number): { any }
 	k:group("orb")
 	k:ball(big, { 0, Y, 0 }, { 0, 0, 0 }, "Neon")
 	-- light bent round it, seen from the front and the back
-	k:hoop(at(0, Y, 0) * CFrame.Angles(math.rad(90), 0, 0), big * 0.56, 13, 0.07, 0.07, { 255, 232, 186 }, "Neon")
+	k:hoop(at(0, Y, 0) * CFrame.Angles(math.rad(90), 0, 0), big * 0.56, 13, 0.07, 0.07, if tier == 4 then { 255, 176, 40 } else { 255, 232, 186 }, "Neon")
 	k:hoop(at(0, Y, 0) * CFrame.Angles(math.rad(90), 0, 0), big * 0.68, 13, 0.05, 0.05, k.glow, "Neon", { clear = 0.35 })
 	-- the disc
 	k:group("ring")
-	local bands: { any } = { { 255, 250, 226 }, { 255, 196, 84 }, { 255, 106, 60 }, { 255, 70, 170 }, k.glow, k.glow2 }
+	local bands: { any } = if tier == 4 then { { 255, 176, 40 }, { 255, 84, 20 }, k.glow, { 144, 60, 255 }, { 0, 232, 140 }, k.glow2 } -- no white: it all shines together
+		else { { 255, 250, 226 }, { 255, 196, 84 }, { 255, 106, 60 }, { 255, 70, 170 }, k.glow, k.glow2 }
 	local flat = at(0, Y, 0) * TILT * CFrame.Angles(0, 0, math.rad(90))
 	for i, color in bands do
 		k:put(flat, { 0.13 - i * 0.016, big * 1.3 + i * 0.2, big * 1.3 + i * 0.2 }, color, "Neon", "Cylinder", { clear = math.max(0, (i - 2) * 0.13) })
@@ -66,7 +67,7 @@ return function(tier: number): { any }
 	if tier >= 4 then
 		for i = 1, 5 do
 			local turn = CFrame.Angles(0, i / 5 * math.pi * 2, 0)
-			k:put(turn * at(0, 0.86, -0.7) * CFrame.Angles(math.rad(-62), 0, 0), { 0.16, 0.5, 0.16 }, if i % 2 == 0 then k.glow2 else k.glow, "Neon", nil, { clear = 0.12 })
+			k:put(turn * at(0, 0.86, -0.7) * CFrame.Angles(math.rad(-62), 0, 0), { 0.16, 0.5, 0.16 }, if tier == 4 then k.Prism[i] elseif i % 2 == 0 then k.glow2 else k.glow, "Neon", nil, { clear = 0.12 })
 		end
 	end
 	if tier >= 5 then -- jets out of both poles, and three planets

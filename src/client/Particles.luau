@@ -26,6 +26,7 @@ local Particles = {}
 
 export type Options = {
 	color: Color3?, accent: Color3?, rarity: string?, trait: string?, tier: number?, scale: number?, amount: number?, glow: number?,
+	white: Color3?, -- what layers with the tint "white" get instead
 	z: number?, way: Vector3?, at: Vector3?, on: Attachment?,
 }
 export type Handle = { stop: (Handle) -> (), rate: (number) -> () }
@@ -59,13 +60,13 @@ local function colors(name: string, opts: Options): (Color3, Color3)
 	return color, accent or color:Lerp(Color3.new(1, 1, 1), 0.55)
 end
 
-local function tintOf(layer: any, main: Color3, accent: Color3): Color3
+local function tintOf(layer: any, main: Color3, accent: Color3, white: Color3?): Color3
 	if layer.tint == "main" then
 		return main
 	elseif layer.tint == "accent" then
 		return accent
 	elseif layer.tint == "white" then
-		return Color3.new(1, 1, 1)
+		return white or Color3.new(1, 1, 1)
 	end
 	return rgb(layer.tint)
 end
@@ -297,7 +298,7 @@ function Particles.play(name: string, position: Vector3, options: Options?)
 	for _, layer in effect do
 		local left = level(name, layer)
 		if layer.n and left > 0 and not skipped(layer, tier) then
-			local color = tintOf(layer, main, accent)
+			local color = tintOf(layer, main, accent, opts.white)
 			if layer.delay then
 				task.delay(layer.delay, burst, layer, at, color, scale, amount * left, opts.glow, opts.way)
 			else
@@ -322,7 +323,7 @@ function Particles.attach(name: string, part: BasePart, options: Options?): Hand
 	for _, layer in effect do
 		if layer.rate and not skipped(layer, tier) then
 			local emitter = emitterFor(layer)
-			paint(emitter, layer, tintOf(layer, main, accent), scale)
+			paint(emitter, layer, tintOf(layer, main, accent, opts.white), scale)
 			local holder: Instance
 			if layer.radius or layer.box then
 				local box = layer.box
@@ -547,7 +548,7 @@ function Particles.screen(name: string, parent: Instance, at: UDim2, options: Op
 		if layer.flash and Settings.on("calm") then
 			continue
 		end
-		local color = tintOf(layer, main, accent)
+		local color = tintOf(layer, main, accent, opts.white)
 		local spots = Effects.spots(layer)
 		local count = math.max(1, math.floor(layer.n * #spots * (opts.amount or 1) * setting + 0.5))
 		local fan = math.rad(math.min(180, layer.spread or 180))

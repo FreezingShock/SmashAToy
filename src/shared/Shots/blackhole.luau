@@ -8,9 +8,14 @@ local Kit = require(script.Parent.Kit)
 local rgb = Color3.fromRGB
 local VOID, HOT = Color3.new(0, 0, 0), rgb(255, 240, 206)
 -- the disc from the inside out, as gas that falls in really glows: hottest in the middle
-local bandsOf = Kit.faded({
+local BANDS = Kit.faded({
 	rgb(255, 250, 232), rgb(255, 226, 150), rgb(255, 176, 74), rgb(255, 116, 62), rgb(255, 76, 130), rgb(236, 74, 220), rgb(150, 88, 255), rgb(84, 130, 255), rgb(70, 214, 255),
 })
+-- CRYSTAL has no white-hot middle: there, all of it is light through a gem
+local GEM = { rgb(255, 176, 40), rgb(255, 120, 20), rgb(255, 60, 60), rgb(255, 36, 170), rgb(200, 40, 240), rgb(144, 60, 255), rgb(60, 90, 255), rgb(0, 206, 255), rgb(0, 232, 140) }
+local function bandsOf(shot: Kit.Shot): { Color3 }
+	return if shot.tier == 4 then GEM else BANDS(shot)
+end
 local HELD = Vector3.new(0, 2.2, 0) -- the middle of the hole on its stick (Models/Tools)
 local FLY = 0.24 -- share of the delay it is in the air
 local CRUNCH = 0.2 -- seconds after the hit until it is a point
