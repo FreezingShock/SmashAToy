@@ -9,6 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Builds = require(Shared:WaitForChild("Builds"))
 local Bags = require(Shared:WaitForChild("Bags"))
 local BagPose = require(Shared:WaitForChild("Models"):WaitForChild("BagPose"))
 local Economy = require(Shared:WaitForChild("Economy"))
@@ -500,6 +501,12 @@ local function ticketEntries(state: any, actions: Panels.Actions): { Entry }
 		})
 	end
 	local close: Press = { label = "GOT IT", face = "cyan", icon = "check", act = actions.close }
+	-- PLAY opens a machine's window, with its odds, once the machine is built
+	local function play(build: string, window: string, icon: string): Press
+		return if Builds.has(state, build) then { label = "PLAY", face = "lime", icon = icon, act = function()
+			actions.open(window)
+		end } else close
+	end
 	local every = (state.ticketEvery or Economy.Tickets.every) / 60
 	add("claw", "Claw Ticket", "ticket", rgb({ 255, 92, 190 }), state.tickets or 0,
 		"One free play on your newest claw machine. It is used by itself when you press PLAY.",
@@ -509,13 +516,13 @@ local function ticketEntries(state: any, actions: Panels.Actions): { Entry }
 		end })
 	add("capsule", "Drop Capsule", "capsule", rgb({ 255, 176, 64 }), state.capsules or 0,
 		"One go on Toy Drop, the peg board beside the claw.",
-		{ { name = "Comes from", value = `every {Economy.Drop.every} toys` } }, close)
+		{ { name = "Comes from", value = `every {Economy.Drop.every} toys` } }, play("drop", "drop", "capsule"))
 	add("fuse", "Cannon Fuse", "fuse", rgb({ 235, 64, 84 }), state.fuses or 0,
 		"One round at the Toy Cannon, which you build later.",
-		{ { name = "Comes from", value = "a frenzy" } }, close)
+		{ { name = "Comes from", value = "a frenzy" } }, play("cannon", "cannon", "fuse"))
 	add("worker", "Worker Ticket", "worker_ticket", rgb({ 80, 232, 255 }), state.workerTickets or 0,
 		"One ride on the Worker Chute for a new worker.",
-		{ { name = "Comes from", value = "Cores" } }, close)
+		{ { name = "Comes from", value = "Cores" } }, play("chute", "chute", "worker_ticket"))
 	return out
 end
 

@@ -4,6 +4,7 @@
 local Kit = require(script.Parent.Kit)
 
 local RED, CREAM, DARK = Color3.fromRGB(235, 64, 70), Color3.fromRGB(255, 240, 220), Color3.fromRGB(44, 46, 60)
+local NOSE = Vector3.new(0, 1.18, -2.28) -- the rocket's nose in the held model (Models/Tools)
 local RADIUS = 9
 local PUFFS = 14
 local PUFF_LIFE = 0.75
@@ -33,22 +34,34 @@ function Rocket.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 		local ahead = place(shot, t + 0.02)
 		local cf = Kit.aim(at, if (ahead - at).Magnitude > 0.01 then ahead else shot.to) * CFrame.Angles(0, 0, t * 14)
 		local along = CFrame.Angles(0, math.pi / 2, 0)
-		put("body", "Tube", cf * along, Vector3.new(2.4, 1, 1), CREAM)
-		put("nose", "Ball", cf * CFrame.new(0, 0, -1.2), Vector3.one, RED)
-		put("tip", "NeonBall", cf * CFrame.new(0, 0, -1.62), Vector3.one * 0.38, main)
-		put("band", "Tube", cf * CFrame.new(0, 0, -0.5) * along, Vector3.new(0.3, 1.08, 1.08), RED)
-		put("bell", "MetalTube", cf * CFrame.new(0, 0, 1.3) * along, Vector3.new(0.4, 0.8, 0.8), DARK)
+		-- the nose that was in the mouth of the launcher, and behind it the rest of the rocket in the same colors
+		local parts = Kit.parts("rocket", shot)
+		Kit.model(put, "nose", parts, "nose", NOSE, cf, 1)
+		local shell, red = CREAM, RED
+		for _, part in parts do
+			if part.group == "nose" then
+				local color = Color3.fromRGB(part[3][1], part[3][2], part[3][3])
+				if part[5] == "Cylinder" then
+					shell = color
+				elseif part[1][1] > 0.5 then
+					red = color
+				end
+			end
+		end
+		put("body", "Tube", cf * CFrame.new(0, 0, 0.9) * along, Vector3.new(1.5, 0.78, 0.78), shell)
+		put("band", "Tube", cf * CFrame.new(0, 0, 0.45) * along, Vector3.new(0.24, 0.86, 0.86), red)
+		put("bell", "MetalTube", cf * CFrame.new(0, 0, 1.72) * along, Vector3.new(0.3, 0.62, 0.62), DARK)
 		for i = 0, 1 do
-			put("fin" .. i, "Plastic", cf * CFrame.new(0, 0, 0.9) * CFrame.Angles(0, 0, i * math.pi / 2), Vector3.new(2.3, 0.16, 0.8), RED)
+			put("fin" .. i, "Plastic", cf * CFrame.new(0, 0, 1.35) * CFrame.Angles(0, 0, i * math.pi / 2), Vector3.new(1.8, 0.14, 0.62), red)
 		end
 		local lick = 1 + 0.35 * math.sin(t * 90)
-		put("flame", "NeonBall", cf * CFrame.new(0, 0, 1.85), Vector3.one * 0.75 * lick, hot)
+		put("flame", "NeonBall", cf * CFrame.new(0, 0, 2.1), Vector3.one * 0.65 * lick, hot)
 		-- a long flame in two colors, and the light it throws
-		local tail = cf * Vector3.new(0, 0, 1.4)
+		local tail = cf * Vector3.new(0, 0, 1.7)
 		Kit.ray(put, "burn", cf * Vector3.new(0, 0, 6.4 * lick), tail, 2, second, 0.05)
 		Kit.ray(put, "burnCore", cf * Vector3.new(0, 0, 4 * lick), tail, 1, hot, 0)
 		Kit.sheet(put, "burnGlow", "Glow", cf * Vector3.new(0, 0, 2), 5 * lick, main, Kit.calm(shot, 0.3))
-		Kit.sheet(put, "tipGlow", "Glow", cf * Vector3.new(0, 0, -1.6), 1.8, main, 0.35)
+		Kit.sheet(put, "tipGlow", "Glow", cf * Vector3.new(0, 0, -0.4), 1.5, main, 0.5)
 	end
 	-- the kick out of the tube: a ring behind it as it goes
 	local kick = Kit.ramp(t, 0, 0.3)

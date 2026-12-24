@@ -92,6 +92,8 @@ local offers = {
 	kit = { id = "first_smash", title = "NICE FIRST SALE!", line = "A head start, once per player." },
 	nuke = { id = "mini_nuke", title = "THAT'S A BIG ONE!", line = "Blow up the whole toy and keep the parts." },
 	pass = { id = "double_coins", title = "YOU SELL A LOT!", line = "That's 10 sales this visit already." },
+	anywhere = { id = "roll_anywhere", title = "ROLL FROM ANYWHERE", line = "You're not at the machine. With this pass you don't have to be.",
+		free = "Or walk there for free: NO THANKS shows you the way." },
 }
 local FPS = 30
 local function run(seconds: number, frame: (() -> ())?)

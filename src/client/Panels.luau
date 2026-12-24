@@ -29,6 +29,7 @@ export type Actions = {
 	equip: (string) -> (),
 	held: () -> string,
 	play: (number) -> (),
+	roll: (play: string, go: () -> ()) -> (), -- the other machines' PLAY and RIDE (Hud)
 	close: () -> (),
 	menu: () -> (), -- the title screen
 	open: (name: string, focus: { tab: string, item: string? }?) -> (), -- a name and focus from Windows.luau

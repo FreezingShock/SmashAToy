@@ -4,7 +4,6 @@
 local Kit = require(script.Parent.Kit)
 
 local MIDDLE = Vector3.new(0, 0, -1.72)
-local SCALE = 2
 local BACK = 0.6 -- seconds from the hit to the hand
 local SPIN = 34
 
@@ -47,10 +46,10 @@ function Disc.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	local at = place(shot, t)
 	local _, side = ways(shot)
 	local bank = 0.55 * math.sin(math.pi * Kit.ramp(t, shot.delay, shot.delay + BACK))
-	Kit.model(put, "disc", Kit.parts("disc", shot), "disc", MIDDLE, CFrame.new(at) * CFrame.fromAxisAngle(side:Cross(Vector3.yAxis), bank) * CFrame.Angles(0, -t * SPIN, 0), SCALE)
+	Kit.model(put, "disc", Kit.parts("disc", shot), "disc", MIDDLE, CFrame.new(at) * CFrame.fromAxisAngle(side:Cross(Vector3.yAxis), bank) * CFrame.Angles(0, -t * SPIN, 0), 1)
 	local main, second, hot = Kit.tints(shot, Color3.fromRGB(61, 245, 255), Color3.fromRGB(255, 120, 74), Color3.fromRGB(255, 240, 170))
-	Kit.sheet(put, "aura", "Glow", at, 7, main, Kit.calm(shot, 0.45))
-	Kit.flat(put, "rim", "Ring", CFrame.new(at) * CFrame.fromAxisAngle(side:Cross(Vector3.yAxis), bank), 5.6 + 0.4 * math.sin(t * 50), second, 0.15)
+	Kit.sheet(put, "aura", "Glow", at, 4.4, main, Kit.calm(shot, 0.6))
+	Kit.flat(put, "rim", "Ring", CFrame.new(at) * CFrame.fromAxisAngle(side:Cross(Vector3.yAxis), bank), 3.6 + 0.2 * math.sin(t * 50), second, 0.35)
 	-- a ribbon of where it has just been
 	local n = Kit.count(shot, 9)
 	for i = 1, n do
@@ -58,8 +57,8 @@ function Disc.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 		if b > 0 then
 			local p, q = place(shot, a), place(shot, b)
 			if (p - q).Magnitude > 0.05 then
-				put("trail" .. i, "Neon", Kit.aim((p + q) / 2, q), Vector3.new(3.6 * (1 - i / (n + 1)), 0.08, (p - q).Magnitude), main, 0.45 + 0.5 * i / n)
-				Kit.ray(put, "wake" .. i, q, p, 4.6 * (1 - i / (n + 2)), if i % 2 == 0 then second else main, 0.35 + 0.6 * i / n)
+				put("trail" .. i, "Neon", Kit.aim((p + q) / 2, q), Vector3.new(2.1 * (1 - i / (n + 1)), 0.08, (p - q).Magnitude), main, 0.45 + 0.5 * i / n)
+				Kit.ray(put, "wake" .. i, q, p, 3 * (1 - i / (n + 2)), if i % 2 == 0 then second else main, 0.35 + 0.6 * i / n)
 			end
 		end
 	end

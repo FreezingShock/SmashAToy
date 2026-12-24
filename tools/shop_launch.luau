@@ -22,6 +22,7 @@ local TEXT = {
 	unlimited_bag = "A black hole on your back: a bag that never fills up. Yours forever.",
 	confetti_smash = "Every toy you finish bursts into confetti that everyone nearby can see. Just for looks.",
 	rainbow_claw = "Your claw changes color as it moves. Just for looks.",
+	roll_anywhere = "Play your claw machine, Toy Drop, Toy Cannon and Worker Chute from anywhere. You still need the coins, ticket, capsule or fuse for each play. Forever.",
 	confetti_pop = "3 pops of confetti that everyone nearby can see. Use them whenever you like.",
 	loose_change = "A few coins to finish an upgrade.",
 	frenzy_now = "2 minutes of Frenzy: smash twice as fast, and parts pay 50% more. Start it whenever you like.",
