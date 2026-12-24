@@ -33,6 +33,7 @@ local PixelSign = require(script.Parent.PixelSign)
 local RebirthStand = require(script.Parent.RebirthStand)
 local SellStand = require(script.Parent.SellStand)
 local PlayStand = require(script.Parent.PlayStand)
+local PlayStands = require(Shared.PlayStands)
 local KeeperShelf = require(script.Parent.KeeperShelf)
 local Landmarks = require(script.Parent.Landmarks)
 local ModelLoader = require(script.Parent.ModelLoader)
@@ -354,6 +355,7 @@ function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.prompts.claw:SetAttribute("PromptRarity", rarity) -- the prompt wears the machine's rarity
 	plot.prompts.clawOdds:SetAttribute("PromptRarity", rarity)
 	PlayStand.dress(plot.model, "tickets", rarity)
+	PlayStand.beside(plot.model, "tickets", PlayStands.reach(ClawMachines.parts(rarity, stage)))
 	local id = ClawMachines.id(rarity, stage)
 	if plot.machine:GetAttribute("Look") == id then
 		return
@@ -388,6 +390,7 @@ end
 
 function World.skinDrop(plot: Plot, rarity: string, stage: number)
 	PlayStand.dress(plot.model, "capsules", rarity)
+	PlayStand.beside(plot.model, "capsules", PlayStands.reach(DropMachines.parts(rarity, stage)))
 	skin(plot, plot.drop, plot.prompts.drop, DropMachines, rarity, stage)
 end
 
@@ -398,6 +401,7 @@ function World.skinCannon(plot: Plot, rarity: string?, stage: number)
 	plot.prompts.cannonOdds:SetAttribute("PromptRarity", rarity)
 	if rarity then
 		PlayStand.dress(plot.model, "fuses", rarity)
+		PlayStand.beside(plot.model, "fuses", PlayStands.reach(CannonMachines.parts(rarity, stage)))
 	end
 	PlayStand.open(plot.model, "fuses", rarity ~= nil)
 end
