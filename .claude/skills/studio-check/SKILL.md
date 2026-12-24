@@ -16,7 +16,7 @@ One pass per build, batching every waiting check, so Nate answers as few prompts
 8. `get_console_output`, then stop play and check that `disarm()` was called.
 9. Report: build (branch and commit), the two check reports, each listed check as seen / failed / not checked, exact error text, and the pictures. Only what you saw counts as seen. Move the rows in `docs/studio-status.md` in the same pass.
 
-Never publish by hand. A passed build of `integration` may go live only as [publishing](../../../docs/guides/publishing.md) says.
+Never publish by hand. When a build of `integration` passed, record it and publish only as [publishing](../../../docs/guides/publishing.md) says.
 
 ## Is Nate playing?
 
