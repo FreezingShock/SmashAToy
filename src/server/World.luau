@@ -66,7 +66,7 @@ export type Plot = {
 	toy: Folder,
 	decor: Folder,
 	sign: TextLabel,
-	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, chute: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
+	prompts: { claw: ProximityPrompt, clawOdds: ProximityPrompt, dropOdds: ProximityPrompt, cannonOdds: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, chute: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
 }
 
 export type Hall = {
@@ -333,7 +333,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = play.claw, clawUp = upPrompt, drop = play.drop, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
+		prompts = { claw = play.claw, clawOdds = play.clawOdds, drop = play.drop, dropOdds = play.dropOdds, cannonOdds = play.cannonOdds, clawUp = upPrompt, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
 	}
 end
 
@@ -352,6 +352,7 @@ end
 -- builds the claw machine as one rarity's machine at one stage
 function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.prompts.claw:SetAttribute("PromptRarity", rarity) -- the prompt wears the machine's rarity
+	plot.prompts.clawOdds:SetAttribute("PromptRarity", rarity)
 	PlayStand.dress(plot.model, "tickets", rarity)
 	local id = ClawMachines.id(rarity, stage)
 	if plot.machine:GetAttribute("Look") == id then
@@ -394,6 +395,7 @@ end
 function World.skinCannon(plot: Plot, rarity: string?, stage: number)
 	skin(plot, plot.cannon, plot.prompts.cannon, CannonMachines, rarity or CannonMachines.Covered, stage)
 	plot.prompts.cannon:SetAttribute("PromptRarity", rarity)
+	plot.prompts.cannonOdds:SetAttribute("PromptRarity", rarity)
 	if rarity then
 		PlayStand.dress(plot.model, "fuses", rarity)
 	end

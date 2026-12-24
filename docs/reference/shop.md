@@ -88,7 +88,7 @@ Checked against [Roblox's odds rules](https://create.roblox.com/docs/en-us/produ
 
 | Must be true | State |
 |---|---|
-| Every toy, trait and size has its percentage on show before a play is paid for | Built: PRIZES, ODDS button (`src/shared/Odds.luau`). Not seen in Studio |
+| Every toy, trait and size has its percentage on show before a play is paid for | Built: the ODDS window (`src/shared/Odds.luau`). Not seen in Studio |
 | Every way to pay for a play goes through that screen | Yes |
 | Rounded chances keep four more decimals than their first digit that is not zero (1.6667%, not 1.667%), and a line says they are rounded | Built: use `Odds.text()` and `Odds.Note` for any other chance shown |
 | Anything else random that changes a toy's worth, such as gold cards, has its own chances listed | Waits for that feature |

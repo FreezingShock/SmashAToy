@@ -10,7 +10,7 @@
 --   top left       the chat: its bar behind Roblox's own button, new messages down to the menu tray (on a phone
 --                  beside the tray). Typing opens it over the tray (Chat.luau)
 --   top centre     the toy's health bar, with the smash meter, toys waiting and trait; the big banner and pop-ups go under it
---   left           the menu tray (SHOP, UPGRADES, PRIZES, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
+--   left           the menu tray (SHOP, UPGRADES, ODDS, BOOK, WORKERS, ITEMS, REWARDS, MY ARCADE), halfway down; under
 --                  it, in Studio only, the test save label
 --   bottom centre  the hotbar and bag as one group, then the tool's name, then the guide card
 --   bottom right   the sprint bar, above Roblox's jump button on touch screens; over it the player list,

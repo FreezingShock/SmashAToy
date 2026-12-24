@@ -125,26 +125,42 @@ local function shoot(name: string, build: (any, boolean) -> any)
 		screens[name .. (if compact then "-phone" else "")] = write.gui(root)
 	end
 end
-shoot("prizes", function(root, compact)
-	return screen("ClawMenu").panel(root, compact, actions)
-end)
-shoot("odds", function(root, compact)
-	local panel = screen("ClawMenu").panel(root, compact, actions)
-	panel.draw(state)
-	for _, d in root:GetDescendants() do
-		if d.ClassName == "TextLabel" and d.Text == "ODDS" then
-			d.Parent.Parent.Activated:Fire()
-			break
+-- the machines' ODDS windows: as they open, far down the list, and with a toy pressed
+local odds = table.clone(state)
+odds.dropTier, odds.dropStage, odds.cannonTier, odds.cannonStage = state.tier, 1, state.tier, 1
+odds.capsules, odds.capsuleToys, odds.fuses = state.capsules or 3, state.capsuleToys or 4, state.fuses or 0
+for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon"] = "CannonMenu" } do
+	local function scrolled(root: any, share: number)
+		for _, d in root:GetDescendants() do
+			if d.ClassName == "ScrollingFrame" and d.Name == "Shelves" then
+				d.CanvasPosition = require("@lune/roblox").Vector2.new(0, math.max(0, d.CanvasSize.Y.Offset - d.Size.Y.Offset) * share)
+			end
 		end
 	end
-	-- far enough down for the longest chances, the traits'
-	for _, d in root:GetDescendants() do
-		if d.ClassName == "ScrollingFrame" and d.Parent.Name == "Stage" then
-			d.CanvasPosition = require("@lune/roblox").Vector2.new(0, if compact then 215 else 290)
-		end
+	for part, share in { [""] = 0, ["-mid"] = 0.45, ["-low"] = 0.75, ["-end"] = 1 } do
+		shoot(name .. part, function(root, compact)
+			local panel = screen(file).panel(root, compact, actions)
+			panel.draw(odds)
+			Mock.step(1)
+			scrolled(root, share)
+			Mock.step(1)
+			return { draw = function() end }
+		end)
 	end
-	return { draw = function() end }
-end)
+	shoot(name .. "-toy", function(root, compact)
+		local panel = screen(file).panel(root, compact, actions)
+		panel.draw(odds)
+		Mock.step(1)
+		for _, d in root:GetDescendants() do
+			if d.ClassName == "TextButton" and string.sub(d.Name, 1, 6) == "Entry_" then
+				d.Activated:Fire()
+				break
+			end
+		end
+		Mock.step(1)
+		return { draw = function() end }
+	end)
+end
 -- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
 -- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
@@ -308,7 +324,7 @@ shoot("chute-notice", function(root, compact)
 	return { draw = function() end }
 end)
 -- a worker's win at the longest name there is, over PRIZES and over the play screen
-for name, window in { ["prizes-notice"] = true, ["crew-win"] = false } do
+for name, window in { ["odds-crew"] = true, ["crew-win"] = false } do
 	shoot(name, function(root, compact)
 		local Popups = screen("Popups")
 		local panel = if window then screen("ClawMenu").panel(root, compact, actions) else nil

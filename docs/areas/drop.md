@@ -32,7 +32,7 @@ The server rolls everything as the chute stops and sends it. The client works ou
 - Star cups are on the walls, so the toys and the boards behind them move together when a card moves the cups.
 - Leaving, dying or a shutdown after the cards are known lands the capsule without pushes (`DropGame.leave`). A refund there was a free new draw.
 - Toys a worker breaks in its own zone make no capsules, or they would pile up while nobody plays.
-- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): its prompt opens the menu. A later "how many" picker goes in the menu's Plays card (`src/client/MachineMenu.luau`).
+- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): PLAY (E) starts at once, ODDS (F, D-pad down) opens the window. A later "how many" picker goes in the menu's Plays card (`src/client/OddsWindow.luau`).
 
 ## Gaps
 

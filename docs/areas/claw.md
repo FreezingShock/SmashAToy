@@ -37,6 +37,23 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - The camera cuts once, then stands still (Nate: moving ones sicken).
 - Bring a quiet screen to a later step (`onDrift`, `DropGame.onRolls`).
 - Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws `ClawPath.Machines` and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
+- A paid play needs the chances one press away: the guide card's PLAY starts a free or ticket play, else opens ODDS (`Hud.playStand`).
+- Every toy machine is played from the stand beside it (Nate): PLAY (E) says what it spends, ODDS (F, D-pad down) opens the window; the pile on it shows the owner's tickets.
+- A ticket is a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off.
+- Studio bloom multiplies glow: fill, light, neon and reflectance stacked bleached a Galaxy toy.
+- The guide's arrow hangs over the ticket stand (`PlayStandModels.High`).
+- Every toy machine is played from the stand beside it (Nate). Range checks, guide and tests use the part its prompt sits on.
+- What pays goes into the machine first (Nate): `Insert` starts all three games, within the server's clock. Keep the opening free on a new look (`tests/insert`).
+- Moving things stay behind or below a prize.
+- Balance for the best toy on the shelf, not the average: players pick it.
+- A pit that keeps its toys made the game 20% longer: two plain toys swap after each win.
+- Cards are random: a test sets `Economy.Drift.deck` and puts it back. A card can move every toy, so the client uses the server's `Drift.scramble`.
+- The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
+- `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.
+- The game ends at the grade: what touches the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
+- The camera cuts once, then stands still (Nate: moving ones sicken).
+- A quiet screen is brought to a later step, never ignores it.
+- Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws the machines (`ClawPath.Machines`) and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
 - The server times the cards from the pick plus `Claw.travel`. A test or film that presses waits `SkipAfter` first.
 - Set phase "done" before `Reveal.show`, or a press mid-count starts a second one.
 
@@ -65,23 +82,24 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 | `src/client/UpgradeCard.luau` | The card beside a machine or a gear stand that upgrades it |
 | `src/client/UpgradeResult.luau` | The window after a new rarity |
 | `src/shared/Claw.luau` | Pure: what is in the pit, stepping between toys, the trip, the grade |
-| `src/shared/Drift.luau` | Pure: the cards: the deck, the pushes, the scramble, the trait for all |
+| `src/shared/Drift.luau` | Pure: the cards' deck, pushes and scramble |
 | `src/shared/Odds.luau` | Pure: exact percentages for every toy, trait and size |
 | `src/shared/Landing.luau` | Pure: where a pick ends, in percent. New card: add it to `Landing.deck` |
-| `src/shared/Pool.luau` | Pure: each level's rarity odds, a toy's chance, price, pay, golden play, the toy not won yet |
+| `src/shared/Pool.luau` | Pure: rarity odds, a toy's chance, price, pay, Lucky Play |
 | `src/client/ClawGame.luau` | The claw as played: the pick, the trip, camera, lift, fall |
 | `src/client/ClawHud.luau` | Its screen: clock, drop button, titles |
-| `src/client/ClawMenu.luau` | PRIZES: the shelves, the odds, pay and play |
+| `src/client/ClawMenu.luau` | The claw's ODDS window |
+| `src/client/OddsWindow.luau` | The ODDS window of all three machines |
 | `src/client/ClawPath.luau` | SEE EVERY STEP: the whole path, and each machine's rules |
 | `src/client/Drift.luau` | The cards as they spin, stop and fly |
 | `src/client/Reveal.luau` | The reveal scene |
 | `src/client/ContinuePanel.luau` | "To continue" at the bottom of every reveal |
-| `src/client/Delivery.luau` | A won toy's trip from the reveal to the pad or the ceiling line: the wall, the camera |
-| `src/shared/Delivery.luau` | Pure: which wins get the whole trip to the room, and the shaft wall that hides the cut |
+| `src/client/Delivery.luau` | A won toy's trip from the reveal to the pad or line |
+| `src/shared/Delivery.luau` | Pure: which wins get the whole trip, and the wall hiding the cut |
 | `src/client/RevealCards.luau` | Its name ribbon and side cards |
 | `src/shared/WinFacts.luau` | Pure: what they say |
 | `src/client/RevealLight.luau` | Its own lighting, put back on close |
-| `src/client/ClawUpgrade.luau` | The machine's upgrade: its parts and camera. The animation is `Morph` ([effects](effects.md)) |
+| `src/client/ClawUpgrade.luau` | The upgrade's parts and camera; `Morph` animates ([effects](effects.md)) |
 | `src/client/ClawIdle.luau` | Moving parts and lights of machines nearby |
 | `src/client/Machine.luau` | Finds a room's machine on the client, and says when all of it has loaded |
 | `src/client/Motion.luau` | Easing for the claw's scenes |
