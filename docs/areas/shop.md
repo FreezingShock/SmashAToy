@@ -29,12 +29,13 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Every row of the page has a key and a sign. Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
 - `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
 - Roblox can't sell for someone else or sell a cart: gifts have their own products and the cart opens one window at a time.
+- Short on coins opens a deal, in tests too: press NoThanks. `Deals` asks `UpgradeCard.open()`, which `HudLayout` doesn't know.
 - A test that buys something has a reveal over the screen, and pop-ups wait behind it: press it away first (`dismiss` in `tests/shop.luau`).
 - The mock hands the client the server's own tables, so keep numbers, not tables, when comparing before and after.
-- `lune run tools/ui-preview/shop_plan <out.json>` draws the quick buys, item pages and USE buttons; the `act-` screens want a picture behind them.
+- `tools/ui-preview/shop_plan` draws quick buys, item pages and USE; `act-` screens want a picture behind.
 - Uploaded picture sheets must not change: add new sheets at the end (`LATER_SQUARE`, `LATER_WIDE` in `art/shop/deals.py`).
 - `lune run tools/ui-preview/popdeals <out folder>` draws every pop-up deal and films one sliding in and opening.
-- To see UPGRADES move, film it: `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`. `tiers` instead of a film draws everything at every tier.
+- Film UPGRADES with `tools/ui-preview/upgrades`, then `popups.mjs`; `tiers` draws every tier.
 
 ## Gaps
 
@@ -42,7 +43,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 - Unfinished passes and First Boom Kit are `hidden` until they are built; three more say COMING SOON. Prices are first guesses.
 - A visitor cannot use a Mini Nuke or Frenzy on somebody else's toy: only on their own pad.
 - No real purchase or gift has been made, and gamepad selection has not been tried. Gifts need two players in Studio.
-- The cart icon is drawn in `Icons.luau`; it is not on a sheet yet.
+- The cart icon is drawn in `Icons.luau`, not on a sheet.
 
 ## Files
 
