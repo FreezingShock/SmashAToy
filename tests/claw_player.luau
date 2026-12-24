@@ -189,14 +189,14 @@ function ClawPlayer.lift(self)
 	Mock.step(2)
 end
 
--- one whole game; returns the server's result. `centred`: over the middle of the toy, or else over its edge
-function ClawPlayer.play(self, tier: number, centred: boolean): any
+-- one whole game; returns the server's result
+function ClawPlayer.play(self, tier: number): any
 	self:start(tier)
 	local spot = 8
 	local prize = self.pit.toys[spot]
-	self:steer(prize.x, prize.z + (if centred then 0 else 0.85))
+	self:steer(prize.x, prize.z)
 	self:drop()
-	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy it is over")
+	assert(self.last.grab and self.last.grab.index == spot, "the claw takes the toy that was picked")
 	self:lift()
 	assert(self.last.result.id == prize.id, "the toy that was grabbed is the toy that is won")
 	-- skip the flight, then leave. A short reveal may already be over, and then one press would leave.

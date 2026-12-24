@@ -433,7 +433,7 @@ end
 local function filmClaw()
 	mark("aim")
 	claw:steer(pit[1].x + 0.6, pit[1].z + 1)
-	claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
+	claw:steer(pit[spot].x, pit[spot].z)
 	Mock.step(0.5)
 	mark("drop")
 	claw:drop(if args.skip then "skip" else nil)

@@ -46,9 +46,9 @@ local whole = Economy.ToyTiers[1].value * (1 + Economy.CoreShare * (Economy.Core
 check(starter >= whole - 1 and starter <= whole + 1, "starter toy pays its value, got " .. starter)
 
 local fee = Economy.ToyTiers[1].playCost
-local first = play(1, false)
+local first = play(1)
 check(first.state.toy.power > 0, "the toy on the pad carries its breaking power")
-check(first.result.grade == "Win", "a grab by the edge still wins, got " .. first.result.grade)
+check(first.result.grade == "Mint", "the picked toy with no push is dead centre, got " .. first.result.grade)
 check(coins() == starter - fee, "a play costs coins")
 check(#toyFolder:GetChildren() == 1, "a toy is on the pad")
 check(first.result.won == 1 and first.result.bonus > 0, "first win announces the bonus")
@@ -56,12 +56,13 @@ check(first.result.won == 1 and first.result.bonus > 0, "first win announces the
 smashAll()
 collectAll()
 local earned = coins()
--- a first toy is worth its own rarity's value at x1.0 (a new player's machine can drop one above it), plus
+-- a first toy is worth its own rarity's value at the Mint grade (a new player's machine can drop one above it), plus
 -- the bonus of the toy just won
 local Toys = Arcade.shared:FindFirstChild("Toys")
 local won = Mock.run(Toys:FindFirstChild(first.result.id))
 whole = Economy.ToyTiers[Config.Rarity[won.rarity].tier].value * (1 + Economy.CoreShare * (Economy.CoreBonus - 1))
 local paid = earned - starter + fee
+whole *= Economy.Qte.grades[1].multiplier
 check(paid >= whole - 1 and paid <= whole * 1.05, "first win pays its value, got " .. paid)
 check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
@@ -161,8 +162,8 @@ buttonNamed("^ PLAY %d").Activated:Fire()
 Mock.step(0.3)
 check(not last.aim and string.find(texts(), "Walk to your claw machine"), "a far away PLAY says where to go")
 
--- a centred grab grades higher
-local second = play(1, true)
+-- a second win
+local second = play(1)
 check(second.result.grade == "Mint", "dead centre is Mint, got " .. second.result.grade)
 smashAll()
 collectAll()
@@ -204,7 +205,7 @@ do
 end
 
 -- swinging from across the map does nothing
-play(1, true)
+play(1)
 goTo(padPosition + V.new(200, 0, 0))
 local before = #toyFolder:GetDescendants()
 toServer:FireServer("swing", { tool = "hammer", aim = padPosition })

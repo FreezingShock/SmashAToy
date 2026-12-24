@@ -335,7 +335,7 @@ check(lighting.Brightness == arcade[1] and lighting.Ambient == arcade[2]
 	and lighting:FindFirstChild("ArcadeBloom").Enabled == true and not lighting:FindFirstChild("SceneBloomEffect"),
 	"and gives the arcade its lighting back")
 check(claw.last.state.toy, "the toy is on the pad")
-local stored = claw:play(1, true)
+local stored = claw:play(1)
 check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1].id == stored.id,
 	"with the pad taken, the next toy goes to the inventory")
 
@@ -343,7 +343,7 @@ check(stored.stored and #claw.last.state.stash == 1 and claw.last.state.stash[1]
 rejoin(function(save)
 	save.won, save.pad, save.coins, save.stash = {}, nil, 100, {}
 end)
-check(claw:play(1, true).first == "ever", "a player's first toy ever is a first")
+check(claw:play(1).first == "ever", "a player's first toy ever is a first")
 
 -- a rare roll shows on the toy in the machine and in the reveal
 roll = { "golden", "huge" }
@@ -388,7 +388,7 @@ do
 	toServer:FireServer("expand")
 	Mock.step(0.5)
 	check((claw.pit.origin.Position - before.Position).Magnitude > 1, "expanding moves the machine")
-	check(claw:play(1, true).grade == "Mint", "and it still plays")
+	check(claw:play(1).grade == "Mint", "and it still plays")
 	local pitToys = Mock.workspace:FindFirstChild("ClawToys"):GetChildren()
 	for _, toy in pitToys do
 		if toy.ClassName == "Model" then
