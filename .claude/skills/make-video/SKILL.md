@@ -20,7 +20,7 @@ Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir>
 ## Voice and script
 
 - A cheeky, rebellious grown woman reads everything. She bosses the player around ("Get toys at the claw machine for me, dear!", "Smash it now!", "Can you sell it for me?") and the screen does it, in the game's loop: win, smash, sell. Each ask is bigger, up to one last huge smash. Short lines. She keeps asking, and keeps saying "dear"; `make.py` refuses a script without it.
-- Her voice is a written description in `voices.json`: the British `granny` (`voice.USUAL`), or `velvet` or `honey`, smoother takes. Warm and playful, never flirty or suggestive: the game is played by children.
+- Her voice is `velvet` in `voices.json` (`voice.USUAL`), the user's pick: warm, smooth, British. The six older videos keep `granny`. Warm and playful, never flirty or suggestive: the game is played by children.
 - About 6 to 8 cuts, 15 to 25 seconds. The hook is a few words that make someone wait.
 - Show only what the game does. No prices or Robux.
 - The game is out: the ending says so.

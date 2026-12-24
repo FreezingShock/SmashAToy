@@ -35,7 +35,7 @@ python tools/film/edit.py --takes <folder> --voices <voices> --out <clips>      
 python tools/film/takes.py <folder> <small>     half-size copies, to plan cuts on another computer
 ```
 
-Add `--voices <voices>`: the lines are read aloud by the granny, the usual voice (`--voice island` picks another, `--voice none` is silent). With a voice, a cut waits for its line, the words appear as they are said, and a voice other than the usual one is added to the video's id.
+Add `--voices <voices>`: the lines are read aloud in the video's own voice (`velvet`, unless its file names another) (`--voice island` picks another, `--voice none` is silent). With a voice, a cut waits for its line, the words appear as they are said, and a voice other than the video's own is added to the video's id.
 
 `<clips>/<id>/` gets `video.mp4` (1080x1920, 60 fps), `preview.mp4`, `cover.jpg`, a text file for each app and `info.json`; `<clips>/index.json` lists every video. A line that starts with `CHECK` is a fault to fix: a black frame, a magenta one, a wrong length or loudness.
 

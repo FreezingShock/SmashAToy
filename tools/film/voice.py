@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MODELS = Path(sys.prefix).parent / "models"  # beside the Python that voice_setup.ps1 made
 DESIGN, READ = "VoiceDesign", "Base"
-USUAL = "granny"  # the user asked for it back; velvet and honey are smoother takes to choose from
+USUAL = "velvet"  # the user's pick by ear; the six older videos name "granny"
 AUDITION = ["Get toys at the claw machine for me, dear!", "Smash it now!", "Can you sell it for me?"]
 
 
