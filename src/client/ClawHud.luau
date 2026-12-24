@@ -197,11 +197,11 @@ function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, odds: s
 	end
 	prizeName.Text = name or "Line up a toy"
 	prizeName.TextColor3 = if name then C.text else C.muted
-	local more = (if odds then `  •  {odds}` else "") .. (if note then `  •  {note}` else "")
+	local more = (if note then `  •  {note}` else "")
 	prizeWorth.Text = if worth then `Worth {Ui.number(worth)}{more}` else "You win the one you touch"
 	stickKnob.Position = UDim2.fromScale(0.5 + pull.X * 0.32, 0.5 + pull.Y * 0.32)
 	-- the labels of the toy under the claw, below its card
-	local roll = `{trait or ""}|{size or ""}|{rarity or ""}`
+	local roll = `{trait or ""}|{size or ""}|{rarity or ""}|{odds or ""}`
 	if roll ~= tagged then
 		tagged = roll
 		tags:ClearAllChildren()
@@ -210,7 +210,7 @@ function ClawHud.aim(secondsLeft: number, name: string?, worth: number?, odds: s
 		local specs = { if rarity then Tag.rarity(rarity) else false, Tag.size(size) or false, Tag.trait(trait) or false }
 		for i, spec in specs :: { any } do
 			if spec then
-				spec.value = nil
+				spec.value = if rarity and i == 1 then odds else nil -- the rarity's label says the chance of this very toy
 				Tag.new(tags, spec, if compact then 11 else 16).LayoutOrder = i
 			end
 		end

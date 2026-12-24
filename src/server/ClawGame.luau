@@ -196,7 +196,7 @@ local function record(session: any, prize: Won)
 	session.dirty = true
 	-- a very rare trait or size, or a toy three rarities past the player's machine
 	if Traits.oneIn(trait, size) >= Economy.AnnounceOneIn or prize.tier >= session.data.tier + 3 then
-		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`,
+		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}{if prize.chance then ", " .. Pool.oneIn(prize.chance) else ""}!`,
 			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity })
 	end
 end

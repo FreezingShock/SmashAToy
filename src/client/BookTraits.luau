@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Breaking = require(Shared:WaitForChild("Breaking"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Pool = require(Shared:WaitForChild("Pool"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Traits = require(Shared:WaitForChild("Traits"))
 
@@ -135,7 +136,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 		status = function(state, one)
 			local info, count = about[one.id].info, wins(state, one.id)
 			return { found = count > 0, corner = if count > 1 then "x" .. Ui.number(count) else nil, lines = {
-				{ icon = "luck", text = `1 in {Ui.number(info.oneIn)}`, color = if count > 0 then C.green else C.soft },
+				{ icon = "luck", text = Pool.oneIn(1 / info.oneIn), color = if count > 0 then C.green else C.soft },
 				{ icon = "coin", text = `x{info.value}`, color = if count > 0 then C.gold else C.soft },
 			} }
 		end,
@@ -180,7 +181,7 @@ function BookTraits.new(parent: Instance, compact: boolean, position: UDim2, siz
 				title = `{info.name} {toy.name}`, color = color, found = true, tags = { spec, Tag.rarity(toy.rarity) },
 				line = if count == 0 then "No toy of yours has rolled it yet." else nil,
 				stats = {
-					{ label = "Chance", value = `1 in {Ui.number(info.oneIn)}`, icon = "luck", hue = "lime" },
+					{ label = "Chance", value = Pool.oneIn(1 / info.oneIn), icon = "luck", hue = "lime" },
 					{ label = "Sells for", value = `x{info.value}`, icon = "coin", hue = "yellow" },
 					{ label = "This toy pays", value = Ui.number(math.floor(Economy.ToyTiers[tier].value * Economy.Worth * info.value)), icon = "coin_bag", hue = "orange" },
 					{ label = "Tougher", value = if change == 0 then "Same" else `{if change > 0 then "+" else ""}{change}%`, icon = "heart", hue = "red" },
