@@ -7,7 +7,8 @@
 --   chute, cards, fall, land, reveal, shown. pad: with a gamepad's hints. skip: clicks through every part
 -- [chute] a ride down the Worker Chute, the fan used on its second floor; its marks are floor1.., dive, reveal, shown.
 --   Workers show without their clothes here, which come from Roblox: judge those in Studio
--- ticket: a ticket flies from its stand into the slot at the start
+-- insert: from before PLAY is pressed: the ticket (coin: a coin), capsule or fuse going into the machine; its mark is insert.
+--   only: stop a second into the game
 -- leave: also the claw taking the toy to the pad; line: to the ceiling line instead; again: not a first win
 -- Then: node tools/claw/render.mjs <out.json> <folder> (see that file)
 local fs = require("@lune/fs")
@@ -102,7 +103,8 @@ local function keys(sequence): { any }
 end
 local function burst(emitter, count)
 	local at = emitter.Parent
-	local where = if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
+	local turned = if at.ClassName == "Attachment" then rawget(at, "_props").WorldCFrame else nil
+	local where = if turned then turned.Position elseif at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position
 	local box = if at.ClassName == "Attachment" then nil else at.Size
 	local one = roblox.NumberSequence.new(1, 0)
 	table.insert(events, {
@@ -114,6 +116,7 @@ local function burst(emitter, count)
 		sprite = sprites[emitter.Texture or ""] or "star", light = emitter.LightEmission or 0, z = emitter.ZOffset or 0,
 		spin = emitter.RotSpeed and emitter.RotSpeed.Max or 0, along = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityParallel,
 		flat = emitter.Orientation == roblox.Enum.ParticleOrientation.VelocityPerpendicular,
+		up = turned and { turned.UpVector.X, turned.UpVector.Y, turned.UpVector.Z },
 		box = box and { box.X, box.Y, box.Z }, inward = emitter.ShapeInOut == roblox.Enum.ParticleEmitterShapeInOut.Inward,
 	})
 end
@@ -185,7 +188,7 @@ Mock.Instance.new("Attachment", rootPart).Name = "RootAttachment"
 Mock.Instance.new("Humanoid", character)
 player.Character = character
 saves.put(9, { Data = { version = Mock.require(shared:FindFirstChild("Rules")).VERSION, coins = 5000000, starter = true,
-	tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
+	tier = if args.cannon then math.max(tier, 6) else tier, clawStage = 3, dropTier = tier, dropStage = tonumber(args.stage or "2"), capsules = 5, tickets = if args.coin then 0 else 5, workerTickets = 5, fuses = 5, cannonTier = if args.cannon then tier else nil, cannonStage = if args.cannon then tonumber(args.stage or "2") else nil, won = if args.again and args.toy then { [args.toy] = 3 } else {}, upgrades = {},
 	pad = if args.line then { id = "burger_frog", mult = 1, removed = 0 } else nil,
 	stash = if args.line then { { id = "ramen_panda", mult = 1, removed = 0 }, { id = "boba_axolotl", mult = 1, removed = 0 } } else {} }, MetaData = { SessionLoadCount = 0, ProfileCreateTime = 0, MetaTags = {} }, GlobalUpdates = { 0, {} } })
 player.Parent = players
@@ -249,10 +252,15 @@ local function collect(): { any }
 	take(machine)
 	take(Mock.workspace:FindFirstChild(if args.chute then "ChuteRide" elseif args.cannon then "CannonToys" elseif args.drop then "DropToys" else "ClawToys"))
 	take(Mock.workspace:FindFirstChild("PrizeChamber"))
-	-- a ticket on its way into the claw machine
-	take(plot:FindFirstChild("TicketStand"))
-	take(Mock.workspace:FindFirstChild("Ticket"))
-	take(Mock.workspace:FindFirstChild("TicketLights"))
+	-- what goes into the machine, and the stands it comes from
+	for _, name in { "TicketStand", "CapsuleStand", "FuseStand" } do
+		take(plot:FindFirstChild(name))
+	end
+	take(Mock.workspace:FindFirstChild("Inserting"))
+	local glow = Mock.workspace:FindFirstChild("IntakeGlow")
+	if glow then
+		table.insert(parts, glow)
+	end
 	if args.leave then
 		take(Mock.workspace:FindFirstChild("LineClaws"))
 		take(plot:FindFirstChild("Conveyor"))
@@ -262,7 +270,7 @@ local function collect(): { any }
 end
 local room = {}
 local ownParts = {}
-for _, moving in { machine, plot:FindFirstChild("TicketStand"), if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
+for _, moving in { machine, plot:FindFirstChild("TicketStand"), plot:FindFirstChild("CapsuleStand") or machine, plot:FindFirstChild("FuseStand") or machine, if args.leave then plot:FindFirstChild("Conveyor") else machine, if args.leave then plot:FindFirstChild("Toy") else machine } do
 	for _, d in moving:GetDescendants() do
 		ownParts[d] = true
 	end
@@ -360,20 +368,34 @@ local marks = {}
 local function mark(label: string)
 	marks[label] = #frames
 end
+-- `burst` is the moment the prize goes off in its rarity's way
+local Particles = Mock.require(client:FindFirstChild("Particles"))
+local playEffect = Particles.play
+function Particles.play(name: string, ...)
+	if string.sub(name, 1, 7) == "reveal_" then
+		mark("burst")
+	end
+	playEffect(name, ...)
+end
 local function press(key: string)
 	Mock.bound.ToyDrop("ToyDrop", roblox.Enum.UserInputState.Begin, { KeyCode = roblox.Enum.KeyCode[key] })
 end
-if args.chute then
-	player.Character:FindFirstChild("HumanoidRootPart").CFrame = machine:FindFirstChild("PromptPoint", true).CFrame
-	Mock.step(0.2)
-	claw.toServer:FireServer("ride")
-	Mock.step(0.05)
-elseif args.cannon then
-	claw:startCannon()
-elseif args.drop then
-	claw:startDrop()
-else
-	claw:start(tier)
+local function start()
+	if args.chute then
+		player.Character:FindFirstChild("HumanoidRootPart").CFrame = machine:FindFirstChild("PromptPoint", true).CFrame
+		Mock.step(0.2)
+		claw.toServer:FireServer("ride")
+		Mock.step(0.05)
+	elseif args.cannon then
+		claw:startCannon()
+	elseif args.drop then
+		claw:startDrop()
+	else
+		claw:start(tier)
+	end
+end
+if not args.insert then
+	start()
 end
 local step, tick = Mock.step, 0
 Mock.step = function(seconds: number)
@@ -387,11 +409,17 @@ Mock.step = function(seconds: number)
 		end
 	end
 end
+if args.insert then
+	-- the player stands at the stand, seen from behind
+	local stand = plot:FindFirstChild(if args.cannon then "FuseStand" elseif args.drop then "CapsuleStand" else "TicketStand")
+	local top = Mock.require(shared:FindFirstChild("Models"):FindFirstChild("PlayStandModels")).Top
+	local at = stand:GetAttribute("Origin") * roblox.CFrame.new(0, top, 0)
+	Mock.workspace.CurrentCamera.CFrame = roblox.CFrame.lookAt(at * roblox.Vector3.new(-1, 5.5, 14), at * roblox.Vector3.new(-3, 1.5, 0))
+	mark("insert")
+	start()
+end
 local function filmClaw()
 	mark("aim")
-	if args.ticket then -- the start of a game is not recorded, so its ticket goes in again here
-		Mock.require(client:FindFirstChild("TicketStand")).feed()
-	end
 	claw:steer(pit[1].x + 0.6, pit[1].z + 1)
 	claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)
 	Mock.step(0.5)
@@ -530,7 +558,9 @@ local function filmChute()
 	Mock.step(tonumber(args.show or "6") :: number)
 	mark("shown")
 end
-if args.chute then
+if args.only then
+	Mock.step(1.8)
+elseif args.chute then
 	filmChute()
 elseif args.cannon then
 	filmCannon()

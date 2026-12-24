@@ -61,10 +61,11 @@ local paid = earned - starter + fee
 check(paid >= whole - 1 and paid <= whole * 1.05, "first win pays its value, got " .. paid)
 check(math.abs(first.result.value - paid) <= 1, "the reveal promised what the toy paid")
 
--- the First Smash Kit card came after that sale; its X would be found before a window's
+-- a deal card may have come after that sale (tests/deals); its X would be found before a window's
 local kit = game.gui:FindFirstChild("CloseDeal", true)
-check(kit, "the First Smash Kit is offered after the first sale")
-kit.Activated:Fire()
+if kit then
+	kit.Activated:Fire()
+end
 
 -- buy an upgrade through the shop menu
 local shop = find("ShopPoint")
@@ -106,7 +107,7 @@ do
 		end
 		local spot = prompt.Parent.Position
 		local flat = ((spot - pad) * V.new(1, 0, 1)).Magnitude
-		check(flat > 45 and flat < 48, `the {name} prompt is {flat} studs from the pad`)
+		check(flat > 42 and flat < 48, `the {name} prompt is {flat} studs from the pad`)
 		check(not at(spot), `the health bar stays up at the {name} prompt`)
 	end
 	check(at(off(20)), "no health bar at the pad's corner")

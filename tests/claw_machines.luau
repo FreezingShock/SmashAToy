@@ -1,6 +1,6 @@
 -- lune run tests/claw_machines   (from the game folder)
 -- The claw machines: all 21 models and their swappable parts, the upgrade path, the cube
--- animation's math, then upgrades bought at the sign on the mock engine.
+-- animation's math, then upgrades bought at the machine on the mock engine.
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local ClawPlayer = require("./claw_player")
@@ -21,7 +21,6 @@ end
 local models = shared:FindFirstChild("Models")
 local Economy, Rarity, Rules, Config = load("Economy"), load("Rarity"), load("Rules"), load("Config")
 local ClawMachines, PartAnim, Morph = load("ClawMachines", models), load("PartAnim", models), load("Morph")
-local Sign = load("Sign", models:FindFirstChild("Claws"))
 local CF, V = roblox.CFrame, roblox.Vector3
 
 local function frameOf(part): any
@@ -114,15 +113,7 @@ do
 		check(clean.clawStage >= 1 and clean.clawStage <= 3 and clean.clawStage % 1 == 0, "a broken stage in a save is repaired")
 	end
 	check(Rules.sanitize({ version = Rules.VERSION, tier = 4 }, Economy).tier == 4, "older saves keep their rarity")
-	-- the sign says how many upgrades are left
-	local _, left, goal, price = Sign.words({ tier = 2, stage = 1, cost = 3600 })
-	check(left == "3 MORE" and goal == "TO RARE" and price == "3,600", "the sign counts down")
-	_, left = Sign.words({ tier = 2, stage = 3, cost = 900 })
-	check(left == "1 MORE", "one left")
-	_, left, goal = Sign.words({ tier = 7, stage = 2, cost = 5 })
-	check(left == "1 MORE" and goal == "TO THE TOP", "the last machine counts to its own top")
-	_, _, _, price = Sign.words({ tier = 7, stage = 3 })
-	check(price == "MAX!", "and stops at the top")
+
 end
 
 -- skipping and buying all at once --------------------------------------------------------------
@@ -173,15 +164,12 @@ for _, model in Mock.workspace.Factories:GetChildren() do
 	end
 end
 local claw = ClawPlayer.new(player, plot)
-local machine, sign = plot:FindFirstChild("ClawMachine"), plot:FindFirstChild("ClawSign")
+local machine = plot:FindFirstChild("ClawMachine")
 local shopSign = plot:FindFirstChild("Upgrades"):FindFirstChild("UpgradesSign")
 check(shopSign and shopSign:GetAttribute("Origin"), "the UPGRADES sign has the origin its arrows move from")
 local toServer = Mock.game:GetService("ReplicatedStorage"):FindFirstChild("ToServer")
-local prompt
-for _, d in sign:GetDescendants() do
-	prompt = if d:IsA("ProximityPrompt") then d else prompt
-end
-check(prompt and prompt.HoldDuration > 0, "the sign has a prompt that must be held")
+local prompt = machine:FindFirstChild("ClawUpgrade", true)
+check(prompt and prompt:GetAttribute("UpgradeCard") == "claw", "the machine has the prompt its upgrade card answers to")
 rootPart.CFrame = CF.new(prompt.Parent.Position)
 local camera = Mock.workspace.CurrentCamera
 camera.CFrame = CF.new(prompt.Parent.Position + V.new(0, 5, 0))
@@ -218,7 +206,7 @@ local function cubes(): any
 	return Mock.workspace:FindFirstChild("MachineMorph")
 end
 
--- what the sign's window sends for its BUY button
+-- what the upgrade card sends for its UPGRADE button
 local function buyNext()
 	local state = claw.last.state
 	local path = Rules.clawPath(state, Economy)
@@ -229,56 +217,57 @@ check(look() == "claw_common_1", "a new player starts at Common stage 1")
 buyNext()
 Mock.step(0.5)
 check(look() == "claw_common_1" and not cubes() and claw.last.state.coins == 20, "too few coins buy nothing")
-local stranger = Mock.Instance.new("Player")
-prompt.Triggered:Fire(stranger)
-check(claw.last.state.tier == 1, "someone else's hand on the sign does nothing")
-
-local function priceButton(): any
-	return sign:FindFirstChild("Price", true).Color
+-- being short opens a coin offer over the whole screen (tests/deals): no thanks, or it stays in the way
+for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
+	if d.Name == "NoThanks" then
+		d.Activated:Fire()
+	end
 end
-check(priceButton().R > priceButton().G, "the price button is red while the coins fall short")
+Mock.step(0.3)
 rejoin(function(save)
 	save.coins = 1e6
 end)
-check(priceButton().G > priceButton().R, "and green once they cover it")
-local signBefore = sign:GetAttribute("Look")
 buyNext()
 Mock.step(0.3)
 check(claw.last.state.coins == 1e6 - 30 and claw.last.state.clawStage == 2, "the coins go and the stage is saved at once")
-check(cubes() and look() == "claw_common_1", "the old machine crumbles first")
-check(tostring(camera.CameraType):find("Scriptable") and humanoid.WalkSpeed == 0, "the camera shows it")
-check(not prompt.Enabled, "nothing can be bought meanwhile")
+check(not cubes() and look() == "claw_common_1", "the rebuild waits for the tapping to stop")
+check(prompt.Enabled, "and the next step can be bought meanwhile")
 buyNext()
 toServer:FireServer("play", 1)
-Mock.step(1)
-check(claw.last.state.clawStage == 2 and not claw.last.aim, "nor played")
-check(look() == "claw_common_2" and hidden() > 100, "the new machine stands but is unseen until its cubes land")
-Mock.step(Morph.times(1).total)
-check(not cubes() and hidden() == 0, "then the cubes are gone and the machine shows")
-check(tostring(camera.CameraType):find("Custom") and humanoid.WalkSpeed == 16 and prompt.Enabled, "everything is handed back")
-check(sign:GetAttribute("Look") ~= signBefore, "the sign shows the next step")
-
--- a click gives the camera back early, and the machine still finishes
-buyNext()
-Mock.step(1.5)
-Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A, Position = V.zero })
-Mock.step(0.8)
-check(tostring(camera.CameraType):find("Custom") and cubes(), "a click ends the camera move only")
-Mock.step(6)
-check(look() == "claw_common_3" and hidden() == 0, "stage 3 stands")
+Mock.step(0.3)
+check(claw.last.state.clawStage == 3 and not claw.last.aim, "a second tap buys; the machine cannot be played yet")
+Mock.step(0.9)
+check(cubes() and look() == "claw_common_1", "one rebuild, from the old machine")
+check(tostring(camera.CameraType):find("Custom") and humanoid.WalkSpeed == 16, "a stage takes no camera")
+Mock.step(Morph.times(2).total)
+check(look() == "claw_common_3" and hidden() == 0 and not cubes(), "to where the taps ended")
 
 -- the last step is the next rarity
 buyNext()
-Mock.step(Morph.times(3).total + 1)
+Mock.step(0.3)
+check(cubes() and tostring(camera.CameraType):find("Scriptable") and humanoid.WalkSpeed == 0, "a new rarity rebuilds at once, on camera")
+Mock.step(1.2)
+Mock.game:GetService("UserInputService").InputBegan:Fire({ UserInputType = roblox.Enum.UserInputType.MouseButton1, KeyCode = roblox.Enum.KeyCode.A, Position = V.zero })
+Mock.step(0.8)
+check(tostring(camera.CameraType):find("Custom") and cubes(), "a click ends the camera move only")
+Mock.step(Morph.times(3).total)
+local said = false
+for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
+	said = said or (d.ClassName == "TextLabel" and d.Text == "UNCOMMON TOYS!")
+end
+check(said, "and the result card says what changed")
+for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
+	if d.Name == "Continue" then
+		d.Activated:Fire()
+	end
+end
+Mock.step(0.5)
 check(look() == "claw_uncommon_1" and claw.pit.tier == 2 and claw.last.state.tier == 2, "the next rarity, filled with its toys")
 
 -- a skip across two rarities: one charge for the sum, one show, the far machine
 rejoin(function(save)
 	save.tier, save.clawStage, save.coins = 1, 1, 1e6
 end)
-prompt.Triggered:Fire(player)
-Mock.step(0.3)
-check(claw.last.openClawPath and claw.last.state.tier == 1, "the sign opens its window and buys nothing")
 local far = Rules.clawPath(claw.last.state, Economy)[7]
 toServer:FireServer("clawUp", far.index)
 Mock.step(0.3)

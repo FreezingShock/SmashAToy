@@ -98,7 +98,12 @@ export type Data = {
 	inviteGift: boolean, -- this player's own gift for that has been paid
 	invitePaid: boolean, -- and the one of whoever invited them
 	friendsBrought: number, -- friends this player has been paid for
+	stayGift: number, -- when the last free gift of the leaving offer was taken, in os.time seconds (Stay.luau)
+	keepers: { [string]: boolean }, -- Keepers bought (Keepers.luau); a rebirth leaves them
+	keeperOut: string, -- the one that stands on the pad, "" for none
+	keeperClock: number, -- when it has rebuilt itself, in os.time seconds
 	charms: { [string]: boolean }, -- the ones found, by id (Charms.luau); a rebirth keeps them
+	funnel: { [string]: any }, -- how far down each analytics funnel (server/Funnels)
 }
 
 function Rules.newData(): Data
@@ -175,7 +180,12 @@ function Rules.newData(): Data
 		inviteGift = false,
 		invitePaid = false,
 		friendsBrought = 0,
+		stayGift = 0,
+		keepers = {},
+		keeperOut = "",
+		keeperClock = 0,
 		charms = {},
+		funnel = {},
 	}
 end
 
@@ -250,7 +260,7 @@ for _, key in string.split("version coins tickets ticketClock bagCores bagValue 
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
-	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought", " ") do
+	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers", " ") do
 	CHECKED[key] = true
 end
 
@@ -337,6 +347,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 	data.rewardClock = number(saved.rewardClock, 0)
 	data.rewardClaimed = flags(saved.rewardClaimed)
 	data.friendsBrought = whole(saved.friendsBrought, 0)
+	data.keepers = flags(saved.keepers)
 	data.seen = flags(saved.seen)
 	data.claimed = flags(saved.claimed)
 	data.pad = padFrom(saved.pad)

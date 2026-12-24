@@ -1,7 +1,7 @@
 -- lune run tests/cannon_play   (from the game folder)
 -- The Toy Cannon played through the real client: the menu, holding and letting go, misses, a hit, the toy
 -- going down the trapdoor into the claw's reveal, skipping, fuses, and nonsense from a client.
--- Its upgrade board is in tests/cannon_upgrade.luau, the rules in tests/cannon.luau.
+-- Its upgrades are in tests/cannon_upgrade.luau, the rules in tests/cannon.luau.
 local roblox = require("@lune/roblox")
 local Arcade = require("./arcade")
 local Mock = require("./mock")
@@ -48,14 +48,14 @@ local function untilTrue(what: string, seconds: number, test: () -> any)
 end
 local function open()
 	table.clear(last)
-	local point = machine:FindFirstChild("PromptPoint", true)
+	local point = game.plot:FindFirstChild("FuseStand"):FindFirstChild("PromptPoint")
 	game.goTo(point.Position)
 	camera.CFrame = CF.new(origin * V.new(0, 8, 14))
 	point:FindFirstChild("Cannon").Triggered:Fire(player)
 	Mock.step(0.3)
 	check(last.openCannon, "the machine opens its menu")
 	game.click("Play")
-	Mock.step(0.3)
+	Mock.step(0.3 + Config.Insert.Time)
 end
 -- no wind, so the shots below can be worked out for straight ahead
 Cannon.winds = function()

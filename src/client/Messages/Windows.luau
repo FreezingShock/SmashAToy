@@ -4,9 +4,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StateDelta"))
 
 local Client = script.Parent.Parent
+local Deals = require(Client.Deals)
 local GearStands = require(Client.GearStands)
-local TicketStand = require(Client.TicketStand)
+local PlayStand = require(Client.PlayStand)
+local UpgradeCard = require(Client.UpgradeCard)
 local Hud = require(Client.Hud)
+local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
 local Settings = require(Client.Settings)
 local SoundLab = require(Client.SoundLab)
@@ -25,8 +28,11 @@ return {
 		Settings.load(data.settings)
 		SoundLab.load(data.settings)
 		Hud.setState(data)
+		Deals.setState(data)
 		GearStands.setState(data)
-		TicketStand.setState(data)
+		PlayStand.setState(data)
+		UpgradeCard.setState(data)
+		KeeperShow.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)
 	end,
@@ -48,14 +54,14 @@ return {
 	openCannon = function()
 		Hud.open("cannon")
 	end,
-	openCannonPath = function()
-		Hud.open("cannonpath")
-	end,
 	openChute = function()
 		Hud.open("chute")
 	end,
 	openUpgrades = function()
 		Hud.open("upgrades", { tab = "gear" })
+	end,
+	openKeepers = function()
+		Hud.open("upgrades", { tab = "keepers" })
 	end,
 	openBook = function()
 		Hud.open("book")

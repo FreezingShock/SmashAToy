@@ -112,7 +112,7 @@ local EVENTS = {
 	AttributeChanged = true, ChildAdded = true, ChildRemoved = true, DescendantAdded = true, DescendantRemoving = true, CharacterAdded = true, PlayerAdded = true, PlayerRemoving = true,
 	Heartbeat = true, RenderStepped = true, OnServerEvent = true, OnClientEvent = true, Triggered = true,
 	Activated = true, Focused = true, FocusLost = true, Deactivated = true, Equipped = true, MouseEnter = true, MouseLeave = true, MouseButton1Down = true, MouseButton1Up = true, Unequipped = true, Died = true, InputBegan = true, InputChanged = true, InputEnded = true, TouchPinch = true, LastInputTypeChanged = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true,
-	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true,
+	PreSimulation = true, SelectionGained = true, SelectionLost = true, Destroying = true, MenuOpened = true, MenuClosed = true,
 }
 
 local Instance_ = {}
@@ -897,7 +897,11 @@ service("MarketplaceService", {
 		table.insert(Mock.account.prompts, { kind = "product", id = id })
 	end,
 	UserOwnsGamePassAsync = function(_, _user, id)
-		return Mock.account.passes[id] == true
+		return Mock.account.passes[id] ~= nil and Mock.account.passes[id] ~= false
+	end,
+	GetPassOwnershipAsync = function(_, _player, id)
+		local has = Mock.account.passes[id] -- true, or "trial"
+		return { Owned = has == true, Active = has ~= nil and has ~= false }
 	end,
 	GetProductInfoAsync = function(_, id)
 		return { PriceInRobux = id }
@@ -1098,6 +1102,16 @@ service("MessagingService", {
 				schedule(0.1, fn, { Data = data })
 			end
 		end
+	end,
+})
+-- what the game sent to Roblox's analytics, oldest first (tests/funnels.luau)
+Mock.funnels = {}
+service("AnalyticsService", {
+	LogOnboardingFunnelStepEvent = function(_, player, step, name)
+		table.insert(Mock.funnels, { player = player, funnel = "Onboarding", step = step, name = name })
+	end,
+	LogFunnelStepEvent = function(_, player, funnel, id, step, name)
+		table.insert(Mock.funnels, { player = player, funnel = funnel, id = id, step = step, name = name })
 	end,
 })
 local guids = 0

@@ -1,10 +1,10 @@
 # Rewards
 
-The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus members get, and what friends are worth.
+The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus members get, and what friends are worth. Also HEADING OUT?, the free gift offered when Roblox's menu is opened.
 
 **Read:** [ui](../reference/ui.md) for screens; [economy](economy.md) before changing an amount; [shop](../reference/shop.md) before writing about member prices.
 
-**Check:** `bash tools/test.sh rewards coop tickets hud badges run`. Then draw it: `ONLY=rewards` with `dump`, and `tools/ui-preview/rewards.luau` for the models and a chest being opened ([previews](../guides/previews.md)).
+**Check:** `bash tools/test.sh rewards stay coop tickets hud badges run`. Then draw it: `ONLY=rewards` with `dump`, and `tools/ui-preview/rewards.luau` for the models and a chest being opened ([previews](../guides/previews.md)).
 
 ## Rules
 
@@ -16,9 +16,12 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 - The server pays when the chest is pressed, not when the show ends. Closing the window loses nothing.
 - The day changes at midnight UTC, but never throws away a reward that waits, and never cuts off a player halfway through the row.
 - An invite pays both sides, only for someone who had never played, after 5 minutes, and for 5 friends at most. Roblox [allows this](https://create.roblox.com/docs/production/promotion/referral-system); recheck before changing it.
+- HEADING OUT? (Nate): an instant smash of the pad toy or a free toy. Kept friendly: free, one press shuts it, no countdown, no guilt, once a visit after 3 minutes, one gift in 20 hours (saved as `stayGift`). The server decides.
 
 ## Lessons
 
+- A game cannot draw over Roblox's menu, close it or see who is leaving: only `GuiService.MenuOpened` and `MenuClosed`. So the offer is built as the menu opens and plays its entrance again as it shuts.
+- Give `LootReveal` a `rarity` and it goes off in that rarity's way ([particles](../reference/particles.md#a-raritys-reveal)); without one it is a plain burst. Coins and bursts fly behind the thing, words, cards and buttons (Nate).
 - `LootReveal` is shared with purchases ([shop](../reference/shop.md#the-reveal)): after a change film a chest and a purchase, on a phone too, and run `tests/reveal` and `tests/rewards`.
 - A `StatRow` given a `ZIndex` paints its frame over its own words. Put the `ZIndex` on a frame around it.
 - Membership is `Checkout.isMember`: Roblox Plus, or the older Premium. Never ask for only one of the two.
@@ -44,3 +47,7 @@ The REWARDS window: eleven timed rewards for a day of play, what Roblox Plus mem
 | `src/client/LootReveal.luau` | The full-screen reveal: chests here, Robux purchases in `PurchaseReveal.luau` |
 | `src/client/Invite.luau` | Roblox's invite window |
 | `src/client/Messages/Rewards.luau` | Server message: a reward was opened |
+| `src/shared/Stay.luau` | Pure: who is due a leaving offer |
+| `src/server/Features/Stay.luau` | Picks what can be given, and gives it |
+| `src/client/StayWindow.luau` | HEADING OUT? |
+| `src/client/Messages/Stay.luau` | Asks when the menu opens; opens the offer and the rolled toy's reveal |

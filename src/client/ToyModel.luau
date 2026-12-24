@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Aura = require(Shared:WaitForChild("Aura"))
+local Keepers = require(Shared:WaitForChild("Keepers"))
 local ToyStyle = require(Shared:WaitForChild("ToyStyle"))
 local Traits = require(Shared:WaitForChild("Traits"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
@@ -20,7 +21,7 @@ local shelfBoxes: { [string]: { any } } = {}
 
 function ToyModel.data(id: string): any
 	if not library[id] then
-		library[id] = require(Shared:WaitForChild("Toys"):WaitForChild(id)) :: any
+		library[id] = require(Keepers.module(id) or Shared:WaitForChild("Toys"):WaitForChild(id)) :: any
 	end
 	return library[id]
 end

@@ -28,6 +28,7 @@ local Delivery = require(script.Parent.Delivery)
 local DropHud = require(script.Parent.DropHud)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
+local Insert = require(script.Parent.Insert)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
@@ -686,7 +687,9 @@ local function press()
 	if not g or os.clock() - g.since < K.Skip then
 		return
 	end
-	if g.phase == "chute" then
+	if g.phase == "insert" then
+		Insert.skip(g)
+	elseif g.phase == "chute" then
 		stop(g)
 	elseif g.phase == "cards" and g.rolls then
 		scene(g, function()
@@ -753,7 +756,6 @@ local function open(data: any, machine: Model)
 	end
 	game_ = g
 	Delivery.hold()
-	PlayStage.hide(hidden, true)
 	setFrozen(true)
 	ProximityPromptService.Enabled = false
 	Hud.setBusy(true)
@@ -761,17 +763,6 @@ local function open(data: any, machine: Model)
 	local page, compact, scale = Hud.stage()
 	ClawHud.open(page, compact, scale, rarity, g.color, press, press)
 	ClawHud.setAiming(false)
-	DropHud.open({
-		rarity = rarity,
-		color = g.color,
-		stop = press,
-		nudge = function(way)
-			nudge(g, way)
-		end,
-		skip = function()
-			skipToPrize(g)
-		end,
-	})
 	ContextActionService:BindActionAtPriority("ToyDrop", function(_, inputState, input)
 		if inputState == Enum.UserInputState.Begin then
 			local key = if input then input.KeyCode else Enum.KeyCode.Space
@@ -792,9 +783,28 @@ local function open(data: any, machine: Model)
 		Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
 	g.ball = capsule(folder :: Folder, g.color, g.pegColor)
 	g.column = Drop.hole(Economy, Drop.chute(Economy, now() - g.start))
-	Fx.play("claw_start")
-	phase(g, "chute")
-	viewBoard(g)
+	g.ball.model.Parent = nil
+	phase(g, "insert")
+	Insert.start(g, "capsule", function()
+		PlayStage.hide(hidden, true)
+		DropHud.open({
+			rarity = rarity,
+			color = g.color,
+			stop = press,
+			nudge = function(way)
+				nudge(g, way)
+			end,
+			skip = function()
+				skipToPrize(g)
+			end,
+		})
+		-- up the tube and into the jaws of the chute
+		g.ball.model.Parent = folder
+		Particles.play("brace", origin * Vector3.new(g.chuteX or 0, K.Mouth, K.Deep), { color = g.color, scale = 0.6 })
+		Fx.play("claw_start")
+		phase(g, "chute")
+		viewBoard(g)
+	end)
 end
 
 -- the server has taken the capsule: open the game, or say that it cannot be shown to get it back
@@ -834,6 +844,7 @@ function DropGame.leave()
 	if g.thread then
 		task.cancel(g.thread)
 	end
+	Insert.stop(g)
 	ContextActionService:UnbindAction("ToyDrop")
 	Delivery.stop()
 	Reveal.close()
@@ -856,6 +867,7 @@ end
 function DropGame.onRolls(data: any)
 	local g = game_
 	if g then
+		Insert.now(g)
 		g.column, g.rolls = data.column, data.rolls
 		if g.phase == "chute" then
 			-- the server let go by itself while this screen stood still: from the hole it chose
@@ -908,7 +920,10 @@ function DropGame.update(dt: number)
 		end
 		return
 	end
-	if g.phase == "chute" then
+	if g.phase == "insert" then
+		moveChute(g, Drop.chute(Economy, now() - g.start)) -- already sweeping, still empty
+		Insert.step(g)
+	elseif g.phase == "chute" then
 		if now() >= g.deadline then
 			stop(g)
 		else

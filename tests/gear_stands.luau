@@ -163,6 +163,11 @@ Hud.open("upgrades", { tab = "gear" })
 Mock.step(0.5)
 toServer:FireServer("buy", { id = "frenzy", tier = true })
 Mock.step(1)
+-- an earlier buy came up short, and the deal that offers the rest is over the screen
+local no = game.gui:FindFirstChild("NoThanks", true)
+if no then
+	no.Activated:Fire()
+end
 check(cubes() == 0 and #look("frenzy") == parts, "nothing plays behind the window")
 Hud.closePanel()
 Mock.step(0.6)
@@ -191,6 +196,44 @@ for _, id in Economy.GearOrder do
 	standBy(id)
 	check(level(id) == most and #look(id) == voxels(id, most), `{id} ends in its top look`)
 	check(#Flush.find(stand(id).Look:GetDescendants()) == 0, `{id} does not flicker at the top`)
+end
+
+-- the gold arch of a finished Arcade stands clear of everything, with all the gear at its biggest
+local World = Mock.require(Arcade.server:FindFirstChild("World"))
+World.setStage(session.plot, 4)
+for _, id in Economy.GearOrder do
+	standBy(id)
+end
+local function box(part: any): (any, any)
+	local c, s = part.CFrame, part.Size
+	local half = V.new(
+		math.abs(c.RightVector.X) * s.X + math.abs(c.UpVector.X) * s.Y + math.abs(c.LookVector.X) * s.Z,
+		math.abs(c.RightVector.Y) * s.X + math.abs(c.UpVector.Y) * s.Y + math.abs(c.LookVector.Y) * s.Z,
+		math.abs(c.RightVector.Z) * s.X + math.abs(c.UpVector.Z) * s.Y + math.abs(c.LookVector.Z) * s.Z) / 2
+	return c.Position - half, c.Position + half
+end
+local arch, rest = {}, {}
+for _, part in plot:GetDescendants() do
+	if part:IsA("BasePart") and part.Transparency < 0.98 then
+		table.insert(if part.Name == "Arch" then arch else rest, part)
+	end
+end
+for _, folder in Mock.workspace:GetChildren() do
+	if folder.Name == "GearMorph" then
+		for _, part in folder:GetChildren() do
+			table.insert(rest, part)
+		end
+	end
+end
+check(#arch == 3, "a finished Arcade has its arch")
+for _, piece in arch do
+	local low, high = box(piece)
+	for _, other in rest do
+		local a, b = box(other)
+		local floor = b.Y < 0.5 -- rugs and floor light run under its feet
+		check(floor or a.X >= high.X - 0.01 or b.X <= low.X + 0.01 or a.Y >= high.Y - 0.01 or b.Y <= low.Y + 0.01 or a.Z >= high.Z - 0.01 or b.Z <= low.Z + 0.01,
+			`the arch cuts into {other.Parent.Name}.{other.Name}`)
+	end
 end
 
 -- someone else's stand sells you nothing

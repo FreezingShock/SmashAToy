@@ -25,7 +25,6 @@ local Chat = require(script.Parent.Chat)
 local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
 local Hotbar = require(script.Parent.Hotbar)
-local FirstDeal = require(script.Parent.FirstDeal)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
 local Inventory = require(script.Parent.Inventory)
@@ -95,7 +94,7 @@ local boostRow: Boosts.Boosts
 local toyHud: ToyHud.ToyHud
 local arriveHud: () -> () = function() end
 local quest: Quest.Quest
-local deal: { root: Frame?, clear: number?, ends: number? }? = nil -- the First Smash Kit card, waiting or on screen
+local dealing = false -- a small deal card is on screen
 local layout: HudLayout.Layout
 local resize: () -> ()
 
@@ -355,6 +354,7 @@ function Hud.openMenu()
 	local controls: Menu.Controls
 	menuRoot, controls = Menu.build(windows, compact, function(choice: string)
 		if choice == "play" then
+			send("titlePlay") -- for the funnels
 			closeMenu(true)
 		else
 			Hud.open(if choice == "prizes" then "machine" else choice)
@@ -410,7 +410,7 @@ local function tuck(s: any): boolean
 end
 
 local function drawHint(s: any)
-	tucked = tuck(s) or (compact and deal ~= nil and deal.root ~= nil) -- a phone has no room for both
+	tucked = tuck(s) or (compact and dealing) -- a phone has no room for both
 	quest.draw(s, away, cart)
 	quest.setVisible(Settings.on("guide") and not tucked)
 end
@@ -566,8 +566,17 @@ end
 
 -- Small news on a ticket: Hud.toast("Bat unlocked!", "good", { kind = "tool", tool = "bat" }).
 -- The kinds, and what else a message may carry, are in src/shared/Notices.luau.
+-- Set by Deals.luau: the coins missing for something; true when it opened a deal.
+Hud.onShort = function(_: number): boolean
+	return false
+end
+
 function Hud.toast(message: string, tone: string?, info: { [string]: any }?)
 	local data = if info then table.clone(info) else {}
+	-- short on coins: a deal may open instead, which says the same
+	if data.kind == "broke" and data.amount and not data.earn and Hud.onShort(data.amount) then
+		return
+	end
 	data.text, data.tone = message, tone
 	Popups.notice(data)
 end
@@ -656,76 +665,37 @@ function Hud.stage(): (Frame, boolean, UIScale)
 	return root, compact, scaler
 end
 
--- the First Smash Kit card -------------------------------------------------------
+-- the small deal card (Deals.luau) ---------------------------------------------
 
-local DEAL_CALM = 1.5 -- seconds the play screen has to be quiet before it comes
-local DEAL_STAYS = 60 -- and it leaves by itself, so it is never in the way for long
+-- where it goes: the play screen, whether that is the phone layout, and its place
+function Hud.dealSlot(): (Frame, boolean, any)
+	return hud, compact, layout.deal
+end
 
-local function closeDeal()
-	if deal and deal.root then
-		deal.root:Destroy()
+-- one is on screen: the player list folds to its header, and on a phone the guide card steps aside
+function Hud.dealing(on: boolean)
+	if on == dealing then
+		return
 	end
-	deal = nil
+	dealing = on
+	Leaderboard.tuck(on)
 	if state then
 		drawHint(state)
 	end
 end
 
-local function drawDeal()
-	if not deal or not state then
-		return
-	end
-	if deal.root then
-		deal.root:Destroy()
-	end
-	deal.root = FirstDeal.new(hud, compact, layout.dock.left + layout.dock.width + 14,
-		math.floor(layout.dock.top + layout.dock.height / 2) + (if compact then 40 else -8), state, Workspace:GetServerTimeNow(), {
-			buy = function(id: string)
-				send("buyRobux", id)
-			end,
-			more = function()
-				closeDeal()
-				Hud.open("shop", { tab = "first", item = FirstDeal.Id })
-			end,
-			close = closeDeal,
-		})
-	drawHint(state)
+-- nothing is going on over the play screen
+function Hud.quiet(): boolean
+	return state ~= nil and hud.Visible and not state.playing and not Purse.flying() and not Popups.bannerSpot()
 end
 
--- after the first sale ever: the card comes when nothing else is on screen
-function Hud.firstDeal()
-	deal = deal or {}
-end
-
-local function watchDeal()
-	if not deal then
-		return
-	end
-	local now = os.clock()
-	if deal.root then
-		if state.store.purchases[FirstDeal.Id] or now > (deal.ends :: number) then
-			closeDeal()
-		elseif not hud.Visible then
-			-- away with the play screen; it comes back when that has been quiet again
-			deal.root:Destroy()
-			deal.root, deal.clear = nil, nil
-		end
-	elseif not hud.Visible or Purse.flying() or Popups.bannerSpot() then
-		deal.clear = nil
-	else
-		deal.clear = deal.clear or now + DEAL_CALM
-		if now >= (deal.clear :: number) then
-			deal.ends = deal.ends or now + DEAL_STAYS
-			drawDeal()
-		end
-	end
+-- hits the toy on the player's own pad still needs with the weapon in hand
+function Hud.hitsLeft(): number?
+	return if state and state.toy and not state.toy.keeper and not Coop.visit() then HitsLeft.count(state, Tools.get(held)) else nil
 end
 
 function Hud.update()
 	Hotbar.update()
-	if state then
-		watchDeal()
-	end
 	Gains.update()
 	boostRow.update()
 	if state then
@@ -886,8 +856,8 @@ local function build()
 	if state then
 		paint(state)
 	end
-	if deal then
-		deal.root = nil -- it went with the old layout
+	if dealing then
+		Leaderboard.tuck(true)
 	end
 	showHud()
 	if reopenMenu then
@@ -1024,7 +994,7 @@ function Hud.init(sender: (string, any?) -> (), useTool: (string) -> ())
 			return
 		elseif key == "Tab" then
 			Leaderboard.toggle()
-		elseif key == "B" or key == "ButtonY" then
+		elseif key == "B" or (key == "ButtonY" and not Prompts.upgrading()) then
 			toggle("items")
 		elseif (key == "Q" or key == "E") and (Prompts.holds(input.KeyCode) or os.clock() - talkEnded < 0.2) then
 			return -- the prompt in reach, or the conversation just left, has this press

@@ -1,4 +1,4 @@
--- The claw game and the machine's upgrade sign, joined to the room, the pad and the queue.
+-- The claw game and the machine's upgrades, joined to the room, the pad and the queue.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -9,8 +9,6 @@ local Rules = require(Shared.Rules)
 local Server = script.Parent.Parent
 local ClawGame = require(Server.ClawGame)
 local ClawUpgrade = require(Server.ClawUpgrade)
-local CannonUpgrade = require(Server.CannonUpgrade)
-local DropUpgrade = require(Server.DropUpgrade)
 local Room = require(Server.Room)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -44,6 +42,7 @@ function Claw.init()
 			return sessions[session.player] == session
 		end,
 		win = function(session: Session, toy: any, mult: number, trait: string?, size: string?): number
+			ToyPad.stepAside(session) -- a Keeper makes room
 			-- with a line waiting the new toy joins the back of it
 			local lined = ToyPad.queued(session) and #session.data.stash < Rules.StashMax
 			if session.pad or lined then
@@ -72,9 +71,6 @@ function Claw.init()
 		end,
 		refresh = function(session: Session)
 			Room.refresh(session)
-			-- a better claw opens more of the other machines' paths
-			DropUpgrade.sign(session)
-			CannonUpgrade.sign(session)
 		end,
 	})
 end

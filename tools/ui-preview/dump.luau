@@ -92,6 +92,7 @@ local state = {
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
 	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
@@ -147,7 +148,7 @@ end)
 -- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
 -- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
-for section, pages in { tools = 1, gear = 0, workers = 0 } do
+for section, pages in { tools = 1, gear = 0, keepers = 0, workers = 0 } do
 	for page = 0, pages do
 		shoot(`upgrades-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
 			local panel = screen("Upgrades").panel(root, compact, actions, section)
@@ -176,6 +177,18 @@ shoot("away", function(root, compact)
 	Mock.step(1.5)
 	return panel
 end)
+local Stay = screen("StayWindow")
+for _, mode in { "", "-one" } do
+	shoot("leaving" .. mode, function(root, compact)
+		local toy = state.tiers[3].toys[1]
+		local gifts = if mode == "-one" then { "toy" } else { "smash", "toy" }
+		Stay.set({ gifts = gifts, toy = { id = toy.id, name = toy.name, rarity = "Rare" }, tier = 3, rarity = "Rare" })
+		local panel = Stay.panel(root, compact, actions)
+		panel.draw(state)
+		Mock.step(1.2)
+		return { draw = function() end }
+	end)
+end
 shoot("chute", function(root, compact)
 	return screen("ChuteMenu").panel(root, compact, actions)
 end)
@@ -618,7 +631,7 @@ do
 		end
 	end
 	openGuide("guide")
-	-- the upgrade sign's window, skipping two rarities
+	-- the claw's path window, skipping two rarities
 	local path = table.clone(state)
 	path.tier, path.clawStage, path.coins = 2, 1, 40000
 	Hud.setState(path)
@@ -631,6 +644,39 @@ do
 	end
 	Mock.step(0.8)
 	screens.clawpath = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	-- the upgrade card beside a machine, one step from a new rarity, and the card that follows it
+	local Card = screen("UpgradeCard")
+	local function upgradeCard(name: string)
+		local part = Mock.Instance.new("Part", Mock.workspace)
+		local prompt = Mock.Instance.new("ProximityPrompt", part)
+		prompt:SetAttribute("UpgradeCard", "claw")
+		prompt.Enabled = true
+		-- the card picks the machine nearest the character
+		local player = Mock.game:GetService("Players").LocalPlayer
+		if not player.Character then
+			local character = Mock.Instance.new("Model", Mock.workspace)
+			Mock.Instance.new("Part", character).Name = "HumanoidRootPart"
+			player.Character = character
+		end
+		local near = table.clone(state)
+		near.tier, near.clawStage, near.coins = 3, 3, 16000
+		Hud.setState(near)
+		Card.setState(near)
+		Mock.game:GetService("ProximityPromptService").PromptShown:Fire(prompt)
+		Card.update()
+		Mock.step(0.8)
+		Card.update()
+		screens[name] = write.gui(gui:FindFirstChild("Root"))
+		Mock.game:GetService("ProximityPromptService").PromptHidden:Fire(prompt)
+		Card.update()
+		part:Destroy()
+	end
+	Card.init(function() end)
+	upgradeCard("upgradecard")
+	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
+	Mock.step(0.8)
+	screens.upgraded = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	-- the rebirth console: first run half way, and a later one that is ready
 	local run = table.clone(state)
@@ -709,6 +755,11 @@ do
 	Hud.open("clawpath")
 	Mock.step(0.8)
 	screens["clawpath-phone"] = write.gui(gui:FindFirstChild("Root"))
+	Hud.closePanel()
+	upgradeCard("upgradecard-phone")
+	Hud.open("upgraded", { tab = "claw", item = "3 3 4" })
+	Mock.step(0.8)
+	screens["upgraded-phone"] = write.gui(gui:FindFirstChild("Root"))
 	Hud.closePanel()
 	Hud.setState(ready)
 	Hud.open("rebirth")

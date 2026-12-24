@@ -28,7 +28,7 @@ do
 		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
 	end
 
-	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
 	local function card()
 		for _, view in gui:GetChildren() do
 			if view.Name == "Prompt" and view.Adornee == prompt.Parent then
@@ -140,11 +140,11 @@ end
 do
 	local service = Mock.game:GetService("ProximityPromptService")
 	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
-	local sign = find("ClawSign"):FindFirstChild("PromptPoint", true)
-	local upgrade = sign:FindFirstChildOfClass("ProximityPrompt")
+	local claw = find("TicketStand"):FindFirstChild("PromptPoint")
+	local play = claw:FindFirstChild("Claw")
 	local sack = find("Gear_bag"):FindFirstChild("PromptPoint")
 	local one, all = sack.GearBuy, sack.GearBuyAll
-	check(upgrade.KeyboardKeyCode == one.KeyboardKeyCode, "the sign and the sack share E")
+	check(play.KeyboardKeyCode == one.KeyboardKeyCode, "the stand and the sack share E")
 	local function openAt(point): boolean
 		for _, view in gui:GetChildren() do
 			if view.Name == "Prompt" and view.Adornee == point and view.Card.Visible then
@@ -153,24 +153,24 @@ do
 		end
 		return false
 	end
-	rootPart.CFrame = CF.new(sign.Position)
+	rootPart.CFrame = CF.new(claw.Position)
 	one.Enabled, all.Enabled = true, true
-	-- Roblox offers the nearest for each key: E at the sign, F at the sack
-	service.PromptShown:Fire(upgrade, keyboard)
+	-- Roblox offers the nearest for each key: E at the stand, F at the sack
+	service.PromptShown:Fire(play, keyboard)
 	service.PromptShown:Fire(all, keyboard)
 	Mock.step(0.8)
-	check(openAt(sign) and not openAt(sack), "only the sign's card opens")
+	check(openAt(claw) and not openAt(sack), "only the stand's card opens")
 	check(not all.Enabled, "and F does nothing meanwhile")
-	service.PromptHidden:Fire(upgrade)
+	service.PromptHidden:Fire(play)
 	service.PromptShown:Fire(one, keyboard)
 	Mock.step(0.2)
 	check(all.Enabled, "nearer the sack its F is back")
 	service.PromptShown:Fire(all, keyboard)
 	Mock.step(0.8)
-	check(openAt(sack) and not openAt(sign), "and its card opens")
+	check(openAt(sack) and not openAt(claw), "and its card opens")
 	service.PromptHidden:Fire(one)
 	service.PromptHidden:Fire(all)
-	rootPart.CFrame = CF.new(sign.Position + V.new(0, 500, 0))
+	rootPart.CFrame = CF.new(claw.Position + V.new(0, 500, 0))
 	Mock.step(0.8)
 end
 
@@ -312,7 +312,7 @@ do
 	check(page2(), "E turns the page")
 	press("Q")
 	check(not page2(), "Q turns back")
-	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
 	check(prompt.KeyboardKeyCode == roblox.Enum.KeyCode.E, "the claw prompt is on E")
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	press("E")

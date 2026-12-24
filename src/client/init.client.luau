@@ -27,11 +27,14 @@ local ClawUpgrade = require(script.ClawUpgrade)
 local CombatCam = require(script.CombatCam)
 local CharmShelf = require(script.CharmShelf)
 local Collection = require(script.Collection)
+local Deals = require(script.Deals)
 local DevClient = require(script.DevClient)
 local FirstView = require(script.FirstView)
 local Fx = require(script.Fx)
 local GearStands = require(script.GearStands)
-local TicketStand = require(script.TicketStand)
+local KeeperShelf = require(script.KeeperShelf)
+local KeeperShow = require(script.KeeperShow)
+local PlayStand = require(script.PlayStand)
 local Guide = require(script.Guide)
 local Highlighter = require(script.Highlighter)
 local Hud = require(script.Hud)
@@ -56,6 +59,7 @@ local Teleport = require(script.Teleport)
 local TestLabel = require(script.TestLabel)
 local Theme = require(script.Theme)
 local Ui = require(script.Ui)
+local UpgradeCard = require(script.UpgradeCard)
 local Voxels = require(script.Voxels)
 local Walk = require(script.Walk)
 local Weapons = require(script.Weapons)
@@ -78,6 +82,14 @@ end
 for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat } do
 	pcall(function()
 		game:GetService("StarterGui"):SetCoreGuiEnabled(part, false)
+	end)
+end
+
+-- Roblox's own shop, in its menu, lists every pass by itself. It stays away until ours opens; after that it is where
+-- free trials of passes start.
+if not require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store")).Open then
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled((Enum.CoreGuiType :: any).ExperienceShop, false)
 	end)
 end
 
@@ -131,9 +143,12 @@ end)
 Prompts.init(function()
 	Fx.play("prompt")
 end)
+UpgradeCard.init(send)
 WorkerView.init()
 GearStands.init()
-TicketStand.init()
+PlayStand.init()
+KeeperShelf.init()
+KeeperShow.init()
 Collection.init(function(id: string)
 	Hud.openToy(id)
 end)
@@ -170,6 +185,7 @@ Rebirth.init(send, freeze)
 
 Weapons.init(send)
 PurchaseReveal.init(send)
+Deals.init(send)
 
 player.CharacterAdded:Connect(Talk.leave)
 player.CharacterAdded:Connect(ClawGame.leave)
@@ -229,6 +245,7 @@ local frame = {
 		Guide.setGoal(Hud.goal())
 	end),
 	timed("purchaseReveal", PurchaseReveal.update),
+	timed("deals", Deals.update),
 	timed("react", React.update),
 	timed("meter", Meter.update),
 	timed("map", Map.update),
@@ -256,6 +273,7 @@ local frame = {
 	timed("prompts", function(dt)
 		Prompts.update(dt, ClawGame.playing() or Hud.isPanelOpen() or Panorama.active())
 	end),
+	timed("upgradeCard", UpgradeCard.update),
 	timed("guide", Guide.update),
 	timed("teleport", Teleport.update), -- after everything that moves the camera
 	timed("highlighter", Highlighter.update), -- last, so outlines sit on where things are now

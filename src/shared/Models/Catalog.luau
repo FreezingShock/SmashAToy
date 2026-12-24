@@ -6,18 +6,15 @@ local Models = script.Parent
 local Machines = Models.Machines
 local Claws = require(Models.ClawMachines)
 local Props = require(Models.PropList)
-local Sign = require(Models.Claws.Sign)
 local Drops = require(Models.DropMachines)
-local DropSign = require(Models.Drops.Sign)
 local Cannons = require(Models.CannonMachines)
-local CannonSign = require(Models.Cannons.Sign)
 local WorkerChute = require(Models.WorkerChute)
 local Economy = require(Models.Parent.Economy)
 local Rarity = require(Models.Parent.Rarity)
 
 export type Entry = {
 	id: string,
-	kind: string, -- "claw", "clawstage", "clawsign", "drop", "dropstage", "dropsign", "cannon", "cannonstage", "cannonsign", "workerchute", "vending" or "prop" (decoration, see Props)
+	kind: string, -- "claw", "clawstage", "drop", "dropstage", "cannon", "cannonstage", "workerchute", "vending" or "prop" (decoration, see Props)
 	name: string,
 	rarity: string?,
 	variant: string?, -- vending type; each rarity gets "drop" first
@@ -36,14 +33,6 @@ local list: { Entry } = {
 		required = Claws.Required,
 	},
 }
-
-table.insert(list, {
-	id = "claw_sign",
-	kind = "clawsign",
-	name = "Claw upgrade sign",
-	parts = Sign.parts({ tier = 1, stage = 1, cost = Economy.ToyTiers[1].stageCost[1] }),
-	required = { "PromptPoint" },
-})
 
 table.insert(list, {
 	id = "worker_chute",
@@ -69,13 +58,6 @@ end
 
 -- the Toy Cannon: covered until it is built, then three rarities
 table.insert(list, { id = "cannon_machine", kind = "cannon", name = "Toy Cannon", parts = Cannons.parts(Cannons.Covered, 0), required = { "PromptPoint" } })
-table.insert(list, {
-	id = "cannon_sign",
-	kind = "cannonsign",
-	name = "Cannon upgrade board",
-	parts = CannonSign.parts({ tier = 0, stage = 0, claw = 1 }),
-	required = { "PromptPoint" },
-})
 for _, rarity in Cannons.Order do
 	for stage = 1, Cannons.MaxStage do
 		table.insert(list, {
@@ -91,13 +73,6 @@ end
 
 -- Toy Drop, the peg board machine, the same way
 table.insert(list, { id = "drop_machine", kind = "drop", name = "Toy Drop", parts = Drops.parts("Common", 1), required = Drops.Required })
-table.insert(list, {
-	id = "drop_sign",
-	kind = "dropsign",
-	name = "Drop upgrade board",
-	parts = DropSign.parts({ tier = 1, stage = 1, claw = 1 }),
-	required = { "PromptPoint" },
-})
 for _, rarity in Rarity.Order do
 	for stage = 1, Drops.MaxStage do
 		table.insert(list, {

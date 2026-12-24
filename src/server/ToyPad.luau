@@ -8,6 +8,7 @@ local Config = require(Shared.Config)
 local Drop = require(Shared.Drop)
 local Coop = require(Shared.Coop)
 local Economy = require(Shared.Economy)
+local Keepers = require(Shared.Keepers)
 local Layout = require(Shared.MapLayout)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
@@ -49,7 +50,14 @@ end
 -- what the save keeps about the toy on the pad
 function ToyPad.save(session: Session)
 	local view, info = session.pad, session.padInfo
-	if view and info then
+	if view and info and info.keeper then
+		-- nothing about it is in `data.pad`. Whoever leaves with a broken one waits for it to rebuild.
+		session.data.pad = nil
+		session.keeperCut = view.grid.total - view.grid.count
+		if session.keeperCut > 0 then
+			session.data.keeperClock = os.time() + Economy.Keepers.rebuild
+		end
+	elseif view and info then
 		local record = {
 			id = view.toy.id,
 			mult = info.mult,
@@ -154,10 +162,11 @@ function ToyPad.info(session: Session): { [string]: any }?
 		core = pad.grid.coreCount, -- the toy is smashed when only these are left
 		trait = info.trait,
 		size = info.size,
+		keeper = info.keeper,
 	}
 end
 
-function ToyPad.set(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?, number: number?)
+function ToyPad.set(session: Session, toy: any, mult: number, removed: number, trait: string?, size: string?, number: number?, keeper: boolean?)
 	if session.pad then
 		session.pad:destroy()
 	end
@@ -171,12 +180,16 @@ function ToyPad.set(session: Session, toy: any, mult: number, removed: number, t
 	local view = ToyView.new(session.plot.toy, toy, session.plot.padCFrame, scale, true, { trait = trait, size = size }, "glow")
 	local worth = mult * Traits.value(trait, size)
 	local perVoxel, core = Rules.toyValues(Economy, tier, worth, view.grid.total, view.grid.coreTotal)
+	if keeper then
+		perVoxel, core = Keepers.values(Economy, tier, view.grid.total, view.grid.coreTotal)
+	end
 	session.pad = view
 	-- bag space per voxel: a whole toy fills its tier's target, however detailed it is; a Colossal one more
 	local unit = Economy.ToyTiers[tier].voxels / view.grid.total * (if size == "colossal" then Economy.ColossalBulk else 1)
-	local pace = Starter.pace(session.data, toy)
+		* (if keeper then Economy.Keepers.share else 1) -- a Keeper's parts pay less and take less room
+	local pace = if keeper then nil else Starter.pace(session.data, toy)
 	session.padInfo = { tier = tier, power = Breaking.power(toy, tier, trait, size), mult = mult, trait = trait, size = size, perVoxel = perVoxel, core = core, unit = unit, number = number or given,
-		first = pace == "first", pace = pace }
+		first = pace == "first", pace = pace, keeper = keeper }
 	-- restore a half-smashed toy by taking the same number of voxels off the top
 	local paid = removed
 	removed = math.min(removed, view.grid.total - view.grid.coreTotal - 1)
@@ -226,13 +239,71 @@ local function tierOf(id: string): number?
 end
 ToyPad.tierOf = tierOf
 
+local KEEPER_WAIT = 2.5 -- seconds after the pad empties, to see the Core pop and grab the parts
+
+-- the Keeper leaves the pad for a won toy, and comes back later as it was
+function ToyPad.stepAside(session: Session)
+	if session.pad and session.padInfo.keeper then
+		ToyPad.save(session)
+		ToyPad.clear(session)
+		session.dirty = true
+	end
+end
+
+-- with nothing won waiting, the Keeper that is out stands on the pad once it has rebuilt itself
+local function feedKeeper(session: Session)
+	local data = session.data
+	local keeper = Keepers.out(data)
+	local cut = session.keeperCut or 0
+	if not keeper or not ToyList.keepers[keeper.id] or cut == 0 and Keepers.left(data, Economy, os.time()) > 0 then
+		session.keeperAt = nil
+		return
+	end
+	local now = os.clock()
+	session.keeperAt = session.keeperAt or now + KEEPER_WAIT
+	if now < session.keeperAt then
+		return
+	end
+	session.keeperAt = nil
+	-- it wears the newest rarity, so its parts, bar and toughness are that rarity's
+	local toy = table.clone(ToyList.keepers[keeper.id])
+	toy.rarity = Economy.ToyTiers[data.tier].rarity
+	ToyPad.set(session, toy, 1, cut, nil, nil, nil, true)
+	session.pad.folder:SetAttribute("Rebuild", Workspace:GetServerTimeNow()) -- client/KeeperShow plays it
+	session.risingUntil, session.unseen = now + Config.Keepers.Rebuild, false
+	session.busyUntil = math.max(session.busyUntil, session.risingUntil)
+	session.dirty = true
+end
+
+-- the player chose another one, or none
+function ToyPad.changeKeeper(session: Session, id: string): boolean
+	if not Keepers.put(session.data, Economy, id, (session.keeperCut or 0) > 0, os.time()) then
+		return false
+	end
+	if session.pad and session.padInfo.keeper then
+		ToyPad.clear(session)
+	end
+	session.keeperCut, session.keeperAt = 0, nil
+	session.dirty = true
+	return true
+end
+
 -- an empty pad takes the toy at the front of the queue, after a moment to grab the Core
 function ToyPad.feed(session: Session)
 	if #session.data.vault > 0 and #session.data.stash < Rules.StashMax and Rules.openVault(session.data, tierOf) > 0 then
 		session.dirty = true
 	end
-	if session.pad or session.game or session.below or World.padDue(session.plot) or not ToyPad.queued(session) then
+	local queued = ToyPad.queued(session)
+	if queued and session.pad and session.padInfo.keeper and not session.game and os.clock() > session.landsAt then
+		ToyPad.stepAside(session)
+	end
+	if session.pad or session.game or session.below or World.padDue(session.plot) or not queued then
 		session.feedAt = nil
+		if session.pad or session.game or session.below or World.padDue(session.plot) then
+			session.keeperAt = nil
+		else
+			feedKeeper(session)
+		end
 		return
 	end
 	local now = os.clock()
@@ -289,6 +360,22 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		color = view:style({ x = first.x, y = first.y, z = first.z, w = 1, h = 1, d = 1, p = first.p }).color
 		position = view:position(first.x, first.y, first.z, 1, 1, 1)
 	end
+	if info.keeper then
+		-- no Core: one more part, a word, and the wait starts. No capsule, ticket or fuse comes from it.
+		Loose.add(session.player, {
+			cframe = position, size = Vector3.one * 1.1, color = color, material = Enum.Material.Neon,
+			voxels = math.max(1, #coreVoxels) * info.unit, value = info.core, rarity = view.toy.rarity, from = position.Position, fling = 1, area = area(session),
+		})
+		send(session.player, "core", { position = position.Position, color = color, toy = view.toy.id, rarity = view.toy.rarity, name = view.toy.name,
+			keeper = Economy.Keepers.rebuild })
+		view:destroy()
+		session.pad, session.padInfo, session.data.pad = nil, nil, nil
+		session.keeperCut = 0
+		session.data.keeperClock = os.time() + Economy.Keepers.rebuild
+		session.dirty = true
+		Loose.settle(session.plot.padPosition)
+		return
+	end
 	local twin = math.random() < Prestige.perk(session.data, "twinCore")
 	Loose.add(session.player, {
 		cframe = position,
@@ -298,7 +385,7 @@ function ToyPad.finish(session: Session, helpers: { { player: Player, name: stri
 		voxels = math.max(1, #coreVoxels) * info.unit,
 		value = info.core * Rules.stat(session.data, Economy, "core") * (if twin then 2 else 1),
 		core = true,
-		charm = not (session.data.pad and (session.data.pad :: any).keeper), -- only toys the player won hold charms
+		charm = true, -- may hold one; a Keeper, which was not won, leaves no Core
 		rarity = view.toy.rarity,
 		from = position.Position,
 		fling = 1,

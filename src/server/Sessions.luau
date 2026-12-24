@@ -39,7 +39,9 @@ export type Session = {
 	board: any, -- Toy Drop's cups and gold pegs (DropGame)
 	range: any, -- the Toy Cannon's toys, nil until it is built (CannonGame)
 	pad: any, -- ToyView of the toy being smashed
-	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, first: boolean? }?,
+	padInfo: { tier: number, power: number, mult: number, trait: string?, size: string?, perVoxel: number, core: number, unit: number, number: number, first: boolean?, keeper: boolean? }?,
+	keeperCut: number?, -- voxels off the Keeper that is out, while it waits beside the pad
+	keeperAt: number?, -- when it may take the empty pad
 	firstVisit: boolean, -- a new player who has not arrived yet: they start by their first toy
 	mood: any, -- the face of the toy on the pad
 	frenzy: Frenzy.State,
@@ -60,6 +62,7 @@ export type Session = {
 	premium: boolean, -- Roblox Plus or Premium when last looked, for the ticket timer
 	waiting: number, -- codex rewards ready, to announce new ones
 	passes: { [string]: boolean }, -- owned game passes, by Store id
+	trials: { [string]: boolean }, -- those of them that are only a free trial (Checkout)
 	passesRead: boolean?, -- Roblox has said which passes they own
 	awayIn: number?, -- seconds the pay for the time away still waits at most (server/Away)
 	restricted: boolean, -- Roblox does not allow this player paid random items

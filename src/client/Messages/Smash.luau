@@ -10,6 +10,7 @@ local Attack = require(Client.Attack)
 local AutoAim = require(Client.AutoAim)
 local CombatCam = require(Client.CombatCam)
 local Coop = require(Client.Coop)
+local Deals = require(Client.Deals)
 local Fx = require(Client.Fx)
 local Hud = require(Client.Hud)
 local Impact = require(Client.Impact)
@@ -19,6 +20,7 @@ local Particles = require(Client.Particles)
 local React = require(Client.React)
 local Voxels = require(Client.Voxels)
 local Weapons = require(Client.Weapons)
+local FinalSmash = require(Client.FinalSmash)
 
 local CONFETTI = { Color3.fromRGB(255, 90, 200), Color3.fromRGB(255, 215, 64), Color3.fromRGB(80, 230, 255) }
 
@@ -75,6 +77,7 @@ return {
 	frenzy = function(data)
 		Meter.set(data)
 		if data.seconds > 0 then
+			Deals.frenzy(data.bought == true)
 			for _, tool in Tools.List do
 				Weapons.setCooldown(tool.id, 0)
 			end
@@ -102,6 +105,7 @@ return {
 		Fx.burst(data.position, data.color, 30)
 		Attack.hold(Players.LocalPlayer.Character, 0.09)
 		Fx.finish()
+		FinalSmash.play(data)
 		if data.first then
 			-- the first smash of the game ends bigger: three more bursts in other colors and a harder shake
 			Fx.shake(2.4)
@@ -112,7 +116,8 @@ return {
 				end)
 			end
 		end
-		local sub = if data.owner then `You smashed {math.max(1, math.floor(data.share * 100 + 0.5))}% of {data.owner}'s toy`
+		local sub = if data.keeper then `{data.name} will be back in {data.keeper} seconds`
+			elseif data.owner then `You smashed {math.max(1, math.floor(data.share * 100 + 0.5))}% of {data.owner}'s toy`
 			elseif data.twin then `{data.name}: a Twin Core, worth double`
 			elseif data.helpers then `Grab the Core! With {data.helpers}`
 			else `{data.name}: grab the Core`

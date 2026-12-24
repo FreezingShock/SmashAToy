@@ -12,9 +12,9 @@ What works in real Studio, and what has only passed the mock tests, is listed in
 
 | Area | Card |
 |---|---|
-| Playing the claw, its cards, reveal, odds, upgrade sign | `docs/areas/claw.md` |
-| Toy Drop, the peg board machine, and its upgrade board | `docs/areas/drop.md` |
-| Toy Cannon, the late shooting machine, and its upgrade board | `docs/areas/cannon.md` |
+| Playing the claw, its cards, reveal, odds, upgrading at the machine | `docs/areas/claw.md` |
+| Toy Drop, the peg board machine | `docs/areas/drop.md` |
+| Toy Cannon, the late shooting machine | `docs/areas/cannon.md` |
 | Weapons, breaking, loose parts, reactions, frenzy | `docs/areas/smashing.md` |
 | Prices, payouts, bags, codex rewards, saves | `docs/areas/economy.md` |
 | Charms: found in Cores, their cabinet and BOOK page | `docs/areas/charms.md` |
@@ -42,7 +42,7 @@ Whose file is it? `grep -l "<file name>" docs/areas/*.md`. Full index: `docs/REA
 | Make or change a toy, tool, trait | `make-toy`, `make-tool`, `make-trait` |
 | Draw or upload an icon or image | `make-icon` |
 | Give something its own themed label, or several prompts one card | `make-label` |
-| Make a thumbnail or ad picture in Blender | `make-thumbnail` |
+| Make a thumbnail or ad picture, or a video | `make-thumbnail`, `make-video` |
 | Add a machine, prop or character model | `add-model` |
 | Touch a screen, button or popup | `build-screen` |
 | Change the hall, rooms or world | `map-work` |

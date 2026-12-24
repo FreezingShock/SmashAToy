@@ -1,6 +1,6 @@
 # Toy Drop
 
-The second machine that gives toys: a capsule falls through a board of pegs into one of seven cups, and the toy standing there is won. It stands next to the claw machine with an upgrade board of its own.
+The second machine that gives toys: a capsule falls through a board of pegs into one of seven cups, and the toy standing there is won. It stands next to the claw machine and is upgraded at the machine itself ([claw](claw.md) card).
 
 **Read:** the [claw](claw.md) card, whose reveal, delivery, menu and path window this uses.
 
@@ -16,6 +16,7 @@ The second machine that gives toys: a capsule falls through a board of pegs into
 
 ## How a drop works
 
+0. The capsule goes from its stand into the glass tube (`Insert`, see the claw card).
 1. The chute sweeps from wall to wall. A click, or 14 seconds, lets go right there; the first bounce is on the nearest peg or wall.
 2. Three cards turn over: wind, all toys one cup over, three more gold pegs, or nothing.
 3. Eight bounces, three seconds. A push left or right as the ring closes decides that bounce; three pushes a drop.
@@ -31,6 +32,7 @@ The server rolls everything as the chute stops and sends it. The client works ou
 - Star cups are on the walls, so the toys and the boards behind them move together when a card moves the cups.
 - Leaving, dying or a shutdown after the cards are known lands the capsule without pushes (`DropGame.leave`). A refund there was a free new draw.
 - Toys a worker breaks in its own zone make no capsules, or they would pile up while nobody plays.
+- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): its prompt opens the menu. A later "how many" picker goes in the menu's Plays card (`src/client/MachineMenu.luau`).
 
 ## Gaps
 
@@ -44,7 +46,7 @@ The server rolls everything as the chute stops and sends it. The client works ou
 |---|---|
 | `src/shared/Drop.luau` | Pure: the cups, cards, bounces, pushes, odds, capsules and upgrade path |
 | `src/server/DropGame.luau` | Server side: deals the cups, takes the capsule, rolls, decides the win |
-| `src/server/DropUpgrade.luau` | Buying at its board |
+| `src/server/DropUpgrade.luau` | Its steps, bought on the card at the machine |
 | `src/server/Features/Drop.luau` | Its messages |
 | `src/client/DropGame.luau` | The drop as played: chute, cards, fall, the way down, camera |
 | `src/client/DropHud.luau` | Its screen: chances, cards, ring, push buttons |

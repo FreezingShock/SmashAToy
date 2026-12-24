@@ -31,7 +31,11 @@ export type Scene = {
 	at: Vector3, -- the flying thing right now
 	seat: Vector3, -- where the camera sits for a combo
 	gaze: Vector3, -- and what it looks at
+	cuts: { Cut }?, -- the finishing blow's two places, picked where the view is clear (client/FinalSmash)
 }
+
+-- radians round from where the player stands, studs higher, and how much of the way out
+export type Cut = { turn: number, high: number, reach: number }
 
 -- rank: a more important shot is not interrupted before it lands. lock: seconds after landing that
 -- it still holds the camera. stay: seconds after landing before the camera goes home.
@@ -49,6 +53,8 @@ CombatShot.Plans = {
 	rocket = { rank = 4, lock = 0.4, stay = 0.8, rate = 17 },
 	blackhole = { rank = 4, lock = 0.4, stay = 0.65, rate = 13 },
 	nuke = { rank = 5, lock = 0.9, stay = 1.7, rate = 13 },
+	-- the toy is finished; nothing takes the camera until the drops have been seen
+	final = { rank = 6, lock = 1.9, stay = 2.6, rate = 14 },
 } :: { [string]: Plan }
 
 CombatShot.Low = 6.5 -- the least for a combo, which is seen from a little above
@@ -178,6 +184,29 @@ function Views.nuke(s: Scene): View
 		return view(a + s.side * 1.5, 2.6, back(s, 14), upTo(s.at, top + 13):Lerp(Vector3.new(0, top * 0.6, 0), 0.45), 78)
 	end
 	return view(a + s.side * 1.1, 6, back(s, 25), Vector3.new(0, 10, 0), 76)
+end
+
+CombatShot.Cut = 1 -- seconds into the finishing blow when the view changes place
+
+-- two cuts, both going by where the player stands so they are never in the way: side on to the burst,
+-- then high on the other side over everything it dropped. The bigger the toy, the bigger its blocks, so
+-- the camera goes up and back to see past the near ones.
+function Views.final(s: Scene): View
+	local wide = math.max(s.half.X, s.half.Z, s.half.Y * 0.7)
+	local big = math.clamp((wide - 3) / 6, 0, 1)
+	local reach = math.clamp(wide + 12, 17, 27)
+	local high = big * s.half.Y -- the blocks of a tall toy still hang up there when it starts
+	local a = round(s.stand)
+	local first = s.t < CombatShot.Cut
+	local cut = if s.cuts then s.cuts[if first then 1 else 2] else { turn = s.side * (if first then 1.7 else -0.9), high = 0, reach = 1 }
+	local turn = a + cut.turn
+	if first then
+		return view(turn + s.side * 0.12 * s.t, 7 + 10 * big + cut.high, (reach + 6 * big - s.t) * cut.reach, Vector3.new(0, 3 + 0.55 * high, 0),
+			60 + 14 * big - 6 * s.t, s.side * 0.05)
+	end
+	local on = math.min(1, (s.t - CombatShot.Cut) / 1.6)
+	return view(turn - s.side * 0.2 * on, math.clamp(reach * 0.75, 12, 17) + 3 * big + cut.high,
+		(reach + 3 * big - 1 - 2 * on * (1 - big)) * cut.reach, Vector3.new(0, 1 + 0.5 * high * (1 - on), 0), 68 + 10 * big - 8 * on)
 end
 
 CombatShot.Views = Views

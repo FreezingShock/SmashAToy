@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Rarity = require(Shared.Rarity)
 local Server = script.Parent
+local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local World = require(Server.World)
 
@@ -51,7 +52,7 @@ local function deal(session: any)
 	for _, toy in host.toysByTier[session.data.cannonTier] do
 		table.insert(pool, toy.id)
 	end
-	session.range = { tier = session.data.cannonTier, toys = Cannon.fill(Economy, pool, math.random) }
+	session.range = { tier = session.data.cannonTier, toys = Cannon.fill(Economy, pool, math.random, Checkout.perk(session, "luck")) }
 end
 
 -- dresses the machine for its rarity and stage and shows its toys, dealing new ones when the rarity changed
@@ -117,7 +118,7 @@ function CannonGame.play(session: any)
 	end
 	data.fuses -= 1
 	local now = Workspace:GetServerTimeNow()
-	local round = { machine = "cannon", phase = "cannon", start = now, ready = now, deadline = now + K.Aim, ball = 1, ringed = false,
+	local round = { machine = "cannon", phase = "cannon", start = now, ready = now, deadline = now + Config.Insert.Time + K.Aim, ball = 1, ringed = false,
 		winds = Cannon.winds(Economy, math.random), fee = 0, ticket = false, fuse = true }
 	session.game, session.dirty = round, true
 	host.send(session.player, "cannonAim", { start = now, tier = session.range.tier, stage = data.cannonStage, toys = session.range.toys, winds = round.winds })

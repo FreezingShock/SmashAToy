@@ -120,14 +120,15 @@ check(string.find(game.texts(), Charms.get(id).name, 1, true) and string.find(ga
 Mock.step(5)
 check(CharmFind.count() == 0 and not Mock.workspace:FindFirstChild("CharmLight"), "and clears itself away")
 
--- a Keeper's Core never holds one
-ToyPad.set(session, toy, 1, 0)
-session.data.pad.keeper = true
+-- a Keeper leaves no Core, so no charm either
+ToyPad.set(session, toy, 1, 0, nil, nil, nil, true)
 game.goTo(game.padPosition + V.new(0, 0, 30))
-core = finish()
-game.goTo(core.position)
-Mock.step(0.3)
-check(not core.charm and Charms.count(session.data.charms) == 1, "a toy that was not won gives no charm")
+ToyPad.finish(session)
+Mock.step(3)
+for _, piece in Loose.list(game.player) do
+	check(not piece.core and not piece.charm, "a toy that was not won holds no charm")
+end
+check(Charms.count(session.data.charms) == 1, "and none was found")
 
 -- left on the floor, it still counts
 do

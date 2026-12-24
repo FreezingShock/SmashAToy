@@ -85,8 +85,8 @@ local PIP_FACES = { done = "lime", now = "yellow", later = "violet" }
 function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions): Quest
 	local compact = layout.compact
 	local width, height = layout.hint.width, layout.hint.height
-	local medal = height + (if compact then 8 else 14)
-	local buttonWidth, buttonHeight = if compact then 84 else 128, if compact then 28 else 46
+	local medal = if compact then height + 8 else math.min(height, 100)
+	local buttonWidth, buttonHeight = if compact then 92 else 136, if compact then 36 else 60
 
 	local root = Ui.clear({ Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -layout.hint.bottom),
 		Size = UDim2.fromOffset(width, height), Visible = false, Parent = parent })
@@ -102,18 +102,30 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 
 	local left = medal / 2 + (if compact then 6 else 10)
 	local textWidth = ticketWidth - left - buttonWidth - (if compact then 16 else 26)
+	-- its rows, from the top: the four steps (not on a phone), the words, and the bar with its count inside
+	local pipHeight, pipGap = 30, 6
+	local wordsHeight = if compact then 17 else 26
+	local barHeight = if compact then 14 else 22
+	local rowGap = if compact then 6 else 4
+	local top = math.floor((height - (if compact then 0 else pipHeight + rowGap) - wordsHeight - rowGap - barHeight) / 2)
+	local pipMiddle = top + math.floor(pipHeight / 2)
+	local wordsTop = if compact then top else top + pipHeight + rowGap
+	local barTop = wordsTop + wordsHeight + rowGap
+	local each = math.floor((textWidth - pipGap * (#Goals.Steps - 1)) / #Goals.Steps)
+	local function pipX(place: number): number
+		return left + (place - 1) * (each + pipGap) + each / 2
+	end
 
 	-- the four steps in a row; phones have no room and show them in the drawer
 	local pips: { { frame: Frame, face: ({ Color3 }) -> (), label: TextLabel, tick: Frame } } = {}
 	if not compact then
-		local each = math.min(90, math.floor(textWidth / #Goals.Steps))
 		for i, step in Goals.Steps do
 			local pip, face = plaque({ Name = `Pip{i}`, AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(left + (i - 1) * each + (each - 8) / 2, 19), Size = UDim2.fromOffset(each - 8, 22),
+				Position = UDim2.fromOffset(pipX(i), pipMiddle), Size = UDim2.fromOffset(each, pipHeight - 3),
 				ZIndex = 2, Parent = body })
-			local label = plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 15, Text = step.name,
+			local label = plain(Ui.text({ Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.button, TextSize = 21, Text = step.name,
 				ZIndex = 4, Parent = pip }))
-			local tick = iconHolder(pip, 18, UDim2.new(0, 2, 0, 1), Vector2.new(0.5, 0.5))
+			local tick = iconHolder(pip, 20, UDim2.new(0, 2, 0, 1), Vector2.new(0.5, 0.5))
 			setIcon(tick, "check")
 			tick.ZIndex = 5
 			Tooltip.attach(pip, function()
@@ -123,22 +135,19 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end
 	end
 
-	local words = plain(Ui.text({ Name = "Words", Position = UDim2.fromOffset(left, if compact then 2 else 33),
-		Size = UDim2.fromOffset(textWidth, if compact then 19 else 26), FontFace = Theme.Fonts.body,
-		TextSize = if compact then 15 else 20, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
-		Parent = body }))
-	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 15 else 20, Parent = words })
+	local words = plain(Ui.text({ Name = "Words", Position = UDim2.fromOffset(left, wordsTop),
+		Size = UDim2.fromOffset(textWidth, wordsHeight), FontFace = Theme.Fonts.body,
+		TextSize = if compact then 17 else 22, TextScaled = true, ZIndex = 3, Parent = body }))
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 17 else 22, Parent = words })
 
-	-- wide enough for the longest price with its commas and coin, so it never runs under the button
-	local countWidth = if compact then 112 else 150
-	local barTop = height - (if compact then 11 else 18)
+	-- the bar fills the column, and its count is written large across the middle of it
 	local track = Ui.clear({ Name = "Track", Position = UDim2.fromOffset(left, barTop),
-		Size = UDim2.fromOffset(textWidth - countWidth - 8, if compact then 7 else 10), ZIndex = 3, Parent = body })
+		Size = UDim2.fromOffset(textWidth, barHeight), ZIndex = 3, Parent = body })
 	local _, setBar = Ui.bar(track, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
-	local countRow, setCount, count = Amount.new(body, { size = if compact then 11 else 14, outline = 0.14,
-		props = { Name = "Tally", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(countWidth, 16), ZIndex = 3 } })
+	local countRow, setCount, count = Amount.new(body, { size = if compact then 14 else 18, outline = 0.18,
+		align = Enum.HorizontalAlignment.Center, props = { Name = "Tally", Position = UDim2.fromOffset(left, barTop),
+			Size = UDim2.fromOffset(textWidth, barHeight), ZIndex = 5 } })
 	count.Name = "Count"
-	local countLayout = countRow:FindFirstChildOfClass("UIListLayout") :: UIListLayout
 	local seal, recolorSeal = Ticket.seal(root, Theme.Faces.cyan, medal, Badges.of({ step = Goals.Steps[1].id }))
 	seal.Position = UDim2.new(0, medal / 2, 0.5, 0)
 	local picture = iconHolder(seal, math.floor(medal * 0.62), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
@@ -159,7 +168,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local size = tileHeight - (if compact then 8 else 14)
 		setIcon(iconHolder(tile, size, UDim2.new(0, 6, 0.5, 0), Vector2.new(0, 0.5)), step.icon)
 		plain(Ui.text({ Position = UDim2.fromOffset(size + 10, 0), Size = UDim2.new(1, -size - 14, 1, 0),
-			FontFace = Theme.Fonts.button, TextSize = if compact then 13 else 18, Text = step.name, Parent = tile }))
+			FontFace = Theme.Fonts.button, TextSize = if compact then 15 else 23, Text = step.name, Parent = tile }))
 		local tick = iconHolder(tile, if compact then 16 else 22, UDim2.fromScale(0.96, 0.08), Vector2.new(0.5, 0.5))
 		setIcon(tick, "check")
 		Tooltip.attach(tile, function()
@@ -169,9 +178,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	end
 
 	local tip = plain(Ui.text({ Name = "Tip", Position = UDim2.fromOffset(10, tileHeight + 12),
-		Size = UDim2.new(1, -20, 0, if compact then 18 else 26), TextSize = if compact then 11 else 15, TextScaled = true,
+		Size = UDim2.new(1, -20, 0, if compact then 18 else 26), TextSize = if compact then 13 else 19, TextScaled = true,
 		TextColor3 = C.soft, Parent = drawer }))
-	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 12 else 15, Parent = tip })
+	Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 13 else 19, Parent = tip })
 
 	local rowTop = tileHeight + (if compact then 34 else 44)
 	local rowHeight = drawerHeight - rowTop - 6
@@ -185,11 +194,11 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row }))
 	local unlockTrack = Ui.clear({ Position = UDim2.fromOffset(rowHeight + 8, rowHeight / 2 + 4),
-		Size = UDim2.fromOffset(unlockWidth - 90, if compact then 8 else 10), Parent = row })
+		Size = UDim2.fromOffset(unlockWidth - 100, if compact then 10 else 16), Parent = row })
 	local _, setUnlockBar = Ui.bar(unlockTrack, UDim2.new(), UDim2.fromScale(1, 1), "yellow")
-	local _, setUnlockPrice, unlockPrice = Amount.new(row, { size = if compact then 11 else 14,
-		props = { Name = "Price", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(84, 16),
-			Position = UDim2.fromOffset(rowHeight + unlockWidth - 74, rowHeight / 2 + (if compact then 8 else 9)) } })
+	local _, setUnlockPrice, unlockPrice = Amount.new(row, { size = if compact then 13 else 18, outline = 0.14,
+		props = { Name = "Price", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(94, 20),
+			Position = UDim2.fromOffset(rowHeight + unlockWidth - 84, rowHeight / 2 + (if compact then 9 else 12)) } })
 	unlockPrice.Name = "UnlockPrice"
 
 	local unlock: Goals.Unlock? = nil
@@ -315,21 +324,20 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		local said = new.count or ""
 		setCount(said, if string.match(said, "^PLAY %d") or string.match(said, "^UPGRADE %d") then "coins" elseif string.match(said, "^BAG %d") then "bag"
 			elseif string.match(said, "TICKETS?$") then "ticket" else "")
-		-- against the button's side after a bar, at the start of the line without one
-		countLayout.HorizontalAlignment = if new.progress then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left
-		countRow.Position = UDim2.fromOffset(if new.progress then left + textWidth - countWidth else left, barTop + (if compact then 4 else 5))
+		-- with neither a bar nor a count, the words take the middle of the space
+		local alone = new.progress == nil and said == ""
+		words.Position = UDim2.fromOffset(left, if alone then math.floor((wordsTop + barTop + barHeight - wordsHeight) / 2) else wordsTop)
 		local order = Goals.order(s)
 		local rank = table.find(order, new.step) :: number
 		for i, pip in pips do
 			local place = table.find(order, i) :: number
-			local wide = pip.frame.Size.X.Offset
-			pip.frame.Position = UDim2.fromOffset(left + (place - 1) * (wide + 8) + wide / 2, 19)
+			pip.frame.Position = UDim2.fromOffset(pipX(place), pipMiddle)
 			local kind = if i == new.step then "now" elseif place < rank then "done" else "later"
 			pip.face(Theme.Faces[PIP_FACES[kind]])
 			pip.tick.Visible = kind == "done"
 			-- the current one stands taller than its neighbours
-			pip.frame.Size = UDim2.fromOffset(wide, if kind == "now" then 26 else 22)
-			pip.label.TextSize = if kind == "now" then 17 else 15
+			pip.frame.Size = UDim2.fromOffset(each, if kind == "now" then pipHeight + 2 else pipHeight - 3)
+			pip.label.TextSize = if kind == "now" then 23 else 21
 			if moved and kind == "now" then
 				Anim.punch(pip.frame)
 			end

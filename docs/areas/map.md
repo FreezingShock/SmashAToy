@@ -11,13 +11,12 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 - One server, 6 rooms, 3 a side, every one 96×96. Bigger rooms are switched off (Nate, "for now"): `Economy.RoomExpansions.open = true` brings them back. Keep the code, JSON `roomLevels` and saved `data.expansion`. Read a size through `Rules.roomLevel`, never the save.
 - Each lot is reserved at full size. The door wall never moves; items marked `"wall"` or `"front-right"` in the JSON move with their wall.
 - Ask `World.itemCFrame(plot, id)` where something is now. Never cache it.
-- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Walls (Nate): left, toy machines with their boards; back, workers (x -34 to 38, 11 deep, is theirs); right, collection; door wall, gear and UPGRADES. Back left corner: the Toy Cannon; nothing else may stand there at any room stage.
+- The pad (28 studs) is in the middle and fits a Colossal toy, about 27 wide and 30 tall, under a 29×29 skylight. Keep both clear. Walls (Nate): left, toy machines with their boards; back, workers (x -34 to 38, 11 deep, is theirs); right, collection; door wall, the Workbench and UPGRADES left of the door, Bags and the buyer deal right of it. Order unconfirmed (voice call). `MapLayout.wallSigns` are the big picture signs. Back left corner: the Toy Cannon; nothing else may stand there at any room stage.
 - The bank has the front-right corner, about x 22 to the side wall and z 24 to the door wall. The waiting toys hang left of the pad.
-- One claw machine per room, upgraded at the sign. Gear stands (JSON kind `gear`): [shop](../reference/shop.md#gear-in-the-arcade).
+- One claw per room, upgraded at the sign. Gear stands (JSON kind `gear`): [gear](../reference/upgrades-window.md).
 - Toy collection (right wall): [the cabinet](../reference/collection.md).
 - Everyone starts, respawns and teleports into a room centred, facing straight in from the door (Nate; `Layout.spawn`). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`), also centred.
 - Across the belt from each door stands a pedestal in the Arcade's colour with a giant idling statue of its owner (Nate). The spot (`statuePedestals` in the JSON) stays clear.
-- Everyone starts and respawns in their own room (Nate). The first ever arrival stands a step from the pad, facing the free toy (`Plot.starterCFrame`).
 
 ## Lessons
 
@@ -67,6 +66,7 @@ The indoor arcade hall (spawn), each player's room (players read "Arcade", code 
 | `src/server/Shops.luau` | The walk-in tool and bag shops |
 | `src/server/SmashPad.luau` | The main smash pad |
 | `src/server/SellStand.luau` | The bank where parts are sold |
+| `src/server/WallSigns.luau` | The big picture sign over a place in a room |
 | `src/server/Stations.luau` | The workers' four small smash zones; what happens in them is in [workers](workers.md) |
 | `src/server/Conveyor.luau` | The waiting toys' ceiling line |
 | `src/server/PixelSign.luau` | A lit sign with stepped corners, a title and a plate |

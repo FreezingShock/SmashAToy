@@ -15,6 +15,7 @@ The third machine that gives toys, late in the game: toys slide past on five she
 
 ## How a round goes
 
+0. The fuse goes from its stand into the socket on the breech and stays there for the round (`Insert`, see the claw card).
 1. Three balls, 20 seconds each, then it fires by itself. Each ball has its own wind.
 2. Power goes from none to full in 1.2 seconds and back. The marks on the bar are where each row starts to be in reach.
 3. The further back, the more traits: rows 3 and 4 have 2 and 3 times the chance, the gold row always one. The gold ring adds 25% worth, the bumper knocks balls back.
@@ -32,6 +33,7 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 - 23 toys are drawn, up to 3,300 parts: they only slide during a round, everything that moves goes in one `BulkMoveTo` (`moveAll`), and a slow device moves half of them each frame. Shelf toys are built lighter (`VoxelGrid.display`).
 - Sliding toys wear no trait outline (`ToyModel.restless`): it was traced again all the time and trailed behind.
 - The camera stands far back with a narrow view: big toys and no row over another. Lower than about 12 studs, the front rows hide the back ones. The row plates match the power bar.
+- Played from the stand beside it (`src/server/PlayStand.luau`, claw card): its prompt opens the menu. A later "how many" picker goes in the menu's Plays card (`src/client/MachineMenu.luau`).
 
 ## Gaps
 
@@ -45,8 +47,8 @@ Everything moves by the server's clock and the rules in `Shared/Cannon`, in fixe
 |---|---|
 | `src/shared/Cannon.luau` | Pure: rows, flight, wind, fuses, upgrade path |
 | `src/server/CannonGame.luau` | Server side: deals the toys, takes the fuse, decides the win |
-| `src/server/CannonUpgrade.luau` | Building it and buying at its board |
-| `src/server/MachineUpgrade.luau` | Buying at a board, shared with Toy Drop |
+| `src/server/CannonUpgrade.luau` | Building it and its steps, bought on the card at the machine |
+| `src/server/MachineUpgrade.luau` | Buying and rebuilding, shared by all three machines |
 | `src/server/Features/Cannon.luau` | Its messages |
 | `src/client/CannonGame.luau` | The round as played: aim, shot, the way down, camera |
 | `src/client/CannonHud.luau` | Its screen: balls, wind, clock, power bar |

@@ -37,6 +37,8 @@ local function padTarget(session: Session): (any, string?)
 		return nil, "Waiting for your next toy"
 	elseif info.first then
 		return nil, "Your first toy is all yours"
+	elseif info.keeper then
+		return nil, "Keepers are yours to smash"
 	elseif session.unseen or os.clock() < session.risingUntil then
 		return nil, "Your toy is on its way"
 	elseif World.padDue(session.plot) then

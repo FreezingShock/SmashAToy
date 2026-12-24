@@ -90,7 +90,7 @@ function Shop.shownBy(state: any): string
 	local store = state.store
 	local parts = { tostring(store.member), tostring(store.restricted), tostring(store.earned) }
 	for _, item in Store.All do
-		table.insert(parts, if store.passes[item.id] then "p" else tostring(store.purchases[item.id] or 0))
+		table.insert(parts, if store.passes[item.id] then (if store.trials and store.trials[item.id] then "t" else "p") else tostring(store.purchases[item.id] or 0))
 	end
 	-- the tools, since a bundle says which ones are owned already
 	for _, tool in Tools.List do
@@ -215,6 +215,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	local gap = if compact then 8 else 14
 	local railWidth = if compact then 108 else 172
 	local window, header = Panels.frame(parent, compact, C.pink, "SHOP")
+	actions.send("shopSeen", "open")
 	local coins, wallet = Panels.closeAndCoins(header, compact, actions.close)
 	local innerWidth, innerHeight = window.Size.X.Offset - pad * 2, window.Size.Y.Offset - top - pad
 
@@ -386,6 +387,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		refresh()
 	end
 	local function buy(id: string)
+		actions.send("shopSeen", "buy")
 		actions.send("buyRobux", id)
 	end
 	local function showItem(id: string)
@@ -395,6 +397,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		end
 		shut()
 		cover(true)
+		actions.send("shopSeen", "item")
 		page = ShopItem.new(over, compact, item, view, innerWidth, innerHeight + 8, {
 			buy = buy,
 			gift = function(wanted, to)
@@ -414,6 +417,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		cover(true)
 		cartPage = ShopCart.page(over, compact, view, innerWidth, innerHeight + 8, {
 			pay = function(ids)
+				actions.send("shopSeen", "buy")
 				actions.send("buyCart", ids)
 			end,
 			back = shut,

@@ -5,8 +5,6 @@ local Shared = ReplicatedStorage.Shared
 local Breaking = require(Shared.Breaking)
 local Codex = require(Shared.Codex)
 local Config = require(Shared.Config)
-local Cannon = require(Shared.Cannon)
-local Drop = require(Shared.Drop)
 local Economy = require(Shared.Economy)
 local Layout = require(Shared.MapLayout)
 local Rules = require(Shared.Rules)
@@ -14,9 +12,12 @@ local StateDelta = require(Shared.StateDelta)
 
 local Server = script.Parent
 local Checkout = require(Server.Checkout)
+local ClawGame = require(Server.ClawGame)
 local Conveyor = require(Server.Conveyor)
 local Rewards = require(Server.Features.Rewards)
+local KeeperShelf = require(Server.KeeperShelf)
 local Loose = require(Server.Loose)
+local PlayStand = require(Server.PlayStand)
 local Npcs = require(Server.Npcs)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -81,12 +82,7 @@ function Snapshot.send(session: Session)
 		end
 	end
 	Conveyor.show(session.plot, data.stash, toys)
-	local step = Rules.nextClawStep(data, Economy)
-	World.tintSign(session.plot.clawSign, step ~= nil and data.coins >= step.cost, step ~= nil)
-	local dropStep = Drop.upgradePath(data, Economy)[1]
-	World.tintSign(session.plot.dropSign, dropStep ~= nil and data.coins >= dropStep.cost, dropStep ~= nil)
-	local cannonStep = Cannon.upgradePath(data, Economy)[1]
-	World.tintSign(session.plot.cannonSign, cannonStep ~= nil and data.coins >= cannonStep.cost, cannonStep ~= nil)
+	PlayStand.price(session.plot.prompts, data)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	local state = {
 		coins = data.coins,
@@ -154,9 +150,15 @@ function Snapshot.send(session: Session)
 		stars = data.stars,
 		tree = data.tree,
 		vault = #data.vault, -- toys that come back with a better machine
+		keepers = data.keepers,
+		keeperOut = data.keeperOut,
+		keeperClock = data.keeperClock, -- when it has rebuilt itself
+		-- how many times as often as usual new toys have a trait or size, for the odds: the claw also counts the tree
+		luck = { claw = ClawGame.luck(session), other = Checkout.perk(session, "luck") },
 		store = Checkout.state(session),
 		rewards = Rewards.state(session),
 	}
+	KeeperShelf.show(session.plot.model, data)
 	local news = StateDelta.pack(session.sent, state)
 	if news then
 		send(session.player, "state", news)

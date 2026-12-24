@@ -190,6 +190,15 @@ function Traits.roll(random: () -> number, luck: Luck?): (string?, string?)
 	return pick(Traits.List, random(), if luck then luck.trait else 1), pick(Traits.Sizes, random(), if luck then luck.size else 1)
 end
 
+-- how many of a hundred toys have a trait, to one decimal, with everything `luck` times as often
+function Traits.share(luck: number): number
+	local all = 0
+	for _, trait in Traits.List do
+		all += luck / trait.oneIn
+	end
+	return math.floor(all * 1000 + 0.5) / 10
+end
+
 -- a trait for certain, each as likely against the others as ever
 function Traits.sure(random: () -> number): string
 	local all = 0

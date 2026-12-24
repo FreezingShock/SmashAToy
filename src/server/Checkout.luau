@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Funnels = require(script.Parent.Funnels)
+
 local Shared = ReplicatedStorage.Shared
 local Rules = require(Shared.Rules)
 local Store = require(Shared.Store)
@@ -23,6 +25,8 @@ local ANSWER_WAIT = 180
 local NEWS_WAIT = 6
 -- Roblox ignores a prompt that comes right behind the last one
 local BETWEEN = 0.6
+
+local TRIAL_CHECK = 30 -- seconds between looks at a running free trial
 
 local TESTING = RunService:IsStudio()
 
@@ -67,6 +71,7 @@ end
 function Checkout.buyer(session: any): Store.Buyer
 	return {
 		passes = session.passes,
+		trials = session.trials,
 		purchases = session.data.purchases,
 		restricted = session.restricted,
 		testing = TESTING,
@@ -82,6 +87,7 @@ end
 function Checkout.state(session: any): any
 	return {
 		passes = session.passes,
+		trials = session.trials,
 		purchases = session.data.purchases,
 		boosts = session.data.boosts,
 		full = session.data.boostFull,
@@ -114,6 +120,9 @@ end
 
 local function celebrate(session: any, news: News)
 	session.dirty = true
+	if not news.from then
+		Funnels.bought(session) -- not for the one a gift lands on: they pressed nothing
+	end
 	local asking = session.asking
 	if asking and asking.bought == nil and asking.item == news.id and not news.from then
 		table.insert(asking.news, news)
@@ -128,10 +137,22 @@ local function answered(session: any, asking: any, bought: boolean)
 	tell(session, asking)
 end
 
+-- passes that are really theirs: a free trial works like one, but can still be bought or given
+local function owned(session: any): { [string]: boolean }
+	local out = {}
+	for id in session.passes do
+		if not session.trials[id] then
+			out[id] = true
+		end
+	end
+	return out
+end
+
 local function givePass(session: any, item: Store.Item)
-	if session.passes[item.id] then
+	if owned(session)[item.id] then
 		return
 	end
+	session.trials[item.id] = nil
 	session.passes[item.id] = true
 	host.refresh(session)
 	celebrate(session, { id = item.id, name = item.name })
@@ -163,12 +184,13 @@ local function receiveGift(session: any, item: Store.Item, from: string?)
 	local data = session.data
 	local contents: { Store.Content }?, swapped: { string } = nil, {}
 	if item.kind == "pass" then
-		if session.passes[item.id] then
+		if owned(session)[item.id] then
 			local instead = Store.insteadOfPass(item)
 			Rules.give(data, instead)
 			contents, swapped = { instead }, { item.name }
 		else
 			data.gifted[item.id] = true
+			session.trials[item.id] = nil
 			session.passes[item.id] = true
 		end
 	else
@@ -297,7 +319,7 @@ function Checkout.friends(session: any, id: any)
 				id = player.UserId,
 				name = player.Name,
 				display = player.DisplayName,
-				can = Store.canReceive(item, other.passes, other.restricted),
+				can = Store.canReceive(item, owned(other), other.restricted),
 				contents = contents,
 				swapped = swapped,
 			})
@@ -324,7 +346,7 @@ function Checkout.gift(session: any, wanted: any)
 		host.toast(session.player, "They just left, so nothing was bought.", "warn")
 		return
 	end
-	if Store.canReceive(item, other.passes, other.restricted) ~= "ok" then
+	if Store.canReceive(item, owned(other), other.restricted) ~= "ok" then
 		host.toast(session.player, `{player.DisplayName} can't be given this one.`, "warn")
 		return
 	end
@@ -423,11 +445,43 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 end
 
 -- Only Roblox's own answer counts: a cheat script can fake the "prompt finished" event.
-local function ownsPass(session: any, item: Store.Item): boolean
-	local ok, owned = pcall(function()
-		return MarketplaceService:UserOwnsGamePassAsync(session.player.UserId, StoreIds.passes[item.id])
+-- "owned", "trial" (Roblox's free trial of a pass, which ends with the visit), "none", or nil when Roblox does not say.
+local function access(session: any, item: Store.Item): string?
+	local ok, answer = pcall(function()
+		return (MarketplaceService :: any):GetPassOwnershipAsync(session.player, StoreIds.passes[item.id])
 	end)
-	return ok and owned == true
+	if not ok or type(answer) ~= "table" then
+		return nil
+	end
+	return if answer.Owned then "owned" elseif answer.Active then "trial" else "none"
+end
+
+local function startTrial(session: any, item: Store.Item)
+	if session.passes[item.id] then
+		return
+	end
+	session.passes[item.id], session.trials[item.id] = true, true
+	host.refresh(session)
+	session.dirty = true
+	host.toast(session.player, `{item.name} is yours to try until you leave.`, "good", { kind = "trial", item = item.id })
+end
+
+-- Roblox does not say when a trial ends, so the ones running are asked about now and then
+local function checkTrials(session: any)
+	for id in table.clone(session.trials) do
+		local item = Store.get(id) :: Store.Item
+		local now = access(session, item)
+		if host.sessions[session.player] ~= session or not session.trials[id] then
+			continue -- they left, or bought it while Roblox answered
+		elseif now == "owned" then
+			givePass(session, item)
+		elseif now == "none" then
+			session.trials[id], session.passes[id] = nil, nil
+			host.refresh(session)
+			session.dirty = true
+			host.toast(session.player, `Your trial of {item.name} is over.`, nil, { kind = "trial", item = id })
+		end
+	end
 end
 
 -- looks up what the player already owns and what Roblox allows them to buy
@@ -441,8 +495,12 @@ function Checkout.join(session: any)
 		session.passes[id] = true
 	end
 	for _, item in Store.Passes do
-		if (StoreIds.passes[item.id] or 0) ~= 0 and ownsPass(session, item :: any) then
-			session.passes[item.id] = true
+		if (StoreIds.passes[item.id] or 0) ~= 0 and not session.passes[item.id] then
+			local has = access(session, item :: any)
+			if has == "owned" or has == "trial" then
+				session.passes[item.id] = true
+				session.trials[item.id] = if has == "trial" then true else nil
+			end
 		end
 	end
 	session.passesRead = true
@@ -458,6 +516,13 @@ end
 
 -- boost time runs only while playing
 function Checkout.tick(session: any, dt: number)
+	if next(session.trials) then
+		session.trialCheck = (session.trialCheck or 0) + dt
+		if session.trialCheck >= TRIAL_CHECK then
+			session.trialCheck = 0
+			task.spawn(checkTrials, session)
+		end
+	end
 	for id, seconds in session.data.boosts do
 		if seconds > dt then
 			session.data.boosts[id] = seconds - dt
@@ -517,8 +582,12 @@ function Checkout.init(game_: Game)
 					if host.sessions[player] ~= session then
 						return
 					end
-					if ownsPass(session, item :: any) then
+					local has = access(session, item :: any)
+					if has == "owned" then
 						givePass(session, item :: any)
+						return
+					elseif has == "trial" then
+						startTrial(session, item :: any)
 						return
 					end
 				end

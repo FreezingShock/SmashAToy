@@ -35,6 +35,7 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Sun rays:** `lune run tools/ui-preview/rays /tmp/r.json [soft|golden|bold]`, then `world.mjs` the same way.
 - **UPGRADES moving:** `lune run tools/ui-preview/upgrades <out.json>`, then `popups.mjs`; `tiers` draws everything at every tier.
 - **Gear in the Arcade:** `lune run tools/ui-preview/gear /tmp/gear`, then `world.mjs /tmp/gear/world.json /tmp/gear/s`; add `magnet 4 6` for a film of it going from level 4 to 6, then `trail.mjs /tmp/gear`.
+- **Keepers:** `lune run tools/ui-preview/keepers /tmp/kf`, `render.mjs /tmp/kf/sign.json /tmp/kf/signs`, then `trail.mjs /tmp/kf` (0 and 1 are the shelf, 75 on the rebuild). The window: `ONLY=upgrades-keepers` with `dump`.
 - **ITEMS moving:** `lune run tools/ui-preview/items <out.json> [phone]`, then `popups.mjs`. `upgrades <out.json> bags` draws every bag.
 - **Tooltips:** `lune run tools/ui-preview/tooltips <out.json>`, then `render.mjs`; add `film` and use `popups.mjs` to see them open and close. The `tip-` screens of `dump` show them on the play screen.
 - **A timed reward:** `lune run tools/ui-preview/rewards <out.json>` draws every model; `film [phone] [stage id]` after it films a chest being opened, for `popups.mjs`.
@@ -61,21 +62,23 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 
 ## Claw
 
-The upgrade board, front, back and beside its machine: `lune run tools/machines/sign /tmp/sign.json && node tools/machines/sign.mjs /tmp/sign.json /tmp/signs`.
+The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone.
 
 ```
 lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left,big_right,gold_up,magnet,twister]
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 ```
 
-Other cards: `twin`, `scramble`, `trait_golden` (any trait), `none`. Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal.
+`burst` is the moment the prize goes off, and `burst..burst+90` films only that stretch to a video.
+
+Other cards: `twin`, `scramble`, `trait_golden` (any trait). Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal. `insert` starts before PLAY is pressed, to see the ticket go in (`coin`: without tickets; it works for `drop` and `cannon` too), and `only` stops right after it.
 
 ## Toy Drop
 
 ```
 lune run tools/claw/film /tmp/drop.json drop [phone] [tier=N] [stage=N] [cards=wind_left,cups_right,gold] [nudge=2:A,5:D] [skip] [leave]
 node tools/claw/render.mjs /tmp/drop.json /tmp/drop [chute+30,fall+20,land+12,shown+0]
-lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /tmp/drops.json /tmp/drops    # the machines and the board
+lune run tools/machines/drops /tmp/drops.json && node tools/machines/drops.mjs /tmp/drops.json /tmp/drops    # the machines
 ```
 
 Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for a phone.
@@ -85,7 +88,7 @@ Its windows are `drop`, `drop-odds` and `droppath` of `dump`, with `-phone` for 
 ```
 lune run tools/claw/film /tmp/can.json cannon tier=6 [phone] [stage=N] [show=8] [leave]    # a few minutes; a miss, then a hit
 node tools/claw/render.mjs /tmp/can.json /tmp/can [aim+40,fly+8,fly2+14,result+30]
-lune run tools/machines/cannons /tmp/c.json && node tools/machines/cannons.mjs /tmp/c.json /tmp/c    # the machines and boards
+lune run tools/machines/cannons /tmp/c.json && node tools/machines/cannons.mjs /tmp/c.json /tmp/c    # the machines
 ```
 
 Its windows are `cannon`, `cannon-odds` and `cannonpath` of `dump`, with `-phone` for a phone.
@@ -97,7 +100,7 @@ lune run tools/weapons/film hammer /tmp/hammer.jsonl r15 3
 node tools/weapons/render.mjs /tmp/hammer.jsonl /tmp/hammer.mp4
 ```
 
-Add `burger_frog player` to see it through the fight camera (`playerbig` for a Colossal toy); it prints the jumps and how often the toy hides the player. Every run of a combo differs, so judge the camera on several: `FROM=1` to `FROM=6`. To hear it, put `SOUNDS=/tmp/hammer.json` before the film command, then `python3 tools/weapons/sound.py /tmp/hammer.json /tmp/hammer.mp4 /tmp/heard.mp4`. Film both bodies (`r6`, `r15`). Add `burger_frog free` for a click with no toy near. `SQUEEZE=1` pulls Roblox's own camera in to the player's head from 2 to 5 seconds, as the real game does with something close behind them.
+Add `burger_frog player` to see it through the fight camera (`playerbig` for a Colossal toy); it prints the jumps and how often the toy hides the player. Every run of a combo differs, so judge the camera on several: `FROM=1` to `FROM=6`. To hear it, put `SOUNDS=/tmp/hammer.json` before the film command, then `python3 tools/weapons/sound.py /tmp/hammer.json /tmp/hammer.mp4 /tmp/heard.mp4`. Film both bodies (`r6`, `r15`). Add `burger_frog free` for a click with no toy near, `burger_frog final` (`finalbig` for a Colossal) for the finishing blow (the black bars are not drawn). `SQUEEZE=1` pulls Roblox's own camera in to the player's head from 2 to 5 seconds, as the real game does with something close behind them.
 
 Smashing, then picking the pieces up from second 3.5, with the play screen laid over it (add `phone` at the end for a phone):
 

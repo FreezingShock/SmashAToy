@@ -43,6 +43,7 @@ Notices.Kinds = {
 	-- something good
 	sale = { face = "yellow", icon = "coin_bag", label = "SOLD", sound = "news_coins", effect = "coins", sum = true },
 	prize = { face = "violet", icon = "gift", label = "BOOK REWARD", sound = "news_coins", effect = "coins", win = true, sum = true },
+	stay = { face = "pink", icon = "gift", label = "FREE GIFT", sound = "news_win", effect = "good", win = true },
 	timed = { face = "mint", icon = "gift", label = "REWARD READY", sound = "news_win", effect = "good", win = true, later = true },
 	friendGift = { face = "mint", icon = "friends", label = "FRIEND REWARD", sound = "news_win", effect = "coins", win = true },
 	reward = { face = "violet", icon = "book", label = "SET COMPLETE", sound = "news_win", effect = "good", win = true },
@@ -51,6 +52,7 @@ Notices.Kinds = {
 	tool = { face = "orange", icon = "hammer", label = "NEW TOOL", sound = "news_win", effect = "perfect", win = true },
 	room = { face = "lime", icon = "expand", label = "BIGGER ARCADE", sound = "news_win", effect = "perfect", win = true },
 	hired = { face = "cyan", icon = "friends", label = "NEW WORKER", sound = "news_win", effect = "perfect", win = true },
+	keeper = { face = "yellow", icon = "toys", label = "NEW KEEPER", sound = "news_good", effect = "good", win = true },
 	workerTicket = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good" },
 	ticketFound = { face = "cyan", icon = "worker_ticket", label = "WORKER TICKET", sound = "news_good", effect = "good", later = true }, -- the kind above also answers a press
 	crewFull = { face = "orange", icon = "friends", label = "CREW FULL", sound = "news_no", no = true },
@@ -58,6 +60,7 @@ Notices.Kinds = {
 	trained = { face = "cyan", icon = "level", label = "LEVEL UP", sound = "news_good", effect = "good" },
 	top = { face = "yellow", icon = "trophy", label = "FULLY UPGRADED", sound = "news_good", effect = "good" },
 	party = { face = "pink", icon = "music", label = "PARTY TIME", sound = "news_win", effect = "perfect", win = true },
+	trial = { face = "lime", icon = "timer", label = "FREE TRIAL", sound = "news_info" },
 	boostOver = { face = "grey", icon = "timer", label = "BOOST OVER", sound = "news_info" },
 	away = { face = "yellow", icon = "coins", label = "WELCOME BACK", sound = "news_coins", effect = "coins" },
 	crewWin = { face = "cyan", icon = "claw", label = "YOUR WORKER WON", sound = "news_good", effect = "good", later = true },

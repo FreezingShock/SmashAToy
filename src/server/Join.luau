@@ -16,10 +16,12 @@ local CannonGame = require(Server.CannonGame)
 local CannonUpgrade = require(Server.CannonUpgrade)
 local DropGame = require(Server.DropGame)
 local DropUpgrade = require(Server.DropUpgrade)
+local Funnels = require(Server.Funnels)
 local Conveyor = require(Server.Conveyor)
 local Crew = require(Server.Crew)
 local Gear = require(Server.Gear)
 local GearStands = require(Server.GearStands)
+local KeeperShelf = require(Server.KeeperShelf)
 local Npcs = require(Server.Npcs)
 local Pickup = require(Server.Pickup)
 local RebirthStand = require(Server.RebirthStand)
@@ -160,6 +162,9 @@ local function removePlayer(player: Player)
 	leaveStep("gear", function()
 		GearStands.refresh(plot.model)
 	end)
+	leaveStep("keepers", function()
+		KeeperShelf.show(plot.model, nil)
+	end)
 	leaveStep("claw machine", function()
 		ClawUpgrade.reset(plot)
 	end)
@@ -275,6 +280,7 @@ local function addPlayer(player: Player)
 		premium = false,
 		waiting = 0,
 		passes = {},
+		trials = {},
 		restricted = true,
 		awayIn = Config.Workers.Away.Wait,
 		firstVisit = Rules.neverPlayed(save.data), -- read before the free toy marks the save as played
@@ -290,14 +296,12 @@ local function addPlayer(player: Player)
 	if pad then
 		ToyPad.set(session, toys[pad.id], pad.mult, pad.removed, pad.trait, pad.size)
 	end
+	Funnels.join(session) -- before the free toy marks the save as played
 	giveStarter(session)
 	Room.refresh(session) -- first, because a bigger room moves the machine
 	ClawGame.stock(session, session.data.tier)
-	ClawUpgrade.sign(session)
 	DropGame.stock(session)
-	DropUpgrade.sign(session)
 	CannonGame.stock(session)
-	CannonUpgrade.sign(session)
 	Room.refreshTrophies(session)
 
 	player.CharacterAdded:Connect(function(model)

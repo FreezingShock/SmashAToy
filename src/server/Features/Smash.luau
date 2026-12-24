@@ -13,6 +13,7 @@ local FrameCost = require(Shared.FrameCost)
 local Frenzy = require(Shared.Frenzy)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
+local Store = require(Shared.Store)
 local Starter = require(Shared.Starter)
 local Tools = require(Shared.Tools)
 local WorkerJobs = require(Shared.WorkerJobs)
@@ -20,6 +21,7 @@ local WorkerJobs = require(Shared.WorkerJobs)
 local Server = script.Parent.Parent
 local Checkout = require(Server.Checkout)
 local Coop = require(Server.Coop)
+local Funnels = require(Server.Funnels)
 local Loose = require(Server.Loose)
 local Sessions = require(Server.Sessions)
 local ToyPad = require(Server.ToyPad)
@@ -46,6 +48,21 @@ end
 
 local tellNearby = Coop.tell
 
+-- Breaks all that is left of the player's toy at once (the free gift of server/Features/Stay). The parts
+-- and the Core drop as they would from a hit.
+function Smash.burst(session: Session)
+	local view = session.pad
+	if not view then
+		return
+	end
+	local removed, fallen = view:carve(view.grid:ordinary())
+	table.move(fallen, 1, #fallen, #removed + 1, removed)
+	ToyPad.spill(session, removed, view.cframe.Position, { pieces = 40, fling = 1.6 })
+	Coop.took(session, session.player, #removed)
+	Coop.finish(session)
+	session.dirty = true
+end
+
 -- the part of a hit that changes the toy
 local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cuts.Aim, at: Vector3)
 	local view, info = host.pad, host.padInfo
@@ -56,6 +73,7 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	if toward then
 		Loose.gather(session.player, toward)
 	end
+	Funnels.hit(session)
 	local data = session.data
 	local big = math.random() < Rules.toolPerk(Economy, tool, Rules.toolLevel(data, tool.id)) + Prestige.perk(data, "bigHit")
 	-- the first hit on a toy nobody has touched yet
@@ -83,7 +101,11 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 			fling *= 2.2 -- the last hit throws what is left across the pad
 		end
 	end
-	local rate = if Frenzy.left(host.frenzy, now) > 0 then 1 + Prestige.perk(data, "frenzyValue") else 1
+	local rate = 1
+	if Frenzy.left(host.frenzy, now) > 0 then
+		-- faster swings alone hardly pay more, since most of a round is not smashing (design/pack_minutes.py)
+		rate += Prestige.perk(data, "frenzyValue") + (if host.frenzy.bought then Store.FrenzyValue else 0)
+	end
 	local before = view.grid.count - view.grid.coreCount
 	local removed, fallen = view:carve(Cuts.pick(view.grid, tool.cut, aim, n, tool.shape, math.random))
 	CoopRules.took(crew, session.player, #removed + #fallen)
@@ -119,13 +141,14 @@ local function strike(session: Session, host: Session, tool: Tools.Tool, aim: Cu
 	local rules = table.clone(Config.Frenzy)
 	rules.Seconds = Rules.stat(host.data, Economy, "frenzy")
 	-- one meter for the pad: everyone there fills it, and everyone gets the frenzy
-	local started = Frenzy.add(host.frenzy, rules, (#removed + #fallen) / view.grid.total * (1 + Prestige.perk(data, "frenzyFill")), now)
+	-- a Keeper fills nothing, or it would make fuses for ever
+	local started = not info.keeper and Frenzy.add(host.frenzy, rules, (#removed + #fallen) / view.grid.total * (1 + Prestige.perk(data, "frenzyFill")), now)
 	if started and Cannon.frenzied(session.data, Economy) then
 		-- one fuse a frenzy, for whoever set it off
 		session.dirty = true
 		send(session.player, "fuse", { position = host.plot.padPosition + Vector3.new(0, 6, 0), count = session.data.fuses })
 	end
-	Coop.meter(host, if started then rules.Seconds else 0, session)
+	Coop.meter(host, if started then Frenzy.left(host.frenzy, now) else 0, session)
 	if view.grid.count > view.grid.coreCount and host.mood then
 		host.mood:hit((view.grid.count - view.grid.coreCount) / (view.grid.total - view.grid.coreTotal))
 	end

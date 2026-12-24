@@ -6,6 +6,11 @@ local Mock = require("./mock")
 local ClawPlayer = {}
 ClawPlayer.__index = ClawPlayer
 
+-- until the ticket, coin, capsule or fuse is in the machine and the game is on
+local function inserted()
+	Mock.step(Mock.require(Mock.game:GetService("ReplicatedStorage").Shared:FindFirstChild("Config")).Insert.Time)
+end
+
 local V, CF = roblox.Vector3, roblox.CFrame
 local BEGIN = roblox.Enum.UserInputState.Begin
 
@@ -90,7 +95,7 @@ end
 -- walks up, opens the menu and pays for a game
 function ClawPlayer.start(self, tier: number?)
 	self.last = {}
-	local point = self:find("ClawMachine"):FindFirstChild("PromptPoint", true)
+	local point = self:find("TicketStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Claw").Triggered:Fire(self.player)
 	Mock.step(0.3)
@@ -109,11 +114,17 @@ function ClawPlayer.start(self, tier: number?)
 	button("ODDS").Activated:Fire()
 	Mock.step(0.1)
 	assert(string.find(self:texts(), "Gold arrow", 1, true), "so are the arrow cards")
-	assert(string.find(self:texts(), "1 in 4,000", 1, true) and string.find(self:texts(), "0.025%", 1, true) and string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
+	assert(string.find(self:texts(), "Chances are rounded", 1, true), "trait odds are one press away")
+	if Mock.state.luck.claw.trait > 1 then -- a potion or the rebirth tree
+		assert(string.find(self:texts(), "Your luck is up", 1, true) and not string.find(self:texts(), "0.025%", 1, true), "with this player's own chances")
+	else
+		assert(string.find(self:texts(), "1 in 4,000", 1, true) and string.find(self:texts(), "0.025%", 1, true), "with the rarest one spelled out")
+	end
 	button("TOYS").Activated:Fire()
 	Mock.step(0.1)
 	self:gui("Play").Activated:Fire()
-	Mock.step(0.6)
+	Mock.step(0.3)
+	inserted()
 	assert(self.last.aim, "aim phase starts")
 	assert(self.player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed == 0, "character is held still while playing")
 end
@@ -121,29 +132,34 @@ end
 -- walks up to Toy Drop and drops a capsule; the chute sweeps after it
 function ClawPlayer.startDrop(self)
 	self.last = {}
-	local point = self:find("DropMachine"):FindFirstChild("PromptPoint", true)
+	local point = self:find("CapsuleStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Drop").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
+	inserted()
 	assert(self.last.dropAim, "the drop starts")
 end
 
 function ClawPlayer.startCannon(self)
 	self.last = {}
-	local point = self:find("CannonMachine"):FindFirstChild("PromptPoint", true)
+	local point = self:find("FuseStand"):FindFirstChild("PromptPoint")
 	self.player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(point.Position + V.new(0, 2, 0))
 	point:FindFirstChild("Cannon").Triggered:Fire(self.player)
 	Mock.step(0.3)
 	self:gui("Play").Activated:Fire()
 	Mock.step(0.3)
+	inserted()
 	assert(self.last.cannonAim, "the round starts")
 end
 
 -- holds the keys until the claw hangs over a spot of the machine
 function ClawPlayer.steer(self, x: number, z: number)
 	local trolley, origin = self:find("Trolley"), self:find("ClawMachine"):GetAttribute("Origin")
+	-- let the trolley reach where this game starts: read too soon it still shows where the last one ended,
+	-- and if that happens to be over the toy nobody steers at all
+	Mock.step(0.5)
 	for _ = 1, 900 do
 		local at = origin:PointToObjectSpace(trolley.Position)
 		local dx, dz = x - at.X, z - at.Z
