@@ -5,6 +5,7 @@
 local ArcadeColors = require(script.Parent.ArcadeColors)
 local Bags = require(script.Parent.Bags)
 local Builds = require(script.Parent.Builds)
+local DiceKinds = require(script.Parent.DiceKinds)
 local Economy = require(script.Parent.Economy)
 local Rules = require(script.Parent.Rules)
 local Stages = require(script.Parent.Stages)
@@ -188,7 +189,7 @@ export type Unlock = {
 }
 
 local GEAR = {
-	claw = { "Claw grip", "claw" },
+	claw = { "Dice polish", "claw" },
 	bag = { "Next bag", "bag" },
 	buyer = { "Buyer deal", "deal" },
 	magnet = { "Parts magnet", "magnet" },
@@ -239,6 +240,12 @@ function Goals.unlock(s: any): Unlock?
 			end
 			offer(name, icon, upgrade.cost, { tab = "gear", item = key })
 		end
+	end
+	offer("One more die", "luck", Rules.diceCost(s, Economy, "slot"), { tab = "dice", item = "count" })
+	local kind = Rules.diceCost(s, Economy, "kind")
+	if kind then
+		local after = DiceKinds.get(s.diceKind + 1)
+		offer(`{after.name} dice`, "trait_" .. after.trait, kind, { tab = "dice", item = after.id })
 	end
 	for _, entry in Workers.crew(s) do
 		local worker = entry.worker

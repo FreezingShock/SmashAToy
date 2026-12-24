@@ -113,6 +113,9 @@ function Snapshot.send(session: Session)
 		capacity = stats.bag,
 		tier = data.tier,
 		clawStage = data.clawStage,
+		diceKind = data.diceKind,
+		diceWorn = data.diceWorn,
+		diceCount = data.diceCount,
 		dry = data.dry, -- wins towards a golden play, by machine
 		upgrades = costs,
 		stats = stats,

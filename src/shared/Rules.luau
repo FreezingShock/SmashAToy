@@ -40,6 +40,9 @@ export type Data = {
 	bagVoxels: number,
 	upgrades: { claw: number, bag: number, buyer: number, magnet: number, core: number, frenzy: number },
 	toolLevels: { [string]: number }, -- each owned weapon's own level, by tool id
+	diceKind: number, -- the best kind of dice owned (DiceKinds), and every kind before it
+	diceWorn: number, -- the one rolled, 0 for the best
+	diceCount: number, -- how many are rolled at once
 	tier: number,
 	clawStage: number, -- 1 to 3: how grand the claw machine of the newest rarity is
 	grabs: number,
@@ -131,6 +134,9 @@ function Rules.newData(): Data
 		bagVoxels = 0,
 		upgrades = upgrades,
 		toolLevels = table.clone(start.weapons),
+		diceKind = 1,
+		diceWorn = 0,
+		diceCount = Economy.Drift.start,
 		tier = 1,
 		clawStage = 1,
 		grabs = 0,
@@ -276,7 +282,7 @@ for _, key in string.split("version coins tickets ticketClock bagCores bagValue 
 	.. "won finds tools toolLevels seen claimed pad shelved starter sold workers crew workerNext workerRoom workerTickets workerDry workerRolls workerSince lastSeen bag stash expansion settings "
 	.. "purchases boosts boostFull charges receipts gifted gifting earned rebirths run stars tree kept paidCoins vault wins "
 	.. "capsules dropSmashed dropTier dropStage drops fuses cannonTier cannonStage cannons "
-	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers built", " ") do
+	.. "playSeconds rewardDay rewardClock rewardClaimed friendsBrought keepers built diceKind diceWorn diceCount", " ") do
 	CHECKED[key] = true
 end
 
@@ -324,6 +330,7 @@ function Rules.sanitize(saved: any, economy: any): Data
 				else copy(level)
 		end
 	end
+	Rules.sanitizeDice(data, saved, economy)
 	if type(saved.won) == "table" then
 		for id, count in saved.won do
 			if type(id) == "string" then
@@ -447,6 +454,53 @@ function Rules.sanitize(saved: any, economy: any): Data
 	return data
 end
 
+-- A save from before dice had kinds keeps the five it was rolling, and a kind as good as they were.
+function Rules.sanitizeDice(data: Data, saved: any, economy: any)
+	local rules = economy.Drift
+	local kind, count = 1, rules.start
+	if saved.diceKind == nil and whole(saved.grabs, 0) > 0 then
+		kind = rules.legacy.kinds[math.clamp(math.floor(data.upgrades.claw / 5) + 1, 1, #rules.legacy.kinds)]
+		count = rules.legacy.dice
+	end
+	data.diceKind = math.clamp(whole(saved.diceKind, kind), 1, #rules.cost)
+	data.diceCount = math.clamp(whole(saved.diceCount, count), rules.start, rules.start + #rules.slots)
+	data.diceWorn = whole(saved.diceWorn, 0)
+	if data.diceWorn > data.diceKind then
+		data.diceWorn = 0
+	end
+end
+
+-- the dice this player rolls (Drift.Set). Works on the save and on the state the screen gets.
+function Rules.diceSet(data: any, economy: any): { kind: number, worn: number, count: number, polish: number }
+	local claw = data.upgrades.claw
+	local level = if type(claw) == "table" then claw.level else claw
+	return { kind = data.diceKind, worn = if data.diceWorn > 0 then data.diceWorn else data.diceKind, count = data.diceCount,
+		polish = level / #economy.Upgrades.claw.cost }
+end
+
+-- the next kind of dice, or one more die: what it costs, nil when there is none
+function Rules.diceCost(data: any, economy: any, what: string): number?
+	if what == "kind" then
+		return economy.Drift.cost[data.diceKind + 1]
+	end
+	return economy.Drift.slots[data.diceCount - economy.Drift.start + 1]
+end
+
+function Rules.buyDice(data: Data, economy: any, what: string): boolean
+	local cost = Rules.diceCost(data, economy, what)
+	if not cost or data.coins < cost then
+		return false
+	end
+	data.coins -= cost
+	if what == "kind" then
+		data.diceKind += 1
+		data.diceWorn = 0 -- a new kind is put on at once
+	else
+		data.diceCount += 1
+	end
+	return true
+end
+
 -- coins that went into the claw machine and gear so far
 function Rules.spent(data: Data, economy: any): number
 	local total = 0
@@ -461,6 +515,12 @@ function Rules.spent(data: Data, economy: any): number
 		for level = (economy.Start.upgrades[key] or 0) + 1, (data.upgrades :: any)[key] or 0 do
 			total += upgrade.cost[level] or 0
 		end
+	end
+	for kind = 2, data.diceKind do
+		total += economy.Drift.cost[kind] or 0
+	end
+	for i = 1, data.diceCount - economy.Drift.start do
+		total += economy.Drift.slots[i] or 0
 	end
 	return total
 end
@@ -1104,6 +1164,7 @@ function Rules.rebirth(data: Data, economy: any, tierOf: (string) -> number?): n
 			(data.upgrades :: any)[key] = (fresh.upgrades :: any)[key] or 0
 		end
 	end
+	data.diceKind, data.diceWorn, data.diceCount = fresh.diceKind, fresh.diceWorn, fresh.diceCount
 	data.tier = math.min(1 + Prestige.perk(data, "startTier"), #economy.ToyTiers)
 	data.clawStage = 1
 	-- the other machines are never better than the claw: Toy Drop starts over, the Toy Cannon is covered again

@@ -91,7 +91,7 @@ local state = {
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, finds = data.finds, seen = { claw = true }, claimed = {},
-	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	diceKind = 4, diceWorn = 3, diceCount = 5, grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
 	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
 	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
@@ -161,10 +161,32 @@ for name, file in { odds = "ClawMenu", ["odds-drop"] = "DropMenu", ["odds-cannon
 		return { draw = function() end }
 	end)
 end
+-- the DICE window with a kind picked
+for _, kind in { "inferno", "galaxy" } do
+	shoot("upgrades-dice-" .. kind, function(root, compact)
+		local panel = screen("Upgrades").panel(root, compact, actions, "dice")
+		local rich = table.clone(state)
+		rich.coins, rich.tier, rich.diceKind = 4e6, 6, 7
+		panel.draw(rich)
+		Mock.step(1)
+		local n = table.find({ "oak", "frost", "inferno", "thunder", "midas", "brilliant", "prism", "galaxy", "celestial" }, kind) :: number + 1
+		local cells = {}
+		for _, d in root:GetDescendants() do
+			if d.ClassName == "TextButton" and d.Parent.Name == "Cards" then
+				table.insert(cells, d)
+			end
+		end
+		if cells[n] then
+			cells[n].Activated:Fire()
+		end
+		Mock.step(2)
+		return { draw = function() end }
+	end)
+end
 -- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
 -- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
-for section, pages in { tools = 1, gear = 0, keepers = 0, workers = 0 } do
+for section, pages in { tools = 1, gear = 0, dice = 0, keepers = 0, workers = 0 } do
 	for page = 0, pages do
 		shoot(`upgrades-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
 			local panel = screen("Upgrades").panel(root, compact, actions, section)
@@ -721,12 +743,12 @@ do
 		Hud.setState(near)
 		Card.setState(near)
 		Mock.game:GetService("ProximityPromptService").PromptShown:Fire(prompt)
-		Card.update()
+		Card.update(1)
 		Mock.step(0.8)
-		Card.update()
+		Card.update(1)
 		screens[name] = write.gui(gui:FindFirstChild("Root"))
 		Mock.game:GetService("ProximityPromptService").PromptHidden:Fire(prompt)
-		Card.update()
+		Card.update(1)
 		part:Destroy()
 	end
 	Card.init(function() end)
