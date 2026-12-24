@@ -328,39 +328,39 @@ Effects.List = {
 		layer(STARS, { n = 12, spread = 40, speed = { 5, 14 }, pull = 2 }),
 	},
 	zap = {
-		layer(FLASH, { tint = { 150, 230, 255 } }),
-		layer(SPARKS, { n = 16, tint = { 190, 240, 255 } }),
+		layer(FLASH, { tint = "main" }),
+		layer(SPARKS, { n = 16, tint = "main" }),
 	},
 	-- weapons (shared/Shots)
 	muzzle = { -- the puff at the mouth of a gun
-		layer(FLASH, { size = { 1, 3.4, 1 }, life = { 0.12, 0.12 }, tint = { 255, 230, 150 } }),
+		layer(FLASH, { size = { 1, 3.4, 1 }, life = { 0.12, 0.12 }, tint = "main" }),
 		layer(PUFF, { n = 6, size = { 0.4, 1.4, 1.8 }, speed = { 3, 9 }, life = { 0.3, 0.6 } }),
-		layer(SPARKS, { n = 7, tint = { 255, 225, 120 }, speed = { 12, 24 } }),
+		layer(SPARKS, { n = 7, tint = "accent", speed = { 12, 24 } }),
 	},
 	marble_hit = {
 		layer(RING, { size = { 0.3, 2.6, 3.4 }, life = { 0.25, 0.25 } }),
 		layer(STARS, { n = 4, tint = "main", speed = { 5, 12 } }),
 	},
 	fuse = { -- looping, at the end of a burning fuse
-		layer(GLINT, { sprite = "streak", rate = 45, life = { 0.15, 0.3 }, speed = { 6, 14 }, size = { 0.8, 0.5, 0 }, pull = -30, spin = 0, tint = { 255, 200, 90 }, along = true }),
+		layer(GLINT, { sprite = "streak", rate = 45, life = { 0.15, 0.3 }, speed = { 6, 14 }, size = { 0.8, 0.5, 0 }, pull = -30, spin = 0, tint = "main", along = true }),
 		layer(GLINT, { sprite = "puff", rate = 14, life = { 0.4, 0.8 }, speed = { 0.5, 2 }, size = { 0.3, 0.9, 1.3 }, fade = { 0.4, 0.6, 1 }, pull = 4, tint = { 190, 184, 205 }, light = 0.1 }),
 	},
 	rocket_fire = { -- looping, behind a rocket
-		layer(GLINT, { sprite = "puff", rate = 40, life = { 0.15, 0.3 }, speed = { 1, 5 }, size = { 1.2, 0.9, 0 }, fade = { 0.1, 0.4, 1 }, pull = 0, tint = { 255, 160, 50 }, light = 0.9 }),
-		layer(GLINT, { sprite = "streak", rate = 30, life = { 0.2, 0.35 }, speed = { 8, 18 }, size = { 1, 0.6, 0 }, pull = -8, spin = 0, tint = { 255, 225, 120 }, along = true }),
+		layer(GLINT, { sprite = "puff", rate = 40, life = { 0.15, 0.3 }, speed = { 1, 5 }, size = { 1.2, 0.9, 0 }, fade = { 0.1, 0.4, 1 }, pull = 0, tint = "main", light = 0.9 }),
+		layer(GLINT, { sprite = "streak", rate = 30, life = { 0.2, 0.35 }, speed = { 8, 18 }, size = { 1, 0.6, 0 }, pull = -8, spin = 0, tint = "accent", along = true }),
 	},
 	backblast = {
 		layer(PUFF, { n = 12, size = { 0.8, 2.6, 3.4 }, speed = { 4, 12 } }),
-		layer(SPARKS, { n = 8, tint = { 255, 190, 80 } }),
+		layer(SPARKS, { n = 8, tint = "main" }),
 	},
 	zap_charge = { -- looping: sparks pulled into the ball
-		layer(GLINT, { sprite = "streak", rate = 60, radius = 2.6, speed = { 9, 12 }, life = { 0.18, 0.24 }, size = { 0.3, 0.9, 0.2 }, pull = 0, drag = 0, spin = 0, tint = { 150, 230, 255 }, along = true }),
+		layer(GLINT, { sprite = "streak", rate = 60, radius = 2.6, speed = { 9, 12 }, life = { 0.18, 0.24 }, size = { 0.3, 0.9, 0.2 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
 	},
 	zap_hit = {
-		layer(FLASH, { size = { 3, 8, 3 }, tint = { 150, 230, 255 } }),
-		layer(RING, { size = { 0.6, 8, 10 }, life = { 0.3, 0.3 }, tint = { 120, 215, 255 } }),
-		layer(SPARKS, { n = 22, tint = { 190, 240, 255 }, speed = { 24, 44 } }),
-		layer(STARS, { n = 8, tint = { 255, 230, 100 } }),
+		layer(FLASH, { size = { 3, 8, 3 }, tint = "main" }),
+		layer(RING, { size = { 0.6, 8, 10 }, life = { 0.3, 0.3 }, tint = "main" }),
+		layer(SPARKS, { n = 22, tint = "main", speed = { 24, 44 } }),
+		layer(STARS, { n = 8, tint = "accent" }),
 	},
 	slam = {
 		layer(RING, { flat = true, size = { 1, 12, 16 }, life = { 0.45, 0.45 }, tint = "white" }),
@@ -368,22 +368,22 @@ Effects.List = {
 		layer(SPARKS, { n = 14, tint = { 255, 220, 130 }, spread = 80 }),
 	},
 	saw_sparks = {
-		layer(SPARKS, { n = 12, tint = { 255, 220, 110 }, spread = 60, speed = { 18, 36 }, pull = -50 }),
+		layer(SPARKS, { n = 12, tint = "main", spread = 60, speed = { 18, 36 }, pull = -50 }),
 		layer(STARS, { n = 3, tint = "white" }),
 	},
 	void_open = {
-		layer(RING, { size = { 9, 4, 0.5 }, life = { 0.35, 0.35 }, tint = { 190, 110, 255 } }),
-		layer(STARS, { n = 10, tint = { 220, 170, 255 }, pull = 0 }),
+		layer(RING, { size = { 9, 4, 0.5 }, life = { 0.35, 0.35 }, tint = "main" }),
+		layer(STARS, { n = 10, tint = "accent", pull = 0 }),
 	},
 	void_pull = { -- looping: light dragged into the hole
-		layer(GLINT, { sprite = "streak", rate = 46, radius = 7, speed = { 11, 15 }, life = { 0.42, 0.5 }, size = { 0.3, 1.5, 0.2 }, pull = 0, drag = 0, spin = 0, tint = { 205, 140, 255 }, along = true }),
-		layer(GLINT, { rate = 12, radius = 5, speed = { 7, 9 }, life = { 0.5, 0.6 }, pull = 0, drag = 0, tint = { 255, 170, 240 } }),
+		layer(GLINT, { sprite = "streak", rate = 46, radius = 7, speed = { 11, 15 }, life = { 0.42, 0.5 }, size = { 0.3, 1.5, 0.2 }, pull = 0, drag = 0, spin = 0, tint = "main", along = true }),
+		layer(GLINT, { rate = 12, radius = 5, speed = { 7, 9 }, life = { 0.5, 0.6 }, pull = 0, drag = 0, tint = "accent" }),
 	},
 	void_snap = {
-		layer(FLASH, { size = { 3, 9, 3 }, tint = { 200, 130, 255 } }),
-		layer(RING, { size = { 0.6, 12, 16 }, tint = { 220, 150, 255 } }),
-		layer(SPARKS, { n = 20, tint = { 235, 190, 255 } }),
-		layer(CUBES, { n = 10, tint = { 150, 84, 255 }, spread = 180, pull = -20 }),
+		layer(FLASH, { size = { 3, 9, 3 }, tint = "main" }),
+		layer(RING, { size = { 0.6, 12, 16 }, tint = "accent" }),
+		layer(SPARKS, { n = 20, tint = "main" }),
+		layer(CUBES, { n = 10, tint = "accent", spread = 180, pull = -20 }),
 	},
 	frenzy = { -- looping, around whoever is in a frenzy
 		layer(GLINT, { sprite = "puff", rate = 14, size = { 0.8, 1.4, 0 }, speed = { 1, 3 }, spread = 30, pull = 8, fade = { 0.45, 0.7, 1 }, tint = { 255, 110, 40 }, light = 0.9 }),
@@ -529,10 +529,28 @@ Effects.Screen = {
 function Effects.reveal(rarity: string): string
 	return "reveal_" .. string.lower(rarity)
 end
+-- the effects of weapons, which client/Particles thins out further at the Low setting: these, and all of
+-- MeleeEffects and BlastEffects
+Effects.Weapon = {
+	impact = true, impact_quick = true, impact_blast = true, impact_shock = true, crumbs = true, explosion = true, blast = true, muzzle = true,
+	marble_hit = true, fuse = true, rocket_fire = true, backblast = true, zap = true, zap_charge = true, zap_hit = true, slam = true,
+	saw_sparks = true, void_open = true, void_pull = true, void_snap = true,
+} :: { [string]: boolean }
 local BASES = { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS, GLINT = GLINT }
 for _, more in { BlastEffects(layer, BASES), MeleeEffects(layer, BASES) } do
 	for name, layers in more do
 		Effects.List[name] = layers
+		Effects.Weapon[name] = true
+	end
+end
+-- of a weapon's bursts, Low keeps the first two single pictures (a flash, a ring) and drops the rest
+for name in Effects.Weapon do
+	local pictures = 0
+	for _, one in Effects.List[name] or {} do
+		if one.n == 1 and not one.spots then
+			pictures += 1
+			one.extra = pictures > 2
+		end
 	end
 end
 for rarity, layers in RevealEffects(layer, { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS }) do

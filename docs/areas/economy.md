@@ -29,7 +29,9 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 
 ## Bags and stored toys
 
-- Bag n is level n-1 of the `bag` upgrade. Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest).
+- Bag n of the 17 is level n-1 of the `bag` upgrade. Read capacity with `Rules.stat(data, economy, "bag")`, which follows the bag worn (`data.bag`, 0 = biggest). Never lower one: a save only knows how many bags were bought.
+- The three special bags (`Bags.Special`, numbers from 101: VIP, members, the `unlimited_bag` pass) are lent, not saved: `Gear.lendBags` asks ten times a second and `Rules.lend` keeps it. VIP's and the members' hold a share more than the best bag bought. An endless bag has a room of 1e9, so read `state.endless` before showing a share or "of N", and `state.load` for a full load.
+- `Bags.List` is for buying, `Bags.All` and `Bags.get(number)` for anything that may be worn.
 - `data.stash` holds the toys waiting (up to `Rules.StashMax`), the same record as `data.pad`, and is the queue on the ceiling line, front first (`ToyPad.sendNext` moves one there): an empty pad takes `stash[1]` after `Config.Conveyor.Wait`, a new win joins the back. Picking one in ITEMS (`placeToy`) swaps it with the toy on the pad; there is no putting a toy away.
 - Every toy has a number while its player is on (`ToyPad.number`), the same on the pad and in the queue. Clients ask by it, never by position: the queue moves by itself, and a late press moved the wrong toy.
 - Move whole records, and change record and pad in one step, never across a wait, or a rejoin loses or doubles a toy.
@@ -49,7 +51,7 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/shared/Economy.luau` | Money, health, odds and timing windows: tune here |
 | `src/shared/Config.luau` | Sizes, caps, feel and layout numbers |
 | `src/shared/Rules.luau` | Pure: saved data, buying, selling, grading |
-| `src/shared/Bags.luau` | The 11 bags |
+| `src/shared/Bags.luau` | The 17 bags for coins and the three special ones |
 | `src/shared/Codex.luau` | Collection book: sets, rewards, what to aim for |
 | `src/shared/Rarity.luau` | The seven machine rarities, the eight past Divine, and their colors |
 | `src/server/init.server.luau` | Starts the server, collects the Features, runs the clock. Rarely needs an edit |
@@ -64,7 +66,8 @@ Coins, prices, payouts, upgrades' numbers, bags' sizes, the collection book's re
 | `src/server/Features/Book.luau` | Messages: set rewards; machines found |
 | `src/server/Save.luau` | Opens and closes a save: load, refuse, release |
 | `src/server/Vendor/` | ProfileStore, unmodified. Replace whole, never edit |
-| `src/server/BagView.luau` | The bag on a player's back |
+| `src/server/BagView.luau` | The bag on a player's back, and what its bar says |
+| `src/client/BagFills.luau` | Plays those bags: the bar running, what turns and pulses |
 | `src/server/Tickets.luau` | The ticket timer, and a Core going into the bag |
 | `src/shared/FunnelSteps.luau` | Pure: the analytics funnels and their steps ([funnels](../reference/funnels.md)) |
 | `src/server/Funnels.luau` | Sends the funnel steps; how far each player got is saved |

@@ -76,7 +76,7 @@ A swing holds on the blow (`freeze`; longer on a combo's last strike and the toy
 
 ## Shots
 
-What a weapon shoots, throws or drops is a function of time in `src/shared/Shots/<id>.luau` (format in `Kit.luau`): where each piece is, and which particles, sounds and lights go off when. `src/client/Shots.luau` plays it for anyone near and `client/Attacks/<id>.luau` starts it. The server's break lands `delay` after the launch, so every blast is timed from there. `lune run tests/shots` checks each frame, the piece limit and Reduce flashing.
+What a weapon shoots, throws or drops is a function of time in `src/shared/Shots/<id>.luau` (format in `Kit.luau`): where each piece is, and which particles, sounds and lights go off when. `src/client/Shots.luau` plays it for anyone near and `client/Attacks/<id>.luau` starts it. The server's break lands `delay` after the launch, so every blast is timed from there. How to draw one, and its limits: [shots](shots.md).
 
 ## Rules
 

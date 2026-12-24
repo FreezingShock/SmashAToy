@@ -43,6 +43,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [setup](guides/setup.md) | Installing Rojo, Studio MCP and Blender on a computer |
 | [blender](guides/blender.md) | When to use Blender and how to get a mesh into the game |
 | [saves](guides/saves.md) | The save format: adding fields and versions |
+| [publishing](guides/publishing.md) | Putting a tested build live, and rolling back |
 | [hub-files](guides/hub-files.md) | Plan for splitting the files every feature edits |
 
 ## Reference: how the game is meant to work
@@ -54,6 +55,7 @@ Each card holds its rules, lessons, gaps, checks and a table of every file it ow
 | [funnels](reference/funnels.md) | The analytics funnels on the Creator Hub and their steps |
 | [game-feel](reference/game-feel.md) | Smashing feedback targets |
 | [attacks](reference/attacks.md) | How weapons swing, hit and show to other players |
+| [shots](reference/shots.md) | What weapons shoot and throw: glowing sheets, blasts, limits |
 | [weapon-stages](reference/weapon-stages.md) | The look, glow and effects of a weapon at each stage |
 | [coop](reference/coop.md) | Smashing together in another player's Arcade |
 | [traits](reference/traits.md) | Random toy traits and sizes |

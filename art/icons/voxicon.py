@@ -20,6 +20,9 @@ COLORS = {
     'steel': ('#F2F6FF', '#B4BEE6', '#6F74BC'), 'grey': ('#A9A4D0', '#746EA6', '#48427C'),
     'ink': ('#5A4E96', '#352B66', '#1F1746'), 'brown': ('#E8A46A', '#B0683A', '#75382F'),
     'cream': ('#FFFBEA', '#FFE7BC', '#F0AE82'), 'teal': ('#8FFFE0', '#17D9B0', '#0A8FA0'),
+    # one shade on every side, for a disc of light seen from above
+    'glow_pink': ('#FF5AD2', '#FF49CF', '#E033BE'), 'glow_violet': ('#8A4DFF', '#8246FA', '#6A30E0'), 'glow_orange': ('#FFA040', '#FF952E', '#F07A1F'),
+    'void': ('#2B1C5A', '#130A2A', '#080414'),
 }
 NAMES = list(COLORS)
 RAMP = np.array([[[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in v] for v in COLORS.values()], float)

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bags = require(Shared:WaitForChild("Bags"))
+local BagPose = require(Shared:WaitForChild("Models"):WaitForChild("BagPose"))
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Goals = require(Shared:WaitForChild("Goals"))
@@ -123,7 +124,7 @@ local MENU: { [string]: { text: string, rows: ((any) -> { Row })? } } = {
 	end },
 	items = { text = "Pick the toy, the bag and the weapon you want to use.", rows = function(s)
 		return { { icon = "toys", name = "Toys in line", value = `{#s.stash} of {s.stashMax}` },
-			{ icon = "bag", name = "Bag space used", value = `{Ui.number(math.floor(s.bagVoxels))} / {Ui.number(s.capacity)}` } }
+			{ icon = "bag", name = "Bag space used", value = if s.endless then Ui.number(math.floor(s.bagVoxels)) else `{Ui.number(math.floor(s.bagVoxels))} / {Ui.number(s.capacity)}` } }
 	end },
 }
 
@@ -198,8 +199,8 @@ function Tips.bag(): Tip?
 	if not state then
 		return nil
 	end
-	local bag = Bags.List[state.bag]
-	local share = math.clamp(state.bagVoxels / state.capacity, 0, 1)
+	local bag = Bags.get(state.bag)
+	local share = if state.endless then BagPose.endless(state.bagVoxels) else math.clamp(state.bagVoxels / state.capacity, 0, 1)
 	local full = state.bagVoxels >= state.capacity
 	local magnet = (state.stats and state.stats.magnet) or 1
 	if state.store then
@@ -211,14 +212,14 @@ function Tips.bag(): Tip?
 	end
 	return { title = bag.name, kicker = "Your bag", icon = Icons.bag(state.bag), color = if full then C.red else rgb(bag.color), glow = if full then 3 else 1,
 		text = if full then Rich.paint("It is full!", C.red) .. " Loose parts stay on the floor until you sell." else bag.about,
-		bar = { share = share, face = if full then "red" elseif share >= 0.8 then "yellow" else "cyan" },
+		bar = { share = share, face = if full then "red" elseif share >= 0.8 and not state.endless then "yellow" else "cyan" },
 		rows = {
-			{ icon = "bag", name = "Space used", value = `{Ui.number(math.floor(state.bagVoxels + 1e-6))} / {Ui.number(state.capacity)}` },
+			{ icon = "bag", name = "Space used", value = if state.endless then `{Ui.number(math.floor(state.bagVoxels + 1e-6))}, no limit` else `{Ui.number(math.floor(state.bagVoxels + 1e-6))} / {Ui.number(state.capacity)}` },
 			{ icon = "coin_bag", name = "Sells for", value = coins(state.bagValue) },
 			{ icon = "core", name = "Cores inside", value = tostring(cores) },
 			{ icon = "magnet", name = "Grabs parts from", value = `{math.floor(bag.reach * magnet * 10 + 0.5) / 10} studs` },
 		},
-		lines = { "{info} Bigger bags are in UPGRADES" } }
+		lines = if state.endless then nil else { "{info} Bigger bags are in UPGRADES" } }
 end
 
 -- a Core of this rarity, being carried

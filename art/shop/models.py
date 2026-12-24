@@ -179,6 +179,64 @@ def unlimited_bag(i):
     i.poly(i.star(13, 14, 3.6, .4, 4), 'yellow', z=(-1, 1), neon=True).poly(i.star(-13.6, 11, 2.8, .4, 4), 'white', z=(-1, 1), neon=True)
 
 
+def fine(n):
+    """Draw this model n voxels wide instead of 36, for one that needs small details."""
+    def wrap(fn):
+        def run(i):
+            global X, Y, Z
+            vi.grid(n)
+            X, Y, Z = vi.X, vi.Y, vi.Z
+            i.__init__(i.rim)
+            fn(i)
+            vi.grid(36)
+            X, Y, Z = vi.X, vi.Y, vi.Z
+        run.__name__ = fn.__name__
+        return run
+    return wrap
+
+
+@model('violet')
+@fine(70)
+def black_hole_bag(i):
+    # the Infinite Black Hole as it is worn (Models/Packs/blackhole.luau), 9 voxels to a stud
+    i.rbox(-18, -29, 18, 9, 9, 'purple', z=(-9, -1), neon=True).rbox(-16, -27, 16, 7, 8, 'violet', z=(-9, 2)).rbox(-13.6, -25, 13.6, 4.6, 6, 'ink', z=(-9, 3))
+    # claws that hold the hole
+    for s in (-1, 1):
+        i.poly([(s * 7, 5), (s * 13, 5), (s * 18.6, 15), (s * 17.4, 25), (s * 14, 25), (s * 14.4, 16)], 'violet', z=(-5, 1))
+        i.add(abs(X - s * 15.8) + abs(Y - 26) + abs(Z + 2) < 4, 'cyan', True)
+    # the bar: rails, a purple fill, and a small black hole where the fill ends
+    i.rbox(-23, -20, 23, -4, 2, 'violet', z=(-1, 6)).rbox(-23, -4, 23, -2.4, 1, 'pink', z=(-1, 5), neon=True)
+    i.box(-21, -17, 21, -7, 'void', z=(5, 7)).box(-21, -17, 5, -7, 'purple', z=(5, 7), neon=True).box(-21, -9.6, 5, -8, 'pink', z=(5, 7), neon=True)
+    i.disc(6, -12, 7.6, 'pink', z=(5, 8), neon=True).disc(6, -12, 6.2, 'yellow', z=(5, 9), neon=True).disc(6, -12, 4.4, 'void', z=(5, 10))
+    for s in (-1, 1):
+        d = abs(X - s * 24) + abs(Y + 12)
+        i.add((d < 7.6) & (Z > 3) & (Z < 8), 'violet').add((d < 4.4) & (Z > 3) & (Z < 9), 'cyan', True)
+        i.disc(s * 4.1, -25.4, 4.6, 'cyan', z=(1, 5), hole=2.2, neon=True)
+    # the disc of light, tipped toward you
+    y, z = 20, 3
+    lean, r = Y - y - X * .16 + (Z - z) * .22, np.sqrt(X * X + (Z - z) ** 2 * 1.2)
+    for near, far, c in ((8, 13.4, 'yellow'), (13.4, 16.8, 'glow_orange'), (16.8, 21.4, 'glow_pink'), (21.4, 25.6, 'glow_violet')):
+        i.add((abs(lean) < 1.05) & (r > near) & (r <= far), c, True)
+    # the hole, with a bright rim round it
+    a, b = X * math.cos(vi.YAW) + (Z - z) * math.sin(vi.YAW), (Z - z) * math.cos(vi.YAW) - X * math.sin(vi.YAW)
+    up, out = (Y - y) * math.cos(vi.PITCH) - b * math.sin(vi.PITCH), b * math.cos(vi.PITCH) + (Y - y) * math.sin(vi.PITCH)
+    ring = np.hypot(a, up)
+    i.add((ring < 13.6) & (ring > 11) & (abs(out) < 1.3), 'violet', True).add((ring <= 11.8) & (ring > 9.4) & (abs(out - .6) < 1.6), 'yellow', True)
+    i.ell(0, y, z, 10, color='void')
+
+
+def cube(color):
+    """A loose block of a toy, on its way into the black hole."""
+    def draw(i):
+        i.box(-5, -5, 5, 5, color, z=(-5, 5)).front((abs(X) < 5) & (abs(Y) < 5) & (np.maximum(abs(X), abs(Y)) < 3), 'white' if color == 'white' else color, True)
+    draw.__name__ = f'cube_{color}'
+    model(color)(draw)
+
+
+for _c in ('red', 'orange', 'yellow', 'lime', 'cyan', 'blue', 'pink', 'white'):
+    cube(_c)
+
+
 @model('lime')
 def auto_smash(i):
     # a small robot mid-swing
@@ -770,3 +828,19 @@ def coins_0(i):
     flat_coins(i, [(-3, -3, 0, 6), (5, -3, 3, 5.4), (-2, -1, 1, 5.6), (4, -1, -2, 5), (0, 1, 1, 5.4)])
     coin_mark(i, 1, 10, 6.4, (0, 3))
     i.poly(i.star(12.6, 9, 3, .4, 4), 'white', z=(1, 3), neon=True).poly(i.star(-9.6, 14, 2.6, .4, 4), 'white', z=(1, 3), neon=True)
+
+
+@model('violet')
+def roll_anywhere(i):
+    # a golden die with wings: a roll that comes to you
+    for s in (-1, 1):
+        for n, (up, out, c) in enumerate(((10, 17.5, 'white'), (4.5, 16.5, 'white'), (-1, 14.5, 'cyan'))):
+            i.line(s * 6, -1 - n * 2.6, s * out, up - n * .6, 2.6 - n * .3, c, z=(-4 + n, -1 + n), neon=c != 'white')
+            i.ell(s * out, up - n * .6, -2.5 + n, 2.6 - n * .3, color=c)
+    a, b = i.spin(-14, 0, -2)
+    die = (abs(a) < 9.4) & (abs(b) < 9.4) & (abs(Z) < 7) & ((np.maximum(abs(a) - 6.8, 0) ** 2 + np.maximum(abs(b) - 6.8, 0) ** 2) < 8)
+    i.add(die, 'yellow')
+    for px, py in ((-4.6, 4.6), (4.6, 4.6), (0, 0), (-4.6, -4.6), (4.6, -4.6)):
+        i.front((a - px) ** 2 + (b - py) ** 2 < 4.4, 'purple')
+    i.poly(i.star(-11, -13, 3.4), 'cyan', z=(3, 6), neon=True).poly(i.star(11.6, -12, 4.2), 'pink', z=(3, 6), neon=True)
+    i.poly(i.star(2, 14.6, 3.6), 'white', z=(3, 6), neon=True)

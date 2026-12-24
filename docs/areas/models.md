@@ -14,6 +14,13 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 - Clock hands are `anim.kind = "hand"` (`speed` seconds a turn): `ClawIdle` sets them from server time, UTC, at any distance.
 - Keep geometry as plain data, so previews and size tests use exactly what the game builds.
 
+## Bags
+
+- One file for each bag in `Models/Packs/`, built with `BagKit` (its header has the space and the fields). `b.gauge` makes the bar every bag must have, `b.cap` what rides on the end of its fill.
+- Put the bar's words in front of everything (`pane`), and keep caps and ornaments off them: numbers hid behind both. A word on a bag (VIP) needs a dark sign of its own above the bar; between other ornaments nobody could read it.
+- The bar is wider than the body on purpose, as in Nate's reference, so an arm swung far back just touches its end.
+- Draw them on a body: [previews](../guides/previews.md#models).
+
 ## Lessons
 
 - Two faces in one plane flicker in Studio and never in a preview. `Flush` separates anchored parts as they are built and `tests/flicker` fails on any left; call it after building parts by any new path (before welds or motors exist).
@@ -39,5 +46,6 @@ Everything that is not a toy or a character: claw machines, vending machines, he
 | `art/source/storefront.py` | The page set: four icons, ten thumbnails, with and without the title |
 | `art/source/thumbs.py`, `art/source/rig.py` | Click-test thumbnails and the posable dummy in them |
 | `art/blender/thumbkit/` | Recipe-driven Blender thumbnails; assets stay off the repo |
+| `tools/bags/` | Renders the bags on a body, and films their bars |
 | `tools/machines/` | Renders claw machines, and films upgrades |
 | `src/shared/Models/UpgradeBoard.luau` | UPGRADES sign |

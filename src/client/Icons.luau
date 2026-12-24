@@ -778,7 +778,7 @@ function Icons.ready(name: string): boolean
 	return IconPicture.ready(name) or ART[STAND_IN[name] or name] ~= nil
 end
 
--- the picture of bag number `index` in Bags.List; the plain bag until it has its own
+-- the picture of bag number `index` (shared/Bags); the plain bag until it has its own
 function Icons.bag(index: number): string
 	local own = `bag_{index}`
 	return if IconPicture.ready(own) then own else "bag"

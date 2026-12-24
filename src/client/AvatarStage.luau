@@ -115,6 +115,10 @@ end
 
 -- takes off what only matters in the world
 local function strip(model: Model)
+	local bag = model:FindFirstChild("BagOnBack") -- its bar would stand still, and be wrong
+	if bag then
+		bag:Destroy()
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("LuaSourceContainer") or d:IsA("LayerCollector") or d:IsA("Sound") or d:IsA("ForceField") or d:IsA("Highlight") or d:IsA("Tool") then
 			d:Destroy()

@@ -88,6 +88,7 @@ local state = {
 	capsules = 2, capsuleToys = 1, fuses = 4, cannonTier = 0, cannonStage = 0, dropTier = 3, dropStage = 2, drops = 7,
 	tickets = 3, ticketLeft = 134, ticketEvery = 180, bagCores = { Legendary = 1, Rare = 2 }, capacity = Economy.Upgrades.bag.capacity[3], tier = data.tier,
 	upgrades = costs, stats = stats, tiers = tiers, bag = 3, bags = 3,
+	special = { vip = { owned = true, room = 1125 }, prism = { owned = false, room = 1035 }, blackhole = { owned = true, room = 1e9 } }, load = 900,
 	stash = { record(1, byRarity.Rare[2], 1, "golden", nil), record(2, byRarity.Uncommon[3], 1, nil, "huge"),
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, finds = data.finds, seen = { claw = true }, claimed = {},
@@ -571,7 +572,8 @@ shoot("items-tools", function(root, compact)
 	return screen("Inventory").new(root, compact, actions)
 end)
 -- a weapon and a bag that are not owned, compared with the ones in use
-for name, pick in { ["items-tools-pick"] = { "tools", "Card_chompers" }, ["bags-pick"] = { "bags", "Card_vacuum" } } do
+for name, pick in { ["items-tools-pick"] = { "tools", "Card_chompers" }, ["bags-pick"] = { "bags", "Card_vacuum" },
+	["bags-hole"] = { "bags", "Card_blackhole" }, ["bags-chest"] = { "bags", "Card_chest" }, ["bags-members"] = { "bags", "Card_prism" } } do
 	shoot(name, function(root, compact)
 		screen("Inventory").show(pick[1])
 		local panel = screen("Inventory").new(root, compact, actions)
@@ -748,12 +750,12 @@ do
 		Hud.setState(near)
 		Card.setState(near)
 		Mock.game:GetService("ProximityPromptService").PromptShown:Fire(prompt)
-		Card.update()
+		Card.update(1 / 60)
 		Mock.step(0.8)
-		Card.update()
+		Card.update(1 / 60)
 		screens[name] = write.gui(gui:FindFirstChild("Root"))
 		Mock.game:GetService("ProximityPromptService").PromptHidden:Fire(prompt)
-		Card.update()
+		Card.update(1 / 60)
 		part:Destroy()
 	end
 	Card.init(function() end)
