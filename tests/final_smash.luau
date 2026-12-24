@@ -106,10 +106,33 @@ local function barHeight(): number
 	return if bar and bar.Visible then bar.Size.Y.Scale else 0
 end
 
--- the finishing blow
+-- the finishing blow, with a post standing between the camera and the pad
+local plot
+for _, each in Mock.workspace:FindFirstChild("Factories"):GetChildren() do
+	local conveyor = each:FindFirstChild("Conveyor")
+	if conveyor and (conveyor:GetAttribute("Frame").Position - pad).Magnitude < 60 then
+		plot = each
+	end
+end
+local post = Mock.Instance.new("Part", plot:FindFirstChild("Conveyor"))
+post.Size = V.new(40, 40, 0.5) -- broad: a wall stays
+post.CFrame = CF.new(pad + V.new(0, 5, 0))
+post.LocalTransparencyModifier = 0
+post.CanQuery, post.CanCollide = false, false -- as a sign: the camera's own rays pass it
+local rail = Mock.Instance.new("Part", plot:FindFirstChild("Conveyor"))
+rail.LocalTransparencyModifier = 0
+rail.CanQuery, rail.CanCollide = false, false
+rail.Size = V.new(0.5, 40, 0.5)
+rail.CFrame = CF.new(pad + V.new(8, 3, 0))
 stand()
 swing()
 ToyPad.finish(session)
+for _ = 1, 12 do
+	Mock.step(0.02, 1 / 60)
+	rail.CFrame = CF.new(lens.CFrame.Position:Lerp(pad, 0.5)) -- right in the line of sight
+end
+check(rail.LocalTransparencyModifier == 1, "a post in the way goes see-through")
+check(post.LocalTransparencyModifier == 0, "a wall does not")
 Mock.step(0.3, 1 / 60)
 check(SlowMo.rate() < 0.5, `the screen slows down, {SlowMo.rate()}`)
 local lying = Voxels.stats().pieces
@@ -145,6 +168,8 @@ end
 check(lowest > 1, `the camera stays off the ground, {lowest}`)
 Mock.step(5, 1 / 60)
 check(SlowMo.rate() == 1, "back to full speed")
+Mock.step(2, 1 / 60)
+check(rail.LocalTransparencyModifier == 0, "and the post is back")
 check(Voxels.stats().pieces < lying and Voxels.stats().pulls == 0, "and then they have flown to the bag")
 check(not Cam.active() and barHeight() == 0, "the view is the player's own again, with no bars")
 check((lens.CFrame.Position - ownView().Position).Magnitude < 0.05, "and it is where they left it")
@@ -182,6 +207,46 @@ Mock.step(20, 0.1)
 ToyPad.finish(session)
 Mock.step(0.3, 1 / 60)
 check(SlowMo.rate() == 1 and not Cam.active() and PileGlow.stats().beams == 0, "nothing for a player who was not attacking")
+
+-- signs round the pad, which answer no ray: the camera looks from where they are not in the way
+local function board(at: any, turn: number): any
+	local sign = Mock.Instance.new("Part", plot:FindFirstChild("Conveyor"))
+	sign.CanQuery, sign.CanCollide = false, false
+	sign.Size = V.new(14, 14, 0.5)
+	sign.CFrame = CF.new(pad + at) * CF.Angles(0, turn, 0)
+	return sign
+end
+local function hides(sign: any, from: any, to: any): boolean
+	for i = 0, 200 do
+		local p = sign.CFrame:PointToObjectSpace(from:Lerp(to, i / 200))
+		if math.abs(p.X) < sign.Size.X / 2 and math.abs(p.Y) < sign.Size.Y / 2 and math.abs(p.Z) < sign.Size.Z / 2 + (if i == 0 then 1 else 0) then
+			return true
+		end
+	end
+	return false
+end
+for _, way in { -1, 1 } do -- one side, then the other: the player stands toward +Z
+	local sign = board(V.new(way * 10, 5, 0), math.pi / 2)
+	stand()
+	swing()
+	ToyPad.finish(session)
+	local blocked, shown, moves, last = 0, 0, 0, nil
+	for _ = 1, 120 do
+		Mock.step(0.02, 1 / 60)
+		if Cam.look().phase == "final" then
+			shown += 1
+			local at = lens.CFrame.Position
+			blocked += if hides(sign, at, pad + V.new(0, 1.5, 0)) then 1 else 0
+			moves += if last and (at - last).Magnitude > 5 then 1 else 0
+			last = at
+		end
+	end
+	check(shown > 50 and blocked == 0, `the break is never behind a sign on side {way}, {blocked} of {shown}`)
+	check(moves == 1, `one cut, and no travel between, {moves}`)
+	Mock.step(6, 1 / 60)
+	check((lens.CFrame.Position - ownView().Position).Magnitude < 0.05, "and straight back to their own view")
+	sign:Destroy()
+end
 
 -- with the action camera off: slow motion and light, and their own view
 stand()
