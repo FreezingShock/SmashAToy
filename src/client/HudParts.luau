@@ -7,51 +7,38 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 
 local Art = require(script.Parent.Art)
+local CounterPlate = require(script.Parent.CounterPlate)
 local Icons = require(script.Parent.Icons)
-local Preload = require(script.Parent.Preload)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
 
 local HudParts = {}
 
--- The coin counter: a gold frame around a gradient, block coins poking out of its left side.
--- Returns the counter and the number; set it with Ui.setCoins.
-function HudParts.wallet(parent: Instance, layout: HudLayout.Layout): (Frame, TextLabel)
+-- The coin counter: a gold plate with the coins in a medallion at its left end and the number
+-- filling the rest. Returns the counter, the number (set it with Ui.setCoins) and the plate.
+function HudParts.wallet(parent: Instance, layout: HudLayout.Layout): (Frame, TextLabel, CounterPlate.Plate)
 	local corner = layout.corner
 	local width, height = corner.width, corner.height
 	local wallet = Ui.clear({ Name = "Coins", Size = UDim2.fromOffset(width, height), Parent = parent })
-	local back = Ui.box({ Name = "Back", Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12),
-		BackgroundColor3 = C.text, Parent = wallet }, 4)
-	Theme.gradient(back, { Theme.hex("6A2F8F"), Theme.hex("2A1B52"), C.well })
-	Theme.glow(back, C.gold, 16, 0.55)
+	local plate = CounterPlate.new(wallet, width, height, height, Theme.Faces.yellow)
 
-	local row = Ui.clear({ Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = wallet })
-	-- made first, so Ui.setCoins finds it to wobble
-	local art = math.floor(height * 1.12)
-	local pile = if Art.ready("coinpile") then Art.new("coinpile", { Size = UDim2.fromOffset(art, art), Parent = row })
-		else Icons.new("coin", art, row)
-	if Art.ready("coinpile") then
-		Preload.cover(pile :: ImageLabel, function(label)
-			return Icons.new("coin", art, label)
-		end)
-	end
-	pile.Position = UDim2.fromOffset(-math.floor(art * 0.08), math.floor((height - art) / 2) - 1)
-	local left = math.floor(art * 0.94)
-	local size = math.floor(height * 0.56)
-	local value = Ui.text({ Name = "Amount", Position = UDim2.fromOffset(left, 2), Size = UDim2.new(1, -left - 16, 1, -2),
-		FontFace = Theme.Fonts.value, TextSize = size, TextScaled = true, Text = "0",
+	-- the coins and the number share a frame, so Ui.setCoins finds the picture to wobble
+	local row = Ui.clear({ Name = "Row", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = wallet })
+	local art = math.floor(height * 0.92)
+	local pile = Icons.new("coins", art, row)
+	pile.AnchorPoint = Vector2.new(0.5, 0.5)
+	pile.Position = UDim2.fromOffset(math.floor(height / 2), math.floor(height / 2) - 1)
+	pile.ZIndex = 6
+	local size = math.floor(height * 0.6)
+	local right = if height < 50 then 9 else 14
+	local value = Ui.text({ Name = "Amount", Position = UDim2.fromOffset(plate.left, 1), Size = UDim2.new(1, -plate.left - right, 1, -2),
+		FontFace = Theme.Fonts.value, TextSize = size, TextScaled = true, Text = "0", ZIndex = 6,
 		TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = Ui.valueSize(size), Parent = value })
 	Theme.gradient(value, { Theme.hex("FFFFFF"), Theme.hex("FFF3A6"), Theme.hex("FFC21F") })
 	Theme.outline(value, nil, 0.12)
-
-	if Art.ready("wallet") then
-		Art.new("wallet", { Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = wallet }, if height < 50 then 0.75 else 1)
-	else
-		Ui.rim(back, C.gold)
-	end
-	return wallet, value
+	return wallet, value, plate
 end
 
 -- The tray behind the menu buttons, with a rim that runs from pink to cyan.

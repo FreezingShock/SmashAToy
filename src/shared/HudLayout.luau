@@ -109,10 +109,10 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		top = pick(14, 18, 8),
 		right = pick(16, 20, 10),
 		width = pick(230, 240, 172),
-		height = pick(64, 68, 44),
+		height = pick(60, 66, 44),
 		gear = pick(54, 60, 40),
 		gap = pick(12, 14, 10),
-		bag = pick(58, 62, 42),
+		bag = pick(62, 64, 42),
 	}
 	-- two columns of four (Windows.Buttons)
 	local gap, pad = pick(10, 10, 6), pick(11, 11, 5)

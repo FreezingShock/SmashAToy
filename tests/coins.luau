@@ -128,6 +128,29 @@ Hud.setState(state(100))
 leaveTitle()
 Mock.step(1)
 
+-- the tag on the counter's edge says what it moved by (the counter shows once something has been sold)
+local function met(coins: number): any
+	local s = state(coins)
+	s.sold = true
+	return s
+end
+Hud.setState(met(100))
+Hud.sale(5000, 5100)
+Hud.setState(met(5100))
+local tagged = find("Change")
+check(tagged.Visible and find("Delta").Text == "+5,000", "a sale does not say what it paid")
+Mock.step(5)
+check(not tagged.Visible, "the tag stays up")
+Hud.setState(met(4900))
+check(tagged.Visible and find("Delta").Text == "-200", "spending does not say what it took: " .. find("Delta").Text)
+local over = met(100)
+over.bagVoxels = 120
+Hud.setState(over)
+local count = find("BagMeter"):FindFirstChild("Count", true).Text
+check(string.find(count, "^100<") ~= nil, "a bag past its size reads over it: " .. count)
+Hud.setState(state(100))
+Mock.step(5)
+
 -- one sale: the counter holds, ticks up as coins land and ends exact
 Hud.sale(5000, 5100)
 Hud.setState(state(5100))
