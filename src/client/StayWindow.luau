@@ -113,7 +113,8 @@ function StayWindow.panel(parent: Instance, compact: boolean, actions: Panels.Ac
 			FontFace = Theme.Fonts.button, TextSize = if compact then 27 else 46, TextWrapped = false, Text = gift.title, ZIndex = 5, Parent = card })
 		Theme.outline(name, nil, 0.14)
 
-		local art = if compact then 108 else 200
+		-- small enough that the toy, breathing, stays clear of the words under it
+		local art = if compact then 102 else 156
 		local stage = Ui.clear({ Name = "Stage", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, head + (if compact then 6 else 14)),
 			Size = UDim2.fromOffset(art, art), ZIndex = 4, Parent = card })
 		shine.motes(stage, { count = 10, color = color, size = if compact then 5 else 8 })

@@ -180,7 +180,8 @@ function Ui.button(props: {
 	textSize: number?,
 	radius: number?,
 	glow: boolean?,
-	icon: string?, -- drawn left of the text, once it has a picture
+	icon: string?, -- drawn left of the text, or in the middle without any, once it has a picture
+	together: boolean?, -- centers the icon and the text as one, for a wide button
 }, onClick: () -> ()): Button
 	local height = props.size.Y.Offset
 	local radius = props.radius or math.min(18, math.floor(height / 4))
@@ -240,10 +241,36 @@ function Ui.button(props: {
 		stroke.Thickness = 0.12 / (if now then Theme.Value.size else 1)
 	end
 	dress()
-	label:GetPropertyChangedSignal("Text"):Connect(dress)
 	local shownIcon: string? = nil
 	local icon: GuiObject? = nil
 	local art, left = math.floor((height - lip) * 0.8), math.floor(height / 8)
+	local row: Frame? = nil
+	if props.together then
+		local both = Ui.clear({ Name = "Row", Size = UDim2.new(1, 0, 1, -lip), ZIndex = 2, Parent = body })
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, left), SortOrder = Enum.SortOrder.LayoutOrder, Parent = both })
+		label.AutomaticSize, label.Size, label.LayoutOrder = Enum.AutomaticSize.X, UDim2.fromScale(0, 1), 2
+		label.Parent = both
+		row = both
+	end
+	-- the words make room for the picture, which has the middle to itself when there are none
+	local function arrange()
+		if not icon or row then
+			return
+		end
+		local top = math.floor((height - lip - art) / 2)
+		if label.Text == "" then
+			icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, top)
+		else
+			icon.AnchorPoint, icon.Position = Vector2.zero, UDim2.fromOffset(left, top)
+		end
+		label.Size = UDim2.new(1, -left * 2 - art, 1, -lip)
+		label.Position = UDim2.fromOffset(left + art, 0)
+	end
+	label:GetPropertyChangedSignal("Text"):Connect(function()
+		dress()
+		arrange()
+	end)
 	local function setIcon(name: string)
 		if name == shownIcon then
 			return
@@ -252,13 +279,10 @@ function Ui.button(props: {
 		if icon then
 			icon:Destroy()
 		end
-		local new = Icons.new(name, art, body)
-		new.Position = UDim2.new(0, left, 0, math.floor((height - lip - art) / 2))
-		new.ZIndex = 2
+		local new = Icons.new(name, art, row or body)
+		new.ZIndex, new.LayoutOrder = 2, 1
 		icon = new
-		-- the words move over to make room, whenever the picture arrives
-		label.Size = UDim2.new(1, -left * 2 - art, 1, -lip)
-		label.Position = UDim2.fromOffset(left + art, 0)
+		arrange()
 	end
 	if props.icon and Icons.ready(props.icon) then
 		setIcon(props.icon)
