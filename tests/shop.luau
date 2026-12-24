@@ -614,6 +614,46 @@ check(not named("Deal_coins_1"), "coins are not offered to them")
 press("Section_bundles")
 check(named("Deal_gadget_crate") and not named("Deal_boom_box") and not named("Deal_boost_buffet"), "only bundles without coins and luck still are")
 
+-- Roblox Plus: the normal price is crossed out beside the lower one, wherever a price stands
+do
+	local Prices = Mock.require(client:FindFirstChild("Prices"))
+	local DealPopup, Cart = Mock.require(client:FindFirstChild("DealPopup")), Mock.require(client:FindFirstChild("ShopCart"))
+	local of, before = Prices.of, Prices.before
+	local nothing = function() end
+	local offer = { id = "boost_power", title = "T", line = "L" }
+	local store = table.clone(state().store)
+	store.restricted, store.purchases = false, {}
+	Cart.add("boost_power")
+	Cart.add("coins_1")
+	for _, plus in { true, false } do
+		Prices.of = function(item)
+			return if plus then item.price - 3 else item.price
+		end
+		Prices.before = function(item)
+			return if plus then item.price else nil
+		end
+		for _, compact in { false, true } do
+			local page = Mock.Instance.new("Frame")
+			local view = { compact = compact, store = store, tools = {}, now = Mock.now, closed = false, open = nothing, buy = nothing, inCart = Cart.has, carts = {} }
+			Cart.page(page, compact, view, 1000, 600, { back = nothing, pay = nothing, changed = nothing }).draw()
+			local words = texts(page)
+			check((string.find(words, "29</s>", 1, true) ~= nil) == plus and (string.find(words, "78</s>", 1, true) ~= nil) == plus, "the cart crosses out each price and the total: " .. words)
+			local actions = { buy = nothing, more = nothing, no = nothing }
+			local big, small = Mock.Instance.new("Frame"), Mock.Instance.new("Frame")
+			DealPopup.new(big, compact, { store = store, tools = {} }, Mock.now, offer, actions)
+			DealPopup.small(small, compact, { width = 400, height = if compact then 76 else 190, bottom = 100, right = 10 }, { store = store, tools = {} }, Mock.now, offer, actions)
+			for name, frame in { big = big, small = small } do
+				check((string.find(texts(frame), "29</s>", 1, true) ~= nil) == plus, `the {name} deal crosses out the price only with Roblox Plus`)
+			end
+			local shop = Mock.Instance.new("Frame")
+			Mock.require(client:FindFirstChild("Shop")).panel(shop, compact, { close = nothing, send = nothing }, "coins").draw({ coins = 0, tools = {}, store = store })
+			Mock.step(1.5)
+			check((string.find(texts(shop), "49</s>", 1, true) ~= nil) == plus, "so does a coin card, also before the first pack")
+		end
+	end
+	Prices.of, Prices.before = of, before
+end
+
 -- while nothing is on sale the shop says so once, and no card has a dead button
 do
 	local closed = table.clone(state())
