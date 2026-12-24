@@ -8,7 +8,7 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 ## Rules
 
-- Nate loves the new machines and arrows: keep their look and feel; fix bugs and speed.
+- Nate loves the new machines and arrows: keep the look and feel; fix bugs and speed.
 - Every chance is shown before a play is paid for, from `Odds.luau`. The Robux shop depends on it.
 - One pool per machine (Nate): all seven rarities drop at every level (`Pool.luau`). A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I.
 - The reveal counts up "1 in N", that toy's chance, while its cards slide in row by row (Nate).
@@ -21,13 +21,12 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 
 ## Lessons
 
-- Only a free play may skip the ODDS screen: a paid one goes through it.
-- A ticket is a fee of 0 (`Rules.playFee`). `tests/arcade` suites turn tickets off.
+- A ticket is a fee of 0 (`Rules.playFee`); `tests/arcade` suites turn tickets off.
 - Studio bloom multiplies glow: stacked glows bleached a Galaxy toy.
 - Every toy machine is played from the stand beside it (Nate), with its tickets, capsules or fuses piled up for the owner only. Code uses the part its prompt sits on.
 - The guide's arrow hangs over the ticket stand (`PlayStandModels.High`). Moving things stay behind or below a prize.
 - What pays goes into the machine first (Nate): `Insert` is the first phase of all three games, after payment, within the server's clock. Keep the opening free on a new look (`tests/insert`).
-- Players pick the best visible roll: balance for that.
+- Players pick the best visible roll: balance for that, not the average.
 - A full pit made the game 20% longer: two plain toys swap after a win.
 - Cards are random: a test sets the deck (`Economy.Drift.deck`) and puts it back.
 - A card can move every toy: the client uses the server's `Drift.scramble`.
@@ -35,25 +34,9 @@ Playing the claw, the cards that move it, the prize reveal, the odds and upgradi
 - `BeltQueue.hold(true)` hides the won toy: every way out calls `Delivery.stop`.
 - The claw game ends at the grade, before the reveal closes: the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
 - The camera cuts once, then stands still (Nate: moving ones sicken).
-- Bring a quiet screen to a later step (`onDrift`, `DropGame.onRolls`).
+- Bring a quiet screen to a later step (`onDrift`, `onRolls`).
 - Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws `ClawPath.Machines` and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
-- A paid play needs the chances one press away: the guide card's PLAY starts a free or ticket play, else opens ODDS (`Hud.playStand`).
-- Every toy machine is played from the stand beside it (Nate): PLAY (E) says what it spends, ODDS (F, D-pad down) opens the window; the pile on it shows the owner's tickets.
-- A ticket is a fee of 0 (`Rules.playFee`). Suites on `tests/arcade` turn tickets off.
-- Studio bloom multiplies glow: fill, light, neon and reflectance stacked bleached a Galaxy toy.
-- The guide's arrow hangs over the ticket stand (`PlayStandModels.High`).
-- Every toy machine is played from the stand beside it (Nate). Range checks, guide and tests use the part its prompt sits on.
-- What pays goes into the machine first (Nate): `Insert` starts all three games, within the server's clock. Keep the opening free on a new look (`tests/insert`).
-- Moving things stay behind or below a prize.
-- Balance for the best toy on the shelf, not the average: players pick it.
-- A pit that keeps its toys made the game 20% longer: two plain toys swap after each win.
-- Cards are random: a test sets `Economy.Drift.deck` and puts it back. A card can move every toy, so the client uses the server's `Drift.scramble`.
-- The server drops messages under 0.08 s apart: a test that changes a setting then sends another must step first.
-- `BeltQueue.hold(true)` hides the won toy until `Delivery` brings it: every way out of the game must call `Delivery.stop`.
-- The game ends at the grade: what touches the won toy waits for `seen` (`session.unseen`, `Delivery.spent`).
-- The camera cuts once, then stands still (Nate: moving ones sicken).
-- A quiet screen is brought to a later step, never ignores it.
-- Upgrading is at the machine (Nate): the stand plays, the machine upgrades. `UpgradeCard` draws the machines (`ClawPath.Machines`) and the gear stands: [the card](../reference/upgrades-window.md#the-card-you-walk-up-to).
+- A paid play needs the chances one press away: PLAY starts a free or ticket play, else opens ODDS (`Hud.playStand`). The stand has PLAY (E) and ODDS (F, D-pad down).
 - The server times the cards from the pick plus `Claw.travel`. A test or film that presses waits `SkipAfter` first.
 - Set phase "done" before `Reveal.show`, or a press mid-count starts a second one.
 
