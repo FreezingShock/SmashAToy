@@ -7,6 +7,9 @@ return {
 	joints = { blade = { at = { 0, 1, -1.86 } } },
 	spins = { blade = { -2200, 0, 0 } },
 	carry = { right = { 7, 0, -2 }, rightElbow = { 64 }, tool = { 12, 8, 10 } },
+	work = "saw_work",
+	swirl = { at = { 0, 1, -1.86 }, axis = "x", out = 1.4, long = 0.7 },
+	aura = "saw_aura",
 	buzz = 0.03,
 	jolt = { 0.12, 0 },
 	combo = {

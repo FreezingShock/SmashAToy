@@ -9,6 +9,7 @@
 -- `final` is `player` with the toy finished at second 2: the slow motion, the two cuts and the lit drops.
 -- SOUNDS=<json> also writes what was heard: python3 tools/weapons/sound.py <json> <film.mp4> <out.mp4>
 -- TIER=0..5 in front picks the tier of the weapon or gloves.
+-- `idle` only holds the weapon, close up: the Crystal and Cosmic stages move on their own.
 -- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
 -- Cuts, ToyView). Then: NODE_MODULES=... node tools/weapons/render.mjs <out.jsonl> <out.mp4 | out.jpg>
@@ -79,23 +80,27 @@ local far = AttackPose.get(id).far -- shooters stand back
 local start = if inside then V.new(0.8, 3, -2) else V.new(0.8, 3, -(deep + if far then 14 else 6.5))
 made.HumanoidRootPart.CFrame = CF.lookAt(start, if view == "free" then start + V.new(1, 0, -0.3) else V.new(0, 3, 0))
 local seen = view == "player" or view == "playerbig" or view == "final" or view == "finalbig" -- through the player's own eyes
-if view == "free" or inside or seen then
+if view == "free" or view == "idle" or inside or seen then
 	Mock.Instance.new("Humanoid", character)
 end
-if view == "free" then
+if view == "free" or view == "idle" then
 	toyView.folder.Parent = nil
 end
 settle()
 
 -- particles, very simply -----------------------------------------------------------------
 local bits = {}
-local function emit(e, count: number, from, inward: boolean?)
+local function emit(e, count: number, from, inward: boolean?, turn, on)
 	local reach = if inward then e.Parent.Size.X / 2 else 0
 	for _ = 1, count do
 		local spread = if inward then math.pi else math.rad(e.SpreadAngle.X)
 		local tilt, round = math.acos(1 - math.random() * (1 - math.cos(spread))), math.random() * math.pi * 2
 		local way = V.new(math.sin(tilt) * math.cos(round), math.cos(tilt), math.sin(tilt) * math.sin(round))
+		if turn then
+			way = turn * way
+		end
 		table.insert(bits, {
+			on = if e.LockedToPart then on else nil, -- goes along with it
 			at = from + way * reach, velocity = way * (e.Speed.Min + math.random() * (e.Speed.Max - e.Speed.Min)) * (if inward then -1 else 1), age = 0,
 			life = e.Lifetime.Min + math.random() * (e.Lifetime.Max - e.Lifetime.Min), pull = e.Acceleration.Y, drag = e.Drag,
 			size = e.Size.Keypoints, clear = e.Transparency.Keypoints, color = e.Color.Keypoints[1].Value, sprite = sprites[e.Texture] or "glow",
@@ -107,21 +112,40 @@ local function emit(e, count: number, from, inward: boolean?)
 end
 Mock.onEmit = function(e, count)
 	local at = e.Parent
-	emit(e, count, if at.ClassName == "Attachment" then rawget(at, "_props").WorldPosition or at.Parent.Position else at.Position)
+	local props = rawget(at, "_props")
+	-- the particle module sets one or the other for each burst
+	if at.ClassName == "Attachment" and props.WorldCFrame then
+		emit(e, count, props.WorldCFrame.Position, false, props.WorldCFrame.Rotation)
+	else
+		emit(e, count, if at.ClassName == "Attachment" then props.WorldPosition or at.Parent.Position else at.Position)
+	end
 end
 -- emitters that run by themselves
 local owed: { [any]: number } = {}
 local function stream(dt: number)
+	local function run(e, from, inward: boolean?, on)
+		if e.ClassName == "ParticleEmitter" and e.Enabled then
+			owed[e] = (owed[e] or 0) + e.Rate * dt
+			local n = math.floor(owed[e])
+			owed[e] -= n
+			emit(e, n, from, inward, nil, on)
+		end
+	end
 	for _, child in Mock.workspace:GetChildren() do
 		if child:IsA("BasePart") then
 			for _, e in child:GetDescendants() do
-				if e.ClassName == "ParticleEmitter" and e.Enabled then
-					owed[e] = (owed[e] or 0) + e.Rate * dt
-					local n = math.floor(owed[e])
-					owed[e] -= n
-					emit(e, n, child.Position, child.Name == "ParticleVolume")
-				end
+				run(e, child.Position, child.Name == "ParticleVolume")
 			end
+		end
+	end
+	for _, e in character:GetDescendants() do -- on a weapon or a fist
+		if e.ClassName == "ParticleEmitter" then
+			local at = e.Parent
+			local props = rawget(at, "_props")
+			local function where()
+				return (at.Parent.CFrame * (props.CFrame or CF.new(props.Position or V.zero))).Position
+			end
+			run(e, where(), false, where)
 		end
 	end
 end
@@ -246,7 +270,8 @@ local function strike(target, from)
 	local shown = if first and info.bites then toyView:position(first.x, first.y, first.z, 1, 1, 1).Position else target
 	struckTimes += 1
 	local whole = toyView.grid.total - toyView.grid.coreTotal
-	Impact.hit(info, { position = shown, count = #removed + #fallen, share = (#removed + #fallen) / whole,
+	local tint, second, stage = Attack.glow(character, id)
+	Impact.hit(info, { tint = tint, second = second, stage = stage, position = shown, count = #removed + #fallen, share = (#removed + #fallen) / whole,
 		worth = (#removed + #fallen) * session.padInfo.perVoxel, big = struckTimes % 4 == 0,
 		color = if first then toyView:style({ x = first.x, y = first.y, z = first.z, w = 1, h = 1, d = 1, p = first.p }).color else Color3.new(1, 1, 1) })
 	local jolt = AttackPose.get(id).jolt
@@ -286,44 +311,79 @@ local function putPart(p)
 		put(p.CFrame, p.Size, p.Color, if shape == "Block" then nil else shape, if p.Material then p.Material.Name else nil, if clear > 0 then clear else nil)
 	end
 end
-local ribbon = {}
-local trail
-for _, d in tool:GetDescendants() do
-	if d.ClassName == "Trail" then
-		trail = d
-	end
-end
+local ribbons: { [any]: { any } } = {}
 local function followTrail()
-	if not trail then
-		for _, d in tool:GetDescendants() do
-			if d.ClassName == "Trail" then
-				trail = d
+	for _, trail in character:GetDescendants() do
+		if trail.ClassName == "Trail" then
+			local ribbon = ribbons[trail] or {}
+			ribbons[trail] = ribbon
+			local on = trail.Parent
+			if trail.Enabled then
+				table.insert(ribbon, { a = on.CFrame * trail.Attachment0.CFrame.Position, b = on.CFrame * trail.Attachment1.CFrame.Position, at = Mock.now })
+			else
+				table.insert(ribbon, { gap = true, at = Mock.now })
+			end
+			while ribbon[1] and Mock.now - ribbon[1].at > trail.Lifetime do
+				table.remove(ribbon, 1)
 			end
 		end
-		return
-	end
-	local on = trail.Parent
-	if trail.Enabled then
-		table.insert(ribbon, { a = on.CFrame * trail.Attachment0.CFrame.Position, b = on.CFrame * trail.Attachment1.CFrame.Position, at = Mock.now })
-	else
-		table.insert(ribbon, { gap = true, at = Mock.now })
-	end
-	while ribbon[1] and Mock.now - ribbon[1].at > trail.Lifetime do
-		table.remove(ribbon, 1)
 	end
 end
+-- a keypoint sequence at `t`, of numbers or colors
+local function at(points, t: number): any
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		if t <= b.Time then
+			local x = (t - a.Time) / math.max(b.Time - a.Time, 1e-6)
+			return if type(a.Value) == "number" then a.Value + (b.Value - a.Value) * x else a.Value:Lerp(b.Value, x)
+		end
+	end
+	return points[#points].Value
+end
+local bands: { any } = {} -- streaks, as four corners, a color and how see-through each end is
 local function drawTrail()
-	for i = 2, #ribbon do
-		local p, q = ribbon[i - 1], ribbon[i]
-		if not p.gap and not q.gap then
-			local across, along = q.b - q.a, (q.a + q.b) / 2 - (p.a + p.b) / 2
-			if along.Magnitude > 0.02 then
-				local normal = across:Cross(along)
-				if normal.Magnitude > 1e-3 then
-					local up, back = across.Unit, normal.Unit
-					put(CF.fromMatrix((p.a + p.b + q.a + q.b) / 4, up:Cross(back), up, back), V.new(along.Magnitude * 1.15, across.Magnitude, 0.03),
-						trail.Color.Keypoints[1].Value, nil, "Neon", 0.4 + 0.5 * (Mock.now - q.at) / trail.Lifetime)
+	bands = {}
+	-- the revolving streaks: curves, cut into short straight pieces turned to the camera
+	local eye = Mock.workspace.CurrentCamera.CFrame.Position
+	for _, beam in character:GetDescendants() do
+		if beam.ClassName == "Beam" and beam.Enabled ~= false then
+			local on = beam.Parent.CFrame
+			local first, last = on * beam.Attachment0.CFrame, on * beam.Attachment1.CFrame
+			local p = { first.Position, first.Position + first.XVector * beam.CurveSize0, last.Position - last.XVector * beam.CurveSize1, last.Position }
+			local before
+			for i = 0, 14 do
+				local t = i / 14
+				local u = 1 - t
+				local spot = p[1] * u ^ 3 + p[2] * 3 * u * u * t + p[3] * 3 * u * t * t + p[4] * t ^ 3
+				local way = (p[2] - p[1]) * 3 * u * u + (p[3] - p[2]) * 6 * u * t + (p[4] - p[3]) * 3 * t * t
+				local side = way:Cross(eye - spot).Unit * (beam.Width0 + (beam.Width1 - beam.Width0) * t) / 2
+				local now = { a = spot - side, b = spot + side, clear = at(beam.Transparency.Keypoints, t) }
+				if before then
+					local c, corners = at(beam.Color.Keypoints, t), {}
+					for _, v in { before.a, before.b, now.a, now.b } do
+						for _, n in { v.X, v.Y, v.Z } do
+							table.insert(corners, round(n))
+						end
+					end
+					table.insert(bands, { corners, { round(c.R), round(c.G), round(c.B) }, round(before.clear), round(now.clear) })
 				end
+				before = now
+			end
+		end
+	end
+	for trail, ribbon in ribbons do
+		for i = 2, #ribbon do
+			local p, q = ribbon[i - 1], ribbon[i]
+			if not p.gap and not q.gap then
+				local t, u = math.min(1, (Mock.now - p.at) / trail.Lifetime), math.min(1, (Mock.now - q.at) / trail.Lifetime)
+				local c = at(trail.Color.Keypoints, u)
+				local corners = {}
+				for _, v in { p.a, p.b, q.a, q.b } do
+					for _, n in { v.X, v.Y, v.Z } do
+						table.insert(corners, round(n))
+					end
+				end
+				table.insert(bands, { corners, { round(c.R), round(c.G), round(c.B) }, round(at(trail.Transparency.Keypoints, t)), round(at(trail.Transparency.Keypoints, u)) })
 			end
 		end
 	end
@@ -349,8 +409,8 @@ if combo and view ~= "loose" then -- wide enough for the whole way round
 		cam = { at = { 30 + tall * 0.5, 12 + tall * 0.6, -(deep + 26) }, look = { 0, tall * 0.4, -5 }, fov = 40 }
 	end
 end
-if view == "free" then
-	toyView.folder.Parent = nil
+if view == "idle" then
+	cam = { at = { start.X + 5.5, 5, start.Z + 9.5 }, look = { start.X + 0.2, 3.7, start.Z + 2 }, fov = 40 }
 end
 Mock.workspace.CurrentCamera.CFrame = CF.lookAt(V.new(table.unpack(cam.at)), V.new(table.unpack(cam.look)))
 local lens = Mock.workspace.CurrentCamera
@@ -389,7 +449,7 @@ for frame = 1, math.floor(seconds * FPS) do
 			ToyPad.finish(session)
 			get(client, "FinalSmash").play({ position = at, first = true })
 		end
-		if Mock.now >= ready and not finished and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
+		if view ~= "idle" and Mock.now >= ready and not finished and Mock.now - began < (pick or seconds) - (if combo then 1.6 else 0.5) then
 			ready = Mock.now + (if view == "free" then Tools.freeGap(info) + (if combo then 0 else 0.5) else math.max(info.interval, info.cooldown))
 			hits += 1
 			-- where a player would point: the near side, moving about a little
@@ -460,6 +520,7 @@ for frame = 1, math.floor(seconds * FPS) do
 		end
 		settle()
 		followTrail()
+		stream(1 / FPS / SUB)
 	end
 	for _, one in Mock.heard do
 		table.insert(heard, { (frame - 1) / FPS, one.id, one.speed, one.volume or 1 })
@@ -485,6 +546,12 @@ for frame = 1, math.floor(seconds * FPS) do
 				local at, c = folder.Position, light.Color
 				lamp = { pos = { at.X, at.Y, at.Z }, color = { c.R, c.G, c.B }, bright = light.Brightness }
 			end
+		elseif folder.Name == "Flare" then
+			local light = folder:FindFirstChildOfClass("PointLight")
+			if light.Enabled then
+				local spot, c = folder.Position, light.Color
+				lamp = { pos = { spot.X, spot.Y - 3, spot.Z }, color = { c.R, c.G, c.B }, bright = light.Brightness }
+			end
 		elseif folder.Name == "Prop" or folder.Name == "Ghosts" then
 			for _, p in folder:GetChildren() do
 				putPart(p)
@@ -493,7 +560,6 @@ for frame = 1, math.floor(seconds * FPS) do
 	end
 	drawTrail()
 	local dt = 1 / FPS
-	stream(dt)
 	local pictures = {}
 	for i = #bits, 1, -1 do
 		local b = bits[i]
@@ -503,7 +569,7 @@ for frame = 1, math.floor(seconds * FPS) do
 			continue
 		end
 		b.velocity = (b.velocity + V.new(0, b.pull * dt, 0)) * math.exp(-b.drag * dt)
-		b.at += b.velocity * dt
+		b.at = if b.on then b.on() else b.at + b.velocity * dt
 		local t, v = b.age / b.life, b.velocity
 		table.insert(pictures, {
 			b.sprite, round(b.at.X), round(b.at.Y), round(b.at.Z), round(along(b.size, t)), round(along(b.clear, t)), round(b.color.R), round(b.color.G), round(b.color.B),
@@ -584,7 +650,7 @@ for frame = 1, math.floor(seconds * FPS) do
 		cam = { at = { round(at.X), round(at.Y), round(at.Z) }, look = { round(look.X), round(look.Y), round(look.Z) },
 			up = { round(up.X), round(up.Y), round(up.Z) }, fov = round(lens.FieldOfView) }
 	end
-	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp, tags = tags, numbers = hitNumbers }))
+	table.insert(lines, serde.encode("json", { parts = parts, cam = cam, sprites = pictures, lamp = lamp, tags = tags, numbers = hitNumbers, bands = bands }))
 end
 fs.writeFile(out, table.concat(lines, "\n"))
 if soundsOut then

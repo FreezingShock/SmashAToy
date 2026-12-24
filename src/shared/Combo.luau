@@ -184,6 +184,9 @@ local function swing(data: any, n: number, path: number, last: boolean): { any }
 		rightElbow = { elbow + 14 },
 		waist = { -spec.lean * up, turn + spec.twist * 0.75 * side, 0 },
 	}
+	if not spec.whip then
+		on.tool = plus(touch.tool, -26, 0, 0) -- the wrists let the head carry on past the hit
+	end
 	for name, turn in legs(n, side, 1) do
 		at[name] = turn
 	end

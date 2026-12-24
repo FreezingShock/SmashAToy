@@ -12,7 +12,9 @@ return {
 	},
 	chain = { "link1", "link2", "link3", "stick" },
 	carry = { right = { 10, 0, 6 }, rightElbow = { 80 }, tool = { -20, 0, 0 }, left = { 35, 0, -4 }, leftElbow = { 85 } },
-	trail = { a = { 0, 2.4, 0 }, b = { 0, 3.9, 0 }, on = "stick", from = 0.03, to = 0.2, color = { 140, 255, 170 }, life = 0.13 },
+	trail = { a = { 0, 2.4, 0 }, b = { 0, 3.9, 0 }, on = "stick", from = 0.03, to = 0.2, life = 0.13, sheds = "chuck_shed" },
+	swirl = { at = { 0, 3, 0 }, axis = "y", out = 0.65, long = 1.4, on = "stick" },
+	aura = "chuck_aura",
 	freeze = 0.025,
 	jolt = { 0.2, 0.05 },
 	combo = {
