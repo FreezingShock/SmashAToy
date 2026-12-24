@@ -105,7 +105,8 @@ function BagMeter.draw(state: any, heldVoxels: number, heldValue: number)
 		bag.plate.recolor(face)
 		bag.fillColor.Color = ColorSequence.new(face[2], face[1])
 	end
-	bag.count.Text = `{short(voxels)}<font color="#C6BCF5">/{short(state.capacity)}</font>`
+	-- the last piece in can run past the bag's size; the counter stops at it
+	bag.count.Text = `{short(math.min(voxels, state.capacity))}<font color="#C6BCF5">/{short(state.capacity)}</font>`
 	bag.worth.Text = short(math.max(0, state.bagValue - heldValue * (state.sellRate or 1)))
 	bag.fill.Visible = share > 0
 

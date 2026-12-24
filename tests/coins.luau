@@ -143,6 +143,11 @@ Mock.step(5)
 check(not tagged.Visible, "the tag stays up")
 Hud.setState(met(4900))
 check(tagged.Visible and find("Delta").Text == "-200", "spending does not say what it took: " .. find("Delta").Text)
+local over = met(100)
+over.bagVoxels = 120
+Hud.setState(over)
+local count = find("BagMeter"):FindFirstChild("Count", true).Text
+check(string.find(count, "^100<") ~= nil, "a bag past its size reads over it: " .. count)
 Hud.setState(state(100))
 Mock.step(5)
 

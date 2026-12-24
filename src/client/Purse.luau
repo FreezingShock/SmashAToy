@@ -11,6 +11,7 @@ local Fx = require(script.Parent.Fx)
 local HudParts = require(script.Parent.HudParts)
 local Particles = require(script.Parent.Particles)
 local Pixel = require(script.Parent.Pixel)
+local PriceTag = require(script.Parent.PriceTag)
 local Theme = require(script.Parent.Theme)
 local Tips = require(script.Parent.Tips)
 local Tooltip = require(script.Parent.Tooltip)
@@ -52,14 +53,16 @@ end
 local function makeChip(purse: Frame, left: number, height: number)
 	local small = height < 50
 	local high = if small then 16 else 22
-	local root = Ui.clear({ Name = "Change", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(left + height - 4, if small then 2 else 3),
+	-- on the counter's top edge; a phone has no room above it, so there it hangs under the gear
+	local root = Ui.clear({ Name = "Change", AnchorPoint = if small then Vector2.new(1, 0) else Vector2.new(0, 0.5),
+		Position = if small then UDim2.fromOffset(left - 2, height) else UDim2.fromOffset(left + height - 4, 3),
 		Size = UDim2.fromOffset(0, high), ZIndex = 9, Visible = false, Parent = purse })
 	Pixel.box({ Size = UDim2.fromScale(1, 1), Parent = root }, C.ink, 2)
 	local _, set = Pixel.box({ Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), Parent = root }, C.green, 2, { 1 })
 	local words = Ui.text({ Name = "Delta", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value,
 		TextSize = if small then 13 else 18, ZIndex = 3, Text = "", Parent = root })
 	Theme.outline(words, nil, 0.18)
-	chip = { root = root, set = set, words = words, high = high, letter = if small then 7 else 10 }
+	chip = { root = root, set = set, words = words, high = high, letter = if small then 7 else 10, short = small }
 end
 
 -- shows what the counter is moving by; changes close together add up
@@ -73,7 +76,7 @@ local function note(by: number)
 	end
 	change += by
 	changed = now
-	chip.words.Text = (if change > 0 then "+" else "-") .. Ui.number(math.abs(change))
+	chip.words.Text = (if change > 0 then "+" else "-") .. (if chip.short then PriceTag.short else Ui.number)(math.abs(change))
 	-- as wide as what it says
 	chip.root.Size = UDim2.fromOffset(#chip.words.Text * chip.letter + 16, chip.high)
 	chip.set(if change > 0 then Theme.Faces.lime[3] else Theme.Faces.red[3])
