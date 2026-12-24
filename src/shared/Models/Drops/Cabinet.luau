@@ -4,6 +4,7 @@
 -- Parts the client moves or recolors are in groups: "Pegs" (Peg_row_column), "Cards" (Card1 to 7, the
 -- boards behind the toys), "Doors" (Door1L, Door1R...) and "Chute". "Front" is hidden while playing.
 local Config = require(script.Parent.Parent.Parent.Config)
+local Intake = require(script.Parent.Parent.Intake)
 local Kit = require(script.Parent.Parent.Claws.Kit)
 
 local K = Config.Drop
@@ -187,7 +188,11 @@ function Cabinet.draw(k: any, look: any)
 	cyl("TubeBase", "y", 3.6, F - 0.35, 3.5, 0.2, 1.4, t.trim)
 	cyl("Tube", "y", 3.6, F + 0.65, 3.5, 1.8, 1.1, Kit.Glass, { transparency = 0.75, group = "Front", collide = false })
 	cyl("TubeCap", "y", 3.6, F + 1.62, 3.5, 0.16, 1.24, t.trim, { group = "Front" })
-	for i, color in { t.trim, Kit.White, t.glow } do
+	-- an open funnel: the capsule a play costs goes in here (Intake) and lands on these two
+	cyl("TubeFunnel", "y", 3.6, Intake.Tube.Y - 0.12, 3.5, 0.2, 1.5, Kit.Gold, { material = "Metal", group = "Front" })
+	cyl("TubeGlow", "y", 3.6, Intake.Tube.Y - 0.03, 3.5, 0.06, 1.3, t.glow, { material = "Neon", group = "Front", collide = false })
+	cyl("TubeMouth", "y", 3.6, Intake.Tube.Y, 3.5, 0.06, 1.1, Kit.Pit, { group = "Front", collide = false })
+	for i, color in { t.trim, Kit.White } do
 		k.ball("TubeCapsule", 3.6 + (i % 2) * 0.16 - 0.08, F - 0.02 + (i - 1) * 0.6, 3.5, 0.6, color, { group = "Front", collide = false })
 	end
 

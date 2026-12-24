@@ -30,6 +30,7 @@ local DropGame = require(script.Parent.DropGame)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Highlighter = require(script.Parent.Highlighter)
+local Insert = require(script.Parent.Insert)
 local Machine = require(script.Parent.Machine)
 local Motion = require(script.Parent.Motion)
 local Particles = require(script.Parent.Particles)
@@ -270,6 +271,7 @@ local function reticle(): (Part, UIStroke)
 	corner.Parent = circle
 	local stroke = Instance.new("UIStroke")
 	stroke.Thickness = 9
+	stroke.Color = Theme.Colors.text
 	stroke.Parent = circle
 	circle.Parent = gui
 	local dot = Instance.new("Frame")
@@ -885,7 +887,9 @@ local function press()
 		return
 	end
 	local settled = os.clock() - g.since >= K.SkipAfter
-	if g.phase == "aim" then
+	if g.phase == "insert" then
+		Insert.skip(g)
+	elseif g.phase == "aim" then
 		drop(g)
 	elseif g.phase == "drift" then
 		skipDrift(g)
@@ -977,8 +981,8 @@ local function open(data: any, machine: Model)
 	game_ = g
 	Delivery.hold()
 	g.ring, g.ringStroke = reticle()
+	g.ring.Parent = nil -- until aiming starts
 	g.glow = GlowLooks.dim(g.color) -- the toy under the claw, in its rarity
-	hide(hidden, true)
 	setFrozen(true)
 	ProximityPromptService.Enabled = false
 	Hud.setBusy(true)
@@ -996,8 +1000,13 @@ local function open(data: any, machine: Model)
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB)
-	Fx.play("claw_start")
-	startAiming(g)
+	ClawHud.setAiming(false)
+	phase(g, "insert")
+	Insert.start(g, data.item, function()
+		hide(hidden, true)
+		Fx.play("claw_start")
+		startAiming(g)
+	end)
 end
 
 -- the server has taken the fee: open the game, or say that it cannot be shown to get the fee back
@@ -1035,6 +1044,7 @@ function ClawGame.leave()
 		task.cancel(g.thread)
 	end
 	ContextActionService:UnbindAction("Claw")
+	Insert.stop(g)
 	stopTrail(g)
 	Drift.close()
 	Delivery.stop()
@@ -1078,6 +1088,7 @@ function ClawGame.onDrift(data: any)
 	if not g or g.phase == "drift" and g.dealt then
 		return
 	end
+	Insert.now(g)
 	if g.phase == "aim" or g.phase == "drop" and not g.index then
 		-- The server let go by itself while this screen stood still (a phone in the background): go along
 		-- with it. Aiming again would wait forever for an answer to a second drop.
@@ -1151,7 +1162,9 @@ function ClawGame.update(dt: number)
 		end
 		return
 	end
-	if g.phase == "aim" then
+	if g.phase == "insert" then
+		Insert.step(g)
+	elseif g.phase == "aim" then
 		stepAim(g, dt)
 	elseif g.phase == "drift" then
 		stepDrift(g, dt)

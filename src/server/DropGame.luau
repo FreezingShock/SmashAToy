@@ -91,13 +91,13 @@ function DropGame.play(session: any)
 		return
 	end
 	data.capsules -= 1
-	local now = Workspace:GetServerTimeNow()
-	local round = { machine = "drop", phase = "chute", start = now, deadline = now + K.Aim, fee = 0, ticket = false, capsule = true }
+	local now, aim = Workspace:GetServerTimeNow(), Config.Insert.Time + K.Aim
+	local round = { machine = "drop", phase = "chute", start = now, deadline = now + aim, fee = 0, ticket = false, capsule = true }
 	session.game, session.dirty = round, true
 	host.send(session.player, "dropAim", { start = now, deadline = round.deadline, tier = session.board.tier, stage = data.dropStage,
 		cups = session.board.cups, lit = session.board.lit })
 	-- the client lets go by itself when time is up; this catches one that never does
-	task.delay(K.Aim + Config.Claw.Latency, function()
+	task.delay(aim + Config.Claw.Latency, function()
 		if host.alive(session) and session.game == round and round.phase == "chute" then
 			DropGame.stop(session, round.deadline)
 		end
@@ -110,7 +110,7 @@ function DropGame.stop(session: any, time: number)
 	if not round or round.machine ~= "drop" or round.phase ~= "chute" then
 		return
 	end
-	local seconds = math.clamp(time - round.start, 0, K.Aim)
+	local seconds = math.clamp(time - round.start, 0, round.deadline - round.start)
 	round.phase = "fall"
 	round.column = Drop.hole(Economy, Drop.chute(Economy, seconds))
 	round.rolls = Drop.roll(Economy, session.board.lit, math.random)
