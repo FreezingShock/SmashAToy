@@ -701,6 +701,11 @@ function Hud.menuEdge(): number
 	return layout.dock.left + layout.dock.width
 end
 
+-- how far in from the right and down from the top the coins, the bag and all three machines' tickets reach
+function Hud.purseEdge(): (number, number)
+	return layout.corner.right + layout.ticket.width + 2 * (layout.capsule.gap + layout.capsule.width), layout.boost.top
+end
+
 -- the small deal card (Deals.luau) ---------------------------------------------
 
 -- where it goes: the play screen, whether that is the phone layout, and its place

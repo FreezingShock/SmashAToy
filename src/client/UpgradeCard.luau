@@ -525,7 +525,7 @@ end
 
 -- Over the thing with its pointer on it, like a prompt. A card this big would often stand in front of the
 -- player, and then it slides beside them. Never off the screen, nor over the menu
--- buttons, the toy's bar, the coins, the bag or the hotbar.
+-- buttons, the toy's bar, the coins, the bag, the tickets or the hotbar.
 local function place(card: Card, dt: number)
 	local root = card.root
 	if card.compact then
@@ -564,8 +564,9 @@ local function place(card: Card, dt: number)
 		end
 	end
 	x = math.clamp(x, least, math.max(least, screen.X - half - 16))
-	if x + half > screen.X - 300 then
-		bottom = math.max(bottom, tall + 156)
+	local across, down = Hud.purseEdge()
+	if x + half > screen.X - across then
+		bottom = math.max(bottom, tall + down)
 	end
 	for _, part in card.body.card:GetChildren() do
 		if part.Name == "Tail" or part.Name == "TailEdge" then
