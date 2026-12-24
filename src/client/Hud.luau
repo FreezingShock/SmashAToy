@@ -545,6 +545,7 @@ end
 
 function Hud.setState(s: any)
 	state = s
+	Popups.firstSale(Stages.firstRound(s))
 	for _, toy in s.stash or {} do
 		ToyPreview.warm(toy.id, toy.trait)
 	end
@@ -605,7 +606,8 @@ function Hud.banner(data: { [string]: any })
 	if playing and data.kind == "frenzy" then
 		return
 	end
-	if openPanel or menuOpen or playing then
+	-- what waits for the first sale goes as a ticket, which can be held
+	if openPanel or menuOpen or playing or Popups.holds(data.kind) then
 		local line = table.clone(data)
 		line.text = if data.sub and data.text then `{data.text} {data.sub}` else data.text or data.sub or ""
 		Popups.notice(line)

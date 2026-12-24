@@ -197,8 +197,9 @@ local GEAR = {
 	room = { "Bigger Arcade", "expand" },
 }
 
--- The next claw machine step, since that is what brings new toys. Once there is none, the cheapest
--- thing left to buy with coins, or nil when there is nothing.
+-- The next thing to save for: the next claw machine step, since that is what brings new toys. Once there
+-- is none, the cheapest thing left to buy with coins, or nil when there is nothing. This is the one place
+-- that says what is bought next: change the order of buying here.
 function Goals.unlock(s: any): Unlock?
 	if not Builds.has(s, "claw") then
 		return nil -- the card itself asks for that one
@@ -250,6 +251,15 @@ function Goals.unlock(s: any): Unlock?
 	best.progress = math.clamp(s.coins / math.max(1, best.cost), 0, 1)
 	best.ready = s.coins >= best.cost
 	return best
+end
+
+-- The line over the guide card that keeps that in sight: from the first claw win on, except while the
+-- card itself is asking to buy it.
+function Goals.saving(s: any, goal: Goal?): Unlock?
+	if unplayed(s) or not goal or goal.target == "clawUp" or goal.action == "home" then
+		return nil
+	end
+	return Goals.unlock(s)
 end
 
 return Goals
