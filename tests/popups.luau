@@ -166,7 +166,15 @@ for _, view in { { 1280, 720, false }, { 1024, 768, true }, { 844, 390, true } }
 	check(#named(page, "Notice") == 1, `{at}: the answer to a press waits`)
 	Mock.step(10)
 	Popups.place(where)
-	check(#named(page, "Notice") == 2, `{at}: finds are lost with the window`)
+	check(#named(page, "Notice") == 1, `{at}: two finds said at once, or none`)
+	local first = named(page, "Notice")[1]
+	local nextOne = false
+	for _ = 1, 100 do
+		Mock.step(0.1)
+		local now = named(page, "Notice")
+		nextOne = nextOne or now[#now] ~= nil and now[#now] ~= first
+	end
+	check(nextOne, `{at}: finds are lost with the window`)
 	Mock.step(20)
 
 	-- news that comes during the claw game waits for its end
@@ -234,6 +242,20 @@ do -- before the first sale: one ticket at a time, and news of finds waits for i
 	Popups.firstSale(false)
 	Mock.step(12)
 	check(not Popups.holds("charm"), "still held after the sale")
+end
+
+do -- finds are said one at a time, after the first sale too
+	local page = Mock.Instance.new("Frame")
+	Popups.mount(page, HudLayout.get(844, 390, true))
+	Popups.place({ x = 0.5, inset = 0, top = 150, low = false })
+	Popups.notice({ text = "A worker ticket", tone = "good", kind = "ticketFound" })
+	Popups.notice({ text = "A new charm", tone = "good", kind = "charm" })
+	check(#named(page, "Notice") == 1, `two finds at once, got {#named(page, "Notice")}`)
+	Popups.banner({ kind = "charm", text = "Lucky Die", sub = "New charm!" })
+	Mock.step(1)
+	check(#named(page, "Banner") == 1 and #named(page, "Notice") == 0, "a ticket beside a charm on the marquee")
+	Mock.step(30)
+	check(#named(page, "Notice") <= 1, "both after all")
 end
 
 print(`OK: {passed} checks passed`)

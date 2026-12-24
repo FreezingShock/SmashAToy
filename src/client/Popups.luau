@@ -362,10 +362,15 @@ end
 
 -- the next message that may be shown now; news that can wait stays while a window is open
 local function nextUp(): number?
+	-- finds (Notices `sold`) are said one at a time: a worker ticket waits while a new charm is up
+	local finding = banner ~= nil and Notices.kind((banner :: Banner).id).sold == true
+	for _, notice in live do
+		finding = finding or notice.kind.sold == true
+	end
 	for i, data in waiting do
 		local kind = Notices.kind(data.kind, data.tone)
 		-- before the first sale one thing is said at a time; a refusal still shakes its head at once
-		if not (place.low and kind.later or early and (kind.sold or banner and not kind.no)) then
+		if not (place.low and kind.later or finding and kind.sold or early and (kind.sold or banner and not kind.no)) then
 			return i
 		end
 	end
@@ -526,6 +531,18 @@ function Popups.banner(data: Message)
 		return
 	end
 	endBanner(true)
+	-- a find on the marquee has the screen to itself: a find already on a ticket makes way
+	if kind.sold then
+		for i = #live, 1, -1 do
+			local notice = live[i]
+			if notice.kind.sold then
+				if os.clock() - notice.born < K.Least then
+					table.insert(waiting, 1, notice.message)
+				end
+				endNotice(notice)
+			end
+		end
+	end
 
 	local level = math.clamp(data.level or 2, 1, 3)
 	local compact, pop, size = layout.compact, layout.pop, SCALES[level]
