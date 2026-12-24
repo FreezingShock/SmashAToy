@@ -100,16 +100,28 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 	local draw: (any) -> ()
 	local changed = Panels.changes()
 
-	-- the way to more of them
-	local roll = Ui.button({ parent = header, face = "lime", text = "ROLL", icon = "worker_ticket", size = UDim2.fromOffset(pickSize(150, 236), pickSize(44, 58)),
-		position = UDim2.fromOffset(pickSize(190, 316), 0), textSize = pickSize(19, 28) }, function()
+	-- the way to more of them: small beside the title, and with nobody hired yet, filling the empty card's place
+	local function rollTip(button: Ui.Button)
+		button.root.Name = "Roll"
+		Tooltip.attach(button.root, function()
+			return { title = "Worker tickets", icon = "worker_ticket", face = "lime", count = tostring(last and last.workerTickets or 0),
+				text = "Every ticket is one ride down the Worker Chute, and a new worker at the bottom. Toys and Cores you smash drop them at random." }
+		end)
+	end
+	local function toChute()
 		actions.open("chute")
-	end)
-	roll.root.Name = "Roll"
-	Tooltip.attach(roll.root, function()
-		return { title = "Worker tickets", icon = "worker_ticket", face = "lime", count = tostring(last and last.workerTickets or 0),
-			text = "Every ticket is one ride down the Worker Chute, and a new worker at the bottom. Toys and Cores you smash drop them at random." }
-	end)
+	end
+	local roll = Ui.button({ parent = header, face = "lime", text = "ROLL", icon = "worker_ticket", size = UDim2.fromOffset(pickSize(150, 236), pickSize(44, 58)),
+		position = UDim2.fromOffset(pickSize(190, 316), 0), textSize = pickSize(19, 28) }, toChute)
+	rollTip(roll)
+	local bigRoll = Ui.button({ parent = window, face = "lime", text = "ROLL", size = UDim2.fromOffset(right, tall),
+		position = UDim2.fromOffset(pad + left + gap, top), textSize = pickSize(46, 76) }, toChute)
+	rollTip(bigRoll)
+	-- the ticket over the words
+	local words0 = bigRoll.label
+	words0.AnchorPoint, words0.Position, words0.Size = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.7), UDim2.new(1, 0, 0, pickSize(60, 100))
+	local ticket = Icons.new("worker_ticket", pickSize(130, 230), words0.Parent :: Instance)
+	ticket.AnchorPoint, ticket.Position, ticket.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.38), 2
 
 	-- at work -------------------------------------------------------------------------------
 	local slotHigh = pickSize(82, 150)
@@ -355,7 +367,10 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 	local function drawDetail(state: any)
 		local uid = picked
 		local worker = Workers.get(state, uid)
-		page.Visible = worker ~= nil
+		-- nobody hired: the roll button stands where the card would
+		local none = Workers.count(state) == 0
+		bigRoll.root.Visible, roll.root.Visible = none, not none
+		card.Visible = worker ~= nil
 		if not worker or not uid then
 			return
 		end
@@ -440,8 +455,10 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 			picked = if all[1] then all[1].id else nil
 		end
 		if changed("roll", state.workerTickets) then
-			roll.setFace(if state.workerTickets > 0 then "lime" else "violet")
-			roll.label.Text = `ROLL x{state.workerTickets}`
+			for _, button in { roll, bigRoll } do
+				button.setFace(if state.workerTickets > 0 then "lime" else "violet")
+				button.label.Text = `ROLL x{state.workerTickets}`
+			end
 		end
 		local cost = Workers.roomCost(state)
 		if changed("room", cost, cost and state.coins >= cost) then

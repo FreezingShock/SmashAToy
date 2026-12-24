@@ -4,8 +4,9 @@ What a weapon looks like and shows at each of its six stages.
 
 A weapon's stage (`Shared/Tiers`, 0 to 5) is its `Tier` attribute, for gloves too. `Shared/WeaponGlow` gives its two colors, and streaks, sparks, ghosts and hits all use them.
 
+- **BASIC is whole:** it plays every attack, combo and effect, in the weapon's own colors greyed. Never hold a layer back for a later stage; those grow by size and amount.
 - **Streak:** `trail` makes a halo, the color and a hot edge; longer with every stage, no halo on phones. `trail.sheds` names a looping effect for the weapon's end during a swing.
-- **Sparks:** `work` loops while a tool runs (drill, saw). `aura` always, from NEON up, not on phones.
+- **Sparks:** `work` loops while a tool runs (drill, saw). `aura` always, not on phones.
 - **Hits:** `client/Strike` plays `<name>_hit`, `_end` (the last blow, toy or not) or `_air` (nothing there) from `Shared/MeleeEffects`. In your own effect use `ctx.paint({ scale = 1 })` for the stage's colors and pass `way = ctx.way`.
 - **CRYSTAL and COSMIC**, every weapon: `client/StageIdle` makes Crystal glow and breathe and turns streaks round Cosmic; `client/Impact` adds `crystal_hit` or `cosmic_hit`. Set `swirl` in the attack data if the streaks sit wrong.
 - **Held still:** every weapon rides on the breath and every 5 seconds is shown off: turned (`twirls`), revved (`spins`) or hefted. `idle` turns a joint all the time.

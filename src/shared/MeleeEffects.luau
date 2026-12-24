@@ -1,10 +1,10 @@
 -- The particles of the weapons held in the hand, in the layers of Effects.luau, which adds them to its
 -- list (a name used in both places means this one). `layer(base, changes)` copies a base with changes.
--- They are played in the colors of the weapon's stage (Shared/WeaponGlow): "main" and "accent". `tier`
--- is the stage plus one, so `tier = 3` starts at the third stage, NEON. Every weapon hits in a shape of
--- its own, so it reads without color. What is played with a `way` flies along the blow.
+-- They are played in the colors of the weapon's stage (Shared/WeaponGlow): "main" and "accent". Every
+-- stage plays all of it, the first one greyed; higher ones only play it bigger, so do not use `tier`
+-- here. Every weapon hits in a shape of its own, so it reads without color. What is played with a `way` flies along the blow.
 --   <weapon>_hit   a blow lands        <weapon>_end   the last blow of a combo, toy or not
---   <weapon>_air   a swing at nothing  <weapon>_shed* off a swing    <weapon>_aura* always, from NEON up
+--   <weapon>_air   a swing at nothing  <weapon>_shed* off a swing    <weapon>_aura* always
 return function(layer: any, base: any): { [string]: { any } }
 	local STARS, CUBES, RING, FLASH, PUFF, SPARKS, GLINT = base.STARS, base.CUBES, base.RING, base.FLASH, base.PUFF, base.SPARKS, base.GLINT
 
@@ -77,29 +77,29 @@ return function(layer: any, base: any): { [string]: { any } }
 			spokes(8, 0.8, {}),
 			layer(EMBERS, { n = 12 }),
 			layer(PUFF, { n = 5, size = { 0.8, 2.2, 2.8 }, speed = { 6, 13 } }),
-			spokes(8, 1.4, { size = { 4.6, 3.4, 0 }, tint = "accent", tier = 3, spots = { n = 8, out = 1.4, start = 22 } }),
-			layer(CONE, { tint = "main", size = { 1, 7, 9.5 }, tier = 3 }),
-			layer(STARS, { n = 7, tint = "white", speed = { 10, 26 }, tier = 4 }),
+			spokes(8, 1.4, { size = { 4.6, 3.4, 0 }, tint = "accent", spots = { n = 8, out = 1.4, start = 22 } }),
+			layer(CONE, { tint = "main", size = { 1, 7, 9.5 } }),
+			layer(STARS, { n = 7, tint = "white", speed = { 10, 26 } }),
 		},
 		hammer_end = { -- the ground jumps
 			layer(BLOOM, { size = { 3, 10, 13 }, life = { 0.4, 0.4 } }),
 			layer(RING, { flat = true, size = { 1, 13, 17 }, life = { 0.45, 0.45 }, tint = "main" }),
 			layer(RING, { flat = true, size = { 0.6, 9, 12 }, life = { 0.5, 0.5 }, delay = 0.09, tint = "accent" }),
-			layer(RING, { flat = true, size = { 0.6, 6, 8 }, life = { 0.5, 0.5 }, delay = 0.18, tint = "main", tier = 3 }),
+			layer(RING, { flat = true, size = { 0.6, 6, 8 }, life = { 0.5, 0.5 }, delay = 0.18, tint = "main" }),
 			rollers(10, {}),
 			layer(SPARKS, { n = 1, floor = true, spread = 6, pull = -20, drag = 2, speed = { 18, 28 }, size = { 3, 2, 0 }, life = { 0.35, 0.6 }, tint = "main", lift = 40, spots = { n = 12, out = 1 } }),
 			layer(EMBERS, { n = 18, spread = 45, speed = { 16, 34 }, pull = -50 }),
-			-- pillars of light walk outward from NEON up
-			layer(SPARKS, { n = 1, floor = true, lift = 90, spread = 2, pull = 0, drag = 3, speed = { 16, 22 }, size = { 4.4, 3.6, 0 }, life = { 0.3, 0.42 }, tint = "accent", tier = 3, delay = 0.05, spots = { n = 8, out = 2.6 } }),
-			layer(SPARKS, { n = 1, floor = true, lift = 90, spread = 2, pull = 0, drag = 3, speed = { 22, 28 }, size = { 5.6, 4.6, 0 }, life = { 0.34, 0.46 }, tint = "main", tier = 5, delay = 0.14, spots = { n = 11, out = 4.6, start = 16 } }),
-			layer(STARS, { n = 9, tint = "white", spread = 60, speed = { 12, 34 }, pull = -14, life = { 0.6, 1.1 }, tier = 4 }),
+			-- pillars of light walk outward
+			layer(SPARKS, { n = 1, floor = true, lift = 90, spread = 2, pull = 0, drag = 3, speed = { 16, 22 }, size = { 4.4, 3.6, 0 }, life = { 0.3, 0.42 }, tint = "accent", delay = 0.05, spots = { n = 8, out = 2.6 } }),
+			layer(SPARKS, { n = 1, floor = true, lift = 90, spread = 2, pull = 0, drag = 3, speed = { 22, 28 }, size = { 5.6, 4.6, 0 }, life = { 0.34, 0.46 }, tint = "main", delay = 0.14, spots = { n = 11, out = 4.6, start = 16 } }),
+			layer(STARS, { n = 9, tint = "white", spread = 60, speed = { 12, 34 }, pull = -14, life = { 0.6, 1.1 } }),
 		},
 		hammer_air = {
 			layer(BLOOM, { size = { 1, 3.4, 4.4 }, life = { 0.2, 0.2 } }),
 			layer(CONE, { tint = "main", size = { 0.8, 4.4, 6 } }),
 			layer(LANCE, { n = 7 }),
-			layer(CONE, { tint = "accent", size = { 0.5, 3, 4.2 }, speed = { 26, 26 }, delay = 0.04, tier = 3 }),
-			layer(EMBERS, { n = 6, ahead = true, spread = 30, speed = { 14, 26 }, tier = 4 }),
+			layer(CONE, { tint = "accent", size = { 0.5, 3, 4.2 }, speed = { 26, 26 }, delay = 0.04 }),
+			layer(EMBERS, { n = 6, ahead = true, spread = 30, speed = { 14, 26 } }),
 		},
 		hammer_shed = { layer(SHED, { size = { 1.7, 0.9, 0 } }), layer(SHED, { sprite = "cube", rate = 22, size = { 0.34, 0.26, 0 }, pull = -10, spin = 240, fade = { 0, 0, 1 }, tint = "accent" }) },
 		hammer_aura = { layer(DRIFT) },
@@ -112,8 +112,8 @@ return function(layer: any, base: any): { [string]: { any } }
 			layer(CONE, { tint = "main", size = { 1, 6, 8.5 }, speed = { 20, 20 } }),
 			layer(LANCE, { n = 10, speed = { 34, 62 } }),
 			layer(STARS, { n = 9, tint = "accent", speed = { 14, 30 } }),
-			layer(CONE, { tint = "accent", size = { 0.7, 4.4, 6.4 }, speed = { 34, 34 }, delay = 0.05, tier = 3 }),
-			layer(EMBERS, { n = 12, ahead = true, spread = 50, speed = { 16, 36 }, tier = 4 }),
+			layer(CONE, { tint = "accent", size = { 0.7, 4.4, 6.4 }, speed = { 34, 34 }, delay = 0.05 }),
+			layer(EMBERS, { n = 12, ahead = true, spread = 50, speed = { 16, 36 } }),
 		},
 		bat_end = {
 			layer(BLOOM, { size = { 3.4, 11, 14 }, life = { 0.4, 0.4 } }),
@@ -122,8 +122,8 @@ return function(layer: any, base: any): { [string]: { any } }
 			layer(CONE, { tint = "main", size = { 0.6, 4, 6 }, speed = { 54, 54 }, delay = 0.1 }),
 			layer(LANCE, { n = 18, speed = { 40, 80 }, size = { 3.6, 2.6, 0 }, life = { 0.25, 0.5 } }),
 			layer(STARS, { n = 14, ahead = true, spread = 40, tint = "accent", speed = { 18, 40 }, pull = -20, life = { 0.4, 0.8 } }),
-			spokes(10, 1.4, { size = { 6, 4.6, 0 }, life = { 0.34, 0.4 }, tint = "accent", tier = 3 }),
-			layer(EMBERS, { n = 20, ahead = true, spread = 60, speed = { 18, 42 }, tier = 4 }),
+			spokes(10, 1.4, { size = { 6, 4.6, 0 }, life = { 0.34, 0.4 }, tint = "accent" }),
+			layer(EMBERS, { n = 20, ahead = true, spread = 60, speed = { 18, 42 } }),
 		},
 		bat_air = {
 			layer(CONE, { tint = "main", size = { 0.8, 4, 5.6 } }),
@@ -139,8 +139,8 @@ return function(layer: any, base: any): { [string]: { any } }
 			layer(SPARKS, { n = 1, spread = 0, pull = 0, drag = 6, speed = { 30, 30 }, life = { 0.2, 0.2 }, size = { 3.4, 2.6, 0 }, tint = "main", spots = { n = 4, out = 0.5, start = 45 } }),
 			layer(RING, { size = { 0.3, 3.4, 4.2 }, life = { 0.2, 0.2 }, tint = "accent" }),
 			layer(EMBERS, { n = 4 }),
-			layer(RING, { size = { 0.3, 4.6, 6 }, life = { 0.24, 0.24 }, tint = "main", delay = 0.05, tier = 3 }),
-			layer(STARS, { n = 4, tint = "white", speed = { 10, 22 }, life = { 0.3, 0.5 }, tier = 4 }),
+			layer(RING, { size = { 0.3, 4.6, 6 }, life = { 0.24, 0.24 }, tint = "main", delay = 0.05 }),
+			layer(STARS, { n = 4, tint = "white", speed = { 10, 22 }, life = { 0.3, 0.5 } }),
 		},
 		chuck_end = {
 			layer(BLOOM, { size = { 2.4, 8, 10 }, life = { 0.34, 0.34 } }),
@@ -162,8 +162,8 @@ return function(layer: any, base: any): { [string]: { any } }
 			layer(CONE, { tint = "main", size = { 0.4, 3.4, 4.8 }, life = { 0.24, 0.24 } }),
 			spokes(6, 0.5, { size = { 2.2, 1.6, 0 }, life = { 0.18, 0.22 }, tint = "accent" }),
 			layer(STARS, { n = 4, tint = "white", speed = { 10, 20 }, life = { 0.25, 0.4 } }),
-			layer(CONE, { tint = "accent", size = { 0.4, 2.6, 3.8 }, speed = { 28, 28 }, delay = 0.04, tier = 3 }),
-			layer(EMBERS, { n = 6, speed = { 10, 22 }, tier = 4 }),
+			layer(CONE, { tint = "accent", size = { 0.4, 2.6, 3.8 }, speed = { 28, 28 }, delay = 0.04 }),
+			layer(EMBERS, { n = 6, speed = { 10, 22 } }),
 		},
 		punch_end = {
 			layer(BLOOM, { size = { 2.6, 9, 12 }, life = { 0.36, 0.36 } }),
@@ -173,13 +173,13 @@ return function(layer: any, base: any): { [string]: { any } }
 			layer(RING, { flat = true, size = { 1, 11, 14 }, life = { 0.42, 0.42 }, delay = 0.04, tint = "main" }),
 			layer(STARS, { n = 12, tint = "accent", speed = { 14, 30 } }),
 			layer(PUFF, { n = 6, size = { 0.8, 2.4, 3 }, speed = { 8, 16 } }),
-			layer(CONE, { tint = "main", size = { 0.5, 4, 5.5 }, speed = { 50, 50 }, delay = 0.1, tier = 3 }),
-			layer(EMBERS, { n = 16, speed = { 14, 32 }, tier = 4 }),
+			layer(CONE, { tint = "main", size = { 0.5, 4, 5.5 }, speed = { 50, 50 }, delay = 0.1 }),
+			layer(EMBERS, { n = 16, speed = { 14, 32 } }),
 		},
 		punch_air = { -- the air itself is knocked away
 			layer(BLOOM, { size = { 0.8, 2.6, 3.4 }, life = { 0.16, 0.16 } }),
 			layer(CONE, { tint = "main", size = { 0.5, 3.6, 5 }, life = { 0.28, 0.28 }, speed = { 18, 18 } }),
-			layer(CONE, { tint = "accent", size = { 0.4, 2.4, 3.6 }, life = { 0.28, 0.28 }, speed = { 30, 30 }, delay = 0.04, tier = 3 }),
+			layer(CONE, { tint = "accent", size = { 0.4, 2.4, 3.6 }, life = { 0.28, 0.28 }, speed = { 30, 30 }, delay = 0.04 }),
 			layer(LANCE, { n = 6, spread = 14, size = { 2, 1.4, 0 } }),
 		},
 		punch_shed = { layer(SHED, { rate = 50, size = { 0.9, 0.5, 0 }, life = { 0.14, 0.28 } }) },
@@ -191,8 +191,8 @@ return function(layer: any, base: any): { [string]: { any } }
 			layer(SPARKS, { n = 1, spread = 6, pull = -16, drag = 2, speed = { 18, 32 }, life = { 0.24, 0.42 }, size = { 2.9, 2.1, 0 }, tint = "main", spots = { n = 9, out = 0.7, way = 62, every = 0.01 } }),
 			layer(EMBERS, { n = 6, speed = { 10, 24 } }),
 			layer(PUFF, { n = 1, size = { 0.5, 1.5, 2 }, life = { 0.35, 0.6 } }),
-			layer(RING, { size = { 0.4, 3.4, 4.4 }, life = { 0.2, 0.2 }, tint = "accent", tier = 3 }),
-			layer(SPARKS, { n = 4, tint = "white", speed = { 24, 44 }, tier = 4 }),
+			layer(RING, { size = { 0.4, 3.4, 4.4 }, life = { 0.2, 0.2 }, tint = "accent" }),
+			layer(SPARKS, { n = 4, tint = "white", speed = { 24, 44 } }),
 		},
 		drill_end = {
 			layer(BLOOM, { size = { 2.4, 8, 10 }, life = { 0.34, 0.34 } }),
@@ -209,8 +209,8 @@ return function(layer: any, base: any): { [string]: { any } }
 		-- the saw: a tail of sparks thrown up and over, the way the blade turns
 		saw_hit = {
 			layer(BLOOM, { size = { 1.3, 4, 5 }, life = { 0.16, 0.16 } }),
-			layer(RING, { size = { 0.4, 3, 4 }, life = { 0.18, 0.18 }, tint = "accent", tier = 3 }),
-			layer(EMBERS, { n = 4, spread = 40, speed = { 14, 28 }, tier = 4 }),
+			layer(RING, { size = { 0.4, 3, 4 }, life = { 0.18, 0.18 }, tint = "accent" }),
+			layer(EMBERS, { n = 4, spread = 40, speed = { 14, 28 } }),
 			layer(SPARKS, { n = 8, spread = 20, pull = -46, drag = 1, speed = { 20, 40 }, life = { 0.3, 0.6 }, size = { 1.7, 1.2, 0 }, tint = "main" }),
 			layer(SPARKS, { n = 3, spread = 30, pull = -46, drag = 1, speed = { 14, 30 }, life = { 0.3, 0.6 }, tint = "white" }),
 			layer(PUFF, { n = 1, size = { 0.4, 1.2, 1.6 }, life = { 0.35, 0.6 } }),
