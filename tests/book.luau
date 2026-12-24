@@ -23,7 +23,7 @@ for _, toy in toys do
 		table.insert(common, toy)
 	end
 end
-local state: any = { coins = 0, tier = 1, won = {}, tools = {}, seen = {}, claimed = {}, toolLevels = data.toolLevels,
+local state: any = { coins = 0, tier = 1, won = {}, tools = {}, seen = {}, claimed = {}, diceKind = 1, diceWorn = 1, diceCount = 3, toolLevels = data.toolLevels,
 	upgrades = {} }
 for i = 1, math.ceil(#common / 2) do
 	state.won[common[i].id] = 1
