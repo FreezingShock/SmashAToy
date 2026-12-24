@@ -149,10 +149,15 @@ end
 local function bought(news: News, compact: boolean): LootReveal.Show
 	local item = Store.get(news.id) :: Store.Item
 	local prizes = PurchaseReveal.prizes(item, news)
-	-- something to be used once can be used right away
+	-- Something to be used once can be used right away. Not from a bundle with more in it: USE NOW would not
+	-- say which thing it means.
 	local charge: string? = nil
-	for _, content in news.contents or {} do
-		charge = charge or (content :: any).charge
+	for i, content in news.contents or {} do
+		if i == 1 then
+			charge = content.charge
+		elseif not content.charge then
+			charge = nil
+		end
 	end
 	local small = #prizes == 1
 	local note = if news.contents then DealCard.swapNote(news.swapped or {}, "You own") else ""
