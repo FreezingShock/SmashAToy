@@ -8,7 +8,7 @@
 -- `player` is what the player sees: their own camera behind them, and client/CombatCam over it; `playerbig` is that with a Colossal toy.
 -- `final` is `player` with the toy finished at second 2: the slow motion, the two cuts and the lit drops.
 -- SOUNDS=<json> also writes what was heard: python3 tools/weapons/sound.py <json> <film.mp4> <out.mp4>
--- TIER=0..5 in front picks the tier of the weapon or gloves.
+-- TIER=0..5 in front picks the tier of the weapon or gloves; PARTICLES=0.4 films the Low setting.
 -- `idle` only holds the weapon, close up: the Crystal and Cosmic stages move on their own.
 -- `free` is a click with no toy near: a shooter starts side on, turns, and shoots at the floor.
 -- A character using a weapon on a toy, frame by frame, from the code the game plays (client/Attack,
@@ -34,6 +34,7 @@ client.Parent = Mock.game:GetService("ReplicatedStorage")
 local function get(parent: any, name: string): any
 	return Mock.require(parent:FindFirstChild(name))
 end
+get(client, "Settings").set("particles", tonumber(process.env.PARTICLES) or 1)
 local Tools, Config, Cuts, Economy = get(shared, "Tools"), get(shared, "Config"), get(shared, "Cuts"), get(shared, "Economy")
 local AttackPose, ParticleIds = get(shared, "AttackPose"), get(shared, "ParticleIds")
 local sprites: { [string]: string } = {}
