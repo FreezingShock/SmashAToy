@@ -19,6 +19,8 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - The recorder puts back all it changes, also after an error. Keep new changes inside its `finally`.
 - Only `win.py` calls Windows, so the rest can be checked anywhere.
 
+- The golden standard for every new video is `tools/film/videos/can-i-have-it.json` as cut in the velvet voice; what to copy from it is in the `make-video` skill.
+
 ## Lessons
 
 - OBS shows the part of a window that hangs off the screen as white. The view has to fit on a screen, so a tall view needs a screen in portrait.

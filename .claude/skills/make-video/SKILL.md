@@ -17,11 +17,22 @@ Two commands and one yes. Film files, marks and keys: [film guide](../../../docs
 
 Once per computer: `python tools/film/make.py setup --takes <dir> --voices <dir> --clips <dir> --voice-python <voice folder>/env/Scripts/python.exe`. It needs `pillow` and `numpy` in the Python that runs it, and `ffmpeg`.
 
+## The golden standard
+
+The user called "Get it for me, dear" (`tools/film/videos/can-i-have-it.json`, velvet voice) the golden standard. Copy its shape and measure every new video against it before showing the script:
+
+- **Voice and character:** `velvet`; the grown woman who bosses the player and says "dear".
+- **Script:** the hook is her first order, on screen whole from the first frame. Short orders, the screen obeys each one: win, smash, sell, then bigger each time, ending on the nuke.
+- **Pacing:** 8 cuts of about 1.6 to 2.5 seconds, a new one for every line, 21 seconds in all with the ending.
+- **Captions:** her words, word by word, with the one that matters in `*yellow*`.
+- **Cover:** a few words from her biggest order, the logo, "out now!".
+- **Post text:** "SMASH A TOY - OUT NOW!", one cheeky `line` with emojis, the shared hashtags.
+
 ## Voice and script
 
 - A cheeky, rebellious grown woman reads everything. She bosses the player around ("Get toys at the claw machine for me, dear!", "Smash it now!", "Can you sell it for me?") and the screen does it, in the game's loop: win, smash, sell. Each ask is bigger, up to one last huge smash. Short lines. She keeps asking, and keeps saying "dear"; `make.py` refuses a script without it.
 - Her voice is `velvet` in `voices.json` (`voice.USUAL`), the user's pick: warm, smooth, British. The six older videos keep `granny`. Warm and playful, never flirty or suggestive: the game is played by children.
-- About 6 to 8 cuts, 15 to 25 seconds. The hook is a few words that make someone wait.
+- The hook is what makes someone wait for the next line.
 - Show only what the game does. No prices or Robux.
 - The game is out: the ending says so.
 
