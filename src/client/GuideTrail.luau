@@ -27,6 +27,7 @@ local LAST = 1.3 -- studs before the end where one arrowhead stays put, so there
 local BIG, BIG_STEP = CUBE * Looks.BIG, STEP * Looks.BIG
 local HALF = BIG_STEP * #Looks.Arrow / 2 + 0.1 -- of the big arrow's height
 local ARROW_Y = 6
+local CLOSE, CLEAR = 14, 30 -- studs from the camera at which the light under an arrow over something is out, and full
 local HIGHEST = 15 -- anything taller keeps its arrow in front of it, clear of the ceiling
 local SIZES = 10 -- the big arrow grows in steps of a tenth, so its cubes are seldom resized
 local REROUTE = 2.5 -- studs walked before the way is worked out again
@@ -267,7 +268,9 @@ local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boo
 		paint(piece.voxel, math.floor((-piece.row / 14 + (if still then 0 else now * 0.2)) * Looks.SHADES) % Looks.SHADES + 1)
 	end
 	hub.CFrame = CFrame.new(floor)
-	glow.Width0, glow.Width1 = 2.2 * size, 1.2 * size
+	-- up close it would stand in front of what the arrow points at
+	local beam = size * (if over then math.clamp(((eye - floor).Magnitude - CLOSE) / (CLEAR - CLOSE), 0, 1) else 1)
+	glow.Width0, glow.Width1 = 2.2 * beam, 1.2 * beam
 	lamp.Brightness = 0.8 * math.clamp(size, 0, 1)
 end
 

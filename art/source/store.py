@@ -35,10 +35,11 @@ def toy(name, pos, scale, turn=0, tilt=0, lean=0):
     return group(lambda: add_toy(f"{TOYS}/{name}.json"), pos, (tilt, lean, turn), scale)
 
 
-def smashed_toy(name, hit, reach, power, seed=4, drift=(0, 0, 0), lift=None, keep=()):
+def smashed_toy(name, hit, reach, power, seed=4, drift=(0, 0, 0), lift=None, keep=(), paint=None):
     """A toy with every voxel near `hit` thrown outward, so its real filling and Core show.
     `lift` = (row, move, rotation): everything from that row up comes off as one piece.
-    Front voxels in a `keep` color stay put, so the eyes always read."""
+    Front voxels in a `keep` color stay put, so the eyes always read.
+    `paint` = {"x,y,z": (r, g, b, material)}, a trait's own coat from tools/dump_props."""
     d = json.load(open(f"{TOYS}/{name}.json"))
     w, h, depth = d["grid"]
     cells = {}
@@ -58,7 +59,11 @@ def smashed_toy(name, hit, reach, power, seed=4, drift=(0, 0, 0), lift=None, kee
         if inside and near < -.45 and not (lift and abs(j - lift[0]) < 2):
             continue
         look = d["palette"][c - 1]
-        o = box(tuple(p - Vector((.5,) * 3)), (1, 1, 1), mat(look["color"], look["kind"]), bevel=.09, gap=.02)
+        coat = mat(look["color"], look["kind"])
+        if paint and f"{i},{j},{k}" in paint:
+            *rgb, kind = paint[f"{i},{j},{k}"]
+            coat = mat(tuple(v // 6 * 6 for v in rgb), {"Neon": "Gem", "Metal": "Metal"}.get(kind, "Plastic"))
+        o = box(tuple(p - Vector((.5,) * 3)), (1, 1, 1), coat, bevel=.09, gap=.02)
         if lifted:
             turn = Euler([math.radians(a) for a in lift[2]])
             pivot = Vector((0, 0, lift[0]))
