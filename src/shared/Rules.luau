@@ -94,6 +94,7 @@ export type Data = {
 	stars: number, -- to spend in the rebirth area
 	tree: { [string]: boolean }, -- upgrades bought there, by id
 	kept: { [string]: boolean }, -- weapons paid for with Robux: a rebirth never takes them
+	offered: { [string]: boolean }, -- deals already shown on the whole screen once, by item id (client Deals)
 	dry: { [string]: number },
 	paidCoins: number, -- how many of `coins` were paid for with Robux; the others are spent first
 	vault: { Pad }, -- toys too rare for this run's machine, until it can play for them again
@@ -190,6 +191,7 @@ function Rules.newData(): Data
 		stars = 0,
 		tree = {},
 		kept = {},
+		offered = {},
 		paidCoins = 0,
 		vault = {},
 		wins = 0,
