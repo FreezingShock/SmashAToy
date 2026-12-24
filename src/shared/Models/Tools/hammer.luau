@@ -55,7 +55,7 @@ return function(tier: number): { any }
 		k:tube({ 0, Y, s * 0.94 }, "z", 0.14, 1.84, if tier == 0 then "dark" else "glow")
 		k:tube({ 0, Y, s * 1.24 }, "z", 0.16, 1.46, "trim")
 		k:tube({ 0, Y, s * 1.33 }, "z", 0.08, 1, if tier == 3 then "glow2" else "glow")
-		k:star({ s * 0.7, Y, 0 }, "x", 0.62, 0.12, "glow")
+		k:ball({ s * 0.56, Y, 0 }, 0.56, "glow")
 	end
 	k:tube({ 0, Y + 0.72, 0 }, "y", 0.14, 0.56, "trim")
 	k:ball({ 0, Y + 0.84, 0 }, 0.4, "glow")

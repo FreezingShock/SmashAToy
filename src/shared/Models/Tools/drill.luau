@@ -1,4 +1,4 @@
--- A fat toy drill, held by a pistol grip under its middle and a bar on top. The bit is a cone with
+-- A fat toy drill, held by a pistol grip under its middle and a handle on its left side. The bit is a cone with
 -- a lit spiral that seems to climb as it turns.
 local Kit = require(script.Parent.Parent.ToolKit)
 
@@ -24,12 +24,11 @@ return function(tier: number): { any }
 		k:tube({ s * 0.54, Y, -0.1 }, "x", 0.12, 0.62, "dark")
 		k:tube({ s * 0.58, Y, -0.1 }, "x", 0.12, 0.42, "glow")
 	end
-	-- the bar for the other hand
-	for _, s in { -1, 1 } do
-		k:tube({ s * 0.4, Y + 0.62, -0.36 }, "y", 0.6, 0.18, "dark")
-		k:ball({ s * 0.5, Y + 0.92, -0.36 }, 0.36, "trim")
-	end
-	k:tube({ 0, Y + 0.92, -0.36 }, "x", 0.9, 0.28, "grip")
+	-- a side handle for the other hand, as on a real one
+	k:tube({ -0.62, Y, -0.36 }, "x", 0.18, 0.46, "dark")
+	k:tube({ -1.02, Y, -0.36 }, "x", 0.76, 0.3, "grip")
+	k:tube({ -0.72, Y, -0.36 }, "x", 0.1, 0.52, "glow")
+	k:ball({ -1.44, Y, -0.36 }, 0.44, "trim")
 
 	if tier == 1 then
 		k:around({ 0, Y, 0.18 }, "z", 6, 0.56, { 0.3, 0.14, 0.26 }, "trim", nil, 30)
@@ -41,7 +40,7 @@ return function(tier: number): { any }
 	elseif tier == 4 then
 		for i, s in { -1, 1, -1, 1 } do
 			local back = if i > 2 then 0.75 else 0.35
-			k:shard({ s * 0.36, Y + 0.34, back }, { s * 0.7, 0.8, 0.7 }, 0.44, 0.24, if i > 2 then "glow2" else "glow", nil, true)
+			k:shard({ s * 0.36, Y + 0.24, back }, { s * 0.8, 0.45, 1 }, 0.36, 0.24, if i > 2 then "glow2" else "glow", nil, true)
 		end
 	elseif tier == 5 then
 		k:ball({ 0.3, Y + 0.34, 0.66 }, 0.22, "star")

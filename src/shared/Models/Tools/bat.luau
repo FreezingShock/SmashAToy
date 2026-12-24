@@ -6,7 +6,7 @@ return function(tier: number): { any }
 	local k = Kit.new(tier, {
 		body = { 255, 142, 46 }, dark = { 204, 84, 26 }, trim = { 255, 244, 222 }, glow = { 80, 255, 214 }, glow2 = { 255, 226, 60 }, grip = { 74, 60, 178 },
 	})
-	k:handle(-1.02, 0.42, 0.36, 0.66)
+	k:handle(-1.4, 0.42, 0.36, 0.66)
 	-- the neck swells into the barrel
 	k:tube({ 0, 0.58, 0 }, "y", 0.34, 0.5, "trim")
 	k:tube({ 0, 0.84, 0 }, "y", 0.3, 0.6, "body")
@@ -49,7 +49,7 @@ return function(tier: number): { any }
 	k:tube({ 0, 1.74, 0 }, "y", 0.09, 1.08, "glow")
 	k:tube({ 0, 2.88, 0 }, "y", 0.09, 1.08, "glow")
 	for _, s in { -1, 1 } do
-		k:star({ 0, 2.32, s * 0.5 }, "z", 0.6, 0.14, if tier == 0 then "glow2" else "glow")
+		k:ball({ 0, 2.32, s * 0.42 }, 0.46, if tier == 0 then "glow2" else "glow") -- a lamp on each side
 	end
 	if tier == 0 then
 		k:tube({ 0, 3.6, 0 }, "y", 0.1, 0.5, "glow2")

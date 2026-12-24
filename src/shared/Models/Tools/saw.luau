@@ -1,4 +1,4 @@
--- A round toy saw, held by a pistol grip and a bar on top. The blade is a wheel of its own on every
+-- A round toy saw, held by a pistol grip and a handle on its left side. The blade is a wheel of its own on every
 -- tier: a cookie cutter, a gear, a ring of light, a sun, a snowflake and a galaxy.
 local Kit = require(script.Parent.Parent.ToolKit)
 
@@ -23,11 +23,11 @@ return function(tier: number): { any }
 		k:tube({ s * 0.4, HUB[2], HUB[3] }, "x", 0.18, 0.52, "trim")
 		k:tube({ s * 0.48, HUB[2], HUB[3] }, "x", 0.12, 0.28, "glow2")
 	end
-	for _, s in { -1, 1 } do
-		k:tube({ s * 0.4, Y + 0.66, -0.36 }, "y", 0.5, 0.18, "dark")
-		k:ball({ s * 0.5, Y + 0.92, -0.36 }, 0.36, "trim")
-	end
-	k:tube({ 0, Y + 0.92, -0.36 }, "x", 0.9, 0.28, "grip")
+	-- a side handle for the other hand, as on a real one
+	k:tube({ -0.62, Y, -0.36 }, "x", 0.18, 0.46, "dark")
+	k:tube({ -1.02, Y, -0.36 }, "x", 0.76, 0.3, "grip")
+	k:tube({ -0.72, Y, -0.36 }, "x", 0.1, 0.52, "glow")
+	k:ball({ -1.44, Y, -0.36 }, 0.44, "trim")
 	-- the guard over the back of the blade
 	for i = 0, 3 do
 		local turn = math.rad(-62 + i * 26)

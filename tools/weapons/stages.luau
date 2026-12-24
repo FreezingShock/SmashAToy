@@ -79,7 +79,7 @@ for _, id in wanted do
 			tool.Parent = character
 			Avatar.hold(made, tool, kind)
 		end
-		made.HumanoidRootPart.CFrame = CF.new((tier - 2.5) * -5.6, 3, 0)
+		made.HumanoidRootPart.CFrame = CF.new((tier - 2.5) * -5.2, 3, 0) * CF.Angles(0, math.rad(if info.bare then 0 else -24), 0)
 		local pose = attack.carry
 		if blow then
 			pose = AttackPose.sample(Combo.strike(attack, 0).move, {}, attack.hit)
@@ -139,6 +139,6 @@ for _, id in wanted do
 		character:Destroy()
 	end
 	print(`{id}: {table.concat(counts, ", ")} pieces`)
-	table.insert(lines, serde.encode("json", { parts = parts, cam = { at = { 5, 7, -29 }, look = { 0, 3.3, 0 }, fov = 24 }, sprites = {} }))
+	table.insert(lines, serde.encode("json", { parts = parts, cam = { at = { 0.9, 9, -58 }, look = { 0.9, 3.4, 0 }, fov = 9.2 }, sprites = {} }))
 end
 fs.writeFile(out, table.concat(lines, "\n") .. "\n")

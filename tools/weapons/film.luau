@@ -594,7 +594,7 @@ if hudOut then
 	local size = Mock.workspace.CurrentCamera.ViewportSize
 	fs.writeFile(hudOut, serde.encode("json", { images = images, size = { size.X, size.Y }, fps = FPS, frames = screens }))
 end
-print(`{id}: {#lines} frames, {hits} swings, {#order} joints`)
+print(`{id}: {#lines} frames, {hits} swings`)
 if seen then
 	print(`camera: {report.jumps} jumps, player hidden in {report.hidden} frames, off screen in {report.off}, at the edge or under the HUD in {report.edge - report.off}, at most {math.floor(report.far)} studs away, turning {math.floor(report.turned / seconds)} degrees a second between jumps; {table.concat(report.cuts, ", ")}`)
 end

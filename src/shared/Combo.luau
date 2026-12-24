@@ -7,6 +7,8 @@
 --   per     strikes from one place before the player jumps to another part of the toy
 --   touch   the arms and weapon at the moment of the hit
 --   lift, side, coil   degrees the arm draws back up, sideways, and the weapon draws back
+--   turn    degrees the chest is turned at the hit: hands side by side on a handle point it across
+--           the chest, so a two-handed swing ends side on, as a batter's does
 --   twist, lean        degrees the waist turns and bends into it
 --   hold    true for a weapon that is pushed in and kept there, not swung
 --   whip    true for a weapon on a chain
@@ -158,28 +160,29 @@ local function swing(data: any, n: number, path: number, last: boolean): { any }
 	local force = between(n, 12, 0.88, 1.12) * (if last then 1.12 else 1)
 	local touch = spec.touch
 	local elbow = (touch.rightElbow or { 0 })[1]
+	local turn = spec.turn or 0
 	local coil = spec.coil * (if up > -0.3 then 1 else -0.3)
 
 	local back: any = {
 		right = plus(touch.right, spec.lift * up * force * (if up < 0 then 0.8 else 1), 0, side * spec.side * force),
 		rightElbow = { elbow + between(n, 13, 22, 40) },
 		tool = plus(touch.tool, coil * force, 0, -18 * side),
-		waist = { spec.lean * up, -spec.twist * side * force, 0 },
-		head = { 0, spec.twist * side * 0.7, 0 },
+		waist = { spec.lean * up, turn * 0.3 - spec.twist * side * force, 0 },
+		head = { 0, spec.twist * side * 0.7 - turn * 0.3, 0 },
 		body = { 0, 0, 0 },
 		hop = { 0, if up < 0 then -0.35 else 0.2, 0 },
 	}
 	local at: any = {
 		right = touch.right, rightElbow = touch.rightElbow, tool = touch.tool,
-		waist = { -spec.lean * (0.6 + 0.4 * up), spec.twist * 0.35 * side, 0 },
-		head = { 5, -spec.twist * 0.25 * side, 0 },
+		waist = { -spec.lean * (0.6 + 0.4 * up), turn + spec.twist * 0.35 * side, 0 },
+		head = { 5, -spec.twist * 0.25 * side - turn * 0.8, 0 },
 		body = { 0, 0, 0 },
 		hop = { 0, if up < 0 then 0.15 else -0.25, 0 },
 	}
 	local on: any = {
 		right = plus(touch.right, -22 * up, 0, -side * spec.side * 0.7),
 		rightElbow = { elbow + 14 },
-		waist = { -spec.lean * up, spec.twist * 0.75 * side, 0 },
+		waist = { -spec.lean * up, turn + spec.twist * 0.75 * side, 0 },
 	}
 	for name, turn in legs(n, side, 1) do
 		at[name] = turn
@@ -201,7 +204,8 @@ local function swing(data: any, n: number, path: number, last: boolean): { any }
 		end
 	end
 	local ready: any = {
-		right = { 46, 0, -4 }, rightElbow = { 66 }, tool = plus(nil, 5, 0, 0), waist = { -4, 0, 0 }, head = { 0, 0, 0 },
+		-- as it is carried, so that it never cuts into the player on the way back
+		right = data.carry.right, rightElbow = data.carry.rightElbow, tool = data.carry.tool, waist = { -4, 0, 0 }, head = { 0, 0, 0 },
 		body = { 0, 0, 0 }, hop = { 0, -0.1, 0 }, rightLeg = { 10, 0, 0 }, leftLeg = { -10, 0, 0 }, rightKnee = { -12 }, leftKnee = { -12 },
 	}
 	local windUp = hit * (if spec.whip then 0.45 else 0.55)

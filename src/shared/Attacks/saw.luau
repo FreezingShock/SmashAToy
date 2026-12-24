@@ -2,16 +2,16 @@
 return {
 	hit = 0.1,
 	grip = -0.1,
-	off = { 0, 1.98, -0.36 },
+	off = { -1.02, 1.06, -0.36 },
 	tip = { 0, 1, -2.95 },
 	joints = { blade = { at = { 0, 1, -1.86 } } },
 	spins = { blade = { -2200, 0, 0 } },
-	carry = { right = { 5, 0, 0 }, rightElbow = { 70 }, tool = { 10, 0, 0 } },
+	carry = { right = { 7, 0, -2 }, rightElbow = { 64 }, tool = { 12, 8, 10 } },
 	buzz = 0.03,
 	jolt = { 0.12, 0 },
 	combo = {
 		length = 20, per = 5, hold = true, twist = 14, lean = 15,
 		kinds = { "smash", "wheel", "chop", "kick", "slash", "rise" },
-		touch = { right = { 30, 0, -8 }, rightElbow = { 52 }, tool = { 6, 0, 0 } },
+		touch = { right = { 33, 0, -1 }, rightElbow = { 57 }, tool = { -4, 10, 30 } },
 	},
 }
