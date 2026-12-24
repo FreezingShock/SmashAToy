@@ -25,8 +25,9 @@ end
 function Build.piece(parent: Instance, spec: any, frame: CFrame, scale: number): Part
 	local size, at, color = spec[1], spec[2], spec[3]
 	local rot = spec.rot or { 0, 0, 0 }
-	return Build.part(parent, {
+	local part = Build.part(parent, {
 		Name = spec.name or "Piece",
+		Transparency = spec.clear or 0,
 		Size = Vector3.new(size[1], size[2], size[3]) * scale,
 		Color = Color3.fromRGB(color[1], color[2], color[3]),
 		Material = (Enum.Material :: any)[spec[4]],
@@ -37,6 +38,12 @@ function Build.piece(parent: Instance, spec: any, frame: CFrame, scale: number):
 			* CFrame.new(at[1] * scale, at[2] * scale, at[3] * scale)
 			* CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3])),
 	})
+	if spec.light then
+		local lamp = Instance.new("PointLight")
+		lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = part.Color, spec.light[1] * scale, spec.light[2], false
+		lamp.Parent = part
+	end
+	return part
 end
 
 function Build.model(parent: Instance, name: string): Model

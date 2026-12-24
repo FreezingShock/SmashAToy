@@ -160,7 +160,7 @@ local function toolTemplate(id: string): Model?
 	if not templates[key] and specs then
 		local list = {}
 		for i, spec in specs do
-			list[i] = { size = spec[1], pos = spec[2], color = spec[3], material = spec[4], shape = spec[5], rot = spec.rot }
+			list[i] = { size = spec[1], pos = spec[2], color = spec[3], material = spec[4], shape = spec[5], rot = spec.rot, transparency = spec.clear }
 		end
 		templates[key] = fromParts(list)
 	end

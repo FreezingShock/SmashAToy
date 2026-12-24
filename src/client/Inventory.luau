@@ -18,7 +18,6 @@ local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Store = require(Shared:WaitForChild("Store"))
 local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketModels"))
-local TierLook = require(Shared:WaitForChild("Models"):WaitForChild("TierLook"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
 local Tools = require(Shared:WaitForChild("Tools"))
@@ -425,7 +424,7 @@ local function toolEntries(state: any, actions: Panels.Actions, redraw: () -> ()
 			status = if used then "IN YOUR HAND" elseif owned then `{Tiers.get(tier).name}  LV {level}/{max}` else "NOT YOURS YET", tags = {}, rows = rows,
 			look = `{tool.id}{tier}`, style = "weapon", word = "IN HAND",
 			parts = function()
-				return UpgradeShow.fit(UpgradeShow.fromSpecs(TierLook.dress(ToolModels[tool.id], tier)))
+				return UpgradeShow.fit(UpgradeShow.fromSpecs(ToolModels.dressed(tool.id, tier)))
 			end,
 			main = if used then { label = "IN HAND", face = "grey", icon = "check", act = nothing }
 				elseif owned then { label = "EQUIP", face = "cyan", icon = tool.id, act = function()

@@ -21,6 +21,8 @@
 --           `every` seconds between one place and the next; `skip` places taken at a time, for no clear order
 --           `way`: where they fly, clockwise. From a circle 0 is outward, 180 inward; from a line 0 is
 --           up. { a, b } goes from a to b over the places.
+local BlastEffects = require(script.Parent.BlastEffects)
+local MeleeEffects = require(script.Parent.MeleeEffects)
 local RevealEffects = require(script.Parent.RevealEffects)
 
 local Effects = {}
@@ -560,6 +562,12 @@ Effects.Screen = {
 -- the name of a rarity's own effect, in both lists
 function Effects.reveal(rarity: string): string
 	return "reveal_" .. string.lower(rarity)
+end
+local BASES = { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS, GLINT = GLINT }
+for _, more in { BlastEffects(layer, BASES), MeleeEffects(layer, BASES) } do
+	for name, layers in more do
+		Effects.List[name] = layers
+	end
 end
 for rarity, layers in RevealEffects(layer, { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS }) do
 	local screen = {}
