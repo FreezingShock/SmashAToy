@@ -12,6 +12,7 @@ local Panels = require(script.Parent.Panels)
 local Prices = require(script.Parent.Prices)
 local Rich = require(script.Parent.Rich)
 local Shine = require(script.Parent.Shine)
+local Struck = require(script.Parent.Struck)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -123,8 +124,15 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		TextSize = if compact then 21 else 36, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = bill.root })
 	Theme.outline(total)
 	y += if compact then 20 else 34
-	local without = Ui.text({ Name = "Without", Position = UDim2.fromOffset(pad, y), Size = UDim2.new(1, -pad * 2, 0, if compact then 14 else 20), FontFace = Theme.Fonts.body,
-		TextSize = if compact then 11 else 16, TextColor3 = C.blue, RichText = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 3, Parent = bill.root })
+	local withoutAt, without = y, nil :: GuiObject?
+	local function showWithout(full: number)
+		if without then
+			without:Destroy()
+		end
+		without = if full > 0 then Struck.text({ Name = "Without", Position = UDim2.fromOffset(pad, withoutAt), Size = UDim2.new(1, -pad * 2, 0, if compact then 14 else 20),
+			FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 16, TextColor3 = C.blue, TextXAlignment = Enum.TextXAlignment.Right,
+			Text = `{Struck.price(DealCard.robux(full))} with Roblox Plus`, ZIndex = 3, Parent = bill.root }) else nil
+	end
 	y += if compact then 16 else 26
 	Ui.text({ Position = UDim2.fromOffset(pad, y), Size = UDim2.new(1, -pad * 2, 0, if compact then 66 else 130), FontFace = Theme.Fonts.body,
 		TextSize = if compact then 11 else 16, TextColor3 = C.soft, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
@@ -186,7 +194,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 			-- both prices as one block in the middle of the row
 			local small = if compact then 13 else 18
 			price.Position -= UDim2.fromOffset(0, small // 2)
-			Ui.text({ Name = "Before", Position = UDim2.new(1, -size - priceWidth - (if compact then 16 else 24), 0.5, if compact then 4 else 8), Size = UDim2.fromOffset(priceWidth, small + 3),
+			Struck.text({ Name = "Before", Position = UDim2.new(1, -size - priceWidth - (if compact then 16 else 24), 0.5, if compact then 4 else 8), Size = UDim2.fromOffset(priceWidth, small + 3),
 				FontFace = Theme.Fonts.value, TextSize = small, RichText = true, TextXAlignment = Enum.TextXAlignment.Right, Text = struck, ZIndex = 3, Parent = panel.root })
 		end
 		local x = Ui.button({ parent = panel.root, face = if paying then "grey" else "red", text = "X", glow = false, size = UDim2.fromOffset(size, size),
@@ -211,7 +219,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		end
 		count.Text = if #items == 0 then "Nothing yet" elseif #items == 1 then "1 thing" else `{#items} things`
 		total.Text = DealCard.robux(sum)
-		without.Text = if full > sum then `{Rich.paint(`<s>{DealCard.robux(full)}</s>`, Rich.tone("red"))} with Roblox Plus` else ""
+		showWithout(if full > sum then full else 0)
 		pay.setFace(if #items > 0 and not paying then "lime" else "grey")
 		pay.label.Text = if paying then "PAYING..." else "CHECK OUT"
 		local inside = Store.cart(items, view.tools, view.store.purchases, view.store.scale)

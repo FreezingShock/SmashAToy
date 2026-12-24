@@ -81,6 +81,10 @@ game:GetService("ServerStorage"):SetAttribute("NoPasses", true) -- nil turns it 
 
 Every pass then counts as not owned until it is bought in that visit. Buying one skips Roblox's window and runs everything after it: reveal, perk, YOURS. Nothing of it is saved, and a live server ignores the setting. Use it whenever you judge how fast a new player gets on.
 
+## See Roblox Plus prices
+
+`Kit.arm({ plus = true })`, or in Edit `game.ReplicatedStorage:SetAttribute("PlusTest", true)` (nil turns it off). In that Play you count as a Roblox Plus member and every price is a made-up 10% lower, with the normal one crossed out. Studio only; the real numbers always come from Roblox.
+
 ## Map preview
 
 The map is built by code, so the edit view is empty without the preview plugin. Install it once: copy `tools/studio-preview/MapPreview.lua` into `%LOCALAPPDATA%\Roblox\Plugins` and restart Studio. Copy it again when it changes. It rebuilds two seconds after a synced change, is never saved or copied into Play, and the "Map preview" toolbar button hides it.

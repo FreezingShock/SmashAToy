@@ -11,6 +11,7 @@ local BookParts = require(script.Parent.BookParts)
 local DealCard = require(script.Parent.DealCard)
 local Prices = require(script.Parent.Prices)
 local Shine = require(script.Parent.Shine)
+local Struck = require(script.Parent.Struck)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
 local C = Theme.Colors
@@ -46,7 +47,8 @@ local function plus(parent: Instance, item: any, x: number, y: number, width: nu
 	end
 	local small = math.floor(size * 0.55)
 	local top = y + (height - size - small - 6) // 2
-	words(parent, "Before", UDim2.fromOffset(x, top), UDim2.fromOffset(width, size + 4), size, C.text, Theme.Fonts.value, struck).RichText = true
+	Struck.text({ Name = "Before", Position = UDim2.fromOffset(x, top), Size = UDim2.fromOffset(width, size + 4), TextSize = size, FontFace = Theme.Fonts.value,
+		Text = struck, ZIndex = 3, Parent = parent })
 	words(parent, "WithPlus", UDim2.fromOffset(x, top + size + 3), UDim2.fromOffset(width, small + 3), small, C.blue, Theme.Fonts.body, "with Roblox Plus")
 	return width + 8
 end
@@ -233,8 +235,8 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 		local struck = DealCard.struck(item)
 		buyButton(width - right - buyWide - 6, 6, buyWide, height - (if struck then 30 else 18), `BUY {price}`)
 		if struck then
-			words(body, "Before", UDim2.fromOffset(width - right - buyWide - 6, height - 23), UDim2.fromOffset(buyWide, 13), 11, C.blue, Theme.Fonts.body,
-				`{struck} with Roblox Plus`).RichText = true
+			Struck.text({ Name = "Before", Position = UDim2.fromOffset(width - right - buyWide - 6, height - 23), Size = UDim2.fromOffset(buyWide, 13), TextSize = 10,
+				TextColor3 = C.blue, FontFace = Theme.Fonts.body, Text = `{struck} with Roblox Plus`, ZIndex = 3, Parent = body })
 		end
 		closeButton(width - right + 2, 10, 34)
 	else
