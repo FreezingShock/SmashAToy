@@ -2,7 +2,7 @@
 
 How a build reaches players without Alt+P: the `publish` workflow on GitHub builds one commit with Rojo and sends it to Roblox ([place publishing API](https://create.roblox.com/docs/cloud/guides/usage-place-publishing)).
 
-**Not switched on yet.** It refuses everything until `placeChecked` in `tools/publish/target.json` is true (see [What must be true first](#what-must-be-true-first)) and the key is set.
+**Not switched on yet.** It refuses everything until `placeChecked` in `tools/publish/target.json` is true (see [What must be true first](#what-must-be-true-first)) the key is set, and there is a way to record the Studio check.
 
 ## The rule (Nate, 2026-12-24)
 
@@ -10,9 +10,7 @@ A build may go live without asking once GitHub's tests and its Studio check have
 
 ## Publish a build
 
-1. The Studio runner passes a commit of `integration` in Studio, then records it:
-   `gh api repos/FreezingShock/SmashAToy/statuses/<commit> -f state=success -f context=studio-check`
-   Record only the exact commit that was synced and played. A fail is `state=failure`.
+1. The commit needs a commit status `studio-check` of `success`, for the exact commit that was synced and played. **How it gets recorded is not decided yet** (Nate's call): cloud sessions cannot write statuses, so until then no run passes this step.
 2. Start the run, on GitHub under Actions, publish, Run workflow (branch `integration`), or:
    `gh api -X POST repos/FreezingShock/SmashAToy/actions/workflows/publish.yml/dispatches -f ref=integration -f "inputs[commit]=<full commit id>"`
 3. Read the run's summary: the new version, the one before, the commit. It also tags the commit `published/v<number>`.
