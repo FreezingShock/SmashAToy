@@ -19,6 +19,7 @@ local session = Mock.require(Arcade.server.Sessions).all[game.player]
 local World = Mock.require(Arcade.server.World)
 local data = session.data
 data.tickets, data.capsules, data.fuses, data.cannonTier, data.cannonStage = 23, 26, 17, 5, 1
+data.tier, data.clawStage = 7, 1
 session.dirty = true
 Mock.step(1)
 local plot = session.plot
@@ -29,6 +30,8 @@ local function skin(i: number, rarity: string)
 	(if i == 1 then World.skinClaw elseif i == 2 then World.skinDrop else World.skinCannon)(plot, rarity, 2)
 end
 skin(3, "Legendary")
+session.dirty = true
+Mock.step(1)
 
 local function parts(root: any): { any }
 	local list = {}
@@ -80,7 +83,7 @@ local frames = {}
 local function shoot(i: number)
 	local s = STANDS[i]
 	local at = plot.model:FindFirstChild(s.name):GetAttribute("Origin")
-	local camera = CF.lookAt((at * CF.new(5, 7.2, 13)).Position, (at * CF.new(if i == 3 then 1 else -1.5, 4.6, 0)).Position)
+	local camera = CF.lookAt((at * CF.new(if i == 3 then 0.8 else 2.6, 6.4, 10)).Position, (at * CF.new(-0.6, 4.5, 0)).Position)
 	Mock.workspace.CurrentCamera.CFrame = camera
 	Mock.step(if filmed then 1 / 24 else 0.9)
 	local list = {}
@@ -110,7 +113,7 @@ end
 fs.writeDir(out)
 fs.writeFile(out .. "/sign.json", serde.encode("json", { images = write.images(function(name)
 	return Mock.require(Arcade.shared:FindFirstChild(name))
-end, true), screens = {} }))
+end, true), screens = write.signs({ plot.model:FindFirstChild("TicketStand"), plot.model:FindFirstChild("CapsuleStand"), plot.model:FindFirstChild("FuseStand") }, world) }))
 fs.writeFile(out .. "/world.json", serde.encode("json", { parts = world, spots = {} }))
 fs.writeFile(out .. "/film.json", serde.encode("json", { frames = frames, fps = 24, view = { 1280, 720 } }))
 print(#frames, "frames", #world, "parts", #frames[1].parts, "moving", #Mock.errors, Mock.errors[1])

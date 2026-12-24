@@ -329,6 +329,10 @@ end
 -- the deck's parts come and go with its look and with streaming
 local function watch()
 	for _, stack in stacks do
+		if stack.items[1] and not stack.items[1].Parent then
+			clear(stack)
+			pile(stack)
+		end
 		local deck = stack.stand and stack.stand:FindFirstChild("Deck")
 		local count = 0
 		for _, d in if deck then deck:GetDescendants() else {} do
