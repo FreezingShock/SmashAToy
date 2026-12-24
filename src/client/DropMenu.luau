@@ -38,8 +38,9 @@ local KIND: OddsWindow.Kind = {
 			count = { icon = "capsule", words = `{have} {if have == 1 then "CAPSULE" else "CAPSULES"}`, coming = `Next one: {state.capsuleToys} of {Economy.Drop.every} toys smashed`, tip = Tips.capsule },
 			press = function()
 				if ready then
-					actions.close()
-					actions.send("dropPlay")
+					actions.roll("drop", function()
+						actions.send("dropPlay")
+					end)
 				else
 					actions.warn(`Smash {Economy.Drop.every - state.capsuleToys} more for a capsule.`, { kind = "capsule" })
 				end
