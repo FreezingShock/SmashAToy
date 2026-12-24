@@ -86,4 +86,4 @@ What a weapon shoots, throws or drops is a function of time in `src/shared/Shots
 
 ## See it
 
-Film it: [previews](../guides/previews.md#weapons). Poses and timing are the game's own. Particles and light are only close.
+[Film it](../guides/previews.md#weapons). Poses and timing are the game's own. Particles and light are only close.
