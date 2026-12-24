@@ -11,6 +11,7 @@ local VOID, HOT = Color3.new(0, 0, 0), rgb(255, 240, 206)
 local bandsOf = Kit.faded({
 	rgb(255, 250, 232), rgb(255, 226, 150), rgb(255, 176, 74), rgb(255, 116, 62), rgb(255, 76, 130), rgb(236, 74, 220), rgb(150, 88, 255), rgb(84, 130, 255), rgb(70, 214, 255),
 })
+local HELD = Vector3.new(0, 2.2, 0) -- the middle of the hole on its stick (Models/Tools)
 local FLY = 0.24 -- share of the delay it is in the air
 local CRUNCH = 0.2 -- seconds after the hit until it is a point
 local SNAP = 1.15 -- and until the last spark is gone
@@ -92,13 +93,12 @@ function Blackhole.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	local main, second = Kit.tints(shot, bands[7], bands[9], HOT)
 	local opens, middle = d * FLY, heart(shot)
 	if t < opens then
-		-- the seed, already pulling light in, with a tail of colors
+		-- the hole off its stick, already pulling light in, with a tail of colors
 		local at = Blackhole.at(shot, t)
-		put("void", "NeonBall", CFrame.new(at), Vector3.one * 0.9, VOID)
-		Kit.sheet(put, "photon", "Halo", at, 1.5, HOT, 0)
-		Kit.sheet(put, "haze", "Glow", at, 4.4, main, 0.15)
-		Kit.flat(put, "band1", "Ring", CFrame.new(at) * CFrame.Angles(t * 9, 0, t * 13), 2.4, bands[3], 0.05)
-		Kit.flat(put, "band2", "Ring", CFrame.new(at) * CFrame.Angles(-t * 11, 0, t * 8), 2.9, second, 0.1)
+		local parts, face = Kit.parts("blackhole", shot), Kit.aim(shot.from * Vector3.new(1, 0, 1), shot.to * Vector3.new(1, 0, 1)).Rotation
+		Kit.model(put, "orb", parts, "orb", HELD, CFrame.new(at) * face, 1)
+		Kit.model(put, "ring", parts, "ring", HELD, CFrame.new(at) * face * CFrame.Angles(0, t * 14, 0), 1)
+		Kit.sheet(put, "haze", "Glow", at, 4.4, main, 0.45)
 		for i = 1, 6 do
 			local a, b = t - (i - 1) * 0.022, t - i * 0.022
 			if b > 0 then
