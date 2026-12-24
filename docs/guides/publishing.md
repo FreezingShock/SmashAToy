@@ -2,7 +2,7 @@
 
 How a build reaches players without Alt+P: the `publish` workflow on GitHub builds one commit with Rojo and sends it to Roblox ([place publishing API](https://create.roblox.com/docs/cloud/guides/usage-place-publishing)).
 
-**Not switched on yet.** It refuses everything until `placeChecked` in `tools/publish/target.json` is true (see [What must be true first](#what-must-be-true-first)) and the key is set.
+The key is in the `publish` environment (Nate, 2026-12-24); no run has used it yet.
 
 ## The rule (Nate, 2026-12-24)
 
@@ -74,7 +74,10 @@ Roblox switches off a key unused for 60 days; turn Enable Key off and on again. 
 
 Only the `publish` job reads it, only from the `publish` environment on `integration`, and that job runs no code from the commit being published. The workflow runs only for FreezingShock, and pull requests and forks cannot start it. Anyone who can merge into `integration` can change the workflow, so keep write access to yourself.
 
-## What must be true first
+## The live place was compared
 
-- A copy of the live place has been compared with the `rojo build` output, everything found only in Studio is in the repo, and `placeChecked` is true.
-- The key is in the `publish` environment.
+On 2026-12-24 a saved copy of version 17 was compared with the `rojo build` output, instance by instance and property by property. What differed and matters is now in `default.project.json`. Left out on purpose: the template's spawn pad (`World.luau` removes it), the Bloom, color correction, sun rays and haze that `Lights.luau` switches off, empty Terrain, and Studio's own bookkeeping.
+
+A sync into Studio cannot set some of these settings, so a normal Studio check does not test them. To check what a publish ships, `rojo build -o SmashAToy.rbxlx`, open that file and press Play.
+
+Repeat the comparison after changing place settings in Studio.
