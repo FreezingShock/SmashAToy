@@ -183,11 +183,9 @@ do
 	buttonNamed("TITLE SCREEN").Activated:Fire()
 	click("Title_book")
 	check(findButton("MACHINES"), "BOOK on the title screen opens the book")
-	check(string.find(texts(), "Common toys found", 1, true), "it opens on the Common set")
-	check(string.find(texts(), "Next reward", 1, true) or string.find(texts(), "Reward ready", 1, true),
-		"the next reward is always shown")
+	check(string.find(texts(), "COMMON", 1, true) and string.find(texts(), "DIVINE", 1, true), "every rarity is on one page")
 	click("Set_toys:Divine")
-	check(string.find(texts(), "0 of 8 Divine toys found", 1, true), "a set chip switches sets")
+	check(string.find(texts(), "0/8", 1, true), "a side button goes to its rarity")
 	buttonNamed("TOOLS").Activated:Fire()
 	click("Entry_nuke")
 	check(findButton("^ UPGRADES$"), "a locked tool points to UPGRADES")
