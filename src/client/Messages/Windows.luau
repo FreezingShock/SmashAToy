@@ -6,6 +6,7 @@ local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Client = script.Parent.Parent
 local GearStands = require(Client.GearStands)
 local PlayStand = require(Client.PlayStand)
+local UpgradeCard = require(Client.UpgradeCard)
 local Hud = require(Client.Hud)
 local KeeperShow = require(Client.KeeperShow)
 local Rebirth = require(Client.Rebirth)
@@ -28,6 +29,7 @@ return {
 		Hud.setState(data)
 		GearStands.setState(data)
 		PlayStand.setState(data)
+		UpgradeCard.setState(data)
 		KeeperShow.setState(data)
 		Voxels.setState(data)
 		Rebirth.setState(data)
@@ -49,9 +51,6 @@ return {
 	end,
 	openCannon = function()
 		Hud.open("cannon")
-	end,
-	openCannonPath = function()
-		Hud.open("cannonpath")
 	end,
 	openChute = function()
 		Hud.open("chute")

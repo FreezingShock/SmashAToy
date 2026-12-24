@@ -23,6 +23,7 @@ local RewardsWindow = require(script.Parent.RewardsWindow)
 local Shop = require(script.Parent.Shop)
 local StayWindow = require(script.Parent.StayWindow)
 local TitlePages = require(script.Parent.TitlePages)
+local UpgradeResult = require(script.Parent.UpgradeResult)
 local Upgrades = require(script.Parent.Upgrades)
 local WorkersWindow = require(script.Parent.WorkersWindow)
 
@@ -43,9 +44,12 @@ local BUILD: { [string]: Build } = {
 	machine = ClawMenu.panel,
 	clawpath = ClawPath.panel, -- the claw machine's sign
 	drop = DropMenu.panel, -- Toy Drop
-	droppath = ClawPath.drop, -- and its upgrade board
+	droppath = ClawPath.drop, -- and its steps
 	cannon = CannonMenu.panel, -- the Toy Cannon
 	cannonpath = ClawPath.cannon,
+	upgraded = function(parent, compact, actions, focus) -- after a new rarity
+		return UpgradeResult.panel(parent, compact, actions, focus and focus.tab, focus and focus.item)
+	end,
 	away = AwayWindow.panel, -- what the crew made while the player was away
 	chute = ChuteMenu.panel, -- the Worker Chute
 	workers = function(parent, compact, actions, focus) -- who is at work and on the bench

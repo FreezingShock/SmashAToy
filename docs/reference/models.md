@@ -9,7 +9,6 @@ Every non-toy model is listed in `src/shared/Models/Catalog.luau`. Toys stay as 
 | `claw_machine` | Claw machine, as first built (Common, stage 1) | `src/shared/Models/ClawMachines.luau` |
 | `claw_<rarity>_<stage>` | The 21 claw machines, see below | `src/shared/Models/Claws/` |
 | `plant_*`, `bench_*`, `art_*`, ... | Hall and room decoration | `src/shared/Models/Props/` |
-| `claw_sign` | Claw upgrade sign | `src/shared/Models/Claws/Sign.luau` |
 | `vend_common_drop` | Penny Pop | `src/shared/Models/Machines/Common.luau` |
 | `vend_uncommon_drop` | Sprout Stop | `src/shared/Models/Machines/Uncommon.luau` |
 | `vend_rare_drop` | Tide Tank | `src/shared/Models/Machines/Rare.luau` |
@@ -28,7 +27,7 @@ Rarity names, order and SkyBlock colours are in `src/shared/Rarity.luau`.
 - **Icons:** after changing a machine run `art/icons/voxelize.py`, then `art/icons/build.py`; the PRIZES icons are drawn from the stage 3 models. Sheet 7 then needs a new upload.
 - **Groups:** the game hides `Top` and `Front` while playing, and moves `Claw`, `Stick` and `Button`. `Kit` sorts parts into the first two by position.
 - **Movement:** a part's `anim` (format in `Models/Spec.luau`, math in `Models/PartAnim.luau`) is played by `src/client/ClawIdle.luau` near the player.
-- **Load:** stage 1 has 183 to 241 parts, stage 2 up to about 320, stage 3 304 to 442, and the sign about 80 to 100. Six stage 3 rooms are about 3,200 parts. An upgrade moves at most 506 more for its owner (306 on touch screens) and 246 for each neighbour's, three shows at once. `src/client/Pace.luau` turns on a lighter version below about 38 frames a second or with Particles at LOW or OFF: at most 256 moving parts at 30 steps a second, no neighbours' shows, slower idle movement, and other players' machines without small decorations.
+- **Load:** stage 1 has 183 to 241 parts, stage 2 up to about 320, stage 3 304 to 442. Six stage 3 rooms are about 3,200 parts. An upgrade moves at most 506 more for its owner (306 on touch screens) and 246 for each neighbour's, three shows at once. `src/client/Pace.luau` turns on a lighter version below about 38 frames a second or with Particles at LOW or OFF: at most 256 moving parts at 30 steps a second, no neighbours' shows, slower idle movement, and other players' machines without small decorations.
 - **Limit:** 480 parts a machine. `lune run tests/claw_machines` checks every machine with every slot.
 
 ## Add a model
