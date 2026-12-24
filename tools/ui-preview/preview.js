@@ -91,7 +91,9 @@ function layout(node, pw, ph, given) {
     let size = Math.min(node.TextSize || 14, 100); // Roblox draws no text above 100
     if (node.TextScaled) { size = Math.min(find(node, 'UITextSizeConstraint')?.MaxTextSize || 100, 100, h); while (size > 6 && (lines(node, size, w).length * size > h || textWidth(node, size, lines(node, size, w)) > w)) size -= 1; }
     node.size = size;
-    if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size); }
+    if (auto !== 'None') { const rows = lines(node, size, auto.includes('X') ? 1e9 : w); cw = Math.max(cw, textWidth(node, size, rows)); ch = Math.max(ch, rows.length * size); 
+      // what is hung on a label that fits its words, such as the line through a price, is as wide as they are
+      if (!list && !grid && auto.includes('X')) for (const k of kids) { const q = k.Position || [0, 0, 0, 0], a = k.AnchorPoint || [0, 0]; layout(k, cw, ih); k.box[0] = pl + q[0] * cw + q[1] - a[0] * k.box[2]; k.box[1] = pt + q[2] * ih + q[3] - a[1] * k.box[3]; } }
   }
   if (auto.includes('X')) w = Math.max(w, cw + pl + pr);
   if (hug) { w = hug.box[2]; for (const k of kids) { if (k === hug) continue;
