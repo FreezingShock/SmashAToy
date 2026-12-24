@@ -21,10 +21,13 @@
   ],
   "items": [
     { "id": "claw", "label": "Claw", "kind": "claw", "x": -44, "z": 27, "w": 12, "d": 8, "h": 17, "yaw": 90, "wall": "left" },
-    { "id": "tickets", "label": "Ticket stand", "kind": "tickets", "x": -41.6, "z": 18.3, "w": 3.6, "d": 3.6, "h": 6, "yaw": 90 },
+    { "id": "capsules", "label": "Capsule stand", "kind": "tickets", "x": -37.8, "z": -1, "w": 3.6, "d": 3.6, "h": 8, "yaw": 90 },
+    { "id": "fuses", "label": "Fuse stand", "kind": "tickets", "x": -37, "z": -29.6, "w": 3.6, "d": 3.6, "h": 8, "yaw": 90 },
+    { "id": "tickets", "label": "Ticket stand", "kind": "tickets", "x": -41.6, "z": 18.3, "w": 3.6, "d": 3.6, "h": 8, "yaw": 90 },
     { "id": "claw-sign", "label": "Claw upgrades", "kind": "sign", "x": -44, "z": 41, "w": 8, "d": 3, "h": 14, "yaw": 90, "wall": "left" },
     { "id": "drop", "label": "Toy Drop", "kind": "drop", "x": -44, "z": 8, "w": 15, "d": 8, "h": 23, "yaw": 90, "wall": "left" },
     { "id": "drop-sign", "label": "Drop upgrades", "kind": "sign", "x": -44, "z": -6.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },
+    { "id": "keepers", "label": "Keepers", "kind": "keepers", "x": -44.6, "z": -16, "w": 10.4, "d": 5, "h": 15.5, "yaw": 90, "wall": "left" },
     { "id": "cannon", "label": "Toy Cannon", "kind": "cannon", "x": -40.9, "z": -38.5, "w": 14, "d": 14, "h": 20, "yaw": 90, "wall": "left" },
     { "id": "cannon-sign", "label": "Cannon upgrades", "kind": "sign", "x": -44, "z": -25.5, "w": 8, "d": 3, "h": 15, "yaw": 90, "wall": "left" },
     { "id": "chute", "label": "Worker Chute", "kind": "chute", "x": 31, "z": -42.8, "w": 14, "d": 9, "h": 22.5, "yaw": 0, "wall": "back" },
@@ -34,7 +37,8 @@
     { "id": "gear-bench", "label": "Workbench", "kind": "gear", "gear": ["magnet", "core", "frenzy"], "x": -18.5, "z": 45, "w": 18.5, "d": 5, "h": 9, "yaw": 180 },
     { "id": "gear-bag", "label": "Bag bench", "kind": "gear", "gear": ["bag"], "x": -37.2, "z": 45, "w": 5.5, "d": 5, "h": 9, "yaw": 180 },
     { "id": "gear-buyer", "label": "Buyer deal", "kind": "gear", "gear": ["buyer"], "x": 22.1, "z": 45, "w": 5.5, "d": 5, "h": 8, "yaw": 180 },
-    { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 45.5, "z": 0, "w": 48, "d": 5, "h": 22, "yaw": 270, "wall": "right" }
+    { "id": "trophies", "label": "Trophies", "kind": "shelves", "x": 45.5, "z": 0, "w": 48, "d": 5, "h": 22, "yaw": 270, "wall": "right" },
+    { "id": "charms", "label": "Charms", "kind": "charms", "x": 46.4, "z": -34.6, "w": 11.6, "d": 2.8, "h": 18.5, "yaw": 270, "wall": "back-right" }
   ],
   "statuePedestals": { "note": "one per room, at its x, this far from the hall's middle on its side: inside the belt, facing the Arcade", "z": 18.5, "size": 9 },
   "hallItems": [

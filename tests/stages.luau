@@ -14,9 +14,9 @@ check(Stages.of(s).money and not Stages.of(s).menu, "the first break brings the 
 check(Stages.of(s, true).sprint, "walking out brings sprint")
 s.loose, s.sold = 0, true
 shown = Stages.of(s)
-check(shown.money and shown.menu and shown.sprint and not shown.tickets, "the first sale brings the menu")
+check(shown.money and shown.menu and shown.sprint and shown.tickets, "the first sale brings the menu and the tickets")
 s.grabs = 1
-check(Stages.of(s).tickets and table.concat(Goals.order(s), "") == "1234", "the first claw play brings the tickets")
+check(table.concat(Goals.order(s), "") == "1234", "after the first claw play the claw leads the round")
 check(Stages.of({ won = { biscuit_bot = 1 } }).menu, "a returning player sees everything")
 
 -- on the real screen

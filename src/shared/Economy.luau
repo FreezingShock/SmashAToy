@@ -14,8 +14,10 @@ Economy.Start = {
 	weapons = { hammer = 4 }, -- Steel: a plain Common takes about two hits
 	upgrades = { magnet = 3 },
 	-- the free first toy is the first smash of the game, so it lasts: about 7 hits, each a bigger chunk
-	-- than the last (shared/Starter). Commons won from the claw keep ToyTiers[1].health.
+	-- than the last (shared/Starter). Later Commons keep ToyTiers[1].health.
 	first = { toughness = 600, ramp = 1, finish = 0.25 },
+	-- the first Common won from the claw lasts too: about 5 hits, paced the same way (2 without it)
+	prize = { toughness = 400, ramp = 1, finish = 0.25 },
 }
 
 Economy.ToyTiers = {
@@ -167,6 +169,12 @@ Economy.CodexRewards = {
 	machines = { 100, 500 },
 }
 
+-- Charms (Charms.luau): how many Cores hold one, and the coins a full row pays once
+Economy.Charms = {
+	chance = 1 / 8,
+	coins = { Common = 280, Uncommon = 800, Rare = 2900, Epic = 11000, Legendary = 32000, Mythic = 88000, Divine = 340000 },
+}
+
 -- What a player on each rarity typically earns in a minute, Common to Divine: hand play with plain
 -- toys, without traits, boosts or workers (design/economy_sim.py prints it). Upgrade prices are
 -- written as { rarity, minutes } of this. It is a price yardstick, set below what players now earn
@@ -180,6 +188,20 @@ function Economy.price(tier: number, minutes: number): number
 	local step = math.max(5, 10 ^ (math.floor(math.log10(coins)) - 1))
 	return math.floor(coins / step + 0.5) * step
 end
+
+-- Keepers: toys bought once for coins, which rebuild after every smash (shared/Keepers). One stands on the pad
+-- at a time, only while no won toy is waiting. It is as tough as a plain toy of the newest rarity and pays
+-- `share` of one, with no Core bonus: winning toys must always pay more.
+Economy.Keepers = {
+	share = 0.25,
+	rebuild = 60, -- seconds from the smash until it stands again
+	cost = {
+		pinata_pal = Economy.price(3, 10),
+		bop_bear = Economy.price(4, 7),
+		gumball_golem = Economy.price(5, 5.6),
+		jester_box = Economy.price(6, 7.3),
+	} :: { [string]: number },
+}
 
 -- Every weapon has its own level, 0 to 20. Damage is this x the tool's power (Tools.luau).
 -- Four levels make a tier (Tiers.luau).

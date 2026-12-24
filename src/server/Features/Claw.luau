@@ -44,6 +44,7 @@ function Claw.init()
 			return sessions[session.player] == session
 		end,
 		win = function(session: Session, toy: any, mult: number, trait: string?, size: string?): number
+			ToyPad.stepAside(session) -- a Keeper makes room
 			-- with a line waiting the new toy joins the back of it
 			local lined = ToyPad.queued(session) and #session.data.stash < Rules.StashMax
 			if session.pad or lined then

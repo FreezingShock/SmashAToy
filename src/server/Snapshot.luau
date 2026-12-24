@@ -16,7 +16,9 @@ local Server = script.Parent
 local Checkout = require(Server.Checkout)
 local Conveyor = require(Server.Conveyor)
 local Rewards = require(Server.Features.Rewards)
+local KeeperShelf = require(Server.KeeperShelf)
 local Loose = require(Server.Loose)
+local PlayStand = require(Server.PlayStand)
 local Npcs = require(Server.Npcs)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -83,6 +85,7 @@ function Snapshot.send(session: Session)
 	Conveyor.show(session.plot, data.stash, toys)
 	local step = Rules.nextClawStep(data, Economy)
 	World.tintSign(session.plot.clawSign, step ~= nil and data.coins >= step.cost, step ~= nil)
+	PlayStand.price(session.plot.prompts, data)
 	local dropStep = Drop.upgradePath(data, Economy)[1]
 	World.tintSign(session.plot.dropSign, dropStep ~= nil and data.coins >= dropStep.cost, dropStep ~= nil)
 	local cannonStep = Cannon.upgradePath(data, Economy)[1]
@@ -123,6 +126,7 @@ function Snapshot.send(session: Session)
 		won = data.won,
 		seen = data.seen,
 		claimed = data.claimed,
+		charms = data.charms,
 		grabs = data.grabs,
 		sold = data.sold,
 		workers = data.workers,
@@ -153,9 +157,13 @@ function Snapshot.send(session: Session)
 		stars = data.stars,
 		tree = data.tree,
 		vault = #data.vault, -- toys that come back with a better machine
+		keepers = data.keepers,
+		keeperOut = data.keeperOut,
+		keeperClock = data.keeperClock, -- when it has rebuilt itself
 		store = Checkout.state(session),
 		rewards = Rewards.state(session),
 	}
+	KeeperShelf.show(session.plot.model, data)
 	local news = StateDelta.pack(session.sent, state)
 	if news then
 		send(session.player, "state", news)

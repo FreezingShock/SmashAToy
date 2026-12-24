@@ -20,11 +20,16 @@ Goals.Steps = {
 	{ id = "sell", name = "SELL", icon = "coin", face = "lime", tip = "Sell at your counter. Coins buy the next unlock." },
 }
 
+-- no claw play yet: the free first toy's round
+local function unplayed(s: any): boolean
+	return (s.grabs or 0) == 0 and next(s.won or {}) == nil
+end
+Goals.unplayed = unplayed
+
 -- The order the steps are shown in. The free toy comes first, so until the first claw play the claw
 -- is the last step of the round, not one already done.
 function Goals.order(s: any): { number }
-	local first = (s.grabs or 0) == 0 and next(s.won or {}) == nil
-	return if first then { 2, 3, 4, 1 } else { 1, 2, 3, 4 }
+	return if unplayed(s) then { 2, 3, 4, 1 } else { 1, 2, 3, 4 }
 end
 
 export type Goal = {
@@ -81,7 +86,7 @@ local function loop(s: any): Goal
 		return { step = 4, words = "Your bag is full. Sell at your counter.", short = "Bag full. Go sell!",
 			target = "sell", progress = 1, count = "BAG FULL" }
 	end
-	if s.toy then
+	if s.toy and not s.toy.keeper then
 		local ordinary = math.max(1, s.toy.total - (s.toy.core or 0))
 		local done = math.clamp((s.toy.total - s.toy.left) / ordinary, 0, 1)
 		return { step = 2, words = `Smash {s.toy.name}! Click or tap to swing.`, short = "Smash the toy!",
@@ -100,18 +105,29 @@ local function loop(s: any): Goal
 			target = "pad", count = `{#s.stash} WAITING`, action = "items" }
 	end
 	local _, price = clawStep(s)
-	if price and s.coins >= price then
+	-- play before upgrading: a new player meets the claw first
+	if price and s.coins >= price and not unplayed(s) then
 		return { step = 1, words = "Upgrade your claw at the sign beside it.", short = "Upgrade your claw!",
 			target = "clawUp", progress = 1, count = `UPGRADE {coins(price)}`, action = "upgrade" }
 	end
 	local tier = s.tiers and s.tiers[s.tier]
 	local cost = if tier then tier.playCost else 0
+	if s.toy and s.coins < cost then
+		-- a Keeper is there to fill the gap between wins, so it is only asked for when a play costs too much
+		return { step = 2, words = `Short on coins? Smash {s.toy.name} for more.`, short = `Smash {s.toy.name}!`, target = "pad" }
+	end
 	if s.tier > 1 and s.coins < cost then
 		-- short for the newest rarity: a Common play is cheaper, and free when even that is too dear
 		local common = s.tiers[1].playCost
 		return { step = 1, words = if common > 0 then `Short on coins? Play Common for {coins(common)}.` else "Short on coins? Play Common for free.",
 			short = if common > 0 then "Play Common!" else "Play Common free!", target = "claw",
 			count = if common > 0 then `PLAY {coins(common)}` else "FREE PLAY" }
+	end
+	if tier and tier.ticket then
+		-- say it is free, and how many of those they hold; no bar, there is nothing to save for
+		local held = s.tickets or 0
+		return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
+			count = `FREE PLAY, {coins(held)} {if held == 1 then "TICKET" else "TICKETS"}` }
 	end
 	return { step = 1, words = "Win a toy from your claw machine.", short = "Win a toy!", target = "claw",
 		progress = if cost > 0 then math.clamp(s.coins / cost, 0, 1) else 1,
@@ -128,7 +144,7 @@ function Goals.now(s: any, away: boolean?, cart: boolean?): Goal?
 	-- until their first win a player may not know which Arcade is theirs, so finding it comes first
 	if away and next(s.won) == nil then
 		local color = ArcadeColors.List[s.plot].name
-		return { step = goal.step, words = if s.toy then `Go to your {color} Arcade! A toy is waiting.` else `Go to your {color} Arcade!`,
+		return { step = goal.step, words = if s.toy and not s.toy.keeper then `Go to your {color} Arcade! A toy is waiting.` else `Go to your {color} Arcade!`,
 			short = `Go to your {color} Arcade!`, target = "door", count = `THE {string.upper(color)} DOOR`, action = "home" }
 	end
 	if away and cart and s.cart and goal.target == "sell" then

@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FrameCost = require(Shared:WaitForChild("FrameCost"))
 local Aim = require(Shared:WaitForChild("Aim"))
+local Keepers = require(Shared:WaitForChild("Keepers"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local VoxelGrid = require(Shared:WaitForChild("VoxelGrid"))
 
@@ -43,7 +44,7 @@ end
 
 -- the toy's voxels that are still on it, or nil while it cannot be read
 local function read(toy: Instance): any
-	local module = Shared:WaitForChild("Toys"):FindFirstChild(toy.Name)
+	local module = Keepers.module(toy.Name)
 	local floor, scale = toy:GetAttribute("Floor"), toy:GetAttribute("Scale")
 	local body = toy:FindFirstChild("Body")
 	if not module or not floor or not scale or not body then

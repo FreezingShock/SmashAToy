@@ -15,9 +15,12 @@ local Hud = require(Client.Hud)
 local Impact = require(Client.Impact)
 local Meter = require(Client.Meter)
 local Music = require(Client.Music)
+local Particles = require(Client.Particles)
 local React = require(Client.React)
 local Voxels = require(Client.Voxels)
 local Weapons = require(Client.Weapons)
+
+local CONFETTI = { Color3.fromRGB(255, 90, 200), Color3.fromRGB(255, 215, 64), Color3.fromRGB(80, 230, 255) }
 
 return {
 	cooldown = function(data)
@@ -31,6 +34,18 @@ return {
 		local info = Tools.get(data.tool)
 		local character = (data.who or Players.LocalPlayer).Character
 		Attack.launch(character, info, data.to, data.delay, data.free)
+		if data.bought and not data.who then
+			CombatCam.strike(info, data.to, nil, nil, 1) -- a bought bomb has no swing before it to turn the camera
+		end
+	end,
+	-- the Confetti Pop, and a toy finished with the Confetti Smash pass
+	confetti = function(data)
+		for i, color in CONFETTI do
+			task.delay((i - 1) * 0.12, Particles.play, "confetti", data.position, { color = color, scale = if data.toy then 1.3 else 1 })
+		end
+		if not data.toy then
+			Fx.play("news_good", 1.2)
+		end
 	end,
 	hit = function(data)
 		local info = Tools.get(data.tool) :: any
@@ -97,7 +112,8 @@ return {
 				end)
 			end
 		end
-		local sub = if data.owner then `You smashed {math.max(1, math.floor(data.share * 100 + 0.5))}% of {data.owner}'s toy`
+		local sub = if data.keeper then `{data.name} will be back in {data.keeper} seconds`
+			elseif data.owner then `You smashed {math.max(1, math.floor(data.share * 100 + 0.5))}% of {data.owner}'s toy`
 			elseif data.twin then `{data.name}: a Twin Core, worth double`
 			elseif data.helpers then `Grab the Core! With {data.helpers}`
 			else `{data.name}: grab the Core`

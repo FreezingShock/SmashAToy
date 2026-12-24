@@ -92,6 +92,7 @@ local state = {
 		record(3, byRarity.Common[4], 0.35, nil, nil), record(4, byRarity.Rare[5], 1, "galaxy", "tiny") },
 	stashMax = Rules.StashMax, tools = data.tools, toolLevels = data.toolLevels, settings = {}, won = data.won, seen = { claw = true }, claimed = {},
 	grabs = 12, plot = 1, expansion = 0, workers = data.workers, toy = { id = onPad.id, name = onPad.name, number = 1, power = onPad.power, mult = 1.1, rarity = "Common", left = 600, total = 1000 }, loose = 0, playing = false,
+	keepers = { pinata_pal = true, bop_bear = true }, keeperOut = "pinata_pal", keeperClock = 0,
 	crew = data.crew, workerRoom = 0, workerTickets = 2, workerSince = 3, workerRolls = 4, store = { boosts = {}, passes = {}, purchases = {}, member = false, restricted = false, testing = false, earned = 24310, scale = 2 },
 }
 
@@ -147,7 +148,7 @@ end)
 -- UPGRADES, a number being how many windows further down it is, then the shop as it is now, and as if it were open:
 -- "live" for anyone, "mine" for a member who owns a few things, and the pages of an item, a gift and the cart.
 local Store, StoreIds = load("Store"), load("StoreIds")
-for section, pages in { tools = 1, gear = 0, workers = 0 } do
+for section, pages in { tools = 1, gear = 0, keepers = 0, workers = 0 } do
 	for page = 0, pages do
 		shoot(`upgrades-{section}` .. (if page > 0 then tostring(page) else ""), function(root, compact)
 			local panel = screen("Upgrades").panel(root, compact, actions, section)
@@ -321,6 +322,16 @@ for name, window in { ["prizes-notice"] = true, ["crew-win"] = false } do
 		return { draw = function() end }
 	end)
 end
+-- a charm found, at the longest line there is
+shoot("charm-found", function(root, compact)
+	local Popups = screen("Popups")
+	Popups.mount(root, load("HudLayout").get(if compact then 844 else 1280, if compact then 390 else 720, compact))
+	Popups.place({ x = 0.5, inset = 0, top = 60, low = false })
+	Popups.banner({ kind = "charm", charm = "headphones", rarity = "Rare", text = "Headphones", level = 3, seconds = 3.2,
+		sub = "New charm! Arcade Bits 4/4. Row complete!" })
+	Mock.step(0.9)
+	return { draw = function() end }
+end)
 state.coins = data.coins
 shop("live-empty", nil, { "CartButton" })
 shop("live-cart", nil, { "Cart_boom_box", "PageCart", "PageBack", "Cart_double_coins", "PageCart", "PageBack", "Cart_boost_power", "PageCart", "PageBack",
@@ -403,6 +414,22 @@ bookPage("rare", { "Set_toys:Rare" })
 bookPage("tools", { "TOOLS", "Entry_anvil" })
 bookPage("machines", { "MACHINES" })
 bookPage("traits", { "TRAITS", "Entry_trait_galaxy" })
+-- charms: a full row to claim, one claimed, one found just now, the rest partly there
+bookPage("charms", { "CHARMS" }, function(s: any)
+	local before, claimed = s.charms, s.claimed
+	s.charms, s.claimed = {}, table.clone(claimed)
+	s.claimed["charms:Common:full"] = true
+	for i, row in load("Charms").Rows do
+		for j, charm in row.charms do
+			if i <= 2 or (i * 3 + j * 5) % 7 < 7 - i then
+				s.charms[charm.id] = true
+			end
+		end
+	end
+	return function()
+		s.charms, s.claimed = before, claimed
+	end
+end)
 bookPage("sizes", { "TRAITS", "Page_SIZES", "Entry_size_huge" })
 -- a rich, finished collection: a very long coin count, every reward claimed and big numbers
 local function rich(s: any)

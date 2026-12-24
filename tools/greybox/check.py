@@ -22,6 +22,9 @@ def sized(i, level):
         i["x"] -= (size["w"] - base) / 2
     elif wall == "front-right":
         i["x"] += (size["w"] - base) / 2
+    elif wall == "back-right":
+        i["x"] += (size["w"] - base) / 2
+        i["z"] -= size["d"] - base
     elif wall == "right":
         i["x"] += (size["w"] - base) / 2
         i["w"] += level * L["shelfGrowth"]

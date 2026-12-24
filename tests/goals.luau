@@ -19,7 +19,7 @@ local Goals, Economy, Tools, HudLayout = load("Goals"), load("Economy"), load("T
 
 local function state(over: { [string]: any }?): any
 	local s: any = {
-		coins = 0, sold = true, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
+		coins = 0, sold = true, grabs = 1, bagValue = 0, bagVoxels = 0, capacity = 220, loose = 0, stash = {}, playing = false, tier = 1, clawStage = 1,
 		tiers = { { playCost = 20 } }, tools = { hammer = true }, toolLevels = {}, workers = {}, crew = {},
 		upgrades = { claw = { level = 0, cost = 45 }, bag = { level = 0, cost = 35 },
 			buyer = { level = 0, cost = 80 }, room = { level = 0, cost = 600 } },
@@ -86,6 +86,15 @@ check(goal.count == "FREE PLAY" and not string.find(goal.words, "Common"), "a ti
 local stage = Economy.ToyTiers[1].stageCost[1]
 id, goal = step({ coins = stage })
 check(goal.target == "clawUp" and goal.action == "upgrade" and goal.count == `UPGRADE {stage}`, "no upgrade step")
+-- a new player is sent to the claw first, however many coins they have
+id, goal = step({ coins = stage, grabs = 0 })
+check(id == "win" and goal.target == "claw", "asked to upgrade before the first claw play")
+check(select(2, step({ coins = stage, grabs = 0, won = { x = 1 } })).target == "clawUp", "the upgrade step comes after the first win")
+-- a ticket play says it is free, and how many there are
+id, goal = step({ tickets = 3, tiers = { { playCost = 0, ticket = true } } })
+check(goal.count == "FREE PLAY, 3 TICKETS" and goal.progress == nil, "a ticket play: " .. tostring(goal.count))
+id, goal = step({ tickets = 1, tiers = { { playCost = 0, ticket = true } } })
+check(goal.count == "FREE PLAY, 1 TICKET", "one ticket: " .. tostring(goal.count))
 check(step({ coins = stage, toy = { name = "x", left = 1, total = 2 } }) == "smash", "not while there is a toy to smash")
 id, goal = step({ coins = stage - 1 })
 check(goal.target == "claw", "not before it can be paid")

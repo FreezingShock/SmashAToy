@@ -390,7 +390,7 @@ end
 local function filmClaw()
 	mark("aim")
 	if args.ticket then -- the start of a game is not recorded, so its ticket goes in again here
-		Mock.require(client:FindFirstChild("TicketStand")).feed()
+		Mock.require(client:FindFirstChild("PlayStand")).feed("tickets")
 	end
 	claw:steer(pit[1].x + 0.6, pit[1].z + 1)
 	claw:steer(pit[spot].x + (tonumber(args.off or "0") :: number), pit[spot].z)

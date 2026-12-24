@@ -8,7 +8,7 @@ Pick a rarity and pay, steer the claw over the toy you want, drop it, see where 
 
 ## Start
 
-A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain Common takes about two hits), parts magnet level 3 and a paper sack that holds 450 parts, two Common toys (`Economy.Start`, `Economy.Upgrades.bag`). The free first toy is Sir Quackers, which one hit cannot finish. A save below that is raised to the hammer and magnet levels and gets no coins. Starting levels never count toward the store's decorations.
+A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain Common takes about two hits), parts magnet level 3 and a paper sack that holds 450 parts, two Common toys (`Economy.Start`, `Economy.Upgrades.bag`). The free first toy is Sir Quackers, which takes about 7 hits, and the first Common won from the claw about 5 (`shared/Starter`). A save below that is raised to the hammer and magnet levels and gets no coins. Starting levels never count toward the store's decorations.
 
 ## Claw
 
@@ -31,6 +31,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Plus or the older Premium. Never sold.
 - Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99. Never sold.
 - Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 500,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
+- Keepers ([card](../areas/toys.md#keepers)): four toys bought for 14,500 to 320,000 coins that rebuild 60 seconds after each smash and pay 25% of a plain toy. `python design/economy_sim.py --keepers`: a minute spent on one earns 16 to 21% of a minute of winning toys, so a player who stops for every rebuild reaches Divine after 77 minutes instead of 62. Even at 50% it would be 73.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. Selling happens at the counter in your own plot.
 
 ## Progression

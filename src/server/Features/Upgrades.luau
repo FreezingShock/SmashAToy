@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Economy = require(Shared.Economy)
+local Keepers = require(Shared.Keepers)
 local Rooms = require(Shared.Rooms)
 local Rules = require(Shared.Rules)
 local Tools = require(Shared.Tools)
@@ -14,6 +15,7 @@ local ClawUpgrade = require(Server.ClawUpgrade)
 local Gear = require(Server.Gear)
 local Room = require(Server.Room)
 local Sessions = require(Server.Sessions)
+local ToyPad = require(Server.ToyPad)
 
 type Session = Sessions.Session
 
@@ -73,6 +75,29 @@ handlers.expand = function(session)
 		session.dirty = true
 	else
 		Buying.short(session, Rules.expansionCost(session.data, Economy))
+	end
+end
+
+-- a Keeper: paid for once, and out on the pad at once
+handlers.buyKeeper = function(session, id)
+	local keeper = Keepers.get(id)
+	if not keeper or session.data.keepers[keeper.id] or Buying.playing(session) then
+		return
+	end
+	if not Keepers.buy(session.data, Economy, keeper.id) then
+		Buying.short(session, Economy.Keepers.cost[keeper.id])
+		return
+	end
+	ToyPad.changeKeeper(session, keeper.id)
+	session.dirty = true
+	send(session.player, "bought", { key = "keeper", id = keeper.id })
+	toast(session.player, `{keeper.name} is yours to keep!`, "good", { kind = "keeper", toy = keeper.id })
+end
+
+-- which one stands on the pad; "" puts it away
+handlers.putKeeper = function(session, id)
+	if type(id) == "string" and not Buying.playing(session) then
+		ToyPad.changeKeeper(session, id)
 	end
 end
 

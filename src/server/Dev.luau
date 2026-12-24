@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Charms = require(Shared.Charms)
 local DevFlags = require(Shared.DevFlags)
 local DevPresets = require(Shared.DevPresets)
 local FrameCost = require(Shared.FrameCost)
@@ -17,6 +18,7 @@ local Workers = require(Shared.Workers)
 local Tools = require(Shared.Tools)
 
 local Server = script.Parent
+local CharmFinds = require(Server.CharmFinds)
 local ClawUpgrade = require(Server.ClawUpgrade)
 local Film = require(Server.Film)
 local Join = require(Server.Join)
@@ -111,7 +113,7 @@ local READ_ONLY = { help = true, state = true, pad = true, perf = true, report =
 
 function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
-		.. "queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
+		.. "charm ID (found now, beside the pad), queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
 		.. "advance {toys=}, stay, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
@@ -208,6 +210,15 @@ function commands.clear()
 	table.clear(s.data.vault)
 	s.dirty = true
 	return "cleared"
+end
+
+-- finds a charm as if a Core had held it
+function commands.charm(id: string)
+	local s = session()
+	local charm = assert(Charms.get(id), `no charm "{id}"`)
+	s.data.charms[id] = true
+	CharmFinds.show(s, charm, s.plot.padPosition + Vector3.new(0, 0.6, 0))
+	return `{Charms.count(s.data.charms)} of {Charms.Total} charms`
 end
 
 function commands.queue(ids: { string })
