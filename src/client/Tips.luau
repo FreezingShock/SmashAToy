@@ -445,12 +445,12 @@ function Tips.shelf(tier: any): Tip?
 	for _, toy in tier.toys do
 		found += if toy.won > 0 then 1 else 0
 	end
-	local chance = Pool.odds(Economy, state.tier, mine.stage or 1)[index]
+	local chance = Pool.odds(Economy, state.tier, mine.stage or 1, { luck = state.luck ~= nil and state.luck.other > 1 })[index]
 	return { title = `{tier.rarity} Toys`, kicker = "In your claw machine", icon = "machine", rarity = tier.rarity,
 		bar = { share = found / math.max(1, #tier.toys), face = if found == #tier.toys then "lime" else "cyan" },
 		rows = {
 			{ icon = "toys", name = "Toys won", value = `{found} of {#tier.toys}` },
-			{ icon = "luck", name = "Chance of one", value = Pool.oneIn(chance / 100) },
+			{ icon = "luck", name = "Chance of one", value = Pool.said(chance / 100) },
 			{ icon = "coin_bag", name = "Toys pay about", value = coins(Economy.ToyTiers[index].value * Economy.Worth * Pool.pay(Economy, state.tier, mine.stage or 1)) },
 		} }
 end

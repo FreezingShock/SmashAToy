@@ -67,7 +67,6 @@ export type Plot = {
 	decor: Folder,
 	sign: TextLabel,
 	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, chute: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
-	gear: GearStands.Prompts, -- buying each gear where it stands
 }
 
 export type Hall = {
@@ -287,7 +286,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	Conveyor.build(model, origin * CFrame.new(Layout.smashBay.x, 0, Layout.smashBay.z), accent)
 	local _, sellPrompt = SellStand.build(model, itemFrame(origin, item(Layout.items, "sell")))
 	local shopPrompt = buildBoard(model, origin, accent)
-	local gear = GearStands.build(model, function(spec)
+	GearStands.build(model, function(spec)
 		return itemFrame(origin, spec)
 	end, accent)
 	-- a play starts at the stand beside its machine
@@ -335,7 +334,6 @@ local function buildPlot(root: Folder, index: number): Plot
 		decor = folder(model, "Decor"),
 		sign = sign,
 		prompts = { claw = play.claw, clawUp = upPrompt, drop = play.drop, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
-		gear = gear,
 	}
 end
 
