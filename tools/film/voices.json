@@ -23,5 +23,15 @@
   "about": "Tiny excited goblin",
   "like": "A tiny, squeaky, hyperactive cartoon goblin with a very high-pitched, scratchy, nasal voice. Greedy, sneaky and extremely excited, talking fast, with a cackle.",
   "says": "Hehehe! Mine, mine, all mine! Look at the shiny pieces! Hit it again, hit it again, quick, before they see us!"
+ },
+ "velvet": {
+  "about": "Warm, smooth grown woman, the granny's softer cousin",
+  "like": "A grown British woman of about fifty with a warm, smooth, low voice. Calm, soothing and unhurried, confident and playfully mischievous, with a soft chuckle. A steady voice, not shaky.",
+  "says": "Get toys at the claw machine for me, dear. Take your time. There we are. Now smash it. Can you sell it for me? Thank you, dear."
+ },
+ "honey": {
+  "about": "Calm younger adult, soft and cheeky",
+  "like": "A grown British woman of about thirty with a soft, rich, soothing voice. Relaxed storyteller pace, quietly confident, a little rebellious and amused. Clear and easy to understand.",
+  "says": "Get toys at the claw machine for me, dear. Take your time. There we are. Now smash it. Can you sell it for me? Thank you, dear."
  }
 }
