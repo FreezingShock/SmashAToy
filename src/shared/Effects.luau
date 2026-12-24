@@ -13,6 +13,10 @@
 --   flat    true: lies flat on the ground  radius  particles start this far out and fly inward
 --   tier    only for rarity tier this high or higher      flip  true: flips like paper
 --   along   true: stretched along the way it flies         z     studs toward the camera (- = behind)
+--   ahead   true: goes off facing the `way` the caller gives (a blow's direction): it flies that way, a
+--           `flat` ring stands across it, and `spots` lie in a circle across it
+--   floor   true: `spots` lie on the ground instead of facing the camera; `lift` degrees upward
+--   locked  true: goes along with what it is attached to, instead of being left hanging in the air
 --   box     { x, y, z }: looping particles start anywhere in this box, which follows the part
 --   drop    moves the box down this many studs
 --   spots   goes off in n places instead of one, `n` particles in each. Seen from the camera:
@@ -21,6 +25,8 @@
 --           `every` seconds between one place and the next; `skip` places taken at a time, for no clear order
 --           `way`: where they fly, clockwise. From a circle 0 is outward, 180 inward; from a line 0 is
 --           up. { a, b } goes from a to b over the places.
+local BlastEffects = require(script.Parent.BlastEffects)
+local MeleeEffects = require(script.Parent.MeleeEffects)
 local RevealEffects = require(script.Parent.RevealEffects)
 
 local Effects = {}
@@ -254,44 +260,6 @@ Effects.List = {
 		layer(SPARKS, { n = 20, speed = { 26, 52 }, size = { 2.2, 1.5, 0 }, life = { 0.2, 0.42 } }),
 		layer(CUBES, { n = 14, spread = 180, speed = { 10, 26 }, size = { 0.7, 0.6, 0.15 } }),
 		layer(STARS, { n = 8, tint = "white" }),
-	},
-	-- where the close-up weapons meet the toy
-	punch = { -- fists
-		layer(FLASH, { size = { 0.8, 2.4, 0.6 }, tint = { 255, 236, 200 } }),
-		layer(RING, { size = { 0.3, 3.4, 4.2 }, life = { 0.2, 0.2 }, tint = { 255, 236, 200 } }),
-		layer(STARS, { n = 3, tint = { 255, 225, 90 }, speed = { 8, 16 }, life = { 0.2, 0.35 } }),
-		layer(CUBES, { n = 4, size = { 0.35, 0.3, 0.1 }, speed = { 8, 16 }, tint = "white" }),
-	},
-	slam = { -- the fists' finisher
-		layer(FLASH, { size = { 2.5, 6, 2 }, tint = { 255, 220, 120 } }),
-		layer(RING, { size = { 1, 9, 12 }, life = { 0.35, 0.35 }, tint = { 255, 200, 90 } }),
-		layer(RING, { flat = true, size = { 0.8, 11, 14 }, life = { 0.45, 0.45 }, delay = 0.05, tint = "white" }),
-		layer(STARS, { n = 10, tint = { 255, 225, 90 }, speed = { 14, 28 } }),
-		layer(PUFF, { n = 9, size = { 0.8, 2.4, 3 }, speed = { 8, 16 } }),
-	},
-	pound = { -- hammer
-		layer(FLASH, { size = { 1.5, 4, 1 }, tint = { 255, 214, 90 } }),
-		layer(RING, { size = { 0.6, 6, 7.5 }, life = { 0.3, 0.3 }, tint = { 255, 214, 90 } }),
-		layer(PUFF, { n = 7, size = { 0.6, 1.8, 2.2 }, speed = { 5, 11 } }),
-		layer(SPARKS, { n = 8, tint = { 255, 235, 160 } }),
-	},
-	crack = { -- bat
-		layer(FLASH, { size = { 2, 5, 1.5 }, tint = "white" }),
-		layer(RING, { size = { 0.8, 7, 9 }, life = { 0.3, 0.3 }, tint = { 255, 150, 130 } }),
-		layer(STARS, { n = 9, tint = { 255, 225, 90 }, speed = { 14, 28 } }),
-	},
-	whack = { -- nunchucks
-		layer(RING, { size = { 0.3, 2.6, 3.2 }, life = { 0.18, 0.18 }, tint = { 140, 255, 170 } }),
-		layer(STARS, { n = 4, tint = "white", speed = { 6, 14 }, life = { 0.2, 0.35 } }),
-	},
-	sawdust = {
-		layer(SPARKS, { n = 6, spread = 50, speed = { 16, 32 }, pull = -40, tint = { 255, 200, 90 } }),
-		layer(PUFF, { n = 1, size = { 0.4, 1.1, 1.5 }, life = { 0.35, 0.6 } }),
-	},
-	shavings = { -- drill
-		layer(SPARKS, { n = 4, spread = 180, speed = { 12, 24 }, tint = { 255, 225, 120 } }),
-		layer(CUBES, { n = 3, spread = 90, size = { 0.35, 0.3, 0.1 }, speed = { 8, 16 }, tint = { 215, 220, 232 } }),
-		layer(PUFF, { n = 2, size = { 0.4, 1.3, 1.7 }, life = { 0.35, 0.6 } }),
 	},
 	crumbs = { -- chompers
 		layer(CUBES, { n = 6, size = { 0.45, 0.4, 0.15 }, speed = { 6, 13 }, tint = "white" }),
@@ -560,6 +528,12 @@ Effects.Screen = {
 -- the name of a rarity's own effect, in both lists
 function Effects.reveal(rarity: string): string
 	return "reveal_" .. string.lower(rarity)
+end
+local BASES = { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS, GLINT = GLINT }
+for _, more in { BlastEffects(layer, BASES), MeleeEffects(layer, BASES) } do
+	for name, layers in more do
+		Effects.List[name] = layers
+	end
 end
 for rarity, layers in RevealEffects(layer, { STARS = STARS, CUBES = CUBES, RING = RING, FLASH = FLASH, PUFF = PUFF, CONFETTI = CONFETTI, SPARKS = SPARKS }) do
 	local screen = {}

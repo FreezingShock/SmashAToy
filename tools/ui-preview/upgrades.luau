@@ -40,7 +40,7 @@ if sheet then
 	local rows: { (number) -> any } = {}
 	for _, tool in Tools.List do
 		table.insert(rows, function(tier)
-			return UpgradeShow.fromSpecs(TierLook.dress(ToolModels[tool.id], tier))
+			return UpgradeShow.fromSpecs(ToolModels.dressed(tool.id, tier))
 		end)
 	end
 	for _, id in Economy.GearOrder do

@@ -22,7 +22,7 @@ local function plain(specs: { any }): { any }
 		local rot = spec.rot or { 0, 0, 0 }
 		local cf = roblox.CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
 		table.insert(parts, { name = spec.name or "Part", size = spec[1], pos = spec[2], color = spec[3], material = spec[4], shape = spec[5],
-			transparency = spec.transparency, matrix = { select(4, cf:GetComponents()) } })
+			transparency = spec.clear, matrix = { select(4, cf:GetComponents()) } })
 	end
 	return parts
 end

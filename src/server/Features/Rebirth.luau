@@ -31,7 +31,7 @@ local SHUT = 5 -- seconds from there until the doors have shut and the next toy 
 local OUT = CFrame.new(0, 3.5, 26) * CFrame.Angles(0, math.pi, 0) -- where it is put back: in front of the pad, facing the door
 
 -- what a player may ask for while they are down there
-local BELOW = { star = true, surface = true, setting = true, ready = true }
+local BELOW = { star = true, surface = true, setting = true, ready = true, admin = true }
 
 function Rebirth.allows(kind: string): boolean
 	return BELOW[kind] == true

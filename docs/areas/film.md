@@ -11,6 +11,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - Film on the `film` test save only; the director refuses a real one.
 - Show only what the game does. A number on screen comes from the take (`"to": "sale"`), and a card's line from the item's own text.
 - The game is out: endings and captions say "out now". No prices or Robux.
+- The game page's video (`videos/game-page.json`) is the exception to the voice and the endings: 16:9, music and short captions only, because Roblox refuses voices, claims and ads there. `edit.py` checks it.
 - The user sees the whole script and says yes before anything is voiced, filmed or cut (`make.py` asks for its code).
 - Words stay below y=150, above y=1450 and out of the right 140 pixels: the apps cover the rest.
 - A cheeky, rebellious grown woman reads every new video, in the `velvet` voice (the six older ones keep the British granny): she bosses the player around (win, smash, sell), each ask bigger, keeps asking and says "dear". Calm and playful, never flirty or suggestive. Captions are written the way she talks.
@@ -31,6 +32,7 @@ Filming the real game for short vertical videos, and cutting them. Studio only: 
 - Hired workers finish a toy in about 5 seconds, before the player swings. A shot sends them home unless it says `crew`; then `does` puts the toy down when the camera rolls.
 - Look at the marks before the picture: a weapon shot without a `launch` was still recharging (the nuke needs 25 s), and a `finish` before the first `hit` was not the player.
 - A camera ends up 1.35 to 2 times as far out as its numbers. Keep it within 42 studs of the pad's middle, or it films the inside of a stand.
+- The user found the first wide cut too zoomed in and its captions too small: `FilmShots.BackWide` and the wide caption size (156) are set for that. Check captions at a phone's width, 390 pixels.
 - Plan cuts from the half-size copies (`takes.py`); the finals come from the PC and fall on the same moments.
 - The magenta slate gives each take its exact zero. Log times only find the right slate.
 - Hugging Face's normal download makes symbolic links, which Windows refuses without Developer Mode. Download with `local_dir` and load from that folder.
