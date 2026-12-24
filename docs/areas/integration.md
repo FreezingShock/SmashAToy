@@ -16,6 +16,7 @@ Merging thread branches, the docs, the checks and repo tooling.
 - In tests, change a shared module through `Mock.require`; `Mock.run` returns a separate copy.
 - The mock calls its own instance methods before a service stand-in, so `CollectionService:AddTag` and `instance:AddTag` share one function there.
 - Before the cards were split, one UI card owned over 40 files and was edited in 38 commits, and its conflicts held up at least three pull requests in one night.
+- Cloud sessions can't write commit statuses or read a repo's environments and secrets (the proxy refuses), but can start a `workflow_dispatch` workflow.
 
 ## Gaps
 
