@@ -3,6 +3,7 @@ return {
 	hit = 0.24,
 	grip = 0,
 	far = true,
+	thrown = true,
 	jolt = { 0.9, 0 },
 	tip = { 0, 0, -1.06 },
 	points = { muzzle = { 0, 0, -1.06 } },

@@ -24,3 +24,8 @@ Targets for smashing and feedback. The numbers come from the [Orvale handoff](..
 
 1. Real hit sounds with variation and limits.
 2. Judge the hit freeze, kick and layered sounds in Studio.
+
+## Finishing blow
+
+- The finishing blow is screen only (client/FinalSmash): slow motion (client/SlowMo), two cuts, lit drops. The whole scene only for a first smash, Rare+ or Huge/Colossal, never a Keeper (`FinalSmash.worth`); the rest get a 0.35 s catch that holds nothing up. Anything new that moves by the clock near the toy should read `SlowMo.rate()`.
+- Signs have `CanQuery` off, so no ray or bounds query finds them: the finishing shot tests the parts round the pad itself, picks its two places clear of them, and cuts there and back without travelling.

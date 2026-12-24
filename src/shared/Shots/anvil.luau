@@ -58,10 +58,11 @@ function Anvil.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 		local main, second, hot = Kit.tints(shot, Color3.fromRGB(255, 190, 80), Color3.fromRGB(150, 180, 255), Color3.fromRGB(255, 246, 214))
 		local bang = Kit.ramp(since, 0, 0.34)
 		if bang < 1 then
-			Kit.sheet(put, "bang", "Flare", land, big * (1.6 + 2.4 * Kit.out(bang)), hot, Kit.calm(shot, 0.05 + 0.95 * bang))
-			Kit.sheet(put, "bangglow", "Flash", land, big * 3.4, main, Kit.calm(shot, 0.3 + 0.7 * bang))
+			Kit.sheet(put, "bang", "Flare", land, big * (1.2 + 2 * Kit.out(bang)), hot, Kit.calm(shot, 0.05 + 0.95 * bang))
+			Kit.sheet(put, "bangglow", "Flash", land, big * 2.4, main, Kit.calm(shot, 0.45 + 0.7 * bang))
 			Kit.flat(put, "crush", "Ring", CFrame.new(land), big * (1 + 4.4 * Kit.out(bang)), hot, 0.02 + 0.98 * bang)
 		end
+		Kit.spikes(put, shot, "spike", since, land, big * 1.3, 8, 0.28, main, second)
 		Kit.shock(put, shot, "ring", since - 0.05, Vector3.new(land.X, shot.floor + 1, land.Z), big * 1.5, 0.45, main, second)
 		Kit.debris(put, shot, "chip", since, land, big * 0.8, 7, 0.75, main, second)
 		local n = Kit.count(shot, 10)

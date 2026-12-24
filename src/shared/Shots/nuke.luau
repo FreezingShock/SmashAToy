@@ -47,9 +47,9 @@ local function cloud(shot: Kit.Shot, t: number, put: Kit.Put)
 	local flash = Kit.ramp(t, 0, 0.5)
 	if flash < 1 then
 		local blink = if shot.calm then 0 else 0.35 * math.max(0, math.sin(flash * math.pi * 3))
-		Kit.sheet(put, "flash", "Flash", base + Vector3.new(0, 4, 0), 24 + 40 * Kit.out(flash), main, Kit.calm(shot, math.min(1, 0.05 + 0.95 * flash + blink)))
+		Kit.sheet(put, "flash", "Flash", base + Vector3.new(0, 4, 0), 20 + 36 * Kit.out(flash), second, Kit.calm(shot, math.min(1, 0.05 + 0.95 * flash + blink)))
 		Kit.sheet(put, "star", "Flare", base + Vector3.new(0, 4, 0), 16 + 30 * Kit.out(flash), hot, Kit.calm(shot, flash))
-		put("dome", "NeonBall", CFrame.new(base + Vector3.new(0, 2, 0)), Vector3.one * (6 + 30 * Kit.out(flash)), hot, Kit.mix(if shot.calm then 0.88 else 0.55, 1, flash))
+		put("dome", "NeonBall", CFrame.new(base + Vector3.new(0, 2, 0)), Vector3.one * (6 + 30 * Kit.out(flash)), main, Kit.mix(if shot.calm then 0.88 else 0.72, 1, flash))
 	end
 	local rise = Kit.out(Kit.ramp(t, 0, 1.15))
 	local top = base + Vector3.new(0, high * rise, 0)
@@ -60,13 +60,29 @@ local function cloud(shot: Kit.Shot, t: number, put: Kit.Put)
 	Kit.sheet(put, "capcore", "Flash", top - Vector3.new(0, 2.5, 0), 17 * rise, main, Kit.calm(shot, 1 - 0.6 * heat + throb))
 	Kit.sheet(put, "footglow", "Glow", base + Vector3.new(0, 2, 0), 20, main, Kit.calm(shot, 1 - 0.7 * heat))
 	Kit.flat(put, "scorch", "Pool", low, 34, second, Kit.calm(shot, 1 - 0.75 * heat))
+	-- a pillar of fire up the middle, and it goes off twice more up there
+	Kit.ray(put, "pillar", base - Vector3.new(0, 3, 0), top + Vector3.new(0, 3, 0), 11 * rise, second, Kit.calm(shot, 1 - 0.75 * heat))
+	Kit.ray(put, "pillarcore", base - Vector3.new(0, 2, 0), top, 5 * rise, hot, Kit.calm(shot, 1 - 0.7 * heat))
+	Kit.spikes(put, shot, "spike", t, base + Vector3.new(0, 4, 0), 15, 10, 0.42, main, second)
+	for i = 1, Kit.count(shot, 3) do
+		local x = Kit.ramp(t, 0.45 + i * 0.24, 0.85 + i * 0.24)
+		if x > 0 and x < 1 then
+			local a = i * 2.1 + shot.seed
+			local spot = top + Vector3.new(math.cos(a) * 6, 1, math.sin(a) * 6)
+			Kit.sheet(put, "again" .. i, "Flash", spot, 11 + 9 * Kit.out(x), if i == 2 then second else main, Kit.calm(shot, 0.15 + 0.85 * x))
+			if shot.detail > 0.6 then
+				Kit.sheet(put, "againstar" .. i, "Flare", spot, 7 + 10 * Kit.out(x), hot, Kit.calm(shot, 0.1 + 0.9 * x))
+			end
+			Kit.sheet(put, "againring" .. i, "Wave", spot, 4 + 20 * Kit.out(x), if i == 2 then main else second, 0.1 + 0.9 * x)
+		end
+	end
 	-- the stem, always climbing, wide at the foot
 	local stem = Kit.count(shot, 18)
 	for i = 1, stem do
 		local x = (i / stem + t * 0.55) % 1
 		local a = i * 2.4 + t * 2.2 + x * 2
 		local r = 1.3 + 2.6 * (1 - x) ^ 3
-		local color, look = Kit.fire(math.clamp(0.06 + t * 0.2 + (x - 0.5) * 0.2 + 0.12 * Kit.rand(shot.seed, i + 5), 0, 0.98), tier)
+		local color, look = Kit.fire(math.clamp(0.06 + t * 0.16 + (x - 0.5) * 0.2 + 0.12 * Kit.rand(shot.seed, i + 5), 0, 0.98), tier)
 		put("stem" .. i, look, CFrame.new(base + Vector3.new(math.cos(a) * r, x * high * rise, math.sin(a) * r)) * Kit.tumble(shot.seed, i, t * 0.4),
 			Vector3.one * math.max(0.05, 3 * math.min(1, t * 8) * fade), color)
 	end
@@ -77,7 +93,7 @@ local function cloud(shot: Kit.Shot, t: number, put: Kit.Put)
 		local a = i * 2.39996 + t * 0.35
 		local roll = i * 1.7 - t * 3.6
 		local r = ring + math.cos(roll) * thick
-		local cool = math.clamp(0.02 + t * 0.2 + 0.3 * (0.5 + 0.5 * math.cos(roll)) + 0.12 * Kit.rand(shot.seed, i + 9), 0, 0.98)
+		local cool = math.clamp(0.02 + t * 0.15 + 0.3 * (0.5 + 0.5 * math.cos(roll)) + 0.12 * Kit.rand(shot.seed, i + 9), 0, 0.98)
 		local color, look = Kit.fire(cool, tier)
 		put("cap" .. i, look, CFrame.new(top + Vector3.new(math.cos(a) * r, math.sin(roll) * thick, math.sin(a) * r)) * Kit.tumble(shot.seed, i + 30, t * 0.4),
 			Vector3.one * math.max(0.05, (2.3 + 1.4 * Kit.rand(shot.seed, i)) * math.min(1, t * 6) * fade), color)
@@ -85,6 +101,11 @@ local function cloud(shot: Kit.Shot, t: number, put: Kit.Put)
 	if t < 1.1 then
 		local color, look = Kit.fire(math.min(0.98, 0.03 + t * 0.45), tier)
 		put("crown", if look == "Neon" then "NeonBall" else "Ball", CFrame.new(top + Vector3.new(0, 1, 0)), Vector3.one * math.max(0.05, 9 * rise * (1 - (t / 1.1) ^ 3)), color)
+	end
+	-- a belt of light turning round the cap
+	for i = 1, Kit.count(shot, 2) do
+		local tilt = CFrame.new(top) * CFrame.Angles(0, t * (if i == 1 then 1.1 else -0.8), 0) * CFrame.Angles(math.rad(7 * i), 0, 0)
+		Kit.flat(put, "belt" .. i, "Ring", tilt, (21 + 4 * i) * rise, if i == 1 then main else second, 1 - 0.8 * heat)
 	end
 	-- rings of cloud: one slides down the stem, one is pushed out over the cap
 	local collar = Kit.ramp(t, 0.25, 1.5)

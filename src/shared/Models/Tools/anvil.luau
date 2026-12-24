@@ -68,7 +68,7 @@ return function(tier: number): { any }
 		k:gem(Vector3.new(-0.4, 2.42, 0.1), Vector3.new(-0.6, 1, -0.2), 0.62, k.glow2)
 	end
 	if tier >= 5 then
-		k:orbit(at(0, 1.66, 0.1) * CFrame.Angles(math.rad(10), 0, math.rad(14)), 1.5, 10, 0.18)
+		k:orbit(at(0, 1.66, 0.1) * CFrame.Angles(math.rad(10), 0, math.rad(14)), 1.32, 10, 0.18)
 	end
 	return k.list
 end

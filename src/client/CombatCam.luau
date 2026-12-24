@@ -130,7 +130,7 @@ local function clearWeapon(eye: Vector3?)
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	if tool ~= held_ or not eye then
 		for _, part in blades do
-			part.LocalTransparencyModifier = 0
+			part.LocalTransparencyModifier = if part:GetAttribute("Away") then 1 else 0
 		end
 		held_ = nil
 		table.clear(blades)
@@ -148,7 +148,8 @@ local function clearWeapon(eye: Vector3?)
 	end
 	for _, part in blades do
 		local far = (part.Position - eye).Magnitude - part.Size.Magnitude / 2
-		local amount = math.round(math.clamp((TOOL_WHOLE - far) / (TOOL_WHOLE - TOOL_GONE), 0, 1) * 10) / 10
+		local amount = if part:GetAttribute("Away") then 1 -- thrown (Attack.hide)
+			else math.round(math.clamp((TOOL_WHOLE - far) / (TOOL_WHOLE - TOOL_GONE), 0, 1) * 10) / 10
 		if part.LocalTransparencyModifier ~= amount then
 			part.LocalTransparencyModifier = amount
 		end

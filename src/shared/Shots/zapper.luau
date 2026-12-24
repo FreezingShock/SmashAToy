@@ -64,7 +64,15 @@ function Zapper.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 		Kit.sheet(put, "strikering", "Wave", shot.to, 1 + 9 * Kit.out(y), second, 0.05 + 0.95 * y)
 	end
 	Kit.flat(put, "burn", "Ring", CFrame.new(shot.to.X, shot.floor + 0.2, shot.to.Z), 3 + 14 * Kit.out(x), main, 0.2 + 0.8 * x)
+	Kit.spikes(put, shot, "spike", since, shot.to, 3.4, 8, 0.24, main, second)
 	Kit.debris(put, shot, "bit", since, shot.to, 2.6, 6, CRAWL, main, second)
+	-- the toy hums with it: rings slip up round it, one after the other
+	for i = 1, 3 do
+		local y = Kit.ramp(since, i * 0.07, 0.4 + i * 0.07)
+		if y > 0 and y < 1 then
+			Kit.flat(put, "hoop" .. i, "Ring", CFrame.new(shot.center.X, shot.floor + 0.4 + shot.half.Y * 2 * y, shot.center.Z), (shot.half.X + shot.half.Z) * (1.7 - 0.4 * y), if i == 2 then second else main, 0.05 + 0.95 * y ^ 2)
+		end
+	end
 	-- the charge hops across the toy's own blocks, starting at the hit
 	local bits = shot.bits
 	local reach = math.min(#bits // 2, Kit.count(shot, 7))

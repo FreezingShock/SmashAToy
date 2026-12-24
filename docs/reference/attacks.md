@@ -1,6 +1,6 @@
 # Attacks
 
-How a weapon swings, meets the toy and shows on every screen. The format of the data is at the top of `src/shared/AttackPose.luau`.
+How a weapon swings and hits. The data's format is at the top of `src/shared/AttackPose.luau`.
 
 | Piece | Where |
 |---|---|
@@ -9,9 +9,11 @@ How a weapon swings, meets the toy and shows on every screen. The format of the 
 | Effects of its own (optional) | `src/client/Attacks/<id>.luau`: functions `start`, `hit`, `launch`, `bite`, or any name in `events` |
 | Break pattern, power, cooldown | `src/shared/Cuts.luau`, `src/shared/Tools.luau` |
 
+Stages, glow and effects: [weapon stages](weapon-stages.md).
+
 ## What happens on a press
 
-1. The client plays the attack at once (`Attack.play`) and sends `swing`.
+1. The client plays the attack at once (`Attack.play`), the next of its `moves`, and sends `swing`.
 2. The server checks it, tells players within `Config.Attack.Tell` studs (`attack`), and waits `hit` seconds less the player's ping, so the break lands with the weapon.
 3. It strikes and sends `hit`. A weapon with a `delay` sends `launch` first and strikes `delay` later. Copies for other players carry `who`.
 
@@ -44,7 +46,7 @@ Hammer, bat, nunchucks, drill and saw have no fixed moves. `src/shared/Combo.lua
 
 ## Reaching the toy
 
-A close-up weapon's body jumps round the toy on screen only, through the root joint. The character itself stands at the edge of the pad: as it swings, `client/PadEdge` slides it straight out over the nearest side, to `Edge` studs from the pad and never further than `Stand` from the middle, so even a Colossal toy neither hides it nor is out of reach. A character already off the pad is not moved. With Reduce Motion on the body cannot jump, so it stands `Room` studs from the toy instead. Further than `Config.Attack.Dash` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn, and their character turns for real. With Reduce Motion on, nothing blinks, flips, rattles or freezes.
+A close-up weapon's body jumps round the toy on screen only, through the root joint. The character itself stands at the edge of the pad: as it swings, `client/PadEdge` slides it straight out over the nearest side, to `Edge` studs from the pad and never further than `Stand` from the middle, so even a Colossal toy neither hides it nor is out of reach. A character already off the pad is not moved. With Reduce Motion on the body cannot jump, so it stands `Room` studs from the toy instead. Further than `Config.Attack.Dash` the body blinks and leaves a ghost (`client/Ghost`). While it is away, `Rig.loosen` stops the limbs bumping into things or pulling on the character. Weapons marked `far` only turn, and their character turns for real. With it on, nothing blinks, flips, rattles or freezes.
 
 ## The hit
 
@@ -65,7 +67,7 @@ A swing holds on the blow (`freeze`; longer on a combo's last strike and the toy
 
 `client/CombatCam` moves the view while a player attacks their toy: quick moves when it is near, and past `SNAP` studs an instant cut that bounces into place, because long sweeps make people motion sick; the angles are `Shared/CombatShot`.
 
-- **Combos:** the first blows come from the player's side, and the camera stays about where the player has it, a little higher. When the body blinks to another side (`Combos.side`) the camera jumps with it, once, and settles again. It moves in between only if it has lost sight of the player. `CombatShot.seats` lists places that stand back by the size of the toy, all at one height for that toy (`level`), so no jump swaps high for low; the one that sees the player and most of the blows to come on that side wins. If the toy still gets in the way, the seat glides a few studs, never jumping twice within `HOLD` seconds. A pause under `Combo.wait` (0.9 s, or the weapon's interval plus 0.45) carries on the combo, the body and the view, so clicking for each strike looks like holding. Between jumps the view turns only when the player would leave the middle of the screen (`CombatShot.gaze`). Roblox pulls its own camera in to the player's head when something is close behind them; that must not count as first person (`firstPerson` in `client/CombatCam`), or the fight view switches off beside a big toy. What hangs overhead answers no ray, so `CombatShot.shaded` has the ceiling, its opening, the sign and the claws as numbers: change them there too. A new side moves it 26 to 46 degrees round the toy where there is room (`LEAST`, `MOST`), and the first move in is slow (`GENTLE`). The player's own weapon near the camera fades (`clearWeapon`). Loose parts within a few studs of the camera fade out and their price tags hide (`clearView` in `client/Voxels`). It looks at the player and the impact, never from near the floor, with no shake, zoom or tilt (`CombatCam.calm`). Nate asked for exactly this: a jump and a jolt with every blow was sickening, one steady angle was not wanted either.
+- **Combos:** the first blows come from the player's side, and the camera stays about where the player has it, a little higher. When the body blinks to another side (`Combos.side`) the camera jumps with it, once, and settles again. It moves in between only if it has lost sight of the player. `CombatShot.seats` lists places that stand back by the size of the toy, all at one height for that toy (`level`), so no jump swaps high for low; the one that sees the player and most of the blows to come on that side wins. If the toy still gets in the way, the seat glides a few studs, never jumping twice within `HOLD` seconds. A pause under `Combo.wait` (0.9 s, or the weapon's interval plus 0.45) carries on the combo, the body and the view, so clicking for each strike looks like holding. Between jumps the view turns only when the player would leave the middle of the screen (`CombatShot.gaze`). Roblox pulls its own camera in to the player's head when something is close behind them; that must not count as first person (`firstPerson` in `client/CombatCam`), or the fight view switches off beside a big toy. What hangs overhead answers no ray: `CombatShot.shaded` has the ceiling, its opening, the sign and the claws as numbers. Change them there too. A new side moves it 26 to 46 degrees round the toy where there is room (`LEAST`, `MOST`), and the first move in is slow (`GENTLE`). The player's own weapon near the camera fades (`clearWeapon`). Loose parts within a few studs of the camera fade out and their price tags hide (`clearView` in `client/Voxels`). It looks at the player and the impact, never from near the floor, with no shake, zoom or tilt (`CombatCam.calm`). Asked for exactly this: a jump and a jolt with every blow was sickening, one steady angle was not wanted either.
 - **Shots:** a wind-up over the shoulder, then the weapon's own scene: beside the rocket, up after the anvil and down with it, round the target and under the nuke, then back for the cloud. A shot module's `at` says where the flying thing is.
 - **Kept out of things:** the toy's box (`CombatShot.clear`), the ground, the player, and by a ray and an overlap check walls and other models. The spot that goes on screen is checked once more, since keeping off the toy can push it into a post. The last bit of the way home is left to Roblox's own camera.
 - **Attacking meanwhile:** nothing waits for the camera. `Plans` gives each shot a `rank`; a lesser attack takes the camera once the bigger one has landed (`lock`), an equal or bigger one at once.
@@ -74,7 +76,7 @@ A swing holds on the blow (`freeze`; longer on a combo's last strike and the toy
 
 ## Shots
 
-What a weapon shoots, throws or drops is a function of time in `src/shared/Shots/<id>.luau` (format in `Kit.luau`): where each piece is, and which particles, sounds and lights go off when. `src/client/Shots.luau` plays it for anyone near and `client/Attacks/<id>.luau` starts it. The server's break lands `delay` after the launch, so every blast is timed from there. `lune run tests/shots` checks each frame, the piece limit and Reduce flashing.
+What a weapon shoots, throws or drops is a function of time in `src/shared/Shots/<id>.luau` (format in `Kit.luau`): where each piece is, and which particles, sounds and lights go off when. `src/client/Shots.luau` plays it for anyone near and `client/Attacks/<id>.luau` starts it. The server's break lands `delay` after the launch, so every blast is timed from there. `lune run tests/shots` checks each frame, the limits and Reduce flashing. How to draw one: [shots](shots.md).
 
 ## Rules
 
@@ -84,4 +86,4 @@ What a weapon shoots, throws or drops is a function of time in `src/shared/Shots
 
 ## See it
 
-Film it: [previews](../guides/previews.md#weapons). Poses, breaks and timing are the game's own. Particles, loose parts and light are only close.
+[Film it](../guides/previews.md#weapons). Poses and timing are the game's own. Particles and light are only close.

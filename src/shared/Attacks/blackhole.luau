@@ -3,6 +3,7 @@ return {
 	hit = 0.2,
 	grip = 0,
 	far = true,
+	thrown = true,
 	tip = { 0, 2.2, 0 },
 	points = { muzzle = { 0, 2.2, 0 } },
 	joints = { ring = { at = { 0, 2.2, 0 } } },

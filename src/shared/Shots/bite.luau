@@ -46,9 +46,16 @@ function Bite.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	local x = Kit.ramp(since, 0, 0.26)
 	if x < 1 then
 		Kit.sheet(put, "clack", "Flare", shot.to, big * (2.4 + 3 * Kit.out(x)), hot, Kit.calm(shot, x))
-		Kit.sheet(put, "glow", "Flash", shot.to, big * 6, main, Kit.calm(shot, 0.25 + 0.75 * x))
+		Kit.sheet(put, "glow", "Flash", shot.to, big * 4.6, main, Kit.calm(shot, 0.25 + 0.75 * x))
 		Kit.sheet(put, "ring", "Wave", shot.to, big * (1.4 + 5 * Kit.out(x)), second, 0.05 + 0.95 * x)
 	end
+	Kit.spikes(put, shot, "spike", since, shot.to, big * 1.5, if big > 1.5 then 10 else 6, 0.24, main, second)
+	if big > 1.5 then
+		Kit.shock(put, shot, "shock", since, shot.to, big * 2, 0.45, main, second)
+	end
+	-- the bite stays lit for a moment
+	local mark = Kit.ramp(since, 0.05, GONE)
+	Kit.sheet(put, "mark", "Halo", shot.to, big * 3.2, main, 0.2 + 0.8 * mark)
 	-- crumbs, out to the sides
 	local n = Kit.count(shot, if big > 1 then 18 else 10)
 	for i = 1, n do

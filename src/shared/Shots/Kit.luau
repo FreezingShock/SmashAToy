@@ -229,10 +229,29 @@ function Kit.fire(x: number, tier: number?): (Color3, string)
 			break
 		end
 	end
-	return color, if x < 0.46 then "Neon" else "Plastic"
+	return color, if x < 0.54 then "Neon" else "Plastic"
 end
 
 Kit.BlastTime = 1.5
+
+-- spikes of light thrown straight out of a middle, long at once and then gone. `turn` leans them.
+function Kit.spikes(put: Put, shot: Shot, id: string, t: number, at: Vector3, radius: number, n: number, life: number, main: Color3, second: Color3, turn: CFrame?)
+	if t <= 0 or t >= life then
+		return
+	end
+	n = Kit.count(shot, n)
+	for i = 1, n do
+		local mine = life * (0.6 + 0.4 * Kit.rand(shot.seed, i + 400))
+		local x = t / mine
+		if x < 1 then
+			local a = (i + 0.6 * Kit.rand(shot.seed, i + 410)) / n * math.pi * 2
+			local way = Vector3.new(math.cos(a), if turn then 0 else Kit.rand(shot.seed, i + 420) * 1.3 - 0.25, math.sin(a)).Unit
+			way = if turn then turn:VectorToWorldSpace(way) else way
+			local far = radius * (1.7 + 1.5 * Kit.rand(shot.seed, i + 430))
+			Kit.ray(put, id .. i, at + way * far * Kit.out(x) * 0.35, at + way * far * Kit.out(math.min(1, x * 1.6)), radius * 0.42 * (1 - x), Kit.pick(shot, i, main, second), 0.05 + 0.6 * x)
+		end
+	end
+end
 
 -- waves of light racing out: one stands up and faces the camera, the others run along the pad
 function Kit.shock(put: Put, shot: Shot, id: string, t: number, at: Vector3, radius: number, life: number, main: Color3, second: Color3)
@@ -281,13 +300,20 @@ function Kit.blast(put: Put, shot: Shot, t: number, at: Vector3, radius: number)
 	local main, second, hot = Kit.tints(shot, rgb(255, 176, 56), rgb(255, 96, 40), rgb(255, 246, 206))
 	if t < 0.3 then
 		local x = t / 0.3
-		Kit.sheet(put, "flash", "Flash", at, radius * (2.4 + 3 * Kit.out(x)), main, Kit.calm(shot, 0.1 + 0.9 * x))
+		Kit.sheet(put, "flash", "Flash", at, radius * (1.8 + 2.8 * Kit.out(x)), second, Kit.calm(shot, 0.1 + 0.9 * x))
 		Kit.sheet(put, "star", "Flare", at, radius * (1.6 + 2.8 * Kit.out(x)), hot, Kit.calm(shot, 0.1 + 0.9 * x))
-		put("heart", "NeonBall", CFrame.new(at), Vector3.one * radius * (0.4 + 0.8 * Kit.out(x)), hot, Kit.mix(if shot.calm then 0.75 else 0, 1, x * x))
+		put("heart", "NeonBall", CFrame.new(at), Vector3.one * radius * (0.35 + 0.5 * Kit.out(x)), hot, Kit.mix(if shot.calm then 0.75 else 0, 1, x * x))
 	end
 	-- light that hangs in the fire until it has cooled
 	Kit.sheet(put, "warm", "Glow", at + Vector3.new(0, radius * 0.3 * t, 0), radius * 3.4, second, Kit.calm(shot, 0.35 + 0.65 * Kit.ramp(t, 0.1, 0.95)))
 	Kit.shock(put, shot, "shock", t, at, radius, 0.5, main, second)
+	Kit.spikes(put, shot, "spike", t, at, radius, 9, 0.3, main, second)
+	-- the pad glows where it went off, until the smoke has gone
+	if t > 0.5 then
+		local x = Kit.ramp(t, 0.5, Kit.BlastTime)
+		Kit.flat(put, "scorch", "Pool", CFrame.new(at.X, shot.floor + 0.22, at.Z), radius * 2.6, second, Kit.calm(shot, 0.35 + 0.65 * x))
+		Kit.flat(put, "scorchring", "Ring", CFrame.new(at.X, shot.floor + 0.24, at.Z), radius * (1.9 + 0.5 * x), main, 0.4 + 0.6 * x)
+	end
 	local n = Kit.count(shot, 40)
 	for i = 1, n do
 		local late = Kit.rand(shot.seed, i) * 0.08

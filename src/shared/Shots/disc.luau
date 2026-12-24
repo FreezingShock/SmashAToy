@@ -82,6 +82,7 @@ function Disc.spray(shot: Kit.Shot, since: number, put: Kit.Put, main: Color3, s
 	Kit.sheet(put, "clang", "Flare", shot.to, 3 + 6 * Kit.out(x), hot, Kit.calm(shot, 0.05 + 0.95 * x))
 	Kit.sheet(put, "clangglow", "Flash", shot.to, 8, second, Kit.calm(shot, 0.35 + 0.65 * x))
 	Kit.flat(put, "sweep", "Ring", CFrame.new(shot.center.X, shot.to.Y, shot.center.Z), (shot.half.X + shot.half.Z) * (1.2 + 2.4 * Kit.out(x)), main, 0.02 + 0.98 * x)
+	Kit.spikes(put, shot, "spike", since, shot.to, 3.2, 7, 0.24, second, hot)
 	for i = 1, Kit.count(shot, 12) do
 		local way = (side * (if i % 2 == 0 then 1 else -1) * (0.5 + Kit.rand(shot.seed, i)) - ahead * (0.3 + 0.9 * Kit.rand(shot.seed, i + 20)) + Vector3.new(0, Kit.rand(shot.seed, i + 40) * 0.9, 0)).Unit
 		local far = 9 * Kit.out(x) * (0.5 + 0.7 * Kit.rand(shot.seed, i + 60))

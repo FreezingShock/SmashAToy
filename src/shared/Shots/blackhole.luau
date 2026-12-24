@@ -53,10 +53,10 @@ local function hole(shot: Kit.Shot, t: number, put: Kit.Put, at: Vector3, wide: 
 	local n = #BANDS
 	for i, color in BANDS do
 		local breathe = 1 + 0.02 * math.sin(t * 9 + i)
-		Kit.flat(put, "band" .. i, "Ring", tilt, wide * (1.42 + (i - 1) * 0.27) * breathe, color, math.min(0.95, 0.12 + (i / n) ^ 2 * 0.35 + dim * 0.6))
+		Kit.flat(put, "band" .. i, "Ring", tilt, wide * (1.42 + (i - 1) * 0.31) * breathe, color, math.min(0.95, 0.12 + (i / n) ^ 2 * 0.35 + dim * 0.6))
 	end
 	-- hot lumps in it: the closer in, the faster round, and longer for it
-	local lumps = Kit.count(shot, 26)
+	local lumps = Kit.count(shot, 20)
 	for i = 1, lumps do
 		local x = (i - 0.5) / lumps
 		local r = wide * Kit.mix(0.74, 1.72, x)
@@ -64,6 +64,17 @@ local function hole(shot: Kit.Shot, t: number, put: Kit.Put, at: Vector3, wide: 
 		local color = BANDS[math.clamp(1 + math.floor(x * n), 1, n)]
 		put("lump" .. i, "Neon", tilt * CFrame.Angles(0, a, 0) * CFrame.new(r, 0.03 * wide * math.sin(i * 5 + t * 6), 0),
 			Vector3.new(wide * 0.045, wide * 0.04, wide * Kit.mix(0.55, 0.2, x)), color, 0.05 + dim * 0.6)
+	end
+	-- arms of light winding in to the disc
+	local arms = if t < shot.delay + 0.08 then Kit.count(shot, 7) else 0
+	for i = 1, arms do
+		local a, x = i / arms * math.pi * 2, (t * 1.7 + i * 0.37) % 1
+		local function where(s: number): Vector3
+			local r = wide * Kit.mix(3.3, 1.1, s)
+			local turn = a - t * 2.2 - s * 2.4
+			return tilt * Vector3.new(math.cos(turn) * r, wide * 0.35 * (1 - s) * math.sin(i * 2.1), -math.sin(turn) * r)
+		end
+		Kit.ray(put, "arm" .. i, where(math.max(0, x - 0.16)), where(math.min(1, x + 0.1)), wide * 0.26 * math.sin(math.pi * x), BANDS[n - i % 6], 0.1 + dim + 0.4 * (1 - x))
 	end
 	-- light out of the poles
 	for i, s in { 1, -1 } do
@@ -103,7 +114,7 @@ function Blackhole.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	if wide > 0.06 then
 		hole(shot, t, put, middle, wide, math.min(1, open))
 		-- waves of space falling in along the pad
-		for i = 1, 2 do
+		for i = 1, if since < 0.1 then 2 else 0 do
 			local x = (t * 2.6 + i / 2) % 1
 			Kit.flat(put, "fall" .. i, "Ring", CFrame.new(middle.X, shot.floor + 0.2 + i * 0.05, middle.Z), big * 6 * (1 - x) ^ 1.3, if i == 1 then main else second, 1 - 0.75 * math.sin(x * math.pi))
 		end
@@ -116,7 +127,7 @@ function Blackhole.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	end
 	-- blocks torn off the toy: faster, longer and hotter the closer they get
 	local bits = shot.bits
-	local n = if #bits > 0 then Kit.count(shot, 30) else 0
+	local n = if #bits > 0 then Kit.count(shot, 26) else 0
 	for i = 1, n do
 		local bit = bits[(i - 1) % #bits + 1]
 		local born = Kit.mix(opens, d * 0.9, (i - 1) / n)
@@ -141,10 +152,11 @@ function Blackhole.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 	local after = since - CRUNCH + 0.04
 	local x = Kit.ramp(after, 0, 0.34)
 	if x > 0 and x < 1 then
-		Kit.sheet(put, "nova", "Flare", middle, big * (1.4 + 4.4 * Kit.out(x)), BANDS[2], Kit.calm(shot, 0.25 + 0.75 * x))
+		Kit.sheet(put, "nova", "Flare", middle, big * (1.4 + 4.4 * Kit.out(x)), BANDS[5], Kit.calm(shot, 0.1 + 0.9 * x))
 		Kit.sheet(put, "novaglow", "Flash", middle, big * (2.6 + 5 * Kit.out(x)), BANDS[7], Kit.calm(shot, 0.45 + 0.55 * x))
 		put("novaheart", "NeonBall", CFrame.new(middle), Vector3.one * big * (0.25 + 0.35 * Kit.out(x)), Kit.WHITE, Kit.mix(if shot.calm then 0.8 else 0, 1, x))
 	end
+	Kit.spikes(put, shot, "burst", after, middle, big * 1.6, 9, 0.42, BANDS[3], BANDS[6], TILT)
 	for i = 1, 6 do
 		local y = Kit.ramp(after, (i - 1) * 0.045, 0.5 + (i - 1) * 0.045)
 		if y > 0 and y < 1 then
