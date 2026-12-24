@@ -156,7 +156,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 	-- what to save for, always in sight: a thin tab on top of the card -----------------
 	local savingHeight = layout.hint.saving
 	local savingWidth = if compact then 270 else 400
-	local saving, savingBody = Anim.tile({ Name = "Saving", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 0, 1),
+	local saving, savingBody = Anim.tile({ Name = "Saving", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1),
 		Size = UDim2.fromOffset(savingWidth, savingHeight), Visible = false, Parent = root }, { hover = 1.02, press = 0.97 })
 	savingBody.BackgroundColor3 = C.window
 	local savingSize = if compact then 12 else 17
