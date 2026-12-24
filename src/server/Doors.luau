@@ -44,34 +44,16 @@ function Doors.open(plots: { World.Plot }, hall: any)
 				send(player, "openMachine")
 			end
 		end)
-		plot.prompts.clawUp.Triggered:Connect(function(player)
-			local session = owner(player)
-			if session and not session.game and not ClawUpgrade.busy(session) then
-				send(player, "openClawPath") -- the window buys with "clawUp"
-			end
-		end)
 		plot.prompts.drop.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session and not session.game then
 				send(player, "openDrop")
 			end
 		end)
-		plot.prompts.dropUp.Triggered:Connect(function(player)
-			local session = owner(player)
-			if session and not session.game and not ClawUpgrade.busy(session) then
-				send(player, "openDropPath") -- the window buys with "dropUp"
-			end
-		end)
 		plot.prompts.cannon.Triggered:Connect(function(player)
 			local session = owner(player)
 			if session and not session.game then
 				send(player, "openCannon") -- its stand is only there once it is built
-			end
-		end)
-		plot.prompts.cannonUp.Triggered:Connect(function(player)
-			local session = owner(player)
-			if session and not session.game and not ClawUpgrade.busy(session) then
-				send(player, "openCannonPath") -- the window buys with "cannonUp"
 			end
 		end)
 		plot.prompts.chute.Triggered:Connect(function(player)

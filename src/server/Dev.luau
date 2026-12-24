@@ -27,6 +27,7 @@ local Refit = require(Server.Refit)
 local Room = require(Server.Room)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
+local Stay = require(Server.Features.Stay)
 local ToyList = require(Server.ToyList)
 local ToyPad = require(Server.ToyPad)
 
@@ -114,7 +115,7 @@ function commands.help()
 	return "state, preset NAME, set {coins=,tier=,clawStage=,capsules=,fuses=,cannonTier=,cannonStage=,...}, give COINS, toy {id=,trait=,size=,smashed=0..1}, "
 		.. "charm ID (found now, beside the pad), queue {ids}, clear, pad, cost {seconds=}, smash SHARE, collect, sell, win {id=,trait=,size=}, send {kind,payload}, goto SPOT "
 		.. "(pad, hall, room, door or a part's name), autosmash {tool=,id=,seconds=}, report, stop, "
-		.. "advance {toys=}, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
+		.. "advance {toys=}, stay, perf {seconds=}, player NUMBER, film SET|{ids}|{shots=,takes=}|calibrate|status|stop"
 end
 
 function commands.state()
@@ -494,6 +495,11 @@ function commands.film(what: any)
 		end,
 		press = send,
 	})
+end
+
+-- the leaving offer (Features/Stay), without waiting or opening Roblox's menu
+function commands.stay()
+	return Stay.force(session())
 end
 
 -- runs one command; errors come back as text
