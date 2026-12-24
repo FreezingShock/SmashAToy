@@ -30,13 +30,15 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - A hidden Core holds 20% of the toy's value and pays 2.5 times that (`Economy.CoreBonus`), so finishing pays. A bagged Core can drop a claw ticket: 35% Common, then 40, 46, 54, 62, 72 and 85% Divine.
 - Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Plus or the older Premium. Never sold.
 - Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99. Never sold.
-- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 500,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
+- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 44,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
 - Keepers ([card](../areas/toys.md#keepers)): four toys bought for 14,500 to 320,000 coins that rebuild 60 seconds after each smash and pay 25% of a plain toy. `python design/economy_sim.py --keepers`: a minute spent on one earns 16 to 21% of a minute of winning toys, so a player who stops for every rebuild reaches Divine after 77 minutes instead of 62. Even at 50% it would be 73.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. Selling happens at the counter in your own plot.
 
 ## Progression
 
 Seven tiers, one per rarity from Common to Divine. The claw machine is upgraded at the machine itself, along one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. The plot gains decorations as you upgrade.
+
+A new Arcade is empty and is bought thing by thing with buttons on the floor ([card](../areas/tycoon.md)). In the economy sim, an average player has pressed the last of them after 17 minutes. The first better claw machine comes after about 7 minutes instead of 2, Divine after 66 instead of 62, and everything after about 121, as before.
 
 Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
 

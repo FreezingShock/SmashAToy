@@ -1,0 +1,49 @@
+# Tycoon: the build buttons
+
+A new player's Arcade starts empty. Stepping on a button on the floor buys a thing, which builds itself out of the button. The smash zone and the sell stand build themselves on the first arrival.
+
+**Read:** [economy](economy.md) before a price; [map](map.md) before moving anything in the room; [ui](../reference/ui.md) for the billboard.
+
+**Check:** `bash tools/test.sh builds goals rules start gear_stands map flicker crew guide_trail`. Then look at it: "Build buttons" in [previews](../guides/previews.md).
+
+## Rules
+
+- `Builds.List` is the whole order: what waits for what, where the button lies, its picture. At most three buttons show, plus the VIP one.
+- Button colors are Nate's: green when a step buys it, red when it cannot be paid for, gold for what only a VIP gets, grey while it waits for a better claw machine. The billboard says the same in words, with the coins still missing.
+- The Golden Arch is VIP's: free for them, never sold for coins. For anyone else its button says what VIP gives and opens nothing.
+- The server has every thing standing in every room and says what is built in the room's `Built` attribute. Each screen hides the rest (`Unbuilt`). A room nobody owns has no attribute and shows everything.
+- Messages about a thing that is not built are turned away by `BuildPads.allows`. Add a line there for a new thing with a message of its own.
+- `data.built` is a map of ids. Never rename an id. A save from before the buttons keeps its whole Arcade (`BEFORE` in `Builds`, frozen); it gets the arch only if its Arcade had grown enough to have one.
+- What is built stays through a rebirth, except the Toy Cannon, which is covered again.
+- The claw machine never costs more than the player has, so nobody is stuck.
+
+## Adding a thing
+
+1. A row in `Builds.List`, a price in `Economy.Builds`, a way to build in `BuildShow.Looks`, a picture in `BuildIcons` if none fits.
+2. Its parts' place in `Unbuilt.thingOf`, by the name of the model under the room.
+3. If a client module puts things of its own there, it asks `Unbuilt.stands` first.
+
+## Lessons
+
+- Tiles fill a block exactly, so the real part replaces them without a visible change. Neon parts keep their tiles, dark, until the lamps come on: that way the real part's color is never touched.
+- A move is cheap; a new size or color is not. Tiles change both in five steps.
+- White pictures wash out on a lit cap without a dark edge.
+
+## Gaps
+
+- Never seen in Studio: the look of the glass, the sounds together, and the frame rate while the biggest things build on a phone.
+- The Toy Cannon and the Rebirth Gate are not in the economy sim's buttons.
+- Left for later: looks, more room and themes for the Arcade. A look would be a second row for the same place.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/shared/Builds.luau` | Pure: the list, what is offered, prices, colors, old saves |
+| `src/shared/BuildIcons.luau` | The white pictures on the caps |
+| `src/shared/BuildShow.luau` | Pure: how the tiles fly, land and fill a part |
+| `src/server/BuildPads.luau` | Stepping on a button; what may be used before it is built |
+| `src/client/Unbuilt.luau` | Hides what a room has not built |
+| `src/client/Builds.luau` | The buttons of your own room, and every room's builds |
+| `src/client/BuildButton.luau` | The button itself |
+| `src/client/BuildSign.luau` | The billboard over it |

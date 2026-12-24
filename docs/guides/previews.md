@@ -48,9 +48,19 @@ Name the screens you changed: drawing all of them is slow. Useful ones: `hud-bus
 - **Signs:** `lune run tools/ui-preview/signs /tmp/s`, then `render.mjs /tmp/s/sign.json /tmp/s/signs` about 15 names at a time, then `trail.mjs /tmp/s 0,1,2` with the numbers it printed.
 - **Teleport:** `lune run tools/ui-preview/teleport /tmp/tp [phone|desktop] [seed]`, draw the play screen with `render.mjs`, then `node tools/ui-preview/teleport.mjs /tmp/tp`.
 
-## Tycoon buttons (mockup, not in the game)
+## Build buttons
 
-An empty Arcade that is bought button by button, waiting for Nate's reaction. `tools/tycoon/things.json` is the order and prices, `engine.js` the button and the build animation, `clips.json` the films. From the game folder:
+The running game, server and client: the arrival, a claw machine building itself, and the button green, red and gold.
+
+```
+lune run tools/tycoon/live /tmp/live          # add: phone. It prints what each numbered picture is
+node tools/ui-preview/trail.mjs /tmp/live 1,5,9,10,11
+node tools/ui-preview/render.mjs /tmp/live/screens.json /tmp/live/seen f-009,f-010 /tmp/live 1     # with the screen on top
+```
+
+For `phone`, rename the pictures `f-009-phone.jpg` before the last step. The white pictures glow more here than they should.
+
+The mockup Nate approved first, with films and a page to walk around in. `tools/tycoon/things.json` is its own list with its old prices, `engine.js` its animation, `clips.json` the films:
 
 ```
 lune run tools/tycoon/export /tmp/ty && node tools/ui-preview/render.mjs /tmp/ty/sign.json /tmp/ty/signs "" "" 1
