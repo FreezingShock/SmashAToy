@@ -28,7 +28,7 @@ handlers.equipBag = function(session, index)
 	if Rules.equipBag(session.data, Economy, index) then
 		Gear.wearBag(session)
 		session.dirty = true
-	elseif index >= 1 and index <= session.data.upgrades.bag + 1 then
+	elseif Rules.ownsBag(session.data, index) then
 		toast(session.player, "That bag is too small for what you carry. Sell first.", "warn", { kind = "bagFull", bag = index })
 	end
 end

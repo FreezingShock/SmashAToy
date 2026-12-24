@@ -351,6 +351,7 @@ Config.SqueakGap = 0.35 -- seconds between squeaks, so fast tools do not chatter
 Config.Shots = {
 	Most = 5, -- shots drawn at once, everyone's together
 	Spare = 120, -- parts kept for the next shot
+	Sheets = 40, -- and glowing pictures
 	Bits = 28, -- blocks of the toy an effect may touch
 	PhoneDetail = 0.55, -- share of the pieces drawn on a phone
 	OthersDetail = 0.7, -- and for other players' shots

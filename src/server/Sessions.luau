@@ -61,6 +61,8 @@ export type Session = {
 	dirty: boolean,
 	sent: { [string]: any }, -- what the screen has been told so far (shared/StateDelta)
 	hinted: number,
+	lent: { [number]: boolean }?, -- the bags that come with a pass or a membership, by number (Gear.lendBags)
+	lentAll: boolean?, -- their passes were known when that was last looked at
 	premium: boolean, -- Roblox Plus or Premium when last looked, for the ticket timer
 	waiting: number, -- codex rewards ready, to announce new ones
 	passes: { [string]: boolean }, -- owned game passes, by Store id

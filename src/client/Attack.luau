@@ -124,7 +124,7 @@ local function ribbon(state: any, on: BasePart, from: Vector3, to: Vector3)
 	local main, accent = WeaponGlow.of(state.info.id, tier)
 	local life = (spec.life or 0.16) * (1 + 0.14 * tier)
 	local across = to - from
-	local function add(a: Vector3, b: Vector3, colors: ColorSequence, clear: number, lasts: number)
+	local function add(a: Vector3, b: Vector3, colors: ColorSequence, clear: number, lasts: number, halo: boolean?)
 		local first, second, trail = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
 		first.CFrame, second.CFrame = CFrame.new(a), CFrame.new(b)
 		first.Parent, second.Parent = on, on
@@ -135,10 +135,10 @@ local function ribbon(state: any, on: BasePart, from: Vector3, to: Vector3)
 		trail.Lifetime, trail.MinLength, trail.FaceCamera = lasts, 0.05, false
 		trail.Enabled = false
 		trail.Parent = on
-		table.insert(state.trails, { trail = trail, first = first, second = second, side = state.side })
+		table.insert(state.trails, { trail = trail, first = first, second = second, side = state.side, halo = halo })
 	end
 	if not Particles.phone() then
-		add(from - across * 0.5, to + across * 0.3, ColorSequence.new(main, accent), 0.8, life * 1.3)
+		add(from - across * 0.5, to + across * 0.3, ColorSequence.new(main, accent), 0.8, life * 1.3, true)
 	end
 	add(from, to, ColorSequence.new({ ColorSequenceKeypoint.new(0, main), ColorSequenceKeypoint.new(0.4, main), ColorSequenceKeypoint.new(1, accent) }), 0.3, life)
 	add(from + across * 0.74, to + across * 0.06, ColorSequence.new(main:Lerp(Color3.new(1, 1, 1), 0.7), main), 0.08, life * 0.75)
@@ -654,8 +654,9 @@ local function update(state: any, dt: number)
 	end
 	pose = state.pose
 	pose = fidget(state, pose, dt, posing or state.weight > 0)
+	local away = data.thrown == true and next(state.hidden) ~= nil
 	for _, one in state.idles do
-		one:step(dt, state.weight, Anim.reduced())
+		one:step(dt, state.weight, Anim.reduced(), away)
 	end
 
 	if home then
@@ -691,12 +692,12 @@ local function update(state: any, dt: number)
 	local carry = if data.bare then state.weight else state.carry
 	if data.off then
 		rig:reach(turns, chest, model * AttackPose.vector(data.off))
-		leftWeight = 1
+		leftWeight = if data.brace then state.weight else 1
 	end
 	if state.own then
 		rig:loosen(state.step.Position.Magnitude > 1)
 	end
-	rig:apply(turns, state.weight, carry, if data.carry.left or data.off then math.max(leftWeight, state.carry) else leftWeight)
+	rig:apply(turns, state.weight, carry, if data.carry.left or (data.off and not data.brace) then math.max(leftWeight, state.carry) else leftWeight)
 
 	local motors = state.motors
 	if motors.Body then
@@ -727,7 +728,7 @@ local function update(state: any, dt: number)
 	local streaking = spec ~= nil and attacking and state.time >= spec.from and state.time <= spec.to and Settings.get("particles") > 0
 	local hand = state.strike and state.strike.hand
 	for _, one in state.trails do
-		one.trail.Enabled = streaking and (not one.side or hand == one.side or hand == "both")
+		one.trail.Enabled = streaking and not (one.halo and Particles.low()) and (not one.side or hand == one.side or hand == "both")
 	end
 	for _, one in state.loops do
 		local on = one.when == "always" or (one.when == "work" and working) or (one.when == "streak" and streaking)
@@ -763,6 +764,7 @@ function Attack.hide(character: Model?, group: string, seconds: number)
 		local weld = part:FindFirstChildOfClass("WeldConstraint") or part:FindFirstChildOfClass("Weld") -- a worker's
 		if part == root or (weld and weld.Part0 == root) then
 			part.LocalTransparencyModifier = if seconds > 0 then 1 else 0
+			part:SetAttribute("Away", if seconds > 0 then true else nil) -- client/CombatCam fades it too
 		end
 	end
 end

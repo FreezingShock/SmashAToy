@@ -104,6 +104,9 @@ do
 		check(stand.ShopItemPoint:GetAttribute("ShopItem") == tool.id, tool.id .. " stand names its item")
 	end
 	for _, bag in load("Bags").List do
+		if bag.cost == 0 then
+			continue -- everyone starts with it
+		end
 		local stand = bags:FindFirstChild("Stand_" .. bag.id)
 		check(stand and stand:FindFirstChild("Display") and stand:FindFirstChild("ShopItemPoint"), bag.id .. " is on a stand")
 	end

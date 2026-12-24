@@ -21,7 +21,7 @@ StageIdle.Crystal, StageIdle.Cosmic = 4, 5
 local ARC = math.rad(150) -- how much of its ring a streak covers
 local REACH = 4 / 3 * math.tan(ARC / 4) -- a curve's handles, for a part of a circle this long
 local PULSE = 1 / 15 -- seconds between changes of the lit parts
-local RINGS, PHONE_RINGS = 3, 2
+local RINGS, PHONE_RINGS, LOW_RINGS = 3, 2, 2
 local WHITE = Color3.new(1, 1, 1)
 local AXES = {
 	x = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, Vector3.xAxis, -Vector3.zAxis),
@@ -53,7 +53,7 @@ function StageIdle.new(id: string, tier: number, on: BasePart, middle: CFrame, s
 	local main, accent = WeaponGlow.of(id, tier)
 	local self = setmetatable({
 		tier = tier, main = main, accent = accent, middle = middle * AXES[swirl.axis or "y"], out = swirl.out, long = swirl.long or 0,
-		time = 0, next = 0, streaks = {}, loops = {}, made = {}, lit = {}, seen = true,
+		time = 0, next = 0, low = false, streaks = {}, loops = {}, made = {}, lit = {}, seen = true,
 	}, StageIdle)
 	for _, part in parts do
 		if part.Material == Enum.Material.Neon then
@@ -79,7 +79,7 @@ function StageIdle.new(id: string, tier: number, on: BasePart, middle: CFrame, s
 	for i = 1, if phone then PHONE_RINGS else RINGS do
 		local tail, head = Instance.new("Attachment"), Instance.new("Attachment")
 		tail.Parent, head.Parent = on, on
-		local streak = { tail = tail, head = head, beams = {} }
+		local streak: any = { tail = tail, head = head, beams = {} }
 		local color, other = if i % 2 == 1 then main else accent, if i % 2 == 1 then accent else main
 		-- a soft wide one under a thin hot one
 		for layer = 1, if phone then 1 else 2 do
@@ -98,7 +98,7 @@ function StageIdle.new(id: string, tier: number, on: BasePart, middle: CFrame, s
 		table.insert(self.made, tail)
 		table.insert(self.made, head)
 		table.insert(self.streaks, streak)
-		table.insert(self.loops, Particles.attach("cosmic_head", on, { on = head, color = color, accent = other, amount = if phone then 0.4 else 1 }))
+		streak.loop = Particles.attach("cosmic_head", on, { on = head, color = color, accent = other, amount = if phone then 0.4 else 1 })
 	end
 	self:place()
 	return self
@@ -123,26 +123,29 @@ function StageIdle.place(self)
 end
 
 function StageIdle.show(self, seen: boolean)
-	if seen == self.seen then
+	local low = Particles.low() -- fewer rings, only their thin streaks, and no light
+	if seen == self.seen and low == self.low then
 		return
 	end
-	self.seen = seen
-	for _, streak in self.streaks do
-		for _, beam in streak.beams do
-			beam.Enabled = seen
+	self.seen, self.low = seen, low
+	for i, streak in self.streaks do
+		local kept = seen and not (low and i > LOW_RINGS)
+		for layer, beam in streak.beams do
+			beam.Enabled = kept and not (low and layer > 1)
 		end
+		streak.loop.rate(if kept then 1 else 0)
 	end
 	for _, loop in self.loops do
 		loop.rate(if seen then 1 else 0)
 	end
 	if self.light then
-		self.light.Enabled = seen
+		self.light.Enabled = seen and not low
 	end
 end
 
--- `rush` 0 to 1: a swing drives it faster. `still` is Reduce Motion.
-function StageIdle.step(self, dt: number, rush: number, still: boolean)
-	self:show(Settings.get("particles") > 0)
+-- `rush` 0 to 1: a swing drives it faster. `still` is Reduce Motion. `away`: the weapon has been thrown.
+function StageIdle.step(self, dt: number, rush: number, still: boolean, away: boolean?)
+	self:show(not away and Settings.get("particles") > 0)
 	if not self.seen then
 		return
 	end
@@ -169,6 +172,7 @@ function StageIdle.destroy(self)
 		loop:stop()
 	end
 	for _, streak in self.streaks do
+		streak.loop:stop()
 		for _, beam in streak.beams do
 			beam:Destroy()
 		end

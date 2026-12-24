@@ -26,9 +26,9 @@ function GearInfo.tier(id: string, level: number): number
 	return Tiers.of(level, GearInfo.max(id))
 end
 
--- each level of the bag is another bag, with its own name and look
+-- each level of the bag is another bag, with its own name and look; Bags.Special work too, a level below their number
 function GearInfo.bag(id: string, level: number): any
-	return if id == "bag" then Bags.List[level + 1] else nil
+	return if id == "bag" then Bags.get(level + 1) else nil
 end
 
 function GearInfo.name(id: string, level: number): string
