@@ -1,6 +1,6 @@
 # Attacks
 
-How a weapon swings and hits. The data's format is at the top of `src/shared/AttackPose.luau`.
+How a weapon hits. The data's format is at the top of `src/shared/AttackPose.luau`.
 
 | Piece | Where |
 |---|---|
