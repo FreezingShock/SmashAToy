@@ -27,7 +27,7 @@ local images = write.images(load, true)
 local playerGui = Mock.Instance.new("PlayerGui", player)
 screen("Prices").load = function() end
 Store.Open = true
-for _, group in { StoreIds.passes, StoreIds.products, StoreIds.members, StoreIds.gifts } do
+for _, group in { StoreIds.passes, StoreIds.products, StoreIds.gifts } do
 	for id in group do
 		group[id] = 1
 	end

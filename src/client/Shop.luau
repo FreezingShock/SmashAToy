@@ -17,6 +17,7 @@ local Shine = require(script.Parent.Shine)
 local ShopCart = require(script.Parent.ShopCart)
 local ShopItem = require(script.Parent.ShopItem)
 local ShopParts = require(script.Parent.ShopParts)
+local ShopTab = require(script.Parent.ShopTab)
 local Tag = require(script.Parent.Tag)
 local Theme = require(script.Parent.Theme)
 local Ui = require(script.Parent.Ui)
@@ -193,8 +194,8 @@ local function plan(view: DealCard.View, width: number, top: () -> ()): { Row }
 			end
 		end
 		if section.id == "first" then
-			table.insert(rows, { key = "member", sign = tostring(store.member), section = "first", height = ShopParts.memberHeight(compact), build = function(holder, shine)
-				ShopParts.member(holder, compact, width, view.store.member, shine)
+			table.insert(rows, { key = "member", sign = tostring(Prices.lower()), section = "first", height = ShopParts.memberHeight(compact), build = function(holder, shine)
+				ShopParts.member(holder, compact, width, Prices.lower(), shine)
 				return nil
 			end })
 		end
@@ -251,7 +252,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		return if real > 0 then real / window.Size.X.Offset else 1
 	end
 
-	local tiles: { [string]: ShopParts.Tile } = {}
+	local tiles: { [string]: ShopTab.Tab } = {}
 	local lit: string? = nil
 	local jumping = 0
 	local function light(id: string)
@@ -326,13 +327,12 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 	end
 
 	local each = math.floor((innerHeight - (#SECTIONS - 1) * (if compact then 5 else 10)) / #SECTIONS)
+	local railShine = Shine.group(rail)
 	for i, section in SECTIONS do
-		local tile = ShopParts.tile({ Name = "Section_" .. section.id, Position = UDim2.fromOffset(0, (i - 1) * (each + (if compact then 5 else 10))),
-			Size = UDim2.fromOffset(railWidth, each), Parent = rail }, section.face, if compact then 5 else 9, function()
+		tiles[section.id] = ShopTab.new({ Name = "Section_" .. section.id, Position = UDim2.fromOffset(0, (i - 1) * (each + (if compact then 5 else 10))),
+			Size = UDim2.fromOffset(railWidth, each), Parent = rail }, compact, section, railShine, i * 0.12, function()
 			jump(section.id, true)
 		end)
-		ShopParts.words(tile.body, each - (if compact then 5 else 9), section.icon, section.label, if compact then 13 else 21)
-		tiles[section.id] = tile
 	end
 
 	-- the cart's button and its number
@@ -516,7 +516,7 @@ function Shop.panel(parent: Instance, compact: boolean, actions: Panels.Actions,
 		fill()
 		refresh()
 	end
-	Prices.load(function()
+	Prices.load("shop", function()
 		prices += 1
 		if window.Parent then
 			draw(last)
