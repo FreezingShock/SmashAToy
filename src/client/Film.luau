@@ -16,6 +16,7 @@ local FilmPath = require(Shared:WaitForChild("FilmPath"))
 local FilmShots = require(Shared:WaitForChild("FilmShots"))
 
 local CannonGame = require(script.Parent.CannonGame)
+local ChuteGame = require(script.Parent.ChuteGame)
 local ClawGame = require(script.Parent.ClawGame)
 local CombatCam = require(script.Parent.CombatCam)
 local DropGame = require(script.Parent.DropGame)
@@ -43,7 +44,7 @@ local slate: ScreenGui? = nil
 local kept: { [string]: number }? = nil -- the settings to go back to
 local pieces: { [GuiObject]: boolean } = {} -- parts of the HUD to show again
 local plates: { [BillboardGui]: number } = {}
-local machines = { ClawGame, DropGame, CannonGame }
+local machines = { ClawGame, DropGame, CannonGame, ChuteGame } :: { any }
 
 local function mark(name: string, value: any?)
 	local t = take
@@ -308,6 +309,9 @@ local NAMES: { [string]: (any) -> (string?, any) } = {
 	rebirthed = function(data)
 		return "rebirth", data.rebirths
 	end,
+	clawUpgrade = function(data)
+		return "upgrade", data.to.rarity
+	end,
 	below = function()
 		return "below", nil
 	end,
@@ -396,7 +400,8 @@ function ops.ready(data)
 	if shot.tool then
 		Weapons.use(shot.tool)
 	end
-	local back = if shot.anchor == "room" then 1 else FilmShots.Back
+	local screen = Workspace.CurrentCamera.ViewportSize
+	local back = if shot.anchor == "room" then 1 elseif screen.X > screen.Y then FilmShots.BackWide else FilmShots.Back
 	local toy = React.toy()
 	if toy and toy:IsA("Model") and shot.anchor == "pad" then
 		local _, size = toy:GetBoundingBox()
