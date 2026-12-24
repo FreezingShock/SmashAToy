@@ -297,6 +297,7 @@ The one list of what works in real Roblox Studio. A feature that is not under "S
 | Lucky Potion | shop | Buy it, open PRIZES, ODDS on each of the three machines: a green line says traits come twice as often and every chance is doubled; it goes back when the potion runs out |
 | Confetti Smash and Rainbow Claw | shop | Buy both in a play test: a finished toy bursts into confetti and the claw runs slowly through the colors, also on a second player's screen |
 | SHOP, small fixes | shop | With Reduce flashing on, the labels on a prize's card and the rays behind the title's logo and pop-ups hold still. Scrolling on a real phone |
+| Shop section buttons, cart picture in the middle | shop | SHOP, computer and phone: point at, press and pick each section button; the picked one is bright, glows and points at the page, and its picture rocks. The cart sits in the middle of its buttons on cards and in the header, and beside ADD TO CART |
 | Real prices in SHOP, gifts parked | shop | Every price is the one Roblox asks. On an account with Roblox Plus: the lower price on the button and the old one struck through beside it, on cards, item page, cart and pop-up deals. No gift button anywhere |
 | The collection book, the rest | ui | Phone, gamepad, CLAIM ALL, NEW tags clearing |
 | The collection book and settings on a phone | ui | Layout |

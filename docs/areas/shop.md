@@ -24,7 +24,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 
 ## Lessons
 
-- On a phone, plates on small pictures cover the picture or the text: put the word beside the name.
+- On a phone, plates cover small pictures: put the word beside the name.
 - Every row of the page has a key and a sign. Anything new a card shows must be in `DealCard.sign`, or it stays as it was.
 - `CanvasPosition` is in real pixels, sizes in the window's own: go through `pixels()`.
 - Roblox can't sell a cart or for a friend: the cart opens one window at a time, gifts have their own products.
@@ -64,6 +64,7 @@ The SHOP window (Robux only), the UPGRADES window (coins only), passes, products
 | `src/client/ShopItem.luau` | An item's page: for me or a friend, buy, cart |
 | `src/client/ShopCart.luau` | The cart and its page |
 | `src/client/ShopParts.luau` | Tiles, ribbons and strips |
+| `src/client/ShopTab.luau` | The section buttons |
 | `src/client/Shine.luau` | Glints, sparkles, motes, running lights, bursts |
 | `src/client/Upgrades.luau` | The UPGRADES window |
 | `src/client/UpgradeStage.luau` | The podium in UPGRADES and ITEMS, and its animations |
