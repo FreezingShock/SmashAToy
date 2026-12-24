@@ -160,17 +160,6 @@ local function toyOf(plot: Instance?): Model?
 	return toy and toy:FindFirstChild("Body") :: Model?
 end
 
--- how high the toy on the pad reaches, measured again now and then as it loses voxels
-local measured: Model?, measuredAt, toyTop = nil, 0, 0
-local function topOf(toy: Model): number
-	local now = os.clock()
-	if toy ~= measured or now - measuredAt > 0.5 then
-		local frame, size = toy:GetBoundingBox()
-		measured, measuredAt, toyTop = toy, now, frame.Position.Y + size.Y / 2
-	end
-	return toyTop
-end
-
 -- What to light up at the goal: the claw machine, the counter with Penny, Rusty, or the way into the
 -- Arcade. The smash pad's deck shows the way to it, and its toy takes over once the player is there. Loose parts glow stronger as a pile instead.
 local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
@@ -246,12 +235,6 @@ local function light(to: Goal?): Vector3?
 		if origin then
 			return origin * Vector3.new(0, PlayStandModels.High, 0)
 		end
-	end
-	if top and to and to.target == "pad" and not near then
-		-- the deck is lit, but the arrow hangs over the toy on it
-		local map = Workspace:FindFirstChild("Factories")
-		local toy = toyOf(map and map:FindFirstChild(`Plot{to.room}`))
-		return if toy then Vector3.new(top.X, math.max(top.Y, topOf(toy)), top.Z) else top
 	end
 	return top and top + Vector3.new(0, if to and to.target == "cart" then TAG_ROOM else 0, 0)
 end

@@ -1,5 +1,5 @@
 -- The goal trail in voxels: neon arrowheads that march along the floor to the goal, and a big arrow
--- over it. Every arrow moves, hops and turns as one solid piece. Guide.luau says where to.
+-- over it (not over the smash pad). Every arrow moves, hops and turns as one solid piece. Guide.luau says where to.
 --
 -- Made to stay cheap: a fixed set of parts moved together, colors in steps, and a new route only
 -- when the player has moved. Every arrowhead keeps its own number, so when the way changes it
@@ -238,6 +238,15 @@ end
 
 -- `over`: the top of what is lit up, when the arrow can hang above it
 local function stepGoal(way: Walkways.Route, dt: number, now: number, still: boolean, scale: number, over: Vector3?, room: number?)
+	-- read from the look, so a trail that is leaving keeps what it had
+	if look and look.bare then
+		hung = nil
+		for _, piece in arrow do
+			put(piece.voxel, piece.voxel.rest, 0)
+		end
+		glow.Width0, glow.Width1, lamp.Brightness = 0, 0, 0
+		return
+	end
 	local size = pop((grown - math.min(way.length, length)) / 25) * scale
 	local spot = way.points[#way.points]
 	local floor = spot + Vector3.new(0, Walkways.floor(spot.X, spot.Z), 0)
