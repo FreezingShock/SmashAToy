@@ -180,6 +180,7 @@ end
 
 local function show(tool: string, look: Impacts.Look, position: Vector3, share: number, worth: number, force: number, big: boolean, team: boolean, crew: boolean, toy: Instance?)
 	local now = os.clock()
+	position += Vector3.yAxis * (look.over or 0)
 	home()
 	local number: Number? = nil
 	if look.joins then

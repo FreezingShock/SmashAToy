@@ -23,7 +23,7 @@ The [icon](icons.md) look, larger: the same camera, candy shading, ink outline a
 | `art/shop/sheets/` | 1024 px sheets the game loads; a name starting with `_` in `deals.py` keeps an old cell, so uploaded sheets never change |
 | `src/shared/DealSheet.luau` | Generated: where each picture is on the sheets |
 
-Model offsets must be whole numbers; half a voxel draws nothing.
+Model offsets must be whole numbers; half a voxel draws nothing. A model copied from something in the game may need finer voxels: `@fine(70)`, as on `black_hole_bag`.
 
 ## Seeing the screens
 

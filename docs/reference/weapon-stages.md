@@ -14,6 +14,8 @@ A weapon's stage (`Shared/Tiers`, 0 to 5) is its `Tier` attribute, for gloves to
 
 ## Checks
 
+- `lune run tests/held` for the weapons that shoot, are thrown or explode: no piece lost inside another, loose, or in the body, at every stage on R6 and R15. Add a new weapon to its list.
+
 - `lune run tests/weapon_stages`; then film the lowest and the highest stage.
 - A soft glow on a moving weapon needs `locked` in its layer, or it is left hanging behind every swing.
 - Check a hold on R6 too (`tools/weapons/stages`): with no waist or elbows, a grip that is clear on R15 went into the chest.

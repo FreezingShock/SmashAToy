@@ -19,11 +19,12 @@ local Tools, Rules, Store, Prestige = shared("Tools"), shared("Rules"), shared("
 -- Whoever changes the words of a pass has to look at what is measured below.
 local PROMISES = {
 	double_coins = "Every sale pays double, forever",
-	vip = "+25% on every sale, +25% on every hit and a golden Arcade sign and arch",
+	vip = "+25% on every sale, +25% on every hit, the Velvet Vault bag and a golden Arcade sign and arch",
 	titan_arms = "Every hit breaks 50% more",
 	quick_fuse = "Big tools recharge 50% faster",
 	mega_magnet = "Pick up parts from three times as far",
 	confetti_smash = "Every toy you finish bursts into confetti",
+	unlimited_bag = "A black hole on your back: a bag that never fills up",
 	rainbow_claw = "Your claw changes color as it moves",
 	roll_anywhere = "Play your machines from wherever you stand", -- measured in tests/roll_anywhere
 }
@@ -34,7 +35,7 @@ for _, pass in Store.Passes do
 		check(PROMISES[pass.id] == pass.about, `{pass.id} now says "{pass.about}": measure that here, then write it down`)
 	end
 end
-check(sold == 8, "eight passes promise something")
+check(sold == 9, "nine passes promise something")
 
 local owned = {}
 for _, tool in Tools.List do
@@ -154,6 +155,45 @@ do
 	own("vip")
 	check(BuildPads.buy(me, "arch") and arches() > 0 and data.coins == 1e9, "vip: the golden arch, for nothing")
 	Mock.step(8, 0.1) -- it builds itself, with confetti that is not counted below
+end
+
+-- the bags ------------------------------------------------------------------------------------------
+do
+	local Economy = shared("Economy")
+	data.upgrades.bag, data.bag, data.bagVoxels, data.bagValue = 3, 0, 0, 0
+	local function room(): number
+		Mock.step(0.3)
+		return Rules.stat(data, Economy, "bag")
+	end
+	local function worn(): any
+		return Mock.workspace:FindFirstChild("BagOnBack", true) or game.character:FindFirstChild("BagOnBack")
+	end
+	own()
+	local plain = room()
+	near(plain, Economy.Upgrades.bag.capacity[4], "the fourth bag")
+	own("vip")
+	near(room() / plain, 1.25, "vip: the Velvet Vault, put on by itself, against the best bag bought")
+	check(worn():GetAttribute("Bag") == "vip", "and it is on their back")
+	data.upgrades.bag = 5
+	near(room() / Economy.Upgrades.bag.capacity[6], 1.25, "and it grows with the next bag")
+	own()
+	near(room(), Economy.Upgrades.bag.capacity[6], "without VIP the best bag bought is back on")
+	check(worn():GetAttribute("Bag") == "duffel", "on their back too")
+	own("unlimited_bag")
+	room()
+	local taken = Rules.collect(data, Economy, 5e6, 5e6)
+	check(taken == 5e6 and data.bagVoxels == 5e6, "unlimited_bag: five million parts go in")
+	Mock.step(0.3)
+	check(worn():GetAttribute("Words") == "5M PARTS" and worn():GetAttribute("Fill") < 1, "its bar counts them and is never full: " .. worn():GetAttribute("Words"))
+	-- the pass ends (a free trial): nothing in it is lost, and it sells
+	own()
+	Mock.step(0.3)
+	check(data.bagVoxels == 5e6 and data.bagValue == 5e6 and worn():GetAttribute("Words") == "FULL!", "a lost bag loses no parts")
+	check(Rules.collect(data, Economy, 10, 10) == 0 and data.bagValue == 5e6, "but takes no more")
+	data.coins = 0
+	check(Rules.sell(data, Economy) >= 5e6 and data.bagVoxels == 0, "and they sell")
+	data.upgrades.bag, data.bag = 0, 0
+	Mock.step(0.3)
 end
 
 -- confetti, for whoever stands near ------------------------------------------------------------------

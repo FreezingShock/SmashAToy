@@ -60,7 +60,7 @@ Store.ChargeOrder = { "nuke", "frenzy", "confetti" }
 Store.Passes = {
 	{ id = "double_coins", name = "Double Coins", about = "Every sale pays double, forever", price = 199, hue = "orange", icon = "double",
 		perk = { sell = 1 } },
-	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale, +25% on every hit and a golden Arcade sign and arch", price = 199, hue = "violet",
+	{ id = "vip", name = "VIP Smasher", about = "+25% on every sale, +25% on every hit, the Velvet Vault bag and a golden Arcade sign and arch", price = 199, hue = "violet",
 		icon = "trophy", perk = { sell = 0.25, power = 0.25, sign = 1, arch = 1 } },
 	{ id = "titan_arms", name = "Titan Arms", about = "Every hit breaks 50% more", price = 149, hue = "red", icon = "power",
 		perk = { power = 0.5 } },
@@ -74,8 +74,9 @@ Store.Passes = {
 		icon = "rainbow", perk = { rainbow = 1 } },
 	{ id = "roll_anywhere", name = "ROLL ANYWHERE", about = "Play your machines from wherever you stand", price = 49, hue = "violet",
 		icon = "teleport", perk = { anywhere = 1 } },
+	-- brings a bag instead of a perk (Bags.Special). 349 is a suggestion: it is not made on Roblox yet
+	{ id = "unlimited_bag", name = "Infinite Black Hole", about = "A black hole on your back: a bag that never fills up", price = 349, hue = "violet", icon = "blackhole" },
 	-- features that do not exist yet. The hidden ones have no date, so they stay off the page until they are built
-	{ id = "unlimited_bag", name = "Unlimited Bag", about = "Your bag never fills up", price = 349, hue = "violet", icon = "bag", soon = true },
 	{ id = "auto_smash", name = "Auto Smash", about = "A little robot keeps hitting while you rest", price = 199, hue = "lime",
 		icon = "machine", soon = true },
 	{ id = "pocket_counter", name = "Pocket Counter", about = "Sell your parts from anywhere", price = 299, hue = "pink", icon = "deal", soon = true, hidden = true },

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Builds = require(Shared:WaitForChild("Builds"))
 local Bags = require(Shared:WaitForChild("Bags"))
+local BagPose = require(Shared:WaitForChild("Models"):WaitForChild("BagPose"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local GearInfo = require(Shared:WaitForChild("GearInfo"))
 local HitsLeft = require(Shared:WaitForChild("HitsLeft"))
@@ -19,6 +20,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Prestige = require(Shared:WaitForChild("Prestige"))
 local Rules = require(Shared:WaitForChild("Rules"))
 local Store = require(Shared:WaitForChild("Store"))
+local StoreIds = require(Shared:WaitForChild("StoreIds"))
 local TicketModels = require(Shared:WaitForChild("Models"):WaitForChild("TicketModels"))
 local Tiers = require(Shared:WaitForChild("Tiers"))
 local ToolModels = require(Shared:WaitForChild("Models"):WaitForChild("ToolModels"))
@@ -274,9 +276,16 @@ local function toyEntries(state: any, actions: Panels.Actions): { Entry }
 	return out
 end
 
+-- where a bag that coins do not buy comes from, and the button that leads there
+local SPECIAL = {
+	vip = { from = "VIP Smasher", label = "GET VIP", face = "yellow", icon = "trophy", window = "shop", tab = "passes" },
+	member = { from = "Premium or Roblox Plus", label = "MEMBERS ONLY", face = "cyan", icon = "gem", window = "rewards", tab = "premium" },
+	pass = { from = "Its own game pass", label = "SEE IN SHOP", face = "violet", icon = "shop", window = "shop", tab = "passes" },
+}
+
 local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 	local out: { Entry } = {}
-	local worn = Bags.List[state.bag]
+	local worn = Bags.get(state.bag)
 	local magnet = (state.stats and state.stats.magnet) or 1
 	if state.store then
 		magnet *= Store.perk("reach", state.store.passes, state.store.boosts)
@@ -284,13 +293,27 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 	-- the rarest toys this player can win, to measure a bag with
 	local best = Economy.ToyTiers[state.tier or 1]
 	local function holds(bag: any): number
+		if bag.from then
+			return state.special[bag.id].room -- the server's word: it goes by the biggest bag bought
+		end
 		return Rules.lifted(state, "bag", bag.capacity)
 	end
 	local function load(bag: any): number
 		return math.floor(holds(bag) / best.voxels * best.value * sellBonus(state))
 	end
-	for i, bag in Bags.List do
-		local used, owned = i == state.bag, i <= state.bags
+	local function room(value: number): string -- also of a difference, when one of the two never fills
+		return if value >= Economy.SpecialBags.endless / 2 then "No limit" else Ui.number(value)
+	end
+	for _, bag in Bags.All do
+		local i, get = bag.index, if bag.from then SPECIAL[bag.from] else nil
+		if get and not (state.special and state.special[bag.id]) then
+			continue
+		end
+		local used, owned = i == state.bag, if get then state.special[bag.id].owned else i <= state.bags
+		-- a bag whose pass is not for sale yet is not shown to anyone who lacks it
+		if bag.pass and not owned and Store.status(Store.get(bag.pass) :: any, state.store, StoreIds, os.time()) ~= "ok" then
+			continue
+		end
 		local main: Press
 		if used then
 			main = { label = "WEARING", face = "grey", icon = "check", act = function()
@@ -303,6 +326,10 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 		elseif owned then
 			main = { label = "WEAR", face = "cyan", icon = "bag", act = function()
 				actions.send("equipBag", i)
+			end }
+		elseif get then
+			main = { label = get.label, face = get.face, icon = get.icon, act = function()
+				actions.open(get.window, { tab = get.tab })
 			end }
 		elseif i > state.bags + 1 then
 			main = { label = "LOCKED", face = "grey", icon = "lock", act = function()
@@ -319,27 +346,33 @@ local function bagEntries(state: any, actions: Panels.Actions): { Entry }
 			end }
 		end
 		local other = if used then nil else worn
+		-- a bag without a limit cannot be counted against another
+		local counted = if other and not (bag.endless or other.endless) then other else nil
 		local rows = {
-			compare("Holds", holds(bag), other and holds(other), Ui.number, "bag"),
+			compare("Holds", holds(bag), counted and holds(counted), room, "bag"),
 			compare("Room left", math.max(0, holds(bag) - math.ceil(state.bagVoxels - 1e-6)),
-				other and math.max(0, holds(other) - math.ceil(state.bagVoxels - 1e-6)), Ui.number, "bag"),
-			compare("Full load", load(bag), other and load(other), Ui.number, "coins"),
-			compare(`{best.rarity} toys it fits`, math.floor(holds(bag) / best.voxels * 10) / 10, other and math.floor(holds(other) / best.voxels * 10) / 10, function(value)
-				return tostring(math.round(value * 10) / 10)
+				counted and math.max(0, holds(counted) - math.ceil(state.bagVoxels - 1e-6)), room, "bag"),
+			compare("Full load", load(bag), counted and load(counted), function(value)
+				return if bag.endless then "No limit" else Ui.number(value)
+			end, "coins"),
+			compare(`{best.rarity} toys it fits`, math.floor(holds(bag) / best.voxels * 10) / 10, counted and math.floor(holds(counted) / best.voxels * 10) / 10, function(value)
+				return if bag.endless then "No limit" else tostring(math.round(value * 10) / 10)
 			end),
 			compare("Reach", bag.reach, other and other.reach, studs),
 			compare("With magnet", bag.reach * magnet, other and other.reach * magnet, studs),
 		}
 		if used then
 			table.insert(rows, 2, { name = "In it now", value = Ui.number(math.floor(state.bagVoxels + 1e-6)), unit = "bag" })
+		elseif get and not owned then
+			table.insert(rows, 1, { name = "Comes with", value = get.from })
 		elseif not owned then
 			table.insert(rows, 1, { name = "Price", value = Ui.number(bag.cost), unit = "coins" })
 		end
-		table.insert(rows, { name = "Bag", value = `{i} of {#Bags.List}` })
+		table.insert(rows, { name = "Bag", value = if get then "Special" else `{i} of {#Bags.List}` })
 		local color = rgb(bag.color)
 		table.insert(out, {
 			key = bag.id, name = bag.name, about = bag.about, icon = Icons.bag(i), color = color, light = GearInfo.tier("bag", i - 1),
-			note = if used then "WORN" else Ui.number(holds(bag)), noteUnit = if used then nil else "bag", mark = if owned then nil else "lock", used = used, owned = owned,
+			note = if used then "WORN" else room(holds(bag)), noteUnit = if used then nil else "bag", mark = if owned then nil else "lock", used = used, owned = owned,
 			status = if used then "WEARING IT" elseif owned then "YOURS" else "NOT YOURS YET", tags = {}, rows = rows,
 			look = bag.id, style = "bag", word = "WORN",
 			parts = function()
@@ -690,9 +723,9 @@ local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 	cores.Name = "Cores"
 	local worn = 0
 	return function(state)
-		local share = math.clamp(state.bagVoxels / state.capacity, 0, 1)
+		local share = if state.endless then BagPose.endless(state.bagVoxels) else math.clamp(state.bagVoxels / state.capacity, 0, 1)
 		local full = state.bagVoxels >= state.capacity
-		rim(if full then C.red elseif share >= 0.8 then C.gold else Theme.Faces.orange[1])
+		rim(if full then C.red elseif share >= 0.8 and not state.endless then C.gold else Theme.Faces.orange[1])
 		if worn ~= state.bag then
 			worn = state.bag
 			picture:ClearAllChildren()
@@ -703,9 +736,9 @@ local function newFoot(foot: Frame, compact: boolean): (any) -> ()
 		else
 			Anim.stop(picture)
 		end
-		count.Text = `{math.floor(state.bagVoxels + 1e-6)}/{Ui.number(state.capacity)}`
+		count.Text = if state.endless then `{Ui.number(math.floor(state.bagVoxels + 1e-6))} PARTS` else `{math.floor(state.bagVoxels + 1e-6)}/{Ui.number(state.capacity)}`
 		count.TextColor3 = if full then C.red else C.text
-		set(share, if full then "red" elseif share >= 0.8 then "yellow" else "cyan")
+		set(share, if full then "red" elseif share >= 0.8 and not state.endless then "yellow" else "cyan")
 		setWorth(Ui.number(math.floor(state.bagValue)))
 		local carried = coresCarried(state)
 		cores.Text = if full then "FULL! Sell at the counter." elseif carried ~= "" then `CORES: {carried}` else "Sell at the counter"
@@ -862,7 +895,11 @@ end
 
 -- the window is redrawn only when one of these changes
 function Inventory.shownBy(state: any): string
-	local parts = { state.bag, state.bags, math.floor(state.bagVoxels), math.floor(state.bagValue), coresCarried(state), state.tickets or 0, state.capsules or 0, state.fuses or 0, state.workerTickets or 0,
+	local own = ""
+	for _, bag in Bags.Special do
+		own ..= if state.special and state.special[bag.id].owned then "1" else "0"
+	end
+	local parts = { state.bag, state.bags, own, math.floor(state.bagVoxels), math.floor(state.bagValue), coresCarried(state), state.tickets or 0, state.capsules or 0, state.fuses or 0, state.workerTickets or 0,
 		if state.toy then `{state.toy.number}:{state.toy.left}` else "-" }
 	for _, record in state.stash do
 		table.insert(parts, `{record.number}:{record.left}`)
