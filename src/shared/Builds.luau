@@ -29,7 +29,7 @@ Builds.List = {
 	{ id = "shelves", name = "Toy Collection", about = "Shows every toy you win", cap = "collection", after = { "rail" }, at = { 37, 3 } },
 	{ id = "bags", name = "Bag Rack", about = "Bigger bags, bigger sales", cap = "bag", after = { "bench" }, at = { 13.2, 37 } },
 	{ id = "drop", name = "Toy Drop", about = "A new way to win toys", cap = "capsule", after = { "shelves" }, at = { -33, 0 } },
-	{ id = "plants", name = "Plants and Rug", about = "Makes it feel like home", cap = "plant", after = { "shelves" }, at = { -20, 27 } },
+	{ id = "plants", name = "Plants and Rugs", about = "Makes it feel like home", cap = "plant", after = { "shelves" }, at = { -20, 27 } },
 	{ id = "chute", name = "Worker Chute", about = "Roll for new workers", cap = "worker", after = { "drop" }, at = { 31, -31.5 } },
 	{ id = "zone1", name = "Worker Station 1", about = "A worker smashes for you", cap = "worker", after = { "chute" }, at = { -27, -34 } },
 	{ id = "buyer", name = "Buyer Deal", about = "Get paid more per part", cap = "money", after = { "bags" }, at = { 19.8, 38.5 } },
@@ -39,6 +39,7 @@ Builds.List = {
 	{ id = "keepers", name = "Keeper Shelf", about = "Toys that rebuild themselves", cap = "toy", after = { "charms" }, at = { -34, 37 } },
 	{ id = "zone3", name = "Worker Station 3", about = "Room for a third worker", cap = "worker", after = { "zone2" }, at = { 1, -34 } },
 	{ id = "trim", name = "Neon Trim", about = "Lights along every wall", cap = "light", after = { "art" }, at = { -10, 27.5 } },
+	{ id = "blueprint", name = "Blueprint Table", about = "Restyle your Arcade", cap = "blueprint", after = { "trim" }, at = { 30, 7 } },
 	{ id = "zone4", name = "Worker Station 4", about = "The full crew", cap = "worker", after = { "zone3" }, at = { 15, -34 } },
 	{ id = "arch", name = "Golden Arch", about = "The grandest way in", cap = "arch", after = { "trim" }, at = { -9.5, 37 }, vip = true },
 	{ id = "cannon", name = "Toy Cannon", about = "Fires at rows of rare toys", cap = "cannon", after = { "zone4" }, at = { -27, -15 } },
@@ -182,7 +183,7 @@ Builds.Gear = { claw = "bench", magnet = "bench", core = "bench", frenzy = "benc
 local TOP = {
 	Sell = "sell", ClawMachine = "claw", TicketStand = "claw", MachineSign = "claw", DropMachine = "drop", CapsuleStand = "drop",
 	CannonMachine = "cannon", FuseStand = "cannon", WorkerChute = "chute", Conveyor = "rail", Upgrades = "bench", Shelves = "shelves",
-	Charms = "charms", KeeperShelf = "keepers",
+	Charms = "charms", KeeperShelf = "keepers", BlueprintTable = "blueprint",
 	Toy = "toy", -- what is on the pad: only ever held back, never bought
 }
 local SECOND: { [string]: { [string]: string } } = {

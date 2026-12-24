@@ -7,7 +7,7 @@ local Kit = {}
 export type Piece = {
 	size: Vector3, at: CFrame, color: Color3, material: string, shape: string?, -- a PartType, "Wedge" or "CornerWedge"
 	clear: number?, shine: number?, -- Transparency and Reflectance
-	move: string?, -- "spin", "bob", "orbit", "shimmer", "chase" or "twinkle" (client/ArcadeShow)
+	move: string?, -- how it moves (shared/ArcadeMotion)
 	pivot: Vector3?, phase: number?, -- what an orbiting piece goes round; where in its cycle it starts
 	fine: boolean?, -- small stuff that a weak phone leaves out
 }
@@ -154,12 +154,12 @@ function Kit.facets(pen: Pen, frame: CFrame, wide: number, deep: number, thick: 
 end
 
 function Kit.planet(pen: Pen, spot: CFrame, radius: number, color: string, band: string?, still: boolean?)
-	local move = if still then nil else "bob"
-	pen.put(spot, V(1, 1, 1) * radius * 2, color, "Plain", { shape = "Ball", move = move })
+	local move, phase = if still then nil else "bob", (spot.X * 0.13 + spot.Z * 0.21) % 1 -- the band rides with it
+	pen.put(spot, V(1, 1, 1) * radius * 2, color, "Plain", { shape = "Ball", move = move, phase = phase })
 	if band then
 		local tilt = spot * CFrame.Angles(0.2, 0, 0.34)
 		for i = 0, 17 do
-			pen.put(tilt * CFrame.Angles(0, i / 18 * math.pi * 2, 0) * at(radius * 1.7, 0, 0), V(0.34 * radius, 0.05, 2 * math.pi * radius * 1.7 / 18 * 1.06), band, "Neon", { move = move, fine = i % 2 == 1 and radius < 1 })
+			pen.put(tilt * CFrame.Angles(0, i / 18 * math.pi * 2, 0) * at(radius * 1.7, 0, 0), V(0.34 * radius, 0.05, 2 * math.pi * radius * 1.7 / 18 * 1.06), band, "Neon", { move = move, phase = phase, fine = i % 2 == 1 and radius < 1 })
 		end
 	end
 end

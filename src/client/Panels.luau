@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArcadeStages = require(Shared:WaitForChild("ArcadeStages"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Rules = require(Shared:WaitForChild("Rules"))
@@ -49,7 +50,7 @@ end
 -- How many things in UPGRADES can be bought right now, for the side button's badge, and how many in
 -- each section. Weapon levels count as one, for the best weapon: fourteen cheap levels are not news.
 function Panels.affordable(state: any): (number, { [string]: number })
-	local counts = { tools = 0, gear = 0, keepers = 0, workers = 0 }
+	local counts = { tools = 0, gear = 0, arcade = 0, keepers = 0, workers = 0 }
 	for _, tool in Tools.List do
 		if not owns(state, tool) and state.coins >= tool.cost then
 			counts.tools += 1
@@ -64,6 +65,12 @@ function Panels.affordable(state: any): (number, { [string]: number })
 			counts.gear += 1
 		end
 	end
+	for _, part in ArcadeStages.List do
+		local cost = ArcadeStages.price(part.id, ArcadeStages.of(state, part.id))
+		if cost and state.coins >= cost and ArcadeStages.open(state, part.id) then
+			counts.arcade += 1
+		end
+	end
 	for id, cost in Economy.Keepers.cost do
 		if not state.keepers[id] and state.coins >= cost then
 			counts.keepers += 1
@@ -75,7 +82,7 @@ function Panels.affordable(state: any): (number, { [string]: number })
 			counts.workers += 1
 		end
 	end
-	return counts.tools + counts.gear + counts.keepers + counts.workers, counts
+	return counts.tools + counts.gear + counts.arcade + counts.keepers + counts.workers, counts
 end
 
 -- a phone's window sits a little low, under Roblox's buttons

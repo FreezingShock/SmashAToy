@@ -144,6 +144,8 @@ local DEFAULTS: { [string]: any } = {
 	TimeLength = 0, TimePosition = 0, Playing = false,
 }
 
+local PART: { [string]: any } = { Color = roblox.Color3.fromRGB(163, 162, 165), Material = roblox.Enum.Material.Plastic, Reflectance = 0, Shape = roblox.Enum.PartType.Block }
+
 local meta = {}
 meta.__index = function(self, key)
 	if methods[key] then
@@ -170,6 +172,9 @@ meta.__index = function(self, key)
 	end
 	local property = findProperty(self.ClassName, key)
 	if property then
+		if PART[key] and isA(self, "BasePart") then
+			return PART[key]
+		end
 		return DEFAULTS[key]
 	end
 	error(`{key} is not a valid member of {self.ClassName} "{props.Name}"`, 2)
@@ -187,6 +192,14 @@ meta.__newindex = function(self, key, value)
 		local removed = old and old ~= value and rawget(old, "_props").ChildRemoved
 		if removed then
 			removed:Fire(self)
+		end
+		local above = if old ~= value then old else nil
+		while above do
+			local leaving = rawget(above, "_props").DescendantRemoving
+			if leaving then
+				leaving:Fire(self)
+			end
+			above = rawget(above, "_parent")
 		end
 		treeChanges += 1
 		if value then

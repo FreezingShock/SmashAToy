@@ -239,7 +239,15 @@ Economy.Builds = {
 	trim = Economy.price(4, 0.15),
 	zone4 = Economy.price(5, 0.2),
 	rebirth = Economy.price(7, 0.25),
+	blueprint = Economy.price(5, 0.2),
 } :: { [string]: number }
+
+-- The Arcade's looks (shared/ArcadeStages): what a part costs to reach stage 2, 3, 4 and 5, the same for every
+-- part, and what each step adds. All eleven together cost about 160 million: the long goal after the machines.
+Economy.Arcade = {
+	cost = { Economy.price(4, 4.5), Economy.price(5, 15.6), Economy.price(6, 57), Economy.price(7, 70) } :: { number },
+	gives = { sales = 0.01, damage = 0.025, gear = 0.025, toys = 0.02, crew = 0.025 } :: { [string]: number },
+}
 
 -- Keepers: toys bought once for coins, which rebuild after every smash (shared/Keepers). One stands on the pad
 -- at a time, only while no won toy is waiting. It is as tough as a plain toy of the newest rarity and pays

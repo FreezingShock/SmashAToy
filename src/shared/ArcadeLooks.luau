@@ -3,9 +3,11 @@
 -- things: how the parts that stand there are repainted (`paint`), and the pieces that are added (`pieces`).
 -- client/ArcadeShow puts it into a room; tools/arcade draws it.
 local Kit = require(script.Parent.ArcadePieces.Kit)
+local Stages = require(script.Parent.ArcadeStages)
 local Shell = require(script.Parent.ArcadePieces.Shell)
 local Fixtures = require(script.Parent.ArcadePieces.Fixtures)
 local Decor = require(script.Parent.ArcadePieces.Decor)
+local Table = require(script.Parent.ArcadePieces.Table)
 
 local Looks = {}
 
@@ -19,7 +21,7 @@ Looks.prism = Kit.prism
 
 local FLOOR = { Floor = true, Border = true, Inlay = true, InlayHeart = true, FloorNeon = true }
 local BEAM = { Beam = true, LanternWall = true, Mullion = true, Cornice = true }
-local TOP = { Sell = "sell", Shelves = "collection", Stations = "workers", WallSigns = "signs", MachineSign = "signs", Bay = "smash", Gear = "bench" }
+local TOP = { Sell = "sell", Shelves = "collection", Stations = "workers", WallSigns = "signs", MachineSign = "signs", Bay = "smash", Gear = "bench", BlueprintTable = "table" }
 
 -- `top` is the child of the room that holds it, `parent` its own parent
 local function sort(top: string, parent: string, name: string): string?
@@ -55,7 +57,7 @@ end
 -- repainting ----------------------------------------------------------------------------------------------
 
 local PAINT = {} :: { [string]: { [number]: { [string]: any } } }
-for _, from in { Shell.Paint, Fixtures.Paint } do
+for _, from in { Shell.Paint, Fixtures.Paint, { table = Table.Paint } } do
 	for area, stages in from do
 		PAINT[area] = stages
 	end
@@ -93,6 +95,15 @@ function Looks.paint(area: string, stage: number, part: Source, index: number): 
 	return { color = if look[1] == "" then nil elseif type(look[1]) == "string" then Kit.hex(look[1]) else look[1], material = finish[1], shine = finish[2] }
 end
 
+-- the sheet that slides over a slab while it changes: a piece in the look it will have
+function Looks.sheet(area: string, stage: number, part: Source, index: number): { Piece }
+	local look = Looks.paint(area, stage, part, index)
+	if not look or look.hide then
+		return {}
+	end
+	return { { size = Vector3.one, at = CFrame.identity, color = look.color or part.color, material = look.material or part.material, shine = look.shine } }
+end
+
 -- The pieces a stage adds. `find` gives the area's own parts by name, as they were built; `has` says which of
 -- the Arcade's things stand (shared/Builds).
 function Looks.pieces(area: string, stage: number, find: (name: string) -> { Source }, has: (id: string) -> boolean): { Piece }
@@ -103,6 +114,23 @@ function Looks.pieces(area: string, stage: number, find: (name: string) -> { Sou
 		local draw = (Shell :: any)[area] or (Fixtures :: any)[area]
 		draw(pen, stage, find)
 	end
+	return pen.out
+end
+
+-- The Blueprint Table goes with the room: the stage that half of its parts have reached.
+function Looks.table(of: (id: string) -> number): number
+	local list = {}
+	for i, part in Stages.List do
+		list[i] = of(part.id)
+	end
+	table.sort(list)
+	return list[math.ceil(#list / 2)]
+end
+
+-- the small Arcade over it; `top` is the part of the table it stands on
+function Looks.small(top: Source, of: (id: string) -> number): { Piece }
+	local pen = Kit.pen(1)
+	Table.small(pen, top.at * CFrame.new(0, top.size.Y / 2, 0), of)
 	return pen.out
 end
 

@@ -83,17 +83,23 @@ export async function createView({ data, pictures = {}, canvas, width, height, d
     scene.add(groups[area] = mesh(data.areas[area][n - 1])); renderer.shadowMap.needsUpdate = true;
     if (area === 'roof' || area === 'beams') groups[area].traverse((o) => { o.castShadow = false; });
   };
-  scene.add(mesh(data.fixed));
+  const fixed = mesh(data.fixed); scene.add(fixed);
   for (const s of data.signs) {
     const map = maps[s.picture]; if (!map) continue; const back = s.face === 'Back', side = { Front: [Math.PI, -1], Back: [0, 1] }[s.face]; if (!side) continue;
     const p = new THREE.Mesh(new THREE.PlaneGeometry(s.size[0], s.size[1]), new THREE.MeshBasicMaterial({ map, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
     const local = new THREE.Matrix4().makeRotationY(side[0]); local.setPosition(0, 0, side[1] * (s.size[2] / 2 + 0.05)); p.applyMatrix4(place(s.cf).multiply(local)); scene.add(p);
   }
   for (const area in data.areas) set(area, 1);
-  return { scene, camera, renderer, set, stage, groups,
+  let film = null; // one frame of tools/arcade/live, in place of the stages
+  const frame = (parts) => {
+    for (const area in groups) groups[area].visible = false;
+    if (film) { scene.remove(film); film.traverse((o) => o.isInstancedMesh && o.dispose()); }
+    scene.add(film = mesh(parts)); renderer.shadowMap.needsUpdate = true;
+  };
+  return { scene, camera, renderer, set, stage, groups, fixed, frame,
     look(from, to, fov = 70) { camera.position.set(...from); camera.lookAt(...to); camera.fov = fov; camera.updateProjectionMatrix(); },
     resize(w, h) { renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
-    draw() { groups.roof.visible = groups.beams.visible = camera.position.y < 24; composer.render(); } };
+    draw() { if (!film) groups.roof.visible = groups.beams.visible = camera.position.y < 24; composer.render(); } };
 }
 // [name, from, to], in the room's own studs
 export const SPOTS = {
