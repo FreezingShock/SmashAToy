@@ -66,7 +66,7 @@ export type Plot = {
 	toy: Folder,
 	decor: Folder,
 	sign: TextLabel,
-	prompts: { claw: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, chute: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
+	prompts: { claw: ProximityPrompt, clawOdds: ProximityPrompt, dropOdds: ProximityPrompt, cannonOdds: ProximityPrompt, clawUp: ProximityPrompt, drop: ProximityPrompt, dropUp: ProximityPrompt, cannon: ProximityPrompt, cannonUp: ProximityPrompt, chute: ProximityPrompt, sell: ProximityPrompt, shop: ProximityPrompt, rebirth: ProximityPrompt },
 }
 
 export type Hall = {
@@ -255,7 +255,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local clawPoint = machine:FindFirstChild("PromptPoint", true) :: BasePart
 	-- the machine's own prompt upgrades it, on a card the owner's client draws (UpgradeCard)
 	local function upgradePrompt(point: BasePart, id: string, name: string): ProximityPrompt
-		local prompt = Build.prompt(point, name, "Upgrade", "Machine", "upgrades", { UpgradeCard = id })
+		local prompt = Build.prompt(point, name, "Upgrade", "Machine", "machine", { UpgradeCard = id })
 		return prompt
 	end
 	local upPrompt = upgradePrompt(clawPoint, "claw", "ClawUpgrade")
@@ -333,7 +333,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = play.claw, clawUp = upPrompt, drop = play.drop, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
+		prompts = { claw = play.claw, clawOdds = play.clawOdds, drop = play.drop, dropOdds = play.dropOdds, cannonOdds = play.cannonOdds, clawUp = upPrompt, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
 	}
 end
 
@@ -352,6 +352,7 @@ end
 -- builds the claw machine as one rarity's machine at one stage
 function World.skinClaw(plot: Plot, rarity: string, stage: number)
 	plot.prompts.claw:SetAttribute("PromptRarity", rarity) -- the prompt wears the machine's rarity
+	plot.prompts.clawOdds:SetAttribute("PromptRarity", rarity)
 	PlayStand.dress(plot.model, "tickets", rarity)
 	local id = ClawMachines.id(rarity, stage)
 	if plot.machine:GetAttribute("Look") == id then
@@ -394,6 +395,7 @@ end
 function World.skinCannon(plot: Plot, rarity: string?, stage: number)
 	skin(plot, plot.cannon, plot.prompts.cannon, CannonMachines, rarity or CannonMachines.Covered, stage)
 	plot.prompts.cannon:SetAttribute("PromptRarity", rarity)
+	plot.prompts.cannonOdds:SetAttribute("PromptRarity", rarity)
 	if rarity then
 		PlayStand.dress(plot.model, "fuses", rarity)
 	end
@@ -465,12 +467,13 @@ function World.movePad(plot: Plot): Vector3
 	return delta
 end
 
--- decorations added as the Arcade grows (stage 0 to 4)
-function World.setStage(plot: Plot, stage: number)
-	if plot.decor:GetAttribute("Stage") == stage then
+-- decorations added as the Arcade grows (stage 0 to 4), and the two that have a button of their own
+function World.setStage(plot: Plot, stage: number, trim: boolean?, arch: boolean?)
+	local look = `{stage}{if trim then " trim" else ""}{if arch then " arch" else ""}`
+	if plot.decor:GetAttribute("Stage") == look then
 		return
 	end
-	plot.decor:SetAttribute("Stage", stage)
+	plot.decor:SetAttribute("Stage", look)
 	plot.decor:ClearAllChildren()
 	local accent = ArcadeColors.of(plot.index)
 	local function piece(size: Vector3, x: number, y: number, z: number, color: Color3, extra: { [string]: any }?): Part
@@ -490,16 +493,16 @@ function World.setStage(plot: Plot, stage: number)
 	if stage >= 2 then -- more money at the sell stand
 		SellStand.extra(plot.decor, World.itemCFrame(plot, "sell"))
 	end
-	if stage >= 3 then -- neon trim
+	if trim then
 		for _, x in { 0.2 - edge, edge - 0.2 } do
 			piece(Vector3.new(0.3, 0.5, depth - 2), x, 1, (back + HALF) / 2, accent, NEON).Name = "WallTrim"
 		end
 		piece(Vector3.new(width - 2, 0.5, 0.3), 0, 1, back + 0.2, accent, NEON).Name = "WallTrim"
 		for _, x in { -7, 7 } do
-			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON)
+			piece(Vector3.new(0.5, 0.08, 21), x, 0.09, HALF - 11, accent, NEON).Name = "WallTrim"
 		end
 	end
-	if stage >= 4 then -- golden arch inside the door
+	if arch then -- golden, inside the door
 		local gold = { Material = Enum.Material.Foil }
 		-- its posts stand in the gap between the door and what is beside it (tests/gear_stands)
 		for _, x in { -9.1, 9.1 } do

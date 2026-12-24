@@ -19,8 +19,8 @@ local Rules = require(Shared:WaitForChild("Rules"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local WorkerJobs = require(Shared:WaitForChild("WorkerJobs"))
 
-local Amount = require(script.Parent.Amount)
 local Anim = require(script.Parent.Anim)
+local BagMeter = require(script.Parent.BagMeter)
 local Icons = require(script.Parent.Icons)
 local KeyCap = require(script.Parent.KeyCap)
 local Theme = require(script.Parent.Theme)
@@ -66,7 +66,6 @@ local arrows: { TextButton } = {}
 local dots: { Frame } = {}
 local padChips: { Frame } = {}
 local turnCaps: { any } = {} -- the Q and E on the arrows
-local bag: any = {}
 
 local function mine(): { any }
 	local list = {}
@@ -99,107 +98,13 @@ local function onPad(): boolean
 	return ok and kind ~= nil and string.find(kind.Name, "Gamepad") ~= nil
 end
 
--- the bag meter --------------------------------------------------------------
-
-local function buildBag(parent: Frame)
-	local phone = layout.kind == "phone"
-	local corner = layout.corner
-	local width, height = corner.width, corner.bag
-	local button, body = Anim.tile({ Name = "BagMeter", AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -corner.right, 0, corner.top + corner.height + 8), Size = UDim2.fromOffset(width, height),
-		Parent = parent }, { hover = 1.04, press = 0.96 })
-	body.BackgroundColor3 = C.window
-	body.BackgroundTransparency = 0
-	Ui.round(9, body)
-	local setRim = Ui.rim(body, C.blue)
-	button.Activated:Connect(function()
-		actions.openBag()
-	end)
-	Tooltip.attach(button, Tips.bag, { side = "left" })
-
-	-- the picture on the left; beside it the count and what it is worth, over a thick bar with its share in it
-	local art = if phone then 28 else 42
-	local picture = Ui.clear({ AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(art, art),
-		Position = UDim2.new(0, art / 2 + 5, 0.5, 0), Parent = body })
-	local left = art + 10
-	local lineTop, line = if phone then 3 else 5, if phone then 19 else 26
-	local count = Ui.text({ Name = "Count", Position = UDim2.fromOffset(left, lineTop),
-		Size = UDim2.new(1, -left - 6, 0, line), FontFace = Theme.Fonts.value,
-		TextSize = if phone then 15 else 21, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "", Parent = body })
-	Theme.outline(count, nil, 0.14)
-	local _, setWorth, worth = Amount.new(body, { size = if phone then 15 else 21, outline = 0.14,
-		color = C.gold, align = Enum.HorizontalAlignment.Right,
-		props = { Name = "Worth", Position = UDim2.fromOffset(left, lineTop), Size = UDim2.new(1, -left - 8, 0, line) } })
-	setWorth("", "coins")
-
-	local thick = if phone then 14 else 20
-	local back = Ui.box({ Position = UDim2.new(0, left, 1, -thick - (if phone then 5 else 7)),
-		Size = UDim2.new(1, -left - 8, 0, thick), BackgroundColor3 = C.well, Parent = body }, 4)
-	Ui.border(back, 2)
-	-- the white chip left behind when the bag empties
-	local ghost = Ui.box({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.text, Parent = back }, 4)
-	local fill = Ui.box({ Name = "Fill", Size = UDim2.fromScale(0, 1), ZIndex = 2, Parent = back }, 4)
-	local percent = Ui.text({ Name = "Percent", Size = UDim2.fromScale(1, 1), FontFace = Theme.Fonts.value,
-		TextSize = if phone then 13 else 18, ZIndex = 3, Text = "", Parent = back })
-	Theme.outline(percent, nil, 0.18)
-
-	bag = { body = body, setRim = setRim, picture = picture, art = art, count = count, worth = worth,
-		fill = fill, ghost = ghost, percent = percent, share = nil, icon = "", full = false, punched = 0 }
-end
+-- the bag meter (BagMeter.luau draws it) -------------------------------------
 
 local heldVoxels, heldValue = 0, 0 -- parts already the bag's but still flying to it
 
 local function drawBag()
-	if not state or not bag.count then
-		return
-	end
-	local voxels = math.max(0, state.bagVoxels - heldVoxels)
-	local share = math.clamp(voxels / state.capacity, 0, 1)
-	local full = voxels >= state.capacity
-	local name = Icons.bag(state.bag)
-	if name ~= bag.icon then
-		bag.icon = name
-		for _, child in bag.picture:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-		Icons.new(name, bag.art, bag.picture)
-	end
-	bag.count.Text = `{math.floor(voxels + 1e-6)}/{state.capacity}`
-	bag.count.TextColor3 = if full then C.red else C.text
-	bag.worth.Text = Ui.number(math.floor(math.max(0, state.bagValue - heldValue * (state.sellRate or 1)) + 1e-6))
-	local color = if full then C.red elseif share >= 0.8 then C.gold else C.blue
-	bag.fill.BackgroundColor3 = color
-	bag.fill.Visible = share > 0
-	bag.setRim(color)
-
-	bag.percent.Text = if full then "FULL" else `{math.floor(share * 100 + 1e-6)}%`
-	local before = bag.share
-	bag.share = share
-	local size = UDim2.fromScale(share, 1)
-	if before == nil or Anim.reduced() then
-		bag.fill.Size, bag.ghost.Size = size, size
-	elseif share < before then
-		bag.fill.Size = size
-		Anim.tween(bag.ghost, 0.6, { Size = size }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-		Anim.punch(bag.body, 1.08)
-	elseif share > before then
-		Anim.tween(bag.fill, 0.2, { Size = size })
-		bag.ghost.Size = size
-		if os.clock() - bag.punched > 0.3 then
-			bag.punched = os.clock()
-			Anim.punch(bag.picture, 1.18)
-		end
-	end
-	if full ~= bag.full then
-		bag.full = full
-		if full then
-			Anim.breathe(bag.picture, 1.14)
-		else
-			Anim.stop(bag.picture)
-		end
+	if state then
+		BagMeter.draw(state, heldVoxels, heldValue)
 	end
 end
 
@@ -214,9 +119,7 @@ end
 
 -- the meter takes a hit from something that slid into it
 function Hotbar.bump()
-	if bag.body then
-		Anim.punch(bag.body, 1.07)
-	end
+	BagMeter.bump()
 end
 
 -- the tool slots ---------------------------------------------------------------
@@ -670,11 +573,13 @@ function Hotbar.make(parent: Frame, given: any)
 	layout = given
 	holder = Ui.clear({ Name = "Bottom", Size = UDim2.fromScale(1, 1), Parent = parent })
 	group = nil :: any
-	bag, tag = {}, {}
+	tag = {}
 
 	local phone = layout.kind == "phone"
 	local made = holder :: Frame
-	buildBag(made)
+	BagMeter.make(made, layout, function()
+		actions.openBag()
+	end)
 
 	-- the name tag: a plate of the tray's own kind, seated on its top edge
 	local height = layout.toolName.height
@@ -791,19 +696,11 @@ end
 
 -- the bag meter stays away until there is something in it (shared/Stages)
 function Hotbar.showBag(on: boolean)
-	local button = bag.body and bag.body.Parent
-	if button then
-		if on and not button.Visible then
-			Anim.slide(button, Vector2.new(320, 0))
-		end
-		button.Visible = on
-	end
+	BagMeter.show(on)
 end
 
 function Hotbar.arrive()
-	if bag.body then
-		Anim.slide(bag.body.Parent, Vector2.new(320, 0))
-	end
+	BagMeter.arrive()
 	if group then
 		Anim.slide(group, Vector2.new(0, 110))
 	end

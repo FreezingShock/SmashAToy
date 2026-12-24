@@ -21,7 +21,19 @@ local BookPage = {}
 
 export type Item = { id: string, name: string, color: Color3? } -- the color only when it is not its section's
 
+-- what a section draws itself, under its cards or in place of them
+export type Body = {
+	height: (width: number) -> number,
+	draw: (parent: Frame, width: number) -> (),
+	mark: (() -> string)?, -- drawn again when it changes
+}
+
 export type Section = {
+	divider: string?, -- a heading across the list before this section, for a new part of the page
+	dividerNote: string?, -- a sentence under that heading
+	plain: boolean?, -- nothing to find in it: no count, no blocks, not counted in the ring
+	rail: boolean?, -- false for no side button
+	body: Body?,
 	id: string,
 	title: string,
 	color: Color3,
@@ -68,9 +80,9 @@ export type Page = {
 
 local LAYOUT = {
 	desktop = { rail = 216, gap = 14, ring = 70, total = 84, between = 6, button = 60, head = 72, card = 184, lip = 36, space = 10,
-		pad = 14, apart = 18, block = 3, columns = 5, name = 15, title = 38, note = 22, count = 30, corner = 20, chip = 30, line = 24 },
+		pad = 14, apart = 18, block = 3, columns = 5, name = 15, title = 38, note = 22, count = 30, corner = 20, chip = 30, line = 24, least = 38, divider = 46 },
 	phone = { rail = 132, gap = 8, ring = 0, total = 0, between = 3, button = 44, head = 38, card = 126, lip = 28, space = 6,
-		pad = 8, apart = 10, block = 2, columns = 4, name = 16, title = 20, note = 13, count = 18, corner = 14, chip = 20, line = 16 },
+		pad = 8, apart = 10, block = 2, columns = 4, name = 16, title = 20, note = 13, count = 18, corner = 14, chip = 20, line = 16, least = 30, divider = 30 },
 }
 
 -- how far out of sight a picture is made ready, how many are made in a frame, and how long a jump takes
@@ -337,12 +349,30 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		Ui.text({ Position = UDim2.fromOffset(L.ring + 16, 44), Size = UDim2.fromOffset(L.rail - L.ring - 18, 24), FontFace = Theme.Fonts.button, TextSize = 19,
 			TextColor3 = C.soft, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, Text = spec.noun, Parent = rail })
 	end
-	local tall = math.min(L.button, math.floor((size.Y - L.total - (many - 1) * L.between) / many))
+	local buttoned = 0
+	for _, section in spec.sections do
+		buttoned += if section.rail == false then 0 else 1
+	end
+	local tall = math.min(L.button, math.floor((size.Y - L.total - (buttoned - 1) * L.between) / math.max(1, buttoned)))
+	-- too many to press at that height: they keep a usable one, and the side scrolls
+	local shelf: GuiObject = rail
+	local shelfTall = L.least
+	if tall < L.least then
+		tall = L.least
+		shelf = Panels.scroller({ Name = "Sets", Position = UDim2.fromOffset(-8, L.total - 8), Size = UDim2.fromOffset(L.rail + 16, size.Y - L.total + 16),
+			AutomaticCanvasSize = Enum.AutomaticSize.None, ScrollBarThickness = 3,
+			CanvasSize = UDim2.fromOffset(0, buttoned * (tall + L.between) + 16), Parent = rail })
+		shelfTall = size.Y - L.total
+	else
+		shelf = Ui.clear({ Name = "Sets", Position = UDim2.fromOffset(0, L.total), Size = UDim2.fromOffset(L.rail, size.Y - L.total), Parent = rail })
+	end
+	local railed = 0
 
 	-- the page: every section one under the other
 	local wide = size.X - L.rail - L.gap
 	local list = Panels.scroller({ Name = "Shelves", Position = UDim2.fromOffset(L.rail + L.gap - 8, -8), Size = UDim2.fromOffset(wide + 16, size.Y + 16),
 		AutomaticCanvasSize = Enum.AutomaticSize.None, Parent = root })
+	local tight = wide < (if compact then 560 else 700) -- a list this narrow gives a title bar's side less room
 	local columns = if spec.columns then spec.columns[if compact then 2 else 1] else L.columns
 	local cardTall = L.card + L.line * (spec.lines or 0)
 
@@ -369,8 +399,8 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		local picture = Icons.new(section.icon, icon, panel.root)
 		picture.Position, picture.ZIndex = UDim2.fromOffset(edge + 6, edge + math.floor((L.head - edge - icon) / 2)), 4
 		local left = edge + icon + (if compact then 12 else 20)
-		local right = if compact then 150 else 236 -- the count and its blocks
-		local noted = if compact then 118 else 206 -- the note, or the CLAIM button, between the title and the count
+		local right = if tight then (if compact then 100 else 160) elseif compact then 150 else 236
+		local noted = if tight then (if compact then 96 else 150) elseif compact then 118 else 206 -- the note, or the CLAIM button, between the title and the count
 		local title = Ui.text({ Name = "SectionTitle", Position = UDim2.fromOffset(left, edge), FontFace = Theme.Fonts.heading,
 			TextSize = L.title, TextScaled = true, TextWrapped = false, TextColor3 = color:Lerp(C.text, 0.72), TextXAlignment = Enum.TextXAlignment.Left,
 			Text = string.upper(section.title), ZIndex = 4, Parent = panel.root })
@@ -380,7 +410,9 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			Size = UDim2.fromOffset(right, L.head - edge), ZIndex = 4, Parent = panel.root })
 		local high = if compact then 18 else 32
 		local note = Ui.text({ Name = "Note", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -edge - right - (if compact then 14 else 34), 0, edge), Size = UDim2.fromOffset(noted - 10, L.head - edge),
-			FontFace = Theme.Fonts.button, TextSize = L.note, TextWrapped = false, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4, Parent = panel.root })
+			FontFace = Theme.Fonts.button, TextSize = L.note, TextScaled = true, TextWrapped = false, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4, Parent = panel.root })
+		-- a long chance shrinks rather than run over the title
+		Ui.make("UITextSizeConstraint", { MaxTextSize = L.note, MinTextSize = 8, Parent = note })
 		Theme.outline(note, nil, 0.12)
 		local number = Ui.text({ Name = "Found", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, if compact then 2 else 6), Size = UDim2.fromOffset(if compact then 60 else 110, high), TextWrapped = false,
 			TextColor3 = C.cream, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4, Parent = side })
@@ -389,6 +421,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			TextXAlignment = Enum.TextXAlignment.Right, Text = "", Visible = false, ZIndex = 4, Parent = panel.root })
 		Ui.value(short, L.count)
 		local fill = pips(side, UDim2.new(0, 0, 1, -(if compact then 13 else 25)), right, if compact then 9 else 16, all, color)
+		side.Visible = not section.plain
 		local stamped = false
 		local claim: Ui.Button? = nil
 		local owed: number? = nil
@@ -414,9 +447,10 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		heads[s] = { panel = panel.root, offer = offer, slim = function(on: boolean)
 			-- beside something else there is only room for the title and the count
 			narrowed = on
-			side.Visible = not on
-			short.Visible = on
-			title.Size = UDim2.new(1, -left - (if on then (if compact then 48 else 84) else right + noted + 20), 0, L.head - edge)
+			side.Visible = not on and not section.plain
+			short.Visible = on and not section.plain
+			local taken = if on then (if compact then 48 else 84) elseif section.plain then 12 else right + noted + 34
+			title.Size = UDim2.new(1, -left - taken, 0, L.head - edge)
 			offer(owed)
 		end, paint = function(found: number, words: string?)
 			number.Text = `{found}/{all}`
@@ -425,7 +459,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			note.Text = words or ""
 			fill(found)
 			-- a full section is stamped, over its count and blocks; see-through, so both still read
-			if found >= all and not stamped then
+			if found >= all and not stamped and not section.plain then
 				stamped = true
 				local red = Theme.Faces.red[1]
 				local stamp = Ui.box({ Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
@@ -439,19 +473,54 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		for _, item in section.items do
 			table.insert(cards, newCard(panel.root, L, compact, spec, section, item, Vector2.new(100, cardTall)))
 		end
-		drawers[s] = BookPage.drawer(rail, compact, { name = "Set_" .. section.id, title = section.title, color = color, icon = section.icon, pips = all,
-			y = L.total + (s - 1) * (tall + L.between), width = L.rail, height = tall }, function()
-			jump(section.id)
-		end)
+		if section.rail ~= false then
+			railed += 1
+			drawers[s] = BookPage.drawer(shelf, compact, { name = "Set_" .. section.id, title = section.title, color = color, icon = section.icon,
+				pips = if section.plain then nil else all, y = (railed - 1) * (tall + L.between), width = L.rail, height = tall }, function()
+				jump(section.id)
+			end)
+		end
 	end
 
 	-- puts everything in its place for a list this wide
 	local full = 0
+	local marks: { [number]: { frame: Frame, key: string } } = {}
+	local parts: { [number]: Frame } = {}
+	local listWide, listAcross = wide, columns
+	-- the heading that starts a new part of the page
+	local function divide(s: number, section: Section, y: number, inner: number): number
+		local high = L.divider
+		-- room for every line of the sentence, however narrow the list is
+		local note = section.dividerNote
+		local size = if compact then 11 else 15
+		local sub = if note then math.max(if compact then 30 else 44, math.ceil(#note * size * 0.55 / math.max(1, inner - 12)) * (size + 3) + 4) else 0
+		if parts[s] then
+			parts[s]:Destroy()
+		end
+		local mark = Ui.clear({ Name = "Divider_" .. section.id, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(inner, high + sub), Parent = list })
+		parts[s] = mark
+		local mid = math.min(inner - 60, if compact then 180 else 270)
+		local words = Ui.text({ Name = "Part", Position = UDim2.fromOffset((inner - mid) / 2, 0), Size = UDim2.fromOffset(mid, high), FontFace = Theme.Fonts.heading,
+			TextSize = if compact then 18 else 30, TextWrapped = false, TextColor3 = C.text, Text = section.divider :: string, Parent = mark })
+		Theme.outline(words, nil, 0.14)
+		for _, x in { 0, (inner + mid) / 2 } do
+			Ui.box({ Position = UDim2.fromOffset(x, high / 2 - L.block), Size = UDim2.fromOffset((inner - mid) / 2, L.block * 2), BackgroundColor3 = C.edge, Parent = mark })
+		end
+		if section.dividerNote then
+			Ui.text({ Name = "PartNote", Position = UDim2.fromOffset(6, high), Size = UDim2.fromOffset(inner - 12, sub), FontFace = Theme.Fonts.body,
+				TextSize = if compact then 11 else 15, TextColor3 = C.soft, Text = section.dividerNote :: string, Parent = mark })
+		end
+		return high + sub + L.apart / 2
+	end
 	local function arrange(width: number, across: number)
 		local inner = width - 4 -- the scroll bar is beside it
 		local cardWide = math.floor((inner - L.pad * 2 - (across - 1) * L.space) / across)
 		local y, n = 0, 0
+		listWide, listAcross = width, across
 		for s, section in spec.sections do
+			if section.divider then
+				y += divide(s, section, y, inner)
+			end
 			tops[s] = y
 			for i in section.items do
 				n += 1
@@ -459,7 +528,20 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 				cards[n].top = y + down
 				cards[n].place(Vector2.new(L.pad + column * (cardWide + L.space), down), Vector2.new(cardWide, cardTall))
 			end
-			local height = L.head + L.pad * 2 + math.ceil(#section.items / across) * (cardTall + L.space) - L.space
+			local height = L.head + L.pad * 2 + math.max(0, math.ceil(#section.items / across) * (cardTall + L.space) - L.space)
+			local body = section.body
+			if body then
+				if marks[s] then
+					marks[s].frame:Destroy()
+				end
+				local room = inner - L.pad * 2
+				local under = height - L.pad + (if #section.items > 0 then L.space else 0)
+				local frame = Ui.clear({ Name = "Body", Position = UDim2.fromOffset(L.pad, under), Size = UDim2.fromOffset(room, body.height(room)),
+					ZIndex = 2, Parent = heads[s].panel })
+				body.draw(frame, room)
+				marks[s] = { frame = frame, key = if body.mark then body.mark() else "" }
+				height = under + frame.Size.Y.Offset + L.pad
+			end
 			heads[s].panel.Position, heads[s].panel.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(inner, height)
 			heads[s].slim(width < wide)
 			y += height + L.apart
@@ -528,7 +610,7 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 	local function buttons()
 		for s, drawer in drawers do
 			local all = #spec.sections[s].items
-			drawer.paint(s == current, if counts[s] >= all then "ALL" else `{counts[s]}/{all}`, counts[s])
+			drawer.paint(s == current, if spec.sections[s].plain then "" elseif counts[s] >= all then "ALL" else `{counts[s]}/{all}`, counts[s])
 		end
 	end
 	local heading: number? = nil -- where a pressed button is taking the page, lit from the start
@@ -544,6 +626,11 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		if here ~= current then
 			current = here
 			buttons()
+			local drawer = drawers[here]
+			if drawer and shelf:IsA("ScrollingFrame") then
+				local y = drawer.button.Position.Y.Offset
+				shelf.CanvasPosition = Vector2.new(0, math.clamp(y - (shelfTall - tall) / 2, 0, math.max(0, buttoned * (tall + L.between) - shelfTall)))
+			end
 		end
 		look()
 	end
@@ -605,8 +692,10 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 			end
 			for s, section in spec.sections do
 				counts[s] = of[section.id] or 0
-				have += counts[s]
-				all += #section.items
+				if not section.plain then
+					have += counts[s]
+					all += #section.items
+				end
 				heads[s].paint(counts[s], if note then note(section, counts[s]) else nil)
 			end
 			if setRing then
@@ -615,6 +704,14 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 				total.Text = `{have}/{all}`
 			end
 			buttons()
+			-- what a section draws itself may have changed
+			for s, section in spec.sections do
+				local body = section.body
+				if body and body.mark and marks[s] and body.mark() ~= marks[s].key then
+					arrange(listWide, listAcross)
+					break
+				end
+			end
 			if not drawn then
 				drawn = true
 				look(true)
@@ -651,7 +748,9 @@ function BookPage.new(parent: Instance, compact: boolean, position: UDim2, size:
 		ready = function(id: string, coins: number?)
 			for s, section in spec.sections do
 				if section.id == id then
-					drawers[s].ready(coins ~= nil)
+					if drawers[s] then
+						drawers[s].ready(coins ~= nil)
+					end
 					heads[s].offer(coins)
 				end
 			end

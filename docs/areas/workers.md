@@ -58,6 +58,7 @@ Rolling, keeping and upgrading workers, and what they do in the Arcade. Other ch
 | `src/server/WorkerFight.luau` | A worker's attacks |
 | `src/server/StationWork.luau` | What a worker breaks in its small smash zone |
 | `src/client/ChuteMenu.luau` | The machine's menu and odds |
+| `src/client/OddsList.luau` | Its list of chances |
 | `src/client/ChuteGame.luau` | The ride: floors, wind, fan, dive |
 | `src/client/ChuteHud.luau` | The ride's screen |
 | `src/client/WorkerReveal.luau` | The cards of a new worker |

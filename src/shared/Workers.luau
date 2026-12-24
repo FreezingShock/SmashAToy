@@ -5,6 +5,7 @@
 --
 -- data.workers = { [uid] = Record } holds everyone; data.crew = { uid, ... } lists who is at work.
 
+local Builds = require(script.Parent.Builds)
 local Economy = require(script.Parent.Economy)
 local Tiers = require(script.Parent.Tiers)
 
@@ -54,7 +55,7 @@ export type Trait = {
 
 Workers.MaxLevel = 10
 Workers.MaxStars = 5
-Workers.Slots = 4 -- how many work at once
+Workers.Slots = 4 -- how many work at once, with every station built
 Workers.Favorite = 1.25 -- times the pay in the job a kind likes best
 Workers.StatOrder = { "power", "swing", "speed", "reach", "spin", "luck", "pay" }
 Workers.StatInfo = {
@@ -252,12 +253,17 @@ function Workers.sorted(data: any): { { id: string, worker: Record } }
 	return out
 end
 
+-- how many can work at once now: one for each station built
+function Workers.places(data: any): number
+	return math.min(Workers.Slots, Builds.stations(data))
+end
+
 -- Adds someone new and puts them to work when there is a free place. Returns the new id.
 function Workers.add(data: any, record: Record): string
 	data.workerNext += 1
 	local uid = "w" .. data.workerNext
 	data.workers[uid] = record
-	if #data.crew < Workers.Slots then
+	if #data.crew < Workers.places(data) then
 		Workers.equip(data, uid)
 	end
 	return uid
@@ -265,7 +271,7 @@ end
 
 function Workers.equip(data: any, uid: any): boolean
 	local record = Workers.get(data, uid)
-	if not record or not kinds[record.kind] or Workers.working(data, uid) or #data.crew >= Workers.Slots then
+	if not record or not kinds[record.kind] or Workers.working(data, uid) or #data.crew >= Workers.places(data) then
 		return false
 	end
 	record.job = record.job or kinds[record.kind].favorite
@@ -296,7 +302,7 @@ function Workers.equipBest(data: any): boolean
 		return if score[a.id] ~= score[b.id] then score[a.id] > score[b.id] else a.id < b.id
 	end)
 	local wanted, changed = {}, false
-	for i = 1, math.min(Workers.Slots, #all) do
+	for i = 1, math.min(Workers.places(data), #all) do
 		wanted[all[i].id] = true
 	end
 	for _, uid in table.clone(data.crew) do
@@ -304,7 +310,7 @@ function Workers.equipBest(data: any): boolean
 			changed = Workers.unequip(data, uid) or changed
 		end
 	end
-	for i = 1, math.min(Workers.Slots, #all) do
+	for i = 1, math.min(Workers.places(data), #all) do
 		changed = Workers.equip(data, all[i].id) or changed
 	end
 	return changed

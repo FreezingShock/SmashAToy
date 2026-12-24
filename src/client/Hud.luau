@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DevFlags = require(Shared:WaitForChild("DevFlags"))
+local Builds = require(Shared:WaitForChild("Builds"))
 local CoinFlight = require(Shared:WaitForChild("CoinFlight"))
 local Config = require(Shared:WaitForChild("Config"))
 local Goals = require(Shared:WaitForChild("Goals"))
@@ -21,9 +22,12 @@ local Tools = require(Shared:WaitForChild("Tools"))
 local Anim = require(script.Parent.Anim)
 local Book = require(script.Parent.Book)
 local Boosts = require(script.Parent.Boosts)
+local CannonMenu = require(script.Parent.CannonMenu)
 local Chat = require(script.Parent.Chat)
+local ClawMenu = require(script.Parent.ClawMenu)
 local Coop = require(script.Parent.Coop)
 local Dock = require(script.Parent.Dock)
+local DropMenu = require(script.Parent.DropMenu)
 local Hotbar = require(script.Parent.Hotbar)
 local Gains = require(script.Parent.Gains)
 local Icons = require(script.Parent.Icons)
@@ -178,6 +182,7 @@ function placePopups()
 			elseif talking or busy then layout.toy.top
 			else toyHud.bottom() + 8,
 		low = openPanel ~= nil,
+		quiet = openPanel ~= nil and openPanel.quiet,
 		-- a phone's window sits a little lower than the middle
 		slot = if openPanel and openPanel.notices then openPanel.notices + Vector2.new(0, HudLayout.windowDip(layout, 350)) else nil,
 		-- a conversation fills the lower half of a phone
@@ -288,6 +293,15 @@ local function actions(): Panels.Actions
 			Hud.toast(message, "warn", info)
 		end,
 	}
+end
+
+-- PLAY at a play stand: the same as the PLAY button of that machine's ODDS window
+function Hud.playStand(play: string)
+	if not state or state.playing then
+		return
+	end
+	local machine = if play == "drop" then DropMenu elseif play == "cannon" then CannonMenu else ClawMenu
+	machine.offer(state, actions()).press()
 end
 
 -- opens a window of Windows.luau by name; "bags" is a page of "items". Over the title screen it
@@ -415,10 +429,16 @@ local function drawHint(s: any)
 	quest.setVisible(Settings.on("guide") and not tucked)
 end
 
+local function spotOf(s: any, goal: Goals.Goal?): Vector3?
+	if goal and goal.build then
+		return Builds.spot(s.plot, goal.build)
+	end
+	return goal and goal.target and s[goal.target]
+end
+
 -- where the trail leads, a point from the server's state
 local function goalTarget(s: any): Vector3?
-	local goal = Goals.now(s, away, cart)
-	return goal and goal.target and s[goal.target]
+	return spotOf(s, Goals.now(s, away, cart))
 end
 
 local shown = ""
@@ -431,6 +451,7 @@ local shownItems = ""
 local PAD_SHOW, PAD_HIDE = 30, 34
 local HIT_SHOWS = 4 -- seconds
 local hits = 0 -- of yours, still recent enough to keep the bar up
+local awaited = false -- a new player's first toy has not dropped onto the pad yet
 function recentHits()
 	return hits
 end
@@ -442,7 +463,7 @@ local function watchPad(s: any)
 		local flat = Vector2.new(off.X, off.Z).Magnitude
 		atPad = flat <= (if atPad then PAD_HIDE else PAD_SHOW)
 	end
-	toyHud.near(atPad or hits > 0)
+	toyHud.near(not awaited and (atPad or hits > 0))
 end
 
 -- the number of this player's own room
@@ -452,6 +473,14 @@ end
 
 function Hud.nearPad(): boolean
 	return atPad
+end
+
+-- keeps the health bar away until the first toy is there to be seen
+function Hud.awaitToy(on: boolean)
+	awaited = on
+	if state then
+		watchPad(atToy(state))
+	end
 end
 
 -- one of your own hits landed
@@ -554,13 +583,13 @@ end
 
 -- Where the trail leads now, which changes as the player walks in and out of their room, and
 -- which step of the loop colors it (Guide.luau).
-function Hud.goal(): { spot: Vector3, kind: string, target: string, room: number, level: number }?
+function Hud.goal(): { spot: Vector3, kind: string, target: string, build: string?, room: number, level: number }?
 	local goal = state and Goals.now(state, away, cart)
-	local spot = goal and goal.target and state[goal.target]
-	if not spot then
+	local spot = spotOf(state, goal)
+	if not goal or not spot then
 		return nil
 	end
-	return { spot = spot, kind = if goal.target == "door" then "door" else Goals.Steps[goal.step].id, target = goal.target, room = state.plot, level = state.expansion }
+	return { spot = spot, kind = if goal.target == "door" then "door" else Goals.Steps[goal.step].id, target = goal.target, build = goal.build, room = state.plot, level = state.expansion }
 end
 
 -- pop-ups ----------------------------------------------------------------------
@@ -665,6 +694,11 @@ end
 -- where the claw machine draws: the full-screen root, whether it is the phone layout, the scale
 function Hud.stage(): (Frame, boolean, UIScale)
 	return root, compact, scaler
+end
+
+-- how far in from the left the menu buttons reach
+function Hud.menuEdge(): number
+	return layout.dock.left + layout.dock.width
 end
 
 -- the small deal card (Deals.luau) ---------------------------------------------
@@ -820,7 +854,7 @@ local function build()
 				return
 			end
 			local tier = state.tiers[state.tier]
-			-- a play that costs coins goes through PRIZES, where the chances are on show first
+			-- a play that costs coins goes through the ODDS window, where the chances are on show first
 			if tier.ticket or tier.playCost == 0 then
 				actions().play(state.tier)
 			elseif state.coins < tier.playCost and state.tiers[1].playCost == 0 then

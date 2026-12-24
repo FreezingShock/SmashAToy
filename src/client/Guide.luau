@@ -12,6 +12,7 @@ local Rooms = require(Shared:WaitForChild("Rooms"))
 local TrailLooks = require(Shared:WaitForChild("TrailLooks"))
 local Walkways = require(Shared:WaitForChild("Walkways"))
 
+local BuildButtons = require(script.Parent.Builds)
 local ClawGame = require(script.Parent.ClawGame)
 local ClawUpgrade = require(script.Parent.ClawUpgrade)
 local CombatCam = require(script.Parent.CombatCam)
@@ -28,7 +29,7 @@ local player = Players.LocalPlayer
 local Guide = {}
 
 -- `kind` is a goal of TrailLooks, or "door" for the way home; `target` is what stands there; `room` and `level` are the player's own
-export type Goal = { spot: Vector3, kind: string, room: number, level: number, target: string }
+export type Goal = { spot: Vector3, kind: string, room: number, level: number, target: string, build: string? }
 
 -- how far past "there" the player goes before the trail comes back
 local AGAIN = 5
@@ -188,7 +189,9 @@ local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 		return hall and hall:FindFirstChild("Character_rusty")
 	end
 	local plot = map and map:FindFirstChild(`Plot{to.room}`)
-	if to.target == "claw" or to.target == "clawUp" then
+	if to.build then
+		return BuildButtons.model(to.build)
+	elseif to.target == "claw" or to.target == "clawUp" then
 		return Machine.find(`Plot{to.room}`)
 	elseif to.target == "sell" then
 		return plot and plot:FindFirstChild("Sell")
@@ -219,6 +222,9 @@ local function light(to: Goal?): Vector3?
 	end
 	Highlighter.set("goal", { model = model, frame = frame, size = size, colors = Highlighter.rarity(model) or look.colors, priority = Highlighter.Priority.goal })
 	local top = Highlighter.top("goal")
+	if to and to.build then
+		return nil -- its billboard hangs where the arrow would
+	end
 	if to and to.target == "door" then
 		return nil -- the arrow stays in the doorway, clear of the sign with the player's name
 	end

@@ -19,6 +19,7 @@ local CollectionArrows = require(script.Parent.CollectionArrows)
 local Particles = require(script.Parent.Particles)
 local ToyModel = require(script.Parent.ToyModel)
 local Ui = require(script.Parent.Ui)
+local Unbuilt = require(script.Parent.Unbuilt)
 
 local Collection = {}
 
@@ -361,7 +362,7 @@ function Collection.update(dt: number)
 		local cabinet = plot:FindFirstChild("Shelves")
 		local anchor = cabinet and cabinet:FindFirstChild("Middle") :: BasePart?
 		local room = rooms[plot]
-		if not cabinet or not anchor then
+		if not cabinet or not anchor or not Unbuilt.stands(plot, "shelves") then
 			if room then
 				clear(room)
 			end

@@ -19,10 +19,10 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - Over a toy, the claw does not go straight down. Five voxel dice tumble, land and fly into it one by one (`src/shared/Drift.luau`, faces in `Economy.Drift.dice`): an arrow moves the claw one toy, hold keeps it still, gold keeps it still and adds 15% to the toy's worth, pull moves it one toy back to the pick, and a star counts toward the specials (three: a trait on every toy, or a second toy; four: every toy swaps places; five: all of them). The claw upgrade turns one die a level from Basic to Steel, Gold and Cosmic, with fewer arrows and more pulls. Then the claw goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls and works out the result.
   - Less drift: 6% per claw upgrade. More drift: 5% per rarity.
   - SKIP (F, or B on a gamepad), or a press once the dice have shown, jumps to the drop. Every die still counts.
-- PRIZES shows the chance of every toy, trait and size before paying, behind its ODDS button. Selling coins for Robux depends on that, so keep it.
+- The ODDS window shows the chance of every toy, trait and size before paying. Selling coins for Robux depends on that, so keep it.
 - How near the middle of the toy the claw comes down is the grade, and it sets the sale multiplier: Mint 1.25, Clean 1.1, Win 1.0 (`Economy.Qte`; claw upgrades widen both). What the claw touches is always won; it never drops a toy.
 - After a win the empty spot and two plain toys get new ones, and all thirteen swap spots. A toy with a trait or size stays until it is won. Every toy of a rarity is in the machine at once if it has 13 or fewer.
-- The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning with its name, worth and grade, and last a count-up to "1 in N", the chance of that exact toy, trait and size, louder the rarer. A press skips.
+- The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning under its name, a count-up through every rarity to "1 in N", the chance of that exact toy, trait and size. Its worth and grade slide in during the count, a row at a time (Nate). The rarer, the richer the plates. A press skips.
 
 ## Smashing and selling
 
@@ -31,13 +31,15 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - A hidden Core holds 20% of the toy's value and pays 2.5 times that (`Economy.CoreBonus`), so finishing pays. A bagged Core can drop a claw ticket: 35% Common, then 40, 46, 54, 62, 72 and 85% Divine.
 - Claw tickets: one is a free play on the newest machine, used automatically. A save starts with 3 and gets one every 3 minutes in the game, every minute with Roblox Plus or the older Premium. Never sold.
 - Capsules: one is a drop at Toy Drop ([card](../areas/drop.md)). A save starts with 2 and gets one for every third toy the player smashes, up to 99. Never sold.
-- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 500,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
+- Fuses: one is a round at the Toy Cannon ([card](../areas/cannon.md)), built for 44,000 coins once the claw machine is Mythic. Three come with it, then one for every frenzy started, up to 99. Never sold.
 - Keepers ([card](../areas/toys.md#keepers)): four toys bought for 14,500 to 320,000 coins that rebuild 60 seconds after each smash and pay 25% of a plain toy. `python design/economy_sim.py --keepers`: a minute spent on one earns 14 to 16% of a minute of winning toys, so a player who stops for every rebuild reaches Divine after 81 minutes instead of 67.
 - The bag counts parts: a whole toy fills its tier's `voxels` number of bag space, however many voxels it has. A toy of your newest rarity fits the bag you have by then; only a Colossal toy takes 2.5x the space and needs more trips. Selling happens at the counter in your own plot.
 
 ## Progression
 
 Seven tiers, one per rarity from Common to Divine. The claw machine is upgraded at the machine itself, along one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. A higher stage drops the rarer toys more often and pays a little more for them (`Economy.Pool.pay`). The plot gains decorations as you upgrade.
+
+A new Arcade is empty and is bought thing by thing with buttons on the floor ([card](../areas/tycoon.md)). In the economy sim with the mixed pool, an average player following the guide gets the first better claw machine after about 4 minutes (2 with a finished Arcade), Rare after about 8 (7) and everything after about 114 (113). The last cheap button comes at about 18 minutes.
 
 Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
 
@@ -48,7 +50,7 @@ Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, C
 
 Each toy can also roll a trait and a size, see [traits](traits.md).
 
-Pacing (`design/economy_sim.py`, 2026-12-24 with the mixed pool, simulated, not played): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 2, Rare in about 7, Divine in about 67, first wins a Divine toy in about 83, has a weapon at the top level in about 120 and everything in about 129 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 92 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
+Pacing (`design/economy_sim.py`, 2026-12-24 with the mixed pool, simulated, not played, with a finished Arcade: `--no-builds`): an average player buys a first upgrade in about 1 minute, reaches the Uncommon machine in about 2, Rare in about 7, Divine in about 67, first wins a Divine toy in about 83, has a weapon at the top level in about 120 and everything in about 129 (medians of 24 runs). The longest wait between purchases is about 5 minutes. A first rebirth takes about 92 minutes, the next ones about 60, the eighth about 80 (`--rebirths`). The script counts walking, tool prices and the first-win bonus, but not double hits, codex rewards, workers or the smash meter; its walking times are assumptions to correct against a timed play test.
 
 The first win of each toy adds a permanent bonus to every sale: Common 0.5%, Uncommon 0.5%, Rare 1%, Epic 1%, Legendary 1%, Mythic 1.25%, Divine 1.5% (about +59% for all 63 toys; adding toys to a rarity lowers its share, so the whole set stays worth the same). Duplicates add nothing. Numbers are `ToyBonus` in `src/shared/Economy.luau`.
 
@@ -62,4 +64,4 @@ The claw grade follows the toy to the sale, every toy hides a Core, and the stor
 
 ## Monetization and policy
 
-The Robux shop is built but nothing is on sale: see [shop](shop.md) for what it holds and Roblox's rules. Claw plays cost coins, so coins sold for Robux count as paid random items: every outcome shows with its percentage behind ODDS in PRIZES, and the coin packs stay off until that is checked. Simulated gambling is [banned or age-limited](https://create.roblox.com/docs/production/promotion/content-ratings).
+The Robux shop is built but nothing is on sale: see [shop](shop.md) for what it holds and Roblox's rules. Claw plays cost coins, so coins sold for Robux count as paid random items: every outcome shows with its percentage in the ODDS window, and the coin packs stay off until that is checked. Simulated gambling is [banned or age-limited](https://create.roblox.com/docs/production/promotion/content-ratings).

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
+local Breaking = require(Shared.Breaking)
 local Claw = require(Shared.Claw)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
@@ -14,6 +15,7 @@ local Pool = require(Shared.Pool)
 local Prestige = require(Shared.Prestige)
 local Rules = require(Shared.Rules)
 local Traits = require(Shared.Traits)
+local WinFacts = require(Shared.WinFacts)
 local Checkout = require(script.Parent.Checkout)
 local World = require(script.Parent.World)
 
@@ -48,8 +50,8 @@ export type Host = {
 	alive: (any) -> boolean, -- the session is still the player's
 	-- puts the toy on the player's pad, or in the inventory while that is taken; returns what one coin of part value now sells for
 	win: (any, any, number, string?, string?) -> number,
-	-- puts a toy a worker won at the back of the player's line
-	keep: (any, any, number, string?, string?) -> (),
+	-- puts a toy a worker won at the back of the player's line; returns the same
+	keep: (any, any, number, string?, string?) -> number,
 }
 
 local ClawGame = {}
@@ -198,16 +200,34 @@ local function record(session: any, prize: Won)
 	session.dirty = true
 	-- a very rare trait or size, or a toy three rarities past the player's machine
 	if Traits.oneIn(trait, size) >= Economy.AnnounceOneIn or prize.tier >= session.data.tier + 3 then
-		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}!`,
+		host.tellOthers(session.player, `{session.player.DisplayName} won a {Traits.title(toy.name, trait, size)}{if prize.chance then ", " .. Pool.oneIn(prize.chance) else ""}!`,
 			{ kind = "luckyWin", toy = toy.id, trait = trait, rarity = toy.rarity })
 	end
+end
+
+-- the coins a won toy brings when every part of it is sold; `mult` is what the game made of it
+local function worth(prize: Won, mult: number, rate: number): number
+	return Economy.ToyTiers[prize.tier].value * Economy.Worth * mult * Traits.value(prize.trait, prize.size) * rate
+end
+
+-- writes the win into the player's records; returns the ones it beat
+local function bests(session: any, prize: Won, value: number, rate: number): WinFacts.Bests
+	local data = session.data
+	local pastOdds, pastValue = 0, 0
+	if data.bestOdds == 0 then
+		pastOdds, pastValue = WinFacts.past(data, Economy, pools, ClawGame.odds(session, data.tier, data.clawStage), rate, prize.toy.id)
+	end
+	return WinFacts.record(data, if prize.chance then Pool.rounded(prize.chance) else 0, value, pastOdds, pastValue)
 end
 
 -- A toy a worker won (server/Crew), at any of the machines: it goes to the back of the line and nothing
 -- opens on the player's screen. Returns its full name and rarity.
 function ClawGame.keep(session: any, prize: Won): { name: string, rarity: string, toy: string, trait: string? }
 	record(session, prize)
-	host.keep(session, prize.toy, prize.gradeMult * prize.gold * prize.bonus, prize.trait, prize.size)
+	local mult = prize.gradeMult * prize.gold * prize.bonus
+	local rate = host.keep(session, prize.toy, mult, prize.trait, prize.size)
+	-- a record too, or a lesser win of the player's own would be called their best
+	bests(session, prize, worth(prize, mult, rate), rate)
 	return { name = Traits.title(prize.toy.name, prize.trait, prize.size), rarity = prize.toy.rarity, toy = prize.toy.id, trait = prize.trait }
 end
 
@@ -221,7 +241,8 @@ function ClawGame.award(session: any, prize: Won, more: { [string]: any })
 	local mult = rolled * Traits.value(trait, size)
 	local before = #data.stash
 	local rate = host.win(session, toy, rolled, trait, size)
-	local value = Economy.ToyTiers[prize.tier].value * Economy.Worth * mult * rate
+	local value = worth(prize, rolled, rate)
+	local toughness = Breaking.power(toy, prize.tier, trait, size) * Pool.ease(Economy, prize.tier, data.tier)
 	local result: { [string]: any } = {
 		id = toy.id,
 		stored = #data.stash > before, -- the pad is taken or has a line, so it waits its turn
@@ -237,6 +258,11 @@ function ClawGame.award(session: any, prize: Won, more: { [string]: any })
 		first = firstOf(data, host.toysByTier[prize.tier], toy),
 		bonus = Economy.ToyBonus[toy.rarity],
 		chance = prize.chance,
+		-- what the side cards say (shared/WinFacts)
+		bests = bests(session, prize, value, rate),
+		set = WinFacts.set(data, pools[prize.tier]),
+		goal = WinFacts.goal(data, Economy, value),
+		hits = WinFacts.hits(data, Economy, toughness),
 	}
 	for key, value in more do
 		result[key] = value
@@ -427,7 +453,7 @@ function ClawGame.auto(session: any, luck: number): any
 		trait = Traits.sure(math.random)
 	end
 	local won = ClawGame.keep(session, { toy = host.toys[prize.id], trait = trait, size = prize.size, tier = prize.rarity or 1,
-		gradeMult = select(2, Rules.grade(Economy, { "Good" })), gold = 1, bonus = machinePay(session) })
+		gradeMult = select(2, Rules.grade(Economy, { "Good" })), gold = 1, bonus = machinePay(session), chance = prize.chance })
 	local draw, traitLuck = draws(session, tier, stage, false)
 	Claw.refill(K, pit, index, draw, math.random, Economy.Qte.freshToys, tier)
 	dress(session, pit, tier, traitLuck)
@@ -447,7 +473,7 @@ function ClawGame.free(session: any): any
 	local draw = draws(session, data.tier, data.clawStage, false)
 	local prize = draw(1)
 	local won = ClawGame.keep(session, { toy = host.toys[prize.id], trait = prize.trait, size = prize.size, tier = prize.rarity or 1,
-		gradeMult = 1, gold = 1, bonus = machinePay(session) }) :: any
+		gradeMult = 1, gold = 1, bonus = machinePay(session), chance = prize.chance }) :: any
 	won.size = prize.size
 	return won
 end

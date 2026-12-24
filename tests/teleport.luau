@@ -245,7 +245,7 @@ check(home(), "My room brings the player home")
 check(cubes > 60 and cubes <= 150 and half, `the body came apart into cubes: {cubes}`)
 check(clean())
 for _, other in gui:GetChildren() do
-	check(other == screen() or (other.DisplayOrder or 0) < screen().DisplayOrder, "above every menu")
+	check(other == screen() or not other:IsA("ScreenGui") or (other.DisplayOrder or 0) < screen().DisplayOrder, "above every menu")
 end
 for _, d in screen():GetDescendants() do
 	check(not d:IsA("GuiObject") or not d:IsA("GuiButton") and not d.Active, "presses go through to the button under it")

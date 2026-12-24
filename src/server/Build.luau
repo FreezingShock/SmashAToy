@@ -130,9 +130,7 @@ function Build.prompt(
 		prompt:SetAttribute(key, value)
 	end
 	prompt.Parent = part
-	if not prompt:GetAttribute("UpgradeCard") or style == "gear" then -- UpgradeCard draws those; gear still has its beacon from afar
-		prompt:AddTag(PromptStyles.Tag)
-	end
+	prompt:AddTag(PromptStyles.Tag)
 	return prompt
 end
 

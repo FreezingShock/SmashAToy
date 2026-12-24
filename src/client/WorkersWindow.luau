@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Builds = require(Shared:WaitForChild("Builds"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Tools = require(Shared:WaitForChild("Tools"))
 local WorkerJobs = require(Shared:WaitForChild("WorkerJobs"))
@@ -122,16 +123,16 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 		local plus = Icons.new("friends", pickSize(30, 54), empty)
 		plus.AnchorPoint, plus.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.4)
 		;(plus :: any).ImageColor3 = Color3.fromRGB(92, 82, 142)
-		Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 0.95), Size = UDim2.fromScale(1, 0.24), FontFace = Theme.Fonts.button,
+		local word = Ui.text({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 0.95), Size = UDim2.fromScale(1, 0.24), FontFace = Theme.Fonts.button,
 			TextSize = pickSize(11, 16), TextColor3 = C.muted, TextWrapped = false, Text = "FREE SPOT", Parent = empty })
-		slots[i] = { holder = holder, empty = empty }
+		slots[i] = { holder = holder, empty = empty, word = word, plus = plus }
 	end
 
 	-- the bench -----------------------------------------------------------------------------
 	local barAt, barHigh = top + slotHigh + pickSize(6, 14), pickSize(34, 50)
 	local bench = Ui.text({ Name = "Count", Position = UDim2.fromOffset(pad + 2, barAt), Size = UDim2.fromOffset(pickSize(150, 230), barHigh), FontFace = Theme.Fonts.heading,
 		TextSize = pickSize(16, 26), TextXAlignment = LEFT, TextWrapped = false, Parent = window })
-	local best = Ui.button({ parent = window, face = "yellow", text = "BEST 4", icon = "trophy", size = UDim2.fromOffset(pickSize(112, 164), barHigh),
+	local best = Ui.button({ parent = window, face = "yellow", text = "BEST TEAM", icon = "trophy", size = UDim2.fromOffset(pickSize(112, 164), barHigh),
 		anchor = Vector2.new(1, 0), position = UDim2.fromOffset(pad + left, barAt), textSize = pickSize(15, 22), glow = false }, function()
 		actions.send("workersBest")
 	end)
@@ -448,7 +449,7 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 			local sizes = Economy.Workers.room
 			room.label.Text = if cost then `+{sizes[state.workerRoom + 2] - sizes[state.workerRoom + 1]} ROOM` else "MAX ROOM"
 		end
-		if changed("tiles", Workers.sign(state), picked) then
+		if changed("tiles", Workers.sign(state), picked, Builds.stations(state)) then
 			bench.Text = `{Workers.count(state)} of {Workers.room(state)} workers`
 			bench.TextColor3 = if Workers.full(state) then C.red else C.text
 			local seen, benched = {}, 0
@@ -483,6 +484,10 @@ function WorkersWindow.panel(parent: Instance, compact: boolean, actions: Panels
 			end
 			for i, slot in slots do
 				slot.empty.Visible = state.crew[i] == nil
+				-- a spot whose station is not built yet
+				local free = i <= Builds.stations(state)
+				slot.word.Text = if free then "FREE SPOT" else "NOT BUILT"
+				slot.plus.ImageTransparency = if free then 0 else 0.65
 			end
 			nobody.Visible = benched == 0
 		end

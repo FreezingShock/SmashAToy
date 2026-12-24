@@ -52,7 +52,7 @@ do
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	Mock.step(0.8)
 	check(card().Card.Visible and not card().Beacon.Visible, "in reach opens the card")
-	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY", "card says what it does")
+	check(card().Card.Heading.Title.Text == "Claw Machine" and card().Card.Action.Text == "PLAY FREE", "card says what it does, and that the first play is free")
 	check(card().StudsOffsetWorldSpace.Y > 1, "the card floats over its part")
 	prompt:SetAttribute("PromptRarity", "Divine")
 	Mock.step(0.1)
@@ -134,6 +134,26 @@ do
 		check(cap.root.Size.X.Offset > 40, "a long name widens the cap")
 		cap.root:Destroy()
 	end
+end
+
+-- a machine's upgrade card and the PLAY and ODDS beside it: one of them holds E, and only that one is up -----
+do
+	local service = Mock.game:GetService("ProximityPromptService")
+	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
+	local stand = find("TicketStand"):FindFirstChild("PromptPoint")
+	local up, odds = find("ClawMachine"):FindFirstChild("ClawUpgrade", true), stand.ClawOdds
+	rootPart.CFrame = CF.new(up.Parent.Position)
+	service.PromptShown:Fire(up, keyboard) -- nearer for E; the stand still wins F
+	service.PromptShown:Fire(odds, keyboard)
+	Mock.step(0.8)
+	check(gui:FindFirstChild("UpgradeCard", true), "the upgrade card is up")
+	check(not odds.Enabled, "and the stand's other key rests, so its card stays away")
+	service.PromptHidden:Fire(up)
+	Mock.step(0.5)
+	check(odds.Enabled and not gui:FindFirstChild("UpgradeCard", true), "it is back when the machine lets go of E")
+	service.PromptHidden:Fire(odds)
+	rootPart.CFrame = CF.new(stand.Position + V.new(0, 500, 0))
+	Mock.step(0.8)
 end
 
 -- Penny's two prompts are rows of one card ------------------------------------

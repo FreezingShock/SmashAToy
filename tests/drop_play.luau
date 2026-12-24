@@ -46,7 +46,7 @@ local function untilTrue(what: string, seconds: number, test: () -> any)
 end
 local function open()
 	table.clear(last)
-	trigger(game.plot:FindFirstChild("CapsuleStand"), "Drop")
+	trigger(game.plot:FindFirstChild("CapsuleStand"), "DropOdds")
 	check(last.openDrop, "the machine opens its menu")
 	game.click("Play")
 	Mock.step(0.3 + Config.Insert.Time)
@@ -80,10 +80,8 @@ end
 check(gold == Drop.litPegs(Economy, 1), "the gold pegs are lit")
 
 -- a whole drop, watched and nudged ------------------------------------------------------------------------
-trigger(game.plot:FindFirstChild("CapsuleStand"), "Drop")
+trigger(game.plot:FindFirstChild("CapsuleStand"), "DropOdds")
 check(string.find(game.texts(), "CAPSULES", 1, true), "the menu counts capsules")
-game.buttonNamed("ODDS").Activated:Fire()
-Mock.step(0.2)
 check(string.find(game.texts(), "Wind left", 1, true) and string.find(game.texts(), "star cups", 1, true) and string.find(game.texts(), "Chances are rounded", 1, true),
 	"every chance is on show before a drop")
 open()
@@ -160,7 +158,7 @@ check(low < K.Floor - 1.2, `the toy drops through the floor of its cup ({low})`)
 check(eyeLow < K.Floor + 0.5, `and the camera goes down with it ({eyeLow})`)
 check(chamber, "it lands where the claw machine's toys do")
 Mock.step(3.5)
-check(string.find(game.texts(), "If fully smashed", 1, true) and (string.find(game.texts(), "gold peg", 1, true) or string.find(game.texts(), "Gold peg", 1, true)), "the same reveal, with the gold pegs")
+check(string.find(game.texts(), "Smash Value", 1, true) and (string.find(game.texts(), "gold peg", 1, true) ~= nil) == (game.last.result.pegs > 0), "the same reveal, with the gold pegs that were hit")
 untilTrue("the end", 12, function()
 	press() -- the first may only finish the counting
 	return not DropGame.playing()
@@ -203,7 +201,7 @@ check(jump < 1.6, `every bit of the way down is shown ({jump})`)
 Mock.step(0.15)
 press() -- the toy going down
 untilTrue("the skipped win", 2, function()
-	return last.result and string.find(game.texts(), "If fully smashed", 1, true)
+	return last.result and string.find(game.texts(), "Smash Value", 1, true)
 end)
 check(Mock.now - began < 2.2, `clicking through takes no time ({Mock.now - began})`)
 Mock.step(0.9)

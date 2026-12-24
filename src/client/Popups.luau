@@ -36,6 +36,7 @@ export type Place = {
 	x: number, -- 0 to 1 across the screen, and the side they hang from
 	inset: number, -- pixels in from that side
 	top: number, -- the first one's top edge
+	quiet: boolean?, -- see Panels.Panel
 	low: boolean, -- stacked up from the bottom instead
 	slot: Vector2?, -- one at a time here instead, from the middle of the screen: a window with room in its header
 	max: number?,
@@ -360,7 +361,12 @@ local function open(data: Message)
 	endLater(notice)
 end
 
--- the next message that may be shown now; news that can wait stays while a window is open
+-- news that can wait stays while a window is open, and a quiet window holds all but refusals
+local function held(kind: Notices.Kind): boolean
+	return (place.low and kind.later == true) or (place.quiet == true and not kind.no)
+end
+
+-- the next message that may be shown now
 local function nextUp(): number?
 	-- finds (Notices `sold`) are said one at a time: a worker ticket waits while a new charm is up
 	local finding = banner ~= nil and Notices.kind((banner :: Banner).id).sold == true
@@ -370,7 +376,7 @@ local function nextUp(): number?
 	for i, data in waiting do
 		local kind = Notices.kind(data.kind, data.tone)
 		-- before the first sale one thing is said at a time; a refusal still shakes its head at once
-		if not (place.low and kind.later or finding and kind.sold or early and (kind.sold or banner and not kind.no)) then
+		if not (held(kind) or finding and kind.sold or early and (kind.sold or banner and not kind.no)) then
 			return i
 		end
 	end
@@ -698,11 +704,9 @@ function Popups.place(where: Place)
 			Anim.moveTo(one.root, UDim2.new(0.5, 0, 0, where.top + one.root.Size.Y.Offset / 2 + 4))
 		end
 	end
-	if where.low then
-		for i = #live, 1, -1 do
-			if live[i].kind.later then
-				putAway(i)
-			end
+	for i = #live, 1, -1 do
+		if held(live[i].kind) then
+			putAway(i)
 		end
 	end
 	arrange()

@@ -169,6 +169,17 @@ function Pool.oneIn(chance: number): string
 	end
 end
 
+-- the N that `oneIn` says, as a number: 1250, 2100000
+function Pool.rounded(chance: number): number
+	local n = math.max(1, 1 / math.max(chance, 1e-15))
+	if n < 10 then
+		return math.floor(n * 10 + 0.5) / 10
+	end
+	-- a big number counts its two figures after its letter (2.1M), any other keeps three
+	local step = 10 ^ math.max(0, math.floor(math.log10(n)) + 1 - (if n >= 1e6 then 2 else 3))
+	return math.floor(math.floor(n / step + 0.5) * step + 0.5)
+end
+
 -- a chance as the machines' screens say it: a percent while it is at least 1 in 100, a count below that
 function Pool.said(chance: number): string
 	local percent = chance * 100

@@ -2,7 +2,7 @@
 
 Part of the [UI design system](ui.md).
 
-`src/client/Preload.luau` loads every picture in the background from the moment the title screen starts, in the order of `src/shared/Pictures.luau`: title, play screen, UPGRADES, ITEMS, SHOP, PRIZES, claw, BOOK, then the rest. Opening a window early moves its pictures to the front. PLAY never waits for it.
+`src/client/Preload.luau` loads every picture in the background from the moment the title screen starts, in the order of `src/shared/Pictures.luau`: title, play screen, UPGRADES, ITEMS, SHOP, ODDS, claw, BOOK, then the rest. Opening a window early moves its pictures to the front. PLAY never waits for it.
 
 **Adding a picture**
 - A new name or sheet in `IconIds`, `ArtIds`, `CardIds`, `ParticleIds` or `StoreIds.sheets`: nothing to do, it loads last. Name it in `Pictures.Groups` to load it with its screen.
