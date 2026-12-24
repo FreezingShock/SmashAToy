@@ -14,22 +14,22 @@ local Store = Mock.require(shared:FindFirstChild("Store"))
 local GROWS = " Coins grow with what your Arcade has earned; the shop shows the exact amount."
 local LUCK = "Every trait chance on new toys is doubled, such as 5% to 10%, and every rarity above your machine's own comes twice as often. All odds are shown in the game before you play."
 local TEXT = {
-	double_coins = "Every sale pays double, forever.",
-	vip = "Every sale pays 25% more, every hit breaks 25% more, and your Arcade gets a golden sign and arch. Forever.",
-	titan_arms = "Every hit breaks 50% more, with every tool. Forever.",
-	quick_fuse = "Big tools recharge 50% faster. Forever.",
-	mega_magnet = "Pick up toy parts from three times as far. Forever.",
-	unlimited_bag = "A black hole on your back: a bag that never fills up. Yours forever.",
-	confetti_smash = "Every toy you finish bursts into confetti that everyone nearby can see. Just for looks.",
-	rainbow_claw = "Your claw changes color as it moves. Just for looks.",
-	roll_anywhere = "Play your claw machine, Toy Drop, Toy Cannon and Worker Chute from anywhere. You still need the coins, ticket, capsule or fuse for each play. Forever.",
-	confetti_pop = "3 pops of confetti that everyone nearby can see. Use them whenever you like.",
+	double_coins = "x2 coins on every sale. Yours forever.",
+	vip = "+25% coins on every sale. +25% power on every hit. The Velvet Vault: a bag 25% bigger than your best one. A golden sign and arch for your Arcade. Yours forever.",
+	titan_arms = "+50% power on every hit, with every tool. Yours forever.",
+	quick_fuse = "Big tools recharge 50% faster. Yours forever.",
+	mega_magnet = "x3 pick-up range for toy parts. Yours forever.",
+	unlimited_bag = "A bag that never fills up. Yours forever.",
+	confetti_smash = "Confetti on every toy you finish. Just for looks. Yours forever.",
+	rainbow_claw = "A claw that changes color as it moves. Just for looks. Yours forever.",
+	roll_anywhere = "Play your claw machine, Toy Drop, Toy Cannon and Worker Chute from anywhere. Each play still costs coins, a ticket, a capsule or a fuse. Yours forever.",
+	confetti_pop = "3 confetti pops that everyone nearby sees. Use them any time.",
 	loose_change = "A few coins to finish an upgrade.",
-	frenzy_now = "2 minutes of Frenzy: smash twice as fast, and parts pay 50% more. Start it whenever you like.",
-	mini_nuke = "3 bombs. Each breaks the whole toy on your pad. Use them whenever you like.",
-	boom_combo = "3 Mini Nuke bombs and one 2 minute Frenzy. Use them whenever you like.",
-	frenzy_three = "3 Frenzies of 2 minutes each: smash twice as fast, and parts pay 50% more.",
-	nuke_three = "9 bombs. Each breaks the whole toy on your pad.",
+	frenzy_now = "2 minutes of x2 smash speed and +50% coins from parts. Start it any time.",
+	mini_nuke = "3 bombs. Each breaks a whole toy. Use them any time.",
+	boom_combo = "3 bombs that each break a whole toy, and one 2 minute Frenzy. Use them any time.",
+	frenzy_three = "3 Frenzies, 2 minutes each: x2 smash speed and +50% coins from parts. Use them any time.",
+	nuke_three = "9 bombs. Each breaks a whole toy. Use them any time.",
 	coins_0 = "A handful of coins.",
 	coins_1 = "A pocket full of coins.",
 	coins_2 = "A jar full of coins.",
@@ -40,7 +40,7 @@ local TEXT = {
 	hot_bucket = "A big bucket of coins.",
 	hot_vault = "A whole vault of coins.",
 }
-local BOOSTS = { double = "every sale pays double", power = "every hit breaks twice as much" }
+local BOOSTS = { double = "x2 coins on every sale", power = "x2 power on every hit" }
 
 local function commas(parts: { string }): string
 	if #parts < 2 then

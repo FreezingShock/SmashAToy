@@ -18,21 +18,30 @@ local Tools, Rules, Store, Prestige = shared("Tools"), shared("Rules"), shared("
 
 -- Whoever changes the words of a pass has to look at what is measured below.
 local PROMISES = {
-	double_coins = "Every sale pays double, forever",
-	vip = "+25% on every sale, +25% on every hit, the Velvet Vault bag and a golden Arcade sign and arch",
-	titan_arms = "Every hit breaks 50% more",
-	quick_fuse = "Big tools recharge 50% faster",
-	mega_magnet = "Pick up parts from three times as far",
-	confetti_smash = "Every toy you finish bursts into confetti",
-	unlimited_bag = "A black hole on your back: a bag that never fills up",
-	rainbow_claw = "Your claw changes color as it moves",
-	roll_anywhere = "Play your machines from wherever you stand", -- measured in tests/roll_anywhere
+	double_coins = "x2 coins on every sale",
+	vip = "+25% coins, +25% power. Bigger bag, gold sign and arch",
+	titan_arms = "+50% power on every hit",
+	quick_fuse = "50% faster recharge for big tools",
+	mega_magnet = "x3 reach for picking up parts",
+	confetti_smash = "Confetti on every toy you finish",
+	unlimited_bag = "No limit. A bag that never fills up",
+	rainbow_claw = "Rainbow claw that changes color as it moves",
+	roll_anywhere = "Play anywhere on all your machines", -- measured in tests/roll_anywhere
 }
+-- as the shop writes it: the amounts, then the words after them
+local DealFacts = shared("DealFacts")
+local function promise(pass: any): string
+	local parts = {}
+	for _, fact in DealFacts.short(pass, {}) do
+		table.insert(parts, DealFacts.say(fact))
+	end
+	return table.concat(parts, ", ") .. (if string.match(pass.about, "^%l") then " " else ". ") .. pass.about
+end
 local sold = 0
 for _, pass in Store.Passes do
 	if not pass.soon then
 		sold += 1
-		check(PROMISES[pass.id] == pass.about, `{pass.id} now says "{pass.about}": measure that here, then write it down`)
+		check(PROMISES[pass.id] == promise(pass), `{pass.id} now says "{promise(pass)}": measure that here, then write it down`)
 	end
 end
 check(sold == 9, "nine passes promise something")

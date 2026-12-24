@@ -2,6 +2,7 @@
 -- screen. When one comes, and what a press does, is Deals.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DealFacts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DealFacts"))
 local Store = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store"))
 
 local PopupDeals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PopupDeals"))
@@ -35,7 +36,7 @@ local PHONE: Look = { width = 640, pad = 12, head = 60, title = 28, line = 17, a
 
 local function words(parent: Instance, name: string, position: UDim2, size: UDim2, textSize: number, color: Color3, face: Font, text: string): TextLabel
 	local label = Ui.text({ Name = name, Position = position, Size = size, TextSize = textSize, TextColor3 = color, FontFace = face,
-		TextWrapped = false, Text = text, TextScaled = true, ZIndex = 3, Parent = parent })
+		TextWrapped = false, RichText = true, Text = text, TextScaled = true, ZIndex = 3, Parent = parent })
 	Ui.make("UITextSizeConstraint", { MaxTextSize = textSize, MinTextSize = 9, Parent = label })
 	return label
 end
@@ -77,15 +78,9 @@ function DealPopup.new(parent: Instance, compact: boolean, state: any, now: numb
 		open = actions.more, buy = actions.buy, inCart = function()
 			return false
 		end, carts = {} }
-	local inside = {}
-	for _, content in (DealCard.contents(item, view)) do
-		table.insert(inside, DealCard.benefit(content))
-	end
-	if item.kind == "pass" then
-		table.insert(inside, { label = "Yours forever", value = item.about, icon = item.icon, hue = item.hue })
-	end
+	local inside = DealFacts.panels(item, (DealCard.contents(item, view)))
 	local width, pad = look.width, look.pad
-	local tall = if #inside == 1 then math.max(look.row, 64) + look.row // 3 else look.row -- one thing alone gets a bigger panel
+	local tall = if #inside == 1 then math.max(look.row, 64) + look.row // 3 elseif #inside == 2 then (if compact then 60 else 104) else look.row -- one or two things get bigger panels
 	local rows = #inside * (tall + look.gap) - look.gap
 	local works = offer.works
 	local tileTall = if compact then 40 else 84
@@ -190,18 +185,6 @@ export type Small = {
 	leave: () -> (),
 }
 
--- what the item gives, in one short line
-local function gives(inside: { any }, item: any): string
-	if item.kind == "pass" then
-		return item.about
-	end
-	local parts = {}
-	for _, content in inside do
-		table.insert(parts, Store.describe(content))
-	end
-	return table.concat(parts, " + ")
-end
-
 -- `slot` is HudLayout's `deal`. The bar is how long the card stays, not the deal, so the words beside it say so.
 function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: any, now: number, offer: PopupDeals.Offer, actions: Actions): Small
 	local item = Store.get(offer.id) :: any
@@ -225,7 +208,7 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 	Theme.glow(body, color, if compact then 16 else 26, 0.35)
 	local shine = Shine.group(root)
 	local price = DealCard.robux(Prices.of(item))
-	local what = gives((DealCard.contents(item, view)), item)
+	local what = DealCard.line(item, (DealCard.contents(item, view)))
 	local edge = block * 2
 	local bar = if compact then 4 else 7
 
@@ -265,7 +248,7 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 		also(width - x - room, 4, 11)
 		left("Title", x, 4, room - 72, 13, C.cream, Theme.Fonts.button, offer.title)
 		left("ItemName", x, 19, room, 16, C.text, Theme.Fonts.name, item.name)
-		left("Gives", x, 38, room, 12, C.soft, Theme.Fonts.body, if offer.works then "Press PLAY anywhere. No walking." else what)
+		left("Gives", x, 37, room, 14, C.text, Theme.Fonts.name, if offer.works then "Press PLAY anywhere. No walking." else what)
 		-- the crossed-out price goes under the button, which gets lower for it
 		local struck = DealCard.struck(item)
 		buyButton(width - right - buyWide - 6, 6, buyWide, height - (if struck then 30 else 18), `BUY {price}`)
@@ -284,7 +267,7 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 		local room = width - x - edge - 8
 		left("ItemName", x, 38, room, 25, C.text, Theme.Fonts.name, item.name)
 		if offer.works then
-			left("Gives", x, 66, room, 17, C.green, Theme.Fonts.body, "Press PLAY anywhere.")
+			left("Gives", x, 66, room, 18, C.text, Theme.Fonts.name, "Press PLAY anywhere.")
 			local chips, each = {}, (room - 18) // 4
 			for n, work in offer.works do
 				local chip = BookParts.panel({ Name = "Works_" .. work.name, Position = UDim2.fromOffset(x + (n - 1) * (each + 6), 89),
@@ -293,12 +276,12 @@ function DealPopup.small(parent: Instance, compact: boolean, slot: any, state: a
 				table.insert(chips, chip.root)
 			end
 			Anim.stagger(chips, { delay = 0.3 })
-		elseif #what > 34 then
-			local list = left("Gives", x, 67, room, 40, C.green, Theme.Fonts.body, what)
+		elseif #(string.gsub(what, "<.->", "")) > 34 then
+			local list = left("Gives", x, 67, room, 42, C.text, Theme.Fonts.name, what)
 			list.TextWrapped, list.TextYAlignment = true, Enum.TextYAlignment.Top;
-			(list:FindFirstChildOfClass("UITextSizeConstraint") :: any).MaxTextSize = 16
+			(list:FindFirstChildOfClass("UITextSizeConstraint") :: any).MaxTextSize = 18
 		else
-			left("Gives", x, 67, room, 17, C.green, Theme.Fonts.body, what)
+			left("Gives", x, 66, room, 19, C.text, Theme.Fonts.name, what)
 			left("Line", x, 90, room, 15, C.soft, Theme.Fonts.body, offer.line)
 		end
 		local taken = plus(body, item, edge + 8, 130, 104, 40, 20)

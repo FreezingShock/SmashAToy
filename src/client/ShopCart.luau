@@ -82,18 +82,6 @@ end
 
 export type Page = { root: Frame, draw: () -> () }
 
-local function words(contents: { any }, item: any): string
-	if #contents == 0 then
-		return Rich.marks(item.about, C.green)
-	end
-	local out = {}
-	for _, content in contents do
-		local color = if content.coins then C.gold elseif content.tool then Rich.tone("orange") else C.blue
-		table.insert(out, Rich.paint(Store.describe(content), color))
-	end
-	return table.concat(out, ", ")
-end
-
 function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, width: number, height: number, actions: {
 	pay: ({ string }) -> (),
 	back: () -> (),
@@ -173,7 +161,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		Ui.text({ Position = UDim2.fromOffset(left, if compact then 6 else 10), Size = UDim2.fromOffset(room, if compact then 18 else 28), TextSize = if compact then 14 else 22,
 			TextColor3 = Rich.tone(item.hue), TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = item.name, ZIndex = 3, Parent = panel.root })
-		local note = words(contents, item)
+		local note = DealCard.line(item, contents)
 		if state == "asking" then
 			note = Rich.paint("Waiting for Roblox's window", C.gold)
 		elseif state == "closed" then
@@ -182,7 +170,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 			note ..= `. {DealCard.swapNote(swapped, "You own")}`
 		end
 		Ui.text({ Name = "Note", Position = UDim2.fromOffset(left, if compact then 24 else 38), Size = UDim2.fromOffset(room, if compact then 28 else 40),
-			FontFace = Theme.Fonts.body, TextSize = if compact then 11 else 15, TextColor3 = C.soft, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
+			TextSize = if compact then 13 else 17, RichText = true, TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top, Text = note, ZIndex = 3, Parent = panel.root })
 		local price = Ui.text({ Position = UDim2.new(1, -size - priceWidth - (if compact then 16 else 24), 0, 0), Size = UDim2.new(0, priceWidth, 1, if compact then -5 else -8),
 			FontFace = Theme.Fonts.value, TextSize = if compact then 19 else 30, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Right,
@@ -224,7 +212,7 @@ function ShopCart.page(parent: Frame, compact: boolean, view: DealCard.View, wid
 		local inside = Store.cart(items, view.tools, view.store.purchases, view.store.scale)
 		local signs = { tostring(paying), tostring(sum), tostring(full) }
 		for i, item in items do
-			table.insert(signs, item.id .. (at[item.id] or "") .. words(inside[i].contents, item))
+			table.insert(signs, item.id .. (at[item.id] or "") .. DealCard.line(item, inside[i].contents))
 		end
 		if not changed("rows", table.concat(signs, ";")) then
 			return

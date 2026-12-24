@@ -4,8 +4,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DealFacts = require(Shared:WaitForChild("DealFacts"))
 local Store = require(Shared:WaitForChild("Store"))
 local StoreIds = require(Shared:WaitForChild("StoreIds"))
+local Traits = require(Shared:WaitForChild("Traits"))
 
 local Anim = require(script.Parent.Anim)
 local BookParts = require(script.Parent.BookParts)
@@ -34,38 +36,6 @@ export type Page = {
 
 local WIDE = { pad = 18, art = Vector2.new(456, 304), name = 38, benefit = 50, button = 62, tile = 74, friend = 66 }
 local PHONE = { pad = 10, art = Vector2.new(234, 156), name = 22, benefit = 34, button = 38, tile = 44, friend = 42 }
-
--- what a pass does, as benefit panels
-local function perks(item: any): { BookParts.Benefit }
-	local out = {}
-	local perk = item.perk or {}
-	if perk.sell then
-		table.insert(out, { label = "Every sale", value = `+{math.floor(perk.sell * 100 + 0.5)}%`, icon = "coins", hue = "yellow" })
-	end
-	if perk.power then
-		table.insert(out, { label = "Every hit", value = `+{math.floor(perk.power * 100 + 0.5)}%`, icon = "power", hue = "red" })
-	end
-	if perk.recharge then
-		table.insert(out, { label = "Recharge", value = `{math.floor((1 - perk.recharge) * 100 + 0.5)}% faster`, icon = "timer", hue = "pink" })
-	end
-	if perk.reach then
-		table.insert(out, { label = "Pick-up range", value = `x{perk.reach}`, icon = "magnet", hue = "cyan" })
-	end
-	if perk.sign then
-		table.insert(out, { label = "Arcade sign", value = "Golden", icon = "trophy", hue = "orange" })
-	end
-	if perk.confetti then
-		table.insert(out, { label = "Every finished toy", value = "Confetti", icon = "gift", hue = "pink" })
-	end
-	if perk.rainbow then
-		table.insert(out, { label = "Your claw", value = "Rainbow", icon = "rainbow", hue = "cyan" })
-	end
-	if item.kind == "pass" then
-		table.insert(out, { label = "Yours for", value = "Forever", icon = "star", hue = "lime" })
-	end
-	return out
-end
-ShopItem.perks = perks -- PurchaseReveal shows them too
 
 local CANNOT = { owned = "Has it already", cannot = "Can't get this one" }
 
@@ -164,7 +134,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	local plate: Frame? = nil
 
 	local function small(y: number, text: string, tint: Color3, lines: number?): number
-		local size = if compact then 11 else 16
+		local size = if compact then 13 else 18
 		local high = math.ceil(size * 1.35 * (lines or 1))
 		Ui.text({ Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(room, high), FontFace = Theme.Fonts.body, TextSize = size, TextColor3 = tint,
 			RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = text, ZIndex = 3, Parent = middle })
@@ -179,19 +149,13 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 	end
 	-- everything inside, for whoever gets it
 	local function inside(y: number, contents: { any }, across: number, high: number): number
-		local list = {}
-		for _, content in contents do
-			table.insert(list, DealCard.benefit(content))
-		end
-		if #contents == 0 and item.perk then
-			list = perks(item)
-		end
+		local list = DealFacts.panels(item, contents)
 		return y + DealCard.panels(list, middle, 0, y, room, high, across) + (if #list > 0 then (if compact then 5 else 10) else 0)
 	end
 
 	-- what is good to know before paying, on a plate at the bottom
 	local function notes(list: { string })
-		local line, size = if compact then 15 else 24, if compact then 10.5 else 15
+		local line, size = if compact then 18 else 27, if compact then 13 else 18
 		local high = #list * line + (if compact then 10 else 22)
 		local board = BookParts.panel({ Name = "Notes", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, if compact then -4 else -10), Size = UDim2.fromOffset(room, high),
 			ZIndex = 3, Parent = middle }, C.edge, C.well, if compact then 3 else 5, 2)
@@ -199,48 +163,48 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 			local y = (if compact then 4 else 8) + (i - 1) * line
 			local mark = Icons.new("check", line - 4, board.root)
 			mark.Position, mark.ZIndex = UDim2.fromOffset(if compact then 7 else 12, y + 1), 3
-			Ui.text({ Position = UDim2.fromOffset(line + (if compact then 8 else 14), y), Size = UDim2.new(1, -line - 20, 0, line), FontFace = Theme.Fonts.body, TextSize = size,
-				TextColor3 = C.soft, RichText = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = text, ZIndex = 3, Parent = board.root })
+			Ui.text({ Position = UDim2.fromOffset(line + (if compact then 8 else 14), y), Size = UDim2.new(1, -line - 20, 0, line), TextSize = size,
+				TextColor3 = C.text, RichText = true, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left, Text = text, ZIndex = 3, Parent = board.root })
 		end
 	end
 
 	local function drawMine(contents: { any }, swapped: { string })
 		local y = 0
-		if item.about ~= "" then
-			y = small(y, Rich.marks(item.about, C.green), C.soft)
-		end
-		if #contents > 0 or item.perk then
+		if item.soon then
+			y = small(y, item.about, C.text)
+		else
+			local count = #DealFacts.panels(item, contents)
 			y = title(y, if #contents > 0 then "YOU GET" else "WHAT IT DOES")
-			y = inside(y, contents, 2, if compact then (if #contents > 4 then 26 elseif #contents > 2 then 34 else 48) elseif #contents > 4 then 50 else 68)
+			y = inside(y, contents, 2, if compact then (if count > 4 then 32 elseif count > 2 then 44 else 60) elseif count > 4 then 60 else 68)
 		end
 		if #swapped > 0 then
 			y = small(y, DealCard.swapNote(swapped, "You own") .. ".", C.cream)
 		end
 		local list = {}
 		if Store.firstDoubles(item, view.store.purchases) then
-			table.insert(list, `Your first one holds {Rich.paint("twice as much", C.gold)}. After that it is {Ui.number(contents[1].coins / 2)}.`)
+			table.insert(list, `Your first is {Rich.paint("doubled", C.gold)}. The next holds {Ui.number(contents[1].coins / 2)}`)
 		end
 		if item.kind == "pass" then
-			table.insert(list, if item.soon then "Still being built. It comes to the shop when it works." else `Works {Rich.paint("right away", C.green)} and every time you play.`)
+			table.insert(list, if item.soon then "Still being built" else `Works {Rich.paint("right away", C.green)}`)
 		end
 		for _, content in contents do
 			if content.boost or content.party then
-				table.insert(list, `Boost time only runs {Rich.paint("while you play", C.blue)}.`)
+				table.insert(list, `Time only runs {Rich.paint("while you play", C.blue)}`)
 				break
 			end
 		end
 		if contents[1] and contents[1].charge then
-			table.insert(list, `Use it {Rich.paint("right away", C.green)}, or keep it for later.`)
-			table.insert(list, `Kept ones are {Rich.paint("saved", C.blue)} and wait as a button on the play screen.`)
+			table.insert(list, `Use it {Rich.paint("now", C.green)} or {Rich.paint("save it", C.blue)} for later`)
 		end
 		if Store.holdsLuck(item) then
-			table.insert(list, `Traits twice as often on new toys. Every chance is in {Rich.paint("ODDS", C.blue)}.`)
+			-- in numbers, before it is bought: Roblox's rule for luck
+			table.insert(list, if #contents > 1 then `Luck: {Traits.share(2)}% of toys get a trait, not {Traits.share(1)}%` else `Every chance is in {Rich.paint("ODDS", C.blue)}`)
 		end
 		if Store.holdsCoins(item) then
-			table.insert(list, `Coins can pay for claw plays. Every chance is in {Rich.paint("ODDS", C.blue)}.`)
+			table.insert(list, `Coins can pay for claw plays. Chances: {Rich.paint("ODDS", C.blue)}`)
 		end
 		if DealCard.status(item, view) == "ok" then
-			table.insert(list, "Roblox asks you once more before any Robux are spent.")
+			table.insert(list, "Roblox asks you once more before you pay")
 		end
 		if #list > 0 then
 			notes(list)
@@ -374,7 +338,7 @@ function ShopItem.new(parent: Frame, compact: boolean, item: any, view: DealCard
 					if #chosen.swapped > 0 then
 						small(at, DealCard.swapNote(chosen.swapped, "They own") .. ".", C.cream)
 					elseif #chosen.contents == 0 and not item.perk then
-						small(at, Rich.marks(item.about, C.green), C.soft)
+						small(at, item.about, C.text)
 					end
 					middle = real
 				end

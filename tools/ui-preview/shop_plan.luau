@@ -115,6 +115,7 @@ shop("item-nuke", "quick", "mini_nuke")
 shop("item-frenzy", "quick", "frenzy_now")
 state.store.passes = {}
 shop("item-pass", "passes", "rainbow_claw")
+shop("item-vip", "passes", "vip")
 shop("item-kit", "first", "first_smash")
 
 local Hud = screen("Hud")

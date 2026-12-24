@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DealFacts = require(Shared:WaitForChild("DealFacts"))
 local DealSheet = require(Shared:WaitForChild("DealSheet"))
 local Store = require(Shared:WaitForChild("Store"))
 local StoreIds = require(Shared:WaitForChild("StoreIds"))
@@ -157,23 +158,33 @@ end
 
 -- one thing inside, for a benefit panel
 function DealCard.benefit(content: any): BookParts.Benefit
-	if content.coins then
-		return { label = "Coins", value = Ui.number(content.coins), icon = "coins", hue = "yellow" }
-	elseif content.tool then
-		return { label = "Weapon", value = Store.describe(content), icon = Store.contentIcon(content), hue = "orange" }
-	elseif content.charge then
-		local charge = Store.Charges[content.charge]
-		return { label = charge.name, value = Store.uses(content), icon = Store.contentIcon(content),
-			hue = (Store.get(charge.item) :: any).hue }
+	return DealFacts.panel(content)
+end
+
+local function capital(text: string): string
+	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
+end
+
+-- What an item gives in one line for a list or a small card, the amounts painted: "x2 coins on every sale".
+function DealCard.line(item: any, contents: { any }, extra: string?): string
+	local parts = {}
+	if item.about ~= "" then
+		for _, fact in DealFacts.short(item, contents) do
+			table.insert(parts, Rich.paint(DealFacts.say(fact), Rich.tone(fact.hue)))
+		end
+	else -- a bundle: each thing by its own name
+		for _, content in contents do
+			local panel = DealFacts.panel(content)
+			local timed = if content.boost or content.party then ` for {Store.minutes(content.minutes)}` else ""
+			table.insert(parts, Rich.paint(if content.coins then panel.value .. " coins" else panel.value, Rich.tone(panel.hue)) .. timed)
+		end
 	end
-	local boost = Store.Boosts[content.party or content.boost]
-	local item = Store.get(boost.item) :: any
-	return {
-		label = if content.party then boost.name .. " for all" else boost.name,
-		value = Store.minutes(content.minutes),
-		icon = item.icon,
-		hue = item.hue,
-	}
+	local text = table.concat(parts, ", ")
+	if item.about ~= "" then
+		-- words that start small go on from the amount, the others start again
+		text ..= (if text == "" then "" elseif string.match(item.about, "^%l") then " " else ". ") .. item.about
+	end
+	return if extra then `{text}, {extra}` else text
 end
 
 -- benefit panels, `across` to a row; returns the height they take
@@ -350,8 +361,8 @@ function DealCard.wide(item: any, view: View, x: number, width: number, height: 
 	buttons(item, view, body, edge + 6, height - edge - L.lip + math.floor((L.lip - L.button) / 2) - 1, width - edge * 2 - 12, L.button, shine, delay)
 end
 
-DealCard.SquareHeight = 300
-DealCard.RowHeight = 100
+DealCard.SquareHeight = 326
+DealCard.RowHeight = 106
 
 -- passes, coins and boosts: picture on top on a computer, picture on the left on a phone
 function DealCard.square(item: any, view: View, x: number, width: number, parent: Instance, shine: Shine.Group, delay: number)
@@ -400,6 +411,23 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		return Struck.text(props)
 	end
 	words(if compact then 18 else 26, if compact then 14 else 20, Rich.tone(item.hue), item.name).Name = "ItemName"
+	-- amounts in a row: a picture, the number, and a word or two
+	local function amounts(list: { DealFacts.Fact }, high: number, size: number, small: number)
+		local row = Ui.clear({ Name = "Facts", Position = UDim2.fromOffset(left, y), Size = UDim2.fromOffset(room, high), ZIndex = 3, Parent = body })
+		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center,
+			HorizontalAlignment = if compact then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center, Padding = UDim.new(0, if compact then 4 else 5), Parent = row })
+		for i, fact in list do
+			Icons.new(fact.icon, size - (if compact then 3 else 2), row).LayoutOrder = i * 3
+			local amount = Ui.text({ Name = "Amount", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, FontFace = Theme.Fonts.value, TextSize = size,
+				TextColor3 = Rich.tone(fact.hue), TextWrapped = false, LayoutOrder = i * 3 + 1, Text = fact.amount, ZIndex = 3, Parent = row })
+			Theme.outline(amount, nil, 0.08)
+			if fact.what ~= "" then
+				Ui.text({ Name = "What", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = small, TextWrapped = false,
+					LayoutOrder = i * 3 + 2, Text = fact.what, ZIndex = 3, Parent = row })
+			end
+		end
+		y += high
+	end
 	if item.section == "coins" then
 		local coins = DealCard.contents(item, view)[1].coins :: number
 		local size = if compact then 19 else 32
@@ -417,23 +445,38 @@ function DealCard.square(item: any, view: View, x: number, width: number, parent
 		local small = if not first then note elseif struck then `{struck} {Rich.paint("with Plus", C.blue)}. Next: {later}` else `{later} after your first`
 		words(if compact then 14 else 20, if compact then 11 else 14, if first then C.soft else noteColor, small, { FontFace = Theme.Fonts.body, RichText = true })
 	else
-		local about = if item.section == "quick" and Store.holdsCoins(item) then `{Store.describe(DealCard.contents(item, view)[1])} to finish an upgrade` else item.about
-		if compact and item.section == "quick" then
+		local inside = DealCard.contents(item, view)
+		local facts = DealFacts.short(item, inside)
+		local about = capital(item.about)
+		if compact then
 			-- a phone's picture is too small for the badge that says this on a computer
-			local _, _, saving = DealCard.note(item, view)
-			local one = DealCard.contents(item, view)[1]
-			local extra = if saving > 0 then `save {saving}%` elseif one.charge then Store.uses(one) elseif one.boost then Store.minutes(one.minutes :: number) else nil
-			about, note = if extra then `{about}, {extra}` else about, if saving > 0 then "" else note
+			local one = inside[1]
+			local length = if one and (one.boost or one.party) and not item.of then Store.minutes(one.minutes :: number) else nil
+			about = if length then `{about}, {length}` else about
+			-- two have to share the line
+			if #facts > 1 then
+				amounts(facts, 22, 18, 12)
+			else
+				amounts(facts, 22, 20, 13)
+			end
+		elseif #facts == 1 then
+			amounts(facts, 34, 32, 18)
+		else
+			for _, fact in facts do
+				amounts({ fact }, 25, 25, 16)
+			end
 		end
-		-- on a phone a boost fits one line, which leaves room for the member price above the button
-		words(if compact then (if item.section == "boosts" then 14 else 27) else 38, if compact then 11 else 14, C.soft, Rich.marks(about, C.green), { FontFace = Theme.Fonts.body,
-			RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None })
-		if compact and item.section ~= "boosts" then
+		local lines = if compact then 1 elseif #facts == 1 then 2 else 1
+		local label = words((if compact then 17 else 19) * lines, if compact then 13 else 15, C.text, about, { Name = "About", TextWrapped = lines > 1,
+			TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.None, TextScaled = true })
+		Ui.make("UITextSizeConstraint", { MaxTextSize = if compact then 13 else 15, MinTextSize = 10, Parent = label })
+		if compact then
 			-- no room above a phone's button: it goes to the right of the name
 			words(0, 10, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true, Position = UDim2.fromOffset(left, edge + 1), Size = UDim2.fromOffset(room, 18),
 				TextXAlignment = Enum.TextXAlignment.Right })
 		else
-			words(if compact then 12 else 18, if compact then 10 else 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
+			y = height - edge - lip - 20
+			words(18, 13, noteColor, note, { FontFace = Theme.Fonts.body, RichText = true })
 		end
 	end
 	local button = if compact then 28 else 42
