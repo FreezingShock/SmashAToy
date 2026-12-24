@@ -59,6 +59,7 @@ if mode == "menu" then
 	process.exit(0)
 end
 
+client("Settings").set("particles", 1) -- the tests' game starts without them, and then the show is the plain one
 local rows: { any }, known: { [string]: number } = {}, {}
 local back = origin:Inverse()
 local function round(n: number): number
@@ -84,8 +85,8 @@ local function row(d: any): number
 	return known[key]
 end
 
-local STAND = { sell = V.new(20, 0, 20), bench = V.new(-22, 0, 27), smash = V.new(3, 0, 27), collection = V.new(28, 0, 4), workers = V.new(-6, 0, -20), decor = V.new(-14, 0, 8) }
-local LOOK = { sell = V.new(38, 4, 38), bench = V.new(-28, 4, 46), smash = V.new(0, 3, 0), collection = V.new(46, 6, -2), workers = V.new(-10, 4, -46), decor = V.new(-38, 3, 14) }
+local STAND = { table = V.new(26, 0, 22), sell = V.new(20, 0, 20), bench = V.new(-22, 0, 27), smash = V.new(3, 0, 27), collection = V.new(28, 0, 4), workers = V.new(-6, 0, -20), decor = V.new(-14, 0, 8) }
+local LOOK = { table = V.new(30, 3, 13.5), sell = V.new(38, 4, 38), bench = V.new(-28, 4, 46), smash = V.new(0, 3, 0), collection = V.new(46, 6, -2), workers = V.new(-10, 4, -46), decor = V.new(-38, 3, 14) }
 local films = {}
 for _, word in string.split(what, ",") do
 	local id, to = table.unpack(string.split(word, ":"))

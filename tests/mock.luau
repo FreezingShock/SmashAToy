@@ -319,6 +319,14 @@ function methods.FindFirstChildOfClass(self, className)
 	end
 	return nil
 end
+function methods.FindFirstChildWhichIsA(self, className)
+	for _, child in rawget(self, "_children") do
+		if child:IsA(className) then
+			return child
+		end
+	end
+	return nil
+end
 function methods.WaitForChild(self, name, timeout)
 	local found = methods.FindFirstChild(self, name)
 	local deadline = Mock.now + (timeout or 10)

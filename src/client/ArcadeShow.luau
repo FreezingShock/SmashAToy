@@ -313,8 +313,12 @@ local function extent(at: CFrame, size: Vector3): Vector3
 	local x, y, z = at.XVector * size.X, at.YVector * size.Y, at.ZVector * size.Z
 	return Vector3.new(math.abs(x.X) + math.abs(y.X) + math.abs(z.X), math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y), math.abs(x.Z) + math.abs(y.Z) + math.abs(z.Z))
 end
--- a floor, a wall or a ceiling: the new look slides over it with the light
-local function slab(entry: Entry): boolean
+-- a big flat part of the floor, the walls or the roof: the new look slides over it with the light
+local SLABS = { floor = true, walls = true, roof = true, smash = true }
+local function slab(area: string, entry: Entry): boolean
+	if not SLABS[area] then
+		return false
+	end
 	local s = extent(entry.source.at, entry.source.size)
 	local list = { s.X, s.Y, s.Z }
 	table.sort(list)
@@ -371,7 +375,7 @@ local function begin(show: Show)
 	end
 	for _, entry in entries do
 		local size = extent(entry.source.at, entry.source.size)
-		if slab(entry) and room.near and Looks.paint(area, stage, entry.source, entry.index) then
+		if slab(area, entry) and room.near and Looks.paint(area, stage, entry.source, entry.index) then
 			-- a sheet in the new look grows over it with the light, and then it turns itself
 			local a, b = entry.source.at.Position - size / 2 - Vector3.one * SKIN, entry.source.at.Position + size / 2 + Vector3.one * SKIN
 			local cover: BasePart? = nil

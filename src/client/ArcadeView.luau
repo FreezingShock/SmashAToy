@@ -84,9 +84,10 @@ function ArcadeView.new(parent: Instance, props: { position: UDim2, size: UDim2 
 		Ambient = Color3.fromRGB(176, 170, 200), LightColor = Color3.fromRGB(255, 246, 232), LightDirection = V(-0.4, -1, -0.5), Parent = root })
 	local camera = Ui.make("Camera", { Parent = view })
 	view.CurrentCamera = camera
-	local words = Ui.text({ Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.08), FontFace = Theme.Fonts.sign,
+	local plate = Ui.make("Frame", { Name = "Plate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.479), Size = UDim2.fromScale(3, 0.14), BackgroundColor3 = Theme.Colors.dark, BorderSizePixel = 0, Visible = false, ZIndex = 2, Parent = root })
+	Ui.make("UIAspectRatioConstraint", { AspectRatio = 3.5, Parent = plate }) -- the picture fits its height, so the sign does too
+	local words = Ui.text({ Name = "Words", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.479), Size = UDim2.fromScale(0.62, 0.08), FontFace = Theme.Fonts.sign,
 		TextScaled = true, TextWrapped = false, Text = "", ZIndex = 3, Parent = root })
-	Theme.outline(words, nil, 0.1)
 	-- dark behind the name above and the ladder below
 	for _, one in { { 0, 0.24, 90 }, { 1, 0.18, 270 } } do
 		local shade = Ui.box({ Name = "Shade", AnchorPoint = Vector2.new(0, one[1]), Position = if one[1] == 0 then inset else UDim2.new(0, 4, 1, -4), Size = UDim2.new(1, -8, one[2], 0),
@@ -143,6 +144,7 @@ function ArcadeView.new(parent: Instance, props: { position: UDim2, size: UDim2 
 		end
 		spec = VIEWS[picture.area]
 		words.Text = WORDS[picture.area] or ""
+		plate.Visible = words.Text ~= ""
 		words.TextColor3 = Color3.new(1, 1, 1)
 		shown = picture.stage
 		return folder, own
