@@ -224,6 +224,28 @@ Highlighter.pile = function(colors: any)
 end
 Mock.step(0.3)
 check(asked and asked.model == Mock.workspace.Factories.Plot1:FindFirstChild("ClawMachine") and asked.colors == Highlighter.rarity(asked.model) and asked.colors, "the claw machine is lit, in its rarity")
+do
+	local stand, camera = Mock.workspace.Factories.Plot1:FindFirstChild("TicketStand"), Mock.workspace.CurrentCamera
+	local at, was = stand:GetAttribute("Origin"), camera.CFrame
+	local tall = 0
+	for _, d in stand:GetDescendants() do
+		tall = if d:IsA("BasePart") then math.max(tall, d.Position.Y + d.Size.Y / 2) else tall
+	end
+	for _, away in { 10, 40, 90 } do
+		camera.CFrame = roblox.CFrame.lookAt((at * roblox.CFrame.new(0, 7, away)).Position, at.Position)
+		Mock.step(1.5)
+		for _, d in trail().GoalArrow:GetChildren() do
+			if d.Position.Y < 1000 then
+				check(d.Position.Y - d.Size.Y / 2 > tall, `from {away} studs the arrow hangs over the ticket stand, not in front of it`)
+				check(((d.Position - at.Position) * V.new(1, 0, 1)).Magnitude < 7, "and right above it")
+			end
+		end
+		local beam = trail():FindFirstChild("GoalGlow"):FindFirstChildOfClass("Beam")
+		check((beam.Width0 < 0.01) == (away == 10), "its light steps aside up close")
+	end
+	camera.CFrame = was
+	Mock.step(0.3)
+end
 for _, d in Mock.workspace:GetDescendants() do
 	check(d.ClassName ~= "Highlight", "nothing shows through walls")
 end
