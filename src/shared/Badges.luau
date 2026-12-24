@@ -21,7 +21,7 @@ Badges.Characters = {
 
 -- by id in Notices.Kinds
 Badges.Kinds = {
-	info = "screen", good = "rosette", warn = "warning",
+	info = "screen", good = "rosette", warn = "warning", owner = "screen",
 	broke = "coin", bagFull = "bag", bagEmpty = "bag", shelfFull = "crate", claw = "cabinet", capsule = "cabinet", fuse = "cabinet", locked = "warning", save = "disk",
 	sale = "coin", prize = "gift", timed = "gift", friendGift = "gift", reward = "book", found = "book", charm = "book", tool = "toolbox", room = "house", hired = "rosette", coop = "impact", coopShut = "warning",
 	trained = "rosette", top = "trophy", bought = "gift", party = "impact", boostOver = "screen", trial = "gift", luckyWin = "rosette",

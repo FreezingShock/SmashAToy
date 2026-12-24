@@ -24,6 +24,7 @@ The owner's admin panel and chat commands, and the lock on them.
 
 ## Lessons
 
+- A new pop-up kind in `Notices` also needs a badge in `Badges.Kinds`.
 - `BanAsync` needs a published game with bans switched on; `/ban` says so when Roblox refuses.
 - "nate" shows as the display name of more than one account, and a username can differ from a GitHub name by an underscore: check an id through the group's owner before writing it down.
 
