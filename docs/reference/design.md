@@ -4,7 +4,7 @@ Numbers live in `src/shared/Economy.luau`. The [design doc](https://claude.ai/ar
 
 ## Loop
 
-Pick a rarity and pay, steer the claw over the toy you want, drop it, see where the cards push it, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
+Pay, steer the claw over the toy you want, drop it, see where the cards push it, watch the reveal, smash the toy, collect the parts, sell, upgrade. About 40 to 60 seconds a round.
 
 ## Start
 
@@ -12,8 +12,9 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 
 ## Claw
 
-- One machine per room. It changes colors and toys to the rarity picked in PRIZES.
-- A play costs coins (`playCost`: 10 for Common to 2,900 for Divine). Someone who cannot afford Common plays it free, so nobody gets stuck: short of the newest rarity's price, the guide card names the Common play and PRIZES opens on Common. Dying or leaving mid-game gives the fee back.
+- One machine per room, in its own level's colors. Every level holds one mixed pool of all seven rarities (`src/shared/Pool.luau`, numbers in `Economy.Pool`): mostly the machine's own, some below, a few above. Toy Drop and the Toy Cannon draw from the same pool at their own levels. A Divine is 1 in 10,000,000 at Common I, 1 in 100 at Divine I, 1 in 25 at Divine III (Nate).
+- A toy rarer than the machine stands on the hardest spots, waits 3 plays then leaves, and is only 1.5x tougher to smash per step above the machine. One spot holds a toy not won yet (the lowest rarity missing, never Divine). After 10 wins with nothing above the machine's rarity, the next play is golden: nothing below it.
+- A play costs coins (the pool's own price per level, about `playCost` of the machine's rarity). Someone who cannot pay plays Common I free, so nobody gets stuck. Dying or leaving mid-game gives the fee back.
 - Thirteen toys stand in the machine, each with its own trait and size roll. The claw takes the tallest toy under it. It starts over the toys, and over a gap it slides to the nearest one. Only over the shaft does it come up empty, which costs nothing: aim again on the same 20 second clock. When time runs out it takes the nearest toy.
 - Over a toy, the claw does not go straight down. Five cards spin, stop and act one by one (`src/shared/Drift.luau`, numbers in `Economy.Drift`): an arrow pushes the claw, a big arrow 2.4 times as far, a gold arrow 1.8 times as far for 25% more worth, an X does nothing. Rarer: a magnet pulls the claw to the middle of the nearest toy, a twister throws it anywhere, a twin card adds the toy beside it, a trait card gives every toy that trait, a scramble (about 1 play in 50) moves every toy to another spot. Then the claw goes down on whatever is under it, or the nearest toy if that is a gap. The server rolls the cards and works out the result.
   - Less drift: 6% per claw upgrade. More drift: 5% per rarity.
@@ -21,7 +22,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 - PRIZES shows the chance of every toy, trait and size before paying, behind its ODDS button. Selling coins for Robux depends on that, so keep it.
 - How near the middle of the toy the claw comes down is the grade, and it sets the sale multiplier: Mint 1.25, Clean 1.1, Win 1.0 (`Economy.Qte`; claw upgrades widen both). What the claw touches is always won; it never drops a toy.
 - After a win the empty spot and two plain toys get new ones, and all thirteen swap spots. A toy with a trait or size stays until it is won. Every toy of a rarity is in the machine at once if it has 13 or fewer.
-- The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning with its name, odds, worth and grade. A press skips.
+- The reveal is inside the machine: down the shaft, a dark landing, lights climbing the rarity ladder, then the toy spinning with its name, worth and grade, and last a count-up to "1 in N", the chance of that exact toy, trait and size, louder the rarer. A press skips.
 
 ## Smashing and selling
 
@@ -36,7 +37,7 @@ A new player has 50 coins, 3 claw tickets, a Steel hammer (level 4, so a plain C
 
 ## Progression
 
-Seven tiers, one per rarity from Common to Divine. The sign beside the claw machine sells one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. Toys from a stage 2 machine are worth 5% more, stage 3 10% more, and rarities already passed stay at stage 3. The plot gains decorations as you upgrade.
+Seven tiers, one per rarity from Common to Divine. The sign beside the claw machine sells one path: stage 2, stage 3, then the next rarity. Together the three steps cost what the rarity alone used to; Divine's two stages are new. A higher stage drops the rarer toys more often and pays a little more for them (`Economy.Pool.pay`). The plot gains decorations as you upgrade.
 
 Everything else climbs levels in six tiers, Basic, Steel, Neon, Gold, Crystal, Cosmic (`src/shared/Tiers.luau`), a fifth of the levels each. A new tier changes how the thing looks, in the menu and in the world.
 
