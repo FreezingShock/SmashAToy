@@ -214,9 +214,9 @@ local function gearFacts(id: string): Facts?
 	local max = #cost
 	local tier = GearInfo.tier(id, level)
 	local step: Rules.Step = { level = level, max = max, set = function() end, cost = function(at)
-		return cost[at + 1]
+		return Rules.gearCost(state, Economy, id, at)
 	end }
-	local price = cost[level + 1]
+	local price = step.cost(level)
 	local rows: { Row } = Upgrades.gearRows(id, level, state)
 	if id == "buyer" or id == "core" then
 		rows[1].unit = "coins" -- what parts and Cores sell for

@@ -20,6 +20,7 @@ local Sunlight = require(Shared.Sunlight)
 local Belts = require(script.Parent.Belts)
 local Build = require(script.Parent.Build)
 local Cabinet = require(script.Parent.Cabinet)
+local BlueprintTable = require(script.Parent.BlueprintTable)
 local CharmCabinet = require(script.Parent.CharmCabinet)
 local Canopy = require(script.Parent.Canopy)
 local Ceiling = require(script.Parent.Ceiling)
@@ -298,6 +299,7 @@ local function buildPlot(root: Folder, index: number): Plot
 	local keeperPrompt = KeeperShelf.build(model, itemFrame(origin, item(Layout.items, "keepers")))
 	local shelves = folder(model, "Shelves")
 	buildShelves(shelves, origin, 0)
+	local blueprintPrompt = BlueprintTable.build(model, itemFrame(origin, item(Layout.items, "blueprint")))
 	CharmCabinet.build(model, itemFrame(origin, item(Layout.items, "charms")))
 	Decor.room(folder(model, "Dressing"), origin, 0)
 	machineSign(folder(model, "MachineSign"), origin, accent)
@@ -335,7 +337,7 @@ local function buildPlot(root: Folder, index: number): Plot
 		toy = folder(model, "Toy"),
 		decor = folder(model, "Decor"),
 		sign = sign,
-		prompts = { claw = play.claw, clawOdds = play.clawOdds, drop = play.drop, dropOdds = play.dropOdds, cannonOdds = play.cannonOdds, clawUp = upPrompt, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt },
+		prompts = { claw = play.claw, clawOdds = play.clawOdds, drop = play.drop, dropOdds = play.dropOdds, cannonOdds = play.cannonOdds, clawUp = upPrompt, dropUp = dropUpPrompt, cannon = play.cannon, cannonUp = cannonUpPrompt, chute = chutePrompt, sell = sellPrompt, shop = shopPrompt, rebirth = rebirthPrompt, keepers = keeperPrompt, blueprint = blueprintPrompt },
 	}
 end
 
