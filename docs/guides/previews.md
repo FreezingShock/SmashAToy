@@ -90,13 +90,13 @@ python3 tools/tycoon/site.py /tmp/ty/data.json /tmp/ty/films /tmp/ty/cards /tmp/
 The upgrade card and the result card are `upgradecard` and `upgraded` of `tools/ui-preview/dump`, with `-phone` for a phone.
 
 ```
-lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [skip] [cards=push_left,hold,gold,pull,star]
+lune run tools/claw/film /tmp/claw.json [phone] [tier=N] [kind=1..9] [dice=3..7] [skip] [cards=push_left,hold,gold,pull,star]
 node tools/claw/render.mjs /tmp/claw.json /tmp/claw [aim+20,carry+60]
 ```
 
 `burst` is the moment the prize goes off, and `burst..burst+90` films only that stretch to a video.
 
-Other cards: `twin`, `scramble`, `trait_golden` (any trait). Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal. `insert` starts before PLAY is pressed, to see the ticket go in (`coin`: without tickets; it works for `drop` and `cannon` too), and `only` stops right after it.
+Other cards: `twin`, `scramble`, `trait_golden` (any trait), `chip`, `sweet`, `grow`, `enchant_fiery`, `rankup`, `jackpot`, `mythic`, `bigbang_galaxy`, `vault`, `divine_celestial`. Add `leave` to also film the claw taking the toy to the pad, `leave line` to the ceiling line, and `again` with a `toy=` for the quick version of a repeat win. `pad` shows the gamepad's hints; `shown+20` is the finished reveal. `insert` starts before PLAY is pressed, to see the ticket go in (`coin`: without tickets; it works for `drop` and `cannon` too), and `only` stops right after it.
 
 ## Toy Drop
 
