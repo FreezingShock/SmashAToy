@@ -5,15 +5,16 @@ local ArcadeColors = require(script.Parent.ArcadeColors)
 
 local TrailLooks = {}
 
-export type Look = { main: Color3, colors: { Color3 } }
+export type Look = { main: Color3, colors: { Color3 }, bare: boolean? }
 
 local hex = Color3.fromHex
 
 -- `main` is the color of the same step on the guide card. `colors` run along the trail and back to
--- the first. Deep colors: neon glows paler than it is set.
+-- the first. Deep colors: neon glows paler than it is set. `bare`: no big arrow over the goal.
 TrailLooks.Goals = {
 	win = { main = hex("#10C4FF"), colors = { hex("#00E1FF"), hex("#1478FF"), hex("#7A2BFF"), hex("#FF2BD6") } },
-	smash = { main = hex("#FF8A14"), colors = { hex("#FFC400"), hex("#FF6A00"), hex("#FF1F4B"), hex("#FF2BB8") } },
+	-- Nate wants no arrow pointing down at the smash pad: the trail and the outline say where
+	smash = { bare = true, main = hex("#FF8A14"), colors = { hex("#FFC400"), hex("#FF6A00"), hex("#FF1F4B"), hex("#FF2BB8") } },
 	grab = { main = hex("#8A4DFF"), colors = { hex("#6A35FF"), hex("#C52BFF"), hex("#FF3C9E"), hex("#1FA2FF") } },
 	sell = { main = hex("#5CFF3B"), colors = { hex("#1BFF6B"), hex("#A6FF00"), hex("#FFD000"), hex("#00E0A0") } },
 } :: { [string]: Look }
