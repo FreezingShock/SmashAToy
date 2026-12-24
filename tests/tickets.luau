@@ -68,7 +68,7 @@ check(game.last.state.tickets == 4 and Tickets.shown() == 4, "and it reached the
 check(game.last.state.bagCores.Common == 1 or next(game.last.state.bagCores) == nil, "the Core is counted until it is sold")
 
 local coins = game.last.state.coins
-local played = game.play(1, false)
+local played = game.play(1)
 check(played.aim.fee == 0, "the play cost no coins")
 check(played.aim.item == "ticket", "the screen is told a ticket paid, for the one that goes into the reader")
 check(game.last.state.tickets == 3 and game.last.state.coins >= coins, "it cost a ticket")
