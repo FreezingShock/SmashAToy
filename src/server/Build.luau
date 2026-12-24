@@ -136,4 +136,14 @@ function Build.prompt(
 	return prompt
 end
 
+-- 12500 as 12,500
+function Build.commas(n: number): string
+	local text = tostring(math.floor(n))
+	local count
+	repeat
+		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
+	until count == 0
+	return text
+end
+
 return Build

@@ -5,7 +5,7 @@ local StateDelta = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 
 local Client = script.Parent.Parent
 local GearStands = require(Client.GearStands)
-local TicketStand = require(Client.TicketStand)
+local PlayStand = require(Client.PlayStand)
 local UpgradeCard = require(Client.UpgradeCard)
 local Hud = require(Client.Hud)
 local KeeperShow = require(Client.KeeperShow)
@@ -28,7 +28,7 @@ return {
 		SoundLab.load(data.settings)
 		Hud.setState(data)
 		GearStands.setState(data)
-		TicketStand.setState(data)
+		PlayStand.setState(data)
 		UpgradeCard.setState(data)
 		KeeperShow.setState(data)
 		Voxels.setState(data)
@@ -51,9 +51,6 @@ return {
 	end,
 	openCannon = function()
 		Hud.open("cannon")
-	end,
-	openCannonPath = function()
-		Hud.open("cannonpath")
 	end,
 	openChute = function()
 		Hud.open("chute")

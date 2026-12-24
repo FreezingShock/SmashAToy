@@ -28,7 +28,7 @@ do
 		check(Styles.Presets[prompt:GetAttribute("PromptStyle")], "prompt names a preset")
 	end
 
-	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
 	local function card()
 		for _, view in gui:GetChildren() do
 			if view.Name == "Prompt" and view.Adornee == prompt.Parent then
@@ -140,16 +140,11 @@ end
 do
 	local service = Mock.game:GetService("ProximityPromptService")
 	local keyboard = roblox.Enum.ProximityPromptInputType.Keyboard
-	local claw = find("ClawMachine"):FindFirstChild("PromptPoint", true)
-	local play: any
-	for _, child in claw:GetChildren() do
-		if child:IsA("ProximityPrompt") and not child:GetAttribute("UpgradeCard") then
-			play = child
-		end
-	end
+	local claw = find("TicketStand"):FindFirstChild("PromptPoint")
+	local play = claw:FindFirstChild("Claw")
 	local sack = find("Gear_bag"):FindFirstChild("PromptPoint")
 	local one, all = sack.GearBuy, sack.GearBuyAll
-	check(play.KeyboardKeyCode == one.KeyboardKeyCode, "the claw and the sack share E")
+	check(play.KeyboardKeyCode == one.KeyboardKeyCode, "the stand and the sack share E")
 	local function openAt(point): boolean
 		for _, view in gui:GetChildren() do
 			if view.Name == "Prompt" and view.Adornee == point and view.Card.Visible then
@@ -160,11 +155,11 @@ do
 	end
 	rootPart.CFrame = CF.new(claw.Position)
 	one.Enabled, all.Enabled = true, true
-	-- Roblox offers the nearest for each key: E at the claw, F at the sack
+	-- Roblox offers the nearest for each key: E at the stand, F at the sack
 	service.PromptShown:Fire(play, keyboard)
 	service.PromptShown:Fire(all, keyboard)
 	Mock.step(0.8)
-	check(openAt(claw) and not openAt(sack), "only the claw's card opens")
+	check(openAt(claw) and not openAt(sack), "only the stand's card opens")
 	check(not all.Enabled, "and F does nothing meanwhile")
 	service.PromptHidden:Fire(play)
 	service.PromptShown:Fire(one, keyboard)
@@ -317,7 +312,7 @@ do
 	check(page2(), "E turns the page")
 	press("Q")
 	check(not page2(), "Q turns back")
-	local prompt = find("ClawMachine"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
+	local prompt = find("TicketStand"):FindFirstChild("PromptPoint"):FindFirstChild("Claw")
 	check(prompt.KeyboardKeyCode == roblox.Enum.KeyCode.E, "the claw prompt is on E")
 	service.PromptShown:Fire(prompt, roblox.Enum.ProximityPromptInputType.Keyboard)
 	press("E")

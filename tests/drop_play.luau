@@ -46,7 +46,7 @@ local function untilTrue(what: string, seconds: number, test: () -> any)
 end
 local function open()
 	table.clear(last)
-	trigger(machine, "Drop")
+	trigger(game.plot:FindFirstChild("CapsuleStand"), "Drop")
 	check(last.openDrop, "the machine opens its menu")
 	game.click("Play")
 	Mock.step(0.3)
@@ -69,7 +69,7 @@ end
 -- standing by ----------------------------------------------------------------------------------------
 check(machine:GetAttribute("Look") == "drop_common_1", "a new player has the Common machine")
 check((origin.Position - plot:FindFirstChild("ClawMachine"):GetAttribute("Origin").Position).Magnitude < 20, "it stands next to the claw machine")
-standAt(machine)
+standAt(game.plot:FindFirstChild("CapsuleStand"))
 Mock.step(1)
 local toys = Mock.workspace:FindFirstChild("DropToys")
 check(toys and #toys:GetChildren() == 7, "a toy in every cup")
@@ -80,7 +80,7 @@ end
 check(gold == Drop.litPegs(Economy, 1), "the gold pegs are lit")
 
 -- a whole drop, watched and nudged ------------------------------------------------------------------------
-trigger(machine, "Drop")
+trigger(game.plot:FindFirstChild("CapsuleStand"), "Drop")
 check(string.find(game.texts(), "CAPSULES", 1, true), "the menu counts capsules")
 game.buttonNamed("ODDS").Activated:Fire()
 Mock.step(0.2)

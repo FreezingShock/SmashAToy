@@ -60,14 +60,7 @@ data.coins = 1e9
 game.toServer:FireServer("cannonUp")
 Mock.step(0.3)
 check(data.cannonTier == 0 and data.coins == 1e9, "no building before the claw machine is Mythic")
-use(machine, "Cannon")
-check(not last.openCannon, "a covered cannon cannot be played")
-for _, d in game.gui:GetDescendants() do
-	if d:IsA("TextLabel") and d.Text == "X" then
-		d.Parent.Parent.Activated:Fire() -- the steps window it opened instead
-	end
-end
-Mock.step(0.5)
+check(not plot:FindFirstChild("FuseStand"), "a covered cannon cannot be played")
 
 data.tier, data.clawStage = RULES.needs, 1
 sync()
@@ -97,7 +90,7 @@ check(data.tier == RULES.needs and data.dropTier < RULES.needs, "for this machin
 game.toServer:FireServer("cannonUp")
 Mock.step(Morph.times(3).total + 0.5)
 check(machine:GetAttribute("Look") == "cannon_mythic_1", "the next rarity")
-use(machine, "Cannon")
+use(plot:FindFirstChild("FuseStand"), "Cannon")
 check(last.openCannon, "the machine opens its menu")
 game.click("Play")
 Mock.step(0.3)

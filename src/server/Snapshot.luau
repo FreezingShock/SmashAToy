@@ -16,6 +16,7 @@ local Conveyor = require(Server.Conveyor)
 local Rewards = require(Server.Features.Rewards)
 local KeeperShelf = require(Server.KeeperShelf)
 local Loose = require(Server.Loose)
+local PlayStand = require(Server.PlayStand)
 local Npcs = require(Server.Npcs)
 local Sales = require(Server.Sales)
 local Sessions = require(Server.Sessions)
@@ -80,6 +81,7 @@ function Snapshot.send(session: Session)
 		end
 	end
 	Conveyor.show(session.plot, data.stash, toys)
+	PlayStand.price(session.plot.prompts, data)
 	local sellRate = Rules.sellMultiplier(data, Economy, Sales.saleBonus(session))
 	local state = {
 		coins = data.coins,
