@@ -180,8 +180,14 @@ function ClawMenu.oddsList(stage: Frame, compact: boolean): ((string, Color3, nu
 	return line, chips
 end
 
--- the chances of every rarity and every toy from a machine of a level, with the golden play
-function ClawMenu.mixed(line: any, chips: any, state: any, tier: number, stage: number, heading: number, note: number)
+-- why the chances below are better than usual
+function ClawMenu.lucky(times: number): string
+	return `Your luck is up: traits come {math.floor(times * 100 + 0.5) / 100} times as often on new toys. These are your chances right now.`
+end
+
+-- the chances of every rarity and every toy from a machine of a level, with the golden play. `potion` is
+-- the Lucky Potion's doubling, which also doubles every rarity above the machine's own.
+function ClawMenu.mixed(line: any, chips: any, state: any, tier: number, stage: number, heading: number, note: number, potion: number)
 	local names = {}
 	for rarity, info in state.tiers do
 		names[rarity] = {}
@@ -189,18 +195,24 @@ function ClawMenu.mixed(line: any, chips: any, state: any, tier: number, stage: 
 			names[rarity][i] = toy.name
 		end
 	end
+	local lucky = potion > 1
 	line("Rarity of each new toy", C.cream, heading)
-	chips(Odds.rarities(tier, stage), nil, C.edge)
-	line(`Win {Economy.Pool.pity} toys in a row no rarer than the machine and your next go is golden: no toy is below the machine's rarity (on a Divine machine, Mythic, and Divine is twice as likely).`,
-		C.soft, note)
-	chips(Odds.rarities(tier, stage, true), nil, C.edge)
-	for _, group in Odds.pool(names, tier, stage) do
+	if lucky then
+		line("Lucky Potion: every rarity above your machine's own comes twice as often.", C.green, note)
+	end
+	chips(Odds.rarities(tier, stage, false, lucky), nil, C.edge)
+	local gives = if tier == 1 then "every rarity above Common comes twice as often"
+		elseif tier == #Economy.ToyTiers then "no toy is below Mythic, and Divine is twice as likely"
+		else "no toy is below the machine's rarity"
+	line(`Win {Economy.Pool.pity} toys in a row no rarer than the machine and your next go is golden: {gives}.`, C.soft, note)
+	chips(Odds.rarities(tier, stage, true, lucky), nil, C.edge)
+	for _, group in Odds.pool(names, tier, stage, lucky) do
 		line(`{group.rarity} toys`, colorOf(group.rarity):Lerp(C.text, 0.3), heading)
 		chips(group.lines, nil, colorOf(group.rarity))
 	end
 end
 
-local function drawOdds(stage: Frame, state: any, color: Color3, compact: boolean)
+local function drawOdds(stage: Frame, state: any, color: Color3, compact: boolean, luck: { trait: number, size: number }, potion: number)
 	local line, chips = ClawMenu.oddsList(stage, compact)
 	local heading, note = if compact then 15 else 22, if compact then 11 else 16
 	local mine = state.tiers[state.tier]
@@ -208,13 +220,16 @@ local function drawOdds(stage: Frame, state: any, color: Color3, compact: boolea
 	line("You always win the toy you touch", C.cream, heading)
 	line(`Every toy in the machine is on show, with its rarity, trait and size, before you drop the claw. These are the chances for one new spot of your {mine.rarity} machine, stage {stageAt}. {Odds.Note}`,
 		C.soft, note)
-	ClawMenu.mixed(line, chips, state, state.tier, stageAt, heading, note)
+	ClawMenu.mixed(line, chips, state, state.tier, stageAt, heading, note, potion)
 	line(`One spot holds a toy you have not won yet, the lowest rarity you are missing up to your machine's own (never a Divine). Toys rarer than your machine stand in the hardest spots, leave after {Economy.Pool.stay} plays, and are tougher to smash.`,
 		C.soft, note)
 	line("Trait, rolled for each toy", C.cream, heading)
-	chips(Odds.traits(), "trait_", C.edge)
+	if luck.trait > 1 then
+		line(ClawMenu.lucky(luck.trait), C.green, note)
+	end
+	chips(Odds.traits(luck.trait), "trait_", C.edge)
 	line("Size, rolled for each toy", C.cream, heading)
-	chips(Odds.sizes(), "size_", C.edge)
+	chips(Odds.sizes(luck.size), "size_", C.edge)
 	line("Trait and size values multiply.", C.soft, note)
 	line(`Each of the {Economy.Drift.cards} cards rolled before the claw goes down`, C.cream, heading)
 	chips(Odds.cards(), nil, C.edge)
@@ -283,7 +298,7 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 			Ui.text({ Position = UDim2.fromOffset(art + 13, if compact then 4 else 7), Size = UDim2.new(1, -art - 20, 0.5, -4),
 				TextSize = if compact then 16 else 23, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 				TextColor3 = C.text, Text = tier.rarity, Parent = body })
-			local note = `{won(tier)} of {#tier.toys} won · {Pool.oneIn(odds_[i] / 100)}`
+			local note = `{won(tier)} of {#tier.toys} won · {Pool.said(odds_[i] / 100)}`
 			Ui.text({ Position = UDim2.new(0, art + 13, 0.5, 0), Size = UDim2.new(1, -art - 20, 0.5, -5), FontFace = Theme.Fonts.body,
 				TextSize = if compact then 12 else 16, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = false,
 				TextColor3 = if won(tier) == #tier.toys then C.green elseif own then C.cream else C.soft, Text = note, Parent = body })
@@ -362,14 +377,16 @@ function ClawMenu.panel(parent: Instance, compact: boolean, actions: Panels.Acti
 		local golden = if Pool.golden(Economy, dry) then "Golden play ready!" else `Golden play in {Economy.Pool.pity - dry} wins`
 		bonus.Text = `{golden} · Toy bonus +{math.round(state.toyBonus * 1000) / 10}%`
 		-- the toy pictures are the slow part, so they are only drawn again when they change
-		if changed("stage", chosen, odds, state.tier, state.clawStage, state.tiers[state.tier].stage, won(tier)) then
+		local luck = if state.luck then state.luck.claw else { trait = 1, size = 1 }
+		local potion = if state.luck then state.luck.other else 1
+		if changed("stage", chosen, odds, state.tier, state.clawStage, state.tiers[state.tier].stage, won(tier), luck.trait, luck.size, potion) then
 			local scroll = list.CanvasPosition
 			drawList(state)
 			list.CanvasPosition = scroll
 			stage:ClearAllChildren()
 			Ui.round(9, stage)
 			if odds then
-				drawOdds(stage, state, color, compact)
+				drawOdds(stage, state, color, compact, luck, potion)
 			else
 				Anim.stagger(drawStage(stage, tier, color, compact), { from = 0.6 })
 			end

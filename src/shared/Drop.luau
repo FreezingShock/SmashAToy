@@ -48,18 +48,20 @@ local function starTrait(roll: number): string
 end
 
 -- a toy for every cup, from the picks of the pool (Pool.picks). `random` returns 0 to 1, never 1.
-function Drop.fill(picks: { Pool.Pick }, random: () -> number): { Cup }
+-- `luck` is how many times more often the other cups have a trait
+function Drop.fill(picks: { Pool.Pick }, random: () -> number, luck: number?): { Cup }
+	local traitLuck = { trait = luck or 1, size = 1 }
 	local cups: { Cup } = {}
 	for cup = 1, Drop.Cups do
 		local pick = picks[cup]
-		local trait, size = Traits.roll(random)
+		local trait, size = Traits.roll(random, traitLuck)
 		local star = Drop.star(cup)
 		local share: number
 		if star then
 			trait = starTrait(random())
 			share = Drop.starChance(Traits.get(trait) :: Traits.Trait)
 		else
-			share = Pool.traitShare(trait)
+			share = Pool.traitShare(trait, traitLuck)
 		end
 		cups[cup] = { id = pick.id, trait = trait, size = size, star = star, rarity = pick.rarity, new = pick.new,
 			chance = pick.share / 100 / pick.of * share * Pool.sizeShare(size) }

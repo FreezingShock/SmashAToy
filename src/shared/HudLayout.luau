@@ -60,6 +60,8 @@ export type Layout = {
 	players: { right: number, bottom: number, width: number, head: number, row: number, gap: number, pad: number, most: number,
 		chip: { right: number, bottom: number, width: number, height: number }? },
 	hint: { bottom: number, width: number, height: number },
+	-- the small deal card. On the right, over the folded player list and the guide card, or on a phone in the guide card's place
+	deal: { bottom: number, right: number?, width: number, height: number },
 	pop: { width: number, height: number, medal: number, gap: number, max: number, bannerWidth: number, bannerHeight: number },
 }
 
@@ -130,8 +132,8 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 		height = dockHeight,
 	}
 	local toyWidth = math.min(pick(636, 590, 362), w - 320)
-	local hintWidth = math.min(pick(620, 620, 440), w - 24)
-	local hintHeight = pick(80, 84, 38)
+	local hintWidth = math.min(pick(660, 660, 440), w - 24)
+	local hintHeight = pick(108, 112, 38)
 	local hintBottom = toolName.bottom + toolName.height + 2
 	-- the strip is as tall as Roblox's own bar, which keeps its real size
 	local strip = math.ceil(58 / factor)
@@ -211,6 +213,9 @@ function HudLayout.get(width: number, height: number, touch: boolean): Layout
 			width = hintWidth,
 			height = hintHeight,
 		},
+		deal = if compact
+			then { bottom = toolName.bottom + 2, width = math.min(456, w - 24), height = 60 }
+			else { bottom = math.max(players.bottom + players.pad * 2 + players.head + 8, hintBottom + hintHeight + 4), right = players.right, width = 344, height = 196 },
 		-- under the toy's health bar: the big banner, then the notices. `medal` is the icon's seal, which
 		-- is taller than its notice; `max` notices at once, or one while the banner is up
 		pop = {

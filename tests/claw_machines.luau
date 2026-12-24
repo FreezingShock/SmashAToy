@@ -217,6 +217,13 @@ check(look() == "claw_common_1", "a new player starts at Common stage 1")
 buyNext()
 Mock.step(0.5)
 check(look() == "claw_common_1" and not cubes() and claw.last.state.coins == 20, "too few coins buy nothing")
+-- being short opens a coin offer over the whole screen (tests/deals): no thanks, or it stays in the way
+for _, d in player:FindFirstChild("PlayerGui"):GetDescendants() do
+	if d.Name == "NoThanks" then
+		d.Activated:Fire()
+	end
+end
+Mock.step(0.3)
 rejoin(function(save)
 	save.coins = 1e6
 end)

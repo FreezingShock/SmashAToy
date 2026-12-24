@@ -38,14 +38,14 @@ for _, trait in Traits.List do
 end
 
 -- the chance that a toy in this row has a trait
-function Cannon.traitChance(economy: any, row: number): number
+function Cannon.traitChance(economy: any, row: number, luck: number?): number
 	local times = economy.Cannon.rows[row].traits
-	return if times then anyTrait * times else 1
+	return if times then math.min(1, anyTrait * times * (luck or 1)) else 1
 end
 
 -- a trait for a toy in this row, or none
-local function rollTrait(economy: any, row: number, roll: number): string?
-	local share = Cannon.traitChance(economy, row)
+local function rollTrait(economy: any, row: number, roll: number, luck: number?): string?
+	local share = Cannon.traitChance(economy, row, luck)
 	for _, trait in Traits.List do
 		roll -= share * Drop.starChance(trait)
 		if roll < 0 then
@@ -57,7 +57,7 @@ end
 
 -- a toy for every place, from the picks of the pool (Pool.picks); those above the machine's rarity `tier`
 -- stand on the back rows. `random` returns 0 to 1, never 1.
-function Cannon.fill(economy: any, picks: { Pool.Pick }, tier: number, random: () -> number): { Toy }
+function Cannon.fill(economy: any, picks: { Pool.Pick }, tier: number, random: () -> number, luck: number?): { Toy }
 	local plain, rare = {}, {}
 	for _, pick in picks do
 		table.insert(if pick.rarity > tier then rare else plain, pick)
@@ -69,8 +69,8 @@ function Cannon.fill(economy: any, picks: { Pool.Pick }, tier: number, random: (
 			local pick = plain[#out + 1]
 			local _, size = Traits.roll(random)
 			local first = if index % 2 == 1 then 0.25 else 0.75
-			local trait = rollTrait(economy, index, random())
-			local share = Cannon.traitChance(economy, index)
+			local trait = rollTrait(economy, index, random(), luck)
+			local share = Cannon.traitChance(economy, index, luck)
 			local traitShare = if trait then share * Drop.starChance(Traits.get(trait) :: Traits.Trait) else 1 - share
 			table.insert(out, { id = pick.id, trait = trait, size = size, row = index, rarity = pick.rarity, new = pick.new,
 				chance = pick.share / 100 / pick.of * traitShare * Pool.sizeShare(size),

@@ -13,6 +13,7 @@ local Pool = require(Shared.Pool)
 local Economy = require(Shared.Economy)
 local Rules = require(Shared.Rules)
 local Server = script.Parent
+local Checkout = require(Server.Checkout)
 local ClawGame = require(Server.ClawGame)
 local WorkerChute = require(Server.WorkerChute)
 local World = require(Server.World)
@@ -57,7 +58,7 @@ local function deal(session: any)
 	end
 	local golden = Pool.golden(Economy, data.dry.drop or 0)
 	local picks = Pool.picks(Economy, ClawGame.pools(), ClawGame.odds(session, tier, stage, golden), data.won, tier, Drop.Cups, math.random, golden)
-	session.board = { tier = tier, stage = stage, golden = golden, cups = Drop.fill(picks, math.random), lit = lit }
+	session.board = { tier = tier, stage = stage, golden = golden, cups = Drop.fill(picks, math.random, Checkout.perk(session, "luck")), lit = lit }
 end
 
 -- wins towards a golden board, after winning a toy of `rarity` from this one

@@ -91,13 +91,13 @@ local function reachIndex(): number?
 	return reach and reach.index
 end
 
--- the chance of `rarity` or better from a machine of a level, as the card says it
-local function atLeast(tier: number, stage: number, rarity: number): string
+-- the chance of `rarity` or better from a machine of a level, 0 to 1
+local function atLeast(tier: number, stage: number, rarity: number): number
 	local sum = 0
 	for i, percent in Pool.odds(Economy, tier, stage) do
 		sum += if i >= rarity then percent else 0
 	end
-	return if sum >= 10 then `{math.floor(sum + 0.5)}%` else Pool.oneIn(sum / 100)
+	return sum / 100
 end
 
 -- what the next step brings, in one line, and a second about what changes with it
@@ -109,7 +109,10 @@ local function words(id: string, stop: any, tier: number, stage: number): (strin
 	end
 	-- a new machine is about its own rarity, a stage about the one above
 	local rarity = math.min(if newRarity then stop.tier else stop.tier + 1, #Rarity.Order)
-	local said = `{Rarity.Order[rarity]}{if rarity < #Rarity.Order then " or better" else ""}: {atLeast(tier, stage, rarity)} > {atLeast(stop.tier, stop.stage, rarity)}`
+	-- both sides of the arrow read the same way: percents, or counts when either is rarer than 1 in 100
+	local now, after = atLeast(tier, stage, rarity), atLeast(stop.tier, stop.stage, rarity)
+	local say = if math.min(now, after) < 0.01 then Pool.oneIn else Pool.said
+	local said = `{Rarity.Order[rarity]}{if rarity < #Rarity.Order then " or better" else ""}: {say(now)} > {say(after)}`
 	if id == "claw" and newRarity then
 		return said, `Coin plays go from {Ui.number(Pool.price(Economy, tier, stage))} to {Ui.number(Pool.price(Economy, stop.tier, stop.stage))}`
 	end

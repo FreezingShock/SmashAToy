@@ -152,7 +152,7 @@ function RebirthWindow.panel(parent: Instance, compact: boolean, actions: Panels
 			if missing == "machine" then
 				actions.warn(`Get the {Economy.ToyTiers[Prestige.Tier].rarity} claw machine first.`, { kind = "locked" })
 			else
-				actions.warn("This run still needs", { kind = "broke", amount = math.ceil(Prestige.goal(last.rebirths) - last.run) })
+				actions.warn("This run still needs", { kind = "broke", amount = math.ceil(Prestige.goal(last.rebirths) - last.run), earn = true })
 			end
 			return
 		end

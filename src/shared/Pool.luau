@@ -9,7 +9,7 @@ local Pool = {}
 
 export type Odds = { number } -- percent by rarity, 1 (Common) to 7; they add up to 100
 export type Opts = {
-	golden: boolean?, -- a golden play: nothing below the machine's rarity
+	golden: boolean?, -- a golden play: nothing below the machine's rarity (see Pool.odds for the ends)
 	luck: boolean?, -- double luck: every rarity above the machine's own comes twice as often
 }
 
@@ -61,6 +61,11 @@ function Pool.odds(economy: any, tier: number, stage: number, opts: Opts?): Odds
 			end
 			if tier == count then
 				out[count] *= 2
+			elseif tier == 1 then
+				-- nothing is below Common, so golden doubles everything above it instead
+				for rarity = 2, count do
+					out[rarity] *= 2
+				end
 			end
 		end
 		if opts.luck then
@@ -139,6 +144,10 @@ function Pool.oneIn(chance: number): string
 	end
 	local digits = math.floor(math.log10(n)) + 1
 	local step = 10 ^ (digits - (if suffix == "" then 3 else 2))
+	if suffix == "" and n < 10 then
+		-- a decimal for the common ones, or 75% would read "1 in 1"
+		return `1 in {string.gsub(string.format("%.1f", n), "%.0$", "")}`
+	end
 	if step > 0 and (suffix ~= "" or step >= 1) then
 		n = math.floor(n / step + 0.5) * step
 	else
@@ -155,6 +164,16 @@ function Pool.oneIn(chance: number): string
 			return `1 in {text}`
 		end
 	end
+end
+
+-- a chance as the machines' screens say it: a percent while it is at least 1 in 100, a count below that
+function Pool.said(chance: number): string
+	local percent = chance * 100
+	if percent < 1 then
+		return Pool.oneIn(chance)
+	end
+	local text = if percent < 10 then string.format("%.1f", percent) else string.format("%.0f", percent)
+	return (string.gsub(text, "%.0$", "")) .. "%"
 end
 
 -- the share of its usual breaking power a toy has beside a machine of rarity `machine`: a toy far above

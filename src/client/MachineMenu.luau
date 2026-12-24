@@ -31,8 +31,9 @@ export type Kind = {
 	steps: { { string } }, -- an icon and a line each
 	tier: (any) -> number,
 	play: string, -- the message that starts a round
-	-- writes the odds; `line` and `chips` are ClawMenu.oddsList's, and ClawMenu.mixed lists the toys
-	odds: (line: any, chips: any, state: any, heading: number, note: number) -> (),
+	-- writes the odds; `line` and `chips` are ClawMenu.oddsList's, and ClawMenu.mixed lists the toys.
+	-- `luck` is the Lucky Potion's doubling
+	odds: (line: any, chips: any, state: any, heading: number, note: number, luck: number) -> (),
 }
 
 function MachineMenu.panel(kind: Kind, parent: Instance, compact: boolean, actions: Panels.Actions): Panels.Panel
@@ -110,12 +111,13 @@ function MachineMenu.panel(kind: Kind, parent: Instance, compact: boolean, actio
 		local trim = Rarity.Info[tier.rarity].trim
 		local color = Color3.fromRGB(trim[1], trim[2], trim[3])
 		Ui.setCoins(coins, state.coins)
-		if changed("stage", odds, kind.tier(state)) then
+		local luck = if state.luck then state.luck.other else 1
+		if changed("stage", odds, kind.tier(state), luck) then
 			stage:ClearAllChildren()
 			Ui.round(9, stage)
 			if odds then
 				local line, chips = ClawMenu.oddsList(stage, compact)
-				kind.odds(line, chips, state, if compact then 15 else 22, if compact then 11 else 16)
+				kind.odds(line, chips, state, if compact then 15 else 22, if compact then 11 else 16, luck)
 			else
 				Anim.stagger(ClawMenu.drawToys(stage, tier, color, compact), { from = 0.6 })
 			end

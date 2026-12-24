@@ -60,6 +60,8 @@ def odds(t,s,golden=False): # shared/Pool, by rarity 0..6, stage 1..3
     floor=min(t,5)
     for r in range(floor): p[r]=0
     if t==6: p[6]*=2
+    elif t==0:  # nothing is below Common: golden doubles everything above it
+      for r in range(1,7): p[r]*=2
     high=sum(v for i,v in enumerate(p) if i>t or (t==6 and i==6)); low=sum(p)-high
     for r in range(t+1 if t<6 else 6): p[r]*=(100-high)/low
   return p

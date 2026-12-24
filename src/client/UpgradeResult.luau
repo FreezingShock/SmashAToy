@@ -47,7 +47,8 @@ function UpgradeResult.panel(parent: Instance, compact: boolean, actions: Panels
 		local spot = Ui.clear({ Name = if i == 1 then "Before" else "After", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(picture, picture), Parent = window })
 		if side.tier >= 1 then
 			local name = `{id}_{string.lower(Rarity.Order[side.tier])}`
-			Icons.new(if Icons.ready(name) then name else "machine", picture, spot)
+			-- the claw has a picture of each rarity; the others have one of the machine
+			Icons.new(if Icons.ready(name) then name elseif id == "claw" then "machine" else id, picture, spot)
 			centred("Name" .. i, ClawPath.nameOf(side.tier, side.stage), y + picture, 28,
 				if compact then 18 else 28, colorOf(Rarity.Order[side.tier]), x, picture)
 		else

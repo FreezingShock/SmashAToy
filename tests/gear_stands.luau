@@ -163,6 +163,11 @@ Hud.open("upgrades", { tab = "gear" })
 Mock.step(0.5)
 toServer:FireServer("buy", { id = "frenzy", tier = true })
 Mock.step(1)
+-- an earlier buy came up short, and the deal that offers the rest is over the screen
+local no = game.gui:FindFirstChild("NoThanks", true)
+if no then
+	no.Activated:Fire()
+end
 check(cubes() == 0 and #look("frenzy") == parts, "nothing plays behind the window")
 Hud.closePanel()
 Mock.step(0.6)

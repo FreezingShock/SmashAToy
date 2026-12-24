@@ -189,7 +189,7 @@ function SmashMeter.new(parent: Instance, middle: UDim2, width: number, tall: nu
 				local whole = math.ceil(seconds)
 				if whole ~= second then
 					second = whole
-					count.Text = `{whole}s`
+					count.Text = if whole >= 60 then string.format("%d:%02d", whole // 60, whole % 60) else `{whole}s`
 					if whole <= HURRY then
 						Anim.punch(count, 1.45)
 					end

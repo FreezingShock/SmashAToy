@@ -1,0 +1,230 @@
+-- Deals that pop up while playing. A small card slides in when the moment fits (shared/PopupDeals.luau) and leaves by
+-- itself; pressing it opens the same deal on the whole screen. Trying to buy something without enough coins opens
+-- the whole screen at once. Nothing here opens Roblox's window by itself: only a press on BUY does.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PopupDeals = require(Shared:WaitForChild("PopupDeals"))
+local Store = require(Shared:WaitForChild("Store"))
+
+local DealCard = require(script.Parent.DealCard)
+local DealPopup = require(script.Parent.DealPopup)
+local Fx = require(script.Parent.Fx)
+local Hud = require(script.Parent.Hud)
+local Meter = require(script.Parent.Meter)
+local Panorama = require(script.Parent.Panorama)
+local RewardsWindow = require(script.Parent.RewardsWindow)
+local ShopCart = require(script.Parent.ShopCart)
+local Teleport = require(script.Parent.Teleport)
+local Tooltip = require(script.Parent.Tooltip)
+
+local Deals = {}
+
+local CALM = 1.5 -- seconds the play screen has to be quiet before a card comes
+local LOOK = 0.5 -- seconds between two looks at whether one fits
+
+local send: (string, any?) -> ()
+local memory = PopupDeals.new(os.clock())
+local state: any = nil
+local small: { offer: PopupDeals.Offer, card: DealPopup.Small?, left: number }? = nil
+local full: { offer: PopupDeals.Offer, root: GuiObject, compact: boolean }? = nil
+local quiet, looked = 0, 0
+local earned = false -- the frenzy that runs now was earned, not bought
+
+local function view(): DealCard.View
+	return { compact = false, store = state.store, tools = state.tools, now = Workspace:GetServerTimeNow(), closed = false,
+		open = function() end, buy = function() end, inCart = function()
+			return false
+		end, carts = {} }
+end
+
+-- can be bought right now, and gives everything it says: no tool in it is owned already
+local function sells(id: string): boolean
+	local item = Store.get(id)
+	if not item or DealCard.status(item, view()) ~= "ok" then
+		return false
+	end
+	local _, swapped = DealCard.contents(item, view())
+	return #swapped == 0
+end
+
+local function coinsIn(id: string): number
+	local first = (DealCard.contents(Store.get(id), view()))[1]
+	return first and first.coins or 0
+end
+
+local function dropSmall()
+	local one = small
+	small = nil
+	if one and one.card then
+		one.card.leave()
+	end
+	Hud.dealing(false)
+end
+
+local function closeFull()
+	local one = full
+	full = nil
+	if one then
+		one.root:Destroy()
+		Hud.cover(nil)
+	end
+end
+
+local function buy(id: string)
+	PopupDeals.rest(memory, id, os.clock())
+	dropSmall()
+	closeFull()
+	send("buyRobux", id)
+end
+
+local function no(id: string)
+	PopupDeals.rest(memory, id, os.clock())
+	dropSmall()
+	closeFull()
+end
+
+local function openFull(offer: PopupDeals.Offer)
+	dropSmall()
+	if full then
+		full.root:Destroy()
+	end
+	Tooltip.hide()
+	local parent, compact = Hud.stage()
+	Hud.cover(function() -- a gamepad's B
+		no(offer.id)
+	end)
+	full = { offer = offer, compact = compact, root = DealPopup.new(parent, compact, state, Workspace:GetServerTimeNow(), offer, {
+		buy = buy,
+		no = function()
+			no(offer.id)
+		end,
+		more = function()
+			PopupDeals.rest(memory, offer.id, os.clock())
+			closeFull()
+			local section = (Store.get(offer.id) :: Store.Item).section
+			Hud.open("shop", { tab = if section == "hot" then "deals" else section, item = offer.id })
+		end,
+	}) }
+end
+
+local function undisturbed(): boolean
+	return not Hud.fighting() and not Meter.frenzied() and not Teleport.active() and not RewardsWindow.opening() and not ShopCart.paying()
+end
+
+-- The player is `missing` coins short of something they tried to buy. True when a deal opened, which says so itself.
+local function short(missing: number): boolean
+	if not state or full or not Hud.canCover() or not undisturbed() then
+		return false
+	end
+	local offer = PopupDeals.short(memory, missing, os.clock(), sells, coinsIn)
+	if offer then
+		Fx.play("news_no")
+		openFull(offer)
+	end
+	return offer ~= nil
+end
+
+function Deals.setState(s: any)
+	state = s
+	PopupDeals.bag(memory, s.bagVoxels, s.capacity)
+end
+
+function Deals.sold(first: boolean)
+	PopupDeals.sold(memory, first)
+end
+
+function Deals.frenzy(bought: boolean)
+	earned = not bought
+end
+
+local function moment(): PopupDeals.Now
+	local charges = state.store.charges
+	return { now = os.clock(), clock = Workspace:GetServerTimeNow(), tier = state.tier, hits = Hud.hitsLeft(),
+		nukes = charges.nuke or 0, frenzies = charges.frenzy or 0, doubled = (state.store.boosts.double or 0) > 0, sells = sells }
+end
+
+local function drawSmall()
+	local one = small :: any
+	local parent, compact, slot = Hud.dealSlot()
+	Hud.dealing(true)
+	one.card = DealPopup.small(parent, compact, slot, state, Workspace:GetServerTimeNow(), one.offer, {
+		buy = buy,
+		no = function()
+			no(one.offer.id)
+		end,
+		more = function()
+			if Hud.canCover() then
+				openFull(one.offer)
+			end
+		end,
+	})
+end
+
+local function updateSmall(one: any, dt: number)
+	if not sells(one.offer.id) then
+		dropSmall() -- bought meanwhile, or this week's deal is over
+		return
+	end
+	local parent = Hud.dealSlot()
+	if one.card and one.card.root.Parent ~= parent then
+		one.card = nil -- it went with the old layout
+	end
+	if not one.card then
+		drawSmall()
+	end
+	-- the time only runs while the card can be seen
+	if parent.Visible then
+		one.left -= dt
+		one.card.time(math.clamp(one.left / PopupDeals.Stays, 0, 1))
+		if one.left <= 0 then
+			PopupDeals.rest(memory, one.offer.id, os.clock())
+			dropSmall()
+		end
+	end
+end
+
+function Deals.update(dt: number)
+	if not state then
+		return
+	end
+	if Meter.frenzied() then
+		if earned then
+			memory.frenzy = os.clock() -- its end is the last time this was so
+		end
+	else
+		earned = false
+	end
+	if full then
+		-- the screen changed between a computer's and a phone's: the same deal, laid out for it
+		local _, compact = Hud.stage()
+		if compact ~= full.compact then
+			openFull(full.offer)
+		end
+		return
+	elseif small then
+		updateSmall(small, dt)
+		return
+	end
+	quiet = if Hud.quiet() and undisturbed() and not Panorama.active() then quiet + dt else 0
+	if quiet < CALM or os.clock() - looked < LOOK then
+		return
+	end
+	looked = os.clock()
+	local offer = PopupDeals.next(memory, moment())
+	if offer then
+		PopupDeals.came(memory, offer, os.clock())
+		small = { offer = offer, card = nil, left = PopupDeals.Stays }
+		drawSmall()
+		Fx.play("news_good")
+	end
+end
+
+function Deals.init(sender: (string, any?) -> ())
+	send = sender
+	memory, quiet = PopupDeals.new(os.clock()), 0
+	Hud.onShort = short
+end
+
+return Deals

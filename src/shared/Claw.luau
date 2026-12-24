@@ -124,6 +124,24 @@ function Claw.limit(config: any, x: number, z: number): (number, number)
 	return math.clamp(x, -config.Range.x, config.Range.x), math.clamp(z, -config.Range.z, config.Range.z)
 end
 
+-- a place beside the prize hole for one over it: the nearest edge that the rails reach
+function Claw.offHole(config: any, x: number, z: number): (number, number)
+	local hole, range = config.Hole, config.Range
+	local left, right = hole.x - hole.w / 2, hole.x + hole.w / 2
+	local back, front = hole.z - hole.d / 2, hole.z + hole.d / 2
+	if x <= left or x >= right or z <= back or z >= front then
+		return x, z
+	end
+	local bestX, bestZ, least = x, z, math.huge
+	for _, edge in { { left, z }, { right, z }, { x, back }, { x, front } } do
+		local off = math.abs(edge[1] - x) + math.abs(edge[2] - z)
+		if off < least and math.abs(edge[1]) <= range.x and math.abs(edge[2]) <= range.z then
+			bestX, bestZ, least = edge[1], edge[2], off
+		end
+	end
+	return bestX, bestZ
+end
+
 -- The toy a claw coming straight down meets first (the tallest under it), and how far off its
 -- centre the claw is. Nil over the shaft or a gap. `shapes` runs parallel to `pit`.
 function Claw.touch(config: any, pit: { Prize }, shapes: { Shape }, x: number, z: number): (number?, number)

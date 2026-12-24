@@ -66,4 +66,12 @@ local Claw = Mock.require(Arcade.client:FindFirstChild("ClawGame"))
 check(not Claw.phase(), "the machine's screen has closed")
 check(not string.find(tostring(run("preset", "mid")), "ERROR", 1, true), "and the server knows the game is over")
 
+-- the toy the claw won is the toy that gets smashed. The claw can win one far rarer than the machine, which
+-- takes more hits than this shot has, so here such a toy is no tougher than the machine's own.
+Arcade.load("Economy").Pool.ease = 1
+film({ "C2", "S9" }, 200)
+local prize = string.match(said("prize shot=C2") or "", "toy=([%w_]+)")
+check(prize and prize ~= "none", "the claw says what it won:\n" .. table.concat(lines, "\n"))
+check(said(`name=finish value={prize}`), "and the next shot smashes that one:\n" .. table.concat(lines, "\n"))
+
 Arcade.done("claw film")

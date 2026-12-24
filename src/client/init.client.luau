@@ -27,6 +27,7 @@ local ClawUpgrade = require(script.ClawUpgrade)
 local CombatCam = require(script.CombatCam)
 local CharmShelf = require(script.CharmShelf)
 local Collection = require(script.Collection)
+local Deals = require(script.Deals)
 local DevClient = require(script.DevClient)
 local FirstView = require(script.FirstView)
 local Fx = require(script.Fx)
@@ -81,6 +82,14 @@ end
 for _, part in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat } do
 	pcall(function()
 		game:GetService("StarterGui"):SetCoreGuiEnabled(part, false)
+	end)
+end
+
+-- Roblox's own shop, in its menu, lists every pass by itself. It stays away until ours opens; after that it is where
+-- free trials of passes start.
+if not require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Store")).Open then
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled((Enum.CoreGuiType :: any).ExperienceShop, false)
 	end)
 end
 
@@ -176,6 +185,7 @@ Rebirth.init(send, freeze)
 
 Weapons.init(send)
 PurchaseReveal.init(send)
+Deals.init(send)
 
 player.CharacterAdded:Connect(Talk.leave)
 player.CharacterAdded:Connect(ClawGame.leave)
@@ -235,6 +245,7 @@ local frame = {
 		Guide.setGoal(Hud.goal())
 	end),
 	timed("purchaseReveal", PurchaseReveal.update),
+	timed("deals", Deals.update),
 	timed("react", React.update),
 	timed("meter", Meter.update),
 	timed("map", Map.update),
