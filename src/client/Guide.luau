@@ -182,6 +182,12 @@ local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 		return BuildButtons.model(to.build)
 	elseif to.target == "claw" or to.target == "clawUp" then
 		return Machine.find(`Plot{to.room}`)
+	elseif to.target == "drop" then
+		return Machine.drop(`Plot{to.room}`)
+	elseif to.target == "cannon" then
+		return Machine.cannon(`Plot{to.room}`)
+	elseif to.target == "chute" then
+		return Machine.chute(`Plot{to.room}`)
 	elseif to.target == "sell" then
 		return plot and plot:FindFirstChild("Sell")
 	end
@@ -191,6 +197,8 @@ local function thingAt(to: Goal): (Instance?, CFrame?, Vector3?)
 	local bay = plot and plot:FindFirstChild("Bay")
 	return bay and bay:FindFirstChild("Deck")
 end
+
+local STANDS = { claw = "tickets", drop = "capsules", cannon = "fuses" } -- shared/PlayStands, by the machine's prompt
 
 local TAG_ROOM = 3.5 -- studs over a character's head for the name tag
 
@@ -217,11 +225,12 @@ local function light(to: Goal?): Vector3?
 	if to and to.target == "door" then
 		return nil -- the arrow stays in the doorway, clear of the sign with the player's name
 	end
-	if to and to.target == "claw" then
+	local played = if to then STANDS[to.target] else nil
+	if to and played then
 		-- the machine is lit, but the arrow hangs over the stand it is played from
 		local map = Workspace:FindFirstChild("Factories")
 		local plot = map and map:FindFirstChild(`Plot{to.room}`)
-		local stand = plot and plot:FindFirstChild(PlayStands.get("tickets").name)
+		local stand = plot and plot:FindFirstChild(PlayStands.get(played).name)
 		local origin = stand and stand:GetAttribute("Origin")
 		if origin then
 			return origin * Vector3.new(0, PlayStandModels.High, 0)

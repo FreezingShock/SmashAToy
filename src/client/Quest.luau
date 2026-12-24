@@ -224,6 +224,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 
 	local unlock: Goals.Unlock? = nil
 	local goal: Goals.Goal? = nil
+	local anywhere = false -- they own ROLL ANYWHERE: PLAY wherever they stand
 	local shownStep: number? = nil
 	local distance: number? = nil
 	local open = false
@@ -283,7 +284,9 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 		end
 		local d = distance
 		local new = if goal.action == "items" then "ITEMS"
-			elseif goal.action == "home" or d and d > FAR then "MY ARCADE"
+			elseif goal.action == "home" then "MY ARCADE"
+			elseif anywhere and goal.target == "claw" then "PLAY"
+			elseif d and d > FAR then "MY ARCADE"
 			elseif goal.target == "claw" and d and d <= Config.Claw.PlayRange then "PLAY"
 			elseif goal.action == "upgrade" and d and d <= Config.Claw.PlayRange then "UPGRADE"
 			elseif d and d <= 9 then "HERE!"
@@ -326,6 +329,7 @@ function Quest.new(parent: Instance, layout: HudLayout.Layout, actions: Actions)
 			return
 		end
 		goal = new
+		anywhere = s.store ~= nil and s.store.passes.roll_anywhere == true
 		local step = Goals.Steps[new.step]
 		local moved = shownStep ~= new.step
 		if moved then

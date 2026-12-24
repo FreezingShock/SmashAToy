@@ -69,4 +69,6 @@ BAG_SQUARE = {'unlimited_bag': ('blue', [
     ('cube_lime', -0.399, 0.430, 0.36, -14), ('cube_red', -0.340, 0.262, 0.29, 18), ('cube_yellow', -0.225, 0.140, 0.225, -22), ('cube_cyan', -0.104, 0.083, 0.16, 12),
     ('cube_pink', 0.404, 0.429, 0.34, 20), ('cube_orange', 0.348, 0.265, 0.275, -12), ('cube_white', 0.238, 0.148, 0.215, 22), ('cube_blue', 0.111, 0.085, 0.155, -16),
     ('black_hole_bag', 0, .56, .88, 0)])}
+# Sheets after those: append here.
+LATEST_SQUARE = {'roll_anywhere': ('violet', 'roll_anywhere')}
 HOT = 'hot_'  # these get embers in the background instead of confetti

@@ -26,6 +26,7 @@ local PROMISES = {
 	confetti_smash = "Every toy you finish bursts into confetti",
 	unlimited_bag = "A black hole on your back: a bag that never fills up",
 	rainbow_claw = "Your claw changes color as it moves",
+	roll_anywhere = "Play your machines from wherever you stand", -- measured in tests/roll_anywhere
 }
 local sold = 0
 for _, pass in Store.Passes do
@@ -34,7 +35,7 @@ for _, pass in Store.Passes do
 		check(PROMISES[pass.id] == pass.about, `{pass.id} now says "{pass.about}": measure that here, then write it down`)
 	end
 end
-check(sold == 8, "eight passes promise something")
+check(sold == 9, "nine passes promise something")
 
 local owned = {}
 for _, tool in Tools.List do

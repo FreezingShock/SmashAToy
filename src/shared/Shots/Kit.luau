@@ -52,6 +52,7 @@ Kit.Looks = {
 	Tube = { "SmoothPlastic", "Cylinder" }, -- its length is along X
 	NeonTube = { "Neon", "Cylinder" },
 	MetalTube = { "Metal", "Cylinder" },
+	MetalBall = { "Metal", "Ball" },
 } :: { [string]: { string } }
 
 -- Pictures (ParticleIds) that shine: smooth where blocks are not. `way` is how one lies:
@@ -409,14 +410,15 @@ function Kit.parts(id: string, shot: Shot): { any }
 end
 
 -- draws the parts of a held model (Models/Tools) as one thing that flies. `only` keeps the parts
--- in that group; `middle` is the point of the model that ends up at `cframe`.
+-- in that group; `middle` is the point of the model that ends up at `cframe`. What leaves the hand has to be
+-- what was in it: scale 1 as it goes, and any growing comes after (tests/shots compares them).
 function Kit.model(put: Put, id: string, parts: { any }, only: string?, middle: Vector3, cframe: CFrame, scale: number)
 	for i, part in parts do
 		if not only or part.group == only then
 			local rot = part.rot or { 0, 0, 0 }
 			local look = (if part[4] == "Neon" then "Neon" elseif part[4] == "Metal" then "Metal" else "")
 				.. (if part[5] == "Ball" then "Ball" elseif part[5] == "Cylinder" then "Tube" else "")
-			look = if look == "" then "Plastic" elseif look == "MetalBall" then "Ball" else look
+			look = if look == "" then "Plastic" else look
 			put(id .. i, look, cframe
 				* CFrame.new((Vector3.new(part[2][1], part[2][2], part[2][3]) - middle) * scale)
 				* CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3])),

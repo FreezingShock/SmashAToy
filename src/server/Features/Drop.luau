@@ -1,9 +1,11 @@
 -- Toy Drop and its upgrades, joined to the room and the player's screen.
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Server = script.Parent.Parent
 local ClawUpgrade = require(Server.ClawUpgrade)
 local DropGame = require(Server.DropGame)
 local DropUpgrade = require(Server.DropUpgrade)
 local MachineUpgrade = require(Server.MachineUpgrade)
+local Reach = require(Server.Reach)
 local Sessions = require(Server.Sessions)
 local ToyList = require(Server.ToyList)
 
@@ -21,7 +23,7 @@ function DropFeature.init()
 		toys = ToyList.byId,
 		send = Sessions.send,
 		toast = Sessions.toast,
-		near = Sessions.near,
+		near = Reach.near,
 		alive = alive,
 	})
 	-- for the Toy Cannon's board as well
@@ -31,6 +33,7 @@ end
 DropFeature.handlers = {
 	dropPlay = function(session: Session)
 		if not ClawUpgrade.busy(session) then
+			Reach.show(session, session.plot.prompts.drop.Parent :: BasePart, Config.Drop.PlayRange)
 			DropGame.play(session)
 		end
 	end,

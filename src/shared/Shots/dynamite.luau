@@ -6,7 +6,6 @@ local Kit = require(script.Parent.Kit)
 local FLIGHT = 0.42 -- share of the delay spent in the air before it touches the toy
 local GRAVITY = 70
 local MIDDLE = Vector3.new(0, 0, -1.06)
-local SCALE = 1.35
 local RADIUS = 7
 local TIP = Vector3.new(0.62, 1.6, -1.06)
 
@@ -22,7 +21,7 @@ local function flight(shot: Kit.Shot, t: number): (Vector3, number)
 	local since = t - lands
 	local away = (shot.from - shot.to) * Vector3.new(1, 0, 1)
 	away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
-	local rest = shot.floor + 0.75
+	local rest = shot.floor + 0.8
 	local y, up, clock = shot.to.Y, 9, since
 	for _ = 1, 4 do
 		local hang = (up + math.sqrt(up * up + 2 * GRAVITY * math.max(0, y - rest))) / GRAVITY
@@ -62,7 +61,7 @@ function Dynamite.frame(shot: Kit.Shot, t: number, put: Kit.Put)
 		local x = t / shot.delay
 		-- it throbs faster and faster at the end
 		local throb = Kit.ramp(x, 0.6, 1)
-		local scale = SCALE * (1 + 0.16 * throb * (0.5 + 0.5 * math.sin(throb * throb * 40)))
+		local scale = 1 + 0.3 * throb * (0.5 + 0.5 * math.sin(throb * throb * 40))
 		local cf = bundle(shot, t)
 		Kit.model(put, "stick", Kit.parts("dynamite", shot), nil, MIDDLE, cf, scale)
 		put("spark", "NeonBall", cf * CFrame.new((TIP * Vector3.new(1, 1 - 0.3 * x, 1) - MIDDLE) * scale),
