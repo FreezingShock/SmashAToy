@@ -95,6 +95,10 @@ for _, section in { "quick", "first", "passes", "boosts", "coins" } do
 end
 shop("shop-quick2", "quick", nil, 220)
 shop("shop-passes2", "passes", nil, 300)
+shop("item-luck", "boosts", "boost_luck")
+shop("item-mogul", "bundles", "big_bang")
+shop("shop-bundles", "bundles")
+shop("shop-deals", "deals")
 shop("item-nuke", "quick", "mini_nuke")
 shop("item-frenzy", "quick", "frenzy_now")
 state.store.passes = {}

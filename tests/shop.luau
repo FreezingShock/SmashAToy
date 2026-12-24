@@ -569,7 +569,7 @@ menu("shop")
 press("Section_coins")
 check(not named("Deal_coins_1"), "coins are not offered to them")
 press("Section_bundles")
-check(named("Deal_boost_buffet") and not named("Deal_boom_box"), "bundles without coins still are")
+check(named("Deal_gadget_crate") and not named("Deal_boom_box") and not named("Deal_boost_buffet"), "only bundles without coins and luck still are")
 
 -- while nothing is on sale the shop says so once, and no card has a dead button
 do
