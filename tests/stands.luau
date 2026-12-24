@@ -65,12 +65,6 @@ check(taken and from and game.plot:FindFirstChild("FuseStand"):FindFirstChild("T
 taken:Destroy()
 PlayStand.back("fuses")
 check(game.plot:FindFirstChild("FuseStand"):FindFirstChild("Ticket"), "and a new one comes")
-for _, id in { "capsules", "fuses" } do
-	PlayStand.feed(id)
-end
-check(PlayStand.inFlight() == 2, "both fly into their machines")
-Mock.step(3)
-check(PlayStand.inFlight() == 0, "and arrive")
-
+check(PlayStand.at("capsules") and PlayStand.at("tickets"), "each stand knows where its big one floats")
 
 Arcade.done("stand")

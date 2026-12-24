@@ -117,7 +117,7 @@ function CannonGame.play(session: any)
 	end
 	data.fuses -= 1
 	local now = Workspace:GetServerTimeNow()
-	local round = { machine = "cannon", phase = "cannon", start = now, ready = now, deadline = now + K.Aim, ball = 1, ringed = false,
+	local round = { machine = "cannon", phase = "cannon", start = now, ready = now, deadline = now + Config.Insert.Time + K.Aim, ball = 1, ringed = false,
 		winds = Cannon.winds(Economy, math.random), fee = 0, ticket = false, fuse = true }
 	session.game, session.dirty = round, true
 	host.send(session.player, "cannonAim", { start = now, tier = session.range.tier, stage = data.cannonStage, toys = session.range.toys, winds = round.winds })
